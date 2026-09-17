@@ -52,7 +52,7 @@ public class ScrollItem extends Item {
                 serverPlayer.displayClientMessage(
                         Component.translatable("message.avatarbending.learned",
                                 Component.translatable("ability.avatarbending."
-                                        + shortName(ability.id()))), true);
+                                        + ability.translationKey())), true);
                 BenderCapability.sync(serverPlayer);
             }
             case ALREADY_KNOWN -> serverPlayer.displayClientMessage(
@@ -65,10 +65,5 @@ public class ScrollItem extends Item {
                     Component.translatable("message.avatarbending.not_a_bender"), true);
         }
         return InteractionResultHolder.success(stack);
-    }
-
-    private static String shortName(String id) {
-        int colon = id.indexOf(':');
-        return colon >= 0 ? id.substring(colon + 1) : id;
     }
 }

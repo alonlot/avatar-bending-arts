@@ -19,4 +19,19 @@ public interface Ability {
     float chiCost();
 
     int cooldownTicks();
+
+    /**
+     * The id's path with its namespace stripped, e.g. {@code fire_fists} for
+     * {@code avatarbending:fire_fists}. Callers building a lang key (e.g.
+     * {@code "ability.avatarbending." + translationKey()}) or any other per-ability derived
+     * key should go through this shared default rather than re-deriving it, so the one rule
+     * lives in one place as Plan 1D/1E add a dozen more abilities, scrolls and sound events.
+     * Deliberately returns a plain {@code String}: this interface must stay free of
+     * {@code net.minecraft.*} types.
+     */
+    default String translationKey() {
+        String id = id();
+        int colon = id.indexOf(':');
+        return colon >= 0 ? id.substring(colon + 1) : id;
+    }
 }

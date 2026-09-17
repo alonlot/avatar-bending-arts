@@ -8,12 +8,14 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicReference;
 
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
@@ -25,9 +27,26 @@ public class BendCommand {
             .requires(src -> src.hasPermission(2))
             .then(Commands.literal("awaken")
                 .then(Commands.argument("element", StringArgumentType.word())
+                    .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                            Arrays.stream(Element.values())
+                                    .filter(Element::isBender)
+                                    .map(Element::getSerializedName),
+                            builder))
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
-                        Element e = Element.byName(StringArgumentType.getString(ctx, "element"));
+                        String raw = StringArgumentType.getString(ctx, "element");
+                        Element e = Element.byName(raw);
+                        // Element.byName falls back to NONE for anything it doesn't recognise
+                        // (that fallback is relied on elsewhere, e.g. NBT decoding of old
+                        // saves) - a bare "not a bender" element is never a valid awaken
+                        // target, so treat it as a rejected input here rather than silently
+                        // wiping the player's bending state (M-2).
+                        if (!e.isBender()) {
+                            ctx.getSource().sendFailure(Component.literal(
+                                    "Unknown element '" + raw + "'. Valid elements: fire, water, "
+                                            + "earth, air."));
+                            return 0;
+                        }
                         BenderData.of(player).ifPresent(d -> {
                             d.state().forceElement(e);
                             d.state().setTier(MasteryTier.MASTER);

@@ -69,7 +69,7 @@ public class RadialScreen extends Screen {
             g.fill(x - RING, y - 12, x + RING, y + 12, bg);
 
             Ability ability = options.get(i);
-            String key = "ability.avatarbending." + shortName(ability.id());
+            String key = "ability.avatarbending." + ability.translationKey();
             g.drawCenteredString(font, Component.translatable(key), x, y - 4, 0xFFFFFF);
         }
 
@@ -82,10 +82,5 @@ public class RadialScreen extends Screen {
             Net.sendToServer(new CEquipAbilityPacket(options.get(hovered).id()));
         }
         onClose();
-    }
-
-    private static String shortName(String id) {
-        int colon = id.indexOf(':');
-        return colon >= 0 ? id.substring(colon + 1) : id;
     }
 }

@@ -39,6 +39,4 @@ public class AbilityRegistry {
     }
 
     public List<Ability> all() { return new ArrayList<>(byId.values()); }
-
-    public void clear() { byId.clear(); }
 }
