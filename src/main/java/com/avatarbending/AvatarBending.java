@@ -21,7 +21,10 @@ public class AvatarBending {
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
-        event.enqueueWork(Net::register);
+        event.enqueueWork(() -> {
+            Net.register();
+            com.avatarbending.ability.Abilities.bootstrap();
+        });
         LOGGER.info("Avatar Bending Arts ready");
     }
 }
