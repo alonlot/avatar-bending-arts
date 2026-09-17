@@ -1,0 +1,100 @@
+package com.avatarbending.core;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.network.Net;
+import com.avatarbending.network.SSyncBenderPacket;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.common.capabilities.*;
+import net.minecraftforge.common.util.INBTSerializable;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+@Mod.EventBusSubscriber(modid = AvatarBending.MODID)
+public class BenderCapability {
+
+    public static final Capability<BenderData> BENDER =
+            CapabilityManager.get(new CapabilityToken<>() {});
+
+    public static final ResourceLocation ID =
+            new ResourceLocation(AvatarBending.MODID, "bender");
+
+    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.register(BenderData.class);
+    }
+
+    @SubscribeEvent
+    public static void attach(AttachCapabilitiesEvent<Entity> event) {
+        if (!(event.getObject() instanceof Player)) return;
+        if (event.getCapabilities().containsKey(ID)) return;
+        event.addCapability(ID, new Provider());
+    }
+
+    /** Bending survives death and dimension change. */
+    @SubscribeEvent
+    public static void clone(PlayerEvent.Clone event) {
+        event.getOriginal().reviveCaps();
+        BenderData.of(event.getOriginal()).ifPresent(old ->
+                BenderData.of(event.getEntity()).ifPresent(fresh ->
+                        fresh.deserializeNBT(old.serializeNBT())));
+        event.getOriginal().invalidateCaps();
+    }
+
+    @SubscribeEvent
+    public static void syncOnJoin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sync(player);
+    }
+
+    @SubscribeEvent
+    public static void syncOnRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sync(player);
+    }
+
+    @SubscribeEvent
+    public static void syncOnDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sync(player);
+    }
+
+    /** Server-side tick: cooldowns count down and chi regenerates. */
+    @SubscribeEvent
+    public static void tickPlayer(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (!(event.player instanceof ServerPlayer player)) return;
+        BenderData.of(player).ifPresent(data -> {
+            BenderState state = data.state();
+            if (!state.getElement().isBender()) return;
+            state.cooldowns().tick();
+            state.chi().tick(0.25f, 1.0f); // element multipliers arrive with Task 8's conditions
+            if (player.tickCount % 20 == 0) sync(player);
+        });
+    }
+
+    public static void sync(ServerPlayer player) {
+        BenderData.of(player).ifPresent(data ->
+                Net.sendToClient(player, new SSyncBenderPacket(data.serializeNBT())));
+    }
+
+    private static class Provider implements ICapabilityProvider, INBTSerializable<CompoundTag> {
+        private final BenderData data = new BenderData();
+        private final LazyOptional<BenderData> optional = LazyOptional.of(() -> data);
+
+        @Override
+        public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap,
+                                                          @Nullable Direction side) {
+            return cap == BENDER ? optional.cast() : LazyOptional.empty();
+        }
+
+        @Override public CompoundTag serializeNBT() { return data.serializeNBT(); }
+        @Override public void deserializeNBT(CompoundTag tag) { data.deserializeNBT(tag); }
+    }
+}

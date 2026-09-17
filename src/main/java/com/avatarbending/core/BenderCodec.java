@@ -1,0 +1,67 @@
+package com.avatarbending.core;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The persistence format for {@link BenderState}, expressed over plain maps so it is testable
+ * without Minecraft. {@code BenderData} translates between this and {@code CompoundTag}.
+ */
+public final class BenderCodec {
+    public static final String ELEMENT   = "element";
+    public static final String TIER      = "tier";
+    public static final String LEARNED   = "learned";
+    public static final String EQUIPPED  = "equipped";
+    public static final String CHI       = "chi";
+    public static final String CHI_MAX   = "chiMax";
+    public static final String COOLDOWNS = "cooldowns";
+
+    private BenderCodec() {}
+
+    public static Map<String, Object> write(BenderState state) {
+        Map<String, Object> out = new HashMap<>();
+        out.put(ELEMENT, state.getElement().getSerializedName());
+        out.put(TIER, state.getTier().getSerializedName());
+        out.put(LEARNED, new ArrayList<>(state.getLearned()));
+        out.put(EQUIPPED, state.getEquipped());
+        out.put(CHI, state.chi().get());
+        out.put(CHI_MAX, state.chi().getMax());
+        out.put(COOLDOWNS, state.cooldowns().snapshot());
+        return out;
+    }
+
+    @SuppressWarnings("unchecked")
+    public static BenderState read(Map<String, Object> in) {
+        BenderState state = new BenderState();
+        state.forceElement(Element.byName((String) in.get(ELEMENT)));
+        state.setTier(MasteryTier.byName((String) in.get(TIER)));
+
+        Object learned = in.get(LEARNED);
+        if (learned instanceof List<?> list) {
+            Set<String> ids = new LinkedHashSet<>();
+            for (Object o : list) ids.add(String.valueOf(o));
+            state.restoreLearned(ids);
+        }
+
+        state.restoreEquipped((String) in.getOrDefault(EQUIPPED, ""));
+
+        Object chiMax = in.get(CHI_MAX);
+        if (chiMax instanceof Number n) state.chi().setMax(n.floatValue());
+        Object chi = in.get(CHI);
+        state.chi().setAbsolute(chi instanceof Number n ? n.floatValue() : state.chi().getMax());
+
+        Object cd = in.get(COOLDOWNS);
+        if (cd instanceof Map<?, ?> map) {
+            Map<String, Integer> restored = new HashMap<>();
+            map.forEach((k, v) -> {
+                if (v instanceof Number n) restored.put(String.valueOf(k), n.intValue());
+            });
+            state.cooldowns().restore(restored);
+        }
+        return state;
+    }
+}

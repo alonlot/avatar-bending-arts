@@ -1,7 +1,12 @@
 package com.avatarbending;
 
+import com.avatarbending.core.BenderCapability;
+import com.avatarbending.network.Net;
 import com.mojang.logging.LogUtils;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 
 @Mod(AvatarBending.MODID)
@@ -10,6 +15,13 @@ public class AvatarBending {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public AvatarBending() {
-        LOGGER.info("Avatar Bending Arts loading");
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        modBus.addListener(BenderCapability::registerCapabilities);
+        modBus.addListener(this::commonSetup);
+    }
+
+    private void commonSetup(final FMLCommonSetupEvent event) {
+        event.enqueueWork(Net::register);
+        LOGGER.info("Avatar Bending Arts ready");
     }
 }
