@@ -92,4 +92,61 @@ class BenderStateTest {
         assertThrows(UnsupportedOperationException.class,
                 () -> s.getLearned().add("avatarbending:cheat"));
     }
+
+    @Test
+    void reLearningAKnownAbilityAfterTierDropStillReportsAlreadyKnown() {
+        BenderState s = new BenderState();
+        s.awaken(Element.FIRE);
+        s.setTier(MasteryTier.MASTER);
+        s.learn(LIGHTNING, Element.FIRE, MasteryTier.MASTER);
+        s.setTier(MasteryTier.NOVICE);
+        assertEquals(BenderState.LearnResult.ALREADY_KNOWN,
+                s.learn(LIGHTNING, Element.FIRE, MasteryTier.MASTER));
+    }
+
+    @Test
+    void learningTheFirstAbilityAutoEquipsItWithoutExplicitEquip() {
+        BenderState s = new BenderState();
+        s.awaken(Element.FIRE);
+        s.learn(JAB, Element.FIRE, MasteryTier.NOVICE);
+        assertEquals(JAB, s.getEquipped());
+    }
+
+    @Test
+    void learningASecondAbilityDoesNotChangeTheEquippedOne() {
+        BenderState s = new BenderState();
+        s.awaken(Element.FIRE);
+        s.setTier(MasteryTier.MASTER);
+        s.learn(JAB, Element.FIRE, MasteryTier.NOVICE);
+        s.learn(LIGHTNING, Element.FIRE, MasteryTier.MASTER);
+        assertEquals(JAB, s.getEquipped());
+    }
+
+    @Test
+    void forceElementToNoneResetsEverything() {
+        BenderState s = new BenderState();
+        s.awaken(Element.FIRE);
+        s.learn(JAB, Element.FIRE, MasteryTier.NOVICE);
+        s.forceElement(Element.NONE);
+        assertEquals(Element.NONE, s.getElement());
+        assertTrue(s.getLearned().isEmpty());
+        assertEquals("", s.getEquipped());
+        assertEquals(MasteryTier.NOVICE, s.getTier());
+    }
+
+    @Test
+    void forceElementCanOverrideAnExistingElement() {
+        BenderState s = new BenderState();
+        s.awaken(Element.FIRE);
+        s.forceElement(Element.WATER);
+        assertEquals(Element.WATER, s.getElement());
+    }
+
+    @Test
+    void freshStateWiresUpChiAndCooldowns() {
+        BenderState s = new BenderState();
+        assertEquals(BenderState.DEFAULT_MAX_CHI, s.chi().getMax());
+        assertEquals(BenderState.DEFAULT_MAX_CHI, s.chi().get());
+        assertTrue(s.cooldowns().isReady("anything"));
+    }
 }

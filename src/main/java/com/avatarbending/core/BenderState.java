@@ -47,8 +47,9 @@ public class BenderState {
     public LearnResult learn(String abilityId, Element required, MasteryTier requiredTier) {
         if (element == Element.NONE) return LearnResult.NOT_A_BENDER;
         if (element != required) return LearnResult.WRONG_ELEMENT;
+        if (learned.contains(abilityId)) return LearnResult.ALREADY_KNOWN;
         if (!tier.allows(requiredTier)) return LearnResult.TIER_TOO_LOW;
-        if (!learned.add(abilityId)) return LearnResult.ALREADY_KNOWN;
+        learned.add(abilityId);
         if (equipped.isEmpty()) equipped = abilityId;
         return LearnResult.LEARNED;
     }
