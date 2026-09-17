@@ -1,0 +1,45 @@
+Third-party credits
+===================
+
+playerAnimator (player-animation-lib-forge)
+--------------------------------------------
+Author:  KosmX
+License: MIT
+Source:  https://github.com/KosmX/minecraftPlayerAnimator
+
+Avatar: Bending Arts depends on playerAnimator 1.0.2-rc1+1.20 for custom
+player animations (bending stances, etc.).
+
+That release's `playerAnimator-common.mixins.json` declares
+`"compatibilityLevel": "JAVA_16"`, but its own mixin classes (including
+PlayerEntityMixin) are compiled to Java class file version 61 (Java 17).
+Mixin refuses to apply a mixin class above the compatibility level its own
+config declares, so the unmodified jar crashes the game before any mod can
+load.
+
+Because playerAnimator is MIT licensed, we repackage the upstream jar at
+build time (see `patchPlayerAnimMixinCompat` in build.gradle) with that one
+field corrected from JAVA_16 to JAVA_17. No class files or any other content
+are modified - only that single string in `playerAnimator-common.mixins.json`
+is rewritten. The patch task fails the build loudly if that field is not
+found where expected, rather than silently shipping an unpatched jar.
+
+That patched jar is then BUNDLED inside our own mod jar via Forge's JarJar
+mechanism (see `jarJar.enable()` and the `jarJar(...)` dependency in
+build.gradle): it is embedded at `META-INF/jarjar/` in
+`build/libs/avatarbending-<version>-all.jar`, with a `metadata.json`
+describing it, and Forge's own loader reads and loads it from inside our jar
+at runtime. A player only ever needs to download our single mod jar - they
+never install playerAnimator separately, and cannot accidentally reintroduce
+this crash by installing the official (still-broken) playerAnimator release
+themselves.
+
+GeckoLib is NOT bundled this way; it remains a normal, separate dependency
+that a player must install alongside our mod.
+
+GeckoLib
+--------
+Author:  Bernie / the GeckoLib team
+Source:  https://github.com/bernie-g/geckolib
+
+Used unmodified for animated 3D models.

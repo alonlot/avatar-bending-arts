@@ -123,7 +123,134 @@ repositories {
 
     maven { name = 'GeckoLib'; url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
     maven { name = 'KosmX';    url = 'https://maven.kosmx.dev/' }
+    // Holds only the build-time patched playerAnimator jar produced below.
+    // fg.deobf() refuses to deobfuscate a files(...)-backed dependency (it falls
+    // back to the raw/obfuscated jar, which breaks mixin refmap resolution), so
+    // the patched jar has to be handed to it as a normal Maven-style coordinate
+    // resolved from a repository - a flatDir repo is the simplest way to do that
+    // for a jar that only exists in our own build directory.
+    flatDir { dirs "$buildDir/patched-libs" }
 }
+
+// playerAnimator 1.0.2-rc1+1.20 ships an internally inconsistent
+// playerAnimator-common.mixins.json: it declares "compatibilityLevel": "JAVA_16"
+// while its own mixin classes (e.g. PlayerEntityMixin) are compiled to class
+// file version 61 (Java 17). Mixin refuses to load a mixin class above the
+// compatibility level its own config declares, which crashes runClient before
+// any mod initializes. playerAnimator is MIT licensed (see its own mods.toml),
+// so we repackage the upstream jar at build time with that one JSON field
+// corrected. See CREDITS.txt.
+//
+// The upstream jar is fetched with a plain HTTP GET rather than through
+// Gradle's own dependency/configuration machinery: resolving a configuration
+// eagerly (even inside afterEvaluate) was found to lock Gradle's repository
+// content filters and break ForgeGradle's own deobfuscation setup for
+// unrelated dependencies (geckolib included). A direct download avoids that
+// entirely; the only thing that goes through Gradle's normal dependency
+// resolution is the final patched jar below, via the flatDir repository.
+def playerAnimUpstreamVersion = '1.0.2-rc1+1.20'
+def playerAnimUpstreamUrl =
+        "https://maven.kosmx.dev/dev/kosmx/player-anim/player-animation-lib-forge/${playerAnimUpstreamVersion}/player-animation-lib-forge-${playerAnimUpstreamVersion}.jar"
+def playerAnimUpstreamCacheFile = file("$buildDir/patched-libs/upstream-player-animation-lib-forge-${playerAnimUpstreamVersion}.jar")
+
+// Deliberately not named the same as the real artifact, so this can never be
+// confused with (or accidentally satisfied by) the real coordinate on KosmX's
+// maven - it only ever exists in our own flatDir directory below. The version
+// is a sanitized stand-in for playerAnimUpstreamVersion (same numbers, "+"
+// replaced with "-") because Gradle's own dependency version parser - used by
+// the jarJar task below even for an exact pin - rejects "+" inside a version
+// string outright ("convert this to a maven compatible format"). This is
+// purely our own internal bookkeeping coordinate; it has no effect on the
+// embedded playerAnimator mod's own real version, which is unchanged inside
+// its own mods.toml.
+def patchedPlayerAnimArtifactId = 'player-animation-lib-forge-patched'
+def patchedPlayerAnimVersion = playerAnimUpstreamVersion.replace('+', '-')
+def patchedPlayerAnimJarFile = file("$buildDir/patched-libs/${patchedPlayerAnimArtifactId}-${patchedPlayerAnimVersion}.jar")
+
+def patchPlayerAnimatorMixinsJson = { File upstreamJar, File outFile ->
+    outFile.parentFile.mkdirs()
+    def targetEntryName = 'playerAnimator-common.mixins.json'
+    def marker = '"compatibilityLevel": "JAVA_16"'
+    def replacement = '"compatibilityLevel": "JAVA_17"'
+    boolean patchedEntry = false
+
+    new java.util.zip.ZipFile(upstreamJar).withCloseable { zin ->
+        new java.util.zip.ZipOutputStream(new FileOutputStream(outFile)).withCloseable { zout ->
+            zin.entries().each { entry ->
+                def newEntry = new java.util.zip.ZipEntry(entry.name)
+                zout.putNextEntry(newEntry)
+                if (!entry.directory) {
+                    if (entry.name == targetEntryName) {
+                        def text = zin.getInputStream(entry).getText('UTF-8')
+                        if (!text.contains(marker)) {
+                            throw new GradleException(
+                                "playerAnimator patch marker not found: expected to find '${marker}' inside " +
+                                "${targetEntryName} in ${upstreamJar.name}. Upstream must have changed - " +
+                                "update the patch logic in build.gradle before proceeding, rather than " +
+                                "shipping an unpatched jar."
+                            )
+                        }
+                        zout.write(text.replace(marker, replacement).getBytes('UTF-8'))
+                        patchedEntry = true
+                    } else {
+                        zin.getInputStream(entry).withCloseable { is -> is.transferTo(zout) }
+                    }
+                }
+                zout.closeEntry()
+            }
+        }
+    }
+
+    if (!patchedEntry) {
+        throw new GradleException(
+            "playerAnimator patch failed: ${targetEntryName} was not found at all inside " +
+            "${upstreamJar.name}. Refusing to produce an unpatched jar - update the patch logic " +
+            "in build.gradle to match the new upstream layout."
+        )
+    }
+}
+
+def fetchAndPatchPlayerAnimator = {
+    playerAnimUpstreamCacheFile.parentFile.mkdirs()
+    if (!playerAnimUpstreamCacheFile.exists()) {
+        logger.lifecycle("Downloading playerAnimator upstream jar to patch its mixin compatibilityLevel: ${playerAnimUpstreamUrl}")
+        new URL(playerAnimUpstreamUrl).withInputStream { input ->
+            playerAnimUpstreamCacheFile.withOutputStream { output -> output << input }
+        }
+    }
+    if (!patchedPlayerAnimJarFile.exists() ||
+            patchedPlayerAnimJarFile.lastModified() < playerAnimUpstreamCacheFile.lastModified()) {
+        patchPlayerAnimatorMixinsJson(playerAnimUpstreamCacheFile, patchedPlayerAnimJarFile)
+    }
+}
+
+// Run once, eagerly, at configuration time: the flatDir repository above
+// resolves the "implementation" dependency declared further down as soon as
+// Gradle needs the compile/run classpath, and that can happen before Gradle's
+// task-execution graph would otherwise have run patchPlayerAnimMixinCompat.
+// Running it here - as a plain HTTP fetch with no Gradle configuration
+// involved - guarantees the patched jar exists on disk before ANY task,
+// including compileJava and runClient's prepare tasks, resolves that
+// dependency, regardless of task ordering. Idempotent: the download is
+// skipped once cached, and re-patching is skipped once the patched jar is
+// already newer than the cached upstream jar.
+fetchAndPatchPlayerAnimator()
+
+// Also exposed as a real Gradle task, so it can be run/inspected on its own
+// (./gradlew patchPlayerAnimMixinCompat) and forces a fresh patch on demand.
+def patchPlayerAnimMixinCompat = tasks.register('patchPlayerAnimMixinCompat') {
+    group = 'build setup'
+    description = 'Repackages the upstream playerAnimator jar with its mixins.json compatibilityLevel corrected from JAVA_16 to JAVA_17 (see CREDITS.txt).'
+    outputs.file(patchedPlayerAnimJarFile)
+    doLast { fetchAndPatchPlayerAnimator() }
+}
+
+// Embed the patched playerAnimator jar inside our own mod jar via Forge's
+// JarJar mechanism, so a player only ever downloads our jar - they cannot
+// accidentally reintroduce the crash by installing the official (broken)
+// playerAnimator release themselves. GeckoLib stays a normal, separate,
+// unbundled dependency.
+jarJar.enable()
 
 dependencies {
     // Specify the version of Minecraft to use.
@@ -149,7 +276,22 @@ dependencies {
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
 
     implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.4')
-    implementation fg.deobf('dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20')
+    // Patched at build time - see fetchAndPatchPlayerAnimator/CREDITS.txt above.
+    // Resolved from the flatDir repo declared above, NOT the raw upstream
+    // coordinate (fetched directly over HTTP above so the patch step can read
+    // its original bytes without going through Gradle's own dependency
+    // resolution). A plain Maven-style coordinate notation is required here
+    // so fg.deobf() actually deobfuscates it for our compile/dev classpath,
+    // instead of silently using the un-deobfuscated jar.
+    implementation fg.deobf("avatarbending:${patchedPlayerAnimArtifactId}:${patchedPlayerAnimVersion}")
+    // Embed that same patched jar inside our built mod jar (see jarJar.enable()
+    // above) so end users never need to install playerAnimator separately, and
+    // cannot shadow it with the broken official release. Pinned to the exact
+    // version we just patched - not a range - since only this one patched
+    // artifact should ever satisfy it.
+    jarJar("avatarbending:${patchedPlayerAnimArtifactId}:[${patchedPlayerAnimVersion},${patchedPlayerAnimVersion}]") {
+        jarJar.pin(it, patchedPlayerAnimVersion)
+    }
 
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -218,5 +360,12 @@ publishing {
 }
 
 tasks.withType(JavaCompile).configureEach {
+    dependsOn patchPlayerAnimMixinCompat
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+// Belt-and-suspenders alongside the eager configuration-time patch call above:
+// explicitly order the run tasks after the patch task too.
+tasks.matching { it.name == 'runClient' || it.name == 'runServer' || it.name == 'runGameTestServer' }.configureEach {
+    dependsOn patchPlayerAnimMixinCompat
 }
