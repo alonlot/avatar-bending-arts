@@ -30,6 +30,13 @@ public class KeyBinds {
 
     private static int heldTicks = 0;
 
+    /**
+     * True once the wheel has been closed while WHEEL is still physically held (e.g. dismissed
+     * with Escape). Blocks the wheel from reopening until the key is genuinely released and
+     * pressed again, so an Escape-dismiss can't immediately reopen it on the very next tick.
+     */
+    private static boolean wheelConsumed = false;
+
     @Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD,
             value = Dist.CLIENT)
     public static class Registration {
@@ -46,13 +53,33 @@ public class KeyBinds {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) { heldTicks = 0; return; }
 
+        if (!WHEEL.isDown()) {
+            // The latch only exists to stop the wheel reopening while the key is still
+            // physically held after it was dismissed some other way (e.g. Escape); once the
+            // key is genuinely released there is nothing left to guard against.
+            wheelConsumed = false;
+        }
+
         // Must run before the `mc.screen != null` guard below: RadialScreen itself makes
         // mc.screen non-null while open, so releasing the key while that guard short-circuits
         // first would mean the wheel can never be closed.
-        if (WHEEL.isDown() && !(mc.screen instanceof RadialScreen)) {
+        //
+        // Gated on `mc.screen == null` (not just `!(mc.screen instanceof RadialScreen)`) so the
+        // wheel can never hijack a screen that is already open. KeyMapping#isDown() reflects
+        // the raw physical key state, which stays true while chat/a sign/an anvil/an inventory
+        // has keyboard focus - e.g. a player typing the letter R into chat - so excluding only
+        // RadialScreen itself isn't enough; any other open screen must also block it.
+        if (mc.screen == null && WHEEL.isDown() && !wheelConsumed) {
             RadialScreen.open();
-        } else if (!WHEEL.isDown() && mc.screen instanceof RadialScreen radial) {
-            radial.confirmAndClose();
+        } else if (mc.screen instanceof RadialScreen radial) {
+            if (!WHEEL.isDown()) {
+                radial.confirmAndClose();
+            }
+            // Whether it just closed above or is still open, the wheel is "spent" for this
+            // press: if something else closes it while WHEEL is still held (e.g. Escape), this
+            // stops it reopening on the very next tick purely because mc.screen went back to
+            // null - the key must be released and pressed again first.
+            wheelConsumed = true;
         }
 
         if (mc.screen != null) { heldTicks = 0; return; }
