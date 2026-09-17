@@ -6,6 +6,7 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.primitive.Targeting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,6 +15,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.BlockSnapshot;
 
@@ -44,7 +47,8 @@ public class FireFists implements ServerAbility {
 
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
-        Vec3 end = Targeting.lookPoint(player, RANGE);
+        BlockHitResult hit = Targeting.lookBlock(player, RANGE);
+        Vec3 end = hit.getLocation();
 
         // Placeholder trail: vanilla flame along the look vector.
         int steps = (int) (eye.distanceTo(end) * 2);
@@ -58,7 +62,7 @@ public class FireFists implements ServerAbility {
                 SoundSource.PLAYERS, 0.8f, 1.2f - charge * 0.4f);
 
         // Fire affects the world: the impact point ignites, per master spec 5.4.
-        igniteAt(level, player, end, charge);
+        igniteAt(level, player, hit, charge);
 
         LivingEntity target = Targeting.raycastEntity(player, RANGE);
         if (target != null) {
@@ -79,20 +83,30 @@ public class FireFists implements ServerAbility {
      * ever ignite. Goes through Forge's place event with the bending player as actor, so
      * claim mods and spawn protection veto it exactly as they veto flint and steel
      * (master spec 5.4).
+     *
+     * <p>The seed position is derived from the hit face, not the raw hit point: a
+     * {@link BlockHitResult}'s location sits exactly on the surface of the block it hit, so
+     * flooring it with {@link BlockPos#containing} lands back inside that same solid block
+     * whenever the ray travelled in a positive axis direction (looking at a wall on +Z, a
+     * ceiling on +Y, and so on - see the C-1 review finding). Stepping off the hit block in
+     * the direction of the hit face always lands in the air pocket the ray actually grazed.
      */
-    private static void igniteAt(ServerLevel level, ServerPlayer player, Vec3 point, float charge) {
-        BlockPos hit = BlockPos.containing(point);
+    private static void igniteAt(ServerLevel level, ServerPlayer player, BlockHitResult hitResult,
+                                  float charge) {
+        BlockPos seed = hitResult.getType() == HitResult.Type.MISS
+                ? BlockPos.containing(hitResult.getLocation())
+                : hitResult.getBlockPos().relative(hitResult.getDirection());
         int radius = charge > 0.5f ? 1 : 0; // radius 1 => full 3x3x3 volume, support-filtered below
 
-        for (BlockPos pos : BlockPos.betweenClosed(hit.offset(-radius, -radius, -radius),
-                                                   hit.offset(radius, radius, radius))) {
+        for (BlockPos pos : BlockPos.betweenClosed(seed.offset(-radius, -radius, -radius),
+                                                   seed.offset(radius, radius, radius))) {
             BlockPos target = pos.immutable();
             if (!level.getBlockState(target).isAir()) continue;
             if (!BaseFireBlock.canBePlacedAt(level, target, player.getDirection())) continue;
             BlockState fire = BaseFireBlock.getState(level, target);
             if (net.minecraftforge.event.ForgeEventFactory
                     .onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, target),
-                                  net.minecraft.core.Direction.UP)) {
+                                  Direction.UP)) {
                 continue; // a protection mod vetoed it
             }
             level.setBlockAndUpdate(target, fire);

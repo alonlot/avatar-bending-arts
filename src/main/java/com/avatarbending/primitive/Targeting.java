@@ -49,15 +49,24 @@ public final class Targeting {
         return best;
     }
 
-    /** The point the player is looking at, stopping at blocks, at most {@code range} away. */
-    public static Vec3 lookPoint(Player player, double range) {
+    /**
+     * The full block-clip result along the player's look vector, stopping at blocks, at most
+     * {@code range} away. Callers that need to know which face was hit (to seed a position on
+     * the correct side of it - see {@code FireFists#igniteAt}) must use this instead of
+     * {@link #lookPoint}, which throws that information away.
+     */
+    public static BlockHitResult lookBlock(Player player, double range) {
         Vec3 eye = player.getEyePosition();
         Vec3 end = eye.add(player.getLookAngle().scale(range));
-        var hit = player.level().clip(new net.minecraft.world.level.ClipContext(
+        return player.level().clip(new ClipContext(
                 eye, end,
-                net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                net.minecraft.world.level.ClipContext.Fluid.NONE,
+                ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,
                 player));
-        return hit.getLocation();
+    }
+
+    /** The point the player is looking at, stopping at blocks, at most {@code range} away. */
+    public static Vec3 lookPoint(Player player, double range) {
+        return lookBlock(player, range).getLocation();
     }
 }

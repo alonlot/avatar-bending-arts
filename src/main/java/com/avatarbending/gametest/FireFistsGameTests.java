@@ -271,6 +271,93 @@ public class FireFistsGameTests {
     }
 
     // ------------------------------------------------------------------
+    // Check 6c: C-1 regression - ignition on a +Z (wall) look direction.
+    //
+    // Targeting#lookBlock/FireFists#igniteAt used to seed the ignite volume with
+    // BlockPos.containing(hit.getLocation()), which floors the surface-exact hit point onto
+    // the wrong side of the face whenever the ray travels in a positive axis direction: here,
+    // z = 5.0 (the wall's near face) floors to z = 5, i.e. the wall block itself, which is
+    // never air, so igniteAt's `!isAir()` guard skipped every position and nothing ignited.
+    // Check 6a above only ever exercised the -Y (straight down) direction, where flooring
+    // happens to land on the correct side, which is exactly how this bug hid from that test.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void igniteAtBurnsWallOnPositiveZLookDirection(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        // Flammable so the seed position (adjacent to its near face) has support to catch
+        // fire on regardless of whether anything solid sits directly beneath it.
+        helper.setBlock(3, 1, 5, Blocks.OAK_PLANKS);
+        helper.setBlock(3, 2, 5, Blocks.OAK_PLANKS);
+
+        // Eye height at relY=1 lands the look-vector clip on the upper wall block (see the
+        // identical geometry in wallBlocksDamageAndIgnitionThroughCover above).
+        ServerPlayer caster = spawnCaster(helper, 3, 1, 2, 0f, 0f); // looking straight along +Z
+
+        castFireFists(caster, freshFireState(), 0f);
+
+        helper.assertTrue(helper.getBlockState(new BlockPos(3, 2, 4)).is(Blocks.FIRE),
+                "casting into a wall on the +Z axis must ignite the air in front of the wall's "
+                        + "near face, not the wall block itself (C-1)");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // Check 6d: C-1 regression - ignition on a +Y (ceiling) look direction.
+    //
+    // Same bug as 6c, mirrored onto the vertical axis: looking straight up, the hit point's
+    // y = 3.0 (the ceiling's underside) used to floor to y = 3, the ceiling block itself.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void igniteAtBurnsCeilingOnPositiveYLookDirection(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        // Flammable so the seed position (directly below it) has support to catch fire on.
+        helper.setBlock(3, 3, 3, Blocks.OAK_PLANKS);
+
+        ServerPlayer caster = spawnCaster(helper, 3, 1, 3, 0f, -90f); // looking straight up
+
+        castFireFists(caster, freshFireState(), 0f);
+
+        helper.assertTrue(helper.getBlockState(new BlockPos(3, 2, 3)).is(Blocks.FIRE),
+                "casting into a ceiling on the +Y axis must ignite the air below the ceiling's "
+                        + "underside, not the ceiling block itself (C-1)");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // Check 6e: a fully charged cast actually ignites more than a single block across the
+    // 3x3x3 volume. Every prior test only ever asserted "fire appeared somewhere" across a
+    // 3x3 scan; none confirmed the radius-1 expansion actually lights up more than one spot.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void chargedCastIgnitesMoreThanOneBlock(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        // A flammable 3x3 patch under the whole footprint the radius-1 volume can reach, so
+        // support is never the limiting factor - only the seed/radius logic is under test.
+        for (int x = 2; x <= 4; x++) {
+            for (int z = 2; z <= 4; z++) {
+                helper.setBlock(x, 0, z, Blocks.OAK_PLANKS);
+            }
+        }
+
+        ServerPlayer caster = spawnCaster(helper, 3, 1, 3, 0f, 90f); // looking straight down
+
+        castFireFists(caster, freshFireState(), 1f); // fully charged -> radius 1 -> full 3x3x3
+
+        int fireCount = 0;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (helper.getBlockState(new BlockPos(3 + dx, 1, 3 + dz)).is(Blocks.FIRE)) {
+                    fireCount++;
+                }
+            }
+        }
+        helper.assertTrue(fireCount > 1,
+                "a fully charged cast must ignite more than a single block across the 3x3x3 "
+                        + "volume (got " + fireCount + ")");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
     // Shared setup helpers.
     // ------------------------------------------------------------------
 
