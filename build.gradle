@@ -176,53 +176,116 @@ def patchedPlayerAnimJarFile = file("$buildDir/patched-libs/${patchedPlayerAnimA
 
 def patchPlayerAnimatorMixinsJson = { File upstreamJar, File outFile ->
     outFile.parentFile.mkdirs()
+    // Write to a temp file first and only rename it onto the real output on full success.
+    // Streaming straight into outFile meant a mid-write throw (or a killed/interrupted
+    // build) left a truncated jar behind that EXISTS and is NEWER than the upstream cache,
+    // so the staleness check below would then skip re-patching and hand that truncated jar
+    // straight to fg.deobf/jarJar on the next build.
+    File tmpFile = new File(outFile.parentFile, "${outFile.name}.tmp")
     def targetEntryName = 'playerAnimator-common.mixins.json'
     def marker = '"compatibilityLevel": "JAVA_16"'
     def replacement = '"compatibilityLevel": "JAVA_17"'
     boolean patchedEntry = false
 
-    new java.util.zip.ZipFile(upstreamJar).withCloseable { zin ->
-        new java.util.zip.ZipOutputStream(new FileOutputStream(outFile)).withCloseable { zout ->
-            zin.entries().each { entry ->
-                def newEntry = new java.util.zip.ZipEntry(entry.name)
-                zout.putNextEntry(newEntry)
-                if (!entry.directory) {
-                    if (entry.name == targetEntryName) {
-                        def text = zin.getInputStream(entry).getText('UTF-8')
-                        if (!text.contains(marker)) {
-                            throw new GradleException(
-                                "playerAnimator patch marker not found: expected to find '${marker}' inside " +
-                                "${targetEntryName} in ${upstreamJar.name}. Upstream must have changed - " +
-                                "update the patch logic in build.gradle before proceeding, rather than " +
-                                "shipping an unpatched jar."
-                            )
+    try {
+        new java.util.zip.ZipFile(upstreamJar).withCloseable { zin ->
+            new java.util.zip.ZipOutputStream(new FileOutputStream(tmpFile)).withCloseable { zout ->
+                zin.entries().each { entry ->
+                    def newEntry = new java.util.zip.ZipEntry(entry.name)
+                    zout.putNextEntry(newEntry)
+                    if (!entry.directory) {
+                        if (entry.name == targetEntryName) {
+                            def text = zin.getInputStream(entry).getText('UTF-8')
+                            if (!text.contains(marker)) {
+                                throw new GradleException(
+                                    "playerAnimator patch marker not found: expected to find '${marker}' inside " +
+                                    "${targetEntryName} in ${upstreamJar.name}. Upstream must have changed - " +
+                                    "update the patch logic in build.gradle before proceeding, rather than " +
+                                    "shipping an unpatched jar."
+                                )
+                            }
+                            zout.write(text.replace(marker, replacement).getBytes('UTF-8'))
+                            patchedEntry = true
+                        } else {
+                            zin.getInputStream(entry).withCloseable { is -> is.transferTo(zout) }
                         }
-                        zout.write(text.replace(marker, replacement).getBytes('UTF-8'))
-                        patchedEntry = true
-                    } else {
-                        zin.getInputStream(entry).withCloseable { is -> is.transferTo(zout) }
                     }
+                    zout.closeEntry()
                 }
-                zout.closeEntry()
             }
         }
-    }
 
-    if (!patchedEntry) {
-        throw new GradleException(
-            "playerAnimator patch failed: ${targetEntryName} was not found at all inside " +
-            "${upstreamJar.name}. Refusing to produce an unpatched jar - update the patch logic " +
-            "in build.gradle to match the new upstream layout."
-        )
+        if (!patchedEntry) {
+            throw new GradleException(
+                "playerAnimator patch failed: ${targetEntryName} was not found at all inside " +
+                "${upstreamJar.name}. Refusing to produce an unpatched jar - update the patch logic " +
+                "in build.gradle to match the new upstream layout."
+            )
+        }
+
+        if (outFile.exists() && !outFile.delete()) {
+            throw new GradleException("Could not remove stale patched jar at ${outFile} to replace it.")
+        }
+        if (!tmpFile.renameTo(outFile)) {
+            throw new GradleException("Could not move patched jar from ${tmpFile} to ${outFile}.")
+        }
+    } catch (Exception e) {
+        tmpFile.delete()
+        throw e
     }
+}
+
+// SHA-256 of player-animation-lib-forge-1.0.2-rc1+1.20.jar as fetched from
+// playerAnimUpstreamUrl above. These bytes are embedded, unmodified apart from the one JSON
+// field patched below, inside every jar we distribute (see jarJar.enable() and I3 in the
+// Task 7 review) - pinning and verifying the hash makes sure a compromised or MITM'd
+// maven.kosmx.dev can't smuggle different bytes into our published jar undetected.
+// Regenerate with: curl -sL -o pa.jar "<playerAnimUpstreamUrl>" && sha256sum pa.jar
+def playerAnimUpstreamSha256 = '4a624602ba90d305a4cdcfbde07c893466ddbc0a1210b559bf607bf715626cb0'
+
+def sha256Hex = { File f ->
+    def digest = java.security.MessageDigest.getInstance('SHA-256')
+    f.withInputStream { input ->
+        byte[] buf = new byte[8192]
+        int n
+        while ((n = input.read(buf)) != -1) digest.update(buf, 0, n)
+    }
+    digest.digest().collect { String.format('%02x', it) }.join()
 }
 
 def fetchAndPatchPlayerAnimator = {
     playerAnimUpstreamCacheFile.parentFile.mkdirs()
     if (!playerAnimUpstreamCacheFile.exists()) {
         logger.lifecycle("Downloading playerAnimator upstream jar to patch its mixin compatibilityLevel: ${playerAnimUpstreamUrl}")
-        new URL(playerAnimUpstreamUrl).withInputStream { input ->
-            playerAnimUpstreamCacheFile.withOutputStream { output -> output << input }
+        File tmpDownload = new File(playerAnimUpstreamCacheFile.parentFile, "${playerAnimUpstreamCacheFile.name}.tmp")
+        try {
+            def connection = new URL(playerAnimUpstreamUrl).openConnection()
+            connection.setConnectTimeout(30_000)
+            connection.setReadTimeout(30_000)
+            connection.inputStream.withCloseable { input ->
+                tmpDownload.withOutputStream { output -> output << input }
+            }
+
+            def actualSha256 = sha256Hex(tmpDownload)
+            if (actualSha256 != playerAnimUpstreamSha256) {
+                throw new GradleException(
+                    "playerAnimator upstream jar failed SHA-256 verification: expected " +
+                    "${playerAnimUpstreamSha256} but got ${actualSha256} for ${playerAnimUpstreamUrl}. " +
+                    "Refusing to use unverified bytes - if upstream genuinely republished this exact " +
+                    "version, verify the new jar out-of-band and update playerAnimUpstreamSha256 in " +
+                    "build.gradle; otherwise this may indicate a compromised or tampered download."
+                )
+            }
+
+            if (playerAnimUpstreamCacheFile.exists() && !playerAnimUpstreamCacheFile.delete()) {
+                throw new GradleException("Could not remove stale cached upstream jar at ${playerAnimUpstreamCacheFile}.")
+            }
+            if (!tmpDownload.renameTo(playerAnimUpstreamCacheFile)) {
+                throw new GradleException("Could not move downloaded jar from ${tmpDownload} to ${playerAnimUpstreamCacheFile}.")
+            }
+        } catch (Exception e) {
+            tmpDownload.delete()
+            throw e
         }
     }
     if (!patchedPlayerAnimJarFile.exists() ||
@@ -248,6 +311,7 @@ fetchAndPatchPlayerAnimator()
 def patchPlayerAnimMixinCompat = tasks.register('patchPlayerAnimMixinCompat') {
     group = 'build setup'
     description = 'Repackages the upstream playerAnimator jar with its mixins.json compatibilityLevel corrected from JAVA_16 to JAVA_17 (see CREDITS.txt).'
+    inputs.file(playerAnimUpstreamCacheFile)
     outputs.file(patchedPlayerAnimJarFile)
     doLast { fetchAndPatchPlayerAnimator() }
 }
@@ -356,7 +420,13 @@ tasks.named('jar', Jar).configure {
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
-            artifact jar
+            // Publish the jarJar output (avatarbending-<version>-all.jar), not the plain
+            // `jar` task's output: the plain jar does NOT contain the bundled/patched
+            // playerAnimator (no META-INF/jarjar/...), so publishing it would ship an
+            // artifact that either hard-fails on missing playerAnimator, or lets a user
+            // pair it with the official (still broken) upstream release - exactly the
+            // crash this bundling exists to prevent. See I4 in the Task 7 review.
+            artifact tasks.jarJar
         }
     }
     repositories {
