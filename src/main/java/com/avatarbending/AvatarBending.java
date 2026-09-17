@@ -18,6 +18,7 @@ public class AvatarBending {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         modBus.addListener(BenderCapability::registerCapabilities);
         modBus.addListener(this::commonSetup);
+        com.avatarbending.registry.ModItems.ITEMS.register(modBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
