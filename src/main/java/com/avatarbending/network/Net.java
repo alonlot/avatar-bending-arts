@@ -34,6 +34,13 @@ public final class Net {
         CHANNEL.registerMessage(id++, CUseAbilityPacket.class,
                 CUseAbilityPacket::encode, CUseAbilityPacket::decode, CUseAbilityPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        // Pinned client-to-server: without this, a modified client could send this packet as
+        // if it came from the server, and `handle` would run BenderState.equip() against
+        // whatever ServerPlayer the malicious payload names.
+        CHANNEL.registerMessage(id++, CEquipAbilityPacket.class,
+                CEquipAbilityPacket::encode, CEquipAbilityPacket::decode, CEquipAbilityPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {
