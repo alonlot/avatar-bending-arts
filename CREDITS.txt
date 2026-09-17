@@ -1,28 +1,44 @@
 Third-party credits
 ===================
 
+This file, plus the full licence text below, ships inside every jar we
+distribute (see src/main/resources/CREDITS.txt) so licence terms travel with
+the redistributed bytes, not just with our source repository.
+
 playerAnimator (player-animation-lib-forge)
 --------------------------------------------
 Author:  KosmX
-License: MIT
+License: MIT (full text below)
 Source:  https://github.com/KosmX/minecraftPlayerAnimator
 
 Avatar: Bending Arts depends on playerAnimator 1.0.2-rc1+1.20 for custom
 player animations (bending stances, etc.).
 
 That release's `playerAnimator-common.mixins.json` declares
-`"compatibilityLevel": "JAVA_16"`, but its own mixin classes (including
-PlayerEntityMixin) are compiled to Java class file version 61 (Java 17).
-Mixin refuses to apply a mixin class above the compatibility level its own
-config declares, so the unmodified jar crashes the game before any mod can
-load.
+`"compatibilityLevel": "JAVA_16"`, while its own mixin classes (including
+PlayerEntityMixin) are compiled to Java class file version 61 (Java 17) - the
+declared compatibility level and the actual bytecode are inconsistent.
+
+NOTE ON CAUSE: an earlier version of this file claimed this mismatch was what
+crashed runClient. That theory was disproven - the actual dev-environment
+crash was caused by playerAnimator's mixin refmap shipping SRG names that
+ForgeGradle's dev runtime (which uses named mappings) was not remapping, and
+the crash reproduced identically with the JSON field patched and unpatched.
+The refmap-remapping fix lives in build.gradle's run-config properties
+(`mixin.env.remapRefMap` / `mixin.env.refMapRemappingFile`), not in this
+patch. The compatibilityLevel/bytecode inconsistency described above is real
+and independent of that crash; the patch below is kept because the
+declaration genuinely contradicts the bytecode it describes, which is worth
+correcting regardless of whether it was ever observed to cause a failure on
+its own.
 
 Because playerAnimator is MIT licensed, we repackage the upstream jar at
 build time (see `patchPlayerAnimMixinCompat` in build.gradle) with that one
 field corrected from JAVA_16 to JAVA_17. No class files or any other content
 are modified - only that single string in `playerAnimator-common.mixins.json`
 is rewritten. The patch task fails the build loudly if that field is not
-found where expected, rather than silently shipping an unpatched jar.
+found where expected, rather than silently shipping an unpatched jar. The
+downloaded upstream jar is also verified against a pinned SHA-256 before use.
 
 That patched jar is then BUNDLED inside our own mod jar via Forge's JarJar
 mechanism (see `jarJar.enable()` and the `jarJar(...)` dependency in
@@ -40,6 +56,58 @@ that a player must install alongside our mod.
 GeckoLib
 --------
 Author:  Bernie / the GeckoLib team
+License: MIT (full text below)
 Source:  https://github.com/bernie-g/geckolib
 
 Used unmodified for animated 3D models.
+
+Full licence texts
+===================
+
+playerAnimator (KosmX) - MIT License
+-------------------------------------
+MIT License
+
+Copyright (c) 2022 KosmX
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+GeckoLib - MIT License
+-----------------------
+MIT License
+
+Copyright (c) 2026 GeckoLib
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
