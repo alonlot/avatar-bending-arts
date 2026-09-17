@@ -42,7 +42,8 @@ public record CUseAbilityPacket(String abilityId, float charge) {
                 if (ability.element() != state.getElement()) return;
                 if (!state.getTier().allows(ability.requiredTier())) return;
 
-                float charge = Math.max(0f, Math.min(1f, msg.charge()));
+                float rawCharge = Float.isFinite(msg.charge()) ? msg.charge() : 0f;
+                float charge = Math.max(0f, Math.min(1f, rawCharge));
                 float cost = ability.chiCost() * (1f + charge);
                 if (!state.chi().spend(cost)) return;
 

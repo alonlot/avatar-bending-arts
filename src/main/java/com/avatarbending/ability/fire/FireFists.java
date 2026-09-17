@@ -72,13 +72,17 @@ public class FireFists implements ServerAbility {
     }
 
     /**
-     * Sets the impact point alight. Goes through Forge's place event with the bending player
-     * as actor, so claim mods and spawn protection veto it exactly as they veto flint and
-     * steel (master spec 5.4).
+     * Sets the impact point alight. When charged past half, this scans a full 3x3x3 cube of
+     * block positions centered on the impact point (radius 1 in every axis, not a flat 3x3
+     * plane) - {@link BaseFireBlock#canBePlacedAt} then filters that cube down to only the
+     * positions that actually have solid support, so in practice far fewer than 27 blocks
+     * ever ignite. Goes through Forge's place event with the bending player as actor, so
+     * claim mods and spawn protection veto it exactly as they veto flint and steel
+     * (master spec 5.4).
      */
     private static void igniteAt(ServerLevel level, ServerPlayer player, Vec3 point, float charge) {
         BlockPos hit = BlockPos.containing(point);
-        int radius = charge > 0.5f ? 1 : 0;
+        int radius = charge > 0.5f ? 1 : 0; // radius 1 => full 3x3x3 volume, support-filtered below
 
         for (BlockPos pos : BlockPos.betweenClosed(hit.offset(-radius, -radius, -radius),
                                                    hit.offset(radius, radius, radius))) {

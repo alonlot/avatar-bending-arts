@@ -3,7 +3,10 @@ package com.avatarbending.primitive;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,11 +21,18 @@ public final class Targeting {
     public static LivingEntity raycastEntity(Player player, double range) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
-        Vec3 end = eye.add(look.scale(range));
-        AABB box = player.getBoundingBox().expandTowards(look.scale(range)).inflate(1.0);
+        Vec3 lineEnd = eye.add(look.scale(range));
+
+        // Stop the ray at the first solid block, so nothing behind cover can be hit.
+        BlockHitResult blockHit = player.level().clip(new ClipContext(
+                eye, lineEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        Vec3 end = blockHit.getType() == HitResult.Type.MISS ? lineEnd : blockHit.getLocation();
+        double limitSq = eye.distanceToSqr(end);
+
+        AABB box = player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1.0);
 
         LivingEntity best = null;
-        double bestDist = range * range;
+        double bestDist = limitSq;
         List<Entity> candidates = player.level().getEntities(player, box,
                 e -> e instanceof LivingEntity && e.isAlive() && e.isPickable());
 
@@ -31,7 +41,7 @@ public final class Targeting {
             var clip = hit.clip(eye, end);
             if (clip.isEmpty()) continue;
             double d = eye.distanceToSqr(clip.get());
-            if (d < bestDist) {
+            if (d <= limitSq && d < bestDist) {
                 bestDist = d;
                 best = (LivingEntity) e;
             }
