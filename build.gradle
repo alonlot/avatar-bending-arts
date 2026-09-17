@@ -74,6 +74,13 @@ minecraft {
             // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
             property 'forge.logging.console.level', 'debug'
 
+            // playerAnimator (and any other dependency shipping a mixin refmap) stores SRG
+            // names, while the ForgeGradle dev runtime uses named mappings. Tell Mixin to
+            // remap refmaps at runtime. Dev only - production runs SRG, where refmaps
+            // resolve as-is, so the shipped jar is unaffected.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
             mods {
                 "${mod_id}" {
                     source sourceSets.main
