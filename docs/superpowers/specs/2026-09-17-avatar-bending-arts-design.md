@@ -173,6 +173,49 @@ select (radial wheel) -> windup / charge (hold LMB) -> release -> recover
 This gives 12+ abilities real depth without 12 keybinds, and the charge mechanic gives
 animations time to read.
 
+### 5.4 World interaction — bending changes the world
+
+**Bending is not a cosmetic overlay. Every element genuinely affects the world, and those
+changes are permanent by default.** A firebender burns things down. A waterbender moves real
+water and leaves real ice. An earthbender reshapes terrain and it stays reshaped. This is a
+core requirement, not a configurable nicety.
+
+| Element | What it does to the world |
+|---|---|
+| **Fire** | ignites flammable blocks with real spreading fire; melts ice to water and removes snow; burns away leaves, grass and crops; lights campfires, candles, furnaces and TNT; **heat control** smelts in place — sand to glass, cobblestone to stone, clay to terracotta, ore to nothing but slag (canon: Baku the blacksmith heating steel between his palms) |
+| **Water** | picks up and places real water source blocks; freezes water to ice and ice back to water; waterlogs blocks; extinguishes fire; hydrates farmland and turns dirt to mud; lays snow in cold biomes; **plantbending** grows and drains real plants, leaving them withered |
+| **Earth** | raises, lowers, throws and removes every block in the `bendable` tag; tunnels; builds walls and pillars that stay; **earth compression** converts gravel to stone and stone to deepslate; **metalbending** moves metal blocks |
+| **Air** | pushes entities, items and projectiles; extinguishes fires and blows out candles; scatters snow layers; **gale slice** shears leaves, grass and flowers. Air deliberately does the least permanent terrain change — canon makes it the element of movement, not construction |
+
+**Three tiers of block effect**, used by all four elements:
+
+| Tier | What it is | World writes |
+|---|---|---|
+| **Construct** | a `BendingConstruct` entity carrying a `BlockState`, rendered with that block's model — rocks in flight, floating water, held walls, armour plates | none while in flight; **resolves into a real block on landing** |
+| **Permanent** (default) | the change stays: burnt ground, a raised pillar, placed ice, a dug tunnel | yes, lasting |
+| **Borrowed** (opt-in) | the change reverts after a duration, via the journal below | yes, then restored |
+
+**Safety that does not compromise the requirement.** These are performance and multiplayer
+courtesy, not restrictions on what bending can do:
+
+- **Protection mods are always honoured.** Every block edit is posted through Forge's
+  `BlockEvent.BreakEvent` / `BlockEvent.EntityPlaceEvent` with the bending player as actor, so
+  claim mods and vanilla spawn protection veto it exactly as they veto a pickaxe. A vetoed
+  block is skipped and the ability continues.
+- **Per-ability block caps**, configurable, so one move cannot try to move ten thousand blocks
+  and stall the server. This bounds cost, not capability.
+- **Unbendable list**: bedrock, obsidian, reinforced deepslate, end portal frame, spawners,
+  command blocks, and **anything with a block entity** (chests, furnaces, hoppers, signs,
+  beds) — so a storage room can never be dissolved and items can never be voided. Netherite
+  stands in for **platinum** and is unbendable by everyone, per canon.
+- **Nothing drops items.** Bending reshapes the world; it is not an item duplicator. A
+  destroyed construct is deleted, not dropped.
+- **The edit journal** still exists, but now serves the opt-in Borrowed tier and crash safety:
+  it lives in `SavedData` so an ability interrupted by a crash or `/stop` cannot strand a
+  half-finished hole.
+- **Config toggle** `world_edits`: `permanent` (default) / `reverting` / `constructs_only`,
+  for server owners who want the safer behaviour.
+
 ## 6. VFX engine
 
 Three layers, all behind a **Low / Medium / High / Ultra** config. Medium is default.

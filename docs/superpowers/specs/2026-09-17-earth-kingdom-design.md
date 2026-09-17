@@ -76,22 +76,29 @@ the risk of griefing and of stranded world edits. That risk is the rest of this 
 
 | Tier | What it is | World writes |
 |---|---|---|
-| **Construct** (default) | a `BendingConstruct` server entity carrying a `BlockState` and rendered with that block's model — thrown rocks, floating slabs, walls held in the air, armour plates, rock gloves | **none** |
-| **Borrowed** | earth that must genuinely leave or enter the terrain — a pillar out of the floor, a fissure, a tunnel, an earth wall grown from the ground | journalled, reverted |
-| **Permanent** | nothing | — |
+| **Construct** | a `BendingConstruct` server entity carrying a `BlockState` and rendered with that block's model — thrown rocks, floating slabs, walls held in the air, armour plates, rock gloves | none in flight; **resolves into a real block where it lands** |
+| **Permanent** (default) | earth that genuinely leaves or enters the terrain and **stays that way** — a pillar out of the floor, a fissure, a tunnel, a wall grown from the ground, a thrown boulder that lands | yes, lasting |
+| **Borrowed** (opt-in) | the same edits, but reverted after a duration, for servers that prefer it | journalled, reverted |
 
-There is no permanent tier. No earthbending ability leaves a lasting change to the world.
+**Earthbending permanently reshapes terrain. That is the point of the element** — an
+earthbender who cannot dig a tunnel that stays dug is not an earthbender. Permanence is the
+default; the Borrowed tier exists only for server owners who opt into it via the master
+spec's `world_edits` config. See master spec 5.4.
 
 ### 2.2 The edit journal
 
-Every borrowed change is written through one server-side service, never by an ability class
+Every world change is written through one server-side service, never by an ability class
 directly. The journal record is `(BlockPos, oldState, oldBlockEntityNbt, newState,
 expiryTick, ownerUUID, abilityId)`.
 
-- Restoration fires on **expiry**, on **chunk unload**, on **dimension unload** and on
-  **server shutdown**, whichever comes first.
-- The journal lives in `SavedData`, so a crash or a `/stop` mid-ability restores on next boot
-  rather than stranding a hole.
+Under the default **Permanent** tier the journal is still written, but only for crash safety
+and for an admin undo command — edits are not reverted on a timer. Under the opt-in
+**Borrowed** tier, restoration fires on **expiry**, on **chunk unload**, on **dimension
+unload** and on **server shutdown**, whichever comes first.
+
+- The journal lives in `SavedData`, so an ability interrupted by a crash or a `/stop` cannot
+  strand a half-finished hole — an in-flight, partially applied edit completes or rolls back
+  on next boot. A *completed* permanent edit stays.
 - Restoration is **state-and-NBT exact**; a borrowed block returns with its original state.
 - Constructs **never drop items** and borrowed blocks **never drop items**. Earthbending
   cannot be used to farm. Breaking a construct deletes it.

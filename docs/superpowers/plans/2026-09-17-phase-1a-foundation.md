@@ -1744,6 +1744,9 @@ public class FireFists implements ServerAbility {
         level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE,
                 SoundSource.PLAYERS, 0.8f, 1.2f - charge * 0.4f);
 
+        // Fire affects the world: the impact point ignites, per master spec 5.4.
+        igniteAt(level, player, end, charge);
+
         LivingEntity target = Targeting.raycastEntity(player, RANGE);
         if (target != null) {
             float damage = BASE_DAMAGE + (CHARGED_DAMAGE - BASE_DAMAGE) * charge;
@@ -1754,7 +1757,41 @@ public class FireFists implements ServerAbility {
                     6 + (int) (charge * 10), 0.2, 0.2, 0.2, 0.02);
         }
     }
+
+    /**
+     * Sets the impact point alight. Goes through Forge's place event with the bending player
+     * as actor, so claim mods and spawn protection veto it exactly as they veto flint and
+     * steel (master spec 5.4).
+     */
+    private static void igniteAt(ServerLevel level, ServerPlayer player, Vec3 point, float charge) {
+        BlockPos hit = BlockPos.containing(point);
+        int radius = charge > 0.5f ? 1 : 0;
+
+        for (BlockPos pos : BlockPos.betweenClosed(hit.offset(-radius, -radius, -radius),
+                                                   hit.offset(radius, radius, radius))) {
+            BlockPos target = pos.immutable();
+            if (!level.getBlockState(target).isAir()) continue;
+            if (!BaseFireBlock.canBePlacedAt(level, target, player.getDirection())) continue;
+            BlockState fire = BaseFireBlock.getState(level, target);
+            if (net.minecraftforge.event.ForgeEventFactory
+                    .onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, target),
+                                  net.minecraft.core.Direction.UP)) {
+                continue; // a protection mod vetoed it
+            }
+            level.setBlockAndUpdate(target, fire);
+        }
+    }
 }
+```
+
+Add these imports to `FireFists`:
+
+```java
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.util.BlockSnapshot;
 ```
 
 - [ ] **Step 5: Implement `Abilities`**
@@ -2022,8 +2059,9 @@ Then, with a mob in front of you:
 3. Tap **V** repeatedly — after the first shot it should briefly refuse to fire (the 8-tick cooldown).
 4. Keep firing until chi runs out — it must stop firing, then resume after a few seconds of regeneration.
 5. Die and respawn — `/bending learn` should not be needed again; the element and learned ability survive.
+6. **Fire the ability at a patch of grass or a wooden wall — it must catch fire and burn.** Charged shots ignite a 3x3. This is the master spec's 5.4 requirement that bending genuinely affects the world; fire that does not burn things is not firebending.
 
-If any of those five fail, the mechanical path is wrong and must be fixed before Plan 1B adds visuals on top of it.
+If any of those six fail, the mechanical path is wrong and must be fixed before Plan 1B adds visuals on top of it.
 
 - [ ] **Step 12: Run the full suite and commit**
 
