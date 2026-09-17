@@ -7,11 +7,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.common.util.INBTSerializable;
 import net.minecraftforge.common.util.LazyOptional;
 
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
+/**
+ * The {@code net.minecraft.*}-facing side of persistence. The actual format is owned by
+ * {@link BenderCodec}, which is Minecraft-free and unit tested directly; this class only
+ * converts between its {@code Map<String, Object>} form and {@link CompoundTag}, so there is
+ * exactly one implementation of the format itself.
+ */
 public class BenderData implements INBTSerializable<CompoundTag> {
     private final BenderState state = new BenderState();
 
@@ -23,42 +29,76 @@ public class BenderData implements INBTSerializable<CompoundTag> {
 
     @Override
     public CompoundTag serializeNBT() {
-        CompoundTag tag = new CompoundTag();
-        tag.putString(BenderCodec.ELEMENT, state.getElement().getSerializedName());
-        tag.putString(BenderCodec.TIER, state.getTier().getSerializedName());
-        tag.putString(BenderCodec.EQUIPPED, state.getEquipped());
-        tag.putFloat(BenderCodec.CHI, state.chi().get());
-        tag.putFloat(BenderCodec.CHI_MAX, state.chi().getMax());
-
-        ListTag learned = new ListTag();
-        state.getLearned().forEach(id -> learned.add(StringTag.valueOf(id)));
-        tag.put(BenderCodec.LEARNED, learned);
-
-        CompoundTag cooldowns = new CompoundTag();
-        state.cooldowns().snapshot().forEach(cooldowns::putInt);
-        tag.put(BenderCodec.COOLDOWNS, cooldowns);
-        return tag;
+        return toTag(BenderCodec.write(state));
     }
 
     @Override
     public void deserializeNBT(CompoundTag tag) {
-        state.forceElement(Element.byName(tag.getString(BenderCodec.ELEMENT)));
-        state.setTier(MasteryTier.byName(tag.getString(BenderCodec.TIER)));
+        applyTo(state, BenderCodec.read(toMap(tag)));
+    }
 
-        Set<String> learned = new LinkedHashSet<>();
-        ListTag list = tag.getList(BenderCodec.LEARNED, 8); // 8 = string tag
-        for (int i = 0; i < list.size(); i++) learned.add(list.getString(i));
-        state.restoreLearned(learned);
+    /** Copies every field BenderCodec.read produced onto the live, already-attached state. */
+    private static void applyTo(BenderState state, BenderState restored) {
+        state.forceElement(restored.getElement());
+        state.setTier(restored.getTier());
+        state.restoreLearned(restored.getLearned());
+        state.restoreEquipped(restored.getEquipped());
+        state.chi().setMax(restored.chi().getMax());
+        state.chi().setAbsolute(restored.chi().get());
+        state.cooldowns().restore(restored.cooldowns().snapshot());
+    }
 
-        state.restoreEquipped(tag.getString(BenderCodec.EQUIPPED));
+    private static CompoundTag toTag(Map<String, Object> flat) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString(BenderCodec.ELEMENT, String.valueOf(flat.get(BenderCodec.ELEMENT)));
+        tag.putString(BenderCodec.TIER, String.valueOf(flat.get(BenderCodec.TIER)));
+        tag.putString(BenderCodec.EQUIPPED, String.valueOf(flat.get(BenderCodec.EQUIPPED)));
+        tag.putFloat(BenderCodec.CHI, ((Number) flat.get(BenderCodec.CHI)).floatValue());
+        tag.putFloat(BenderCodec.CHI_MAX, ((Number) flat.get(BenderCodec.CHI_MAX)).floatValue());
 
-        if (tag.contains(BenderCodec.CHI_MAX)) state.chi().setMax(tag.getFloat(BenderCodec.CHI_MAX));
-        state.chi().setAbsolute(tag.contains(BenderCodec.CHI)
-                ? tag.getFloat(BenderCodec.CHI) : state.chi().getMax());
+        ListTag learned = new ListTag();
+        Object learnedObj = flat.get(BenderCodec.LEARNED);
+        if (learnedObj instanceof List<?> list) {
+            list.forEach(id -> learned.add(StringTag.valueOf(String.valueOf(id))));
+        }
+        tag.put(BenderCodec.LEARNED, learned);
 
-        CompoundTag cooldowns = tag.getCompound(BenderCodec.COOLDOWNS);
-        Map<String, Integer> restored = new HashMap<>();
-        for (String key : cooldowns.getAllKeys()) restored.put(key, cooldowns.getInt(key));
-        state.cooldowns().restore(restored);
+        CompoundTag cooldowns = new CompoundTag();
+        Object cooldownsObj = flat.get(BenderCodec.COOLDOWNS);
+        if (cooldownsObj instanceof Map<?, ?> map) {
+            map.forEach((k, v) -> { if (v instanceof Number n) cooldowns.putInt(String.valueOf(k), n.intValue()); });
+        }
+        tag.put(BenderCodec.COOLDOWNS, cooldowns);
+        return tag;
+    }
+
+    /**
+     * Only includes a key when the tag actually has it, so a partial/legacy tag maps onto a
+     * partial {@code Map} - matching what {@link BenderCodec#read} already expects for a
+     * missing field (fall back to a sensible default) rather than feeding it a manufactured
+     * zero/empty value that would look like real data.
+     */
+    private static Map<String, Object> toMap(CompoundTag tag) {
+        Map<String, Object> flat = new HashMap<>();
+        if (tag.contains(BenderCodec.ELEMENT)) flat.put(BenderCodec.ELEMENT, tag.getString(BenderCodec.ELEMENT));
+        if (tag.contains(BenderCodec.TIER)) flat.put(BenderCodec.TIER, tag.getString(BenderCodec.TIER));
+        if (tag.contains(BenderCodec.EQUIPPED)) flat.put(BenderCodec.EQUIPPED, tag.getString(BenderCodec.EQUIPPED));
+        if (tag.contains(BenderCodec.CHI)) flat.put(BenderCodec.CHI, tag.getFloat(BenderCodec.CHI));
+        if (tag.contains(BenderCodec.CHI_MAX)) flat.put(BenderCodec.CHI_MAX, tag.getFloat(BenderCodec.CHI_MAX));
+
+        if (tag.contains(BenderCodec.LEARNED)) {
+            List<String> learned = new ArrayList<>();
+            ListTag list = tag.getList(BenderCodec.LEARNED, 8); // 8 = string tag
+            for (int i = 0; i < list.size(); i++) learned.add(list.getString(i));
+            flat.put(BenderCodec.LEARNED, learned);
+        }
+
+        if (tag.contains(BenderCodec.COOLDOWNS)) {
+            Map<String, Object> cooldowns = new HashMap<>();
+            CompoundTag cdTag = tag.getCompound(BenderCodec.COOLDOWNS);
+            for (String key : cdTag.getAllKeys()) cooldowns.put(key, cdTag.getInt(key));
+            flat.put(BenderCodec.COOLDOWNS, cooldowns);
+        }
+        return flat;
     }
 }
