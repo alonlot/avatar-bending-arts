@@ -33,12 +33,19 @@ import java.util.UUID;
  *
  * <p>None of these tests drive {@code CUseAbilityPacket} over an actual network connection -
  * GameTests run headless with no client, so there is nothing to send a packet from. Instead
- * {@link #castFireFists} inlines the exact same validation-and-spend sequence
- * {@code CUseAbilityPacket.handle} performs (element/learned/cooldown/tier checks, chi spend,
- * cooldown set, then {@code ability.execute}), against a real {@link ServerPlayer}. That covers
- * the ability logic and the server-authority validation chain end to end; only the packet
- * encode/decode/dispatch plumbing itself is untested here (there is no GameTest-friendly way to
- * fabricate a {@code NetworkEvent.Context}), which is an acceptable gap for a headless harness.
+ * {@link #castFireFists} inlines {@code CUseAbilityPacket.handle}'s validation-and-spend
+ * sequence step for step: element/learned/cooldown checks, the
+ * {@code Abilities.REGISTRY.get(...)} lookup and {@code instanceof ServerAbility} narrowing,
+ * element/tier checks against the resolved ability, the {@code Float.isFinite} guard on the
+ * incoming charge before clamping it, the chi spend, the cooldown set, then
+ * {@code ability.execute} - against a real {@link ServerPlayer}. Keeping this copy byte-for-byte
+ * in step with the handler is a standing maintenance cost of this harness: if the two drift, say
+ * so here rather than leaving this claim stale. That covers the ability logic and the
+ * server-authority validation chain end to end; only the packet encode/decode/dispatch plumbing
+ * itself is untested here. A real {@code NetworkEvent.Context} can be fabricated headlessly -
+ * see {@code ScrollAndEquipGameTests} for the reflection-based approach - but this suite predates
+ * that technique and was left as inlined validation rather than being retrofitted, which is an
+ * acceptable gap for a headless harness so long as this javadoc says so plainly.
  *
  * <p>Players are built with {@link #newDetachedServerPlayer}, not
  * {@link GameTestHelper#makeMockServerPlayerInLevel()}: that vanilla helper drives the player
@@ -326,11 +333,14 @@ public class FireFistsGameTests {
         if (!state.hasLearned(FIRE_FISTS_ID)) return false;
         if (!state.cooldowns().isReady(FIRE_FISTS_ID)) return false;
 
-        ServerAbility ability = Abilities.FIRE_FISTS;
+        var maybe = Abilities.REGISTRY.get(FIRE_FISTS_ID);
+        if (maybe.isEmpty()) return false;
+        if (!(maybe.get() instanceof ServerAbility ability)) return false;
         if (ability.element() != state.getElement()) return false;
         if (!state.getTier().allows(ability.requiredTier())) return false;
 
-        float clampedCharge = Math.max(0f, Math.min(1f, charge));
+        float rawCharge = Float.isFinite(charge) ? charge : 0f;
+        float clampedCharge = Math.max(0f, Math.min(1f, rawCharge));
         float cost = ability.chiCost() * (1f + clampedCharge);
         if (!state.chi().spend(cost)) return false;
 
