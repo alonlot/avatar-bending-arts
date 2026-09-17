@@ -136,7 +136,17 @@ repositories {
     // the patched jar has to be handed to it as a normal Maven-style coordinate
     // resolved from a repository - a flatDir repo is the simplest way to do that
     // for a jar that only exists in our own build directory.
-    flatDir { dirs "$buildDir/patched-libs" }
+    //
+    // Lives under $rootDir/.gradle rather than $buildDir so `./gradlew clean` (which
+    // deletes $buildDir) doesn't also wipe this cache and force a re-download of the
+    // upstream jar on every clean build. $rootDir/.gradle is already git-ignored.
+    flatDir {
+        dirs "$rootDir/.gradle/patched-libs"
+        // This flatDir repo exists solely to serve our own build-time-patched
+        // playerAnimator artifact - scope it so it can never be asked to resolve
+        // (or silently satisfy) any other dependency.
+        content { includeModule("avatarbending", "player-animation-lib-forge-patched") }
+    }
 }
 
 // playerAnimator 1.0.2-rc1+1.20 ships an internally inconsistent
@@ -158,7 +168,7 @@ repositories {
 def playerAnimUpstreamVersion = '1.0.2-rc1+1.20'
 def playerAnimUpstreamUrl =
         "https://maven.kosmx.dev/dev/kosmx/player-anim/player-animation-lib-forge/${playerAnimUpstreamVersion}/player-animation-lib-forge-${playerAnimUpstreamVersion}.jar"
-def playerAnimUpstreamCacheFile = file("$buildDir/patched-libs/upstream-player-animation-lib-forge-${playerAnimUpstreamVersion}.jar")
+def playerAnimUpstreamCacheFile = file("$rootDir/.gradle/patched-libs/upstream-player-animation-lib-forge-${playerAnimUpstreamVersion}.jar")
 
 // Deliberately not named the same as the real artifact, so this can never be
 // confused with (or accidentally satisfied by) the real coordinate on KosmX's
@@ -172,7 +182,7 @@ def playerAnimUpstreamCacheFile = file("$buildDir/patched-libs/upstream-player-a
 // its own mods.toml.
 def patchedPlayerAnimArtifactId = 'player-animation-lib-forge-patched'
 def patchedPlayerAnimVersion = playerAnimUpstreamVersion.replace('+', '-')
-def patchedPlayerAnimJarFile = file("$buildDir/patched-libs/${patchedPlayerAnimArtifactId}-${patchedPlayerAnimVersion}.jar")
+def patchedPlayerAnimJarFile = file("$rootDir/.gradle/patched-libs/${patchedPlayerAnimArtifactId}-${patchedPlayerAnimVersion}.jar")
 
 def patchPlayerAnimatorMixinsJson = { File upstreamJar, File outFile ->
     outFile.parentFile.mkdirs()
@@ -393,6 +403,16 @@ tasks.named('processResources', ProcessResources).configure {
     }
 }
 
+// GameTest harness classes (and the fixture data they alone use) are dev/CI-only: nothing in
+// the shipped mod calls them at runtime, and Forge's @GameTestHolder discovery only matters
+// inside runGameTestServer, which runs against build/ output BEFORE this task packages it, not
+// against the packaged jar. Exclude them from what players actually download.
+def gameTestOnlyPatterns = [
+        'com/avatarbending/gametest/**',
+        'com/avatarbending/verification/**',
+        'data/avatarbending/structures/empty.nbt',
+]
+
 // Example for how to get properties into the manifest for reading at runtime.
 tasks.named('jar', Jar).configure {
     manifest {
@@ -407,8 +427,17 @@ tasks.named('jar', Jar).configure {
         ])
     }
 
+    exclude(gameTestOnlyPatterns)
+
     // This is the preferred method to reobfuscate your jar file
     finalizedBy 'reobfJar'
+}
+
+// The jarJar output (avatarbending-<version>-all.jar) is the one actually published and
+// distributed to players (see the publishing block below) - it must not ship the test
+// harness either.
+tasks.named('jarJar').configure {
+    exclude(gameTestOnlyPatterns)
 }
 
 // However if you are in a multi-project build, dev time needs unobfed jar files, so you can delay the obfuscation until publishing by doing:
