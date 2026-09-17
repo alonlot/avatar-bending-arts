@@ -59,4 +59,41 @@ class ChiPoolTest {
         pool.setMax(40f);
         assertEquals(40f, pool.get(), 0.001f);
     }
+
+    @Test
+    void setAbsoluteWithInRangeValueSetsExactly() {
+        ChiPool pool = new ChiPool(100f);
+        pool.setAbsolute(37f);
+        assertEquals(37f, pool.get(), 0.001f);
+    }
+
+    @Test
+    void setAbsoluteWithNegativeValueClampsToZero() {
+        ChiPool pool = new ChiPool(100f);
+        pool.setAbsolute(-20f);
+        assertEquals(0f, pool.get(), 0.001f);
+    }
+
+    @Test
+    void setAbsoluteWithValueAboveMaxClampsToMax() {
+        ChiPool pool = new ChiPool(100f);
+        pool.setAbsolute(500f);
+        assertEquals(100f, pool.get(), 0.001f);
+    }
+
+    @Test
+    void setFractionYieldsProportionOfMax() {
+        ChiPool pool = new ChiPool(100f);
+        pool.setFraction(0.5f);
+        assertEquals(50f, pool.get(), 0.001f);
+    }
+
+    @Test
+    void setFractionAboveOneClampsToMaxAndBelowZeroClampsToZero() {
+        ChiPool pool = new ChiPool(100f);
+        pool.setFraction(2f);
+        assertEquals(100f, pool.get(), 0.001f);
+        pool.setFraction(-1f);
+        assertEquals(0f, pool.get(), 0.001f);
+    }
 }

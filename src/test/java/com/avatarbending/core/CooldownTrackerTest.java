@@ -68,4 +68,15 @@ class CooldownTrackerTest {
         cd.set("a", 0);
         assertTrue(cd.isReady("a"));
     }
+
+    @Test
+    void clearEmptiesTheTracker() {
+        CooldownTracker cd = new CooldownTracker();
+        cd.set("a", 5);
+        cd.set("b", 3);
+        cd.clear();
+        assertTrue(cd.isReady("a"));
+        assertTrue(cd.isReady("b"));
+        assertTrue(cd.snapshot().isEmpty());
+    }
 }
