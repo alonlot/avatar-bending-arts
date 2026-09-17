@@ -96,6 +96,9 @@ public class FireFists implements ServerAbility {
         BlockPos seed = hitResult.getType() == HitResult.Type.MISS
                 ? BlockPos.containing(hitResult.getLocation())
                 : hitResult.getBlockPos().relative(hitResult.getDirection());
+        Direction placeFace = hitResult.getType() == HitResult.Type.MISS
+                ? Direction.UP
+                : hitResult.getDirection();
         int radius = charge > 0.5f ? 1 : 0; // radius 1 => full 3x3x3 volume, support-filtered below
 
         for (BlockPos pos : BlockPos.betweenClosed(seed.offset(-radius, -radius, -radius),
@@ -103,13 +106,20 @@ public class FireFists implements ServerAbility {
             BlockPos target = pos.immutable();
             if (!level.getBlockState(target).isAir()) continue;
             if (!BaseFireBlock.canBePlacedAt(level, target, player.getDirection())) continue;
+
+            // Forge's own canonical sequence (ForgeHooks#onPlaceItemIntoWorld): snapshot the
+            // pre-placement state, place the block, THEN post the event, restoring the
+            // snapshot if a listener vetoes it. Posting the event before setBlockAndUpdate (as
+            // this used to) hands every listener a snapshot whose getCurrentBlock() still
+            // reads air, since BlockSnapshot captures level state live at construction time -
+            // block-filtering/logging mods (CoreProtect/Ledger/Prism-style) would then log the
+            // placement as air instead of fire (I-2).
+            BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, target);
             BlockState fire = BaseFireBlock.getState(level, target);
-            if (net.minecraftforge.event.ForgeEventFactory
-                    .onBlockPlace(player, BlockSnapshot.create(level.dimension(), level, target),
-                                  Direction.UP)) {
-                continue; // a protection mod vetoed it
-            }
             level.setBlockAndUpdate(target, fire);
+            if (net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player, snapshot, placeFace)) {
+                snapshot.restore(true, false); // a protection mod vetoed it
+            }
         }
     }
 }
