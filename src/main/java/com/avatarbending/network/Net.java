@@ -3,9 +3,12 @@ package com.avatarbending.network;
 import com.avatarbending.AvatarBending;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.Optional;
 
 public final class Net {
     private static final String PROTOCOL = "1";
@@ -18,8 +21,12 @@ public final class Net {
     private Net() {}
 
     public static void register() {
+        // Direction is pinned explicitly: without it, Forge accepts this packet from either
+        // side, and a modified client could send it to a dedicated server, where `handle`
+        // would touch client-only classes (see SSyncBenderPacket/ClientSyncHandler).
         CHANNEL.registerMessage(id++, SSyncBenderPacket.class,
-                SSyncBenderPacket::encode, SSyncBenderPacket::decode, SSyncBenderPacket::handle);
+                SSyncBenderPacket::encode, SSyncBenderPacket::decode, SSyncBenderPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {
