@@ -58,6 +58,18 @@ public final class Net {
         CHANNEL.registerMessage(id++, SPlayVfxPacket.class,
                 SPlayVfxPacket::encode, SPlayVfxPacket::decode, SPlayVfxPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        // Plan 1C Task 5. Client-to-server: stamps the server-side charge start (the charge is
+        // never taken from the client) and broadcasts WINDUP.
+        CHANNEL.registerMessage(id++, CBeginChargePacket.class,
+                CBeginChargePacket::encode, CBeginChargePacket::decode, CBeginChargePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        // Plan 1C Task 5. Server-to-client: ClientAnimationHandler touches playerAnimator, which
+        // must never load on a dedicated server - same pattern as SPlayVfxPacket above.
+        CHANNEL.registerMessage(id++, SPlayAnimationPacket.class,
+                SPlayAnimationPacket::encode, SPlayAnimationPacket::decode, SPlayAnimationPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {

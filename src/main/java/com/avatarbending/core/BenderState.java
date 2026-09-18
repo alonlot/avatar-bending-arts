@@ -78,4 +78,11 @@ public class BenderState {
 
     public ChiPool chi() { return chi; }
     public CooldownTracker cooldowns() { return cooldowns; }
+
+    // Plan 1C Task 5 (ruling P12): transient server-side charge start. Deliberately NOT in
+    // BenderCodec, so it is never persisted, never synced and dropped by every NBT round trip.
+    private ChargeClock.Start chargeStart;
+    public ChargeClock.Start chargeStart() { return chargeStart; }
+    public void stampChargeStart(String abilityId, int serverTick) { chargeStart = new ChargeClock.Start(abilityId, serverTick); }
+    public void clearChargeStart() { chargeStart = null; }
 }

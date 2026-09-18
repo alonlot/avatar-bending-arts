@@ -1,0 +1,272 @@
+package com.avatarbending.gametest;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.core.BenderData;
+import com.avatarbending.core.BenderState;
+import com.avatarbending.core.ChargeClock;
+import com.avatarbending.core.Element;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.network.AnimationSync;
+import com.avatarbending.network.CBeginChargePacket;
+import com.avatarbending.network.CUseAbilityPacket;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+
+/**
+ * Server-authoritative charge (Plan 1C Task 5, amendment C / ruling P12), driven through the REAL
+ * handler logic: {@link CBeginChargePacket#begin} and {@link CUseAbilityPacket#release} are the
+ * exact methods the packet handlers call, taking a real {@link ServerPlayer}. Only the packet
+ * decode/dispatch is skipped (see {@code FireFistsGameTests}' javadoc for why GameTests cannot
+ * send packets).
+ *
+ * <p>Players get a channel-less {@link Connection} exactly like {@code ScrollAndEquipGameTests}:
+ * {@code release} calls {@code BenderCapability.sync}, which writes to the player's connection.
+ * They are never added to the level, so nothing ticks their cooldowns or chi: every chi delta
+ * measured here is exactly what one release spent.
+ *
+ * <p>Fire Fists: chi cost 6 x (1 + charge); damage 3 (charge 0) to 9 (charge 1).
+ */
+@GameTestHolder(AvatarBending.MODID)
+@PrefixGameTestTemplate(false)
+public class ChargeAuthorityGameTests {
+
+    private static final int WIDTH = 16;
+    private static final int DEPTH = 12;
+    private static final String FIRE_FISTS_ID = "avatarbending:fire_fists";
+    private static final String OTHER_ID = "avatarbending:some_other_ability";
+    private static final float BASE_CHI = 6f;
+    /** Enough server ticks after a begin for a full charge, with margin. */
+    private static final int FULL_HOLD_TICKS = ChargeClock.MAX_CHARGE_TICKS + 2;
+
+    private ChargeAuthorityGameTests() {}
+
+    // (a) A cheat client claims charge 1.0 with no begin: base damage, base chi.
+    @GameTest(template = "empty")
+    public static void cheatReleaseWithoutBeginDealsBaseDamageAndCostsBaseChi(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer cheat = caster(helper, 2);
+        ServerPlayer tap = caster(helper, 10);
+        LivingEntity cheatTarget = zombie(helper, 2);
+        LivingEntity tapTarget = zombie(helper, 10);
+
+        float cheatDamage = damageOf(cheatTarget, () -> {
+            var r = CUseAbilityPacket.release(cheat, FIRE_FISTS_ID, 1.0f);
+            helper.assertTrue(r.fired(), "the cheat release is still a legal tap and must fire");
+            helper.assertTrue(r.charge() == 0f, "no begin -> server charge 0, got " + r.charge());
+        });
+        float tapDamage = damageOf(tapTarget, () -> CUseAbilityPacket.release(tap, FIRE_FISTS_ID, 0f));
+
+        helper.assertTrue(chiSpent(cheat) == BASE_CHI,
+                "a claimed charge of 1.0 must cost base chi (6), spent " + chiSpent(cheat));
+        helper.assertTrue(cheatDamage > 0f, "the cheat release must still hit");
+        helper.assertTrue(Math.abs(cheatDamage - tapDamage) < 1e-4f,
+                "a claimed charge of 1.0 must deal exactly a tap's damage (cheat=" + cheatDamage
+                        + ", tap=" + tapDamage + ")");
+        helper.succeed();
+    }
+
+    // (b) An honest hold: begin, wait >= MAX_CHARGE_TICKS server ticks, release claiming 0.
+    @GameTest(template = "empty")
+    public static void honestHoldDealsChargedDamageAndCostsDoubleChi(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer holder = caster(helper, 2);
+        ServerPlayer tap = caster(helper, 10);
+        helper.assertTrue(CBeginChargePacket.begin(holder, FIRE_FISTS_ID), "the begin must be accepted");
+
+        helper.runAfterDelay(FULL_HOLD_TICKS, () -> {
+            LivingEntity holdTarget = zombie(helper, 2);
+            LivingEntity tapTarget = zombie(helper, 10);
+            float holdDamage = damageOf(holdTarget, () -> {
+                var r = CUseAbilityPacket.release(holder, FIRE_FISTS_ID, 0f);
+                helper.assertTrue(r.fired(), "the held release must fire");
+                helper.assertTrue(r.charge() == 1f, "a full server-timed hold must be charge 1, got " + r.charge());
+            });
+            float tapDamage = damageOf(tapTarget, () -> CUseAbilityPacket.release(tap, FIRE_FISTS_ID, 0f));
+
+            helper.assertTrue(chiSpent(holder) == 2 * BASE_CHI,
+                    "a full charge must cost double chi (12), spent " + chiSpent(holder));
+            helper.assertTrue(holdDamage > tapDamage,
+                    "a full server-timed hold must out-damage a tap even though the client claimed 0 "
+                            + "(hold=" + holdDamage + ", tap=" + tapDamage + ")");
+            helper.succeed();
+        });
+    }
+
+    // (c) A start for ability A never charges a release of ability B.
+    @GameTest(template = "empty")
+    public static void beginForOneAbilityDoesNotChargeAnother(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer realBegin = caster(helper, 2);
+        ServerPlayer otherStart = caster(helper, 10);
+        helper.assertTrue(CBeginChargePacket.begin(realBegin, FIRE_FISTS_ID), "the begin must be accepted");
+
+        helper.runAfterDelay(FULL_HOLD_TICKS, () -> {
+            // Real begin of fire_fists, fully held, then a release naming another id.
+            var r1 = CUseAbilityPacket.release(realBegin, OTHER_ID, 1.0f);
+            helper.assertTrue(r1.charge() == 0f,
+                    "a fire_fists start must not charge a release of another id, got " + r1.charge());
+
+            // Only fire_fists exists today, so a start for another ability (what a begin of a
+            // Plan 1D ability will stamp) is set directly; the real release must then charge 0.
+            state(otherStart).stampChargeStart(OTHER_ID,
+                    otherStart.server.getTickCount() - FULL_HOLD_TICKS);
+            var r2 = CUseAbilityPacket.release(otherStart, FIRE_FISTS_ID, 1.0f);
+            helper.assertTrue(r2.fired(), "the fire_fists release must fire");
+            helper.assertTrue(r2.charge() == 0f,
+                    "a start for another ability must not charge fire_fists, got " + r2.charge());
+            helper.assertTrue(chiSpent(otherStart) == BASE_CHI,
+                    "the mismatched release must cost base chi, spent " + chiSpent(otherStart));
+            helper.succeed();
+        });
+    }
+
+    // (d) After a release, a second release without a new begin has charge 0.
+    @GameTest(template = "empty")
+    public static void secondReleaseWithoutNewBeginHasZeroCharge(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = caster(helper, 2);
+        helper.assertTrue(CBeginChargePacket.begin(player, FIRE_FISTS_ID), "the begin must be accepted");
+
+        helper.runAfterDelay(FULL_HOLD_TICKS, () -> {
+            var first = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 1.0f);
+            helper.assertTrue(first.fired() && first.charge() == 1f,
+                    "the held release must fire fully charged, got " + first);
+            clearCooldown(player);
+            float chiBeforeSecond = state(player).chi().get();
+
+            var second = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 1.0f);
+            helper.assertTrue(second.fired(), "the second release must fire (cooldown was cleared)");
+            helper.assertTrue(second.charge() == 0f,
+                    "a release must consume the start; the next one charges 0, got " + second.charge());
+            float spent = chiBeforeSecond - state(player).chi().get();
+            helper.assertTrue(spent == BASE_CHI, "the second release must cost base chi, spent " + spent);
+            helper.succeed();
+        });
+    }
+
+    // A REFUSED release consumes the start too (ruling P12: "after every release attempt").
+    @GameTest(template = "empty")
+    public static void refusedReleaseAlsoConsumesTheStart(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = caster(helper, 2);
+        helper.assertTrue(CBeginChargePacket.begin(player, FIRE_FISTS_ID), "the begin must be accepted");
+        state(player).cooldowns().set(FIRE_FISTS_ID, 1000);
+
+        helper.runAfterDelay(FULL_HOLD_TICKS, () -> {
+            var refused = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 1.0f);
+            helper.assertFalse(refused.fired(), "a release on cooldown must be refused");
+            helper.assertTrue(state(player).chargeStart() == null,
+                    "a refused release must still clear the charge start");
+            clearCooldown(player);
+            var next = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 1.0f);
+            helper.assertTrue(next.fired() && next.charge() == 0f,
+                    "the release after a refused one must charge 0, got " + next);
+            helper.succeed();
+        });
+    }
+
+    // Begin validation: an unusable ability is refused AND wipes any earlier start.
+    @GameTest(template = "empty")
+    public static void refusedBeginStampsNothingAndClearsAStaleStart(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = caster(helper, 2);
+        helper.assertTrue(CBeginChargePacket.begin(player, FIRE_FISTS_ID), "the valid begin must be accepted");
+        helper.assertTrue(state(player).chargeStart() != null
+                        && FIRE_FISTS_ID.equals(state(player).chargeStart().abilityId()),
+                "a valid begin must stamp a start for that ability");
+
+        helper.assertFalse(CBeginChargePacket.begin(player, OTHER_ID),
+                "a begin for an unlearned/unregistered ability must be refused");
+        helper.assertTrue(state(player).chargeStart() == null,
+                "a refused begin must clear the earlier start, not leave it for a later tap");
+        helper.succeed();
+    }
+
+    // P13 fallback plumbing: the real ServerVfxEmitter counts a cast's emissions.
+    @GameTest(template = "empty")
+    public static void releaseCountsVfxEmissionsForTheFallbackDecision(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = caster(helper, 2);
+        int before = AnimationSync.vfxEmissions(player);
+        var fired = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 0f);
+        helper.assertTrue(fired.fired(), "the cast must fire");
+        helper.assertTrue(AnimationSync.vfxEmissions(player) == before + 1,
+                "Fire Fists emits one FlameTrail, which ServerVfxEmitter must count (so no fallback RELEASE)");
+
+        int afterCast = AnimationSync.vfxEmissions(player);
+        var refused = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 0f); // on cooldown
+        helper.assertFalse(refused.fired(), "the immediate second cast must be refused");
+        helper.assertTrue(AnimationSync.vfxEmissions(player) == afterCast,
+                "a refused cast emits nothing");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // Helpers.
+    // ------------------------------------------------------------------
+
+    private static void floor(GameTestHelper helper) {
+        Abilities.bootstrap();
+        for (int x = 0; x < WIDTH; x++) {
+            for (int z = 0; z < DEPTH; z++) {
+                helper.setBlock(x, 0, z, Blocks.STONE);
+            }
+        }
+    }
+
+    /** A networked fire bender with fire_fists learned, at (laneX, 1, 2) facing +Z. */
+    private static ServerPlayer caster(GameTestHelper helper, int laneX) {
+        var level = helper.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "avatarbending-test"));
+        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
+        BlockPos abs = helper.absolutePos(new BlockPos(laneX, 1, 2));
+        player.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0f, 0f);
+
+        BenderState state = state(player);
+        state.forceElement(Element.FIRE);
+        state.setTier(MasteryTier.NOVICE);
+        state.learn(FIRE_FISTS_ID, Element.FIRE, MasteryTier.NOVICE);
+        return player;
+    }
+
+    /** A zombie on the caster's look vector (tall enough to reach eye height, see FireFistsGameTests). */
+    private static LivingEntity zombie(GameTestHelper helper, int laneX) {
+        return helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(laneX, 1, 6));
+    }
+
+    private static float damageOf(LivingEntity target, Runnable cast) {
+        float before = target.getHealth();
+        cast.run();
+        return before - target.getHealth();
+    }
+
+    private static BenderState state(ServerPlayer player) {
+        return BenderData.of(player).resolve()
+                .orElseThrow(() -> new IllegalStateException("BenderData not attached")).state();
+    }
+
+    private static float chiSpent(ServerPlayer player) {
+        return BenderState.DEFAULT_MAX_CHI - state(player).chi().get();
+    }
+
+    /** Ticks the cooldown down to ready, as BenderCapability#tickPlayer would. */
+    private static void clearCooldown(ServerPlayer player) {
+        var cooldowns = state(player).cooldowns();
+        for (int i = 0; i < 10_000 && !cooldowns.isReady(FIRE_FISTS_ID); i++) cooldowns.tick();
+    }
+}

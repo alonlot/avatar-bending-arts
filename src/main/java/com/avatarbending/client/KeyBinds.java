@@ -1,9 +1,13 @@
 package com.avatarbending.client;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.client.anim.ChargePrediction;
 import com.avatarbending.core.BenderData;
+import com.avatarbending.core.ChargeClock;
+import com.avatarbending.network.CBeginChargePacket;
 import com.avatarbending.network.CUseAbilityPacket;
 import com.avatarbending.network.Net;
+import com.avatarbending.primitive.ChargeInput;
 import com.avatarbending.primitive.WheelInput;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
@@ -19,8 +23,6 @@ import org.lwjgl.glfw.GLFW;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
 public class KeyBinds {
 
-    public static final int MAX_CHARGE_TICKS = 30;
-
     public static final KeyMapping BEND = new KeyMapping(
             "key.avatarbending.bend", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.avatarbending");
@@ -29,7 +31,10 @@ public class KeyBinds {
             "key.avatarbending.wheel", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.avatarbending");
 
-    private static int heldTicks = 0;
+    /** BEND hold/release decisions (Plan 1C Task 5). MAX_CHARGE_TICKS lives in core (P10). */
+    private static final ChargeInput CHARGE = new ChargeInput(ChargeClock.MAX_CHARGE_TICKS);
+    /** The ability whose charge began on key-down; null when not charging or nothing equipped. */
+    private static String chargingAbility = null;
 
     /**
      * True from the moment the wheel opens until the wheel key is genuinely released (see
@@ -52,7 +57,7 @@ public class KeyBinds {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) { heldTicks = 0; return; }
+        if (mc.player == null) { CHARGE.tick(false, false, false); chargingAbility = null; return; }
 
         // The tick handler only ever OPENS the wheel. Closing on release is RadialScreen's job
         // (keyReleased / its own tick poll): Minecraft.setScreen calls KeyMapping.releaseAll()
@@ -77,23 +82,38 @@ public class KeyBinds {
                     physKnown, physDown);
         }
 
-        if (mc.screen != null) { heldTicks = 0; return; }
-
-        if (BEND.isDown()) {
-            if (heldTicks < MAX_CHARGE_TICKS) heldTicks++;
-            return;
+        // Any open screen (including the wheel just opened above) abandons a hold: setScreen
+        // calls KeyMapping.releaseAll(), so BEND reads "up" here, and that must never cast.
+        switch (CHARGE.tick(true, mc.screen != null, BEND.isDown())) {
+            case BEGIN -> beginCharge(mc);
+            case RELEASE -> releaseCharge(CHARGE.releasedCharge());
+            case ABANDON -> abandonCharge(mc);
+            case NONE -> { }
         }
+    }
 
-        if (heldTicks > 0) {
-            float charge = Math.min(1f, heldTicks / (float) MAX_CHARGE_TICKS);
-            heldTicks = 0;
-            BenderData.of(mc.player).ifPresent(data -> {
-                String equipped = data.state().getEquipped();
-                if (!equipped.isEmpty()) {
-                    Net.sendToServer(new CUseAbilityPacket(equipped, charge));
-                }
-            });
-        }
+    /** Key-down: predict the windup locally (zero latency, master spec 5.1), tell the server. */
+    private static void beginCharge(Minecraft mc) {
+        String equipped = BenderData.of(mc.player).resolve()
+                .map(data -> data.state().getEquipped()).orElse("");
+        chargingAbility = equipped.isEmpty() ? null : equipped;
+        if (chargingAbility == null) return;
+        ChargePrediction.predictWindup(mc.player, chargingAbility);
+        Net.sendToServer(new CBeginChargePacket(chargingAbility));
+    }
+
+    /** Key-up: cast. The charge sent is only the client's estimate; the server ignores it. */
+    private static void releaseCharge(float clientCharge) {
+        String ability = chargingAbility;
+        chargingAbility = null;
+        if (ability != null) Net.sendToServer(new CUseAbilityPacket(ability, clientCharge));
+    }
+
+    /** A screen opened mid-hold: recover locally, send no cast. */
+    private static void abandonCharge(Minecraft mc) {
+        String ability = chargingAbility;
+        chargingAbility = null;
+        if (ability != null) ChargePrediction.abandon(mc.player, ability);
     }
 
     /** True if the raw (GLFW) state of this mapping's bound key can be read. */
