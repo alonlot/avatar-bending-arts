@@ -1,0 +1,60 @@
+package com.avatarbending.primitive;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class AnimationBindingTest {
+
+    private static final String FIRE_FISTS = "avatarbending:fire_fists";
+
+    private AnimationBinding binding;
+
+    @BeforeEach
+    void setUp() {
+        binding = new AnimationBinding();
+        binding.register(FIRE_FISTS, new AnimationClipSet(
+                "avatarbending:fire_fists_windup",
+                "avatarbending:fire_fists_charge_loop",
+                "avatarbending:fire_fists_release",
+                null));
+    }
+
+    @Test
+    void clipForReturnsTheRegisteredClip() {
+        assertEquals("avatarbending:fire_fists_windup",
+                binding.clipFor(FIRE_FISTS, AnimationPhase.WINDUP).orElseThrow());
+        assertEquals("avatarbending:fire_fists_release",
+                binding.clipFor(FIRE_FISTS, AnimationPhase.RELEASE).orElseThrow());
+    }
+
+    @Test
+    void recoverNeverResolvesToAClip() {
+        assertTrue(binding.clipFor(FIRE_FISTS, AnimationPhase.RECOVER).isEmpty(),
+                "recovery is the tail of the release clip, not its own registered clip");
+    }
+
+    @Test
+    void missingOptionalSlotIsEmptyNotNull() {
+        assertTrue(binding.clipFor(FIRE_FISTS, AnimationPhase.MODIFIER).isEmpty());
+    }
+
+    @Test
+    void unknownAbilityIsEmptyForEveryPhase() {
+        for (AnimationPhase phase : AnimationPhase.values()) {
+            assertTrue(binding.clipFor("avatarbending:nope", phase).isEmpty());
+        }
+    }
+
+    @Test
+    void registeringADuplicateIdThrows() {
+        AnimationClipSet again = new AnimationClipSet("a", null, "b", null);
+        assertThrows(IllegalArgumentException.class, () -> binding.register(FIRE_FISTS, again));
+    }
+
+    @Test
+    void getReturnsTheWholeClipSet() {
+        AnimationClipSet set = binding.get(FIRE_FISTS).orElseThrow();
+        assertEquals("avatarbending:fire_fists_charge_loop", set.loop());
+    }
+}
