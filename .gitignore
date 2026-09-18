@@ -7,3 +7,7 @@ run-data/
 eclipse/
 logs/
 .superpowers/
+
+# Structure viewer: regenerated asset cache and renders (export_assets.py output)
+.claude/skills/rendering-minecraft-structures/textured/build/
+__pycache__/
