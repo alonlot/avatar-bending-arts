@@ -15,12 +15,17 @@ public final class FireBlocks {
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, AvatarBending.MODID);
 
+    // TRIAL_BLOCK_NOTE: both Dancing Dragon trial blocks use bedrock-style strength
+    // (-1 hardness = unbreakable by players, 3,600,000 blast resistance = immune to
+    // explosions). They have no loot table, so breaking one would permanently soft-lock the
+    // sunstone chamber's trial.
+
     /** Dancing Dragon pressure foot-pad (Fire spec section 3). */
     public static final RegistryObject<Block> DRAGON_STEP_PLATE = BLOCKS.register(
             "dragon_step_plate",
             () -> new DragonStepPlateBlock(Block.Properties.of()
                     .mapColor(MapColor.STONE)
-                    .strength(3.0f, 6.0f)
+                    .strength(-1.0f, 3600000.0f) // unbreakable: see TRIAL_BLOCK_NOTE
                     .sound(SoundType.STONE)
                     .noOcclusion()));
 
@@ -29,7 +34,7 @@ public final class FireBlocks {
             "rising_pedestal",
             () -> new RisingPedestalBlock(Block.Properties.of()
                     .mapColor(MapColor.SAND)
-                    .strength(4.0f, 1200.0f) // survives the glue-geyser trap; not player-breakable in practice
+                    .strength(-1.0f, 3600000.0f) // unbreakable: see TRIAL_BLOCK_NOTE
                     .sound(SoundType.STONE)
                     .noOcclusion()));
 

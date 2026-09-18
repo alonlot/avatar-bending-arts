@@ -58,6 +58,11 @@ public class DragonStepPlateBlock extends Block {
         if (level.isClientSide() || !(level instanceof ServerLevel serverLevel)) return;
         if (state.getValue(POWERED)) return;
         if (!(entity instanceof Player player)) return;
+        // 1.20.1's Entity#checkInsideBlocks calls entityInside for every block the bounding
+        // box overlaps, ignoring the block's shape. Without this guard, a player standing on
+        // the shared corner of two diagonally adjacent pads would fire both in the same tick,
+        // in loop order rather than form order. Only the pad under the player's feet counts.
+        if (!entity.blockPosition().equals(pos)) return;
 
         level.setBlock(pos, state.setValue(POWERED, true), 3);
         level.scheduleTick(pos, this, RESET_TICKS);
