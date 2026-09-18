@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
@@ -84,6 +85,22 @@ public final class RibbonRenderer {
         ACTIVE.add(new RibbonTrail(points, lifeTicks, r, g, b));
     }
 
+    /**
+     * Ages ribbons on the 20 Hz client tick, not on render (I-1 review finding): the render event
+     * this class listens to fires once per frame, so incrementing {@code age} there made
+     * {@code RIBBON_LIFE_TICKS} mean "frames", not ticks - 8 frames is 133 ms at 60 fps but
+     * 267 ms at 30 fps, against an intended 400 ms (8 real ticks). Rendering still takes
+     * {@code partialTick} for smooth sub-tick interpolation of the fade curve; only the age
+     * itself moves to a fixed-rate clock.
+     */
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (ACTIVE.isEmpty()) return;
+        for (RibbonTrail trail : ACTIVE) trail.age++;
+        ACTIVE.removeIf(RibbonTrail::isDead);
+    }
+
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
@@ -103,9 +120,7 @@ public final class RibbonRenderer {
 
         for (RibbonTrail trail : ACTIVE) {
             renderOne(consumer, poseStack, trail, segments, event.getPartialTick());
-            trail.age++;
         }
-        ACTIVE.removeIf(RibbonTrail::isDead);
 
         buffers.endBatch(RIBBON_ADDITIVE);
         poseStack.popPose();
