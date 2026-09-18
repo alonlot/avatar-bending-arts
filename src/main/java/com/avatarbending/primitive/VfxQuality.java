@@ -1,4 +1,4 @@
-package com.avatarbending.client.vfx;
+package com.avatarbending.primitive;
 
 import java.util.Locale;
 

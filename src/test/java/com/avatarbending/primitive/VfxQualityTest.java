@@ -1,4 +1,4 @@
-package com.avatarbending.client.vfx;
+package com.avatarbending.primitive;
 
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;

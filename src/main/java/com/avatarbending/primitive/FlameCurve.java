@@ -7,10 +7,10 @@ package com.avatarbending.primitive;
 public final class FlameCurve {
     private FlameCurve() {}
 
-    /** Grows out of the emitter, peaks, then shrinks - a smoothstep hump. */
+    /** Grows out of the emitter, peaks, then shrinks - a parabolic hump. */
     public static float scaleAt(float lifeFraction) {
         float t = clamp01(lifeFraction);
-        float hump = 4f * t * (1f - t); // 0 at both ends, 1 at t=0.5
+        float hump = 4f * t * (1f - t); // 0 at both ends, 1 at t=0.5 - a parabola, not a smoothstep
         return 0.35f + 0.9f * hump;
     }
 

@@ -1,5 +1,6 @@
 package com.avatarbending.client.vfx;
 
+import com.avatarbending.primitive.VfxQuality;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.config.ModConfig;
