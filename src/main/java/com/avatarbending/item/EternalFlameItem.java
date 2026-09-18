@@ -94,6 +94,25 @@ public class EternalFlameItem extends Item {
         }
     }
 
+    /**
+     * inventoryTick rewrites the Temperature NBT every server tick, so the client receives a new
+     * stack every tick. Forge's default compares stacks by identity, which would replay the
+     * re-equip bob every tick; only a slot change or a different item should.
+     */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !newStack.is(oldStack.getItem());
+    }
+
+    /**
+     * Same cause: Forge's default uses isSameItemSameTags for non-damageable items, which would
+     * reset mining progress every tick while the flame is held.
+     */
+    @Override
+    public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
+        return !newStack.is(oldStack.getItem());
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip,
                                 TooltipFlag flag) {

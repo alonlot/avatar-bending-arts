@@ -225,6 +225,28 @@ public class FireWorldGameTests {
         helper.succeed();
     }
 
+    // Task 3 fix round 1: the per-tick Temperature NBT rewrite must not replay the re-equip
+    // animation or reset mining progress (Forge's defaults compare the tags).
+    @GameTest(template = "empty")
+    public static void eternalFlameTemperatureChangeDoesNotReequipOrResetMining(GameTestHelper helper) {
+        ItemStack before = new ItemStack(FireItems.ETERNAL_FLAME.get());
+        EternalFlameItem.setTemperature(before, 0.6f);
+        ItemStack after = before.copy();
+        EternalFlameItem.setTemperature(after, 0.6f - EternalFlameTemperature.DECAY_PER_TICK);
+        var item = FireItems.ETERNAL_FLAME.get();
+
+        helper.assertFalse(item.shouldCauseReequipAnimation(before, after, false),
+                "a temperature-only change must not replay the re-equip animation");
+        helper.assertFalse(item.shouldCauseBlockBreakReset(before, after),
+                "a temperature-only change must not reset mining progress");
+        helper.assertTrue(item.shouldCauseReequipAnimation(before, after, true),
+                "a slot change must still re-equip");
+        helper.assertTrue(item.shouldCauseBlockBreakReset(before,
+                        new ItemStack(FireItems.SUNSTONE.get())),
+                "switching to a different item must still reset mining");
+        helper.succeed();
+    }
+
     /**
      * A real {@link ServerPlayer} in the test level with a channel-less {@link Connection}, built
      * exactly like {@code ScrollAndEquipGameTests#newNetworkedServerPlayer} (see that class's

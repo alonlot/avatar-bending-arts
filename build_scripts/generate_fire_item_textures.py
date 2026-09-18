@@ -38,8 +38,14 @@ def fire_lord_portrait():
     img = Image.new('RGBA', (16, 16), PARCHMENT)
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, 15, 15], outline=GOLD, width=1)
-    d.rectangle([3, 2, 12, 11], fill=(60, 30, 26, 255))  # silhouette bust
-    d.polygon([(6, 2), (7, 0), (8, 2), (9, 0), (10, 2)], fill=GOLD)  # five-pronged crown hint
+    # Fix round 1: bust moved down and the crown drawn inside the 1-px frame so it is visible.
+    bust = (60, 30, 26, 255)
+    d.ellipse([5, 5, 9, 9], fill=bust)                      # head
+    d.rectangle([3, 10, 11, 14], fill=bust)                 # shoulders
+    d.line([(3, 4), (11, 4)], fill=GOLD)                    # crown band
+    for x in (3, 5, 9, 11):                                 # five prongs, centre one taller
+        d.point((x, 3), fill=GOLD)
+    d.line([(7, 2), (7, 3)], fill=GOLD)
     img.save(os.path.join(OUT, 'fire_lord_portrait.png'))
 
 
