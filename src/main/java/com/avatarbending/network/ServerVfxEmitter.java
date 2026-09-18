@@ -1,10 +1,15 @@
 package com.avatarbending.network;
 
 import com.avatarbending.ability.VfxEmitter;
+import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.SustainedEffects;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraftforge.network.PacketDistributor;
+
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Server-side {@link VfxEmitter}: the only thing that ever crosses the wire is the
@@ -38,12 +43,53 @@ import net.minecraftforge.network.PacketDistributor;
  * {@code ((ServerPlayer) entity).connection}, which NPEs for that player. This is a legitimate
  * defensive check even outside tests: a player mid-disconnect can reach ability code with a
  * stale connection reference.
+ *
+ * <p><b>Plan 1D task F4:</b> also the player-side implementation of sustained effects
+ * ({@link #start}, {@link #startAnchored}) via {@link ServerVfxHandle} and
+ * {@link SSustainedVfxPacket}, and the home of the construct emitter factory {@link #forEntity}.
+ * The connection guard now runs on every send, since a handle's update/stop can arrive after the
+ * caster disconnected.
  */
 public record ServerVfxEmitter(ServerPlayer player, ResourceLocation abilityId) implements VfxEmitter {
+
+    /**
+     * The construct emitter (Plan 1D task F4, part 2): effects for a {@code BendingConstruct} or
+     * any other entity that has no {@code AbilityContext}. Sent to every player tracking
+     * {@code anchor}, plus {@code owner} when the owner is not tracking it; the anchor's entity id
+     * is the packets' caster and (for {@code startAnchored}) anchor id.
+     *
+     * @param owner the casting player, or null for an ownerless entity.
+     */
+    public static VfxEmitter forEntity(Entity anchor, @Nullable ServerPlayer owner, ResourceLocation abilityId) {
+        return new EntityVfxEmitter(anchor, owner, abilityId);
+    }
+
+    /** {@link #forEntity(Entity, ServerPlayer, ResourceLocation)} without an owner. */
+    public static VfxEmitter forEntity(Entity anchor, ResourceLocation abilityId) {
+        return new EntityVfxEmitter(anchor, null, abilityId);
+    }
+
     @Override
     public void play(VfxSpec spec) {
+        ServerVfxHandle.requirePlayable(spec);
+        send(new SPlayVfxPacket(player.getId(), abilityId, spec));
+    }
+
+    /** Sustained, world space (Plan 1D task F4). */
+    @Override
+    public VfxHandle start(VfxSpec spec) {
+        return ServerVfxHandle.start(player.getId(), SustainedEffects.NO_ANCHOR, abilityId, spec, this::send);
+    }
+
+    /** Sustained, relative to the casting player's position (e.g. Fire Breathing's held cone). */
+    @Override
+    public VfxHandle startAnchored(VfxSpec spec) {
+        return ServerVfxHandle.start(player.getId(), player.getId(), abilityId, spec, this::send);
+    }
+
+    /** Checked at every send, not once: a sustained effect can outlive the caster's connection. */
+    private void send(Object msg) {
         if (player.connection == null) return;
-        Net.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
-                new SPlayVfxPacket(player.getId(), abilityId, spec));
+        Net.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), msg);
     }
 }

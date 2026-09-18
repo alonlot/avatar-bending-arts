@@ -183,4 +183,49 @@ class VfxSpecCodecTest {
         for (int i = 0; i <= VfxSpec.MAX_HEAT_SOURCES; i++) heat.add(new VfxSpec.HeatSource(Vec3.ZERO, 0.1f));
         assertThrows(IllegalArgumentException.class, () -> new VfxSpec(List.of(), List.of(), heat));
     }
+
+    // ---- F4: anchor-trail ribbons ------------------------------------------------------------
+
+    @Test
+    void anchorTrailRibbonRoundTrips() {
+        VfxSpec spec = VfxSpec.builder()
+                .ribbon(VfxSpec.Ribbon.anchorTrail(12, 0.3f, 10, VfxRamp.FIRE, 1.1f))
+                .ribbon(new VfxSpec.Ribbon(List.of(Vec3.ZERO, new Vec3(1, 0, 0)), 0.2f, 5, VfxRamp.FIRE, 1f))
+                .build();
+        FriendlyByteBuf buf = encode(spec);
+        VfxSpec decoded = VfxSpecCodec.read(buf);
+        assertEquals(0, buf.readableBytes());
+        assertEquals(spec, decoded);
+        assertEquals(12, decoded.ribbons().get(0).anchorTrailTicks());
+        assertTrue(decoded.ribbons().get(0).isAnchorTrail());
+        assertFalse(decoded.ribbons().get(1).isAnchorTrail());
+        assertTrue(decoded.hasAnchorTrail());
+        assertFalse(everything().hasAnchorTrail());
+    }
+
+    @Test
+    void anchorTrailRibbonsCarryNoPointsAndBoundedHistory() {
+        assertThrows(IllegalArgumentException.class, () -> new VfxSpec.Ribbon(
+                List.of(Vec3.ZERO, Vec3.ZERO), 0.3f, 10, VfxRamp.FIRE, 1f, 5), "a trail's points come from the anchor");
+        assertThrows(IllegalArgumentException.class, () ->
+                VfxSpec.Ribbon.anchorTrail(VfxSpec.MAX_TRAIL_TICKS + 1, 0.3f, 10, VfxRamp.FIRE, 1f));
+        assertThrows(IllegalArgumentException.class, () -> new VfxSpec.Ribbon(
+                List.of(), 0.3f, 10, VfxRamp.FIRE, 1f, 0), "an ordinary ribbon still needs 2 points");
+    }
+
+    @Test
+    void decodeClampsAnAbsurdTrailLength() {
+        FriendlyByteBuf raw = new FriendlyByteBuf(Unpooled.buffer());
+        raw.writeVarInt(0);                  // emitters
+        raw.writeVarInt(1);                  // ribbons
+        raw.writeVarInt(0);                  // no points: a trail
+        raw.writeFloat(0.3f);
+        raw.writeVarInt(10);
+        raw.writeVarInt(VfxRamp.FIRE.wireId());
+        raw.writeFloat(1f);
+        raw.writeVarInt(1_000_000);          // anchorTrailTicks
+        raw.writeVarInt(0);                  // heat
+        VfxSpec decoded = VfxSpecCodec.read(raw);
+        assertEquals(VfxSpec.MAX_TRAIL_TICKS, decoded.ribbons().get(0).anchorTrailTicks());
+    }
 }

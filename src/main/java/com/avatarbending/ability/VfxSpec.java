@@ -27,6 +27,12 @@ import java.util.Objects;
  *   <li>{@link HeatSource} - a contribution to the bloom/heat-haze post chain.</li>
  * </ul>
  *
+ * <p><b>One-shot vs sustained (Plan 1D task F4, amendment F):</b> the same spec is either
+ * played once ({@link VfxEmitter#play}) or run as a sustained effect
+ * ({@link VfxEmitter#start}/{@link VfxEmitter#startAnchored}, then {@link VfxHandle#update}/
+ * {@link VfxHandle#stop}), re-emitted every client tick until stopped. Each part documents what
+ * its fields mean in the sustained case.
+ *
  * <p><b>Extending it (for later tasks, e.g. F4's sustained handles / entity-anchored trails /
  * heat-haze gating):</b> add a field to a part record (plus one write and one read in the codec,
  * plus its use in the interpreter) or add a fourth part list. Keep every type here pure: only
@@ -47,6 +53,8 @@ public record VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSou
     public static final int MAX_BASE_COUNT = 512;
     /** 20 seconds; nothing in the bending catalogue is a longer one-shot effect. */
     public static final int MAX_LIFETIME_TICKS = 400;
+    /** Longest anchor-trail history a ribbon may ask for: 2 seconds of client ticks. */
+    public static final int MAX_TRAIL_TICKS = 40;
 
     /** The mod's own additive flame sprite: the only sprite that honours ramp, turbulence and
      *  emissive light. Any other sprite id must be a vanilla {@code SimpleParticleType}. */
@@ -63,11 +71,19 @@ public record VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSou
 
     public static Builder builder() { return new Builder(); }
 
+    /** True if any ribbon is an anchor trail - such a spec is only valid for an ANCHORED
+     *  sustained effect (see {@link Ribbon#anchorTrailTicks}). */
+    public boolean hasAnchorTrail() {
+        for (Ribbon r : ribbons) if (r.isAnchorTrail()) return true;
+        return false;
+    }
+
     /**
      * A one-shot particle burst.
      *
      * @param shape            distribution; see {@link EmitterShape} for what origin/axis/radius mean per shape.
-     * @param origin           world-space anchor.
+     * @param origin           world-space position; in an ANCHORED sustained effect, an offset
+     *                         from the anchor entity's position.
      * @param axis             LINE: origin-to-end vector; CONE: jet direction; RING: plane normal;
      *                         POINT/SPHERE: unused (zero).
      * @param radius           POINT/LINE/CONE: +- positional jitter per axis; SPHERE/RING: radius.
@@ -76,6 +92,10 @@ public record VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSou
      *                         (e.g. {@code minecraft:large_smoke}); the client skips unknown ids.
      * @param baseCount        particles at 1.0x quality, decided server-side; each viewer scales
      *                         it with {@code VfxQuality.scaleParticles} (Plan 1B amendment B).
+     *                         <b>In a sustained effect (F4) this is particles PER CLIENT TICK</b>
+     *                         (20/s), spread over time by the viewer's quality factor
+     *                         ({@code primitive.EmissionCarry}), so its total over time scales
+     *                         exactly like a one-shot's. Keep sustained bases small (1-6).
      * @param lifetimeTicks    FLAME_EMBER: base life (actual = base + up to 50% random); vanilla
      *                         sprites keep their own lifetime.
      * @param scale            FLAME_EMBER size multiplier (1.0 = a 0.5-block quad).
@@ -150,24 +170,62 @@ public record VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSou
 
     /**
      * A tapered ribbon through its own control points (Catmull-Rom; Plan 1B amendment D - arcs are
-     * the sender's to shape). Colour comes from {@code ramp}, sampled hottest (t=0.1) at the last
-     * point and cooler (t=0.55) at the first, times {@code brightness}.
+     * the sender's to shape). Colour and alpha come from {@code ramp}, sampled hottest (t=0.1) at
+     * the last point and cooler (t=0.55) at the first, times {@code brightness}
+     * ({@code primitive.RibbonShading}).
      *
-     * @param points        2..{@link #MAX_RIBBON_POINTS} world-space control points, caster end first.
-     * @param width         maximum width in blocks (the ribbon tapers to 0 at both ends).
-     * @param lifetimeTicks client ticks before it fades out.
-     * @param brightness    additive intensity multiplier, 0-4.
+     * <p><b>Sustained semantics (Plan 1D task F4):</b> in a one-shot {@code play} a ribbon fades in
+     * and out over {@code lifetimeTicks}. In a sustained effect it fades IN over the first half of
+     * {@code lifetimeTicks}, is HELD at full strength while the effect lives, and fades OUT over
+     * the second half once the effect stops/expires. In an ANCHORED sustained effect its
+     * {@code points} are offsets from the anchor entity's position, followed every frame.
+     *
+     * @param points           2..{@link #MAX_RIBBON_POINTS} control points, caster end first -
+     *                         world space, or anchor-relative offsets in an anchored effect. Must
+     *                         be EMPTY for an anchor trail.
+     * @param width            maximum width in blocks (the ribbon tapers to 0 at both ends).
+     * @param lifetimeTicks    client ticks of the fade envelope (see above).
+     * @param brightness       additive intensity multiplier, 0-4.
+     * @param anchorTrailTicks 0 for an ordinary ribbon. 1..{@link #MAX_TRAIL_TICKS} makes this an
+     *                         <b>anchor trail</b>: the client builds the control points from the
+     *                         anchor entity's positions over the last {@code anchorTrailTicks}
+     *                         client ticks (oldest first, the live position last), so the ribbon
+     *                         follows the anchor's real path. Only valid in an anchored sustained
+     *                         effect; the server rejects it anywhere else.
      */
-    public record Ribbon(List<Vec3> points, float width, int lifetimeTicks, VfxRamp ramp, float brightness) {
+    public record Ribbon(List<Vec3> points, float width, int lifetimeTicks, VfxRamp ramp, float brightness,
+                         int anchorTrailTicks) {
         public Ribbon {
             points = List.copyOf(points);
-            if (points.size() < 2) throw new IllegalArgumentException("a ribbon needs at least 2 points");
+            requireRange(anchorTrailTicks, 0, MAX_TRAIL_TICKS, "anchorTrailTicks");
+            if (anchorTrailTicks == 0 && points.size() < 2) {
+                throw new IllegalArgumentException("a ribbon needs at least 2 points");
+            }
+            if (anchorTrailTicks > 0 && !points.isEmpty()) {
+                throw new IllegalArgumentException("an anchor trail takes its points from the anchor; pass none");
+            }
             requireAtMost(points.size(), MAX_RIBBON_POINTS, "ribbon points");
             for (Vec3 p : points) requireFinite(p, "ribbon point");
             Objects.requireNonNull(ramp, "ramp");
             requireRange(width, 0f, 16f, "width");
             requireRange(lifetimeTicks, 1, MAX_LIFETIME_TICKS, "lifetimeTicks");
             requireRange(brightness, 0f, 4f, "brightness");
+        }
+
+        /** An ordinary ribbon through {@code points}. */
+        public Ribbon(List<Vec3> points, float width, int lifetimeTicks, VfxRamp ramp, float brightness) {
+            this(points, width, lifetimeTicks, ramp, brightness, 0);
+        }
+
+        /** A ribbon that follows the anchor entity's last {@code historyTicks} client ticks. */
+        public static Ribbon anchorTrail(int historyTicks, float width, int lifetimeTicks, VfxRamp ramp,
+                                         float brightness) {
+            if (historyTicks < 1) throw new IllegalArgumentException("historyTicks < 1");
+            return new Ribbon(List.of(), width, lifetimeTicks, ramp, brightness, historyTicks);
+        }
+
+        public boolean isAnchorTrail() {
+            return anchorTrailTicks > 0;
         }
 
         /**
@@ -196,7 +254,10 @@ public record VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSou
     }
 
     /** A bloom/heat-haze contribution at {@code position}; {@code intensity} 0-4, summed and
-     *  capped by the post chain. */
+     *  capped by the post chain, gated by distance and view cone per viewer
+     *  ({@code primitive.HeatHazeGate}). In a sustained effect it is HELD: the haze settles at
+     *  {@code intensity} instead of accumulating; in an anchored one {@code position} is an offset
+     *  from the anchor. */
     public record HeatSource(Vec3 position, float intensity) {
         public HeatSource {
             requireFinite(position, "heat position");

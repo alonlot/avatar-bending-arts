@@ -58,6 +58,12 @@ public final class Net {
         CHANNEL.registerMessage(id++, SPlayVfxPacket.class,
                 SPlayVfxPacket::encode, SPlayVfxPacket::decode, SPlayVfxPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        // Plan 1D task F4: sustained-effect START/UPDATE/STOP. Pinned server-to-client for the
+        // same reason as SPlayVfxPacket (its handler reaches client-only rendering code).
+        CHANNEL.registerMessage(id++, SSustainedVfxPacket.class,
+                SSustainedVfxPacket::encode, SSustainedVfxPacket::decode, SSustainedVfxPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {

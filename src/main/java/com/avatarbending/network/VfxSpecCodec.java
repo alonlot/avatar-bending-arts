@@ -21,7 +21,8 @@ import java.util.List;
  * emitter  := varint shapeId, vec3 origin, vec3 axis, f32 radius, f32 halfAngleDeg,
  *             resloc sprite, varint baseCount, varint lifetimeTicks, f32 scale, f32 speed,
  *             f32 turbulence, varint rampId, f32 emissive
- * ribbon   := varint n, vec3*n points, f32 width, varint lifetimeTicks, varint rampId, f32 brightness
+ * ribbon   := varint n, vec3*n points, f32 width, varint lifetimeTicks, varint rampId, f32 brightness,
+ *             varint anchorTrailTicks   (F4; 0 = ordinary ribbon, clamped to MAX_TRAIL_TICKS)
  * heat     := vec3 position, f32 intensity
  * vec3     := f64 x, f64 y, f64 z
  * </pre>
@@ -61,6 +62,7 @@ public final class VfxSpecCodec {
             buf.writeVarInt(r.lifetimeTicks());
             buf.writeVarInt(r.ramp().wireId());
             buf.writeFloat(r.brightness());
+            buf.writeVarInt(r.anchorTrailTicks());
         }
         buf.writeVarInt(spec.heatSources().size());
         for (VfxSpec.HeatSource h : spec.heatSources()) {
@@ -102,7 +104,8 @@ public final class VfxSpecCodec {
                 int lifetime = clamp(buf.readVarInt(), 1, VfxSpec.MAX_LIFETIME_TICKS);
                 VfxRamp ramp = readRamp(buf);
                 float brightness = readFinite(buf);
-                ribbons.add(new VfxSpec.Ribbon(points, width, lifetime, ramp, brightness));
+                int trailTicks = clamp(buf.readVarInt(), 0, VfxSpec.MAX_TRAIL_TICKS);
+                ribbons.add(new VfxSpec.Ribbon(points, width, lifetime, ramp, brightness, trailTicks));
             }
 
             int heatCount = readCount(buf, VfxSpec.MAX_HEAT_SOURCES, "heat source");
