@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 
 /** Id to clip-set lookup. Pure logic: no Minecraft types, mirrors AbilityRegistry's shape. */
 public class AnimationBinding {
@@ -33,6 +34,15 @@ public class AnimationBinding {
             case RECOVER -> null;
         };
         return Optional.ofNullable(clip);
+    }
+
+    /**
+     * Read-only walk over every binding, in registration order. Used by the client's
+     * clip-resolution check to name every clip the game expects to find.
+     */
+    public void forEach(BiConsumer<String, AnimationClipSet> action) {
+        Objects.requireNonNull(action, "action");
+        byAbility.forEach(action);
     }
 
     public void clear() { byAbility.clear(); }

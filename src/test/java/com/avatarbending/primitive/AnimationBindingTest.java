@@ -85,4 +85,27 @@ class AnimationBindingTest {
         AnimationClipSet set = binding.get(FIRE_FISTS).orElseThrow();
         assertEquals("avatarbending:fire_fists_charge_loop", set.loop());
     }
+
+    @Test
+    void forEachVisitsEveryBindingInRegistrationOrder() {
+        AnimationClipSet other = new AnimationClipSet("avatarbending:w", null, "avatarbending:r", null);
+        binding.register("avatarbending:other", other);
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        java.util.List<AnimationClipSet> sets = new java.util.ArrayList<>();
+        binding.forEach((id, set) -> { ids.add(id); sets.add(set); });
+        assertEquals(java.util.List.of(FIRE_FISTS, "avatarbending:other"), ids);
+        assertEquals("avatarbending:fire_fists_windup", sets.get(0).windup());
+        assertSame(other, sets.get(1));
+    }
+
+    @Test
+    void forEachOnAnEmptyBindingVisitsNothing() {
+        binding.clear();
+        binding.forEach((id, set) -> fail("nothing is registered, but visited " + id));
+    }
+
+    @Test
+    void forEachRejectsNullAction() {
+        assertThrows(NullPointerException.class, () -> binding.forEach(null));
+    }
 }
