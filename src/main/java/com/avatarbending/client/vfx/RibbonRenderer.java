@@ -1,6 +1,7 @@
 package com.avatarbending.client.vfx;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.primitive.RibbonMath;
 import com.avatarbending.primitive.Spline;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -119,7 +120,7 @@ public final class RibbonRenderer {
         int segments = VfxConfig.get().scaleRibbonSegments(SEGMENTS_BASE);
 
         for (RibbonTrail trail : ACTIVE) {
-            renderOne(consumer, poseStack, trail, segments, event.getPartialTick());
+            renderOne(consumer, poseStack, trail, segments, event.getPartialTick(), cam);
         }
 
         buffers.endBatch(RIBBON_ADDITIVE);
@@ -127,7 +128,7 @@ public final class RibbonRenderer {
     }
 
     private static void renderOne(VertexConsumer consumer, PoseStack poseStack, RibbonTrail trail,
-                                   int segments, float partialTick) {
+                                   int segments, float partialTick, Vec3 cam) {
         Spline spline = trail.spline;
 
         float lifeFraction = trail.lifeFraction(partialTick);
@@ -141,15 +142,30 @@ public final class RibbonRenderer {
             float t = i / (float) segments;
             double[] center = spline.pointAt(t);
             double[] ahead = spline.pointAt(Math.min(1f, t + 0.01f));
-            double dx = ahead[0] - center[0], dy = ahead[1] - center[1], dz = ahead[2] - center[2];
-            double len = Math.max(1e-6, Math.sqrt(dx * dx + dy * dy + dz * dz));
-            // A perpendicular in the horizontal plane - good enough for whips/arcs that travel
-            // roughly forward; a fully camera-facing ribbon is a documented future refinement.
-            double px = -dz / len, pz = dx / len;
+            double[] tangent = {
+                    ahead[0] - center[0], ahead[1] - center[1], ahead[2] - center[2]
+            };
+            double[] toCam = {
+                    cam.x - center[0], cam.y - center[1], cam.z - center[2]
+            };
+            // Camera-facing perpendicular (I-2 review finding): the old horizontal-plane-only
+            // perpendicular collapsed to a ~1px line when viewed roughly level (camera sits
+            // inside that plane) and to literal zero width when the spline ran straight up/down.
+            // tangent x toCam always faces the viewer, with a fallback for the degenerate case
+            // where the two are (near) parallel.
+            double[] perp = RibbonMath.ribbonPerpendicular(tangent, toCam);
 
             double halfWidth = spline.widthAt(t, maxWidth) * 0.5;
-            double[] left = {center[0] + px * halfWidth, center[1], center[2] + pz * halfWidth};
-            double[] right = {center[0] - px * halfWidth, center[1], center[2] - pz * halfWidth};
+            double[] left = {
+                    center[0] + perp[0] * halfWidth,
+                    center[1] + perp[1] * halfWidth,
+                    center[2] + perp[2] * halfWidth
+            };
+            double[] right = {
+                    center[0] - perp[0] * halfWidth,
+                    center[1] - perp[1] * halfWidth,
+                    center[2] - perp[2] * halfWidth
+            };
 
             float alpha = fadeAlpha * (float) Math.sin(Math.PI * t + 1e-4);
 
