@@ -1,6 +1,9 @@
 package com.avatarbending.gametest.water;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.core.ChiPool;
+import com.avatarbending.core.water.WaterChiConditions;
+import com.avatarbending.core.water.WaterChiSampler;
 import com.avatarbending.core.water.WaterSourceRules;
 import com.avatarbending.core.water.WaterSourceRules.SourceKind;
 import com.avatarbending.core.water.WaterSourceScanner;
@@ -70,6 +73,44 @@ public class WaterSourceGameTests {
                 "Ice Claws works off condensation alone");
         helper.assertFalse(WaterSourceRules.canDraw("water_whip", report),
                 "Water Whip must not work with no source in range");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void samplerSeesWaterContactAndSources(GameTestHelper helper) {
+        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
+        helper.setBlock(3, 1, 3, Blocks.WATER);
+        ServerPlayer wet = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 3, 1, 3);
+        ServerPlayer dry = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 12, 1, 6);
+
+        WaterChiConditions.Inputs wetIn = WaterChiSampler.inputsFor(wet);
+        WaterChiConditions.Inputs dryIn = WaterChiSampler.inputsFor(dry);
+
+        helper.assertTrue(wetIn.inOrAdjacentWater(), "standing in water must set inOrAdjacentWater");
+        helper.assertTrue(wetIn.anySourceInRange(), "standing in water must set anySourceInRange");
+        helper.assertFalse(dryIn.inOrAdjacentWater(), "dry ground must not set inOrAdjacentWater");
+        helper.assertFalse(dryIn.anySourceInRange(),
+                "dry ground with only condensation must not count as a source in range");
+        float wetM = WaterChiSampler.multiplierFor(wet);
+        float dryM = WaterChiSampler.multiplierFor(dry);
+        helper.assertTrue(wetM > dryM,
+                "a water bender standing in water must regenerate faster than one on dry stone "
+                        + "(wet=" + wetM + ", dry=" + dryM + ")");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void samplerTickRegeneratesChi(GameTestHelper helper) {
+        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
+        helper.setBlock(3, 1, 3, Blocks.WATER);
+        ServerPlayer wet = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 3, 1, 3);
+        ChiPool chi = new ChiPool(100f);
+        chi.setAbsolute(10f);
+
+        WaterChiSampler.tick(wet, chi, 10);
+
+        helper.assertTrue(chi.get() > 10f,
+                "ten ticks of water chi sampling must regenerate chi, got " + chi.get());
         helper.succeed();
     }
 }
