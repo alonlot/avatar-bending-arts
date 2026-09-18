@@ -39,6 +39,14 @@ class TargetingMathTest {
     }
 
     @Test
+    void pointExactlyOnTheBoundaryIsIncludedDespiteCosineRounding() {
+        // atan(3 / sqrt(3)) is exactly 60 degrees, but cos(toRadians(60)) rounds to
+        // 0.5000000000000001, so without the boundary tolerance this exact-boundary point
+        // would be excluded.
+        assertTrue(TargetingMath.inCone(ORIGIN, PLUS_Z, new Vec(3, 0, Math.sqrt(3)), 10, 60));
+    }
+
+    @Test
     void pointJustOutsideTheHalfAngleIsExcluded() {
         // atan(3.1 / 3) is about 45.95 degrees.
         assertFalse(TargetingMath.inCone(ORIGIN, PLUS_Z, new Vec(3.1, 0, 3), 10, 45));
