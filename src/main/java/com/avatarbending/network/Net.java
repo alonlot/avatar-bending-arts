@@ -47,6 +47,14 @@ public final class Net {
         CHANNEL.registerMessage(id++, SSpawnRibbonPacket.class,
                 SSpawnRibbonPacket::encode, SSpawnRibbonPacket::decode, SSpawnRibbonPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        // Pinned server-to-client: this is the VfxSpec seam's whole wire crossing (Plan 1B
+        // Amendment 1). ClientVfxHandler is client-only rendering code and must never be
+        // reachable from a dedicated server - same pattern as SSyncBenderPacket and
+        // SSpawnRibbonPacket above.
+        CHANNEL.registerMessage(id++, SPlayVfxPacket.class,
+                SPlayVfxPacket::encode, SPlayVfxPacket::decode, SPlayVfxPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {

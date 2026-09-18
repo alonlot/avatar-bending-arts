@@ -2,12 +2,13 @@ package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.ServerAbility;
+import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.primitive.Targeting;
+import com.avatarbending.primitive.VfxQuality;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -25,19 +26,44 @@ import net.minecraftforge.common.util.BlockSnapshot;
  * of flame, and can be charged for a larger, slower burst.
  * Spec: docs/superpowers/specs/2026-09-17-fire-nation-design.md, ability 1.
  *
- * Visuals here are vanilla placeholders. The custom particle engine replaces them in Plan 1B.
+ * <p>Visuals now go through the Plan 1B VfxSpec seam ({@link AbilityContext#vfx()}): this class
+ * only ever describes the effect it wants ({@link VfxSpec.FlameTrail}) and never touches
+ * {@code VfxConfig}, {@code AvatarPostChain}, {@code FlameParticleOptions} or any renderer -
+ * those are all client-only concerns, decided per-viewer by
+ * {@code com.avatarbending.client.vfx.ClientVfxHandler} on the other end of the packet
+ * {@code ServerVfxEmitter} sends. This class must stay free of any {@code client}-package
+ * import; a dedicated server loads this class to run the ability, and Plan 1B's Amendment 1
+ * review caught an earlier draft that called those client-only classes directly here, which is
+ * a guaranteed {@code NoClassDefFoundError} the first time any player casts on a dedicated
+ * server.
  */
 public class FireFists implements ServerAbility {
     private static final double RANGE = 18.0;
     private static final float BASE_DAMAGE = 3.0f;
     private static final float CHARGED_DAMAGE = 9.0f;
     private static final int BASE_IGNITE_SECONDS = 3;
+    private static final int BASE_TRAIL_PARTICLES = 6;
+    private static final int RIBBON_LIFE_TICKS = 8;
 
     @Override public String id() { return "avatarbending:fire_fists"; }
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.NOVICE; }
     @Override public float chiCost() { return 6f; }
     @Override public int cooldownTicks() { return 8; }
+
+    /**
+     * How many flame particles this cast spawns, before per-step distribution along the trail.
+     * Extracted as a static pure function (takes {@link VfxQuality} as a parameter rather than
+     * reading a config singleton) so quality/charge scaling is unit-testable without a
+     * {@code ServerLevel} or a loaded config, and so it can be called from either the server
+     * (never - see class javadoc) or, as it actually is, from
+     * {@code ClientVfxHandler} on the client, per viewer.
+     */
+    public static int particleCountFor(VfxQuality quality, float charge) {
+        float c = Math.max(0f, Math.min(1f, charge));
+        int base = BASE_TRAIL_PARTICLES + Math.round(c * BASE_TRAIL_PARTICLES);
+        return quality.scaleParticles(base);
+    }
 
     @Override
     public void execute(AbilityContext ctx) {
@@ -46,33 +72,32 @@ public class FireFists implements ServerAbility {
         float charge = Math.max(0f, Math.min(1f, ctx.charge()));
 
         Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getLookAngle();
         BlockHitResult hit = Targeting.lookBlock(player, RANGE);
         Vec3 end = hit.getLocation();
-
-        // Placeholder trail: vanilla flame along the look vector.
-        int steps = (int) (eye.distanceTo(end) * 2);
-        for (int i = 0; i < steps; i++) {
-            Vec3 p = eye.add(look.scale(i * 0.5));
-            level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z,
-                    1 + (int) (charge * 3), 0.05, 0.05, 0.05, 0.01);
-        }
 
         level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE,
                 SoundSource.PLAYERS, 0.8f, 1.2f - charge * 0.4f);
 
-        // Fire affects the world: the impact point ignites, per master spec 5.4.
+        // Fire affects the world: the impact point ignites, per master spec 5.4. Unchanged from
+        // Plan 1A - this task only touches rendering.
         igniteAt(level, player, hit, charge);
 
         LivingEntity target = Targeting.raycastEntity(player, RANGE);
+        boolean hitTarget = target != null;
+        Vec3 impactPoint = end;
         if (target != null) {
             float damage = BASE_DAMAGE + (CHARGED_DAMAGE - BASE_DAMAGE) * charge;
             target.hurt(level.damageSources().playerAttack(player), damage);
             target.setSecondsOnFire(BASE_IGNITE_SECONDS + (int) (charge * 4));
-            level.sendParticles(ParticleTypes.LAVA,
-                    target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
-                    6 + (int) (charge * 10), 0.2, 0.2, 0.2, 0.02);
+            impactPoint = new Vec3(target.getX(),
+                    target.getY() + target.getBbHeight() * 0.5, target.getZ());
         }
+
+        // The single packet Amendment 3 asks for: one VfxSpec describing the whole cast (trail
+        // endpoints, charge, whether/where a target was hit), not the up-to-36
+        // ServerLevel#sendParticles broadcasts the vanilla placeholder used to issue.
+        ctx.vfx().play(new VfxSpec.FlameTrail(eye, end, charge, hitTarget, impactPoint,
+                RIBBON_LIFE_TICKS));
     }
 
     /**

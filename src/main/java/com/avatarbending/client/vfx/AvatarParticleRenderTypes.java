@@ -22,6 +22,18 @@ import net.minecraft.client.renderer.texture.TextureManager;
  * out by the SpriteSet, and those UVs are coordinates within this shared atlas, not within
  * flame_sheet.png's own pixel space - binding the raw source PNG here instead would sample the
  * wrong pixels entirely.
+ *
+ * <p><b>Draw order within this bucket is FIFO, not distance-sorted.</b> Verified against the
+ * real 1.20.1 {@code ParticleEngine} bytecode: its {@code particles} field is
+ * {@code Map<ParticleRenderType, Queue<Particle>>} - a plain queue per render type, with no
+ * distance comparator. Forge's own particle-render-type comparator only orders which
+ * <i>bucket</i> (which {@code ParticleRenderType}) draws before another, e.g. so opaque draws
+ * before translucent; it says nothing about the order particles within one bucket - this one -
+ * are drawn in. That is harmless for {@code FLAME_ADDITIVE}: additive blending
+ * ({@code SRC_ALPHA, ONE}) commutes, so drawing embers in spawn order instead of back-to-front
+ * produces the same final pixels. It would NOT be harmless for a future non-additive (alpha-
+ * blended) particle sharing this render type - that would need genuine distance sorting, which
+ * nothing in this class or {@code ParticleEngine} provides.
  */
 public final class AvatarParticleRenderTypes {
 

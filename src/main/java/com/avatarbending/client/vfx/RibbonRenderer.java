@@ -72,11 +72,20 @@ public final class RibbonRenderer {
     private RibbonRenderer() {}
 
     public static void spawn(SSpawnRibbonPacket packet) {
-        if (packet.points().size() < 2) {
+        spawn(packet.points(), packet.lifeTicks(), packet.r(), packet.g(), packet.b());
+    }
+
+    /**
+     * Spawns a ribbon directly from a client-side effect description, without going through
+     * {@link SSpawnRibbonPacket} - used by {@code ClientVfxHandler}, which is already running
+     * client-side and has no need to build a synthetic packet just to reach this method.
+     */
+    public static void spawn(List<Vec3> points, int lifeTicks, float r, float g, float b) {
+        if (points.size() < 2) {
             AvatarBending.LOGGER.warn("Dropping ribbon spawn with fewer than 2 points");
             return;
         }
-        ACTIVE.add(new RibbonTrail(packet.points(), packet.lifeTicks(), packet.r(), packet.g(), packet.b()));
+        ACTIVE.add(new RibbonTrail(points, lifeTicks, r, g, b));
     }
 
     @SubscribeEvent
