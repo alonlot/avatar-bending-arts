@@ -5,6 +5,7 @@ import com.avatarbending.ability.fire.FireFists;
 import com.avatarbending.primitive.VfxQuality;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,7 +25,17 @@ public final class ClientVfxHandler {
 
     private ClientVfxHandler() {}
 
-    public static void play(VfxSpec spec) {
+    /**
+     * @param casterId  the caster's entity id (R-1 review finding) - resolvable via
+     *                  {@code Minecraft.getInstance().level.getEntity(casterId)} - so a future
+     *                  consumer (Plan 1C's remote animation-clip trigger) can address the real
+     *                  entity instead of the frozen world-space snapshot the wire format used to
+     *                  be limited to. Not yet consumed by rendering below; accepted here so the
+     *                  seam exists ahead of Plan 1C rather than requiring another packet-shape
+     *                  change when it lands.
+     * @param abilityId which ability produced this effect; same reasoning as {@code casterId}.
+     */
+    public static void play(int casterId, ResourceLocation abilityId, VfxSpec spec) {
         if (spec instanceof VfxSpec.FlameTrail trail) {
             playFlameTrail(trail);
         }
