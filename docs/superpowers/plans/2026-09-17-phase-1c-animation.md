@@ -2071,3 +2071,38 @@ number must come from the server's own clock.
 Do this now rather than later: Plan 1D inherits `chiCost() * (1f + charge)` plus charge-scaled
 damage and range across all twelve remaining fire abilities, so retrofitting afterwards means
 touching thirteen abilities instead of one packet.
+
+---
+
+## AMENDMENTS FROM PLAN 1B's FINAL REVIEW (controller, 2026-09-18)
+
+Plan 1B is merged. Its final review found these things that land in this plan.
+
+### Already done in 1B — build on them, do not redo
+
+- `SPlayVfxPacket` now carries `int casterId` and `ResourceLocation abilityId` (1B's R1).
+  `AbilityContext` gained an `abilityId` component. **This is the hook this plan needs**: a
+  client receiving a cast can resolve `level.getEntity(casterId)` and play that player's
+  animation clip for `abilityId`. Prefer triggering animations off this existing packet over
+  adding a second one per cast.
+- `ClientBoundaryTest` scans compiled classes under `ability/`, `core/` and `primitive/` and fails
+  on any reference to `com/avatarbending/client` or `net/minecraft/client`. Everything this plan
+  adds under those packages must pass it. Animation client code lives under `client/`.
+
+### Required in this plan
+
+**A. Emit from the hand, not the eye (1B's R6).** Fire Fists' effect currently starts at the
+caster's eye position. This plan animates a Northern Shaolin punch, so the flame must leave the
+fist. With `casterId` on the packet, the client can compute the hand position from the animated
+pose at render time. If animation and VFX disagree about where fire comes from, it reads as cheap
+far more than any missing bloom.
+
+**B. Effect lifecycle keyed to animation beats (1B's R2).** Every effect today is fire-and-forget,
+sent once at `execute` time. Windup → release → recover means the release effect should fire on
+the release beat, not on packet arrival. Decide in this plan whether the client delays the effect
+to the beat, or the server sends it at the beat — and make charge-loop effects (a glow that builds
+while the key is held) stoppable, since there is currently no effect handle at all.
+
+**C. Server-authoritative charge.** Carried from Plan 1A's review and still open: the server must
+compute `charge` from its own clock via the charge-start tick this plan's `CBeginChargePacket`
+stamps, ignoring the client-supplied value.

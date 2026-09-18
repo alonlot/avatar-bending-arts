@@ -4250,3 +4250,52 @@ is where the decision actually bites. Also confirm the consequence: a variant wi
 id will be refused by `hasLearned` unless learning teaches the whole variant family — so either
 `ScrollItem` teaches all variants of an ability at once, or the wheel must only offer variants the
 player has actually learned.
+
+---
+
+## AMENDMENTS FROM PLAN 1B's FINAL REVIEW (controller, 2026-09-18)
+
+Plan 1B (VFX engine) is merged. These findings were deferred into this plan because they bite
+exactly when twelve more abilities start emitting effects.
+
+**A. Adding an effect shape currently means editing four places (1B's R3).** A new record in the
+sealed `VfxSpec`, a branch in `SPlayVfxPacket.encode`, a hand-numbered case in `decode`, and an
+`instanceof` in `ClientVfxHandler.play`. Twelve abilities will turn that into a long manual
+dispatch that must stay in sync across a wire format. Before adding abilities, collapse it: a
+codec registry keyed by `ResourceLocation`, or one generic emitter-description record as master
+spec 5.2 actually describes (emitter shape, sprite, lifetime, turbulence, colour ramp, light).
+
+**B. The client handler reaches into a specific ability (1B's I6).** `ClientVfxHandler` calls
+`FireFists.particleCountFor`. With twelve abilities it would import every one. Move the base count
+onto the spec and the scaling into `primitive/`.
+
+**C. Colour is thrown away (1B's I4).** `FlameParticleOptions` transmits r/g/b and the provider
+discards it; colour comes only from `FlameParticle`'s static ramp. Blue fire at full mastery (a
+canon Fire passive in this plan) cannot work until the options' colour is honoured. Also note the
+sprite sheet bakes orange into the texture while the ramp multiplies again (1B's M11) — a
+greyscale sprite plus ramp-only colour fixes both.
+
+**D. Ribbons need arbitrary arcs (1B's R4).** The only ribbon consumer passes three collinear
+points, so no curve is ever drawn. Fire Whip and Fire Blade must send their own control points in
+the spec. The geometry side (`Spline`, `RibbonMath`) is already correct and tested.
+
+**E. All ribbons share one triangle strip (1B's I7).** Separate ribbons are joined by
+non-degenerate bridging triangles, invisible today only because every ribbon's alpha reaches ~0 at
+both ends. A ribbon with a bright tip — Fire Whip — will draw stray world-spanning polygons. End the
+batch per ribbon, or switch to `TRIANGLES`.
+
+**F. Sustained effects need a handle (1B's R2).** Fire Breathing (a held cone), Fire Stream and
+Blazing Ring's suspended circle need start/update/stop. Nothing today can stop an effect once sent.
+
+**G. Heat haze ignores position (1B's I2).** `markHeatSource` discards its position, so any cast
+within tracking range — behind you, through a wall — wobbles the whole screen. With twelve
+abilities and several players this becomes permanent. Gate on distance and frustum at minimum.
+
+**H. `FlameParticle.age` shadows `Particle.age` (1B's M1).** `setSpriteFromAge` reads the
+superclass field, which never advances, so it is a no-op. The first multi-sprite particle this plan
+adds will freeze on frame 0. Rename the field.
+
+**I. Two `client.*` classes load on a dedicated server (1B's I8).** `VfxConfig.register()` is
+called from the common mod constructor and `ModParticles` imports `FlameParticleOptions`. Both are
+safe only because neither happens to import a client type. Move them to a common package before
+adding more registrations.
