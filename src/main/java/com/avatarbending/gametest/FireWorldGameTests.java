@@ -406,6 +406,52 @@ public class FireWorldGameTests {
         helper.succeed();
     }
 
+    // (e) Ruling R16: progress belongs to the performer, not the chamber. Player A performs
+    // steps 0..18 and player B steps only on pad 19: nobody performed the whole form, so
+    // nobody becomes a Master and the pedestal stays lowered.
+    @GameTest(template = "empty")
+    public static void dancingDragonFinishingSomeoneElsesFormGrantsNothing(GameTestHelper helper) {
+        BlockPos[] pads = buildDragonChamber(helper, false);
+        ServerPlayer a = benderPlayer(helper, Element.FIRE);
+        ServerPlayer b = benderPlayer(helper, Element.FIRE);
+
+        int[] first19 = new int[DancingDragonTrial.TOTAL_STEPS - 1];
+        for (int i = 0; i < first19.length; i++) first19[i] = i;
+        performSteps(helper, pads, a, first19);
+        performSteps(helper, pads, b, DancingDragonTrial.TOTAL_STEPS - 1);
+
+        helper.assertBlockProperty(CHAMBER_PEDESTAL, RisingPedestalBlock.RAISED, false);
+        helper.assertTrue(tierOf(a) == MasteryTier.NOVICE,
+                "A never stepped on the last pad, got " + tierOf(a));
+        helper.assertTrue(tierOf(b) == MasteryTier.NOVICE,
+                "B only stepped on the last pad and must not become a Master, got " + tierOf(b));
+        helper.assertTrue(sunstones(a) + sunstones(b) == 0, "no Sunstone for an unperformed form");
+        helper.succeed();
+    }
+
+    // (f) Ruling R16: two firebenders performing in the same chamber at the same time do not
+    // reset each other. The first to finish raises the pedestal and takes the one Sunstone
+    // (R14); the second still earns Master tier.
+    @GameTest(template = "empty")
+    public static void dancingDragonInterleavedPerformersBothComplete(GameTestHelper helper) {
+        BlockPos[] pads = buildDragonChamber(helper, false);
+        ServerPlayer a = benderPlayer(helper, Element.FIRE);
+        ServerPlayer b = benderPlayer(helper, Element.FIRE);
+
+        for (int step = 0; step < DancingDragonTrial.TOTAL_STEPS; step++) {
+            performSteps(helper, pads, a, step);
+            performSteps(helper, pads, b, step);
+        }
+
+        helper.assertBlockProperty(CHAMBER_PEDESTAL, RisingPedestalBlock.RAISED, true);
+        helper.assertTrue(tierOf(a) == MasteryTier.MASTER, "A completed the form, got " + tierOf(a));
+        helper.assertTrue(tierOf(b) == MasteryTier.MASTER,
+                "B completed the form interleaved with A and must not have been reset, got " + tierOf(b));
+        helper.assertTrue(sunstones(a) == 1, "the first completer takes the Sunstone, got " + sunstones(a));
+        helper.assertTrue(sunstones(b) == 0, "one Sunstone per chamber, got " + sunstones(b));
+        helper.succeed();
+    }
+
     /**
      * A real {@link ServerPlayer} in the test level with a channel-less {@link Connection}, built
      * exactly like {@code ScrollAndEquipGameTests#newNetworkedServerPlayer} (see that class's

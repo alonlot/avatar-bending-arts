@@ -28,8 +28,16 @@ import net.minecraft.world.level.block.state.BlockState;
  *
  * <p>Ruling R15: there is no static plate-to-pedestal cache (one keyed only by BlockPos would
  * hand a stale pedestal to a different world or dimension). The nearest pedestal is resolved
- * per step with a radius-{@value #SEARCH_RADIUS} scan; a pad fires at most once per
- * {@code DragonStepPlateBlock.RESET_TICKS}, so the scan cost is small.
+ * per step by scanning +-{@value #SEARCH_RADIUS} blocks in x/z and +-{@value #SEARCH_RADIUS_Y}
+ * in y. A pad fires at most once per {@code DragonStepPlateBlock.RESET_TICKS}, so the scan
+ * cost is small.
+ *
+ * <p><b>Constraint for the chamber structure (Task 7):</b> all 20 pads and the pedestal sit on
+ * one floor. Every pad must be within 12 blocks horizontally and 4 vertically of its own
+ * pedestal, and nearer to it than to any other chamber's pedestal.
+ *
+ * <p>Ruling R16: progress is tracked per performer (player UUID) within each chamber. Only the
+ * player who stepped on all 20 pads completes the form.
  *
  * <p>Ruling R14: on completion the pedestal rises and grants a Sunstone ONLY if it is currently
  * lowered (one sunstone per chamber). Master tier goes to any firebender who completes the
@@ -38,7 +46,10 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class DancingDragonTrial {
     public static final int TOTAL_STEPS = DragonSequence.TOTAL_STEPS;
+    /** Horizontal pedestal search radius (x and z). */
     public static final int SEARCH_RADIUS = 12;
+    /** Vertical pedestal search radius. Chambers are flat. */
+    public static final int SEARCH_RADIUS_Y = 4;
 
     private DancingDragonTrial() {}
 
@@ -47,9 +58,10 @@ public final class DancingDragonTrial {
         if (pedestal == null) return;
 
         DancingDragonTrialData data = DancingDragonTrialData.get(level);
-        DancingDragonTrialData.Progress progress = data.progressFor(pedestal);
+        // Ruling R16: each performer has their own sequence within the chamber.
+        DragonSequence sequence = data.progressFor(pedestal).sequenceFor(player.getUUID());
 
-        boolean complete = progress.sequence.step(step, level.getGameTime());
+        boolean complete = sequence.step(step, level.getGameTime());
         data.setDirty();
 
         if (complete) {
@@ -88,8 +100,8 @@ public final class DancingDragonTrial {
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(
-                from.offset(-SEARCH_RADIUS, -SEARCH_RADIUS, -SEARCH_RADIUS),
-                from.offset(SEARCH_RADIUS, SEARCH_RADIUS, SEARCH_RADIUS))) {
+                from.offset(-SEARCH_RADIUS, -SEARCH_RADIUS_Y, -SEARCH_RADIUS),
+                from.offset(SEARCH_RADIUS, SEARCH_RADIUS_Y, SEARCH_RADIUS))) {
             if (level.getBlockState(pos).getBlock() instanceof RisingPedestalBlock) {
                 double d = pos.distSqr(from);
                 if (d < bestDist) { bestDist = d; best = pos.immutable(); }

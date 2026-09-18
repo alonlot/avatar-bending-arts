@@ -104,4 +104,19 @@ class DancingDragonSequenceTest {
         bad.restore(-3, 0L);
         assertEquals(0, bad.progress());
     }
+
+    // Fix round 1: pin the gap boundary. Exactly MAX_GAP_TICKS after the last correct step is
+    // still in time; one tick more resets before the step is judged.
+    @Test
+    void gapBoundaryIsInclusiveAtMaxGapTicks() {
+        DragonSequence inTime = new DragonSequence();
+        inTime.step(0, 1000L);
+        assertFalse(inTime.step(1, 1000L + DragonSequence.MAX_GAP_TICKS));
+        assertEquals(2, inTime.progress(), "a step exactly MAX_GAP_TICKS later is accepted");
+
+        DragonSequence late = new DragonSequence();
+        late.step(0, 1000L);
+        assertFalse(late.step(1, 1000L + DragonSequence.MAX_GAP_TICKS + 1));
+        assertEquals(0, late.progress(), "a step MAX_GAP_TICKS + 1 later resets the attempt");
+    }
 }
