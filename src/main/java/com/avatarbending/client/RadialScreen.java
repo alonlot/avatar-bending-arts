@@ -5,6 +5,8 @@ import com.avatarbending.ability.Ability;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.network.CEquipAbilityPacket;
 import com.avatarbending.network.Net;
+import com.avatarbending.primitive.WheelInput;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -12,13 +14,21 @@ import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
-/** Hold the wheel key to open; the slice under the cursor is equipped on release. */
+/**
+ * Hold the wheel key to open; the slice under the cursor is equipped on release. A left click on a
+ * slice also equips it and closes. Escape closes without equipping.
+ *
+ * The release is detected here (keyReleased, plus a raw-key poll in tick() as a safety net), never
+ * via {@code KeyBinds.WHEEL.isDown()}: opening this screen runs KeyMapping.releaseAll() and key
+ * events go to the screen, so the mapping reads "up" while R is still held.
+ */
 public class RadialScreen extends Screen {
     private static final int RADIUS = 70;
     private static final int RING = 26;
 
     private List<Ability> options = List.of();
     private int hovered = -1;
+    private boolean closed = false;
 
     public RadialScreen() {
         super(Component.translatable("screen.avatarbending.radial"));
@@ -76,8 +86,48 @@ public class RadialScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
     }
 
-    /** Called by KeyBinds when the wheel key is released. */
+    @Override
+    public void tick() {
+        super.tick();
+        boolean known = KeyBinds.isPhysicalStateKnown(KeyBinds.WHEEL);
+        boolean down = known && KeyBinds.isPhysicallyDown(KeyBinds.WHEEL);
+        if (WheelInput.decide(false, true, KeyBinds.WHEEL.isDown(), known, down, false, true)
+                == WheelInput.Action.CONFIRM_AND_CLOSE) {
+            confirmAndClose();
+        }
+    }
+
+    @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        if (InputConstants.getKey(keyCode, scanCode).equals(KeyBinds.WHEEL.getKey())) {
+            confirmAndClose();
+            return true;
+        }
+        return super.keyReleased(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (InputConstants.Type.MOUSE.getOrCreate(button).equals(KeyBinds.WHEEL.getKey())) {
+            confirmAndClose();
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && hovered >= 0 && hovered < options.size()) {
+            confirmAndClose();
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /** Equips the hovered slice (if any) and closes. Safe to call more than once. */
     public void confirmAndClose() {
+        if (closed) return;
+        closed = true;
         if (hovered >= 0 && hovered < options.size()) {
             Net.sendToServer(new CEquipAbilityPacket(options.get(hovered).id()));
         }

@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.network.CUseAbilityPacket;
 import com.avatarbending.network.Net;
+import com.avatarbending.primitive.WheelInput;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -31,9 +32,9 @@ public class KeyBinds {
     private static int heldTicks = 0;
 
     /**
-     * True once the wheel has been closed while WHEEL is still physically held (e.g. dismissed
-     * with Escape). Blocks the wheel from reopening until the key is genuinely released and
-     * pressed again, so an Escape-dismiss can't immediately reopen it on the very next tick.
+     * True from the moment the wheel opens until the wheel key is genuinely released (see
+     * {@link WheelInput#nextLatch}). Blocks the wheel reopening after it was dismissed some other
+     * way (e.g. Escape) while the key is still physically held.
      */
     private static boolean wheelConsumed = false;
 
@@ -53,33 +54,27 @@ public class KeyBinds {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) { heldTicks = 0; return; }
 
-        if (!WHEEL.isDown()) {
-            // The latch only exists to stop the wheel reopening while the key is still
-            // physically held after it was dismissed some other way (e.g. Escape); once the
-            // key is genuinely released there is nothing left to guard against.
-            wheelConsumed = false;
-        }
-
-        // Must run before the `mc.screen != null` guard below: RadialScreen itself makes
-        // mc.screen non-null while open, so releasing the key while that guard short-circuits
-        // first would mean the wheel can never be closed.
+        // The tick handler only ever OPENS the wheel. Closing on release is RadialScreen's job
+        // (keyReleased / its own tick poll): Minecraft.setScreen calls KeyMapping.releaseAll()
+        // and key events go to the open screen, so WHEEL.isDown() is false the instant the wheel
+        // opens even while R is still held - using it to detect the release closed the wheel on
+        // the very next tick.
         //
-        // Gated on `mc.screen == null` (not just `!(mc.screen instanceof RadialScreen)`) so the
-        // wheel can never hijack a screen that is already open. KeyMapping#isDown() reflects
-        // the raw physical key state, which stays true while chat/a sign/an anvil/an inventory
-        // has keyboard focus - e.g. a player typing the letter R into chat - so excluding only
-        // RadialScreen itself isn't enough; any other open screen must also block it.
-        if (mc.screen == null && WHEEL.isDown() && !wheelConsumed) {
-            RadialScreen.open();
-        } else if (mc.screen instanceof RadialScreen radial) {
-            if (!WHEEL.isDown()) {
-                radial.confirmAndClose();
+        // Opening is gated on `mc.screen == null` so the wheel can never hijack a screen that is
+        // already open (chat, a sign, an anvil...) - e.g. a player typing the letter R into chat.
+        boolean wheelOpen = mc.screen instanceof RadialScreen;
+        if (!wheelOpen) {
+            boolean physKnown = isPhysicalStateKnown(WHEEL);
+            boolean physDown = physKnown && isPhysicallyDown(WHEEL);
+            boolean mappingDown = WHEEL.isDown();
+            boolean opened = false;
+            if (WheelInput.decide(mc.screen == null, false, mappingDown, physKnown, physDown,
+                    false, wheelConsumed) == WheelInput.Action.OPEN) {
+                RadialScreen.open();
+                opened = true;
             }
-            // Whether it just closed above or is still open, the wheel is "spent" for this
-            // press: if something else closes it while WHEEL is still held (e.g. Escape), this
-            // stops it reopening on the very next tick purely because mc.screen went back to
-            // null - the key must be released and pressed again first.
-            wheelConsumed = true;
+            wheelConsumed = WheelInput.nextLatch(wheelConsumed, opened, mappingDown,
+                    physKnown, physDown);
         }
 
         if (mc.screen != null) { heldTicks = 0; return; }
@@ -99,5 +94,28 @@ public class KeyBinds {
                 }
             });
         }
+    }
+
+    /** True if the raw (GLFW) state of this mapping's bound key can be read. */
+    static boolean isPhysicalStateKnown(KeyMapping mapping) {
+        InputConstants.Key key = mapping.getKey();
+        if (key.getValue() == InputConstants.UNKNOWN.getValue()) return false;
+        return key.getType() == InputConstants.Type.KEYSYM
+                || key.getType() == InputConstants.Type.MOUSE;
+    }
+
+    /**
+     * Raw physical state of the bound key, read straight from GLFW. Unlike
+     * {@link KeyMapping#isDown()} this is not cleared by {@code KeyMapping.releaseAll()} on screen
+     * changes and keeps working while a screen has focus. Only valid if
+     * {@link #isPhysicalStateKnown} is true.
+     */
+    static boolean isPhysicallyDown(KeyMapping mapping) {
+        InputConstants.Key key = mapping.getKey();
+        long window = Minecraft.getInstance().getWindow().getWindow();
+        if (key.getType() == InputConstants.Type.MOUSE) {
+            return GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
+        }
+        return InputConstants.isKeyDown(window, key.getValue());
     }
 }
