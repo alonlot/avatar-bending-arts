@@ -93,10 +93,16 @@ public class FireFists implements ServerAbility {
                     target.getY() + target.getBbHeight() * 0.5, target.getZ());
         }
 
-        // The single packet Amendment 3 asks for: one VfxSpec describing the whole cast (trail
-        // endpoints, charge, whether/where a target was hit), not the up-to-36
-        // ServerLevel#sendParticles broadcasts the vanilla placeholder used to issue.
-        ctx.vfx().play(new VfxSpec.FlameTrail(eye, end, charge, hitTarget, impactPoint,
+        // I-5 fix: the trail must terminate at the nearer of the block hit and the entity hit,
+        // not always at the block hit (which is the block hit or max range - 18 blocks - even
+        // when a much closer mob was punched). Targeting.raycastEntity already bounds its search
+        // to no further than the block hit, so impactPoint (the entity's centre when hitTarget,
+        // otherwise the block hit itself) is always the nearer of the two - passing it as both
+        // the trail endpoint and the impact-burst point makes the ember trail/ribbon stop exactly
+        // where the burst is drawn, instead of shooting through the mob and out the far side.
+        // Gameplay (damage/ignite/hit detection above) is untouched - only these VfxSpec values
+        // change.
+        ctx.vfx().play(new VfxSpec.FlameTrail(eye, impactPoint, charge, hitTarget, impactPoint,
                 RIBBON_LIFE_TICKS));
     }
 
