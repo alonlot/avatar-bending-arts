@@ -23,8 +23,7 @@ import java.util.function.Supplier;
  * sending this to a dedicated server must never reach {@code ClientVfxHandler}, since that class
  * touches client-only particle/ribbon/post-chain types. The {@code Dist.CLIENT} gate in
  * {@link #handle} is kept as a second, independent guard, matching the pattern
- * {@code SSyncBenderPacket}/{@code ClientSyncHandler} and {@code SSpawnRibbonPacket} already
- * established in this project.
+ * {@code SSyncBenderPacket}/{@code ClientSyncHandler} already established in this project.
  *
  * <p>Encodes with an explicit type tag so future {@link VfxSpec} variants (Plan 1D's water arcs,
  * air bursts, ...) can be added without breaking this packet's wire format for

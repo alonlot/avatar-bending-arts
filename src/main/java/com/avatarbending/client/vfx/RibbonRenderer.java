@@ -1,7 +1,6 @@
 package com.avatarbending.client.vfx;
 
 import com.avatarbending.AvatarBending;
-import com.avatarbending.network.SSpawnRibbonPacket;
 import com.avatarbending.primitive.Spline;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -71,14 +70,11 @@ public final class RibbonRenderer {
 
     private RibbonRenderer() {}
 
-    public static void spawn(SSpawnRibbonPacket packet) {
-        spawn(packet.points(), packet.lifeTicks(), packet.r(), packet.g(), packet.b());
-    }
-
     /**
-     * Spawns a ribbon directly from a client-side effect description, without going through
-     * {@link SSpawnRibbonPacket} - used by {@code ClientVfxHandler}, which is already running
-     * client-side and has no need to build a synthetic packet just to reach this method.
+     * Spawns a ribbon directly from a client-side effect description - called by
+     * {@code ClientVfxHandler}, which is already running client-side and reaches this directly
+     * rather than through a dedicated packet (the old {@code SSpawnRibbonPacket} this replaced
+     * was dead code - nothing sent it - and was removed as part of the I-4 review fix).
      */
     public static void spawn(List<Vec3> points, int lifeTicks, float r, float g, float b) {
         if (points.size() < 2) {
