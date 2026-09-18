@@ -90,7 +90,12 @@ class FireFistsClipDriftTest {
 
     private static void assertPlayerMatches(KeyframeAnimationPlayer player, float delta, Pose p, String at) {
         assertRot(player, delta, "rightArm", p.rightArmPitch(), 0f, p.rightArmRoll(), at);
-        assertRot(player, delta, "leftArm", p.leftArmPitch(), 0f, 0f, at);
+        assertRot(player, delta, "leftArm", p.leftArmPitch(), 0f, p.leftArmRoll(), at);
+        // Arm pivots carried by the hip (P21). Absolute pixels: the loader adds the part defaults
+        // right (-5, 2, 0) / left (5, 2, 0) to the JSON offsets (and negates Y for non-body parts,
+        // which is 0 here) - this asserts both.
+        assertPos(player, delta, "rightArm", -5f + p.rightShoulderX(), 2f, p.rightShoulderZ(), at);
+        assertPos(player, delta, "leftArm", 5f + p.leftShoulderX(), 2f, p.leftShoulderZ(), at);
         // torsoYaw is "positive = into the punch"; the model's body.yRot is its negative.
         assertRot(player, delta, "torso", 0f, -p.torsoYaw(), 0f, at);
         assertRot(player, delta, "rightLeg", p.rightLegPitch(), 0f, p.rightLegRoll(), at);
@@ -117,6 +122,15 @@ class FireFistsClipDriftTest {
         assertEquals(Math.toRadians(pitchDeg), r.getX().floatValue(), ROT_TOLERANCE, at + " " + part + " pitch");
         assertEquals(Math.toRadians(yawDeg), r.getY().floatValue(), ROT_TOLERANCE, at + " " + part + " yaw");
         assertEquals(Math.toRadians(rollDeg), r.getZ().floatValue(), ROT_TOLERANCE, at + " " + part + " roll");
+    }
+
+    private static void assertPos(KeyframeAnimationPlayer player, float delta, String part,
+                                  float x, float y, float z, String at) {
+        Vec3f vanilla = new Vec3f(99f, 99f, 99f);   // sentinel: an unkeyed component would return it
+        Vec3f v = player.get3DTransform(part, TransformType.POSITION, delta, vanilla);
+        assertEquals(x, v.getX().floatValue(), 1e-3f, at + " " + part + " pivot x (px)");
+        assertEquals(y, v.getY().floatValue(), 1e-3f, at + " " + part + " pivot y (px)");
+        assertEquals(z, v.getZ().floatValue(), 1e-3f, at + " " + part + " pivot z (px)");
     }
 
     @Test

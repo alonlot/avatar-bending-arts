@@ -7,22 +7,34 @@
       "bones": {
         "right_arm": {
           "rotation": {
-            "0.0": { "vector": [-30, 0, 0], "easing": "easeOutQuad" },
+            "0.0": { "vector": [20, 0, 5], "easing": "easeOutQuad" },
+            "0.1": { "vector": [-75, 0, 0], "easing": "easeOutQuad" },
             "0.2": { "vector": [-90, 0, 90], "easing": "easeInQuad" },
-            "0.35": { "vector": [-85, 0, 90], "easing": "easeInOutQuad" },
-            "0.7": { "vector": [-20, 0, 0] }
+            "0.35": { "vector": [-85, 0, 90] },
+            "0.45": { "vector": [-82, 0, 0], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [10, 0, 0] }
+          },
+          "position": {
+            "0.0": { "vector": [0.170371, 0, 1.294095], "easing": "easeOutQuad" },
+            "0.15": { "vector": [0.301537, 0, -1.710101], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
           }
         },
         "left_arm": {
           "rotation": {
-            "0.0": { "vector": [-25, 0, 0] },
-            "0.7": { "vector": [-25, 0, 0] }
+            "0.0": { "vector": [20, 0, -5] },
+            "0.7": { "vector": [20, 0, -5] }
+          },
+          "position": {
+            "0.0": { "vector": [-0.170371, 0, -1.294095], "easing": "easeOutQuad" },
+            "0.15": { "vector": [-0.301537, 0, 1.710101], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
           }
         },
         "torso": {
           "rotation": {
             "0.0": { "vector": [0, 15, 0], "easing": "easeOutQuad" },
-            "0.2": { "vector": [0, -20, 0], "easing": "easeInOutQuad" },
+            "0.15": { "vector": [0, -20, 0], "easing": "easeInOutQuad" },
             "0.7": { "vector": [0, 0, 0] }
           }
         },
@@ -42,8 +54,8 @@
         },
         "body": {
           "position": {
-            "0.0": { "vector": [0, -1.0, 0] },
-            "0.35": { "vector": [0, -1.0, 0], "easing": "easeInOutQuad" },
+            "0.0": { "vector": [0, -1, 0] },
+            "0.35": { "vector": [0, -1, 0], "easing": "easeInOutQuad" },
             "0.7": { "vector": [0, 0, 0] }
           }
         }
