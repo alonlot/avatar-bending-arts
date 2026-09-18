@@ -5,6 +5,7 @@ import com.avatarbending.ability.ServerAbility;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.primitive.VfxQuality;
 import net.minecraft.core.BlockPos;
@@ -36,6 +37,11 @@ import net.minecraftforge.common.util.BlockSnapshot;
  * review caught an earlier draft that called those client-only classes directly here, which is
  * a guaranteed {@code NoClassDefFoundError} the first time any player casts on a dedicated
  * server.
+ *
+ * <p>Damage is fire damage via {@link FireDamage#source(ServerPlayer)} (Plan 1D Amendment 1),
+ * not {@code playerAttack}: the hit and the ignition now agree that this is fire, so Fire
+ * Resistance negates both and fire-immune mobs (blazes, magma cubes, wither skeletons) ignore
+ * both. This is the reference pattern every later fire ability follows.
  */
 public class FireFists implements ServerAbility {
     private static final double RANGE = 18.0;
@@ -87,7 +93,9 @@ public class FireFists implements ServerAbility {
         Vec3 impactPoint = end;
         if (target != null) {
             float damage = BASE_DAMAGE + (CHARGED_DAMAGE - BASE_DAMAGE) * charge;
-            target.hurt(level.damageSources().playerAttack(player), damage);
+            // Real fire damage (avatarbending:fire_bending, in minecraft:is_fire): Fire
+            // Resistance and fire-immune mobs ignore it, agreeing with setSecondsOnFire below.
+            target.hurt(FireDamage.source(player), damage);
             target.setSecondsOnFire(BASE_IGNITE_SECONDS + (int) (charge * 4));
             impactPoint = new Vec3(target.getX(),
                     target.getY() + target.getBbHeight() * 0.5, target.getZ());

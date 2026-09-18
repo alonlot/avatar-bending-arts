@@ -359,10 +359,12 @@ public class FireFistsGameTests {
     }
 
     // ------------------------------------------------------------------
-    // Shared setup helpers.
+    // Shared setup helpers. Package-visible so the other fire GameTest classes in this package
+    // (FireDamageGameTests) reuse them instead of duplicating the cast-validation block;
+    // foundation task F5 replaces castFireFists with a shared caster.
     // ------------------------------------------------------------------
 
-    private static void buildFloor(GameTestHelper helper, Block material) {
+    static void buildFloor(GameTestHelper helper, Block material) {
         for (int x = 0; x < WIDTH; x++) {
             for (int z = 0; z < DEPTH; z++) {
                 helper.setBlock(x, 0, z, material);
@@ -371,7 +373,7 @@ public class FireFistsGameTests {
     }
 
     /** A fire-bending state, novice tier, with fire_fists already learned and equipped. */
-    private static BenderState freshFireState() {
+    static BenderState freshFireState() {
         Abilities.bootstrap();
         BenderState state = new BenderState();
         state.forceElement(Element.FIRE);
@@ -384,7 +386,7 @@ public class FireFistsGameTests {
      *  and facing the given yaw/pitch (Minecraft convention: yaw 0 = south/+Z, pitch 90 =
      *  straight down). See the class Javadoc for why this doesn't use
      *  {@link GameTestHelper#makeMockServerPlayerInLevel()}. */
-    private static ServerPlayer spawnCaster(GameTestHelper helper, int relX, int relY, int relZ,
+    static ServerPlayer spawnCaster(GameTestHelper helper, int relX, int relY, int relZ,
                                              float yaw, float pitch) {
         Abilities.bootstrap();
         ServerPlayer player = newDetachedServerPlayer(helper);
@@ -405,7 +407,7 @@ public class FireFistsGameTests {
      * {@code BenderData}, still attach normally: that happens in {@code Entity}'s constructor
      * regardless of how the {@code ServerPlayer} subclass is instantiated.
      */
-    private static ServerPlayer newDetachedServerPlayer(GameTestHelper helper) {
+    static ServerPlayer newDetachedServerPlayer(GameTestHelper helper) {
         var level = helper.getLevel();
         var profile = new GameProfile(UUID.randomUUID(), "avatarbending-test");
         return new ServerPlayer(level.getServer(), level, profile);
@@ -416,7 +418,7 @@ public class FireFistsGameTests {
      * {@code avatarbending:fire_fists} against a real player, without going over the network
      * (see the class Javadoc for why). Returns whether the cast was accepted.
      */
-    private static boolean castFireFists(ServerPlayer player, BenderState state, float charge) {
+    static boolean castFireFists(ServerPlayer player, BenderState state, float charge) {
         if (!state.getElement().isBender()) return false;
         if (!state.hasLearned(FIRE_FISTS_ID)) return false;
         if (!state.cooldowns().isReady(FIRE_FISTS_ID)) return false;
