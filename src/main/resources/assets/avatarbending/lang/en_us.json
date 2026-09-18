@@ -19,5 +19,6 @@
   "tooltip.avatarbending.eternal_flame.steady": "The flame burns steady",
   "tooltip.avatarbending.eternal_flame.roaring": "The flame is roaring out of control",
   "message.avatarbending.eternal_flame_died": "The Eternal Flame has gone out",
-  "message.avatarbending.eternal_flame_surged": "The flame surges out of control!"
+  "message.avatarbending.eternal_flame_surged": "The flame surges out of control!",
+  "message.avatarbending.dancing_dragon_complete": "You have performed the Dancing Dragon. You are a Master."
 }

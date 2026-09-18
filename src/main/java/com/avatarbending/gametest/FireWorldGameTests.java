@@ -2,10 +2,15 @@ package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.block.DragonStepPlateBlock;
+import com.avatarbending.block.RisingPedestalBlock;
+import com.avatarbending.core.BenderData;
+import com.avatarbending.core.Element;
 import com.avatarbending.core.EternalFlameTemperature;
+import com.avatarbending.core.MasteryTier;
 import com.avatarbending.item.EternalFlameItem;
 import com.avatarbending.registry.FireBlocks;
 import com.avatarbending.registry.FireItems;
+import com.avatarbending.worldgen.fire.DancingDragonTrial;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -244,6 +249,160 @@ public class FireWorldGameTests {
         helper.assertTrue(item.shouldCauseBlockBreakReset(before,
                         new ItemStack(FireItems.SUNSTONE.get())),
                 "switching to a different item must still reset mining");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // Task 4: the Dancing Dragon master gate (Fire spec section 2; Rulings R4, R14, R15).
+    //
+    // Each test builds a miniature chamber inside the 16x6x12 "empty" template: a stone floor,
+    // a lowered RisingPedestal in the middle and the 20 step pads around it (all within 6
+    // blocks of the pedestal, far closer than any neighbouring test's pedestal, so the trial's
+    // nearest-pedestal scan resolves this test's own pedestal). Everything runs inside one
+    // tick, so the gap rule never trips and neighbouring tests cannot interleave.
+    // ------------------------------------------------------------------
+    private static final BlockPos CHAMBER_PEDESTAL = new BlockPos(7, 1, 6);
+
+    /** Builds the chamber and returns the 20 pad positions (relative), index == STEP. */
+    private static BlockPos[] buildDragonChamber(GameTestHelper helper, boolean pedestalRaised) {
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 12; z++) {
+                helper.setBlock(x, 0, z, Blocks.STONE);
+            }
+        }
+        helper.setBlock(CHAMBER_PEDESTAL, FireBlocks.RISING_PEDESTAL.get().defaultBlockState()
+                .setValue(RisingPedestalBlock.RAISED, pedestalRaised));
+        BlockPos[] pads = new BlockPos[DancingDragonTrial.TOTAL_STEPS];
+        int[] xs = {3, 5, 7, 9, 11};
+        int[] zs = {2, 4, 8, 10};
+        int i = 0;
+        for (int z : zs) {
+            for (int x : xs) {
+                pads[i] = new BlockPos(x, 1, z);
+                helper.setBlock(pads[i], FireBlocks.DRAGON_STEP_PLATE.get().defaultBlockState()
+                        .setValue(DragonStepPlateBlock.STEP, i));
+                i++;
+            }
+        }
+        return pads;
+    }
+
+    /** Drives the real trial entry point for each step in {@code order}. */
+    private static void performSteps(GameTestHelper helper, BlockPos[] pads, Player player, int... order) {
+        for (int step : order) {
+            DancingDragonTrial.onStep(helper.getLevel(), helper.absolutePos(pads[step]), player, step);
+        }
+    }
+
+    private static int[] inOrder() {
+        int[] order = new int[DancingDragonTrial.TOTAL_STEPS];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        return order;
+    }
+
+    private static ServerPlayer benderPlayer(GameTestHelper helper, Element element) {
+        ServerPlayer player = newNetworkedServerPlayer(helper);
+        BenderData data = BenderData.of(player).orElseThrow(IllegalStateException::new);
+        data.state().forceElement(element);
+        data.state().setTier(MasteryTier.NOVICE);
+        return player;
+    }
+
+    private static MasteryTier tierOf(Player player) {
+        return BenderData.of(player).map(d -> d.state().getTier()).orElse(null);
+    }
+
+    private static int sunstones(Player player) {
+        return player.getInventory().countItem(FireItems.SUNSTONE.get());
+    }
+
+    // (a) A firebender who walks pads 0..19 in order - through the REAL DragonStepPlateBlock
+    // entityInside path (Entity#move -> checkInsideBlocks) - becomes a Master, the pedestal
+    // rises, and exactly one Sunstone is granted.
+    @GameTest(template = "empty")
+    public static void dancingDragonInOrderThroughRealPadsGrantsMasterAndOneSunstone(GameTestHelper helper) {
+        BlockPos[] pads = buildDragonChamber(helper, false);
+        ServerPlayer player = benderPlayer(helper, Element.FIRE);
+
+        for (BlockPos pad : pads) {
+            BlockPos abs = helper.absolutePos(pad);
+            player.moveTo(abs.getX() + 0.5, abs.getY() + 0.1, abs.getZ() + 0.5, 0f, 0f);
+            player.move(MoverType.SELF, new Vec3(0.0, -0.1, 0.0));
+            helper.assertBlockProperty(pad, DragonStepPlateBlock.POWERED, true);
+        }
+
+        helper.assertBlockProperty(CHAMBER_PEDESTAL, RisingPedestalBlock.RAISED, true);
+        helper.assertTrue(tierOf(player) == MasteryTier.MASTER,
+                "a firebender who performs the Dancing Dragon must become a Master, got " + tierOf(player));
+        helper.assertTrue(sunstones(player) == 1,
+                "exactly one Sunstone must be granted, got " + sunstones(player));
+        helper.succeed();
+    }
+
+    // (b) Every pad pressed exactly once, but 10..12 performed in reverse: the form is wrong,
+    // nothing is granted. (A reversed triple, not a swapped pair: after ...9,11 a swapped pair's
+    // "10" is also the R4 repeat-of-previous-step case, which would hide an order-blind bug.)
+    @GameTest(template = "empty")
+    public static void dancingDragonOutOfOrderGrantsNothing(GameTestHelper helper) {
+        BlockPos[] pads = buildDragonChamber(helper, false);
+        ServerPlayer player = benderPlayer(helper, Element.FIRE);
+
+        int[] order = inOrder();
+        order[10] = 12;
+        order[12] = 10;
+        performSteps(helper, pads, player, order);
+
+        helper.assertBlockProperty(CHAMBER_PEDESTAL, RisingPedestalBlock.RAISED, false);
+        helper.assertTrue(tierOf(player) == MasteryTier.NOVICE,
+                "an out-of-order form must not change the tier, got " + tierOf(player));
+        helper.assertTrue(sunstones(player) == 0, "an out-of-order form must not grant a Sunstone");
+        helper.succeed();
+    }
+
+    // (c) Ruling R14: one Sunstone per chamber. Completing again at the raised pedestal (the
+    // same player, then a second firebender) grants no second Sunstone, but Master tier is
+    // still granted to the second firebender.
+    @GameTest(template = "empty")
+    public static void dancingDragonRaisedPedestalGrantsNoSecondSunstone(GameTestHelper helper) {
+        BlockPos[] pads = buildDragonChamber(helper, false);
+        ServerPlayer first = benderPlayer(helper, Element.FIRE);
+
+        performSteps(helper, pads, first, inOrder());
+        helper.assertBlockProperty(CHAMBER_PEDESTAL, RisingPedestalBlock.RAISED, true);
+        helper.assertTrue(sunstones(first) == 1, "setup: the first completion grants one Sunstone");
+
+        performSteps(helper, pads, first, inOrder());
+        helper.assertTrue(sunstones(first) == 1,
+                "a second completion at a raised pedestal must not grant another Sunstone, got "
+                        + sunstones(first));
+
+        ServerPlayer second = benderPlayer(helper, Element.FIRE);
+        performSteps(helper, pads, second, inOrder());
+        helper.assertTrue(sunstones(second) == 0,
+                "the chamber's one Sunstone is already taken, got " + sunstones(second));
+        helper.assertTrue(tierOf(second) == MasteryTier.MASTER,
+                "Master tier does not depend on the pedestal state, got " + tierOf(second));
+        helper.succeed();
+    }
+
+    // (d) Only firebenders gain Master tier: a non-bender and a waterbender completing the form
+    // keep their tier (the pedestal/sunstone still behave per R14).
+    @GameTest(template = "empty")
+    public static void dancingDragonGrantsNoTierToNonFirebenders(GameTestHelper helper) {
+        BlockPos[] pads = buildDragonChamber(helper, false);
+        ServerPlayer nonBender = benderPlayer(helper, Element.NONE);
+        ServerPlayer waterbender = benderPlayer(helper, Element.WATER);
+
+        performSteps(helper, pads, nonBender, inOrder());
+        helper.assertBlockProperty(CHAMBER_PEDESTAL, RisingPedestalBlock.RAISED, true);
+        helper.assertTrue(tierOf(nonBender) == MasteryTier.NOVICE,
+                "a non-bender must get no tier, got " + tierOf(nonBender));
+        helper.assertTrue(BenderData.of(nonBender).map(d -> d.state().getElement()).orElse(null)
+                == Element.NONE, "a non-bender must stay a non-bender");
+
+        performSteps(helper, pads, waterbender, inOrder());
+        helper.assertTrue(tierOf(waterbender) == MasteryTier.NOVICE,
+                "a waterbender must not gain firebending Master tier, got " + tierOf(waterbender));
         helper.succeed();
     }
 
