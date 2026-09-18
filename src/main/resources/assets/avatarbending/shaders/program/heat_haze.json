@@ -4,8 +4,8 @@
     "srcrgb": "one",
     "dstrgb": "zero"
   },
-  "vertex": "heat_haze",
-  "fragment": "heat_haze",
+  "vertex": "avatarbending:heat_haze",
+  "fragment": "avatarbending:heat_haze",
   "attributes": [ "Position" ],
   "samplers": [
     { "name": "DiffuseSampler" }

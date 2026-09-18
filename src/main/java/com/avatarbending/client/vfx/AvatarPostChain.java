@@ -90,7 +90,11 @@ public final class AvatarPostChain {
                 chainWidth = width;
                 chainHeight = height;
             } catch (IOException e) {
-                AvatarBending.LOGGER.warn("Failed to load avatar_bloom_haze post chain, disabling it", e);
+                // Loud on purpose (C-1): this used to log at warn and degrade to total silence -
+                // the entire bloom/heat-haze layer would disable itself forever with nothing in
+                // the log a player or developer would notice. A load failure here means the
+                // mod's headline "fire doesn't look like vanilla fire" effect is not running.
+                AvatarBending.LOGGER.error("Failed to load avatar_bloom_haze post chain, disabling it", e);
                 loadFailed = true;
                 return;
             }
