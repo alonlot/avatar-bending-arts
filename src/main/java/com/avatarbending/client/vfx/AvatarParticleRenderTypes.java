@@ -55,6 +55,16 @@ public final class AvatarParticleRenderTypes {
             tesselator.end();
             RenderSystem.depthMask(true);
             RenderSystem.disableBlend();
+            // C-2: disableBlend() turns blending off but leaves the blend FUNCTION set to the
+            // additive (SRC_ALPHA, ONE) pair begin() configured above. Vanilla's ParticleEngine
+            // ends its own render pass with only depthMask(true)/disableBlend() (verified against
+            // the real 1.20.1 bytecode) and never resets the function, and LevelRenderer's
+            // renderSnowAndRain (which runs later the same frame) calls enableBlend() with no
+            // blendFunc call of its own, relying on the ambient default. Left unrestored, weather
+            // rendered in the same frame as any live flame ember picks up this additive function
+            // and washes the sky out - no crash, nothing in the log. RIBBON_ADDITIVE already
+            // restores this; this render type must match it.
+            RenderSystem.defaultBlendFunc();
         }
 
         @Override
