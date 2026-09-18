@@ -12,11 +12,16 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
+import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.CampfireBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -369,6 +374,263 @@ public class FireWorldEditGameTests {
         helper.assertTrue(helper.getBlockState(new BlockPos(13, 1, 3)).is(Blocks.STONE_BRICKS),
                 "control: stone bricks must be untouched");
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // 9. R-NODROP: a torch standing on removed snow breaks, but drops nothing.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void removeSnowUnderATorchDropsNothing(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        helper.setBlock(3, 1, 3, Blocks.SNOW_BLOCK);
+        helper.setBlock(3, 2, 3, Blocks.TORCH);
+
+        boolean removed = FireWorldEdit.removeSnow(level, actor,
+                helper.absolutePos(new BlockPos(3, 1, 3)), Direction.UP, new BlockEditBudget(1));
+
+        helper.assertTrue(removed, "the snow block must be removed");
+        helper.assertTrue(helper.getBlockState(new BlockPos(3, 1, 3)).isAir(), "snow must be gone");
+        helper.assertTrue(helper.getBlockState(new BlockPos(3, 2, 3)).isAir(),
+                "the unsupported torch breaks (a real, permanent world change)");
+        assertNoItems(helper, "after removing snow under a torch");
+        helper.runAfterDelay(5, () -> {
+            assertNoItems(helper, "5 ticks after removing snow under a torch");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // 10. R-NODROP: burning the UPPER half of tall grass clears both halves, drops nothing.
+    //     Vanilla's lower-half loot is seeds at 12.5% per plant, so 40 plants make a drop
+    //     near-certain (1 - 0.875^40 = 99.5%) whenever suppression is missing.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void burnAwayUpperTallGrassClearsBothHalvesWithoutDrops(GameTestHelper helper) {
+        buildFloor(helper, Blocks.DIRT);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        List<BlockPos> plants = new ArrayList<>();
+        for (int z = 1; z <= 9; z += 2) {
+            for (int x = 1; x <= 8; x++) {
+                helper.setBlock(x, 1, z, Blocks.TALL_GRASS.defaultBlockState()
+                        .setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
+                helper.setBlock(x, 2, z, Blocks.TALL_GRASS.defaultBlockState()
+                        .setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
+                plants.add(new BlockPos(x, 1, z));
+            }
+        }
+
+        BlockEditBudget budget = new BlockEditBudget(plants.size());
+        int burnt = 0;
+        for (BlockPos lower : plants) {
+            if (FireWorldEdit.burnAway(level, actor, helper.absolutePos(lower.above()), Direction.UP, budget)) {
+                burnt++;
+            }
+        }
+
+        helper.assertTrue(burnt == plants.size(), "every upper half must burn, got " + burnt);
+        for (BlockPos lower : plants) {
+            helper.assertTrue(helper.getBlockState(lower).isAir() && helper.getBlockState(lower.above()).isAir(),
+                    "both halves of the tall grass at " + lower + " must be gone");
+        }
+        assertNoItems(helper, "after burning the upper halves of tall grass");
+        helper.runAfterDelay(5, () -> {
+            assertNoItems(helper, "5 ticks after burning tall grass");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // 11. R-NODROP: a torch standing on melted ice breaks, but drops nothing.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void meltIceUnderATorchDropsNothing(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        helper.setBlock(3, 1, 3, Blocks.ICE);
+        helper.setBlock(3, 2, 3, Blocks.TORCH);
+
+        boolean melted = FireWorldEdit.meltIce(level, actor,
+                helper.absolutePos(new BlockPos(3, 1, 3)), Direction.UP, new BlockEditBudget(1));
+
+        helper.assertTrue(melted, "the ice must melt");
+        helper.assertTrue(helper.getBlockState(new BlockPos(3, 1, 3)).is(Blocks.WATER), "ice must become water");
+        helper.assertTrue(helper.getBlockState(new BlockPos(3, 2, 3)).isAir(),
+                "the torch loses its support and breaks");
+        assertNoItems(helper, "after melting ice under a torch");
+        helper.runAfterDelay(5, () -> {
+            assertNoItems(helper, "5 ticks after melting ice under a torch");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // 12. A vetoed ignite inside an obsidian portal frame has NO side effects (captured
+    //     placement, ForgeHooks#onPlaceItemIntoWorld). Control frame: the same ignite, not
+    //     vetoed, does build a portal - so the vetoed frame's emptiness is not vacuous.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void vetoedIgniteInPortalFrameChangesNothingElse(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        buildPortalFrame(helper, 1);  // vetoed frame, interior x 2..3
+        buildPortalFrame(helper, 8);  // control frame, interior x 9..10
+        BlockPos vetoedPos = helper.absolutePos(new BlockPos(2, 2, 3));
+        BlockPos controlPos = helper.absolutePos(new BlockPos(9, 2, 3));
+
+        List<BlockState> seen = new ArrayList<>();
+        Consumer<BlockEvent.EntityPlaceEvent> listener = e -> {
+            if (e.getPos().equals(vetoedPos)) {
+                seen.add(e.getPlacedBlock());
+                e.setCanceled(true);
+            }
+        };
+        boolean vetoedResult;
+        boolean controlResult;
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false,
+                BlockEvent.EntityPlaceEvent.class, listener);
+        try {
+            BlockEditBudget budget = new BlockEditBudget(2);
+            vetoedResult = FireWorldEdit.ignite(level, actor, vetoedPos, Direction.UP, budget);
+            controlResult = FireWorldEdit.ignite(level, actor, controlPos, Direction.UP, budget);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+
+        helper.assertTrue(controlResult, "control: an unvetoed ignite in a frame must succeed");
+        helper.assertTrue(helper.getBlockState(new BlockPos(10, 4, 3)).is(Blocks.NETHER_PORTAL),
+                "control: an unvetoed ignite in an obsidian frame must build a portal, got "
+                        + helper.getBlockState(new BlockPos(10, 4, 3)));
+        helper.assertFalse(vetoedResult, "the vetoed ignite must return false");
+        helper.assertTrue(seen.size() == 1 && seen.get(0).is(Blocks.FIRE),
+                "the vetoed event must report the fire itself, got " + seen);
+        for (int x = 2; x <= 3; x++) {
+            for (int y = 2; y <= 4; y++) {
+                helper.assertTrue(helper.getBlockState(new BlockPos(x, y, 3)).isAir(),
+                        "a vetoed ignite must leave the frame interior empty, (" + x + "," + y + ") is "
+                                + helper.getBlockState(new BlockPos(x, y, 3)));
+            }
+        }
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // 13. M1: the block-entity guard inside the place routine, through a real entry point.
+    //     lightIfLightable accepts furnaces (spec 5.4) and only the guard refuses them.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void furnaceIsRefusedByTheBlockEntityGuard(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        helper.setBlock(3, 1, 3, Blocks.FURNACE);
+        BlockPos furnacePos = helper.absolutePos(new BlockPos(3, 1, 3));
+        AbstractFurnaceBlockEntity furnace = (AbstractFurnaceBlockEntity) level.getBlockEntity(furnacePos);
+        helper.assertTrue(furnace != null, "setup: the furnace must have a block entity");
+        furnace.setItem(0, new ItemStack(Items.IRON_ORE, 7));
+
+        BlockEditBudget budget = new BlockEditBudget(1);
+        boolean lit = FireWorldEdit.lightIfLightable(level, actor, furnacePos, Direction.UP, budget);
+
+        helper.assertFalse(lit, "lighting a furnace must be refused (it has a block entity)");
+        helper.assertFalse(helper.getBlockState(new BlockPos(3, 1, 3)).getValue(AbstractFurnaceBlock.LIT),
+                "the furnace must not have been lit");
+        AbstractFurnaceBlockEntity after = (AbstractFurnaceBlockEntity) level.getBlockEntity(furnacePos);
+        helper.assertTrue(after != null && after.getItem(0).is(Items.IRON_ORE) && after.getItem(0).getCount() == 7,
+                "the furnace contents must be intact");
+        helper.assertTrue(budget.spent() == 0, "a refused edit must not spend budget");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // 14. R-CAMPFIRE: an unlit campfire with food on it is lit and keeps the food.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void campfireIsLitAndKeepsItsFood(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        helper.setBlock(3, 1, 3, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false));
+        BlockPos campfirePos = helper.absolutePos(new BlockPos(3, 1, 3));
+        CampfireBlockEntity campfire = (CampfireBlockEntity) level.getBlockEntity(campfirePos);
+        helper.assertTrue(campfire != null, "setup: the campfire must have a block entity");
+        helper.assertTrue(campfire.placeFood(null, new ItemStack(Items.BEEF), 600),
+                "setup: the beef must go onto the campfire");
+
+        boolean lit = FireWorldEdit.lightIfLightable(level, actor, campfirePos, Direction.UP,
+                new BlockEditBudget(1));
+
+        BlockState after = helper.getBlockState(new BlockPos(3, 1, 3));
+        helper.assertTrue(lit && after.is(Blocks.CAMPFIRE) && after.getValue(CampfireBlock.LIT),
+                "the unlit campfire must be lit, got " + after);
+        CampfireBlockEntity be = (CampfireBlockEntity) level.getBlockEntity(campfirePos);
+        boolean hasBeef = false;
+        if (be != null) {
+            for (ItemStack stack : be.getItems()) hasBeef |= stack.is(Items.BEEF);
+        }
+        helper.assertTrue(hasBeef, "the campfire must keep the food cooking on it");
+        assertNoItems(helper, "after lighting the campfire");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // 15. M3: a charged Fire Fists into a narrow +Z wall reports, for every fire it places, the
+    //     block that fire really sits against - never air (the single hit face would claim
+    //     the air beside the 1-wide wall for positions next to it).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void chargedFireFistsReportsRealSupportForEachFire(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        helper.setBlock(3, 1, 5, Blocks.OAK_PLANKS);
+        helper.setBlock(3, 2, 5, Blocks.OAK_PLANKS);
+        ServerPlayer caster = spawnCaster(helper, 3, 1, 2, 0f, 0f); // looking +Z
+
+        List<String> bad = new ArrayList<>();
+        List<BlockPos> placedAt = new ArrayList<>();
+        Consumer<BlockEvent.EntityPlaceEvent> listener = e -> {
+            if (!inTestArea(helper, e.getPos())) return;
+            placedAt.add(e.getPos().immutable());
+            BlockState against = e.getPlacedAgainst();
+            if (against.isAir() || against.getBlock() instanceof BaseFireBlock) {
+                bad.add(e.getPos() + " against " + against);
+            }
+        };
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false,
+                BlockEvent.EntityPlaceEvent.class, listener);
+        boolean cast;
+        try {
+            cast = castFireFists(caster, freshFireState(), 1f);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+
+        helper.assertTrue(cast, "setup: the charged cast must be accepted");
+        helper.assertTrue(placedAt.size() > 1, "setup: the charged cast must place several fires, got " + placedAt);
+        helper.assertTrue(bad.isEmpty(), "every fire must report a real supporting block as placedAgainst: " + bad);
+        helper.succeed();
+    }
+
+    private static void buildPortalFrame(GameTestHelper helper, int x0) {
+        for (int y = 1; y <= 5; y++) {
+            helper.setBlock(x0, y, 3, Blocks.OBSIDIAN);
+            helper.setBlock(x0 + 3, y, 3, Blocks.OBSIDIAN);
+        }
+        for (int x = x0 + 1; x <= x0 + 2; x++) {
+            helper.setBlock(x, 1, 3, Blocks.OBSIDIAN);
+            helper.setBlock(x, 5, 3, Blocks.OBSIDIAN);
+        }
+    }
+
+    private static boolean inTestArea(GameTestHelper helper, BlockPos absolute) {
+        BlockPos a = helper.absolutePos(BlockPos.ZERO);
+        BlockPos b = helper.absolutePos(new BlockPos(15, 5, 11));
+        return absolute.getX() >= Math.min(a.getX(), b.getX()) && absolute.getX() <= Math.max(a.getX(), b.getX())
+                && absolute.getY() >= Math.min(a.getY(), b.getY()) && absolute.getY() <= Math.max(a.getY(), b.getY())
+                && absolute.getZ() >= Math.min(a.getZ(), b.getZ()) && absolute.getZ() <= Math.max(a.getZ(), b.getZ());
     }
 
     // ------------------------------------------------------------------

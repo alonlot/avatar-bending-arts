@@ -18,6 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -146,9 +147,34 @@ public class FireFists implements ServerAbility {
         for (BlockPos pos : BlockPos.betweenClosed(seed.offset(-radius, -radius, -radius),
                                                    seed.offset(radius, radius, radius))) {
             // The shared vetoable routine (Plan 1D task F2): air + support check, block-entity
-            // and unbendable guard, budget, snapshot -> set -> place event with the real hit
-            // face -> restore on veto.
-            FireWorldEdit.ignite(level, player, pos.immutable(), placeFace, budget);
+            // and unbendable guard, budget, capture -> set -> place event -> restore on veto.
+            // Each position reports the face it actually sits against (M3): the hit face only
+            // describes the seed; a scan position one block off the wall rests on the floor.
+            BlockPos target = pos.immutable();
+            FireWorldEdit.ignite(level, player, target, supportFace(level, target, placeFace), budget);
         }
+    }
+
+    /**
+     * The face a fire at {@code pos} is placed against, for the place event's
+     * {@code placedAgainst} ({@code pos.relative(face.getOpposite())}): the hit face when the
+     * block behind it is real support (always true for the seed itself), otherwise UP when the
+     * block below supports it (fire on the ground), otherwise the first direction whose
+     * opposite neighbour does. Fire just placed earlier in this same scan is not support.
+     * Falls back to the hit face (the position then has no support and {@code canBePlacedAt}
+     * rejects it anyway).
+     */
+    private static Direction supportFace(ServerLevel level, BlockPos pos, Direction hitFace) {
+        if (isSupport(level, pos.relative(hitFace.getOpposite()))) return hitFace;
+        if (isSupport(level, pos.below())) return Direction.UP;
+        for (Direction d : Direction.values()) {
+            if (isSupport(level, pos.relative(d.getOpposite()))) return d;
+        }
+        return hitFace;
+    }
+
+    private static boolean isSupport(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return !state.isAir() && !(state.getBlock() instanceof BaseFireBlock);
     }
 }

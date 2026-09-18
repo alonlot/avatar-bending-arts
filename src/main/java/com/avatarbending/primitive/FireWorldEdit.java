@@ -5,16 +5,22 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Shared block-edit helpers for every fire ability, implementing master spec 5.4: fire changes
@@ -34,17 +40,31 @@ import org.jetbrains.annotations.Nullable;
  * ({@link #removeSnow}, {@link #burnAway}) accept it for a uniform signature, since Forge's
  * {@code BreakEvent} carries no face.
  *
- * <h2>Place routine (Amendment 3's corrected order)</h2>
- * guard (block entity / unbendable) -> {@code budget.take()} -> {@link BlockSnapshot#create}
- * -> {@code setBlockAndUpdate} -> {@link ForgeEventFactory#onBlockPlace} -> on veto
- * {@code snapshot.restore(true, false)} and return false. Setting BEFORE posting is Forge's own
- * sequence ({@code ForgeHooks#onPlaceItemIntoWorld}): {@code BlockSnapshot#getCurrentBlock()}
- * reads the level live, so posting first would show every listener a placement of air.
+ * <h2>Place routine - mirrors {@code ForgeHooks#onPlaceItemIntoWorld} (Forge 47.4.23)</h2>
+ * guard -> {@code budget.take()} -> {@code level.captureBlockSnapshots = true} ->
+ * {@code setBlock(pos, state, UPDATE_ALL)} (the chunk is written, but {@code onPlace} and every
+ * neighbour/physics update are deferred while capturing) -> capture off -> post
+ * {@link ForgeEventFactory#onBlockPlace} (or {@code onMultiBlockPlace} if more than one snapshot
+ * was captured) -> on veto restore every captured snapshot in reverse with
+ * {@code level.restoringBlockSnapshots} set, and return false; on success replay
+ * {@code onPlace} + {@code markAndNotifyBlock} for each snapshot, exactly as Forge does. So the
+ * block is set BEFORE the event (a listener's {@code getPlacedBlock()} sees the real block -
+ * Amendment 3), yet a vetoed edit has no side effects at all: fire placed inside an obsidian
+ * frame does not build a nether portal before the veto, and a torch on melting ice is not
+ * popped by a melt that is then cancelled.
  *
  * <h2>Break routine</h2>
  * guard -> {@code budget.take()} -> post {@link BlockEvent.BreakEvent} BEFORE removal (Forge's
- * contract: a cancellable pre-event) -> if cancelled return false -> {@code setBlock(pos, air, 3)}
- * with no drops (never {@code destroyBlock(pos, true)}), no experience either.
+ * contract: a cancellable pre-event) -> if cancelled return false -> set air with no drops
+ * (never {@code destroyBlock(pos, true)}), no experience either. A double plant (tall grass)
+ * loses both halves together: the other half is cleared first with
+ * {@code UPDATE_SUPPRESS_DROPS}, the way vanilla's {@code DoublePlantBlock} clears a bottom half.
+ *
+ * <h2>No drops from dependents (ruling R-NODROP)</h2>
+ * Both routines run inside an {@link EditDropSuppression} scope covering the edited positions
+ * +/-1: blocks that depend on the edited one (a torch on removed snow or melted ice, the other
+ * half of a double plant) may still break - that is the permanent world change - but vanilla's
+ * neighbour-update path would drop their loot, and the scope cancels those item and XP spawns.
  *
  * <h2>Budget accounting</h2>
  * The budget is taken only once an edit is actually attempted (after the cheap applicability
@@ -71,17 +91,17 @@ public final class FireWorldEdit {
 
     /**
      * Melts ice (the {@code minecraft:ice} tag: ice, packed, blue, frosted) to water in place.
-     * In an ultra-warm dimension (the Nether) the meltwater evaporates to air instead, exactly
-     * as vanilla {@code IceBlock#melt} does - fire must not be a way to place water in the
-     * Nether.
+     * In an ultra-warm dimension (the Nether) the meltwater evaporates instead, exactly as
+     * vanilla {@code IceBlock#melt} does - fire must not be a way to place water in the Nether.
+     * That evaporation is a removal, so it goes through the break routine ({@code BreakEvent}),
+     * not a place event for air.
      */
     public static boolean meltIce(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
                                   BlockEditBudget budget) {
-        if (!level.getBlockState(pos).is(BlockTags.ICE)) return false;
-        BlockState result = level.dimensionType().ultraWarm()
-                ? Blocks.AIR.defaultBlockState()
-                : Blocks.WATER.defaultBlockState();
-        return place(level, actor, pos, face, result, budget);
+        BlockState state = level.getBlockState(pos);
+        if (!state.is(BlockTags.ICE)) return false;
+        if (level.dimensionType().ultraWarm()) return breakBlock(level, actor, pos, state, budget);
+        return place(level, actor, pos, face, Blocks.WATER.defaultBlockState(), budget);
     }
 
     /** Removes a snow layer or snow block (no snowballs drop). */
@@ -92,7 +112,7 @@ public final class FireWorldEdit {
         return breakBlock(level, actor, pos, state, budget);
     }
 
-    /** Burns away leaves, grass, tall grass and crops (nothing drops). */
+    /** Burns away leaves, grass, tall grass (both halves) and crops (nothing drops). */
     public static boolean burnAway(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
                                    BlockEditBudget budget) {
         BlockState state = level.getBlockState(pos);
@@ -104,16 +124,23 @@ public final class FireWorldEdit {
     }
 
     /**
-     * Lights an unlit, non-waterlogged candle or candle cake (the vanilla flint-and-steel
-     * rule, {@code CandleBlock#canLight}). Restricted to the {@code candles} /
-     * {@code candle_cakes} tags rather than "anything with a LIT property" so it never toggles
-     * redstone lamps or redstone ore. Campfires and furnaces carry block entities, so the
-     * block-entity guard refuses them (see the Task F2 report's concerns).
+     * Lights an unlit, non-waterlogged candle, candle cake or campfire (the vanilla
+     * flint-and-steel rule). Restricted to those tags plus furnaces rather than "anything with
+     * a LIT property", so it never toggles redstone lamps or redstone ore.
+     *
+     * <p>Block entities: campfires carry one (it holds the food cooking on them). Controller
+     * ruling R-CAMPFIRE allows exactly one exception to the block-entity guard - a same-block,
+     * LIT-only state change on a campfire, which keeps the block entity and its items (see
+     * {@link #isCampfireLitChange}); it still goes through the vetoable place routine.
+     * Furnaces (spec 5.4 "lights ... furnaces") are accepted here but are still refused by the
+     * block-entity guard - the ruling keeps skipping them - which is also the real edit path
+     * that proves the guard inside {@code place()} holds.
      */
     public static boolean lightIfLightable(ServerLevel level, ServerPlayer actor, BlockPos pos,
                                            Direction face, BlockEditBudget budget) {
         BlockState state = level.getBlockState(pos);
-        boolean lightable = state.is(BlockTags.CANDLES) || state.is(BlockTags.CANDLE_CAKES);
+        boolean lightable = state.is(BlockTags.CANDLES) || state.is(BlockTags.CANDLE_CAKES)
+                || state.is(BlockTags.CAMPFIRES) || state.getBlock() instanceof AbstractFurnaceBlock;
         if (!lightable) return false;
         if (!state.hasProperty(BlockStateProperties.LIT) || state.getValue(BlockStateProperties.LIT)) {
             return false;
@@ -145,14 +172,12 @@ public final class FireWorldEdit {
     }
 
     /**
-     * The single guard every edit passes: false for any position holding a block entity
-     * (chests, furnaces, hoppers, signs, beds, campfires...) or a block on master spec 5.4's
-     * unbendable list - bedrock, obsidian, reinforced deepslate, end portal frame, spawners,
-     * command blocks, and netherite (canon's platinum, unbendable by everyone). No current fire
-     * edit targets these, but {@link #heatTransform} and the later {@code meltMetal} grow their
-     * tables, and this guard must hold regardless. Public so abilities can pre-check a spot
-     * (and so the guard is testable on its own - no current edit's applicability check lets a
-     * block-entity block through to it).
+     * The guard every edit passes: false for any position holding a block entity (chests,
+     * furnaces, hoppers, signs, beds, campfires...) or a block on master spec 5.4's unbendable
+     * list - bedrock, obsidian, reinforced deepslate, end portal frame, spawners, command
+     * blocks, and netherite (canon's platinum, unbendable by everyone). Public so abilities can
+     * pre-check a spot. The only exception anywhere is ruling R-CAMPFIRE's same-block LIT
+     * change, applied inside the place routine, not here.
      */
     public static boolean canEdit(ServerLevel level, BlockPos pos) {
         if (level.getBlockEntity(pos) != null) return false;
@@ -173,18 +198,69 @@ public final class FireWorldEdit {
                 || block == Blocks.NETHERITE_BLOCK;
     }
 
-    /** Places or replaces a block, then posts the place event so claim mods can veto it. */
+    /**
+     * Ruling R-CAMPFIRE, narrowly: the edit keeps the same campfire block and changes nothing
+     * but its LIT property. Such a change keeps the block entity (the chunk only removes a block
+     * entity when the block itself changes) and the food on it.
+     */
+    private static boolean isCampfireLitChange(BlockState current, BlockState next) {
+        return current.is(BlockTags.CAMPFIRES)
+                && next.getBlock() == current.getBlock()
+                && current.hasProperty(BlockStateProperties.LIT)
+                && current.setValue(BlockStateProperties.LIT, next.getValue(BlockStateProperties.LIT)) == next;
+    }
+
+    /**
+     * Places or replaces a block, mirroring {@code ForgeHooks#onPlaceItemIntoWorld}: capture,
+     * set, post, then restore-all-in-reverse on veto or replay deferred updates on success.
+     */
     private static boolean place(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
                                  BlockState state, BlockEditBudget budget) {
-        if (!canEdit(level, pos)) return false;
+        BlockState current = level.getBlockState(pos);
+        if (!isCampfireLitChange(current, state) && !canEdit(level, pos)) return false;
         if (!budget.take()) return false;
-        BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos);
-        level.setBlockAndUpdate(pos, state);
-        if (ForgeEventFactory.onBlockPlace(actor, snapshot, face)) {
-            snapshot.restore(true, false); // a protection mod vetoed it
-            return false;
+
+        try (EditDropSuppression.Scope ignored = EditDropSuppression.open(level, pos)) {
+            List<BlockSnapshot> snapshots;
+            boolean wasCapturing = level.captureBlockSnapshots;
+            int alreadyCaptured = level.capturedBlockSnapshots.size();
+            level.captureBlockSnapshots = true;
+            try {
+                level.setBlock(pos, state, Block.UPDATE_ALL);
+            } finally {
+                level.captureBlockSnapshots = wasCapturing;
+                // Take only what this edit captured, leaving any enclosing capture intact.
+                List<BlockSnapshot> mine = level.capturedBlockSnapshots
+                        .subList(alreadyCaptured, level.capturedBlockSnapshots.size());
+                snapshots = new ArrayList<>(mine);
+                mine.clear();
+            }
+            if (snapshots.isEmpty()) return false; // the chunk refused the change
+
+            boolean vetoed = snapshots.size() > 1
+                    ? ForgeEventFactory.onMultiBlockPlace(actor, snapshots, face)
+                    : ForgeEventFactory.onBlockPlace(actor, snapshots.get(0), face);
+            if (vetoed) {
+                for (int i = snapshots.size() - 1; i >= 0; i--) {
+                    level.restoringBlockSnapshots = true;
+                    try {
+                        snapshots.get(i).restore(true, false); // a protection mod vetoed it
+                    } finally {
+                        level.restoringBlockSnapshots = false;
+                    }
+                }
+                return false;
+            }
+
+            for (BlockSnapshot snap : snapshots) {
+                BlockPos p = snap.getPos();
+                BlockState oldBlock = snap.getReplacedBlock();
+                BlockState newBlock = level.getBlockState(p);
+                newBlock.onPlace(level, p, oldBlock, false);
+                level.markAndNotifyBlock(p, level.getChunkAt(p), oldBlock, newBlock, snap.getFlag(), 512);
+            }
+            return true;
         }
-        return true;
     }
 
     /** Removes a block without dropping anything, after BreakEvent lets claim mods veto it. */
@@ -194,7 +270,33 @@ public final class FireWorldEdit {
         if (!budget.take()) return false;
         BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, state, actor);
         if (MinecraftForge.EVENT_BUS.post(event)) return false;
-        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+
+        BlockPos partner = doublePlantPartner(level, pos, state);
+        BlockPos[] scopeBox = partner == null ? new BlockPos[] {pos} : new BlockPos[] {pos, partner};
+        try (EditDropSuppression.Scope ignored = EditDropSuppression.open(level, scopeBox)) {
+            if (partner != null) {
+                level.setBlock(partner, Blocks.AIR.defaultBlockState(),
+                        Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+            }
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+        }
         return true;
+    }
+
+    /** The other half of a double plant at {@code pos}, or null. */
+    @Nullable
+    private static BlockPos doublePlantPartner(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!(state.getBlock() instanceof DoublePlantBlock)
+                || !state.hasProperty(DoublePlantBlock.HALF)) {
+            return null;
+        }
+        boolean lower = state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER;
+        BlockPos other = lower ? pos.above() : pos.below();
+        BlockState otherState = level.getBlockState(other);
+        if (!otherState.is(state.getBlock()) || !otherState.hasProperty(DoublePlantBlock.HALF)
+                || otherState.getValue(DoublePlantBlock.HALF) == state.getValue(DoublePlantBlock.HALF)) {
+            return null;
+        }
+        return canEdit(level, other) ? other : null;
     }
 }
