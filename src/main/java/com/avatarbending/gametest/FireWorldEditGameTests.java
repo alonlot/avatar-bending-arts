@@ -1,0 +1,392 @@
+package com.avatarbending.gametest;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.primitive.BlockEditBudget;
+import com.avatarbending.primitive.FireWorldEdit;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+
+import static com.avatarbending.gametest.FireFistsGameTests.buildFloor;
+import static com.avatarbending.gametest.FireFistsGameTests.castFireFists;
+import static com.avatarbending.gametest.FireFistsGameTests.freshFireState;
+import static com.avatarbending.gametest.FireFistsGameTests.newDetachedServerPlayer;
+import static com.avatarbending.gametest.FireFistsGameTests.spawnCaster;
+
+/**
+ * Plan 1D task F2: headless checks of {@link FireWorldEdit}, the shared vetoable block-edit
+ * primitive every fire ability copies (master spec 5.4, Amendment 3, ruling R-FWE). Same
+ * "empty" template and helpers as {@link FireFistsGameTests}.
+ *
+ * <p>Event listeners are global to the Forge bus, so every listening test registers its
+ * listener, runs its edits synchronously, and unregisters in {@code finally}; each listener
+ * also filters on the test's own absolute positions, so another GameTest running in the same
+ * batch can never be observed or vetoed by it.
+ */
+@GameTestHolder(AvatarBending.MODID)
+@PrefixGameTestTemplate(false)
+public class FireWorldEditGameTests {
+
+    private FireWorldEditGameTests() {}
+
+    // ------------------------------------------------------------------
+    // 1. The place event sees the real placed block (set BEFORE post), and the real hit face.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void placeEventSeesTheRealBlock(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        helper.setBlock(4, 1, 4, Blocks.OAK_PLANKS);
+        BlockPos target = helper.absolutePos(new BlockPos(4, 2, 4));
+
+        List<BlockState> placed = new ArrayList<>();
+        List<BlockState> against = new ArrayList<>();
+        Consumer<BlockEvent.EntityPlaceEvent> listener = e -> {
+            if (e.getPos().equals(target)) {
+                placed.add(e.getPlacedBlock());
+                against.add(e.getPlacedAgainst());
+            }
+        };
+        boolean ignited;
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false,
+                BlockEvent.EntityPlaceEvent.class, listener);
+        try {
+            ignited = FireWorldEdit.ignite(level, actor, target, Direction.UP, new BlockEditBudget(1));
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+
+        helper.assertTrue(ignited, "ignite on air above planks must succeed");
+        helper.assertTrue(placed.size() == 1, "exactly one place event must be posted, got " + placed.size());
+        helper.assertTrue(placed.get(0).is(Blocks.FIRE),
+                "the place event must report the fire that was placed, not " + placed.get(0)
+                        + " (set the block BEFORE posting the event - Amendment 3)");
+        helper.assertTrue(against.get(0).is(Blocks.OAK_PLANKS),
+                "placedAgainst must be the block behind the real hit face, got " + against.get(0));
+        helper.assertTrue(level.getBlockState(target).is(Blocks.FIRE), "the fire must stay placed");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // 2. A vetoed place event restores the original block and returns false.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void vetoedPlaceRestoresTheOriginalBlock(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        helper.setBlock(3, 1, 3, Blocks.OAK_PLANKS);
+        helper.setBlock(6, 1, 3, Blocks.SAND);
+        BlockPos firePos = helper.absolutePos(new BlockPos(3, 2, 3));
+        BlockPos sandPos = helper.absolutePos(new BlockPos(6, 1, 3));
+        Set<BlockPos> mine = Set.of(firePos, sandPos);
+
+        List<BlockPos> vetoed = new ArrayList<>();
+        Consumer<BlockEvent.EntityPlaceEvent> listener = e -> {
+            if (mine.contains(e.getPos())) {
+                vetoed.add(e.getPos().immutable());
+                e.setCanceled(true);
+            }
+        };
+        boolean ignited;
+        boolean smelted;
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false,
+                BlockEvent.EntityPlaceEvent.class, listener);
+        try {
+            BlockEditBudget budget = new BlockEditBudget(4);
+            ignited = FireWorldEdit.ignite(level, actor, firePos, Direction.UP, budget);
+            smelted = FireWorldEdit.heatTransform(level, actor, sandPos, Direction.UP, budget);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+
+        helper.assertTrue(vetoed.size() == 2, "both edits must have posted a place event, got " + vetoed);
+        helper.assertFalse(ignited, "a vetoed ignite must return false");
+        helper.assertFalse(smelted, "a vetoed heatTransform must return false");
+        helper.assertTrue(level.getBlockState(firePos).isAir(),
+                "a vetoed ignite must restore the air, got " + level.getBlockState(firePos));
+        helper.assertTrue(level.getBlockState(sandPos).is(Blocks.SAND),
+                "a vetoed heatTransform must restore the sand, got " + level.getBlockState(sandPos));
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // 3. A cancelled BreakEvent leaves the block in place.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void vetoedBreakLeavesTheBlock(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        helper.setBlock(3, 1, 3, Blocks.SNOW_BLOCK);
+        helper.setBlock(6, 1, 3, persistentLeaves());
+        BlockPos snowPos = helper.absolutePos(new BlockPos(3, 1, 3));
+        BlockPos leavesPos = helper.absolutePos(new BlockPos(6, 1, 3));
+        Set<BlockPos> mine = Set.of(snowPos, leavesPos);
+
+        List<BlockPos> vetoed = new ArrayList<>();
+        Consumer<BlockEvent.BreakEvent> listener = e -> {
+            if (mine.contains(e.getPos())) {
+                vetoed.add(e.getPos().immutable());
+                e.setCanceled(true);
+            }
+        };
+        boolean snowRemoved;
+        boolean leavesBurnt;
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false,
+                BlockEvent.BreakEvent.class, listener);
+        try {
+            BlockEditBudget budget = new BlockEditBudget(4);
+            snowRemoved = FireWorldEdit.removeSnow(level, actor, snowPos, Direction.UP, budget);
+            leavesBurnt = FireWorldEdit.burnAway(level, actor, leavesPos, Direction.UP, budget);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+
+        helper.assertTrue(vetoed.size() == 2, "both edits must have posted a BreakEvent, got " + vetoed);
+        helper.assertFalse(snowRemoved, "a vetoed removeSnow must return false");
+        helper.assertFalse(leavesBurnt, "a vetoed burnAway must return false");
+        helper.assertTrue(level.getBlockState(snowPos).is(Blocks.SNOW_BLOCK),
+                "a vetoed removeSnow must leave the snow, got " + level.getBlockState(snowPos));
+        helper.assertTrue(level.getBlockState(leavesPos).is(Blocks.OAK_LEAVES),
+                "a vetoed burnAway must leave the leaves, got " + level.getBlockState(leavesPos));
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // 4. Hit face on a +X wall: Fire Fists (through FireWorldEdit) lights the near side.
+    //    The +Z and +Y cases are FireFistsGameTests 6c/6d; this adds the +X axis the original
+    //    downward-only test never covered.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void fireFistsIgnitesNearSideOfPositiveXWall(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        helper.setBlock(6, 1, 3, Blocks.OAK_PLANKS);
+        helper.setBlock(6, 2, 3, Blocks.OAK_PLANKS);
+
+        // yaw -90 = looking east, along +X. Eye height at relY=1 clips the upper wall block.
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 3, -90f, 0f);
+        boolean cast = castFireFists(caster, freshFireState(), 0f);
+
+        helper.assertTrue(cast, "setup: the cast must be accepted");
+        helper.assertTrue(helper.getBlockState(new BlockPos(5, 2, 3)).is(Blocks.FIRE),
+                "casting at a wall along +X must ignite the air on the wall's near (west) face, got "
+                        + helper.getBlockState(new BlockPos(5, 2, 3)));
+        helper.assertTrue(helper.getBlockState(new BlockPos(6, 2, 3)).is(Blocks.OAK_PLANKS),
+                "the wall block itself must be untouched");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // 5. A budget of N allows exactly N edits.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void budgetAllowsExactlyNEdits(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        int n = 3;
+        int sandCount = 6;
+        for (int x = 1; x <= sandCount; x++) helper.setBlock(x, 1, 3, Blocks.SAND);
+
+        BlockEditBudget budget = new BlockEditBudget(n);
+        int succeeded = 0;
+        for (int x = 1; x <= sandCount; x++) {
+            if (FireWorldEdit.heatTransform(level, actor, helper.absolutePos(new BlockPos(x, 1, 3)),
+                    Direction.UP, budget)) {
+                succeeded++;
+            }
+        }
+        int glass = 0;
+        for (int x = 1; x <= sandCount; x++) {
+            if (helper.getBlockState(new BlockPos(x, 1, 3)).is(Blocks.GLASS)) glass++;
+        }
+
+        helper.assertTrue(succeeded == n, "a budget of " + n + " must allow exactly " + n
+                + " edits, got " + succeeded);
+        helper.assertTrue(glass == n, "exactly " + n + " sand blocks must have turned to glass, got " + glass);
+        helper.assertTrue(budget.exhausted() && budget.spent() == n,
+                "the budget must be exhausted at " + n + ", spent " + budget.spent());
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // 6. Block entities (and the unbendable list) are never edited.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void blockEntityAndUnbendableBlocksAreNeverEdited(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        helper.setBlock(3, 1, 3, Blocks.CHEST);
+        BlockPos chestPos = helper.absolutePos(new BlockPos(3, 1, 3));
+        ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(chestPos);
+        helper.assertTrue(chest != null, "setup: the chest must have a block entity");
+        chest.setItem(0, new ItemStack(Items.DIAMOND, 5));
+
+        helper.assertFalse(FireWorldEdit.canEdit(level, chestPos),
+                "a block with a block entity (chest) must never be editable");
+        BlockEditBudget budget = new BlockEditBudget(16);
+        boolean any = FireWorldEdit.ignite(level, actor, chestPos, Direction.UP, budget)
+                | FireWorldEdit.meltIce(level, actor, chestPos, Direction.UP, budget)
+                | FireWorldEdit.removeSnow(level, actor, chestPos, Direction.UP, budget)
+                | FireWorldEdit.burnAway(level, actor, chestPos, Direction.UP, budget)
+                | FireWorldEdit.lightIfLightable(level, actor, chestPos, Direction.UP, budget)
+                | FireWorldEdit.heatTransform(level, actor, chestPos, Direction.UP, budget);
+        helper.assertFalse(any, "no fire edit may succeed on a chest");
+        helper.assertTrue(level.getBlockState(chestPos).is(Blocks.CHEST), "the chest must still be there");
+        ChestBlockEntity after = (ChestBlockEntity) level.getBlockEntity(chestPos);
+        helper.assertTrue(after != null && after.getItem(0).is(Items.DIAMOND)
+                        && after.getItem(0).getCount() == 5,
+                "the chest's contents must be intact");
+
+        Block[] unbendable = {Blocks.BEDROCK, Blocks.OBSIDIAN, Blocks.REINFORCED_DEEPSLATE,
+                Blocks.END_PORTAL_FRAME, Blocks.SPAWNER, Blocks.COMMAND_BLOCK, Blocks.NETHERITE_BLOCK};
+        for (int i = 0; i < unbendable.length; i++) {
+            BlockPos rel = new BlockPos(1 + i, 1, 7);
+            helper.setBlock(rel, unbendable[i]);
+            helper.assertFalse(FireWorldEdit.canEdit(level, helper.absolutePos(rel)),
+                    unbendable[i] + " is on master spec 5.4's unbendable list");
+        }
+        helper.setBlock(10, 1, 7, Blocks.COBBLESTONE);
+        helper.assertTrue(FireWorldEdit.canEdit(level, helper.absolutePos(new BlockPos(10, 1, 7))),
+                "control: ordinary cobblestone must be editable");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // 7. Burning plants away drops nothing.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void burnAwayAndRemoveSnowDropNoItems(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+
+        helper.setBlock(2, 1, 3, persistentLeaves());
+        helper.setBlock(4, 0, 3, Blocks.DIRT);
+        helper.setBlock(4, 1, 3, Blocks.GRASS);
+        helper.setBlock(6, 0, 3, Blocks.DIRT);
+        helper.setBlock(6, 1, 3, Blocks.TALL_GRASS.defaultBlockState()
+                .setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
+        helper.setBlock(6, 2, 3, Blocks.TALL_GRASS.defaultBlockState()
+                .setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
+        helper.setBlock(8, 0, 3, Blocks.FARMLAND);
+        helper.setBlock(8, 1, 3, Blocks.WHEAT);
+        helper.setBlock(10, 1, 3, Blocks.SNOW_BLOCK);
+
+        BlockEditBudget budget = new BlockEditBudget(8);
+        int burnt = 0;
+        for (int x : new int[] {2, 4, 6, 8}) {
+            if (FireWorldEdit.burnAway(level, actor, helper.absolutePos(new BlockPos(x, 1, 3)),
+                    Direction.UP, budget)) {
+                burnt++;
+            }
+        }
+        boolean snow = FireWorldEdit.removeSnow(level, actor,
+                helper.absolutePos(new BlockPos(10, 1, 3)), Direction.UP, budget);
+
+        helper.assertTrue(burnt == 4, "leaves, grass, tall grass and wheat must all burn away, got " + burnt);
+        helper.assertTrue(snow, "the snow block must be removed");
+        for (int x : new int[] {2, 4, 6, 8, 10}) {
+            helper.assertTrue(helper.getBlockState(new BlockPos(x, 1, 3)).isAir(),
+                    "position x=" + x + " must be air, got " + helper.getBlockState(new BlockPos(x, 1, 3)));
+        }
+        assertNoItems(helper, "immediately after the edits");
+        // Neighbour-driven pops (the tall grass's upper half) and any delayed drop would show
+        // up within a few ticks.
+        helper.runAfterDelay(5, () -> {
+            assertNoItems(helper, "5 ticks after the edits");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // 8. Heat control smelts in place, ice melts, candles light.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void heatTransformMeltIceAndLightCandle(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        helper.setBlock(1, 1, 3, Blocks.SAND);
+        helper.setBlock(3, 1, 3, Blocks.RED_SAND);
+        helper.setBlock(5, 1, 3, Blocks.COBBLESTONE);
+        helper.setBlock(7, 1, 3, Blocks.CLAY);
+        helper.setBlock(9, 1, 3, Blocks.ICE);
+        helper.setBlock(11, 1, 3, Blocks.CANDLE.defaultBlockState().setValue(CandleBlock.LIT, false));
+        helper.setBlock(13, 1, 3, Blocks.STONE_BRICKS);
+
+        BlockEditBudget budget = new BlockEditBudget(16);
+        boolean sand = FireWorldEdit.heatTransform(level, actor, abs(helper, 1), Direction.UP, budget);
+        boolean redSand = FireWorldEdit.heatTransform(level, actor, abs(helper, 3), Direction.UP, budget);
+        boolean cobble = FireWorldEdit.heatTransform(level, actor, abs(helper, 5), Direction.UP, budget);
+        boolean clay = FireWorldEdit.heatTransform(level, actor, abs(helper, 7), Direction.UP, budget);
+        boolean ice = FireWorldEdit.meltIce(level, actor, abs(helper, 9), Direction.UP, budget);
+        boolean candle = FireWorldEdit.lightIfLightable(level, actor, abs(helper, 11), Direction.UP, budget);
+        boolean bricks = FireWorldEdit.heatTransform(level, actor, abs(helper, 13), Direction.UP, budget);
+
+        helper.assertTrue(sand && helper.getBlockState(new BlockPos(1, 1, 3)).is(Blocks.GLASS),
+                "sand must smelt to glass");
+        helper.assertTrue(redSand && helper.getBlockState(new BlockPos(3, 1, 3)).is(Blocks.GLASS),
+                "red sand must smelt to glass");
+        helper.assertTrue(cobble && helper.getBlockState(new BlockPos(5, 1, 3)).is(Blocks.STONE),
+                "cobblestone must smelt to stone");
+        helper.assertTrue(clay && helper.getBlockState(new BlockPos(7, 1, 3)).is(Blocks.TERRACOTTA),
+                "clay must smelt to terracotta");
+        helper.assertTrue(ice && helper.getBlockState(new BlockPos(9, 1, 3)).is(Blocks.WATER),
+                "ice must melt to water, got " + helper.getBlockState(new BlockPos(9, 1, 3)));
+        BlockState candleState = helper.getBlockState(new BlockPos(11, 1, 3));
+        helper.assertTrue(candle && candleState.is(Blocks.CANDLE) && candleState.getValue(CandleBlock.LIT),
+                "an unlit candle must be lit, got " + candleState);
+        helper.assertFalse(bricks, "control: stone bricks have no smelted form in the table");
+        helper.assertTrue(helper.getBlockState(new BlockPos(13, 1, 3)).is(Blocks.STONE_BRICKS),
+                "control: stone bricks must be untouched");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+
+    private static BlockPos abs(GameTestHelper helper, int relX) {
+        return helper.absolutePos(new BlockPos(relX, 1, 3));
+    }
+
+    private static BlockState persistentLeaves() {
+        // Persistent, so the test leaves never decay (and drop saplings) on a random tick.
+        return Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+    }
+
+    private static void assertNoItems(GameTestHelper helper, String when) {
+        BlockPos min = helper.absolutePos(BlockPos.ZERO);
+        BlockPos max = helper.absolutePos(new BlockPos(16, 6, 12));
+        AABB area = new AABB(min, max).inflate(1.0);
+        List<ItemEntity> items = helper.getLevel().getEntitiesOfClass(ItemEntity.class, area);
+        helper.assertTrue(items.isEmpty(), "no item may drop " + when + ", found " + items);
+    }
+}

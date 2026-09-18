@@ -6,6 +6,8 @@ import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
+import com.avatarbending.primitive.BlockEditBudget;
+import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.primitive.VfxQuality;
 import net.minecraft.core.BlockPos;
@@ -16,11 +18,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.BaseFireBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.BlockSnapshot;
 
 /**
  * Canon: "fire fists / fire jabs" — jabs and punches produce miniature fireballs and missiles
@@ -50,6 +50,8 @@ public class FireFists implements ServerAbility {
     private static final int BASE_IGNITE_SECONDS = 3;
     private static final int BASE_TRAIL_PARTICLES = 6;
     private static final int RIBBON_LIFE_TICKS = 8;
+    /** Block cap for one cast (master spec 5.4): the charged 3x3x3 ignite volume, 27 positions. */
+    private static final int IGNITE_BUDGET = 27;
 
     @Override public String id() { return "avatarbending:fire_fists"; }
     @Override public Element element() { return Element.FIRE; }
@@ -139,26 +141,14 @@ public class FireFists implements ServerAbility {
                 ? Direction.UP
                 : hitResult.getDirection();
         int radius = charge > 0.5f ? 1 : 0; // radius 1 => full 3x3x3 volume, support-filtered below
+        BlockEditBudget budget = new BlockEditBudget(IGNITE_BUDGET);
 
         for (BlockPos pos : BlockPos.betweenClosed(seed.offset(-radius, -radius, -radius),
                                                    seed.offset(radius, radius, radius))) {
-            BlockPos target = pos.immutable();
-            if (!level.getBlockState(target).isAir()) continue;
-            if (!BaseFireBlock.canBePlacedAt(level, target, player.getDirection())) continue;
-
-            // Forge's own canonical sequence (ForgeHooks#onPlaceItemIntoWorld): snapshot the
-            // pre-placement state, place the block, THEN post the event, restoring the
-            // snapshot if a listener vetoes it. Posting the event before setBlockAndUpdate (as
-            // this used to) hands every listener a snapshot whose getCurrentBlock() still
-            // reads air, since BlockSnapshot captures level state live at construction time -
-            // block-filtering/logging mods (CoreProtect/Ledger/Prism-style) would then log the
-            // placement as air instead of fire (I-2).
-            BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, target);
-            BlockState fire = BaseFireBlock.getState(level, target);
-            level.setBlockAndUpdate(target, fire);
-            if (net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player, snapshot, placeFace)) {
-                snapshot.restore(true, false); // a protection mod vetoed it
-            }
+            // The shared vetoable routine (Plan 1D task F2): air + support check, block-entity
+            // and unbendable guard, budget, snapshot -> set -> place event with the real hit
+            // face -> restore on veto.
+            FireWorldEdit.ignite(level, player, pos.immutable(), placeFace, budget);
         }
     }
 }
