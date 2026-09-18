@@ -21,6 +21,8 @@ public class AvatarBending {
         com.avatarbending.registry.ModItems.ITEMS.register(modBus);
         com.avatarbending.registry.ModParticles.PARTICLES.register(modBus);
         com.avatarbending.client.vfx.VfxConfig.register();
+        com.avatarbending.registry.WaterRegistries.register(modBus); // Phase 2 water registries
+        com.avatarbending.config.WaterConfig.register();             // Phase 2 water server config
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
