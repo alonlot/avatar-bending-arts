@@ -403,8 +403,13 @@ public class FireWorldEditGameTests {
 
     // ------------------------------------------------------------------
     // 10. R-NODROP: burning the UPPER half of tall grass clears both halves, drops nothing.
-    //     Vanilla's lower-half loot is seeds at 12.5% per plant, so 40 plants make a drop
-    //     near-certain (1 - 0.875^40 = 99.5%) whenever suppression is missing.
+    //     NOTE: this one cannot be driven red by removing the suppression. In 1.20.1 the
+    //     tall_grass loot table gates each half's pool on a location_check that the OTHER
+    //     half is still present, so a half destroyed by the neighbour update after its partner
+    //     is gone never has loot (verified in the break-to-red run: suppression and pairing
+    //     both removed, this test stayed green). It stays as a regression check that both
+    //     halves go and nothing appears; the torch tests (9, 11) are the ones that prove the
+    //     suppression works.
     // ------------------------------------------------------------------
     @GameTest(template = "empty")
     public static void burnAwayUpperTallGrassClearsBothHalvesWithoutDrops(GameTestHelper helper) {
