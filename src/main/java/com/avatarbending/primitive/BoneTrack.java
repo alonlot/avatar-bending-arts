@@ -35,6 +35,11 @@ public class BoneTrack {
         Arrays.sort(this.keyframes, Comparator.comparingDouble(BoneKeyframe::timeSeconds));
     }
 
+    /** The keyframes, sorted by time. Read-only view, for mirror/drift checks (Task 3). */
+    public java.util.List<BoneKeyframe> keyframes() {
+        return java.util.List.of(keyframes);
+    }
+
     /**
      * The value at {@code timeSeconds}: clamped to the first keyframe's value before it, held at
      * the last keyframe's value after it. A NaN time returns the first keyframe's value (the rest
