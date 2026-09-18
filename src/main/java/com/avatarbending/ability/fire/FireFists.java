@@ -9,7 +9,7 @@ import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.Targeting;
-import com.avatarbending.primitive.VfxQuality;
+import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -29,7 +29,9 @@ import net.minecraft.world.phys.Vec3;
  * Spec: docs/superpowers/specs/2026-09-17-fire-nation-design.md, ability 1.
  *
  * <p>Visuals now go through the Plan 1B VfxSpec seam ({@link AbilityContext#vfx()}): this class
- * only ever describes the effect it wants ({@link VfxSpec.FlameTrail}) and never touches
+ * only ever describes the effect it wants, as data ({@link #describeCast}: a generic
+ * {@link VfxSpec} of a LINE ember emitter, an impact SPHERE burst, an arced ribbon and a heat
+ * source - Plan 1D task F3) and never touches
  * {@code VfxConfig}, {@code AvatarPostChain}, {@code FlameParticleOptions} or any renderer -
  * those are all client-only concerns, decided per-viewer by
  * {@code com.avatarbending.client.vfx.ClientVfxHandler} on the other end of the packet
@@ -50,7 +52,11 @@ public class FireFists implements ServerAbility {
     private static final float CHARGED_DAMAGE = 9.0f;
     private static final int BASE_IGNITE_SECONDS = 3;
     private static final int BASE_TRAIL_PARTICLES = 6;
+    private static final int IMPACT_BASE_PARTICLES = 8;
+    private static final int EMBER_LIFE_TICKS = 20;
     private static final int RIBBON_LIFE_TICKS = 8;
+    private static final float RIBBON_WIDTH = 0.35f;
+    private static final int RIBBON_POINTS = 5;
     /** Block cap for one cast (master spec 5.4): the charged 3x3x3 ignite volume, 27 positions. */
     private static final int IGNITE_BUDGET = 27;
 
@@ -61,17 +67,55 @@ public class FireFists implements ServerAbility {
     @Override public int cooldownTicks() { return 8; }
 
     /**
-     * How many flame particles this cast spawns, before per-step distribution along the trail.
-     * Extracted as a static pure function (takes {@link VfxQuality} as a parameter rather than
-     * reading a config singleton) so quality/charge scaling is unit-testable without a
-     * {@code ServerLevel} or a loaded config, and so it can be called from either the server
-     * (never - see class javadoc) or, as it actually is, from
-     * {@code ClientVfxHandler} on the client, per viewer.
+     * The trail's BASE particle count for this charge - decided server-side, before quality
+     * (Plan 1B amendment B). Quality is a per-viewer client setting: each client scales this with
+     * {@code VfxQuality.scaleParticles}. Static and pure so it is unit-testable.
      */
-    public static int particleCountFor(VfxQuality quality, float charge) {
+    public static int particleCountFor(float charge) {
         float c = Math.max(0f, Math.min(1f, charge));
-        int base = BASE_TRAIL_PARTICLES + Math.round(c * BASE_TRAIL_PARTICLES);
-        return quality.scaleParticles(base);
+        return BASE_TRAIL_PARTICLES + Math.round(c * BASE_TRAIL_PARTICLES);
+    }
+
+    /**
+     * Fire Fists' look as data (Plan 1D task F3). Pure apart from {@link Vec3}, so unit-testable.
+     * Re-expresses the Plan 1B {@code FlameTrail} look through the generic description:
+     * <ul>
+     *   <li>a LINE of flame embers from the eye to the impact point (base count
+     *       {@link #particleCountFor}, +-0.015 jitter, drifting along the punch at 0.02 b/t);</li>
+     *   <li>only when a living target was hit, a SPHERE burst (radius 0.1, 8 base) at the impact;</li>
+     *   <li>a ribbon along its own gently arced points (amendment D - no longer three collinear
+     *       points), lifting up to 0.3 blocks at mid-flight;</li>
+     *   <li>a heat source at the impact point.</li>
+     * </ul>
+     * A zero-length punch (eye inside the impact point) skips the line and ribbon.
+     */
+    public static VfxSpec describeCast(Vec3 eye, Vec3 impactPoint, float charge, boolean hitTarget) {
+        float c = Math.max(0f, Math.min(1f, charge));
+        VfxSpec.Builder spec = VfxSpec.builder();
+        double distance = impactPoint.distanceTo(eye);
+        if (distance > 1.0e-4) {
+            spec.emitter(VfxSpec.Emitter.line(eye, impactPoint)
+                    .count(particleCountFor(c))
+                    .radius(0.015f)
+                    .speed(0.02f)
+                    .scale(0.7f + c * 0.5f)
+                    .lifetime(EMBER_LIFE_TICKS)
+                    .ramp(VfxRamp.FIRE));
+            spec.ribbon(new VfxSpec.Ribbon(
+                    VfxSpec.Ribbon.arc(eye, impactPoint, Math.min(0.3, distance * 0.03), RIBBON_POINTS),
+                    RIBBON_WIDTH, RIBBON_LIFE_TICKS, VfxRamp.FIRE, 0.8f + c * 0.2f));
+        }
+        if (hitTarget) {
+            spec.emitter(VfxSpec.Emitter.sphere(impactPoint, 0.1f)
+                    .count(IMPACT_BASE_PARTICLES)
+                    .speed(0.02f)
+                    .scale(1.2f + c * 0.6f)
+                    .lifetime(EMBER_LIFE_TICKS)
+                    .ramp(VfxRamp.FIRE));
+        }
+        // A fire jab is hot at its tip whether or not a living target was hit.
+        spec.heat(impactPoint, 0.3f + c * 0.4f);
+        return spec.build();
     }
 
     @Override
@@ -113,8 +157,7 @@ public class FireFists implements ServerAbility {
         // where the burst is drawn, instead of shooting through the mob and out the far side.
         // Gameplay (damage/ignite/hit detection above) is untouched - only these VfxSpec values
         // change.
-        ctx.vfx().play(new VfxSpec.FlameTrail(eye, impactPoint, charge, hitTarget, impactPoint,
-                RIBBON_LIFE_TICKS));
+        ctx.vfx().play(describeCast(eye, impactPoint, charge, hitTarget));
     }
 
     /**

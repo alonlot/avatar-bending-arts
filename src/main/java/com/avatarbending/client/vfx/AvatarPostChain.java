@@ -1,6 +1,7 @@
 package com.avatarbending.client.vfx;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.vfx.VfxConfig;
 import com.mojang.blaze3d.shaders.AbstractUniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;

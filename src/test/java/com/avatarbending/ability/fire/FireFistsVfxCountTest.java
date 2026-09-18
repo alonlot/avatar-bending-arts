@@ -4,24 +4,34 @@ import com.avatarbending.primitive.VfxQuality;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Plan 1D amendment B split: the ability decides a quality-independent BASE count server-side
+ * ({@link FireFists#particleCountFor(float)}); each viewer's client scales it with
+ * {@link VfxQuality#scaleParticles(int)}. Both halves are guarded here.
+ */
 class FireFistsVfxCountTest {
 
     @Test
-    void chargeIncreasesParticleCount() {
-        int tap = FireFists.particleCountFor(VfxQuality.MEDIUM, 0f);
-        int full = FireFists.particleCountFor(VfxQuality.MEDIUM, 1f);
-        assertTrue(full > tap);
+    void chargeIncreasesTheBaseParticleCount() {
+        assertTrue(FireFists.particleCountFor(1f) > FireFists.particleCountFor(0f));
+        assertTrue(FireFists.particleCountFor(0.5f) > FireFists.particleCountFor(0f));
     }
 
     @Test
-    void higherQualityProducesMoreParticlesAtTheSameCharge() {
-        int low = FireFists.particleCountFor(VfxQuality.LOW, 0.5f);
-        int ultra = FireFists.particleCountFor(VfxQuality.ULTRA, 0.5f);
-        assertTrue(ultra > low);
+    void chargeIsClampedSoTheBaseCountIsBounded() {
+        assertEquals(FireFists.particleCountFor(1f), FireFists.particleCountFor(7f));
+        assertEquals(FireFists.particleCountFor(0f), FireFists.particleCountFor(-3f));
     }
 
     @Test
-    void neverProducesZeroParticles() {
-        assertTrue(FireFists.particleCountFor(VfxQuality.LOW, 0f) >= 1);
+    void higherQualityProducesMoreParticlesFromTheSameBaseCount() {
+        int base = FireFists.particleCountFor(0.5f);
+        assertTrue(VfxQuality.ULTRA.scaleParticles(base) > VfxQuality.LOW.scaleParticles(base));
+        assertTrue(VfxQuality.HIGH.scaleParticles(base) > VfxQuality.MEDIUM.scaleParticles(base));
+    }
+
+    @Test
+    void neverProducesZeroParticlesEvenAtLowQualityAndNoCharge() {
+        assertTrue(VfxQuality.LOW.scaleParticles(FireFists.particleCountFor(0f)) >= 1);
     }
 }

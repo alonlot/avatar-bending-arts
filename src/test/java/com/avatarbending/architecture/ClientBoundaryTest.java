@@ -43,7 +43,7 @@ class ClientBoundaryTest {
     private static final byte[] FORBIDDEN_MC_CLIENT_PACKAGE =
             "net/minecraft/client".getBytes(StandardCharsets.UTF_8);
 
-    private static final List<String> SCANNED_PACKAGES = List.of("ability", "core", "primitive");
+    private static final List<String> SCANNED_PACKAGES = List.of("ability", "core", "primitive", "vfx");
 
     @Test
     void serverPackagesNeverReferenceClientOnlyTypes() throws IOException {

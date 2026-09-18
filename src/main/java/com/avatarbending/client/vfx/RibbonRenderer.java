@@ -1,8 +1,10 @@
 package com.avatarbending.client.vfx;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.primitive.RibbonMath;
 import com.avatarbending.primitive.Spline;
+import com.avatarbending.vfx.VfxConfig;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -38,6 +40,17 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * widened by Forge's access transformer, so an unrelated class in {@code com.avatarbending}
  * cannot read them directly. The shard classes themselves (and their constructors) are public,
  * so building equivalent instances here compiles and behaves identically.</p>
+ *
+ * <p><b>Plan 1B amendment E (fixed in Plan 1D task F3): no bridging between ribbons.</b> This
+ * used to draw every active ribbon into ONE {@code TRIANGLE_STRIP} batch. A strip connects each
+ * new vertex to the previous two, so the last vertices of ribbon A and the first of ribbon B
+ * formed real, non-degenerate triangles spanning the world between them - stray polygons as soon
+ * as two ribbons are alive. Now (a) the mode is {@code TRIANGLES}: every triangle is three
+ * vertices of its own and each ribbon emits whole triangles only (6 vertices per segment), so no
+ * triangle can ever take vertices from two ribbons - bridging is structurally impossible, not
+ * merely avoided; and (b) the batch is additionally ended after each ribbon, per the rulebook's
+ * "one draw batch per ribbon". Sorting on upload is off: additive blending (SRC_ALPHA, ONE)
+ * commutes, so draw order cannot change the result (same reasoning as {@code FLAME_ADDITIVE}).</p>
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
 public final class RibbonRenderer {
@@ -45,10 +58,10 @@ public final class RibbonRenderer {
     private static final RenderType RIBBON_ADDITIVE = RenderType.create(
             "avatarbending_ribbon_additive",
             DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.TRIANGLE_STRIP,
+            VertexFormat.Mode.TRIANGLES, // independent triangles: cannot bridge ribbons (amendment E)
             256,
             false,  // affectsCrumbling: irrelevant to a non-block effect
-            true,   // sortOnUpload: additive translucents still sort like the "translucent" layer
+            false,  // sortOnUpload: additive blending commutes, order is irrelevant
             RenderType.CompositeState.builder()
                     .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionColorShader))
                     .setTransparencyState(new RenderStateShard.TransparencyStateShard(
@@ -73,17 +86,12 @@ public final class RibbonRenderer {
     private RibbonRenderer() {}
 
     /**
-     * Spawns a ribbon directly from a client-side effect description - called by
-     * {@code ClientVfxHandler}, which is already running client-side and reaches this directly
-     * rather than through a dedicated packet (the old {@code SSpawnRibbonPacket} this replaced
-     * was dead code - nothing sent it - and was removed as part of the I-4 review fix).
+     * Spawns a ribbon from its spec - called by {@code ClientVfxHandler}, which is already running
+     * client-side (the old {@code SSpawnRibbonPacket} this replaced was dead code and was removed
+     * as part of the I-4 review fix). The spec's constructor already guarantees 2+ points.
      */
-    public static void spawn(List<Vec3> points, int lifeTicks, float r, float g, float b) {
-        if (points.size() < 2) {
-            AvatarBending.LOGGER.warn("Dropping ribbon spawn with fewer than 2 points");
-            return;
-        }
-        ACTIVE.add(new RibbonTrail(points, lifeTicks, r, g, b));
+    public static void spawn(VfxSpec.Ribbon ribbon) {
+        ACTIVE.add(new RibbonTrail(ribbon));
     }
 
     /**
@@ -112,7 +120,6 @@ public final class RibbonRenderer {
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
 
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer consumer = buffers.getBuffer(RIBBON_ADDITIVE);
 
         poseStack.pushPose();
         poseStack.translate(-cam.x, -cam.y, -cam.z);
@@ -120,10 +127,12 @@ public final class RibbonRenderer {
         int segments = VfxConfig.get().scaleRibbonSegments(SEGMENTS_BASE);
 
         for (RibbonTrail trail : ACTIVE) {
+            // One draw batch per ribbon (amendment E; see the class javadoc).
+            VertexConsumer consumer = buffers.getBuffer(RIBBON_ADDITIVE);
             renderOne(consumer, poseStack, trail, segments, event.getPartialTick(), cam);
+            buffers.endBatch(RIBBON_ADDITIVE);
         }
 
-        buffers.endBatch(RIBBON_ADDITIVE);
         poseStack.popPose();
     }
 
@@ -135,8 +144,9 @@ public final class RibbonRenderer {
         float fadeAlpha = (float) Math.sin(Math.PI * (1.0 - lifeFraction) + 1e-4); // fades in, then out
         Matrix4f pose = poseStack.last().pose();
 
-        double maxWidth = 0.35;
         double[] prevLeft = null, prevRight = null;
+        float[] prevColor = null;
+        float prevAlpha = 0f;
 
         for (int i = 0; i <= segments; i++) {
             float t = i / (float) segments;
@@ -155,7 +165,7 @@ public final class RibbonRenderer {
             // where the two are (near) parallel.
             double[] perp = RibbonMath.ribbonPerpendicular(tangent, toCam);
 
-            double halfWidth = spline.widthAt(t, maxWidth) * 0.5;
+            double halfWidth = spline.widthAt(t, trail.maxWidth) * 0.5;
             double[] left = {
                     center[0] + perp[0] * halfWidth,
                     center[1] + perp[1] * halfWidth,
@@ -168,21 +178,26 @@ public final class RibbonRenderer {
             };
 
             float alpha = fadeAlpha * (float) Math.sin(Math.PI * t + 1e-4);
+            float[] color = trail.colorAt(t);
 
             if (prevLeft != null) {
-                emit(consumer, pose, prevLeft, trail, alpha);
-                emit(consumer, pose, prevRight, trail, alpha);
-                emit(consumer, pose, left, trail, alpha);
-                emit(consumer, pose, right, trail, alpha);
+                // Two whole triangles per segment (TRIANGLES mode): prevL-prevR-L and prevR-R-L.
+                emit(consumer, pose, prevLeft, prevColor, prevAlpha);
+                emit(consumer, pose, prevRight, prevColor, prevAlpha);
+                emit(consumer, pose, left, color, alpha);
+
+                emit(consumer, pose, prevRight, prevColor, prevAlpha);
+                emit(consumer, pose, right, color, alpha);
+                emit(consumer, pose, left, color, alpha);
             }
-            prevLeft = left; prevRight = right;
+            prevLeft = left; prevRight = right; prevColor = color; prevAlpha = alpha;
         }
     }
 
     private static void emit(VertexConsumer consumer, Matrix4f pose, double[] p,
-                              RibbonTrail trail, float alpha) {
+                              float[] rgb, float alpha) {
         consumer.vertex(pose, (float) p[0], (float) p[1], (float) p[2])
-                .color(trail.r, trail.g, trail.b, alpha)
+                .color(rgb[0], rgb[1], rgb[2], alpha)
                 .endVertex();
     }
 }
