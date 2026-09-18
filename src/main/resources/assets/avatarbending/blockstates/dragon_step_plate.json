@@ -1,0 +1,5 @@
+{
+  "multipart": [
+    { "apply": { "model": "avatarbending:block/dragon_step_plate" } }
+  ]
+}

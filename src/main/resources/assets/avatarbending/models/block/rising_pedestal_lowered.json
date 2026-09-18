@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "avatarbending:block/rising_pedestal_lowered",
+    "side": "avatarbending:block/rising_pedestal_lowered"
+  }
+}

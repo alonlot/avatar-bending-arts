@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "raised=false": { "model": "avatarbending:block/rising_pedestal_lowered" },
+    "raised=true":  { "model": "avatarbending:block/rising_pedestal_raised" }
+  }
+}
