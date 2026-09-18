@@ -1,0 +1,81 @@
+package com.avatarbending.core;
+
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/**
+ * Everything the mod knows about one player's bending, with no Minecraft types.
+ * The capability layer wraps this and handles persistence and sync.
+ */
+public class BenderState {
+    public enum LearnResult { LEARNED, ALREADY_KNOWN, WRONG_ELEMENT, TIER_TOO_LOW, NOT_A_BENDER }
+
+    public static final float DEFAULT_MAX_CHI = 100f;
+
+    private Element element = Element.NONE;
+    private MasteryTier tier = MasteryTier.NOVICE;
+    private final Set<String> learned = new LinkedHashSet<>();
+    private String equipped = "";
+
+    private final ChiPool chi = new ChiPool(DEFAULT_MAX_CHI);
+    private final CooldownTracker cooldowns = new CooldownTracker();
+
+    public Element getElement() { return element; }
+
+    /** Awakens a non-bender. Returns false if already awakened, which makes the choice permanent. */
+    public boolean awaken(Element newElement) {
+        if (newElement == null || newElement == Element.NONE) return false;
+        if (element != Element.NONE) return false;
+        element = newElement;
+        return true;
+    }
+
+    /** Only for the rare item that resets a bender; not reachable through normal play. */
+    public void forceElement(Element newElement) {
+        element = newElement == null ? Element.NONE : newElement;
+        if (element == Element.NONE) {
+            learned.clear();
+            equipped = "";
+            tier = MasteryTier.NOVICE;
+        }
+    }
+
+    public MasteryTier getTier() { return tier; }
+    public void setTier(MasteryTier newTier) { if (newTier != null) tier = newTier; }
+
+    public LearnResult learn(String abilityId, Element required, MasteryTier requiredTier) {
+        if (element == Element.NONE) return LearnResult.NOT_A_BENDER;
+        if (element != required) return LearnResult.WRONG_ELEMENT;
+        if (learned.contains(abilityId)) return LearnResult.ALREADY_KNOWN;
+        if (!tier.allows(requiredTier)) return LearnResult.TIER_TOO_LOW;
+        learned.add(abilityId);
+        if (equipped.isEmpty()) equipped = abilityId;
+        return LearnResult.LEARNED;
+    }
+
+    public boolean hasLearned(String abilityId) { return learned.contains(abilityId); }
+
+    public Set<String> getLearned() { return Collections.unmodifiableSet(learned); }
+
+    /** Used by NBT load and network sync, which bypass the learn() rules deliberately. */
+    public void restoreLearned(Set<String> ids) {
+        learned.clear();
+        learned.addAll(ids);
+    }
+
+    public String getEquipped() { return equipped; }
+
+    public boolean equip(String abilityId) {
+        if (!learned.contains(abilityId)) return false;
+        equipped = abilityId;
+        return true;
+    }
+
+    public void restoreEquipped(String abilityId) {
+        equipped = abilityId == null ? "" : abilityId;
+    }
+
+    public ChiPool chi() { return chi; }
+    public CooldownTracker cooldowns() { return cooldowns; }
+}

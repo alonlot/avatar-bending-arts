@@ -1,0 +1,13 @@
+{
+  "key.categories.avatarbending": "Avatar Bending",
+  "key.avatarbending.bend": "Bend",
+  "key.avatarbending.wheel": "Ability Wheel",
+  "screen.avatarbending.radial": "Choose a technique",
+  "item.avatarbending.scroll_fire_fists": "Scroll: Fire Fists",
+  "ability.avatarbending.fire_fists": "Fire Fists",
+  "message.avatarbending.learned": "Learned %s",
+  "message.avatarbending.already_known": "You already know this technique",
+  "message.avatarbending.wrong_element": "This scroll is not for your element",
+  "message.avatarbending.tier_too_low": "You are not skilled enough to read this",
+  "message.avatarbending.not_a_bender": "You are not a bender"
+}

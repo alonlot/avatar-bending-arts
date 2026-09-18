@@ -1,0 +1,477 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+// Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+minecraft {
+    // The mappings can be changed at any time and must be in the following format.
+    // Channel:   Version:
+    // official   MCVersion             Official field/method names from Mojang mapping files
+    // parchment  YYYY.MM.DD-MCVersion  Open community-sourced parameter names and javadocs layered on top of official
+    //
+    // You must be aware of the Mojang license when using the 'official' or 'parchment' mappings.
+    // See more information here: https://github.com/MinecraftForge/MCPConfig/blob/master/Mojang.md
+    //
+    // Parchment is an unofficial project maintained by ParchmentMC, separate from MinecraftForge
+    // Additional setup is needed to use their mappings: https://parchmentmc.org/docs/getting-started
+    //
+    // Use non-default mappings at your own risk. They may not always work.
+    // Simply re-run your setup task after changing the mappings to update your workspace.
+    mappings channel: mapping_channel, version: mapping_version
+
+    // When true, this property will have all Eclipse/IntelliJ IDEA run configurations run the "prepareX" task for the given run configuration before launching the game.
+    // In most cases, it is not necessary to enable.
+    // enableEclipsePrepareRuns = true
+    // enableIdeaPrepareRuns = true
+
+    // This property allows configuring Gradle's ProcessResources task(s) to run on IDE output locations before launching the game.
+    // It is REQUIRED to be set to true for this template to function.
+    // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
+    copyIdeResources = true
+
+    // When true, this property will add the folder name of all declared run configurations to generated IDE run configurations.
+    // The folder name can be set on a run configuration using the "folderName" property.
+    // By default, the folder name of a run configuration is the name of the Gradle project containing it.
+    // generateRunFolders = true
+
+    // This property enables access transformers for use in development.
+    // They will be applied to the Minecraft artifact.
+    // The access transformer file can be anywhere in the project.
+    // However, it must be at "META-INF/accesstransformer.cfg" in the final mod jar to be loaded by Forge.
+    // This default location is a best practice to automatically put the file in the right place in the final jar.
+    // See https://docs.minecraftforge.net/en/latest/advanced/accesstransformers/ for more information.
+    // accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+
+    // Default run configurations.
+    // These can be tweaked, removed, or duplicated as needed.
+    runs {
+        // applies to all the run configs below
+        configureEach {
+            workingDirectory project.file('run')
+
+            // Recommended logging data for a userdev environment
+            // The markers can be added/remove as needed separated by commas.
+            // "SCAN": For mods scan.
+            // "REGISTRIES": For firing of registry events.
+            // "REGISTRYDUMP": For getting the contents of all registries.
+            property 'forge.logging.markers', 'REGISTRIES'
+
+            // Recommended logging level for the console
+            // You can set various levels here.
+            // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
+            property 'forge.logging.console.level', 'debug'
+
+            // playerAnimator (and any other dependency shipping a mixin refmap) stores SRG
+            // names, while the ForgeGradle dev runtime uses named mappings. Tell Mixin to
+            // remap refmaps at runtime. Dev only - production runs SRG, where refmaps
+            // resolve as-is, so the shipped jar is unaffected.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        server {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+
+        // This run config launches GameTestServer and runs all registered gametests, then exits.
+        // By default, the server will crash when no gametests are provided.
+        // The gametest system is also enabled by default for other run configs under the /test command.
+        gameTestServer {
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        data {
+            // example of overriding the workingDirectory set in configureEach above
+            workingDirectory project.file('run-data')
+
+            // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
+            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+        }
+    }
+}
+
+// Include resources generated by data generators.
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+repositories {
+    // Put repositories for dependencies here
+    // ForgeGradle automatically adds the Forge maven and Maven Central for you
+
+    // If you have mod jar dependencies in ./libs, you can declare them as a repository like so.
+    // See https://docs.gradle.org/current/userguide/declaring_repositories.html#sub:flat_dir_resolver
+    // flatDir {
+    //     dir 'libs'
+    // }
+
+    maven { name = 'GeckoLib'; url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
+    maven { name = 'KosmX';    url = 'https://maven.kosmx.dev/' }
+    // Holds only the build-time patched playerAnimator jar produced below.
+    // fg.deobf() refuses to deobfuscate a files(...)-backed dependency (it falls
+    // back to the raw/obfuscated jar, which breaks mixin refmap resolution), so
+    // the patched jar has to be handed to it as a normal Maven-style coordinate
+    // resolved from a repository - a flatDir repo is the simplest way to do that
+    // for a jar that only exists in our own build directory.
+    //
+    // Lives under $rootDir/.gradle rather than $buildDir so `./gradlew clean` (which
+    // deletes $buildDir) doesn't also wipe this cache and force a re-download of the
+    // upstream jar on every clean build. $rootDir/.gradle is already git-ignored.
+    flatDir {
+        dirs "$rootDir/.gradle/patched-libs"
+        // This flatDir repo exists solely to serve our own build-time-patched
+        // playerAnimator artifact - scope it so it can never be asked to resolve
+        // (or silently satisfy) any other dependency.
+        content { includeModule("avatarbending", "player-animation-lib-forge-patched") }
+    }
+}
+
+// playerAnimator 1.0.2-rc1+1.20 ships an internally inconsistent
+// playerAnimator-common.mixins.json: it declares "compatibilityLevel": "JAVA_16"
+// while its own mixin classes (e.g. PlayerEntityMixin) are compiled to class
+// file version 61 (Java 17). Mixin refuses to load a mixin class above the
+// compatibility level its own config declares, which crashes runClient before
+// any mod initializes. playerAnimator is MIT licensed (see its own mods.toml),
+// so we repackage the upstream jar at build time with that one JSON field
+// corrected. See CREDITS.txt.
+//
+// The upstream jar is fetched with a plain HTTP GET rather than through
+// Gradle's own dependency/configuration machinery: resolving a configuration
+// eagerly (even inside afterEvaluate) was found to lock Gradle's repository
+// content filters and break ForgeGradle's own deobfuscation setup for
+// unrelated dependencies (geckolib included). A direct download avoids that
+// entirely; the only thing that goes through Gradle's normal dependency
+// resolution is the final patched jar below, via the flatDir repository.
+def playerAnimUpstreamVersion = '1.0.2-rc1+1.20'
+def playerAnimUpstreamUrl =
+        "https://maven.kosmx.dev/dev/kosmx/player-anim/player-animation-lib-forge/${playerAnimUpstreamVersion}/player-animation-lib-forge-${playerAnimUpstreamVersion}.jar"
+def playerAnimUpstreamCacheFile = file("$rootDir/.gradle/patched-libs/upstream-player-animation-lib-forge-${playerAnimUpstreamVersion}.jar")
+
+// Deliberately not named the same as the real artifact, so this can never be
+// confused with (or accidentally satisfied by) the real coordinate on KosmX's
+// maven - it only ever exists in our own flatDir directory below. The version
+// is a sanitized stand-in for playerAnimUpstreamVersion (same numbers, "+"
+// replaced with "-") because Gradle's own dependency version parser - used by
+// the jarJar task below even for an exact pin - rejects "+" inside a version
+// string outright ("convert this to a maven compatible format"). This is
+// purely our own internal bookkeeping coordinate; it has no effect on the
+// embedded playerAnimator mod's own real version, which is unchanged inside
+// its own mods.toml.
+def patchedPlayerAnimArtifactId = 'player-animation-lib-forge-patched'
+def patchedPlayerAnimVersion = playerAnimUpstreamVersion.replace('+', '-')
+def patchedPlayerAnimJarFile = file("$rootDir/.gradle/patched-libs/${patchedPlayerAnimArtifactId}-${patchedPlayerAnimVersion}.jar")
+
+def patchPlayerAnimatorMixinsJson = { File upstreamJar, File outFile ->
+    outFile.parentFile.mkdirs()
+    // Write to a temp file first and only rename it onto the real output on full success.
+    // Streaming straight into outFile meant a mid-write throw (or a killed/interrupted
+    // build) left a truncated jar behind that EXISTS and is NEWER than the upstream cache,
+    // so the staleness check below would then skip re-patching and hand that truncated jar
+    // straight to fg.deobf/jarJar on the next build.
+    File tmpFile = new File(outFile.parentFile, "${outFile.name}.tmp")
+    def targetEntryName = 'playerAnimator-common.mixins.json'
+    def marker = '"compatibilityLevel": "JAVA_16"'
+    def replacement = '"compatibilityLevel": "JAVA_17"'
+    boolean patchedEntry = false
+
+    try {
+        new java.util.zip.ZipFile(upstreamJar).withCloseable { zin ->
+            new java.util.zip.ZipOutputStream(new FileOutputStream(tmpFile)).withCloseable { zout ->
+                zin.entries().each { entry ->
+                    def newEntry = new java.util.zip.ZipEntry(entry.name)
+                    zout.putNextEntry(newEntry)
+                    if (!entry.directory) {
+                        if (entry.name == targetEntryName) {
+                            def text = zin.getInputStream(entry).getText('UTF-8')
+                            if (!text.contains(marker)) {
+                                throw new GradleException(
+                                    "playerAnimator patch marker not found: expected to find '${marker}' inside " +
+                                    "${targetEntryName} in ${upstreamJar.name}. Upstream must have changed - " +
+                                    "update the patch logic in build.gradle before proceeding, rather than " +
+                                    "shipping an unpatched jar."
+                                )
+                            }
+                            zout.write(text.replace(marker, replacement).getBytes('UTF-8'))
+                            patchedEntry = true
+                        } else {
+                            zin.getInputStream(entry).withCloseable { is -> is.transferTo(zout) }
+                        }
+                    }
+                    zout.closeEntry()
+                }
+            }
+        }
+
+        if (!patchedEntry) {
+            throw new GradleException(
+                "playerAnimator patch failed: ${targetEntryName} was not found at all inside " +
+                "${upstreamJar.name}. Refusing to produce an unpatched jar - update the patch logic " +
+                "in build.gradle to match the new upstream layout."
+            )
+        }
+
+        if (outFile.exists() && !outFile.delete()) {
+            throw new GradleException("Could not remove stale patched jar at ${outFile} to replace it.")
+        }
+        if (!tmpFile.renameTo(outFile)) {
+            throw new GradleException("Could not move patched jar from ${tmpFile} to ${outFile}.")
+        }
+    } catch (Exception e) {
+        tmpFile.delete()
+        throw e
+    }
+}
+
+// SHA-256 of player-animation-lib-forge-1.0.2-rc1+1.20.jar as fetched from
+// playerAnimUpstreamUrl above. These bytes are embedded, unmodified apart from the one JSON
+// field patched below, inside every jar we distribute (see jarJar.enable() and I3 in the
+// Task 7 review) - pinning and verifying the hash makes sure a compromised or MITM'd
+// maven.kosmx.dev can't smuggle different bytes into our published jar undetected.
+// Regenerate with: curl -sL -o pa.jar "<playerAnimUpstreamUrl>" && sha256sum pa.jar
+def playerAnimUpstreamSha256 = '4a624602ba90d305a4cdcfbde07c893466ddbc0a1210b559bf607bf715626cb0'
+
+def sha256Hex = { File f ->
+    def digest = java.security.MessageDigest.getInstance('SHA-256')
+    f.withInputStream { input ->
+        byte[] buf = new byte[8192]
+        int n
+        while ((n = input.read(buf)) != -1) digest.update(buf, 0, n)
+    }
+    digest.digest().collect { String.format('%02x', it) }.join()
+}
+
+def fetchAndPatchPlayerAnimator = {
+    playerAnimUpstreamCacheFile.parentFile.mkdirs()
+    if (!playerAnimUpstreamCacheFile.exists()) {
+        logger.lifecycle("Downloading playerAnimator upstream jar to patch its mixin compatibilityLevel: ${playerAnimUpstreamUrl}")
+        File tmpDownload = new File(playerAnimUpstreamCacheFile.parentFile, "${playerAnimUpstreamCacheFile.name}.tmp")
+        try {
+            def connection = new URL(playerAnimUpstreamUrl).openConnection()
+            connection.setConnectTimeout(30_000)
+            connection.setReadTimeout(30_000)
+            connection.inputStream.withCloseable { input ->
+                tmpDownload.withOutputStream { output -> output << input }
+            }
+
+            def actualSha256 = sha256Hex(tmpDownload)
+            if (actualSha256 != playerAnimUpstreamSha256) {
+                throw new GradleException(
+                    "playerAnimator upstream jar failed SHA-256 verification: expected " +
+                    "${playerAnimUpstreamSha256} but got ${actualSha256} for ${playerAnimUpstreamUrl}. " +
+                    "Refusing to use unverified bytes - if upstream genuinely republished this exact " +
+                    "version, verify the new jar out-of-band and update playerAnimUpstreamSha256 in " +
+                    "build.gradle; otherwise this may indicate a compromised or tampered download."
+                )
+            }
+
+            if (playerAnimUpstreamCacheFile.exists() && !playerAnimUpstreamCacheFile.delete()) {
+                throw new GradleException("Could not remove stale cached upstream jar at ${playerAnimUpstreamCacheFile}.")
+            }
+            if (!tmpDownload.renameTo(playerAnimUpstreamCacheFile)) {
+                throw new GradleException("Could not move downloaded jar from ${tmpDownload} to ${playerAnimUpstreamCacheFile}.")
+            }
+        } catch (Exception e) {
+            tmpDownload.delete()
+            throw e
+        }
+    }
+    if (!patchedPlayerAnimJarFile.exists() ||
+            patchedPlayerAnimJarFile.lastModified() < playerAnimUpstreamCacheFile.lastModified()) {
+        patchPlayerAnimatorMixinsJson(playerAnimUpstreamCacheFile, patchedPlayerAnimJarFile)
+    }
+}
+
+// Run once, eagerly, at configuration time: the flatDir repository above
+// resolves the "implementation" dependency declared further down as soon as
+// Gradle needs the compile/run classpath, and that can happen before Gradle's
+// task-execution graph would otherwise have run patchPlayerAnimMixinCompat.
+// Running it here - as a plain HTTP fetch with no Gradle configuration
+// involved - guarantees the patched jar exists on disk before ANY task,
+// including compileJava and runClient's prepare tasks, resolves that
+// dependency, regardless of task ordering. Idempotent: the download is
+// skipped once cached, and re-patching is skipped once the patched jar is
+// already newer than the cached upstream jar.
+fetchAndPatchPlayerAnimator()
+
+// Also exposed as a real Gradle task, so it can be run/inspected on its own
+// (./gradlew patchPlayerAnimMixinCompat) and forces a fresh patch on demand.
+def patchPlayerAnimMixinCompat = tasks.register('patchPlayerAnimMixinCompat') {
+    group = 'build setup'
+    description = 'Repackages the upstream playerAnimator jar with its mixins.json compatibilityLevel corrected from JAVA_16 to JAVA_17 (see CREDITS.txt).'
+    inputs.file(playerAnimUpstreamCacheFile)
+    outputs.file(patchedPlayerAnimJarFile)
+    doLast { fetchAndPatchPlayerAnimator() }
+}
+
+// Embed the patched playerAnimator jar inside our own mod jar via Forge's
+// JarJar mechanism, so a player only ever downloads our jar - they cannot
+// accidentally reintroduce the crash by installing the official (broken)
+// playerAnimator release themselves. GeckoLib stays a normal, separate,
+// unbundled dependency.
+jarJar.enable()
+
+dependencies {
+    // Specify the version of Minecraft to use.
+    // Any artifact can be supplied so long as it has a "userdev" classifier artifact and is a compatible patcher artifact.
+    // The "userdev" classifier will be requested and setup by ForgeGradle.
+    // If the group id is "net.minecraft" and the artifact id is one of ["client", "server", "joined"],
+    // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
+    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
+    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-common-api:${jei_version}")
+    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-forge-api:${jei_version}")
+    // runtimeOnly fg.deobf("mezz.jei:jei-${mc_version}-forge:${jei_version}")
+
+    // Example mod dependency using a mod jar from ./libs with a flat dir repository
+    // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
+    // The group id is ignored when searching -- in this case, it is "blank"
+    // implementation fg.deobf("blank:coolmod-${mc_version}:${coolmod_version}")
+
+    // For more info:
+    // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
+    // http://www.gradle.org/docs/current/userguide/dependency_management.html
+
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.4')
+    // Patched at build time - see fetchAndPatchPlayerAnimator/CREDITS.txt above.
+    // Resolved from the flatDir repo declared above, NOT the raw upstream
+    // coordinate (fetched directly over HTTP above so the patch step can read
+    // its original bytes without going through Gradle's own dependency
+    // resolution). A plain Maven-style coordinate notation is required here
+    // so fg.deobf() actually deobfuscates it for our compile/dev classpath,
+    // instead of silently using the un-deobfuscated jar.
+    implementation fg.deobf("avatarbending:${patchedPlayerAnimArtifactId}:${patchedPlayerAnimVersion}")
+    // Embed that same patched jar inside our built mod jar (see jarJar.enable()
+    // above) so end users never need to install playerAnimator separately, and
+    // cannot shadow it with the broken official release. Pinned to the exact
+    // version we just patched - not a range - since only this one patched
+    // artifact should ever satisfy it.
+    jarJar("avatarbending:${patchedPlayerAnimArtifactId}:[${patchedPlayerAnimVersion},${patchedPlayerAnimVersion}]") {
+        jarJar.pin(it, patchedPlayerAnimVersion)
+    }
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { events 'passed', 'skipped', 'failed' }
+}
+
+// This block of code expands all declared replace properties in the specified resource targets.
+// A missing property will result in an error. Properties are expanded using ${} Groovy notation.
+// When "copyIdeResources" is enabled, this will also run before the game launches in IDE environments.
+// See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+            forge_version: forge_version, forge_version_range: forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+            mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+// GameTest harness classes (and the fixture data they alone use) are dev/CI-only: nothing in
+// the shipped mod calls them at runtime, and Forge's @GameTestHolder discovery only matters
+// inside runGameTestServer, which runs against build/ output BEFORE this task packages it, not
+// against the packaged jar. Exclude them from what players actually download.
+def gameTestOnlyPatterns = [
+        'com/avatarbending/gametest/**',
+        'com/avatarbending/verification/**',
+        'data/avatarbending/structures/empty.nbt',
+]
+
+// Example for how to get properties into the manifest for reading at runtime.
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_id,
+                'Specification-Vendor'    : mod_authors,
+                'Specification-Version'   : '1', // We are version 1 of ourselves
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : mod_authors,
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+
+    exclude(gameTestOnlyPatterns)
+
+    // This is the preferred method to reobfuscate your jar file
+    finalizedBy 'reobfJar'
+}
+
+// The jarJar output (avatarbending-<version>-all.jar) is the one actually published and
+// distributed to players (see the publishing block below) - it must not ship the test
+// harness either.
+tasks.named('jarJar').configure {
+    exclude(gameTestOnlyPatterns)
+}
+
+// However if you are in a multi-project build, dev time needs unobfed jar files, so you can delay the obfuscation until publishing by doing:
+// tasks.named('publish').configure {
+//     dependsOn 'reobfJar'
+// }
+
+// Example configuration to allow publishing using the maven-publish plugin
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            // Publish the jarJar output (avatarbending-<version>-all.jar), not the plain
+            // `jar` task's output: the plain jar does NOT contain the bundled/patched
+            // playerAnimator (no META-INF/jarjar/...), so publishing it would ship an
+            // artifact that either hard-fails on missing playerAnimator, or lets a user
+            // pair it with the official (still broken) upstream release - exactly the
+            // crash this bundling exists to prevent. See I4 in the Task 7 review.
+            artifact tasks.jarJar
+        }
+    }
+    repositories {
+        maven {
+            url "file://${project.projectDir}/mcmodsrepo"
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    dependsOn patchPlayerAnimMixinCompat
+    options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+// Belt-and-suspenders alongside the eager configuration-time patch call above:
+// explicitly order the run tasks after the patch task too.
+tasks.matching { it.name == 'runClient' || it.name == 'runServer' || it.name == 'runGameTestServer' }.configureEach {
+    dependsOn patchPlayerAnimMixinCompat
+}

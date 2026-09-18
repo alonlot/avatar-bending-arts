@@ -165,28 +165,28 @@ description='''${mod_description}'''
 
 [[dependencies.${mod_id}]]
     modId="forge"
-    type="required"
+    mandatory=true
     versionRange="${forge_version_range}"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="minecraft"
-    type="required"
+    mandatory=true
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="geckolib"
-    type="required"
+    mandatory=true
     versionRange="[4.8,)"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="playeranimator"
-    type="required"
+    mandatory=true
     versionRange="[1.0,)"
     ordering="AFTER"
     side="CLIENT"
@@ -878,7 +878,7 @@ Expected: PASS, 10 tests.
 - [ ] **Step 5: Run the whole suite to check nothing regressed**
 
 Run: `./gradlew test --console=plain`
-Expected: PASS, 25 tests total.
+Expected: PASS, 28 tests total (1+3+7+7+10).
 
 - [ ] **Step 6: Commit**
 
@@ -1522,7 +1522,7 @@ public class AvatarBending {
 - [ ] **Step 9: Verify it compiles and the suite still passes**
 
 Run: `./gradlew build --console=plain`
-Expected: BUILD SUCCESSFUL, 27 tests passing.
+Expected: BUILD SUCCESSFUL, 36 tests passing (28 + 6 registry + 2 round-trip).
 
 - [ ] **Step 10: Verify in game**
 
@@ -1970,13 +1970,18 @@ Add to `src/main/resources/assets/avatarbending/lang/en_us.json`:
 
 - [ ] **Step 9: Bootstrap abilities at mod load**
 
-In `AvatarBending.commonSetup`, before the log line:
+In `AvatarBending.commonSetup`, **replace** the existing `event.enqueueWork(Net::register);`
+line from Task 7 — do not add this alongside it, or `Net.register()` runs twice and Forge
+throws on the duplicate packet ids:
 
 ```java
-event.enqueueWork(() -> {
-    Net.register();
-    com.avatarbending.ability.Abilities.bootstrap();
-});
+private void commonSetup(final FMLCommonSetupEvent event) {
+    event.enqueueWork(() -> {
+        Net.register();
+        com.avatarbending.ability.Abilities.bootstrap();
+    });
+    LOGGER.info("Avatar Bending Arts ready");
+}
 ```
 
 - [ ] **Step 10: Add a debug command so the ability can be reached before scrolls exist**
@@ -2066,7 +2071,7 @@ If any of those six fail, the mechanical path is wrong and must be fixed before 
 - [ ] **Step 12: Run the full suite and commit**
 
 Run: `./gradlew build --console=plain`
-Expected: BUILD SUCCESSFUL, 29 tests passing.
+Expected: BUILD SUCCESSFUL, 38 tests passing (36 + 2 Fire Fists definition).
 
 ```bash
 git add -A
