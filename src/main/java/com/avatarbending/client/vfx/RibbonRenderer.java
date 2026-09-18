@@ -83,15 +83,35 @@ public final class RibbonRenderer {
     private static final List<RibbonTrail> ACTIVE = new CopyOnWriteArrayList<>();
     private static final int SEGMENTS_BASE = 24;
 
+    // Per-vertex scratch, reused every frame (render thread only) - F4: no per-vertex garbage.
+    private static final double[] TANGENT = new double[3];
+    private static final double[] TO_CAM = new double[3];
+    private static final double[] PERP = new double[3];
+
     private RibbonRenderer() {}
 
     /**
-     * Spawns a ribbon from its spec - called by {@code ClientVfxHandler}, which is already running
-     * client-side (the old {@code SSpawnRibbonPacket} this replaced was dead code and was removed
-     * as part of the I-4 review fix). The spec's constructor already guarantees 2+ points.
+     * Spawns a one-shot ribbon from its spec - called by {@code ClientVfxHandler}, which is
+     * already running client-side (the old {@code SSpawnRibbonPacket} this replaced was dead code
+     * and was removed as part of the I-4 review fix).
      */
     public static void spawn(VfxSpec.Ribbon ribbon) {
         ACTIVE.add(new RibbonTrail(ribbon));
+    }
+
+    /** Adds a sustained effect's held ribbon (Plan 1D task F4); the effect releases it later. */
+    public static void add(RibbonTrail trail) {
+        ACTIVE.add(trail);
+    }
+
+    /** Removes a ribbon at once, without a fade (level change / logout). */
+    public static void discard(RibbonTrail trail) {
+        ACTIVE.remove(trail);
+    }
+
+    /** Drops every ribbon (level change / logout). */
+    public static void clearAll() {
+        ACTIVE.clear();
     }
 
     /**
@@ -106,7 +126,7 @@ public final class RibbonRenderer {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (ACTIVE.isEmpty()) return;
-        for (RibbonTrail trail : ACTIVE) trail.age++;
+        for (RibbonTrail trail : ACTIVE) trail.tick();
         ACTIVE.removeIf(RibbonTrail::isDead);
     }
 
@@ -118,6 +138,7 @@ public final class RibbonRenderer {
         Minecraft mc = Minecraft.getInstance();
         PoseStack poseStack = event.getPoseStack();
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        float partialTick = event.getPartialTick();
 
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
 
@@ -127,77 +148,77 @@ public final class RibbonRenderer {
         int segments = VfxConfig.get().scaleRibbonSegments(SEGMENTS_BASE);
 
         for (RibbonTrail trail : ACTIVE) {
+            if (!trail.prepare(segments, partialTick)) continue;
             // One draw batch per ribbon (amendment E; see the class javadoc).
             VertexConsumer consumer = buffers.getBuffer(RIBBON_ADDITIVE);
-            renderOne(consumer, poseStack, trail, segments, event.getPartialTick(), cam);
+            renderOne(consumer, poseStack, trail, segments, partialTick, cam);
             buffers.endBatch(RIBBON_ADDITIVE);
         }
 
         poseStack.popPose();
     }
 
+    /**
+     * Emits the prepared ribbon as camera-facing triangles. Geometry (spline points, tangents,
+     * half-widths) and rgba come precomputed from {@link RibbonTrail#prepare}; only the
+     * camera-facing offset is computed here, into reused scratch arrays.
+     */
     private static void renderOne(VertexConsumer consumer, PoseStack poseStack, RibbonTrail trail,
                                    int segments, float partialTick, Vec3 cam) {
-        Spline spline = trail.spline;
+        double[] centers = trail.centers();
+        double[] tangents = trail.tangents();
+        double[] halfWidths = trail.halfWidths();
+        float[] colors = trail.colors();
 
         float lifeFraction = trail.lifeFraction(partialTick);
         float fadeAlpha = (float) Math.sin(Math.PI * (1.0 - lifeFraction) + 1e-4); // fades in, then out
         Matrix4f pose = poseStack.last().pose();
 
-        double[] prevLeft = null, prevRight = null;
-        float[] prevColor = null;
-        float prevAlpha = 0f;
+        float plx = 0, ply = 0, plz = 0, prx = 0, pry = 0, prz = 0; // previous row's left/right
+        float pr = 0, pg = 0, pb = 0, pa = 0;
 
         for (int i = 0; i <= segments; i++) {
             float t = i / (float) segments;
-            double[] center = spline.pointAt(t);
-            double[] ahead = spline.pointAt(Math.min(1f, t + 0.01f));
-            double[] tangent = {
-                    ahead[0] - center[0], ahead[1] - center[1], ahead[2] - center[2]
-            };
-            double[] toCam = {
-                    cam.x - center[0], cam.y - center[1], cam.z - center[2]
-            };
+            double cx = centers[i * 3], cy = centers[i * 3 + 1], cz = centers[i * 3 + 2];
+            TANGENT[0] = tangents[i * 3];
+            TANGENT[1] = tangents[i * 3 + 1];
+            TANGENT[2] = tangents[i * 3 + 2];
+            TO_CAM[0] = cam.x - cx;
+            TO_CAM[1] = cam.y - cy;
+            TO_CAM[2] = cam.z - cz;
             // Camera-facing perpendicular (I-2 review finding): the old horizontal-plane-only
             // perpendicular collapsed to a ~1px line when viewed roughly level (camera sits
             // inside that plane) and to literal zero width when the spline ran straight up/down.
             // tangent x toCam always faces the viewer, with a fallback for the degenerate case
             // where the two are (near) parallel.
-            double[] perp = RibbonMath.ribbonPerpendicular(tangent, toCam);
+            RibbonMath.ribbonPerpendicularInto(TANGENT, TO_CAM, PERP);
 
-            double halfWidth = spline.widthAt(t, trail.maxWidth) * 0.5;
-            double[] left = {
-                    center[0] + perp[0] * halfWidth,
-                    center[1] + perp[1] * halfWidth,
-                    center[2] + perp[2] * halfWidth
-            };
-            double[] right = {
-                    center[0] - perp[0] * halfWidth,
-                    center[1] - perp[1] * halfWidth,
-                    center[2] - perp[2] * halfWidth
-            };
+            double hw = halfWidths[i];
+            float lx = (float) (cx + PERP[0] * hw), ly = (float) (cy + PERP[1] * hw), lz = (float) (cz + PERP[2] * hw);
+            float rx = (float) (cx - PERP[0] * hw), ry = (float) (cy - PERP[1] * hw), rz = (float) (cz - PERP[2] * hw);
 
-            float alpha = fadeAlpha * (float) Math.sin(Math.PI * t + 1e-4);
-            float[] color = trail.colorAt(t);
+            // Ramp alpha (F4: RibbonShading now includes it) x the ribbon's taper x its life fade.
+            float r = colors[i * 4], g = colors[i * 4 + 1], b = colors[i * 4 + 2];
+            float a = fadeAlpha * (float) Math.sin(Math.PI * t + 1e-4) * colors[i * 4 + 3];
 
-            if (prevLeft != null) {
+            if (i > 0) {
                 // Two whole triangles per segment (TRIANGLES mode): prevL-prevR-L and prevR-R-L.
-                emit(consumer, pose, prevLeft, prevColor, prevAlpha);
-                emit(consumer, pose, prevRight, prevColor, prevAlpha);
-                emit(consumer, pose, left, color, alpha);
+                emit(consumer, pose, plx, ply, plz, pr, pg, pb, pa);
+                emit(consumer, pose, prx, pry, prz, pr, pg, pb, pa);
+                emit(consumer, pose, lx, ly, lz, r, g, b, a);
 
-                emit(consumer, pose, prevRight, prevColor, prevAlpha);
-                emit(consumer, pose, right, color, alpha);
-                emit(consumer, pose, left, color, alpha);
+                emit(consumer, pose, prx, pry, prz, pr, pg, pb, pa);
+                emit(consumer, pose, rx, ry, rz, r, g, b, a);
+                emit(consumer, pose, lx, ly, lz, r, g, b, a);
             }
-            prevLeft = left; prevRight = right; prevColor = color; prevAlpha = alpha;
+            plx = lx; ply = ly; plz = lz;
+            prx = rx; pry = ry; prz = rz;
+            pr = r; pg = g; pb = b; pa = a;
         }
     }
 
-    private static void emit(VertexConsumer consumer, Matrix4f pose, double[] p,
-                              float[] rgb, float alpha) {
-        consumer.vertex(pose, (float) p[0], (float) p[1], (float) p[2])
-                .color(rgb[0], rgb[1], rgb[2], alpha)
-                .endVertex();
+    private static void emit(VertexConsumer consumer, Matrix4f pose, float x, float y, float z,
+                              float r, float g, float b, float a) {
+        consumer.vertex(pose, x, y, z).color(r, g, b, a).endVertex();
     }
 }

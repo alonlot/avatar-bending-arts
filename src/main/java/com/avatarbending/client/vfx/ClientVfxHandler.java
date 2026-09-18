@@ -13,11 +13,11 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.DoubleSupplier;
 
 /**
  * The ONE generic interpreter of {@link VfxSpec} (Plan 1D task F3, ruling R-VFX). Reached only
@@ -44,14 +44,21 @@ public final class ClientVfxHandler {
 
     /** Sprite ids already reported as unusable, so a bad id logs once, not once per cast. */
     private static final Set<ResourceLocation> REPORTED_BAD_SPRITES = new HashSet<>();
+    private static final Set<ResourceLocation> ANCHOR_TRAIL_IN_PLAY = new HashSet<>();
+
+    // Sampling scratch, reused for every particle (client thread only; F4 allocation fix).
+    private static final double[] ORIGIN = new double[3];
+    private static final double[] AXIS = new double[3];
+    private static final double[] POS = new double[3];
+    private static final double[] VEL = new double[3];
 
     private ClientVfxHandler() {}
 
     /**
      * @param casterId  the caster's entity id (R-1 review finding) - resolvable via
      *                  {@code Minecraft.getInstance().level.getEntity(casterId)} - so a consumer
-     *                  (Plan 1C's remote animation-clip trigger, F4's entity-anchored trails) can
-     *                  address the real entity. Not yet consumed by rendering below.
+     *                  (Plan 1C's remote animation-clip trigger) can address the real entity.
+     *                  Entity-anchored effects are sustained ones: see {@link ClientSustainedVfx}.
      * @param abilityId which ability produced this effect; same reasoning as {@code casterId}.
      */
     public static void play(int casterId, ResourceLocation abilityId, VfxSpec spec) {
@@ -60,33 +67,59 @@ public final class ClientVfxHandler {
 
         VfxQuality quality = VfxConfig.get();
         for (VfxSpec.Emitter emitter : spec.emitters()) {
-            emit(level, emitter, quality);
+            emit(level, emitter, quality.scaleParticles(emitter.baseCount()), 0, 0, 0, 0, 0, 0);
         }
         for (VfxSpec.Ribbon ribbon : spec.ribbons()) {
+            if (ribbon.isAnchorTrail()) {
+                // The server rejects this (ServerVfxHandle.requirePlayable); defensive only.
+                reportOnce(ANCHOR_TRAIL_IN_PLAY, "VfxSpec for {} has an anchor-trail ribbon in a one-shot "
+                        + "play; it has no anchor and is skipped", abilityId);
+                continue;
+            }
             RibbonRenderer.spawn(ribbon);
         }
         // AvatarPostChain itself decides (via VfxConfig.postChainShouldRun()) whether a heat
-        // source does anything at the current quality tier / shaderpack state.
+        // source does anything at the current quality tier / shaderpack state, and gates it by
+        // distance and view cone (amendment G).
         for (VfxSpec.HeatSource heat : spec.heatSources()) {
             AvatarPostChain.markHeatSource(heat.position(), heat.intensity());
         }
     }
 
-    private static void emit(ClientLevel level, VfxSpec.Emitter e, VfxQuality quality) {
+    /**
+     * Spawns {@code count} particles for one emitter. Shared by one-shots and sustained effects
+     * (Plan 1D task F4). Allocation-free per particle: sampling writes into reused scratch arrays.
+     *
+     * @param offX   added to the emitter origin - an anchored effect's anchor position (else 0).
+     * @param smearX a sustained anchored emitter's movement since the previous tick (anchor's
+     *               previous minus current position, else 0): each particle's spawn point is
+     *               pushed back along it by a random fraction, so a fast projectile leaves a
+     *               continuous stream instead of one clump per tick.
+     */
+    static void emit(ClientLevel level, VfxSpec.Emitter e, int count,
+                     double offX, double offY, double offZ,
+                     double smearX, double smearY, double smearZ) {
+        if (count <= 0) return;
         ParticleOptions options = optionsFor(e);
         if (options == null) return;
 
-        int count = quality.scaleParticles(e.baseCount());
         RandomSource random = level.random;
-        double[] origin = toArray(e.origin());
-        double[] axis = toArray(e.axis());
+        DoubleSupplier rnd = random::nextDouble;
+        ORIGIN[0] = e.origin().x; ORIGIN[1] = e.origin().y; ORIGIN[2] = e.origin().z;
+        AXIS[0] = e.axis().x; AXIS[1] = e.axis().y; AXIS[2] = e.axis().z;
         double halfAngle = Math.toRadians(e.halfAngleDegrees());
+        boolean smear = smearX != 0 || smearY != 0 || smearZ != 0;
 
         for (int i = 0; i < count; i++) {
-            EmitterSampling.Sample s = EmitterSampling.sample(e.shape(), i, count, origin, axis,
-                    e.radius(), halfAngle, e.speed(), random::nextDouble);
-            level.addParticle(options, s.pos()[0], s.pos()[1], s.pos()[2],
-                    s.vel()[0], s.vel()[1], s.vel()[2]);
+            EmitterSampling.sampleInto(e.shape(), i, count, ORIGIN, AXIS, e.radius(), halfAngle, e.speed(), rnd,
+                    offX, offY, offZ, POS, VEL);
+            if (smear) {
+                double f = random.nextDouble();
+                POS[0] += smearX * f;
+                POS[1] += smearY * f;
+                POS[2] += smearZ * f;
+            }
+            level.addParticle(options, POS[0], POS[1], POS[2], VEL[0], VEL[1], VEL[2]);
         }
     }
 
@@ -107,7 +140,7 @@ public final class ClientVfxHandler {
         return null;
     }
 
-    private static double[] toArray(Vec3 v) {
-        return new double[] {v.x, v.y, v.z};
+    private static void reportOnce(Set<ResourceLocation> seen, String message, ResourceLocation abilityId) {
+        if (seen.add(abilityId)) AvatarBending.LOGGER.error(message, abilityId);
     }
 }
