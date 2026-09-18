@@ -41,6 +41,12 @@ public final class Net {
         CHANNEL.registerMessage(id++, CEquipAbilityPacket.class,
                 CEquipAbilityPacket::encode, CEquipAbilityPacket::decode, CEquipAbilityPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        // Pinned server-to-client: RibbonRenderer is client-only rendering code and must never
+        // be reachable from a dedicated server, matching the SSyncBenderPacket pattern above.
+        CHANNEL.registerMessage(id++, SSpawnRibbonPacket.class,
+                SSpawnRibbonPacket::encode, SSpawnRibbonPacket::decode, SSpawnRibbonPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {
