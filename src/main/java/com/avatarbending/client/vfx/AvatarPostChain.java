@@ -2,6 +2,7 @@ package com.avatarbending.client.vfx;
 
 import com.avatarbending.AvatarBending;
 import com.mojang.blaze3d.shaders.AbstractUniform;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.EffectInstance;
 import net.minecraft.client.renderer.PostChain;
@@ -114,6 +115,16 @@ public final class AvatarPostChain {
         setUniform("HazeStrength", currentStrength);
         setUniform("GameTime", (mc.level == null ? 0 : mc.level.getGameTime()) / 20.0f);
         chain.process(event.getPartialTick());
+
+        // C-2: PostPass.process() ends with outTarget.unbindWrite(), which binds GL framebuffer
+        // 0 - not Minecraft's main render target. This runs at AFTER_LEVEL, immediately before
+        // vanilla clears and draws the first-person hand/item into what it assumes is still the
+        // main target; left unbound, that clear hits the window's default framebuffer instead and
+        // the hand/item render gets lost. Vanilla's own post-effect call sites always restore this
+        // state themselves - mirror that here.
+        RenderSystem.disableBlend();
+        RenderSystem.disableDepthTest();
+        mc.getMainRenderTarget().bindWrite(true);
     }
 
     private static void closeChain() {
