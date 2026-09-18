@@ -133,7 +133,7 @@ Every registration is element-specific (`registry/AirItems`, `registry/AirBlocks
 | `client/air/GliderItemExtensions.java` | hanging arm pose (R-ANIM minimal) | 11 |
 | `client/air/AirAppearanceLayer.java`, `client/air/AirHeadStyleHooks.java` | arrow tattoos + head-style overlay (R-TATTOO) | 12 |
 | `command/air/AirCommand.java` | `/bending air tattoo|head|attachment|tiers|vow` | 12 |
-| `build_scripts/air/gen_air_tattoo.py` | Pillow: tattoo/scalp textures on the 64x64 player UV | 12 |
+| `build_scripts/air/gen_air_tattoo.py` | Pillow: arrow tattoo textures on the 64x64 player UV (no scalp — R-HEAD) | 12 |
 | `AvatarBending.java`, `network/Net.java`, `lang/en_us.json` | append-only hooks | 2, 5, 9 (+lang every task) |
 
 All Java paths are under `src/main/java/com/avatarbending/`; JUnit tests mirror them under
@@ -7561,16 +7561,19 @@ and the tops of the feet." Rendered by a client `RenderLayer` added to both play
 other clients through Task 2's appearance packet. The ceremony that sets it is Plan 4C's; here the
 debug command sets it.
 
-**Head style** (lines 228-230): SHAVED paints a light-complexion scalp over the head's top, sides
-and back and hides the hat (outer hair) layer; FOREHEAD paints only the front half of the scalp and
-the hairline and keeps the hat layer ("leave the back of the hair uncut"). DEVIATION: the real skin
-cannot be recoloured without reading the skin texture; the overlay uses the canon Air Nomad
-complexion ("light complexion", line 379). The spec's "shaved head on the player skin/model"
-(line 98) is honoured on the model.
+**Head style** (lines 228-230) — CONTROLLER AMENDMENT (user/coordinator ruling R-HEAD, overrides
+this plan's original scalp-overlay design): **the renderer never paints a skin colour of its own.**
+No scalp texture exists. Players choose their own skins, so the only overlay drawn on the head is
+the ARROW TATTOO (including its forehead point), light blue, on top of whatever head the skin has.
+SHAVED hides the skin's hat (outer hair) layer — hair removal is done by hiding that layer, never by
+painting over it; FOREHEAD keeps the hat layer (the vanilla hat layer is one part and cannot be half
+hidden; "leave the back of the hair uncut"). Head style is opt-in (set only by explicit choice —
+the command here, 4C's temple later), never applied automatically. Head style's gameplay role is the
+Hypersensitivity strength (Task 9).
 
-Overlays are drawn on **slightly inflated copies** of the player model (0.01 scalp, 0.02 tattoos)
-so they never z-fight the skin, and they copy the parent model's pose every frame. Armour, drawn
-later and far more inflated, covers them as it should.
+The tattoo is drawn on a **slightly inflated copy** of the player model (0.02) so it never
+z-fights the skin, copying the parent model's pose every frame. Armour, drawn later and far more
+inflated, covers it as it should.
 
 **Debug commands** — `command/air/AirCommand`, a separate `@EventBusSubscriber` (no shared-file
 hook needed; Brigadier merges its `bending` literal with `BendCommand`'s, both permission 2):
@@ -7591,7 +7594,7 @@ drive directly.
 - Consumes: Task 2 `AirAppearanceCache`, `AirCapability.sync`, `SSyncAirPacket`; Task 1 `HeadStyle`, `AirState`.
 - Produces:
   - `AirAppearanceLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>, boolean slim)`,
-    constants `TATTOO_WIDE`, `TATTOO_SLIM`, `SCALP_SHAVED`, `SCALP_FOREHEAD`, `static void verifyTextures()`.
+    constants `TATTOO_WIDE`, `TATTOO_SLIM`, `static void verifyTextures()` (no scalp textures — R-HEAD).
   - `AirCommand.Result(boolean ok, String message)`; `static Result setTattooed(ServerPlayer, boolean)`,
     `setHeadStyle(ServerPlayer, String)`, `setAttachment(ServerPlayer, float)`,
     `describeAttachment(ServerPlayer)`, `setTiers(ServerPlayer, int)`, `describeTiers(ServerPlayer)`,
@@ -7618,8 +7621,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'avatarbending', 'textures', 'entity', 'air')
 
 BLUE = (100, 180, 235, 255)     # "light-blue arrows"
-SKIN = (236, 198, 160, 255)     # "a light complexion" (line 379)
-SKIN_SHADE = (222, 182, 146, 255)
 
 HEAD = (0, 0, 8, 8, 8)
 BODY = (16, 16, 8, 12, 4)
@@ -7677,32 +7678,11 @@ def tattoo(slim):
     return img
 
 
-def scalp(style):
-    img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    tx, ty, tw, th = face(HEAD, 'top')
-    fx, fy, fw, fh = face(HEAD, 'front')
-    if style == 'shaved':
-        d.rectangle([tx, ty, tx + tw - 1, ty + th - 1], fill=SKIN)
-        for side in ('right', 'left'):
-            x, y, w, h = face(HEAD, side)
-            d.rectangle([x, y, x + w - 1, y + 3], fill=SKIN)
-        bx, by, bw, bh = face(HEAD, 'back')
-        d.rectangle([bx, by, bx + bw - 1, by + 5], fill=SKIN)
-        d.line([bx, by + 5, bx + bw - 1, by + 5], fill=SKIN_SHADE)
-    else:  # forehead: front half of the crown only; the back of the hair is left uncut
-        d.rectangle([tx, ty + th // 2, tx + tw - 1, ty + th - 1], fill=SKIN)
-    d.rectangle([fx, fy, fx + fw - 1, fy + 1], fill=SKIN)       # hairline on the forehead
-    return img
-
-
 def main():
     os.makedirs(OUT, exist_ok=True)
     tattoo(False).save(os.path.join(OUT, 'arrow_tattoo_wide.png'))
     tattoo(True).save(os.path.join(OUT, 'arrow_tattoo_slim.png'))
-    scalp('shaved').save(os.path.join(OUT, 'scalp_shaved.png'))
-    scalp('forehead').save(os.path.join(OUT, 'scalp_forehead.png'))
-    print('wrote 4 overlays to', OUT)
+    print('wrote 2 overlays to', OUT)
 
 
 if __name__ == '__main__':
@@ -7710,7 +7690,7 @@ if __name__ == '__main__':
 ```
 
 Run: `python build_scripts/air/gen_air_tattoo.py`
-Expected: `wrote 4 overlays to .../textures/entity/air`.
+Expected: `wrote 2 overlays to .../textures/entity/air`.
 
 Inspect the result without a GUI: write an 8x upscale to a file and view it with the Read tool.
 
@@ -7721,7 +7701,7 @@ python -c "from PIL import Image; Image.open('src/main/resources/assets/avatarbe
 Check in `build/tattoo_preview.png` (never committed): a vertical stripe on the body back
 (x 32-40, y 20-32), on the head back and head top, a downward triangle at the top of the face,
 and stripes ending in downward triangles on the outer arm strips (x 40-44 / 40-44 at y 52+) and
-the leg fronts. Repeat for `arrow_tattoo_slim.png` and the two scalp files.
+the leg fronts. Repeat for `arrow_tattoo_slim.png`.
 
 - [ ] **Step 2: The render layer and head-style hook**
 
@@ -7731,7 +7711,6 @@ the leg fronts. Repeat for `arrow_tattoo_slim.png` and the two scalp files.
 package com.avatarbending.client.air;
 
 import com.avatarbending.AvatarBending;
-import com.avatarbending.core.air.HeadStyle;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -7754,20 +7733,15 @@ import java.util.List;
 public class AirAppearanceLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     public static final ResourceLocation TATTOO_WIDE = tex("arrow_tattoo_wide");
     public static final ResourceLocation TATTOO_SLIM = tex("arrow_tattoo_slim");
-    public static final ResourceLocation SCALP_SHAVED = tex("scalp_shaved");
-    public static final ResourceLocation SCALP_FOREHEAD = tex("scalp_forehead");
-    private static final float SCALP_INFLATE = 0.01f;
     private static final float TATTOO_INFLATE = 0.02f;
 
     private final boolean slim;
-    private final PlayerModel<AbstractClientPlayer> scalpModel;
     private final PlayerModel<AbstractClientPlayer> tattooModel;
 
     public AirAppearanceLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent,
                               boolean slim) {
         super(parent);
         this.slim = slim;
-        this.scalpModel = bake(SCALP_INFLATE, slim);
         this.tattooModel = bake(TATTOO_INFLATE, slim);
     }
 
@@ -7786,18 +7760,9 @@ public class AirAppearanceLayer extends RenderLayer<AbstractClientPlayer, Player
                        float netHeadYaw, float headPitch) {
         if (player.isInvisible()) return;
         AirAppearanceCache.Appearance look = AirAppearanceCache.get(player.getId());
-        if (!look.tattooed() && look.headStyle() == HeadStyle.NONE) return;
+        if (!look.tattooed()) return;   // R-HEAD: no skin-coloured scalp is ever drawn
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0f);
-
-        if (look.headStyle() != HeadStyle.NONE) {
-            getParentModel().copyPropertiesTo(scalpModel);
-            scalpModel.setAllVisible(false);
-            scalpModel.head.visible = true;
-            ResourceLocation texture = look.headStyle() == HeadStyle.SHAVED ? SCALP_SHAVED : SCALP_FOREHEAD;
-            scalpModel.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(texture)),
-                    light, overlay, 1f, 1f, 1f, 1f);
-        }
-        if (look.tattooed()) {
+        {
             getParentModel().copyPropertiesTo(tattooModel);
             tattooModel.setAllVisible(true);
             tattooModel.hat.visible = false;
@@ -7815,7 +7780,7 @@ public class AirAppearanceLayer extends RenderLayer<AbstractClientPlayer, Player
     /** Log a missing overlay at error level once per resource reload (controller rule). */
     public static void verifyTextures() {
         var resources = Minecraft.getInstance().getResourceManager();
-        for (ResourceLocation id : List.of(TATTOO_WIDE, TATTOO_SLIM, SCALP_SHAVED, SCALP_FOREHEAD)) {
+        for (ResourceLocation id : List.of(TATTOO_WIDE, TATTOO_SLIM)) {
             if (resources.getResource(id).isEmpty()) {
                 AvatarBending.LOGGER.error("Air appearance texture missing: {} - tattoos/head styles will render wrong", id);
             }
@@ -8158,9 +8123,10 @@ Format: `Ruling: what — why — cost if wrong`. The controller should copy the
   line 372 ties the necklace to the resisting monk set — cost if wrong: one constant.
 - Ruling: the spun staff deflects vanilla `Projectile`s only — fire constructs are Plan 1D's —
   cost if wrong: 4B adds a construct check.
-- Ruling: head-style overlay uses the canon Air Nomad complexion, and head style is set only by
-  `/bending air head` in 4A — the real skin cannot be recoloured without reading it; the in-world
-  choice belongs with 4C's temple — cost if wrong: players with dark skins see a light scalp.
+- Ruling (SUPERSEDED by R-HEAD, user/coordinator): no skin colour is ever painted; SHAVED hides the
+  skin's hat layer, the tattoo is the only head overlay; head style is opt-in, set by
+  `/bending air head` in 4A and 4C's temple later — cost if wrong: shaved look is subtler on skins
+  with hair drawn on the base head layer.
 - Ruling: whistle range capped at 48 blocks; mechanist's snack is a cookie from the off hand on a
   60 s cooldown — canon gives neither number nor snack — cost if wrong: constants.
 - Ruling: tiers stored as a 36-bit mask indexed 0..35; attachment is never sent to any client —
@@ -8287,6 +8253,6 @@ used by `BendCommand`/vanilla; they are standard public API and not in the Forge
 | Vanilla anti-flight kick: `ServerGamePacketListenerImpl.clientIsFloating` / `aboveGroundTickCount` | T10 rationale | javap -p (private fields exist); threshold 0.03125 / 80 ticks is from vanilla behaviour and is guarded by `MIN_SINK` and `HOVER_MAX_TICKS` with margin |
 
 **Still unverified until execution:** the open-glider third-person display transform and the
-tattoo/scalp UV placement on a live model (human visual check; logged as such in Tasks 11-12), and
+tattoo UV placement on a live model (human visual check; logged as such in Tasks 11-12), and
 whether the GameTest world's test lanes see the sky (Task 4 asserts it as a precondition so a
 failure names the cause).
