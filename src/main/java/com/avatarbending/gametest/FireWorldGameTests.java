@@ -13,6 +13,7 @@ import com.avatarbending.registry.FireItems;
 import com.avatarbending.worldgen.fire.DancingDragonTrial;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -449,6 +451,91 @@ public class FireWorldGameTests {
                 "B completed the form interleaved with A and must not have been reset, got " + tierOf(b));
         helper.assertTrue(sunstones(a) == 1, "the first completer takes the Sunstone, got " + sunstones(a));
         helper.assertTrue(sunstones(b) == 0, "one Sunstone per chamber, got " + sunstones(b));
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // Task 5: the Caldera Town awakening brazier (Fire spec section 3; the ceremony itself is
+    // this mod's labelled filling-in). Each test right-clicks the REAL placed block through
+    // BlockState#use - the same call ServerPlayerGameMode#useItemOn makes for a real click -
+    // with a networked ServerPlayer so BenderCapability.sync and the chat messages run.
+    // ------------------------------------------------------------------
+    private static final BlockPos BRAZIER = new BlockPos(2, 1, 2);
+
+    private static net.minecraft.world.InteractionResult useBrazier(GameTestHelper helper, ServerPlayer player) {
+        helper.setBlock(BRAZIER.below(), Blocks.STONE);
+        if (!helper.getBlockState(BRAZIER).is(FireBlocks.AWAKENING_BRAZIER.get())) {
+            helper.setBlock(BRAZIER, FireBlocks.AWAKENING_BRAZIER.get().defaultBlockState());
+        }
+        BlockPos abs = helper.absolutePos(BRAZIER);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(abs).add(0.0, 0.5, 0.0),
+                Direction.UP, abs, false);
+        return helper.getBlockState(BRAZIER).use(helper.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+    }
+
+    private static Element elementOf(Player player) {
+        return BenderData.of(player).map(d -> d.state().getElement()).orElse(null);
+    }
+
+    // (a) A non-bender who uses the brazier awakens as a Novice firebender.
+    @GameTest(template = "empty")
+    public static void awakeningBrazierAwakensNonBenderAsNoviceFirebender(GameTestHelper helper) {
+        ServerPlayer player = benderPlayer(helper, Element.NONE);
+        helper.assertTrue(elementOf(player) == Element.NONE, "setup: the player must be a non-bender");
+
+        var result = useBrazier(helper, player);
+
+        helper.assertTrue(result.consumesAction(), "using the brazier must consume the click, got " + result);
+        helper.assertTrue(elementOf(player) == Element.FIRE,
+                "a non-bender using the brazier must awaken as a firebender, got " + elementOf(player));
+        helper.assertTrue(tierOf(player) == MasteryTier.NOVICE,
+                "an awakened firebender must start as a Novice, got " + tierOf(player));
+        helper.succeed();
+    }
+
+    // (b) A bender of another element is refused: the brazier cannot change an element.
+    @GameTest(template = "empty")
+    public static void awakeningBrazierRefusesBenderOfAnotherElement(GameTestHelper helper) {
+        ServerPlayer player = benderPlayer(helper, Element.WATER);
+        BenderData.of(player).ifPresent(d -> d.state().setTier(MasteryTier.ADEPT));
+
+        useBrazier(helper, player);
+
+        helper.assertTrue(elementOf(player) == Element.WATER,
+                "a waterbender must stay a waterbender, got " + elementOf(player));
+        helper.assertTrue(tierOf(player) == MasteryTier.ADEPT,
+                "a refused bender must keep their tier, got " + tierOf(player));
+        helper.succeed();
+    }
+
+    // (c) A firebender who is already Adept or Master is refused and is never demoted to Novice.
+    @GameTest(template = "empty")
+    public static void awakeningBrazierNeverDemotesAnExperiencedFirebender(GameTestHelper helper) {
+        for (MasteryTier tier : new MasteryTier[] {MasteryTier.ADEPT, MasteryTier.MASTER}) {
+            ServerPlayer player = benderPlayer(helper, Element.FIRE);
+            BenderData.of(player).ifPresent(d -> d.state().setTier(tier));
+
+            useBrazier(helper, player);
+
+            helper.assertTrue(elementOf(player) == Element.FIRE,
+                    "a firebender must stay a firebender, got " + elementOf(player));
+            helper.assertTrue(tierOf(player) == tier,
+                    "a " + tier + " firebender must keep their tier, got " + tierOf(player));
+        }
+        helper.succeed();
+    }
+
+    // Ruling R13 extended: the brazier lives in a generated structure with no loot table, so it
+    // is unbreakable and blast-proof like the trial blocks, and it still glows (light 12).
+    @GameTest(template = "empty")
+    public static void awakeningBrazierIsUnbreakableAndLit(GameTestHelper helper) {
+        BlockState state = FireBlocks.AWAKENING_BRAZIER.get().defaultBlockState();
+        helper.assertTrue(state.getDestroySpeed(helper.getLevel(), helper.absolutePos(BRAZIER)) < 0f,
+                "the awakening brazier must be unbreakable (destroy speed -1)");
+        helper.assertTrue(FireBlocks.AWAKENING_BRAZIER.get().getExplosionResistance() >= 3600000.0f,
+                "the awakening brazier must be immune to explosions");
+        helper.assertTrue(state.getLightEmission() == 12,
+                "the awakening brazier must emit light 12, got " + state.getLightEmission());
         helper.succeed();
     }
 

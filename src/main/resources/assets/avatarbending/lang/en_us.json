@@ -20,5 +20,8 @@
   "tooltip.avatarbending.eternal_flame.roaring": "The flame is roaring out of control",
   "message.avatarbending.eternal_flame_died": "The Eternal Flame has gone out",
   "message.avatarbending.eternal_flame_surged": "The flame surges out of control!",
-  "message.avatarbending.dancing_dragon_complete": "You have performed the Dancing Dragon. You are a Master."
+  "message.avatarbending.dancing_dragon_complete": "You have performed the Dancing Dragon. You are a Master.",
+  "block.avatarbending.awakening_brazier": "Awakening Brazier",
+  "message.avatarbending.already_a_bender": "The flame does not answer you again",
+  "message.avatarbending.awakened_fire": "The flame answers. You are a firebender."
 }

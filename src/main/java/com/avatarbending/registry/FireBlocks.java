@@ -38,5 +38,18 @@ public final class FireBlocks {
                     .sound(SoundType.STONE)
                     .noOcclusion()));
 
+    /**
+     * Caldera Town firebending academy's awakening brazier (Fire spec section 3). Unbreakable
+     * like the trial blocks (Ruling R13 extended): it sits in a generated structure with no
+     * loot table, so breaking it would soft-lock the settlement's awakening.
+     */
+    public static final RegistryObject<Block> AWAKENING_BRAZIER = BLOCKS.register(
+            "awakening_brazier",
+            () -> new com.avatarbending.block.AwakeningBrazierBlock(Block.Properties.of()
+                    .mapColor(MapColor.FIRE)
+                    .strength(-1.0f, 3600000.0f) // unbreakable: see TRIAL_BLOCK_NOTE
+                    .lightLevel(state -> 12)
+                    .sound(SoundType.NETHERITE_BLOCK)));
+
     private FireBlocks() {}
 }

@@ -1,4 +1,4 @@
-"""Pillow textures for the two Dancing Dragon mechanic blocks.
+"""Pillow textures for the Dancing Dragon mechanic blocks and the awakening brazier.
 
     python build_scripts/generate_fire_block_textures.py
 """
@@ -45,12 +45,25 @@ def rising_pedestal(name, glow):
     img.save(os.path.join(OUT, name + '.png'))
 
 
+def awakening_brazier():
+    img = Image.new('RGBA', (16, 16), STONE_DARK)
+    px = img.load()
+    for x in range(2, 14):
+        for y in range(2, 14):
+            px[x, y] = EMBER if (x + y) % 2 == 0 else EMBER_DARK
+    for x in range(6, 10):
+        for y in range(5, 11):
+            px[x, y] = (255, 210, 120, 255)
+    img.save(os.path.join(OUT, 'awakening_brazier.png'))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     dragon_step_plate()
     rising_pedestal('rising_pedestal_lowered', glow=False)
     rising_pedestal('rising_pedestal_raised', glow=True)
-    print('wrote 3 textures to', OUT)
+    awakening_brazier()
+    print('wrote 4 textures to', OUT)
 
 
 if __name__ == '__main__':

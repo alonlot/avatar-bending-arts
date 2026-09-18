@@ -33,5 +33,10 @@ public final class FireItems {
     public static final RegistryObject<Item> FIRE_LORD_PORTRAIT = ITEMS.register(
             "fire_lord_portrait", () -> new Item(new Item.Properties().stacksTo(1)));
 
+    // Plan 1E Task 5: the Caldera Town awakening brazier's block item.
+    public static final RegistryObject<Item> AWAKENING_BRAZIER = ITEMS.register(
+            "awakening_brazier",
+            () -> new BlockItem(FireBlocks.AWAKENING_BRAZIER.get(), new Item.Properties()));
+
     private FireItems() {}
 }
