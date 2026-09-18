@@ -132,4 +132,30 @@ class EmitterSamplingTest {
         }
         assertNull(EmitterShape.byWireId(77));
     }
+
+    @Test
+    void sampleIntoCallerBuffersMatchesSampleForEveryShape() {
+        double[] axis = {0.3, 0.8, -0.5};
+        double[] pos = new double[3], vel = new double[3];
+        for (EmitterShape shape : EmitterShape.values()) {
+            DoubleSupplier a = rnd(), b = rnd();
+            for (int i = 0; i < 50; i++) {
+                EmitterSampling.Sample s = EmitterSampling.sample(shape, i, 50, ORIGIN, axis, 0.4,
+                        Math.toRadians(25), 0.2, a);
+                EmitterSampling.sampleInto(shape, i, 50, ORIGIN, axis, 0.4, Math.toRadians(25), 0.2, b,
+                        0, 0, 0, pos, vel);
+                assertArrayEquals(s.pos(), pos, 1e-12, shape + " pos " + i);
+                assertArrayEquals(s.vel(), vel, 1e-12, shape + " vel " + i);
+            }
+        }
+    }
+
+    @Test
+    void sampleIntoAddsTheOriginOffsetForAnchoredEmitters() {
+        double[] pos = new double[3], vel = new double[3];
+        EmitterSampling.sampleInto(EmitterShape.POINT, 0, 1, new double[] {1, 2, 3}, new double[3], 0, 0, 0,
+                rnd(), 100, 200, 300, pos, vel);
+        assertArrayEquals(new double[] {101, 202, 303}, pos, 1e-12,
+                "an anchored emitter's origin is an offset from the anchor's position");
+    }
 }

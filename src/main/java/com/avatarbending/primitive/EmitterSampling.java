@@ -13,8 +13,6 @@ public final class EmitterSampling {
     /** One spawn: world-space position and initial velocity (blocks/tick). */
     public record Sample(double[] pos, double[] vel) {}
 
-    private static final double[] UP = {0, 1, 0};
-
     private EmitterSampling() {}
 
     /**
@@ -24,82 +22,110 @@ public final class EmitterSampling {
     public static Sample sample(EmitterShape shape, int index, int count, double[] origin,
                                 double[] axis, double radius, double halfAngleRadians,
                                 double speed, DoubleSupplier rnd) {
-        double[] dir = normalizedOrUp(axis);
-        return switch (shape) {
-            case POINT -> new Sample(jitter(origin, radius, rnd), scale(randomUnit(rnd), speed));
+        double[] pos = new double[3], vel = new double[3];
+        sampleInto(shape, index, count, origin, axis, radius, halfAngleRadians, speed, rnd, 0, 0, 0, pos, vel);
+        return new Sample(pos, vel);
+    }
+
+    /**
+     * Allocation-free form of {@link #sample} (Plan 1D task F4: sustained emitters run every
+     * client tick, and the old form allocated ~6 arrays per particle). Writes into
+     * {@code outPos}/{@code outVel}; {@code (offX, offY, offZ)} is added to the origin - an
+     * anchored emitter's origin is an offset from its anchor entity's position. Consumes the
+     * random source in exactly the same order as {@link #sample}.
+     */
+    public static void sampleInto(EmitterShape shape, int index, int count, double[] origin,
+                                  double[] axis, double radius, double halfAngleRadians,
+                                  double speed, DoubleSupplier rnd,
+                                  double offX, double offY, double offZ,
+                                  double[] outPos, double[] outVel) {
+        double ox = origin[0] + offX, oy = origin[1] + offY, oz = origin[2] + offZ;
+        // normalized axis, or world up for a zero axis
+        double alen = Math.sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+        double nx, ny, nz;
+        if (alen > 1e-9) { nx = axis[0] / alen; ny = axis[1] / alen; nz = axis[2] / alen; }
+        else { nx = 0; ny = 1; nz = 0; }
+
+        switch (shape) {
+            case POINT -> {
+                jitterInto(ox, oy, oz, radius, rnd, outPos);
+                randomUnitInto(rnd, outVel);
+                scaleInPlace(outVel, speed);
+            }
             case LINE -> {
                 double frac = (index + 1) / (double) Math.max(1, count);
-                double[] p = {origin[0] + axis[0] * frac, origin[1] + axis[1] * frac,
-                        origin[2] + axis[2] * frac};
-                yield new Sample(jitter(p, radius, rnd), scale(dir, speed));
+                jitterInto(ox + axis[0] * frac, oy + axis[1] * frac, oz + axis[2] * frac, radius, rnd, outPos);
+                set(outVel, nx * speed, ny * speed, nz * speed);
             }
             case CONE -> {
                 double cosMax = Math.cos(Math.max(0, Math.min(Math.PI, halfAngleRadians)));
                 double cos = 1 - rnd.getAsDouble() * (1 - cosMax); // uniform over the spherical cap
                 double sin = Math.sqrt(Math.max(0, 1 - cos * cos));
                 double phi = rnd.getAsDouble() * 2 * Math.PI;
-                double[][] basis = perpendicularBasis(dir);
-                double[] v = new double[3];
-                for (int k = 0; k < 3; k++) {
-                    v[k] = dir[k] * cos + (basis[0][k] * Math.cos(phi) + basis[1][k] * Math.sin(phi)) * sin;
-                }
-                yield new Sample(jitter(origin, radius, rnd), scale(v, speed));
+                // perpendicular basis u, v of n
+                double hx, hy, hz;
+                if (Math.abs(ny) < 0.9) { hx = 0; hy = 1; hz = 0; } else { hx = 1; hy = 0; hz = 0; }
+                double ux = ny * hz - nz * hy, uy = nz * hx - nx * hz, uz = nx * hy - ny * hx;
+                double ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
+                if (ul > 1e-9) { ux /= ul; uy /= ul; uz /= ul; } else { ux = 0; uy = 1; uz = 0; }
+                double vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
+                double c = Math.cos(phi), sn = Math.sin(phi);
+                set(outVel,
+                        (nx * cos + (ux * c + vx * sn) * sin) * speed,
+                        (ny * cos + (uy * c + vy * sn) * sin) * speed,
+                        (nz * cos + (uz * c + vz * sn) * sin) * speed);
+                jitterInto(ox, oy, oz, radius, rnd, outPos);
             }
             case SPHERE -> {
-                double[] unit = randomUnit(rnd);
+                randomUnitInto(rnd, outVel); // the unit direction, scaled to speed below
                 double r = radius * Math.cbrt(rnd.getAsDouble()); // uniform in volume
-                double[] p = {origin[0] + unit[0] * r, origin[1] + unit[1] * r, origin[2] + unit[2] * r};
-                yield new Sample(p, scale(unit, speed));
+                set(outPos, ox + outVel[0] * r, oy + outVel[1] * r, oz + outVel[2] * r);
+                scaleInPlace(outVel, speed);
             }
             case RING -> {
-                double[][] basis = perpendicularBasis(dir);
+                double hx, hy, hz;
+                if (Math.abs(ny) < 0.9) { hx = 0; hy = 1; hz = 0; } else { hx = 1; hy = 0; hz = 0; }
+                double ux = ny * hz - nz * hy, uy = nz * hx - nx * hz, uz = nx * hy - ny * hx;
+                double ul = Math.sqrt(ux * ux + uy * uy + uz * uz);
+                if (ul > 1e-9) { ux /= ul; uy /= ul; uz /= ul; } else { ux = 0; uy = 1; uz = 0; }
+                double vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
                 double angle = 2 * Math.PI * (index + rnd.getAsDouble()) / Math.max(1, count);
-                double[] radial = new double[3];
-                for (int k = 0; k < 3; k++) {
-                    radial[k] = basis[0][k] * Math.cos(angle) + basis[1][k] * Math.sin(angle);
-                }
-                double[] p = {origin[0] + radial[0] * radius, origin[1] + radial[1] * radius,
-                        origin[2] + radial[2] * radius};
-                yield new Sample(p, scale(radial, speed));
+                double c = Math.cos(angle), sn = Math.sin(angle);
+                double rx = ux * c + vx * sn, ry = uy * c + vy * sn, rz = uz * c + vz * sn;
+                set(outPos, ox + rx * radius, oy + ry * radius, oz + rz * radius);
+                set(outVel, rx * speed, ry * speed, rz * speed);
             }
-        };
+        }
     }
 
-    private static double[] jitter(double[] p, double radius, DoubleSupplier rnd) {
-        if (radius <= 0) return p.clone();
-        return new double[] {
-                p[0] + (rnd.getAsDouble() * 2 - 1) * radius,
-                p[1] + (rnd.getAsDouble() * 2 - 1) * radius,
-                p[2] + (rnd.getAsDouble() * 2 - 1) * radius};
+    private static void jitterInto(double x, double y, double z, double radius, DoubleSupplier rnd, double[] out) {
+        if (radius <= 0) {
+            set(out, x, y, z);
+            return;
+        }
+        double jx = (rnd.getAsDouble() * 2 - 1) * radius;
+        double jy = (rnd.getAsDouble() * 2 - 1) * radius;
+        double jz = (rnd.getAsDouble() * 2 - 1) * radius;
+        set(out, x + jx, y + jy, z + jz);
     }
 
     /** Uniform direction on the unit sphere. */
-    private static double[] randomUnit(DoubleSupplier rnd) {
+    private static void randomUnitInto(DoubleSupplier rnd, double[] out) {
         double z = rnd.getAsDouble() * 2 - 1;
         double phi = rnd.getAsDouble() * 2 * Math.PI;
         double s = Math.sqrt(Math.max(0, 1 - z * z));
-        return new double[] {s * Math.cos(phi), z, s * Math.sin(phi)};
+        set(out, s * Math.cos(phi), z, s * Math.sin(phi));
     }
 
-    private static double[] normalizedOrUp(double[] v) {
-        double len = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-        if (!(len > 1e-9)) return UP.clone();
-        return new double[] {v[0] / len, v[1] / len, v[2] / len};
+    private static void scaleInPlace(double[] v, double s) {
+        v[0] *= s;
+        v[1] *= s;
+        v[2] *= s;
     }
 
-    /** Two unit vectors perpendicular to unit {@code n} and to each other. */
-    private static double[][] perpendicularBasis(double[] n) {
-        double[] helper = Math.abs(n[1]) < 0.9 ? UP : new double[] {1, 0, 0};
-        double[] u = normalizedOrUp(cross(n, helper));
-        double[] v = cross(n, u);
-        return new double[][] {u, v};
-    }
-
-    private static double[] cross(double[] a, double[] b) {
-        return new double[] {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
-    }
-
-    private static double[] scale(double[] v, double s) {
-        return new double[] {v[0] * s, v[1] * s, v[2] * s};
+    private static void set(double[] out, double x, double y, double z) {
+        out[0] = x;
+        out[1] = y;
+        out[2] = z;
     }
 }
