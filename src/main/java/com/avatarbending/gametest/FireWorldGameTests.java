@@ -13,6 +13,18 @@ import com.avatarbending.registry.FireItems;
 import com.avatarbending.worldgen.fire.DancingDragonTrial;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -31,6 +43,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -536,6 +550,109 @@ public class FireWorldGameTests {
                 "the awakening brazier must be immune to explosions");
         helper.assertTrue(state.getLightEmission() == 12,
                 "the awakening brazier must emit light 12, got " + state.getLightEmission());
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // Task 6: Caldera Town (Fire spec section 3). No GUI is available, so instead of /locate
+    // these load the template through the server's own StructureTemplateManager (the exact
+    // lookup the jigsaw single_pool_element makes for "location": "avatarbending:caldera_town")
+    // and check the worldgen registries the datapack JSONs feed. The template is scanned through
+    // its public API (filterBlocks / save) rather than placed: at 41x17x41 it would spill across
+    // neighbouring GameTest plots of the shared 16x6x12 "empty" template.
+    // ------------------------------------------------------------------
+    private static final ResourceLocation CALDERA_TOWN = new ResourceLocation(AvatarBending.MODID, "caldera_town");
+    /** Written by build_scripts/generate_caldera_town.py; re-run it and update this if the town changes. */
+    private static final Vec3i CALDERA_TOWN_SIZE = new Vec3i(41, 17, 41);
+    private static final String CALDERA_NOVICE_LOOT = "avatarbending:chests/caldera_town_novice";
+
+    private static StructureTemplate calderaTown(GameTestHelper helper) {
+        Optional<StructureTemplate> template = helper.getLevel().getStructureManager().get(CALDERA_TOWN);
+        helper.assertTrue(template.isPresent(),
+                "structure template " + CALDERA_TOWN + " must load from data/avatarbending/structures/caldera_town.nbt");
+        return template.get();
+    }
+
+    // (a) the template resolves under the id the template pool uses, at the generated size
+    @GameTest(template = "empty")
+    public static void calderaTownTemplateLoadsWithExpectedSize(GameTestHelper helper) {
+        Vec3i size = calderaTown(helper).getSize();
+        helper.assertTrue(size.equals(CALDERA_TOWN_SIZE),
+                "caldera_town must be " + CALDERA_TOWN_SIZE + ", got " + size);
+        helper.succeed();
+    }
+
+    // (b) the academy's awakening brazier, the Novice scroll chest and the framed Fire Lord
+    // portrait are really in the template
+    @GameTest(template = "empty")
+    public static void calderaTownHasBrazierNoviceChestAndPortrait(GameTestHelper helper) {
+        StructureTemplate town = calderaTown(helper);
+        StructurePlaceSettings identity = new StructurePlaceSettings();
+
+        List<StructureTemplate.StructureBlockInfo> braziers =
+                town.filterBlocks(BlockPos.ZERO, identity, FireBlocks.AWAKENING_BRAZIER.get());
+        helper.assertTrue(braziers.size() == 1,
+                "the academy must hold exactly one awakening brazier, found " + braziers.size());
+
+        List<StructureTemplate.StructureBlockInfo> chests = town.filterBlocks(BlockPos.ZERO, identity, Blocks.CHEST);
+        helper.assertTrue(!chests.isEmpty(), "Caldera Town must contain a chest");
+        for (StructureTemplate.StructureBlockInfo chest : chests) {
+            String loot = chest.nbt() == null ? null : chest.nbt().getString("LootTable");
+            helper.assertTrue(CALDERA_NOVICE_LOOT.equals(loot),
+                    "chest at " + chest.pos() + " must roll " + CALDERA_NOVICE_LOOT + ", got " + loot);
+        }
+
+        // Entities are only reachable through save(); build each one the way
+        // StructureTemplate#addEntitiesToWorld does (copy the nbt, stamp "Pos", create).
+        CompoundTag saved = town.save(new CompoundTag());
+        ListTag entities = saved.getList("entities", Tag.TAG_COMPOUND);
+        ItemFrame portrait = null;
+        for (int i = 0; i < entities.size(); i++) {
+            CompoundTag info = entities.getCompound(i);
+            CompoundTag nbt = info.getCompound("nbt").copy();
+            nbt.put("Pos", info.getList("pos", Tag.TAG_DOUBLE).copy());
+            var entity = EntityType.create(nbt, helper.getLevel()).orElse(null);
+            if (entity instanceof ItemFrame frame && frame.getItem().is(FireItems.FIRE_LORD_PORTRAIT.get())) {
+                portrait = frame;
+            }
+        }
+        helper.assertTrue(portrait != null, "Caldera Town must hang a framed Fire Lord portrait");
+        helper.assertTrue(portrait.getDirection() == Direction.SOUTH,
+                "the portrait must face south into the academy, got " + portrait.getDirection());
+        // the frame must hang on a solid block (HangingEntity#survives), not on air or glass
+        BlockPos portraitPos = portrait.getPos();
+        BlockPos wall = portraitPos.relative(portrait.getDirection().getOpposite());
+        BlockState wallState = null;
+        for (StructureTemplate.StructureBlockInfo info : town.filterBlocks(BlockPos.ZERO, identity, Blocks.RED_TERRACOTTA)) {
+            if (info.pos().equals(wall)) {
+                wallState = info.state();
+            }
+        }
+        helper.assertTrue(wallState != null,
+                "the portrait at " + portraitPos + " must hang on the academy's red wall at " + wall);
+        helper.succeed();
+    }
+
+    // (c) the datapack registers the structure, its set and its pool, and the structure's
+    // biome tag resolves to the hot, dry vanilla biomes the plan targets
+    @GameTest(template = "empty")
+    public static void calderaTownIsRegisteredInWorldgenRegistries(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        helper.assertTrue(access.registryOrThrow(Registries.STRUCTURE).containsKey(CALDERA_TOWN),
+                "Registries.STRUCTURE must contain " + CALDERA_TOWN);
+        helper.assertTrue(access.registryOrThrow(Registries.STRUCTURE_SET).containsKey(CALDERA_TOWN),
+                "Registries.STRUCTURE_SET must contain " + CALDERA_TOWN);
+        helper.assertTrue(access.registryOrThrow(Registries.TEMPLATE_POOL).containsKey(CALDERA_TOWN),
+                "Registries.TEMPLATE_POOL must contain " + CALDERA_TOWN);
+
+        Structure town = access.registryOrThrow(Registries.STRUCTURE).get(CALDERA_TOWN);
+        var biomes = access.registryOrThrow(Registries.BIOME);
+        helper.assertTrue(town.biomes().contains(biomes.getHolderOrThrow(Biomes.BADLANDS)),
+                "caldera_town's biome tag must include minecraft:badlands");
+        helper.assertTrue(town.biomes().contains(biomes.getHolderOrThrow(Biomes.SAVANNA)),
+                "caldera_town's biome tag must include minecraft:savanna");
+        helper.assertFalse(town.biomes().contains(biomes.getHolderOrThrow(Biomes.PLAINS)),
+                "caldera_town must not generate in minecraft:plains");
         helper.succeed();
     }
 
