@@ -41,6 +41,23 @@ public final class Net {
         CHANNEL.registerMessage(id++, CEquipAbilityPacket.class,
                 CEquipAbilityPacket::encode, CEquipAbilityPacket::decode, CEquipAbilityPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        // I-4 review fix: SSpawnRibbonPacket used to be registered here, but nothing has sent it
+        // since ClientVfxHandler started calling RibbonRenderer.spawn(List, ...) directly - it was
+        // dead code kept alive only by this registration, with an unbounded
+        // `new ArrayList<>(buf.readVarInt())` decoder a hostile/corrupt server could have used to
+        // force a multi-gigabyte allocation before validating a single byte. Deleted rather than
+        // bounds-checked, since nothing uses it. Removing it shifts every id registered after it
+        // (Net assigns ids by increment order below), which is safe only because client and
+        // server always run the same mod jar and therefore agree on the new numbering - checked
+        // against every registration in this method before deleting.
+
+        // Pinned server-to-client: this is the VfxSpec seam's whole wire crossing (Plan 1B
+        // Amendment 1). ClientVfxHandler is client-only rendering code and must never be
+        // reachable from a dedicated server - same pattern as SSyncBenderPacket above.
+        CHANNEL.registerMessage(id++, SPlayVfxPacket.class,
+                SPlayVfxPacket::encode, SPlayVfxPacket::decode, SPlayVfxPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {

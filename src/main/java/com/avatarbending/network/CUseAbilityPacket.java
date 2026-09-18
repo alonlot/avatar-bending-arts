@@ -7,6 +7,7 @@ import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.BenderState;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
@@ -48,7 +49,8 @@ public record CUseAbilityPacket(String abilityId, float charge) {
                 if (!state.chi().spend(cost)) return;
 
                 state.cooldowns().set(ability.id(), ability.cooldownTicks());
-                ability.execute(new AbilityContext(player, state, charge));
+                ability.execute(new AbilityContext(player, state, charge,
+                        new ResourceLocation(ability.id())));
                 BenderCapability.sync(player);
             });
         });

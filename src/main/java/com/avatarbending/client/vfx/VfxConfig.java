@@ -1,0 +1,53 @@
+package com.avatarbending.client.vfx;
+
+import com.avatarbending.primitive.VfxQuality;
+import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.config.ModConfig;
+
+/**
+ * Client-side quality setting, persisted to `config/avatarbending-client.toml`. Also owns the
+ * Iris/Oculus detection so no other class needs to touch those mod IDs.
+ *
+ * Detection is by mod id only ({@code ModList.get().isLoaded(...)}), never by referencing Iris
+ * or Oculus classes directly - neither is a compile or runtime dependency of this mod.
+ */
+public final class VfxConfig {
+    private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
+
+    private static final ForgeConfigSpec.ConfigValue<String> QUALITY = BUILDER
+            .comment("VFX quality: low, medium, high, ultra. Controls particle counts, ribbon",
+                      "segment counts and whether the bloom/heat-haze post-chain runs.")
+            .define("quality", VfxQuality.MEDIUM.getSerializedName());
+
+    public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    private VfxConfig() {}
+
+    public static void register() {
+        net.minecraftforge.fml.ModLoadingContext.get()
+                .registerConfig(ModConfig.Type.CLIENT, SPEC);
+    }
+
+    /** The configured tier. Falls back to MEDIUM if the config has not loaded yet (e.g. in tests
+     *  that construct client classes directly, or extremely early client bootstrap). */
+    public static VfxQuality get() {
+        try {
+            return VfxQuality.byName(QUALITY.get());
+        } catch (IllegalStateException notLoadedYet) {
+            return VfxQuality.MEDIUM;
+        }
+    }
+
+    /** True if a shaderpack loader is present. The post-chain must stand down when this is true,
+     *  so shaderpack users are not broken (master spec section 6 and the risk table). */
+    public static boolean isShaderModPresent() {
+        return ModList.get().isLoaded("oculus") || ModList.get().isLoaded("iris");
+    }
+
+    /** The effective decision the post-chain task consults: quality tier allows it AND no
+     *  shaderpack loader is present. */
+    public static boolean postChainShouldRun() {
+        return get().postChainEnabled() && !isShaderModPresent();
+    }
+}

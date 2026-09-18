@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -432,7 +433,8 @@ public class FireFistsGameTests {
         if (!state.chi().spend(cost)) return false;
 
         state.cooldowns().set(ability.id(), ability.cooldownTicks());
-        ability.execute(new AbilityContext(player, state, clampedCharge));
+        ability.execute(new AbilityContext(player, state, clampedCharge,
+                new ResourceLocation(ability.id())));
         return true;
     }
 }
