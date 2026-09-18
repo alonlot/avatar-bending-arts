@@ -2,6 +2,7 @@ package com.avatarbending.primitive;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /** Id to clip-set lookup. Pure logic: no Minecraft types, mirrors AbilityRegistry's shape. */
@@ -9,6 +10,8 @@ public class AnimationBinding {
     private final Map<String, AnimationClipSet> byAbility = new LinkedHashMap<>();
 
     public void register(String abilityId, AnimationClipSet clips) {
+        Objects.requireNonNull(abilityId, "abilityId");
+        Objects.requireNonNull(clips, "clips");
         if (byAbility.putIfAbsent(abilityId, clips) != null) {
             throw new IllegalArgumentException("Duplicate animation binding for: " + abilityId);
         }

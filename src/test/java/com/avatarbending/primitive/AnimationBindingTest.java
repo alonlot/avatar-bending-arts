@@ -26,6 +26,34 @@ class AnimationBindingTest {
                 binding.clipFor(FIRE_FISTS, AnimationPhase.WINDUP).orElseThrow());
         assertEquals("avatarbending:fire_fists_release",
                 binding.clipFor(FIRE_FISTS, AnimationPhase.RELEASE).orElseThrow());
+        assertEquals("avatarbending:fire_fists_charge_loop",
+                binding.clipFor(FIRE_FISTS, AnimationPhase.LOOP).orElseThrow());
+    }
+
+    @Test
+    void aRegisteredModifierResolvesViaClipFor() {
+        binding.register("avatarbending:other", new AnimationClipSet("w", null, "r", "avatarbending:other_mod"));
+        assertEquals("avatarbending:other_mod",
+                binding.clipFor("avatarbending:other", AnimationPhase.MODIFIER).orElseThrow());
+        assertTrue(binding.clipFor("avatarbending:other", AnimationPhase.LOOP).isEmpty());
+    }
+
+    @Test
+    void registerRejectsNullIdOrClipSet() {
+        AnimationClipSet set = new AnimationClipSet("a", null, "b", null);
+        assertThrows(NullPointerException.class, () -> binding.register(null, set));
+        assertThrows(NullPointerException.class, () -> binding.register("avatarbending:x", null));
+        assertTrue(binding.get("avatarbending:x").isEmpty(), "a rejected registration must not be stored");
+    }
+
+    @Test
+    void blankOptionalSlotsAreNormalisedToNull() {
+        AnimationClipSet set = new AnimationClipSet("a", "  ", "b", "");
+        assertNull(set.loop());
+        assertNull(set.modifier());
+        binding.register("avatarbending:blank", set);
+        assertTrue(binding.clipFor("avatarbending:blank", AnimationPhase.LOOP).isEmpty());
+        assertTrue(binding.clipFor("avatarbending:blank", AnimationPhase.MODIFIER).isEmpty());
     }
 
     @Test

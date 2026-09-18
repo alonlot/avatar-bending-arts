@@ -1,7 +1,11 @@
 package com.avatarbending.primitive;
 
 /**
- * A small easing set, distinct from playerAnimator's own {@code dev.kosmx.playerAnim.core.util.Ease}.
+ * A small easing set, distinct from playerAnimator's own {@code dev.kosmx.playerAnim.core.util.Ease}
+ * (this package must not import playerAnimator). Each curve is the same arithmetic as
+ * playerAnimator's {@code dev.kosmx.playerAnim.core.util.Easing} function of the same name
+ * (LINEAR = identity, {@code inQuad}, {@code outQuad}, {@code inOutQuad}), verified by javap on the
+ * bundled jar, so this mirror and the game produce the same numbers.
  * {@link #jsonName()} matches the strings Blockbench writes into its bedrock-format animation
  * export, so a value here and the JSON's {@code "easing"} field for the same keyframe read as
  * the same curve.
@@ -21,7 +25,8 @@ public enum Ease {
     },
     EASE_IN_OUT_QUAD {
         @Override public float apply(float t) {
-            return t < 0.5f ? 2f * t * t : 1f - (float) Math.pow(-2f * t + 2f, 2) / 2f;
+            // Same double-precision tail as Easing.inOutQuad, so the float result is bit-identical.
+            return t < 0.5f ? 2f * t * t : (float) (1.0 - Math.pow(-2f * t + 2f, 2) / 2.0);
         }
         @Override public String jsonName() { return "easeInOutQuad"; }
     };

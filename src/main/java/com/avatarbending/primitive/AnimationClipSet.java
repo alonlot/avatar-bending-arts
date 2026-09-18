@@ -12,10 +12,14 @@ package com.avatarbending.primitive;
  *                 ability has no charge-hold stance (a tap-only ability).
  * @param release  required: the strike itself, whose tail keyframes ARE the recovery.
  * @param modifier optional: the R-click variant's clip. Null until the ability has one.
+ * Blank optional slots ({@code loop}, {@code modifier}) are normalised to null, so "no clip" has
+ * exactly one representation.
  */
 public record AnimationClipSet(String windup, String loop, String release, String modifier) {
     public AnimationClipSet {
         if (windup == null || windup.isBlank()) throw new IllegalArgumentException("windup clip is required");
         if (release == null || release.isBlank()) throw new IllegalArgumentException("release clip is required");
+        if (loop != null && loop.isBlank()) loop = null;
+        if (modifier != null && modifier.isBlank()) modifier = null;
     }
 }
