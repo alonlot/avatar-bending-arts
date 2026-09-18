@@ -1,9 +1,12 @@
 package com.avatarbending.primitive;
 
+import java.util.List;
+
 /**
- * A keyframed colour+alpha ramp over a 0-1 life fraction. Pure logic, shared conceptually (not
- * by import - Python cannot import Java) with the colour stops in
- * build_scripts/gen_flame_sprites.py and build_scripts/preview_fire_fists_vfx.py.
+ * A keyframed colour+alpha ramp over a 0-1 life fraction. Pure logic. The named ramps effects
+ * actually use live in {@link VfxRamp}; since Plan 1D task F3 the flame sprite sheet
+ * (build_scripts/gen_flame_sprites.py) is greyscale, so these ramps are the only source of
+ * colour (build_scripts/preview_fire_fists_vfx.py still hand-mirrors the FIRE stops).
  */
 public class ColorRamp {
 
@@ -13,7 +16,12 @@ public class ColorRamp {
 
     public ColorRamp(Stop... stops) {
         if (stops.length < 2) throw new IllegalArgumentException("need at least 2 stops");
-        this.stops = stops;
+        this.stops = stops.clone();
+    }
+
+    /** The keyframes, in order - read-only view for tests and tooling. */
+    public List<Stop> stops() {
+        return List.of(stops);
     }
 
     /** @return {r, g, b, a}, each in [0,1]. {@code t} is clamped to [0,1] before sampling. */
