@@ -23,5 +23,15 @@ public final class FireItems {
             "rising_pedestal",
             () -> new BlockItem(FireBlocks.RISING_PEDESTAL.get(), new Item.Properties()));
 
+    // Plan 1E Task 3: quest items (Fire spec section 5; Fire Lord portrait: section 3).
+    public static final RegistryObject<Item> SUNSTONE = ITEMS.register(
+            "sunstone", () -> new com.avatarbending.item.SunstoneItem(new Item.Properties()));
+
+    public static final RegistryObject<Item> ETERNAL_FLAME = ITEMS.register(
+            "eternal_flame", () -> new com.avatarbending.item.EternalFlameItem(new Item.Properties()));
+
+    public static final RegistryObject<Item> FIRE_LORD_PORTRAIT = ITEMS.register(
+            "fire_lord_portrait", () -> new Item(new Item.Properties().stacksTo(1)));
+
     private FireItems() {}
 }

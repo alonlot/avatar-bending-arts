@@ -11,5 +11,13 @@
   "message.avatarbending.tier_too_low": "You are not skilled enough to read this",
   "message.avatarbending.not_a_bender": "You are not a bender",
   "block.avatarbending.dragon_step_plate": "Dragon Step Pad",
-  "block.avatarbending.rising_pedestal": "Sunstone Pedestal"
+  "block.avatarbending.rising_pedestal": "Sunstone Pedestal",
+  "item.avatarbending.sunstone": "Sunstone",
+  "item.avatarbending.eternal_flame": "Eternal Flame",
+  "item.avatarbending.fire_lord_portrait": "Portrait of the Fire Lord",
+  "tooltip.avatarbending.eternal_flame.wavering": "The flame is wavering — feed it soon",
+  "tooltip.avatarbending.eternal_flame.steady": "The flame burns steady",
+  "tooltip.avatarbending.eternal_flame.roaring": "The flame is roaring out of control",
+  "message.avatarbending.eternal_flame_died": "The Eternal Flame has gone out",
+  "message.avatarbending.eternal_flame_surged": "The flame surges out of control!"
 }

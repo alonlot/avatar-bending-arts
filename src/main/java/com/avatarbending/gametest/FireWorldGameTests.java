@@ -2,17 +2,29 @@ package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.block.DragonStepPlateBlock;
+import com.avatarbending.core.EternalFlameTemperature;
+import com.avatarbending.item.EternalFlameItem;
 import com.avatarbending.registry.FireBlocks;
+import com.avatarbending.registry.FireItems;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
 
 /**
  * Headless verification of Plan 1E's Fire Nation world blocks and structures. Shares the
@@ -118,5 +130,114 @@ public class FireWorldGameTests {
                     block + " must be immune to explosions");
         }
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // Task 3: the Eternal Flame (Fire spec: "must be held at constant temperature ... too small
+    // and it dies, too large and it spirals out of control").
+    //
+    // Every test drives the real production path: Inventory#tick is exactly what
+    // Player#aiStep calls each tick, and it calls ItemStack#inventoryTick ->
+    // EternalFlameItem#inventoryTick for every carried stack; right-clicks go through
+    // EternalFlameItem#use. The player is a real ServerPlayer with a channel-less Connection
+    // (same construction as ScrollAndEquipGameTests#newNetworkedServerPlayer) so the
+    // displayClientMessage calls on the died/surged paths run instead of NPEing.
+    // ------------------------------------------------------------------
+    private static final float FLAME_EPS = 1e-4f;
+
+    @GameTest(template = "empty")
+    public static void eternalFlameCoolsWhileCarried(GameTestHelper helper) {
+        ServerPlayer player = newNetworkedServerPlayer(helper);
+        ItemStack flame = new ItemStack(FireItems.ETERNAL_FLAME.get());
+        EternalFlameItem.setTemperature(flame, 0.6f);
+        player.getInventory().setItem(3, flame);
+
+        int ticks = 100;
+        for (int i = 0; i < ticks; i++) player.getInventory().tick();
+
+        float expected = 0.6f - ticks * EternalFlameTemperature.DECAY_PER_TICK;
+        float actual = EternalFlameItem.temperature(player.getInventory().getItem(3));
+        helper.assertTrue(Math.abs(actual - expected) < FLAME_EPS,
+                "a carried Eternal Flame must cool by DECAY_PER_TICK each tick: expected "
+                        + expected + ", got " + actual);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void eternalFlameGoesOutWhenTooCold(GameTestHelper helper) {
+        ServerPlayer player = newNetworkedServerPlayer(helper);
+        ItemStack flame = new ItemStack(FireItems.ETERNAL_FLAME.get());
+        EternalFlameItem.setTemperature(flame, EternalFlameTemperature.DECAY_PER_TICK / 2f);
+        player.getInventory().setItem(3, flame);
+
+        player.getInventory().tick();
+
+        helper.assertTrue(player.getInventory().getItem(3).isEmpty(),
+                "an Eternal Flame that cools to zero must go out and leave the inventory");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void eternalFlameFeedingRevivesAWaveringFlame(GameTestHelper helper) {
+        ServerPlayer player = newNetworkedServerPlayer(helper);
+        ItemStack flame = new ItemStack(FireItems.ETERNAL_FLAME.get());
+        EternalFlameItem.setTemperature(flame, 0.3f);
+        player.setItemInHand(InteractionHand.MAIN_HAND, flame);
+        helper.assertTrue(EternalFlameTemperature.state(EternalFlameItem.temperature(flame))
+                == EternalFlameTemperature.State.WAVERING, "setup: 0.3 must be wavering");
+
+        FireItems.ETERNAL_FLAME.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+
+        float temp = EternalFlameItem.temperature(flame);
+        helper.assertTrue(Math.abs(temp - (0.3f + EternalFlameTemperature.FEED_AMOUNT)) < FLAME_EPS,
+                "right-clicking must feed the flame by FEED_AMOUNT, got " + temp);
+        helper.assertTrue(EternalFlameTemperature.state(temp) == EternalFlameTemperature.State.STEADY,
+                "one feed must bring a wavering flame back to steady");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void eternalFlameOverfedSpiralsOutOfControlThenSettles(GameTestHelper helper) {
+        ServerPlayer player = newNetworkedServerPlayer(helper);
+        ItemStack flame = new ItemStack(FireItems.ETERNAL_FLAME.get());
+        EternalFlameItem.setTemperature(flame, 0.6f);
+        player.setItemInHand(InteractionHand.MAIN_HAND, flame);
+
+        for (int i = 0; i < 3; i++) {
+            FireItems.ETERNAL_FLAME.get().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        }
+        float fed = EternalFlameItem.temperature(flame);
+        helper.assertTrue(fed > EternalFlameTemperature.SAFE_HIGH,
+                "setup: three feeds from 0.6 must push the flame past SAFE_HIGH, got " + fed);
+        helper.assertTrue(player.getRemainingFireTicks() <= 0, "setup: holder not yet burning");
+
+        player.getInventory().tick();
+
+        ItemStack held = player.getInventory().getItem(player.getInventory().selected);
+        helper.assertTrue(held.is(FireItems.ETERNAL_FLAME.get()),
+                "a surge is recoverable: the flame must still be held");
+        helper.assertTrue(Math.abs(EternalFlameItem.temperature(held)
+                        - EternalFlameTemperature.RESET_TEMP) < FLAME_EPS,
+                "after surging the flame must settle to RESET_TEMP, got "
+                        + EternalFlameItem.temperature(held));
+        helper.assertTrue(player.getRemainingFireTicks() > 0,
+                "a flame spiralling out of control must set its holder on fire");
+        helper.succeed();
+    }
+
+    /**
+     * A real {@link ServerPlayer} in the test level with a channel-less {@link Connection}, built
+     * exactly like {@code ScrollAndEquipGameTests#newNetworkedServerPlayer} (see that class's
+     * javadoc for why {@code PlayerList#placeNewPlayer} is avoided headlessly).
+     */
+    private static ServerPlayer newNetworkedServerPlayer(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "avatarbending-test"));
+        new ServerGamePacketListenerImpl(level.getServer(),
+                new Connection(PacketFlow.SERVERBOUND), player);
+        BlockPos origin = helper.absolutePos(new BlockPos(1, 1, 1));
+        player.moveTo(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0f, 0f);
+        return player;
     }
 }
