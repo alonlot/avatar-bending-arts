@@ -1,6 +1,7 @@
 package com.avatarbending.ability;
 
 import com.avatarbending.ability.fire.FireFists;
+import com.avatarbending.ability.fire.FireFistsAnimation;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 
@@ -21,7 +22,8 @@ public final class Abilities {
                 "avatarbending:fire_fists_windup",
                 "avatarbending:fire_fists_charge_loop",
                 "avatarbending:fire_fists_release",
-                null));
+                null),
+                FireFistsAnimation.STRIKE_SECONDS);
         bootstrapped = true;
     }
 }

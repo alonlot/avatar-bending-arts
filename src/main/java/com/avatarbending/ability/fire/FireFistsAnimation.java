@@ -125,6 +125,17 @@ public final class FireFistsAnimation {
     public static final float RELEASE_SECONDS = 0.7f;
     public static final float CHARGE_LOOP_SECONDS = 1.0f;
 
+    /**
+     * Seconds into the RELEASE clip at which the blow lands: the full-extension keyframe, where
+     * the arm reaches pitch -90 and the corkscrew roll completes. Plan amendment B / ruling P14
+     * delays the cast's {@code VfxSpec} on the CLIENT by exactly this much (4 ticks), and
+     * {@code FistAnchor} is evaluated against {@code releasePoseAt(STRIKE_SECONDS)}, so the flame
+     * leaves the fist on the beat the punch lands instead of on packet arrival. Whole ticks: the
+     * clip loader truncates keyframe times to ticks, so an off-tick value here would silently
+     * disagree with the JSON.
+     */
+    public static final float STRIKE_SECONDS = 0.2f;
+
     /** The three clips, in the order of the JSON files' animation names. */
     public enum Clip {
         WINDUP("fire_fists_windup"),
@@ -292,14 +303,14 @@ public final class FireFistsAnimation {
         release.put(Channel.RIGHT_ARM_PITCH, new BoneTrack(
                 k(0.0f, CHAMBER_PITCH, Ease.EASE_OUT_QUAD),   // explosive out of the chamber
                 k(0.1f, -75f, Ease.EASE_OUT_QUAD),            // ease-out INTO full extension
-                k(0.2f, -90f, Ease.EASE_IN_QUAD),             // held beat
+                k(STRIKE_SECONDS, -90f, Ease.EASE_IN_QUAD),   // held beat: the strike
                 k(0.35f, -85f, Ease.LINEAR),                  // untwist before dropping below -75
                 k(0.45f, -82f, Ease.EASE_IN_OUT_QUAD),        // sharp snap-back toward the chamber
                 k(0.7f, RECOVER_PITCH, Ease.LINEAR)));
         release.put(Channel.RIGHT_ARM_ROLL, new BoneTrack(
                 k(0.0f, CHAMBER_ROLL, Ease.EASE_OUT_QUAD),
                 k(0.1f, 0f, Ease.EASE_OUT_QUAD),
-                k(0.2f, 90f, Ease.EASE_IN_QUAD),
+                k(STRIKE_SECONDS, 90f, Ease.EASE_IN_QUAD),
                 k(0.35f, 90f, Ease.LINEAR),
                 k(0.45f, 0f, Ease.EASE_IN_OUT_QUAD),
                 k(0.7f, 0f, Ease.LINEAR)));

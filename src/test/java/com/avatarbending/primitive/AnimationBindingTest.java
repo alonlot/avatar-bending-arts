@@ -108,4 +108,63 @@ class AnimationBindingTest {
     void forEachRejectsNullAction() {
         assertThrows(NullPointerException.class, () -> binding.forEach(null));
     }
+
+    // --- strike time (Task 5B: "strike time is data", plan amendment B / ruling P14) ---
+
+    @Test
+    void anAbilityRegisteredWithoutAStrikeTimePlaysItsEffectImmediately() {
+        assertEquals(0, binding.strikeTicks(FIRE_FISTS),
+                "the two-argument register must keep today's behaviour: no delay");
+    }
+
+    @Test
+    void anUnknownAbilityHasNoStrikeDelay() {
+        assertEquals(0, binding.strikeTicks("avatarbending:nope"));
+    }
+
+    @Test
+    void aRegisteredStrikeTimeIsConvertedToClientTicks() {
+        binding.register("avatarbending:punch", new AnimationClipSet("w", null, "r", null), 0.2f);
+        assertEquals(4, binding.strikeTicks("avatarbending:punch"), "0.2 s at 20 Hz is 4 ticks");
+
+        binding.register("avatarbending:slow", new AnimationClipSet("w", null, "r", null), 1.0f);
+        assertEquals(20, binding.strikeTicks("avatarbending:slow"));
+    }
+
+    @Test
+    void anOffTickStrikeTimeSnapsToTheNearestTick() {
+        binding.register("avatarbending:a", new AnimationClipSet("w", null, "r", null), 0.24f);
+        binding.register("avatarbending:b", new AnimationClipSet("w", null, "r", null), 0.26f);
+        assertEquals(5, binding.strikeTicks("avatarbending:a"), "0.24 s = 4.8 ticks -> 5");
+        assertEquals(5, binding.strikeTicks("avatarbending:b"), "0.26 s = 5.2 ticks -> 5");
+    }
+
+    @Test
+    void registerRejectsANonFiniteOrNegativeStrikeTime() {
+        AnimationClipSet set = new AnimationClipSet("w", null, "r", null);
+        assertThrows(IllegalArgumentException.class,
+                () -> binding.register("avatarbending:nan", set, Float.NaN));
+        assertThrows(IllegalArgumentException.class,
+                () -> binding.register("avatarbending:inf", set, Float.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class,
+                () -> binding.register("avatarbending:neg", set, -0.1f));
+        assertTrue(binding.get("avatarbending:nan").isEmpty(),
+                "a rejected registration must not be stored");
+    }
+
+    @Test
+    void clearForgetsStrikeTimesToo() {
+        binding.register("avatarbending:punch", new AnimationClipSet("w", null, "r", null), 0.2f);
+        binding.clear();
+        assertEquals(0, binding.strikeTicks("avatarbending:punch"));
+    }
+
+    @Test
+    void aDuplicateRegistrationDoesNotOverwriteTheStrikeTime() {
+        binding.register("avatarbending:punch", new AnimationClipSet("w", null, "r", null), 0.2f);
+        AnimationClipSet again = new AnimationClipSet("w2", null, "r2", null);
+        assertThrows(IllegalArgumentException.class,
+                () -> binding.register("avatarbending:punch", again, 1.5f));
+        assertEquals(4, binding.strikeTicks("avatarbending:punch"));
+    }
 }

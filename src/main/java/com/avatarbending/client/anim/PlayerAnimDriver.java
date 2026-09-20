@@ -55,24 +55,33 @@ public final class PlayerAnimDriver {
         return clipPlayer;
     }
 
-    /** Plays {@code clipId} on {@code player}, cross-fading from whatever is currently playing. */
-    public static void play(AbstractClientPlayer player, ResourceLocation clipId, boolean armsOnly) {
+    /**
+     * Plays {@code clipId} on {@code player}, cross-fading from whatever is currently playing.
+     *
+     * @return the clip's length in ticks ({@code KeyframeAnimation.getLength()}, which returns
+     *         {@code stopTick} = the last keyframe's tick + 3, i.e. including the fade-out tail),
+     *         or {@code 0} if nothing played. Task 5B's {@code CastAnimations} uses it as the
+     *         window inside which repeated specs from one cast must not restart the clip; existing
+     *         callers ignore it.
+     */
+    public static int play(AbstractClientPlayer player, ResourceLocation clipId, boolean armsOnly) {
         ModifierLayer<IAnimation> layer = layerFor(player);
         if (layer == null) {
             AvatarBending.LOGGER.error("Player {} has no bending animation layer {}; was the factory registered?",
                     player.getName().getString(), PlayerAnimSetup.LAYER_ID);
-            return;
+            return 0;
         }
 
         KeyframeAnimation clip = PlayerAnimationRegistry.getAnimation(clipId);
         if (clip == null) {
             AvatarBending.LOGGER.error("No player animation registered for {}", clipId);
-            return;
+            return 0;
         }
 
         layer.replaceAnimationWithFade(
                 AbstractFadeModifier.standardFadeIn(FADE_TICKS, dev.kosmx.playerAnim.core.util.Ease.LINEAR),
                 newClipPlayer(clip, armsOnly));
+        return clip.getLength();
     }
 
     /**

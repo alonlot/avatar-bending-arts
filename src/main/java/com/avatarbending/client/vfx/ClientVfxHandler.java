@@ -2,6 +2,7 @@ package com.avatarbending.client.vfx;
 
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.ability.fire.FireFists;
+import com.avatarbending.client.anim.CastAnimations;
 import com.avatarbending.primitive.VfxQuality;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -30,12 +31,17 @@ public final class ClientVfxHandler {
      *                  {@code Minecraft.getInstance().level.getEntity(casterId)} - so a future
      *                  consumer (Plan 1C's remote animation-clip trigger) can address the real
      *                  entity instead of the frozen world-space snapshot the wire format used to
-     *                  be limited to. Not yet consumed by rendering below; accepted here so the
-     *                  seam exists ahead of Plan 1C rather than requiring another packet-shape
-     *                  change when it lands.
+     *                  be limited to. Consumed by Plan 1C Task 5B's {@link CastAnimations} hook,
+     *                  which starts the caster's release clip, delays this effect to the strike
+     *                  beat and moves a flame trail's origin to the animated fist.
      * @param abilityId which ability produced this effect; same reasoning as {@code casterId}.
      */
     public static void play(int casterId, ResourceLocation abilityId, VfxSpec spec) {
+        CastAnimations.onCast(casterId, abilityId, spec, ClientVfxHandler::playNow);
+    }
+
+    /** The old body of {@link #play}: draw this spec, here, now. */
+    private static void playNow(VfxSpec spec) {
         if (spec instanceof VfxSpec.FlameTrail trail) {
             playFlameTrail(trail);
         }

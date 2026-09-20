@@ -38,6 +38,10 @@ public final class ClientAnimationHandler {
             PlayerAnimDriver.recoverToNeutral(player);
             return;
         }
+        // A RELEASE reaching this handler is only ever the server's no-VFX fallback: a cast that
+        // emitted a VfxSpec broadcasts no phase at all (CastAnimationRules), and its release clip
+        // is started by CastAnimations off SPlayVfxPacket instead (rulings P13/P14). The two
+        // paths are mutually exclusive by construction, so the clip can never start twice.
         Abilities.ANIMATIONS.clipFor(abilityId, phase).ifPresent(clip ->
                 PlayerAnimDriver.play(player, new ResourceLocation(clip), true));
     }
