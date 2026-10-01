@@ -1,6 +1,7 @@
 package com.avatarbending.core.water;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
@@ -53,24 +54,22 @@ public final class WaterProfiles {
         return tag;
     }
 
-    /** Only keys the tag actually has reach the map, so missing fields take WaterProfile's defaults. */
+    /**
+     * Only keys the tag actually has, with the right tag type, reach the map, so missing or wrongly
+     * typed fields take WaterProfile's defaults (getLong would otherwise coerce a string to 0).
+     */
     public static WaterProfile fromTag(CompoundTag tag) {
         Map<String, Object> flat = new HashMap<>();
-        if (tag.contains(WaterProfile.BLOODBENDER)) {
-            flat.put(WaterProfile.BLOODBENDER, tag.getBoolean(WaterProfile.BLOODBENDER));
+        // Booleans are stored as bytes (CompoundTag.putBoolean).
+        for (String key : new String[] {WaterProfile.BLOODBENDER, WaterProfile.WATER_SKIN_GRANTED}) {
+            if (tag.contains(key, Tag.TAG_BYTE)) flat.put(key, tag.getBoolean(key));
         }
         for (String key : new String[] {WaterProfile.ECLIPSE_STRIPPED_UNTIL_DAY,
                 WaterProfile.OASIS_BLESSING_UNTIL, WaterProfile.PUSH_PULL_WINDOW_UNTIL}) {
-            if (tag.contains(key)) flat.put(key, tag.getLong(key));
+            if (tag.contains(key, Tag.TAG_LONG)) flat.put(key, tag.getLong(key));
         }
-        if (tag.contains(WaterProfile.ICE_DODGING_MARK)) {
-            flat.put(WaterProfile.ICE_DODGING_MARK, tag.getString(WaterProfile.ICE_DODGING_MARK));
-        }
-        if (tag.contains(WaterProfile.BETROTHED_TO)) {
-            flat.put(WaterProfile.BETROTHED_TO, tag.getString(WaterProfile.BETROTHED_TO));
-        }
-        if (tag.contains(WaterProfile.WATER_SKIN_GRANTED)) {
-            flat.put(WaterProfile.WATER_SKIN_GRANTED, tag.getBoolean(WaterProfile.WATER_SKIN_GRANTED));
+        for (String key : new String[] {WaterProfile.ICE_DODGING_MARK, WaterProfile.BETROTHED_TO}) {
+            if (tag.contains(key, Tag.TAG_STRING)) flat.put(key, tag.getString(key));
         }
         return WaterProfile.read(flat);
     }

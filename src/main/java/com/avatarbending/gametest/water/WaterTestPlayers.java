@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.level.block.Block;
@@ -34,6 +35,30 @@ public final class WaterTestPlayers {
                 helper.setBlock(x, 0, z, material);
             }
         }
+    }
+
+    /**
+     * Runs {@code body} with the overworld's day time and weather pinned (rain level included:
+     * {@code isRaining()} reads the smoothed rain level, which {@code setWeatherParameters} alone
+     * does not move until later ticks), then restores the day time and clear weather. The body runs
+     * synchronously, so tests that start in the same tick cannot observe each other's pinned state.
+     */
+    public static void pinned(GameTestHelper helper, long dayTime, boolean raining, Runnable body) {
+        ServerLevel level = helper.getLevel();
+        long oldTime = level.getDayTime();
+        level.setDayTime(dayTime);
+        setWeather(level, raining);
+        try {
+            body.run();
+        } finally {
+            level.setDayTime(oldTime);
+            setWeather(level, false);
+        }
+    }
+
+    private static void setWeather(ServerLevel level, boolean raining) {
+        level.setWeatherParameters(raining ? 0 : 6000, raining ? 6000 : 0, raining, false);
+        level.setRainLevel(raining ? 1f : 0f);
     }
 
     public static ServerPlayer detached(GameTestHelper helper) {

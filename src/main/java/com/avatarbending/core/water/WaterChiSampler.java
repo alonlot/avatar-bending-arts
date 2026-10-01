@@ -41,6 +41,11 @@ public final class WaterChiSampler {
         return WaterChiConditions.multiplier(inputsFor(player), WaterConfig.eclipsePeriod());
     }
 
+    /**
+     * The ability-cost multiplier (water spec 2.1: cost drops at full-moon night). It does not look
+     * at the eclipse or the koi-harm strip, so callers must gate on {@link #negatedNow} first: a
+     * negated bender cannot cast at all, and this value would otherwise still read as a discount.
+     */
     public static float costMultiplierFor(ServerPlayer player) {
         return WaterChiConditions.costMultiplier(inputsFor(player));
     }
@@ -64,6 +69,7 @@ public final class WaterChiSampler {
         Biome.Precipitation weather = WaterSourceScanner.precipitationAt(level, pos.above());
         WaterSourceRules.SourceReport sources = WaterSourceScanner.cached(player);
         WaterProfile profile = WaterProfiles.get(player);
+        boolean inOrAdjacent = inOrAdjacentWater(player);
 
         return new WaterChiConditions.Inputs(
                 dayTime,
@@ -72,8 +78,10 @@ public final class WaterChiSampler {
                 biome.is(Tags.Biomes.IS_COLD),
                 biome.is(Tags.Biomes.IS_HOT) || biome.is(Tags.Biomes.IS_DRY),
                 level.dimension() == Level.NETHER,
-                inOrAdjacentWater(player),
-                sources.hasBulk(),
+                inOrAdjacent,
+                // Standing in or beside water is a source in itself; the cached report may predate
+                // the step into the water.
+                sources.hasBulk() || inOrAdjacent,
                 profile.hasOasisBlessing(level.getGameTime()),
                 LunarCalendar.isNight(dayTime) && northernWarriorSet.test(player),
                 profile.isStripped(LunarCalendar.dayIndex(level.getDayTime())));

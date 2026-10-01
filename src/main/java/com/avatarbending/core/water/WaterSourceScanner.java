@@ -3,12 +3,14 @@ package com.avatarbending.core.water;
 import com.avatarbending.core.water.WaterSourceRules.SourceKind;
 import com.avatarbending.core.water.WaterSourceRules.SourceReport;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,18 +26,20 @@ import java.util.concurrent.ConcurrentHashMap;
  * Reads the world around a player into a {@link SourceReport} — water spec 2.1 "Water source
  * proximity". Bounded (radius clamped to {@link #MAX_RADIUS}) and cheap: {@link #cached} rescans at
  * most once every {@link #RESCAN_INTERVAL_TICKS} game ticks per player (the 16 GB constraint, as
- * FireChiSampler's throttle). Read-only: never edits a block.
+ * FireChiSampler's throttle) and whenever the player changes dimension or moves more than
+ * {@link #RESCAN_MOVE_BLOCKS} blocks. Read-only: never edits a block, and never loads a chunk.
  */
 public final class WaterSourceScanner {
     public static final int DEFAULT_RADIUS = 5;
     public static final int MAX_RADIUS = 8;
     public static final int RESCAN_INTERVAL_TICKS = 10;
+    public static final int RESCAN_MOVE_BLOCKS = 2;
     public static final String WATER_SKIN_ID = "avatarbending:water_skin";
 
     private static final ResourceLocation WATER_SKIN = new ResourceLocation(WATER_SKIN_ID);
     private static final Map<UUID, Cached> CACHE = new ConcurrentHashMap<>();
 
-    private record Cached(long gameTime, SourceReport report) {}
+    private record Cached(long gameTime, ResourceKey<Level> dimension, BlockPos pos, SourceReport report) {}
 
     private WaterSourceScanner() {}
 
@@ -50,7 +54,9 @@ public final class WaterSourceScanner {
         EnumSet<SourceKind> kinds = EnumSet.noneOf(SourceKind.class);
         double nearestSq = Double.POSITIVE_INFINITY;
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
-            SourceKind kind = classify(level.getBlockState(pos), level.getFluidState(pos));
+            if (!level.isLoaded(pos)) continue; // never force-load a chunk from a throttled scan
+            BlockState state = level.getBlockState(pos);
+            SourceKind kind = classify(state, state.getFluidState());
             if (kind == null) continue;
             kinds.add(kind);
             if (WaterSourceRules.isBulkBlockKind(kind)) {
@@ -67,13 +73,17 @@ public final class WaterSourceScanner {
     }
 
     public static SourceReport cached(ServerPlayer player) {
-        long now = player.serverLevel().getGameTime();
+        ServerLevel level = player.serverLevel();
+        long now = level.getGameTime();
+        BlockPos here = player.blockPosition();
         Cached c = CACHE.get(player.getUUID());
-        if (c != null && now >= c.gameTime() && now - c.gameTime() < RESCAN_INTERVAL_TICKS) {
+        if (c != null && now >= c.gameTime() && now - c.gameTime() < RESCAN_INTERVAL_TICKS
+                && c.dimension() == level.dimension()
+                && c.pos().distSqr(here) <= (double) RESCAN_MOVE_BLOCKS * RESCAN_MOVE_BLOCKS) {
             return c.report();
         }
         SourceReport fresh = scan(player, DEFAULT_RADIUS);
-        CACHE.put(player.getUUID(), new Cached(now, fresh));
+        CACHE.put(player.getUUID(), new Cached(now, level.dimension(), here, fresh));
         return fresh;
     }
 
