@@ -26,6 +26,7 @@ import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.Collection;
 import java.util.Optional;
 
 /**
@@ -63,8 +64,21 @@ public final class WaterPassiveHandler {
                 || player.serverLevel().getFluidState(player.blockPosition()).is(FluidTags.WATER);
     }
 
+    /** Vanilla's own combat window: LivingEntity#baseTick drops lastHurtByMob after 100 ticks. */
+    public static final int COMBAT_TICKS = 100;
+
+    /**
+     * In combat iff the entity was hurt by a mob, or hurt one, within the last {@link #COMBAT_TICKS}
+     * ticks. The timestamps decide, not mere non-nullness: vanilla clears lastHurtByMob 100 ticks
+     * after the hit but clears lastHurtMob only when the target dies, so a single old hit on a live
+     * mob would otherwise lock the out-of-combat rule off indefinitely.
+     */
     public static boolean inCombat(LivingEntity entity) {
-        return entity.getLastHurtByMob() != null || entity.getLastHurtMob() != null;
+        int now = entity.tickCount;
+        return (entity.getLastHurtByMob() != null
+                        && now - entity.getLastHurtByMobTimestamp() <= COMBAT_TICKS)
+                || (entity.getLastHurtMob() != null
+                        && now - entity.getLastHurtMobTimestamp() <= COMBAT_TICKS);
     }
 
     /** D9: a NOVICE water bender who knows all five Novice roots becomes ADEPT. */
@@ -100,16 +114,27 @@ public final class WaterPassiveHandler {
 
     /** Healer's touch: +1 HP when a player finishes food or a potion near (or as) a water bender. */
     public static float applyConsumeBonus(LivingEntity consumer, ItemStack consumed) {
-        if (!(consumer instanceof Player)) return 0f;
         if (!(consumer.level() instanceof ServerLevel level)) return 0f;
+        return applyConsumeBonus(consumer, consumed, level.players());
+    }
+
+    /**
+     * Same rule against an explicit candidate list (the production overload passes
+     * {@code level.players()}); lets tests place bender allies without adding players to the level.
+     * A water bender who is eclipsed or stripped ({@link WaterChiSampler#negatedNow}) does not count,
+     * whether as the consumer or as a nearby ally — consistent with {@link #applyHealersTouch}.
+     */
+    public static float applyConsumeBonus(LivingEntity consumer, ItemStack consumed,
+                                          Collection<ServerPlayer> candidates) {
+        if (!(consumer instanceof Player)) return 0f;
         if (!(consumed.isEdible() || consumed.getItem() instanceof PotionItem)) return 0f;
         if (consumer.isDeadOrDying() || consumer.getHealth() >= consumer.getMaxHealth()) return 0f;
-        boolean benderNearby = consumer instanceof ServerPlayer self && LunarEvents.isWaterBender(self);
+        boolean benderNearby = consumer instanceof ServerPlayer self && activeWaterBender(self);
         if (!benderNearby) {
             double r2 = WaterPassives.HEALERS_TOUCH_ALLY_RADIUS * WaterPassives.HEALERS_TOUCH_ALLY_RADIUS;
-            for (ServerPlayer other : level.players()) {
+            for (ServerPlayer other : candidates) {
                 if (other != consumer && other.distanceToSqr(consumer) <= r2
-                        && LunarEvents.isWaterBender(other)) {
+                        && activeWaterBender(other)) {
                     benderNearby = true;
                     break;
                 }
@@ -118,6 +143,10 @@ public final class WaterPassiveHandler {
         float bonus = WaterPassives.consumeHealBonus(benderNearby);
         if (bonus > 0f) consumer.heal(bonus);
         return bonus;
+    }
+
+    private static boolean activeWaterBender(ServerPlayer player) {
+        return LunarEvents.isWaterBender(player) && !WaterChiSampler.negatedNow(player);
     }
 
     @SubscribeEvent
