@@ -38,5 +38,35 @@ public final class FireItems {
             "awakening_brazier",
             () -> new BlockItem(FireBlocks.AWAKENING_BRAZIER.get(), new Item.Properties()));
 
+    // Plan 1E Task 8: scrolls for the other 12 fire abilities (Fire Fists' scroll stays in the shared
+    // ModItems, Ruling R12). Each carries its ability id by string, so they are inert (ScrollItem
+    // fails the use when the ability is unregistered) until Plan 1D registers the abilities
+    // (Ruling R6). Novice and Adept scrolls are loot-tabled; the three Master scrolls are
+    // registered but deliberately in NO loot table (Fire spec section 2: master NPC only; master
+    // spec 8.5) and are reachable only by /give.
+    private static RegistryObject<Item> scroll(String name, String abilityId) {
+        return ITEMS.register("scroll_" + name,
+                () -> new com.avatarbending.item.ScrollItem(new Item.Properties().stacksTo(1),
+                        "avatarbending:" + abilityId));
+    }
+
+    // Novice
+    public static final RegistryObject<Item> SCROLL_FIRE_STREAM = scroll("fire_stream", "fire_stream");
+    public static final RegistryObject<Item> SCROLL_FIREBALL_BARRAGE = scroll("fireball_barrage", "fireball_barrage");
+    public static final RegistryObject<Item> SCROLL_FLAME_KNIVES = scroll("flame_knives", "flame_knives");
+    public static final RegistryObject<Item> SCROLL_BLAZING_RING = scroll("blazing_ring", "blazing_ring");
+
+    // Adept
+    public static final RegistryObject<Item> SCROLL_FIRE_WHIP = scroll("fire_whip", "fire_whip");
+    public static final RegistryObject<Item> SCROLL_FIRE_BLADE = scroll("fire_blade", "fire_blade");
+    public static final RegistryObject<Item> SCROLL_FLAME_SHIELD = scroll("flame_shield", "flame_shield");
+    public static final RegistryObject<Item> SCROLL_LEG_FORMS = scroll("leg_forms", "leg_forms");
+    public static final RegistryObject<Item> SCROLL_FLAME_CHARGE = scroll("flame_charge", "flame_charge");
+
+    // Master: registered for data completeness only; never loot-tabled
+    public static final RegistryObject<Item> SCROLL_FIRE_BREATHING = scroll("fire_breathing", "fire_breathing");
+    public static final RegistryObject<Item> SCROLL_JET_PROPULSION = scroll("jet_propulsion", "jet_propulsion");
+    public static final RegistryObject<Item> SCROLL_LIGHTNING = scroll("lightning", "lightning");
+
     private FireItems() {}
 }

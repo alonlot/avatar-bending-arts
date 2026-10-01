@@ -49,12 +49,43 @@ def fire_lord_portrait():
     img.save(os.path.join(OUT, 'fire_lord_portrait.png'))
 
 
+# Plan 1E Task 8: scroll textures. Tier is encoded as a colour band so a Master scroll is visibly
+# different from a Novice one before reading its tooltip. Canon gives no scroll appearance, so this
+# is this mod's own convention, applied consistently. (scroll_fire_fists.png is the 1A placeholder,
+# written by generate_scroll_fire_fists_texture.py, and is not touched here.)
+TIER_BAND = {
+    'novice': (168, 32, 28, 255),   # RED, reused from the 1A placeholder
+    'adept': (60, 24, 90, 255),     # deep violet
+    'master': GOLD,
+}
+
+SCROLLS = {
+    'fire_stream': 'novice', 'fireball_barrage': 'novice', 'flame_knives': 'novice',
+    'blazing_ring': 'novice',
+    'fire_whip': 'adept', 'fire_blade': 'adept', 'flame_shield': 'adept',
+    'leg_forms': 'adept', 'flame_charge': 'adept',
+    'fire_breathing': 'master', 'jet_propulsion': 'master', 'lightning': 'master',
+}
+
+
+def scroll(name, tier):
+    img = Image.new('RGBA', (16, 16), PARCHMENT)
+    d = ImageDraw.Draw(img)
+    band = TIER_BAND[tier]
+    d.rectangle([0, 6, 15, 9], fill=band)
+    d.rectangle([1, 0, 14, 2], fill=GOLD_DARK)
+    d.rectangle([1, 13, 14, 15], fill=GOLD_DARK)
+    img.save(os.path.join(OUT, 'scroll_' + name + '.png'))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     sunstone()
     eternal_flame()
     fire_lord_portrait()
-    print('wrote 3 item textures to', OUT)
+    for name, tier in SCROLLS.items():
+        scroll(name, tier)
+    print('wrote', 3 + len(SCROLLS), 'item textures to', OUT)
 
 
 if __name__ == '__main__':
