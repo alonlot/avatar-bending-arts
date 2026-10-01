@@ -37,16 +37,17 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
-import static com.avatarbending.gametest.FireFistsGameTests.buildFloor;
-import static com.avatarbending.gametest.FireFistsGameTests.castFireFists;
-import static com.avatarbending.gametest.FireFistsGameTests.freshFireState;
-import static com.avatarbending.gametest.FireFistsGameTests.newDetachedServerPlayer;
-import static com.avatarbending.gametest.FireFistsGameTests.spawnCaster;
+import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
+import static com.avatarbending.gametest.AbilityGameTestSupport.FIRE_FISTS_ID;
+import static com.avatarbending.gametest.AbilityGameTestSupport.cast;
+import static com.avatarbending.gametest.AbilityGameTestSupport.freshFireState;
+import static com.avatarbending.gametest.AbilityGameTestSupport.newDetachedServerPlayer;
+import static com.avatarbending.gametest.AbilityGameTestSupport.spawnCaster;
 
 /**
  * Plan 1D task F2: headless checks of {@link FireWorldEdit}, the shared vetoable block-edit
  * primitive every fire ability copies (master spec 5.4, Amendment 3, ruling R-FWE). Same
- * "empty" template and helpers as {@link FireFistsGameTests}.
+ * "empty" template and helpers as {@link AbilityGameTestSupport}.
  *
  * <p>Event listeners are global to the Forge bus, so every listening test registers its
  * listener, runs its edits synchronously, and unregisters in {@code finally}; each listener
@@ -197,7 +198,7 @@ public class FireWorldEditGameTests {
 
         // yaw -90 = looking east, along +X. Eye height at relY=1 clips the upper wall block.
         ServerPlayer caster = spawnCaster(helper, 2, 1, 3, -90f, 0f);
-        boolean cast = castFireFists(caster, freshFireState(), 0f);
+        boolean cast = cast(caster, freshFireState(), FIRE_FISTS_ID, 0f);
 
         helper.assertTrue(cast, "setup: the cast must be accepted");
         helper.assertTrue(helper.getBlockState(new BlockPos(5, 2, 3)).is(Blocks.FIRE),
@@ -608,7 +609,7 @@ public class FireWorldEditGameTests {
                 BlockEvent.EntityPlaceEvent.class, listener);
         boolean cast;
         try {
-            cast = castFireFists(caster, freshFireState(), 1f);
+            cast = cast(caster, freshFireState(), FIRE_FISTS_ID, 1f);
         } finally {
             MinecraftForge.EVENT_BUS.unregister(listener);
         }

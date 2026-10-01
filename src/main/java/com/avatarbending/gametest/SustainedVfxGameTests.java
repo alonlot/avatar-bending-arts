@@ -7,15 +7,12 @@ import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.network.ServerVfxEmitter;
 import com.avatarbending.primitive.VfxRamp;
-import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Blocks;
@@ -23,7 +20,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-import java.util.UUID;
 
 /**
  * Plan 1D task F4: sustained effects (amendment F) and the construct emitter, driven through the
@@ -35,9 +31,8 @@ import java.util.UUID;
  * {@code SustainedEffects}/{@code PositionHistory}/{@code EmissionCarry}/{@code HeatHazeGate} tests
  * and the {@code SSustainedVfxPacket} round-trip tests.
  *
- * <p>Players come from {@link FireFistsGameTests#newDetachedServerPlayer} (connection == null)
- * or {@link #newNetworkedServerPlayer} (a channel-less {@link Connection}, as in
- * {@code ScrollAndEquipGameTests}): packets sent to the latter are really encoded by the channel
+ * <p>Players come from {@link AbilityGameTestSupport#newDetachedServerPlayer} (connection == null)
+ * or {@link AbilityGameTestSupport#newNetworkedServerPlayer} (a channel-less {@link Connection}): packets sent to the latter are really encoded by the channel
  * and then queued and dropped, never touching a socket.
  */
 @GameTestHolder(AvatarBending.MODID)
@@ -68,9 +63,9 @@ public class SustainedVfxGameTests {
      *  whose connection is null (detached GameTest player / mid-disconnect). */
     @GameTest(template = "empty")
     public static void playerSustainedEffectLifecycleWithoutAConnection(GameTestHelper helper) {
-        FireFistsGameTests.buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = FireFistsGameTests.spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        VfxEmitter vfx = new AbilityContext(caster, FireFistsGameTests.freshFireState(), 0f, FIRE_FISTS).vfx();
+        AbilityGameTestSupport.buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = AbilityGameTestSupport.spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        VfxEmitter vfx = new AbilityContext(caster, AbilityGameTestSupport.freshFireState(), 0f, FIRE_FISTS).vfx();
 
         VfxHandle world = vfx.start(worldSpec(caster.getEyePosition()));
         world.update(worldSpec(caster.getEyePosition().add(0, 0, 1)));
@@ -88,9 +83,9 @@ public class SustainedVfxGameTests {
     /** The construct emitter on a real spawned entity: TRACKING_ENTITY broadcast + a detached owner. */
     @GameTest(template = "empty")
     public static void constructEmitterOnASpawnedEntityDoesNotThrow(GameTestHelper helper) {
-        FireFistsGameTests.buildFloor(helper, Blocks.STONE);
+        AbilityGameTestSupport.buildFloor(helper, Blocks.STONE);
         Entity construct = helper.spawn(EntityType.ARMOR_STAND, new BlockPos(4, 1, 4));
-        ServerPlayer owner = FireFistsGameTests.newDetachedServerPlayer(helper);
+        ServerPlayer owner = AbilityGameTestSupport.newDetachedServerPlayer(helper);
         // Far out of tracking range, so the direct owner copy is attempted - and must be skipped by
         // the owner.connection == null guard (a detached player has no connection).
         owner.moveTo(construct.getX() + 4000, construct.getY(), construct.getZ(), 0f, 0f);
@@ -114,11 +109,11 @@ public class SustainedVfxGameTests {
      *  sustained codec in-game - then queues them on the channel-less connection. */
     @GameTest(template = "empty")
     public static void constructEmitterSendsToANetworkedOwnerOutOfRange(GameTestHelper helper) {
-        FireFistsGameTests.buildFloor(helper, Blocks.STONE);
+        AbilityGameTestSupport.buildFloor(helper, Blocks.STONE);
         Entity construct = helper.spawn(EntityType.ARMOR_STAND, new BlockPos(4, 1, 4));
-        ServerPlayer farOwner = newNetworkedServerPlayer(helper);
+        ServerPlayer farOwner = AbilityGameTestSupport.newNetworkedServerPlayer(helper);
         farOwner.moveTo(construct.getX() + 4000, construct.getY(), construct.getZ(), 0f, 0f);
-        ServerPlayer nearOwner = newNetworkedServerPlayer(helper);
+        ServerPlayer nearOwner = AbilityGameTestSupport.newNetworkedServerPlayer(helper);
         nearOwner.moveTo(construct.getX() + 2, construct.getY(), construct.getZ(), 0f, 0f);
 
         for (ServerPlayer owner : new ServerPlayer[] {farOwner, nearOwner}) {
@@ -136,9 +131,9 @@ public class SustainedVfxGameTests {
      *  world-space start, loudly, at cast time. */
     @GameTest(template = "empty")
     public static void anchorTrailWithoutAnAnchorIsRejectedServerSide(GameTestHelper helper) {
-        FireFistsGameTests.buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = FireFistsGameTests.spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        VfxEmitter vfx = new AbilityContext(caster, FireFistsGameTests.freshFireState(), 0f, FIRE_FISTS).vfx();
+        AbilityGameTestSupport.buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = AbilityGameTestSupport.spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        VfxEmitter vfx = new AbilityContext(caster, AbilityGameTestSupport.freshFireState(), 0f, FIRE_FISTS).vfx();
 
         boolean playRejected = false, startRejected = false;
         try {
@@ -155,14 +150,5 @@ public class SustainedVfxGameTests {
         helper.assertTrue(startRejected, "a world-space start has no anchor for a trail ribbon");
         vfx.startAnchored(anchoredSpec()).stop();
         helper.succeed();
-    }
-
-    /** Same technique as {@code ScrollAndEquipGameTests#newNetworkedServerPlayer}. */
-    private static ServerPlayer newNetworkedServerPlayer(GameTestHelper helper) {
-        var level = helper.getLevel();
-        ServerPlayer player = new ServerPlayer(level.getServer(), level,
-                new GameProfile(UUID.randomUUID(), "avatarbending-test"));
-        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
-        return player;
     }
 }

@@ -17,16 +17,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-import static com.avatarbending.gametest.FireFistsGameTests.buildFloor;
-import static com.avatarbending.gametest.FireFistsGameTests.castFireFists;
-import static com.avatarbending.gametest.FireFistsGameTests.freshFireState;
-import static com.avatarbending.gametest.FireFistsGameTests.spawnCaster;
+import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
+import static com.avatarbending.gametest.AbilityGameTestSupport.FIRE_FISTS_ID;
+import static com.avatarbending.gametest.AbilityGameTestSupport.cast;
+import static com.avatarbending.gametest.AbilityGameTestSupport.freshFireState;
+import static com.avatarbending.gametest.AbilityGameTestSupport.spawnCaster;
 
 /**
  * Plan 1D Amendment 1 / task F1: fire bending deals real fire damage
  * ({@link FireDamage#FIRE_BENDING}, in {@code minecraft:is_fire}), so vanilla's fire rules apply
- * to it. Each test casts Fire Fists through the same inlined validation harness as
- * {@link FireFistsGameTests} (shared helpers, same "empty" template and lane geometry: caster at
+ * to it. Each test casts Fire Fists through the shared cast harness
+ * ({@link AbilityGameTestSupport}: the real {@code AbilityCaster}, same "empty" template and lane geometry: caster at
  * (2,1,2) looking +Z, mob at (2,1,6)).
  *
  * <p>All three go red if {@code FireFists} deals {@code damageSources().playerAttack(...)}
@@ -46,7 +47,7 @@ public class FireDamageGameTests {
         LivingEntity target = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
         float startingHealth = target.getHealth();
 
-        boolean cast = castFireFists(caster, freshFireState(), 0f);
+        boolean cast = cast(caster, freshFireState(), FIRE_FISTS_ID, 0f);
 
         helper.assertTrue(cast, "setup: the cast must be accepted");
         helper.assertTrue(target.getHealth() < startingHealth,
@@ -73,7 +74,7 @@ public class FireDamageGameTests {
         helper.assertTrue(Targeting.raycastEntity(caster, 18.0) == target,
                 "setup: the zombie must be on the caster's look vector, or 'no damage' proves nothing");
 
-        boolean cast = castFireFists(caster, freshFireState(), 1f); // fully charged: 9 damage
+        boolean cast = cast(caster, freshFireState(), FIRE_FISTS_ID, 1f); // fully charged: 9 damage
 
         helper.assertTrue(cast, "setup: the cast must be accepted");
         helper.assertTrue(target.getHealth() == startingHealth,
@@ -94,7 +95,7 @@ public class FireDamageGameTests {
         helper.assertTrue(Targeting.raycastEntity(caster, 18.0) == blaze,
                 "setup: the blaze must be on the caster's look vector, or 'no damage' proves nothing");
 
-        boolean cast = castFireFists(caster, freshFireState(), 1f);
+        boolean cast = cast(caster, freshFireState(), FIRE_FISTS_ID, 1f);
 
         helper.assertTrue(cast, "setup: the cast must be accepted");
         helper.assertTrue(blaze.getHealth() == startingHealth,

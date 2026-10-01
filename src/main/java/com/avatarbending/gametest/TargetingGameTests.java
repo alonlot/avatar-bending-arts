@@ -17,8 +17,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
-import static com.avatarbending.gametest.FireFistsGameTests.buildFloor;
-import static com.avatarbending.gametest.FireFistsGameTests.spawnCaster;
+import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
+import static com.avatarbending.gametest.AbilityGameTestSupport.spawnCaster;
 
 /**
  * Plan 1D task F2 (Amendment 2): the Minecraft-aware halves of the spec 5.2 Targeting
@@ -62,7 +62,7 @@ public class TargetingGameTests {
         helper.assertFalse(hits.contains(covered),
                 "a zombie behind a wall must not be hit through cover (line of sight)");
         // (Caster exclusion is not asserted here: detached test casters are never added to the
-        // level - see FireFistsGameTests#spawnCaster - so they could not be found anyway.)
+        // level - see AbilityGameTestSupport#spawnCaster - so they could not be found anyway.)
         helper.succeed();
     }
 
