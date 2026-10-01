@@ -5,6 +5,7 @@ import com.avatarbending.ability.Abilities;
 import com.avatarbending.primitive.AnimationChaining;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.primitive.ChargeTracker;
+import com.avatarbending.primitive.ReleaseDedupe;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
@@ -35,6 +36,8 @@ public final class PlayerAnimDriver {
 
     /** Who is mid-charge on this client, local or remote (Plan 1C Task 6). Client thread only. */
     private static final ChargeTracker CHARGING = new ChargeTracker();
+    /** Which casters' release clips started a tick or two ago (final-review C1). Client thread only. */
+    private static final ReleaseDedupe RELEASES = new ReleaseDedupe();
 
     private PlayerAnimDriver() {}
 
@@ -121,6 +124,9 @@ public final class PlayerAnimDriver {
 
     /** WINDUP began for this player: from now until {@link #stopCharging} they are mid-charge. */
     public static void beginCharging(AbstractClientPlayer player, String abilityId) {
+        // A new windup proves the previous cast is over: its release-dedupe entries must not
+        // swallow the next cast's punch (final-review C1).
+        RELEASES.windupBegan(player.getId());
         CHARGING.begin(player.getId(), abilityId);
     }
 
@@ -138,6 +144,19 @@ public final class PlayerAnimDriver {
     /** Forget every charge (left the world). */
     public static void clearCharging() {
         CHARGING.clear();
+        RELEASES.reset();
+    }
+
+    /** The release-clip start dedupe used by {@link CastAnimations}. */
+    static ReleaseDedupe releases() {
+        return RELEASES;
+    }
+
+    /** True if {@code clipId} is the clip this player's layer is playing right now and it is still running. */
+    static boolean isPlaying(AbstractClientPlayer player, ResourceLocation clipId) {
+        KeyframeAnimationPlayer current = currentClip(player);
+        if (current == null || !current.isActive()) return false;
+        return current.getData() == PlayerAnimationRegistry.getAnimation(clipId);
     }
 
     /**

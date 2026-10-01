@@ -2,9 +2,11 @@ package com.avatarbending.network;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
+import com.avatarbending.client.KeyBinds;
 import com.avatarbending.client.anim.ChargePrediction;
 import com.avatarbending.client.anim.PlayerAnimDriver;
 import com.avatarbending.primitive.AnimationPhase;
+import com.avatarbending.primitive.StaleOutcomeGuard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -32,6 +34,14 @@ public final class ClientAnimationHandler {
 
         if (phase == AnimationPhase.WINDUP && self && ChargePrediction.isOwnEcho(abilityId)) {
             AvatarBending.LOGGER.debug("Ignored own WINDUP echo for {} (already predicted)", abilityId);
+            return;
+        }
+        // A late outcome of the PREVIOUS cast must not stop a charge the local player has just
+        // predicted again (final-review M1); the new windup's echo would then be swallowed too.
+        if ((phase == AnimationPhase.RECOVER || phase == AnimationPhase.RELEASE)
+                && StaleOutcomeGuard.ignoreOutcome(self, KeyBinds.isLocalHoldCharging())) {
+            AvatarBending.LOGGER.debug("Ignored stale {} for {} (local hold is charging again)",
+                    phase, abilityId);
             return;
         }
         switch (phase) {

@@ -70,4 +70,10 @@ public final class ChargePrediction {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ECHOES.reset();
     }
+
+    /** Respawn / dimension change: a prediction made before it must not swallow a later echo. */
+    @SubscribeEvent
+    public static void onRespawnOrDimensionChange(ClientPlayerNetworkEvent.Clone event) {
+        ECHOES.reset();
+    }
 }

@@ -42,4 +42,10 @@ public final class PlayerAnimChainTicker {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         PlayerAnimDriver.clearCharging();
     }
+
+    /** Respawn / dimension change swaps the player entity: its charge cannot carry over. */
+    @SubscribeEvent
+    public static void onRespawnOrDimensionChange(ClientPlayerNetworkEvent.Clone event) {
+        PlayerAnimDriver.clearCharging();
+    }
 }

@@ -44,6 +44,15 @@ public class KeyBinds {
      */
     private static boolean wheelConsumed = false;
 
+    /**
+     * True while the local BEND hold is charging (key down, no screen opened over it). Client-only,
+     * read by the animation handlers to ignore a late outcome of the PREVIOUS cast that would
+     * otherwise stop a newly predicted charge ({@code StaleOutcomeGuard}).
+     */
+    public static boolean isLocalHoldCharging() {
+        return CHARGE.isCharging();
+    }
+
     @Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD,
             value = Dist.CLIENT)
     public static class Registration {
