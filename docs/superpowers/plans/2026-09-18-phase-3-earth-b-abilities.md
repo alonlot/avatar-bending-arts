@@ -1,5 +1,3 @@
-INCOMPLETE — writing was interrupted at Task 17 (Seismic Sense client overlay); Tasks 17-20 and the closing sections are unwritten — see PLAN STATUS at the end.
-
 # Phase 3B — Earthbending Abilities: EarthWorldEdit, block constructs, the fourteen abilities, seismic sense, metalbending
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -48,12 +46,12 @@ Every symbol this plan consumes from another plan, with the signature this plan'
 |---|---|---|
 | A1 | `core.earth.EarthMatter` | `enum Bendability { BENDABLE, METAL, NEVER }`; `static Bendability classify(boolean hasBlockEntity, boolean platinum, boolean unbendable, boolean metal, boolean bendable)`; `static boolean canBend(Bendability, boolean metalbender)` |
 | A2 | `world.earth.EarthBlockTags` | `TagKey<Block> BENDABLE, UNBENDABLE, METAL, PLATINUM`; `static EarthMatter.Bendability of(BlockGetter, BlockPos, BlockState)`; `static boolean canBend(BlockGetter, BlockPos, BlockState, boolean metalbender)`; the `bendable` tag file is `src/main/resources/data/avatarbending/tags/blocks/bendable.json` |
-| A3 | `core.earth.EarthGround` | `record EarthGround(GroundKind kind, boolean barefoot, boolean underground, boolean stoneBiome, boolean spring, boolean enclosedInMetal, boolean enclosedInPlatinum, boolean metalbender)` |
+| A3 | `core.earth.EarthGround` | `record EarthGround(GroundKind kind, boolean barefoot, boolean underground, boolean stoneBiome, boolean spring, boolean enclosedInMetal, boolean enclosedInPlatinum, boolean metalbender, boolean palmContact)`. The 9th component `palmContact` is 3A cross-plan request 1, and the 8-argument constructor is kept (it defaults `palmContact` to false), so every 8-argument call in this plan compiles unchanged. Also `earthContact()`, `groundIsBendable()` |
 | A4 | `core.earth.EarthChiConditions` | `static float regenMultiplier(EarthGround)`; `static float rangeMultiplier(EarthGround)`; `static boolean negated(EarthGround)` (metal enclosure; metalbenders exempt unless platinum) |
 | A5 | `core.earth.SeismicFidelity` | `enum { FULL, DEGRADED, FUZZY, NONE }`; `static SeismicFidelity of(EarthGround)`; `int radius()`; `boolean entityDetail()`; `boolean heartbeat()`; FUZZY on sand (no entity detail, no heartbeat); DEGRADED with boots |
-| A6 | `core.earth.JingMeter` | `void tick(boolean still, boolean fleeing)`; `void interrupt()`; `float value()`; `boolean full()`; `boolean fleeing()`; `float releaseMultiplier()` (bonus when full, then resets); `float costMultiplier()` (2.0 while fleeing else 1.0) |
-| A7 | `world.earth.EarthEditJournal` | `static EarthEditJournal get(ServerLevel)`; `long beginOperation(UUID owner, String abilityId)`; `void record(long op, BlockPos pos, BlockState oldState, @Nullable CompoundTag oldBeNbt, BlockState newState)`; `void endOperation(long op)`; `int undo(ServerLevel, UUID owner, int count)`; `boolean atLiveCap(UUID owner)` |
-| A8 | `world.earth.EarthConfig` | `EarthConfig.WORLD_EDITS` is a `ForgeConfigSpec.EnumValue<EarthConfig.WorldEditMode>` with `enum WorldEditMode { PERMANENT, REVERTING, CONSTRUCTS_ONLY }` nested in `EarthConfig`; `EarthConfig.JOURNAL_CAP_PER_PLAYER` is a `ForgeConfigSpec.IntValue`; `static int capFor(String abilityPath, int dflt)` (path = id without namespace; returns `dflt` when unconfigured); values settable with `.set(v)` |
+| A6 | `core.earth.JingMeter` | `void tick(boolean still, boolean fleeing)`; `void interrupt()`; `float value()`; `boolean full()`; `boolean fleeing()`; `float releaseMultiplier()` (bonus when full, then resets); `float costMultiplier()` (2.0 while fleeing else 1.0); plus (3A request 4) `int fullTicks()`, `static boolean isStill(double dx, double dy, double dz, boolean onGround)`, `static boolean isFleeing(double moveX, double moveZ, double awayX, double awayZ)`, and `EarthPlayerTracker.tickPlayer(ServerPlayer)`. This plan reads only the original members |
+| A7 | `world.earth.EarthEditJournal` | `static EarthEditJournal get(ServerLevel)`; `long beginOperation(UUID owner, String abilityId)`, which sets the `reverting` expiry itself from `borrowedDurationTicks`, so `EarthEditSession` needs no expiry argument; the overload `beginOperation(UUID, String, long expiryTick)` (3A request 5) exists for callers with their own duration; `void record(long op, BlockPos pos, BlockState oldState, @Nullable CompoundTag oldBeNbt, BlockState newState)`; `void endOperation(long op)`; `int undo(ServerLevel, UUID owner, int count)`, which returns **blocks** restored (count = operations); `boolean atLiveCap(UUID owner)` |
+| A8 | `world.earth.EarthConfig` | `EarthConfig.worldEdits()` (safe accessor: PERMANENT before the config loads; production code uses it) and `EarthConfig.WORLD_EDITS` (tests `.set` it) is a `ForgeConfigSpec.EnumValue<EarthConfig.WorldEditMode>` with `enum WorldEditMode { PERMANENT, REVERTING, CONSTRUCTS_ONLY }` nested in `EarthConfig`; `EarthConfig.JOURNAL_CAP_PER_PLAYER` is a `ForgeConfigSpec.IntValue`; `static int capFor(String abilityPath, int dflt)` (path = id without namespace; returns `dflt` when unconfigured); values settable with `.set(v)` |
 | A9 | `world.earth.EarthGroundSampler` | `static EarthGround sample(ServerPlayer)` — works on a player that is not ticked and not in the level's player list (reads blocks at the player's position) |
 | A10 | `world.earth.EarthPlayerTracker` | `static JingMeter jing(ServerPlayer)` (creates on first use); `static EarthGround ground(ServerPlayer)` (cached, sampled each tick for earthbenders) |
 | A11 | `world.earth.EarthCastBus` | `static void addListener(BiConsumer<ServerPlayer,String>)`; `static void fire(ServerPlayer caster, String abilityId)`; 3A registers the JingMeter-interrupt listener itself |
@@ -66,10 +64,10 @@ Every symbol this plan consumes from another plan, with the signature this plan'
 | C1 | `registry.EarthBlocks` | `public static final DeferredRegister<Block> BLOCKS` (registered on the mod bus by 3C); `RegistryObject<Block> EARTHBENT_GATE, CHUTE_LIFT_PAD`; 3B appends `QUICKSAND`, `THICK_MUD`, `EARTH_GLYPH` |
 | C2 | `block.earth.EarthbentGateBlock.OPEN` | `public static final BooleanProperty OPEN`; an earth pulse opens the whole connected gate (P-19) |
 | C3 | `block.earth.ChuteLiftPadBlock.FACING` | horizontal `DirectionProperty FACING`; a pulse launches a minecart standing on the rail directly above the pad toward `FACING` (non-zero horizontal velocity the same tick) |
-| E1 | `registry.EarthEntities` | `public static final DeferredRegister<EntityType<?>> ENTITY_TYPES` (registered on the mod bus by 3D); 3B appends its construct types |
-| E2 | `registry.EarthItems` | `RegistryObject<Item> WAR_HAMMER, METAL_CABLE_SPOOL, METEORITE_INGOT, SI_WONG_HEADWRAP` (the Si Wong sandbender helmet-slot item; name requested in Cross-plan requests) |
-| E3 | `item.earth.EarthArmorEffects` | `static boolean immuneToDustBlind(LivingEntity)` |
-| E4 | `item.earth.SurveyorsChains` | `static boolean inhibited(ServerPlayer)`; `static void inhibit(LivingEntity target, int ticks)` (the thrown chain's effect; requested in Cross-plan requests) |
+| E1 | `registry.EarthEntities` | `public static final DeferredRegister<EntityType<?>> ENTITIES` (registered on the mod bus by 3D; name confirmed in 3D Task 5); 3B appends its construct types |
+| E2 | `registry.EarthItems` | `RegistryObject<Item> WAR_HAMMER, METAL_CABLE_SPOOL, METEORITE_INGOT, SI_WONG_SANDBENDER_HELMET` (the Si Wong sandbender head wrap and goggles; 3D Task 2) |
+| E3 | `world.earth.EarthArmorEffects` | `static boolean immuneToDustBlind(Player)` (3D Task 3; a mob is never immune) |
+| E4 | `world.earth.SurveyorsChains` | `static boolean inhibited(ServerPlayer)`; `static void bind(ServerPlayer)` (binds for `INHIBIT_TICKS = 100`; 3D Task 5) |
 | E5 | Earth sound events (3D) | registered `SoundEvent`s named `avatarbending:earth.<family>.<cue>` for cue in `windup`, `release`, `impact`, `loop` for all 14 families, and `avatarbending:earth.hero.<name>` for the P-16 hero cues (`earth_release`, `earthquake_thud`, `seismic_pulse`, `metal_groan_ping`, `earth_grind_loop`, `sand_hiss`, `badgermole_rumble`, `neutral_jing_gate`). 3B looks them up by name at runtime; a missing name logs one error and falls back to a vanilla stone sound. |
 
 ---
@@ -91,12 +89,12 @@ Every symbol this plan consumes from another plan, with the signature this plan'
 - Seed block positions from a hit with `hit.getBlockPos().relative(hit.getDirection())`; pass the real hit face to every place event.
 - Hold semantics (R-INPUT): the spec's "hold L" technique is the PRIMARY id cast with `charge >= EarthRules.HOLD_THRESHOLD` (0.35); MODIFIER ids are the spec's "R", SHIFT ids the spec's "shift".
 - Particles are vanilla `ParticleTypes.BLOCK` / `FALLING_DUST` of the actual block via `ServerLevel.sendParticles` (P-14), at most 24 per call, never the VFX engine.
-- Sounds are played by name through `world.earth.EarthSoundCues` (`earth.<family>.<cue>`, `earth.hero.<name>`); no sound file is generated in this plan.
+- Sounds are played by name through `world.earth.EarthSoundCues` (`earth.<family>.<cue>`, `earth.hero.<name>`), which hands every known name to 3D's `EarthSounds.play` so the cue's Tier 2 vanilla layers fire with it. CONTROLLER_RULES: sound layering is done in code; a `sounds.json` list is a random choice, never a layer. No sound file is generated in this plan.
 - No body animation (P-3): each ability class javadoc quotes its spec animation reference for the 1C follow-up.
 - GameTests use the template `earth/gametest_arena` (16 x 14 x 16, Task 2), `@GameTestHolder(AvatarBending.MODID)` + `@PrefixGameTestTemplate(false)`; every test method name starts with its class's prefix so lower-cased names stay globally unique.
 - Mobs in tests that must not take unrelated damage are `EntityType.HUSK` (does not burn in daylight).
 - Shared files get append-style hooks only, each ledgered: `ability/Abilities.java` (1 line), `server/AbilityCaster.java` (generic hook seam), `core/BenderCapability.java` (1 line), `network/Net.java` (1 registration), `assets/avatarbending/lang/en_us.json` (appends), `registry/EarthEntities.java` (3D's; appends), `registry/EarthBlocks.java` (3C's; appends), `data/avatarbending/tags/blocks/bendable.json` (3A's; appends), `data/minecraft/tags/damage_type/is_projectile.json` (new, vanilla namespace).
-- Never commit `build/`, `.gradle/`, `run/`, `run-data/`, `.superpowers/`; add specific paths; trailer `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>`; if identity is missing use `git -c user.email=david.bolotnikoff@gmail.com -c user.name=alonl commit ...`.
+- Never commit `build/`, `.gradle/`, `run/`, `run-data/`, `.superpowers/`; add specific paths; trailer names the model that wrote the commit (CONTROLLER_RULES, 2026-10-02): `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` for routine tasks, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` for a task escalated to opus; if identity is missing use `git -c user.email=david.bolotnikoff@gmail.com -c user.name=alonl commit ...`.
 - Every test guarding key behaviour must be shown able to fail: the step names the break; the implementer breaks it, sees red, restores, and reports it.
 
 ---
@@ -132,7 +130,7 @@ All paths below are relative to `C:\Users\alonl\avatar_wt\phase-3-earth\`. `J` =
 | `J/ability/earth/EarthAbilities.java` | registers all earth abilities (roots first) | 4 |
 | `J/ability/earth/EarthFists.java`, `EarthFistsEarthSmash.java` | #1 | 4 |
 | `J/server/CastHook.java` | generic cast hook seam (engine, element-agnostic) | 5 |
-| `J/world/earth/EarthCastHook.java`, `EarthChiSampler.java`, `EarthSetup.java` | earth passives at cast time; regen multiplier; common-setup install | 5 |
+| `J/world/earth/EarthCastHook.java`, `EarthSetup.java`; `EarthChiSampler.java` (3A's; +1 overload) | earth passives at cast time; regen multiplier; common-setup install | 5 |
 | `J/ability/earth/RockColumn.java`, `RockColumnGroundShift.java` | #2 | 6 |
 | `J/core/earth/ShelterShape.java`, `J/ability/earth/EarthWall*.java` | #3 | 7 |
 | `J/core/earth/PebbleFont.java`, `J/block/earth/EarthGlyphBlock.java`, `J/world/earth/EarthGlyphs.java`, `J/ability/earth/EarthGauntlet*.java` | #4 | 8 |
@@ -268,7 +266,7 @@ grep -o '"earth\.[a-z_]*\.[a-z_]*"' src/main/resources/assets/avatarbending/soun
 ```
 
 Decision rules:
-- E2 the Si Wong helmet item has another name: replace `EarthItems.SI_WONG_HEADWRAP` in Task 14's GameTest.
+- E2 the Si Wong helmet item has another name: replace `EarthItems.SI_WONG_SANDBENDER_HELMET` in Task 14's GameTest.
 - E3/E4 live in another package: fix the imports in Tasks 5 and 14.
 - E4 has no `inhibit(LivingEntity, int)`: Task 5's `earthHookSurveyorsChainsRefuse` applies inhibition through the public entry point 3D exposes; if none exists, mark only that GameTest `@GameTest(template = ..., required = false)`, ledger a cross-plan follow-up, and keep the production refusal code.
 - E5 cue names differ: keep `EarthSoundCues.play(level, pos, family, cue, ...)`; fill the `CUE_ALIASES` map in `EarthSoundCues` (Task 3) from this plan's cue names (`windup`, `release`, `impact`, `loop`) to 3D's; ledger it.
@@ -280,7 +278,7 @@ Decision rules:
 git add docs/superpowers/plans/2026-09-18-phase-3-earth-b-abilities.md
 git commit -m "docs(plan-3b): reconcile engine assumptions with the merged 1D/3A/3C/3D code
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 Expected: one commit, or nothing to commit when every row was OK (say so in the report).
@@ -621,7 +619,7 @@ Prove `noMoveOverwritesABlockThatHasNotMovedYet` can fail: temporarily change th
 git add src/main/java/com/avatarbending/core/earth/RaisePlan.java src/main/java/com/avatarbending/core/earth/EarthConversions.java src/test/java/com/avatarbending/core/earth/RaisePlanTest.java src/test/java/com/avatarbending/core/earth/EarthConversionsTest.java
 git commit -m "feat(earth): add pure raise planner and earth conversion tables
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 - [ ] **Step 6: Implement `EarthStates`**
@@ -994,7 +992,7 @@ public final class EarthWorldEdit {
     }
 
     public static EarthConfig.WorldEditMode mode() {
-        return EarthConfig.WORLD_EDITS.get();
+        return EarthConfig.worldEdits(); // 3A accessor: falls back to PERMANENT before the config loads
     }
 
     static String path(String id) {
@@ -1579,7 +1577,7 @@ Copies Plan 1D's corrected place/break routine (R-FWE), adds transactional
 raise/move with rollback, tag and metalbender checks, the constructs_only and
 journal-cap degrade rule, and the earth GameTest arena and harness.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -1751,6 +1749,8 @@ package com.avatarbending.world.earth;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.ability.Ability;
+import com.avatarbending.core.earth.EarthSoundNames;
+import com.avatarbending.registry.EarthSounds;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -1765,7 +1765,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Plays Plan 3D's earth sound events by NAME (interfaces.md: {@code earth.<ability_family>.<cue>}
- * and {@code earth.hero.<name>}), so 3B never depends on 3D's field names. A name 3D did not
+ * and {@code earth.hero.<name>}), so 3B never depends on 3D's field names. Every known name goes
+ * through 3D's {@code EarthSounds.play}, which also plays the cue's Tier 2 vanilla layers. A name 3D did not
  * register is logged once at ERROR (a silent miss is how a feature ships inert) and falls back to
  * vanilla stone breaking. Earth spec 8: heavy stone grind for windups, dry crack on release,
  * gravel patter on impact.
@@ -1805,6 +1806,13 @@ public final class EarthSoundCues {
     }
 
     private static void emit(ServerLevel level, Vec3 at, ResourceLocation id, float volume, float pitch) {
+        // CONTROLLER_RULES "Sound layering is done in CODE": 3D's EarthSounds.play fires the cue AND its
+        // Tier 2 vanilla layers (EarthSoundLayers) together. A bare level.playSound would play only the
+        // sounds.json primary, because a sounds.json list is a random choice, never a layer.
+        if (AvatarBending.MODID.equals(id.getNamespace()) && EarthSoundNames.all().contains(id.getPath())) {
+            EarthSounds.play(level, null, at.x, at.y, at.z, EarthSounds.get(id.getPath()), SoundSource.PLAYERS, volume, pitch);
+            return;
+        }
         level.playSound(null, at.x, at.y, at.z, resolve(id), SoundSource.PLAYERS, volume, pitch);
     }
 }
@@ -2601,7 +2609,7 @@ Append to `src/main/java/com/avatarbending/registry/EarthEntities.java` (3D's fi
 ```java
     /** Plan 3B: earthbent rocks, shields, stone hands, bombs (EarthBlockConstruct). */
     public static final RegistryObject<EntityType<EarthBlockConstruct>> EARTH_BLOCK =
-            ENTITY_TYPES.register("earth_block", () -> EntityType.Builder
+            ENTITIES.register("earth_block", () -> EntityType.Builder
                     .<EarthBlockConstruct>of(EarthBlockConstruct::new, MobCategory.MISC)
                     .sized(0.98f, 0.98f).clientTrackingRange(64).updateInterval(1)
                     .build(com.avatarbending.AvatarBending.MODID + ":earth_block"));
@@ -2909,7 +2917,7 @@ renderer) resolves into a real block on landing through EarthWorldEdit;
 phantoms never do. earth_bending and earth_bending_projectile (is_projectile)
 damage types; P-14 particles; sounds by name; scheduler; bindings.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -3652,7 +3660,7 @@ Prove the guards can fail (break, red, restore, report):
 git add src/main/java/com/avatarbending/core/earth/EarthRules.java src/main/java/com/avatarbending/world/earth/EarthCastContext.java src/main/java/com/avatarbending/ability/earth/EarthAbility.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/java/com/avatarbending/ability/earth/EarthFists.java src/main/java/com/avatarbending/ability/earth/EarthFistsEarthSmash.java src/main/java/com/avatarbending/ability/Abilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/EarthTestSupport.java src/main/java/com/avatarbending/gametest/earth/EarthFistsGameTests.java src/test/java/com/avatarbending/core/earth/EarthRulesTest.java src/test/java/com/avatarbending/ability/earth/EarthFistsDefinitionTest.java
 git commit -m "feat(earth): add the earth ability scaffold and Earth Fists with compression and earth smash
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -3669,14 +3677,14 @@ Earth spec passives enforced at the moment of casting: **metal enclosure** ("ful
 - Create: `src/main/java/com/avatarbending/server/CastHook.java`
 - Modify (shared, engine): `src/main/java/com/avatarbending/server/AbilityCaster.java`
 - Create: `src/main/java/com/avatarbending/world/earth/EarthCastHook.java`
-- Create: `src/main/java/com/avatarbending/world/earth/EarthChiSampler.java`
+- Modify (3A's file; add one overload): `src/main/java/com/avatarbending/world/earth/EarthChiSampler.java`
 - Create: `src/main/java/com/avatarbending/world/earth/EarthSetup.java`
 - Modify (shared, one line): `src/main/java/com/avatarbending/core/BenderCapability.java`
 - Modify (append): `src/main/resources/assets/avatarbending/lang/en_us.json`
 - Create: `src/main/java/com/avatarbending/gametest/earth/EarthCastHookGameTests.java`
 
 **Interfaces:**
-- Consumes: D5 `AbilityCaster.tryCast`; D10 regen line; A4 `EarthChiConditions.negated/regenMultiplier`; A6 `JingMeter.costMultiplier/releaseMultiplier/tick/full/fleeing`; A9 `EarthGroundSampler.sample`; A10 `EarthPlayerTracker.jing/ground`; A11 `EarthCastBus.fire/addListener`; E4 `SurveyorsChains.inhibited/inhibit`; Task 4 `EarthCastContext`.
+- Consumes: D5 `AbilityCaster.tryCast`; D10 regen line; A4 `EarthChiConditions.negated/regenMultiplier`; A6 `JingMeter.costMultiplier/releaseMultiplier/tick/full/fleeing`; A9 `EarthGroundSampler.sample`; A10 `EarthPlayerTracker.jing/ground`; A11 `EarthCastBus.fire/addListener`; E4 `SurveyorsChains.inhibited/bind`; Task 4 `EarthCastContext`.
 - Produces: `CastHook` (`costMultiplier`, `beforeExecute`, `afterExecute`); `AbilityCaster.addHook(CastHook)`; `EarthCastHook.INSTANCE`, `install()`; `EarthChiSampler.regenMultiplier(ServerPlayer, BenderState)`; `EarthSetup` (MOD-bus common-setup installer, the place later tasks register status behaviours).
 
 - [ ] **Step 1: Add the generic hook interface**
@@ -3725,7 +3733,7 @@ import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.JingMeter;
-import com.avatarbending.item.earth.SurveyorsChains;
+import com.avatarbending.world.earth.SurveyorsChains;
 import com.avatarbending.server.AbilityCaster;
 import com.avatarbending.world.earth.EarthCastBus;
 import com.avatarbending.world.earth.EarthChiSampler;
@@ -3874,7 +3882,7 @@ public class EarthCastHookGameTests {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 0f);
         BenderState s = EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists");
-        SurveyorsChains.inhibit(caster, 200);
+        SurveyorsChains.bind(caster);
         float chi = s.chi().get();
         boolean cast = EarthTestSupport.cast(caster, "earth_fists", 0f);
         h.assertFalse(cast, "surveyors' chains inhibit earthbending");
@@ -3914,7 +3922,7 @@ public class EarthCastHookGameTests {
 - [ ] **Step 3: Run them to make sure they fail**
 
 Run: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew runGameTestServer --console=plain`
-Expected: FAIL — compilation error: `EarthChiSampler` does not exist (after it exists and before the hook is installed, the enclosure/fleeing/jing/bus/chains tests fail on their assertions).
+Expected: FAIL — compilation error: `EarthChiSampler.regenMultiplier(ServerPlayer, BenderState)` does not exist (3A's class has only the one-argument form; after the overload exists and before the hook is installed, the enclosure/fleeing/jing/bus/chains tests fail on their assertions).
 
 - [ ] **Step 4: Add the hook seam to `AbilityCaster` (engine; smallest change)**
 
@@ -3969,7 +3977,7 @@ import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.earth.EarthChiConditions;
 import com.avatarbending.core.earth.EarthGround;
-import com.avatarbending.item.earth.SurveyorsChains;
+import com.avatarbending.world.earth.SurveyorsChains;
 import com.avatarbending.server.AbilityCaster;
 import com.avatarbending.server.CastHook;
 import net.minecraft.network.chat.Component;
@@ -4032,29 +4040,19 @@ public final class EarthCastHook implements CastHook {
 }
 ```
 
-`src/main/java/com/avatarbending/world/earth/EarthChiSampler.java`:
+`src/main/java/com/avatarbending/world/earth/EarthChiSampler.java` is **3A's** class (3A Task 5: `regenMultiplier/rangeMultiplier/negated/seismic/maxChiBonus(ServerPlayer)`). This is 3A cross-plan request 3: do not create a second class; add this overload inside it, plus the imports `com.avatarbending.core.BenderState` and `com.avatarbending.core.Element`:
 
 ```java
-package com.avatarbending.world.earth;
-
-import com.avatarbending.core.BenderState;
-import com.avatarbending.core.Element;
-import com.avatarbending.core.earth.EarthChiConditions;
-import net.minecraft.server.level.ServerPlayer;
-
-/**
- * Earth's chi-regeneration multiplier for {@code BenderCapability}'s per-tick regen line (earth
- * spec passives "Ground contact", "Bare feet", "Spring"): 3A's {@code EarthChiConditions} over
- * the ground {@code EarthPlayerTracker} samples each tick. Exactly 1.0 for every other element.
- */
-public final class EarthChiSampler {
-    private EarthChiSampler() {}
-
+    /**
+     * Earth's chi-regeneration multiplier for {@code BenderCapability}'s per-tick regen line (earth
+     * spec passives "Ground contact", "Bare feet", "Spring"): 3A's {@code EarthChiConditions} over
+     * the ground {@code EarthPlayerTracker} caches each tick (no fresh 6-neighbour sample per tick).
+     * Exactly 1.0 for every other element. Added by Plan 3B Task 5.
+     */
     public static float regenMultiplier(ServerPlayer player, BenderState state) {
         if (state.getElement() != Element.EARTH) return 1.0f;
         return EarthChiConditions.regenMultiplier(EarthPlayerTracker.ground(player));
     }
-}
 ```
 
 `src/main/java/com/avatarbending/world/earth/EarthSetup.java`:
@@ -4136,7 +4134,7 @@ negated/inhibited casts are refused before any spend, fleeing doubles the cost,
 a full-Jing release scales the ability, and EarthCastBus fires. Earth chi regen
 uses EarthChiConditions over the tracked ground.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -4608,7 +4606,7 @@ Prove the guards can fail: `rockColumnGrowsOutOfAWallFace` — pass `Direction.U
 git add src/main/java/com/avatarbending/ability/earth/RockColumn.java src/main/java/com/avatarbending/ability/earth/RockColumnGroundShift.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/RockColumnGameTests.java src/test/java/com/avatarbending/ability/earth/RockColumnDefinitionTest.java
 git commit -m "feat(earth): add Rock Column with rut stream, ground shift and chute-pad pulses
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -5159,7 +5157,7 @@ Prove the guards can fail: `earthWallOpensAnEarthbentGate` — delete the `Earth
 git add src/main/java/com/avatarbending/core/earth/ShelterShape.java src/main/java/com/avatarbending/ability/earth/EarthWall.java src/main/java/com/avatarbending/ability/earth/EarthWallRockShield.java src/main/java/com/avatarbending/ability/earth/EarthWallEarthShelter.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/EarthWallGameTests.java src/test/java/com/avatarbending/core/earth/ShelterShapeTest.java src/test/java/com/avatarbending/ability/earth/EarthWallDefinitionTest.java
 git commit -m "feat(earth): add Earth Wall with rock shield, earth shelter and gate pulses
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -5940,7 +5938,7 @@ Prove the guards can fail: `earthGlyphCuffsAnyoneButItsMaker` — delete `owner.
 git add src/main/java/com/avatarbending/core/earth/PebbleFont.java src/main/java/com/avatarbending/block/earth/EarthGlyphBlock.java src/main/java/com/avatarbending/world/earth/EarthGlyphs.java src/main/java/com/avatarbending/registry/EarthBlocks.java src/main/resources/assets/avatarbending/blockstates/earth_glyph.json src/main/resources/assets/avatarbending/models/block/earth_glyph.json src/main/resources/data/avatarbending/tags/blocks/bendable.json src/main/java/com/avatarbending/ability/earth/EarthGauntlet.java src/main/java/com/avatarbending/ability/earth/EarthGauntletEarthEtching.java src/main/java/com/avatarbending/ability/earth/EarthGauntletEarthWriting.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/EarthGauntletGameTests.java src/test/java/com/avatarbending/core/earth/PebbleFontTest.java src/test/java/com/avatarbending/ability/earth/EarthGauntletDefinitionTest.java
 git commit -m "feat(earth): add Earth Gauntlet with earth etching trap glyphs and earth writing
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -6328,7 +6326,7 @@ Prove the guards can fail: `earthquakeStompWarHammerGainsReach` — make `holdsW
 git add src/main/java/com/avatarbending/ability/earth/EarthquakeStomp.java src/main/java/com/avatarbending/ability/earth/EarthquakeStompEarthBomb.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/EarthquakeStompGameTests.java src/test/java/com/avatarbending/ability/earth/EarthquakeStompDefinitionTest.java
 git commit -m "feat(earth): add Earthquake Stomp with fissure, earth bomb and war-hammer reach
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -6668,7 +6666,7 @@ Prove the guards can fail: `slabShacklesRefusedOnAFreeTarget` — delete the `ro
 git add src/main/java/com/avatarbending/ability/earth/SlabShackles.java src/main/java/com/avatarbending/ability/earth/SlabShacklesSlabShackles.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/SlabShacklesGameTests.java src/test/java/com/avatarbending/ability/earth/SlabShacklesDefinitionTest.java
 git commit -m "feat(earth): add Slab Shackles with rock cuffs, earth sinking and arm slabs
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -7182,7 +7180,7 @@ Prove the guards can fail: `mireSoftLandingForAFallingBender` — make `Quicksan
 git add src/main/java/com/avatarbending/block/earth/QuicksandBlock.java src/main/java/com/avatarbending/registry/EarthBlocks.java src/main/resources/assets/avatarbending/blockstates/quicksand.json src/main/resources/assets/avatarbending/blockstates/thick_mud.json src/main/resources/assets/avatarbending/models/block/quicksand.json src/main/resources/assets/avatarbending/models/block/thick_mud.json src/main/resources/data/avatarbending/tags/blocks/bendable.json src/main/java/com/avatarbending/ability/earth/Mire.java src/main/java/com/avatarbending/ability/earth/MireThickMud.java src/main/java/com/avatarbending/ability/earth/MireMudbending.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/MireGameTests.java src/test/java/com/avatarbending/ability/earth/MireDefinitionTest.java
 git commit -m "feat(earth): add Mire with quicksand soft landing, thick mud and mudbending
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -7433,7 +7431,7 @@ Append to `src/main/java/com/avatarbending/registry/EarthEntities.java` (import 
 ```java
     /** Plan 3B: the ridden earth wave. */
     public static final RegistryObject<EntityType<EarthWaveConstruct>> EARTH_WAVE =
-            ENTITY_TYPES.register("earth_wave", () -> EntityType.Builder
+            ENTITIES.register("earth_wave", () -> EntityType.Builder
                     .<EarthWaveConstruct>of(EarthWaveConstruct::new, MobCategory.MISC)
                     .sized(1.4f, 0.6f).clientTrackingRange(64).updateInterval(1)
                     .build(com.avatarbending.AvatarBending.MODID + ":earth_wave"));
@@ -7906,7 +7904,7 @@ Prove the guards can fail: `earthWaveAnyDamageEndsTheRide` — remove `@Subscrib
 git add src/main/java/com/avatarbending/entity/earth/EarthWaveConstruct.java src/main/java/com/avatarbending/world/earth/EarthWaveEvents.java src/main/java/com/avatarbending/registry/EarthEntities.java src/main/java/com/avatarbending/client/earth/EarthWaveRenderer.java src/main/java/com/avatarbending/client/earth/EarthRenderers.java src/main/resources/data/avatarbending/tags/blocks/bendable.json src/main/java/com/avatarbending/ability/earth/EarthWave.java src/main/java/com/avatarbending/ability/earth/EarthWaveOutwardSurge.java src/main/java/com/avatarbending/ability/earth/EarthWaveEarthElevator.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/EarthWaveGameTests.java src/test/java/com/avatarbending/ability/earth/EarthWaveDefinitionTest.java
 git commit -m "feat(earth): add Earth Wave riding with concentration, outward surge, earth elevator and stair folding
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -8690,7 +8688,7 @@ Prove the guards can fail: `rockShoesClingToASheerWall` — drop `!player.isShif
 git add src/main/java/com/avatarbending/core/earth/EarthStatus.java src/main/java/com/avatarbending/core/earth/TimedFlags.java src/main/java/com/avatarbending/world/earth/StatusBehaviour.java src/main/java/com/avatarbending/world/earth/EarthStatuses.java src/main/java/com/avatarbending/world/earth/EarthStatusTicker.java src/main/java/com/avatarbending/world/earth/EarthGravity.java src/main/java/com/avatarbending/world/earth/RockShoesBehaviour.java src/main/java/com/avatarbending/world/earth/MagnetizationBehaviour.java src/main/java/com/avatarbending/world/earth/EarthSetup.java src/main/java/com/avatarbending/ability/earth/RockGloves.java src/main/java/com/avatarbending/ability/earth/RockGlovesRockShoes.java src/main/java/com/avatarbending/ability/earth/RockGlovesMagnetization.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/RockGlovesGameTests.java src/test/java/com/avatarbending/core/earth/TimedFlagsTest.java src/test/java/com/avatarbending/ability/earth/RockGlovesDefinitionTest.java
 git commit -m "feat(earth): add timed earth statuses and Rock Gloves with rock shoes and magnetization
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -8720,7 +8718,7 @@ Earth spec ability 10, **Dust Cloud** — canon *dust cloud*, *summon the storm*
 - Test: `src/test/java/com/avatarbending/ability/earth/DustCloudDefinitionTest.java`
 
 **Interfaces:**
-- Consumes: E2 `EarthItems.SI_WONG_HEADWRAP`; E3 `EarthArmorEffects.immuneToDustBlind(LivingEntity)`; D3 `sphere`; Task 13 statuses; Task 3 construct `platform()`.
+- Consumes: E2 `EarthItems.SI_WONG_SANDBENDER_HELMET`; E3 `EarthArmorEffects.immuneToDustBlind(Player)`; D3 `sphere`; Task 13 statuses; Task 3 construct `platform()`.
 - Produces: `EarthEntities.DUST_CLOUD`, `EarthEntities.DUST_STEP`; `DustCloudConstruct.launch(...)`, `DustCloudConstruct.blinds(LivingEntity, @Nullable ServerPlayer owner)`; ids `avatarbending:dust_cloud` (ADEPT, 10 chi, 60 t), `avatarbending:dust_cloud_summon_the_storm` (ADEPT, MODIFIER, 14 chi, 200 t), `avatarbending:dust_cloud_dust_stepping` (ADEPT, SHIFT, 12 chi, 200 t).
 
 - [ ] **Step 1: Write the failing definition test**
@@ -8765,7 +8763,7 @@ package com.avatarbending.entity.earth;
 
 import com.avatarbending.core.earth.EarthStatus;
 import com.avatarbending.entity.BendingConstruct;
-import com.avatarbending.item.earth.EarthArmorEffects;
+import com.avatarbending.world.earth.EarthArmorEffects;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.world.earth.EarthParticles;
 import com.avatarbending.world.earth.EarthStatuses;
@@ -8826,7 +8824,7 @@ public class DustCloudConstruct extends BendingConstruct {
     public static boolean blinds(LivingEntity e, @Nullable ServerPlayer owner) {
         if (owner != null && e.getUUID().equals(owner.getUUID())) return false;
         if (EarthStatuses.has(e, EarthStatus.SEISMIC_SENSE)) return false;
-        return !EarthArmorEffects.immuneToDustBlind(e);
+        return !(e instanceof net.minecraft.world.entity.player.Player p && EarthArmorEffects.immuneToDustBlind(p));
     }
 
     @Override
@@ -8865,7 +8863,7 @@ public class DustCloudConstruct extends BendingConstruct {
 ```java
 package com.avatarbending.world.earth;
 
-import com.avatarbending.item.earth.EarthArmorEffects;
+import com.avatarbending.world.earth.EarthArmorEffects;
 import com.avatarbending.primitive.Targeting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -8890,7 +8888,7 @@ public final class SummonTheStormBehaviour implements StatusBehaviour {
         EarthParticles.dust(level, player.position().add(0, 1.0, 0), grit, 12, RADIUS * 0.7);
         for (LivingEntity e : Targeting.sphere(level, player.position(), RADIUS, player)) {
             e.hurt(EarthDamage.source(player), DAMAGE * Math.max(1f, magnitude));
-            if (!EarthArmorEffects.immuneToDustBlind(e)) e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20, 0));
+            if (!(e instanceof net.minecraft.world.entity.player.Player p && EarthArmorEffects.immuneToDustBlind(p))) e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20, 0));
         }
     }
 }
@@ -8950,14 +8948,14 @@ Append to `src/main/java/com/avatarbending/registry/EarthEntities.java` (import 
 ```java
     /** Plan 3B: the dust-stepping step (an EarthBlockConstruct at step size). */
     public static final RegistryObject<EntityType<EarthBlockConstruct>> DUST_STEP =
-            ENTITY_TYPES.register("dust_step", () -> EntityType.Builder
+            ENTITIES.register("dust_step", () -> EntityType.Builder
                     .<EarthBlockConstruct>of(EarthBlockConstruct::new, MobCategory.MISC)
                     .sized(0.6f, 0.4f).clientTrackingRange(64).updateInterval(2)
                     .build(com.avatarbending.AvatarBending.MODID + ":dust_step"));
 
     /** Plan 3B: a raised dust cloud (drawn only by its particles). */
     public static final RegistryObject<EntityType<DustCloudConstruct>> DUST_CLOUD =
-            ENTITY_TYPES.register("dust_cloud", () -> EntityType.Builder
+            ENTITIES.register("dust_cloud", () -> EntityType.Builder
                     .<DustCloudConstruct>of(DustCloudConstruct::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f).clientTrackingRange(64).updateInterval(20)
                     .build(com.avatarbending.AvatarBending.MODID + ":dust_cloud"));
@@ -9185,7 +9183,7 @@ public class DustCloudGameTests {
         EarthStatuses.apply(seer, EarthStatus.SEISMIC_SENSE, EarthStatuses.INDEFINITE, 1f);
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(10, 5, 8));
         LivingEntity goggled = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
-        goggled.setItemSlot(EquipmentSlot.HEAD, new ItemStack(EarthItems.SI_WONG_HEADWRAP.get()));
+        goggled.setItemSlot(EquipmentSlot.HEAD, new ItemStack(EarthItems.SI_WONG_SANDBENDER_HELMET.get()));
 
         EarthTestSupport.cast(caster, "dust_cloud", 0f);
 
@@ -9258,7 +9256,7 @@ Prove the guards can fail: `dustCloudBlindsTheSightedOnly` — delete the seismi
 git add src/main/java/com/avatarbending/entity/earth/DustCloudConstruct.java src/main/java/com/avatarbending/world/earth/SummonTheStormBehaviour.java src/main/java/com/avatarbending/world/earth/DustSteppingBehaviour.java src/main/java/com/avatarbending/world/earth/EarthSetup.java src/main/java/com/avatarbending/registry/EarthEntities.java src/main/java/com/avatarbending/client/earth/InvisibleRenderer.java src/main/java/com/avatarbending/client/earth/EarthRenderers.java src/main/java/com/avatarbending/ability/earth/DustCloud.java src/main/java/com/avatarbending/ability/earth/DustCloudSummonTheStorm.java src/main/java/com/avatarbending/ability/earth/DustCloudDustStepping.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/DustCloudGameTests.java src/test/java/com/avatarbending/ability/earth/DustCloudDefinitionTest.java
 git commit -m "feat(earth): add Dust Cloud with summon the storm and dust-stepping
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -9480,7 +9478,7 @@ Append to `src/main/java/com/avatarbending/registry/EarthEntities.java` (import 
 ```java
     /** Plan 3B: the sand spout. */
     public static final RegistryObject<EntityType<SandSpoutConstruct>> SAND_SPOUT =
-            ENTITY_TYPES.register("sand_spout", () -> EntityType.Builder
+            ENTITIES.register("sand_spout", () -> EntityType.Builder
                     .<SandSpoutConstruct>of(SandSpoutConstruct::new, MobCategory.MISC)
                     .sized(0.8f, 0.8f).clientTrackingRange(64).updateInterval(1)
                     .build(com.avatarbending.AvatarBending.MODID + ":sand_spout"));
@@ -9844,7 +9842,7 @@ Prove the guards can fail: `sandSpoutNeedsSand` — delete both `is(BlockTags.SA
 git add src/main/java/com/avatarbending/entity/earth/SandSpoutConstruct.java src/main/java/com/avatarbending/registry/EarthEntities.java src/main/java/com/avatarbending/client/earth/SandSpoutRenderer.java src/main/java/com/avatarbending/client/earth/EarthRenderers.java src/main/java/com/avatarbending/ability/earth/SandSpout.java src/main/java/com/avatarbending/ability/earth/SandSpoutCompaction.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/SandSpoutGameTests.java src/test/java/com/avatarbending/ability/earth/SandSpoutDefinitionTest.java
 git commit -m "feat(earth): add Sand Spout with ridden spout and sand compaction
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -10926,17 +10924,2946 @@ Prove the guards can fail: `seismicSenseFeelsThroughWalls` — add a line-of-sig
 git add src/main/java/com/avatarbending/core/earth/SeismicMarker.java src/main/java/com/avatarbending/core/earth/HeartRead.java src/main/java/com/avatarbending/core/earth/SeismicOverlayModel.java src/main/java/com/avatarbending/network/earth/SSeismicSensePacket.java src/main/java/com/avatarbending/network/Net.java src/main/java/com/avatarbending/client/earth/ClientSeismicState.java src/main/java/com/avatarbending/client/earth/ClientSeismicHandler.java src/main/java/com/avatarbending/world/earth/SeismicScanner.java src/main/java/com/avatarbending/world/earth/SeismicSense.java src/main/java/com/avatarbending/world/earth/SeismicSenseBehaviour.java src/main/java/com/avatarbending/world/earth/EarthSetup.java src/main/java/com/avatarbending/ability/earth/SeismicSenseToggle.java src/main/java/com/avatarbending/ability/earth/SeismicSenseTruthSeeing.java src/main/java/com/avatarbending/ability/earth/SeismicSenseCavityProbe.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/SeismicSenseGameTests.java src/test/java/com/avatarbending/core/earth/HeartReadTest.java src/test/java/com/avatarbending/core/earth/SeismicOverlayModelTest.java src/test/java/com/avatarbending/network/earth/SSeismicSensePacketTest.java src/test/java/com/avatarbending/ability/earth/SeismicSenseDefinitionTest.java
 git commit -m "feat(earth): add Seismic Sense scan, truth-seeing and cavity probe with a bounded overlay packet
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
 
-## PLAN STATUS: INCOMPLETE (paused 2026-09-18 at the controller's request)
+### Task 17: Seismic Sense client overlay and sound ducking
 
-Tasks 1-16 above are fully written. The following sections were NOT yet written and must be completed before this plan is dispatched:
+Earth spec ability 12 (L toggle): "an overlay marking entities, blocks and cavities **through walls and dust**". Earth spec 8: "Seismic sense is the quietest thing in the mod — a soft low pulse on activation and a barely-there ping per detected entity, **with all other ambient sound ducked while it is active**, so the overlay reads as a different sense rather than a HUD." Task 16 ships the server scan and the bounded packet into `ClientSeismicState`. This task draws what that model holds and ducks the world's sound while the sense is on. It also fixes Task 16's per-scan cue to spec 8's "ping" (3D registers `earth.seismic_sense.ping`).
 
-- Task 17: Seismic Sense client overlay (`client/earth/SeismicOverlayRenderer` — RenderLevelStageEvent AFTER_TRANSLUCENT_BLOCKS, custom no-depth `RenderType.create` lines type built from public `RenderStateShard` constructors (`DepthTestStateShard("always", 519)`, `LineStateShard`, `WriteMaskStateShard(true,false)`, `ShaderStateShard(GameRenderer::getRendertypeLinesShader)`, `POSITION_COLOR_NORMAL`, `Mode.LINES`), `LevelRenderer.renderLineBox`, camera-relative pose; `core/earth/SeismicDucking` pure + JUnit; `client/earth/SeismicSoundDucker` on `PlaySoundEvent` wrapping non-tickable, non-PLAYERS/MASTER/VOICE sounds in a delegating `SoundInstance` at 0.25 volume while `ClientSeismicState.model().active()`; one runClient log check). All APIs above were verified against the 1.20.1 mapped jar.
-- Task 18: Metalbending (#13) — hurl metal via `EarthWorldEdit.beginMetal` + `isMetal`, cable grapple with `EarthItems.METAL_CABLE_SPOOL`, ironshard cloud (EARTH_SHARD entity type 0.25, consumes iron nuggets/ingots or shatters a metal block, phantom shards), creeping metal (BFS over connected metal, scheduled ripple), metal armor from ingots (METAL_ARMOR status, ARMOR/KNOCKBACK_RESISTANCE transient modifiers; meteorite ingot counts double), line skating (LINE_SKATING status, speed on metal/chain/rail); netherite never; family-learned only.
-- Task 19: Earth Armor (#15) — EARTH_ARMOR status with ARMOR +10, ATTACK_SPEED x0.7, ForgeMod.ENTITY_REACH/BLOCK_REACH -1, MOVEMENT_SPEED x0.9; `EarthArmorEvents` LivingHurtEvent fire absorption (x0.25, integrity) tested by posting the event; shed armor as resolving constructs; earth tunneling status (digs ahead each tick, tunnel stays dug per spec 2.1; EarthGravity); meteor fall (needs 3+ blocks of air below; LivingFallEvent sets damage multiplier 0, area impact, 3x3 crater).
-- Task 20: EarthRosterTest (all 37 ids / tiers / families / variants, no lava id), EarthLangTest (every ability lang key present), sound-name check against 3D's sounds.json, passives enforcement audit table, full `test` + `runGameTestServer` + one `runClient` log check.
-- Closing sections: "## Deviations", "## Deferred", "## API verification" (table of every MC/Forge API used, with verdicts — the checks were made with javap against `forge-1.20.1-47.4.23_mapped_official_1.20.1.jar` and the Forge 47.4.23 sources jar), "## Cross-plan requests", "## Self-Review".
+**Ruling (how the overlay looks):** each marker is drawn as a wire box with no depth test (it shows through walls) and no depth write. Entities get their true box (a 1.5-block blob on sand), cavity and metal cells get a unit cube. Colours per kind: players pale blue, hostiles red, passive creatures green, fuzzy sand blobs ochre, cavities deep blue, metal grey-white. The alpha pulses between 0.45 and 0.85 over 40 client ticks (2 s, the slow breath of the stillness pose). It is driven by the 20 Hz client tick counter plus partial ticks, never by frame count. Cost if wrong: colour and pulse tuning.
+
+**Ruling (what is ducked):** while the overlay is active, every newly started sound is played at 0.25 of its volume. Exceptions: the `players`, `master` and `voice` categories (bending, including the seismic pulse and pings, and UI), the `avatarbending:earth.seismic_sense.*` and `avatarbending:earth.hero.seismic_pulse` events, and tickable sounds (minecarts, bees, the guardian beam). Tickable sounds are excluded because a delegating wrapper would stop their ticking. Sounds already playing when the sense turns on keep their volume until they end. Forge's `PlaySoundEvent` only sees sounds as they start, and reaching into `SoundEngine`'s live channels needs reflection this plan does not want. Cost if wrong: long ambient loops started before activation are not ducked.
+
+**Ruling (verification):** there is no GUI (rules), so the draw path cannot be exercised headlessly. The world never renders in `runClient` without someone clicking into a world. This task proves the pure parts with JUnit, proves the wrapper's volume maths with a fake `SoundInstance` in JUnit, and runs one `runClient` log check with a temporary hook. The hook builds the render type at client setup and logs its name, so a broken shard or shader supplier fails loudly at startup. The hook is removed before commit. The visual look is a Deferred user check. Cost if wrong: a visual defect is found by the user, not by a test.
+
+**Files:**
+- Create: `src/main/java/com/avatarbending/core/earth/SeismicDucking.java`
+- Create: `src/main/java/com/avatarbending/core/earth/SeismicOverlayStyle.java`
+- Create: `src/main/java/com/avatarbending/client/earth/SeismicRenderTypes.java`
+- Create: `src/main/java/com/avatarbending/client/earth/SeismicOverlayRenderer.java`
+- Create: `src/main/java/com/avatarbending/client/earth/DuckedSoundInstance.java`
+- Create: `src/main/java/com/avatarbending/client/earth/SeismicSoundDucker.java`
+- Modify: `src/main/java/com/avatarbending/client/earth/ClientSeismicState.java` (Task 16's; adds a client tick counter)
+- Modify: `src/main/java/com/avatarbending/world/earth/SeismicSenseBehaviour.java` (Task 16's; cue `impact` -> `ping`)
+- Test: `src/test/java/com/avatarbending/core/earth/SeismicDuckingTest.java`, `SeismicOverlayStyleTest.java`
+- Test: `src/test/java/com/avatarbending/client/earth/DuckedSoundInstanceTest.java`
+
+**Interfaces:**
+- Consumes: Task 16 `SeismicMarker` (kinds, `finite()`), `SeismicOverlayModel.active()/markers()`, `ClientSeismicState.model()`; 3D sound names `earth.seismic_sense.ping`, `earth.hero.seismic_pulse`.
+- Produces:
+  - `SeismicDucking.DUCKED_VOLUME` (0.25f), `SeismicDucking.ducks(boolean senseActive, String sourceName, boolean tickable, String soundId)`, `SeismicDucking.volume(float original, boolean ducked)`.
+  - `SeismicOverlayStyle.rgb(byte kind) -> float[3]`, `alpha(int clientTicks, float partialTick)`, `bounds(SeismicMarker) -> double[6]` (minX, minY, minZ, maxX, maxY, maxZ), `PULSE_TICKS` (40), `MIN_ALPHA` (0.45f), `MAX_ALPHA` (0.85f).
+  - `SeismicRenderTypes.lines()` (no-depth translucent lines `RenderType`).
+  - `DuckedSoundInstance(SoundInstance delegate, float factor)`, `delegate()`.
+  - `ClientSeismicState.ticks()`.
+
+- [ ] **Step 1: Write the failing pure tests**
+
+`src/test/java/com/avatarbending/core/earth/SeismicDuckingTest.java`:
+
+```java
+package com.avatarbending.core.earth;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class SeismicDuckingTest {
+
+    @Test
+    void nothingIsDuckedWhileTheSenseIsOff() {
+        assertFalse(SeismicDucking.ducks(false, "ambient", false, "minecraft:ambient.cave"));
+    }
+
+    @Test
+    void ambientWorldSoundIsDuckedWhileTheSenseIsOn() {
+        assertTrue(SeismicDucking.ducks(true, "ambient", false, "minecraft:ambient.cave"));
+        assertTrue(SeismicDucking.ducks(true, "weather", false, "minecraft:weather.rain"));
+        assertTrue(SeismicDucking.ducks(true, "hostile", false, "minecraft:entity.zombie.ambient"));
+        assertTrue(SeismicDucking.ducks(true, "music", false, "minecraft:music.game"));
+    }
+
+    @Test
+    void bendingUiAndVoiceAreNeverDucked() {
+        assertFalse(SeismicDucking.ducks(true, "players", false, "avatarbending:earth.earth_fists.release"));
+        assertFalse(SeismicDucking.ducks(true, "master", false, "minecraft:ui.button.click"));
+        assertFalse(SeismicDucking.ducks(true, "voice", false, "minecraft:ambient.cave"));
+    }
+
+    @Test
+    void theSensesOwnSoundsAreNeverDucked() {
+        assertFalse(SeismicDucking.ducks(true, "blocks", false, "avatarbending:earth.seismic_sense.ping"));
+        assertFalse(SeismicDucking.ducks(true, "blocks", false, "avatarbending:earth.hero.seismic_pulse"));
+    }
+
+    @Test
+    void tickableSoundsAreLeftAlone() {
+        assertFalse(SeismicDucking.ducks(true, "neutral", true, "minecraft:entity.minecart.riding"));
+    }
+
+    @Test
+    void volumeIsScaledAndSane() {
+        assertEquals(0.25f, SeismicDucking.volume(1f, true), 1e-6);
+        assertEquals(0.8f, SeismicDucking.volume(0.8f, false), 1e-6);
+        assertEquals(0f, SeismicDucking.volume(Float.NaN, true), 1e-6);
+        assertEquals(0f, SeismicDucking.volume(-3f, true), 1e-6);
+    }
+}
+```
+
+`src/test/java/com/avatarbending/core/earth/SeismicOverlayStyleTest.java`:
+
+```java
+package com.avatarbending.core.earth;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class SeismicOverlayStyleTest {
+
+    @Test
+    void everyKindHasItsOwnColour() {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (byte k = SeismicMarker.PLAYER; k <= SeismicMarker.METAL; k++) {
+            float[] c = SeismicOverlayStyle.rgb(k);
+            assertEquals(3, c.length);
+            for (float v : c) assertTrue(v >= 0f && v <= 1f);
+            assertTrue(seen.add(c[0] + "," + c[1] + "," + c[2]), "kind " + k + " shares a colour");
+        }
+    }
+
+    @Test
+    void hostilesAreRed() {
+        float[] c = SeismicOverlayStyle.rgb(SeismicMarker.HOSTILE);
+        assertTrue(c[0] > c[1] && c[0] > c[2]);
+    }
+
+    @Test
+    void alphaPulsesOnClientTicksWithinItsBounds() {
+        float lo = 1f, hi = 0f;
+        for (int t = 0; t < SeismicOverlayStyle.PULSE_TICKS; t++) {
+            float a = SeismicOverlayStyle.alpha(t, 0f);
+            lo = Math.min(lo, a);
+            hi = Math.max(hi, a);
+        }
+        assertTrue(lo >= SeismicOverlayStyle.MIN_ALPHA - 1e-4 && hi <= SeismicOverlayStyle.MAX_ALPHA + 1e-4);
+        assertTrue(hi - lo > 0.3f, "the pulse must be visible");
+        assertEquals(SeismicOverlayStyle.alpha(3, 0.5f), SeismicOverlayStyle.alpha(3 + SeismicOverlayStyle.PULSE_TICKS, 0.5f), 1e-5,
+                "the pulse is periodic in client ticks");
+    }
+
+    @Test
+    void entityBoxesStandOnTheirFeetAndCellsAreUnitCubes() {
+        double[] b = SeismicOverlayStyle.bounds(new SeismicMarker(SeismicMarker.PLAYER, 10f, 64f, -5f, 0.6f, 1.8f));
+        assertArrayEquals(new double[]{9.7, 64, -5.3, 10.3, 65.8, -4.7}, b, 1e-5);
+        double[] cell = SeismicOverlayStyle.bounds(new SeismicMarker(SeismicMarker.CAVITY, 3.5f, 12f, 7.5f, 1f, 1f));
+        assertArrayEquals(new double[]{3, 12, 7, 4, 13, 8}, cell, 1e-5);
+    }
+}
+```
+
+`src/test/java/com/avatarbending/client/earth/DuckedSoundInstanceTest.java` (a client class tested in plain JUnit with a hand-written fake, so no sound engine or bootstrap is needed):
+
+```java
+package com.avatarbending.client.earth;
+
+import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.client.sounds.WeighedSoundEvents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class DuckedSoundInstanceTest {
+
+    private static SoundInstance fake(float volume) {
+        return new SoundInstance() {
+            public ResourceLocation getLocation() { return new ResourceLocation("minecraft", "ambient.cave"); }
+            public WeighedSoundEvents resolve(SoundManager manager) { return null; }
+            public Sound getSound() { return null; }
+            public SoundSource getSource() { return SoundSource.AMBIENT; }
+            public boolean isLooping() { return true; }
+            public boolean isRelative() { return false; }
+            public int getDelay() { return 7; }
+            public float getVolume() { return volume; }
+            public float getPitch() { return 0.9f; }
+            public double getX() { return 1; }
+            public double getY() { return 2; }
+            public double getZ() { return 3; }
+            public SoundInstance.Attenuation getAttenuation() { return SoundInstance.Attenuation.LINEAR; }
+        };
+    }
+
+    @Test
+    void volumeIsScaledEverythingElsePassesThrough() {
+        SoundInstance inner = fake(0.8f);
+        DuckedSoundInstance d = new DuckedSoundInstance(inner, 0.25f);
+        assertEquals(0.2f, d.getVolume(), 1e-6);
+        assertEquals(inner.getLocation(), d.getLocation());
+        assertEquals(SoundSource.AMBIENT, d.getSource());
+        assertTrue(d.isLooping());
+        assertEquals(7, d.getDelay());
+        assertEquals(0.9f, d.getPitch(), 1e-6);
+        assertEquals(3.0, d.getZ(), 1e-9);
+        assertEquals(SoundInstance.Attenuation.LINEAR, d.getAttenuation());
+        assertSame(inner, d.delegate());
+    }
+
+    @Test
+    void aBadFactorNeverAmplifies() {
+        assertEquals(0.8f, new DuckedSoundInstance(fake(0.8f), Float.NaN).getVolume(), 1e-6);
+        assertEquals(0.8f, new DuckedSoundInstance(fake(0.8f), 4f).getVolume(), 1e-6);
+    }
+}
+```
+
+Run: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew test --tests "*SeismicDuckingTest*" --tests "*SeismicOverlayStyleTest*" --tests "*DuckedSoundInstanceTest*" --console=plain`
+Expected: FAIL (missing classes).
+
+- [ ] **Step 2: The pure ducking rule and overlay style**
+
+`src/main/java/com/avatarbending/core/earth/SeismicDucking.java`:
+
+```java
+package com.avatarbending.core.earth;
+
+import java.util.Set;
+
+/**
+ * Earth spec 8: "with all other ambient sound ducked while [seismic sense] is active, so the
+ * overlay reads as a different sense rather than a HUD". Pure rule over a sound's category name
+ * ({@code SoundSource.getName()}), whether it is tickable, and its full event id.
+ */
+public final class SeismicDucking {
+    public static final float DUCKED_VOLUME = 0.25f;
+
+    /** Bending (players), UI (master) and voice chat are never ducked. */
+    private static final Set<String> KEPT_SOURCES = Set.of("players", "master", "voice");
+
+    private SeismicDucking() {}
+
+    public static boolean ducks(boolean senseActive, String sourceName, boolean tickable, String soundId) {
+        if (!senseActive || tickable) return false;
+        if (sourceName == null || KEPT_SOURCES.contains(sourceName)) return false;
+        if (soundId != null && (soundId.startsWith("avatarbending:earth.seismic_sense.")
+                || soundId.equals("avatarbending:earth.hero.seismic_pulse"))) return false;
+        return true;
+    }
+
+    public static float volume(float original, boolean ducked) {
+        if (!Float.isFinite(original) || original <= 0f) return 0f;
+        return ducked ? original * DUCKED_VOLUME : original;
+    }
+}
+```
+
+`src/main/java/com/avatarbending/core/earth/SeismicOverlayStyle.java`:
+
+```java
+package com.avatarbending.core.earth;
+
+/**
+ * How the seismic overlay draws a marker (pure): a colour per kind, a slow alpha pulse driven by
+ * client ticks (20 Hz; never frames), and the box a marker occupies.
+ */
+public final class SeismicOverlayStyle {
+    public static final int PULSE_TICKS = 40;
+    public static final float MIN_ALPHA = 0.45f;
+    public static final float MAX_ALPHA = 0.85f;
+
+    private static final float[][] RGB = {
+            {0.55f, 0.85f, 1.00f}, // PLAYER
+            {1.00f, 0.32f, 0.28f}, // HOSTILE
+            {0.55f, 1.00f, 0.50f}, // PASSIVE
+            {0.85f, 0.72f, 0.45f}, // FUZZY (sand)
+            {0.35f, 0.42f, 1.00f}, // CAVITY
+            {0.88f, 0.88f, 0.92f}, // METAL
+    };
+    private static final float[] UNKNOWN = {0.6f, 0.6f, 0.6f};
+
+    private SeismicOverlayStyle() {}
+
+    public static float[] rgb(byte kind) {
+        return SeismicMarker.validKind(kind) ? RGB[kind].clone() : UNKNOWN.clone();
+    }
+
+    public static float alpha(int clientTicks, float partialTick) {
+        float p = Float.isFinite(partialTick) ? Math.max(0f, Math.min(1f, partialTick)) : 0f;
+        double phase = ((Math.floorMod(clientTicks, PULSE_TICKS) + p) / PULSE_TICKS) * 2.0 * Math.PI;
+        float wave = (float) (0.5 - 0.5 * Math.cos(phase));
+        return MIN_ALPHA + (MAX_ALPHA - MIN_ALPHA) * wave;
+    }
+
+    /** {minX, minY, minZ, maxX, maxY, maxZ}: the marker's x/z is its centre, y its bottom. */
+    public static double[] bounds(SeismicMarker m) {
+        double hw = m.width() / 2.0;
+        return new double[]{m.x() - hw, m.y(), m.z() - hw, m.x() + hw, m.y() + m.height(), m.z() + hw};
+    }
+}
+```
+
+Run the two pure tests: Expected PASS (6 + 4). Prove `bendingUiAndVoiceAreNeverDucked` can fail: remove `"players"` from `KEPT_SOURCES` → red; restore. Prove `alphaPulsesOnClientTicksWithinItsBounds` can fail: replace `Math.floorMod(clientTicks, PULSE_TICKS)` with `clientTicks` and `PULSE_TICKS` in the divisor with `PULSE_TICKS * 3` → red (not periodic); restore.
+
+- [ ] **Step 3: The ducking wrapper and the ducker**
+
+`src/main/java/com/avatarbending/client/earth/DuckedSoundInstance.java`:
+
+```java
+package com.avatarbending.client.earth;
+
+import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.AudioStream;
+import net.minecraft.client.sounds.SoundBufferLibrary;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.client.sounds.WeighedSoundEvents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
+
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * A non-tickable sound played quieter while seismic sense is on (earth spec 8). Everything is
+ * delegated, including {@code resolve} (which picks the delegate's {@code Sound}) and Forge's
+ * {@code getStream}; only {@link #getVolume} is scaled. A factor outside (0, 1] is ignored, so
+ * ducking can never amplify.
+ */
+public final class DuckedSoundInstance implements SoundInstance {
+    private final SoundInstance delegate;
+    private final float factor;
+
+    public DuckedSoundInstance(SoundInstance delegate, float factor) {
+        this.delegate = delegate;
+        this.factor = Float.isFinite(factor) && factor > 0f && factor <= 1f ? factor : 1f;
+    }
+
+    public SoundInstance delegate() { return delegate; }
+
+    @Override public ResourceLocation getLocation() { return delegate.getLocation(); }
+    @Override public WeighedSoundEvents resolve(SoundManager manager) { return delegate.resolve(manager); }
+    @Override public Sound getSound() { return delegate.getSound(); }
+    @Override public SoundSource getSource() { return delegate.getSource(); }
+    @Override public boolean isLooping() { return delegate.isLooping(); }
+    @Override public boolean isRelative() { return delegate.isRelative(); }
+    @Override public int getDelay() { return delegate.getDelay(); }
+    @Override public float getVolume() { return delegate.getVolume() * factor; }
+    @Override public float getPitch() { return delegate.getPitch(); }
+    @Override public double getX() { return delegate.getX(); }
+    @Override public double getY() { return delegate.getY(); }
+    @Override public double getZ() { return delegate.getZ(); }
+    @Override public SoundInstance.Attenuation getAttenuation() { return delegate.getAttenuation(); }
+    @Override public boolean canStartSilent() { return delegate.canStartSilent(); }
+    @Override public boolean canPlaySound() { return delegate.canPlaySound(); }
+
+    @Override
+    public CompletableFuture<AudioStream> getStream(SoundBufferLibrary library, Sound sound, boolean looping) {
+        return delegate.getStream(library, sound, looping);
+    }
+}
+```
+
+`src/main/java/com/avatarbending/client/earth/SeismicSoundDucker.java`:
+
+```java
+package com.avatarbending.client.earth;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.core.earth.SeismicDucking;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.resources.sounds.TickableSoundInstance;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.sound.PlaySoundEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Earth spec 8: every other ambient sound is ducked while the local player's seismic sense is on. */
+@Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
+public final class SeismicSoundDucker {
+    private SeismicSoundDucker() {}
+
+    @SubscribeEvent
+    public static void onPlaySound(PlaySoundEvent event) {
+        SoundInstance sound = event.getSound();
+        if (sound == null || sound instanceof DuckedSoundInstance) return;
+        boolean ducks = SeismicDucking.ducks(ClientSeismicState.model().active(), sound.getSource().getName(),
+                sound instanceof TickableSoundInstance, sound.getLocation().toString());
+        if (ducks) event.setSound(new DuckedSoundInstance(sound, SeismicDucking.DUCKED_VOLUME));
+    }
+}
+```
+
+Run: `... test --tests "*DuckedSoundInstanceTest*" --console=plain` → PASS (2). Prove `volumeIsScaledEverythingElsePassesThrough` can fail: return `delegate.getVolume()` unscaled → red; restore.
+
+- [ ] **Step 4: The no-depth line render type and the overlay renderer**
+
+`src/main/java/com/avatarbending/client/earth/SeismicRenderTypes.java`:
+
+```java
+package com.avatarbending.client.earth;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+
+import java.util.OptionalDouble;
+
+/**
+ * The seismic overlay's line type: vanilla's lines shader, translucent, depth test ALWAYS (GL
+ * 519) so boxes show through walls and dust, colour-only writes (no depth write). Built only from
+ * public RenderStateShard constructors (verified against the 1.20.1 mapped jar); every GL state
+ * the shards change is restored by their own clear runnables (blend off + default blend func;
+ * the depth shard restores LEQUAL).
+ */
+public final class SeismicRenderTypes {
+    private static final int GL_ALWAYS = 519;
+
+    private static final RenderType LINES = RenderType.create("avatarbending_seismic_lines",
+            DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES, 4096, false, false,
+            RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getRendertypeLinesShader))
+                    .setLineState(new RenderStateShard.LineStateShard(OptionalDouble.of(2.0)))
+                    .setTransparencyState(new RenderStateShard.TransparencyStateShard("avatarbending_seismic_translucent",
+                            () -> {
+                                RenderSystem.enableBlend();
+                                RenderSystem.defaultBlendFunc();
+                            },
+                            () -> {
+                                RenderSystem.disableBlend();
+                                RenderSystem.defaultBlendFunc();
+                            }))
+                    .setDepthTestState(new RenderStateShard.DepthTestStateShard("always", GL_ALWAYS))
+                    .setWriteMaskState(new RenderStateShard.WriteMaskStateShard(true, false))
+                    .createCompositeState(false));
+
+    private SeismicRenderTypes() {}
+
+    public static RenderType lines() {
+        return LINES;
+    }
+}
+```
+
+`src/main/java/com/avatarbending/client/earth/SeismicOverlayRenderer.java`:
+
+```java
+package com.avatarbending.client.earth;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.core.earth.SeismicMarker;
+import com.avatarbending.core.earth.SeismicOverlayModel;
+import com.avatarbending.core.earth.SeismicOverlayStyle;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.List;
+
+/**
+ * Draws seismic sense's markers (earth spec #12: "marking entities, blocks and cavities through
+ * walls and dust") after translucent blocks, in camera-relative space, as wire boxes. Boxes are
+ * volumes, so they read from every view angle (no flat band seen edge-on). One draw batch, ended
+ * explicitly so no other render type shares the no-depth state.
+ */
+@Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
+public final class SeismicOverlayRenderer {
+    private SeismicOverlayRenderer() {}
+
+    @SubscribeEvent
+    public static void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        SeismicOverlayModel model = ClientSeismicState.model();
+        if (!model.active()) return;
+        List<SeismicMarker> markers = model.markers();
+        if (markers.isEmpty()) return;
+
+        Vec3 cam = event.getCamera().getPosition();
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        VertexConsumer lines = buffers.getBuffer(SeismicRenderTypes.lines());
+        float alpha = SeismicOverlayStyle.alpha(ClientSeismicState.ticks(), event.getPartialTick());
+
+        pose.pushPose();
+        pose.translate(-cam.x, -cam.y, -cam.z);
+        for (SeismicMarker m : markers) {
+            if (!m.finite()) continue;
+            double[] b = SeismicOverlayStyle.bounds(m);
+            float[] c = SeismicOverlayStyle.rgb(m.kind());
+            LevelRenderer.renderLineBox(pose, lines, b[0], b[1], b[2], b[3], b[4], b[5], c[0], c[1], c[2], alpha);
+        }
+        pose.popPose();
+        buffers.endBatch(SeismicRenderTypes.lines());
+    }
+}
+```
+
+In `src/main/java/com/avatarbending/client/earth/ClientSeismicState.java` (Task 16), add a tick counter: a field `private static int ticks;`, increment it in `onClientTick` when `event.phase == TickEvent.Phase.END` (next to `MODEL.tick()`), and add:
+
+```java
+    /** Client ticks since start (20 Hz), for the overlay pulse; never frame-counted. */
+    public static int ticks() {
+        return ticks;
+    }
+```
+
+In `src/main/java/com/avatarbending/world/earth/SeismicSenseBehaviour.java` (Task 16), change the per-scan cue to spec 8's ping (3D registers `earth.seismic_sense.ping`):
+
+```java
+            EarthSoundCues.play(player.serverLevel(), player.position(), "seismic_sense", "ping", 0.15f, 1.6f);
+```
+
+- [ ] **Step 5: Build, boundary test, and one runClient log check**
+
+Run: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew build --console=plain`
+Expected: BUILD SUCCESSFUL; `ClientBoundaryTest` green (`core/earth/SeismicDucking`, `SeismicOverlayStyle` import nothing from `client` or `net.minecraft`).
+
+Temporary hook (remove before commit). In `SeismicRenderTypes`, add:
+
+```java
+    // TEMP Task 17 log check - remove before commit
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = com.avatarbending.AvatarBending.MODID,
+            bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD, value = net.minecraftforge.api.distmarker.Dist.CLIENT)
+    public static final class TempCheck {
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void onClientSetup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) {
+            com.avatarbending.AvatarBending.LOGGER.info("SEISMIC-CHECK render type ready: {}", lines());
+        }
+    }
+```
+
+Run: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew runClient --console=plain` in the background. Once `run/logs/latest.log` contains the `SEISMIC-CHECK` line and `Sound engine started`, stop the client with a process kill. Find the PID with `tasklist | grep -i java`, then run `taskkill //F //PID <pid>`. This is a process kill, not desktop control, and the lock is released when the command ends. Then:
+
+```bash
+grep -n "SEISMIC-CHECK" run/logs/latest.log
+grep -n -i "avatarbending" run/logs/latest.log | grep -i -E "error|exception" || echo "no avatarbending errors"
+```
+
+Expected: one `SEISMIC-CHECK render type ready: ...` line containing `avatarbending_seismic_lines`, and `no avatarbending errors`. Delete `TempCheck`, then `git diff src/main/java/com/avatarbending/client/earth/SeismicRenderTypes.java` must show only the final file (no `TempCheck`). Report the two grep outputs.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src/main/java/com/avatarbending/core/earth/SeismicDucking.java src/main/java/com/avatarbending/core/earth/SeismicOverlayStyle.java src/main/java/com/avatarbending/client/earth/SeismicRenderTypes.java src/main/java/com/avatarbending/client/earth/SeismicOverlayRenderer.java src/main/java/com/avatarbending/client/earth/DuckedSoundInstance.java src/main/java/com/avatarbending/client/earth/SeismicSoundDucker.java src/main/java/com/avatarbending/client/earth/ClientSeismicState.java src/main/java/com/avatarbending/world/earth/SeismicSenseBehaviour.java src/test/java/com/avatarbending/core/earth/SeismicDuckingTest.java src/test/java/com/avatarbending/core/earth/SeismicOverlayStyleTest.java src/test/java/com/avatarbending/client/earth/DuckedSoundInstanceTest.java
+git commit -m "feat(earth): draw the seismic overlay through walls and duck ambient sound while it is on
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+### Task 18: Metalbending (#13) — hurl metal, cable grapple, ironshard cloud, creeping metal, metal armor, line skating
+
+Earth spec ability 13, **Metalbending**. Canon *metal levitation*, *hurl metal*, *creeping metal*, *ironshard cloud*, *metal cables* / *line skating*, *metal armor*. Inputs:
+- L: levitate and hurl metal. With a cable spool equipped, a grapple instead.
+- Hold: **ironshard cloud**, a fan of metal shards.
+- R: **creeping metal**. Squeeze a metal surface so a ripple of warped metal races along it to the target.
+- Shift: **metal armor** from carried ingots or plates. With cables, **line skating** along wires and roof edges.
+
+Toph escaping Xin Fu's cage; Republic City police on the power lines; Kuvira's shard cloud. Metal is bent only by players who learned the `avatarbending:metalbending` family. That is the engine's `hasLearned(family)` check plus `EarthWorldEdit.beginMetal` for block writes, both from Task 2. Netherite (platinum) is never bent by anyone, because 3A's tags classify it `NEVER`.
+
+**Ruling (sources):** "hurl metal" lifts a real metal-tag block: the aimed one within 6 blocks, otherwise the nearest metal block with air above within 3 blocks of the feet. The block is taken out of the world through a metalbender session and lands as a real block, like Earth Fists' rock. The ironshard cloud uses carried iron first (1 iron ingot, or up to 6 iron nuggets). Otherwise it shatters the aimed metal block. Shards are consumed and are phantom (they never become blocks), so a shattered block is gone: earthbending is not a farm (spec 2.2). Cost if wrong: one source rule.
+
+**Ruling (cable grapple):** the cable is not an entity. With `EarthItems.METAL_CABLE_SPOOL` in either hand, L casts a 24-block line. If it hits a block, the bender is pulled toward the hit point at up to 2.0 blocks/tick with a 0.25 lift, and fall distance resets. Nothing is consumed (the cable retracts). This is a labelled deviation: the canon cable is a visible line, and drawing one is deferred. Cost if wrong: grapple feel.
+
+**Ruling (creeping metal is not a world edit):** Minecraft blocks cannot be warped. The ripple is metal dust and a groan racing one block per tick along a face-connected path of metal-tag blocks (pure BFS, `MetalRipple`, at most 256 cells searched). The path runs from the metal the bender stands on (or the aimed metal within 6) to metal under or beside the target. When the ripple arrives the target takes 6 earth damage (× release) and is cuffed (`EarthBindings.Kind.ROCK_CUFFS`, 40 ticks), because the metal snapped around their feet. With no unbroken metal path, nothing happens. Netherite is not a path. Cost if wrong: a deviation (no permanent warping) and one damage constant.
+
+**Ruling (metal armor):** the armor is made of carried ingots that are **not consumed**. Points are 2 per ingot-equivalent: an iron ingot is 1, a meteorite ingot 2 (3D's `METEORITE_INGOT`, the canon meteorite metal), capped at 4 equivalents (8 armor points, +0.4 knockback resistance). The `METAL_ARMOR` status re-counts carried ingots every 20 ticks and ends when none are left, because the armor is the metal on you. Cost if wrong: one consume call if the armor should eat its metal.
+
+**Ruling (line skating):** while `LINE_SKATING` is active and a cable spool is held, the bender rides any line under the feet with gravity held, at 0.7 blocks/tick along the horizontal look. A line is a metal-tag block such as chains, iron bars or rails (3A's tag lists `minecraft:chain` and `minecraft:iron_bars`), or any `#minecraft:rails`. Sneaking lets go. Cost if wrong: speed tuning.
+
+**Deferred (declared):** *liquid metal whip* and *metal arm hook* are listed among the spec's canon techniques but have no input in the spec's Inputs column; they are not implemented (see `## Deferred`).
+
+**Files:**
+- Create: `src/main/java/com/avatarbending/core/earth/MetalRipple.java`
+- Create: `src/main/java/com/avatarbending/core/earth/MetalArmorRule.java`
+- Create: `src/main/java/com/avatarbending/core/earth/ShardFan.java`
+- Create: `src/main/java/com/avatarbending/world/earth/MetalArmorBehaviour.java`
+- Create: `src/main/java/com/avatarbending/world/earth/LineSkatingBehaviour.java`
+- Create: `src/main/java/com/avatarbending/world/earth/Metal.java` (metal sources, carried-iron helpers)
+- Modify: `src/main/java/com/avatarbending/world/earth/EarthSetup.java`
+- Modify (3D's file; append): `src/main/java/com/avatarbending/registry/EarthEntities.java` (`EARTH_SHARD`)
+- Modify: `src/main/java/com/avatarbending/client/earth/EarthRenderers.java`
+- Create: `src/main/java/com/avatarbending/ability/earth/Metalbending.java`, `MetalbendingCreepingMetal.java`, `MetalbendingMetalArmor.java`
+- Modify: `src/main/java/com/avatarbending/ability/earth/EarthAbilities.java`
+- Modify (append): `src/main/resources/assets/avatarbending/lang/en_us.json`
+- Create: `src/main/java/com/avatarbending/gametest/earth/MetalbendingGameTests.java`
+- Test: `src/test/java/com/avatarbending/core/earth/MetalRippleTest.java`, `MetalArmorRuleTest.java`, `ShardFanTest.java`
+- Test: `src/test/java/com/avatarbending/ability/earth/MetalbendingDefinitionTest.java`
+
+**Interfaces:**
+- Consumes: Task 2 `EarthWorldEdit.beginMetal`, `EarthEditSession.isMetal/canBend/take`; Task 3 `EarthBlockConstruct` (`create`, `damage`, `rise`, `hurl`, `phantom`, `resolves`), `EarthDamage.source`, `EarthParticles.crumble`, `EarthScheduler.schedule`, `EarthBindings.bind`, `EarthSoundCues`; Task 4 `EarthAbility`, `EarthRules`, `EarthCastContext`; Task 13 `EarthStatuses`, `EarthStatus.METAL_ARMOR/LINE_SKATING`, `EarthGravity`; A2 `EarthBlockTags.of/canBend`; D3 `Targeting.raycastBlock/raycastEntity`; E2 `EarthItems.METAL_CABLE_SPOOL`, `METEORITE_INGOT`; E5 `earth.metalbending.cable_zip`, `earth.hero.metal_groan_ping`.
+- Produces:
+  - `MetalRipple.MAX_NODES` (256), `interface Cells { boolean metal(int x, int y, int z); }`, `path(int[] start, int[] goal, Cells, int maxNodes) -> List<int[]>` (start first; empty when unreachable).
+  - `MetalArmorRule.MAX_EQUIVALENTS` (4), `points(int ironIngots, int meteoriteIngots)`, `knockbackResistance(int points)`.
+  - `ShardFan.directions(float yawDeg, float pitchDeg, int count, float spreadDeg) -> List<double[]>` (unit vectors).
+  - `Metal.source(ServerPlayer, EarthEditSession, double reach)`, `Metal.aimed(ServerPlayer, EarthEditSession, double reach)`, `Metal.holdsSpool(Player)`, `Metal.count(Player, Item)`, `Metal.consume(Player, Item, int max)`, `Metal.isLine(Level, BlockPos)`, `Metal.isRippleMetal(Level, BlockPos)`.
+  - `EarthEntities.EARTH_SHARD` (`EntityType<EarthBlockConstruct>`, 0.25 x 0.25).
+  - ids `avatarbending:metalbending` (MASTER, 10 chi, 20 t), `avatarbending:metalbending_creeping_metal` (MASTER, MODIFIER, 14 chi, 60 t), `avatarbending:metalbending_metal_armor` (MASTER, SHIFT, 16 chi, 200 t).
+
+- [ ] **Step 1: Write the failing pure and definition tests**
+
+`src/test/java/com/avatarbending/core/earth/MetalRippleTest.java`:
+
+```java
+package com.avatarbending.core.earth;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MetalRippleTest {
+    private static MetalRipple.Cells line(int fromZ, int toZ, int... gaps) {
+        Set<Integer> holes = new HashSet<>();
+        for (int g : gaps) holes.add(g);
+        return (x, y, z) -> x == 0 && y == 0 && z >= fromZ && z <= toZ && !holes.contains(z);
+    }
+
+    @Test
+    void theRippleRacesAlongAnUnbrokenLine() {
+        List<int[]> path = MetalRipple.path(new int[]{0, 0, 0}, new int[]{0, 1, 8}, line(0, 8), MetalRipple.MAX_NODES);
+        assertFalse(path.isEmpty());
+        assertArrayEquals(new int[]{0, 0, 0}, path.get(0));
+        int[] last = path.get(path.size() - 1);
+        assertTrue(Math.abs(last[2] - 8) <= 1, "it ends under or beside the target");
+        assertEquals(path.size() - 1, Math.abs(last[2]), "shortest path, one cell per step");
+    }
+
+    @Test
+    void aGapBreaksTheRipple() {
+        assertTrue(MetalRipple.path(new int[]{0, 0, 0}, new int[]{0, 1, 8}, line(0, 8, 4), MetalRipple.MAX_NODES).isEmpty());
+    }
+
+    @Test
+    void theSearchIsBounded() {
+        MetalRipple.Cells everything = (x, y, z) -> y == 0;
+        assertTrue(MetalRipple.path(new int[]{0, 0, 0}, new int[]{0, 1, 500}, everything, MetalRipple.MAX_NODES).isEmpty());
+    }
+
+    @Test
+    void theStartMustBeMetal() {
+        assertTrue(MetalRipple.path(new int[]{5, 5, 5}, new int[]{0, 1, 3}, line(0, 8), MetalRipple.MAX_NODES).isEmpty());
+    }
+}
+```
+
+`src/test/java/com/avatarbending/core/earth/MetalArmorRuleTest.java`:
+
+```java
+package com.avatarbending.core.earth;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MetalArmorRuleTest {
+    @Test
+    void meteoriteMetalCountsDouble() {
+        assertEquals(8, MetalArmorRule.points(2, 1));
+        assertEquals(4, MetalArmorRule.points(0, 1));
+        assertEquals(2, MetalArmorRule.points(1, 0));
+    }
+
+    @Test
+    void armorIsCappedAndNeverNegative() {
+        assertEquals(8, MetalArmorRule.points(64, 64));
+        assertEquals(0, MetalArmorRule.points(0, 0));
+        assertEquals(0, MetalArmorRule.points(-3, -1));
+        assertEquals(0.4f, MetalArmorRule.knockbackResistance(8), 1e-6);
+    }
+}
+```
+
+`src/test/java/com/avatarbending/core/earth/ShardFanTest.java`:
+
+```java
+package com.avatarbending.core.earth;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ShardFanTest {
+    @Test
+    void aFanOfUnitVectorsCentredOnTheLook() {
+        List<double[]> fan = ShardFan.directions(0f, 0f, 6, 30f);
+        assertEquals(6, fan.size());
+        double sumX = 0;
+        for (double[] d : fan) {
+            assertEquals(1.0, Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), 1e-6);
+            assertTrue(d[2] > 0.8, "yaw 0 looks along +Z");
+            sumX += d[0];
+        }
+        assertEquals(0.0, sumX, 1e-6, "symmetric about the look");
+    }
+
+    @Test
+    void countIsBounded() {
+        assertEquals(1, ShardFan.directions(0f, 0f, 0, 30f).size());
+        assertEquals(ShardFan.MAX_SHARDS, ShardFan.directions(0f, 0f, 500, 30f).size());
+    }
+}
+```
+
+`src/test/java/com/avatarbending/ability/earth/MetalbendingDefinitionTest.java`:
+
+```java
+package com.avatarbending.ability.earth;
+
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.Ability;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.MasteryTier;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MetalbendingDefinitionTest {
+    @Test
+    void metalbendingIsAMasterFamilyOfThree() {
+        Abilities.bootstrap();
+        Ability root = Abilities.REGISTRY.get("avatarbending:metalbending").orElseThrow();
+        assertEquals(MasteryTier.MASTER, root.requiredTier());
+        assertEquals(AbilityVariant.PRIMARY, root.variant());
+        Ability creep = Abilities.REGISTRY.get("avatarbending:metalbending_creeping_metal").orElseThrow();
+        assertEquals(AbilityVariant.MODIFIER, creep.variant());
+        assertEquals("avatarbending:metalbending", creep.family());
+        Ability armor = Abilities.REGISTRY.get("avatarbending:metalbending_metal_armor").orElseThrow();
+        assertEquals(AbilityVariant.SHIFT, armor.variant());
+        assertEquals("avatarbending:metalbending", armor.family());
+    }
+}
+```
+
+Run: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew test --tests "*MetalRippleTest*" --tests "*MetalArmorRuleTest*" --tests "*ShardFanTest*" --tests "*MetalbendingDefinitionTest*" --console=plain`
+Expected: FAIL (missing classes).
+
+- [ ] **Step 2: The pure rules**
+
+`src/main/java/com/avatarbending/core/earth/MetalRipple.java`:
+
+```java
+package com.avatarbending.core.earth;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Creeping metal's path (earth spec #13 R: "a ripple of warped metal races along [a metal
+ * surface] to the target"): the shortest face-connected path through metal cells from the start
+ * to any metal cell under or beside the goal (|dx| <= 1, |dz| <= 1, goalY - 1 <= y <= goalY).
+ * Breadth-first, bounded by {@code maxNodes} visited cells. Pure.
+ */
+public final class MetalRipple {
+    public static final int MAX_NODES = 256;
+
+    @FunctionalInterface
+    public interface Cells {
+        boolean metal(int x, int y, int z);
+    }
+
+    private static final int[][] STEPS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+
+    private MetalRipple() {}
+
+    public static List<int[]> path(int[] start, int[] goal, Cells cells, int maxNodes) {
+        if (!cells.metal(start[0], start[1], start[2])) return List.of();
+        Map<Long, Long> parent = new HashMap<>();
+        ArrayDeque<int[]> queue = new ArrayDeque<>();
+        long s = key(start[0], start[1], start[2]);
+        parent.put(s, s);
+        queue.add(start.clone());
+        int visited = 0;
+        while (!queue.isEmpty() && visited < Math.max(1, maxNodes)) {
+            int[] c = queue.poll();
+            visited++;
+            if (arrived(c, goal)) return unwind(parent, key(c[0], c[1], c[2]));
+            for (int[] d : STEPS) {
+                int x = c[0] + d[0], y = c[1] + d[1], z = c[2] + d[2];
+                long k = key(x, y, z);
+                if (parent.containsKey(k) || !cells.metal(x, y, z)) continue;
+                parent.put(k, key(c[0], c[1], c[2]));
+                queue.add(new int[]{x, y, z});
+            }
+        }
+        return List.of();
+    }
+
+    private static boolean arrived(int[] c, int[] goal) {
+        return Math.abs(c[0] - goal[0]) <= 1 && Math.abs(c[2] - goal[2]) <= 1 && c[1] >= goal[1] - 1 && c[1] <= goal[1];
+    }
+
+    private static List<int[]> unwind(Map<Long, Long> parent, long end) {
+        List<int[]> out = new ArrayList<>();
+        long k = end;
+        while (true) {
+            out.add(unkey(k));
+            long p = parent.get(k);
+            if (p == k) break;
+            k = p;
+        }
+        Collections.reverse(out);
+        return out;
+    }
+
+    private static long key(int x, int y, int z) {
+        return ((long) (x & 0x3FFFFFF) << 38) | ((long) (z & 0x3FFFFFF) << 12) | (y & 0xFFF);
+    }
+
+    private static int[] unkey(long k) {
+        int x = (int) (k >> 38);
+        int z = (int) (k << 26 >> 38);
+        int y = (int) (k << 52 >> 52);
+        return new int[]{x, y, z};
+    }
+}
+```
+
+(The key packs x and z in 26 bits and y in 12 bits, signed, the same layout as vanilla `BlockPos.asLong`, so negative coordinates round-trip.)
+
+`src/main/java/com/avatarbending/core/earth/MetalArmorRule.java`:
+
+```java
+package com.avatarbending.core.earth;
+
+/**
+ * Metal armor (earth spec #13 shift: "metal armor from carried ingots or plates"): 2 armor
+ * points per ingot-equivalent (iron 1, meteorite 2 — the canon sky metal), at most 4 equivalents.
+ */
+public final class MetalArmorRule {
+    public static final int MAX_EQUIVALENTS = 4;
+    public static final int POINTS_PER_EQUIVALENT = 2;
+
+    private MetalArmorRule() {}
+
+    public static int points(int ironIngots, int meteoriteIngots) {
+        int eq = Math.max(0, ironIngots) + 2 * Math.max(0, meteoriteIngots);
+        return Math.min(eq, MAX_EQUIVALENTS) * POINTS_PER_EQUIVALENT;
+    }
+
+    public static float knockbackResistance(int points) {
+        return Math.max(0, Math.min(points, MAX_EQUIVALENTS * POINTS_PER_EQUIVALENT)) * 0.05f;
+    }
+}
+```
+
+`src/main/java/com/avatarbending/core/earth/ShardFan.java`:
+
+```java
+package com.avatarbending.core.earth;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** The ironshard cloud's fan (Kuvira): {@code count} unit directions spread evenly in yaw about the look. */
+public final class ShardFan {
+    public static final int MAX_SHARDS = 12;
+
+    private ShardFan() {}
+
+    public static List<double[]> directions(float yawDeg, float pitchDeg, int count, float spreadDeg) {
+        int n = Math.max(1, Math.min(count, MAX_SHARDS));
+        float spread = Float.isFinite(spreadDeg) ? Math.max(0f, Math.min(spreadDeg, 90f)) : 0f;
+        List<double[]> out = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            double offset = n == 1 ? 0 : -spread / 2.0 + spread * i / (n - 1);
+            double yaw = Math.toRadians(yawDeg + offset);
+            double pitch = Math.toRadians(pitchDeg);
+            // Minecraft look vector: x = -sin(yaw)cos(pitch), y = -sin(pitch), z = cos(yaw)cos(pitch)
+            out.add(new double[]{-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)});
+        }
+        return out;
+    }
+}
+```
+
+Run the three pure tests: Expected PASS (4 + 2 + 2). Prove `aGapBreaksTheRipple` can fail: make `cells.metal` checks skip the neighbour test (replace `!cells.metal(x, y, z)` with `false`) → red; restore. Prove `meteoriteMetalCountsDouble` can fail: change `2 * Math.max(0, meteoriteIngots)` to `Math.max(0, meteoriteIngots)` → red; restore.
+
+- [ ] **Step 3: Metal helpers, the shard entity type, the two status behaviours**
+
+`src/main/java/com/avatarbending/world/earth/Metal.java`:
+
+```java
+package com.avatarbending.world.earth;
+
+import com.avatarbending.core.earth.EarthMatter;
+import com.avatarbending.primitive.Targeting;
+import com.avatarbending.registry.EarthItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import org.jetbrains.annotations.Nullable;
+
+/** Metalbending's world helpers: metal sources, carried iron, lines and ripple cells. Netherite is never metal here (3A: platinum = NEVER). */
+public final class Metal {
+    private Metal() {}
+
+    /** The aimed metal block within {@code reach} that this (metalbender) session may bend, or null. */
+    @Nullable
+    public static BlockPos aimed(ServerPlayer p, EarthEditSession s, double reach) {
+        BlockHitResult hit = Targeting.raycastBlock(p, reach);
+        if (hit.getType() != HitResult.Type.BLOCK) return null;
+        BlockPos pos = hit.getBlockPos();
+        return s.isMetal(pos) && s.canBend(pos) ? pos.immutable() : null;
+    }
+
+    /** The aimed metal, else the nearest bendable metal block with air above within 3 of the feet. */
+    @Nullable
+    public static BlockPos source(ServerPlayer p, EarthEditSession s, double reach) {
+        BlockPos aimed = aimed(p, s, reach);
+        if (aimed != null) return aimed;
+        Level level = p.level();
+        BlockPos under = BlockPos.containing(p.getX(), p.getY() - 0.2, p.getZ());
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                for (int dy = 1; dy >= -1; dy--) {
+                    BlockPos c = under.offset(dx, dy, dz);
+                    if (c.equals(under) || !s.isMetal(c) || !s.canBend(c) || !level.getBlockState(c.above()).isAir()) continue;
+                    double d = c.distSqr(under);
+                    if (d < bestD) {
+                        bestD = d;
+                        best = c.immutable();
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    public static boolean holdsSpool(Player p) {
+        return p.isHolding(EarthItems.METAL_CABLE_SPOOL.get());
+    }
+
+    public static int count(Player p, Item item) {
+        return p.getInventory().countItem(item);
+    }
+
+    /** Removes up to {@code max} of {@code item} from the inventory; returns how many were removed. */
+    public static int consume(Player p, Item item, int max) {
+        Inventory inv = p.getInventory();
+        int left = max;
+        for (int i = 0; i < inv.getContainerSize() && left > 0; i++) {
+            ItemStack stack = inv.getItem(i);
+            if (!stack.is(item)) continue;
+            int take = Math.min(left, stack.getCount());
+            stack.shrink(take);
+            left -= take;
+        }
+        return max - left;
+    }
+
+    /** A line for line skating: a metal-tag block (chains, bars, rails...) or any rail. */
+    public static boolean isLine(Level level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        if (s.isAir()) return false;
+        return s.is(BlockTags.RAILS) || EarthBlockTags.of(level, pos, s) == EarthMatter.Bendability.METAL;
+    }
+
+    /** A cell creeping metal can travel through: metal a metalbender may bend (never netherite, never a block entity). */
+    public static boolean isRippleMetal(Level level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        return !s.isAir() && EarthBlockTags.of(level, pos, s) == EarthMatter.Bendability.METAL
+                && EarthBlockTags.canBend(level, pos, s, true);
+    }
+}
+```
+
+Append to `src/main/java/com/avatarbending/registry/EarthEntities.java` (3D's file; after the last field):
+
+```java
+    /** Plan 3B Task 18: ironshard-cloud shards (an EarthBlockConstruct drawn at a quarter block). */
+    public static final RegistryObject<EntityType<EarthBlockConstruct>> EARTH_SHARD =
+            ENTITIES.register("earth_shard", () -> EntityType.Builder
+                    .<EarthBlockConstruct>of(EarthBlockConstruct::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(64).updateInterval(1)
+                    .build(com.avatarbending.AvatarBending.MODID + ":earth_shard"));
+```
+
+In `EarthRenderers.register` add (the block renderer scales the carried block to the entity box, P-15):
+
+```java
+        event.registerEntityRenderer(EarthEntities.EARTH_SHARD.get(), EarthBlockConstructRenderer::new);
+```
+
+`src/main/java/com/avatarbending/world/earth/MetalArmorBehaviour.java`:
+
+```java
+package com.avatarbending.world.earth;
+
+import com.avatarbending.core.earth.EarthStatus;
+import com.avatarbending.core.earth.MetalArmorRule;
+import com.avatarbending.registry.EarthItems;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Items;
+
+import java.util.UUID;
+
+/**
+ * Metal armor (earth spec #13 shift): armor and knockback resistance from the ingots the bender
+ * carries (they are the armor; not consumed). Re-counted every 20 ticks; ends with no metal left.
+ */
+public final class MetalArmorBehaviour implements StatusBehaviour {
+    static final UUID ARMOR_ID = UUID.fromString("3f6a1c52-1b7e-4b8e-9a41-6d0c2e7f9a11");
+    static final UUID KNOCKBACK_ID = UUID.fromString("3f6a1c52-1b7e-4b8e-9a41-6d0c2e7f9a12");
+
+    public static int carriedPoints(ServerPlayer player) {
+        return MetalArmorRule.points(Metal.count(player, Items.IRON_INGOT), Metal.count(player, EarthItems.METEORITE_INGOT.get()));
+    }
+
+    @Override
+    public void start(ServerPlayer player, float magnitude) {
+        apply(player, Math.round(magnitude));
+    }
+
+    @Override
+    public void tick(ServerPlayer player, float magnitude) {
+        if (player.tickCount % 20 != 0) return;
+        int points = carriedPoints(player);
+        if (points <= 0) {
+            EarthStatuses.clear(player, EarthStatus.METAL_ARMOR);
+            return;
+        }
+        apply(player, points);
+    }
+
+    @Override
+    public void end(ServerPlayer player) {
+        remove(player);
+    }
+
+    private static void apply(ServerPlayer player, int points) {
+        remove(player);
+        AttributeInstance armor = player.getAttribute(Attributes.ARMOR);
+        if (armor != null) {
+            armor.addTransientModifier(new AttributeModifier(ARMOR_ID, "avatarbending metal armor", points,
+                    AttributeModifier.Operation.ADDITION));
+        }
+        AttributeInstance kb = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kb != null) {
+            kb.addTransientModifier(new AttributeModifier(KNOCKBACK_ID, "avatarbending metal armor",
+                    MetalArmorRule.knockbackResistance(points), AttributeModifier.Operation.ADDITION));
+        }
+    }
+
+    private static void remove(ServerPlayer player) {
+        AttributeInstance armor = player.getAttribute(Attributes.ARMOR);
+        if (armor != null) armor.removeModifier(ARMOR_ID);
+        AttributeInstance kb = player.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kb != null) kb.removeModifier(KNOCKBACK_ID);
+    }
+}
+```
+
+`src/main/java/com/avatarbending/world/earth/LineSkatingBehaviour.java`:
+
+```java
+package com.avatarbending.world.earth;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Line skating (earth spec #13 shift with cables; Republic City police on the power lines): with
+ * a cable spool held, ride a line (chain, bars, rail, any metal) under the feet along the
+ * horizontal look, gravity held. Sneaking or leaving the line lets go.
+ */
+public final class LineSkatingBehaviour implements StatusBehaviour {
+    static final double SPEED = 0.7;
+
+    @Override
+    public void tick(ServerPlayer player, float magnitude) {
+        BlockPos under = BlockPos.containing(player.getX(), player.getY() - 0.2, player.getZ());
+        boolean onLine = Metal.holdsSpool(player) && !player.isShiftKeyDown()
+                && (Metal.isLine(player.level(), under) || Metal.isLine(player.level(), under.below()));
+        if (!onLine) {
+            EarthGravity.release(player);
+            return;
+        }
+        EarthGravity.hold(player);
+        Vec3 dir = EarthTargets.horizontalLook(player).scale(SPEED);
+        player.setDeltaMovement(dir.x, 0.0, dir.z);
+        player.hurtMarked = true;
+    }
+
+    @Override
+    public void end(ServerPlayer player) {
+        EarthGravity.release(player);
+    }
+}
+```
+
+In `EarthSetup.install()` add:
+
+```java
+        EarthStatuses.register(com.avatarbending.core.earth.EarthStatus.METAL_ARMOR, new MetalArmorBehaviour());
+        EarthStatuses.register(com.avatarbending.core.earth.EarthStatus.LINE_SKATING, new LineSkatingBehaviour());
+```
+
+- [ ] **Step 4: The three Metalbending abilities**
+
+`src/main/java/com/avatarbending/ability/earth/Metalbending.java`:
+
+```java
+package com.avatarbending.ability.earth;
+
+import com.avatarbending.ability.AbilityContext;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.EarthRules;
+import com.avatarbending.core.earth.ShardFan;
+import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.primitive.Targeting;
+import com.avatarbending.registry.EarthEntities;
+import com.avatarbending.world.earth.EarthCastContext;
+import com.avatarbending.world.earth.EarthEditSession;
+import com.avatarbending.world.earth.EarthParticles;
+import com.avatarbending.world.earth.EarthSoundCues;
+import com.avatarbending.world.earth.EarthWorldEdit;
+import com.avatarbending.world.earth.Metal;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Earth spec ability 13, <b>Metalbending</b> — canon <i>metal levitation</i>, <i>hurl metal</i>,
+ * <i>metal cables</i>, <i>ironshard cloud</i>. L: lift a real metal block and hurl it (it lands as
+ * a block); with a cable spool held, a grapple instead. Hold: the <b>ironshard cloud</b> — a fan
+ * of shards from carried iron, or from a shattered metal block. Only for players who learned the
+ * metalbending family; netherite (platinum) never bends.
+ *
+ * <p>Animation reference (P-3): the signature beat is a <b>squeeze</b> — both hands close slowly
+ * on nothing, forearms tensing, before anything moves (the seismic lock onto the trace earth in
+ * the metal). Hurl is a flat two-handed shove. Toph escaping Xin Fu's cage; Kuvira's shard cloud.
+ */
+public class Metalbending extends EarthAbility {
+    static final double REACH = 6.0;
+    static final float HURL_DAMAGE = 7f;
+    static final double GRAPPLE_RANGE = 24.0;
+    static final double GRAPPLE_SPEED = 2.0;
+    static final int SHARDS = 6;
+    static final float SHARD_DAMAGE = 3f;
+    static final float SHARD_SPREAD = 30f;
+
+    public Metalbending() {
+        super("metalbending", "metalbending", AbilityVariant.PRIMARY, MasteryTier.MASTER, 10f, 20);
+    }
+
+    @Override
+    public void execute(AbilityContext ctx) {
+        ServerPlayer player = ctx.player();
+        ServerLevel level = player.serverLevel();
+        float release = EarthCastContext.release(player);
+        if (EarthRules.held(ctx.charge())) {
+            ironshardCloud(player, level, release);
+        } else if (Metal.holdsSpool(player)) {
+            grapple(player, level);
+        } else {
+            hurl(player, level, release);
+        }
+    }
+
+    private void hurl(ServerPlayer player, ServerLevel level, float release) {
+        try (EarthEditSession s = EarthWorldEdit.beginMetal(level, player, id(), 1)) {
+            BlockPos source = Metal.source(player, s, EarthCastContext.range(player, REACH));
+            if (source == null) {
+                EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.4f, 0.6f);
+                return;
+            }
+            EarthEditSession.Take take = s.take(source, Direction.UP);
+            if (!take.construct()) return;
+            EarthParticles.crumble(level, Vec3.atCenterOf(source), take.state(), 8);
+            EarthBlockConstruct metal = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
+                    Vec3.atBottomCenterOf(source), take.state(), id(), 100);
+            metal.damage(EarthRules.scaled(HURL_DAMAGE, release), 0.8 * release).rise(3, 1.8);
+            if (take.phantom()) metal.phantom();
+        }
+        EarthSoundCues.hero(level, player.position(), "metal_groan_ping", 0.8f, 1.0f);
+    }
+
+    private void grapple(ServerPlayer player, ServerLevel level) {
+        BlockHitResult hit = Targeting.raycastBlock(player, GRAPPLE_RANGE);
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            EarthSoundCues.play(level, player.position(), "metalbending", "cable_crack", 0.5f, 1.4f);
+            return;
+        }
+        Vec3 to = hit.getLocation().subtract(player.position());
+        double distance = to.length();
+        if (distance < 1.5) return;
+        Vec3 pull = to.normalize().scale(Math.min(GRAPPLE_SPEED, 0.25 * distance)).add(0, 0.25, 0);
+        player.setDeltaMovement(pull);
+        player.hurtMarked = true;
+        player.resetFallDistance();
+        EarthSoundCues.play(level, player.position(), "metalbending", "cable_zip", 0.9f, 1.0f);
+    }
+
+    private void ironshardCloud(ServerPlayer player, ServerLevel level, float release) {
+        int shards = Metal.consume(player, Items.IRON_INGOT, 1) == 1 ? SHARDS : Metal.consume(player, Items.IRON_NUGGET, SHARDS);
+        BlockState shardState = Blocks.IRON_BLOCK.defaultBlockState();
+        if (shards == 0) {
+            try (EarthEditSession s = EarthWorldEdit.beginMetal(level, player, id(), 1)) {
+                BlockPos pos = Metal.aimed(player, s, EarthCastContext.range(player, REACH));
+                if (pos != null) {
+                    EarthEditSession.Take take = s.take(pos, Direction.UP);
+                    if (take.construct()) {
+                        shards = SHARDS;
+                        shardState = take.state();
+                        EarthParticles.crumble(level, Vec3.atCenterOf(pos), take.state(), 12);
+                    }
+                }
+            }
+        }
+        if (shards == 0) {
+            EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.4f, 0.6f);
+            return;
+        }
+        Vec3 eye = player.getEyePosition();
+        float damage = EarthRules.scaled(SHARD_DAMAGE, release);
+        for (double[] d : ShardFan.directions(player.getYRot(), player.getXRot(), shards, SHARD_SPREAD)) {
+            Vec3 dir = new Vec3(d[0], d[1], d[2]);
+            EarthBlockConstruct.create(level, EarthEntities.EARTH_SHARD.get(), player, eye.add(dir.scale(0.8)).subtract(0, 0.125, 0),
+                            shardState, id(), 40)
+                    .phantom()
+                    .hurl(dir.scale(1.8), damage, 0.2 * release, 40);
+        }
+        EarthSoundCues.play(level, player.position(), familyPath(), "release", 1.0f, 1.3f);
+    }
+}
+```
+
+`src/main/java/com/avatarbending/ability/earth/MetalbendingCreepingMetal.java`:
+
+```java
+package com.avatarbending.ability.earth;
+
+import com.avatarbending.ability.AbilityContext;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.EarthRules;
+import com.avatarbending.core.earth.MetalRipple;
+import com.avatarbending.primitive.Targeting;
+import com.avatarbending.world.earth.EarthBindings;
+import com.avatarbending.world.earth.EarthCastContext;
+import com.avatarbending.world.earth.EarthDamage;
+import com.avatarbending.world.earth.EarthEditSession;
+import com.avatarbending.world.earth.EarthParticles;
+import com.avatarbending.world.earth.EarthScheduler;
+import com.avatarbending.world.earth.EarthSoundCues;
+import com.avatarbending.world.earth.EarthWorldEdit;
+import com.avatarbending.world.earth.Metal;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * Metalbending's R modifier — canon <i>creeping metal</i>: squeeze a metal surface so a ripple of
+ * warped metal races along it to the target, snapping around their feet. The ripple follows an
+ * unbroken metal path (no path, no ripple); it is dust and sound, not a world edit (labelled
+ * deviation — Minecraft blocks cannot warp).
+ *
+ * <p>Animation reference (P-3): the squeeze, then both palms pressed down and pushed forward
+ * along the floor.
+ */
+public class MetalbendingCreepingMetal extends EarthAbility {
+    static final double RANGE = 16.0;
+    static final float DAMAGE = 6f;
+    static final int CUFF_TICKS = 40;
+
+    public MetalbendingCreepingMetal() {
+        super("metalbending_creeping_metal", "metalbending", AbilityVariant.MODIFIER, MasteryTier.MASTER, 14f, 60);
+    }
+
+    @Override
+    public void execute(AbilityContext ctx) {
+        ServerPlayer player = ctx.player();
+        ServerLevel level = player.serverLevel();
+        float release = EarthCastContext.release(player);
+        LivingEntity target = Targeting.raycastEntity(player, EarthCastContext.range(player, RANGE));
+        if (target == null) return;
+        BlockPos start = BlockPos.containing(player.getX(), player.getY() - 0.2, player.getZ());
+        if (!Metal.isRippleMetal(level, start)) {
+            try (EarthEditSession s = EarthWorldEdit.beginMetal(level, player, id(), 0)) {
+                start = Metal.aimed(player, s, 6.0);
+            }
+        }
+        if (start == null) {
+            tell(player);
+            return;
+        }
+        BlockPos goal = target.blockPosition();
+        List<int[]> path = MetalRipple.path(new int[]{start.getX(), start.getY(), start.getZ()},
+                new int[]{goal.getX(), goal.getY(), goal.getZ()},
+                (x, y, z) -> Metal.isRippleMetal(level, new BlockPos(x, y, z)), MetalRipple.MAX_NODES);
+        if (path.isEmpty()) {
+            tell(player);
+            return;
+        }
+        EarthSoundCues.hero(level, player.position(), "metal_groan_ping", 0.7f, 0.8f);
+        for (int i = 0; i < path.size(); i++) {
+            BlockPos cell = new BlockPos(path.get(i)[0], path.get(i)[1], path.get(i)[2]);
+            EarthScheduler.schedule(level, i + 1, () ->
+                    EarthParticles.crumble(level, Vec3.atCenterOf(cell).add(0, 0.6, 0), level.getBlockState(cell), 4));
+        }
+        float damage = EarthRules.scaled(DAMAGE, release);
+        int[] last = path.get(path.size() - 1);
+        BlockPos end = new BlockPos(last[0], last[1], last[2]);
+        EarthScheduler.schedule(level, path.size() + 1, () -> {
+            if (!target.isAlive() || target.blockPosition().distManhattan(end) > 3) return;
+            target.hurt(EarthDamage.source(player), damage);
+            EarthBindings.bind(target, EarthBindings.Kind.ROCK_CUFFS, CUFF_TICKS, player);
+            EarthSoundCues.play(level, target.position(), familyPath(), "impact", 0.9f, 0.9f);
+        });
+    }
+
+    private static void tell(ServerPlayer player) {
+        if (player.connection != null) {
+            player.displayClientMessage(Component.translatable("message.avatarbending.earth.no_metal_path"), true);
+        }
+    }
+}
+```
+
+`src/main/java/com/avatarbending/ability/earth/MetalbendingMetalArmor.java`:
+
+```java
+package com.avatarbending.ability.earth;
+
+import com.avatarbending.ability.AbilityContext;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.EarthRules;
+import com.avatarbending.core.earth.EarthStatus;
+import com.avatarbending.world.earth.EarthCastContext;
+import com.avatarbending.world.earth.EarthSoundCues;
+import com.avatarbending.world.earth.EarthStatuses;
+import com.avatarbending.world.earth.Metal;
+import com.avatarbending.world.earth.MetalArmorBehaviour;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * Metalbending's shift variant — canon <i>metal armor</i> from carried ingots or plates; with a
+ * cable spool held, <i>line skating</i> along wires and roof edges instead.
+ *
+ * <p>Animation reference (P-3): the squeeze, then both hands swept down the body as the plates
+ * close; line skating is upright, knees bent, one arm extended along the cable.
+ */
+public class MetalbendingMetalArmor extends EarthAbility {
+    public MetalbendingMetalArmor() {
+        super("metalbending_metal_armor", "metalbending", AbilityVariant.SHIFT, MasteryTier.MASTER, 16f, 200);
+    }
+
+    @Override
+    public void execute(AbilityContext ctx) {
+        ServerPlayer player = ctx.player();
+        float release = EarthCastContext.release(player);
+        if (Metal.holdsSpool(player)) {
+            EarthStatuses.apply(player, EarthStatus.LINE_SKATING, EarthRules.scaledTicks(600, release, 1600), 1f);
+            EarthSoundCues.play(player.serverLevel(), player.position(), "metalbending", "cable_zip", 0.8f, 1.2f);
+            return;
+        }
+        int points = MetalArmorBehaviour.carriedPoints(player);
+        if (points <= 0) {
+            if (player.connection != null) {
+                player.displayClientMessage(Component.translatable("message.avatarbending.earth.no_metal"), true);
+            }
+            return;
+        }
+        EarthStatuses.apply(player, EarthStatus.METAL_ARMOR, EarthRules.scaledTicks(1200, release, 2400), points);
+        EarthSoundCues.hero(player.serverLevel(), player.position(), "metal_groan_ping", 0.8f, 1.1f);
+    }
+}
+```
+
+Append to `EarthAbilities.register`:
+
+```java
+        registry.register(new Metalbending());
+        registry.register(new MetalbendingCreepingMetal());
+        registry.register(new MetalbendingMetalArmor());
+```
+
+Lang:
+
+```json
+  "ability.avatarbending.metalbending": "Metalbending",
+  "ability.avatarbending.metalbending_creeping_metal": "Metalbending: Creeping Metal",
+  "ability.avatarbending.metalbending_metal_armor": "Metalbending: Metal Armor",
+  "entity.avatarbending.earth_shard": "Iron Shard",
+  "message.avatarbending.earth.no_metal_path": "No unbroken metal runs to your target",
+  "message.avatarbending.earth.no_metal": "You carry no metal to armor yourself with"
+```
+
+Run: `... test --tests "*MetalRippleTest*" --tests "*MetalArmorRuleTest*" --tests "*ShardFanTest*" --tests "*MetalbendingDefinitionTest*" --tests "*ClientBoundaryTest*" --console=plain` → PASS.
+
+- [ ] **Step 5: Write the GameTests**
+
+`src/main/java/com/avatarbending/gametest/earth/MetalbendingGameTests.java`:
+
+```java
+package com.avatarbending.gametest.earth;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.EarthStatus;
+import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.registry.EarthEntities;
+import com.avatarbending.registry.EarthItems;
+import com.avatarbending.world.earth.EarthBindings;
+import com.avatarbending.world.earth.EarthStatuses;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+
+/** Plan 3B Task 18: Metalbending (#13). Status ticks are driven directly (test players are never ticked). */
+@GameTestHolder(AvatarBending.MODID)
+@PrefixGameTestTemplate(false)
+public class MetalbendingGameTests {
+
+    private MetalbendingGameTests() {}
+
+    private static List<EarthBlockConstruct> shards(GameTestHelper h) {
+        return EarthTestSupport.entities(h, EarthBlockConstruct.class).stream()
+                .filter(c -> c.getType() == EarthEntities.EARTH_SHARD.get()).toList();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void metalbendingHurlsIronOnlyForMetalbenders(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        h.setBlock(8, 4, 4, Blocks.IRON_BLOCK);
+        ServerPlayer plain = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(plain, MasteryTier.MASTER, "earth_fists");
+        h.assertFalse(EarthTestSupport.cast(plain, "metalbending", 0f), "a master who never learned metalbending cannot cast it");
+        h.assertTrue(EarthTestSupport.at(h, 8, 4, 4).is(Blocks.IRON_BLOCK), "and the iron does not move");
+
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        h.assertTrue(EarthTestSupport.cast(metal, "metalbending", 0f), "a metalbender casts");
+        h.assertTrue(EarthTestSupport.at(h, 8, 4, 4).isAir(), "the iron block is lifted out of the ground");
+        List<EarthBlockConstruct> held = EarthTestSupport.entities(h, EarthBlockConstruct.class);
+        h.assertTrue(held.size() == 1 && held.get(0).carried().is(Blocks.IRON_BLOCK) && held.get(0).resolves(),
+                "it flies as real iron that will land as a block");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void metalbendingNeverBendsNetherite(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        h.setBlock(8, 4, 4, Blocks.NETHERITE_BLOCK);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        EarthTestSupport.cast(metal, "metalbending", 0f);
+        h.assertTrue(EarthTestSupport.at(h, 8, 4, 4).is(Blocks.NETHERITE_BLOCK), "platinum never bends");
+        h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "and nothing is lifted");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void ironshardCloudFansShardsFromCarriedIron(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        metal.getInventory().add(new ItemStack(Items.IRON_NUGGET, 6));
+
+        EarthTestSupport.cast(metal, "metalbending", 1f);
+
+        List<EarthBlockConstruct> s = shards(h);
+        h.assertTrue(s.size() == 6, "six shards fan out, got " + s.size());
+        h.assertTrue(s.stream().noneMatch(EarthBlockConstruct::resolves), "shards never become blocks");
+        h.assertTrue(metal.getInventory().countItem(Items.IRON_NUGGET) == 0, "the nuggets became the shards");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void ironshardCloudShattersAimedMetalWhenEmptyHanded(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        h.setBlock(8, 6, 5, Blocks.IRON_BLOCK);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+
+        EarthTestSupport.cast(metal, "metalbending", 1f);
+
+        h.assertTrue(EarthTestSupport.at(h, 8, 6, 5).isAir(), "the aimed iron block shatters");
+        h.assertTrue(shards(h).size() == 6, "into six shards");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void cableGrapplePullsTheBenderToTheWall(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int x = 4; x <= 12; x++) {
+            for (int y = 5; y <= 9; y++) h.setBlock(x, y, 13, Blocks.STONE);
+        }
+        ServerPlayer withSpool = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(withSpool, MasteryTier.MASTER, "metalbending");
+        withSpool.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(EarthItems.METAL_CABLE_SPOOL.get()));
+        EarthTestSupport.cast(withSpool, "metalbending", 0f);
+        h.assertTrue(withSpool.getDeltaMovement().z > 0.5, "the cable pulls the bender toward the wall, dz=" + withSpool.getDeltaMovement().z);
+
+        ServerPlayer without = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(without, MasteryTier.MASTER, "metalbending");
+        EarthTestSupport.cast(without, "metalbending", 0f);
+        h.assertTrue(without.getDeltaMovement().z < 0.1, "without a spool there is no grapple");
+        h.succeed();
+    }
+
+    private static void ironLine(GameTestHelper h, int gapZ) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int z = 2; z <= 11; z++) if (z != gapZ) h.setBlock(8, 4, z, Blocks.IRON_BLOCK);
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    public static void creepingMetalRacesAlongIronToTheTarget(GameTestHelper h) {
+        ironLine(h, -1);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 8f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
+        h.runAtTickTime(2, () -> EarthTestSupport.cast(metal, "metalbending_creeping_metal", 0f));
+        h.runAtTickTime(30, () -> {
+            h.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the ripple strikes the target at the end of the metal");
+            h.assertTrue(EarthBindings.isBound(husk), "and the metal snaps around its feet");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    public static void creepingMetalNeedsAnUnbrokenPath(GameTestHelper h) {
+        ironLine(h, 6);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 8f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
+        h.runAtTickTime(2, () -> EarthTestSupport.cast(metal, "metalbending_creeping_metal", 0f));
+        h.runAtTickTime(30, () -> {
+            h.assertTrue(husk.getHealth() == husk.getMaxHealth(), "a gap in the metal stops the ripple");
+            h.assertFalse(EarthBindings.isBound(husk), "nothing binds the target");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void metalArmorCountsMeteoriteDoubleAndEndsWithoutMetal(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        double base = metal.getAttributeValue(Attributes.ARMOR);
+        metal.getInventory().add(new ItemStack(Items.IRON_INGOT, 2));
+        metal.getInventory().add(new ItemStack(EarthItems.METEORITE_INGOT.get(), 1));
+
+        EarthTestSupport.cast(metal, "metalbending_metal_armor", 0f);
+        h.assertTrue(Math.abs(metal.getAttributeValue(Attributes.ARMOR) - (base + 8)) < 1e-6,
+                "two iron + one meteorite ingot = 8 armor points, got " + (metal.getAttributeValue(Attributes.ARMOR) - base));
+
+        metal.getInventory().clearContent();
+        EarthStatuses.tick(metal);
+        h.assertFalse(EarthStatuses.has(metal, EarthStatus.METAL_ARMOR), "with no metal carried the armor falls away");
+        h.assertTrue(Math.abs(metal.getAttributeValue(Attributes.ARMOR) - base) < 1e-6, "and the armor bonus is gone");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void lineSkatingRidesAChain(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int z = 1; z <= 14; z++) h.setBlock(8, 8, z, Blocks.CHAIN);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 9.0, 3.5, 0f, 0f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        metal.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(EarthItems.METAL_CABLE_SPOOL.get()));
+        EarthTestSupport.cast(metal, "metalbending_metal_armor", 0f);
+        h.assertTrue(EarthStatuses.has(metal, EarthStatus.LINE_SKATING), "with a spool, shift is line skating");
+        metal.setOnGround(false);
+
+        EarthStatuses.tick(metal);
+        h.assertTrue(metal.isNoGravity() && metal.getDeltaMovement().z > 0.5, "the bender rides the chain along the look");
+
+        metal.setShiftKeyDown(true);
+        EarthStatuses.tick(metal);
+        h.assertFalse(metal.isNoGravity(), "sneaking lets go of the line");
+        h.succeed();
+    }
+}
+```
+
+- [ ] **Step 6: Run the GameTests**
+
+Run: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew runGameTestServer --console=plain`
+Expected: all required tests pass; +9.
+
+Prove the guards can fail (break, red, restore, report):
+- `metalbendingNeverBendsNetherite`: temporarily make `EarthEditSession.canBend` return `true` for any non-air block without a block entity (skip the `EarthBlockTags.canBend` line) → red (the netherite block is lifted); restore.
+- `ironshardCloudFansShardsFromCarriedIron`: drop `.phantom()` on the shards → red.
+- `creepingMetalNeedsAnUnbrokenPath`: replace the `MetalRipple.path(...)` cells lambda with `(x, y, z) -> true` → red.
+- `metalArmorCountsMeteoriteDoubleAndEndsWithoutMetal`: remove `EarthStatuses.clear(...)` in `MetalArmorBehaviour.tick` → red.
+- `lineSkatingRidesAChain`: remove `!player.isShiftKeyDown() &&` → red.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add src/main/java/com/avatarbending/core/earth/MetalRipple.java src/main/java/com/avatarbending/core/earth/MetalArmorRule.java src/main/java/com/avatarbending/core/earth/ShardFan.java src/main/java/com/avatarbending/world/earth/Metal.java src/main/java/com/avatarbending/world/earth/MetalArmorBehaviour.java src/main/java/com/avatarbending/world/earth/LineSkatingBehaviour.java src/main/java/com/avatarbending/world/earth/EarthSetup.java src/main/java/com/avatarbending/registry/EarthEntities.java src/main/java/com/avatarbending/client/earth/EarthRenderers.java src/main/java/com/avatarbending/ability/earth/Metalbending.java src/main/java/com/avatarbending/ability/earth/MetalbendingCreepingMetal.java src/main/java/com/avatarbending/ability/earth/MetalbendingMetalArmor.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/MetalbendingGameTests.java src/test/java/com/avatarbending/core/earth/MetalRippleTest.java src/test/java/com/avatarbending/core/earth/MetalArmorRuleTest.java src/test/java/com/avatarbending/core/earth/ShardFanTest.java src/test/java/com/avatarbending/ability/earth/MetalbendingDefinitionTest.java
+git commit -m "feat(earth): add Metalbending with hurl, cable grapple, ironshard cloud, creeping metal, metal armor and line skating
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+### Task 19: Earth Armor (#15) — earth armor, earth tunneling, meteor fall
+
+Earth spec ability 15, **Earth Armor**. Canon *earth armor*, *earth tunneling*, *meteor fall*. Inputs:
+- L: mould rock, pebbles or crystal around the body. This gives heavy fire resistance, with **reduced reach and attack speed** ("great against fire, poor for offence because it limits range of motion").
+- R: **earth tunneling**, swimming through the ground out of sight.
+- Shift: **meteor fall**, dropping from height onto a target with massive force.
+
+Aang in crystal armour; Toph against Combustion Man and Ozai. The armour is real earth taken from the ground around the bender (earth spec 2.1 construct tier). When it is shed it falls back as constructs that land as real blocks, so material is conserved. The tunnel is a permanent world edit (spec 2.1: "an earthbender who cannot dig a tunnel that stays dug is not an earthbender").
+
+**Ruling (armor numbers):** while `EARTH_ARMOR` is active:
+- ARMOR +10 (addition)
+- attack speed ×0.7 (multiply-total -0.3)
+- `forge:entity_reach` -1 and `forge:block_reach` -1 (addition)
+- movement speed ×0.9 (multiply-total -0.1)
+- fire damage ×0.25
+
+The armour takes up to 4 bendable surface blocks within 3 of the feet, and integrity is 6 per block. Every point of fire damage the armour absorbs costs a point of integrity. At 0 integrity the armour cracks off (sheds). It lasts 1200 ticks (× release, max 3600). L again sheds it on purpose. Cost if wrong: tuning.
+
+**Ruling (tunneling):** `EARTH_TUNNELING` lasts 200 ticks with gravity held. Each tick the bender drifts 0.3 blocks/tick along the full look vector, and the two cells ahead (feet and head height, along the look) are dug through a fresh `EarthEditSession` (`remove`, journalled, vetoable, never drops). The total is capped by `EarthConfig.capFor("earth_armor_earth_tunneling", 96)` blocks per cast. The status ends:
+- when the cap is reached;
+- on sneak;
+- when a cell ahead is solid and refused (unbendable, metal, platinum, block entity, or a claim veto), so tunneling stops at obsidian.
+
+Ruling: "out of sight" is literal. The bender is inside the earth, so no invisibility effect is added. Cost if wrong: a stealth effect later.
+
+**Ruling (meteor fall):** it needs at least 3 non-collidable cells directly below the feet; otherwise the cast does nothing and says so (chi is spent, like an Earth Fists cast with no source). On cast the bender is driven down at 2.0 blocks/tick. On landing, the `LivingFallEvent` listener does four things:
+- cancels the bender's fall damage (multiplier 0);
+- strikes every living thing within 4 blocks for `min(20, 6 + 0.5 × fall distance) × release` earth damage, with an upward knock;
+- digs a 3×3 crater one block deep under the landing (permanent, journalled, never drops);
+- plays the `earthquake_thud` hero cue.
+
+The release multiplier is carried as the status magnitude because the cast context ends before the landing. Cost if wrong: tuning.
+
+**Files:**
+- Create: `src/main/java/com/avatarbending/core/earth/EarthArmorRule.java`
+- Create: `src/main/java/com/avatarbending/world/earth/EarthArmorBehaviour.java`
+- Create: `src/main/java/com/avatarbending/world/earth/EarthTunnelingBehaviour.java`
+- Create: `src/main/java/com/avatarbending/world/earth/MeteorFallBehaviour.java`
+- Create: `src/main/java/com/avatarbending/world/earth/EarthArmorEvents.java`
+- Modify: `src/main/java/com/avatarbending/world/earth/EarthSetup.java`
+- Create: `src/main/java/com/avatarbending/ability/earth/EarthArmor.java`, `EarthArmorEarthTunneling.java`, `EarthArmorMeteorFall.java`
+- Modify: `src/main/java/com/avatarbending/ability/earth/EarthAbilities.java`
+- Modify (append): `src/main/resources/assets/avatarbending/lang/en_us.json`
+- Create: `src/main/java/com/avatarbending/gametest/earth/EarthArmorGameTests.java`
+- Test: `src/test/java/com/avatarbending/core/earth/EarthArmorRuleTest.java`
+- Test: `src/test/java/com/avatarbending/ability/earth/EarthArmorDefinitionTest.java`
+
+**Interfaces:**
+- Consumes: Task 2 `EarthWorldEdit.begin`, `EarthEditSession.take/remove/canBend`; Task 3 `EarthBlockConstruct` (`create`, `fall`, `phantom`), `EarthDamage.source`, `EarthParticles.crumble`, `EarthTargets.bendableSurfaceAround`, `EarthSoundCues`; Task 4 `EarthAbility`, `EarthRules.scaledTicks`, `EarthCastContext.release`; Task 13 `EarthStatuses`, `EarthStatus.EARTH_ARMOR/EARTH_TUNNELING/METEOR_FALL`, `EarthGravity`; A8 `EarthConfig.capFor`; D3 `Targeting.sphere`; E5 hero cues `earthquake_thud`, `earth_grind_loop`.
+- Produces:
+  - `EarthArmorRule`: `ARMOR_BONUS` (10), `ATTACK_SPEED_FACTOR` (-0.3), `REACH_PENALTY` (-1.0), `SPEED_FACTOR` (-0.1), `FIRE_FACTOR` (0.25f), `INTEGRITY_PER_BLOCK` (6), `MAX_BLOCKS` (4), `METEOR_MIN_DROP` (3), `fireTaken(float)`, `integrityAfter(float integrity, float incoming)`, `meteorDamage(float fallDistance, float release)`.
+  - `EarthArmorBehaviour.Shell(BlockState state, boolean phantom)`, `EarthArmorBehaviour.store(ServerPlayer, List<Shell>)`, `integrity(ServerPlayer)`, `absorbFire(ServerPlayer, float) -> float`.
+  - `EarthArmorEvents.onLivingHurt`, `onLivingFall`; `MeteorFallBehaviour.impact(ServerPlayer, float fallDistance, float release)`.
+  - ids `avatarbending:earth_armor` (MASTER, 16 chi, 300 t), `avatarbending:earth_armor_earth_tunneling` (MASTER, MODIFIER, 12 chi, 200 t), `avatarbending:earth_armor_meteor_fall` (MASTER, SHIFT, 18 chi, 200 t).
+
+- [ ] **Step 1: Write the failing pure and definition tests**
+
+`src/test/java/com/avatarbending/core/earth/EarthArmorRuleTest.java`:
+
+```java
+package com.avatarbending.core.earth;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class EarthArmorRuleTest {
+    @Test
+    void armorTakesAQuarterOfFire() {
+        assertEquals(2f, EarthArmorRule.fireTaken(8f), 1e-6);
+        assertEquals(0f, EarthArmorRule.fireTaken(Float.NaN), 1e-6);
+        assertEquals(0f, EarthArmorRule.fireTaken(-4f), 1e-6);
+    }
+
+    @Test
+    void integrityDropsByWhatTheArmorAbsorbed() {
+        assertEquals(18f, EarthArmorRule.integrityAfter(24f, 8f), 1e-6, "8 fire: 2 taken, 6 absorbed");
+        assertEquals(0f, EarthArmorRule.integrityAfter(3f, 100f), 1e-6, "never below zero");
+    }
+
+    @Test
+    void meteorDamageGrowsWithTheDropAndIsCapped() {
+        assertEquals(8f, EarthArmorRule.meteorDamage(4f, 1f), 1e-6);
+        assertEquals(20f, EarthArmorRule.meteorDamage(400f, 1f), 1e-6);
+        assertEquals(16f, EarthArmorRule.meteorDamage(4f, 2f), 1e-6, "neutral jing doubles it");
+        assertEquals(6f, EarthArmorRule.meteorDamage(Float.NaN, 1f), 1e-6);
+    }
+}
+```
+
+`src/test/java/com/avatarbending/ability/earth/EarthArmorDefinitionTest.java`:
+
+```java
+package com.avatarbending.ability.earth;
+
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.Ability;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.MasteryTier;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class EarthArmorDefinitionTest {
+    @Test
+    void earthArmorIsAMasterFamilyOfThree() {
+        Abilities.bootstrap();
+        assertEquals(MasteryTier.MASTER, Abilities.REGISTRY.get("avatarbending:earth_armor").orElseThrow().requiredTier());
+        Ability tunnel = Abilities.REGISTRY.get("avatarbending:earth_armor_earth_tunneling").orElseThrow();
+        assertEquals(AbilityVariant.MODIFIER, tunnel.variant());
+        assertEquals("avatarbending:earth_armor", tunnel.family());
+        Ability meteor = Abilities.REGISTRY.get("avatarbending:earth_armor_meteor_fall").orElseThrow();
+        assertEquals(AbilityVariant.SHIFT, meteor.variant());
+        assertEquals("avatarbending:earth_armor", meteor.family());
+    }
+}
+```
+
+Run: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew test --tests "*EarthArmorRuleTest*" --tests "*EarthArmorDefinitionTest*" --console=plain`
+Expected: FAIL (missing classes).
+
+- [ ] **Step 2: The pure rule**
+
+`src/main/java/com/avatarbending/core/earth/EarthArmorRule.java`:
+
+```java
+package com.avatarbending.core.earth;
+
+/**
+ * Earth armor's numbers (earth spec #15): heavy fire resistance, reduced reach and attack speed
+ * ("great against fire, poor for offence because it limits range of motion"), and meteor fall's
+ * landing force. Pure.
+ */
+public final class EarthArmorRule {
+    public static final double ARMOR_BONUS = 10.0;
+    public static final double ATTACK_SPEED_FACTOR = -0.3;
+    public static final double REACH_PENALTY = -1.0;
+    public static final double SPEED_FACTOR = -0.1;
+    public static final float FIRE_FACTOR = 0.25f;
+    public static final int INTEGRITY_PER_BLOCK = 6;
+    public static final int MAX_BLOCKS = 4;
+    public static final int METEOR_MIN_DROP = 3;
+
+    private EarthArmorRule() {}
+
+    /** Fire damage that gets through the armor. */
+    public static float fireTaken(float amount) {
+        if (!Float.isFinite(amount) || amount <= 0f) return 0f;
+        return amount * FIRE_FACTOR;
+    }
+
+    /** Integrity left after a fire hit of {@code incoming}: the absorbed part is spent. */
+    public static float integrityAfter(float integrity, float incoming) {
+        float absorbed = Float.isFinite(incoming) && incoming > 0f ? incoming - fireTaken(incoming) : 0f;
+        return Math.max(0f, integrity - absorbed);
+    }
+
+    public static float meteorDamage(float fallDistance, float release) {
+        float fall = Float.isFinite(fallDistance) ? Math.max(0f, fallDistance) : 0f;
+        float r = Float.isFinite(release) ? Math.max(1f, Math.min(release, 3f)) : 1f;
+        return Math.min(20f, 6f + 0.5f * fall) * r;
+    }
+}
+```
+
+Run: Expected PASS (3) for `EarthArmorRuleTest`. Prove `integrityDropsByWhatTheArmorAbsorbed` can fail: return `integrity - incoming` → red; restore.
+
+- [ ] **Step 3: The three behaviours and the events**
+
+`src/main/java/com/avatarbending/world/earth/EarthArmorBehaviour.java`:
+
+```java
+package com.avatarbending.world.earth;
+
+import com.avatarbending.core.earth.EarthArmorRule;
+import com.avatarbending.core.earth.EarthStatus;
+import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.registry.EarthEntities;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeMod;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Earth armor (earth spec #15 L): the earth taken from the ground is worn as plates. Heavy
+ * defence and fire resistance; reduced reach, attack speed and pace. When it ends the plates
+ * fall away as constructs that land as real blocks (material conserving; phantom plates — taken
+ * under a cap or constructs_only — vanish).
+ */
+public final class EarthArmorBehaviour implements StatusBehaviour {
+    public record Shell(BlockState state, boolean phantom) {}
+
+    static final UUID ARMOR_ID = UUID.fromString("9d1e4a70-2c5b-4f3e-8b6a-1a2b3c4d5e01");
+    static final UUID ATTACK_SPEED_ID = UUID.fromString("9d1e4a70-2c5b-4f3e-8b6a-1a2b3c4d5e02");
+    static final UUID ENTITY_REACH_ID = UUID.fromString("9d1e4a70-2c5b-4f3e-8b6a-1a2b3c4d5e03");
+    static final UUID BLOCK_REACH_ID = UUID.fromString("9d1e4a70-2c5b-4f3e-8b6a-1a2b3c4d5e04");
+    static final UUID SPEED_ID = UUID.fromString("9d1e4a70-2c5b-4f3e-8b6a-1a2b3c4d5e05");
+
+    private static final Map<UUID, List<Shell>> SHELLS = new HashMap<>();
+    private static final Map<UUID, Float> INTEGRITY = new HashMap<>();
+
+    /** Called by the ability right before it applies the status. */
+    public static void store(ServerPlayer player, List<Shell> shells) {
+        SHELLS.put(player.getUUID(), List.copyOf(shells));
+        INTEGRITY.put(player.getUUID(), (float) (shells.size() * EarthArmorRule.INTEGRITY_PER_BLOCK));
+    }
+
+    public static float integrity(ServerPlayer player) {
+        return INTEGRITY.getOrDefault(player.getUUID(), 0f);
+    }
+
+    /** Returns the fire damage that gets through; cracks the armor off when integrity runs out. */
+    public static float absorbFire(ServerPlayer player, float amount) {
+        float left = EarthArmorRule.integrityAfter(integrity(player), amount);
+        INTEGRITY.put(player.getUUID(), left);
+        float taken = EarthArmorRule.fireTaken(amount);
+        if (left <= 0f) EarthStatuses.clear(player, EarthStatus.EARTH_ARMOR);
+        return taken;
+    }
+
+    @Override
+    public void start(ServerPlayer player, float magnitude) {
+        modify(player, Attributes.ARMOR, ARMOR_ID, EarthArmorRule.ARMOR_BONUS, AttributeModifier.Operation.ADDITION);
+        modify(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID, EarthArmorRule.ATTACK_SPEED_FACTOR, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        modify(player, ForgeMod.ENTITY_REACH.get(), ENTITY_REACH_ID, EarthArmorRule.REACH_PENALTY, AttributeModifier.Operation.ADDITION);
+        modify(player, ForgeMod.BLOCK_REACH.get(), BLOCK_REACH_ID, EarthArmorRule.REACH_PENALTY, AttributeModifier.Operation.ADDITION);
+        modify(player, Attributes.MOVEMENT_SPEED, SPEED_ID, EarthArmorRule.SPEED_FACTOR, AttributeModifier.Operation.MULTIPLY_TOTAL);
+    }
+
+    @Override
+    public void end(ServerPlayer player) {
+        remove(player, Attributes.ARMOR, ARMOR_ID);
+        remove(player, Attributes.ATTACK_SPEED, ATTACK_SPEED_ID);
+        remove(player, ForgeMod.ENTITY_REACH.get(), ENTITY_REACH_ID);
+        remove(player, ForgeMod.BLOCK_REACH.get(), BLOCK_REACH_ID);
+        remove(player, Attributes.MOVEMENT_SPEED, SPEED_ID);
+        INTEGRITY.remove(player.getUUID());
+        List<Shell> shells = SHELLS.remove(player.getUUID());
+        if (shells == null) return;
+        for (int i = 0; i < shells.size(); i++) {
+            Shell s = shells.get(i);
+            double angle = i * (Math.PI * 2 / Math.max(1, shells.size()));
+            Vec3 at = player.position().add(Math.cos(angle) * 0.9, 1.0, Math.sin(angle) * 0.9);
+            EarthBlockConstruct plate = EarthBlockConstruct.create(player.serverLevel(), EarthEntities.EARTH_BLOCK.get(),
+                    player, at, s.state(), "avatarbending:earth_armor", 100).fall();
+            if (s.phantom()) plate.phantom();
+        }
+        EarthSoundCues.play(player.serverLevel(), player.position(), "earth_armor", "impact", 0.8f, 0.9f);
+    }
+
+    private static void modify(ServerPlayer p, Attribute attribute, UUID id, double amount, AttributeModifier.Operation op) {
+        AttributeInstance inst = p.getAttribute(attribute);
+        if (inst == null) return;
+        inst.removeModifier(id);
+        inst.addTransientModifier(new AttributeModifier(id, "avatarbending earth armor", amount, op));
+    }
+
+    private static void remove(ServerPlayer p, Attribute attribute, UUID id) {
+        AttributeInstance inst = p.getAttribute(attribute);
+        if (inst != null) inst.removeModifier(id);
+    }
+}
+```
+
+`src/main/java/com/avatarbending/world/earth/EarthTunnelingBehaviour.java`:
+
+```java
+package com.avatarbending.world.earth;
+
+import com.avatarbending.core.earth.EarthStatus;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Earth tunneling (earth spec #15 R): swim through the ground. Each tick the two cells ahead
+ * along the look (feet and head height) are dug through the earth session — a permanent,
+ * journalled tunnel (spec 2.1) — and the bender drifts forward with gravity held. Stops at the
+ * per-cast cap, on sneak, or at anything that refuses to be dug (obsidian, metal, a veto).
+ */
+public final class EarthTunnelingBehaviour implements StatusBehaviour {
+    public static final String ABILITY_ID = "avatarbending:earth_armor_earth_tunneling";
+    static final int DEFAULT_CAP = 96;
+    static final double DRIFT = 0.3;
+
+    private static final Map<UUID, Integer> DUG = new HashMap<>();
+
+    @Override
+    public void start(ServerPlayer player, float magnitude) {
+        DUG.put(player.getUUID(), 0);
+        EarthGravity.hold(player);
+    }
+
+    @Override
+    public void tick(ServerPlayer player, float magnitude) {
+        if (player.isShiftKeyDown()) {
+            EarthStatuses.clear(player, EarthStatus.EARTH_TUNNELING);
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        Vec3 look = player.getLookAngle();
+        Direction face = Direction.getNearest(look.x, look.y, look.z).getOpposite();
+        BlockPos feet = BlockPos.containing(player.position().add(look.scale(0.9)).add(0, 0.1, 0));
+        int cap = EarthConfig.capFor("earth_armor_earth_tunneling", DEFAULT_CAP);
+        int dug = DUG.getOrDefault(player.getUUID(), 0);
+        boolean blocked = false;
+        try (EarthEditSession s = EarthWorldEdit.begin(level, player, ABILITY_ID, 2)) {
+            for (BlockPos cell : new BlockPos[]{feet, feet.above()}) {
+                BlockState state = level.getBlockState(cell);
+                if (state.isAir() || state.getCollisionShape(level, cell).isEmpty()) continue;
+                if (dug >= cap) { blocked = true; break; }
+                EarthEditSession.Outcome o = s.remove(cell, face);
+                if (o == EarthEditSession.Outcome.EDITED || o == EarthEditSession.Outcome.DEGRADED) {
+                    if (o == EarthEditSession.Outcome.EDITED) EarthParticles.crumble(level, Vec3.atCenterOf(cell), state, 6);
+                    dug++;
+                    if (o == EarthEditSession.Outcome.DEGRADED) blocked = true;
+                } else {
+                    blocked = true;
+                }
+            }
+        }
+        DUG.put(player.getUUID(), dug);
+        if (blocked) {
+            EarthStatuses.clear(player, EarthStatus.EARTH_TUNNELING);
+            return;
+        }
+        EarthGravity.hold(player);
+        player.setDeltaMovement(look.scale(DRIFT));
+        player.hurtMarked = true;
+        if (player.tickCount % 10 == 0) {
+            EarthSoundCues.play(level, player.position(), "earth_armor", "loop", 0.6f, 0.8f);
+        }
+    }
+
+    @Override
+    public void end(ServerPlayer player) {
+        DUG.remove(player.getUUID());
+        EarthGravity.release(player);
+    }
+
+    /** Blocks dug so far in the current cast (tests). */
+    public static int dug(ServerPlayer player) {
+        return DUG.getOrDefault(player.getUUID(), 0);
+    }
+}
+```
+
+`src/main/java/com/avatarbending/world/earth/MeteorFallBehaviour.java`:
+
+```java
+package com.avatarbending.world.earth;
+
+import com.avatarbending.core.earth.EarthArmorRule;
+import com.avatarbending.primitive.Targeting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Meteor fall (earth spec #15 shift): the bender is driven down; on landing ({@link
+ * EarthArmorEvents#onLivingFall}) they take no fall damage, everything within 4 blocks is struck,
+ * and a 3x3 crater one block deep is dug under the landing (permanent, journalled, no drops).
+ * The status magnitude carries the cast's neutral-jing release multiplier.
+ */
+public final class MeteorFallBehaviour implements StatusBehaviour {
+    public static final String ABILITY_ID = "avatarbending:earth_armor_meteor_fall";
+    static final double RADIUS = 4.0;
+
+    @Override
+    public void start(ServerPlayer player, float magnitude) {
+        Vec3 v = player.getDeltaMovement();
+        player.setDeltaMovement(v.x * 0.3, -2.0, v.z * 0.3);
+        player.hurtMarked = true;
+    }
+
+    public static void impact(ServerPlayer player, float fallDistance, float release) {
+        ServerLevel level = player.serverLevel();
+        float damage = EarthArmorRule.meteorDamage(fallDistance, release);
+        for (LivingEntity e : Targeting.sphere(level, player.position(), RADIUS, player)) {
+            e.hurt(EarthDamage.source(player), damage);
+            Vec3 away = e.position().subtract(player.position()).multiply(1, 0, 1);
+            Vec3 push = away.lengthSqr() < 1.0E-4 ? Vec3.ZERO : away.normalize().scale(0.6);
+            e.setDeltaMovement(e.getDeltaMovement().add(push.x, 0.5, push.z));
+            e.hurtMarked = true;
+        }
+        BlockPos under = BlockPos.containing(player.getX(), player.getY() - 0.2, player.getZ());
+        try (EarthEditSession s = EarthWorldEdit.begin(level, player, ABILITY_ID, 9)) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    BlockPos p = under.offset(dx, 0, dz);
+                    if (s.canBend(p)) {
+                        EarthParticles.crumble(level, Vec3.atCenterOf(p), level.getBlockState(p), 4);
+                        s.remove(p, Direction.UP);
+                    }
+                }
+            }
+        }
+        EarthSoundCues.hero(level, player.position(), "earthquake_thud", 1.2f, 1.0f);
+    }
+}
+```
+
+`src/main/java/com/avatarbending/world/earth/EarthArmorEvents.java`:
+
+```java
+package com.avatarbending.world.earth;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.core.earth.EarthStatus;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Earth armor's fire resistance and meteor fall's landing (earth spec #15). */
+@Mod.EventBusSubscriber(modid = AvatarBending.MODID)
+public final class EarthArmorEvents {
+    private EarthArmorEvents() {}
+
+    @SubscribeEvent
+    public static void onLivingHurt(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!EarthStatuses.has(player, EarthStatus.EARTH_ARMOR)) return;
+        if (!event.getSource().is(DamageTypeTags.IS_FIRE)) return;
+        event.setAmount(EarthArmorBehaviour.absorbFire(player, event.getAmount()));
+    }
+
+    @SubscribeEvent
+    public static void onLivingFall(LivingFallEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!EarthStatuses.has(player, EarthStatus.METEOR_FALL)) return;
+        float release = EarthStatuses.magnitude(player, EarthStatus.METEOR_FALL);
+        event.setDamageMultiplier(0f);
+        EarthStatuses.clear(player, EarthStatus.METEOR_FALL);
+        MeteorFallBehaviour.impact(player, event.getDistance(), release);
+    }
+}
+```
+
+In `EarthSetup.install()` add:
+
+```java
+        EarthStatuses.register(com.avatarbending.core.earth.EarthStatus.EARTH_ARMOR, new EarthArmorBehaviour());
+        EarthStatuses.register(com.avatarbending.core.earth.EarthStatus.EARTH_TUNNELING, new EarthTunnelingBehaviour());
+        EarthStatuses.register(com.avatarbending.core.earth.EarthStatus.METEOR_FALL, new MeteorFallBehaviour());
+```
+
+- [ ] **Step 4: The three Earth Armor abilities**
+
+`src/main/java/com/avatarbending/ability/earth/EarthArmor.java`:
+
+```java
+package com.avatarbending.ability.earth;
+
+import com.avatarbending.ability.AbilityContext;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.EarthArmorRule;
+import com.avatarbending.core.earth.EarthRules;
+import com.avatarbending.core.earth.EarthStatus;
+import com.avatarbending.world.earth.EarthArmorBehaviour;
+import com.avatarbending.world.earth.EarthCastContext;
+import com.avatarbending.world.earth.EarthEditSession;
+import com.avatarbending.world.earth.EarthParticles;
+import com.avatarbending.world.earth.EarthSoundCues;
+import com.avatarbending.world.earth.EarthStatuses;
+import com.avatarbending.world.earth.EarthTargets;
+import com.avatarbending.world.earth.EarthWorldEdit;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Earth spec ability 15, <b>Earth Armor</b> — canon <i>earth armor</i>: mould rock, pebbles or
+ * crystal from the surrounding ground around the body. Heavy fire resistance, reduced reach and
+ * attack speed (the canon trade). L again sheds it; the plates fall back as real blocks.
+ * Aang in crystal armour (amethyst ground gives crystal plates).
+ *
+ * <p>Animation reference (P-3): armour assembles in a wide crane stance, arms swept up and then
+ * crossed hard over the chest as the plates clap on; afterwards every clip in the set plays at
+ * reduced range with shortened extension.
+ */
+public class EarthArmor extends EarthAbility {
+    public EarthArmor() {
+        super("earth_armor", "earth_armor", AbilityVariant.PRIMARY, MasteryTier.MASTER, 16f, 300);
+    }
+
+    @Override
+    public void execute(AbilityContext ctx) {
+        ServerPlayer player = ctx.player();
+        ServerLevel level = player.serverLevel();
+        if (EarthStatuses.has(player, EarthStatus.EARTH_ARMOR)) {
+            EarthStatuses.clear(player, EarthStatus.EARTH_ARMOR);
+            return;
+        }
+        List<EarthArmorBehaviour.Shell> shells = new ArrayList<>();
+        try (EarthEditSession s = EarthWorldEdit.begin(level, player, id(), EarthArmorRule.MAX_BLOCKS)) {
+            for (BlockPos p : EarthTargets.bendableSurfaceAround(player, s, 3, EarthArmorRule.MAX_BLOCKS)) {
+                EarthEditSession.Take t = s.take(p, Direction.UP);
+                if (!t.construct()) continue;
+                shells.add(new EarthArmorBehaviour.Shell(t.state(), t.phantom()));
+                EarthParticles.crumble(level, Vec3.atCenterOf(p), t.state(), 6);
+            }
+        }
+        if (shells.isEmpty()) {
+            EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.4f, 0.6f);
+            return;
+        }
+        EarthArmorBehaviour.store(player, shells);
+        EarthStatuses.apply(player, EarthStatus.EARTH_ARMOR,
+                EarthRules.scaledTicks(1200, EarthCastContext.release(player), 3600), shells.size());
+        EarthSoundCues.play(level, player.position(), familyPath(), "release", 1.0f, 0.8f);
+    }
+}
+```
+
+`src/main/java/com/avatarbending/ability/earth/EarthArmorEarthTunneling.java`:
+
+```java
+package com.avatarbending.ability.earth;
+
+import com.avatarbending.ability.AbilityContext;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.EarthStatus;
+import com.avatarbending.world.earth.EarthCastContext;
+import com.avatarbending.world.earth.EarthSoundCues;
+import com.avatarbending.world.earth.EarthStatuses;
+
+/**
+ * Earth Armor's R modifier — canon <i>earth tunneling</i>: swim through the ground, out of sight;
+ * the tunnel stays dug (spec 2.1). Behaviour: {@code EarthTunnelingBehaviour}.
+ *
+ * <p>Animation reference (P-3): starts as a diving breaststroke into the floor.
+ */
+public class EarthArmorEarthTunneling extends EarthAbility {
+    static final int TICKS = 200;
+
+    public EarthArmorEarthTunneling() {
+        super("earth_armor_earth_tunneling", "earth_armor", AbilityVariant.MODIFIER, MasteryTier.MASTER, 12f, 200);
+    }
+
+    @Override
+    public void execute(AbilityContext ctx) {
+        EarthStatuses.apply(ctx.player(), EarthStatus.EARTH_TUNNELING, TICKS, EarthCastContext.release(ctx.player()));
+        EarthSoundCues.hero(ctx.player().serverLevel(), ctx.player().position(), "earth_grind_loop", 0.7f, 1.0f);
+    }
+}
+```
+
+`src/main/java/com/avatarbending/ability/earth/EarthArmorMeteorFall.java`:
+
+```java
+package com.avatarbending.ability.earth;
+
+import com.avatarbending.ability.AbilityContext;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.EarthArmorRule;
+import com.avatarbending.core.earth.EarthStatus;
+import com.avatarbending.world.earth.EarthCastContext;
+import com.avatarbending.world.earth.EarthSoundCues;
+import com.avatarbending.world.earth.EarthStatuses;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * Earth Armor's shift variant — canon <i>meteor fall</i>: drop from height onto a target with
+ * massive force. Needs at least {@link EarthArmorRule#METEOR_MIN_DROP} open blocks below.
+ *
+ * <p>Animation reference (P-3): lands in a full-depth horse stance, both fists driven into the
+ * ground.
+ */
+public class EarthArmorMeteorFall extends EarthAbility {
+    static final int TICKS = 200;
+
+    public EarthArmorMeteorFall() {
+        super("earth_armor_meteor_fall", "earth_armor", AbilityVariant.SHIFT, MasteryTier.MASTER, 18f, 200);
+    }
+
+    @Override
+    public void execute(AbilityContext ctx) {
+        ServerPlayer player = ctx.player();
+        BlockPos feet = BlockPos.containing(player.getX(), player.getY() + 0.1, player.getZ());
+        for (int i = 1; i <= EarthArmorRule.METEOR_MIN_DROP; i++) {
+            BlockPos below = feet.below(i);
+            if (!player.level().getBlockState(below).getCollisionShape(player.level(), below).isEmpty()) {
+                if (player.connection != null) {
+                    player.displayClientMessage(Component.translatable("message.avatarbending.earth.meteor_too_low"), true);
+                }
+                return;
+            }
+        }
+        EarthStatuses.apply(player, EarthStatus.METEOR_FALL, TICKS, EarthCastContext.release(player));
+        EarthSoundCues.play(player.serverLevel(), player.position(), familyPath(), "windup", 0.9f, 0.6f);
+    }
+}
+```
+
+Append to `EarthAbilities.register`:
+
+```java
+        registry.register(new EarthArmor());
+        registry.register(new EarthArmorEarthTunneling());
+        registry.register(new EarthArmorMeteorFall());
+```
+
+Lang:
+
+```json
+  "ability.avatarbending.earth_armor": "Earth Armor",
+  "ability.avatarbending.earth_armor_earth_tunneling": "Earth Armor: Earth Tunneling",
+  "ability.avatarbending.earth_armor_meteor_fall": "Earth Armor: Meteor Fall",
+  "message.avatarbending.earth.meteor_too_low": "Too close to the ground for a meteor fall"
+```
+
+Run: `... test --tests "*EarthArmorRuleTest*" --tests "*EarthArmorDefinitionTest*" --tests "*ClientBoundaryTest*" --console=plain` → PASS.
+
+- [ ] **Step 5: Write the GameTests**
+
+`src/main/java/com/avatarbending/gametest/earth/EarthArmorGameTests.java`:
+
+```java
+package com.avatarbending.gametest.earth;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.EarthStatus;
+import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.world.earth.EarthStatuses;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.common.ForgeMod;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+/** Plan 3B Task 19: Earth Armor (#15). Status ticks are driven directly (test players are never ticked or moved). */
+@GameTestHolder(AvatarBending.MODID)
+@PrefixGameTestTemplate(false)
+public class EarthArmorGameTests {
+
+    private EarthArmorGameTests() {}
+
+    private static ServerPlayer armored(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
+        EarthTestSupport.earthbender(caster, MasteryTier.MASTER, "earth_armor");
+        return caster;
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void earthArmorTakesTheGroundAndTradesReachForDefence(GameTestHelper h) {
+        ServerPlayer caster = armored(h);
+        double armor = caster.getAttributeValue(Attributes.ARMOR);
+        double reach = caster.getAttributeValue(ForgeMod.ENTITY_REACH.get());
+        double attackSpeed = caster.getAttributeValue(Attributes.ATTACK_SPEED);
+        int stoneBefore = EarthTestSupport.count(h, Blocks.STONE, 4);
+
+        EarthTestSupport.cast(caster, "earth_armor", 0f);
+
+        h.assertTrue(EarthStatuses.has(caster, EarthStatus.EARTH_ARMOR), "the armor is on");
+        h.assertTrue(stoneBefore - EarthTestSupport.count(h, Blocks.STONE, 4) == 4, "four plates of real stone came out of the floor");
+        h.assertTrue(Math.abs(caster.getAttributeValue(Attributes.ARMOR) - (armor + 10)) < 1e-6, "heavy defence");
+        h.assertTrue(Math.abs(caster.getAttributeValue(ForgeMod.ENTITY_REACH.get()) - (reach - 1)) < 1e-6, "reduced reach");
+        h.assertTrue(caster.getAttributeValue(Attributes.ATTACK_SPEED) < attackSpeed * 0.75, "reduced attack speed");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void earthArmorAbsorbsMostFire(GameTestHelper h) {
+        ServerPlayer caster = armored(h);
+        LivingHurtEvent bare = new LivingHurtEvent(caster, h.getLevel().damageSources().inFire(), 8f);
+        MinecraftForge.EVENT_BUS.post(bare);
+        h.assertTrue(bare.getAmount() == 8f, "without armor fire hurts in full");
+
+        EarthTestSupport.cast(caster, "earth_armor", 0f);
+        LivingHurtEvent fire = new LivingHurtEvent(caster, h.getLevel().damageSources().inFire(), 8f);
+        MinecraftForge.EVENT_BUS.post(fire);
+        h.assertTrue(fire.getAmount() == 2f, "earth armor takes three quarters of fire, got " + fire.getAmount());
+        LivingHurtEvent blade = new LivingHurtEvent(caster, h.getLevel().damageSources().generic(), 8f);
+        MinecraftForge.EVENT_BUS.post(blade);
+        h.assertTrue(blade.getAmount() == 8f, "the fire resistance is for fire only (armor points handle the rest)");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void earthArmorCracksUnderEnoughFire(GameTestHelper h) {
+        ServerPlayer caster = armored(h);
+        EarthTestSupport.cast(caster, "earth_armor", 0f);
+        for (int i = 0; i < 5; i++) {
+            MinecraftForge.EVENT_BUS.post(new LivingHurtEvent(caster, h.getLevel().damageSources().lava(), 8f));
+        }
+        h.assertFalse(EarthStatuses.has(caster, EarthStatus.EARTH_ARMOR), "24 integrity is spent after five 8-point fire hits");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void earthArmorShedsBackIntoRealBlocks(GameTestHelper h) {
+        ServerPlayer caster = armored(h);
+        double armor = caster.getAttributeValue(Attributes.ARMOR);
+        EarthTestSupport.cast(caster, "earth_armor", 0f);
+        EarthStatuses.clear(caster, EarthStatus.EARTH_ARMOR);
+
+        h.assertTrue(Math.abs(caster.getAttributeValue(Attributes.ARMOR) - armor) < 1e-6, "shedding removes the bonus");
+        long plates = EarthTestSupport.entities(h, EarthBlockConstruct.class).stream().filter(EarthBlockConstruct::resolves).count();
+        h.assertTrue(plates == 4, "four plates fall away and will land as blocks, got " + plates);
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    public static void earthTunnelingDigsATunnelThatStays(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int x = 6; x <= 10; x++) {
+            for (int y = 5; y <= 8; y++) {
+                for (int z = 3; z <= 12; z++) h.setBlock(x, y, z, Blocks.STONE);
+            }
+        }
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(caster, MasteryTier.MASTER, "earth_armor");
+        EarthTestSupport.cast(caster, "earth_armor_earth_tunneling", 0f);
+        for (int i = 0; i < 4; i++) {
+            EarthStatuses.tick(caster);
+            caster.moveTo(caster.getX(), caster.getY(), caster.getZ() + 0.9);
+        }
+        h.assertTrue(EarthStatuses.has(caster, EarthStatus.EARTH_TUNNELING), "still tunneling through stone");
+        h.assertTrue(EarthTestSupport.at(h, 8, 5, 3).isAir() && EarthTestSupport.at(h, 8, 6, 3).isAir(),
+                "the first cells ahead are dug at feet and head height");
+        h.runAtTickTime(40, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 4).isAir() && EarthTestSupport.at(h, 8, 6, 4).isAir(),
+                    "and the tunnel stays dug (permanent, spec 2.1)");
+            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "digging drops nothing");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void earthTunnelingStopsAtObsidian(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int x = 6; x <= 10; x++) {
+            for (int y = 5; y <= 8; y++) h.setBlock(x, y, 3, Blocks.OBSIDIAN);
+        }
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(caster, MasteryTier.MASTER, "earth_armor");
+        EarthTestSupport.cast(caster, "earth_armor_earth_tunneling", 0f);
+        EarthStatuses.tick(caster);
+        h.assertTrue(EarthTestSupport.at(h, 8, 5, 3).is(Blocks.OBSIDIAN), "obsidian is never dug");
+        h.assertFalse(EarthStatuses.has(caster, EarthStatus.EARTH_TUNNELING), "and the tunneling stops there");
+        h.assertFalse(caster.isNoGravity(), "gravity is given back");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void meteorFallNeedsHeight(GameTestHelper h) {
+        ServerPlayer caster = armored(h);
+        EarthTestSupport.cast(caster, "earth_armor_meteor_fall", 0f);
+        h.assertFalse(EarthStatuses.has(caster, EarthStatus.METEOR_FALL), "standing on the ground there is no meteor fall");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA)
+    public static void meteorFallLandsSafelyStrikesAndCraters(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 11, 8.5, 0f, 90f);
+        EarthTestSupport.earthbender(caster, MasteryTier.MASTER, "earth_armor");
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(10, 5, 8));
+
+        EarthTestSupport.cast(caster, "earth_armor_meteor_fall", 0f);
+        h.assertTrue(EarthStatuses.has(caster, EarthStatus.METEOR_FALL), "high up, the meteor fall begins");
+        h.assertTrue(caster.getDeltaMovement().y <= -1.9, "the bender is driven down");
+
+        BlockPos landing = h.absolutePos(new BlockPos(8, 5, 8));
+        caster.moveTo(landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5);
+        LivingFallEvent fall = new LivingFallEvent(caster, 6f, 1f);
+        MinecraftForge.EVENT_BUS.post(fall);
+
+        h.assertTrue(fall.getDamageMultiplier() == 0f, "the bender takes no fall damage");
+        h.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the landing strikes whoever is near");
+        h.assertTrue(EarthTestSupport.at(h, 8, 4, 8).isAir() && EarthTestSupport.at(h, 7, 4, 7).isAir()
+                && EarthTestSupport.at(h, 9, 4, 9).isAir(), "a 3x3 crater is punched into the ground");
+        h.assertFalse(EarthStatuses.has(caster, EarthStatus.METEOR_FALL), "the meteor fall is spent");
+        h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "the crater drops nothing");
+        h.succeed();
+    }
+}
+```
+
+- [ ] **Step 6: Run the GameTests**
+
+Run: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew runGameTestServer --console=plain`
+Expected: all required tests pass; +8.
+
+Prove the guards can fail (break, red, restore, report):
+- `earthArmorAbsorbsMostFire`: remove `@SubscribeEvent` from `onLivingHurt` → red.
+- `earthArmorCracksUnderEnoughFire`: drop the `if (left <= 0f) ... clear` line → red.
+- `earthArmorShedsBackIntoRealBlocks`: in `EarthArmorBehaviour.end` call `.phantom()` on every plate → red.
+- `earthTunnelingStopsAtObsidian`: treat `REFUSED` like `EDITED` (do not set `blocked`) → red on the status assertion.
+- `meteorFallLandsSafelyStrikesAndCraters`: remove `event.setDamageMultiplier(0f);` → red.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add src/main/java/com/avatarbending/core/earth/EarthArmorRule.java src/main/java/com/avatarbending/world/earth/EarthArmorBehaviour.java src/main/java/com/avatarbending/world/earth/EarthTunnelingBehaviour.java src/main/java/com/avatarbending/world/earth/MeteorFallBehaviour.java src/main/java/com/avatarbending/world/earth/EarthArmorEvents.java src/main/java/com/avatarbending/world/earth/EarthSetup.java src/main/java/com/avatarbending/ability/earth/EarthArmor.java src/main/java/com/avatarbending/ability/earth/EarthArmorEarthTunneling.java src/main/java/com/avatarbending/ability/earth/EarthArmorMeteorFall.java src/main/java/com/avatarbending/ability/earth/EarthAbilities.java src/main/resources/assets/avatarbending/lang/en_us.json src/main/java/com/avatarbending/gametest/earth/EarthArmorGameTests.java src/test/java/com/avatarbending/core/earth/EarthArmorRuleTest.java src/test/java/com/avatarbending/ability/earth/EarthArmorDefinitionTest.java
+git commit -m "feat(earth): add Earth Armor with earth tunneling and meteor fall
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+### Task 20: Roster, lang and sound-name guards, the passives audit, and final verification
+
+Three cross-cutting guards and the whole-plan verification. The roster test pins the 37 ids, families, variants and tiers fixed in this plan's id table (P-2: no lava id). Plan 3D teaches `seismic_sense`, `earth_armor` and `metalbending` by id, so a renamed id would silently break the master gate. The lang test fails on any ability or earth message key that has no English string. The sound-name test fails on any cue name the abilities play that 3D never registered, because `EarthSoundCues` only logs those at runtime, and a logged error is how a feature ships inert.
+
+**Ruling (how the sound guard reads the code):** it scans the Java sources under `ability/earth`, `world/earth` and `entity/earth` for `EarthSoundCues.play(..., <family>, "<cue>", ...)` and `EarthSoundCues.hero(..., "<name>", ...)` calls. A call whose family is `familyPath()` must use one of 3D's four standard cues (`windup`, `release`, `impact`, `loop`). Under 3D's names every family has all four, while the extra cues are family-specific. A call with a literal family must name an event in 3D's `EarthSoundNames.all()`, and a `hero` call must name one of the eight P-16 cues. A source scan is cruder than a runtime check, but it runs in plain JUnit with no server. Cost if wrong: an exotic call shape escapes the regex, so the test also asserts it found at least 40 calls (the plan has more than that).
+
+**Files:**
+- Create: `src/test/java/com/avatarbending/ability/earth/EarthRosterTest.java`
+- Create: `src/test/java/com/avatarbending/ability/earth/EarthLangTest.java`
+- Create: `src/test/java/com/avatarbending/ability/earth/EarthSoundCueNamesTest.java`
+
+**Interfaces:**
+- Consumes: every earlier task's ability ids; 3D's `core.earth.EarthSoundNames` (`all()`, `CUES`, `HERO`); the shared `en_us.json`.
+- Produces: the three guard tests; the ledger's passives audit and final verification record.
+
+- [ ] **Step 1: The roster test**
+
+`src/test/java/com/avatarbending/ability/earth/EarthRosterTest.java`:
+
+```java
+package com.avatarbending.ability.earth;
+
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.Ability;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.Element;
+import com.avatarbending.core.MasteryTier;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Plan 3B's id table, pinned: 37 registrations, 14 families, no lavabending (P-2). */
+class EarthRosterTest {
+    /** Package-private so EarthLangTest can read the table. */
+    record Row(String id, String family, AbilityVariant variant, MasteryTier tier) {}
+
+    private static Row r(String id, String family, AbilityVariant v, MasteryTier t) {
+        return new Row("avatarbending:" + id, "avatarbending:" + family, v, t);
+    }
+
+    private static final AbilityVariant P = AbilityVariant.PRIMARY, M = AbilityVariant.MODIFIER, S = AbilityVariant.SHIFT;
+    private static final MasteryTier N = MasteryTier.NOVICE, A = MasteryTier.ADEPT, X = MasteryTier.MASTER;
+
+    static final List<Row> ROSTER = List.of(
+            r("earth_fists", "earth_fists", P, N), r("earth_fists_earth_smash", "earth_fists", M, N),
+            r("rock_column", "rock_column", P, N), r("rock_column_ground_shift", "rock_column", M, N),
+            r("earth_wall", "earth_wall", P, N), r("earth_wall_rock_shield", "earth_wall", M, N),
+            r("earth_wall_earth_shelter", "earth_wall", S, N),
+            r("earth_gauntlet", "earth_gauntlet", P, N), r("earth_gauntlet_earth_etching", "earth_gauntlet", M, N),
+            r("earth_gauntlet_earth_writing", "earth_gauntlet", S, N),
+            r("earthquake_stomp", "earthquake_stomp", P, N), r("earthquake_stomp_earth_bomb", "earthquake_stomp", M, N),
+            r("slab_shackles", "slab_shackles", P, A), r("slab_shackles_slab_shackles", "slab_shackles", M, A),
+            r("mire", "mire", P, A), r("mire_thick_mud", "mire", M, A), r("mire_mudbending", "mire", S, A),
+            r("earth_wave", "earth_wave", P, A), r("earth_wave_outward_surge", "earth_wave", M, A),
+            r("earth_wave_earth_elevator", "earth_wave", S, A),
+            r("rock_gloves", "rock_gloves", P, A), r("rock_gloves_rock_shoes", "rock_gloves", M, A),
+            r("rock_gloves_magnetization", "rock_gloves", S, A),
+            r("dust_cloud", "dust_cloud", P, A), r("dust_cloud_summon_the_storm", "dust_cloud", M, A),
+            r("dust_cloud_dust_stepping", "dust_cloud", S, A),
+            r("sand_spout", "sand_spout", P, A), r("sand_spout_compaction", "sand_spout", M, A),
+            r("seismic_sense", "seismic_sense", P, X), r("seismic_sense_truth_seeing", "seismic_sense", M, X),
+            r("seismic_sense_cavity_probe", "seismic_sense", S, X),
+            r("metalbending", "metalbending", P, X), r("metalbending_creeping_metal", "metalbending", M, X),
+            r("metalbending_metal_armor", "metalbending", S, X),
+            r("earth_armor", "earth_armor", P, X), r("earth_armor_earth_tunneling", "earth_armor", M, X),
+            r("earth_armor_meteor_fall", "earth_armor", S, X));
+
+    @Test
+    void theTableHasThirtySevenRowsAndFourteenFamilies() {
+        assertEquals(37, ROSTER.size());
+        Set<String> families = new HashSet<>();
+        for (Row row : ROSTER) families.add(row.family());
+        assertEquals(14, families.size());
+    }
+
+    @Test
+    void everyIdIsRegisteredExactlyAsTheTableSays() {
+        Abilities.bootstrap();
+        for (Row row : ROSTER) {
+            Ability a = Abilities.REGISTRY.get(row.id()).orElseThrow(() -> new AssertionError("not registered: " + row.id()));
+            assertEquals(row.family(), a.family(), row.id() + " family");
+            assertEquals(row.variant(), a.variant(), row.id() + " variant");
+            assertEquals(row.tier(), a.requiredTier(), row.id() + " tier");
+            assertEquals(Element.EARTH, a.element(), row.id() + " element");
+        }
+    }
+
+    @Test
+    void theMasterGateIdsArePlan3DsFixedIds() {
+        Abilities.bootstrap();
+        for (String id : List.of("avatarbending:seismic_sense", "avatarbending:earth_armor", "avatarbending:metalbending")) {
+            assertTrue(Abilities.REGISTRY.get(id).isPresent(), id + " is taught by Plan 3D by this exact id");
+        }
+    }
+
+    @Test
+    void thereAreFourteenEarthFamiliesAndNoLavabending() {
+        Abilities.bootstrap();
+        Set<String> expected = new HashSet<>();
+        for (Row row : ROSTER) expected.add(row.family());
+        int roots = 0;
+        for (Object root : Abilities.REGISTRY.familyRoots(Element.EARTH)) {
+            String id = root instanceof Ability a ? a.id() : String.valueOf(root);
+            assertFalse(id.contains("lava"), "lavabending is deferred (P-2): " + id);
+            assertTrue(expected.contains(id), "unexpected earth family " + id);
+            roots++;
+        }
+        assertEquals(14, roots);
+        assertTrue(Abilities.REGISTRY.get("avatarbending:lavabending").isEmpty());
+    }
+}
+```
+
+Run: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew test --tests "*EarthRosterTest*" --console=plain` → PASS (4). Prove it can fail: change `MetalbendingMetalArmor`'s tier to `ADEPT` → red; restore.
+
+- [ ] **Step 2: The lang test**
+
+`src/test/java/com/avatarbending/ability/earth/EarthLangTest.java`:
+
+```java
+package com.avatarbending.ability.earth;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Every earth ability and every earth message key used in code has an English string. */
+class EarthLangTest {
+    private static final Path LANG = Paths.get("src/main/resources/assets/avatarbending/lang/en_us.json");
+    private static final List<Path> SOURCES = List.of(
+            Paths.get("src/main/java/com/avatarbending/ability/earth"),
+            Paths.get("src/main/java/com/avatarbending/world/earth"),
+            Paths.get("src/main/java/com/avatarbending/entity/earth"));
+
+    private static JsonObject lang() throws IOException {
+        return JsonParser.parseString(Files.readString(LANG, StandardCharsets.UTF_8)).getAsJsonObject();
+    }
+
+    @Test
+    void everyAbilityHasAName() throws IOException {
+        JsonObject lang = lang();
+        for (var row : EarthRosterTest.ROSTER) {
+            String key = "ability." + row.id().replace(':', '.');
+            assertTrue(lang.has(key), "missing lang key " + key);
+        }
+    }
+
+    @Test
+    void everyEarthMessageInCodeHasAString() throws IOException {
+        JsonObject lang = lang();
+        Pattern key = Pattern.compile("\"((?:message|death\\.attack)\\.avatarbending\\.[a-z0-9_.]+)\"");
+        List<String> missing = new ArrayList<>();
+        int found = 0;
+        for (Path dir : SOURCES) {
+            if (!Files.isDirectory(dir)) continue;
+            try (Stream<Path> files = Files.walk(dir)) {
+                for (Path f : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
+                    Matcher m = key.matcher(Files.readString(f, StandardCharsets.UTF_8));
+                    while (m.find()) {
+                        found++;
+                        if (!lang.has(m.group(1))) missing.add(m.group(1) + " (" + f.getFileName() + ")");
+                    }
+                }
+            }
+        }
+        assertTrue(found >= 10, "the scan found only " + found + " keys; the regex is broken");
+        assertTrue(missing.isEmpty(), "missing lang keys: " + missing);
+    }
+}
+```
+
+Run: `... test --tests "*EarthLangTest*" --console=plain` → PASS (2). Prove it can fail: delete the `"message.avatarbending.earth.no_metal"` line from `en_us.json` → red; restore.
+
+- [ ] **Step 3: The sound-name test**
+
+`src/test/java/com/avatarbending/ability/earth/EarthSoundCueNamesTest.java`:
+
+```java
+package com.avatarbending.ability.earth;
+
+import com.avatarbending.core.earth.EarthSoundNames;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Every sound cue Plan 3B plays is one Plan 3D registered (EarthSoundNames, pure). EarthSoundCues
+ * only logs a missing name at runtime; this test makes it a build failure.
+ */
+class EarthSoundCueNamesTest {
+    private static final List<Path> SOURCES = List.of(
+            Paths.get("src/main/java/com/avatarbending/ability/earth"),
+            Paths.get("src/main/java/com/avatarbending/world/earth"),
+            Paths.get("src/main/java/com/avatarbending/entity/earth"));
+
+    private static final Pattern PLAY = Pattern.compile(
+            "EarthSoundCues\\.play\\([^;]*?,\\s*(familyPath\\(\\)|\"([a-z_]+)\")\\s*,\\s*\"([a-z_]+)\"", Pattern.DOTALL);
+    private static final Pattern HERO = Pattern.compile("EarthSoundCues\\.hero\\([^;]*?,\\s*\"([a-z_]+)\"", Pattern.DOTALL);
+
+    @Test
+    void everyPlayedCueIsRegisteredBy3D() throws IOException {
+        List<String> bad = new ArrayList<>();
+        int calls = 0;
+        for (Path dir : SOURCES) {
+            if (!Files.isDirectory(dir)) continue;
+            try (Stream<Path> files = Files.walk(dir)) {
+                for (Path f : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
+                    if (f.getFileName().toString().equals("EarthSoundCues.java")) continue;
+                    String src = Files.readString(f, StandardCharsets.UTF_8);
+                    Matcher m = PLAY.matcher(src);
+                    while (m.find()) {
+                        calls++;
+                        String family = m.group(2);
+                        String cue = m.group(3);
+                        if (family == null) {
+                            if (!EarthSoundNames.CUES.contains(cue)) bad.add(f.getFileName() + ": familyPath() + " + cue);
+                        } else if (!EarthSoundNames.all().contains("earth." + family + "." + cue)) {
+                            bad.add(f.getFileName() + ": earth." + family + "." + cue);
+                        }
+                    }
+                    Matcher h = HERO.matcher(src);
+                    while (h.find()) {
+                        calls++;
+                        if (!EarthSoundNames.HERO.contains(h.group(1))) bad.add(f.getFileName() + ": hero " + h.group(1));
+                    }
+                }
+            }
+        }
+        assertTrue(calls >= 40, "the scan found only " + calls + " calls; the regex is broken");
+        assertTrue(bad.isEmpty(), "cues 3D never registered: " + bad);
+    }
+}
+```
+
+Run: `... test --tests "*EarthSoundCueNamesTest*" --console=plain` → PASS. If it fails on a real name, fix the call site to 3D's name (or `EarthSoundCues.CUE_ALIASES`, Task 3), never 3D's list, and ledger it. Prove it can fail: change `"cable_zip"` in `MetalbendingMetalArmor` to `"cable_zipp"` → red; restore.
+
+- [ ] **Step 4: The passives audit (ledger)**
+
+Append this table to `.superpowers/sdd/phase-3/progress.md` under a `## 3B passives audit` heading, with each test's final status (PASS, or the reason it is not):
+
+| Earth spec passive | Enforced by | Test(s) |
+|---|---|---|
+| Ground contact (full regen/range only on bendable ground) | `EarthChiSampler.regenMultiplier(ServerPlayer, BenderState)` in `BenderCapability.tickPlayer`; `EarthCastContext.range` | `earthChiSamplerUsesTheTrackedGround`; 3A `EarthChiConditionsTest` |
+| Bare feet (chi/range bonus; full seismic sense needs it) | 3A `EarthChiConditions`, `SeismicFidelity` | `seismicSenseBootsShortenTheRange`; 3A tests |
+| Neutral jing (release bonus; double cost while fleeing) | `EarthCastHook` (cost multiplier, `EarthCastContext.release`) | `earthHookFullJingBoostsTheRelease`, `earthHookFleeingDoublesTheCost`, `earthHookFiresTheCastBus` |
+| Spring (flat chi and regen bonus) | regen: 3A `EarthChiConditions.regenMultiplier` via the regen line. The **+10 max chi** (`EarthChiSampler.maxChiBonus`) is not applied: see Deferred | 3A `EarthChiConditionsTest`, `SpringCalendarTest` |
+| Metal enclosure (negated; metalbenders exempt except platinum) | `EarthCastHook.costMultiplier` → refuse | `earthHookMetalEnclosureRefuses`, `earthHookMetalbenderIsExempt`, `earthHookPlatinumNegatesEveryone` |
+| Lack of need for precision (no accuracy penalty) | no penalty applied anywhere in earth code | 3A `accuracyMultiplier` test |
+| Variety of bendable matter (broad tag; ores bend without dropping) | 3A tags; `EarthEditSession` never drops | `earthEditRespectsBendabilityTags`, `earthEditNeverDropsItems`, `earthFistsNeverTakesUnbendableGround` |
+| Earth is cancelled by earth (another earthbender breaks your constructs and bindings) | Earth Smash (Task 4) | `earthFistsSmashShattersForeignRocksOnly`, `earthFistsSmashBreaksOutOfBindings` |
+| Concentration (damage ends Earth Wave) | `EarthWaveEvents.onHurt` | `earthWaveAnyDamageEndsTheRide` |
+| Sand fuzz (no entity detail; no heartbeat on sand) | 3A `SeismicFidelity.FUZZY`; `SeismicSense.readHeart` | `seismicSenseSandIsFuzzyAndHidesHearts` |
+| Surveyors' chains (spec 6; Dai Li inhibit earthbending) | `EarthCastHook` + 3D `SurveyorsChains.inhibited` | `earthHookSurveyorsChainsRefuse` |
+
+- [ ] **Step 5: Final verification of the whole plan**
+
+```bash
+cd C:/Users/alonl/avatar_wt/phase-3-earth
+python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew build --console=plain
+python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew runGameTestServer --console=plain
+```
+
+Expected:
+- BUILD SUCCESSFUL. Every unit test is green, including `ClientBoundaryTest`, `EarthRosterTest`, `EarthLangTest` and `EarthSoundCueNamesTest`.
+- The GameTest server prints `All N required tests passed :)`, where N = the count before this plan + this plan's 107 GameTests (Tasks 2-16: 90, Task 18: 9, Task 19: 8).
+- Grep the GameTest log for `avatarbending` together with `ERROR`, `Exception` or `is not registered` and account for every hit. An `Earth sound event ... is not registered` line is a failure: fix the name.
+
+Then one `runClient` log check with no temporary hook. Start it with `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew runClient --console=plain` in the background. Wait until `run/logs/latest.log` shows `Sound engine started`, then kill the java process (`taskkill //F //PID <pid>`). Run:
+
+```bash
+grep -n -i "avatarbending" run/logs/latest.log | grep -i -E "error|exception|missing|not registered" || echo "client clean"
+```
+
+Expected: `client clean`. Record the build line, the GameTest line, both grep results and the passives audit in the ledger.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src/test/java/com/avatarbending/ability/earth/EarthRosterTest.java src/test/java/com/avatarbending/ability/earth/EarthLangTest.java src/test/java/com/avatarbending/ability/earth/EarthSoundCueNamesTest.java
+git commit -m "test(earth): pin the 37-id roster and guard lang keys and sound cue names
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+## Deviations
+
+Every gameplay deviation from, or interpretation of, the earth spec made by this plan, labelled. Numbers are tuning. Task rulings carry the full reasoning.
+
+1. **Hold = charge ≥ 0.35 (Task 4).** The spec's "hold L" is the PRIMARY id cast with charge ≥ 0.35. Held techniques are different techniques, not bigger taps.
+2. **Two earth damage types (Task 3).** `earth_bending` is a blunt blow in no vanilla tag. `earth_bending_projectile` is in `#minecraft:is_projectile`.
+3. **Release multiplier (Task 4).** The neutral-jing bonus reaches abilities through `EarthCastContext.release`, clamped to [1, 3]. Abilities scale damage, size, knockback and duration by it.
+4. **Columns out of walls (Task 6).** A column grows out of the aimed block's hit face: up from floors, sideways from walls, down from ceilings.
+5. **Wall and shelter conservation (Task 7).** Walls are raised columns. The shelter shell is real blocks taken from 2-4 blocks below its own footprint, so it leaves hidden voids.
+6. **Rock shield recast hurls it (Task 7).** Recasting is the spec's "can be hurled for retaliation", so the cooldown is 10 ticks.
+7. **Etching and glyphs (Task 8).** The first etch chisels a block into its polished form (the claim sigil). Etching again arms a trap glyph that cuffs anyone but its maker.
+8. **Earth writing (Task 8).** The message is the offhand item's name, otherwise the bender's name, upper-cased, max 12 characters, raised in a 3×5 pebble font.
+9. **Gauntlet protection (Task 8).** Resistance I for 3 s (both gauntlets: II), standing in for "some of earth armour's protection".
+10. **Off balance (Task 9).** Grounded entities take a small blow, a jolt and Slowness III for 3 s. Airborne entities are unaffected.
+11. **Fissure material (Task 9).** The trench stays and the displaced earth is "pushed into the walls". Nothing is placed and nothing drops.
+12. **`slab_shackles_slab_shackles` id (Task 10).** The interfaces.md naming rule applied literally.
+13. **Earth sinking digs a pit (Task 10).** One block, or two at charge ≥ 0.8, and the pit stays. "Rooted" means bound by any earth binding, slowed or downed.
+14. **Quicksand and thick mud are new blocks (Task 11).** Vanilla has neither. Casting Mire while falling makes a soft landing under the bender.
+15. **The ridden wave is a construct (Task 12).** It rolls over terrain and leaves the ground as it was. Stair folding turns stone-family stairs into bottom slabs, because Minecraft has no slope block.
+16. **Server-side movement (Task 13).** Clinging, hanging, climbing, line skating and tunneling toggle the synced no-gravity flag and set velocity with `hurtMarked`. Sneaking lets go.
+17. **Dust cloud blinding (Task 14).** It blinds everyone but the caster, Seismic Sense users and 3D's Si Wong sandbender headgear wearers. Summon the storm is a 2.5-block abrasion aura. Dust-stepping pillars are constructs that crumble after 2 s.
+18. **Sand only (Task 15).** Sand Spout techniques need sand-tag ground and fizzle elsewhere (chi spent).
+19. **What seismic sense feels (Task 16).** Grounded creatures (flying ones make no vibration), metal within 6 blocks and cavities 2-12 blocks down, rescanned every 10 ticks. "Lying?" is honestly a stress read: hurt in the last 2 s or sprinting.
+20. **Seismic overlay and ducking (Task 17).** No-depth wire boxes with a 2 s pulse. Only sounds that *start* while the sense is on are ducked (to 0.25). Tickable sounds, the players, master and voice categories, and the sense's own cues are never ducked.
+21. **Metal sources and shards (Task 18).** The ironshard cloud eats carried iron or shatters a metal block, and shards never become blocks.
+22. **The cable grapple is an impulse (Task 18).** No rope entity and no line is drawn; nothing is consumed.
+23. **Creeping metal does not warp blocks (Task 18).** The ripple is dust and sound along an unbroken metal path, ending in a strike and 2 s cuffs.
+24. **Metal armor does not consume its ingots (Task 18).** Iron counts 1, meteorite 2, capped at 8 points. The armor ends when the metal is no longer carried.
+25. **Earth armor numbers (Task 19).** +10 armor, ×0.7 attack speed, -1 entity and block reach, ×0.9 speed, fire ×0.25, integrity 6 per plate. Plates fall back as real blocks.
+26. **Tunneling (Task 19).** Permanent, capped at 96 blocks per cast, stopped by anything unbendable. "Out of sight" means inside the earth, with no invisibility effect.
+27. **Meteor fall (Task 19).** It needs 3 open blocks below. On landing: no fall damage, a strike within 4 blocks of up to 20 (× release), and a 3×3 crater one block deep.
+28. **Lavabending is absent (P-2).** The roster ships 14 families.
+29. **No body animation (P-3).** Each ability's javadoc quotes its spec animation reference for the 1C follow-up.
+
+## Deferred
+
+| What | Why | Owner |
+|---|---|---|
+| Lavabending (#14) and its config flag `lavabending.writesRealLava` | P-2 | Phase 5 |
+| Hung Gar / Praying Mantis animation clips per ability; Blind Bandit set keyed off `EarthPersistentFlags.blindBandit` | P-3: needs Plan 1C's clip format | follow-up after 1C |
+| *Liquid metal whip* and *metal arm hook* (canon techniques named under spec #13 with no input in the spec's Inputs column) | no input slot; the spec does not ask for them | a later spec revision |
+| A visible cable line for the grapple and line skating | needs a rope renderer; the mechanics work without it | follow-up |
+| Spring's **+10 max chi** (`EarthChiSampler.maxChiBonus`, 3A's Deferred row) | 1D's `ChiPool` exposes no max-chi modifier this plan has verified; regen and the other spring bonuses do apply. Ruling: deferred, not guessed — cost if wrong: spring is a little weaker than the spec says until wired | merge follow-up (one line where 1D sets max chi) |
+| Ducking sounds that were already playing when seismic sense turned on | needs reflection into `SoundEngine` channels | not planned |
+| Visual check of the seismic overlay and the earth constructs in a real world | no GUI (rules); `runClient` never enters a world unattended | the user, at the phase demo |
+| Real-world unload/restart paths of the `reverting` journal | not testable headlessly (3A's declared gap) | declared |
+| NPC uses of earth (Dai Li with rock gloves, EK soldiers) | P-4 | Phase 5 |
+
+## Cross-plan requests
+
+1. **From Plan 3D, taken in this commit:** 3B now uses 3D's real names:
+   - `EarthEntities.ENTITIES` (was `ENTITY_TYPES`)
+   - `world.earth.EarthArmorEffects.immuneToDustBlind(Player)` (was `item.earth`, `LivingEntity`)
+   - `world.earth.SurveyorsChains.inhibited/bind` (was `item.earth`, `inhibit(LivingEntity, int)`)
+   - `EarthItems.SI_WONG_SANDBENDER_HELMET` (was `SI_WONG_HEADWRAP`)
+
+   Task 1's merge-reconciliation greps still run and catch any later drift.
+2. **Sound layering (CONTROLLER_RULES):** `EarthSoundCues.emit` (Task 3) now plays every known earth name through 3D's `EarthSounds.play`, so each cue's Tier 2 vanilla layers fire too. `sounds.json` lists are never relied on to layer. Task 17 switches the per-scan seismic cue to 3D's `earth.seismic_sense.ping`. Task 18 uses 3D's `earth.metalbending.cable_zip` / `cable_crack`.
+3. **From Plan 3A, taken in this commit:**
+   - (1) `EarthGround`'s 9th component `palmContact`, with the 8-argument constructor kept (row A3).
+   - (3) `EarthChiSampler` is 3A's class. Task 5 adds one overload `regenMultiplier(ServerPlayer, BenderState)` instead of creating a second class.
+   - (4) `JingMeter.fullTicks/isStill/isFleeing` are noted (row A6). This plan reads only the original members.
+   - (5) `beginOperation` sets its own `reverting` expiry; the overload with an expiry exists; `undo` returns blocks restored (row A7).
+   - (8) The cast-hook order is negation → cost multiplier → release multiplier → `EarthCastBus.fire`. Task 5's `EarthCastHook` already implements exactly this order: `costMultiplier` refuses before any spend, `beforeExecute` consumes the release, `afterExecute` fires the bus.
+   - `EarthWorldEdit.mode()` now reads 3A's `EarthConfig.worldEdits()` accessor, which is safe before the config loads.
+4. **To Plan 3C (confirmation):** every ability that strikes a block calls `EarthPulses.deliver` before the bendability check, with `RAISE` for Rock Column and `WAVE` for Earth Wave (Tasks 6, 7, 12; 3C request 1). The 14 `ability.avatarbending.<family>` lang keys, plus the 23 variant keys, ship here (3C request 4) and are guarded by `EarthLangTest`.
+5. **To Plan 3D:** the three master-gate family ids (`seismic_sense`, `earth_armor`, `metalbending`) are pinned by `EarthRosterTest`. 3D's coin lesson and badgermole trial teach them by id.
+6. **To the merger (shared-file touches, all append-style):**
+   - `server/AbilityCaster.java` (CastHook seam, Task 5)
+   - `core/BenderCapability.java` (regen line, Task 5)
+   - `network/Net.java` (one packet, Task 16)
+   - `ability/Abilities.java` (one line, Task 4)
+   - `en_us.json` (appends)
+   - 3D's `EarthEntities.java` (`EARTH_BLOCK`, `EARTH_WAVE`, `DUST_STEP`, `DUST_CLOUD`, `SAND_SPOUT`, `EARTH_SHARD`)
+   - 3C's `EarthBlocks.java` (`QUICKSAND`, `THICK_MUD`, `EARTH_GLYPH`)
+   - 3A's `bendable.json` and `EarthChiSampler.java`
+
+## API verification
+
+Re-checked on 2026-10-02 against `javap` on `forge-1.20.1-47.4.23_mapped_official_1.20.1.jar` (minecraft_user_repo), the Forge 47.4.23 sources jar, the class lists of fmlcore/fmlloader/javafmllanguage 47.4.23, mergetool-api (`Dist`) and the netty jars, and vanilla data in `client-extra.jar`. Every one of the 125 distinct `net.minecraft.*` / `net.minecraftforge.*` / `com.mojang.*` / `io.netty.*` classes imported by this plan's code resolves to a real class. Symbols from Plans 1D, 3A, 3C and 3D are verified against the merged tree by Task 1 (Engine assumptions), not here.
+
+| API / fact | Where verified | Verdict |
+|---|---|---|
+| `BlockSnapshot.create(ResourceKey, LevelAccessor, BlockPos)`, `restore(boolean, boolean)`; `ForgeEventFactory.onBlockPlace(Entity, BlockSnapshot, Direction)`; `BlockEvent.BreakEvent(Level, BlockPos, BlockState, Player)` | javap; 1D R-FWE (read at `5baaf4c`) | ✅ |
+| `Level.setBlock(BlockPos, BlockState, int)`, `mayInteract(Player, BlockPos)`, `isInWorldBounds`; `Block.UPDATE_ALL` | javap | ✅ |
+| `BlockStateBase.is(TagKey<Block>)`, `getCollisionShape(BlockGetter, BlockPos)`, `canBeReplaced()`; `VoxelShape.isEmpty()`; `BlockTags.RAILS` | javap | ✅ |
+| `EntityType.Builder.of/sized/clientTrackingRange/updateInterval/build`; `MobCategory.MISC` | javap | ✅ |
+| `SynchedEntityData.defineId`, `EntityDataSerializers.BLOCK_STATE/BYTE` (construct state sync) | javap | ✅ (planner, Task 3) |
+| `Entity.setDeltaMovement/getDeltaMovement`, `hurtMarked`, `setNoGravity`, `resetFallDistance`, `isShiftKeyDown`, `getLookAngle`, `getEyePosition()`, `getXRot/getYRot`, `moveTo(double,double,double)` | javap | ✅ |
+| `LivingEntity.hurt(DamageSource, float)`, `getHealth/getMaxHealth`, `isHolding(Item)`, `setItemInHand`, `getAttribute`, `getAttributeValue`, `onClimbable` | javap | ✅ |
+| `Attributes.ARMOR/ATTACK_SPEED/KNOCKBACK_RESISTANCE/MOVEMENT_SPEED`; `ForgeMod.ENTITY_REACH/BLOCK_REACH`; `AttributeInstance.addTransientModifier/removeModifier(UUID)/getModifier(UUID)`; `AttributeModifier(UUID, String, double, Operation)`; `Operation.ADDITION/MULTIPLY_TOTAL` | javap | ✅ |
+| `Player.getInventory()`; `Container.countItem(Item)`; `Inventory.getContainerSize/getItem/add`; `ItemStack.is(Item)/shrink/getCount`; `Items.IRON_NUGGET/IRON_INGOT`; `Blocks.IRON_BLOCK/NETHERITE_BLOCK/CHAIN/IRON_BARS/OBSIDIAN/RAIL` | javap | ✅ |
+| `DamageSource.is(TagKey<DamageType>)`; `DamageTypeTags.IS_FIRE/IS_PROJECTILE`; `DamageSources.inFire/onFire/lava/generic` | javap | ✅ |
+| Vanilla `#minecraft:is_fire` contains `in_fire`, `on_fire`, `lava`, `hot_floor`, `fireball`, `unattributed_fireball` | `client-extra.jar` `data/minecraft/tags/damage_type/is_fire.json` | ✅ |
+| `LivingHurtEvent(LivingEntity, DamageSource, float)` + `getAmount/setAmount/getSource`; `LivingFallEvent(LivingEntity, float, float)` + `getDistance/setDamageMultiplier/getDamageMultiplier` | javap | ✅ (both constructible in GameTests) |
+| `RenderLevelStageEvent.getStage/getPoseStack/getCamera/getPartialTick`; `Stage.AFTER_TRANSLUCENT_BLOCKS` | javap | ✅ |
+| `RenderType.create(String, VertexFormat, Mode, int, boolean, boolean, CompositeState)` is public; `CompositeState.builder()` and `setShaderState/setLineState/setTransparencyState/setDepthTestState/setWriteMaskState/createCompositeState(boolean)` | javap | ✅ |
+| Public constructors `RenderStateShard.ShaderStateShard(Supplier<ShaderInstance>)`, `LineStateShard(OptionalDouble)`, `TransparencyStateShard(String, Runnable, Runnable)`, `DepthTestStateShard(String, int)`, `WriteMaskStateShard(boolean, boolean)`. The prebuilt shards (`TRANSLUCENT_TRANSPARENCY`, …) are `protected`, which is why Task 17 builds its own | javap | ✅ |
+| `GameRenderer.getRendertypeLinesShader()`; `DefaultVertexFormat.POSITION_COLOR_NORMAL`; `VertexFormat.Mode.LINES`; `LevelRenderer.renderLineBox(PoseStack, VertexConsumer, double×6, float×4)` | javap | ✅ |
+| `Minecraft.renderBuffers().bufferSource()`; `MultiBufferSource.BufferSource.getBuffer/endBatch(RenderType)`; `Camera.getPosition()`; `PoseStack.pushPose/popPose/translate(double,double,double)`; `RenderSystem.enableBlend/disableBlend/defaultBlendFunc` | javap | ✅ |
+| `PlaySoundEvent.getSound/setSound`; `SoundInstance` abstract members + defaults `canStartSilent/canPlaySound/getStream(SoundBufferLibrary, Sound, boolean)`; `TickableSoundInstance`; `SoundSource.getName()` and the `PLAYERS/MASTER/VOICE` constants | javap | ✅ (every abstract member is delegated in `DuckedSoundInstance`) |
+| `ClientPlayerNetworkEvent.LoggingOut`; `TickEvent.ClientTickEvent` | javap | ✅ |
+| `Vec3i.distManhattan(Vec3i)`, `distSqr(Vec3i)`; `BlockPos.below(int)`; `Direction.getNearest(double,double,double)`; `Inventory.clearContent()`; `ServerPlayer.serverLevel()`; `GameTestHelper.spawnWithNoFreeWill/absolutePos/getLevel` | javap | ✅ |
+| `com.google.gson.JsonParser.parseString(String)` (EarthLangTest) | javap gson 2.10.1 (Minecraft's bundled gson) | ✅ |
+| `FriendlyByteBuf` var-int/float/byte I/O; `DecoderException` (netty codec); 6-argument `SimpleChannel.registerMessage(..., Optional<NetworkDirection>)` | javap; netty jar; CONTROLLER_RULES | ✅ |
+| `@GameTestHolder`, `@PrefixGameTestTemplate(false)`; template `earth/gametest_arena` → `data/avatarbending/structures/earth/gametest_arena.nbt` (PLURAL `structures/`) | Forge 47.4.23 `GameTestRegistry` patch and `ForgeGameTestHooks.getTemplateNamespace` (row D13); CONTROLLER_RULES folder rule | ✅ |
+
+## Self-Review
+
+**1. Spec coverage (earth spec section 3, abilities 1-13 and 15; passives; section 2; section 8).**
+- Earth Fists (Task 4), Rock Column (6), Earth Wall (7), Earth Gauntlet (8), Earthquake Stomp (9), Slab Shackles (10), Mire (11), Earth Wave (12), Rock Gloves (13), Dust Cloud (14), Sand Spout (15).
+- Seismic Sense: server side in Task 16, overlay and ducking in Task 17.
+- Metalbending (18) and Earth Armor (19).
+- Every spec Inputs entry has a technique and a GameTest. The two canon-only metal techniques with no input are Deferred.
+- The world-edit rules (spec 2.1-2.4: one writer, journal, caps, degrade-to-construct, veto via Forge events, no drops, no block entities, netherite never) are in Task 2 and are exercised by every ability.
+- The passives audit is in Task 20.
+- Sound (spec 8): every cue is played by name through 3D's layering helper, the names are guarded by `EarthSoundCueNamesTest`, and seismic ducking is in Task 17.
+
+**2. Rules re-check (2026-10-02).**
+- The GameTest template lives under `data/avatarbending/structures/earth/` (PLURAL). This plan writes no loot tables.
+- Sound layering goes through 3D's `EarthSounds.play` in code. No `sounds.json` list is used as a layer, and this plan writes no sound files (P-16 hero cues are 3D's).
+- Packets use the 6-argument registration with a bounded decoder (Task 16).
+- Seed positions from hit faces (Global Constraints).
+- `ClientBoundaryTest` stays green: the new pure classes `SeismicDucking`, `SeismicOverlayStyle`, `MetalRipple`, `MetalArmorRule`, `ShardFan` and `EarthArmorRule` import nothing from Minecraft.
+
+**3. Placeholder scan.** Every step has complete code or an exact command. No TBD/TODO.
+
+**4. Type consistency.**
+- `EarthStatus` (Task 13) already lists `METAL_ARMOR`, `LINE_SKATING`, `EARTH_ARMOR`, `EARTH_TUNNELING` and `METEOR_FALL`, which Tasks 18-19 register behaviours for.
+- `EarthBlockConstruct` fluent calls (`create/damage/rise/hurl/phantom/fall`) match Task 3's signatures.
+- `EarthEntities.EARTH_SHARD` uses the same `ENTITIES` register as every other 3B type.
+- `EarthRosterTest.ROSTER` is reused by `EarthLangTest`.
+- `SeismicMarker` kinds index `SeismicOverlayStyle.RGB` in order (0-5).
+
+**5. GameTest count.** Tasks 2-16: 90 `@GameTest` methods. Task 18: 9. Task 19: 8. Total 107. Task 17 has none (client code), and its JUnit tests stand in.
+
+**6. Known risks for implementers.**
+- (a) Test players are not ticked or moved by velocity. Status tests drive `EarthStatuses.tick` directly, and the tunneling test moves the player by hand.
+- (b) If `AbilityRegistry.familyRoots` returns ids rather than abilities, `EarthRosterTest` already handles both.
+- (c) If the `runClient` log check cannot reach `Sound engine started` within the memory lock's patience, report it and rely on the build; do not loop.
+- (d) If the merged `Ability` interface has no `element()`, read it from `EarthAbility` in `EarthRosterTest` (every row is an `EarthAbility`). Ledger the difference.

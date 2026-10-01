@@ -27,7 +27,7 @@
 - Journal (P-12): pure model in `core/earth`, SavedData in `world/earth`, obtained via `DimensionDataStorage.computeIfAbsent(load, create, name)` (`SavedData.Factory` does not exist in 1.20.1). Restoring never drops items and never destroys a block entity.
 - Metalbender = earthbender who has learned family `avatarbending:metalbending` (interfaces.md family id).
 - Shared files: only the one line in `AvatarBending.java` (Task 4). Do not touch `BenderCapability.java`, `BendCommand.java`, `Abilities.java`, `Net.java`, `en_us.json`, `build.gradle`.
-- Commits: specific paths only, never `build/`, `.gradle/`, `run/`, `.superpowers/`; trailer `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>`; if identity is missing use `git -c user.email=david.bolotnikoff@gmail.com -c user.name=alonl commit ...`.
+- Commits: specific paths only, never `build/`, `.gradle/`, `run/`, `.superpowers/`; trailer names the model that wrote the commit (CONTROLLER_RULES, 2026-10-02): `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` for routine tasks, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` for a task escalated to opus; if identity is missing use `git -c user.email=david.bolotnikoff@gmail.com -c user.name=alonl commit ...`.
 - Before each task: `git log --oneline 5727180..master`; if master moved, `git merge master`, re-run tests, ledger it (CONTROLLER_RULES "Master moves while you work").
 
 ---
@@ -758,7 +758,7 @@ Prove they can fail: change `"minecraft:iron_block"` in `metal.json` to `"minecr
 
 ```bash
 git add src/main/resources/data/avatarbending/tags/blocks/bendable.json src/main/resources/data/avatarbending/tags/blocks/unbendable.json src/main/resources/data/avatarbending/tags/blocks/metal.json src/main/resources/data/avatarbending/tags/blocks/platinum.json src/main/java/com/avatarbending/core/earth/EarthMatter.java src/main/java/com/avatarbending/world/earth/EarthBlockTags.java src/main/java/com/avatarbending/gametest/earth/EarthMatterGameTests.java src/test/java/com/avatarbending/core/earth/EarthMatterTest.java src/test/java/com/avatarbending/core/earth/EarthTagDataTest.java src/test/java/com/avatarbending/core/earth/EarthPurityTest.java
-git commit -m "feat(earth): bendable matter tags and EarthMatter classification" -m "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+git commit -m "feat(earth): bendable matter tags and EarthMatter classification" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -1286,7 +1286,7 @@ Prove they can fail: (a) in `negated` delete the `enclosedInPlatinum` line → `
 
 ```bash
 git add src/main/java/com/avatarbending/core/earth/GroundKind.java src/main/java/com/avatarbending/core/earth/EarthGround.java src/main/java/com/avatarbending/core/earth/EarthChiConditions.java src/main/java/com/avatarbending/core/earth/SeismicFidelity.java src/main/java/com/avatarbending/core/earth/SpringCalendar.java src/test/java/com/avatarbending/core/earth/GroundKindTest.java src/test/java/com/avatarbending/core/earth/EarthChiConditionsTest.java src/test/java/com/avatarbending/core/earth/SeismicFidelityTest.java src/test/java/com/avatarbending/core/earth/SpringCalendarTest.java
-git commit -m "feat(earth): pure ground, chi-condition, seismic and spring decisions" -m "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+git commit -m "feat(earth): pure ground, chi-condition, seismic and spring decisions" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -1525,7 +1525,7 @@ Prove they can fail: (a) change `cos >= FLEE_COS_THRESHOLD` to `cos <= -FLEE_COS
 
 ```bash
 git add src/main/java/com/avatarbending/core/earth/JingMeter.java src/test/java/com/avatarbending/core/earth/JingMeterTest.java
-git commit -m "feat(earth): neutral jing meter with stillness and fleeing rules" -m "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+git commit -m "feat(earth): neutral jing meter with stillness and fleeing rules" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -1828,7 +1828,7 @@ Prove failure: comment out the AvatarBending hook line → the GameTest goes red
 
 ```bash
 git add src/main/java/com/avatarbending/core/earth/BlockCapTable.java src/test/java/com/avatarbending/core/earth/BlockCapTableTest.java src/main/java/com/avatarbending/world/earth/EarthConfig.java src/main/java/com/avatarbending/gametest/earth/EarthConfigGameTests.java src/main/java/com/avatarbending/AvatarBending.java
-git commit -m "feat(earth): earth server config (world_edits, journal cap, spring, block caps)" -m "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+git commit -m "feat(earth): earth server config (world_edits, journal cap, spring, block caps)" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -2256,7 +2256,7 @@ Prove failure: (a) set `palmContact` to `false` unconditionally → `crouchAndPa
 
 ```bash
 git add src/main/java/com/avatarbending/world/earth/EarthGroundSampler.java src/main/java/com/avatarbending/world/earth/EarthChiSampler.java src/main/java/com/avatarbending/gametest/earth/EarthTestPlayers.java src/main/java/com/avatarbending/gametest/earth/EarthGroundGameTests.java
-git commit -m "feat(earth): ground sampler and chi sampler with contact, palm, sand and cage rules" -m "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+git commit -m "feat(earth): ground sampler and chi sampler with contact, palm, sand and cage rules" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -2672,7 +2672,7 @@ Prove failure: (a) remove the `@SubscribeEvent` on `onAttack` → `attackingInte
 
 ```bash
 git add src/main/java/com/avatarbending/world/earth/EarthPlayerTracker.java src/main/java/com/avatarbending/world/earth/EarthCastBus.java src/main/java/com/avatarbending/world/earth/EarthPersistentFlags.java src/main/java/com/avatarbending/gametest/earth/EarthTrackerGameTests.java
-git commit -m "feat(earth): player tracker with neutral jing, cast bus and persistent flags" -m "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+git commit -m "feat(earth): player tracker with neutral jing, cast bus and persistent flags" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -3096,7 +3096,7 @@ Prove failure: (a) remove `op.reverting()` from the eviction skip condition → 
 
 ```bash
 git add src/main/java/com/avatarbending/core/earth/EditJournalModel.java src/test/java/com/avatarbending/core/earth/EditJournalModelTest.java
-git commit -m "feat(earth): pure edit journal model with operation groups, caps and recovery" -m "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+git commit -m "feat(earth): pure edit journal model with operation groups, caps and recovery" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -3648,7 +3648,7 @@ Prove failure, one at a time, restoring after each: (a) change `RESTORE_FLAGS` t
 
 ```bash
 git add src/main/java/com/avatarbending/world/earth/EarthEditJournal.java src/main/java/com/avatarbending/world/earth/EarthJournalEvents.java src/main/java/com/avatarbending/gametest/earth/EarthJournalGameTests.java
-git commit -m "feat(earth): SavedData edit journal with exact restore, borrowed tier and boot rollback" -m "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+git commit -m "feat(earth): SavedData edit journal with exact restore, borrowed tier and boot rollback" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -3876,7 +3876,7 @@ Shared-file grep (must show only the Task 4 line): `git diff 5727180 --stat -- s
 
 ```bash
 git add src/main/java/com/avatarbending/world/earth/EarthPulseKind.java src/main/java/com/avatarbending/world/earth/EarthPulseReceiver.java src/main/java/com/avatarbending/world/earth/EarthPulses.java src/main/java/com/avatarbending/command/EarthCommand.java src/main/java/com/avatarbending/gametest/earth/EarthCommandAndPulseGameTests.java
-git commit -m "feat(earth): earth pulse seam and /bending earth undo" -m "Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+git commit -m "feat(earth): earth pulse seam and /bending earth undo" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---

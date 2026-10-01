@@ -1,5 +1,3 @@
-INCOMPLETE — writing was interrupted after Task 14, at the closing sections (Deviations, Deferred, API verification, Cross-plan requests, Self-Review) — see Plan status at the end.
-
 # Phase 3D — Earth Kingdom Equipment and Master Gates: armor, items, sound, badgermoles, the neutral-jing trial, the coin lesson
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Read `C:\Users\alonl\.avatar-tools\CONTROLLER_RULES.md` and `C:\Users\alonl\avatar_wt\phase-3-earth\.superpowers\sdd\phase-3\hard-rules.md` before Task 1; both bind every step below.
@@ -33,7 +31,7 @@ INCOMPLETE — writing was interrupted after Task 14, at the closing sections (D
 - Earth weapons that 1E also names use earth-specific registry ids (`earth_kingdom_dadao`, `earth_army_spear`, `earth_army_axe`, `kyoshi_katana`) because 1E registers `dadao` and `spear` in the same namespace.
 - No GUI: verification is JUnit (`test`) and GameTests (`runGameTestServer`, success line `All N required tests passed :)`), plus textured renders for the structure.
 - Every test guarding key behaviour is proved able to fail: the step names the exact break, the implementer runs it red, restores, runs it green, and reports doing so.
-- Commits add specific paths only (never `git add -A`), never `build/`, `.gradle/`, `run/`, `run-data/`, `.superpowers/`; message trailer `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>`; identity fallback `git -c user.email=david.bolotnikoff@gmail.com -c user.name=alonl commit ...`.
+- Commits add specific paths only (never `git add -A`), never `build/`, `.gradle/`, `run/`, `run-data/`, `.superpowers/`; message trailer names the model that wrote the commit (CONTROLLER_RULES, 2026-10-02): `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` for routine tasks, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` for a task escalated to opus; identity fallback `git -c user.email=david.bolotnikoff@gmail.com -c user.name=alonl commit ...`.
 - Rule on ambiguity instead of stopping: write `Ruling: <what> — <why> — <cost if wrong>` in the task report and continue.
 
 ---
@@ -940,7 +938,7 @@ feat(earth): register the earth sound palette with free Tier 1/2 composites
 93 sound events (14 families x 4 cues, sub-art voices, item/lesson/badgermole/gate moments,
 8 hero placeholders), sounds.json generated from one table, Tier 2 layers played in code.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -1532,7 +1530,7 @@ feat(earth): add the ten Earth Kingdom armor sets (39 pieces) with flat textures
 Bender set has no boots by design; conical straw hat doubles as the farmer helmet; sculpted
 silhouettes flagged as follow-up modelling.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -1886,7 +1884,7 @@ feat(earth): armor set effects - raised helmet fire shield, Kyoshi counter, sand
 
 Exposes EarthArmorEffects.immuneToDustBlind(Player) for Plan 3B's Dust Cloud.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -2367,7 +2365,7 @@ feat(earth): add Earth Kingdom melee weapons with real forge:entity_reach
 War hammer, hammer and chain, meteor hammer, kama (a real hoe), axe, spear, polearm, dadao,
 hook swords (paired reach) and the Kyoshi katana.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -3094,7 +3092,7 @@ feat(earth): war fans that return, surveyors' chains, wrist-shield formations
 
 Exposes SurveyorsChains.inhibited(ServerPlayer) for Plan 3B's cast hook.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -3904,7 +3902,7 @@ feat(earth): coins, cable spool, meteorite bracelet and lockpick, Dai Li kit, je
 The bracelet trembles for latent metalbenders (P-6); jennamite creeps three generations and is
 bendable.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -4600,7 +4598,7 @@ git add src/main/java/com/avatarbending/entity/earth/LargeEarthCoinEntity.java \
 git commit -F - <<'EOF'
 feat(earth): large earth coin entity - wall, tower, vehicle and thrown shot (P-9)
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -5538,7 +5536,7 @@ feat(earth): the badgermole - blind vibration hunter calmed by music (P-7)
 
 GeckoLib entity with a generated model, animations and striped texture; spawn egg.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -6104,7 +6102,7 @@ feat(earth): pure neutral-jing trial model and badgermole cavern geometry
 Three minutes of stillness with a full Jing meter, then a five-stamp follow-and-match; only
 attack, bending or forcing a passage fails.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -6841,7 +6839,7 @@ feat(earth): the metalbending coin lesson - remote bending, never direct contact
 Three lesson coins held from two blocks away for five seconds each teach metalbending to a latent
 metalbender (P-6); coins shed trace-earth dust as the seismic overlay stand-in.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -7810,7 +7808,7 @@ Cave of Two Lovers maze with three swappable layouts, a sealed central chamber w
 controller and tremor pads, a threshold where light goes out, and two resident badgermoles.
 Textured cut renders reviewed before commit.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -8557,7 +8555,7 @@ SavedData-backed per-player progress; attack, bending or forcing a passage fails
 the maze; completion grants Master, seismic sense and earth armor, the Blind Bandit flag and the
 coin-lesson purse (P-5).
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -8902,7 +8900,7 @@ feat(earth): loot the Earth Kingdom kit in 3C's chests and list it in creative t
 Dai Li kit, belt, bracelet and purse from Omashu and Earth Rumble loot (P-4); master scrolls
 never looted (P-5).
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
@@ -9148,7 +9146,7 @@ cd C:/Users/alonl/avatar_wt/phase-3-earth
 python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew build --console=plain
 python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew runGameTestServer --console=plain
 ```
-Expected: BUILD SUCCESSFUL, every unit test green including `ClientBoundaryTest` (core/earth imports nothing from Minecraft) and `EarthSoundsJsonTest.eventReferencesAreVanillaOrAnEarthHeroCue` (now checking the eight files exist); `All N required tests passed :)` with this plan's 57 GameTests included. Grep the GameTest server log for `avatarbending` together with `ERROR` or `Exception` and account for every hit in the report.
+Expected: BUILD SUCCESSFUL, every unit test green including `ClientBoundaryTest` (core/earth imports nothing from Minecraft) and `EarthSoundsJsonTest.eventReferencesAreVanillaOrAnEarthHeroCue` (now checking the eight files exist); `All N required tests passed :)` with this plan's 55 GameTests included. Grep the GameTest server log for `avatarbending` together with `ERROR` or `Exception` and account for every hit in the report.
 
 - [ ] **Step 6: Commit**
 
@@ -9164,12 +9162,109 @@ feat(earth): generate the eight earth hero cues once (P-16)
 earth_release, earthquake_thud, seismic_pulse, metal_groan_ping, earth_grind_loop, sand_hiss,
 badgermole_rumble, neutral_jing_gate - mono OGG Vorbis; the generator refuses to regenerate.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 EOF
 ```
 
 ---
 
-## Plan status (paused)
+## Deviations
 
-Writing was paused by the controller (project pause) after Task 14. Still to write before this plan is executable: `## Deviations`, `## Deferred`, `## API verification` (the checks were run against output.tsrg, the Forge 47.4.23 sources/patches, the mapped official jar and the GeckoLib 4.8.4 jar; the table has not been transcribed yet), `## Cross-plan requests`, `## Self-Review`.
+Every gameplay or content departure from the earth spec made by this plan, labelled. Numbers are tuning.
+
+1. **Deviation — sculpted silhouettes (Task 2).** The conical pointed helmet, the Dai Li summer-hat brim, the Kyoshi headdress and the sandbender goggles are flat textures on the vanilla humanoid armor model (1E Task 9 precedent). The sculpted 3D models are a follow-up.
+2. **Deviation — no boots for the bender-style sets (Task 2).** Earth Army bender, Omashu, Ba Sing Se, Royal Guard and Dai Li sets have no boots piece: canon puts bending troops barefoot (the bare-feet passive), and Dai Li footwear is Plan 3B's rock-shoes technique.
+3. **Deviation — Metal Clan set is anachronistic (Task 2).** Spec 5 flags it as post-war (Zaofu era); it ships with that label in its javadoc and lang.
+4. **Deviation — officer aura, farmer disguise and Dai Li stealth do nothing yet (Task 3).** They need Earth Kingdom NPCs (P-4, master-spec Phase 5). The armor pieces exist and the rules are in `EarthEquipmentRules`, but no listener applies them.
+5. **Deviation — dual war hammers (Task 4).** One `war_hammer` item, carried in pairs. Vanilla has no off-hand attack, so there is no dual-wield mechanic.
+6. **Deviation — hook-sword "double reach" (Task 4).** Holding a hook sword in each hand adds +1.5 blocks of `forge:entity_reach` (one sword length of about 1.5 blocks, doubled), not a literal hook-and-swing move.
+7. **Deviation — the Earth Rumble belt is a trophy (Task 6).** No cosmetic slot exists and Curios is not a dependency. It cannot be worn.
+8. **Deviation — metalbending eligibility (Task 6, P-6).** Every MASTER earthbender who has not learned metalbending is "latent", with no 1-in-100 roll. Metalbending is therefore commoner than in canon.
+9. **Deviation — the large coin's emblem (Task 7).** The coin entity reads as patinated bronze with no centred emblem, because box UVs on a stepped disc cannot carry one. The item icon shows the square hole.
+10. **Deviation — the large coin's hitbox (Task 7, P-9).** The hitbox is axis-aligned and snapped to the nearest 90°, so coins at 45° are impossible. Driving runs on the server only, with no client prediction.
+11. **Deviation — the badgermole (Task 8, P-7).** It is blind (no sight targeting) and finds players by footstep vibration. It is not a rideable mount, does no path paving and never spawns naturally (the cavern keeps two alive). Music pacifies it for 5 minutes.
+12. **Deviation — the neutral-jing trial's tremor pads (Tasks 9, 12).** Beat 3 is five of eight pads in a ring in the fixed central chamber. The maze reconfigures but the chamber does not, so the pads live there.
+13. **Deviation — trial timing (Task 9).** "Several minutes" of waiting becomes 3600 consecutive still ticks (3 min) in the chamber plus a full Jing meter at the end. Moving restarts the wait silently and does not fail the trial. Failing gives a 200-tick cooldown.
+14. **Deviation — the coin lesson needs no NPC (Task 10).** The coin purse stands in for the master's lesson kit. The badgermole trial gives one, and it is also looted. P-4 has no human master NPC.
+15. **Deviation — the cavern shaft on steep terrain (Task 11).** The shaft mouth is projected from the surface height at the piece's centre, so on steep slopes it can be buried or overhang by a few blocks.
+16. **Deviation — "torches are extinguished at the threshold" (Task 11).** While anyone is inside the dark zone, once a second the controller puts out every light in it (`LIT` set false, or the light block removed with no drop), and strips night vision from players in the zone.
+17. **Deviation — the maze is "authored" by fixed seeds (Task 11, P-8).** Three seeded depth-first carves (seeds 11 / 23 / 37) plus six extra loops, identical on every run.
+18. **Deviation — hero cues are generated before anyone hears the free versions (Task 14, 1E R10).** No GUI is available and P-16 already names exactly these eight cues.
+
+## Deferred
+
+| What | Why | Owner |
+|---|---|---|
+| Sculpted armor models (pointed helmet, Dai Li brim, Kyoshi headdress, sandbender goggles) | need custom `HumanoidModel` layers; the flat pass is complete | follow-up after Phase 3 |
+| Officer aura, farmer disguise, Dai Li stealth effects | need EK NPCs (P-4) | master-spec Phase 5 |
+| Badgermole mount and path paving | spec 9 open item 2: the gate only needs the animals to exist (P-7) | Phase 5 |
+| Human master NPC handing out the coin lesson | P-4 | Phase 5 |
+| Blind Bandit (Praying Mantis) animation set keyed off `EarthPersistentFlags.blindBandit` | needs Plan 1C's clip format (P-3) | follow-up after 1C |
+| Wearable Earth Rumble belt | no cosmetic slot, no Curios | later, if a slot system lands |
+| Off-hand war-hammer swing | vanilla has no off-hand attack | later |
+| Lavabending sound cues | lavabending is deferred (P-2) | Phase 5 |
+| Armor stands wearing the conical straw hat at 3C's `HAT_PEGS` (3C cross-plan request 3) | no task in this plan does it; it needs 3C's town generator and a re-render | see Cross-plan requests item 6 — a small follow-up task after Task 13 |
+| A GameTest that hears a Tier 2 layer (`EarthSounds.play` firing several sounds) | sounds cannot be heard in a headless server; the layers table is checked by JUnit and every layer event is checked as registered by GameTest | declared |
+| Re-judging the free placeholders in game before generating hero cues | no GUI (rules) | declared (Deviation 18) |
+
+## Cross-plan requests
+
+No renames of interfaces.md names. Additions and confirmations:
+
+1. **To Plan 3B (abilities): the real 3D names.** 3B's "Engine assumptions" rows E1-E5 were written before this plan's names were fixed. Use these (3B's text has been aligned to them in this commit):
+   - `registry.EarthEntities.ENTITIES` (the `DeferredRegister<EntityType<?>>`; not `ENTITY_TYPES`).
+   - `world.earth.EarthArmorEffects.immuneToDustBlind(Player)`. The package is `world.earth`, not `item.earth`, and it takes a `Player`, so a mob is never immune.
+   - `world.earth.SurveyorsChains.inhibited(ServerPlayer)` and `SurveyorsChains.bind(ServerPlayer)` (`INHIBIT_TICKS = 100`). There is no `inhibit(LivingEntity, int)`.
+   - `EarthItems.WAR_HAMMER`, `METAL_CABLE_SPOOL`, `METEORITE_INGOT`, `SI_WONG_SANDBENDER_HELMET` (the Si Wong head wrap is the sandbender set's helmet; there is no `SI_WONG_HEADWRAP`).
+   - Sounds: play every earth cue through `EarthSounds.play(...)` (or `EarthSounds.get(name)` + `play`) so the Tier 2 layers in `EarthSoundLayers` fire. A bare `level.playSound` of the event plays only the `sounds.json` primary (CONTROLLER_RULES "Sound layering is done in CODE"). Extra cue names available to 3B: `earth.metalbending.cable_zip`, `earth.metalbending.cable_crack`, `earth.seismic_sense.ping`.
+2. **To Plan 3B:** the badgermole trial fails the student on any `EarthCastBus` event (3A's bus). 3B's cast hook must keep firing `EarthCastBus.fire` after every successful earth cast (3B Task 5 does).
+3. **To Plan 3B:** `BenderState.learn` is all this plan needs to teach `seismic_sense`, `earth_armor` (trial, P-5) and `metalbending` (coin lesson). 3B must keep those three family ids exactly as interfaces.md fixes them; its `EarthRosterTest` (3B Task 20) guards them.
+4. **To Plan 3A (information):** the trial counts its own still ticks (Task 9 model) and reads `JingMeter.full()` at the end of the wait. It does not need `JingMeter.fullTicks()`, which stays available. The Blind Bandit flag uses `EarthPersistentFlags.setBlindBandit/blindBandit`; trial progress lives in this plan's own `BadgermoleTrialData`, not in `EarthPersistentFlags.setFlag`.
+5. **To Plan 3C:** this plan appends to 3C's `EarthItems.java` and `EarthBlocks.java` and never recreates them. Task 11 uses 3C's `build_scripts/earth/earth_nbt.py` (`write_nbt`, `build_template`, `tex`; confirmed present in 3C Task 1's listing). Task 13 appends equipment pools to 3C's `data/avatarbending/loot_tables/chests/earth_*.json` (PLURAL `loot_tables/`, the 1.20.1 name) and never touches the scroll pools. This answers 3C's request 2.
+6. **3C's request 3 (straw hats on pegs) is accepted but not yet scheduled.** Ruling: it runs as a follow-up step after Task 13. Add one `earth_nbt.entity(x + 0.5, y, z + 0.5, 'minecraft:armor_stand', {...})` per `generate_walled_town.HAT_PEGS` entry, with `ArmorItems` holding `avatarbending:conical_straw_hat` in the head slot. Then regenerate `data/avatarbending/structures/earth/walled_town.nbt` (PLURAL `structures/`), run 3C Task 6's textured `--cut z` render, and look at the render before committing. Why: the hat item only exists after this plan's Task 2, and the town generator is 3C's file. Cost if wrong: the town ships without hats until the step runs.
+
+## API verification
+
+Re-checked on 2026-10-02 against `javap` on `forge-1.20.1-47.4.23_mapped_official_1.20.1.jar` (minecraft_user_repo) and `geckolib-forge-1.20.1-4.8.4_mapped_official_1.20.1.jar`, plus the class lists of the fmlcore, fmlloader and javafmllanguage 47.4.23 jars and eventbus 6.0.5. Every one of the 150 distinct `net.minecraft.*` / `net.minecraftforge.*` / `software.bernie.*` / `com.mojang.*` classes imported in this plan's code resolves to a class in those jars (`Dist` in fmlloader, `Mod` in javafmllanguage, `GameProfile` in authlib). The members below are the ones the design depends on. Names already used on this branch (GameTest scaffolding, `DeferredRegister`, `RegistryObject`, `BenderData.of`, `Commands`) are not repeated.
+
+| API / fact | Where verified | Verdict |
+|---|---|---|
+| `WeighedSoundEvents.getSound(RandomSource)` picks one weighted entry, so `sounds.json` lists never layer | javap; Task 1 rationale | ✅ (layering stays in `EarthSounds.play`) |
+| `SoundEvent.createVariableRangeEvent(ResourceLocation)`; `ForgeRegistries.SOUND_EVENTS.getValue` | javap | ✅ |
+| `ArmorMaterial` methods `getDurabilityForType`, `getDefenseForType`, `getEnchantmentValue`, `getEquipSound`, `getRepairIngredient`, `getName`, `getToughness`, `getKnockbackResistance`; `ArmorItem.Type.HELMET/CHESTPLATE/LEGGINGS/BOOTS` | javap | ✅ |
+| Armor texture path `textures/models/armor/<name>_layer_1/_2.png` (layer_2 = leggings) | `ForgeHooksClient.getArmorTexture` hook present in the 47.4.23 sources (L264); the `_layer_N` naming is vanilla `HumanoidArmorLayer` (planner's check, carried forward) | ✅ |
+| `ForgeMod.ENTITY_REACH`, `ForgeMod.BLOCK_REACH` | javap `ForgeMod` | ✅ |
+| `AttributeInstance.addTransientModifier`, `removeModifier(UUID)`, `getModifier(UUID)`; `Attributes.ARMOR/ATTACK_SPEED/KNOCKBACK_RESISTANCE/MOVEMENT_SPEED` | javap | ✅ |
+| `SwordItem(Tier, int, float, Properties)`, `HoeItem(Tier, int, float, Properties)` | javap | ✅ |
+| `LivingHurtEvent(LivingEntity, DamageSource, float)` + `getAmount/setAmount/getSource`; `LivingAttackEvent.getSource/getAmount` | javap | ✅ |
+| `DamageSources.inFire()/onFire()/lava()/generic()`; `DamageTypeTags.IS_FIRE/IS_PROJECTILE` | javap | ✅ |
+| `Projectile.onHitEntity/onHitBlock/shootFromRotation`; `ThrowableItemProjectile.getDefaultItem` | javap | ✅ |
+| `Entity.canBeCollidedWith`, `isPickable`, `getControllingPassenger`, `positionRider` (large coin) | javap | ✅ |
+| `VanillaGameEvent.getVanillaEvent/getEventPosition/getCause/getLevel`; `GameEvent.NOTE_BLOCK_PLAY/JUKEBOX_PLAY/INSTRUMENT_PLAY` | javap | ✅ |
+| `JukeboxBlock.HAS_RECORD`; `BlockStateProperties.LIT` | javap | ✅ |
+| `Goal.canUse/canContinueToUse/start/stop/tick`; `LivingEntity.createLivingAttributes`; `EntityAttributeCreationEvent.put` | javap | ✅ |
+| GeckoLib 4.8.4: `GeoEntity` (inherits `getAnimatableInstanceCache`, `registerControllers` from `core.animatable.GeoAnimatable`), `GeckoLibUtil.createInstanceCache`, `GeoEntityRenderer(Context, GeoModel)`, `DefaultedEntityGeoModel(ResourceLocation…)` | javap geckolib jar | ✅ |
+| `ForgeSpawnEggItem(Supplier, int, int, Properties)` | javap | ✅ |
+| `MobEffects.NIGHT_VISION/DARKNESS/BLINDNESS/MOVEMENT_SLOWDOWN` | javap | ✅ |
+| `BlockEvent.BreakEvent(Level, BlockPos, BlockState, Player)`; `BlockEvent.EntityPlaceEvent.getEntity` (trial "force a passage") | javap | ✅ |
+| `DimensionDataStorage.computeIfAbsent(Function, Supplier, String)`; no `SavedData.Factory` in 1.20.1 | javap; CONTROLLER_RULES known fact | ✅ |
+| `Container.countItem(Item)` (inherited by `Inventory`); `Inventory.getContainerSize/getItem/removeItem`; `ItemHandlerHelper.giveItemToPlayer(Player, ItemStack)` | javap | ✅ |
+| `BuildCreativeModeTabContentsEvent.getTabKey/accept`; `CreativeModeTabs.COMBAT/TOOLS_AND_UTILITIES/INGREDIENTS/SPAWN_EGGS/FUNCTIONAL_BLOCKS` | javap | ✅ |
+| `EntityRenderersEvent.RegisterRenderers.registerEntityRenderer`, `RegisterLayerDefinitions.registerLayerDefinition` | javap | ✅ |
+| Loot lookup in GameTests: `MinecraftServer.getLootData().getLootTable(ResourceLocation)` is the default method on `LootDataResolver` (not declared on `LootDataManager` itself) | 3C API table; javap shows it absent on `LootDataManager`, so it is inherited | ✅ via the interface |
+| Worldgen registry folders are singular in 1.20.1 (`worldgen/structure`, `worldgen/structure_set`, `worldgen/template_pool`); templates are `structures/` and loot tables `loot_tables/` (PLURAL) | CONTROLLER_RULES (verified in `StructureTemplateManager`); vanilla `data/minecraft/worldgen/structure/*.json` in client-extra.jar | ✅ (this plan uses exactly these) |
+| `BenderState.learn(id, Element, MasteryTier)` never consults `AbilityRegistry` | read `core/BenderState.java` on this branch | ✅ (planner) |
+
+## Self-Review
+
+**1. Spec coverage.** Earth spec 5 (armor): ten sets as 11 materials and 39 pieces with textures (Task 2), plus the set effects: raised helmet vs fire, Kyoshi counter, sandbender dust immunity (Task 3). Earth spec 6 (items): melee weapons with real reach (Task 4); war fans, surveyors' chains, wrist shields with the formation (Task 5); coins, cable spool, meteorite bracelet/ingot/lockpick, jennamite, Dai Li kit, belt (Task 6); the large earth coin with all four uses (Task 7, P-9). Earth spec 7: the badgermole and music pacification (Task 8, P-7). Earth spec 3 master gate: the neutral-jing trial model (Task 9), the coin lesson (Task 10, P-6), the cavern with its labyrinth, darkness and layout swaps (Task 11, P-8), and the trial service with its reward (Task 12, P-5). Loot and creative tabs (Task 13, P-4, P-5). Earth spec 8 sound: 93 events with Tier 1 primaries in `sounds.json` and Tier 2 layers in code (Task 1), and the eight hero cues each generated once (Task 14, P-16). Not covered, and declared: NPC-dependent effects, the mount, sculpted models, straw hats on pegs (Deferred).
+
+**2. Rules re-check (2026-10-02).** Templates go to `data/avatarbending/structures/earth/` and loot to `data/avatarbending/loot_tables/` (PLURAL). The worldgen JSON uses the 1.20.1 singular registry folders, which is correct. Sound layering is done in code (`EarthSounds.play` + `EarthSoundLayers`). `sounds.json` lists are used only for single retuned entries and hero files, and `EarthSoundsJsonTest` forbids vanilla layers on hero cues. No `sounds.json` composite is relied on for layering.
+
+**3. Placeholder scan.** Every step has complete code or an exact command. No TBD/TODO. The eight hero sounds have free placeholders until Task 14, and that is intended (P-16), not a gap.
+
+**4. Type consistency.** `EarthSoundNames` feeds `EarthSounds`, the generator and the JSON test. `EarthEquipmentRules` constants are shared by the effect listeners and their GameTests. `NeutralJingTrialModel` beats and constants are used unchanged by `BadgermoleTrial`. `BadgermoleCavernGeometry` is mirrored at the top of `generate_badgermole_cavern.py` with a "change both together" banner. Family ids taught by Tasks 10 and 12 are interfaces.md's.
+
+**5. Count fix.** Task 14 Step 5 said "57 GameTests". The plan text has 55 `@GameTest` methods (Tasks 1-13: 3+3+4+3+4+7+5+7+0+4+6+8+1). Task 14's expectation now reads 55.
+
+**6. Test failure proofs.** Every task names a break-it step for its guarding tests. The hero-cue script test is proved by renaming a cue (Task 14 Step 2).

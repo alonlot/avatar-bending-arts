@@ -28,7 +28,7 @@
 - No structure is committed unseen: every structure task ends with textured renders (sealed builds cut away or sectioned) saved to `.superpowers/sdd/phase-3/renders/`, and the implementer **Reads every image and writes down what it shows** before committing.
 - Shared files get append-only hooks: `AvatarBending.java` (two lines, Task 2), `en_us.json` (keys appended), `.gitignore` (the same four lines 1E appended). 3A's tag files are NOT touched (see Task 2 Step 5). Report every touch.
 - No GUI. No new sounds (vanilla `SoundEvents` only; 3D owns `EarthSounds`). No ElevenLabs.
-- Commits: specific paths only, never `build/`, `.gradle/`, `run/`, `run-data/`, `.superpowers/`; trailer `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>`; if identity is missing use `git -c user.email=david.bolotnikoff@gmail.com -c user.name=alonl commit ...`.
+- Commits: specific paths only, never `build/`, `.gradle/`, `run/`, `run-data/`, `.superpowers/`; trailer names the model that wrote the commit (CONTROLLER_RULES, 2026-10-02): `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` for routine tasks, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` for a task escalated to opus; if identity is missing use `git -c user.email=david.bolotnikoff@gmail.com -c user.name=alonl commit ...`.
 - Every test guarding key behaviour must be shown to fail: break the code as the step says, run, see red, restore, run, see green, and record it in the task report.
 
 ---
@@ -612,7 +612,7 @@ git add .claude/launch.json .claude/skills/rendering-minecraft-structures build_
 git status --short   # must show nothing under build/ or .superpowers/
 git commit -m "chore(worldgen): copy structure rendering tooling from 1E, add earth NBT helper
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -1354,7 +1354,7 @@ git add src/main/java/com/avatarbending/registry/EarthBlocks.java src/main/java/
         src/main/resources/assets/avatarbending/lang/en_us.json
 git commit -m "feat(earth): add earthbent gates opened by earth pulses (P-19)
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -1811,7 +1811,7 @@ git add src/main/java/com/avatarbending/block/earth/ChuteLiftPadBlock.java src/m
         src/main/resources/assets/avatarbending/lang/en_us.json build_scripts/earth/generate_earth_block_swatch.py
 git commit -m "feat(earth): add Omashu chute lift pads and the lift tracker (P-19)
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -2276,7 +2276,7 @@ git add src/main/java/com/avatarbending/core/earth/AwakeningVigil.java src/test/
         src/main/resources/assets/avatarbending/lang/en_us.json build_scripts/earth/generate_earth_block_swatch.py
 git commit -m "feat(earth): add the academy awakening stone -- barefoot and still for ten seconds (P-20)
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -2816,7 +2816,7 @@ git add src/main/java/com/avatarbending/core/earth/EarthScrollFamilies.java src/
 git status --short   # the scroll_*.png / scroll_*.json globs must match only the 14 earth files plus nothing of fire's
 git commit -m "feat(earth): add the 14 earthbending scrolls and Novice/Adept chest loot (P-5)
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 (`scroll_fire_fists.*` is already tracked and unchanged, so the globs add only the earth files; confirm in `git status` before committing.)
@@ -3478,7 +3478,7 @@ git add build_scripts/earth/ek_parts.py build_scripts/earth/generate_walled_town
         src/main/java/com/avatarbending/gametest/earth/EarthWorldDataGameTests.java
 git commit -m "feat(worldgen): add the Earth Kingdom walled town with its academy and agrarian belt
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -4149,7 +4149,7 @@ git add build_scripts/earth/generate_omashu.py build_scripts/earth/render_omashu
         src/main/java/com/avatarbending/gametest/earth/EarthWorldDataGameTests.java
 git commit -m "feat(worldgen): add Omashu -- gorge, bridge, three earthbent gates, delivery chute, earthbent palace
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -4603,7 +4603,7 @@ git add build_scripts/earth/generate_earth_rumble.py \
         src/main/java/com/avatarbending/gametest/earth/EarthWorldDataGameTests.java
 git commit -m "feat(worldgen): add the underground Earth Rumble arena under a Gaoling marketplace
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
 ---
