@@ -1,6 +1,7 @@
 package com.avatarbending.client;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.Abilities;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.network.CUseAbilityPacket;
 import com.avatarbending.network.Net;
@@ -29,6 +30,15 @@ public class KeyBinds {
             "key.avatarbending.wheel", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.avatarbending");
 
+    /**
+     * The modifier variant key (spec 5.3's "right click", ruling R-INPUT). Holding it when
+     * {@link #BEND} is released sends the equipped family's MODIFIER variant; vanilla sneak sends
+     * its SHIFT variant. See {@link VariantInput}.
+     */
+    public static final KeyMapping MODIFIER = new KeyMapping(
+            "key.avatarbending.modifier", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.avatarbending");
+
     private static int heldTicks = 0;
 
     /**
@@ -45,6 +55,7 @@ public class KeyBinds {
         public static void register(RegisterKeyMappingsEvent event) {
             event.register(BEND);
             event.register(WHEEL);
+            event.register(MODIFIER);
         }
     }
 
@@ -90,7 +101,8 @@ public class KeyBinds {
             BenderData.of(mc.player).ifPresent(data -> {
                 String equipped = data.state().getEquipped();
                 if (!equipped.isEmpty()) {
-                    Net.sendToServer(new CUseAbilityPacket(equipped, charge));
+                    String id = Abilities.REGISTRY.resolve(equipped, VariantInput.current());
+                    Net.sendToServer(new CUseAbilityPacket(id, charge));
                 }
             });
         }
