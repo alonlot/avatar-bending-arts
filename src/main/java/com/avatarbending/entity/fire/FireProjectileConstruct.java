@@ -1,0 +1,342 @@
+package com.avatarbending.entity.fire;
+
+import com.avatarbending.ability.VfxHandle;
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.ability.fire.FireProjectileVfx;
+import com.avatarbending.core.fire.FireDamage;
+import com.avatarbending.entity.BendingConstruct;
+import com.avatarbending.primitive.BlockEditBudget;
+import com.avatarbending.primitive.FireWorldEdit;
+import com.avatarbending.primitive.ProjectileMath;
+import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.registry.FireEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The one reusable travelling fire projectile (ruling R-PROJ): Fire Fists' fireball now; Fireball
+ * Barrage and Fire Stream's tracking missiles reuse it later. Canon: fire fists / fire jabs make
+ * "miniature fireballs and missiles of flame" (Fire spec, ability 1).
+ *
+ * <p>It is configured once at spawn with {@link Params} (direction, speed, hit radius, damage,
+ * ignite seconds, block-ignite radius and budget, colour ramp, visual power) and then flies
+ * server-side, one {@link #constructTick()} per tick:
+ * <ol>
+ *   <li><b>Swept collision, no tunnelling.</b> Each tick it sweeps the segment from its position
+ *       to position + velocity: a block clip ({@code ClipContext.COLLIDER}, fluids ignored) and
+ *       an entity sweep over the step's box inflated by the hit radius. The sweep intersects each
+ *       candidate's inflated box with the WHOLE segment ({@link ProjectileMath#segmentBoxEntry}),
+ *       so a fast projectile cannot jump over a thin target, and {@code Entity.move} (which stops
+ *       at walls but reports no entity hit) is deliberately not used. The NEARER of the block and
+ *       entity hit resolves ({@link ProjectileMath#entityIsNearer}): walls stop it naturally.</li>
+ *   <li><b>Entity hit:</b> fire damage, source {@code FireDamage.source(level, this, owner)}
+ *       (direct = this fireball, causing = the owner, so kill credit, aggro and death messages name
+ *       the bender), plus ignition of the entity; then it is destroyed. It does NOT ignite blocks.</li>
+ *   <li><b>Block hit:</b> ignites the block - the volume seeded at
+ *       {@code hit.getBlockPos().relative(hit.getDirection())} (never {@code BlockPos.containing}),
+ *       through {@link FireWorldEdit} (vetoable place event, per-position support face, budget) -
+ *       then it is destroyed.</li>
+ *   <li><b>Expiry:</b> after {@code life} ticks (long enough to fly the configured range) or on
+ *       reaching an unloaded chunk or the world's height limit it fizzles and is destroyed.</li>
+ * </ol>
+ * Excluded from the entity sweep: the owner (by UUID), spectators, dead and non-pickable
+ * entities, other constructs, and anything that is not a {@link LivingEntity}.
+ *
+ * <p><b>Visuals</b> go through the VfxSpec seam only ({@link #vfx()}, R-C): the flight is one
+ * anchored sustained effect started on the first tick (ember stream, anchor-trail ribbon, held
+ * heat), the impact and the fizzle are one-shot plays; all are sent BEFORE the entity is
+ * discarded, while it still has viewers. A viewer who starts tracking mid-flight sees the
+ * fireball without its stream (a flight lasts under a second).
+ *
+ * <p><b>Homing / extension point.</b> The step velocity comes from {@link #stepVelocity()}; a
+ * homing subclass (Fire Stream's tracking missiles) overrides it to bend the heading each tick
+ * (and may keep its own target field). Nothing else in the sweep has to change.
+ *
+ * <p><b>Persistence:</b> {@link Params} are saved with the entity, so a fireball in a chunk that
+ * unloads resumes flying on reload; an unreadable save (missing speed) leaves it without params
+ * and it simply discards itself.
+ */
+public class FireProjectileConstruct extends BendingConstruct {
+
+    /** The fireball is spawned this far in front of the eye along the look vector (blocks). */
+    public static final double MUZZLE_OFFSET = 0.6;
+
+    /**
+     * How one fireball flies and hurts.
+     *
+     * @param direction         heading (normalised on construction; must be finite and non-zero)
+     * @param speed             blocks per tick, (0, {@value #MAX_SPEED}]
+     * @param hitRadius         added to every side of a target's box when testing a hit
+     * @param damage            fire damage dealt on an entity hit
+     * @param igniteSeconds     seconds the hit entity burns
+     * @param blockIgniteRadius 0 = ignite just the block in front of the hit face, 1 = the 3x3x3
+     *                          volume around it (each position still needs real support)
+     * @param blockBudget       cap on blocks edited per impact (master spec 5.4)
+     * @param ramp              colour ramp: FIRE, or BLUE_FIRE at Master tier
+     * @param power             0 to 1 visual strength (size, density, brightness)
+     */
+    public record Params(Vec3 direction, double speed, float hitRadius, float damage, int igniteSeconds,
+                         int blockIgniteRadius, int blockBudget, VfxRamp ramp, float power) {
+
+        public static final double MAX_SPEED = 8.0;
+
+        public Params {
+            if (direction == null || !Double.isFinite(direction.x) || !Double.isFinite(direction.y)
+                    || !Double.isFinite(direction.z) || direction.lengthSqr() < 1e-12) {
+                throw new IllegalArgumentException("direction must be finite and non-zero: " + direction);
+            }
+            direction = direction.normalize();
+            if (!(speed > 0.0 && speed <= MAX_SPEED)) throw new IllegalArgumentException("speed " + speed);
+            if (!(hitRadius >= 0f && hitRadius <= 4f)) throw new IllegalArgumentException("hitRadius " + hitRadius);
+            if (!(damage >= 0f && Float.isFinite(damage))) throw new IllegalArgumentException("damage " + damage);
+            if (igniteSeconds < 0 || igniteSeconds > 60) throw new IllegalArgumentException("igniteSeconds " + igniteSeconds);
+            if (blockIgniteRadius < 0 || blockIgniteRadius > 2) throw new IllegalArgumentException("blockIgniteRadius " + blockIgniteRadius);
+            if (blockBudget < 0 || blockBudget > 125) throw new IllegalArgumentException("blockBudget " + blockBudget);
+            if (ramp == null) throw new IllegalArgumentException("ramp");
+            power = Float.isNaN(power) ? 0f : Math.max(0f, Math.min(1f, power));
+        }
+    }
+
+    @Nullable private Params params;
+    @Nullable private VfxHandle flight;
+
+    public FireProjectileConstruct(EntityType<? extends FireProjectileConstruct> type, Level level) {
+        super(type, level);
+    }
+
+    /**
+     * Spawns a fireball for {@code owner}. It starts at the eye, {@link #MUZZLE_OFFSET} blocks
+     * along {@code params.direction()} - or exactly at the eye if a block is in the way within
+     * that offset, so a caster pressed against a wall cannot spawn the fireball on the far side
+     * of it. It cannot hit its owner.
+     */
+    public static FireProjectileConstruct launch(ServerPlayer owner, ResourceLocation abilityId,
+                                                  Params params, int lifeTicks) {
+        ServerLevel level = owner.serverLevel();
+        Vec3 eye = owner.getEyePosition();
+        Vec3 ahead = eye.add(params.direction().scale(MUZZLE_OFFSET));
+        BlockHitResult wall = level.clip(new ClipContext(eye, ahead,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+        Vec3 start = wall.getType() == HitResult.Type.MISS ? ahead : eye;
+        return BendingConstruct.spawn(level, FireEntities.FIRE_PROJECTILE.get(), owner, abilityId,
+                start, lifeTicks, e -> {
+                    e.params = params;
+                    Vec3 d = params.direction();
+                    e.setDeltaMovement(d.scale(params.speed()));
+                    e.setRot((float) (Mth.atan2(d.x, d.z) * (180.0 / Math.PI)),
+                            (float) (Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * (180.0 / Math.PI)));
+                });
+    }
+
+    @Nullable
+    public Params params() { return params; }
+
+    /** The vector this fireball travels this tick. Override to steer (homing missiles). */
+    protected Vec3 stepVelocity() {
+        return params.direction().scale(params.speed());
+    }
+
+    @Override
+    protected void constructTick() {
+        if (params == null || !(level() instanceof ServerLevel level)) {
+            discard();
+            return;
+        }
+        if (flight == null) {
+            flight = vfx().startAnchored(FireProjectileVfx.flight(params.ramp(), params.power()));
+        }
+
+        Vec3 from = position();
+        Vec3 step = stepVelocity();
+        Vec3 to = from.add(step);
+        double length = step.length();
+
+        BlockHitResult block = level.clip(new ClipContext(from, to,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        double blockT = block.getType() == HitResult.Type.MISS
+                ? ProjectileMath.MISS
+                : ProjectileMath.blockHitFraction(from.distanceTo(block.getLocation()), length);
+
+        LivingEntity target = null;
+        double entityT = ProjectileMath.MISS;
+        float radius = params.hitRadius();
+        AABB motion = new AABB(from, to).inflate(radius);
+        for (Entity candidate : level.getEntities(this, motion, this::canHit)) {
+            AABB box = candidate.getBoundingBox().inflate(radius);
+            double t = ProjectileMath.segmentBoxEntry(from.x, from.y, from.z, to.x, to.y, to.z,
+                    box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+            if (t >= 0 && (entityT < 0 || t < entityT)) {
+                entityT = t;
+                target = (LivingEntity) candidate;
+            }
+        }
+
+        if (target != null && ProjectileMath.entityIsNearer(entityT, blockT)) {
+            hitEntity(level, target);
+        } else if (blockT >= 0) {
+            hitBlock(level, block);
+        } else if (level.hasChunkAt(BlockPos.containing(to)) && !level.isOutsideBuildHeight(BlockPos.containing(to))) {
+            setPos(to);
+        } else {
+            onExpire(); // would leave the loaded world: fizzle where it is
+            discard();
+        }
+    }
+
+    private boolean canHit(Entity e) {
+        return e instanceof LivingEntity && !(e instanceof BendingConstruct)
+                && e.isAlive() && !e.isSpectator() && e.isPickable() && !isOwner(e);
+    }
+
+    private void hitEntity(ServerLevel level, LivingEntity target) {
+        ServerPlayer owner = owner();
+        // Real fire damage (avatarbending:fire_bending, in minecraft:is_fire), delivered by this
+        // fireball (direct) on behalf of the bender (causing): Fire Resistance and fire-immune
+        // mobs ignore both the hit and the ignition, agreeing with each other.
+        damageOnce(target, params.damage(), FireDamage.source(level, this, owner));
+        target.setSecondsOnFire(params.igniteSeconds());
+        Vec3 at = target.getBoundingBox().getCenter();
+        conclude(level, at);
+    }
+
+    private void hitBlock(ServerLevel level, BlockHitResult hit) {
+        ServerPlayer owner = owner();
+        // No owner online means no actor to post the place events with (claim mods and spawn
+        // protection need one), so a block impact edits nothing - the burst still plays.
+        if (owner != null) igniteAt(level, owner, hit);
+        conclude(level, hit.getLocation());
+    }
+
+    /** Plays the impact, stops the flight effect and removes the fireball, in that order: the
+     *  effects must be sent while the entity still has viewers. */
+    private void conclude(ServerLevel level, Vec3 at) {
+        setPos(at);
+        if (flight != null) flight.stop();
+        vfx().play(FireProjectileVfx.impact(at, params.ramp(), params.power()));
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_BURN, SoundSource.PLAYERS,
+                0.5f, 1.1f);
+        discard();
+    }
+
+    @Override
+    protected void onExpire() {
+        // Out of range. Also reached for a fireball that lost its params, which has nothing to draw.
+        if (params == null) return;
+        if (flight != null) flight.stop();
+        vfx().play(FireProjectileVfx.fizzle(position(), params.ramp(), params.power()));
+    }
+
+    /**
+     * Sets the impact alight. With a block ignite radius of 1 this scans a full 3x3x3 cube of
+     * positions around the seed - {@code BaseFireBlock.canBePlacedAt} (inside
+     * {@link FireWorldEdit#ignite}) then filters that cube down to the positions that really
+     * have support, so far fewer than 27 ever ignite. Goes through Forge's place event with the
+     * bending player as actor, so claim mods and spawn protection veto it exactly as they veto
+     * flint and steel (master spec 5.4).
+     *
+     * <p>The seed is derived from the hit face, not the raw hit point: a {@code BlockHitResult}
+     * location sits exactly on the surface of the block it hit, so flooring it with
+     * {@code BlockPos.containing} lands back inside that same solid block whenever the ray
+     * travelled in a positive axis direction (wall on +Z, ceiling on +Y... the C-1 review
+     * finding). Stepping off the hit block through the hit face always lands in the air the
+     * fireball was flying through.
+     */
+    private void igniteAt(ServerLevel level, ServerPlayer owner, BlockHitResult hit) {
+        BlockPos seed = hit.getBlockPos().relative(hit.getDirection());
+        Direction hitFace = hit.getDirection();
+        int radius = params.blockIgniteRadius();
+        BlockEditBudget budget = new BlockEditBudget(params.blockBudget());
+
+        for (BlockPos pos : BlockPos.betweenClosed(seed.offset(-radius, -radius, -radius),
+                                                   seed.offset(radius, radius, radius))) {
+            // The shared vetoable routine (Plan 1D task F2): air + support check, block-entity
+            // and unbendable guard, budget, capture -> set -> place event -> restore on veto.
+            // Each position reports the face it actually sits against (M3): the hit face only
+            // describes the seed; a scan position one block off the wall rests on the floor.
+            BlockPos target = pos.immutable();
+            FireWorldEdit.ignite(level, owner, target, supportFace(level, target, hitFace), budget);
+        }
+    }
+
+    /**
+     * The face a fire at {@code pos} is placed against, for the place event's
+     * {@code placedAgainst} ({@code pos.relative(face.getOpposite())}): the hit face when the
+     * block behind it is real support (always true for the seed itself), otherwise UP when the
+     * block below supports it (fire on the ground), otherwise the first direction whose
+     * opposite neighbour does. Fire just placed earlier in this same scan is not support.
+     * Falls back to the hit face (the position then has no support and {@code canBePlacedAt}
+     * rejects it anyway).
+     */
+    private static Direction supportFace(ServerLevel level, BlockPos pos, Direction hitFace) {
+        if (isSupport(level, pos.relative(hitFace.getOpposite()))) return hitFace;
+        if (isSupport(level, pos.below())) return Direction.UP;
+        for (Direction d : Direction.values()) {
+            if (isSupport(level, pos.relative(d.getOpposite()))) return d;
+        }
+        return hitFace;
+    }
+
+    private static boolean isSupport(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return !state.isAir() && !(state.getBlock() instanceof BaseFireBlock);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (params == null) return;
+        tag.putDouble("DirX", params.direction().x);
+        tag.putDouble("DirY", params.direction().y);
+        tag.putDouble("DirZ", params.direction().z);
+        tag.putDouble("Speed", params.speed());
+        tag.putFloat("HitRadius", params.hitRadius());
+        tag.putFloat("Damage", params.damage());
+        tag.putInt("IgniteSeconds", params.igniteSeconds());
+        tag.putInt("BlockIgniteRadius", params.blockIgniteRadius());
+        tag.putInt("BlockBudget", params.blockBudget());
+        tag.putString("Ramp", params.ramp().name());
+        tag.putFloat("Power", params.power());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.params = null;
+        this.flight = null; // a reloaded fireball restarts its flight effect on its next tick
+        if (!tag.contains("Speed", 99)) return;
+        VfxRamp ramp;
+        try {
+            ramp = VfxRamp.valueOf(tag.getString("Ramp"));
+        } catch (IllegalArgumentException e) {
+            ramp = VfxRamp.FIRE;
+        }
+        try {
+            this.params = new Params(
+                    new Vec3(tag.getDouble("DirX"), tag.getDouble("DirY"), tag.getDouble("DirZ")),
+                    tag.getDouble("Speed"), tag.getFloat("HitRadius"), tag.getFloat("Damage"),
+                    tag.getInt("IgniteSeconds"), tag.getInt("BlockIgniteRadius"),
+                    tag.getInt("BlockBudget"), ramp, tag.getFloat("Power"));
+        } catch (IllegalArgumentException e) {
+            this.params = null; // corrupt save: the fireball discards itself on its first tick
+        }
+    }
+}

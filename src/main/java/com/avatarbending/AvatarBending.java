@@ -20,6 +20,7 @@ public class AvatarBending {
         modBus.addListener(this::commonSetup);
         com.avatarbending.registry.ModItems.ITEMS.register(modBus);
         com.avatarbending.registry.ModParticles.PARTICLES.register(modBus);
+        com.avatarbending.registry.FireEntities.register(modBus);
         com.avatarbending.vfx.VfxConfig.register();
     }
 

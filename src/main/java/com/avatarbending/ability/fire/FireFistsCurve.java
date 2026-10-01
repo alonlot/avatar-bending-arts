@@ -32,8 +32,8 @@ public final class FireFistsCurve {
     public static final float TAP_HIT_RADIUS = 0.3f;
     public static final float CHARGED_HIT_RADIUS = 0.5f;
 
-    /** Spare ticks of life beyond the range, so rounding never leaves the last block unflown. */
-    public static final int LIFE_MARGIN_TICKS = 2;
+    /** One spare tick of life beyond the range (about 2.5 blocks for a tap), so rounding never cuts the flight short. */
+    public static final int LIFE_MARGIN_TICKS = 1;
 
     private FireFistsCurve() {}
 
