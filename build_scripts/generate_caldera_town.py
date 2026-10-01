@@ -50,9 +50,13 @@ OUT = os.path.join(ROOT, 'src', 'main', 'resources', 'data', 'avatarbending', 's
 
 NOVICE_LOOT = 'avatarbending:chests/caldera_town_novice'
 
-# Brief weights were 3/2/2. Basalt's top (luma 82) sits 55 above black concrete powder (27):
+# Brief weights were 3/2/2. Basalt's top (luma 82) sits well above the near-black concrete:
 # at 2/7 it speckled the ash field grey in the render, so it is now a sparse fleck.
-GROUND = [('minecraft:black_concrete_powder', 3), ('minecraft:basalt', 1), ('minecraft:blackstone', 3)]
+# Black *concrete*, not concrete_powder: powder is a gravity block, and the template's slab edge
+# overhangs air on badlands slopes (terrain_adaptation beard_thin), so ~400 powder cells would
+# fall at placement and strew the slope. No gravity block (sand, gravel, *_concrete_powder)
+# may appear anywhere in the template palettes.
+GROUND = [('minecraft:black_concrete', 3), ('minecraft:basalt', 1), ('minecraft:blackstone', 3)]
 PATH = [('minecraft:polished_andesite', 3), ('minecraft:andesite', 1), ('minecraft:smooth_stone', 1)]
 # the brief's WALL palette, kept for the record: its three blocks are assigned structurally below
 WALL = [('minecraft:red_terracotta', 3), ('minecraft:white_terracotta', 2), ('minecraft:red_concrete', 1)]
@@ -86,6 +90,10 @@ CORNER = {
 }
 
 
+# Height note (not a bug): the town may look like it "sits 1 block high" against the surrounding
+# terrain. That is JigsawPlacement applying StructurePoolElement#getGroundLevelDelta() (= 1), the
+# vanilla village convention that lifts a template's y=0 slab to stand on the heightmap's top
+# surface. data/avatarbending/worldgen/structure/caldera_town.json's start_height stays at 0.
 def ground_and_paths(b):
     cx, _, cz = CENTER
     fill_tex(b, 0, 0, 0, SIZE - 1, 0, SIZE - 1, GROUND, salt=0)
@@ -261,6 +269,9 @@ def academy(b, x0, z0, entities):
 
 
 def fire_lord_portrait_entity(x, y, z, facing_byte):
+    # Expected and harmless: placing the template logs a vanilla ERROR "Hanging entity at invalid
+    # position". The template-local TileX/Y/Z below are corrected by Entity#moveTo when
+    # StructureTemplate places the entity into the world. Leave it.
     return {
         'pos': ('list', 'double', [('double', x + 0.5), ('double', y + 0.5), ('double', z + 0.5)]),
         'blockPos': ('list', 'int', [('int', x), ('int', y), ('int', z)]),

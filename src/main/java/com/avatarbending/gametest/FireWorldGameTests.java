@@ -21,7 +21,13 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -43,7 +49,11 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -653,6 +663,68 @@ public class FireWorldGameTests {
                 "caldera_town's biome tag must include minecraft:savanna");
         helper.assertFalse(town.biomes().contains(biomes.getHolderOrThrow(Biomes.PLAINS)),
                 "caldera_town must not generate in minecraft:plains");
+        helper.succeed();
+    }
+
+    // (d) Every structure template the mod ships loads by id, and every avatarbending template
+    // pool element points at one. A template under the 1.21 folder name "structure/" (or any
+    // misfiled .nbt) is never found by the StructureTemplateManager and the jigsaw silently
+    // places nothing, so this fails loudly instead. Generic on purpose: later tasks add more
+    // templates and pools and are covered without edits (only caldera_town is pinned as the
+    // floor, so an empty or misfiled folder cannot pass vacuously).
+    //
+    // A pool element's template id is private (SinglePoolElement#template is protected), but
+    // SinglePoolElement#getSize runs getTemplate -> StructureTemplateManager#getOrCreate, which
+    // returns a 0x0x0 blank template for an id with no .nbt behind it; so "resolves" == "size is
+    // not zero".
+    @GameTest(template = "empty")
+    public static void everyAvatarbendingTemplateLoadsAndEveryPoolElementResolves(GameTestHelper helper) {
+        var level = helper.getLevel();
+        StructureTemplateManager manager = level.getStructureManager();
+
+        // (a) enumerate every avatarbending structure .nbt on the data pack path and load each by id
+        var found = level.getServer().getResourceManager().listResources("structures",
+                id -> id.getNamespace().equals(AvatarBending.MODID) && id.getPath().endsWith(".nbt"));
+        List<ResourceLocation> ids = new ArrayList<>();
+        for (ResourceLocation file : found.keySet()) {
+            String path = file.getPath();
+            ids.add(new ResourceLocation(file.getNamespace(),
+                    path.substring("structures/".length(), path.length() - ".nbt".length())));
+        }
+        helper.assertTrue(ids.contains(CALDERA_TOWN),
+                "data/avatarbending/structures/ must contain caldera_town.nbt, found " + ids
+                        + " (wrong folder? 1.20.1 is 'structures', not 'structure')");
+        for (ResourceLocation id : ids) {
+            helper.assertTrue(manager.get(id).isPresent(),
+                    "structure template " + id + " exists on disk but StructureTemplateManager#get cannot load it");
+        }
+
+        // (b) every avatarbending template pool's single elements resolve to a loaded template
+        var pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+        int singleElements = 0;
+        boolean sawCalderaPool = false;
+        for (var entry : pools.entrySet()) {
+            ResourceLocation poolId = entry.getKey().location();
+            if (!poolId.getNamespace().equals(AvatarBending.MODID)) {
+                continue;
+            }
+            sawCalderaPool |= poolId.equals(CALDERA_TOWN);
+            StructureTemplatePool pool = entry.getValue();
+            Set<StructurePoolElement> distinct = Collections.newSetFromMap(new IdentityHashMap<>());
+            distinct.addAll(pool.getShuffledTemplates(RandomSource.create(0L)));
+            for (StructurePoolElement element : distinct) {
+                if (!(element instanceof SinglePoolElement single)) {
+                    continue;
+                }
+                singleElements++;
+                Vec3i size = single.getSize(manager, Rotation.NONE);
+                helper.assertTrue(!size.equals(Vec3i.ZERO),
+                        "template pool " + poolId + " element " + single
+                                + " points at a template that does not exist (size 0x0x0)");
+            }
+        }
+        helper.assertTrue(sawCalderaPool, "the avatarbending:caldera_town template pool must be registered");
+        helper.assertTrue(singleElements > 0, "no avatarbending template pool element was checked");
         helper.succeed();
     }
 
