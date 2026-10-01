@@ -47,7 +47,9 @@ public final class EntityVfxEmitter implements VfxEmitter {
     @Override
     public void play(VfxSpec spec) {
         ServerVfxHandle.requirePlayable(spec);
-        send(new SPlayVfxPacket(anchor.getId(), abilityId, spec));
+        // Never a cast start (R29): an entity's effects come after the cast, so the caster's
+        // animation hook must not see them as one.
+        send(new SPlayVfxPacket(anchor.getId(), abilityId, spec, false));
     }
 
     /** Sustained, world space (e.g. a stationary ring the construct marks out). */

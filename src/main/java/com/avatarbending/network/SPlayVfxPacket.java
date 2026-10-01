@@ -43,26 +43,35 @@ import java.util.function.Supplier;
  *                  {@code level.getEntity(casterId)} and follow/address the real entity instead
  *                  of a frozen world-space snapshot.
  * @param abilityId which ability produced this effect.
+ * @param castStart true only for a spec the CASTING PLAYER'S emitter ({@link ServerVfxEmitter#play})
+ *                  sent at the moment of the cast: the client animation hook (Plan 1C's
+ *                  {@code CastAnimations.onCast}) treats it as the start of the cast (release
+ *                  clip, strike delay). False for anything an entity emits later
+ *                  ({@link EntityVfxEmitter}: a fireball's impact or fizzle), which must never
+ *                  restart the caster's release clip (ruling R29). A single boolean, so the
+ *                  decoder has nothing to bound.
  */
-public record SPlayVfxPacket(int casterId, ResourceLocation abilityId, VfxSpec spec) {
+public record SPlayVfxPacket(int casterId, ResourceLocation abilityId, VfxSpec spec, boolean castStart) {
 
     public static void encode(SPlayVfxPacket msg, FriendlyByteBuf buf) {
         buf.writeVarInt(msg.casterId());
         buf.writeResourceLocation(msg.abilityId());
         VfxSpecCodec.write(buf, msg.spec());
+        buf.writeBoolean(msg.castStart());
     }
 
     public static SPlayVfxPacket decode(FriendlyByteBuf buf) {
         int casterId = buf.readVarInt();
         ResourceLocation abilityId = buf.readResourceLocation();
-        return new SPlayVfxPacket(casterId, abilityId, VfxSpecCodec.read(buf));
+        VfxSpec spec = VfxSpecCodec.read(buf);
+        return new SPlayVfxPacket(casterId, abilityId, spec, buf.readBoolean());
     }
 
     public static void handle(SPlayVfxPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() ->
                 DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> com.avatarbending.client.vfx.ClientVfxHandler.play(
-                                msg.casterId(), msg.abilityId(), msg.spec())));
+                                msg.casterId(), msg.abilityId(), msg.spec(), msg.castStart())));
         ctx.get().setPacketHandled(true);
     }
 }

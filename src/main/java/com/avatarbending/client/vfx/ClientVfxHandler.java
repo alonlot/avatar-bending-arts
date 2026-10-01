@@ -2,6 +2,8 @@ package com.avatarbending.client.vfx;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.client.anim.CastAnimations;
+import com.avatarbending.primitive.CastAnimationRules;
 import com.avatarbending.primitive.EmitterSampling;
 import com.avatarbending.primitive.VfxQuality;
 import com.avatarbending.vfx.FlameParticleOptions;
@@ -57,11 +59,35 @@ public final class ClientVfxHandler {
     /**
      * @param casterId  the caster's entity id (R-1 review finding) - resolvable via
      *                  {@code Minecraft.getInstance().level.getEntity(casterId)} - so a consumer
-     *                  (Plan 1C's remote animation-clip trigger) can address the real entity.
+     *                  can address the real entity instead of a frozen world-space snapshot.
+     *                  Consumed by Plan 1C Task 5B's {@link CastAnimations} hook, which starts the
+     *                  caster's release clip and delays this effect to the strike beat. For an
+     *                  entity-emitted effect this is the emitting entity (a construct), not a player.
      *                  Entity-anchored effects are sustained ones: see {@link ClientSustainedVfx}.
      * @param abilityId which ability produced this effect; same reasoning as {@code casterId}.
      */
     public static void play(int casterId, ResourceLocation abilityId, VfxSpec spec) {
+        play(casterId, abilityId, spec, true);
+    }
+
+    /**
+     * @param castStart true when the spec comes from the casting player's own emitter and so marks
+     *                  the START of a cast (the only kind {@link CastAnimations#onCast} may react
+     *                  to); false for an effect a construct emits later in flight (impact, fizzle,
+     *                  travel). Ruling R29, see {@link CastAnimationRules#routeVfx}: without this a
+     *                  late impact spec carrying the ability's id would restart the release clip,
+     *                  stop the next charge and be held back by the strike delay.
+     */
+    public static void play(int casterId, ResourceLocation abilityId, VfxSpec spec, boolean castStart) {
+        switch (CastAnimationRules.routeVfx(castStart)) {
+            case CAST_START -> CastAnimations.onCast(casterId, abilityId, spec,
+                    s -> playNow(abilityId, s));
+            case DIRECT -> playNow(abilityId, spec);
+        }
+    }
+
+    /** The generic interpreter (Plan 1D F3): draw this spec, here, now. */
+    private static void playNow(ResourceLocation abilityId, VfxSpec spec) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
 

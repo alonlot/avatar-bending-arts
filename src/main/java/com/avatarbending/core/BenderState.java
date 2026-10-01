@@ -78,4 +78,25 @@ public class BenderState {
 
     public ChiPool chi() { return chi; }
     public CooldownTracker cooldowns() { return cooldowns; }
+
+    // Plan 1C Task 5 (ruling P12): transient server-side charge start. Deliberately NOT in
+    // BenderCodec, so it is never persisted, never synced and dropped by every NBT round trip.
+    private ChargeClock.Start chargeStart;
+    public ChargeClock.Start chargeStart() { return chargeStart; }
+    public void stampChargeStart(String abilityId, int serverTick) { chargeStart = new ChargeClock.Start(abilityId, serverTick); }
+    public void clearChargeStart() { chargeStart = null; }
+
+    /**
+     * Plan 1C Task 6 (ruling P19): a hold abandoned without a release. Clears the charge start if
+     * (and only if) one exists for {@code abilityId}.
+     *
+     * @return the start that was cleared, or null if there was nothing to cancel (so a stray or
+     *         hostile cancel neither touches another ability's start nor triggers a broadcast)
+     */
+    public ChargeClock.Start cancelCharge(String abilityId) {
+        ChargeClock.Start start = chargeStart;
+        if (start == null || abilityId == null || !abilityId.equals(start.abilityId())) return null;
+        chargeStart = null;
+        return start;
+    }
 }

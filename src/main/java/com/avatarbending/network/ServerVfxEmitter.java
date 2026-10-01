@@ -71,8 +71,9 @@ public record ServerVfxEmitter(ServerPlayer player, ResourceLocation abilityId) 
 
     @Override
     public void play(VfxSpec spec) {
+        AnimationSync.noteVfxEmitted(player); // Plan 1C (P13): counts casts that emitted an effect
         ServerVfxHandle.requirePlayable(spec);
-        send(new SPlayVfxPacket(player.getId(), abilityId, spec));
+        send(new SPlayVfxPacket(player.getId(), abilityId, spec, true));
     }
 
     /** Sustained, world space (Plan 1D task F4). */

@@ -69,6 +69,8 @@ public class FireFists implements ServerAbility {
 
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE,
                 SoundSource.PLAYERS, 0.8f, 1.2f - charge * 0.4f);
-        // Animation: wired after Plan 1C merges.
+        // Animation: the release clip comes from the server's fallback RELEASE phase (this cast emits
+        // no player-emitter spec; the fireball's effects use the construct emitter). The 1C strike
+        // delay does not apply to a projectile - see CastAnimations (ruling R29).
     }
 }
