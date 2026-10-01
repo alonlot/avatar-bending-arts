@@ -65,12 +65,14 @@ public class BendCommand {
                                 new AtomicReference<>(BenderState.LearnResult.NOT_A_BENDER);
                         BenderData.of(player).ifPresent(d -> {
                             var state = d.state();
-                            com.avatarbending.ability.Abilities.REGISTRY.get(abilityId)
-                                .ifPresentOrElse(a -> {
-                                    BenderState.LearnResult r =
-                                            state.learn(a.id(), a.element(), a.requiredTier());
-                                    result.set(r);
-                                    if (r == BenderState.LearnResult.LEARNED) state.equip(a.id());
+                            // Learning teaches the whole family: a variant id learns (and
+                            // equips) its family root.
+                            com.avatarbending.ability.Abilities.REGISTRY.learn(state, abilityId)
+                                .ifPresentOrElse(fl -> {
+                                    result.set(fl.result());
+                                    if (fl.result() == BenderState.LearnResult.LEARNED) {
+                                        state.equip(fl.root().id());
+                                    }
                                 }, () -> result.set(null));
                         });
                         BenderCapability.sync(player);
