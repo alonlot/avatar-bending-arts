@@ -201,12 +201,14 @@ public class FireWorldEditGameTests {
         boolean cast = cast(caster, freshFireState(), FIRE_FISTS_ID, 0f);
 
         helper.assertTrue(cast, "setup: the cast must be accepted");
-        helper.assertTrue(helper.getBlockState(new BlockPos(5, 2, 3)).is(Blocks.FIRE),
-                "casting at a wall along +X must ignite the air on the wall's near (west) face, got "
-                        + helper.getBlockState(new BlockPos(5, 2, 3)));
-        helper.assertTrue(helper.getBlockState(new BlockPos(6, 2, 3)).is(Blocks.OAK_PLANKS),
-                "the wall block itself must be untouched");
-        helper.succeed();
+        // The fireball flies there over a couple of ticks (Plan 1D T1+FFP).
+        helper.succeedWhen(() -> {
+            helper.assertTrue(helper.getBlockState(new BlockPos(5, 2, 3)).is(Blocks.FIRE),
+                    "casting at a wall along +X must ignite the air on the wall's near (west) face, got "
+                            + helper.getBlockState(new BlockPos(5, 2, 3)));
+            helper.assertTrue(helper.getBlockState(new BlockPos(6, 2, 3)).is(Blocks.OAK_PLANKS),
+                    "the wall block itself must be untouched");
+        });
     }
 
     // ------------------------------------------------------------------
@@ -610,14 +612,24 @@ public class FireWorldEditGameTests {
         boolean cast;
         try {
             cast = cast(caster, freshFireState(), FIRE_FISTS_ID, 1f);
-        } finally {
+        } catch (RuntimeException | Error e) {
             MinecraftForge.EVENT_BUS.unregister(listener);
+            throw e;
         }
-
         helper.assertTrue(cast, "setup: the charged cast must be accepted");
-        helper.assertTrue(placedAt.size() > 1, "setup: the charged cast must place several fires, got " + placedAt);
-        helper.assertTrue(bad.isEmpty(), "every fire must report a real supporting block as placedAgainst: " + bad);
-        helper.succeed();
+
+        // The fireball ignites when it ARRIVES (Plan 1D T1+FFP), so the listener must outlive
+        // the cast: it reaches the wall in 2 ticks, and 15 is long past that. The listener is
+        // always removed in the finally, even when an assertion fails.
+        helper.runAfterDelay(15, () -> {
+            try {
+                helper.assertTrue(placedAt.size() > 1, "setup: the charged cast must place several fires, got " + placedAt);
+                helper.assertTrue(bad.isEmpty(), "every fire must report a real supporting block as placedAgainst: " + bad);
+                helper.succeed();
+            } finally {
+                MinecraftForge.EVENT_BUS.unregister(listener);
+            }
+        });
     }
 
     private static void buildPortalFrame(GameTestHelper helper, int x0) {

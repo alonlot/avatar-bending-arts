@@ -22,6 +22,9 @@ import static com.avatarbending.gametest.AbilityGameTestSupport.cast;
 import static com.avatarbending.gametest.AbilityGameTestSupport.freshFireState;
 import static com.avatarbending.gametest.AbilityGameTestSupport.newDetachedServerPlayer;
 import static com.avatarbending.gametest.AbilityGameTestSupport.spawnCaster;
+import static com.avatarbending.gametest.ProjectileGameTestSupport.Arrival;
+import static com.avatarbending.gametest.ProjectileGameTestSupport.projectilesOf;
+import static com.avatarbending.gametest.ProjectileGameTestSupport.watch;
 
 /**
  * Headless verification of the six Fire Fists acceptance checks from Task 8 that could not be
@@ -42,6 +45,14 @@ import static com.avatarbending.gametest.AbilityGameTestSupport.spawnCaster;
  * <p>Players, floors and the cast harness live in {@link AbilityGameTestSupport}, which also
  * explains why players are built with {@code new ServerPlayer} rather than
  * {@link GameTestHelper#makeMockServerPlayerInLevel()}.
+ *
+ * <p><b>Fire Fists is a travelling projectile (Plan 1D T1+FFP).</b> A cast spawns a fireball that
+ * flies over several ticks, so every test that needs the fireball to ARRIVE waits for it
+ * ({@code succeedWhen}, bounded by the test timeout), and the tests of the hit itself first
+ * assert that nothing has happened in the tick of the cast. Targets are husks, not zombies: a
+ * husk does not burn in daylight, so "not on fire" assertions across several ticks stay valid.
+ * The fireball-specific checks (charge speed, tunnelling, owner immunity, range, save/load) are in
+ * {@link FireProjectileGameTests}.
  */
 @GameTestHolder(AvatarBending.MODID)
 @PrefixGameTestTemplate(false)
@@ -50,25 +61,42 @@ public class FireFistsGameTests {
     private FireFistsGameTests() {}
 
     // ------------------------------------------------------------------
-    // Check 1: fires and damages.
+    // Check 1: fires and damages - but NOT instantly: the fireball has to fly to the target.
     // ------------------------------------------------------------------
     @GameTest(template = "empty")
     public static void firesAndDamagesTarget(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        // A zombie, not a pig: its hitbox (~1.95 tall) actually reaches the caster's eye
-        // height (~1.62) on a level look vector, where a pig's (~0.9 tall) would not.
-        LivingEntity target = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
+        // A husk, not a pig: its hitbox (~1.95 tall) actually reaches the caster's eye height
+        // (~1.62) on a level look vector, where a pig's (~0.9 tall) would not.
+        LivingEntity target = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 1, 6));
         float startingHealth = target.getHealth();
+        Arrival arrival = watch(helper, target);
+        long castTick = helper.getTick();
 
         BenderState state = freshFireState();
         boolean cast = cast(caster, state, FIRE_FISTS_ID, 0f);
 
         helper.assertTrue(cast, "an uncharged cast with full chi and no cooldown must be accepted");
-        helper.assertTrue(target.getHealth() < startingHealth,
-                "Fire Fists must damage a living entity on the caster's look vector");
-        helper.assertTrue(target.isOnFire(), "Fire Fists must ignite the entity it hits");
-        helper.succeed();
+        // Not a laser: the cast only launches a fireball entity, and nothing has reached the
+        // target in the tick of the cast.
+        helper.assertTrue(projectilesOf(helper, caster).size() == 1,
+                "the cast must spawn exactly one fireball entity");
+        helper.assertTrue(target.getHealth() == startingHealth,
+                "Fire Fists must NOT damage its target in the tick it is cast - the fireball has to fly there");
+        helper.assertFalse(target.isOnFire(),
+                "Fire Fists must NOT ignite its target in the tick it is cast");
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(target.getHealth() < startingHealth,
+                    "the fireball must reach and damage a living entity on the caster's look vector");
+            helper.assertTrue(target.isOnFire(), "Fire Fists must ignite the entity it hits");
+            helper.assertTrue(arrival.tick > castTick,
+                    "the damage must land on a LATER tick than the cast (cast tick " + castTick
+                            + ", damage tick " + arrival.tick + ")");
+            helper.assertTrue(projectilesOf(helper, caster).isEmpty(),
+                    "the fireball must be destroyed by the hit");
+        });
     }
 
     // ------------------------------------------------------------------
@@ -80,25 +108,25 @@ public class FireFistsGameTests {
 
         ServerPlayer casterUncharged = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         LivingEntity targetUncharged =
-                helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
-        float healthBeforeUncharged = targetUncharged.getHealth();
+                helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 1, 6));
+        Arrival uncharged = watch(helper, targetUncharged);
         cast(casterUncharged, freshFireState(), FIRE_FISTS_ID, 0f);
-        float uncharedDamage = healthBeforeUncharged - targetUncharged.getHealth();
 
-        // A separate lane far enough away in X that neither caster's raycast box can ever
-        // reach the other lane's player or mob.
+        // A separate lane far enough away in X that neither fireball can reach the other lane.
         ServerPlayer casterCharged = spawnCaster(helper, 10, 1, 2, 0f, 0f);
         LivingEntity targetCharged =
-                helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(10, 1, 6));
-        float healthBeforeCharged = targetCharged.getHealth();
+                helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(10, 1, 6));
+        Arrival charged = watch(helper, targetCharged);
         cast(casterCharged, freshFireState(), FIRE_FISTS_ID, 1f);
-        float chargedDamage = healthBeforeCharged - targetCharged.getHealth();
 
-        helper.assertTrue(uncharedDamage > 0f, "the uncharged shot must have dealt damage at all");
-        helper.assertTrue(chargedDamage > uncharedDamage,
-                "a fully charged cast must deal strictly more damage than an uncharged one "
-                        + "(uncharged=" + uncharedDamage + ", charged=" + chargedDamage + ")");
-        helper.succeed();
+        // Each shot's damage is read at the tick of ITS first hit, before burning adds more.
+        helper.succeedWhen(() -> {
+            helper.assertTrue(uncharged.tick >= 0, "the uncharged shot must arrive and deal damage at all");
+            helper.assertTrue(charged.tick >= 0, "the charged shot must arrive and deal damage at all");
+            helper.assertTrue(charged.damage > uncharged.damage,
+                    "a fully charged cast must deal strictly more damage than an uncharged one "
+                            + "(uncharged=" + uncharged.damage + ", charged=" + charged.damage + ")");
+        });
     }
 
     // ------------------------------------------------------------------
@@ -121,6 +149,8 @@ public class FireFistsGameTests {
         helper.assertFalse(second, "a second, immediate cast must be refused by the cooldown");
         helper.assertTrue(chiAfterSecondAttempt == chiAfterFirstCast,
                 "a refused cast must not spend chi a second time");
+        helper.assertTrue(projectilesOf(helper, caster).size() == 1,
+                "a refused cast must not launch a second fireball");
         helper.succeed();
     }
 
@@ -204,30 +234,31 @@ public class FireFistsGameTests {
     @GameTest(template = "empty")
     public static void igniteAtBurnsFlammableGround(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        // A flammable patch right under the caster's feet; aiming straight down lands the
-        // clipped ray on this block's top face, so igniteAt's support check has something to
-        // catch fire on (see Targeting#lookPoint / FireFists#igniteAt).
+        // A flammable patch right under the caster's feet; aiming straight down, the fireball
+        // hits this block's top face, so the ignite has something to catch fire on.
         helper.setBlock(3, 0, 3, Blocks.OAK_PLANKS);
 
         ServerPlayer caster = spawnCaster(helper, 3, 1, 3, 0f, 90f); // looking straight down
 
         cast(caster, freshFireState(), FIRE_FISTS_ID, 0f);
 
-        boolean fireAppeared = false;
-        for (int dx = -1; dx <= 1 && !fireAppeared; dx++) {
-            for (int dz = -1; dz <= 1 && !fireAppeared; dz++) {
-                if (helper.getBlockState(new BlockPos(3 + dx, 1, 3 + dz)).is(Blocks.FIRE)) {
-                    fireAppeared = true;
+        helper.succeedWhen(() -> {
+            boolean fireAppeared = false;
+            for (int dx = -1; dx <= 1 && !fireAppeared; dx++) {
+                for (int dz = -1; dz <= 1 && !fireAppeared; dz++) {
+                    if (helper.getBlockState(new BlockPos(3 + dx, 1, 3 + dz)).is(Blocks.FIRE)) {
+                        fireAppeared = true;
+                    }
                 }
             }
-        }
-        helper.assertTrue(fireAppeared,
-                "casting at a flammable surface must set fire to the world (master spec 5.4)");
-        helper.succeed();
+            helper.assertTrue(fireAppeared,
+                    "casting at a flammable surface must set fire to the world (master spec 5.4)");
+        });
     }
 
     // ------------------------------------------------------------------
-    // Check 6b: line of sight is respected (the A1 regression test).
+    // Check 6b: line of sight is respected (the A1 regression test). The fireball is a real
+    // entity now: the wall stops it by physically being in the way.
     // ------------------------------------------------------------------
     @GameTest(template = "empty")
     public static void wallBlocksDamageAndIgnitionThroughCover(GameTestHelper helper) {
@@ -238,29 +269,35 @@ public class FireFistsGameTests {
         helper.setBlock(2, 2, 5, Blocks.STONE);
 
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        LivingEntity target = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
+        LivingEntity target = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 1, 8));
         float startingHealth = target.getHealth();
 
         boolean cast = cast(caster, freshFireState(), FIRE_FISTS_ID, 0f);
 
         helper.assertTrue(cast, "the cast itself must still be accepted (only the hit is blocked)");
-        helper.assertTrue(target.getHealth() == startingHealth,
-                "a solid wall between caster and target must prevent damage through cover (A1)");
-        helper.assertFalse(target.isOnFire(),
-                "a solid wall between caster and target must prevent ignition through cover (A1)");
-        helper.succeed();
+        // Wait well past the ticks the fireball needs to fly through where the wall is (it would
+        // reach the target in about 3), and past its whole life (about 10 ticks), so "gone and the
+        // target untouched" can only mean the wall destroyed it.
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(projectilesOf(helper, caster).isEmpty(),
+                    "the fireball must be gone - destroyed by the wall");
+            helper.assertTrue(target.getHealth() == startingHealth,
+                    "a solid wall between caster and target must prevent damage through cover (A1)");
+            helper.assertFalse(target.isOnFire(),
+                    "a solid wall between caster and target must prevent ignition through cover (A1)");
+            helper.succeed();
+        });
     }
 
     // ------------------------------------------------------------------
     // Check 6c: C-1 regression - ignition on a +Z (wall) look direction.
     //
-    // Targeting#lookBlock/FireFists#igniteAt used to seed the ignite volume with
-    // BlockPos.containing(hit.getLocation()), which floors the surface-exact hit point onto
-    // the wrong side of the face whenever the ray travels in a positive axis direction: here,
-    // z = 5.0 (the wall's near face) floors to z = 5, i.e. the wall block itself, which is
-    // never air, so igniteAt's `!isAir()` guard skipped every position and nothing ignited.
-    // Check 6a above only ever exercised the -Y (straight down) direction, where flooring
-    // happens to land on the correct side, which is exactly how this bug hid from that test.
+    // The ignite used to seed its volume with BlockPos.containing(hit.getLocation()), which
+    // floors the surface-exact hit point onto the wrong side of the face whenever the ray travels
+    // in a positive axis direction: here, z = 5.0 (the wall's near face) floors to z = 5, i.e.
+    // the wall block itself, which is never air, so every position was skipped and nothing
+    // ignited. Check 6a above only ever exercised the -Y (straight down) direction, where
+    // flooring happens to land on the correct side, which is exactly how this bug hid from it.
     // ------------------------------------------------------------------
     @GameTest(template = "empty")
     public static void igniteAtBurnsWallOnPositiveZLookDirection(GameTestHelper helper) {
@@ -276,10 +313,9 @@ public class FireFistsGameTests {
 
         cast(caster, freshFireState(), FIRE_FISTS_ID, 0f);
 
-        helper.assertTrue(helper.getBlockState(new BlockPos(3, 2, 4)).is(Blocks.FIRE),
+        helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(new BlockPos(3, 2, 4)).is(Blocks.FIRE),
                 "casting into a wall on the +Z axis must ignite the air in front of the wall's "
-                        + "near face, not the wall block itself (C-1)");
-        helper.succeed();
+                        + "near face, not the wall block itself (C-1)"));
     }
 
     // ------------------------------------------------------------------
@@ -298,10 +334,9 @@ public class FireFistsGameTests {
 
         cast(caster, freshFireState(), FIRE_FISTS_ID, 0f);
 
-        helper.assertTrue(helper.getBlockState(new BlockPos(3, 2, 3)).is(Blocks.FIRE),
+        helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(new BlockPos(3, 2, 3)).is(Blocks.FIRE),
                 "casting into a ceiling on the +Y axis must ignite the air below the ceiling's "
-                        + "underside, not the ceiling block itself (C-1)");
-        helper.succeed();
+                        + "underside, not the ceiling block itself (C-1)"));
     }
 
     // ------------------------------------------------------------------
@@ -324,17 +359,18 @@ public class FireFistsGameTests {
 
         cast(caster, freshFireState(), FIRE_FISTS_ID, 1f); // fully charged -> radius 1 -> full 3x3x3
 
-        int fireCount = 0;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                if (helper.getBlockState(new BlockPos(3 + dx, 1, 3 + dz)).is(Blocks.FIRE)) {
-                    fireCount++;
+        helper.succeedWhen(() -> {
+            int fireCount = 0;
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (helper.getBlockState(new BlockPos(3 + dx, 1, 3 + dz)).is(Blocks.FIRE)) {
+                        fireCount++;
+                    }
                 }
             }
-        }
-        helper.assertTrue(fireCount > 1,
-                "a fully charged cast must ignite more than a single block across the 3x3x3 "
-                        + "volume (got " + fireCount + ")");
-        helper.succeed();
+            helper.assertTrue(fireCount > 1,
+                    "a fully charged cast must ignite more than a single block across the 3x3x3 "
+                            + "volume (got " + fireCount + ")");
+        });
     }
 }
