@@ -7,6 +7,7 @@ import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -264,6 +266,36 @@ public class FireProjectileGameTests {
                             + helper.getBlockState(new BlockPos(2, 2, 2)));
             helper.assertTrue(behind.getHealth() == health,
                     "the fireball must not have spawned beyond the wall and hit the husk behind it");
+            helper.assertTrue(projectilesOf(helper, caster).isEmpty(), "the fireball must be gone");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // The same muzzle rule against a THIN wall, which is the case that actually needs it: an open
+    // trapdoor spans z in [2.8125, 3.0] of the caster's own block (eye z = 2.5), entirely before the
+    // muzzle point (z = 3.1). Without the eye-to-muzzle clip the fireball would spawn BEYOND it and
+    // fly on through; (a full-block wall would be caught by the first sweep anyway, because a sweep
+    // that starts inside a block hits at once). The husk behind must stay untouched.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void fireballCannotSpawnPastAThinWallInFrontOfTheCaster(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        helper.setBlock(2, 2, 2, Blocks.OAK_TRAPDOOR.defaultBlockState()
+                .setValue(TrapDoorBlock.OPEN, true)
+                .setValue(TrapDoorBlock.FACING, Direction.NORTH)); // open panel on the block's south edge
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        LivingEntity behind = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 1, 7));
+        float health = behind.getHealth();
+        helper.assertTrue(!helper.getBlockState(new BlockPos(2, 2, 2)).getCollisionShape(helper.getLevel(),
+                        helper.absolutePos(new BlockPos(2, 2, 2))).isEmpty(),
+                "setup: the open trapdoor must have a collision shape");
+
+        helper.assertTrue(cast(caster, freshFireState(), FIRE_FISTS_ID, 0f), "setup: the cast must be accepted");
+
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(behind.getHealth() == health,
+                    "the fireball must not spawn past a thin wall right in front of the caster and hit the husk behind it");
             helper.assertTrue(projectilesOf(helper, caster).isEmpty(), "the fireball must be gone");
             helper.succeed();
         });
