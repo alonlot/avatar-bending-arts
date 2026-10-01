@@ -13,5 +13,6 @@
   "itemGroup.avatarbending.water_tribes": "Water Tribes",
   "message.avatarbending.water.full_moon": "The full moon rises. Your waterbending swells with it.",
   "message.avatarbending.water.eclipse_start": "The moon is gone. Your waterbending leaves you.",
-  "message.avatarbending.water.eclipse_end": "The moon returns, and your waterbending with it."
+  "message.avatarbending.water.eclipse_end": "The moon returns, and your waterbending with it.",
+  "message.avatarbending.water.adept": "You have mastered the five novice forms. You are now an Adept waterbender."
 }
