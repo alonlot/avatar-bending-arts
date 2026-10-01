@@ -34,14 +34,31 @@ public final class ClientAnimationHandler {
             AvatarBending.LOGGER.debug("Ignored own WINDUP echo for {} (already predicted)", abilityId);
             return;
         }
-        if (phase == AnimationPhase.RECOVER) {
-            PlayerAnimDriver.recoverToNeutral(player);
-            return;
+        switch (phase) {
+            case RECOVER -> {
+                PlayerAnimDriver.stopCharging(player);
+                PlayerAnimDriver.recoverToNeutral(player);
+            }
+            case WINDUP -> {
+                // The hand-off to the loop and the charge-loop ember cue ride on this charge
+                // state (PlayerAnimChainTicker); it ends on RELEASE / RECOVER / a cancel / unload.
+                PlayerAnimDriver.beginCharging(player, abilityId);
+                play(player, abilityId, phase);
+            }
+            case RELEASE -> {
+                // A RELEASE reaching this handler is only ever the server's no-VFX fallback: a
+                // cast that emitted a VfxSpec broadcasts no phase at all (CastAnimationRules), and
+                // its release clip is started by CastAnimations off SPlayVfxPacket instead
+                // (rulings P13/P14), which also ends the charge state. The two paths are mutually
+                // exclusive by construction, so the clip can never start twice.
+                PlayerAnimDriver.stopCharging(player);
+                play(player, abilityId, phase);
+            }
+            default -> play(player, abilityId, phase);
         }
-        // A RELEASE reaching this handler is only ever the server's no-VFX fallback: a cast that
-        // emitted a VfxSpec broadcasts no phase at all (CastAnimationRules), and its release clip
-        // is started by CastAnimations off SPlayVfxPacket instead (rulings P13/P14). The two
-        // paths are mutually exclusive by construction, so the clip can never start twice.
+    }
+
+    private static void play(AbstractClientPlayer player, String abilityId, AnimationPhase phase) {
         Abilities.ANIMATIONS.clipFor(abilityId, phase).ifPresent(clip ->
                 PlayerAnimDriver.play(player, new ResourceLocation(clip), true));
     }

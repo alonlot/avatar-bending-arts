@@ -2,6 +2,7 @@ package com.avatarbending.client;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.client.anim.ChargePrediction;
+import com.avatarbending.client.anim.PlayerAnimDriver;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.ChargeClock;
 import com.avatarbending.network.CBeginChargePacket;
@@ -106,10 +107,15 @@ public class KeyBinds {
     private static void releaseCharge(float clientCharge) {
         String ability = chargingAbility;
         chargingAbility = null;
-        if (ability != null) Net.sendToServer(new CUseAbilityPacket(ability, clientCharge));
+        if (ability == null) return;
+        // The key is up: end the local charge state now (loop hand-off, ember cue) rather than a
+        // round trip later when the server's cast arrives; a refusal comes back as RECOVER.
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) PlayerAnimDriver.stopCharging(mc.player);
+        Net.sendToServer(new CUseAbilityPacket(ability, clientCharge));
     }
 
-    /** A screen opened mid-hold: recover locally, send no cast. */
+    /** A screen opened mid-hold: recover locally and cancel on the server (P19); send no cast. */
     private static void abandonCharge(Minecraft mc) {
         String ability = chargingAbility;
         chargingAbility = null;

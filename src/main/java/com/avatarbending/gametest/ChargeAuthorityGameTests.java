@@ -9,6 +9,7 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.network.AnimationSync;
 import com.avatarbending.network.CBeginChargePacket;
+import com.avatarbending.network.CCancelChargePacket;
 import com.avatarbending.network.CUseAbilityPacket;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
@@ -212,6 +213,55 @@ public class ChargeAuthorityGameTests {
         helper.assertFalse(refused.fired(), "the immediate second cast must be refused");
         helper.assertTrue(AnimationSync.vfxEmissions(player) == afterCast,
                 "a refused cast emits nothing");
+        helper.succeed();
+    }
+
+    // Plan 1C Task 6 / ruling P19: a hold abandoned without a release (screen opened mid-hold).
+    // Held for a FULL charge first, so a start that survived the cancel would show up as charge 1.
+    @GameTest(template = "empty")
+    public static void cancelClearsTheStartSoALaterTapChargesZero(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = caster(helper, 2);
+        helper.assertTrue(CBeginChargePacket.begin(player, FIRE_FISTS_ID), "the begin must be accepted");
+        helper.assertTrue(state(player).chargeStart() != null, "the begin must stamp a start");
+
+        helper.runAfterDelay(FULL_HOLD_TICKS, () -> {
+            helper.assertTrue(CCancelChargePacket.cancel(player, FIRE_FISTS_ID),
+                    "cancelling a live hold must report that it cleared something");
+            helper.assertTrue(state(player).chargeStart() == null,
+                    "a cancelled hold must clear the server's charge start");
+            float chiBefore = state(player).chi().get();
+            helper.assertTrue(chiBefore == BenderState.DEFAULT_MAX_CHI,
+                    "a cancel must not spend chi, chi was " + chiBefore);
+
+            var tap = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 1.0f);
+            helper.assertTrue(tap.fired(), "a later tap is still a legal cast");
+            helper.assertTrue(tap.charge() == 0f,
+                    "a tap after a cancelled hold must charge 0, got " + tap.charge());
+            helper.assertTrue(chiSpent(player) == BASE_CHI,
+                    "a tap after a cancelled hold must cost base chi, spent " + chiSpent(player));
+            helper.succeed();
+        });
+    }
+
+    // A cancel only ever acts on a start the server really holds for that ability.
+    @GameTest(template = "empty")
+    public static void cancelWithoutAMatchingStartIsANoOp(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = caster(helper, 2);
+        helper.assertFalse(CCancelChargePacket.cancel(player, FIRE_FISTS_ID),
+                "a cancel with no start must be a no-op");
+
+        helper.assertTrue(CBeginChargePacket.begin(player, FIRE_FISTS_ID), "the begin must be accepted");
+        helper.assertFalse(CCancelChargePacket.cancel(player, OTHER_ID),
+                "a cancel naming another ability must not touch this start");
+        helper.assertTrue(state(player).chargeStart() != null
+                        && FIRE_FISTS_ID.equals(state(player).chargeStart().abilityId()),
+                "the fire_fists start must survive a cancel for another ability");
+
+        helper.assertTrue(CCancelChargePacket.cancel(player, FIRE_FISTS_ID), "the real cancel must work");
+        helper.assertFalse(CCancelChargePacket.cancel(player, FIRE_FISTS_ID),
+                "a second cancel finds nothing and must not report (or rebroadcast) anything");
         helper.succeed();
     }
 

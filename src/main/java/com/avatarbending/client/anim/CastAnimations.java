@@ -58,11 +58,12 @@ import java.util.function.Consumer;
  * the effect immediately and unchanged.
  *
  * <p><b>Charge state.</b> Starting the release clip through {@link PlayerAnimDriver#play} cross-
- * fades over whatever the windup/charge-loop left playing, which is the whole of the client charge
- * state Task 5 created. {@link ChargePrediction}'s windup-echo queue is deliberately NOT cleared
- * here: dropping a prediction whose server echo is still in flight would let that echo restart the
- * windup clip after the release had begun. Task 6's charge-loop effects are stoppable by
- * construction (ruling P14) because they live inside the client charge state itself.
+ * fades over whatever the windup/charge-loop left playing, and {@link PlayerAnimDriver#stopCharging}
+ * ends the caster's client charge state, so the loop hand-off and the ember cue stop with the cast.
+ * {@link ChargePrediction}'s windup-echo queue is deliberately NOT cleared here: dropping a
+ * prediction whose server echo is still in flight would let that echo restart the windup clip
+ * after the release had begun. Task 6's charge-loop effects are stoppable by construction (ruling
+ * P14) because they live inside the client charge state itself.
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
 public final class CastAnimations {
@@ -147,6 +148,9 @@ public final class CastAnimations {
     private static void startReleaseOnce(AbstractClientPlayer caster, int casterId,
                                          ResourceLocation abilityId, String clip) {
         String id = abilityId.toString();
+        // The cast ends this caster's charge for every viewer (bystanders included): the loop
+        // hand-off and ember cue must not outlive it, whether or not this spec starts the clip.
+        PlayerAnimDriver.stopCharging(caster);
         STARTED.removeIf(s -> clientTicks - s.tick() >= s.windowTicks());
         for (Started started : STARTED) {
             if (started.casterId() == casterId && started.abilityId().equals(id)) {

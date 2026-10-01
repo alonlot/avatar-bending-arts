@@ -2,6 +2,8 @@ package com.avatarbending.client.anim;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
+import com.avatarbending.network.CCancelChargePacket;
+import com.avatarbending.network.Net;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.primitive.WindupEchoFilter;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -33,6 +35,9 @@ public final class ChargePrediction {
     /** Plays {@code abilityId}'s windup on the local player now and remembers the prediction. */
     public static void predictWindup(AbstractClientPlayer self, String abilityId) {
         ECHOES.predicted(abilityId, clientTicks);
+        // The server's WINDUP echo is swallowed (isOwnEcho), so the charge state that drives the
+        // loop hand-off and the ember cue must begin here, with the prediction.
+        PlayerAnimDriver.beginCharging(self, abilityId);
         Abilities.ANIMATIONS.clipFor(abilityId, AnimationPhase.WINDUP).ifPresent(clip -> {
             AvatarBending.LOGGER.debug("Predicted windup {} locally", clip);
             PlayerAnimDriver.play(self, new ResourceLocation(clip), true);
@@ -45,13 +50,15 @@ public final class ChargePrediction {
     }
 
     /**
-     * A hold ended without a release (a screen opened mid-hold): fade the local player back to
-     * neutral. No cast is sent. The server-side cancel (clearing the charge start and releasing
-     * bystanders from the windup) is Task 6's CCancelChargePacket, sent from this same call site.
+     * A hold ended without a release (a screen opened mid-hold, ruling P19): end the local charge
+     * state, fade the local player back to neutral and tell the server, which clears its charge
+     * start and broadcasts RECOVER so bystanders leave the windup/loop pose too. No cast is sent.
      */
     public static void abandon(AbstractClientPlayer self, String abilityId) {
         AvatarBending.LOGGER.debug("Charge of {} abandoned locally (screen opened)", abilityId);
+        PlayerAnimDriver.stopCharging(self);
         PlayerAnimDriver.recoverToNeutral(self);
+        Net.sendToServer(new CCancelChargePacket(abilityId));
     }
 
     @SubscribeEvent

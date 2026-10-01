@@ -70,6 +70,12 @@ public final class Net {
         CHANNEL.registerMessage(id++, SPlayAnimationPacket.class,
                 SPlayAnimationPacket::encode, SPlayAnimationPacket::decode, SPlayAnimationPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        // Plan 1C Task 6 (ruling P19). Client-to-server: an abandoned hold clears the server's
+        // charge start and broadcasts RECOVER; it can never cast or spend anything.
+        CHANNEL.registerMessage(id++, CCancelChargePacket.class,
+                CCancelChargePacket::encode, CCancelChargePacket::decode, CCancelChargePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {

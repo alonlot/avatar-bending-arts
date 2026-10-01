@@ -61,4 +61,20 @@ class AnimationPacketCodecTest {
         buf.writeUtf("x".repeat(129), 32767);
         assertThrows(RuntimeException.class, () -> CBeginChargePacket.decode(buf));
     }
+
+    @Test
+    void cancelChargeRoundTrips() {
+        FriendlyByteBuf buf = buf();
+        var msg = new CCancelChargePacket("avatarbending:fire_fists");
+        CCancelChargePacket.encode(msg, buf);
+        assertEquals(msg, CCancelChargePacket.decode(buf));
+        assertEquals(0, buf.readableBytes());
+    }
+
+    @Test
+    void cancelChargeRejectsAnOverlongAbilityId() {
+        FriendlyByteBuf buf = buf();
+        buf.writeUtf("x".repeat(129), 32767);
+        assertThrows(RuntimeException.class, () -> CCancelChargePacket.decode(buf));
+    }
 }

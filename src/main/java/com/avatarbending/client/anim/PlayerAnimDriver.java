@@ -1,6 +1,10 @@
 package com.avatarbending.client.anim;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.primitive.AnimationChaining;
+import com.avatarbending.primitive.AnimationPhase;
+import com.avatarbending.primitive.ChargeTracker;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonConfiguration;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
 import dev.kosmx.playerAnim.api.layered.IAnimation;
@@ -14,6 +18,10 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+
 /**
  * Plays one clip on one player's bending ModifierLayer. Only classes under client/anim may import
  * dev.kosmx.playerAnim.* (Plan 1C Global Constraints); every call here must happen on the client
@@ -24,6 +32,9 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class PlayerAnimDriver {
     private static final int FADE_TICKS = 4;
+
+    /** Who is mid-charge on this client, local or remote (Plan 1C Task 6). Client thread only. */
+    private static final ChargeTracker CHARGING = new ChargeTracker();
 
     private PlayerAnimDriver() {}
 
@@ -103,5 +114,60 @@ public final class PlayerAnimDriver {
         ModifierLayer<IAnimation> layer = layerFor(player);
         if (layer == null) return null;
         return layer.getAnimation() instanceof KeyframeAnimationPlayer kfp ? kfp : null;
+    }
+
+    // --- charging state: driven by ClientAnimationHandler / ChargePrediction / CastAnimations,
+    // --- read by PlayerAnimChainTicker once per client tick -------------------------------------
+
+    /** WINDUP began for this player: from now until {@link #stopCharging} they are mid-charge. */
+    public static void beginCharging(AbstractClientPlayer player, String abilityId) {
+        CHARGING.begin(player.getId(), abilityId);
+    }
+
+    /** RELEASE, RECOVER or a cancelled hold: the charge (and everything riding on it) is over. */
+    public static void stopCharging(AbstractClientPlayer player) {
+        CHARGING.stop(player.getId());
+    }
+
+    /** The player's charge, or null if they are not charging. Includes the ember cue's tick count. */
+    @Nullable
+    public static ChargeTracker.State chargeOf(AbstractClientPlayer player) {
+        return CHARGING.get(player.getId());
+    }
+
+    /** Forget every charge (left the world). */
+    public static void clearCharging() {
+        CHARGING.clear();
+    }
+
+    /**
+     * Called once per client tick for every currently loaded player ({@link PlayerAnimChainTicker}).
+     * For each charging player whose windup has run to its hand-off tick, plays the ability's LOOP
+     * clip exactly once ({@link AnimationChaining}); bystanders get it too, since every rendered
+     * player is an AbstractClientPlayer here. Then drops the charge of any player no longer
+     * loaded, so a player who unloads mid-charge cannot leave state behind.
+     */
+    public static void tickChaining(Iterable<AbstractClientPlayer> players) {
+        Set<Integer> loaded = new HashSet<>();
+        for (AbstractClientPlayer player : players) {
+            loaded.add(player.getId());
+            ChargeTracker.State state = CHARGING.get(player.getId());
+            if (state == null) continue;
+            state.tickHeld();
+            if (state.loopStarted()) continue;
+
+            KeyframeAnimationPlayer current = currentClip(player);
+            boolean windupStillPlaying = current != null
+                    && AnimationChaining.windupStillPlaying(current.isActive(),
+                            current.getCurrentTick(), current.getData().endTick, FADE_TICKS);
+            if (!AnimationChaining.shouldStartLoop(true, windupStillPlaying)) continue;
+
+            // Marked even when there is no loop clip (or it fails to play), so this runs once and
+            // a missing clip logs once instead of every tick.
+            state.markLoopStarted();
+            Optional<String> loop = Abilities.ANIMATIONS.clipFor(state.abilityId(), AnimationPhase.LOOP);
+            loop.ifPresent(clip -> play(player, new ResourceLocation(clip), true));
+        }
+        CHARGING.prune(loaded);
     }
 }
