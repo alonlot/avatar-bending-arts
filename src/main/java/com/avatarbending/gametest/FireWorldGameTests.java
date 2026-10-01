@@ -46,13 +46,35 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.TripWireBlock;
+import net.minecraft.world.level.block.TripWireHookBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
@@ -725,6 +747,367 @@ public class FireWorldGameTests {
         }
         helper.assertTrue(sawCalderaPool, "the avatarbending:caldera_town template pool must be registered");
         helper.assertTrue(singleElements > 0, "no avatarbending template pool element was checked");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // Task 7: Sun Warrior Ruins (Fire spec section 3). Like Caldera Town, the 96x27x61 template
+    // is scanned through its public API (filterBlocks / save) instead of being placed: it would
+    // spill across the neighbouring plots of the shared 16x6x12 "empty" template.
+    // ------------------------------------------------------------------
+    private static final ResourceLocation SUN_WARRIOR_RUINS = new ResourceLocation(AvatarBending.MODID, "sun_warrior_ruins");
+    /** Written by build_scripts/generate_sun_warrior_ruins.py; re-run it and update this if the ruins change. */
+    private static final Vec3i SUN_WARRIOR_RUINS_SIZE = new Vec3i(96, 27, 61);
+    /** Template-local y of the courtyard's paving layer (GROUND_Y in the generator). */
+    private static final int RUINS_GROUND_Y = 8;
+    private static final String ETERNAL_FLAME_LOOT = "avatarbending:chests/eternal_flame_chamber";
+    private static final String ADEPT_LOOT = "avatarbending:chests/sun_warrior_adept";
+
+    private static StructureTemplate sunWarriorRuins(GameTestHelper helper) {
+        Optional<StructureTemplate> template = helper.getLevel().getStructureManager().get(SUN_WARRIOR_RUINS);
+        helper.assertTrue(template.isPresent(),
+                "structure template " + SUN_WARRIOR_RUINS
+                        + " must load from data/avatarbending/structures/sun_warrior_ruins.nbt");
+        return template.get();
+    }
+
+    /** Every block of the template by template-local position, read back out of {@code save()}. */
+    private static Map<BlockPos, BlockState> templateStates(StructureTemplate template) {
+        CompoundTag saved = template.save(new CompoundTag());
+        ListTag paletteTag = saved.getList("palette", Tag.TAG_COMPOUND);
+        List<BlockState> palette = new ArrayList<>();
+        for (int i = 0; i < paletteTag.size(); i++) {
+            palette.add(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), paletteTag.getCompound(i)));
+        }
+        ListTag blocks = saved.getList("blocks", Tag.TAG_COMPOUND);
+        Map<BlockPos, BlockState> states = new HashMap<>();
+        for (int i = 0; i < blocks.size(); i++) {
+            CompoundTag block = blocks.getCompound(i);
+            ListTag pos = block.getList("pos", Tag.TAG_INT);
+            states.put(new BlockPos(pos.getInt(0), pos.getInt(1), pos.getInt(2)), palette.get(block.getInt("state")));
+        }
+        return states;
+    }
+
+    private static boolean sturdyAbove(BlockState state) {
+        return state != null && state.isFaceSturdy(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, Direction.UP);
+    }
+
+    // (a) the template resolves under the id the template pool uses, at the generated size
+    @GameTest(template = "empty")
+    public static void sunWarriorRuinsTemplateLoadsWithExpectedSize(GameTestHelper helper) {
+        Vec3i size = sunWarriorRuins(helper).getSize();
+        helper.assertTrue(size.equals(SUN_WARRIOR_RUINS_SIZE),
+                "sun_warrior_ruins must be " + SUN_WARRIOR_RUINS_SIZE + ", got " + size);
+        helper.succeed();
+    }
+
+    // (b) the sunstone chamber: exactly 20 pads numbered 0..19 once each, exactly one lowered
+    // pedestal, every pad inside the REAL Dancing Dragon trial's pedestal search box, all of it
+    // standing on a solid floor (a pad written over the floor course would be a pit)
+    @GameTest(template = "empty")
+    public static void sunWarriorRuinsChamberSatisfiesTheDancingDragonTrial(GameTestHelper helper) {
+        Map<BlockPos, BlockState> states = templateStates(sunWarriorRuins(helper));
+        List<BlockPos> pads = new ArrayList<>();
+        List<BlockPos> pedestals = new ArrayList<>();
+        for (Map.Entry<BlockPos, BlockState> e : states.entrySet()) {
+            if (e.getValue().getBlock() instanceof DragonStepPlateBlock) {
+                pads.add(e.getKey());
+            } else if (e.getValue().getBlock() instanceof RisingPedestalBlock) {
+                pedestals.add(e.getKey());
+            }
+        }
+        helper.assertTrue(pedestals.size() == 1, "the chamber needs exactly one rising pedestal, found " + pedestals.size());
+        helper.assertTrue(pads.size() == DancingDragonTrial.TOTAL_STEPS,
+                "the chamber needs exactly " + DancingDragonTrial.TOTAL_STEPS + " dragon step plates, found " + pads.size());
+        BlockPos pedestal = pedestals.get(0);
+        helper.assertFalse(states.get(pedestal).getValue(RisingPedestalBlock.RAISED),
+                "the pedestal must start lowered so the trial can raise it");
+        helper.assertTrue(sturdyAbove(states.get(pedestal.below())),
+                "the pedestal at " + pedestal + " must stand on a solid floor block, not air or a pit");
+
+        BlockPos[] byStep = new BlockPos[DancingDragonTrial.TOTAL_STEPS];
+        for (BlockPos pad : pads) {
+            BlockState state = states.get(pad);
+            int step = state.getValue(DragonStepPlateBlock.STEP);
+            helper.assertTrue(byStep[step] == null, "step " + step + " appears on two pads");
+            byStep[step] = pad;
+            helper.assertFalse(state.getValue(DragonStepPlateBlock.POWERED), "pad " + step + " must start unpowered");
+            // the production search box (DancingDragonTrial#findNearestPedestal scans exactly this)
+            int dx = Math.abs(pad.getX() - pedestal.getX());
+            int dy = Math.abs(pad.getY() - pedestal.getY());
+            int dz = Math.abs(pad.getZ() - pedestal.getZ());
+            helper.assertTrue(dx <= DancingDragonTrial.SEARCH_RADIUS && dz <= DancingDragonTrial.SEARCH_RADIUS
+                            && dy <= DancingDragonTrial.SEARCH_RADIUS_Y,
+                    "pad " + step + " at " + pad + " is outside the trial's pedestal search box around " + pedestal);
+            helper.assertTrue(sturdyAbove(states.get(pad.below())),
+                    "pad " + step + " at " + pad + " must stand on a solid floor block, found " + states.get(pad.below()));
+            helper.assertTrue(states.get(pad.above()).isAir(), "pad " + step + " needs air above it");
+        }
+        // ring order readable: consecutive steps advance the same way round the pedestal by a
+        // small angle (a scrambled numbering would jump about)
+        double firstSign = 0;
+        for (int i = 0; i < DancingDragonTrial.TOTAL_STEPS; i++) {
+            BlockPos a = byStep[i];
+            BlockPos b = byStep[(i + 1) % DancingDragonTrial.TOTAL_STEPS];
+            double angleA = Math.atan2(a.getZ() - pedestal.getZ(), a.getX() - pedestal.getX());
+            double angleB = Math.atan2(b.getZ() - pedestal.getZ(), b.getX() - pedestal.getX());
+            double diff = angleB - angleA;
+            while (diff > Math.PI) diff -= 2 * Math.PI;
+            while (diff <= -Math.PI) diff += 2 * Math.PI;
+            helper.assertTrue(Math.abs(diff) < Math.toRadians(45),
+                    "steps " + i + " and " + (i + 1) % DancingDragonTrial.TOTAL_STEPS + " are not neighbours on the ring");
+            if (i == 0) firstSign = Math.signum(diff);
+            helper.assertTrue(Math.signum(diff) == firstSign, "the pad numbering must run one way round the ring");
+        }
+        helper.succeed();
+    }
+
+    // (c) both chests roll the right loot table id and the Eternal Flame table really yields the
+    // Eternal Flame (loot_tables/ is PLURAL in 1.20.1; a table filed under loot_table/ is silently
+    // an empty table, which is exactly what the run below would expose)
+    @GameTest(template = "empty")
+    public static void sunWarriorRuinsChestsRollTheirTablesAndTheFlameTableYieldsTheFlame(GameTestHelper helper) {
+        StructureTemplate ruins = sunWarriorRuins(helper);
+        StructurePlaceSettings identity = new StructurePlaceSettings();
+        List<StructureTemplate.StructureBlockInfo> chests = ruins.filterBlocks(BlockPos.ZERO, identity, Blocks.CHEST);
+        helper.assertTrue(chests.size() == 2,
+                "the ruins hold exactly two chests (flame chamber, sunstone chamber), found " + chests.size());
+        boolean sawFlame = false;
+        boolean sawAdept = false;
+        for (StructureTemplate.StructureBlockInfo chest : chests) {
+            String loot = chest.nbt() == null ? null : chest.nbt().getString("LootTable");
+            if (ETERNAL_FLAME_LOOT.equals(loot)) {
+                sawFlame = true;
+                helper.assertTrue(chest.pos().getY() > RUINS_GROUND_Y + 4,
+                        "the Eternal Flame chest belongs atop the pyramid, found at " + chest.pos());
+            } else if (ADEPT_LOOT.equals(loot)) {
+                sawAdept = true;
+                helper.assertTrue(chest.pos().getY() < RUINS_GROUND_Y,
+                        "the Adept scroll chest belongs in the buried sunstone chamber, found at " + chest.pos());
+            } else {
+                helper.fail("chest at " + chest.pos() + " rolls an unexpected table: " + loot);
+            }
+        }
+        helper.assertTrue(sawFlame && sawAdept, "need one chest per table (flame chamber, sunstone chamber)");
+
+        // run the real loot table through the server's LootDataManager
+        var level = helper.getLevel();
+        LootTable table = level.getServer().getLootData().getLootTable(new ResourceLocation(ETERNAL_FLAME_LOOT));
+        List<ItemStack> rolled = table.getRandomItems(
+                new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
+                        .create(LootContextParamSets.CHEST));
+        boolean flame = false;
+        for (ItemStack stack : rolled) {
+            flame |= stack.is(FireItems.ETERNAL_FLAME.get());
+        }
+        helper.assertTrue(flame, ETERNAL_FLAME_LOOT + " must load from data/avatarbending/loot_tables/chests/ and "
+                + "roll avatarbending:eternal_flame, rolled " + rolled);
+        helper.succeed();
+    }
+
+    // (d) the glue-geyser trap is real redstone: two hooks facing each other on solid blocks with
+    // an armed tripwire between them, and a dispenser of lingering slowness touching a hook (a
+    // powered hook gives weak power 15 to every neighbouring component)
+    @GameTest(template = "empty")
+    public static void sunWarriorRuinsGlueGeyserTrapIsWired(GameTestHelper helper) {
+        StructureTemplate ruins = sunWarriorRuins(helper);
+        StructurePlaceSettings identity = new StructurePlaceSettings();
+        Map<BlockPos, BlockState> states = templateStates(ruins);
+
+        List<StructureTemplate.StructureBlockInfo> hooks = ruins.filterBlocks(BlockPos.ZERO, identity, Blocks.TRIPWIRE_HOOK);
+        helper.assertTrue(hooks.size() == 2, "the one trap needs exactly two tripwire hooks, found " + hooks.size());
+        StructureTemplate.StructureBlockInfo a = hooks.get(0);
+        StructureTemplate.StructureBlockInfo b = hooks.get(1);
+        Direction facing = a.state().getValue(TripWireHookBlock.FACING);
+        helper.assertTrue(facing.getAxis().isHorizontal(), "hooks face a horizontal direction");
+        helper.assertTrue(b.state().getValue(TripWireHookBlock.FACING) == facing.getOpposite(),
+                "the two hooks must face each other");
+        for (StructureTemplate.StructureBlockInfo hook : hooks) {
+            Direction f = hook.state().getValue(TripWireHookBlock.FACING);
+            helper.assertTrue(hook.state().getValue(TripWireHookBlock.ATTACHED), "hook " + hook.pos() + " must be attached");
+            helper.assertFalse(hook.state().getValue(TripWireHookBlock.POWERED), "hook " + hook.pos() + " must start unpowered");
+            BlockState support = states.get(hook.pos().relative(f.getOpposite()));
+            helper.assertTrue(support != null && support.isFaceSturdy(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, f),
+                    "hook " + hook.pos() + " must sit on a solid block behind it");
+        }
+        // string: starting at hook a and walking along its facing, only armed tripwire until hook b
+        BlockPos cursor = a.pos().relative(facing);
+        int strung = 0;
+        while (!cursor.equals(b.pos())) {
+            BlockState wire = states.get(cursor);
+            helper.assertTrue(wire != null && wire.is(Blocks.TRIPWIRE),
+                    "the cell " + cursor + " between the hooks must be tripwire, found " + wire);
+            helper.assertFalse(wire.getValue(TripWireBlock.DISARMED), "tripwire at " + cursor + " must not be disarmed");
+            helper.assertTrue(wire.getValue(TripWireBlock.ATTACHED), "tripwire at " + cursor + " must be attached");
+            helper.assertFalse(wire.getValue(TripWireBlock.POWERED), "tripwire at " + cursor + " must start unpowered");
+            strung++;
+            helper.assertTrue(strung <= 8, "the hooks are not in line");
+            cursor = cursor.relative(facing);
+        }
+        helper.assertTrue(strung >= 3, "the string must span the corridor (>= 3 cells), spans " + strung);
+
+        List<StructureTemplate.StructureBlockInfo> dispensers = ruins.filterBlocks(BlockPos.ZERO, identity, Blocks.DISPENSER);
+        helper.assertTrue(dispensers.size() == 1, "exactly one dispenser, found " + dispensers.size());
+        StructureTemplate.StructureBlockInfo dispenser = dispensers.get(0);
+        boolean touchesHook = false;
+        for (StructureTemplate.StructureBlockInfo hook : hooks) {
+            touchesHook |= hook.pos().distManhattan(dispenser.pos()) == 1;
+        }
+        helper.assertTrue(touchesHook, "the dispenser at " + dispenser.pos() + " must touch a hook to be powered by it");
+        BlockState front = states.get(dispenser.pos().relative(dispenser.state().getValue(DispenserBlock.FACING)));
+        helper.assertTrue(front != null && (front.isAir() || front.is(Blocks.TRIPWIRE)),
+                "the dispenser must fire into open corridor, front is " + front);
+        helper.assertTrue(dispenserPotionCount(dispenser.nbt()) > 0,
+                "the dispenser must hold lingering slowness potions: " + dispenser.nbt());
+        helper.succeed();
+    }
+
+    /** Lingering potions of slowness in a dispenser's block-entity data (0 when the item is wrong). */
+    private static int dispenserPotionCount(CompoundTag nbt) {
+        int count = 0;
+        if (nbt == null) return 0;
+        ListTag items = nbt.getList("Items", Tag.TAG_COMPOUND);
+        for (int i = 0; i < items.size(); i++) {
+            CompoundTag item = items.getCompound(i);
+            if (item.getString("id").equals("minecraft:lingering_potion")
+                    && item.getCompound("tag").getString("Potion").equals("minecraft:slowness")) {
+                count += item.getByte("Count");
+            }
+        }
+        return count;
+    }
+
+    // (d, behaviour) copy just the trap's blocks out of the template into the test level and let
+    // a pig stand in the string: before it arrives nothing fires, afterwards the dispenser has
+    // spent a lingering potion. Entities are what trip a tripwire (TripWireBlock#checkPressed
+    // reads level.getEntities, so a mock Player that is not in the level cannot be used here).
+    @GameTest(template = "empty")
+    public static void sunWarriorRuinsGlueGeyserFiresWhenSomethingCrossesTheTripwire(GameTestHelper helper) {
+        StructureTemplate ruins = sunWarriorRuins(helper);
+        StructurePlaceSettings identity = new StructurePlaceSettings();
+        List<StructureTemplate.StructureBlockInfo> trap = new ArrayList<>();
+        trap.addAll(ruins.filterBlocks(BlockPos.ZERO, identity, Blocks.TRIPWIRE_HOOK));
+        trap.addAll(ruins.filterBlocks(BlockPos.ZERO, identity, Blocks.TRIPWIRE));
+        trap.addAll(ruins.filterBlocks(BlockPos.ZERO, identity, Blocks.DISPENSER));
+        helper.assertTrue(trap.size() == 6, "the trap is 2 hooks + 3 wires + 1 dispenser, found " + trap.size() + " blocks");
+
+        BlockPos min = trap.get(0).pos();
+        for (StructureTemplate.StructureBlockInfo info : trap) {
+            min = new BlockPos(Math.min(min.getX(), info.pos().getX()), Math.min(min.getY(), info.pos().getY()),
+                    Math.min(min.getZ(), info.pos().getZ()));
+        }
+        Vec3i shift = new BlockPos(3, 1, 3).subtract(min);
+        for (int x = 0; x < 10; x++) {
+            for (int z = 0; z < 10; z++) {
+                helper.setBlock(x, 0, z, Blocks.STONE);
+            }
+        }
+        for (StructureTemplate.StructureBlockInfo info : trap) {
+            if (info.state().is(Blocks.TRIPWIRE_HOOK)) {
+                // the solid wall block the real hook is mounted on
+                helper.setBlock(info.pos().offset(shift).relative(info.state().getValue(TripWireHookBlock.FACING).getOpposite()),
+                        Blocks.STONE);
+            }
+        }
+        BlockPos dispenserRel = null;
+        List<BlockPos> wires = new ArrayList<>();
+        for (StructureTemplate.StructureBlockInfo info : trap) {
+            BlockPos rel = info.pos().offset(shift);
+            helper.setBlock(rel, info.state());
+            if (info.state().is(Blocks.TRIPWIRE)) {
+                wires.add(rel);
+            } else if (info.state().is(Blocks.DISPENSER)) {
+                dispenserRel = rel;
+                helper.getBlockEntity(rel).load(info.nbt().copy());
+            }
+        }
+        final BlockPos dispenser = dispenserRel;
+        final int before = dispenserItemCount(helper, dispenser);
+        helper.assertTrue(before > 0, "the copied dispenser must hold potions");
+        final BlockPos middle = wires.get(wires.size() / 2);
+
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(dispenserItemCount(helper, dispenser) == before,
+                    "the dispenser must not fire before anything crosses the tripwire");
+            helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5));
+        });
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(dispenserItemCount(helper, dispenser) < before,
+                    "the dispenser must have thrown a potion once a pig stood in the tripwire");
+            helper.succeed();
+        });
+    }
+
+    private static int dispenserItemCount(GameTestHelper helper, BlockPos rel) {
+        DispenserBlockEntity dispenser = (DispenserBlockEntity) helper.getBlockEntity(rel);
+        int count = 0;
+        for (int i = 0; i < dispenser.getContainerSize(); i++) {
+            count += dispenser.getItem(i).getCount();
+        }
+        return count;
+    }
+
+    // (e) the datapack registers the structure, its set and its pool, and the biome tag is the
+    // badlands family only; the structure set is the rare 96/40 spread
+    @GameTest(template = "empty")
+    public static void sunWarriorRuinsIsRegisteredInWorldgenRegistries(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        helper.assertTrue(access.registryOrThrow(Registries.STRUCTURE).containsKey(SUN_WARRIOR_RUINS),
+                "Registries.STRUCTURE must contain " + SUN_WARRIOR_RUINS);
+        helper.assertTrue(access.registryOrThrow(Registries.STRUCTURE_SET).containsKey(SUN_WARRIOR_RUINS),
+                "Registries.STRUCTURE_SET must contain " + SUN_WARRIOR_RUINS);
+        helper.assertTrue(access.registryOrThrow(Registries.TEMPLATE_POOL).containsKey(SUN_WARRIOR_RUINS),
+                "Registries.TEMPLATE_POOL must contain " + SUN_WARRIOR_RUINS);
+
+        Structure ruins = access.registryOrThrow(Registries.STRUCTURE).get(SUN_WARRIOR_RUINS);
+        var biomes = access.registryOrThrow(Registries.BIOME);
+        helper.assertTrue(ruins.biomes().contains(biomes.getHolderOrThrow(Biomes.BADLANDS)),
+                "sun_warrior_ruins' biome tag must include minecraft:badlands");
+        helper.assertTrue(ruins.biomes().contains(biomes.getHolderOrThrow(Biomes.ERODED_BADLANDS)),
+                "sun_warrior_ruins' biome tag must include minecraft:eroded_badlands");
+        helper.assertFalse(ruins.biomes().contains(biomes.getHolderOrThrow(Biomes.PLAINS)),
+                "sun_warrior_ruins must not generate in minecraft:plains");
+
+        StructureSet set = access.registryOrThrow(Registries.STRUCTURE_SET).get(SUN_WARRIOR_RUINS);
+        helper.assertTrue(set.placement() instanceof RandomSpreadStructurePlacement,
+                "sun_warrior_ruins must use random_spread placement");
+        RandomSpreadStructurePlacement spread = (RandomSpreadStructurePlacement) set.placement();
+        helper.assertTrue(spread.spacing() == 96 && spread.separation() == 40,
+                "sun_warrior_ruins is the rare 96/40 spread, got " + spread.spacing() + "/" + spread.separation());
+        helper.succeed();
+    }
+
+    // (f) Where the courtyard really ends up. Runs the REAL jigsaw start (JigsawStructure ->
+    // JigsawPlacement, including getGroundLevelDelta() and the heightmap projection) against the
+    // test world's chunk generator and checks that the courtyard's paving layer (template y=8)
+    // lands exactly on the top solid block of the sampled surface: the first free height minus
+    // one. Nothing about start_height is recalled from memory; this fails if it is wrong.
+    @GameTest(template = "empty")
+    public static void sunWarriorRuinsCourtyardLandsAtGrade(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var access = level.registryAccess();
+        Structure ruins = access.registryOrThrow(Registries.STRUCTURE).get(SUN_WARRIOR_RUINS);
+        helper.assertTrue(ruins != null, "Registries.STRUCTURE must contain " + SUN_WARRIOR_RUINS);
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        RandomState randomState = level.getChunkSource().randomState();
+        StructureStart start = ruins.generate(access, generator, generator.getBiomeSource(), randomState,
+                level.getStructureManager(), level.getSeed(), new ChunkPos(2000, 2000), 0, level, biome -> true);
+        helper.assertTrue(start.isValid(), "the jigsaw start produced no pieces (template or pool missing?)");
+        // The start's own getBoundingBox() is inflated by 12 for beard_thin terrain adaptation
+        // (Structure#adjustBoundingBox); the piece's box is the template's real footprint.
+        helper.assertTrue(start.getPieces().size() == 1, "one template piece expected, got " + start.getPieces().size());
+        BoundingBox box = start.getPieces().get(0).getBoundingBox();
+        int centreX = (box.minX() + box.maxX()) / 2;
+        int centreZ = (box.minZ() + box.maxZ()) / 2;
+        int firstFree = generator.getFirstFreeHeight(centreX, centreZ, Heightmap.Types.WORLD_SURFACE_WG, level, randomState);
+        int courtyardLayer = box.minY() + RUINS_GROUND_Y;
+        helper.assertTrue(courtyardLayer == firstFree - 1,
+                "the courtyard paving layer (template y=" + RUINS_GROUND_Y + ") is at world y=" + courtyardLayer
+                        + " but the surface's top solid block is y=" + (firstFree - 1)
+                        + " (template y=0 at " + box.minY() + "): start_height is wrong");
+        helper.assertTrue(box.getXSpan() == SUN_WARRIOR_RUINS_SIZE.getX() || box.getXSpan() == SUN_WARRIOR_RUINS_SIZE.getZ(),
+                "the placed piece must span the template's footprint, spans " + box.getXSpan() + "x" + box.getZSpan());
         helper.succeed();
     }
 
