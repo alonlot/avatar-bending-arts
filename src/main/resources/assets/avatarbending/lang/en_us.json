@@ -10,5 +10,8 @@
   "message.avatarbending.wrong_element": "This scroll is not for your element",
   "message.avatarbending.tier_too_low": "You are not skilled enough to read this",
   "message.avatarbending.not_a_bender": "You are not a bender",
-  "itemGroup.avatarbending.water_tribes": "Water Tribes"
+  "itemGroup.avatarbending.water_tribes": "Water Tribes",
+  "message.avatarbending.water.full_moon": "The full moon rises. Your waterbending swells with it.",
+  "message.avatarbending.water.eclipse_start": "The moon is gone. Your waterbending leaves you.",
+  "message.avatarbending.water.eclipse_end": "The moon returns, and your waterbending with it."
 }
