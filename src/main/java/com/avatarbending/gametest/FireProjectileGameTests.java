@@ -391,7 +391,9 @@ public class FireProjectileGameTests {
         FireProjectileConstruct.Params p = ball.params();
         helper.assertTrue(p != null, "the fireball must be configured");
         helper.assertTrue(Math.abs(p.speed() - FireFistsCurve.speed(charge)) < 1e-9, "speed from the curve, got " + p.speed());
-        helper.assertTrue(p.damage() == FireFistsCurve.damage(charge), "damage from the curve, got " + p.damage());
+        // Plan Task 5: the curve's base damage goes through FireDamage.scale (stance, sun, tier) once.
+        float expectedDamage = com.avatarbending.core.fire.FireDamage.scale(caster, MasteryTier.NOVICE, FireFistsCurve.damage(charge));
+        helper.assertTrue(Math.abs(p.damage() - expectedDamage) < 1e-4f, "damage from the scaled curve (" + expectedDamage + "), got " + p.damage());
         helper.assertTrue(p.hitRadius() == FireFistsCurve.hitRadius(charge), "hit radius from the curve, got " + p.hitRadius());
         helper.assertTrue(p.igniteSeconds() == FireFistsCurve.igniteSeconds(charge), "ignite seconds from the curve, got " + p.igniteSeconds());
         helper.assertTrue(p.blockIgniteRadius() == FireFistsCurve.blockIgniteRadius(charge), "block radius from the curve, got " + p.blockIgniteRadius());
