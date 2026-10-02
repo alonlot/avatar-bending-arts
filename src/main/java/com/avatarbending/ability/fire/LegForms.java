@@ -148,7 +148,9 @@ public class LegForms implements ServerAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
 
-        LivingEntity target = Targeting.raycastEntity(player, LegFormsMath.SOMERSAULT_REACH);
+        // The caster's own mount (and a boat's other passengers) is never the target (Flame Knives' rule).
+        LivingEntity target = Targeting.raycastEntity(player, LegFormsMath.SOMERSAULT_REACH,
+                e -> !LegFormsSupport.sharesVehicleWith(player, e));
         if (target != null) {
             float damage = FireDamage.scale(player, ctx.state().getTier(), LegFormsMath.SOMERSAULT_DAMAGE);
             if (target.hurt(FireDamage.source(level, player, player), damage)) {
