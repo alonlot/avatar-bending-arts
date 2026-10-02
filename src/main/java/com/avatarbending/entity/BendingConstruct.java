@@ -244,6 +244,13 @@ public abstract class BendingConstruct extends Entity {
         if (abilityId != null) tag.putString("Ability", abilityId.toString());
     }
 
+    /**
+     * Never changes dimension (m4). A construct that glides ({@link #moveByDelta} runs vanilla
+     * {@code move}, which checks portal blocks) would otherwise be copied through a nether portal,
+     * end portal or gateway: the copy has no live owner, a fresh {@link HitTracker} (so it can hit
+     * the same targets again) and an orphaned sustained effect.
+     */
+    @Override public boolean canChangeDimensions() { return false; }
     @Override public boolean isPickable() { return false; }
     @Override public boolean isPushable() { return false; }
     @Override public boolean isAttackable() { return false; }

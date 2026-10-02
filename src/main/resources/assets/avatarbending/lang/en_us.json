@@ -13,5 +13,6 @@
   "message.avatarbending.not_a_bender": "You are not a bender",
   "death.attack.avatarbending.fire_bending": "%1$s was burned by %2$s's firebending",
   "death.attack.avatarbending.fire_bending.player": "%1$s was burned by firebending while fighting %2$s",
-  "death.attack.avatarbending.fire_bending.item": "%1$s was burned by %2$s's firebending using %3$s"
+  "death.attack.avatarbending.fire_bending.item": "%1$s was burned by %2$s's firebending using %3$s",
+  "entity.avatarbending.fire_projectile": "Fireball"
 }

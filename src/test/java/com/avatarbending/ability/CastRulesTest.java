@@ -24,11 +24,13 @@ class CastRulesTest {
     private static final Ability SPHERE = new Var("avatarbending:flame_sphere", ROOT_ID,
             AbilityVariant.MODIFIER, Element.FIRE, MasteryTier.MASTER, 40f, 200);
 
+    /** The FIRST learned root is the equipped one (m7), as {@code BenderState.learn} does. */
     private static BenderState fireBender(MasteryTier tier, String... learnedRoots) {
         BenderState s = new BenderState();
         s.forceElement(Element.FIRE);
         s.setTier(tier);
         s.restoreLearned(Set.of(learnedRoots));
+        if (learnedRoots.length > 0) s.restoreEquipped(learnedRoots[0]);
         return s;
     }
 
@@ -76,6 +78,7 @@ class CastRulesTest {
         water.forceElement(Element.WATER);
         water.setTier(MasteryTier.MASTER);
         water.restoreLearned(Set.of(ROOT_ID));
+        water.restoreEquipped(ROOT_ID);
         assertEquals(CastRules.Refusal.WRONG_ELEMENT, CastRules.check(water, ROOT));
     }
 
@@ -92,5 +95,39 @@ class CastRulesTest {
     void chiCostScalesWithChargeAndUsesTheVariantsOwnCost() {
         assertEquals(20f, CastRules.chiCost(ROOT, 0f));
         assertEquals(80f, CastRules.chiCost(SPHERE, 1f));
+    }
+
+    // ---- m7: only the EQUIPPED family may be cast ----
+
+    private static final String OTHER_ID = "avatarbending:fire_whip";
+    private static final Ability OTHER = new Prim(OTHER_ID, Element.FIRE, MasteryTier.NOVICE, 5f, 10);
+
+    @Test
+    void aLearnedButUnequippedFamilyIsRefused() {
+        BenderState s = fireBender(MasteryTier.MASTER, ROOT_ID, OTHER_ID); // ROOT_ID equipped
+        assertEquals(CastRules.Refusal.NONE, CastRules.check(s, ROOT));
+        assertEquals(CastRules.Refusal.NOT_EQUIPPED, CastRules.check(s, OTHER),
+                "learned, but a modified client must not cast it without equipping it on the wheel");
+        assertTrue(s.equip(OTHER_ID));
+        assertEquals(CastRules.Refusal.NONE, CastRules.check(s, OTHER));
+        assertEquals(CastRules.Refusal.NOT_EQUIPPED, CastRules.check(s, ROOT), "now the other one is not equipped");
+    }
+
+    @Test
+    void nothingEquippedMeansNothingCasts() {
+        BenderState s = fireBender(MasteryTier.MASTER, ROOT_ID);
+        s.restoreEquipped("");
+        assertEquals(CastRules.Refusal.NOT_EQUIPPED, CastRules.check(s, ROOT));
+    }
+
+    @Test
+    void aVariantResolvesAgainstTheEquippedFamilyNotItsOwnId() {
+        BenderState s = fireBender(MasteryTier.MASTER, ROOT_ID);
+        assertEquals(CastRules.Refusal.NONE, CastRules.check(s, SPHERE),
+                "the variant's family root is the equipped one");
+        s.restoreLearned(Set.of(ROOT_ID, OTHER_ID));
+        s.restoreEquipped(OTHER_ID);
+        assertEquals(CastRules.Refusal.NOT_EQUIPPED, CastRules.check(s, SPHERE),
+                "a variant of a family that is not equipped is refused");
     }
 }

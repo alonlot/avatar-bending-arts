@@ -138,7 +138,9 @@ public final class AbilityGameTestSupport {
     /**
      * A fire-bending state at {@code tier} that has learned the given ability families. Each id is
      * resolved to its family root and learned regardless of the root's tier (the tier is applied
-     * afterwards), so a test can put a low-tier player next to a high-tier family.
+     * afterwards), so a test can put a low-tier player next to a high-tier family. The FIRST family
+     * listed ends up equipped: the server only casts or charges the equipped family (m7), so a test
+     * that casts one of the others must call {@code state.equip(thatFamilyId)} first.
      */
     public static BenderState freshFireState(MasteryTier tier, String... familiesToLearn) {
         Abilities.bootstrap();
@@ -153,6 +155,10 @@ public final class AbilityGameTestSupport {
             if (r != BenderState.LearnResult.LEARNED) {
                 throw new IllegalStateException("setup: could not learn " + id + ": " + r);
             }
+        }
+        if (familiesToLearn.length > 0) {
+            // learn() equips the first family anyway; stated explicitly so the rule is visible here.
+            state.equip(Abilities.REGISTRY.familyRoot(familiesToLearn[0]).orElseThrow().id());
         }
         state.setTier(tier);
         return state;

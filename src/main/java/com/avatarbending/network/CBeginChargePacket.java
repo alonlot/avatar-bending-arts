@@ -61,6 +61,8 @@ public record CBeginChargePacket(String abilityId) {
         if (!state.hasLearned(abilityId)) return false;
         var maybe = Abilities.REGISTRY.get(abilityId);
         if (maybe.isEmpty() || maybe.get().element() != state.getElement()) return false;
+        // Only the equipped family can be charged (m7), the same rule CastRules applies at the cast.
+        if (!state.getEquipped().equals(maybe.get().family())) return false;
 
         int now = player.server.getTickCount();
         state.stampChargeStart(abilityId, now);

@@ -191,6 +191,26 @@ public class ChargeAuthorityGameTests {
         helper.succeed();
     }
 
+    // m7: a begin (and the cast it leads to) only works for the EQUIPPED family. Goes red if
+    // CBeginChargePacket.begin drops its equipped check: a learned but unequipped fire_fists then
+    // stamps a charge start. Equipping it (what the radial wheel does) makes the same begin work.
+    @GameTest(template = "empty")
+    public static void beginIsRefusedForALearnedButUnequippedFamily(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = caster(helper, 2);
+        state(player).restoreEquipped(""); // learned, but not the technique on the wheel
+        helper.assertFalse(CBeginChargePacket.begin(player, FIRE_FISTS_ID),
+                "a begin for a learned family that is not equipped must be refused");
+        helper.assertTrue(state(player).chargeStart() == null, "a refused begin must stamp nothing");
+        var release = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 1f);
+        helper.assertFalse(release.fired(), "the cast of an unequipped family must be refused too");
+
+        helper.assertTrue(state(player).equip(FIRE_FISTS_ID), "setup: equipping a learned family must work");
+        helper.assertTrue(CBeginChargePacket.begin(player, FIRE_FISTS_ID),
+                "once equipped the same begin must be accepted");
+        helper.succeed();
+    }
+
     // P13 fallback plumbing: only the PLAYER emitter counts toward the "did this cast emit an
     // effect" decision. Fire Fists is a projectile (Plan 1D): its launch emits nothing from the
     // player, and the fireball's own effects go through the construct emitter, so a Fire Fists

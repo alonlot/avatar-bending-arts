@@ -73,6 +73,26 @@ public class AbilityFamilyGameTests {
         helper.succeed();
     }
 
+    /** m7: learned is not enough, the family must be the equipped one (the wheel's choice). Goes
+     *  red if {@code CastRules.check} drops the NOT_EQUIPPED rule: the cast is then accepted. */
+    @GameTest(template = "empty")
+    public static void castIsRefusedForALearnedButUnequippedFamily(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        BenderState state = AbilityGameTestSupport.freshFireState();
+        state.restoreEquipped(""); // learned, nothing equipped
+        float chiBefore = state.chi().get();
+
+        helper.assertFalse(cast(caster, state, FIRE_FISTS_ID, 0f),
+                "a learned family that is not equipped must be refused");
+        helper.assertTrue(state.chi().get() == chiBefore, "a refused cast must spend no chi");
+        helper.assertTrue(state.cooldowns().isReady(FIRE_FISTS_ID), "a refused cast must not start a cooldown");
+
+        helper.assertTrue(state.equip(FIRE_FISTS_ID), "setup: equipping a learned family must work");
+        helper.assertTrue(cast(caster, state, FIRE_FISTS_ID, 0f), "once equipped the cast must be accepted");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void unknownAbilityIdIsRefusedAndSpendsNothing(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
