@@ -52,5 +52,11 @@
   "ability.avatarbending.flame_shield_wall.desc": "A wall of fire stands where you place it for ten seconds. It stops projectiles from either side and sets alight anything that touches it.",
   "ability.avatarbending.flame_shield_sphere": "Flame Shield: Disappearing Fire",
   "ability.avatarbending.flame_shield_sphere.desc": "Master only. A sphere of fire and smoke closes around you and follows you, masking your escape. It stops projectiles from every side and throws back what touches it.",
-  "entity.avatarbending.flame_shield_construct": "Flame Shield"
+  "entity.avatarbending.flame_shield_construct": "Flame Shield",
+  "ability.avatarbending.leg_forms": "Leg Forms",
+  "ability.avatarbending.leg_forms.desc": "Somersault kick / spiral flare kick. On the ground: a backflip kick that burns the creature in front of you and launches it skyward. Already in the air (jump, then use it): a jumping tornado kick that burns and throws back everything around you. Modifier: the fire dropkick. Shift: the fire bomb.",
+  "ability.avatarbending.leg_forms_dropkick": "Leg Forms: Fire Dropkick",
+  "ability.avatarbending.leg_forms_dropkick.desc": "An airborne downward double-leg kick: you dive forward and down, and the creature in front of your feet is burned and driven back. Hold the modifier key when you release.",
+  "ability.avatarbending.leg_forms_fire_bomb": "Leg Forms: Fire Bomb",
+  "ability.avatarbending.leg_forms_fire_bomb.desc": "A downward explosive thrust: in the air you plunge at the ground below you, and the blast burns and throws back everything around the landing spot and leaves a ring of fire on the ground. Hold sneak when you release."
 }
