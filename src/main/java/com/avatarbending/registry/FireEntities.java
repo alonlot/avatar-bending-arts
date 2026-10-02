@@ -128,6 +128,11 @@ public final class FireEntities {
     public static final RegistryObject<EntityType<FlameShieldConstruct>> FLAME_SHIELD_CONSTRUCT =
             ENTITY_TYPES.register("flame_shield_construct", () ->
                     EntityType.Builder.<FlameShieldConstruct>of(FlameShieldConstruct::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("flame_shield_construct"));
 
     /**
      * {@code avatarbending:fire_breath}: Fire Breathing's flame, wall and smoke (Task 15), one
@@ -143,7 +148,7 @@ public final class FireEntities {
                             .fireImmune()
                             .clientTrackingRange(4)
                             .updateInterval(1)
-                            .build("flame_shield_construct"));
+                            .build("fire_breath"));
 
     /**
      * {@code avatarbending:flame_charge_construct}: the invisible timer of a Flame Charge dash
@@ -173,9 +178,6 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(1)
                             .build("jet_propulsion_construct"));
-
-    /**
-                            .build("fire_breath"));
 
     private FireEntities() {}
 
