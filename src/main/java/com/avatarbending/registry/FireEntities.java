@@ -1,6 +1,7 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.entity.fire.FireBladeDiscConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -36,6 +37,19 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(1)
                             .build("fire_projectile"));
+
+    /**
+     * {@code avatarbending:fire_blade_disc}: Fire Blade's whirling disc (Task 11), a piercing
+     * {@link FireProjectileConstruct}. Same sizing, tracking and update rate as the fireball.
+     */
+    public static final RegistryObject<EntityType<FireBladeDiscConstruct>> FIRE_BLADE_DISC =
+            ENTITY_TYPES.register("fire_blade_disc", () ->
+                    EntityType.Builder.<FireBladeDiscConstruct>of(FireBladeDiscConstruct::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("fire_blade_disc"));
 
     private FireEntities() {}
 

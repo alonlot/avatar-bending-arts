@@ -20,5 +20,6 @@ public final class FireAbilities {
         // One line per ability, appended by each ability task:
         FireStream.register(registry, animations);
         FlameKnives.register(registry, animations);
+        FireBlade.register(registry, animations);
     }
 }

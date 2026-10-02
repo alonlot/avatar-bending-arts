@@ -24,5 +24,10 @@
   "ability.avatarbending.fire_stream": "Fire Stream",
   "ability.avatarbending.fire_stream.desc": "Iroh's steady open-palm pressure: a jet of fire. Tap for a short lick of flame; hold to charge a long, wide torrent that punches through up to three foes.",
   "ability.avatarbending.fire_stream_track": "Fire Stream: Tracking",
-  "ability.avatarbending.fire_stream_track.desc": "Fire missile that curves toward the target nearest your crosshair. Hold the modifier key when you release."
+  "ability.avatarbending.fire_stream_track.desc": "Fire missile that curves toward the target nearest your crosshair. Hold the modifier key when you release.",
+  "ability.avatarbending.fire_blade": "Fire Blade",
+  "ability.avatarbending.fire_blade.desc": "Fire blade / fire pinwheel. A condensed crescent slash that cuts without burning or destroying. Modifier: a whirling long-range disc.",
+  "ability.avatarbending.fire_blade_disc": "Fire Blade: Whirling Disc",
+  "ability.avatarbending.fire_blade_disc.desc": "A spinning disc of fire that flies a long way, cutting through everything in its path.",
+  "entity.avatarbending.fire_blade_disc": "Fire Blade Disc"
 }
