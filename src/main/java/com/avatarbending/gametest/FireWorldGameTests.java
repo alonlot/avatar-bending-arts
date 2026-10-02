@@ -11,6 +11,7 @@ import com.avatarbending.item.EternalFlameItem;
 import com.avatarbending.registry.FireBlocks;
 import com.avatarbending.registry.FireItems;
 import com.avatarbending.worldgen.fire.DancingDragonTrial;
+import com.avatarbending.worldgen.fire.DancingDragonTrialData;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -498,6 +499,77 @@ public class FireWorldGameTests {
         helper.assertTrue(sunstones(a) == 1, "the first completer takes the Sunstone, got " + sunstones(a));
         helper.assertTrue(sunstones(b) == 0, "one Sunstone per chamber, got " + sunstones(b));
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // Whole-branch review MAJOR-2 (R16: progress is per performer). The pad's POWERED state is a visual
+    // only; it used to double as the "already fired" gate, so with two performers on one pad only the
+    // first processed fired the step and the other's progress never moved.
+    // ------------------------------------------------------------------
+
+    /** Puts {@code player}'s feet on the pad at {@code pad} (relative) through the real movement path. */
+    private static void standOnPad(GameTestHelper helper, Player player, BlockPos pad) {
+        BlockPos abs = helper.absolutePos(pad);
+        player.moveTo(abs.getX() + 0.5, abs.getY() + 0.1, abs.getZ() + 0.5, 0f, 0f);
+        player.move(MoverType.SELF, new Vec3(0.0, -0.1, 0.0));
+    }
+
+    private static int progressOf(GameTestHelper helper, Player player) {
+        return DancingDragonTrialData.get(helper.getLevel())
+                .progressFor(helper.absolutePos(CHAMBER_PEDESTAL)).sequenceFor(player.getUUID()).progress();
+    }
+
+    // Two real (networked) test players stand on the SAME pad in the same tick, then on the next pad together:
+    // both must have advanced through the two-step sequence. Red against the shared POWERED gate: the second
+    // player to be processed is ignored on both pads, so its progress is 0 (a wrong step 1 resets it).
+    @GameTest(template = "empty", batch = "fireworld")
+    public static void twoPerformersOnTheSamePadInTheSameTickBothAdvance(GameTestHelper helper) {
+        BlockPos[] pads = buildDragonChamber(helper, false);
+        ServerPlayer a = benderPlayer(helper, Element.FIRE);
+        ServerPlayer b = benderPlayer(helper, Element.FIRE);
+
+        standOnPad(helper, a, pads[0]);
+        standOnPad(helper, b, pads[0]);
+        helper.assertTrue(progressOf(helper, a) == 1, "A stepped pad 0: progress 1, got " + progressOf(helper, a));
+        helper.assertTrue(progressOf(helper, b) == 1,
+                "B stood on pad 0 with A in the same tick and must also have progress 1, got " + progressOf(helper, b));
+
+        standOnPad(helper, a, pads[1]);
+        standOnPad(helper, b, pads[1]);
+        helper.assertTrue(progressOf(helper, a) == 2, "A stepped pad 1: progress 2, got " + progressOf(helper, a));
+        helper.assertTrue(progressOf(helper, b) == 2,
+                "B stood on pad 1 with A and must also have progress 2, got " + progressOf(helper, b));
+        helper.succeed();
+    }
+
+    // A second performer who steps onto a pad A already powered (a few ticks later, inside the reset window)
+    // still advances, and a performer who stays on the pad past the reset window re-fires harmlessly (R4: the
+    // repeat of the last step is a no-op) without losing progress or blocking the other. Red against the
+    // shared gate on the B assertion.
+    @GameTest(template = "empty", batch = "fireworld")
+    public static void aPerformerArrivingOnAPoweredPadStillAdvancesAndARefireIsHarmless(GameTestHelper helper) {
+        BlockPos[] pads = buildDragonChamber(helper, false);
+        ServerPlayer a = benderPlayer(helper, Element.FIRE);
+        ServerPlayer b = benderPlayer(helper, Element.FIRE);
+
+        standOnPad(helper, a, pads[0]);
+        helper.assertBlockProperty(pads[0], DragonStepPlateBlock.POWERED, true);
+        helper.runAfterDelay(3, () -> {
+            standOnPad(helper, b, pads[0]); // pad 0 is still powered by A
+            helper.assertTrue(progressOf(helper, b) == 1,
+                    "B arriving on a pad A powered 3 ticks ago must advance, got " + progressOf(helper, b));
+            helper.assertTrue(progressOf(helper, a) == 1, "A is unaffected, got " + progressOf(helper, a));
+        });
+        helper.runAfterDelay(DragonStepPlateBlock.RESET_TICKS + 4, () -> {
+            helper.assertBlockProperty(pads[0], DragonStepPlateBlock.POWERED, false);
+            standOnPad(helper, a, pads[0]); // still standing there: the pad re-fires for A
+            helper.assertTrue(progressOf(helper, a) == 1, "A's re-fire of the same pad is a no-op, got " + progressOf(helper, a));
+            standOnPad(helper, a, pads[1]);
+            standOnPad(helper, b, pads[1]);
+            helper.assertTrue(progressOf(helper, a) == 2, "A carries on to pad 1, got " + progressOf(helper, a));
+            helper.assertTrue(progressOf(helper, b) == 2, "B carries on to pad 1, got " + progressOf(helper, b));
+            helper.succeed();
+        });
     }
 
     // ------------------------------------------------------------------

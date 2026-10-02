@@ -1,5 +1,7 @@
 package com.avatarbending.block;
 
+import com.avatarbending.AvatarBending;
+import com.avatarbending.core.fire.PadStepDedupe;
 import com.avatarbending.worldgen.fire.DancingDragonTrial;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -17,6 +19,10 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -37,6 +43,25 @@ public class DragonStepPlateBlock extends Block {
     /** Ticks a stepped-on pad stays powered before it resets. */
     public static final int RESET_TICKS = 10;
 
+    /** Who fired which pad when: a bounded, per-player gate (server thread only; see {@link PadStepDedupe}). */
+    private static final PadStepDedupe STEPPED = new PadStepDedupe(RESET_TICKS);
+
+    /** Drops a player's dedupe entry on logout and everything on server stop, so the table never holds stale players. */
+    @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
+    public static final class Housekeeping {
+        private Housekeeping() {}
+
+        @SubscribeEvent
+        public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+            STEPPED.forget(event.getEntity().getUUID());
+        }
+
+        @SubscribeEvent
+        public static void onServerStopping(ServerStoppingEvent event) {
+            STEPPED.clear();
+        }
+    }
+
     public DragonStepPlateBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(STEP, 0).setValue(POWERED, false));
@@ -56,7 +81,6 @@ public class DragonStepPlateBlock extends Block {
     @Override
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (level.isClientSide() || !(level instanceof ServerLevel serverLevel)) return;
-        if (state.getValue(POWERED)) return;
         if (!(entity instanceof Player player)) return;
         // 1.20.1's Entity#checkInsideBlocks calls entityInside for every block the bounding
         // box overlaps, ignoring the block's shape. Without this guard, a player standing on
@@ -64,8 +88,15 @@ public class DragonStepPlateBlock extends Block {
         // in loop order rather than form order. Only the pad under the player's feet counts.
         if (!entity.blockPosition().equals(pos)) return;
 
-        level.setBlock(pos, state.setValue(POWERED, true), 3);
-        level.scheduleTick(pos, this, RESET_TICKS);
+        // POWERED is the pad's visual state only. Whether this step is reported is decided per performer:
+        // progress belongs to the player (Ruling R16), so a performer arriving while another is on (or has
+        // just powered) the same pad must still advance, and a performer who stays on the pad is reported once
+        // per RESET_TICKS, not every tick the pad overlaps them.
+        if (!state.getValue(POWERED)) {
+            level.setBlock(pos, state.setValue(POWERED, true), 3);
+            level.scheduleTick(pos, this, RESET_TICKS);
+        }
+        if (!STEPPED.tryFire(player.getUUID(), pos.asLong(), level.getGameTime())) return;
         DancingDragonTrial.onStep(serverLevel, pos, player, state.getValue(STEP));
     }
 
