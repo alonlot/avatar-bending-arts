@@ -152,7 +152,7 @@ public class BlazingRing implements ServerAbility {
             target.hurtMarked = true; // a player target only receives velocity if it is flagged
         }
 
-        igniteRing(level, player, centre);
+        igniteRing(level, player, centre, waist);
 
         // Master tier kicks in blue fire (R-C): the same FirePassives rule that adds its damage bonus.
         VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
@@ -164,13 +164,19 @@ public class BlazingRing implements ServerAbility {
         level.playSound(null, player.blockPosition(), SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 0.8f, 0.8f);
     }
 
-    /** Leaves a ring of fire on the ground at the edge of the sweep. */
-    private static void igniteRing(ServerLevel level, ServerPlayer player, Vec3 centre) {
+    /**
+     * Leaves a ring of fire on the ground at the edge of the sweep. A spot the caster's waist has no
+     * cover-free line to (a wall or pillar between them) is skipped, the same rule the kick's hurt
+     * test applies ({@link #canReach}): fire must not appear on the far side of a wall the kick
+     * cannot hit through.
+     */
+    private static void igniteRing(ServerLevel level, ServerPlayer player, Vec3 centre, Vec3 waist) {
         BlockEditBudget budget = new BlockEditBudget(BlazingRingMath.FIRE_BLOCK_BUDGET);
         for (double[] p : BlazingRingMath.circlePoints(centre.x, centre.z, BlazingRingMath.SWEEP_RADIUS,
                 BlazingRingMath.FIRE_POINTS)) {
             BlockPos spot = groundSpot(level, BlockPos.containing(p[0], centre.y, p[1]));
             if (spot == null) continue;
+            if (!clear(level, player, waist, Vec3.atCenterOf(spot))) continue; // behind cover
             // The face the fire rests against: the floor under it (UP) - the real support face,
             // which is what Forge's place event derives placedAgainst from.
             Direction face = FireProjectileConstruct.supportFace(level, spot, Direction.UP);

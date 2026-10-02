@@ -331,6 +331,39 @@ public class BlazingRingGameTests {
     // Red if the ring bypasses FireWorldEdit (no event is seen / the fire stays), loses the actor,
     // or the budget is removed (attempts > cap).
     // ------------------------------------------------------------------
+    // L: the kick's ring of fire respects cover. A two-high stone wall stands at x = 10 across the whole
+    // test floor, 1.5 blocks east of the caster at (8,1,6) (centre x 8.5, kick radius 3.5). The ground
+    // spots east of the wall (x = 11, 12) have no cover-free line from the caster's waist and must stay
+    // unlit; the open west side is lit (so the cast demonstrably ran).
+    // Red if BlazingRing.igniteRing loses its `clear(level, player, waist, spot)` check: the spots
+    // behind the wall are lit through it.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "blazingring")
+    public static void kickFireIsNotLitBehindAWall(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        for (int z = 0; z < AbilityGameTestSupport.DEPTH; z++) {
+            for (int y = 1; y <= 2; y++) helper.setBlock(10, y, z, Blocks.STONE);
+        }
+        ServerPlayer caster = spawnCaster(helper, 8, 1, 6, 0f, 0f);
+
+        helper.assertTrue(cast(caster, novice(), RING, 0f), "setup: the kick must be accepted");
+
+        long west = 0, behindWall = 0;
+        for (int x = 0; x < AbilityGameTestSupport.WIDTH; x++) {
+            for (int y = 0; y < 6; y++) {
+                for (int z = 0; z < AbilityGameTestSupport.DEPTH; z++) {
+                    if (!helper.getBlockState(new BlockPos(x, y, z)).is(Blocks.FIRE)) continue;
+                    if (x < 10) west++;
+                    if (x > 10) behindWall++;
+                }
+            }
+        }
+        helper.assertTrue(west > 0, "control: the open side of the ring must be lit");
+        helper.assertTrue(behindWall == 0, "no fire may be lit behind the wall, found " + behindWall);
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "blazingring")
     public static void kickFireIsVetoableCappedAndAttributedToTheCaster(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
