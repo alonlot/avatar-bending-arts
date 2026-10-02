@@ -38,6 +38,20 @@ public final class FireChiConditions {
         return clamp(m, MIN_MULTIPLIER, MAX_MULTIPLIER);
     }
 
+    /**
+     * Whether the full-moon chi penalty applies. The penalty is the moon's: it needs a sky (the
+     * Nether and the End have no moon cycle at all - {@code getMoonPhase()} still reads the overworld
+     * calendar there) and it needs NIGHT ({@code sunHeight < 0}); on the full-moon day the moon is not
+     * up in daylight. Ruling R-SUNLESS (Plan 1D final review).
+     *
+     * @param hasSkyLight    the dimension has a sun/moon cycle ({@code dimensionType().hasSkyLight()})
+     * @param moonPhaseIsFull the calendar's moon phase is the full moon (phase 0)
+     * @param sunHeight      -1 (midnight) to 1 (noon), see {@link FireSunClock#sunHeight}
+     */
+    public static boolean fullMoonPenaltyApplies(boolean hasSkyLight, boolean moonPhaseIsFull, float sunHeight) {
+        return hasSkyLight && moonPhaseIsFull && sunHeight < 0f;
+    }
+
     /** Solar attunement's damage-side scalar: "chi and damage scale with sun height; zero during a solar eclipse." */
     public static float solarDamageMultiplier(float sunHeight, boolean isSolarEclipse) {
         if (isSolarEclipse) return 0f;

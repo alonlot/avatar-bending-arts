@@ -122,4 +122,31 @@ class FireChiConditionsTest {
             assertFalse(FireChiConditions.isSampleTick(tick), "tick " + tick);
         }
     }
+
+    // ---- R-SUNLESS: the full-moon penalty needs a sky and night ----
+
+    @Test
+    void theFullMoonPenaltyAppliesOnlyAtNightUnderASky() {
+        assertTrue(FireChiConditions.fullMoonPenaltyApplies(true, true, -1f), "midnight of the full-moon day");
+        assertTrue(FireChiConditions.fullMoonPenaltyApplies(true, true, -0.01f));
+        assertFalse(FireChiConditions.fullMoonPenaltyApplies(true, true, 1f), "noon on the full-moon day: no moon up");
+        assertFalse(FireChiConditions.fullMoonPenaltyApplies(true, true, 0f), "sunrise/sunset is not night");
+        assertFalse(FireChiConditions.fullMoonPenaltyApplies(false, true, 0f), "the Nether/End read sun height 0");
+        assertFalse(FireChiConditions.fullMoonPenaltyApplies(false, true, -1f), "no sky, no moon, whatever the clock says");
+        assertFalse(FireChiConditions.fullMoonPenaltyApplies(true, false, -1f), "not a full moon");
+    }
+
+    @Test
+    void theSunlessDimensionsAndDaylightAreNotPenalisedAtAFullMoonDay() {
+        // Through the real wiring shape: the sampler feeds fullMoonPenaltyApplies(...) into Inputs.isFullMoon.
+        float nether = FireChiConditions.multiplier(new FireChiConditions.Inputs(0f, false, false, false, true,
+                false, false, false, FireChiConditions.fullMoonPenaltyApplies(false, true, 0f), false, false));
+        assertEquals(1.5f, nether, 0.001f, "the Nether bonus is not eaten by the overworld's moon");
+        float noon = FireChiConditions.multiplier(new FireChiConditions.Inputs(1f, false, false, false, false,
+                false, false, false, FireChiConditions.fullMoonPenaltyApplies(true, true, 1f), false, false));
+        assertEquals(1.5f, noon, 0.001f);
+        float midnight = FireChiConditions.multiplier(new FireChiConditions.Inputs(-1f, false, false, false, false,
+                false, false, false, FireChiConditions.fullMoonPenaltyApplies(true, true, -1f), false, false));
+        assertEquals(0.2f, midnight, 0.001f, "midnight 0.5 minus the moon's 0.3");
+    }
 }

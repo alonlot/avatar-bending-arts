@@ -21,7 +21,9 @@ import net.minecraftforge.common.Tags;
  * player is actually exposed to the sky - standing under a roof in a storm is not "in the rain";
  * (3) a dimension without sky light (the Nether, the End) has no sun: sun height reads 0 and
  * there is no eclipse there, so the Nether's own bonus is not cancelled by an overworld calendar
- * event.
+ * event; (4) the full-moon penalty needs a sky AND night ({@link
+ * FireChiConditions#fullMoonPenaltyApplies}, ruling R-SUNLESS): not in the Nether/End and not in
+ * daylight on the full-moon day.
  */
 public final class FireChiSampler {
     private static final int SCAN_RADIUS = 3;
@@ -52,8 +54,9 @@ public final class FireChiSampler {
         boolean snow = level.isRaining() && exposed
                 && level.getBiome(pos).value().coldEnoughToSnow(pos);
 
+        float sunHeight = sunHeight(level);
         FireChiConditions.Inputs inputs = new FireChiConditions.Inputs(
-                sunHeight(level),
+                sunHeight,
                 level.getBiome(pos).is(Tags.Biomes.IS_HOT),
                 level.getBiome(pos).is(Tags.Biomes.IS_COLD),
                 nearFireOrLava(level, pos),
@@ -61,7 +64,8 @@ public final class FireChiSampler {
                 rain,
                 snow,
                 player.isInWater(),
-                level.getMoonPhase() == 0,
+                FireChiConditions.fullMoonPenaltyApplies(level.dimensionType().hasSkyLight(),
+                        level.getMoonPhase() == 0, sunHeight),
                 isEclipseNow(level),
                 BreathOfFireHandler.isActive(player));
 
