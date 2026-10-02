@@ -1,5 +1,6 @@
 package com.avatarbending.ability.fire;
 
+import com.avatarbending.primitive.ProjectileMath;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -75,5 +76,28 @@ class FireFistsCurveTest {
         assertEquals(FireFistsCurve.speed(0f), FireFistsCurve.speed(-3f), EPS);
         assertEquals(FireFistsCurve.damage(0f), FireFistsCurve.damage(Float.NaN), EPS);
         assertEquals(FireFistsCurve.damage(1f), FireFistsCurve.damage(Float.POSITIVE_INFINITY), EPS);
+    }
+
+    /** m3: a tap used to fly 9 whole steps (22.5 blocks) and a full charge 13 (19.5), both past the
+     *  documented range, the tap further. Simulates the construct's loop with the real curve. */
+    @Test
+    void aTapAndAFullChargeBothFlyExactlyTheRangeAndFizzleWithinTheirLife() {
+        for (int i = 0; i <= 20; i++) {
+            float c = i / 20f;
+            double speed = FireFistsCurve.speed(c);
+            double remaining = FireFistsCurve.RANGE;
+            double travelled = 0;
+            int ticks = 0;
+            while (!ProjectileMath.isSpent(remaining)) {
+                double step = speed * ProjectileMath.stepScale(remaining, speed);
+                travelled += step;
+                remaining -= step;
+                ticks++;
+            }
+            assertEquals(FireFistsCurve.RANGE, travelled, 1e-6, "total travel at charge " + c);
+            assertTrue(ticks + FireFistsCurve.LIFE_MARGIN_TICKS <= FireFistsCurve.lifeTicks(c),
+                    "the life must cover the " + ticks + " flying ticks plus the fizzle tick, charge " + c
+                            + " life " + FireFistsCurve.lifeTicks(c));
+        }
     }
 }

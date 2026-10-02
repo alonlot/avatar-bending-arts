@@ -135,4 +135,43 @@ class ProjectileMathTest {
         assertEquals(0.0, ProjectileMath.blockHitFraction(0.0, 2.5), EPS);
         assertEquals(0.0, ProjectileMath.blockHitFraction(1.0, 0.0), EPS, "a zero-length step hits at its start");
     }
+
+    @Test
+    void aStepThatFitsIsFlownWholeAndTheLastOneIsShortenedToTheRange() {
+        assertEquals(1.0, ProjectileMath.stepScale(10, 2.5), EPS, "plenty of range left");
+        assertEquals(1.0, ProjectileMath.stepScale(2.5, 2.5), EPS, "exactly one step left");
+        assertEquals(0.2, ProjectileMath.stepScale(0.5, 2.5), EPS, "0.5 of a 2.5 step left");
+        assertEquals(0.0, ProjectileMath.stepScale(0.0, 2.5), EPS);
+        assertEquals(0.0, ProjectileMath.stepScale(-1.0, 2.5), EPS);
+        assertEquals(1.0, ProjectileMath.stepScale(5.0, 0.0), EPS, "a zero-length step has nothing to clamp");
+    }
+
+    @Test
+    void aFlightIsSpentOnlyOnceItsRangeIsUsedUp() {
+        assertFalse(ProjectileMath.isSpent(0.5));
+        assertFalse(ProjectileMath.isSpent(2e-6));
+        assertTrue(ProjectileMath.isSpent(0.0));
+        assertTrue(ProjectileMath.isSpent(1e-9), "float residue from repeated subtraction counts as spent");
+        assertTrue(ProjectileMath.isSpent(-0.1));
+        assertTrue(ProjectileMath.isSpent(Double.NaN));
+    }
+
+    /** The loop FireProjectileConstruct runs, on bare numbers: total travel must equal the range
+     *  for any speed, never overshoot by part of a step. */
+    @Test
+    void flyingStepByStepCoversExactlyTheRangeAtAnySpeed() {
+        for (double speed = 0.3; speed <= 6.0; speed += 0.173) {
+            double remaining = 18.0;
+            double travelled = 0;
+            int steps = 0;
+            while (!ProjectileMath.isSpent(remaining) && steps < 1000) {
+                double step = speed * ProjectileMath.stepScale(remaining, speed);
+                travelled += step;
+                remaining -= step;
+                steps++;
+            }
+            assertEquals(18.0, travelled, 1e-6, "speed " + speed);
+            assertEquals((int) Math.ceil(18.0 / speed - 1e-9), steps, "speed " + speed);
+        }
+    }
 }

@@ -103,7 +103,9 @@ public class FireProjectileGameTests {
             double speed = FireFistsCurve.speed(0f);
             helper.assertTrue(heights.size() >= 4,
                     "the fireball must exist across several ticks, sampled " + heights.size() + " times");
-            for (int i = 1; i < heights.size(); i++) {
+            // Only the whole steps: the final step before the range runs out is shortened (m3).
+            int wholeSteps = (int) Math.floor(FireFistsCurve.RANGE / speed);
+            for (int i = 1; i < heights.size() && i <= wholeSteps; i++) {
                 double step = heights.get(i) - heights.get(i - 1);
                 helper.assertTrue(Math.abs(step - speed) < 0.01,
                         "each tick the fireball must advance by its speed " + speed + ", got " + step
@@ -219,6 +221,42 @@ public class FireProjectileGameTests {
             helper.assertTrue(target.getHealth() < health, "setup: the husk must have been hit");
             helper.assertFalse(anyFireInTestArea(helper),
                     "hitting an entity must not place fire blocks (only a block hit ignites blocks)");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Range is EXACT (milestone review m3): an unhit shot flies exactly FireFistsCurve.RANGE from
+    // where it spawned, then fizzles - a tap no longer overshoots by most of a step (it used to
+    // fly ~22.5 blocks, out-ranging a charged shot's ~19.5). Straight up into open air. The
+    // fireball is sampled every tick, so the last sample before it is removed is its fizzle
+    // position. Goes red if the last step is not shortened (the farthest sample is then
+    // start + 22.5 for a tap, 19.5 for a full charge) or if the range is ignored.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void unhitShotsFlyExactlyTheRangeAtEveryCharge(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer tapCaster = spawnCaster(helper, 2, 1, 2, 0f, -90f);
+        ServerPlayer chargedCaster = spawnCaster(helper, 10, 1, 8, 0f, -90f);
+        double tapStart = tapCaster.getEyeY() + FireProjectileConstruct.MUZZLE_OFFSET;
+        double chargedStart = chargedCaster.getEyeY() + FireProjectileConstruct.MUZZLE_OFFSET;
+        double[] tapTop = {Double.NEGATIVE_INFINITY};
+        double[] chargedTop = {Double.NEGATIVE_INFINITY};
+        helper.onEachTick(() -> {
+            projectilesOf(helper, tapCaster).forEach(p -> tapTop[0] = Math.max(tapTop[0], p.getY()));
+            projectilesOf(helper, chargedCaster).forEach(p -> chargedTop[0] = Math.max(chargedTop[0], p.getY()));
+        });
+
+        helper.assertTrue(cast(tapCaster, freshFireState(), FIRE_FISTS_ID, 0f), "setup: the tap must be accepted");
+        helper.assertTrue(cast(chargedCaster, freshFireState(), FIRE_FISTS_ID, 1f), "setup: the charged cast must be accepted");
+
+        helper.runAfterDelay(FireFistsCurve.lifeTicks(1f) + 4, () -> {
+            helper.assertTrue(Math.abs((tapTop[0] - tapStart) - FireFistsCurve.RANGE) < 1e-6,
+                    "a tap must fly exactly " + FireFistsCurve.RANGE + " blocks, flew " + (tapTop[0] - tapStart));
+            helper.assertTrue(Math.abs((chargedTop[0] - chargedStart) - FireFistsCurve.RANGE) < 1e-6,
+                    "a full charge must fly exactly " + FireFistsCurve.RANGE + " blocks, flew " + (chargedTop[0] - chargedStart));
+            helper.assertTrue(projectilesOf(helper, tapCaster).isEmpty() && projectilesOf(helper, chargedCaster).isEmpty(),
+                    "both fireballs must have fizzled");
             helper.succeed();
         });
     }
@@ -374,7 +412,7 @@ public class FireProjectileGameTests {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, -90f);
         FireProjectileConstruct.Params params = new FireProjectileConstruct.Params(
-                new Vec3(0.0, 1.0, 0.0), 1.5, 0.5f, 9f, 7, 1, 27, VfxRamp.BLUE_FIRE, 1f);
+                new Vec3(0.0, 1.0, 0.0), 1.5, 18.0, 0.5f, 9f, 7, 1, 27, VfxRamp.BLUE_FIRE, 1f);
         FireProjectileConstruct original = FireProjectileConstruct.launch(caster, FIRE_FISTS, params, 14);
 
         CompoundTag tag = original.saveWithoutId(new CompoundTag());

@@ -95,6 +95,28 @@ public final class ProjectileMath {
         return (int) Math.min(MAX_LIFE_TICKS, life);
     }
 
+    /** A flight with less than this left to fly (blocks) is spent: absorbs the float error that
+     *  repeated subtraction of step lengths leaves behind. */
+    public static final double SPENT_EPSILON = 1e-6;
+
+    /**
+     * How much of a step may be flown when only {@code remaining} blocks of range are left: 1 for
+     * a step that fits, otherwise the fraction that lands exactly on the range limit. Together
+     * with {@link #isSpent} this makes a projectile's total travel EXACTLY its range instead of
+     * up to one whole step more (a tap used to out-range a charged shot by several blocks).
+     * A zero-length step scales by 1 (nothing to clamp); a non-positive remainder gives 0.
+     */
+    public static double stepScale(double remaining, double stepLength) {
+        if (!(stepLength > 1e-12)) return 1.0;
+        if (!(remaining > 0.0)) return 0.0;
+        return Math.min(1.0, remaining / stepLength);
+    }
+
+    /** True once the range is used up (to within {@link #SPENT_EPSILON}); NaN counts as spent. */
+    public static boolean isSpent(double remaining) {
+        return !(remaining > SPENT_EPSILON);
+    }
+
     private static boolean allFinite(double... values) {
         for (double v : values) {
             if (!Double.isFinite(v)) return false;

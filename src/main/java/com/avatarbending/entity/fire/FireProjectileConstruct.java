@@ -56,8 +56,10 @@ import org.jetbrains.annotations.Nullable;
  *       {@code hit.getBlockPos().relative(hit.getDirection())} (never {@code BlockPos.containing}),
  *       through {@link FireWorldEdit} (vetoable place event, per-position support face, budget) -
  *       then it is destroyed.</li>
- *   <li><b>Expiry:</b> after {@code life} ticks (long enough to fly the configured range) or on
- *       reaching an unloaded chunk or the world's height limit it fizzles and is destroyed.</li>
+ *   <li><b>Expiry:</b> once it has flown exactly {@link Params#range()} blocks - the last step is
+ *       shortened to land on it, so a tap and a full charge reach the same distance - or, as a
+ *       backstop, after {@code life} ticks, or on reaching an unloaded chunk or the world's height
+ *       limit, it fizzles and is destroyed.</li>
  * </ol>
  * Excluded from the entity sweep: the owner (by UUID), spectators, dead and non-pickable
  * entities, other constructs, and anything that is not a {@link LivingEntity}.
@@ -86,6 +88,9 @@ public class FireProjectileConstruct extends BendingConstruct {
      *
      * @param direction         heading (normalised on construction; must be finite and non-zero)
      * @param speed             blocks per tick, (0, {@value #MAX_SPEED}]
+     * @param range             total distance the fireball flies from where it spawns before it
+     *                          fizzles, blocks, (0, {@value #MAX_RANGE}]; the last step is shortened
+     *                          to land exactly on it
      * @param hitRadius         added to every side of a target's box when testing a hit
      * @param damage            fire damage dealt on an entity hit
      * @param igniteSeconds     seconds the hit entity burns
@@ -95,10 +100,11 @@ public class FireProjectileConstruct extends BendingConstruct {
      * @param ramp              colour ramp: FIRE, or BLUE_FIRE at Master tier
      * @param power             0 to 1 visual strength (size, density, brightness)
      */
-    public record Params(Vec3 direction, double speed, float hitRadius, float damage, int igniteSeconds,
+    public record Params(Vec3 direction, double speed, double range, float hitRadius, float damage, int igniteSeconds,
                          int blockIgniteRadius, int blockBudget, VfxRamp ramp, float power) {
 
         public static final double MAX_SPEED = 8.0;
+        public static final double MAX_RANGE = 128.0;
 
         public Params {
             if (direction == null || !Double.isFinite(direction.x) || !Double.isFinite(direction.y)
@@ -107,6 +113,7 @@ public class FireProjectileConstruct extends BendingConstruct {
             }
             direction = direction.normalize();
             if (!(speed > 0.0 && speed <= MAX_SPEED)) throw new IllegalArgumentException("speed " + speed);
+            if (!(range > 0.0 && range <= MAX_RANGE)) throw new IllegalArgumentException("range " + range);
             if (!(hitRadius >= 0f && hitRadius <= 4f)) throw new IllegalArgumentException("hitRadius " + hitRadius);
             if (!(damage >= 0f && Float.isFinite(damage))) throw new IllegalArgumentException("damage " + damage);
             if (igniteSeconds < 0 || igniteSeconds > 60) throw new IllegalArgumentException("igniteSeconds " + igniteSeconds);
@@ -118,6 +125,9 @@ public class FireProjectileConstruct extends BendingConstruct {
     }
 
     @Nullable private Params params;
+    /** Blocks of range still to fly; starts at {@code params.range()} and shrinks by each step
+     *  actually flown. Saved with the entity. */
+    private double remaining;
     @Nullable private VfxHandle flight;
 
     public FireProjectileConstruct(EntityType<? extends FireProjectileConstruct> type, Level level) {
@@ -141,6 +151,7 @@ public class FireProjectileConstruct extends BendingConstruct {
         return BendingConstruct.spawn(level, FireEntities.FIRE_PROJECTILE.get(), owner, abilityId,
                 start, lifeTicks, e -> {
                     e.params = params;
+                    e.remaining = params.range();
                     Vec3 d = params.direction();
                     e.setDeltaMovement(d.scale(params.speed()));
                     e.setRot((float) (Mth.atan2(d.x, d.z) * (180.0 / Math.PI)),
@@ -162,12 +173,21 @@ public class FireProjectileConstruct extends BendingConstruct {
             discard();
             return;
         }
+        if (ProjectileMath.isSpent(remaining)) {
+            onExpire(); // flew exactly its range without hitting anything: fizzle where it is
+            discard();
+            return;
+        }
         if (flight == null) {
             flight = vfx().startAnchored(FireProjectileVfx.flight(params.ramp(), params.power()));
         }
 
         Vec3 from = position();
         Vec3 step = stepVelocity();
+        // The last step is shortened so the total travel is exactly the range (m3), not up to one
+        // whole step more.
+        double scale = ProjectileMath.stepScale(remaining, step.length());
+        if (scale < 1.0) step = step.scale(scale);
         Vec3 to = from.add(step);
         double length = step.length();
 
@@ -197,6 +217,7 @@ public class FireProjectileConstruct extends BendingConstruct {
             hitBlock(level, block);
         } else if (level.hasChunkAt(BlockPos.containing(to)) && !level.isOutsideBuildHeight(BlockPos.containing(to))) {
             setPos(to);
+            remaining -= length;
         } else {
             onExpire(); // would leave the loaded world: fizzle where it is
             discard();
@@ -313,6 +334,8 @@ public class FireProjectileConstruct extends BendingConstruct {
         tag.putDouble("DirY", params.direction().y);
         tag.putDouble("DirZ", params.direction().z);
         tag.putDouble("Speed", params.speed());
+        tag.putDouble("Range", params.range());
+        tag.putDouble("Remaining", remaining);
         tag.putFloat("HitRadius", params.hitRadius());
         tag.putFloat("Damage", params.damage());
         tag.putInt("IgniteSeconds", params.igniteSeconds());
@@ -326,6 +349,7 @@ public class FireProjectileConstruct extends BendingConstruct {
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.params = null;
+        this.remaining = 0.0;
         this.flight = null; // a reloaded fireball restarts its flight effect on its next tick
         if (!tag.contains("Speed", 99)) return;
         VfxRamp ramp;
@@ -337,11 +361,14 @@ public class FireProjectileConstruct extends BendingConstruct {
         try {
             this.params = new Params(
                     new Vec3(tag.getDouble("DirX"), tag.getDouble("DirY"), tag.getDouble("DirZ")),
-                    tag.getDouble("Speed"), tag.getFloat("HitRadius"), tag.getFloat("Damage"),
+                    tag.getDouble("Speed"), tag.getDouble("Range"), tag.getFloat("HitRadius"), tag.getFloat("Damage"),
                     tag.getInt("IgniteSeconds"), tag.getInt("BlockIgniteRadius"),
                     tag.getInt("BlockBudget"), ramp, tag.getFloat("Power"));
         } catch (IllegalArgumentException e) {
             this.params = null; // corrupt save: the fireball discards itself on its first tick
         }
+        double left = tag.getDouble("Remaining");
+        this.remaining = this.params != null && tag.contains("Remaining", 99) && left >= 0.0 && left <= this.params.range()
+                ? left : (this.params != null ? this.params.range() : 0.0);
     }
 }

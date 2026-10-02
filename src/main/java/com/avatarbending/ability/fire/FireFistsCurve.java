@@ -14,7 +14,12 @@ import com.avatarbending.primitive.ProjectileMath;
  */
 public final class FireFistsCurve {
 
-    /** How far a fireball flies before it fizzles, in blocks (the old raycast range). */
+    /**
+     * How far a fireball flies, in blocks, measured along its path from where it spawns (the
+     * muzzle, {@code FireProjectileConstruct.MUZZLE_OFFSET} ahead of the eye) to where it fizzles:
+     * the same for a tap and a full charge, because the construct shortens its last step to land
+     * exactly on it. (The old raycast reached 18 blocks from the eye.)
+     */
     public static final double RANGE = 18.0;
 
     /** Tap speed in blocks per tick (2.5 = 50 blocks/s: visibly travelling, still snappy). */
@@ -32,7 +37,8 @@ public final class FireFistsCurve {
     public static final float TAP_HIT_RADIUS = 0.3f;
     public static final float CHARGED_HIT_RADIUS = 0.5f;
 
-    /** One spare tick of life beyond the range (about 2.5 blocks for a tap), so rounding never cuts the flight short. */
+    /** One spare tick of life beyond the flying steps: the tick on which the spent fireball
+     *  fizzles at exactly {@link #RANGE}. Also covers rounding. */
     public static final int LIFE_MARGIN_TICKS = 1;
 
     private FireFistsCurve() {}
@@ -61,7 +67,8 @@ public final class FireFistsCurve {
         return clamp(charge) > 0.5f ? 1 : 0;
     }
 
-    /** Ticks the fireball lives: enough to fly {@link #RANGE} at this charge's speed. */
+    /** Ticks the fireball lives: {@code ceil(RANGE / speed)} flying steps (the last one shortened)
+     *  plus {@link #LIFE_MARGIN_TICKS} for the fizzle. */
     public static int lifeTicks(float charge) {
         return ProjectileMath.lifeTicksFor(RANGE, speed(charge), LIFE_MARGIN_TICKS);
     }

@@ -58,6 +58,7 @@ public class FireFists implements ServerAbility {
         var params = new FireProjectileConstruct.Params(
                 player.getLookAngle(),
                 FireFistsCurve.speed(charge),
+                FireFistsCurve.RANGE,
                 FireFistsCurve.hitRadius(charge),
                 FireFistsCurve.damage(charge),
                 FireFistsCurve.igniteSeconds(charge),
