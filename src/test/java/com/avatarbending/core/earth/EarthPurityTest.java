@@ -1,6 +1,5 @@
 package com.avatarbending.core.earth;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -18,7 +17,7 @@ class EarthPurityTest {
     @Test
     void coreEarthNeverReferencesMinecraftOrForge() throws IOException {
         Path dir = Paths.get("src", "main", "java", "com", "avatarbending", "core", "earth");
-        Assumptions.assumeTrue(Files.isDirectory(dir), "core/earth not created yet");
+        assertTrue(Files.isDirectory(dir), "core/earth missing: " + dir.toAbsolutePath());
         List<String> violations = new ArrayList<>();
         try (Stream<Path> files = Files.walk(dir)) {
             for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {

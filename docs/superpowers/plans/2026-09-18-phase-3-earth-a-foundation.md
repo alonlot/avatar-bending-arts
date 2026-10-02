@@ -3890,8 +3890,8 @@ Every gameplay deviation from, or interpretation of, the earth spec made by this
 - **D3 (interpretation) — crouch-and-palm.** Boots worn + sneaking on bendable ground = contact for chi (barefoot chi bonus) but not for range or seismic sense.
 - **D4 (interpretation) — metalbenders on metal.** Metal floors count as bendable ground for a metalbender (full regen/range; seismic sense works). The spec lists metal as a weak surface without distinguishing metalbenders.
 - **D5 (interpretation) — mixed cages.** A cage mixing iron and netherite negates non-metalbenders only; only an all-netherite cage negates metalbenders. "Fully enclosed" = the 10 blocks bounding a standing 1×2 body.
-- **D6 (interpretation) — sand with boots.** Sand gives FUZZY seismic sense (radius 16, no detail, no heartbeat) with or without boots; boots add no further penalty there.
-- **D7 (tuning) — chi table.** Regen ×: bendable/sand 1.0, wood/wool/glass/ice/metal 0.6, other 0.8, water 0.4, airborne 0.25; +0.25 bare feet, +0.25 spring, +0.15 stone biome, +0.15 underground, cap 2.0. Range ×: 1.0 / 0.75 / 0.9 / 0.6 / 0.5, +0.15 bare feet. Spring also +10 max chi (3B applies). "OTHER" (e.g. bricks, netherrack) 0.8 is not in the spec.
+- **D6 (interpretation) — sand with boots.** Sand gives FUZZY seismic sense (radius 16, no detail, no heartbeat) with or without boots; boots add no further penalty there. Deliberate quirk: shod on sand has radius 16 while shod on stone has radius 8 (sand is fuzzy but wide).
+- **D7 (tuning) — chi table.** Regen ×: bendable/sand 1.0, wood/wool/glass/ice/metal 0.6, other 0.8, water 0.4, airborne 0.25; +0.25 bare feet, +0.25 spring, +0.15 stone biome, +0.15 underground, cap 2.0. Range ×: 1.0 / 0.75 / 0.9 / 0.6 / 0.5, +0.15 bare feet. Spring also +10 max chi (3B applies). "OTHER" (e.g. bricks, netherrack) 0.8 is not in the spec. The bare-feet (and palm) bonus applies only while standing on bendable ground; barefoot on wood, glass, water or air gets no bonus.
 - **D8 (interpretation) — underground / stone biome.** Underground = no sky above the head AND below sea level. Stone biome = `#is_mountain`, `#is_badlands`, `#is_hill`, stony shore, dripstone caves.
 - **D9 (interpretation) — spring.** No Serene Seasons; first 8 of every 32 in-game days (P-10).
 - **D10 (safety) — restore skips changed positions.** A journalled block is only restored if the position still holds exactly the edit's result and has no block entity; otherwise the edit is not reverted there.
@@ -3901,6 +3901,7 @@ Every gameplay deviation from, or interpretation of, the earth spec made by this
 - **D14 (interpretation) — undo scope.** `/bending earth undo` works in the command source's dimension; count = operations.
 - **D15 (tag rulings) — bendable breadth.** Ores bendable; raw ore blocks metal; `budding_amethyst`, `crying_obsidian`, `respawn_anchor`, `lodestone`, `ancient_debris` unbendable; whole `#minecraft:dirt` plus dirt path and farmland bendable; gem/mineral storage blocks bendable; Nether/End rock not bendable in 3A; rails, lanterns, anvils, cauldrons metal; suspicious sand/gravel tagged bendable but never bendable (block entity).
 - **D16 (default) — `borrowedDurationTicks` 1200.** Spec gives no duration.
+- **D17 (tag ruling, P-30) — glass.** Glass is bendable matter (earth spec line 27): `#forge:glass` (clear, stained, tinted; not `#forge:glass_panes`) is in `avatarbending:bendable`, while GroundKind GLASS stays a weak ground surface.
 
 ## Deferred
 

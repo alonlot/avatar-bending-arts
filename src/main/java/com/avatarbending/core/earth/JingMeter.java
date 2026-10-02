@@ -75,6 +75,6 @@ public final class JingMeter {
         double awaySq = awayX * awayX + awayZ * awayZ;
         if (awaySq < 1e-9) return false;
         double cos = (moveX * awayX + moveZ * awayZ) / Math.sqrt(moveSq * awaySq);
-        return cos >= FLEE_COS_THRESHOLD;
+        return cos >= FLEE_COS_THRESHOLD - 1e-9; // the 45 degree boundary is inclusive; 1/sqrt(2) is one ulp under cos(45deg)
     }
 }

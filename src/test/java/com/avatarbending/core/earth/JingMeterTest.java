@@ -91,6 +91,14 @@ class JingMeterTest {
     }
 
     @Test
+    void exactlyFortyFiveDegreesIsFleeing() {
+        // the boundary is inclusive ("within 45 degrees"); 1/sqrt(2) rounds one ulp under cos(45deg)
+        assertTrue(JingMeter.isFleeing(1, 0, 1, 1));
+        assertTrue(JingMeter.isFleeing(-1, 0, -1, 1));
+        assertFalse(JingMeter.isFleeing(1, 0, 1, 1.1)); // just past 45 degrees stays not fleeing
+    }
+
+    @Test
     void slowBackingAwayAndDegenerateInputsAreNotFleeing() {
         assertFalse(JingMeter.isFleeing(0, 0.05, 0, 3));
         assertFalse(JingMeter.isFleeing(0, 0.25, 0, 0));

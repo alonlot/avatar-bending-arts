@@ -41,6 +41,11 @@ public class EarthMatterGameTests {
     @GameTest(template = "empty")
     public static void netheriteNeverBendsEvenForMetalbenders(GameTestHelper helper) {
         check(helper, 1, Blocks.NETHERITE_BLOCK, Bendability.NEVER, false, false);
+        // the NEVER result must come from the platinum tag, not from the block being untagged
+        BlockState state = helper.getLevel().getBlockState(helper.absolutePos(new BlockPos(1, 1, 2)));
+        helper.assertTrue(state.is(EarthBlockTags.PLATINUM), "netherite_block must be in avatarbending:platinum");
+        helper.assertFalse(state.is(EarthBlockTags.BENDABLE), "netherite_block must not be in avatarbending:bendable");
+        helper.assertFalse(state.is(EarthBlockTags.METAL), "netherite_block must not be in avatarbending:metal");
         helper.succeed();
     }
 
@@ -48,6 +53,11 @@ public class EarthMatterGameTests {
     public static void unbendableBlocksNeverBend(GameTestHelper helper) {
         check(helper, 1, Blocks.BEDROCK, Bendability.NEVER, false, false);
         check(helper, 2, Blocks.OBSIDIAN, Bendability.NEVER, false, false);
+        // NEVER must come from the unbendable tag, not from the blocks being untagged
+        for (int x = 1; x <= 2; x++) {
+            BlockState state = helper.getLevel().getBlockState(helper.absolutePos(new BlockPos(x, 1, 2)));
+            helper.assertTrue(state.is(EarthBlockTags.UNBENDABLE), "block " + x + " must be in avatarbending:unbendable");
+        }
         helper.succeed();
     }
 
@@ -61,7 +71,16 @@ public class EarthMatterGameTests {
     @GameTest(template = "empty")
     public static void untaggedBlocksNeverBend(GameTestHelper helper) {
         check(helper, 1, Blocks.OAK_PLANKS, Bendability.NEVER, false, false);
-        check(helper, 2, Blocks.GLASS, Bendability.NEVER, false, false);
+        helper.succeed();
+    }
+
+    /** P-30: glass is bendable matter (earth spec line 27) though a weak ground surface. */
+    @GameTest(template = "empty")
+    public static void glassIsBendableMatterButPanesAreNot(GameTestHelper helper) {
+        check(helper, 1, Blocks.GLASS, Bendability.BENDABLE, true, true);
+        check(helper, 2, Blocks.RED_STAINED_GLASS, Bendability.BENDABLE, true, true);
+        check(helper, 3, Blocks.TINTED_GLASS, Bendability.BENDABLE, true, true);
+        check(helper, 4, Blocks.GLASS_PANE, Bendability.NEVER, false, false);
         helper.succeed();
     }
 

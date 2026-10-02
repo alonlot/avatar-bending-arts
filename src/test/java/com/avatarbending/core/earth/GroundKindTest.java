@@ -17,6 +17,17 @@ class GroundKindTest {
     }
 
     @Test
+    void airborneBeatsSand() {
+        assertEquals(GroundKind.AIR, GroundKind.classify(false, false, true, false, false, false, false, false, false));
+    }
+
+    @Test
+    void metalIsCheckedBeforeIce() {
+        // classifier order is metal, ice, wood, wool, glass: a surface tagged both resolves to METAL
+        assertEquals(GroundKind.METAL, GroundKind.classify(false, true, false, false, true, true, false, false, false));
+    }
+
+    @Test
     void sandBeatsBendable() {
         assertEquals(GroundKind.SAND, GroundKind.classify(false, true, true, true, false, false, false, false, false));
     }

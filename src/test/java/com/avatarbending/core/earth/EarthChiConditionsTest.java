@@ -72,6 +72,45 @@ class EarthChiConditionsTest {
     }
 
     @Test
+    void stoneBiomeAloneAddsItsBonus() {
+        EarthGround g = new EarthGround(GroundKind.NATURAL, false, false, true, false, false, false, false);
+        assertEquals(BENDABLE_GROUND + STONE_BIOME_BONUS, regenMultiplier(g), EPS);
+    }
+
+    @Test
+    void undergroundAloneAddsItsBonus() {
+        EarthGround g = new EarthGround(GroundKind.NATURAL, false, true, false, false, false, false, false);
+        assertEquals(BENDABLE_GROUND + UNDERGROUND_BONUS, regenMultiplier(g), EPS);
+    }
+
+    @Test
+    void metalIsBendableGroundForAMetalbenderRange() {
+        // D4: metal under a metalbender counts as bendable ground, including the barefoot range bonus
+        EarthGround shod = new EarthGround(GroundKind.METAL, false, false, false, false, false, false, true);
+        EarthGround bare = new EarthGround(GroundKind.METAL, true, false, false, false, false, false, true);
+        assertEquals(1.0f, rangeMultiplier(shod), EPS);
+        assertEquals(1.15f, rangeMultiplier(bare), EPS);
+        EarthGround nonBender = new EarthGround(GroundKind.METAL, true, false, false, false, false, false, false);
+        assertEquals(RANGE_REDUCED, rangeMultiplier(nonBender), EPS);
+    }
+
+    @Test
+    void platinumEnclosureNegatesEvenAMetalbender() {
+        EarthGround g = new EarthGround(GroundKind.NATURAL, false, false, false, false, false, true, true);
+        assertTrue(negated(g));
+        assertEquals(0f, regenMultiplier(g), EPS);
+        assertEquals(0f, rangeMultiplier(g), EPS);
+    }
+
+    @Test
+    void ironOnlyEnclosureDoesNotNegateAMetalbender() {
+        EarthGround g = new EarthGround(GroundKind.NATURAL, false, false, false, false, true, false, true);
+        assertFalse(negated(g));
+        assertEquals(BENDABLE_GROUND, regenMultiplier(g), EPS);
+        assertEquals(RANGE_BENDABLE, rangeMultiplier(g), EPS);
+    }
+
+    @Test
     void metalEnclosureNegatesANonMetalbender() {
         EarthGround caged = new EarthGround(GroundKind.METAL, true, false, false, true, true, false, false);
         assertTrue(negated(caged));

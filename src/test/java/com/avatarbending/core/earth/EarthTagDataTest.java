@@ -67,6 +67,14 @@ class EarthTagDataTest {
     }
 
     @Test
+    void glassIsBendableMatterButPanesAreNot() throws IOException {
+        // P-30: earth spec line 27 lists glass; panes are not named, so they stay out
+        List<String> bendable = values("bendable");
+        assertTrue(bendable.contains("#forge:glass"));
+        assertFalse(bendable.contains("#forge:glass_panes"));
+    }
+
+    @Test
     void tagsAreDisjoint() throws IOException {
         Map<String, String> owner = new HashMap<>();
         for (String file : FILES) {
@@ -78,10 +86,12 @@ class EarthTagDataTest {
     }
 
     @Test
-    void everyValueIsVanillaNamespaced() throws IOException {
+    void everyValueIsVanillaNamespacedOrForgeGlass() throws IOException {
         for (String file : FILES) {
             for (String v : values(file)) {
-                assertTrue(v.startsWith("minecraft:") || v.startsWith("#minecraft:"), file + ": " + v);
+                // the only non-vanilla reference is Forge's own glass tag (P-30)
+                assertTrue(v.startsWith("minecraft:") || v.startsWith("#minecraft:") || v.equals("#forge:glass"),
+                        file + ": " + v);
             }
         }
     }
