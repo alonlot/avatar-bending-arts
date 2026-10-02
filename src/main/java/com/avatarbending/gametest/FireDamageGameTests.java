@@ -24,6 +24,7 @@ import static com.avatarbending.gametest.AbilityGameTestSupport.cast;
 import static com.avatarbending.gametest.AbilityGameTestSupport.freshFireState;
 import static com.avatarbending.gametest.AbilityGameTestSupport.spawnCaster;
 import static com.avatarbending.gametest.ProjectileGameTestSupport.AttackLog;
+import static com.avatarbending.gametest.ProjectileGameTestSupport.blockAttacksOn;
 import static com.avatarbending.gametest.ProjectileGameTestSupport.logAttacksOn;
 
 /**
@@ -33,7 +34,7 @@ import static com.avatarbending.gametest.ProjectileGameTestSupport.logAttacksOn;
  * ({@link AbilityGameTestSupport}: the real {@code AbilityCaster}, same "empty" template and lane geometry: caster at
  * (2,1,2) looking +Z, mob at (2,1,6)).
  *
- * <p>All three go red if the fireball deals {@code damageSources().playerAttack(...)}
+ * <p>The damage-type tests (all but {@code aRefusedHitDoesNotIgnite}) go red if the fireball deals {@code damageSources().playerAttack(...)}
  * instead of {@link FireDamage#source}: the recorded source is then not in {@code is_fire}, and
  * both the Fire-Resistant husk and the blaze take the hit.
  *
@@ -85,18 +86,76 @@ public class FireDamageGameTests {
         helper.assertTrue(Targeting.raycastEntity(caster, 18.0) == target,
                 "setup: the husk must be on the caster's look vector, or 'no damage' proves nothing");
 
-        boolean cast = cast(caster, freshFireState(), FIRE_FISTS_ID, 1f); // fully charged: 9 damage
-
+        // Fire Resistance refuses the hit, and a refused hit no longer ignites (vanilla
+        // SmallFireball parity), so neither health nor fire can show that the fireball arrived:
+        // the attack log can (hurt posts LivingAttackEvent before the Fire Resistance check).
+        AttackLog log = logAttacksOn(target);
+        boolean cast;
+        try {
+            cast = cast(caster, freshFireState(), FIRE_FISTS_ID, 1f); // fully charged: 9 damage
+        } catch (RuntimeException | Error e) {
+            log.close();
+            throw e;
+        }
         helper.assertTrue(cast, "setup: the cast must be accepted");
-        // Ignition is the proof the fireball arrived; the health check then runs on that same
-        // poll, so it can only pass if the hit really dealt no damage.
-        helper.succeedWhen(() -> {
-            helper.assertTrue(target.isOnFire(),
-                    "the husk must still have been hit and set alight (Fire Resistance stops the "
-                            + "damage, not the hit)");
-            helper.assertTrue(target.getHealth() == startingHealth,
-                    "a husk with Fire Resistance must take no damage from Fire Fists (health "
-                            + startingHealth + " -> " + target.getHealth() + ")");
+
+        helper.runAfterDelay(15, () -> {
+            try {
+                long fireHits = log.sources.stream().filter(s -> s.is(FireDamage.FIRE_BENDING)).count();
+                helper.assertTrue(fireHits == 1,
+                        "setup: the fireball must have reached the husk exactly once, got " + fireHits
+                                + " fire-bending attacks (otherwise 'no damage' proves nothing)");
+                helper.assertTrue(target.getHealth() == startingHealth,
+                        "a husk with Fire Resistance must take no damage from Fire Fists (health "
+                                + startingHealth + " -> " + target.getHealth() + ")");
+                helper.assertFalse(target.isOnFire(),
+                        "Fire Resistance refuses the hit, and a refused hit must not set the target alight");
+                helper.succeed();
+            } finally {
+                log.close();
+            }
+        });
+    }
+
+    /**
+     * M1 (milestone review): a refused hit must not ignite. A listener cancels every attack on the
+     * husk the way a claim / PvP-protection mod cancels {@code LivingAttackEvent}; the fireball
+     * still arrives (the listener counts it), {@code hurt} returns false, and the husk must end
+     * up neither damaged nor burning. Goes red if {@code hitEntity} ignites unconditionally
+     * ({@code target.setSecondsOnFire} not gated on {@code damageOnce}'s result): the husk is then
+     * on fire although the hit was vetoed.
+     */
+    @GameTest(template = "empty")
+    public static void aRefusedHitDoesNotIgnite(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        LivingEntity target = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 1, 6));
+        float startingHealth = target.getHealth();
+
+        AttackLog veto = blockAttacksOn(target);
+        boolean cast;
+        try {
+            cast = cast(caster, freshFireState(), FIRE_FISTS_ID, 1f);
+        } catch (RuntimeException | Error e) {
+            veto.close();
+            throw e;
+        }
+        helper.assertTrue(cast, "setup: the cast must be accepted");
+
+        helper.runAfterDelay(15, () -> {
+            try {
+                long attempts = veto.sources.stream().filter(s -> s.is(FireDamage.FIRE_BENDING)).count();
+                helper.assertTrue(attempts == 1,
+                        "setup: the fireball must have reached the husk exactly once, got " + attempts
+                                + " fire-bending attacks (otherwise 'not ignited' proves nothing)");
+                helper.assertTrue(target.getHealth() == startingHealth,
+                        "the vetoed hit must deal no damage (health " + startingHealth + " -> " + target.getHealth() + ")");
+                helper.assertFalse(target.isOnFire(),
+                        "a hit refused by LivingAttackEvent (PvP off, claim, shield, spawn protection) must not ignite the target");
+                helper.succeed();
+            } finally {
+                veto.close();
+            }
         });
     }
 

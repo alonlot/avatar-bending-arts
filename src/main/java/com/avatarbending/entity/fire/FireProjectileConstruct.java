@@ -50,7 +50,8 @@ import org.jetbrains.annotations.Nullable;
  *       entity hit resolves ({@link ProjectileMath#entityIsNearer}): walls stop it naturally.</li>
  *   <li><b>Entity hit:</b> fire damage, source {@code FireDamage.source(level, this, owner)}
  *       (direct = this fireball, causing = the owner, so kill credit, aggro and death messages name
- *       the bender), plus ignition of the entity; then it is destroyed. It does NOT ignite blocks.</li>
+ *       the bender), plus ignition of the entity only when that damage landed (a refused hit
+ *       does nothing); then it is destroyed. It does NOT ignite blocks.</li>
  *   <li><b>Block hit:</b> ignites the block - the volume seeded at
  *       {@code hit.getBlockPos().relative(hit.getDirection())} (never {@code BlockPos.containing}),
  *       through {@link FireWorldEdit} (vetoable place event, per-position support face, budget) -
@@ -210,10 +211,14 @@ public class FireProjectileConstruct extends BendingConstruct {
     private void hitEntity(ServerLevel level, LivingEntity target) {
         ServerPlayer owner = owner();
         // Real fire damage (avatarbending:fire_bending, in minecraft:is_fire), delivered by this
-        // fireball (direct) on behalf of the bender (causing): Fire Resistance and fire-immune
-        // mobs ignore both the hit and the ignition, agreeing with each other.
-        damageOnce(target, params.damage(), FireDamage.source(level, this, owner));
-        target.setSecondsOnFire(params.igniteSeconds());
+        // fireball (direct) on behalf of the bender (causing). The ignition is gated on the hit
+        // LANDING (vanilla SmallFireball parity): a refused hit - PvP off / team friendly fire,
+        // spawn invulnerability, a shield, a claim mod cancelling LivingAttackEvent, Fire
+        // Resistance, a fire-immune mob - must not set the target alight, because burning damage
+        // has no attacker and would sail past every one of those protections.
+        if (damageOnce(target, params.damage(), FireDamage.source(level, this, owner))) {
+            target.setSecondsOnFire(params.igniteSeconds());
+        }
         Vec3 at = target.getBoundingBox().getCenter();
         conclude(level, at);
     }

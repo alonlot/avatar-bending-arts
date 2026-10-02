@@ -192,12 +192,16 @@ public abstract class BendingConstruct extends Entity {
      * {@link #hitOnce}). For constructs that resolve their own target - a projectile hits the
      * first thing in its path - rather than sweeping a box.
      *
-     * @return false if this construct had already hit {@code target}.
+     * @return whether the hit LANDED: false if this construct had already hit {@code target}, and
+     *         also false if the target refused the damage ({@code LivingEntity.hurt} returned false:
+     *         PvP off or same-team friendly fire off, spawn invulnerability, a shield, a claim mod
+     *         cancelling {@code LivingAttackEvent}, Fire Resistance against fire damage, fire
+     *         immunity). Callers must gate any side effect of the hit (ignition, knockback, ...) on
+     *         this, exactly as vanilla's {@code SmallFireball} does - a refused hit does nothing.
      */
     protected boolean damageOnce(LivingEntity target, float damage, DamageSource source) {
         if (!hitTracker.tryHit(target.getUUID())) return false;
-        target.hurt(source, damage);
-        return true;
+        return target.hurt(source, damage);
     }
 
     /** Moves with vanilla collision ({@link Entity#move}); for constructs that glide along

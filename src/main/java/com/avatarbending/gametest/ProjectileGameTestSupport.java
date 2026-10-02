@@ -68,9 +68,12 @@ public final class ProjectileGameTestSupport {
         public final List<DamageSource> sources = new ArrayList<>();
         private final Consumer<LivingAttackEvent> listener;
 
-        private AttackLog(LivingEntity target) {
+        private AttackLog(LivingEntity target, boolean cancel) {
             listener = e -> {
-                if (e.getEntity() == target) sources.add(e.getSource());
+                if (e.getEntity() != target) return;
+                sources.add(e.getSource());
+                // What a claim / PvP-protection mod does: veto the attack before vanilla resolves it.
+                if (cancel) e.setCanceled(true);
             };
             MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LivingAttackEvent.class, listener);
         }
@@ -82,7 +85,13 @@ public final class ProjectileGameTestSupport {
     }
 
     public static AttackLog logAttacksOn(LivingEntity target) {
-        return new AttackLog(target);
+        return new AttackLog(target, false);
+    }
+
+    /** Like {@link #logAttacksOn}, but also CANCELS every attack on {@code target}, so its
+     *  {@code hurt} returns false - the way a claim or PvP-protection mod refuses a hit. */
+    public static AttackLog blockAttacksOn(LivingEntity target) {
+        return new AttackLog(target, true);
     }
 
     /**
