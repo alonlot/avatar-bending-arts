@@ -7,10 +7,12 @@ import com.avatarbending.ability.fire.FlameShieldMath;
 import com.avatarbending.ability.fire.FlameShieldVfx;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.sound.Beat;
+import com.avatarbending.core.sound.FireCueTable;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
 import com.avatarbending.sound.FireCues;
+import com.avatarbending.sound.LoopingSounds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -113,6 +115,8 @@ public class FlameShieldConstruct extends BendingConstruct {
     private Vec3 axis = new Vec3(0, 0, 1);
     @Nullable private Vec3 sentAxis;
     @Nullable private VfxHandle effect;
+    /** True once the sustained loop sound was started (transient: a reloaded shield starts it again). */
+    private boolean loopStarted;
 
     public FlameShieldConstruct(EntityType<? extends FlameShieldConstruct> type, Level level) {
         super(type, level);
@@ -172,11 +176,26 @@ public class FlameShieldConstruct extends BendingConstruct {
             follow(owner);
         }
         updateEffect();
-        if (lifeTicks() % 20 == 0) {
-            FireCues.playBeat(level, position(), abilityId().toString(), Beat.LOOP);
-        }
+        sustainSound(level);
         intercept(level, owner);
         burn(level, owner);
+    }
+
+    /**
+     * The shield's sustained sound: a loop cue (the generated crackle of the held shield and the sphere) is
+     * started once, on the first tick, and follows this construct until it is gone; a variant whose sustain is
+     * a plain vanilla cue (the wall of fire) is pulsed every 20 ticks as before.
+     */
+    private void sustainSound(ServerLevel level) {
+        String id = abilityId().toString();
+        boolean loops = FireCueTable.beatCue(id, Beat.LOOP).filter(FireCueTable::isLoopCue).isPresent();
+        if (loops) {
+            if (!loopStarted) {
+                loopStarted = LoopingSounds.startBeat(this, "loop", id, Beat.LOOP, lifeTicks() + 2);
+            }
+        } else if (lifeTicks() % 20 == 0) {
+            FireCues.playBeat(level, position(), id, Beat.LOOP);
+        }
     }
 
     /** Moves a DEFLECT / SPHERE shield to its place on the caster and refreshes the disc's axis. */

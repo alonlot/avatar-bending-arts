@@ -1,0 +1,1029 @@
+{
+  "cues": [
+    {
+      "name": "fire_fists_release",
+      "abilities": [
+        "fire_fists"
+      ],
+      "beat": "cast: jab release",
+      "prompt": "A sharp punchy whoomph of a small fireball thrown from a martial arts jab, a quick snap of air then a tight fiery burst with a short hissing tail. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/fire_fists_release.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11196,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_fists_charge_hold",
+      "abilities": [
+        "fire_fists"
+      ],
+      "beat": "charge hold loop",
+      "prompt": "A steady low rising rumble of fire gathering between two fists, tense deep flame roar pulsing slowly with a faint bright hiss on top, building tension, seamless loop. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/fire_fists_charge_hold.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 25401,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_fists_charged_release",
+      "abilities": [
+        "fire_fists"
+      ],
+      "beat": "cast: fully charged double-palm blast",
+      "prompt": "A heavy deep whoomph of a big charged fire blast thrust from a double palm strike, a low thump then a roaring fiery whoosh trailing away. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.4,
+      "loop": false,
+      "file": "sounds/fire_fists_charged_release.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 16860,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.36
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fireball_impact",
+      "abilities": [
+        "fire_fists",
+        "fireball_barrage"
+      ],
+      "beat": "projectile impact: fireball hit",
+      "prompt": "A fireball slamming into its target, a dense fiery thud and a rush of flame bursting outward, quickly fading with a soft sizzle, no debris, no rubble. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/fireball_impact.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 13497,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_stream_release",
+      "abilities": [
+        "fire_stream"
+      ],
+      "beat": "cast: pressurised jet release",
+      "prompt": "A powerful pressurised jet of fire blasting from an open palm, a hard rush of roaring flame that starts abruptly and surges forward with a long fiery tail. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/fire_stream_release.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 14847,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_stream_roar",
+      "abilities": [
+        "fire_stream",
+        "fire_stream_track"
+      ],
+      "beat": "sustained stream loop",
+      "prompt": "A continuous steady roar of a jet of flame, like a huge blowtorch with a deep rushing body, constant and powerful, no pops, seamless loop. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/fire_stream_roar.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 34059,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_stream_track_release",
+      "abilities": [
+        "fire_stream_track"
+      ],
+      "beat": "cast: tracking stream",
+      "prompt": "A snaking whoosh of fire streams curving through the air toward a target, a rising swirl of flame with a bending doppler sweep and a crisp fiery hiss. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/fire_stream_track_release.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 15734,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fireball_barrage_jab",
+      "abilities": [
+        "fireball_barrage"
+      ],
+      "beat": "per-jab dart pop",
+      "prompt": "One quick snappy pop of a small fire dart flicked from a fast jab, a tight crack of flame and a very short fiery whiz. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 0.5,
+      "loop": false,
+      "file": "sounds/fireball_barrage_jab.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 8474,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fireball_barrage_volley",
+      "abilities": [
+        "fireball_barrage"
+      ],
+      "beat": "cast: five-jab volley",
+      "prompt": "A rapid volley of five quick fiery pops from fast alternating jabs, snapping flame bursts in tight succession, each with a short whooshing tail. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/fireball_barrage_volley.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 17463,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_dart_impact",
+      "abilities": [
+        "fireball_barrage",
+        "fireball_barrage_scatter"
+      ],
+      "beat": "projectile impact: dart hit",
+      "prompt": "A tiny sharp fiery tick and sizzle of a small flame dart hitting something, short and crisp with a faint hiss. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 0.5,
+      "loop": false,
+      "file": "sounds/fire_dart_impact.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 8752,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fireball_barrage_scatter_release",
+      "abilities": [
+        "fireball_barrage_scatter"
+      ],
+      "beat": "cast: scattering darts",
+      "prompt": "A spray of many small flame darts scattering outward, a fan of crackling fiery whizzes and sputtering ignition pops spreading wide. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/fireball_barrage_scatter_release.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 16217,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "flame_knives_slash",
+      "abilities": [
+        "flame_knives"
+      ],
+      "beat": "cast: knife-hand slash",
+      "prompt": "A quick sharp slicing whoosh of a burning knife hand cutting through air, a bright hissing flame edge with a tiny ignition pop. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/flame_knives_slash.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 9545,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "flame_knives_blowtorch_loop",
+      "abilities": [
+        "flame_knives_blowtorch"
+      ],
+      "beat": "beam loop: blowtorch hiss",
+      "prompt": "A focused hot blowtorch hiss, a thin steady roaring jet of intensely hot flame, high and sharp with a narrow focused hiss, constant, seamless loop. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/flame_knives_blowtorch_loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 35245,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "flame_knives_metal_melt",
+      "abilities": [
+        "flame_knives_blowtorch"
+      ],
+      "beat": "beat: beam cuts through metal",
+      "prompt": "A blowtorch cutting through thick metal, a searing sizzle and hiss with a metallic creaking groan and a soft clink as it gives way. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/flame_knives_metal_melt.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 19473,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "flame_knives_heat_touch",
+      "abilities": [
+        "flame_knives_heat_touch"
+      ],
+      "beat": "cast: heat by touch",
+      "prompt": "A glowing palm heating metal by touch, a soft rising heated shimmer with gentle ticking and a low warm hiss that swells and fades. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/flame_knives_heat_touch.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 22873,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "blazing_ring_sweep",
+      "abilities": [
+        "blazing_ring"
+      ],
+      "beat": "cast: 360 spin-kick sweep",
+      "prompt": "A big circular whirling whoosh of a low spinning kick trailing a ring of fire, a roaring sweeping rush of flame around the listener that blooms outward. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/blazing_ring_sweep.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 16368,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "blazing_ring_sun_warrior_release",
+      "abilities": [
+        "blazing_ring_sun_warrior"
+      ],
+      "beat": "cast: suspended circle",
+      "prompt": "A ring of fire igniting and hanging in the air, a deep ceremonial whoomph and rising circular roar of flame that settles into a steady hum. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/blazing_ring_sun_warrior_release.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 23981,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_whip_crack",
+      "abilities": [
+        "fire_whip"
+      ],
+      "beat": "cast: lash crack",
+      "prompt": "A big arcing lash of a whip made of fire, a swishing whoosh ending in a sharp snapping crack and a burst of flame. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/fire_whip_crack.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 12354,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_whip_barrage_release",
+      "abilities": [
+        "fire_whip_barrage"
+      ],
+      "beat": "cast: multiple lashes",
+      "prompt": "Several fire whip lashes cracking in rapid succession, swishing whooshes each ending in a snapping fiery crack, blanketing the air. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.8,
+      "loop": false,
+      "file": "sounds/fire_whip_barrage_release.ogg",
+      "attempts": 1,
+      "character_cost": "10",
+      "loop_flag_sent": false,
+      "bytes": 20595,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.76
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_blade_slash",
+      "abilities": [
+        "fire_blade"
+      ],
+      "beat": "cast: condensed crescent arc",
+      "prompt": "A thin condensed crescent of flame slicing through air, a sharp ringing slash with a bright searing hiss, tight and precise. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/fire_blade_slash.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11742,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_blade_disc_throw",
+      "abilities": [
+        "fire_blade_disc"
+      ],
+      "beat": "cast: disc thrown",
+      "prompt": "A spinning disc of fire launched forward, a spinning whirr rising into a fiery whooshing flight that streaks away. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/fire_blade_disc_throw.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 13141,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_blade_disc_hum",
+      "abilities": [
+        "fire_blade_disc"
+      ],
+      "beat": "in-flight loop: whirling disc",
+      "prompt": "A whirling pinwheel of fire spinning through the air, a steady fast fluttering whirr with a sizzling flame hum, constant, seamless loop. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/fire_blade_disc_hum.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 34710,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "flame_shield_raise",
+      "abilities": [
+        "flame_shield"
+      ],
+      "beat": "cast: crossed-forearm circular parry",
+      "prompt": "Flames swirling up into a circular shield in one smooth motion, a sweeping fiery whoosh with a thick ignition thump. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/flame_shield_raise.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 12622,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "flame_shield_crackle",
+      "abilities": [
+        "flame_shield",
+        "flame_shield_sphere"
+      ],
+      "beat": "shield hold loop",
+      "prompt": "A steady protective wall of flame humming and crackling, a dense low roar with soft flickering rustle, constant and calm, seamless loop. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/flame_shield_crackle.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 32563,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "flame_shield_deflect",
+      "abilities": [
+        "flame_shield",
+        "flame_shield_wall",
+        "flame_shield_sphere"
+      ],
+      "beat": "beat: shield absorbs or deflects a hit",
+      "prompt": "A hard fiery deflection, a sharp flaring burst of flame as an attack is knocked aside, a thump and quick sizzle. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/flame_shield_deflect.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 9863,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "flame_shield_wall_place",
+      "abilities": [
+        "flame_shield_wall"
+      ],
+      "beat": "cast: placed wall of fire",
+      "prompt": "A tall wall of flame erupting from the ground, a deep rumbling whoomph rising into a wide steady roar of fire. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/flame_shield_wall_place.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 17517,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "flame_shield_sphere_whoosh",
+      "abilities": [
+        "flame_shield_sphere"
+      ],
+      "beat": "cast: sphere of fire, escape",
+      "prompt": "A ball of fire engulfing the caster, a heavy blooming whoomph and a closing swirl of flame that muffles into a smoky roar. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.8,
+      "loop": false,
+      "file": "sounds/flame_shield_sphere_whoosh.ogg",
+      "attempts": 1,
+      "character_cost": "10",
+      "loop_flag_sent": false,
+      "bytes": 20781,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.76
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "leg_forms_somersault",
+      "abilities": [
+        "leg_forms"
+      ],
+      "beat": "cast: somersault kick",
+      "prompt": "A rising backflip kick trailing fire, a quick upward whoosh with a fiery crack at the peak of the kick. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/leg_forms_somersault.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 14475,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "leg_forms_dropkick",
+      "abilities": [
+        "leg_forms_dropkick"
+      ],
+      "beat": "cast: airborne dropkick",
+      "prompt": "A downward diving double-leg kick wrapped in fire, a falling whistle of rushing air into a heavy fiery thud on impact. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/leg_forms_dropkick.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 14139,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "leg_forms_fire_bomb",
+      "abilities": [
+        "leg_forms_fire_bomb"
+      ],
+      "beat": "cast: downward explosive thrust",
+      "prompt": "A downward thrust bursting flame on the ground, a deep punchy fiery boom with a wide outward whoomph, short and dense, no debris. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/leg_forms_fire_bomb.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 18223,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "flame_charge_launch",
+      "abilities": [
+        "flame_charge"
+      ],
+      "beat": "cast: rocket dash",
+      "prompt": "A body launching forward like a rocket on a jet of fire, an explosive ignition then a fast roaring blast streaking away with a fiery trail. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/flame_charge_launch.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 14784,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "flame_charge_impact",
+      "abilities": [
+        "flame_charge"
+      ],
+      "beat": "impact: charge hits target",
+      "prompt": "A fiery body slam, a heavy flaring thump with a crackling burst of flame, quick sizzle afterward. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/flame_charge_impact.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 13297,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "flame_charge_recoil",
+      "abilities": [
+        "flame_charge_recoil"
+      ],
+      "beat": "cast: recoiling jet backward",
+      "prompt": "A sudden backward blast of flame from the hands, a short sharp roaring whoosh as the body is thrown clear. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 0.9,
+      "loop": false,
+      "file": "sounds/flame_charge_recoil.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 12442,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.88
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "jet_propulsion_launch",
+      "abilities": [
+        "jet_propulsion"
+      ],
+      "beat": "cast: jet launch",
+      "prompt": "A powerful flight launch on jets of fire from the hands and feet, a blast of roaring flame building into a high speed rushing whoosh. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/jet_propulsion_launch.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 17852,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "jet_propulsion_thrust",
+      "abilities": [
+        "jet_propulsion",
+        "jet_propulsion_wall_run"
+      ],
+      "beat": "sustained thrust loop",
+      "prompt": "A steady high powered jet engine roar of fire thrusting continuously, a deep roaring rush with a hissing flame edge, constant, seamless loop. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/jet_propulsion_thrust.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 35277,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "jet_air_walk_step",
+      "abilities": [
+        "jet_propulsion_air_walk"
+      ],
+      "beat": "per-step flame burst (jet-stepping)",
+      "prompt": "One short sharp burst of flame under a footstep, a quick punchy fiery puff and hiss, as if stepping on air. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 0.5,
+      "loop": false,
+      "file": "sounds/jet_air_walk_step.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 8664,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "jet_wall_run",
+      "abilities": [
+        "jet_propulsion_wall_run"
+      ],
+      "beat": "cast: run up a wall on jets",
+      "prompt": "Rapid footfall bursts of flame racing up a vertical surface, fast rhythmic fiery puffs with a steady rushing jet roar underneath. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/jet_wall_run.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 23757,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_breathing_inhale",
+      "abilities": [
+        "fire_breathing"
+      ],
+      "beat": "windup: deep inhale",
+      "prompt": "A deep chest-expanding inhale of air, a long rushing intake building to a held tense beat, hollow and powerful, no voice. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/fire_breathing_inhale.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 15368,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_breathing_exhale",
+      "abilities": [
+        "fire_breathing"
+      ],
+      "beat": "cast: exhaled cone of flame",
+      "prompt": "An explosive exhale of fire, a loud rush of roaring flame blasting out in a wide cone that thins into a hiss. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/fire_breathing_exhale.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 16781,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_breathing_wall",
+      "abilities": [
+        "fire_breathing_wall"
+      ],
+      "beat": "cast: wall of fiery breath",
+      "prompt": "A huge sustained exhale of fire, a thick wide roaring wall of flame breath, sustained and heavy, tapering off into a soft burning rumble. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/fire_breathing_wall.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 22457,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "fire_breathing_smoke",
+      "abilities": [
+        "fire_breathing_smoke"
+      ],
+      "beat": "cast: smokescreen",
+      "prompt": "A dense billowing cloud of smoke blown out, a soft rolling heavy whoosh with a muffled smoldering hiss and faint embers. Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of flame, not a campfire, no explosion debris, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/fire_breathing_smoke.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 19795,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "lightning_charge",
+      "abilities": [
+        "lightning"
+      ],
+      "beat": "charge hold loop: crackle builds",
+      "prompt": "Electric energy gathering in the hands, a rising whine of building voltage with sharp buzzing crackles and snapping sparks, tense and growing, seamless loop. No thunder yet.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/lightning_charge.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 34073,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "lightning_strike",
+      "abilities": [
+        "lightning"
+      ],
+      "beat": "release: bolt strike",
+      "prompt": "A sharp electric crackle building instantly to a violent snapping thunder-crack of a lightning bolt discharging, then a fast rolling electrical sizzle fading out. No voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/lightning_strike.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 21422,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "lightning_redirect",
+      "abilities": [
+        "lightning_redirect"
+      ],
+      "beat": "cast: absorb and redirect bolt",
+      "prompt": "Lightning caught and bent through the body, a rising electric whine swirling around, then a sharp snapping crack as the bolt shoots back out. No voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/lightning_redirect.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 17878,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    }
+  ],
+  "stats": {
+    "requests": 44,
+    "retries_of_failures": 0,
+    "credits": 373
+  },
+  "note": "credits = sum of character-cost response headers for this run"
+}

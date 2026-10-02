@@ -8,6 +8,7 @@ import com.avatarbending.core.ChargeClock;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.primitive.CastAnimationRules;
 import com.avatarbending.server.AbilityCaster;
+import com.avatarbending.sound.LoopingSounds;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -64,6 +65,7 @@ public record CUseAbilityPacket(String abilityId, float charge) {
         String chargeId = Abilities.REGISTRY.chargeId(abilityId);
         float charge = Abilities.REGISTRY.chargeAt(state.chargeStart(), abilityId, player.server.getTickCount());
         state.clearChargeStart();
+        LoopingSounds.stop(player, "charge"); // the hold is over: its sustained sound ends with it
 
         int emittedBefore = AnimationSync.vfxEmissions(player);
         // The single server cast path (R-CAST): validation, chi, cooldown, execute, sync. It also

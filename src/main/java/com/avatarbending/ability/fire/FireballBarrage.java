@@ -10,7 +10,9 @@ import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.entity.fire.FireballVolleyConstruct;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -110,6 +112,8 @@ public class FireballBarrage implements ServerAbility {
         VfxRamp ramp = FirePassives.blueFireUnlocked(tier) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
 
         FireballVolleyConstruct.begin(player, ctx.abilityId(), shape, tier, ramp);
+        // The whole volley sounds once here; each jab adds its own pop (FireballVolleyConstruct.throwJab).
+        FireCues.playBeat(player.serverLevel(), player, ctx.abilityId().toString(), Beat.CAST);
 
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
         Vec3 look = player.getLookAngle();

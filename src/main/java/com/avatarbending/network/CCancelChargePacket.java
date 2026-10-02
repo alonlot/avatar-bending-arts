@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.ChargeClock;
 import com.avatarbending.primitive.AnimationPhase;
+import com.avatarbending.sound.LoopingSounds;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -51,6 +52,7 @@ public record CCancelChargePacket(String abilityId) {
      * @return true if a start existed for {@code abilityId}, was cleared and RECOVER was broadcast
      */
     public static boolean cancel(ServerPlayer player, String abilityId) {
+        LoopingSounds.stop(player, "charge"); // whatever the start was, the hold is abandoned: end its sound
         BenderData data = BenderData.of(player).resolve().orElse(null);
         if (data == null) return false;
         ChargeClock.Start cancelled = data.state().cancelCharge(abilityId);

@@ -10,6 +10,10 @@ public enum Beat {
     CHARGE("charge"),
     /** The release / cast itself. */
     CAST("cast"),
+    /** Fire Fists' fully charged release (the double-palm blast); the ordinary jab is {@link #CAST}. */
+    CHARGED_CAST("charged_cast"),
+    /** One jab of a multi-jab volley (Fireball Barrage): the per-jab pop, over the volley's single {@link #CAST}. */
+    JAB("jab"),
     /** The repeating sustain of a construct (ring, shield, jet exhaust, breath wall). */
     LOOP("loop"),
     /** Where a projectile, bolt, lash or dash ends. */

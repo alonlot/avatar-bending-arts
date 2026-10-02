@@ -16,7 +16,9 @@ import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.ProjectileMath;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.sound.FireCues;
+import com.avatarbending.sound.LoopingSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -164,7 +166,7 @@ public class FireStream implements ServerAbility {
         // --- effects ---
         Vec3 muzzle = eye.add(look.scale(MUZZLE_AHEAD)).add(0, -MUZZLE_BELOW, 0);
         ctx.vfx().play(FireStreamVfx.beam(muzzle, end, ramp, charge, reachedBlock || struckCreature));
-        playCue(level, player, charge);
+        playCue(level, player, ctx.abilityId().toString());
     }
 
     /** A creature the jet crosses, and how far along the jet (fraction of the path). */
@@ -225,8 +227,12 @@ public class FireStream implements ServerAbility {
         }
     }
 
-    /** The cue (spec section 7): a low ghast shot under a fire crackle; a longer charge lowers the pitch. */
-    private static void playCue(ServerLevel level, ServerPlayer player, float charge) {
-        FireCues.play(level, player, "fire_stream.cast", 1.0f - charge * 0.2f);
+    /** How long the jet's roar sounds: the jet is a one-tick hitscan whose effect lasts this long (FireStreamVfx). */
+    private static final int ROAR_TICKS = 12;
+
+    /** The release, then the jet's roar for as long as the jet is on screen (a loop that ends with the effect). */
+    private static void playCue(ServerLevel level, ServerPlayer player, String abilityId) {
+        FireCues.play(level, player, "fire_stream.cast");
+        LoopingSounds.startBeat(player, "stream", abilityId, Beat.LOOP, ROAR_TICKS);
     }
 }

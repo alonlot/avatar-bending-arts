@@ -5,9 +5,10 @@ import com.avatarbending.ability.Abilities;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.sound.Beat;
+import com.avatarbending.core.sound.LoopClock;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.server.AbilityCaster;
-import com.avatarbending.sound.FireCues;
+import com.avatarbending.sound.LoopingSounds;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -59,6 +60,8 @@ public record CBeginChargePacket(String abilityId) {
         if (data == null) return false;
         BenderState state = data.state();
         state.clearChargeStart();
+        // Any earlier hold loop ends with the start it belonged to (a replacing or invalid begin never stacks one).
+        LoopingSounds.stop(player, "charge");
 
         // A dead/dying player or a spectator cannot start charging (same rule as the cast itself).
         if (!AbilityCaster.canAct(player)) return false;
@@ -74,8 +77,9 @@ public record CBeginChargePacket(String abilityId) {
         AvatarBending.LOGGER.debug("Charge begin: {} {} at server tick {}",
                 player.getName().getString(), abilityId, now);
         AnimationSync.broadcastPhase(player, abilityId, AnimationPhase.WINDUP);
-        // The low draw of gathering flame: only abilities with a charge cue in FireCueTable make a sound.
-        FireCues.playBeat(player.serverLevel(), player, abilityId, Beat.CHARGE);
+        // The low draw of gathering flame: only abilities with a charge cue in FireCueTable make a sound; a loop
+        // cue (Fire Fists, Lightning) keeps sounding until the release or cancel stops it.
+        LoopingSounds.startBeat(player, "charge", abilityId, Beat.CHARGE, LoopClock.DEFAULT_CAP_TICKS);
         return true;
     }
 }

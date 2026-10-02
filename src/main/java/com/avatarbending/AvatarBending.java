@@ -23,6 +23,7 @@ public class AvatarBending {
         com.avatarbending.registry.FireBlocks.BLOCKS.register(modBus);
         com.avatarbending.registry.FireItems.ITEMS.register(modBus);
         com.avatarbending.registry.FireEntities.register(modBus);
+        com.avatarbending.registry.FireSounds.register(modBus);
         com.avatarbending.vfx.VfxConfig.register();
     }
 

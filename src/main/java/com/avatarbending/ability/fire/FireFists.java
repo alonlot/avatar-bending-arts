@@ -8,6 +8,7 @@ import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -71,8 +72,9 @@ public class FireFists implements ServerAbility {
                 charge);
         FireProjectileConstruct.launch(player, ctx.abilityId(), params, FireFistsCurve.lifeTicks(charge));
 
-        // A longer charge lowers the pitch (the cue's base pitch is 1.2; the old pitch was 1.2 - 0.4 * charge).
-        FireCues.play(player.serverLevel(), player, "fire_fists.cast", 1.0f - charge / 3.0f);
+        // The jab and the fully charged double-palm blast are separate generated sounds (no pitch retune).
+        FireCues.playBeat(player.serverLevel(), player,
+                ctx.abilityId().toString(), FireFistsCurve.isFullyCharged(charge) ? Beat.CHARGED_CAST : Beat.CAST);
         // Animation: the release clip comes from the server's fallback RELEASE phase (this cast emits
         // no player-emitter spec; the fireball's effects use the construct emitter). The 1C strike
         // delay does not apply to a projectile - see CastAnimations (ruling R29).

@@ -11,7 +11,9 @@ import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.HomingMath;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.sound.FireCues;
+import com.avatarbending.sound.LoopingSounds;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -77,10 +79,12 @@ public class FireStreamTrack implements ServerAbility {
                 FireStreamCurve.TRACK_BLOCK_BUDGET,
                 ramp,
                 FireStreamCurve.TRACK_POWER);
-        FireProjectileConstruct.launchHoming(player, ctx.abilityId(), params,
+        FireProjectileConstruct stream = FireProjectileConstruct.launchHoming(player, ctx.abilityId(), params,
                 FireStreamCurve.trackLifeTicks(), target, FireStreamCurve.TRACK_TURN_DEGREES_PER_TICK);
 
         FireCues.play(player.serverLevel(), player, "fire_stream_track.cast");
+        // The roar follows the travelling stream and ends when it does (impact, fizzle or expiry).
+        LoopingSounds.startBeat(stream, "loop", ctx.abilityId().toString(), Beat.LOOP, FireStreamCurve.trackLifeTicks() + 2);
     }
 
     /**

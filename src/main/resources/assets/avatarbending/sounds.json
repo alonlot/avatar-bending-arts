@@ -1,0 +1,310 @@
+{
+  "fire.fire_fists_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_fists_release"
+      }
+    ]
+  },
+  "fire.fire_fists_charge_hold": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_fists_charge_hold"
+      }
+    ]
+  },
+  "fire.fire_fists_charged_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_fists_charged_release"
+      }
+    ]
+  },
+  "fire.fireball_impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fireball_impact"
+      }
+    ]
+  },
+  "fire.fire_stream_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_stream_release"
+      }
+    ]
+  },
+  "fire.fire_stream_roar": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_stream_roar"
+      }
+    ]
+  },
+  "fire.fire_stream_track_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_stream_track_release"
+      }
+    ]
+  },
+  "fire.fireball_barrage_jab": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fireball_barrage_jab"
+      }
+    ]
+  },
+  "fire.fireball_barrage_volley": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fireball_barrage_volley"
+      }
+    ]
+  },
+  "fire.fire_dart_impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_dart_impact"
+      }
+    ]
+  },
+  "fire.fireball_barrage_scatter_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fireball_barrage_scatter_release"
+      }
+    ]
+  },
+  "fire.flame_knives_slash": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/flame_knives_slash"
+      }
+    ]
+  },
+  "fire.flame_knives_blowtorch_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/flame_knives_blowtorch_loop"
+      }
+    ]
+  },
+  "fire.flame_knives_metal_melt": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/flame_knives_metal_melt"
+      }
+    ]
+  },
+  "fire.flame_knives_heat_touch": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/flame_knives_heat_touch"
+      }
+    ]
+  },
+  "fire.blazing_ring_sweep": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/blazing_ring_sweep"
+      }
+    ]
+  },
+  "fire.blazing_ring_sun_warrior_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/blazing_ring_sun_warrior_release"
+      }
+    ]
+  },
+  "fire.fire_whip_crack": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_whip_crack"
+      }
+    ]
+  },
+  "fire.fire_whip_barrage_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_whip_barrage_release"
+      }
+    ]
+  },
+  "fire.fire_blade_slash": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_blade_slash"
+      }
+    ]
+  },
+  "fire.fire_blade_disc_throw": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_blade_disc_throw"
+      }
+    ]
+  },
+  "fire.fire_blade_disc_hum": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_blade_disc_hum"
+      }
+    ]
+  },
+  "fire.flame_shield_raise": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/flame_shield_raise"
+      }
+    ]
+  },
+  "fire.flame_shield_crackle": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/flame_shield_crackle"
+      }
+    ]
+  },
+  "fire.flame_shield_deflect": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/flame_shield_deflect"
+      }
+    ]
+  },
+  "fire.flame_shield_wall_place": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/flame_shield_wall_place"
+      }
+    ]
+  },
+  "fire.flame_shield_sphere_whoosh": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/flame_shield_sphere_whoosh"
+      }
+    ]
+  },
+  "fire.leg_forms_somersault": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/leg_forms_somersault"
+      }
+    ]
+  },
+  "fire.leg_forms_dropkick": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/leg_forms_dropkick"
+      }
+    ]
+  },
+  "fire.leg_forms_fire_bomb": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/leg_forms_fire_bomb"
+      }
+    ]
+  },
+  "fire.flame_charge_launch": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/flame_charge_launch"
+      }
+    ]
+  },
+  "fire.flame_charge_impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/flame_charge_impact"
+      }
+    ]
+  },
+  "fire.flame_charge_recoil": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/flame_charge_recoil"
+      }
+    ]
+  },
+  "fire.jet_propulsion_launch": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/jet_propulsion_launch"
+      }
+    ]
+  },
+  "fire.jet_propulsion_thrust": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/jet_propulsion_thrust"
+      }
+    ]
+  },
+  "fire.jet_air_walk_step": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/jet_air_walk_step"
+      }
+    ]
+  },
+  "fire.jet_wall_run": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/jet_wall_run"
+      }
+    ]
+  },
+  "fire.fire_breathing_inhale": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_breathing_inhale"
+      }
+    ]
+  },
+  "fire.fire_breathing_exhale": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_breathing_exhale"
+      }
+    ]
+  },
+  "fire.fire_breathing_wall": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_breathing_wall"
+      }
+    ]
+  },
+  "fire.fire_breathing_smoke": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/fire_breathing_smoke"
+      }
+    ]
+  },
+  "fire.lightning_charge": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/lightning_charge"
+      }
+    ]
+  },
+  "fire.lightning_strike": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/lightning_strike"
+      }
+    ]
+  },
+  "fire.lightning_redirect": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/lightning_redirect"
+      }
+    ]
+  }
+}

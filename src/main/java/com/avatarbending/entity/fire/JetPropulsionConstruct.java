@@ -6,6 +6,7 @@ import com.avatarbending.core.sound.Beat;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
 import com.avatarbending.sound.FireCues;
+import com.avatarbending.sound.LoopingSounds;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -113,8 +114,9 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
         vz = v[2];
         push(owner, v);
         if (tick % 2 == 0) vfx().play(JetPropulsionVfx.exhaust(owner.position(), new Vec3(vx, vy, vz), ramp));
-        if (tick % 6 == 0) {
-            FireCues.playBeat(level, owner, abilityId().toString(), Beat.LOOP);
+        if (tick == 0) {
+            // The thrust loop sounds for as long as this jet burns: it follows the construct and ends with it.
+            LoopingSounds.startBeat(this, "loop", abilityId().toString(), Beat.LOOP, lifeTicks() + 2);
         }
     }
 
@@ -143,7 +145,10 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
         push(owner, JetPropulsionMath.wallRunVelocity(wallDx, wallDz));
         if (tick % 3 == 0) {
             vfx().play(JetPropulsionVfx.wallBurst(owner.position(), wallDx, wallDz, ramp));
-            FireCues.playBeat(level, owner, abilityId().toString(), Beat.LOOP);
+        }
+        if (tick == 0) {
+            // A wall run thrusts like the jet it is a variant of (the family root's loop cue).
+            LoopingSounds.startBeat(this, "loop", abilityId().toString(), Beat.LOOP, lifeTicks() + 2);
         }
     }
 

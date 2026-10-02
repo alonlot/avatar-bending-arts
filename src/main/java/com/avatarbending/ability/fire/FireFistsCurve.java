@@ -41,7 +41,15 @@ public final class FireFistsCurve {
      *  fizzles at exactly {@link #RANGE}. Also covers rounding. */
     public static final int LIFE_MARGIN_TICKS = 1;
 
+    /** The charge (0..1) from which a release is the fully charged double-palm blast (27 of 30 ticks held). */
+    public static final float FULL_CHARGE = 0.9f;
+
     private FireFistsCurve() {}
+
+    /** True when {@code charge} is a full hold: the release gets the charged-blast sound, not the jab's. */
+    public static boolean isFullyCharged(float charge) {
+        return clamp(charge) >= FULL_CHARGE;
+    }
 
     /** Flight speed in blocks per tick: falls linearly from {@link #TAP_SPEED} to 60% of it. */
     public static double speed(float charge) {

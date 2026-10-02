@@ -8,7 +8,9 @@ import com.avatarbending.core.MasteryTier;
 import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.sound.FireCues;
+import com.avatarbending.sound.LoopingSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,6 +41,8 @@ import java.util.List;
  */
 public class FlameKnivesBlowtorch implements ServerAbility {
     public static final String ID = "avatarbending:flame_knives_blowtorch";
+    /** How long the beam is on screen (FlameKnivesVfx: ribbon 8 ticks, tip 10), so how long its hiss loops. */
+    private static final int HISS_TICKS = 10;
 
     @Override public String id() { return ID; }
     @Override public Element element() { return Element.FIRE; }
@@ -84,6 +88,8 @@ public class FlameKnivesBlowtorch implements ServerAbility {
         ctx.vfx().play(FlameKnivesVfx.blowtorch(hand, end, cuts, ramp));
 
         FireCues.play(level, player, "flame_knives_blowtorch.cast");
+        // The torch hisses for as long as its beam is drawn (a one-tick hitscan whose effect lasts HISS_TICKS).
+        LoopingSounds.startBeat(player, "blowtorch", ctx.abilityId().toString(), Beat.LOOP, HISS_TICKS);
         if (!cuts.isEmpty()) {
             FireCues.play(level, BlockPos.containing(cuts.get(0)), "flame_knives_blowtorch.impact", SoundSource.BLOCKS);
         }

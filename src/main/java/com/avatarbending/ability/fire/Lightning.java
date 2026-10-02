@@ -123,7 +123,7 @@ public class Lightning implements ServerAbility {
         Vec3 hand = player.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET));
         ctx.vfx().play(LightningVfx.cast(hand, look, charge));
 
-        // The channeling crack and a high bolt snap; a longer charge lowers the pitch (the old 1.5 - 0.3 * charge).
-        FireCues.play(level, player, "lightning.cast", 1.0f - charge * 0.2f);
+        // The generated release (no pitch retune); the bolt's loud strike plays where it lands.
+        FireCues.play(level, player, "lightning.cast");
     }
 }

@@ -1,6 +1,7 @@
 package com.avatarbending.ability;
 
 import com.avatarbending.ability.fire.FireFistsAnimation;
+import com.avatarbending.ability.fire.FireFistsCurve;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.primitive.FistAnchor;
@@ -51,5 +52,18 @@ class FireFistsDefinitionTest {
                 strike.rightShoulderX(), strike.rightShoulderZ(), strike.bodyHeight()));
         assertTrue(fist[2] > 0.4, "facing +Z, the fist at the strike beat must be well in front "
                 + "of the body, was z=" + fist[2]);
+    }
+
+    /** Task 12: the charged double-palm blast sound plays only for a (nearly) full hold; a tap, half a hold and junk do not. */
+    @Test
+    void onlyANearlyFullHoldCountsAsTheChargedRelease() {
+        assertFalse(FireFistsCurve.isFullyCharged(0f), "a tap");
+        assertFalse(FireFistsCurve.isFullyCharged(0.5f), "half a hold");
+        assertFalse(FireFistsCurve.isFullyCharged(0.89f), "just short");
+        assertTrue(FireFistsCurve.isFullyCharged(FireFistsCurve.FULL_CHARGE), "the threshold itself");
+        assertTrue(FireFistsCurve.isFullyCharged(1f), "a full hold");
+        assertTrue(FireFistsCurve.isFullyCharged(7f), "over-range charge clamps to full");
+        assertFalse(FireFistsCurve.isFullyCharged(Float.NaN), "NaN counts as no charge");
+        assertFalse(FireFistsCurve.isFullyCharged(-1f), "negative counts as no charge");
     }
 }

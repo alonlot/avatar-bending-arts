@@ -10,7 +10,9 @@ import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.entity.fire.FireBladeDiscConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.sound.FireCues;
+import com.avatarbending.sound.LoopingSounds;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -66,7 +68,8 @@ public class FireBladeDisc implements ServerAbility {
                 0,
                 ramp,
                 1f);
-        FireBladeDiscConstruct.throwDisc(player, ctx.abilityId(), params, FireBladeCurve.discLifeTicks());
+        FireBladeDiscConstruct disc = FireBladeDiscConstruct.throwDisc(player, ctx.abilityId(), params,
+                FireBladeCurve.discLifeTicks());
 
         // The throw flourish at the muzzle. A player-emitter play at cast time is the cast start
         // (R29): it is what carries this variant's release clip to every viewer. The flight itself
@@ -75,5 +78,7 @@ public class FireBladeDisc implements ServerAbility {
                 player.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET)), look, ramp));
 
         FireCues.play(player.serverLevel(), player, "fire_blade_disc.cast");
+        // The disc whirrs for as long as it flies; the loop follows it and ends when it is gone.
+        LoopingSounds.startBeat(disc, "loop", ctx.abilityId().toString(), Beat.LOOP, FireBladeCurve.discLifeTicks() + 2);
     }
 }

@@ -97,8 +97,8 @@ public class FireballVolleyConstruct extends BendingConstruct {
                     shape.power());
             thrown.add(FireDartConstruct.throwDart(owner, abilityId, params, life));
         }
-        // The variant's own cast cue; later jabs of a volley a touch higher (the cue's base pitch is 1.3).
-        FireCues.playBeat(level, owner, abilityId.toString(), Beat.CAST, 1.0f + 0.08f * (jab % 4) / 1.3f);
+        // The jab's pop (the volley's own sound plays once, at the cast); later jabs a touch higher.
+        FireCues.playBeat(level, owner, abilityId.toString(), Beat.JAB, 1.0f + 0.06f * (jab % 4));
         return thrown;
     }
 
