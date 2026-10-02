@@ -102,6 +102,7 @@ public class FireStreamTrack implements ServerAbility {
         LivingEntity best = null;
         double bestAngle = Double.MAX_VALUE;
         for (LivingEntity e : inCone) {
+            if (e.isInvisibleTo(player)) continue; // never lock what the caster cannot see
             Vec3 to = e.getBoundingBox().getCenter().subtract(eye);
             double angle = HomingMath.angleBetween(axis, new double[] {to.x, to.y, to.z});
             if (angle < bestAngle) {

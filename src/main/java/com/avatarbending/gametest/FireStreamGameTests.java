@@ -321,6 +321,30 @@ public class FireStreamGameTests {
     // without a target / FireProjectileConstruct.stepVelocity not steering), the lock cone does not
     // find an off-centre target (FireStreamTrack.lockTarget), or the turn rate is too low.
     // ------------------------------------------------------------------
+    // The missile never locks onto what the caster cannot see: the SAME off-centre geometry as the
+    // tracking test (husk at (4,1,9), 2 blocks off the line, which a steered missile hits and a
+    // straight one misses) but the husk is invisible, so there is no lock and the missile flies
+    // straight past it.
+    // Red if FireStreamTrack.lockTarget loses its isInvisibleTo skip: the missile homes in and hurts it.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "firestream", timeoutTicks = 100)
+    public static void theTrackingMissileDoesNotLockAnInvisibleCreature(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        backstop(helper);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        LivingEntity target = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 1, 9));
+        target.setInvisible(true);
+        float health = target.getHealth();
+
+        helper.assertTrue(cast(caster, streamState(), TRACK, 0f), "the cast must be accepted");
+
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(target.getHealth() == health, "an invisible creature must not be locked and hit");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "firestream")
     public static void theTrackingMissileCurvesToAnOffCentreTarget(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
