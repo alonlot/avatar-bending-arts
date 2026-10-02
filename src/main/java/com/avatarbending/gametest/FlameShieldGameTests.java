@@ -209,19 +209,20 @@ public class FlameShieldGameTests {
     }
 
     // ------------------------------------------------------------------
-    // A held shield means nothing without its caster: when the caster is gone the disc ends.
-    // Red if FlameShieldConstruct.constructTick no longer ends a DEFLECT / SPHERE shield whose owner() is
-    // null (it would stand forever at the last place, until its life ran out).
+    // A held shield means nothing without its caster: when the caster dies the disc ends (the same branch ends
+    // it when the caster logs out: owner() is then null).
+    // Red if FlameShieldConstruct.constructTick no longer ends a DEFLECT / SPHERE shield whose owner is dead or
+    // gone (it would stand at the last place until its life ran out).
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "flameshield")
-    public static void discEndsWhenItsCasterIsGone(GameTestHelper helper) {
+    public static void discEndsWhenItsCasterDies(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 4, 1, 2, 0f, 0f);
         helper.assertTrue(cast(caster, adept(), ROOT, 0f), "setup: the shield must be accepted");
         FlameShieldConstruct shield = shieldsOf(helper, caster).get(0);
         helper.runAfterDelay(3, () -> {
             helper.assertTrue(!shield.isRemoved(), "setup: the shield must stand while its caster is here");
-            caster.discard(); // the caster logs out / leaves the world
+            caster.setHealth(0f); // the caster dies: isAlive() is false (no death processing runs for a detached player)
             helper.runAfterDelay(3, () -> {
                 helper.assertTrue(shield.isRemoved(), "the disc must end once its caster is gone");
                 helper.succeed();
