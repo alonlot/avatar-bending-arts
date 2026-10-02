@@ -135,7 +135,8 @@ public class FlameChargeGameTests {
         List<FlameChargeConstruct> dashes = dashesOf(helper, caster);
         helper.assertTrue(dashes.size() == 1, "setup: one dash timer");
         FlameChargeConstruct dash = dashes.get(0);
-        dash.setPos(dash.getX() + 40.0, dash.getY(), dash.getZ()); // well beyond a 32 block search box
+        // Straight UP, never sideways: a sideways move can leave the loaded chunks (it depends on the grid layout) and the entity vanishes from level queries.
+        dash.setPos(dash.getX(), dash.getY() + 40.0, dash.getZ()); // well beyond a 32 block search box
         helper.assertTrue(FireMovementConstruct.hasMovementRunning(caster), "the far timer is still the owner's");
 
         FireMovementConstruct.cancelMovementOf(caster);
