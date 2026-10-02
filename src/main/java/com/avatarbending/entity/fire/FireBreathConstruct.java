@@ -368,7 +368,7 @@ public class FireBreathConstruct extends BendingConstruct {
             if (!TargetingMath.boxInSphere(c, r, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)) continue;
             if (!canSee(level, owner, centre, target)) continue; // smoke does not pass through walls
             target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, FireBreathCurve.SMOKE_BLIND_TICKS, 0, false, false), owner);
-            if (target instanceof Mob mob && mob.getTarget() == owner) mob.setTarget(null);
+            if (target instanceof Mob mob && isAfter(mob, owner)) mob.setTarget(null);
         }
     }
 
@@ -377,9 +377,15 @@ public class FireBreathConstruct extends BendingConstruct {
      * caster, or a player the caster may fight (PvP and team rules, {@code canHarmPlayer}). A cow, a
      * villager or a friendly player is not blinded: the smokescreen hides a retreat, it does not grief.
      */
+    /** Whether {@code mob} is currently targeting {@code owner} (by identity, falling back to UUID). */
+    private static boolean isAfter(Mob mob, ServerPlayer owner) {
+        LivingEntity t = mob.getTarget();
+        return t != null && (t == owner || t.getUUID().equals(owner.getUUID()));
+    }
+
     private static boolean isHostile(ServerPlayer owner, LivingEntity target) {
         if (target instanceof Enemy) return true;
-        if (target instanceof Mob mob) return mob.getTarget() == owner;
+        if (target instanceof Mob mob) return isAfter(mob, owner);
         if (target instanceof ServerPlayer other) return owner.canHarmPlayer(other);
         return false;
     }
