@@ -19,11 +19,23 @@ public final class AbilityCaster {
     private AbilityCaster() {}
 
     /**
+     * Whether {@code player} is in a condition to bend at all: alive and not dying, and not a
+     * spectator. A dead player's connection can still deliver a queued cast/charge packet for a
+     * tick or two (the death screen), and a spectator is not part of the world; neither may cast
+     * or start charging.
+     */
+    public static boolean canAct(ServerPlayer player) {
+        return player.isAlive() && !player.isDeadOrDying() && !player.isSpectator();
+    }
+
+    /**
      * @return whether the ability executed. Refusals (unknown id, not a {@link ServerAbility},
-     *         family not learned, cooldown, element, tier, not enough chi) spend nothing.
+     *         a dead/dying player or a spectator, family not learned, cooldown, element, tier, not
+     *         enough chi) spend nothing.
      */
     public static boolean tryCast(ServerPlayer player, BenderState state, String abilityId,
                                   float rawCharge) {
+        if (!canAct(player)) return false;
         var maybe = Abilities.REGISTRY.get(abilityId);
         if (maybe.isEmpty()) return false;
         if (!(maybe.get() instanceof ServerAbility ability)) return false;

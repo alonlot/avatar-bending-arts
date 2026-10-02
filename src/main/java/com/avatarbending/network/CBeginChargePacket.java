@@ -5,6 +5,7 @@ import com.avatarbending.ability.Abilities;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.primitive.AnimationPhase;
+import com.avatarbending.server.AbilityCaster;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -57,6 +58,8 @@ public record CBeginChargePacket(String abilityId) {
         BenderState state = data.state();
         state.clearChargeStart();
 
+        // A dead/dying player or a spectator cannot start charging (same rule as the cast itself).
+        if (!AbilityCaster.canAct(player)) return false;
         if (!state.getElement().isBender()) return false;
         if (!state.hasLearned(abilityId)) return false;
         var maybe = Abilities.REGISTRY.get(abilityId);
