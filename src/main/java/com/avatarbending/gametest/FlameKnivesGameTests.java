@@ -252,8 +252,17 @@ public class FlameKnivesGameTests {
         helper.succeed();
     }
 
-    /** An iron door loses BOTH halves and drops no door item. Red if the door partner is not
-     *  removed with it (a half-door would be left or would pop off as an item). */
+    /**
+     * An iron door loses BOTH halves, drops no door item, and is ONE edit: exactly one BreakEvent is
+     * posted for the pair (the aimed half), not one per half.
+     *
+     * <p>What this pins, precisely: the end state (both halves air, no item) and the single break
+     * event. It does NOT independently prove {@code FireWorldEdit.breakBlock}'s explicit partner
+     * removal: vanilla's own {@code DoorBlock.updateShape} also clears the lower half when the upper
+     * goes, so with the explicit removal deleted the end state is the same. Red if the door is not
+     * cut at all ({@code meltMetal} stops accepting {@code IRON_DOOR}: both halves remain), if an item
+     * drops, or if the partner is removed as a second, separate edit (two BreakEvents).
+     */
     @GameTest(template = "empty", batch = "flameknives")
     public static void blowtorchCutsAWholeIronDoorAndDropsNothing(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
@@ -267,10 +276,22 @@ public class FlameKnivesGameTests {
         helper.assertTrue(helper.getBlockState(upperPos).is(Blocks.IRON_DOOR), "setup: a two-block door");
         aimAt(caster, helper, 2.5, 2.5, 5.5);
 
-        helper.assertTrue(cast(caster, state(), BLOWTORCH, 0f), "cast accepted");
+        BlockPos lowerAbs = helper.absolutePos(lowerPos), upperAbs = helper.absolutePos(upperPos);
+        List<BlockPos> breaks = new ArrayList<>();
+        Consumer<BlockEvent.BreakEvent> listener = e -> {
+            if (e.getPos().equals(lowerAbs) || e.getPos().equals(upperAbs)) breaks.add(e.getPos().immutable());
+        };
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, BlockEvent.BreakEvent.class, listener);
+        try {
+            helper.assertTrue(cast(caster, state(), BLOWTORCH, 0f), "cast accepted");
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
 
         helper.assertTrue(helper.getBlockState(upperPos).isAir(), "upper door half must melt");
         helper.assertTrue(helper.getBlockState(lowerPos).isAir(), "lower door half must melt with it");
+        helper.assertTrue(breaks.size() == 1,
+                "the door pair must be ONE break edit (one BreakEvent), saw " + breaks);
         assertNoItems(helper, "from a melted iron door");
         helper.succeed();
     }
