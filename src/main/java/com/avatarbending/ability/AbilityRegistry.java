@@ -72,6 +72,23 @@ public class AbilityRegistry {
         return Optional.ofNullable(byId.get(id));
     }
 
+    /**
+     * Turns what a player types into a registry id: {@code fire_fists} and
+     * {@code avatarbending:fire_fists} both become {@code avatarbending:fire_fists}. Registry ids
+     * are namespaced, but Brigadier's unquoted strings cannot contain ':', so commands take the
+     * bare name and this adds the namespace.
+     */
+    public static String normalizeId(String raw) {
+        String id = raw.trim().toLowerCase(java.util.Locale.ROOT);
+        return id.contains(":") ? id : "avatarbending:" + id;
+    }
+
+    /** The bare (namespace-free) id players type, for command suggestions. */
+    public static String shortId(String id) {
+        int colon = id.indexOf(':');
+        return colon < 0 ? id : id.substring(colon + 1);
+    }
+
     public List<Ability> forElement(Element element) {
         List<Ability> out = new ArrayList<>();
         for (Ability a : byId.values()) if (a.element() == element) out.add(a);

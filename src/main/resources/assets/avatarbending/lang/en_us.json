@@ -1,5 +1,7 @@
 {
   "key.categories.avatarbending": "Avatar Bending",
+  "message.avatarbending.wheel_not_bender": "You are not a bender yet.",
+  "message.avatarbending.wheel_empty": "You have not learned any abilities yet. Read a scroll, or use /bending learn <ability>.",
   "key.avatarbending.bend": "Bend",
   "key.avatarbending.wheel": "Ability Wheel",
   "key.avatarbending.modifier": "Ability Modifier (hold on release)",

@@ -38,8 +38,17 @@ public class RadialScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         BenderData.of(mc.player).ifPresent(data -> {
-            if (!data.state().getElement().isBender()) return;
-            if (Abilities.REGISTRY.available(data.state()).isEmpty()) return;
+            // An empty wheel used to fail silently, which read as "R does nothing": say why.
+            if (!data.state().getElement().isBender()) {
+                mc.player.displayClientMessage(
+                        Component.translatable("message.avatarbending.wheel_not_bender"), true);
+                return;
+            }
+            if (Abilities.REGISTRY.available(data.state()).isEmpty()) {
+                mc.player.displayClientMessage(
+                        Component.translatable("message.avatarbending.wheel_empty"), true);
+                return;
+            }
             mc.setScreen(new RadialScreen());
         });
     }

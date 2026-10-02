@@ -58,9 +58,15 @@ public class BendCommand {
                     })))
             .then(Commands.literal("learn")
                 .then(Commands.argument("ability", StringArgumentType.string())
+                    .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                            com.avatarbending.ability.Abilities.REGISTRY.all().stream()
+                                    .map(a -> com.avatarbending.ability.AbilityRegistry
+                                            .shortId(a.id())),
+                            builder))
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
-                        String abilityId = StringArgumentType.getString(ctx, "ability");
+                        String abilityId = com.avatarbending.ability.AbilityRegistry.normalizeId(
+                                StringArgumentType.getString(ctx, "ability"));
                         AtomicReference<BenderState.LearnResult> result =
                                 new AtomicReference<>(BenderState.LearnResult.NOT_A_BENDER);
                         BenderData.of(player).ifPresent(d -> {
