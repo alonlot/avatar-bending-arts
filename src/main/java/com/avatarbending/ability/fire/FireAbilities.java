@@ -19,5 +19,6 @@ public final class FireAbilities {
     public static void bootstrap(AbilityRegistry registry, AnimationBinding animations) {
         // One line per ability, appended by each ability task:
         FireStream.register(registry, animations);
+        FlameKnives.register(registry, animations);
     }
 }

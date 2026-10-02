@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -21,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Shared block-edit helpers for every fire ability, implementing master spec 5.4: fire changes
@@ -163,6 +165,33 @@ public final class FireWorldEdit {
         return place(level, actor, pos, face, result, budget);
     }
 
+    /**
+     * The thin metal fixtures a blowtorch can cut: iron bars, iron doors and trapdoors, chains and
+     * lanterns. Deliberately NOT metal blocks, ore, rails, anvils, cauldrons or armour: only thin
+     * fixtures a bender could plausibly cut through (canon: Korra cutting Tenzin's chains).
+     */
+    private static final Set<Block> MELTABLE_METAL = Set.of(
+            Blocks.IRON_BARS, Blocks.IRON_DOOR, Blocks.IRON_TRAPDOOR,
+            Blocks.CHAIN, Blocks.LANTERN, Blocks.SOUL_LANTERN);
+
+    /** True if {@link #meltMetal} would accept {@code state} (before the guard and the budget). */
+    public static boolean isMeltableMetal(BlockState state) {
+        return MELTABLE_METAL.contains(state.getBlock());
+    }
+
+    /**
+     * "Heat metal" (Flame Knives, canon: Korra cutting Tenzin's chains): cuts through a thin metal
+     * fixture, see {@link #isMeltableMetal}. It is a removal, so it goes through the break routine
+     * ({@code BreakEvent}, no drops): an iron door loses both halves together, with no door item.
+     * {@code face} is the face of the fixture the beam hit (uniform signature, see the class docs).
+     */
+    public static boolean meltMetal(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
+                                    BlockEditBudget budget) {
+        BlockState state = level.getBlockState(pos);
+        if (!isMeltableMetal(state)) return false;
+        return breakBlock(level, actor, pos, state, budget);
+    }
+
     @Nullable
     private static BlockState smeltedFormOf(BlockState state) {
         if (state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)) return Blocks.GLASS.defaultBlockState();
@@ -283,10 +312,13 @@ public final class FireWorldEdit {
         return true;
     }
 
-    /** The other half of a double plant at {@code pos}, or null. */
+    /**
+     * The other half of a two-block-tall block (a double plant, or a door - same
+     * {@code DOUBLE_BLOCK_HALF} property) at {@code pos}, or null.
+     */
     @Nullable
     private static BlockPos doublePlantPartner(ServerLevel level, BlockPos pos, BlockState state) {
-        if (!(state.getBlock() instanceof DoublePlantBlock)
+        if (!(state.getBlock() instanceof DoublePlantBlock || state.getBlock() instanceof DoorBlock)
                 || !state.hasProperty(DoublePlantBlock.HALF)) {
             return null;
         }
