@@ -75,7 +75,7 @@ class FireballBarrageCurveTest {
     void dartLifeCoversTheFlightPlusAFizzleTick() {
         Shape p = FireballBarrageCurve.PRIMARY;
         int flight = (int) Math.ceil(p.range() / p.speed());
-        assertEquals(flight + FireballBarrageCurve.DART_LIFE_MARGIN_TICKS, FireballBarrageCurve.dartLifeTicks(p));
+        assertEquals(flight + 1, FireballBarrageCurve.dartLifeTicks(p), "flying steps plus one fizzle tick");
     }
 
     // ---- aiming ----
