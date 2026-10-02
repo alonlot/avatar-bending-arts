@@ -1091,6 +1091,7 @@ public class FireWorldGameTests {
                     Math.min(min.getZ(), info.pos().getZ()));
         }
         Vec3i shift = new BlockPos(3, 1, 3).subtract(min);
+        sealPlot(helper);
         for (int x = 0; x < 10; x++) {
             for (int z = 0; z < 10; z++) {
                 helper.setBlock(x, 0, z, Blocks.STONE);
@@ -1130,6 +1131,32 @@ public class FireWorldGameTests {
                     "the dispenser must have thrown a potion once a pig stood in the tripwire");
             helper.succeed();
         });
+    }
+
+    /**
+     * Roots out the flake in the trap test (it failed "the dispenser must not fire before anything crosses the
+     * tripwire" in most full runs). A tripwire is pressed by ANY entity in its cell, and the test world is not
+     * empty: its chunks come with wandering animals (pigs) and the batch's other plots share it, so a stray pig
+     * stood in the string at tick 0 (the diagnosis log showed the wire pressed at tick 1 and the dispenser's
+     * potion thrown at tick 5, before the test's own pig existed) or walked in during the ten-tick wait. The fix
+     * is isolation, not a retry: remove every non-player entity inside this test's 16 x 6 x 12 plot and wall the
+     * plot in (stone perimeter and roof; the caller builds the floor), in the same tick, so nothing can enter
+     * afterwards. The dispenser's own lingering potion also bursts on the wall instead of flying out into the
+     * neighbouring plots.
+     */
+    private static void sealPlot(GameTestHelper helper) {
+        Vec3 lo = helper.absoluteVec(Vec3.ZERO);
+        net.minecraft.world.phys.AABB plot = new net.minecraft.world.phys.AABB(lo, lo.add(16, 6, 12));
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, plot.inflate(1.0),
+                e -> !(e instanceof Player)).forEach(net.minecraft.world.entity.Entity::discard);
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 12; z++) {
+                for (int y = 1; y < 6; y++) {
+                    boolean shell = x == 0 || x == 15 || z == 0 || z == 11 || y == 5;
+                    if (shell) helper.setBlock(x, y, z, Blocks.STONE);
+                }
+            }
+        }
     }
 
     private static int dispenserItemCount(GameTestHelper helper, BlockPos rel) {
