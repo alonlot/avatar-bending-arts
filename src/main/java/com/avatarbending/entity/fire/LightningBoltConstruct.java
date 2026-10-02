@@ -48,7 +48,7 @@ import net.minecraft.world.phys.Vec3;
 public class LightningBoltConstruct extends FireProjectileConstruct {
 
     /** Highest generation a save may carry (a decoder-style bound). */
-    private static final int MAX_SAVED_GENERATION = 8;
+    public static final int MAX_SAVED_GENERATION = 8;
 
     /** 0 = cast by a bender; 1 = sent back out by a redirection stance. */
     private int generation;
@@ -92,8 +92,9 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
      * Whether {@code target} is a player whose redirection stance turns this bolt away (and, as a
      * side effect, sends the return bolt). Called once per entity hit, before any damage; a
      * generation-1 bolt, a target that is not a player, or a player not in the stance all answer
-     * false and the bolt hits as normal. Public so GameTests can drive the real decision without
-     * putting a player into the world.
+     * false and the bolt hits as normal. Public so a GameTest can ask the decision directly (the
+     * ping-pong bound); the production path "a cast bolt flies into a bender in the stance" runs
+     * through {@link #damageOnce} and is covered by the in-level GameTest in {@code LightningGameTests}.
      */
     public boolean interceptedBy(LivingEntity target) {
         return target instanceof ServerPlayer defender

@@ -24,18 +24,25 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
 import static com.avatarbending.gametest.AbilityGameTestSupport.cast;
 import static com.avatarbending.gametest.AbilityGameTestSupport.freshFireState;
+import static com.avatarbending.gametest.AbilityGameTestSupport.newNetworkedServerPlayer;
 import static com.avatarbending.gametest.AbilityGameTestSupport.spawnCaster;
 import static com.avatarbending.gametest.ProjectileGameTestSupport.AttackLog;
 import static com.avatarbending.gametest.ProjectileGameTestSupport.anyFireInTestArea;
@@ -53,10 +60,12 @@ import static com.avatarbending.gametest.ProjectileGameTestSupport.projectilesOf
  * <p>Geometry: caster at relative (2,1,2) looking +Z (yaw 0), eye at (2.5, 2.62, 2.5). Targets are
  * husks (1.95 tall, 0.6 wide, no daylight burning) standing on the stone floor, so a level look from
  * the eye height passes through their boxes. A strike by a vanilla bolt is simulated through
- * Forge's own {@code ForgeEventFactory.onEntityStruckByLightning} (what {@code Entity.thunderHit}
- * calls first), with a real {@code LightningBolt} that is deliberately never added to the level (a
- * detached test player cannot take damage during the spawn-protection ticks, and the event is the
- * production decision point anyway). WRITTEN, NOT RUN (the controller runs GameTests once per merged
+ * Forge's own {@code ForgeEventFactory.onEntityStruckByLightning} (what {@code LightningBolt.tick} calls
+ * for each entity in reach BEFORE it calls {@code Entity.thunderHit}), with a real {@code LightningBolt}
+ * that is deliberately never added to the level (a detached test player cannot take damage during the
+ * spawn-protection ticks, and the event is the production decision point anyway). The one path that
+ * needs a real in-level body, "a cast bolt flies into a bender in the stance", has its own tests
+ * ({@link #aBoltFlyingIntoABenderInTheStanceIsTurnedAwayWhileTheSameBoltHurtsAnUnprotectedPlayer}). WRITTEN, NOT RUN (the controller runs GameTests once per merged
  * batch); each test names the production line that turns it red.
  */
 @GameTestHolder(AvatarBending.MODID)
@@ -92,7 +101,7 @@ public class LightningGameTests {
         return bolt;
     }
 
-    /** What Entity.thunderHit asks first: whether the strike is cancelled. */
+    /** What LightningBolt.tick asks (through Forge) before it calls Entity.thunderHit: whether the strike is cancelled. */
     private static boolean struck(ServerPlayer player, LightningBolt bolt) {
         return ForgeEventFactory.onEntityStruckByLightning(player, bolt);
     }
@@ -328,7 +337,8 @@ public class LightningGameTests {
     // GENERATION (a reloaded redirected bolt must still be unredirectable, or a chunk reload would
     // reopen the ping-pong). A corrupt negative or huge saved generation is clamped.
     // Red if FireEntities.LIGHTNING_BOLT_CONSTRUCT is not the type spawned, "Generation" is lost in
-    // addAdditionalSaveData / readAdditionalSaveData (the copy reads 0), or the clamp is removed.
+    // addAdditionalSaveData / readAdditionalSaveData (the copy reads 0), or the clamp is removed or
+    // changed (the huge value must come back as exactly MAX_SAVED_GENERATION, the negative as 0).
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "lightning")
     public static void theBoltSurvivesSaveAndLoadIncludingItsGeneration(GameTestHelper helper) {
@@ -353,14 +363,15 @@ public class LightningGameTests {
         corrupt.putInt("Generation", 1_000_000);
         LightningBoltConstruct huge = FireEntities.LIGHTNING_BOLT_CONSTRUCT.get().create(helper.getLevel());
         huge.load(corrupt);
-        helper.assertTrue(huge.generation() < 100, "a huge saved generation must clamp, got " + huge.generation());
+        helper.assertTrue(huge.generation() == LightningBoltConstruct.MAX_SAVED_GENERATION,
+                "a huge saved generation must clamp to exactly " + LightningBoltConstruct.MAX_SAVED_GENERATION + ", got " + huge.generation());
         original.discard();
         helper.succeed();
     }
 
     // ------------------------------------------------------------------
-    // R: a vanilla bolt that would strike a bender in the stance is CANCELLED (no damage, no fire:
-    // Entity.thunderHit returns before either), and ONE new bolt leaves the bender along their look
+    // R: a vanilla bolt that would strike a bender in the stance is CANCELLED (LightningBolt.tick then never
+    // calls Entity.thunderHit, so no damage and no fire), and ONE new bolt leaves the bender along their look
     // and hurts what is there, with fire-bending damage naming the bender. The same bolt striking on
     // the next ticks is cancelled too but reflected only once (vanilla strikes the same entity on
     // consecutive ticks). The stance's cast emits exactly one effect (it carries the clip), and its
@@ -457,13 +468,16 @@ public class LightningGameTests {
     }
 
     // ------------------------------------------------------------------
-    // R: this mod's own bolt is redirectable too - once. Attacker A's bolt on a benders in the stance
-    // is turned away (it deals nothing) and one generation-1 bolt leaves the defender; that bolt,
-    // meeting ANOTHER redirecting bender, is NOT redirected (no ping-pong): no third bolt appears.
-    // A non-player target is never intercepted.
-    // Red if: LightningBoltConstruct.interceptedBy stops asking the handler (the first assertion),
-    // reflect does not raise the generation (the second bender then gets a bolt), the ledger's
-    // redirectable() test is removed, or damageOnce forgets to refuse an intercepted hit.
+    // R: the ping-pong BOUND, driven through LightningBoltConstruct.interceptedBy (the decision, called
+    // directly): this mod's own bolt is redirectable once. Attacker A's bolt on a bender in the stance is
+    // turned away and one generation-1 bolt leaves the defender; that bolt, meeting ANOTHER redirecting
+    // bender, is NOT redirected (no ping-pong): no third bolt appears. A non-player target is never
+    // intercepted.
+    // Red if: interceptedBy stops asking the handler (the first assertion), reflect does not raise the
+    // generation (the second bender then gets a bolt) or the ledger's redirectable() test is removed.
+    // It does NOT cover damageOnce: nothing here flies a bolt into a body. The test that turns red when
+    // LightningBoltConstruct.damageOnce stops refusing an intercepted hit is
+    // aBoltFlyingIntoABenderInTheStanceIsTurnedAwayWhileTheSameBoltHurtsAnUnprotectedPlayer below.
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "lightning")
     public static void aRedirectedBoltIsNotRedirectedAgainSoTwoBendersCannotPingPong(GameTestHelper helper) {
@@ -494,36 +508,187 @@ public class LightningGameTests {
 
     // ------------------------------------------------------------------
     // R: the stance ends on death, logout and dimension change, and stops its sustained effect each
-    // time; afterwards a strike is not cancelled. Each event handler is called with the real Forge
-    // event the server would post.
+    // time; afterwards a strike is not cancelled. Each real Forge event is POSTED on the Forge bus (the
+    // way the server raises it), so the test also covers the handler being registered for it at all.
+    // The bender is a networked test player: BenderCapability's own dimension-change listener syncs
+    // over the connection.
     // Red if any of LightningRedirectHandler.onDeath / onLogout / onDimensionChange stops ending the
-    // stance (isActive stays true) or stops stopping the effect (effectRunning stays true).
+    // stance (isActive stays true), stops stopping the effect (effectRunning stays true), or the class
+    // loses its @Mod.EventBusSubscriber (the posted event reaches nobody).
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "lightning")
     public static void theStanceEndsOnDeathLogoutAndDimensionChange(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer bender = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        ServerPlayer bender = newNetworkedServerPlayer(helper);
+        BlockPos abs = helper.absolutePos(new BlockPos(2, 1, 2));
+        bender.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0f, 0f);
 
         helper.assertTrue(cast(bender, master(), REDIRECT, 0f), "setup: the stance must be accepted");
         helper.assertTrue(LightningRedirectHandler.isActive(bender) && LightningRedirectHandler.effectRunning(bender), "setup: running");
-        LightningRedirectHandler.onDeath(new LivingDeathEvent(bender, bender.damageSources().generic()));
+        MinecraftForge.EVENT_BUS.post(new LivingDeathEvent(bender, bender.damageSources().generic()));
         helper.assertFalse(LightningRedirectHandler.isActive(bender), "death must end the stance");
         helper.assertFalse(LightningRedirectHandler.effectRunning(bender), "death must stop the effect");
         helper.assertFalse(struck(bender, vanillaBolt(helper)), "and a strike is no longer cancelled");
 
         helper.assertTrue(cast(bender, master(), REDIRECT, 0f), "setup: a second stance must be accepted");
         helper.assertTrue(LightningRedirectHandler.isActive(bender), "setup: running again");
-        LightningRedirectHandler.onLogout(new PlayerEvent.PlayerLoggedOutEvent(bender));
+        MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(bender));
         helper.assertFalse(LightningRedirectHandler.isActive(bender), "logout must end the stance");
         helper.assertFalse(LightningRedirectHandler.effectRunning(bender), "logout must stop the effect");
 
         helper.assertTrue(cast(bender, master(), REDIRECT, 0f), "setup: a third stance must be accepted");
         helper.assertTrue(LightningRedirectHandler.isActive(bender), "setup: running a third time");
-        LightningRedirectHandler.onDimensionChange(
-                new PlayerEvent.PlayerChangedDimensionEvent(bender, Level.OVERWORLD, Level.NETHER));
+        MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(bender, Level.OVERWORLD, Level.NETHER));
         helper.assertFalse(LightningRedirectHandler.isActive(bender), "a dimension change must end the stance");
         helper.assertFalse(LightningRedirectHandler.effectRunning(bender), "a dimension change must stop the effect");
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // R: the stance's own clock. The sustained effect is stopped by the PlayerTickEvent END handler once the
+    // stance's time is up (no other path ends it: it is not spent, not dead, not logged out). A tick inside
+    // the stance leaves it, and a START-phase tick after expiry does nothing (control: the handler acts on
+    // END only). Then the m3 rule through the real handler: a bolt the stance absorbed keeps being swallowed
+    // for its later flashes after the stance is retired (cancelled, nothing reflected again), while a bolt
+    // it never saw lands.
+    // Red if LightningRedirectHandler.onPlayerTick stops retiring an expired stance (effectRunning stays
+    // true), retires it too early or in the wrong phase (the control assertions), drops the retired stance's
+    // absorbed-bolt memory (the later flash lands: struck() is false), or reflects the repeat again (two bolts).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "lightning")
+    public static void thePlayerTickEventRetiresAnExpiredStanceAndItsAbsorbedBoltStillFlashesHarmlessly(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer bender = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        helper.assertTrue(cast(bender, master(), REDIRECT, 0f), "setup: the stance must be accepted");
+        LightningBolt flashing = vanillaBolt(helper);
+        helper.assertTrue(struck(bender, flashing), "setup: the first flash is absorbed");
+        helper.assertTrue(boltsOf(helper, bender).size() == 1, "setup: one bolt was sent back");
+
+        MinecraftForge.EVENT_BUS.post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, bender));
+        helper.assertTrue(LightningRedirectHandler.effectRunning(bender), "a tick inside the stance must not stop its effect");
+
+        helper.runAfterDelay(LightningCurve.STANCE_TICKS + 1, () -> {
+            MinecraftForge.EVENT_BUS.post(new TickEvent.PlayerTickEvent(TickEvent.Phase.START, bender));
+            helper.assertTrue(LightningRedirectHandler.effectRunning(bender), "control: a START-phase tick does not retire the stance");
+            MinecraftForge.EVENT_BUS.post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, bender));
+            helper.assertFalse(LightningRedirectHandler.effectRunning(bender),
+                    "the END tick after STANCE_TICKS must stop the stance's effect");
+            helper.assertFalse(LightningRedirectHandler.isActive(bender), "and the stance is over");
+
+            int sentBack = boltsOf(helper, bender).size();
+            helper.assertTrue(struck(bender, flashing), "the absorbed bolt's late flash is still cancelled");
+            helper.assertTrue(boltsOf(helper, bender).size() == sentBack, "and it is not reflected a second time");
+            helper.assertFalse(struck(bender, vanillaBolt(helper)), "a bolt the stance never absorbed lands");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // R: the PRODUCTION path "a cast bolt flies into a bender in the redirection stance", with real in-level
+    // bodies (spawned with ServerLevel.addNewPlayer, the pattern of FireBreathingGameTests; their 60-tick
+    // spawn invulnerability is zeroed through the private field so that a hit WOULD land). Two lanes side by side:
+    //   * bender B stands in the stance 5 blocks from caster A1 (looking straight up so the bolt B sends back
+    //     stays in the air and can be counted): A1's bolt must be turned away: B's health unchanged, not alight,
+    //     no attack even reaches B, and exactly ONE generation-1 bolt owned by B ever exists;
+    //   * CONTROL: player C, the same distance from caster A2, has NO stance: the same bolt must attack C
+    //     (the attack log records it), hurt and ignite C, and C sends nothing back - proving the sweep does reach
+    //     a player body and that lane 1's silence is the stance, not a miss.
+    // Red if: LightningBoltConstruct.damageOnce stops refusing an intercepted hit (B is attacked, hurt and set
+    // alight: the first three assertions), interceptedBy stops asking the handler (same), reflect sends no bolt
+    // or the repeat memory is lost (not exactly one bolt), or the sweep stops reaching players (the control lane).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "lightning")
+    public static void aBoltFlyingIntoABenderInTheStanceIsTurnedAwayWhileTheSameBoltHurtsAnUnprotectedPlayer(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        var server = helper.getLevel().getServer();
+        boolean pvpBefore = server.isPvpAllowed();
+        List<ServerPlayer> spawned = new ArrayList<>();
+        Runnable cleanup = () -> {
+            server.setPvpAllowed(pvpBefore);
+            spawned.forEach(p -> {
+                if (!p.isRemoved()) helper.getLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
+            });
+        };
+        ServerPlayer a1 = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        ServerPlayer a2 = spawnCaster(helper, 10, 1, 2, 0f, 0f);
+        Map<UUID, Integer> benderBolts = new LinkedHashMap<>(); // every bolt B ever owned -> its generation
+        Map<UUID, Integer> controlBolts = new LinkedHashMap<>();
+        ServerPlayer bender;
+        ServerPlayer control;
+        AttackLog benderLog;
+        AttackLog controlLog;
+        float benderStart;
+        float controlStart;
+        try {
+            server.setPvpAllowed(true);
+            bender = inLevelPlayer(helper, spawned, 2, 7, 0f, -90f);
+            control = inLevelPlayer(helper, spawned, 10, 7, 0f, 0f);
+            helper.assertTrue(a1.canHarmPlayer(bender) && a2.canHarmPlayer(control), "setup: with PvP on the casters may harm players");
+            benderStart = bender.getHealth();
+            controlStart = control.getHealth();
+            benderLog = logAttacksOn(bender);
+            controlLog = logAttacksOn(control);
+        } catch (RuntimeException | Error e) {
+            cleanup.run();
+            throw e;
+        }
+        final ServerPlayer fBender = bender;
+        final ServerPlayer fControl = control;
+        final AttackLog fBenderLog = benderLog;
+        final AttackLog fControlLog = controlLog;
+        final float fBenderStart = benderStart;
+        final float fControlStart = controlStart;
+        try {
+            helper.onEachTick(() -> {
+                boltsOf(helper, fBender).forEach(b -> benderBolts.put(b.getUUID(), b.generation()));
+                boltsOf(helper, fControl).forEach(b -> controlBolts.put(b.getUUID(), b.generation()));
+            });
+            helper.assertTrue(cast(fBender, master(), REDIRECT, 0f), "setup: the stance must be accepted");
+            helper.assertTrue(LightningRedirectHandler.isActive(fBender), "setup: the stance must be active");
+            helper.assertTrue(cast(a1, master(), BOLT, 0f), "setup: the bolt at the bender must be accepted");
+            helper.assertTrue(cast(a2, master(), BOLT, 0f), "setup: the bolt at the control must be accepted");
+        } catch (RuntimeException | Error e) {
+            fBenderLog.close();
+            fControlLog.close();
+            cleanup.run();
+            throw e;
+        }
+        helper.runAfterDelay(8, () -> {
+            try {
+                helper.assertTrue(fBenderLog.sources.isEmpty(),
+                        "no attack may even reach a bender in the stance, saw " + fBenderLog.sources.size());
+                helper.assertTrue(fBender.getHealth() == fBenderStart, "the bender in the stance must be unhurt, health " + fBender.getHealth());
+                helper.assertFalse(fBender.isOnFire(), "and not set alight");
+                helper.assertTrue(benderBolts.size() == 1 && benderBolts.values().iterator().next() == 1,
+                        "exactly one generation-1 bolt owned by the bender must have existed, saw " + benderBolts.values());
+                helper.assertTrue(boltsOf(helper, a1).isEmpty(), "the attack bolt must be gone");
+                helper.assertTrue(LightningRedirectHandler.isActive(fBender), "one absorb used, the stance still stands");
+
+                helper.assertFalse(fControlLog.sources.isEmpty(), "control: the same bolt must attack a player with no stance");
+                helper.assertTrue(fControl.getHealth() < fControlStart, "control: and hurt them, health " + fControl.getHealth());
+                helper.assertTrue(fControl.isOnFire(), "control: and set them alight (the hit landed)");
+                helper.assertTrue(controlBolts.isEmpty(), "control: with no stance nothing is sent back");
+                helper.assertTrue(fControlLog.sources.get(0).getEntity() == a2, "control: the causing entity is the caster");
+            } finally {
+                fBenderLog.close();
+                fControlLog.close();
+                cleanup.run();
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A real (networked, channel-less) survival player added to the level, whose spawn invulnerability is already spent. */
+    private static ServerPlayer inLevelPlayer(GameTestHelper helper, List<ServerPlayer> spawned, int x, int z, float yaw, float pitch) {
+        ServerPlayer player = newNetworkedServerPlayer(helper);
+        BlockPos abs = helper.absolutePos(new BlockPos(x, 1, z));
+        player.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, yaw, pitch);
+        helper.getLevel().addNewPlayer(player);
+        spawned.add(player);
+        // ServerPlayer.spawnInvulnerableTime (SRG f_8921_) starts at 60 and counts down as the player ticks: a bolt
+        // that lands inside it would be refused for the wrong reason.
+        ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, player, 0, "f_8921_");
+        return player;
     }
 
     // ------------------------------------------------------------------
