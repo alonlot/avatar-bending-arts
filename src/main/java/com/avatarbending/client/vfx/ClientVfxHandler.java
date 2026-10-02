@@ -151,6 +151,9 @@ public final class ClientVfxHandler {
 
     /** @return the particle options to spawn for this emitter's sprite, or null to skip it. */
     private static ParticleOptions optionsFor(VfxSpec.Emitter e) {
+        // Plan D Task 5 engine touch: element sprites that honour a ramp (water_drop) register here.
+        ParticleOptions rampSprite = RampSpriteFactories.create(e.sprite(), e.ramp(), e.scale(), e.lifetimeTicks());
+        if (rampSprite != null) return rampSprite;
         if (VfxSpec.FLAME_EMBER.equals(e.sprite())) {
             return new FlameParticleOptions(e.ramp(), e.scale(), e.lifetimeTicks(), e.turbulence(),
                     e.emissive());
