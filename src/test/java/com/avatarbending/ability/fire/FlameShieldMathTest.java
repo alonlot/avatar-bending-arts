@@ -164,6 +164,10 @@ class FlameShieldMathTest {
         // The bounding box of the diagonal wall covers (1.6, 1.6) but the wall itself does not reach it.
         assertFalse(boxTouchesWall(0, 0, 0, s, s, WALL_HALF_WIDTH, WALL_HEIGHT, WALL_HALF_THICKNESS,
                 1.4, 0, 1.4, 1.8, 1.95, 1.8), "in the empty corner of the bounding box");
+        // Within reach along BOTH of the wall's own axes, yet clear of its end along the world X axis: only the
+        // box's own axes (the second half of the separating-axis test) can tell.
+        assertFalse(boxTouchesWall(0, 0, 0, s, s, WALL_HALF_WIDTH, WALL_HEIGHT, WALL_HALF_THICKNESS,
+                -2.7, 0, 1.1, -2.1, 1.95, 1.7), "past the tip of the diagonal wall, separated only along a world axis");
     }
 
     // ---- placement -------------------------------------------------------------------------------
