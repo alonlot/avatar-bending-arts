@@ -2,8 +2,8 @@
   "structures": [ { "structure": "avatarbending:sun_warrior_ruins", "weight": 1 } ],
   "placement": {
     "type": "minecraft:random_spread",
-    "spacing": 96,
-    "separation": 40,
+    "spacing": 64,
+    "separation": 24,
     "salt": 741230102
   }
 }

@@ -863,6 +863,99 @@ public class FireWorldGameTests {
         helper.succeed();
     }
 
+    /**
+     * Copies the REAL chamber out of the ruins template (the 20 dragon step plates with the STEP
+     * each carries, and the one rising pedestal), translated so the pedestal sits at
+     * {@link #CHAMBER_PEDESTAL}, onto a stone floor in the test plot. The ring is radius 6 (13 wide
+     * each way) and the plot is 16 x 12, so the southernmost pad row overhangs the plot by one
+     * block into the gap between test plots; every position is asserted to land within that
+     * single block. Returns the copied pads in RING order (index i = the pad the template numbers
+     * i), whatever STEP is written on them; if {@code swapA}/{@code swapB} are given (>= 0), those
+     * two pads' STEP values are exchanged in the copy (a deliberately broken layout).
+     */
+    private static BlockPos[] copyRealChamber(GameTestHelper helper, int swapA, int swapB) {
+        StructureTemplate ruins = sunWarriorRuins(helper);
+        StructurePlaceSettings identity = new StructurePlaceSettings();
+        List<StructureTemplate.StructureBlockInfo> pedestals =
+                ruins.filterBlocks(BlockPos.ZERO, identity, FireBlocks.RISING_PEDESTAL.get());
+        List<StructureTemplate.StructureBlockInfo> plates =
+                ruins.filterBlocks(BlockPos.ZERO, identity, FireBlocks.DRAGON_STEP_PLATE.get());
+        helper.assertTrue(pedestals.size() == 1, "the chamber needs exactly one pedestal, found " + pedestals.size());
+        helper.assertTrue(plates.size() == DancingDragonTrial.TOTAL_STEPS,
+                "the chamber needs exactly " + DancingDragonTrial.TOTAL_STEPS + " pads, found " + plates.size());
+        BlockPos shift = CHAMBER_PEDESTAL.subtract(pedestals.get(0).pos());
+
+        BlockPos[] ring = new BlockPos[DancingDragonTrial.TOTAL_STEPS];
+        BlockState[] states = new BlockState[DancingDragonTrial.TOTAL_STEPS];
+        for (StructureTemplate.StructureBlockInfo plate : plates) {
+            int step = plate.state().getValue(DragonStepPlateBlock.STEP);
+            helper.assertTrue(ring[step] == null, "step " + step + " appears on two pads");
+            ring[step] = plate.pos().offset(shift);
+            states[step] = plate.state();
+        }
+        if (swapA >= 0) {
+            int a = states[swapA].getValue(DragonStepPlateBlock.STEP);
+            int b = states[swapB].getValue(DragonStepPlateBlock.STEP);
+            states[swapA] = states[swapA].setValue(DragonStepPlateBlock.STEP, b);
+            states[swapB] = states[swapB].setValue(DragonStepPlateBlock.STEP, a);
+        }
+
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 12; z++) {
+                helper.setBlock(x, 0, z, Blocks.STONE);
+            }
+        }
+        for (BlockPos pos : ring) {
+            helper.assertTrue(pos.getX() >= 0 && pos.getX() < 16 && pos.getZ() >= -1 && pos.getZ() <= 12
+                            && pos.getY() == CHAMBER_PEDESTAL.getY(),
+                    "copied pad " + pos + " does not fit the plot (+1 block of overhang in z)");
+            helper.setBlock(pos.below(), Blocks.STONE);
+        }
+        helper.setBlock(CHAMBER_PEDESTAL, pedestals.get(0).state());
+        for (int i = 0; i < ring.length; i++) {
+            helper.setBlock(ring[i], states[i]);
+        }
+        return ring;
+    }
+
+    /** Walks a firebender over the ring pads in ring order through the real DragonStepPlateBlock path. */
+    private static ServerPlayer walkTheRing(GameTestHelper helper, BlockPos[] ring) {
+        ServerPlayer player = benderPlayer(helper, Element.FIRE);
+        for (BlockPos pad : ring) {
+            BlockPos abs = helper.absolutePos(pad);
+            player.moveTo(abs.getX() + 0.5, abs.getY() + 0.1, abs.getZ() + 0.5, 0f, 0f);
+            player.move(MoverType.SELF, new Vec3(0.0, -0.1, 0.0));
+        }
+        return player;
+    }
+
+    // (b, behaviour) M1: the committed pad layout is solvable by the REAL code. The chamber's
+    // pads and pedestal are copied out of the real template and a firebender steps on them in
+    // the template's own ring order; the real DragonStepPlateBlock -> DancingDragonTrial.onStep
+    // must raise the pedestal, grant the sunstone and make a Master.
+    @GameTest(template = "empty")
+    public static void sunWarriorRuinsChamberCopiedFromTheTemplateIsSolvedByTheRealTrial(GameTestHelper helper) {
+        BlockPos[] ring = copyRealChamber(helper, -1, -1);
+        ServerPlayer player = walkTheRing(helper, ring);
+        helper.assertBlockProperty(CHAMBER_PEDESTAL, RisingPedestalBlock.RAISED, true);
+        helper.assertTrue(sunstones(player) == 1, "the committed chamber must grant exactly one Sunstone, got " + sunstones(player));
+        helper.assertTrue(tierOf(player) == MasteryTier.MASTER,
+                "the committed chamber must make a firebender a Master, got " + tierOf(player));
+        helper.succeed();
+    }
+
+    // (b, negative control) the same harness with two pad numbers exchanged must FAIL the trial,
+    // so the test above is not vacuous: it can only pass for a correctly numbered layout.
+    @GameTest(template = "empty")
+    public static void sunWarriorRuinsChamberWithTwoPadsSwappedIsNotSolved(GameTestHelper helper) {
+        BlockPos[] ring = copyRealChamber(helper, 7, 12);
+        ServerPlayer player = walkTheRing(helper, ring);
+        helper.assertBlockProperty(CHAMBER_PEDESTAL, RisingPedestalBlock.RAISED, false);
+        helper.assertTrue(sunstones(player) == 0, "a mis-numbered chamber must not grant a Sunstone");
+        helper.assertTrue(tierOf(player) == MasteryTier.NOVICE, "a mis-numbered chamber must not grant Master, got " + tierOf(player));
+        helper.succeed();
+    }
+
     // (c) both chests roll the right loot table id and the Eternal Flame table really yields the
     // Eternal Flame (loot_tables/ is PLURAL in 1.20.1; a table filed under loot_table/ is silently
     // an empty table, which is exactly what the run below would expose)
@@ -1049,7 +1142,7 @@ public class FireWorldGameTests {
     }
 
     // (e) the datapack registers the structure, its set and its pool, and the biome tag is the
-    // badlands family only; the structure set is the rare 96/40 spread
+    // badlands family only; the structure set is the rare 64/24 spread (R25)
     @GameTest(template = "empty")
     public static void sunWarriorRuinsIsRegisteredInWorldgenRegistries(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
@@ -1073,8 +1166,8 @@ public class FireWorldGameTests {
         helper.assertTrue(set.placement() instanceof RandomSpreadStructurePlacement,
                 "sun_warrior_ruins must use random_spread placement");
         RandomSpreadStructurePlacement spread = (RandomSpreadStructurePlacement) set.placement();
-        helper.assertTrue(spread.spacing() == 96 && spread.separation() == 40,
-                "sun_warrior_ruins is the rare 96/40 spread, got " + spread.spacing() + "/" + spread.separation());
+        helper.assertTrue(spread.spacing() == 64 && spread.separation() == 24,
+                "sun_warrior_ruins is the rare 64/24 spread (R25), got " + spread.spacing() + "/" + spread.separation());
         helper.succeed();
     }
 
@@ -1094,7 +1187,7 @@ public class FireWorldGameTests {
         StructureStart start = ruins.generate(access, generator, generator.getBiomeSource(), randomState,
                 level.getStructureManager(), level.getSeed(), new ChunkPos(2000, 2000), 0, level, biome -> true);
         helper.assertTrue(start.isValid(), "the jigsaw start produced no pieces (template or pool missing?)");
-        // The start's own getBoundingBox() is inflated by 12 for beard_thin terrain adaptation
+        // The start's own getBoundingBox() is inflated by 12 for beard terrain adaptation (beard_box, R25)
         // (Structure#adjustBoundingBox); the piece's box is the template's real footprint.
         helper.assertTrue(start.getPieces().size() == 1, "one template piece expected, got " + start.getPieces().size());
         BoundingBox box = start.getPieces().get(0).getBoundingBox();

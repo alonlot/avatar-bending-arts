@@ -15,8 +15,8 @@ into each interior up close. They are for renders and are never committed.
 
 LAYOUT (template-local; x east, z south, y up; size 96 x 27 x 61, asserted below)
   y = 8  (GROUND_Y)  the courtyard / plaza paving layer = ground level; you walk on it at y = 9.
-  y = 0..7           solid foundation (stone), so beard_thin terrain adaptation never leaves a
-                     void under the ruins; the sunstone chamber and its corridor are carved out of
+  y = 0..7           solid foundation (stone), so the box terrain adaptation (beard_box, see
+                     below) never leaves a void under the ruins; the sunstone chamber and its corridor are carved out of
                      it. Chamber floor layer y=0 (you stand at y=1), ceiling y=6.
   Ziggurat           north of the courtyard, 3 tiers (half-widths 14/10/6, 4 high each); a
                      stair up its south face reaches the summit shrine (Eternal Flame chamber).
@@ -46,9 +46,21 @@ JigsawPlacement against the test world's chunk generator):
   with the first free block. That is the +1 ground-level-delta already accounted for: with
   absolute 0 a template's y=0 would be the surface block (this is why Caldera Town, whose y=0 is
   its ground slab, uses 0 and sits flush; it is NOT 1 block high). Absolute -8 therefore stands.
-  Also verified: JigsawStructure's codec rejects max_distance_from_center + 12 (beard_thin) > 128,
-  so the brief's 120 would have failed to load; the JSON uses 112. The jigsaw bounding box the
-  start reports is inflated by 12 for beard_thin; the piece's own box is the template footprint.
+  Also verified: JigsawStructure's codec rejects max_distance_from_center + 12 > 128 for every
+  terrain adaptation except none (the check is a switch: NONE adds 0, BURY / BEARD_THIN /
+  BEARD_BOX add 12, read from the 1.20.1 bytecode), so the brief's 120 would have failed to
+  load; the JSON uses 112 (112 + 12 = 124). The jigsaw bounding box the start reports is
+  inflated by 12; the piece's own box is the template footprint.
+
+TERRAIN ADAPTATION: beard_box (Ruling R25; it was beard_thin). The Beardifier only edits terrain
+  around a piece's solid part, and beard_thin's ground line is the piece's ground-level delta,
+  i.e. template y=1 (the bottom of the foundation), not the courtyard at y=8. So at courtyard
+  level it did nothing: on uneven badlands a hill rising above the courtyard simply entombed the
+  plaza and the ruins read as a plinth in a slope. beard_box excavates the terrain across the
+  whole footprint down to the piece's box, so hills are cut away to the courtyard grade (and
+  the foundation fills any dip). Cost: a sheer cut edge where a hill meets the footprint; the
+  flat GameTest world cannot show either effect. Only the JSON changed: the nbt content is
+  untouched by this decision.
   The sampled surface is the template box centre (48, 30) -- one point; on uneven badlands the
   ruins sit level at that height and the 8-deep foundation fills any shortfall below.
 

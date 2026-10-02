@@ -3,7 +3,7 @@
   "biomes": "#avatarbending:has_structure/sun_warrior_ruins",
   "step": "surface_structures",
   "spawn_overrides": {},
-  "terrain_adaptation": "beard_thin",
+  "terrain_adaptation": "beard_box",
   "start_pool": "avatarbending:sun_warrior_ruins",
   "size": 1,
   "start_height": { "absolute": -8 },
