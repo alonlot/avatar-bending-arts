@@ -1,8 +1,10 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -67,6 +69,40 @@ public final class FireItems {
     public static final RegistryObject<Item> SCROLL_FIRE_BREATHING = scroll("fire_breathing", "fire_breathing");
     public static final RegistryObject<Item> SCROLL_JET_PROPULSION = scroll("jet_propulsion", "jet_propulsion");
     public static final RegistryObject<Item> SCROLL_LIGHTNING = scroll("lightning", "lightning");
+
+    // Plan 1E Task 9: armor (Fire spec sections 4 and 5; the plan's ModItems additions, Ruling R12).
+    // 5 sets x 4 pieces + the two regalia headpieces = 22 items. Registered by loop with a
+    // one-line-per-set table; nothing else references the pieces by field. No crafting recipes
+    // (the brief adds none): worn armor is for loot, /give and later quest rewards.
+    private static void armorSet(String set, FireArmorMaterials material, boolean fireResistant) {
+        armor(set + "_helmet", material, ArmorItem.Type.HELMET, fireResistant, Rarity.COMMON);
+        armor(set + "_chestplate", material, ArmorItem.Type.CHESTPLATE, fireResistant, Rarity.COMMON);
+        armor(set + "_leggings", material, ArmorItem.Type.LEGGINGS, fireResistant, Rarity.COMMON);
+        armor(set + "_boots", material, ArmorItem.Type.BOOTS, fireResistant, Rarity.COMMON);
+    }
+
+    private static void armor(String name, FireArmorMaterials material, ArmorItem.Type type,
+                              boolean fireResistant, Rarity rarity) {
+        ITEMS.register(name, () -> {
+            Item.Properties props = new Item.Properties().rarity(rarity);
+            if (fireResistant) props.fireResistant();
+            return new ArmorItem(material, type, props);
+        });
+    }
+
+    static {
+        // Fire Army light is "fire-resistant" in the spec's armor table; read narrowly as the item
+        // property (survives fire and lava as a dropped item). No damage reduction is invented.
+        armorSet("fire_army_light", FireArmorMaterials.FIRE_ARMY_LIGHT, true);
+        armorSet("fire_army_heavy", FireArmorMaterials.FIRE_ARMY_HEAVY, false);
+        armorSet("imperial_firebender", FireArmorMaterials.IMPERIAL_FIREBENDER, false);
+        armorSet("yuyan_archer", FireArmorMaterials.YUYAN_ARCHER, false);
+        armorSet("fire_sage", FireArmorMaterials.FIRE_SAGE, false);
+        armor("fire_lord_headpiece", FireArmorMaterials.FIRE_LORD_HEADPIECE, ArmorItem.Type.HELMET,
+                false, Rarity.EPIC);
+        armor("crown_prince_headpiece", FireArmorMaterials.CROWN_PRINCE_HEADPIECE, ArmorItem.Type.HELMET,
+                false, Rarity.RARE);
+    }
 
     private FireItems() {}
 }
