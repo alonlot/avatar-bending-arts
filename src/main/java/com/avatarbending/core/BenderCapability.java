@@ -74,7 +74,12 @@ public class BenderCapability {
             BenderState state = data.state();
             if (!state.getElement().isBender()) return;
             state.cooldowns().tick();
-            state.chi().tick(0.25f, 1.0f); // element multipliers arrive with Task 8's conditions
+            if (state.getElement() == Element.FIRE) {
+                // Plan 1D Task 4: fire's chi conditions (sun, biome, weather, eclipse); sampled every 10 ticks.
+                com.avatarbending.core.fire.FireChiSampler.tickRegen(player, state.chi());
+            } else {
+                state.chi().tick(0.25f, 1.0f); // other elements' conditions arrive with their plans
+            }
             if (player.tickCount % 20 == 0) sync(player);
         });
     }
