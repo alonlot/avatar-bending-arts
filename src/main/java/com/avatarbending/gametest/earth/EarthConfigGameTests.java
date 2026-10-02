@@ -14,7 +14,7 @@ public class EarthConfigGameTests {
 
     /** Without the AvatarBending hook the spec is never loaded and every getter silently returns
      *  its default — this is the only way to tell the difference. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_config")
     public static void earthServerConfigIsRegisteredAndLoaded(GameTestHelper helper) {
         helper.assertTrue(EarthConfig.SPEC.isLoaded(),
                 EarthConfig.FILE_NAME + " was not loaded: is EarthConfig.register() called from AvatarBending?");

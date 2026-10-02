@@ -35,7 +35,7 @@ public class EarthJournalGameTests {
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, area).isEmpty();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_journal")
     public static void undoRestoresExactStateAndBlockEntityData(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         EarthEditJournal journal = new EarthEditJournal();
@@ -73,7 +73,7 @@ public class EarthJournalGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_journal")
     public static void undoSkipsPositionsChangedSinceTheEdit(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         EarthEditJournal journal = new EarthEditJournal();
@@ -94,7 +94,7 @@ public class EarthJournalGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_journal")
     public static void undoNeverKnocksAttachedBlocksIntoItems(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         EarthEditJournal journal = new EarthEditJournal();
@@ -114,7 +114,7 @@ public class EarthJournalGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 200)
+    @GameTest(template = "empty", batch = "earth_journal", timeoutTicks = 200)
     public static void borrowedEditRevertsOnExpiryThroughTheLevelTick(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         EarthEditJournal journal = EarthEditJournal.get(level); // real journal, real LevelTickEvent
@@ -139,7 +139,7 @@ public class EarthJournalGameTests {
         });
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_journal")
     public static void incompleteOperationRollsBackOnLoadButFinishedEditsStay(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         EarthEditJournal journal = new EarthEditJournal();
@@ -170,7 +170,7 @@ public class EarthJournalGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_journal")
     public static void chunkUnloadWritesBorrowedBlocksBackIntoTheChunk(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         EarthEditJournal journal = new EarthEditJournal();

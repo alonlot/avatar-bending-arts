@@ -29,7 +29,7 @@ public class EarthGroundGameTests {
 
     private EarthGroundGameTests() {}
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_ground")
     public static void bareFeetOnStoneBeatBoots(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
@@ -50,7 +50,7 @@ public class EarthGroundGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_ground")
     public static void crouchAndPalmRestoresChiButNotSeismicSense(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.DIRT);
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
@@ -67,7 +67,7 @@ public class EarthGroundGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_ground")
     public static void sandMakesSeismicSenseFuzzy(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.SAND);
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
@@ -79,7 +79,7 @@ public class EarthGroundGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_ground")
     public static void woodWeakensChiAndSilencesSeismicSense(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
@@ -96,7 +96,7 @@ public class EarthGroundGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_ground")
     public static void glassFloorIsWeakNotNatural(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
@@ -113,7 +113,7 @@ public class EarthGroundGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_ground")
     public static void floatingOverAirIsAirborneEvenIfClientSaysOnGround(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 3, 3, false); // 3 blocks above the floor
@@ -123,7 +123,7 @@ public class EarthGroundGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_ground")
     public static void airborneIsHeavilyReduced(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
@@ -136,7 +136,7 @@ public class EarthGroundGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_ground")
     public static void ironCageNegatesANonMetalbender(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         EarthTestPlayers.cage(helper, 3, 1, 3, Blocks.IRON_BLOCK);
@@ -148,7 +148,7 @@ public class EarthGroundGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_ground")
     public static void metalbenderEscapesIronButNotPlatinum(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         EarthTestPlayers.cage(helper, 3, 1, 3, Blocks.IRON_BLOCK);

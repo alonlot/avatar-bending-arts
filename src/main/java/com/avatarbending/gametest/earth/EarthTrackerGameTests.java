@@ -38,7 +38,7 @@ public class EarthTrackerGameTests {
         for (int i = 0; i < JingMeter.TICKS_TO_FULL + 2; i++) EarthPlayerTracker.tickPlayer(p);
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_tracker")
     public static void standingStillFillsJingAndCachesGround(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
@@ -49,7 +49,7 @@ public class EarthTrackerGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_tracker")
     public static void fleeingFromAHostileDrainsJingAndDoublesCost(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 1, 1));
@@ -75,7 +75,7 @@ public class EarthTrackerGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_tracker")
     public static void aTeleportAwayFromAHostileIsNotFleeing(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 1, 0));
@@ -90,7 +90,7 @@ public class EarthTrackerGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_tracker")
     public static void deathEmptiesJing(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
@@ -102,7 +102,7 @@ public class EarthTrackerGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_tracker")
     public static void attackingInterruptsJing(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 1, 6));
@@ -113,7 +113,7 @@ public class EarthTrackerGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_tracker")
     public static void aSuccessfulCastInterruptsJing(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
@@ -123,7 +123,7 @@ public class EarthTrackerGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_tracker")
     public static void logoutAndNonEarthbendersDropState(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
@@ -139,7 +139,7 @@ public class EarthTrackerGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_tracker")
     public static void blindBanditFlagSurvivesSaveAndLoad(GameTestHelper helper) {
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
         helper.assertTrue(!EarthPersistentFlags.blindBandit(p), "flag must default to false");

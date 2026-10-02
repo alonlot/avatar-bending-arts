@@ -19,7 +19,7 @@ public class EarthCommandAndPulseGameTests {
     private EarthCommandAndPulseGameTests() {}
 
     /** Both "bending" registrations must coexist in the live dispatcher. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_command_pulse")
     public static void earthUndoMergesIntoTheBendingCommand(GameTestHelper helper) {
         CommandNode<CommandSourceStack> bending = helper.getLevel().getServer().getCommands()
                 .getDispatcher().getRoot().getChild("bending");
@@ -31,7 +31,7 @@ public class EarthCommandAndPulseGameTests {
     }
 
     /** No receiver blocks exist before Plan 3C; plain terrain must report "not handled". */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_command_pulse")
     public static void pulsesAgainstPlainTerrainAreNotHandled(GameTestHelper helper) {
         helper.setBlock(2, 1, 2, Blocks.STONE);
         ServerPlayer bender = EarthTestPlayers.earthbender(helper, 4, 1, 4, false);

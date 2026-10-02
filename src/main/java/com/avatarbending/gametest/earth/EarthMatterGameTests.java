@@ -20,7 +20,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public class EarthMatterGameTests {
     private EarthMatterGameTests() {}
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_matter")
     public static void stoneAndOresBendForEveryone(GameTestHelper helper) {
         check(helper, 1, Blocks.STONE, Bendability.BENDABLE, true, true);
         check(helper, 2, Blocks.DEEPSLATE, Bendability.BENDABLE, true, true);
@@ -29,7 +29,7 @@ public class EarthMatterGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_matter")
     public static void blockEntitiesNeverBend(GameTestHelper helper) {
         check(helper, 1, Blocks.CHEST, Bendability.NEVER, false, false);
         // suspicious sand IS tagged bendable (Task 1 ruling) but carries a block entity: the code
@@ -38,7 +38,7 @@ public class EarthMatterGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_matter")
     public static void netheriteNeverBendsEvenForMetalbenders(GameTestHelper helper) {
         check(helper, 1, Blocks.NETHERITE_BLOCK, Bendability.NEVER, false, false);
         // the NEVER result must come from the platinum tag, not from the block being untagged
@@ -49,7 +49,7 @@ public class EarthMatterGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_matter")
     public static void unbendableBlocksNeverBend(GameTestHelper helper) {
         check(helper, 1, Blocks.BEDROCK, Bendability.NEVER, false, false);
         check(helper, 2, Blocks.OBSIDIAN, Bendability.NEVER, false, false);
@@ -61,21 +61,21 @@ public class EarthMatterGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_matter")
     public static void ironIsForMetalbendersOnly(GameTestHelper helper) {
         check(helper, 1, Blocks.IRON_BLOCK, Bendability.METAL, false, true);
         check(helper, 2, Blocks.RAW_IRON_BLOCK, Bendability.METAL, false, true);
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_matter")
     public static void untaggedBlocksNeverBend(GameTestHelper helper) {
         check(helper, 1, Blocks.OAK_PLANKS, Bendability.NEVER, false, false);
         helper.succeed();
     }
 
     /** P-30: glass is bendable matter (earth spec line 27) though a weak ground surface. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "earth_matter")
     public static void glassIsBendableMatterButPanesAreNot(GameTestHelper helper) {
         check(helper, 1, Blocks.GLASS, Bendability.BENDABLE, true, true);
         check(helper, 2, Blocks.RED_STAINED_GLASS, Bendability.BENDABLE, true, true);
