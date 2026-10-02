@@ -52,10 +52,16 @@ public final class EarthJournalEvents {
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
         for (ServerLevel level : event.getServer().getAllLevels()) {
-            int restored = EarthEditJournal.get(level).recoverOnLoad(level);
-            if (restored > 0) {
-                AvatarBending.LOGGER.info("Earth journal: rolled back {} block(s) left by an interrupted"
-                        + " or borrowed edit in {}", restored, level.dimension().location());
+            // A failure in one dimension (or a poison entry) must never abort boot or the other levels.
+            try {
+                int restored = EarthEditJournal.get(level).recoverOnLoad(level);
+                if (restored > 0) {
+                    AvatarBending.LOGGER.info("Earth journal: rolled back {} block(s) left by an interrupted"
+                            + " or borrowed edit in {}", restored, level.dimension().location());
+                }
+            } catch (Exception ex) {
+                AvatarBending.LOGGER.error("Earth journal: boot recovery failed in {}; continuing",
+                        level.dimension().location(), ex);
             }
         }
     }

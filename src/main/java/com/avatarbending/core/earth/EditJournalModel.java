@@ -2,6 +2,7 @@ package com.avatarbending.core.earth;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.LongToIntFunction;
 import java.util.function.Predicate;
 
 /**
@@ -21,7 +23,23 @@ public final class EditJournalModel<P> {
     /** Expiry of a permanent operation: it is never restored by time, unload or shutdown. */
     public static final long NEVER = -1L;
 
-    public record Entry<P>(long pos, long chunk, P payload) {}
+    /** {@code abilityId} is diagnostic only (which cast made the edit); null when unknown. */
+    public record Entry<P>(long pos, long chunk, P payload, String abilityId) {
+        public Entry(long pos, long chunk, P payload) {
+            this(pos, chunk, payload, null);
+        }
+    }
+
+    /**
+     * Restore order for a group of entries given newest-first: lowest Y first (supports return
+     * before the gravity blocks they carry), stable, so entries at the same Y - and in particular
+     * every entry at one position - stay newest-first.
+     */
+    public static <P> List<Entry<P>> supportsFirst(List<Entry<P>> newestFirst, LongToIntFunction yOf) {
+        List<Entry<P>> sorted = new ArrayList<>(newestFirst);
+        sorted.sort(Comparator.comparingInt(e -> yOf.applyAsInt(e.pos()))); // List.sort is stable
+        return sorted;
+    }
 
     public static final class Op<P> {
         private final long id;
@@ -53,6 +71,11 @@ public final class EditJournalModel<P> {
             Collections.reverse(r);
             return r;
         }
+
+        /** The order this operation must be unwound in: newest first, then supports before what they carry. */
+        public List<Entry<P>> restoreOrder(LongToIntFunction yOf) {
+            return supportsFirst(restoreOrder(), yOf);
+        }
     }
 
     private final LinkedHashMap<Long, Op<P>> ops = new LinkedHashMap<>();
@@ -70,7 +93,7 @@ public final class EditJournalModel<P> {
     public boolean record(long opId, long pos, long chunk, P payload, int capPerPlayer) {
         Op<P> op = ops.get(opId);
         if (op == null || op.complete) return false;
-        op.entries.add(new Entry<>(pos, chunk, payload));
+        op.entries.add(new Entry<>(pos, chunk, payload, op.abilityId));
         adjust(op, 1);
         evictPermanent(op.owner, Math.max(0, capPerPlayer), opId);
         return true;
@@ -88,13 +111,14 @@ public final class EditJournalModel<P> {
         if (count <= 0) return taken;
         for (Op<P> op : newestFirst()) {
             if (taken.size() >= count) break;
-            if (op.owner.equals(owner)) taken.add(op);
+            if (op.complete && op.owner.equals(owner)) taken.add(op); // never an op still being recorded
         }
         taken.forEach(this::remove);
         return taken;
     }
 
     public List<Op<P>> takeExpired(long now) {
+        if (liveCounts.isEmpty()) return new ArrayList<>(); // no reverting entries anywhere
         return select(op -> op.complete && op.reverting() && op.expiryTick <= now);
     }
 
@@ -106,9 +130,10 @@ public final class EditJournalModel<P> {
         return select(op -> !op.complete || op.reverting());
     }
 
-    /** Removes and returns (newest first) every reverting entry in one chunk. */
-    public List<Entry<P>> takeRevertingInChunk(long chunk) {
+    /** Removes and returns every reverting entry in one chunk, in {@link #supportsFirst} order. */
+    public List<Entry<P>> takeRevertingInChunk(long chunk, LongToIntFunction yOf) {
         List<Entry<P>> taken = new ArrayList<>();
+        if (liveCounts.isEmpty()) return taken; // no reverting entries anywhere
         for (Op<P> op : newestFirst()) {
             if (!op.reverting()) continue;
             for (int i = op.entries.size() - 1; i >= 0; i--) {
@@ -121,7 +146,7 @@ public final class EditJournalModel<P> {
             }
             if (op.complete && op.entries.isEmpty()) ops.remove(op.id);
         }
-        return taken;
+        return supportsFirst(taken, yOf);
     }
 
     public Set<Long> revertingChunks() {
@@ -145,11 +170,12 @@ public final class EditJournalModel<P> {
     /** Load path: re-inserts an operation exactly as saved. */
     public void restore(long id, UUID owner, String abilityId, long expiryTick, boolean complete,
                         List<Entry<P>> entries) {
+        nextId = Math.max(nextId, id + 1);
+        if (complete && entries.isEmpty()) return; // nothing to keep; matches end()'s discard of empty ops
         Op<P> op = new Op<>(id, owner, abilityId, expiryTick, complete);
-        op.entries.addAll(entries);
+        for (Entry<P> e : entries) op.entries.add(new Entry<>(e.pos(), e.chunk(), e.payload(), abilityId));
         ops.put(id, op);
         adjust(op, op.entries.size());
-        nextId = Math.max(nextId, id + 1);
     }
 
     public void restoreNextId(long saved) {

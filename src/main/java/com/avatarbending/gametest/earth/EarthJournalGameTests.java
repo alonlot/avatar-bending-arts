@@ -114,6 +114,31 @@ public class EarthJournalGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", batch = "earth_journal")
+    public static void aPoisonEntryIsSkippedAndTheRestOfTheUndoStillRuns(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        EarthEditJournal journal = new EarthEditJournal();
+        UUID owner = UUID.randomUUID();
+        BlockPos relGood = new BlockPos(2, 1, 2);
+        BlockPos good = helper.absolutePos(relGood);
+        BlockPos relPoison = new BlockPos(4, 1, 2);
+        BlockPos poison = helper.absolutePos(relPoison);
+        helper.setBlock(relGood, Blocks.STONE);
+
+        long op = journal.beginOperation(owner, ABILITY, EditJournalModel.NEVER);
+        helper.setBlock(relGood, Blocks.AIR);
+        journal.record(op, good, Blocks.STONE.defaultBlockState(), null, Blocks.AIR.defaultBlockState());
+        // Poison: a null old state matches the air at its position, then throws inside setBlock.
+        journal.record(op, poison, null, null, Blocks.AIR.defaultBlockState());
+        journal.endOperation(op);
+
+        int restored = journal.undo(level, owner, 1);
+        helper.assertTrue(restored == 1, "the poison entry is skipped, the good one restored; restored " + restored);
+        helper.assertTrue(level.getBlockState(good).is(Blocks.STONE), "entries after a poison entry must still restore");
+        helper.assertTrue(journal.entries(owner) == 0, "a poison entry must not stay in the journal to loop on");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", batch = "earth_journal", timeoutTicks = 200)
     public static void borrowedEditRevertsOnExpiryThroughTheLevelTick(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -121,20 +146,20 @@ public class EarthJournalGameTests {
         UUID owner = UUID.randomUUID();
         BlockPos rel = new BlockPos(5, 1, 5);
         BlockPos pos = helper.absolutePos(rel);
-        helper.setBlock(rel, Blocks.GRAVEL);
-        BlockState gravel = level.getBlockState(pos);
+        helper.setBlock(rel, Blocks.CLAY); // not gravity-affected
+        BlockState clay = level.getBlockState(pos);
 
         long op = journal.beginOperation(owner, "avatarbending:earth_wall", level.getGameTime() + 40);
         helper.setBlock(rel, Blocks.AIR);
-        journal.record(op, pos, gravel, null, Blocks.AIR.defaultBlockState());
+        journal.record(op, pos, clay, null, Blocks.AIR.defaultBlockState());
         journal.endOperation(op);
         helper.assertTrue(journal.liveEntries(owner) == 1, "a borrowed edit is a live entry");
 
-        helper.runAfterDelay(10, () -> helper.assertTrue(level.getBlockState(pos).isAir(),
+        // Expiry is +40 and the level tick only checks when gameTime % 20 == 0, so nothing can revert by +30.
+        helper.runAfterDelay(30, () -> helper.assertTrue(level.getBlockState(pos).isAir(),
                 "a borrowed edit must not revert before its expiry"));
         helper.succeedWhen(() -> {
-            helper.assertTrue(helper.getTick() > 10, "wait past the early check");
-            helper.assertTrue(level.getBlockState(pos) == gravel, "borrowed gravel must come back on expiry");
+            helper.assertTrue(level.getBlockState(pos) == clay, "borrowed clay must come back on expiry");
             helper.assertTrue(journal.liveEntries(owner) == 0, "expired entries leave the journal");
         });
     }
