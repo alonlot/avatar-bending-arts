@@ -16,6 +16,7 @@ public final class WaterRegistries {
         WaterItems.ITEMS.register(modBus);
         WaterEntities.ENTITIES.register(modBus);
         WaterSounds.SOUNDS.register(modBus);
+        WaterParticles.PARTICLES.register(modBus);
         WaterCreativeTab.TABS.register(modBus);
         AvatarBending.LOGGER.info("Water registries registered: blocks={}, block_entities={}, items={}, "
                         + "entities={}, sounds={}, tabs={}",
