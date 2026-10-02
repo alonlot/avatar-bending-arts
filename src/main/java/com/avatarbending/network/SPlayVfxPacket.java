@@ -44,7 +44,8 @@ import java.util.function.Supplier;
  *                  of a frozen world-space snapshot.
  * @param abilityId which ability produced this effect.
  * @param castStart true only for a spec the CASTING PLAYER'S emitter ({@link ServerVfxEmitter#play})
- *                  sent at the moment of the cast: the client animation hook (Plan 1C's
+ *                  sent at the moment of the cast (while {@code AbilityCaster.tryCast} is running
+ *                  the ability's {@code execute}; a later play from a channelled ability is false): the client animation hook (Plan 1C's
  *                  {@code CastAnimations.onCast}) treats it as the start of the cast (release
  *                  clip, strike delay). False for anything an entity emits later
  *                  ({@link EntityVfxEmitter}: a fireball's impact or fizzle), which must never
@@ -52,6 +53,21 @@ import java.util.function.Supplier;
  *                  decoder has nothing to bound.
  */
 public record SPlayVfxPacket(int casterId, ResourceLocation abilityId, VfxSpec spec, boolean castStart) {
+
+    /**
+     * The packet the casting PLAYER'S emitter sends. {@code castWindowOpen} is whether the player is
+     * inside their cast right now ({@code AnimationSync.isCastWindowOpen}): only then is it the cast
+     * start (m1). Package-private so a unit test can pin both states without a server.
+     */
+    static SPlayVfxPacket fromPlayer(int casterId, ResourceLocation abilityId, VfxSpec spec,
+                                     boolean castWindowOpen) {
+        return new SPlayVfxPacket(casterId, abilityId, spec, castWindowOpen);
+    }
+
+    /** The packet an ENTITY's (construct) emitter sends: never a cast start (R29). */
+    static SPlayVfxPacket fromEntity(int anchorId, ResourceLocation abilityId, VfxSpec spec) {
+        return new SPlayVfxPacket(anchorId, abilityId, spec, false);
+    }
 
     public static void encode(SPlayVfxPacket msg, FriendlyByteBuf buf) {
         buf.writeVarInt(msg.casterId());

@@ -2,6 +2,7 @@ package com.avatarbending.network;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.primitive.AnimationPhase;
+import com.avatarbending.primitive.CastWindow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.PacketDistributor;
 
@@ -21,6 +22,8 @@ import java.util.WeakHashMap;
  */
 public final class AnimationSync {
     private static final Map<ServerPlayer, int[]> VFX_EMISSIONS = new WeakHashMap<>();
+    /** Casters currently inside {@code ServerAbility.execute} (m1); see {@link CastWindow}. */
+    private static final CastWindow<ServerPlayer> CAST_WINDOW = new CastWindow<>();
 
     private AnimationSync() {}
 
@@ -37,6 +40,25 @@ public final class AnimationSync {
         if (player.connection == null) return;
         Net.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
                 new SPlayAnimationPacket(player.getId(), abilityId, phase));
+    }
+
+    /**
+     * Opens {@code player}'s cast window; {@code AbilityCaster.tryCast} calls it just before
+     * {@code execute} and {@link #closeCast} in a finally right after. While it is open the
+     * player's emitter marks its specs as the cast start ({@code SPlayVfxPacket.castStart}); a
+     * spec emitted on any later tick (a channelled pulse, a delayed detonation) is not one.
+     */
+    public static void openCast(ServerPlayer player) {
+        CAST_WINDOW.open(player);
+    }
+
+    public static void closeCast(ServerPlayer player) {
+        CAST_WINDOW.close(player);
+    }
+
+    /** True only while {@code player}'s ability is executing (the cast moment). */
+    public static boolean isCastWindowOpen(ServerPlayer player) {
+        return CAST_WINDOW.isOpen(player);
     }
 
     /** Called once per VfxSpec the server emits for {@code player} (ServerVfxEmitter). */

@@ -6,6 +6,7 @@ import com.avatarbending.ability.CastRules;
 import com.avatarbending.ability.ServerAbility;
 import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.BenderState;
+import com.avatarbending.network.AnimationSync;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -32,8 +33,15 @@ public final class AbilityCaster {
         if (!state.chi().spend(CastRules.chiCost(ability, charge))) return false;
 
         state.cooldowns().set(ability.id(), ability.cooldownTicks());
-        ability.execute(new AbilityContext(player, state, charge,
-                new ResourceLocation(ability.id())));
+        // The cast window (m1): specs the player's emitter sends while execute runs are the cast
+        // start; ones a channelled ability sends on later ticks are not.
+        AnimationSync.openCast(player);
+        try {
+            ability.execute(new AbilityContext(player, state, charge,
+                    new ResourceLocation(ability.id())));
+        } finally {
+            AnimationSync.closeCast(player);
+        }
         // A player with no connection (mid-disconnect, or a detached GameTest player) has nothing
         // to sync to; same guard as ServerVfxEmitter.
         if (player.connection != null) BenderCapability.sync(player);

@@ -71,9 +71,11 @@ public record ServerVfxEmitter(ServerPlayer player, ResourceLocation abilityId) 
 
     @Override
     public void play(VfxSpec spec) {
+        ServerVfxHandle.requirePlayable(spec); // a rejected spec was not emitted, so it is not counted
         AnimationSync.noteVfxEmitted(player); // Plan 1C (P13): counts casts that emitted an effect
-        ServerVfxHandle.requirePlayable(spec);
-        send(new SPlayVfxPacket(player.getId(), abilityId, spec, true));
+        // castStart only inside the cast itself (m1): a later play from a channelled ability that
+        // kept its context must not restart the release clip.
+        send(SPlayVfxPacket.fromPlayer(player.getId(), abilityId, spec, AnimationSync.isCastWindowOpen(player)));
     }
 
     /** Sustained, world space (Plan 1D task F4). */
