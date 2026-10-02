@@ -5,10 +5,8 @@ import com.avatarbending.entity.fire.BlazingRingConstruct;
 import com.avatarbending.entity.fire.FireBladeDiscConstruct;
 import com.avatarbending.entity.fire.FireDartConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
-import com.avatarbending.entity.fire.FireballVolleyConstruct;
-
-    /**
 import com.avatarbending.entity.fire.FireWhipConstruct;
+import com.avatarbending.entity.fire.FireballVolleyConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.eventbus.api.IEventBus;

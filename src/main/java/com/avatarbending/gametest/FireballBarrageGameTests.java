@@ -134,7 +134,7 @@ public class FireballBarrageGameTests {
     // volley construct never throws the later jabs (fewer than 5 distinct darts) or throws them all
     // on one tick (the spread of first-seen ticks collapses).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireballbarrage")
     public static void theVolleyIsThrownOverTicksNotAllAtOnce(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstopZ(helper);
@@ -167,7 +167,7 @@ public class FireballBarrageGameTests {
     // FireProjectileConstruct.hitEntity stops zeroing invulnerableTime, if the damage source is not
     // FireDamage (type/causing check), or if PRIMARY.igniteSeconds becomes > 0 (isOnFire).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireballbarrage")
     public static void everyDartLandsItsOwnFireDamageHitAndTheStackingIsNotSwallowed(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstopZ(helper);
@@ -206,7 +206,7 @@ public class FireballBarrageGameTests {
     // The primary's darts burn out on a flammable wall: no fire anywhere. (The scatter below does.)
     // Red if PRIMARY.blockBudget() > 0 or FireDartConstruct.ignitesBlocks() stops checking the budget.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireballbarrage")
     public static void thePrimaryStartsNoFiresOnAFlammableWall(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         for (int x = 0; x < WIDTH; x++) {
@@ -234,7 +234,7 @@ public class FireballBarrageGameTests {
     // (fewer than three distinct columns), or the impact seed ignores the hit face (no fire in the
     // layer in front of the wall).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireballbarrage")
     public static void theScatterLightsAFlammableWallInSeveralColumns(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         for (int x = 0; x < WIDTH; x++) {
@@ -262,7 +262,7 @@ public class FireballBarrageGameTests {
     // Red if FireballBarrageCurve.fanYawDegrees returns 0 or the fan half-angle is not applied
     // (scatter spread collapses), or the primary gains a fan (its spread exceeds 0.1).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireballbarrage")
     public static void theScatterFansOutAndThePrimaryStaysInATightCone(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstopZ(helper);
@@ -297,7 +297,7 @@ public class FireballBarrageGameTests {
     // Red if SCATTER.igniteSeconds() is 0 or FireProjectileConstruct.hitEntity stops igniting on a
     // landed hit.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireballbarrage")
     public static void theScatterIgnitesACreatureItHits(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstopZ(helper);
@@ -323,7 +323,7 @@ public class FireballBarrageGameTests {
     // (frames end at 0), ignites without checking the hit landed (isOnFire), or the dart's attack
     // is not recorded (no sources).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireballbarrage")
     public static void aRefusedDartHitDoesNothingAndRestoresTheTargetsHurtFrames(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstopZ(helper);
@@ -353,7 +353,7 @@ public class FireballBarrageGameTests {
     // Red if FireballVolleyConstruct captures the look at cast time (every dart flies +Z), or
     // aims from a stale position.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireballbarrage")
     public static void theLaterJabsFollowTheCastersAim(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstopZ(helper);
@@ -379,7 +379,7 @@ public class FireballBarrageGameTests {
     // and no dart beyond jab 0 ever appears; the volley construct removes itself.
     // Red if FireballVolleyConstruct.constructTick stops checking owner.isAlive().
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireballbarrage")
     public static void aDeadCastersVolleyStops(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstopZ(helper);
@@ -411,7 +411,7 @@ public class FireballBarrageGameTests {
     // Red if FireballVolleyConstruct.shouldBeSaved() stops returning false or the
     // construct outlives its last jab (still present after the volley).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireballbarrage")
     public static void theVolleyConstructIsNeverSavedAndEndsWithTheVolley(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstopZ(helper);
@@ -435,7 +435,7 @@ public class FireballBarrageGameTests {
     // Red if execute stops calling ctx.vfx().play (count 0), or the later jabs use the player
     // emitter (count > 1).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireballbarrage")
     public static void eachCastEmitsExactlyOneCastTimeEffect(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstopZ(helper);
@@ -461,7 +461,7 @@ public class FireballBarrageGameTests {
     // the family root is learned. Red if the variant is refused by the family check, the primary's
     // cooldown also blocks the variant, or the chi costs are not charged.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireballbarrage")
     public static void cooldownsAreSeparatePerVariantAndEachSpendsItsOwnChi(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstopZ(helper);

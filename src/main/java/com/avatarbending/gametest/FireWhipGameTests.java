@@ -94,7 +94,7 @@ public class FireWhipGameTests {
     // anything (isOnFire / fire in the area), the cast drops its ctx.vfx().play (emission count),
     // or FireWhip.execute stops spawning the construct (the lash count).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void lashHurtsACreatureInLineAfterUnfurlingAndBurnsNothing(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         helper.setBlock(1, 1, 5, Blocks.OAK_PLANKS);
@@ -133,7 +133,7 @@ public class FireWhipGameTests {
     // Red if: arcTouchesBox returns true unconditionally or loses its radius (a bystander is hurt),
     // or the lash stops hitting at all (the control target).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void lashHurtsOnlyWhatItCrosses(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 6, 0f, 0f);
@@ -161,7 +161,7 @@ public class FireWhipGameTests {
     // never reads ctx.charge() (the charged creature stays unhurt), or the tap reach grows (the
     // tap creature is hurt).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void holdingLongerMakesTheLashReachFurther(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer tapCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -188,7 +188,7 @@ public class FireWhipGameTests {
     // Red if: FireWhipConstruct.sweep stops setting `grabbed`, pull() stops applying the tether
     // velocity (the creature does not move), or FireWhip passes pulls=false (no grab).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void lashGrabsTheFirstCreatureItHurtsAndPullsItToTheCaster(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -218,7 +218,7 @@ public class FireWhipGameTests {
     // Red if sweep grabs the last/every creature instead of the nearest (the far one moves, or the
     // near one does not).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void onlyTheNearestCreatureOnTheLashIsGrabbed(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -242,7 +242,7 @@ public class FireWhipGameTests {
     // attacked exactly once, takes nothing and is not dragged.
     // Red if sweep grabs on any struck creature rather than only when damageOnce LANDED.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void aRefusedHitDoesNotGrab(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -277,7 +277,7 @@ public class FireWhipGameTests {
     // owner): the recorded source is no longer avatarbending:fire_bending / is_fire, and the blaze
     // takes damage.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void lashIsFireBendingDamageNamingTheCasterAndABlazeIgnoresIt(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -318,7 +318,7 @@ public class FireWhipGameTests {
     // and is exactly reach blocks away in the open.
     // Red if reachPoint stops clipping blocks (the walled tip passes the wall).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void theLashTipStopsAtTheFirstWall(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         for (int x = 1; x <= 3; x++) {
@@ -344,7 +344,7 @@ public class FireWhipGameTests {
     // Red if FireWhipConstruct.canSee is removed from sweep (the walled creature is hurt), or the
     // direct spawn stops hurting at all (the control).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void aLashCannotHurtACreatureBehindACover(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         for (int x = 1; x <= 3; x++) {
@@ -376,7 +376,7 @@ public class FireWhipGameTests {
     // Red if: BARRAGE_LASHES shrinks or the fan step changes (an outer creature is spared), the
     // construct sweeps only lash 0, or FireWhipBarrage drops its ctx.vfx().play (emission count).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void theBarrageBlanketsAnArea(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
@@ -414,7 +414,7 @@ public class FireWhipGameTests {
     // R: no pull. A knockback-immune creature straight ahead is hurt by the barrage but not moved.
     // Red if FireWhipBarrage passes pulls=true (the creature is dragged toward the caster).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void theBarrageHurtsButDoesNotPull(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -439,7 +439,7 @@ public class FireWhipGameTests {
     // Red if the dedup is lost: FireWhipConstruct.sweep calling hurt() per lash/tick instead of
     // damageOnce, or one construct per lash (a second attack is recorded).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void theBarrageHurtsEachCreatureExactlyOnce(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -468,7 +468,7 @@ public class FireWhipGameTests {
     // Red if FireWhipConstruct.finish() / the `!striking && grabbed == null` end is removed (the
     // L lash lingers for the whole pull window), or life is not LASH_TICKS for the barrage.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void theLashLivesAFewTicksThenIsGone(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer lash = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -494,7 +494,7 @@ public class FireWhipGameTests {
     // Red if chiCost() changes (exact amount), cooldownTicks() becomes 0, or requiredTier() drops to
     // NOVICE (the Novice cast is accepted).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void lashSpendsChiHasACooldownAndNeedsAdept(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -522,7 +522,7 @@ public class FireWhipGameTests {
     // own variant id, its own cooldown) is still available right after.
     // Red if chiCost() / cooldownTicks() change, or the cooldown were shared across the family.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void barrageSpendsChiAndKeepsItsOwnCooldown(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -546,7 +546,7 @@ public class FireWhipGameTests {
     // Red if FireEntities.FIRE_WHIP is not the type spawned, or a key is lost in addAdditionalSaveData /
     // readAdditionalSaveData (the copy differs), or the empty-tips guard is removed.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firewhip")
     public static void theWhipSurvivesSaveAndLoad(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
