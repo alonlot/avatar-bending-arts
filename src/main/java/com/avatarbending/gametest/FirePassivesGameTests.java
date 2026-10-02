@@ -11,6 +11,8 @@ import com.avatarbending.core.fire.FireChiSampler;
 import com.avatarbending.core.fire.FireDamage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -257,6 +259,89 @@ public class FirePassivesGameTests {
         helper.assertTrue(fireBlocksInTestArea(helper) == before,
                 "only a firebender fans the flame (fires " + before + " -> "
                         + fireBlocksInTestArea(helper) + ")");
+        helper.succeed();
+    }
+
+    /**
+     * Fan the Flame obeys the {@code doFireTick} game rule: with it off a pulse next to a flame
+     * places nothing; back on, the same pulse spreads (the control that proves the setup could
+     * spread). The rule is restored in a finally. Goes red if
+     * {@code FanTheFlameHandler.spread} drops its {@code mayScan(RULE_DOFIRETICK)} check.
+     */
+    @GameTest(template = "empty", batch = "firepassives")
+    public static void fanTheFlameRespectsTheDoFireTickRule(GameTestHelper helper) {
+        buildBurningWall(helper);
+        ServerPlayer player = spawnCaster(helper, 5, 1, 3, 0f, 0f);
+        BenderData.of(player).resolve().orElseThrow().state().forceElement(Element.FIRE);
+        GameRules.BooleanValue rule = helper.getLevel().getGameRules().getRule(GameRules.RULE_DOFIRETICK);
+        boolean previous = rule.get();
+        int before = fireBlocksInTestArea(helper);
+        try {
+            rule.set(false, helper.getLevel().getServer());
+            player.tickCount = 40;
+            FanTheFlameHandler.pulse(endTick(player));
+            helper.assertTrue(fireBlocksInTestArea(helper) == before,
+                    "doFireTick=false: a pulse must not place fire (fires " + before + " -> "
+                            + fireBlocksInTestArea(helper) + ")");
+
+            rule.set(true, helper.getLevel().getServer());
+            FanTheFlameHandler.pulse(endTick(player));
+            helper.assertTrue(fireBlocksInTestArea(helper) > before,
+                    "control: with doFireTick back on the same pulse must spread");
+        } finally {
+            rule.set(previous, helper.getLevel().getServer());
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Fan the Flame never lights a cell above an infiniburn block. Control first: a lone flame on a
+     * stone floor spreads onto the floor cells beside it. Then the same flame on a NETHERRACK floor
+     * (infiniburn_overworld): every neighbouring cell has netherrack below it and none is lit; the
+     * cells above the flame cannot hold fire (nothing flammable, no sturdy floor), so the pulse
+     * places exactly nothing. Goes red if {@code FanTheFlameHandler.spread} stops asking
+     * {@code mayLight(infiniburnFloor, ...)} (permanent fire appears on the netherrack).
+     */
+    @GameTest(template = "empty", batch = "firepassives")
+    public static void fanTheFlameSkipsCellsAboveInfiniburnBlocks(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        helper.setBlock(5, 1, 5, Blocks.FIRE);
+        ServerPlayer player = spawnCaster(helper, 5, 1, 1, 0f, 0f);
+        BenderData.of(player).resolve().orElseThrow().state().forceElement(Element.FIRE);
+        player.tickCount = 40;
+        FanTheFlameHandler.pulse(endTick(player));
+        helper.assertTrue(fireBlocksInTestArea(helper) > 1,
+                "control: on a stone floor the flame must spread to the floor beside it");
+
+        buildFloor(helper, Blocks.NETHERRACK);
+        helper.setBlock(5, 1, 5, Blocks.FIRE);
+        helper.assertTrue(fireBlocksInTestArea(helper) == 1, "setup: exactly one flame on the netherrack");
+        FanTheFlameHandler.pulse(endTick(player));
+        helper.assertTrue(fireBlocksInTestArea(helper) == 1,
+                "no fire may be spread onto netherrack (fires now " + fireBlocksInTestArea(helper) + ")");
+        helper.succeed();
+    }
+
+    /**
+     * Fan the Flame never lights a cell a living creature stands in (it would be set alight with
+     * the bender's own cell as the worst case; the harness caster is not in the level, so a husk
+     * stands in for the bender). The husk stands on the NORTH neighbour of the flame, the first cell
+     * the scan tries; spreading still works elsewhere (control). Goes red if the occupancy check
+     * ({@code mayLight(.., occupied)}) is dropped from {@code FanTheFlameHandler.spread}.
+     */
+    @GameTest(template = "empty", batch = "firepassives")
+    public static void fanTheFlameNeverLightsACellACreatureStandsIn(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        helper.setBlock(5, 1, 5, Blocks.FIRE);
+        helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(5, 1, 4));
+        ServerPlayer player = spawnCaster(helper, 5, 1, 1, 0f, 0f);
+        BenderData.of(player).resolve().orElseThrow().state().forceElement(Element.FIRE);
+        player.tickCount = 40;
+        FanTheFlameHandler.pulse(endTick(player));
+        helper.assertTrue(!helper.getBlockState(new BlockPos(5, 1, 4)).is(BlockTags.FIRE),
+                "the cell the husk stands in must not be lit");
+        helper.assertTrue(fireBlocksInTestArea(helper) > 1,
+                "control: the pulse still spreads to free cells");
         helper.succeed();
     }
 }

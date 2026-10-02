@@ -10,6 +10,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -27,6 +30,12 @@ import net.minecraftforge.fml.common.Mod;
  * bender as actor, no block entities touched, nothing dropped). The edit face is the direction
  * from the burning block to the new fire (the new fire sits against the fire it spreads from),
  * per the hit-face rule (R-D).
+ *
+ * <p>Vanilla fire manners (Plan 1D final review): the passive does nothing while the
+ * {@code doFireTick} game rule is off; it never lights a cell whose floor is an infiniburn block
+ * (netherrack and friends - that fire would never burn out); and it never lights a cell a living
+ * creature stands in, so it cannot ignite the bender's own cell. The decisions are in
+ * {@link FanTheFlameRules#mayScan} / {@link FanTheFlameRules#mayLight}.
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class FanTheFlameHandler {
@@ -45,6 +54,7 @@ public final class FanTheFlameHandler {
     }
 
     private static void spread(ServerLevel level, ServerPlayer player) {
+        if (!FanTheFlameRules.mayScan(level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK))) return;
         int radius = FanTheFlameRules.RADIUS;
         BlockEditBudget budget = new BlockEditBudget(FanTheFlameRules.MAX_SPREAD_PER_PULSE);
         BlockPos center = player.blockPosition();
@@ -55,7 +65,13 @@ public final class FanTheFlameHandler {
             if (!level.hasChunkAt(pos) || !level.getBlockState(pos).is(BlockTags.FIRE)) continue;
             for (Direction dir : Direction.values()) {
                 if (budget.exhausted()) return;
-                FireWorldEdit.ignite(level, player, pos.relative(dir), dir, budget);
+                BlockPos target = pos.relative(dir);
+                if (!level.getBlockState(target).isAir()) continue; // cheap exit before the entity query
+                boolean infiniburnFloor = level.getBlockState(target.below()).is(level.dimensionType().infiniburn());
+                boolean occupied = !level.getEntitiesOfClass(LivingEntity.class, new AABB(target),
+                        e -> e.isAlive() && !e.isSpectator()).isEmpty();
+                if (!FanTheFlameRules.mayLight(infiniburnFloor, occupied)) continue;
+                FireWorldEdit.ignite(level, player, target, dir, budget);
             }
         }
     }
