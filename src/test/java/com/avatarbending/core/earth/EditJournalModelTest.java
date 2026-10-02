@@ -139,7 +139,7 @@ class EditJournalModelTest {
         m.end(perm);
 
         assertEquals(Set.of(CHUNK_A, CHUNK_B), m.revertingChunks());
-        List<Entry<String>> taken = m.takeRevertingInChunk(CHUNK_A);
+        List<Entry<String>> taken = m.takeRevertingInChunk(CHUNK_A, p -> 0);
         assertEquals(List.of("a2", "a1"), taken.stream().map(Entry::payload).toList());
         assertEquals(1, m.liveEntries(ALICE));
         assertEquals(2, m.entries(ALICE));
@@ -166,5 +166,59 @@ class EditJournalModelTest {
         long next = m.begin(BOB, "avatarbending:earth_wall", NEVER);
         assertTrue(next > 7L, "ids must never be reused after a load, got " + next);
         assertEquals(1, m.entries(ALICE));
+    }
+
+    /** Test positions encode Y as pos / 100, so "205" is height 2. */
+    private static final java.util.function.LongToIntFunction Y = p -> (int) (p / 100);
+
+    private static long opAt(EditJournalModel<String> m, long expiry, long chunk, long[] positions, String... payloads) {
+        long id = m.begin(ALICE, "avatarbending:earth_wall", expiry);
+        for (int i = 0; i < positions.length; i++) m.record(id, positions[i], chunk, payloads[i], BIG);
+        m.end(id);
+        return id;
+    }
+
+    @Test
+    void supportsFirstSortsLowYFirstButKeepsNewestFirstAtOnePosition() {
+        // inserted oldest -> newest: A (y2), B (y1), C (y2 again); newest first = C, B, A
+        EditJournalModel<String> m = model();
+        opAt(m, NEVER, CHUNK_A, new long[] {205, 105, 205}, "A", "B", "C");
+        List<String> order = m.ops().get(0).restoreOrder(Y).stream().map(Entry::payload).toList();
+        assertEquals(List.of("B", "C", "A"), order);
+    }
+
+    @Test
+    void supportsFirstIsStableAcrossEqualHeights() {
+        EditJournalModel<String> m = model();
+        opAt(m, NEVER, CHUNK_A, new long[] {301, 302, 303}, "x", "y", "z");
+        List<String> order = m.ops().get(0).restoreOrder(Y).stream().map(Entry::payload).toList();
+        assertEquals(List.of("z", "y", "x"), order);
+    }
+
+    @Test
+    void chunkTakeIsSortedSupportsFirstAcrossOperations() {
+        EditJournalModel<String> m = model();
+        opAt(m, 500L, CHUNK_A, new long[] {400, 100}, "sand-old", "dirt-old");
+        opAt(m, 500L, CHUNK_A, new long[] {300, 200}, "sand-new", "dirt-new");
+        List<String> order = m.takeRevertingInChunk(CHUNK_A, Y).stream().map(Entry::payload).toList();
+        assertEquals(List.of("dirt-old", "dirt-new", "sand-new", "sand-old"), order);
+    }
+
+    @Test
+    void takeNewestSkipsOperationsThatAreStillBeingRecorded() {
+        EditJournalModel<String> m = model();
+        long done = op(m, ALICE, NEVER, BIG, "done");
+        long inFlight = m.begin(ALICE, "avatarbending:earth_wave", NEVER);
+        m.record(inFlight, 9, CHUNK_A, "half", BIG);
+        List<Op<String>> taken = m.takeNewest(ALICE, 5);
+        assertEquals(List.of(done), taken.stream().map(Op::id).toList());
+        assertEquals(1, m.opCount());
+    }
+
+    @Test
+    void entriesRememberWhichAbilityMadeThem() {
+        EditJournalModel<String> m = model();
+        op(m, ALICE, NEVER, BIG, "a");
+        assertEquals("avatarbending:earth_wall", m.ops().get(0).entries().get(0).abilityId());
     }
 }

@@ -19,6 +19,8 @@ public final class EarthConfig {
     public static final String FILE_NAME = "avatarbending-earth-server.toml";
     public static final int DEFAULT_BORROWED_DURATION_TICKS = 1200;
     public static final int DEFAULT_JOURNAL_CAP_PER_PLAYER = 4096;
+    /** Upper bound: each entry holds two BlockStates and maybe NBT, in memory and in the saved file. */
+    public static final int MAX_JOURNAL_CAP_PER_PLAYER = 65_536;
     public static final int DEFAULT_SPRING_DAYS = 8;
     public static final int DEFAULT_YEAR_DAYS = 32;
 
@@ -38,7 +40,7 @@ public final class EarthConfig {
             .comment("Journal entries kept per player. PERMANENT: oldest entries beyond this are forgotten"
                     + " (limits /bending earth undo depth). REVERTING: at this many live entries abilities"
                     + " degrade to construct-only.")
-            .defineInRange("journalCapPerPlayer", DEFAULT_JOURNAL_CAP_PER_PLAYER, 16, 1_000_000);
+            .defineInRange("journalCapPerPlayer", DEFAULT_JOURNAL_CAP_PER_PLAYER, 16, MAX_JOURNAL_CAP_PER_PLAYER);
 
     public static final ForgeConfigSpec.IntValue SPRING_DAYS = BUILDER
             .comment("Spring = the first springDays of every yearDays in-game days (earthbenders gain power).")

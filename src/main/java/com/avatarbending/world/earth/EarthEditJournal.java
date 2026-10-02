@@ -11,6 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
@@ -71,7 +72,9 @@ public final class EarthEditJournal extends SavedData {
 
     /** Call right after the block at {@code pos} was changed from oldState to newState. */
     public void record(long op, BlockPos pos, BlockState oldState, @Nullable CompoundTag oldBeNbt, BlockState newState) {
-        Snapshot snapshot = new Snapshot(oldState, oldBeNbt == null ? null : oldBeNbt.copy(), newState);
+        // What the world actually holds now is what a restore must find (BlockStates are interned).
+        BlockState actualNew = level != null ? level.getBlockState(pos) : newState;
+        Snapshot snapshot = new Snapshot(oldState, oldBeNbt == null ? null : oldBeNbt.copy(), actualNew);
         boolean ok = model.record(op, pos.asLong(), ChunkPos.asLong(pos), snapshot, EarthConfig.journalCapPerPlayer());
         if (!ok) {
             AvatarBending.LOGGER.error("Earth journal: record into unknown or finished operation {} at {}", op, pos);
@@ -86,7 +89,18 @@ public final class EarthEditJournal extends SavedData {
 
     /** Admin undo: the owner's newest {@code count} operations. Returns blocks restored. */
     public int undo(ServerLevel level, UUID owner, int count) {
-        return restoreOps(level, model.takeNewest(owner, count));
+        return restoreOps(bind(level), model.takeNewest(owner, count));
+    }
+
+    /** The journal belongs to one dimension: adopt the first level seen, reject any other. */
+    private ServerLevel bind(ServerLevel passed) {
+        if (this.level == null) {
+            this.level = passed;
+        } else if (this.level != passed) {
+            throw new IllegalArgumentException("Earth journal belongs to " + this.level.dimension().location()
+                    + " but was used with " + passed.dimension().location());
+        }
+        return this.level;
     }
 
     /** REVERTING cap reached: 3B degrades the ability to construct-only. Never true under PERMANENT. */
@@ -98,18 +112,20 @@ public final class EarthEditJournal extends SavedData {
     public int entries(UUID owner) { return model.entries(owner); }
 
     public int restoreExpired(ServerLevel level) {
-        return restoreOps(level, model.takeExpired(level.getGameTime()));
+        ServerLevel lvl = bind(level);
+        return restoreOps(lvl, model.takeExpired(lvl.getGameTime()));
     }
 
     /** Server stop / level unload: reverting entries in chunks that are loaded right now. */
     public int restoreLoadedReverting(ServerLevel level) {
+        ServerLevel lvl = bind(level);
         int restored = 0;
         boolean any = false;
         for (long chunk : List.copyOf(model.revertingChunks())) {
-            if (!level.getChunkSource().hasChunk(ChunkPos.getX(chunk), ChunkPos.getZ(chunk))) continue;
-            for (Entry<Snapshot> e : model.takeRevertingInChunk(chunk)) {
+            if (!lvl.getChunkSource().hasChunk(ChunkPos.getX(chunk), ChunkPos.getZ(chunk))) continue;
+            for (Entry<Snapshot> e : model.takeRevertingInChunk(chunk, EarthEditJournal::yOf)) {
                 any = true;
-                if (restoreEntry(level, BlockPos.of(e.pos()), e.payload())) restored++;
+                if (safeRestoreEntry(lvl, e)) restored++;
             }
         }
         if (any) setDirty();
@@ -118,11 +134,15 @@ public final class EarthEditJournal extends SavedData {
 
     /** ChunkEvent.Unload: write old states straight into the chunk before it is saved. */
     public int restoreUnloadingChunk(LevelChunk chunk) {
-        List<Entry<Snapshot>> entries = model.takeRevertingInChunk(chunk.getPos().toLong());
+        List<Entry<Snapshot>> entries = model.takeRevertingInChunk(chunk.getPos().toLong(), EarthEditJournal::yOf);
         if (entries.isEmpty()) return 0;
         int restored = 0;
         for (Entry<Snapshot> e : entries) {
-            if (restoreIntoChunk(chunk, BlockPos.of(e.pos()), e.payload())) restored++;
+            try {
+                if (restoreIntoChunk(chunk, BlockPos.of(e.pos()), e.payload())) restored++;
+            } catch (Exception ex) {
+                logPoison(e, ex);
+            }
         }
         chunk.setUnsaved(true);
         setDirty();
@@ -131,18 +151,39 @@ public final class EarthEditJournal extends SavedData {
 
     /** Boot: roll back incomplete operations and restore leftover borrowed edits. */
     public int recoverOnLoad(ServerLevel level) {
-        return restoreOps(level, model.takeForRecovery());
+        return restoreOps(bind(level), model.takeForRecovery());
     }
 
-    private int restoreOps(ServerLevel level, List<Op<Snapshot>> ops) {
+    private int restoreOps(ServerLevel lvl, List<Op<Snapshot>> ops) {
         int restored = 0;
         for (Op<Snapshot> op : ops) {
-            for (Entry<Snapshot> e : op.restoreOrder()) {
-                if (restoreEntry(level, BlockPos.of(e.pos()), e.payload())) restored++;
+            for (Entry<Snapshot> e : op.restoreOrder(EarthEditJournal::yOf)) {
+                if (safeRestoreEntry(lvl, e)) restored++;
             }
         }
         if (!ops.isEmpty()) setDirty();
         return restored;
+    }
+
+    private static int yOf(long packedPos) {
+        return BlockPos.getY(packedPos);
+    }
+
+    /** One bad entry must never take the server down or loop a boot: log it, count it as skipped, go on. */
+    private static boolean safeRestoreEntry(ServerLevel lvl, Entry<Snapshot> e) {
+        try {
+            return restoreEntry(lvl, BlockPos.of(e.pos()), e.payload());
+        } catch (Exception ex) {
+            logPoison(e, ex);
+            return false;
+        }
+    }
+
+    private static void logPoison(Entry<Snapshot> e, Exception ex) {
+        Snapshot s = e.payload();
+        AvatarBending.LOGGER.error("Earth journal: skipping entry that failed to restore: pos={} ability={}"
+                        + " old={} new={}", BlockPos.of(e.pos()), e.abilityId(),
+                s == null ? null : s.oldState(), s == null ? null : s.newState(), ex);
     }
 
     static boolean restoreEntry(ServerLevel level, BlockPos pos, Snapshot s) {
@@ -161,7 +202,8 @@ public final class EarthEditJournal extends SavedData {
         return true;
     }
 
-    static boolean restoreIntoChunk(LevelChunk chunk, BlockPos pos, Snapshot s) {
+    static boolean restoreIntoChunk(@Nullable LevelChunk chunk, BlockPos pos, @Nullable Snapshot s) {
+        if (chunk == null || s == null || s.oldState() == null || s.newState() == null) return false;
         if (chunk.getBlockState(pos) != s.newState()) return false;
         if (chunk.getBlockEntity(pos) != null) return false;
         chunk.setBlockState(pos, s.oldState(), false);
@@ -205,22 +247,46 @@ public final class EarthEditJournal extends SavedData {
         ListTag ops = tag.getList("ops", Tag.TAG_COMPOUND);
         for (int i = 0; i < ops.size(); i++) {
             CompoundTag o = ops.getCompound(i);
-            if (!o.hasUUID("owner")) continue;
+            String ability = o.getString("ability");
+            if (!o.hasUUID("owner")) {
+                AvatarBending.LOGGER.error("Earth journal: dropping operation {} ({}) with no owner UUID",
+                        o.getLong("id"), ability);
+                continue;
+            }
             ListTag list = o.getList("entries", Tag.TAG_COMPOUND);
             List<Entry<Snapshot>> entries = new ArrayList<>();
             for (int j = 0; j < list.size(); j++) {
                 CompoundTag t = list.getCompound(j);
                 long pos = t.getLong("pos");
-                Snapshot s = new Snapshot(
-                        NbtUtils.readBlockState(blocks, t.getCompound("old")),
-                        t.contains("be", Tag.TAG_COMPOUND) ? t.getCompound("be") : null,
-                        NbtUtils.readBlockState(blocks, t.getCompound("new")));
-                entries.add(new Entry<>(pos, ChunkPos.asLong(BlockPos.of(pos)), s));
+                try {
+                    BlockState oldState = readState(blocks, t.getCompound("old"));
+                    BlockState newState = readState(blocks, t.getCompound("new"));
+                    if (oldState == null || newState == null) {
+                        AvatarBending.LOGGER.error("Earth journal: dropping entry at {} ({}): block id missing from"
+                                + " the registry (old={}, new={})", BlockPos.of(pos), ability,
+                                t.getCompound("old").getString("Name"), t.getCompound("new").getString("Name"));
+                        continue;
+                    }
+                    Snapshot s = new Snapshot(oldState,
+                            t.contains("be", Tag.TAG_COMPOUND) ? t.getCompound("be") : null, newState);
+                    entries.add(new Entry<>(pos, ChunkPos.asLong(BlockPos.of(pos)), s, ability));
+                } catch (Exception ex) {
+                    AvatarBending.LOGGER.error("Earth journal: dropping unreadable entry at {} ({})",
+                            BlockPos.of(pos), ability, ex);
+                }
             }
-            journal.model.restore(o.getLong("id"), o.getUUID("owner"), o.getString("ability"),
+            journal.model.restore(o.getLong("id"), o.getUUID("owner"), ability,
                     o.getLong("expiry"), o.getBoolean("complete"), entries);
         }
         journal.model.restoreNextId(tag.getLong("next_id"));
         return journal;
+    }
+
+    /** NbtUtils.readBlockState turns an unknown block into air silently; here it is an error instead. */
+    @Nullable
+    private static BlockState readState(HolderGetter<Block> blocks, CompoundTag tag) {
+        ResourceLocation id = ResourceLocation.tryParse(tag.getString("Name"));
+        if (id == null || !BuiltInRegistries.BLOCK.containsKey(id)) return null;
+        return NbtUtils.readBlockState(blocks, tag);
     }
 }
