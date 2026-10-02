@@ -306,6 +306,25 @@ public class FireProjectileConstruct extends BendingConstruct {
         return FireProjectileVfx.flight(params.ramp(), params.power());
     }
 
+    /**
+     * Extension point (Lightning's bolt, Task 16): the one-shot effect played where this projectile
+     * lands (an entity or a block). Defaults to the fireball burst.
+     */
+    protected VfxSpec impactSpec(Vec3 at) {
+        return FireProjectileVfx.impact(at, params.ramp(), params.power());
+    }
+
+    /** Extension point (Lightning's bolt, Task 16): the one-shot effect played where this
+     *  projectile ran out of range. Defaults to the fireball fizzle. */
+    protected VfxSpec fizzleSpec() {
+        return FireProjectileVfx.fizzle(position(), params.ramp(), params.power());
+    }
+
+    /** Extension point (Lightning's bolt, Task 16): the sound at the impact. Defaults to the burn hiss. */
+    protected void playImpactSound(ServerLevel level, Vec3 at) {
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_BURN, SoundSource.PLAYERS, 0.5f, 1.1f);
+    }
+
     @Override
     protected void constructTick() {
         if (params == null || !(level() instanceof ServerLevel level)) {
@@ -467,9 +486,8 @@ public class FireProjectileConstruct extends BendingConstruct {
     private void conclude(ServerLevel level, Vec3 at) {
         setPos(at);
         if (flight != null) flight.stop();
-        vfx().play(FireProjectileVfx.impact(at, params.ramp(), params.power()));
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_BURN, SoundSource.PLAYERS,
-                0.5f, 1.1f);
+        vfx().play(impactSpec(at));
+        playImpactSound(level, at);
         discard();
     }
 
@@ -489,7 +507,7 @@ public class FireProjectileConstruct extends BendingConstruct {
         // Out of range. Also reached for a fireball that lost its params, which has nothing to draw.
         if (params == null) return;
         if (flight != null) flight.stop();
-        vfx().play(FireProjectileVfx.fizzle(position(), params.ramp(), params.power()));
+        vfx().play(fizzleSpec());
     }
 
     /**
