@@ -86,6 +86,15 @@ public class BenderState {
         equipped = abilityId == null ? "" : abilityId;
     }
 
+    // Transient server-side bookkeeping (never in BenderCodec: not persisted, not synced).
+    private final RefusalThrottle refusalThrottle = new RefusalThrottle();
+    private float lastSyncedChi = Float.NaN;
+    /** Rate limit for the cast-refused action-bar message. */
+    public RefusalThrottle refusalThrottle() { return refusalThrottle; }
+    /** The chi value the last sync to the client carried (NaN before the first); see {@link ChiSyncGate}. */
+    public float lastSyncedChi() { return lastSyncedChi; }
+    public void markChiSynced() { lastSyncedChi = chi.get(); }
+
     public ChiPool chi() { return chi; }
     public CooldownTracker cooldowns() { return cooldowns; }
 

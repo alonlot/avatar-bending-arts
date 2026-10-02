@@ -2,12 +2,15 @@ package com.avatarbending.network;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.CastResult;
+import com.avatarbending.ability.CastRules;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.ChargeClock;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.primitive.CastAnimationRules;
 import com.avatarbending.server.AbilityCaster;
+import com.avatarbending.server.CastFeedback;
 import com.avatarbending.sound.LoopingSounds;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,7 +45,11 @@ public record CUseAbilityPacket(String abilityId, float charge) {
     }
 
     /** Outcome of one release attempt: whether it fired, and the server-clock charge it used. */
-    public record Release(boolean fired, float charge) {}
+    public record Release(boolean fired, float charge, CastResult result) {
+        public Release(boolean fired, float charge) {
+            this(fired, charge, CastResult.refused(CastRules.Refusal.UNKNOWN_ABILITY, ""));
+        }
+    }
 
     /**
      * The handler's whole server logic, callable from GameTests with a real {@link ServerPlayer}.
@@ -70,13 +77,16 @@ public record CUseAbilityPacket(String abilityId, float charge) {
         int emittedBefore = AnimationSync.vfxEmissions(player);
         // The single server cast path (R-CAST): validation, chi, cooldown, execute, sync. It also
         // clamps the (already server-computed, always finite) charge.
-        boolean fired = AbilityCaster.tryCast(player, state, abilityId, charge);
+        CastResult result = AbilityCaster.cast(player, state, abilityId, charge);
+        boolean fired = result.fired();
+        // A refused cast the player asked for says why, on the action bar (throttled per player).
+        if (!fired) CastFeedback.notifyRefusal(player, state, result);
         boolean emittedVfx = AnimationSync.vfxEmissions(player) != emittedBefore;
         AvatarBending.LOGGER.debug("Release: {} {} fired={} serverCharge={} clientClaimed={} emittedVfx={}",
                 player.getName().getString(), abilityId, fired, charge, clientCharge, emittedVfx);
 
         AnimationPhase phase = CastAnimationRules.phaseAfterRelease(fired, emittedVfx);
         if (phase != null) AnimationSync.broadcastPhase(player, chargeId, phase);
-        return new Release(fired, charge);
+        return new Release(fired, charge, result);
     }
 }

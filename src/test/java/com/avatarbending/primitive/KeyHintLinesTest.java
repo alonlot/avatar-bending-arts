@@ -82,4 +82,94 @@ class KeyHintLinesTest {
         assertEquals("", KeyHintLines.variantName(null));
         assertEquals("B", KeyHintLines.variantName(" A: B "));
     }
+
+    // ---- cooldown / chi status (withStatus) ----
+
+    private static final Variant DISC = new Variant("Whirling Disc", "spinning disc");
+    private static final Variant SPHERE = new Variant("Disappearing Fire", "fire sphere");
+
+    private static List<Line> allLines() {
+        return KeyHintLines.build(DEFAULT, "tap fx", true, "charged fx", DISC, SPHERE);
+    }
+
+    private static java.util.Map<Kind, KeyHintLines.Cast> casts() {
+        var m = new java.util.EnumMap<Kind, KeyHintLines.Cast>(Kind.class);
+        m.put(Kind.TAP, new KeyHintLines.Cast("fire_blade", 10f));
+        m.put(Kind.HOLD, new KeyHintLines.Cast("fire_blade", 10f));
+        m.put(Kind.MODIFIER, new KeyHintLines.Cast("fire_blade_disc", 25f));
+        m.put(Kind.SHIFT, new KeyHintLines.Cast("fire_blade_sphere", 40f));
+        return m;
+    }
+
+    @Test
+    void everythingReadyWhenNothingCoolsDownAndChiIsPlentiful() {
+        List<Line> out = KeyHintLines.withStatus(allLines(), casts(), id -> 0, 100f);
+        for (Line line : out) {
+            assertEquals(KeyHintLines.State.READY, line.state(), line.keys());
+            assertEquals("", line.status());
+        }
+        assertEquals(allLines().stream().map(Line::plain).toList(), out.stream().map(Line::plain).toList(),
+                "a ready row reads exactly as before");
+    }
+
+    @Test
+    void aRowWhoseAbilityIsOnCooldownShowsTheSecondsLeft() {
+        List<Line> out = KeyHintLines.withStatus(allLines(), casts(),
+                id -> id.equals("fire_blade_disc") ? 24 : 0, 100f);
+        Line modifier = out.get(2);
+        assertEquals(Kind.MODIFIER, modifier.kind());
+        assertEquals(KeyHintLines.State.COOLDOWN, modifier.state());
+        assertEquals(24, modifier.cooldownTicks());
+        assertEquals("(1.2s)", modifier.status());
+        assertEquals("[Left Alt + V] " + D + " Whirling Disc: spinning disc (1.2s)", modifier.plain());
+        // the other rows are untouched: a cooldown is per ability id, not per panel
+        assertEquals(KeyHintLines.State.READY, out.get(0).state());
+        assertEquals(KeyHintLines.State.READY, out.get(1).state());
+        assertEquals(KeyHintLines.State.READY, out.get(3).state());
+    }
+
+    @Test
+    void theRootsCooldownGreysTheTapAndHoldRowsTogether() {
+        List<Line> out = KeyHintLines.withStatus(allLines(), casts(),
+                id -> id.equals("fire_blade") ? 100 : 0, 100f);
+        assertEquals(KeyHintLines.State.COOLDOWN, out.get(0).state());
+        assertEquals(KeyHintLines.State.COOLDOWN, out.get(1).state());
+        assertEquals("(5.0s)", out.get(0).status());
+        assertEquals(KeyHintLines.State.READY, out.get(2).state());
+    }
+
+    @Test
+    void aRowCostingMoreThanTheChiYouHaveIsNoChi() {
+        List<Line> out = KeyHintLines.withStatus(allLines(), casts(), id -> 0, 30f);
+        assertEquals(KeyHintLines.State.READY, out.get(0).state()); // costs 10
+        assertEquals(KeyHintLines.State.READY, out.get(2).state()); // costs 25
+        Line shift = out.get(3);                                    // costs 40
+        assertEquals(KeyHintLines.State.NO_CHI, shift.state());
+        assertEquals("(not enough chi)", shift.status());
+        assertEquals("[Left Shift + V] " + D + " Disappearing Fire: fire sphere (not enough chi)", shift.plain());
+    }
+
+    @Test
+    void exactlyEnoughChiIsStillReady() {
+        List<Line> out = KeyHintLines.withStatus(allLines(), casts(), id -> 0, 40f);
+        assertEquals(KeyHintLines.State.READY, out.get(3).state());
+        assertEquals(KeyHintLines.State.NO_CHI,
+                KeyHintLines.withStatus(allLines(), casts(), id -> 0, 39.99f).get(3).state());
+    }
+
+    @Test
+    void cooldownOutranksMissingChi() {
+        List<Line> out = KeyHintLines.withStatus(allLines(), casts(), id -> 20, 0f);
+        for (Line line : out) assertEquals(KeyHintLines.State.COOLDOWN, line.state(), line.keys());
+    }
+
+    @Test
+    void aKindWithNoCastStaysReadyAndNeverCrashes() {
+        var only = new java.util.EnumMap<Kind, KeyHintLines.Cast>(Kind.class);
+        only.put(Kind.TAP, new KeyHintLines.Cast("fire_blade", 10f));
+        List<Line> out = KeyHintLines.withStatus(allLines(), only, id -> 20, 0f);
+        assertEquals(KeyHintLines.State.COOLDOWN, out.get(0).state());
+        assertEquals(KeyHintLines.State.READY, out.get(1).state());
+        assertEquals(allLines().size(), out.size());
+    }
 }

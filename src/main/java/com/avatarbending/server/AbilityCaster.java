@@ -2,7 +2,9 @@ package com.avatarbending.server;
 
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.ability.AbilityContext;
+import com.avatarbending.ability.CastResult;
 import com.avatarbending.ability.CastRules;
+import com.avatarbending.ability.CastRules.Refusal;
 import com.avatarbending.ability.ServerAbility;
 import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.BenderState;
@@ -31,23 +33,38 @@ public final class AbilityCaster {
     }
 
     /**
-     * @return whether the ability executed. Refusals (unknown id, not a {@link ServerAbility},
-     *         a dead/dying player or a spectator, family not learned, cooldown, element, tier, a Fire cast
-     *         during a solar eclipse, not enough chi) spend nothing.
+     * @return whether the ability executed; see {@link #cast} for the reason when it did not.
      */
     public static boolean tryCast(ServerPlayer player, BenderState state, String abilityId,
                                   float rawCharge) {
-        if (!canAct(player)) return false;
+        return cast(player, state, abilityId, rawCharge).fired();
+    }
+
+    /**
+     * The cast path proper. Refusals (unknown id, not a {@link ServerAbility}, a dead/dying player or
+     * a spectator, family not learned, cooldown, element, tier, a Fire cast during a solar eclipse,
+     * not enough chi) spend nothing and are reported in the returned {@link CastResult}.
+     */
+    public static CastResult cast(ServerPlayer player, BenderState state, String abilityId,
+                                  float rawCharge) {
+        if (!canAct(player)) return CastResult.refused(Refusal.CANNOT_ACT, "");
         var maybe = Abilities.REGISTRY.get(abilityId);
-        if (maybe.isEmpty()) return false;
-        if (!(maybe.get() instanceof ServerAbility ability)) return false;
+        if (maybe.isEmpty()) return CastResult.refused(Refusal.UNKNOWN_ABILITY, "");
+        if (!(maybe.get() instanceof ServerAbility ability)) return CastResult.refused(Refusal.UNKNOWN_ABILITY, "");
         // A solar eclipse negates fire: the cast is refused outright with nothing spent (scaling the
         // damage to 0 alone would still ignite what the zero-damage hit touches).
         boolean eclipse = ability.element() == Element.FIRE && FireChiSampler.isEclipseNow(player.serverLevel());
-        if (CastRules.check(state, ability, eclipse) != CastRules.Refusal.NONE) return false;
+        Refusal refusal = CastRules.check(state, ability, eclipse);
+        if (refusal == Refusal.ON_COOLDOWN) {
+            return CastResult.onCooldown(ability, state.cooldowns().remaining(ability.id()));
+        }
+        if (refusal == Refusal.TIER_TOO_LOW) return CastResult.tierTooLow(ability);
+        if (refusal != Refusal.NONE) return CastResult.refused(refusal, ability);
 
         float charge = CastRules.effectiveCharge(ability, rawCharge); // 0 for an ability that ignores charge
-        if (!state.chi().spend(CastRules.chiCost(ability, charge))) return false;
+        float cost = CastRules.chiCost(ability, charge);
+        float have = state.chi().get();
+        if (!state.chi().spend(cost)) return CastResult.notEnoughChi(ability, cost, have);
 
         state.cooldowns().set(ability.id(), ability.cooldownTicks());
         // The cast window (m1): specs the player's emitter sends while execute runs are the cast
@@ -62,6 +79,6 @@ public final class AbilityCaster {
         // A player with no connection (mid-disconnect, or a detached GameTest player) has nothing
         // to sync to; same guard as ServerVfxEmitter.
         if (player.connection != null) BenderCapability.sync(player);
-        return true;
+        return CastResult.success(ability);
     }
 }

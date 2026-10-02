@@ -80,13 +80,20 @@ public class BenderCapability {
             } else {
                 state.chi().tick(0.25f, 1.0f); // other elements' conditions arrive with their plans
             }
-            if (player.tickCount % 20 == 0) sync(player);
+            // Full snapshot each second; in between, every 10 ticks when chi changed, so the chi bar is smooth.
+            // (A player with no connection, e.g. a detached GameTest player, has nothing to sync to.)
+            if (player.connection != null
+                    && ChiSyncGate.shouldSync(player.tickCount, state.chi().get(), state.lastSyncedChi())) {
+                sync(player);
+            }
         });
     }
 
     public static void sync(ServerPlayer player) {
-        BenderData.of(player).ifPresent(data ->
-                Net.sendToClient(player, new SSyncBenderPacket(data.serializeNBT())));
+        BenderData.of(player).ifPresent(data -> {
+            data.state().markChiSynced();
+            Net.sendToClient(player, new SSyncBenderPacket(data.serializeNBT()));
+        });
     }
 
     private static class Provider implements ICapabilityProvider, INBTSerializable<CompoundTag> {

@@ -2,12 +2,16 @@ package com.avatarbending.network;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.Ability;
+import com.avatarbending.ability.CastResult;
+import com.avatarbending.ability.CastRules.Refusal;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.sound.Beat;
 import com.avatarbending.core.sound.LoopClock;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.server.AbilityCaster;
+import com.avatarbending.server.CastFeedback;
 import com.avatarbending.sound.LoopingSounds;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,6 +50,12 @@ public record CBeginChargePacket(String abilityId) {
         ctx.get().setPacketHandled(true);
     }
 
+    /** A refused hold says why on the action bar (same wording and throttle as a refused cast); always false. */
+    private static boolean refuse(ServerPlayer player, BenderState state, CastResult result) {
+        CastFeedback.notifyRefusal(player, state, result);
+        return false;
+    }
+
     /**
      * The handler's whole server logic, callable from GameTests with a real {@link ServerPlayer}.
      *
@@ -66,11 +76,15 @@ public record CBeginChargePacket(String abilityId) {
         // A dead/dying player or a spectator cannot start charging (same rule as the cast itself).
         if (!AbilityCaster.canAct(player)) return false;
         if (!state.getElement().isBender()) return false;
-        if (!state.hasLearned(abilityId)) return false;
         var maybe = Abilities.REGISTRY.get(abilityId);
-        if (maybe.isEmpty() || maybe.get().element() != state.getElement()) return false;
+        if (maybe.isEmpty()) return false;
+        Ability ability = maybe.get();
+        if (!state.hasLearned(abilityId)) return refuse(player, state, CastResult.refused(Refusal.NOT_LEARNED, ability));
+        if (ability.element() != state.getElement()) return false;
         // Only the equipped family can be charged (m7), the same rule CastRules applies at the cast.
-        if (!state.getEquipped().equals(maybe.get().family())) return false;
+        if (!state.getEquipped().equals(ability.family())) {
+            return refuse(player, state, CastResult.refused(Refusal.NOT_EQUIPPED, ability));
+        }
 
         int now = player.server.getTickCount();
         state.stampChargeStart(abilityId, now);

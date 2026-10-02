@@ -11,7 +11,15 @@ import com.avatarbending.core.Element;
 public final class CastRules {
     private CastRules() {}
 
-    public enum Refusal { NONE, NOT_A_BENDER, NOT_LEARNED, NOT_EQUIPPED, ON_COOLDOWN, WRONG_ELEMENT, TIER_TOO_LOW, ECLIPSE }
+    public enum Refusal {
+        NONE, NOT_A_BENDER, NOT_LEARNED, NOT_EQUIPPED, ON_COOLDOWN, WRONG_ELEMENT, TIER_TOO_LOW, ECLIPSE,
+        /**
+         * The three below are not decided by {@link #check} (they need the player or the chi pool):
+         * {@code AbilityCaster} reports them so every refusal carries a reason. The chi pool is checked
+         * last, after every rule above.
+         */
+        NOT_ENOUGH_CHI, CANNOT_ACT, UNKNOWN_ABILITY
+    }
 
     /**
      * Checks, in order: bender; the FAMILY is learned (learning teaches the whole family, and the

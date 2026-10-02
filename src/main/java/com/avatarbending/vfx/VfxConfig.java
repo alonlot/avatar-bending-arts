@@ -30,6 +30,10 @@ public final class VfxConfig {
                       "variant key combos do for the equipped ability.")
             .define("showAbilityHints", true);
 
+    private static final ForgeConfigSpec.BooleanValue SHOW_CHI_BAR = BUILDER
+            .comment("Show the chi bar above the hunger/armor row (benders only).")
+            .define("showChiBar", true);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private VfxConfig() {}
@@ -53,6 +57,15 @@ public final class VfxConfig {
     public static boolean showAbilityHints() {
         try {
             return SHOW_ABILITY_HINTS.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    /** Whether the chi bar is drawn. True when the config has not loaded yet. */
+    public static boolean showChiBar() {
+        try {
+            return SHOW_CHI_BAR.get();
         } catch (IllegalStateException notLoadedYet) {
             return true;
         }

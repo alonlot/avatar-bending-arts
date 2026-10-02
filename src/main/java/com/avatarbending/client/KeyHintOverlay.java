@@ -5,6 +5,7 @@ import com.avatarbending.ability.Abilities;
 import com.avatarbending.ability.Ability;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.BenderData;
+import com.avatarbending.core.BenderState;
 import com.avatarbending.core.ChargeClock;
 import com.avatarbending.client.anim.PlayerAnimDriver;
 import com.avatarbending.primitive.ChargeTracker;
@@ -21,7 +22,9 @@ import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -55,6 +58,8 @@ public final class KeyHintOverlay {
     private static final int BAR_TRACK = 0x55FFFFFF;
     private static final int BAR_FILL = 0xFFFF8A1F;
     private static final int BAR_FULL = 0xFFFFE066;
+    private static final int GREYED_COLOR = 0xFF7A7A7A;
+    private static final int NO_CHI_COLOR = 0xFFFF5555;
 
     @SubscribeEvent
     public static void register(RegisterGuiOverlaysEvent event) {
@@ -76,7 +81,8 @@ public final class KeyHintOverlay {
         if (rootOpt.isEmpty()) return;
         Ability root = rootOpt.get();
 
-        List<KeyHintLines.Line> lines = buildLines(root);
+        BenderState benderState = BenderData.of(mc.player).resolve().orElseThrow().state();
+        List<KeyHintLines.Line> lines = buildLines(root, benderState);
         Font font = mc.font;
         String header = I18n.get("ability.avatarbending." + root.translationKey());
 
@@ -108,13 +114,19 @@ public final class KeyHintOverlay {
         y += LINE_HEIGHT;
         for (KeyHintLines.Line line : lines) {
             boolean hot = charging && line.kind() == KeyHintLines.Kind.HOLD;
+            boolean recharging = line.state() == KeyHintLines.State.COOLDOWN;
             if (hot) graphics.fill(1, y - 1, width - 1, y + LINE_HEIGHT - 1, HIGHLIGHT_BACKGROUND);
-            int keysColor = hot ? HOT_COLOR : KEYS_COLOR;
-            int bodyColor = hot ? HOT_COLOR : BODY_COLOR;
+            int keysColor = recharging ? GREYED_COLOR : hot ? HOT_COLOR : KEYS_COLOR;
+            int bodyColor = recharging ? GREYED_COLOR : hot ? HOT_COLOR : BODY_COLOR;
             graphics.drawString(font, line.keys(), PAD, y, keysColor, false);
+            int x = PAD + font.width(line.keys() + " ");
             if (!line.body().isEmpty()) {
-                graphics.drawString(font, line.body(), PAD + font.width(line.keys() + " "), y,
-                        bodyColor, false);
+                graphics.drawString(font, line.body(), x, y, bodyColor, false);
+                x += font.width(line.body() + " ");
+            }
+            if (!line.status().isEmpty()) {
+                graphics.drawString(font, line.status(), x, y,
+                        recharging ? GREYED_COLOR : NO_CHI_COLOR, false);
             }
             y += LINE_HEIGHT;
             if (hot) {
@@ -129,13 +141,28 @@ public final class KeyHintOverlay {
     }
 
     /** Resolves the family's variants and descriptions and hands them to the pure layout. */
-    private static List<KeyHintLines.Line> buildLines(Ability root) {
+    private static List<KeyHintLines.Line> buildLines(Ability root, BenderState state) {
         KeyHintLines.Keys keys = new KeyHintLines.Keys(
                 keyName(KeyBinds.BEND), keyName(KeyBinds.MODIFIER),
                 keyName(Minecraft.getInstance().options.keyShift));
-        return KeyHintLines.build(keys, hint(root.translationKey(), false), root.usesCharge(),
-                root.usesCharge() ? hint(root.translationKey(), true) : "",
+        List<KeyHintLines.Line> lines = KeyHintLines.build(keys, hint(root.translationKey(), false),
+                root.usesCharge(), root.usesCharge() ? hint(root.translationKey(), true) : "",
                 variant(root, AbilityVariant.MODIFIER), variant(root, AbilityVariant.SHIFT));
+
+        // Which ability each row casts, so a row can grey out while it recharges or go red when chi is short.
+        Map<KeyHintLines.Kind, KeyHintLines.Cast> casts = new EnumMap<>(KeyHintLines.Kind.class);
+        casts.put(KeyHintLines.Kind.TAP, new KeyHintLines.Cast(root.id(), root.chiCost()));
+        casts.put(KeyHintLines.Kind.HOLD, new KeyHintLines.Cast(root.id(), root.chiCost()));
+        putVariantCast(casts, KeyHintLines.Kind.MODIFIER, root, AbilityVariant.MODIFIER);
+        putVariantCast(casts, KeyHintLines.Kind.SHIFT, root, AbilityVariant.SHIFT);
+        return KeyHintLines.withStatus(lines, casts, state.cooldowns()::remaining, state.chi().get());
+    }
+
+    private static void putVariantCast(Map<KeyHintLines.Kind, KeyHintLines.Cast> casts,
+                                       KeyHintLines.Kind kind, Ability root, AbilityVariant which) {
+        String id = Abilities.REGISTRY.resolve(root.id(), which);
+        if (id.equals(root.id())) return;
+        Abilities.REGISTRY.get(id).ifPresent(a -> casts.put(kind, new KeyHintLines.Cast(a.id(), a.chiCost())));
     }
 
     private static KeyHintLines.Variant variant(Ability root, AbilityVariant which) {

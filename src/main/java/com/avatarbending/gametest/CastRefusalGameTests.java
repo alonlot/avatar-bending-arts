@@ -1,6 +1,9 @@
 package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.CastResult;
+import com.avatarbending.ability.CastRules;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
@@ -21,6 +24,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import static com.avatarbending.gametest.AbilityGameTestSupport.FIRE_FISTS_ID;
 import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
 import static com.avatarbending.gametest.AbilityGameTestSupport.cast;
+import static com.avatarbending.gametest.AbilityGameTestSupport.castResult;
 import static com.avatarbending.gametest.AbilityGameTestSupport.freshFireState;
 import static com.avatarbending.gametest.AbilityGameTestSupport.newNetworkedServerPlayer;
 import static com.avatarbending.gametest.ProjectileGameTestSupport.projectilesOf;
@@ -163,6 +167,87 @@ public class CastRefusalGameTests {
         } finally {
             helper.getLevel().setDayTime(saved);
         }
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // Too little chi: Fire Fists (6 chi) with 3 chi through the real cast path is refused with the
+    // reason NOT_ENOUGH_CHI carrying the numbers the message shows (need 6, have 3); nothing is spent,
+    // no cooldown starts, nothing launches. The real release handler (the CUseAbilityPacket path)
+    // reports the same reason AND sends the throttled action-bar message (the throttle records it).
+    // Control: with chi back the same cast fires.
+    // Red if AbilityCaster.cast stops reporting NOT_ENOUGH_CHI (a bare refusal), spends chi before
+    // refusing, or CUseAbilityPacket.release stops notifying the player.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "castrefusal")
+    public static void tooLittleChiIsRefusedWithTheReasonAndNothingSpent(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer player = caster(helper);
+        BenderState state = stateOf(player);
+        var fists = Abilities.REGISTRY.get(FIRE_FISTS_ID).orElseThrow();
+        float cost = fists.chiCost();
+        state.chi().spend(state.chi().get() - 3f);
+        helper.assertTrue(state.chi().get() == 3f && 3f < cost, "setup: 3 chi against a cost of " + cost);
+
+        CastResult result = castResult(player, state, FIRE_FISTS_ID, 0f);
+        helper.assertFalse(result.fired(), "a cast without the chi must not fire");
+        helper.assertTrue(result.refusal() == CastRules.Refusal.NOT_ENOUGH_CHI,
+                "the reason must be NOT_ENOUGH_CHI, was " + result.refusal());
+        helper.assertTrue(result.chiNeeded() == cost && result.chiHave() == 3f,
+                "the refusal must carry need " + cost + " / have 3, was " + result.chiNeeded() + " / " + result.chiHave());
+        helper.assertTrue(state.chi().get() == 3f, "a refused cast must spend no chi");
+        helper.assertTrue(state.cooldowns().isReady(FIRE_FISTS_ID), "a refused cast must start no cooldown");
+        helper.assertTrue(projectilesOf(helper, player).isEmpty(), "a refused cast must launch nothing");
+
+        helper.assertFalse(state.refusalThrottle().hasAcquired(), "setup: no message sent yet (AbilityCaster.cast is silent)");
+        CUseAbilityPacket.Release released = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 0f);
+        helper.assertFalse(released.fired(), "the release handler must refuse too");
+        helper.assertTrue(released.result().refusal() == CastRules.Refusal.NOT_ENOUGH_CHI,
+                "the release handler must report NOT_ENOUGH_CHI, was " + released.result().refusal());
+        helper.assertTrue(state.chi().get() == 3f, "the refused release must spend no chi");
+        helper.assertTrue(state.refusalThrottle().hasAcquired(), "the refused release must tell the player (action bar)");
+
+        state.chi().refund(50f);
+        helper.assertTrue(castResult(player, state, FIRE_FISTS_ID, 0f).fired(), "control: with the chi the cast fires");
+        projectilesOf(helper, player).forEach(p -> p.discard());
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // A second cast inside the cooldown is refused with ON_COOLDOWN and the ticks that remain (8 right
+    // after the cast, 5 after three ticks pass); the refused cast spends no chi and launches nothing.
+    // Red if AbilityCaster.cast stops reporting ON_COOLDOWN, or reports the full cooldown instead of
+    // the remaining ticks.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "castrefusal")
+    public static void aSecondCastInsideTheCooldownReportsTheTicksLeft(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer player = caster(helper);
+        BenderState state = stateOf(player);
+        var fists = Abilities.REGISTRY.get(FIRE_FISTS_ID).orElseThrow();
+
+        helper.assertTrue(castResult(player, state, FIRE_FISTS_ID, 0f).fired(), "setup: the first cast fires");
+        projectilesOf(helper, player).forEach(p -> p.discard());
+        float chiAfterFirst = state.chi().get();
+
+        CastResult second = castResult(player, state, FIRE_FISTS_ID, 0f);
+        helper.assertFalse(second.fired(), "a second cast inside the cooldown must be refused");
+        helper.assertTrue(second.refusal() == CastRules.Refusal.ON_COOLDOWN,
+                "the reason must be ON_COOLDOWN, was " + second.refusal());
+        helper.assertTrue(second.cooldownTicks() == fists.cooldownTicks() && second.cooldownTicks() > 0,
+                "right after the cast the whole cooldown remains (" + fists.cooldownTicks() + "), was " + second.cooldownTicks());
+        helper.assertTrue(state.chi().get() == chiAfterFirst, "the refused cast must spend no chi");
+        helper.assertTrue(projectilesOf(helper, player).isEmpty(), "the refused cast must launch nothing");
+
+        for (int i = 0; i < 3; i++) state.cooldowns().tick();
+        CastResult later = castResult(player, state, FIRE_FISTS_ID, 0f);
+        helper.assertTrue(later.refusal() == CastRules.Refusal.ON_COOLDOWN
+                        && later.cooldownTicks() == fists.cooldownTicks() - 3,
+                "after 3 ticks " + (fists.cooldownTicks() - 3) + " remain, was " + later.refusal() + "/" + later.cooldownTicks());
+
+        state.cooldowns().clear();
+        helper.assertTrue(castResult(player, state, FIRE_FISTS_ID, 0f).fired(), "control: off cooldown the cast fires");
+        projectilesOf(helper, player).forEach(p -> p.discard());
         helper.succeed();
     }
 }

@@ -203,6 +203,16 @@ public final class AbilityGameTestSupport {
         return AbilityCaster.tryCast(player, state, abilityId, charge);
     }
 
+    /**
+     * Like {@link #cast} but returns the full outcome, including the refusal reason, so a test can
+     * assert WHY a cast did not happen (the same path, {@link AbilityCaster#cast}).
+     */
+    public static com.avatarbending.ability.CastResult castResult(ServerPlayer player, BenderState state,
+                                                                  String abilityId, float charge) {
+        Abilities.bootstrap();
+        return AbilityCaster.cast(player, state, abilityId, charge);
+    }
+
     /** Places a real ServerPlayer in the test level, standing at the given relative position
      *  and facing the given yaw/pitch (Minecraft convention: yaw 0 = south/+Z, pitch 90 =
      *  straight down). See the class Javadoc for why this doesn't use

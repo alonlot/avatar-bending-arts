@@ -180,5 +180,12 @@
   "hint.avatarbending.fire_breathing_smoke": "smoke cloud; mobs lose track of you",
   "hint.avatarbending.lightning": "lightning bolt along your aim",
   "hint.avatarbending.lightning.charged": "reaches further, wider, harder",
-  "hint.avatarbending.lightning_redirect": "turns bolts that would hit you back out"
+  "hint.avatarbending.lightning_redirect": "turns bolts that would hit you back out",
+  "message.avatarbending.cast.not_enough_chi": "Not enough chi (need %s, have %s)",
+  "message.avatarbending.cast.on_cooldown": "%s recharging — %s",
+  "message.avatarbending.cast.eclipse": "Solar eclipse: your firebending is gone",
+  "message.avatarbending.cast.tier_too_low.adept": "%s needs Adept mastery",
+  "message.avatarbending.cast.tier_too_low.master": "%s needs Master mastery",
+  "message.avatarbending.cast.not_learned": "You have not learned %s",
+  "message.avatarbending.cast.not_equipped": "%s is not equipped - choose it on the ability wheel"
 }
