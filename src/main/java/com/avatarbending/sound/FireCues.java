@@ -108,6 +108,46 @@ public final class FireCues {
         }
     }
 
+    // ------------------------------------------------------------------ play attached to an entity
+
+    /**
+     * The cue ATTACHED to {@code entity}: every layer is sent with {@code Level#playSound(Player, Entity, ...)}
+     * (1.20.1: {@code ServerLevel#playSeededSound(Player, Entity, Holder, SoundSource, float, float, long)}, which
+     * sends a {@code ClientboundSoundEntityPacket}), so the client moves the sound with the entity and stops it
+     * itself when the entity is removed. For a cue that must stay with something that moves (a jet's thrust, a
+     * thrown disc's hum, a held charge). Delayed layers wait in {@link DelayedSounds} like any other and are
+     * skipped if the entity has been removed, or has left this level, by the time they are due.
+     */
+    public static void playAttached(Level level, Entity entity, String cueName, SoundSource source, float pitchScale) {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            fail("client:" + cueName, "FireCues.playAttached(\"" + cueName
+                    + "\") called on a client level: cues are server-side only");
+            return;
+        }
+        Optional<SoundCue> cue = FireCueTable.cue(cueName);
+        if (cue.isEmpty()) {
+            fail("cue:" + cueName, "unknown fire sound cue \"" + cueName + "\": nothing played");
+            return;
+        }
+        for (SoundLayer layer : cue.get().layers()) {
+            SoundLayer scaled = layer.withPitchScale(pitchScale);
+            int delay = scaled.boundedDelay();
+            if (delay == 0) {
+                playLayerAttached(serverLevel, entity, cueName, scaled, source);
+            } else {
+                DelayedSounds.schedule(serverLevel, delay, () -> {
+                    if (entity.isRemoved() || entity.level() != serverLevel) return; // nothing left to attach to
+                    playLayerAttached(serverLevel, entity, cueName, scaled, source);
+                });
+            }
+        }
+    }
+
+    /** As {@link #playAttached(Level, Entity, String, SoundSource, float)} as {@link SoundSource#PLAYERS} at normal pitch. */
+    public static void playAttached(Level level, Entity entity, String cueName) {
+        playAttached(level, entity, cueName, SoundSource.PLAYERS, 1f);
+    }
+
     // ------------------------------------------------------------------ play by ability beat
 
     /**
@@ -152,6 +192,17 @@ public final class FireCues {
             return;
         }
         level.playSound(null, x, y, z, event.get(), source, layer.volume(), layer.pitch());
+    }
+
+    private static void playLayerAttached(ServerLevel level, Entity entity, String cueName,
+                                          SoundLayer layer, SoundSource source) {
+        Optional<SoundEvent> event = resolve(layer.soundId());
+        if (event.isEmpty()) {
+            fail("layer:" + cueName + "|" + layer.soundId(), "fire sound cue \"" + cueName + "\": layer sound \""
+                    + layer.soundId() + "\" is not a registered sound event: layer skipped");
+            return;
+        }
+        level.playSound(null, entity, event.get(), source, layer.volume(), layer.pitch());
     }
 
     private static void fail(String key, String message) {

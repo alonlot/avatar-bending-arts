@@ -21,13 +21,22 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.PlayLevelSoundEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.lang.reflect.Proxy;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.avatarbending.gametest.AbilityGameTestSupport.FIRE_FISTS_ID;
 import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
@@ -42,8 +51,10 @@ import static com.avatarbending.gametest.AbilityGameTestSupport.spawnCaster;
  * packet, when the move ends. These drive the REAL manager on the REAL server tick: the re-emit count over
  * time, the stop on release / cancel / owner removal / hard cap, the bound on live loops, and the two real
  * constructs (flame shield, fire blade disc) that own a loop. Each test's comment says what turns it red.
- * One batch ({@code fireloops}); the tests run side by side, so every test uses its own owner and keys and
- * asserts only about those (never about global counters it did not cause).
+ * Most tests share one batch ({@code fireloops}); the tests of a batch run side by side, so every test uses
+ * its own owner and keys and asserts only about those (never about global counters it did not cause). A test
+ * that must reason about a global counter, an exact replay count of a cue other tests also stop, or a full
+ * table has a batch of its own ({@code fireloopsperiod}, {@code fireloopsstop}, {@code fireloopsbound}, ...).
  */
 @GameTestHolder(AvatarBending.MODID)
 @PrefixGameTestTemplate(false)
@@ -57,7 +68,10 @@ public class FireLoopGameTests {
     // A loop plays at once, re-emits once per period (57 ticks for a 60-tick clip) and not before, and
     // stop() ends it and removes it (so nothing leaks). Red if the tick driver stops running (count stays 1),
     // re-emits every tick (count races ahead), or stop() leaves the entry behind.
-    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 260)
+    // Its own batch: it asserts EXACT replay counts of fire_fists.charge, and any other test that ends a loop of
+    // the same cue (the charge-hold tests below) restarts every nearby loop of that cue, which would add a
+    // replay to this one (review MINOR-D).
+    @GameTest(template = "empty", batch = "fireloopsperiod", timeoutTicks = 260)
     public static void aLoopReEmitsOncePerPeriodAndStopEndsItWithoutALeak(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer owner = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -131,6 +145,14 @@ public class FireLoopGameTests {
             if (!LoopingSounds.start("test_bound/" + helper.getTick() + "/" + i, level, null, at, CHARGE_LOOP, 4)) refused++;
         }
         helper.assertTrue(refused >= 6, "at least the 6 loops past the bound must be refused, refused " + refused);
+        // Review MINOR-C: a caller that retries the SAME start (a flame shield) every tick must not log every time.
+        int refusedBefore = LoopingSounds.refusedCount();
+        int logsBefore = LoopingSounds.refusalLogCount();
+        String retried = "test_bound_retry/" + helper.getTick();
+        for (int i = 0; i < 30; i++) LoopingSounds.start(retried, level, null, at, CHARGE_LOOP, 4);
+        helper.assertTrue(LoopingSounds.refusedCount() - refusedBefore == 30, "every refusal is counted");
+        helper.assertTrue(LoopingSounds.refusalLogCount() - logsBefore == 1,
+                "30 refusals of one (cue, owner) must be logged once, logged " + (LoopingSounds.refusalLogCount() - logsBefore));
         helper.assertTrue(LoopingSounds.activeCount() <= LoopingSounds.MAX_ACTIVE, "live loops exceed the bound");
         helper.runAfterDelay(10, () -> {
             helper.assertTrue(LoopingSounds.activeCount() <= LoopingSounds.MAX_ACTIVE, "live loops exceed the bound");
@@ -174,6 +196,166 @@ public class FireLoopGameTests {
                 helper.assertTrue(FireCues.resolve(layer.soundId()).isPresent(), cue + ": layer " + layer.soundId() + " is not registered");
             }
         });
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ entity-attached emission (review MAJOR-1)
+
+    private static final String DISC_LOOP = "fire_blade_disc.loop"; // a 60-tick clip nothing else here uses
+    private static final Map<Integer, AtomicInteger> ATTACHED_PLAYS = new ConcurrentHashMap<>();
+    private static boolean recorderInstalled;
+
+    /**
+     * Counts every sound the server plays AT {@code entity} (Forge fires PlayLevelSoundEvent.AtEntity from
+     * ServerLevel#playSeededSound(Player, Entity, ...), the call that sends ClientboundSoundEntityPacket, so the
+     * client moves the sound with the entity). One permanent listener; it records only watched entity ids.
+     */
+    private static synchronized AtomicInteger watchEntitySounds(Entity entity) {
+        if (!recorderInstalled) {
+            recorderInstalled = true;
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayLevelSoundEvent.AtEntity.class, event -> {
+                AtomicInteger count = ATTACHED_PLAYS.get(event.getEntity().getId());
+                if (count != null) count.incrementAndGet();
+            });
+        }
+        AtomicInteger count = new AtomicInteger();
+        ATTACHED_PLAYS.put(entity.getId(), count);
+        return count;
+    }
+
+    // A loop whose owner is an entity is played AT that entity (so the client moves it as the owner moves), on
+    // the start and on every replay; the owner is moved away between plays to show the sound is not tied to
+    // the launch point. Red if the emission goes back to a fixed point (no entity plays are recorded: this is
+    // the review's MAJOR-1: jet / disc / track / walking-charge loops stayed where they started).
+    @GameTest(template = "empty", batch = "fireloopsattached", timeoutTicks = 200)
+    public static void aLoopOnAnEntityOwnerIsPlayedAttachedToItOnTheStartAndEveryReplay(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Entity owner = helper.spawn(EntityType.MARKER, new BlockPos(2, 1, 2));
+        AtomicInteger attached = watchEntitySounds(owner);
+        int layers = FireCueTable.CUES.get(DISC_LOOP).layers().size();
+        String key = LoopingSounds.key(owner, "test_attached");
+        helper.assertTrue(LoopingSounds.start(key, level, owner, owner.position(), DISC_LOOP, 400), "the loop must start");
+        helper.assertTrue(attached.get() == layers, "the start must play every layer at the owner entity: expected "
+                + layers + " entity-attached plays, got " + attached.get());
+        helper.assertTrue(LoopingSounds.attachedEmitCount(key) == 1,
+                "the manager must count the start as an attached emit, got " + LoopingSounds.attachedEmitCount(key));
+        helper.runAfterDelay(20, () -> owner.setPos(owner.getX() + 30, owner.getY(), owner.getZ()));
+        helper.runAfterDelay(62, () -> {
+            helper.assertTrue(LoopingSounds.emitCount(key) == 2, "setup: one replay by tick 62, got " + LoopingSounds.emitCount(key));
+            helper.assertTrue(attached.get() == 2 * layers, "the replay must also be entity-attached: expected "
+                    + 2 * layers + " plays, got " + attached.get());
+            helper.assertTrue(LoopingSounds.attachedEmitCount(key) == 2,
+                    "every emit of an entity-owned loop is attached, got " + LoopingSounds.attachedEmitCount(key));
+            LoopingSounds.stop(key);
+            ATTACHED_PLAYS.remove(owner.getId());
+            helper.succeed();
+        });
+    }
+
+    // A loop with no owner entity (a position loop) stays positional: nothing is attached, and the cue is
+    // still played (the emit count moves). Red if every loop were forced entity-attached (or none played).
+    @GameTest(template = "empty", batch = "fireloopsattached")
+    public static void aLoopWithNoOwnerEntityStaysPositional(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        String key = "test_positional/" + helper.getTick();
+        Vec3 at = helper.absoluteVec(new Vec3(2, 1, 2));
+        helper.assertTrue(LoopingSounds.start(key, level, null, at, "jet_propulsion.loop", 40), "a position loop must start");
+        helper.assertTrue(LoopingSounds.emitCount(key) == 1, "the cue is played once at the start");
+        helper.assertTrue(LoopingSounds.attachedEmitCount(key) == 0, "a loop with no owner entity must not be attached");
+        LoopingSounds.stop(key);
+        helper.succeed();
+    }
+
+    // FireCues.playAttached plays the undelayed layers at once and the delayed ones later, all attached, and skips
+    // a delayed layer whose entity has been removed meanwhile. "awakening" has one layer now and two at +4 / +8.
+    // Red if delayed layers are dropped or played positionally (attached count short), or played at a dead entity.
+    @GameTest(template = "empty", batch = "fireloopsattached", timeoutTicks = 60)
+    public static void aDelayedLayerIsAttachedTooUnlessItsEntityIsGoneByThen(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Entity alive = helper.spawn(EntityType.MARKER, new BlockPos(2, 1, 2));
+        Entity doomed = helper.spawn(EntityType.MARKER, new BlockPos(4, 1, 2));
+        AtomicInteger aliveCount = watchEntitySounds(alive);
+        AtomicInteger doomedCount = watchEntitySounds(doomed);
+        FireCues.playAttached(level, alive, "awakening");
+        FireCues.playAttached(level, doomed, "awakening");
+        helper.assertTrue(aliveCount.get() == 1 && doomedCount.get() == 1,
+                "only the undelayed layer sounds at once, got " + aliveCount.get() + " / " + doomedCount.get());
+        doomed.discard();
+        helper.runAfterDelay(14, () -> {
+            helper.assertTrue(aliveCount.get() == 3, "the two delayed layers must reach the live entity: expected 3, got " + aliveCount.get());
+            helper.assertTrue(doomedCount.get() == 1,
+                    "a delayed layer must not be played at an entity that is gone: expected 1, got " + doomedCount.get());
+            ATTACHED_PLAYS.remove(alive.getId());
+            ATTACHED_PLAYS.remove(doomed.getId());
+            helper.succeed();
+        });
+    }
+
+    // Stop semantics (review MAJOR-1): a loop that ends while its owner entity lives still goes the stop-packet
+    // route (release / cancel / cap), and one that ends because its entity was removed sends nothing (the client
+    // ends the attached sound itself, and a stop packet would silence other nearby loops of the cue). Its own
+    // batch: it reasons about the global stop counter.
+    @GameTest(template = "empty", batch = "fireloopsstop")
+    public static void aLoopEndsByStopPacketWhileItsOwnerLivesAndByRemovalWithoutOne(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Entity living = helper.spawn(EntityType.MARKER, new BlockPos(2, 1, 2));
+        Entity doomed = helper.spawn(EntityType.MARKER, new BlockPos(4, 1, 2));
+        String liveKey = LoopingSounds.key(living, "test_stop");
+        String doomedKey = LoopingSounds.key(doomed, "test_stop");
+        helper.assertTrue(LoopingSounds.start(liveKey, level, living, living.position(), DISC_LOOP, 400), "setup: live loop");
+        helper.assertTrue(LoopingSounds.start(doomedKey, level, doomed, doomed.position(), "jet_propulsion.loop", 400), "setup: doomed loop");
+        int broadcasts = LoopingSounds.stopBroadcastCount();
+        LoopingSounds.stop(liveKey);
+        helper.assertFalse(LoopingSounds.isActive(liveKey), "stop() ends the loop");
+        helper.assertTrue(LoopingSounds.stopBroadcastCount() == broadcasts + 1,
+                "a loop ended while its owner lives must send the stop packet");
+        doomed.discard();
+        helper.runAfterDelay(4, () -> {
+            helper.assertFalse(LoopingSounds.isActive(doomedKey), "a loop whose owner entity is removed ends");
+            helper.assertTrue(LoopingSounds.stopBroadcastCount() == broadcasts + 1,
+                    "an owner's removal must not send a stop packet (the client ends the attached sound)");
+            helper.succeed();
+        });
+    }
+
+    // One owner entity cannot fill the table: the loops past MAX_PER_OWNER are refused, the owner's others keep going.
+    @GameTest(template = "empty", batch = "fireloopsowner")
+    public static void oneOwnerCannotHoldMoreThanItsShareOfTheLoopTable(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Entity owner = helper.spawn(EntityType.MARKER, new BlockPos(2, 1, 2));
+        int refusedBefore = LoopingSounds.refusedCount();
+        int started = 0;
+        for (int i = 0; i < LoopingSounds.MAX_PER_OWNER + 3; i++) {
+            if (LoopingSounds.start(LoopingSounds.key(owner, "slot" + i), level, owner, owner.position(), "jet_propulsion.loop", 40)) started++;
+        }
+        helper.assertTrue(started == LoopingSounds.MAX_PER_OWNER, "one owner may hold " + LoopingSounds.MAX_PER_OWNER + " loops, started " + started);
+        helper.assertTrue(LoopingSounds.refusedCount() - refusedBefore == 3, "the 3 loops past the share are refused and counted");
+        for (int i = 0; i < LoopingSounds.MAX_PER_OWNER + 3; i++) LoopingSounds.stop(LoopingSounds.key(owner, "slot" + i));
+        helper.succeed();
+    }
+
+    // Review MINOR-A: Forge fires LevelEvent.Unload for the CLIENT level on the client thread; the handler must
+    // ignore it without touching the (server-thread) loop list, and still sweep a server level's loops.
+    // Red if the ServerLevel check is dropped (the client event would be counted as a sweep).
+    @GameTest(template = "empty", batch = "fireloopsunload")
+    public static void aClientLevelUnloadIsIgnoredAndAServerLevelUnloadSweepsItsLoops(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        String key = "test_unload/" + helper.getTick();
+        helper.assertTrue(LoopingSounds.start(key, level, null, helper.absoluteVec(new Vec3(2, 1, 2)), CHARGE_LOOP, 400), "setup");
+        LevelAccessor notAServerLevel = (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(),
+                new Class<?>[] {LevelAccessor.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "hashCode" -> 0;
+                    case "equals" -> proxy == args[0];
+                    case "toString" -> "not-a-server-level";
+                    default -> null;
+                });
+        int sweeps = LoopingSounds.unloadSweepCount();
+        LoopingSounds.onLevelUnload(new LevelEvent.Unload(notAServerLevel));
+        helper.assertTrue(LoopingSounds.unloadSweepCount() == sweeps, "a non-server level's unload must be ignored");
+        helper.assertTrue(LoopingSounds.isActive(key), "and must leave the loops alone");
+        LoopingSounds.onLevelUnload(new LevelEvent.Unload(level));
+        helper.assertTrue(LoopingSounds.unloadSweepCount() == sweeps + 1, "a server level's unload is handled");
+        helper.assertFalse(LoopingSounds.isActive(key), "and drops that level's loops");
         helper.succeed();
     }
 

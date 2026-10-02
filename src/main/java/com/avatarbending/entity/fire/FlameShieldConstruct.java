@@ -117,6 +117,9 @@ public class FlameShieldConstruct extends BendingConstruct {
     @Nullable private VfxHandle effect;
     /** True once the sustained loop sound was started (transient: a reloaded shield starts it again). */
     private boolean loopStarted;
+    /** Ticks to wait before retrying a refused loop start (table full): retries are 20 ticks apart, not every tick. */
+    private int loopRetryCooldown;
+    private static final int LOOP_RETRY_TICKS = 20;
 
     public FlameShieldConstruct(EntityType<? extends FlameShieldConstruct> type, Level level) {
         super(type, level);
@@ -191,7 +194,12 @@ public class FlameShieldConstruct extends BendingConstruct {
         boolean loops = FireCueTable.beatCue(id, Beat.LOOP).filter(FireCueTable::isLoopCue).isPresent();
         if (loops) {
             if (!loopStarted) {
-                loopStarted = LoopingSounds.startBeat(this, "loop", id, Beat.LOOP, lifeTicks() + 2);
+                if (loopRetryCooldown > 0) {
+                    loopRetryCooldown--;
+                } else {
+                    loopStarted = LoopingSounds.startBeat(this, "loop", id, Beat.LOOP, lifeTicks() + 2);
+                    if (!loopStarted) loopRetryCooldown = LOOP_RETRY_TICKS; // refused (table full): not every tick
+                }
             }
         } else if (lifeTicks() % 20 == 0) {
             FireCues.playBeat(level, position(), id, Beat.LOOP);

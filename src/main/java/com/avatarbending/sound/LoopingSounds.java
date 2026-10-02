@@ -22,7 +22,9 @@ import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Sustained sounds for the fire abilities (Plan 1E Task 12). Minecraft cannot loop a sound the server sends,
@@ -32,16 +34,22 @@ import java.util.List;
  * seconds later when the clip runs out.
  *
  * <p>Ownership: a loop belongs to a key ({@link #key(Entity, String)}: the owner's UUID plus a slot name, so
- * two fire streams, or the shield and the sphere, never share a key). An entity-following loop plays at the
- * entity's current position and ends by itself, on the next tick, when the entity is removed, dead, or no
- * longer in the level (a construct discarded, a player logging out, dying or changing dimension). Every
- * loop has a hard cap ({@link LoopClock#MAX_CAP_TICKS}, 20 s), so a move that forgets to stop one cannot leak
- * it; the number of live loops is bounded ({@link #MAX_ACTIVE}); a level unload drops its loops and a server
- * stop clears everything (loops hold level and entity references).
+ * two fire streams, or the shield and the sphere, never share a key). An entity-following loop is played
+ * ATTACHED to its owner entity ({@link FireCues#playAttached}, which sends {@code ClientboundSoundEntityPacket}),
+ * so the client moves the sound with the entity and stops it itself when the entity is removed: a jet's thrust,
+ * a disc's hum or a walking player's charge hum stays with its source instead of staying where it started. It
+ * ends by itself, on the next tick, when the entity is removed, dead, or no longer in the level (a construct
+ * discarded, a player logging out, dying or changing dimension). Every loop has a hard cap
+ * ({@link LoopClock#MAX_CAP_TICKS}, 20 s), so a move that forgets to stop one cannot leak it; the number of
+ * live loops is bounded ({@link #MAX_ACTIVE}, and {@link #MAX_PER_OWNER} for one owner); a level unload drops
+ * its loops and a server stop clears everything (loops hold level and entity references).
  *
  * <p>The stop packet stops EVERY playing instance of that sound event from the {@link SoundSource#PLAYERS}
- * source on the receiving client, so when another live loop of the same cue is near the one that ended, that
- * loop is re-played at once (and re-timed) instead of falling silent until its next re-emit.
+ * source on the receiving client, so it is sent only for a loop that ends while its owner is still alive
+ * (release, cancel, cap, an owner that died or changed dimension, a position loop); when the owner entity is
+ * removed the client ends the attached sound itself and nothing is sent. When another live loop of the same
+ * cue is near a loop that was stopped with a packet, that loop is re-played at once (and re-timed) instead of
+ * falling silent until its next re-emit.
  *
  * <p>Server thread only (ability code, packet handlers and the tick event all run there). The per-tick work
  * allocates nothing: a flat list walked by index, and the packet and cue resolution happen at start and
@@ -54,6 +62,11 @@ public final class LoopingSounds {
 
     /** The most loops alive at once; a start past this is refused with an error rather than queued. */
     public static final int MAX_ACTIVE = 64;
+    /** The most loops one owner entity may have at once (charge, stream, blowtorch, shield: a few), so one owner cannot fill the table. */
+    public static final int MAX_PER_OWNER = 6;
+    /** A refused start is logged at most once per (cue, owner) per this many server ticks (10 s); every refusal is still counted. */
+    static final int REFUSAL_LOG_INTERVAL_TICKS = 200;
+    private static final int REFUSAL_MEMORY = 128;
     /** Players within this many blocks of a stopped loop get the stop packet (a sound carries at most 16 x volume). */
     static final double STOP_RANGE = 64.0;
 
@@ -66,6 +79,7 @@ public final class LoopingSounds {
         final ResourceLocation[] ids;
         double x, y, z;
         int emitted;
+        int attachedEmits;
 
         Loop(String key, ServerLevel level, @Nullable Entity follow, String cue, LoopClock clock,
              ResourceLocation[] ids, double x, double y, double z) {
@@ -83,6 +97,17 @@ public final class LoopingSounds {
 
     private static final List<Loop> ACTIVE = new ArrayList<>(MAX_ACTIVE);
     private static int stopped;
+    private static int refused;
+    private static int refusalLogs;
+    private static int unloadSweeps;
+    private static int stopBroadcasts;
+    /** (cue, owner) -> server tick of the last refusal that was logged; bounded, least recently refused forgotten first. */
+    private static final Map<String, Long> REFUSAL_LOGGED = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Long> eldest) {
+            return size() > REFUSAL_MEMORY;
+        }
+    };
 
     // ------------------------------------------------------------------ keys
 
@@ -129,8 +154,13 @@ public final class LoopingSounds {
             return false;
         }
         stop(key);
+        long now = level.getServer().getTickCount();
         if (ACTIVE.size() >= MAX_ACTIVE) {
-            AvatarBending.LOGGER.error("Looping sound table is full ({}): loop \"{}\" was dropped", MAX_ACTIVE, key);
+            refuse(key, cue, now, "the looping sound table is full (" + MAX_ACTIVE + ")");
+            return false;
+        }
+        if (follow != null && loopsOf(follow) >= MAX_PER_OWNER) {
+            refuse(key, cue, now, "its owner already has " + MAX_PER_OWNER + " loops");
             return false;
         }
         SoundCue table = FireCueTable.cue(cue).orElseThrow();
@@ -140,7 +170,6 @@ public final class LoopingSounds {
                     ? new ResourceLocation(table.layers().get(i).soundId())
                     : new ResourceLocation("minecraft", "empty");
         }
-        long now = level.getServer().getTickCount();
         Loop loop = new Loop(key, level, follow, cue, new LoopClock(now, FireCueTable.loopClipTicks(cue), capTicks),
                 ids, pos.x, pos.y, pos.z);
         ACTIVE.add(loop);
@@ -187,6 +216,34 @@ public final class LoopingSounds {
         return ACTIVE.size();
     }
 
+    /** How many of the loop's plays (start and replays) were entity-attached, or -1 if it is not running. */
+    public static int attachedEmitCount(String key) {
+        for (int i = 0; i < ACTIVE.size(); i++) {
+            if (ACTIVE.get(i).key.equals(key)) return ACTIVE.get(i).attachedEmits;
+        }
+        return -1;
+    }
+
+    /** Starts refused since start-up (full table or owner at its bound); every one counts, only some are logged. */
+    public static int refusedCount() {
+        return refused;
+    }
+
+    /** Refusals actually written to the log (rate-limited per cue and owner). */
+    public static int refusalLogCount() {
+        return refusalLogs;
+    }
+
+    /** Loop ends that went the stop-packet route (owner still alive, or a position loop); an owner removal sends none. */
+    public static int stopBroadcastCount() {
+        return stopBroadcasts;
+    }
+
+    /** Server-level unloads handled since start-up (a client-level unload must never be counted: see {@link #onLevelUnload}). */
+    public static int unloadSweepCount() {
+        return unloadSweeps;
+    }
+
     /** Loops ended since start-up, for any reason (stop, owner gone, cap). */
     public static int stoppedCount() {
         return stopped;
@@ -194,28 +251,70 @@ public final class LoopingSounds {
 
     // ------------------------------------------------------------------ internals
 
-    /** Plays the loop's cue once more where its owner is now. */
-    private static void emit(Loop loop) {
-        if (loop.follow != null) {
-            Vec3 at = loop.follow.position();
-            loop.x = at.x;
-            loop.y = at.y + loop.follow.getBbHeight() * 0.5;
-            loop.z = at.z;
-        }
-        loop.emitted++;
-        FireCues.play(loop.level, loop.x, loop.y, loop.z, loop.cue, SoundSource.PLAYERS, 1f);
+    /** Counts and (rate-limited) logs a start that was refused. */
+    private static void refuse(String key, String cue, long now, String why) {
+        refused++;
+        String slot = cue + "|" + key;
+        Long last = REFUSAL_LOGGED.get(slot);
+        if (last != null && now - last >= 0 && now - last < REFUSAL_LOG_INTERVAL_TICKS) return;
+        REFUSAL_LOGGED.put(slot, now);
+        refusalLogs++;
+        AvatarBending.LOGGER.error("Looping sound \"{}\" ({}) was dropped: {} (logged at most once per {} s for it)",
+                key, cue, why, REFUSAL_LOG_INTERVAL_TICKS / 20);
     }
 
-    /** Removes loop {@code index} and silences it for the players near it; re-plays any neighbour it also silenced. */
+    private static int loopsOf(Entity owner) {
+        int n = 0;
+        for (int i = 0; i < ACTIVE.size(); i++) {
+            if (ACTIVE.get(i).follow == owner) n++;
+        }
+        return n;
+    }
+
+    /** Moves the loop's remembered point to where its owner entity is now (a no-op for a position loop). */
+    private static void refreshPosition(Loop loop) {
+        if (loop.follow == null) return;
+        Vec3 at = loop.follow.position();
+        loop.x = at.x;
+        loop.y = at.y + loop.follow.getBbHeight() * 0.5;
+        loop.z = at.z;
+    }
+
+    /**
+     * Plays the loop's cue once more: attached to its owner entity (so the client moves it with the owner), or,
+     * for a loop with no owner entity, at its fixed point.
+     */
+    private static void emit(Loop loop) {
+        refreshPosition(loop);
+        loop.emitted++;
+        if (loop.follow != null && !ownerGone(loop)) {
+            loop.attachedEmits++;
+            FireCues.playAttached(loop.level, loop.follow, loop.cue, SoundSource.PLAYERS, 1f);
+        } else {
+            FireCues.play(loop.level, loop.x, loop.y, loop.z, loop.cue, SoundSource.PLAYERS, 1f);
+        }
+    }
+
+    /**
+     * Removes loop {@code index}. A loop whose owner entity is removed needs no packet (the client ends a sound
+     * attached to a removed entity itself), so nothing is sent and no neighbouring loop is disturbed; any other
+     * loop is silenced for the players near it, and a neighbour of the same cue that the stop also silenced is
+     * re-played.
+     */
     private static void end(int index) {
         Loop loop = ACTIVE.remove(index);
         stopped++;
+        if (loop.follow != null && loop.follow.isRemoved()) return;
+        stopBroadcasts++;
+        refreshPosition(loop);
         double rangeSq = STOP_RANGE * STOP_RANGE;
         for (ServerPlayer player : loop.level.players()) {
-            if (player.connection == null) continue; // a detached test player has no connection
-            if (player.distanceToSqr(loop.x, loop.y, loop.z) > rangeSq) continue;
+            sendStop(loop, player, rangeSq);
+        }
+        // A player who changed dimension away from the loop's level is no longer in loop.level.players().
+        if (loop.follow instanceof ServerPlayer owner && owner.level() != loop.level && owner.connection != null) {
             for (ResourceLocation id : loop.ids) {
-                player.connection.send(new ClientboundStopSoundPacket(id, SoundSource.PLAYERS));
+                owner.connection.send(new ClientboundStopSoundPacket(id, SoundSource.PLAYERS));
             }
         }
         // The packet stopped every instance of the sound for those players, including a neighbouring loop of the
@@ -228,6 +327,14 @@ public final class LoopingSounds {
                 other.clock.restart(now);
                 emit(other);
             }
+        }
+    }
+
+    private static void sendStop(Loop loop, ServerPlayer player, double rangeSq) {
+        if (player.connection == null) return; // a detached test player has no connection
+        if (player.distanceToSqr(loop.x, loop.y, loop.z) > rangeSq) return;
+        for (ResourceLocation id : loop.ids) {
+            player.connection.send(new ClientboundStopSoundPacket(id, SoundSource.PLAYERS));
         }
     }
 
@@ -263,15 +370,23 @@ public final class LoopingSounds {
         }
     }
 
-    /** A level going away takes its loops with it (no packets: its players are leaving too). */
+    /**
+     * A level going away takes its loops with it (no packets: its players are leaving too). Forge fires this
+     * for the CLIENT level too, on the client thread (in singleplayer the integrated server runs on another
+     * thread), so anything but a {@link ServerLevel} is ignored before the loop list is touched: the list is
+     * server-thread state and a client-thread sweep could throw a ConcurrentModificationException.
+     */
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
-        ACTIVE.removeIf(loop -> loop.level == event.getLevel());
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        unloadSweeps++;
+        ACTIVE.removeIf(loop -> loop.level == level);
     }
 
     /** A stopping server drops every loop: they hold level and entity references. */
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         ACTIVE.removeIf(loop -> loop.level.getServer() == event.getServer());
+        REFUSAL_LOGGED.clear();
     }
 }
