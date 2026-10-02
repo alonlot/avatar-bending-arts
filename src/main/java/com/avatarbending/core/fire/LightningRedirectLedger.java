@@ -41,6 +41,13 @@ public final class LightningRedirectLedger {
     public static final int MAX_REDIRECTABLE_GENERATION = 0;
     /** After the last absorb the stance ends within this many ticks (a bolt strikes for ~3 ticks). */
     public static final int REPEAT_GRACE_TICKS = 5;
+    /**
+     * How long after a stance ends (by time, or spent and past its grace) the bolts it absorbed are
+     * still remembered, so their later flashes are swallowed: a vanilla {@code LightningBolt} strikes
+     * an entity again on each of up to three flashes spread over roughly 30 ticks, and the stance may
+     * already be over by then.
+     */
+    public static final int SEEN_LINGER_TICKS = 30;
 
     public enum Verdict {
         /** No stance, it ran out, or it was spent: the strike lands normally. */
@@ -70,7 +77,20 @@ public final class LightningRedirectLedger {
         }
     }
 
+    /** What a finished stance leaves behind: the bolts it absorbed (at most {@link #MAX_ABSORBS}) and
+     *  the tick until which they are still answered as repeats. */
+    private static final class Afterglow {
+        final long until;
+        final Set<UUID> seen;
+
+        Afterglow(long until, Set<UUID> seen) {
+            this.until = until;
+            this.seen = seen;
+        }
+    }
+
     private final Map<UUID, Stance> stances = new HashMap<>();
+    private final Map<UUID, Afterglow> afterglows = new HashMap<>();
 
     /** Whether a bolt of this generation may be redirected at all. */
     public static boolean redirectable(int generation) {
@@ -94,6 +114,7 @@ public final class LightningRedirectLedger {
         }
         if (absorbs < 1 || absorbs > MAX_ABSORBS) throw new IllegalArgumentException("absorbs " + absorbs);
         if (!(damage >= 0f) || !Float.isFinite(damage)) throw new IllegalArgumentException("damage " + damage);
+        afterglows.remove(player); // a fresh stance starts with a clean memory
         stances.put(player, new Stance(now + durationTicks, absorbs, damage));
     }
 
@@ -103,9 +124,18 @@ public final class LightningRedirectLedger {
      */
     public Outcome absorb(UUID player, UUID bolt, int generation, long now) {
         Stance stance = stances.get(player);
-        if (stance == null || now >= stance.until) {
-            stances.remove(player);
-            return new Outcome(Verdict.NOT_ACTIVE, 0f);
+        if (stance != null && now >= stance.until) {
+            expire(player); // over: only the memory of what it absorbed stays, below
+            stance = null;
+        }
+        if (stance == null) {
+            Afterglow glow = afterglows.get(player);
+            if (glow != null && now >= glow.until) {
+                afterglows.remove(player);
+                glow = null;
+            }
+            boolean repeat = glow != null && glow.seen.contains(bolt);
+            return new Outcome(repeat ? Verdict.ABSORBED_REPEAT : Verdict.NOT_ACTIVE, 0f);
         }
         if (!redirectable(generation)) return new Outcome(Verdict.NOT_REDIRECTABLE, 0f);
         if (stance.seen.contains(bolt)) return new Outcome(Verdict.ABSORBED_REPEAT, 0f);
@@ -140,13 +170,34 @@ public final class LightningRedirectLedger {
         return stance == null ? 0 : stance.absorbsLeft;
     }
 
-    /** Ends {@code player}'s stance (death, logout, dimension change, expiry). @return whether one existed. */
+    /**
+     * Ends {@code player}'s stance for good (death, logout, dimension change): its remembered bolts
+     * go too. @return whether anything was on record.
+     */
     public boolean end(UUID player) {
-        return stances.remove(player) != null;
+        boolean had = stances.remove(player) != null;
+        return afterglows.remove(player) != null || had;
+    }
+
+    /**
+     * Retires {@code player}'s stance that ran out (by time, or spent and past its grace): it stops
+     * protecting, but the bolts it absorbed stay remembered for {@link #SEEN_LINGER_TICKS} after its
+     * end, so a vanilla bolt's later flashes are still swallowed. A stance that absorbed nothing
+     * leaves nothing behind.
+     */
+    public void expire(UUID player) {
+        Stance stance = stances.remove(player);
+        if (stance == null || stance.seen.isEmpty()) return;
+        afterglows.put(player, new Afterglow(stance.until + SEEN_LINGER_TICKS, stance.seen));
+        // Bounded: one small entry per player, dropped when it is next consulted, replaced by a new
+        // stance, or here once stale.
+        long horizon = stance.until;
+        afterglows.values().removeIf(g -> g.until <= horizon);
     }
 
     /** Ends every stance (server stopping). */
     public void clear() {
         stances.clear();
+        afterglows.clear();
     }
 }

@@ -30,10 +30,11 @@ import java.util.UUID;
  * for how long - are the pure {@link LightningRedirectLedger}; this class is the Forge-event layer.
  *
  * <p><b>Which lightning can be redirected</b> (see the ledger for the contract): (1) any real
- * vanilla {@code LightningBolt} that would strike the player - Forge posts
- * {@link EntityStruckByLightningEvent} from {@code Entity.thunderHit} BEFORE any damage or
- * ignition, and cancelling it prevents both (natural thunderstorms, Channeling tridents,
- * {@code /summon}, other mods' bolts); (2) this mod's own cast bolts, which never raise that event
+ * vanilla {@code LightningBolt} that would strike the player - {@code LightningBolt.tick} posts
+ * {@link EntityStruckByLightningEvent} (through {@code ForgeEventFactory.onEntityStruckByLightning})
+ * for each entity in reach, BEFORE it calls {@code Entity.thunderHit}, so cancelling the event means
+ * {@code thunderHit} (the damage and the ignition) never runs (natural thunderstorms, Channeling
+ * tridents, {@code /summon}, other mods' bolts); (2) this mod's own cast bolts, which never raise that event
  * and ask {@link #redirect} directly from {@code LightningBoltConstruct}. NOT redirectable: a bolt
  * that was itself redirected (so two benders cannot ping-pong), and everything that is not
  * lightning. The fire a vanilla bolt sets on the BLOCKS around its strike point is vanilla's and is
@@ -42,7 +43,10 @@ import java.util.UUID;
  * <p><b>Bounds.</b> Server-authoritative, a fixed number of ticks and a fixed number of absorbed
  * strikes (both set by the ability from {@code LightningCurve}); the stance ends on expiry, on
  * its last absorb (after a short grace that swallows the same bolt's repeat strikes), on death, on
- * logout, on a dimension change and when the server stops. The stance's sustained effect is
+ * logout, on a dimension change and when the server stops. A vanilla bolt strikes an entity on several
+ * flashes over ~30 ticks, so once a stance is over (by time, or spent) the ledger still remembers the
+ * bolts it absorbed for {@link LightningRedirectLedger#SEEN_LINGER_TICKS} ticks and swallows their
+ * later flashes (no damage, no second reflection); any other bolt lands. The stance's sustained effect is
  * stopped on every one of those paths (and a client drops it anyway after its 10 s lease).
  * Game-tick time is the level's {@code getGameTime()}, so it does not depend on the player ticking.
  */
@@ -116,7 +120,8 @@ public final class LightningRedirectHandler {
 
     /**
      * A real vanilla bolt (or another mod's) strikes a player: if they are in the stance, cancel
-     * it (so {@code Entity.thunderHit} does no damage and sets no fire) and send a bolt back.
+     * it (so {@code LightningBolt.tick} never calls {@code Entity.thunderHit}: no damage, no fire)
+     * and send a bolt back.
      * HIGH priority so the stance decides before other listeners; a bolt another listener already
      * cancelled is left alone (receiveCanceled is false).
      */
@@ -131,7 +136,11 @@ public final class LightningRedirectHandler {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        if (LEDGER.isOver(player.getUUID(), gameTime(player))) endStance(player.getUUID());
+        UUID id = player.getUUID();
+        if (LEDGER.isOver(id, gameTime(player))) {
+            LEDGER.expire(id); // stops protecting; keeps the absorbed bolts' ids for their later flashes
+            stopEffect(id);
+        }
     }
 
     @SubscribeEvent

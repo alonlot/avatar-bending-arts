@@ -100,6 +100,114 @@ class LightningRedirectLedgerTest {
         assertFalse(ledger.has(BENDER), "an expired stance is dropped when it is next consulted");
     }
 
+    // ---- the same vanilla bolt's later flashes after the stance is over (m3) ---------------------------
+    // A vanilla LightningBolt strikes an entity on several flashes spread over up to ~30 ticks, so a
+    // flash can land after the stance's window ended (time) or its grace after the last absorb ran out.
+    // The stance's seen bolts (at most MAX_ABSORBS) stay answerable for SEEN_LINGER_TICKS afterwards.
+
+    @Test
+    void aFlashOfAnAbsorbedBoltAfterTheStanceTimedOutIsStillSwallowedAndNeverReflectedAgain() {
+        LightningRedirectLedger ledger = stance(50, 2); // active 100..149
+        assertEquals(Verdict.ABSORBED_NEW, ledger.absorb(BENDER, BOLT_1, 0, 110L).verdict());
+        assertEquals(Verdict.ABSORBED_REPEAT, ledger.absorb(BENDER, BOLT_1, 0, 150L).verdict(),
+                "the stance's window is over at 150 but the bolt it absorbed is still flashing");
+        assertEquals(Verdict.ABSORBED_REPEAT, ledger.absorb(BENDER, BOLT_1, 0, 165L).verdict());
+        assertFalse(ledger.isActive(BENDER, 150L), "the lingering memory is not an active stance");
+        assertEquals(0, ledger.absorbsLeft(BENDER), "and a swallowed flash opens no absorb");
+    }
+
+    @Test
+    void theSameHoldsWhenTheHandlerRetiredTheExpiredStanceFirst() {
+        // LightningRedirectHandler.onPlayerTick retires the stance the tick it is over, before the flash lands.
+        LightningRedirectLedger ledger = stance(50, 2);
+        ledger.absorb(BENDER, BOLT_1, 0, 110L);
+        assertTrue(ledger.isOver(BENDER, 150L));
+        ledger.expire(BENDER);
+        assertFalse(ledger.has(BENDER), "retired: no stance on record");
+        assertFalse(ledger.isOver(BENDER, 151L), "and nothing left for the handler to retire again");
+        assertEquals(Verdict.ABSORBED_REPEAT, ledger.absorb(BENDER, BOLT_1, 0, 152L).verdict());
+    }
+
+    @Test
+    void aBoltTheStanceNeverSawStillLandsOnceItIsOver() {
+        LightningRedirectLedger ledger = stance(50, 2);
+        ledger.absorb(BENDER, BOLT_1, 0, 110L);
+        assertEquals(Verdict.NOT_ACTIVE, ledger.absorb(BENDER, BOLT_2, 0, 152L).verdict(),
+                "only the bolts the stance absorbed are remembered: a different bolt lands");
+        ledger.expire(BENDER);
+        assertEquals(Verdict.NOT_ACTIVE, ledger.absorb(BENDER, BOLT_2, 0, 153L).verdict());
+    }
+
+    @Test
+    void theMemoryOfAbsorbedBoltsLastsExactlySeenLingerTicksAfterTheStanceEnds() {
+        int linger = LightningRedirectLedger.SEEN_LINGER_TICKS;
+        assertEquals(30, linger, "a vanilla bolt's flashes spread over up to ~30 ticks");
+        LightningRedirectLedger ledger = stance(50, 2); // over at 150
+        ledger.absorb(BENDER, BOLT_1, 0, 110L);
+        assertEquals(Verdict.ABSORBED_REPEAT, ledger.absorb(BENDER, BOLT_1, 0, 150L + linger - 1).verdict());
+        assertEquals(Verdict.NOT_ACTIVE, ledger.absorb(BENDER, BOLT_1, 0, 150L + linger).verdict(),
+                "after the lingering window the bolt is a stranger again");
+        assertFalse(ledger.has(BENDER));
+        assertEquals(Verdict.NOT_ACTIVE, ledger.absorb(BENDER, BOLT_1, 0, 150L + linger + 1).verdict(),
+                "and the memory is dropped, not revived");
+    }
+
+    @Test
+    void aSpentStancesBoltStaysRememberedAfterItsShortGraceToo() {
+        LightningRedirectLedger ledger = stance(50, 1);
+        ledger.absorb(BENDER, BOLT_1, 0, 110L); // spent: over at 110 + REPEAT_GRACE_TICKS
+        long over = 110L + LightningRedirectLedger.REPEAT_GRACE_TICKS;
+        assertTrue(ledger.isOver(BENDER, over));
+        ledger.expire(BENDER);
+        assertEquals(Verdict.ABSORBED_REPEAT, ledger.absorb(BENDER, BOLT_1, 0, over + 20).verdict(),
+                "a later flash 25 ticks after the absorb is still swallowed");
+        assertEquals(Verdict.NOT_ACTIVE, ledger.absorb(BENDER, BOLT_2, 0, over + 20).verdict());
+    }
+
+    @Test
+    void theLingeringMemoryIsBoundedByTheStancesAbsorbs() {
+        UUID[] bolts = new UUID[LightningRedirectLedger.MAX_ABSORBS + 1];
+        LightningRedirectLedger ledger = new LightningRedirectLedger();
+        ledger.activate(BENDER, 100L, 50, LightningRedirectLedger.MAX_ABSORBS, 12f);
+        for (int i = 0; i < bolts.length; i++) {
+            bolts[i] = UUID.fromString("00000000-0000-0000-0000-00000000f0" + i + "0");
+            assertEquals(i < LightningRedirectLedger.MAX_ABSORBS ? Verdict.ABSORBED_NEW : Verdict.NOT_ACTIVE,
+                    ledger.absorb(BENDER, bolts[i], 0, 110L + i).verdict());
+        }
+        ledger.expire(BENDER);
+        for (int i = 0; i < LightningRedirectLedger.MAX_ABSORBS; i++) {
+            assertEquals(Verdict.ABSORBED_REPEAT, ledger.absorb(BENDER, bolts[i], 0, 130L).verdict(), "absorbed bolt " + i);
+        }
+        assertEquals(Verdict.NOT_ACTIVE, ledger.absorb(BENDER, bolts[LightningRedirectLedger.MAX_ABSORBS], 0, 130L).verdict(),
+                "the bolt that found the stance spent was never absorbed, so it is never remembered");
+    }
+
+    @Test
+    void aNewStanceForgetsTheOldOnesBoltsAndEndingItAtDeathForgetsThemToo() {
+        LightningRedirectLedger ledger = stance(50, 2);
+        ledger.absorb(BENDER, BOLT_1, 0, 110L);
+        ledger.expire(BENDER);
+        ledger.activate(BENDER, 160L, 50, 2, 12f);
+        assertEquals(Verdict.ABSORBED_NEW, ledger.absorb(BENDER, BOLT_1, 0, 161L).verdict(),
+                "a fresh stance starts with a clean memory");
+
+        LightningRedirectLedger dead = stance(50, 2);
+        dead.absorb(BENDER, BOLT_1, 0, 110L);
+        dead.expire(BENDER);
+        assertTrue(dead.end(BENDER), "end() also clears the lingering memory");
+        assertEquals(Verdict.NOT_ACTIVE, dead.absorb(BENDER, BOLT_1, 0, 152L).verdict());
+        ledger.clear();
+        assertEquals(Verdict.NOT_ACTIVE, ledger.absorb(BENDER, BOLT_1, 0, 162L).verdict(), "clear() forgets every memory");
+    }
+
+    @Test
+    void aStanceThatAbsorbedNothingLeavesNoMemoryBehind() {
+        LightningRedirectLedger ledger = stance(50, 2);
+        ledger.expire(BENDER);
+        assertFalse(ledger.has(BENDER));
+        assertFalse(ledger.end(BENDER), "nothing was left on record at all");
+    }
+
     @Test
     void anotherPlayerIsNotProtected() {
         LightningRedirectLedger ledger = stance(50, 2);
