@@ -291,6 +291,16 @@ public class FireProjectileConstruct extends BendingConstruct {
      */
     protected boolean ignitesBlocks() { return true; }
 
+    /**
+     * Extension point (Fireball Barrage's darts): true makes this projectile's hit ignore the
+     * target's damage-immunity frames, so a rapid volley of small darts each lands its own hit
+     * instead of the later ones being swallowed by the first one's 10-tick window (vanilla only
+     * lets a hit through during that window if it is stronger than the last). The frames are
+     * restored when the hit is refused, so a vetoed or shielded hit changes nothing. Default false
+     * (Fire Fists' fireball keeps the vanilla rule).
+     */
+    protected boolean ignoresHurtFrames() { return false; }
+
     /** Extension point: the anchored flight effect started on the first tick. */
     protected VfxSpec flightSpec() {
         return FireProjectileVfx.flight(params.ramp(), params.power());
@@ -401,8 +411,13 @@ public class FireProjectileConstruct extends BendingConstruct {
         // spawn invulnerability, a shield, a claim mod cancelling LivingAttackEvent, Fire
         // Resistance, a fire-immune mob - must not set the target alight, because burning damage
         // has no attacker and would sail past every one of those protections.
+        int hurtFrames = target.invulnerableTime;
+        boolean ownFrames = ignoresHurtFrames();
+        if (ownFrames) target.invulnerableTime = 0; // this projectile's hit is judged on its own (see hook)
         if (damageOnce(target, struck, params.damage(), FireDamage.source(level, this, owner))) {
             target.setSecondsOnFire(params.igniteSeconds());
+        } else if (ownFrames) {
+            target.invulnerableTime = hurtFrames; // a refused hit leaves the target's protection as it was
         }
         Vec3 at = target.getBoundingBox().getCenter();
         conclude(level, at);

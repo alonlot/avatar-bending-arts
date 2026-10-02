@@ -1,0 +1,75 @@
+package com.avatarbending.ability.fire;
+
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.VfxRamp;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The look of Fireball Barrage as data (Plan 1D Task 7); builds {@link VfxSpec}s only, nothing
+ * here touches a renderer or the client.
+ *
+ * <ul>
+ *   <li>{@link #muzzle}: a small cone of sparks where a jab throws its darts. The cast-time one
+ *       (jab 0) is sent from the PLAYER emitter, so it is the cast start that carries the release
+ *       clip (R29); the later jabs send theirs from the volley construct's emitter.</li>
+ *   <li>{@link #dartFlight}: one dart in flight - a lean ANCHORED sustained effect (every offset
+ *       is relative to the dart): a small hot core, a thin ember stream, a short trail ribbon and a
+ *       faint heat source. Up to nine darts fly at once, so it is deliberately lighter than
+ *       {@link FireProjectileVfx#flight}. The impact and fizzle are the shared ones in
+ *       {@link FireProjectileVfx}, scaled down by the dart's small {@code power}.</li>
+ * </ul>
+ * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} at Master tier (the caller reads
+ * {@code FirePassives.blueFireUnlocked}).
+ */
+public final class FireballBarrageVfx {
+
+    private static final int MUZZLE_LIFE_TICKS = 10;
+    private static final int CORE_LIFE_TICKS = 5;
+    private static final int EMBER_LIFE_TICKS = 10;
+    private static final int TRAIL_TICKS = 4;
+    private static final int RIBBON_LIFE_TICKS = 8;
+
+    private FireballBarrageVfx() {}
+
+    /** Sparks leaving the hand: a cone of {@code coneDegrees} half-angle about {@code forward}. */
+    public static VfxSpec muzzle(Vec3 at, Vec3 forward, VfxRamp ramp, float coneDegrees) {
+        float cone = Float.isNaN(coneDegrees) ? 10f : Math.max(1f, Math.min(60f, coneDegrees));
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.cone(at, forward, cone)
+                        .count(6)
+                        .speed(0.1f)
+                        .scale(0.7f)
+                        .lifetime(MUZZLE_LIFE_TICKS)
+                        .ramp(ramp))
+                .heat(at, 0.2f)
+                .build();
+    }
+
+    public static VfxSpec dartFlight(VfxRamp ramp, float power) {
+        float p = clamp(power);
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
+                        .radius(0.03f)
+                        .count(1)
+                        .speed(0f)
+                        .scale(0.7f + p * 0.5f)
+                        .lifetime(CORE_LIFE_TICKS)
+                        .ramp(ramp))
+                .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
+                        .radius(0.04f)
+                        .count(2)
+                        .speed(0.015f)
+                        .scale(0.5f + p * 0.4f)
+                        .lifetime(EMBER_LIFE_TICKS)
+                        .ramp(ramp))
+                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.1f + p * 0.1f, RIBBON_LIFE_TICKS,
+                        ramp, 0.7f))
+                .heat(Vec3.ZERO, 0.12f + p * 0.2f)
+                .build();
+    }
+
+    private static float clamp(float v) {
+        if (Float.isNaN(v)) return 0f;
+        return Math.max(0f, Math.min(1f, v));
+    }
+}

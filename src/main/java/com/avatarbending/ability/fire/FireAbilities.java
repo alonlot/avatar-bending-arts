@@ -22,5 +22,6 @@ public final class FireAbilities {
         FlameKnives.register(registry, animations);
         FireBlade.register(registry, animations);
         BlazingRing.register(registry, animations);
+        FireballBarrage.register(registry, animations);
     }
 }
