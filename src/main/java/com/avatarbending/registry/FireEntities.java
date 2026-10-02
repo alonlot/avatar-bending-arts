@@ -2,7 +2,9 @@ package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.fire.FireBladeDiscConstruct;
+import com.avatarbending.entity.fire.FireDartConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
+import com.avatarbending.entity.fire.FireballVolleyConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -50,6 +52,33 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(1)
                             .build("fire_blade_disc"));
+
+    /**
+     * {@code avatarbending:fire_dart}: one dart of Fireball Barrage (Task 7), a
+     * {@link FireProjectileConstruct}. Same sizing, tracking and update rate as the fireball.
+     */
+    public static final RegistryObject<EntityType<FireDartConstruct>> FIRE_DART =
+            ENTITY_TYPES.register("fire_dart", () ->
+                    EntityType.Builder.<FireDartConstruct>of(FireDartConstruct::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("fire_dart"));
+
+    /**
+     * {@code avatarbending:fire_volley}: the invisible timer entity that throws the later jabs of a
+     * Fireball Barrage (Task 7). It never moves by itself (it follows its caster) and is not
+     * saved, so it is tracked at the vanilla minimum rate.
+     */
+    public static final RegistryObject<EntityType<FireballVolleyConstruct>> FIRE_VOLLEY =
+            ENTITY_TYPES.register("fire_volley", () ->
+                    EntityType.Builder.<FireballVolleyConstruct>of(FireballVolleyConstruct::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(2)
+                            .build("fire_volley"));
 
     private FireEntities() {}
 
