@@ -71,7 +71,10 @@ public class FlameKnives implements ServerAbility {
         ServerLevel level = player.serverLevel();
         VfxRamp ramp = rampFor(ctx);
 
-        LivingEntity target = Targeting.raycastEntity(player, FlameKnivesMath.MELEE_RANGE);
+        // The caster's own mount (and a boat's other passengers) is never the target: the rider's eye
+        // sits just above a mount's box, so a slightly downward slash would otherwise burn the horse.
+        LivingEntity target = Targeting.raycastEntity(player, FlameKnivesMath.MELEE_RANGE,
+                e -> e != player.getRootVehicle() && !player.isPassengerOfSameVehicle(e));
         if (target != null) {
             float damage = FireDamage.scale(player, ctx.state().getTier(), FlameKnivesMath.MELEE_DAMAGE);
             boolean hurt = target.hurt(FireDamage.source(level, player, player), damage);

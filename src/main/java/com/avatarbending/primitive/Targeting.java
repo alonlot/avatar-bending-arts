@@ -34,6 +34,17 @@ public final class Targeting {
     /** The first living entity on the player's look vector within {@code range}, or null. */
     @Nullable
     public static LivingEntity raycastEntity(Player player, double range) {
+        return raycastEntity(player, range, e -> true);
+    }
+
+    /**
+     * {@link #raycastEntity(Player, double)} that also skips every entity {@code accept} rejects
+     * (such an entity does not block the ray either, so what stands behind it can still be hit):
+     * e.g. the player's own mount and its other passengers.
+     */
+    @Nullable
+    public static LivingEntity raycastEntity(Player player, double range,
+                                             java.util.function.Predicate<LivingEntity> accept) {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
         Vec3 lineEnd = eye.add(look.scale(range));
@@ -49,7 +60,7 @@ public final class Targeting {
         LivingEntity best = null;
         double bestDist = limitSq;
         List<Entity> candidates = player.level().getEntities(player, box,
-                e -> e instanceof LivingEntity && e.isAlive() && e.isPickable());
+                e -> e instanceof LivingEntity living && e.isAlive() && e.isPickable() && accept.test(living));
 
         for (Entity e : candidates) {
             AABB hit = e.getBoundingBox().inflate(0.3);
