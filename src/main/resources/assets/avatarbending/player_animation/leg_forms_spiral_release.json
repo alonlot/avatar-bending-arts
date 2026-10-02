@@ -1,0 +1,59 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "leg_forms_spiral_release": {
+      "animation_length": 0.7,
+      "loop": false,
+      "bones": {
+        "right_arm": {
+          "rotation": {
+            "0.0": { "vector": [-20, 0, 20], "easing": "easeOutQuad" },
+            "0.2": { "vector": [-50, 0, 30], "easing": "easeInOutQuad" },
+            "0.5": { "vector": [-50, 0, 30], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          }
+        },
+        "left_arm": {
+          "rotation": {
+            "0.0": { "vector": [-85, 0, -8], "easing": "easeOutQuad" },
+            "0.2": { "vector": [-55, 0, -30], "easing": "easeInOutQuad" },
+            "0.5": { "vector": [-55, 0, -30], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          }
+        },
+        "torso": {
+          "rotation": {
+            "0.0": { "vector": [-10, 0, 0], "easing": "easeInOutQuad" },
+            "0.5": { "vector": [-15, 0, 0], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          }
+        },
+        "right_leg": {
+          "rotation": {
+            "0.0": { "vector": [-60, 0, 5], "easing": "easeOutQuad" },
+            "0.2": { "vector": [-88, 0, 35], "easing": "easeInOutQuad" },
+            "0.5": { "vector": [-88, 0, 35], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          }
+        },
+        "left_leg": {
+          "rotation": {
+            "0.0": { "vector": [5, 0, -3], "easing": "easeOutQuad" },
+            "0.2": { "vector": [10, 0, -6], "easing": "easeInOutQuad" },
+            "0.5": { "vector": [10, 0, -6], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          }
+        },
+        "body": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeInOutQuad" },
+            "0.4": { "vector": [0, 360, 0], "easing": "step" },
+            "0.5": { "vector": [0, 0, 0], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          }
+        }
+      }
+    }
+  },
+  "geckolib_format_version": 2
+}

@@ -22,8 +22,8 @@ public class AvatarBending {
         com.avatarbending.registry.ModParticles.PARTICLES.register(modBus);
         com.avatarbending.registry.FireBlocks.BLOCKS.register(modBus);
         com.avatarbending.registry.FireItems.ITEMS.register(modBus);
-        com.avatarbending.registry.FireEntities.ENTITIES.register(modBus);
-        com.avatarbending.client.vfx.VfxConfig.register();
+        com.avatarbending.registry.FireEntities.register(modBus);
+        com.avatarbending.vfx.VfxConfig.register();
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

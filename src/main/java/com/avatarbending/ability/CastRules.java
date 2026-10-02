@@ -1,0 +1,66 @@
+package com.avatarbending.ability;
+
+import com.avatarbending.core.BenderState;
+import com.avatarbending.core.Element;
+
+/**
+ * The pure half of the server cast validation (see {@code server.AbilityCaster}): every check that
+ * needs no Minecraft types, in the order the caster applies them. Kept here so the family and
+ * per-variant tier rules are unit-testable without a game.
+ */
+public final class CastRules {
+    private CastRules() {}
+
+    public enum Refusal { NONE, NOT_A_BENDER, NOT_LEARNED, NOT_EQUIPPED, ON_COOLDOWN, WRONG_ELEMENT, TIER_TOO_LOW, ECLIPSE }
+
+    /**
+     * Checks, in order: bender; the FAMILY is learned (learning teaches the whole family, and the
+     * learned set only holds roots); the family is the EQUIPPED one (m7: a modified client cannot
+     * cast every learned family by binding each to its own key, bypassing the wheel; variants
+     * resolve within the equipped family); cooldown ready for the VARIANT's own id; element; tier
+     * against the VARIANT's required tier (so learning an Adept primary does not let an Adept cast
+     * its Master variant).
+     */
+    public static Refusal check(BenderState state, Ability ability) {
+        return check(state, ability, false);
+    }
+
+    /**
+     * {@link #check(BenderState, Ability)} plus the solar-eclipse rule (Fire spec: an eclipse
+     * negates fire - chi regeneration and damage already read zero, and the cast itself is refused
+     * so a zero-damage hit cannot still ignite a mob). {@code eclipseActive} is whether the cast's
+     * world is in a solar eclipse right now ({@code FireChiSampler.isEclipseNow}, passed in to
+     * keep this class pure). Element-gated: only FIRE abilities are refused, and only once every other
+     * check has passed, so nothing about the refusal order of the other reasons changes.
+     */
+    public static Refusal check(BenderState state, Ability ability, boolean eclipseActive) {
+        if (!state.getElement().isBender()) return Refusal.NOT_A_BENDER;
+        if (!state.hasLearned(ability.family())) return Refusal.NOT_LEARNED;
+        if (!state.getEquipped().equals(ability.family())) return Refusal.NOT_EQUIPPED;
+        if (!state.cooldowns().isReady(ability.id())) return Refusal.ON_COOLDOWN;
+        if (ability.element() != state.getElement()) return Refusal.WRONG_ELEMENT;
+        if (!state.getTier().allows(ability.requiredTier())) return Refusal.TIER_TOO_LOW;
+        if (eclipseActive && ability.element() == Element.FIRE) return Refusal.ECLIPSE;
+        return Refusal.NONE;
+    }
+
+    /** Non-finite charge becomes 0; everything else is clamped to [0, 1]. */
+    public static float clampCharge(float raw) {
+        float finite = Float.isFinite(raw) ? raw : 0f;
+        return Math.max(0f, Math.min(1f, finite));
+    }
+
+    /**
+     * The charge a cast really runs with: {@link #clampCharge} of the raw charge for an ability that
+     * {@linkplain Ability#usesCharge() uses charge}, and always 0 for one that does not - so chi is
+     * not billed for a charge the ability ignores, and the {@code AbilityContext} never carries one.
+     */
+    public static float effectiveCharge(Ability ability, float rawCharge) {
+        return ability.usesCharge() ? clampCharge(rawCharge) : 0f;
+    }
+
+    /** Chi for a cast at an already-effective charge (see {@link #effectiveCharge}). */
+    public static float chiCost(Ability ability, float clampedCharge) {
+        return ability.chiCost() * (1f + clampedCharge);
+    }
+}

@@ -100,7 +100,7 @@ public class FireWorldGameTests {
     // hand-copied here. makeMockPlayer's Player is never added to the level, so it is not
     // re-ticked afterward and cannot re-trigger the pad while we wait for the reset.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void dragonStepPlatePowersUnderPlayerAndResets(GameTestHelper helper) {
         for (int x = 0; x < 5; x++) {
             for (int z = 0; z < 5; z++) {
@@ -140,7 +140,7 @@ public class FireWorldGameTests {
     // both pads here), so without DragonStepPlateBlock's feet-position guard both would power
     // in the same tick, in loop order rather than form order.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void dragonStepPlateOnSharedCornerFiresAtMostOnePad(GameTestHelper helper) {
         for (int x = 0; x < 6; x++) {
             for (int z = 0; z < 6; z++) {
@@ -171,7 +171,7 @@ public class FireWorldGameTests {
     // Task 2 fix round 1 ruling: both trial blocks are unbreakable and blast-proof (they have
     // no loot table, so breaking one would permanently soft-lock the trial).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void trialBlocksAreUnbreakableAndBlastProof(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
         for (var block : new net.minecraft.world.level.block.Block[] {
@@ -198,7 +198,7 @@ public class FireWorldGameTests {
     // ------------------------------------------------------------------
     private static final float FLAME_EPS = 1e-4f;
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void eternalFlameCoolsWhileCarried(GameTestHelper helper) {
         ServerPlayer player = newNetworkedServerPlayer(helper);
         ItemStack flame = new ItemStack(FireItems.ETERNAL_FLAME.get());
@@ -216,7 +216,7 @@ public class FireWorldGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void eternalFlameGoesOutWhenTooCold(GameTestHelper helper) {
         ServerPlayer player = newNetworkedServerPlayer(helper);
         ItemStack flame = new ItemStack(FireItems.ETERNAL_FLAME.get());
@@ -230,7 +230,7 @@ public class FireWorldGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void eternalFlameFeedingRevivesAWaveringFlame(GameTestHelper helper) {
         ServerPlayer player = newNetworkedServerPlayer(helper);
         ItemStack flame = new ItemStack(FireItems.ETERNAL_FLAME.get());
@@ -249,7 +249,7 @@ public class FireWorldGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void eternalFlameOverfedSpiralsOutOfControlThenSettles(GameTestHelper helper) {
         ServerPlayer player = newNetworkedServerPlayer(helper);
         ItemStack flame = new ItemStack(FireItems.ETERNAL_FLAME.get());
@@ -280,7 +280,7 @@ public class FireWorldGameTests {
 
     // Task 3 fix round 1: the per-tick Temperature NBT rewrite must not replay the re-equip
     // animation or reset mining progress (Forge's defaults compare the tags).
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void eternalFlameTemperatureChangeDoesNotReequipOrResetMining(GameTestHelper helper) {
         ItemStack before = new ItemStack(FireItems.ETERNAL_FLAME.get());
         EternalFlameItem.setTemperature(before, 0.6f);
@@ -367,7 +367,7 @@ public class FireWorldGameTests {
     // (a) A firebender who walks pads 0..19 in order - through the REAL DragonStepPlateBlock
     // entityInside path (Entity#move -> checkInsideBlocks) - becomes a Master, the pedestal
     // rises, and exactly one Sunstone is granted.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void dancingDragonInOrderThroughRealPadsGrantsMasterAndOneSunstone(GameTestHelper helper) {
         BlockPos[] pads = buildDragonChamber(helper, false);
         ServerPlayer player = benderPlayer(helper, Element.FIRE);
@@ -390,7 +390,7 @@ public class FireWorldGameTests {
     // (b) Every pad pressed exactly once, but 10..12 performed in reverse: the form is wrong,
     // nothing is granted. (A reversed triple, not a swapped pair: after ...9,11 a swapped pair's
     // "10" is also the R4 repeat-of-previous-step case, which would hide an order-blind bug.)
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void dancingDragonOutOfOrderGrantsNothing(GameTestHelper helper) {
         BlockPos[] pads = buildDragonChamber(helper, false);
         ServerPlayer player = benderPlayer(helper, Element.FIRE);
@@ -410,7 +410,7 @@ public class FireWorldGameTests {
     // (c) Ruling R14: one Sunstone per chamber. Completing again at the raised pedestal (the
     // same player, then a second firebender) grants no second Sunstone, but Master tier is
     // still granted to the second firebender.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void dancingDragonRaisedPedestalGrantsNoSecondSunstone(GameTestHelper helper) {
         BlockPos[] pads = buildDragonChamber(helper, false);
         ServerPlayer first = benderPlayer(helper, Element.FIRE);
@@ -435,7 +435,7 @@ public class FireWorldGameTests {
 
     // (d) Only firebenders gain Master tier: a non-bender and a waterbender completing the form
     // keep their tier (the pedestal/sunstone still behave per R14).
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void dancingDragonGrantsNoTierToNonFirebenders(GameTestHelper helper) {
         BlockPos[] pads = buildDragonChamber(helper, false);
         ServerPlayer nonBender = benderPlayer(helper, Element.NONE);
@@ -457,7 +457,7 @@ public class FireWorldGameTests {
     // (e) Ruling R16: progress belongs to the performer, not the chamber. Player A performs
     // steps 0..18 and player B steps only on pad 19: nobody performed the whole form, so
     // nobody becomes a Master and the pedestal stays lowered.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void dancingDragonFinishingSomeoneElsesFormGrantsNothing(GameTestHelper helper) {
         BlockPos[] pads = buildDragonChamber(helper, false);
         ServerPlayer a = benderPlayer(helper, Element.FIRE);
@@ -480,7 +480,7 @@ public class FireWorldGameTests {
     // (f) Ruling R16: two firebenders performing in the same chamber at the same time do not
     // reset each other. The first to finish raises the pedestal and takes the one Sunstone
     // (R14); the second still earns Master tier.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void dancingDragonInterleavedPerformersBothComplete(GameTestHelper helper) {
         BlockPos[] pads = buildDragonChamber(helper, false);
         ServerPlayer a = benderPlayer(helper, Element.FIRE);
@@ -524,7 +524,7 @@ public class FireWorldGameTests {
     }
 
     // (a) A non-bender who uses the brazier awakens as a Novice firebender.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void awakeningBrazierAwakensNonBenderAsNoviceFirebender(GameTestHelper helper) {
         ServerPlayer player = benderPlayer(helper, Element.NONE);
         helper.assertTrue(elementOf(player) == Element.NONE, "setup: the player must be a non-bender");
@@ -540,7 +540,7 @@ public class FireWorldGameTests {
     }
 
     // (b) A bender of another element is refused: the brazier cannot change an element.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void awakeningBrazierRefusesBenderOfAnotherElement(GameTestHelper helper) {
         ServerPlayer player = benderPlayer(helper, Element.WATER);
         BenderData.of(player).ifPresent(d -> d.state().setTier(MasteryTier.ADEPT));
@@ -555,7 +555,7 @@ public class FireWorldGameTests {
     }
 
     // (c) A firebender who is already Adept or Master is refused and is never demoted to Novice.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void awakeningBrazierNeverDemotesAnExperiencedFirebender(GameTestHelper helper) {
         for (MasteryTier tier : new MasteryTier[] {MasteryTier.ADEPT, MasteryTier.MASTER}) {
             ServerPlayer player = benderPlayer(helper, Element.FIRE);
@@ -573,7 +573,7 @@ public class FireWorldGameTests {
 
     // Ruling R13 extended: the brazier lives in a generated structure with no loot table, so it
     // is unbreakable and blast-proof like the trial blocks, and it still glows (light 12).
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void awakeningBrazierIsUnbreakableAndLit(GameTestHelper helper) {
         BlockState state = FireBlocks.AWAKENING_BRAZIER.get().defaultBlockState();
         helper.assertTrue(state.getDestroySpeed(helper.getLevel(), helper.absolutePos(BRAZIER)) < 0f,
@@ -606,7 +606,7 @@ public class FireWorldGameTests {
     }
 
     // (a) the template resolves under the id the template pool uses, at the generated size
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void calderaTownTemplateLoadsWithExpectedSize(GameTestHelper helper) {
         Vec3i size = calderaTown(helper).getSize();
         helper.assertTrue(size.equals(CALDERA_TOWN_SIZE),
@@ -616,7 +616,7 @@ public class FireWorldGameTests {
 
     // (b) the academy's awakening brazier, the Novice scroll chest and the framed Fire Lord
     // portrait are really in the template
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void calderaTownHasBrazierNoviceChestAndPortrait(GameTestHelper helper) {
         StructureTemplate town = calderaTown(helper);
         StructurePlaceSettings identity = new StructurePlaceSettings();
@@ -667,7 +667,7 @@ public class FireWorldGameTests {
 
     // (c) the datapack registers the structure, its set and its pool, and the structure's
     // biome tag resolves to the hot, dry vanilla biomes the plan targets
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void calderaTownIsRegisteredInWorldgenRegistries(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
         helper.assertTrue(access.registryOrThrow(Registries.STRUCTURE).containsKey(CALDERA_TOWN),
@@ -699,7 +699,7 @@ public class FireWorldGameTests {
     // SinglePoolElement#getSize runs getTemplate -> StructureTemplateManager#getOrCreate, which
     // returns a 0x0x0 blank template for an id with no .nbt behind it; so "resolves" == "size is
     // not zero".
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void everyAvatarbendingTemplateLoadsAndEveryPoolElementResolves(GameTestHelper helper) {
         var level = helper.getLevel();
         StructureTemplateManager manager = level.getStructureManager();
@@ -794,7 +794,7 @@ public class FireWorldGameTests {
     }
 
     // (a) the template resolves under the id the template pool uses, at the generated size
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void sunWarriorRuinsTemplateLoadsWithExpectedSize(GameTestHelper helper) {
         Vec3i size = sunWarriorRuins(helper).getSize();
         helper.assertTrue(size.equals(SUN_WARRIOR_RUINS_SIZE),
@@ -805,7 +805,7 @@ public class FireWorldGameTests {
     // (b) the sunstone chamber: exactly 20 pads numbered 0..19 once each, exactly one lowered
     // pedestal, every pad inside the REAL Dancing Dragon trial's pedestal search box, all of it
     // standing on a solid floor (a pad written over the floor course would be a pit)
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void sunWarriorRuinsChamberSatisfiesTheDancingDragonTrial(GameTestHelper helper) {
         Map<BlockPos, BlockState> states = templateStates(sunWarriorRuins(helper));
         List<BlockPos> pads = new ArrayList<>();
@@ -933,7 +933,7 @@ public class FireWorldGameTests {
     // pads and pedestal are copied out of the real template and a firebender steps on them in
     // the template's own ring order; the real DragonStepPlateBlock -> DancingDragonTrial.onStep
     // must raise the pedestal, grant the sunstone and make a Master.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void sunWarriorRuinsChamberCopiedFromTheTemplateIsSolvedByTheRealTrial(GameTestHelper helper) {
         BlockPos[] ring = copyRealChamber(helper, -1, -1);
         ServerPlayer player = walkTheRing(helper, ring);
@@ -946,7 +946,7 @@ public class FireWorldGameTests {
 
     // (b, negative control) the same harness with two pad numbers exchanged must FAIL the trial,
     // so the test above is not vacuous: it can only pass for a correctly numbered layout.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void sunWarriorRuinsChamberWithTwoPadsSwappedIsNotSolved(GameTestHelper helper) {
         BlockPos[] ring = copyRealChamber(helper, 7, 12);
         ServerPlayer player = walkTheRing(helper, ring);
@@ -959,7 +959,7 @@ public class FireWorldGameTests {
     // (c) both chests roll the right loot table id and the Eternal Flame table really yields the
     // Eternal Flame (loot_tables/ is PLURAL in 1.20.1; a table filed under loot_table/ is silently
     // an empty table, which is exactly what the run below would expose)
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void sunWarriorRuinsChestsRollTheirTablesAndTheFlameTableYieldsTheFlame(GameTestHelper helper) {
         StructureTemplate ruins = sunWarriorRuins(helper);
         StructurePlaceSettings identity = new StructurePlaceSettings();
@@ -1002,7 +1002,7 @@ public class FireWorldGameTests {
     // (d) the glue-geyser trap is real redstone: two hooks facing each other on solid blocks with
     // an armed tripwire between them, and a dispenser of lingering slowness touching a hook (a
     // powered hook gives weak power 15 to every neighbouring component)
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void sunWarriorRuinsGlueGeyserTrapIsWired(GameTestHelper helper) {
         StructureTemplate ruins = sunWarriorRuins(helper);
         StructurePlaceSettings identity = new StructurePlaceSettings();
@@ -1075,7 +1075,7 @@ public class FireWorldGameTests {
     // a pig stand in the string: before it arrives nothing fires, afterwards the dispenser has
     // spent a lingering potion. Entities are what trip a tripwire (TripWireBlock#checkPressed
     // reads level.getEntities, so a mock Player that is not in the level cannot be used here).
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void sunWarriorRuinsGlueGeyserFiresWhenSomethingCrossesTheTripwire(GameTestHelper helper) {
         StructureTemplate ruins = sunWarriorRuins(helper);
         StructurePlaceSettings identity = new StructurePlaceSettings();
@@ -1143,7 +1143,7 @@ public class FireWorldGameTests {
 
     // (e) the datapack registers the structure, its set and its pool, and the biome tag is the
     // badlands family only; the structure set is the rare 64/24 spread (R25)
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void sunWarriorRuinsIsRegisteredInWorldgenRegistries(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
         helper.assertTrue(access.registryOrThrow(Registries.STRUCTURE).containsKey(SUN_WARRIOR_RUINS),
@@ -1176,7 +1176,7 @@ public class FireWorldGameTests {
     // test world's chunk generator and checks that the courtyard's paving layer (template y=8)
     // lands exactly on the top solid block of the sampled surface: the first free height minus
     // one. Nothing about start_height is recalled from memory; this fails if it is wrong.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworld")
     public static void sunWarriorRuinsCourtyardLandsAtGrade(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var access = level.registryAccess();

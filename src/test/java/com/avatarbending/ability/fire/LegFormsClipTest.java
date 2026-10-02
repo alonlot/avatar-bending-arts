@@ -1,0 +1,238 @@
+package com.avatarbending.ability.fire;
+
+import com.avatarbending.ability.Abilities;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Structural guards for Leg Forms' five animation clips (the generic {@code AbilityClipJsonTest}
+ * already proves each exists and parses through playerAnimator's loader). No Java mirror of the
+ * poses is kept, by instruction; this pins what silently drifts: the windup/release seam, whole-tick
+ * keyframe times, the registered strike beats, recovery to neutral, and the things unique to this
+ * family: the somersault turns the body one full backward revolution that ends HELD at -360 (JSON
+ * body X is NEGATED by the loader, so -X is the backward direction), the
+ * spiral one full turn about the vertical axis, and each release keeps the pose its pose-reference
+ * row describes (the kick leg is up in FA-12 terms, the dropkick leans back with both legs thrust).
+ */
+class LegFormsClipTest {
+
+    private static final String WINDUP = "leg_forms_windup";
+    private static final String SOMERSAULT = "leg_forms_release";
+    private static final String SPIRAL = "leg_forms_spiral_release";
+    private static final String DROPKICK = "leg_forms_dropkick_release";
+    private static final String BOMB = "leg_forms_fire_bomb_release";
+    private static final List<String> RELEASES = List.of(SOMERSAULT, SPIRAL, DROPKICK, BOMB);
+
+    private static JsonObject animation(String clip) throws IOException {
+        try (InputStream in = LegFormsClipTest.class.getResourceAsStream(
+                "/assets/avatarbending/player_animation/" + clip + ".json")) {
+            assertNotNull(in, "missing clip " + clip);
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            return root.getAsJsonObject("animations").getAsJsonObject(clip);
+        }
+    }
+
+    /** bone -> channel -> (time seconds -> vector), in time order. */
+    private static Map<String, Map<String, TreeMap<Double, double[]>>> load(String clip) throws IOException {
+        Map<String, Map<String, TreeMap<Double, double[]>>> out = new TreeMap<>();
+        for (var bone : animation(clip).getAsJsonObject("bones").entrySet()) {
+            Map<String, TreeMap<Double, double[]>> channels = new TreeMap<>();
+            for (var channel : bone.getValue().getAsJsonObject().entrySet()) {
+                TreeMap<Double, double[]> frames = new TreeMap<>();
+                for (var key : channel.getValue().getAsJsonObject().entrySet()) {
+                    var vec = key.getValue().getAsJsonObject().getAsJsonArray("vector");
+                    frames.put(Double.parseDouble(key.getKey()),
+                            new double[] {vec.get(0).getAsDouble(), vec.get(1).getAsDouble(), vec.get(2).getAsDouble()});
+                }
+                channels.put(channel.getKey(), frames);
+            }
+            out.put(bone.getKey(), channels);
+        }
+        return out;
+    }
+
+    /** A float constant as the decimal the JSON writes (0.15f is not the double 0.15). */
+    private static double seconds(float s) {
+        return Double.parseDouble(Float.toString(s));
+    }
+
+    private static double length(String clip) throws IOException {
+        return animation(clip).get("animation_length").getAsDouble();
+    }
+
+    /** The easing written on the key whose vector component {@code axis} equals {@code value}. */
+    private static String easingOfKeyWith(String clip, String bone, String channel, int axis, double value)
+            throws IOException {
+        var raw = animation(clip).getAsJsonObject("bones").getAsJsonObject(bone).getAsJsonObject(channel);
+        for (var e : raw.entrySet()) {
+            var key = e.getValue().getAsJsonObject();
+            if (key.getAsJsonArray("vector").get(axis).getAsDouble() == value) {
+                return key.has("easing") ? key.get("easing").getAsString() : null;
+            }
+        }
+        return "<no such key>";
+    }
+
+    @Test
+    void everyReleaseStartsExactlyWhereTheWindupEnds() throws IOException {
+        var windup = load(WINDUP);
+        for (String releaseName : RELEASES) {
+            var release = load(releaseName);
+            for (var bone : windup.entrySet()) {
+                for (var channel : bone.getValue().entrySet()) {
+                    double[] end = channel.getValue().lastEntry().getValue();
+                    var relChannel = release.getOrDefault(bone.getKey(), Map.of()).get(channel.getKey());
+                    assertNotNull(relChannel, releaseName + " must key " + bone.getKey() + "." + channel.getKey()
+                            + " because the windup does (or the pose would snap at the seam)");
+                    assertArrayEquals(end, relChannel.firstEntry().getValue(), 1e-9,
+                            releaseName + " " + bone.getKey() + "." + channel.getKey()
+                                    + " frame 0 must equal the windup's last frame");
+                }
+            }
+        }
+    }
+
+    @Test
+    void everyChannelIsKeyedFromTimeZeroOnWholeTicks() throws IOException {
+        for (String clip : List.of(WINDUP, SOMERSAULT, SPIRAL, DROPKICK, BOMB)) {
+            for (var bone : load(clip).entrySet()) {
+                for (var channel : bone.getValue().entrySet()) {
+                    String at = clip + " " + bone.getKey() + "." + channel.getKey();
+                    assertEquals(0.0, channel.getValue().firstKey(), 0.0, at + " must be keyed from t=0");
+                    for (double t : channel.getValue().keySet()) {
+                        assertEquals(Math.rint(t * 20.0), t * 20.0, 1e-6, at + " key " + t + " is not a whole tick");
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void everyReleaseEndsInTheNeutralPoseAtItsLength() throws IOException {
+        for (String clip : RELEASES) {
+            double length = length(clip);
+            for (var bone : load(clip).entrySet()) {
+                for (var channel : bone.getValue().entrySet()) {
+                    var last = channel.getValue().lastEntry();
+                    String at = clip + " " + bone.getKey() + "." + channel.getKey();
+                    assertEquals(length, last.getKey(), 1e-9, at + " last key must be the clip's end");
+                    assertArrayEquals(new double[] {0, 0, 0}, last.getValue(), 0.0, at + " must recover to neutral");
+                }
+            }
+        }
+    }
+
+    @Test
+    void theStrikeBeatsAreRealKeyframesOfTheirClips() throws IOException {
+        assertTrue(load(SOMERSAULT).get("right_leg").get("rotation").containsKey(seconds(LegForms.STRIKE_SECONDS)),
+                "the somersault's strike beat must be a keyframe of the kicking leg (leg fully up)");
+        assertTrue(load(SPIRAL).get("right_leg").get("rotation").containsKey(seconds(LegForms.SPIRAL_STRIKE_SECONDS)),
+                "the spiral's strike beat must be a keyframe of the kicking leg (out level)");
+        assertTrue(load(DROPKICK).get("right_leg").get("rotation").containsKey(seconds(LegFormsDropkick.STRIKE_SECONDS)),
+                "the dropkick's strike beat must be a keyframe of its legs (thrust)");
+        assertTrue(load(BOMB).get("body").get("position").containsKey(seconds(LegFormsFireBomb.STRIKE_SECONDS)),
+                "the bomb's strike beat must be the keyframe where the body lands low");
+    }
+
+    @Test
+    void theSomersaultTurnsOneBackwardRevolutionThatEndsHeldAtThreeSixtyAndNeverUnwinds() throws IOException {
+        var spin = load(SOMERSAULT).get("body").get("rotation");
+        assertNotNull(spin, "the somersault turns the whole body bone");
+        double peak = 0;
+        for (double[] v : spin.values()) {
+            peak = Math.max(peak, Math.abs(v[0]));
+            assertEquals(0.0, v[1], 0.0, "a backflip is a pitch turn: no yaw");
+            assertEquals(0.0, v[2], 0.0, "...and no roll");
+        }
+        assertEquals(360.0, peak, 0.0, "one full revolution");
+        assertTrue(spin.values().stream().anyMatch(v -> v[0] == -360.0),
+                "the loader NEGATES body X, so JSON +X on the body bone is a lean FORWARD (flame_charge_release"
+                        + " +62, jet air walk +55): a BACKflip must turn toward -X");
+        assertTrue(spin.values().stream().noneMatch(v -> v[0] > 0.0), "the somersault never leans forward");
+        // A 'step' leaving the -360 key holds it until the next whole tick, instead of playing the turn in reverse.
+        assertEquals("step", easingOfKeyWith(SOMERSAULT, "body", "rotation", 0, -360.0),
+                "the -360 key must leave with a constant (step) ease");
+    }
+
+    @Test
+    void theSpiralTurnsOneFullTurnAboutTheVerticalAxisAndHoldsIt() throws IOException {
+        var spin = load(SPIRAL).get("body").get("rotation");
+        double peak = 0;
+        for (double[] v : spin.values()) {
+            peak = Math.max(peak, Math.abs(v[1]));
+            assertEquals(0.0, v[0], 0.0, "a tornado kick turns about the vertical axis only");
+        }
+        assertEquals(360.0, peak, 0.0);
+        assertEquals("step", easingOfKeyWith(SPIRAL, "body", "rotation", 1, 360.0),
+                "the 360 key must leave with a constant (step) ease");
+    }
+
+    @Test
+    void theKickingLegIsRaisedLevelOrHigherInTheKickReleases() throws IOException {
+        // FA-12: leg up at ~100 degrees. Rigid rig: a straight leg at pitch -85 or beyond (level or higher).
+        double[] somersault = load(SOMERSAULT).get("right_leg").get("rotation").get(seconds(LegForms.STRIKE_SECONDS));
+        double[] spiral = load(SPIRAL).get("right_leg").get("rotation").get(seconds(LegForms.SPIRAL_STRIKE_SECONDS));
+        assertTrue(somersault[0] <= -85.0, "somersault: the kicking leg must be level or higher, was pitch " + somersault[0]);
+        assertTrue(spiral[0] <= -85.0, "spiral: the kicking leg must be level or higher, was pitch " + spiral[0]);
+    }
+
+    @Test
+    void theWindupIsAOneLegStanceWithTheKickingLegRaisedAndTheLeadArmForward() throws IOException {
+        var windup = load(WINDUP);
+        double[] kicking = windup.get("right_leg").get("rotation").lastEntry().getValue();
+        double[] support = windup.get("left_leg").get("rotation").lastEntry().getValue();
+        double[] lead = windup.get("left_arm").get("rotation").lastEntry().getValue();
+        double[] torso = windup.get("torso").get("rotation").lastEntry().getValue();
+        assertTrue(kicking[0] <= -45.0, "FA-3: the kicking leg is raised");
+        assertTrue(Math.abs(support[0]) <= 10.0, "FA-3: the support leg stays under the body");
+        assertTrue(lead[0] <= -75.0, "FA-3: the lead arm is punched forward at shoulder height");
+        assertTrue(torso[0] < 0.0, "FA-3: the torso leans back (negative torso pitch)");
+    }
+
+    @Test
+    void theDropkickLeansBackWithBothLegsThrustAndTheBombLandsLowWithArmsFlungOut() throws IOException {
+        var kick = load(DROPKICK);
+        double beat = seconds(LegFormsDropkick.STRIKE_SECONDS);
+        // JSON body X is negated by the loader: negative = lean BACK (positive = forward, as in flame_charge_release).
+        assertTrue(kick.get("body").get("rotation").get(beat)[0] <= -45.0, "FA-13: the body leans well back about the hips");
+        assertTrue(kick.get("right_leg").get("rotation").get(beat)[0] < -20.0);
+        assertTrue(kick.get("left_leg").get("rotation").get(beat)[0] < -20.0, "a DOUBLE-leg kick: both legs forward");
+
+        var bomb = load(BOMB);
+        double bombBeat = seconds(LegFormsFireBomb.STRIKE_SECONDS);
+        assertTrue(bomb.get("body").get("position").get(bombBeat)[1] < -1.0, "the landing is low");
+        assertTrue(bomb.get("right_arm").get("rotation").get(bombBeat)[2] >= 80.0);
+        assertTrue(bomb.get("left_arm").get("rotation").get(bombBeat)[2] <= -80.0, "arms flung out wide, one each way");
+    }
+
+    @Test
+    void theAbilityRegistersItsBeatsAgainstTheRightIds() {
+        Abilities.bootstrap();
+        assertEquals(4, Abilities.ANIMATIONS.strikeTicks(LegForms.ID));
+        assertEquals(4, Abilities.ANIMATIONS.strikeTicks(LegForms.SPIRAL_ANIMATION_ID));
+        assertEquals(3, Abilities.ANIMATIONS.strikeTicks(LegFormsDropkick.ID));
+        assertEquals(3, Abilities.ANIMATIONS.strikeTicks(LegFormsFireBomb.ID));
+
+        var root = Abilities.ANIMATIONS.get(LegForms.ID).orElseThrow();
+        assertEquals("avatarbending:" + WINDUP, root.windup());
+        assertEquals("avatarbending:" + SOMERSAULT, root.release());
+        assertNull(root.loop(), "Leg Forms does not charge: no hold clip");
+        assertEquals("avatarbending:" + DROPKICK, root.modifier(), "the family documents its modifier pose");
+
+        var spiral = Abilities.ANIMATIONS.get(LegForms.SPIRAL_ANIMATION_ID).orElseThrow();
+        assertEquals("avatarbending:" + SPIRAL, spiral.release(),
+                "the airborne kick stamps its cast-time effect with the spiral id, so it needs its own binding");
+        assertEquals("avatarbending:" + WINDUP, spiral.windup());
+    }
+}

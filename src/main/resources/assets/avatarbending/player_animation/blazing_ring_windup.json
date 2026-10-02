@@ -1,0 +1,61 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "blazing_ring_windup": {
+      "animation_length": 0.4,
+      "loop": false,
+      "bones": {
+        "right_arm": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeOutQuad" },
+            "0.25": { "vector": [-15, 0, 60], "easing": "easeInOutQuad" },
+            "0.4": { "vector": [-20, 0, 70] }
+          },
+          "position": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeInOutQuad" },
+            "0.4": { "vector": [0.90424, 0, 2.86788] }
+          }
+        },
+        "left_arm": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeOutQuad" },
+            "0.25": { "vector": [-45, 0, -15], "easing": "easeInOutQuad" },
+            "0.4": { "vector": [-55, 0, -20] }
+          },
+          "position": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeInOutQuad" },
+            "0.4": { "vector": [-0.90424, 0, -2.86788] }
+          }
+        },
+        "torso": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeInOutQuad" },
+            "0.4": { "vector": [0, 35, 0] }
+          }
+        },
+        "right_leg": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeOutQuad" },
+            "0.25": { "vector": [30, 0, 22], "easing": "easeInOutQuad" },
+            "0.4": { "vector": [35, 0, 25] }
+          }
+        },
+        "left_leg": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeOutQuad" },
+            "0.25": { "vector": [-35, 0, -6], "easing": "easeInOutQuad" },
+            "0.4": { "vector": [-40, 0, -8] }
+          }
+        },
+        "body": {
+          "position": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeOutQuad" },
+            "0.25": { "vector": [0, -2.9, 0], "easing": "easeInOutQuad" },
+            "0.4": { "vector": [0, -2.9, 0] }
+          }
+        }
+      }
+    }
+  },
+  "geckolib_format_version": 2
+}

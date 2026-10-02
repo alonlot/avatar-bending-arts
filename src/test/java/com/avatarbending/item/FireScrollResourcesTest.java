@@ -1,5 +1,9 @@
 package com.avatarbending.item;
 
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.Ability;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.Element;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -15,7 +19,9 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
@@ -52,6 +58,66 @@ class FireScrollResourcesTest {
     @Test
     void thirteenScrollsAreDeclared() {
         assertEquals(13, SCROLLS.size());
+    }
+
+    /**
+     * Since the Plan 1D merge every fire ability exists: each scroll's ability id must resolve in the
+     * REAL registry to a fire family root, and the tier this test (and the loot tables) assume for
+     * the scroll must be that ability's real required tier. A drift in either Plan's tiers would put
+     * a scroll in the wrong chest (or a Master scroll in a chest), so this fails loudly.
+     */
+    @Test
+    void everyScrollTeachesARegisteredFireFamilyRootOfTheSameTier() {
+        Abilities.bootstrap();
+        List<String> mismatches = new ArrayList<>();
+        for (Map.Entry<String, String> e : SCROLLS.entrySet()) {
+            String id = "avatarbending:" + e.getKey();
+            Optional<Ability> found = Abilities.REGISTRY.get(id);
+            if (found.isEmpty()) { mismatches.add(id + " is not registered"); continue; }
+            Ability a = found.get();
+            if (a.element() != Element.FIRE) mismatches.add(id + " is " + a.element() + ", not FIRE");
+            if (a.variant() != AbilityVariant.PRIMARY || !a.family().equals(id))
+                mismatches.add(id + " is not a family root (family " + a.family() + ")");
+            String realTier = a.requiredTier().name().toLowerCase(Locale.ROOT);
+            if (!realTier.equals(e.getValue()))
+                mismatches.add("scroll_" + e.getKey() + " is filed as " + e.getValue() + " but the ability is " + realTier);
+        }
+        assertTrue(mismatches.isEmpty(), "scroll/registry mismatches: " + mismatches);
+    }
+
+    /** Every fire family root has a scroll (no ability that can only be learned by cheating). */
+    @Test
+    void everyFireFamilyRootHasAScroll() {
+        Abilities.bootstrap();
+        Set<String> roots = new TreeSet<>();
+        for (Ability a : Abilities.REGISTRY.familyRoots(Element.FIRE)) roots.add(a.id());
+        Set<String> scrolled = new TreeSet<>();
+        for (String n : SCROLLS.keySet()) scrolled.add("avatarbending:" + n);
+        assertEquals(roots, scrolled, "fire family roots vs scrolls");
+    }
+
+    /** Master-tier abilities, read from the REAL registry (not from the hand-written table above). */
+    private static Set<String> scrollIdsOfRealMasterAbilities() {
+        Abilities.bootstrap();
+        Set<String> out = new TreeSet<>();
+        for (Ability a : Abilities.REGISTRY.familyRoots(Element.FIRE)) {
+            if (a.requiredTier() == com.avatarbending.core.MasteryTier.MASTER) {
+                out.add("avatarbending:scroll_" + a.id().substring(a.id().indexOf(':') + 1));
+            }
+        }
+        assertFalse(out.isEmpty(), "positive control: the registry must hold Master fire abilities");
+        return out;
+    }
+
+    @Test
+    void noScrollOfARealMasterTierAbilityIsInAnyLootTable() throws IOException {
+        Set<String> master = scrollIdsOfRealMasterAbilities();
+        List<String> offenders = new ArrayList<>();
+        for (Path table : allLootTables()) {
+            String text = Files.readString(table, StandardCharsets.UTF_8);
+            for (String id : master) if (text.contains(id)) offenders.add(table + " holds " + id);
+        }
+        assertTrue(offenders.isEmpty(), "Master-tier ability scrolls must be in no loot table: " + offenders);
     }
 
     @Test

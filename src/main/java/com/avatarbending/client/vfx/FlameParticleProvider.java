@@ -1,5 +1,6 @@
 package com.avatarbending.client.vfx;
 
+import com.avatarbending.vfx.FlameParticleOptions;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -16,6 +17,10 @@ import org.jetbrains.annotations.Nullable;
  * "minecraft:flame" rather than "minecraft:particle/flame"). Rendering itself binds the shared
  * particle atlas texture (see AvatarParticleRenderTypes), not this provider - a ParticleProvider
  * has no rendering role of its own beyond handing out the sprite-driven Particle instance.
+ *
+ * <p>Passes the whole {@link FlameParticleOptions} through (Plan 1D task F3 amendment C): the
+ * ramp, scale, lifetime, turbulence and emissive level it carries all reach the particle; the
+ * provider used to forward only the scale and silently drop the colour.
  */
 public class FlameParticleProvider implements ParticleProvider<FlameParticleOptions> {
 
@@ -30,6 +35,6 @@ public class FlameParticleProvider implements ParticleProvider<FlameParticleOpti
     public Particle createParticle(FlameParticleOptions options, ClientLevel level,
                                     double x, double y, double z,
                                     double dx, double dy, double dz) {
-        return new FlameParticle(level, x, y, z, dx, dy, dz, sprites, options.scale());
+        return new FlameParticle(level, x, y, z, dx, dy, dz, sprites, options);
     }
 }

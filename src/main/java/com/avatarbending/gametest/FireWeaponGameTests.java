@@ -176,7 +176,7 @@ public class FireWeaponGameTests {
 
     // ------------------------------------------------------------------ (a) registration
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void allEightWeaponItemsAreRegisteredWithTheRightTypes(GameTestHelper helper) {
         helper.assertTrue(item(helper, "fire_dao") instanceof FireDaoItem, "fire_dao must be a FireDaoItem");
         for (String n : new String[]{"dadao", "spear", "jii", "kanabo"}) {
@@ -201,7 +201,7 @@ public class FireWeaponGameTests {
     }
 
     // (a) the entity type: registered as avatarbending:stiletto, MISC, constructible, spawn packet carries the owner
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void stilettoEntityTypeIsRegisteredAndItsSpawnPacketCarriesTheOwner(GameTestHelper helper) {
         EntityType<StilettoEntity> type = FireEntities.STILETTO.get();
         ResourceLocation key = ForgeRegistries.ENTITY_TYPES.getKey(type);
@@ -227,7 +227,7 @@ public class FireWeaponGameTests {
 
     // ------------------------------------------------------------------ (a) melee stats
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void meleeAttributeModifiersEqualTheIntendedConstants(GameTestHelper helper) {
         Attribute reach = ForgeMod.ENTITY_REACH.get();
         for (Melee m : MELEE) {
@@ -268,7 +268,7 @@ public class FireWeaponGameTests {
     }
 
     // The tooltip decides "base stat" vs "bonus" by modifier id; vanilla ids make it read as the weapon's own stats.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void meleeStatsShowAsBaseValuesInTheTooltipNotAsBonuses(GameTestHelper helper) {
         ServerPlayer player = newPlayer(helper, Element.NONE);
         for (Melee m : MELEE) {
@@ -299,7 +299,7 @@ public class FireWeaponGameTests {
     }
 
     // The modifiers must actually reach a real player's attributes
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void wieldingAWeaponGivesTheRealPlayerItsDamageSpeedAndReach(GameTestHelper helper) {
         for (Melee m : MELEE) {
             ServerPlayer player = newPlayer(helper, Element.NONE);
@@ -318,7 +318,7 @@ public class FireWeaponGameTests {
 
     // Reach is real: Forge's server-side range check (canReachRaw, the one handleInteract uses) passes
     // for a target 3.75 blocks away only with a long-hafted weapon in hand.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void spearAndJiiReachATargetThatOtherWeaponsCannot(GameTestHelper helper) {
         buildFloor(helper);
         Pig pig = spawnPig(helper, 7.0, 6.0);
@@ -337,7 +337,7 @@ public class FireWeaponGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void heavyWeaponWearsOutOnHitButCreativeSwingDoesNotBreakBlocks(GameTestHelper helper) {
         buildFloor(helper);
         ServerPlayer player = newPlayer(helper, Element.NONE);
@@ -368,7 +368,7 @@ public class FireWeaponGameTests {
         return new double[]{before - pig.getHealth(), pig.getRemainingFireTicks()};
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void daoChannelsFirebendingForAFirebenderButNotForAnyoneElse(GameTestHelper helper) {
         Item dao = item(helper, "fire_dao");
         double[] none = swing(helper, Element.NONE, dao);
@@ -385,7 +385,7 @@ public class FireWeaponGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void theDaoBonusNeedsADaoInHandAndAMeleeHit(GameTestHelper helper) {
         // A firebender holding an ordinary iron sword gets nothing extra
         double[] ironFire = swing(helper, Element.FIRE, Items.IRON_SWORD);
@@ -415,7 +415,7 @@ public class FireWeaponGameTests {
         return before - pig.getHealth();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void fireFistsStyleHurtWithADaoInHandGetsNoDaoBonus(GameTestHelper helper) {
         buildFloor(helper);
         ServerPlayer player = newPlayer(helper, Element.FIRE);
@@ -429,7 +429,7 @@ public class FireWeaponGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void aRealDaoSwingGetsExactlyTheBonusAndOnlyForAFirebender(GameTestHelper helper) {
         Item dao = item(helper, "fire_dao");
         double[] none = swing(helper, Element.NONE, dao);
@@ -441,7 +441,7 @@ public class FireWeaponGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void theDaoSwingMarkerIsConsumedByTheHitItBelongsTo(GameTestHelper helper) {
         buildFloor(helper);
         ServerPlayer player = newPlayer(helper, Element.FIRE);
@@ -469,7 +469,7 @@ public class FireWeaponGameTests {
 
     // ------------------------------------------------------------------ (a) bow and flaming arrow
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void flamingArrowIsAcceptedByBowsAndLeavesTheBowAsAnArrowSource(GameTestHelper helper) {
         // BowItem accepts only items in #minecraft:arrows
         ItemStack flaming = new ItemStack(item(helper, "flaming_arrow"), 3);
@@ -485,7 +485,7 @@ public class FireWeaponGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void arrowsFromTheCompositeBowBurnOnlyWhenTheyAreFlaming(GameTestHelper helper) {
         buildFloor(helper);
         ServerLevel level = helper.getLevel();
@@ -522,7 +522,7 @@ public class FireWeaponGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(template = "empty", batch = "fireweapon", timeoutTicks = 100)
     public static void aFlamingArrowIgnitesWhatItHitsAndAPlainArrowDoesNot(GameTestHelper helper) {
         buildFloor(helper);
         ServerLevel level = helper.getLevel();
@@ -553,7 +553,7 @@ public class FireWeaponGameTests {
 
     // ------------------------------------------------------------------ (a) stiletto behaviour
 
-    @GameTest(template = "empty", timeoutTicks = 140)
+    @GameTest(template = "empty", batch = "fireweapon", timeoutTicks = 140)
     public static void stilettoDamagesATargetExactlyOnceServerSideAndLeavesOnePickup(GameTestHelper helper) {
         buildFloor(helper);
         ServerPlayer owner = newPlayer(helper, Element.NONE);
@@ -580,7 +580,7 @@ public class FireWeaponGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 260)
+    @GameTest(template = "empty", batch = "fireweapon", timeoutTicks = 260)
     public static void aStilettoThatMissesDespawnsAtItsLifetimeCapAndDropsOneItem(GameTestHelper helper) {
         buildFloor(helper);
         ServerPlayer owner = newPlayer(helper, Element.NONE);
@@ -602,7 +602,7 @@ public class FireWeaponGameTests {
         });
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(template = "empty", batch = "fireweapon", timeoutTicks = 100)
     public static void aCreativeThrownStilettoReturnsNothing(GameTestHelper helper) {
         buildFloor(helper);
         ServerPlayer creative = newPlayer(helper, Element.NONE);
@@ -632,7 +632,7 @@ public class FireWeaponGameTests {
         });
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireweapon")
     public static void aSurvivalThrowConsumesOneAndSpawnsOneRetrievableStiletto(GameTestHelper helper) {
         buildFloor(helper);
         ServerPlayer player = newPlayer(helper, Element.NONE);
@@ -653,7 +653,7 @@ public class FireWeaponGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(template = "empty", batch = "fireweapon", timeoutTicks = 100)
     public static void aStilettoHittingABlockNeverChangesBlocks(GameTestHelper helper) {
         buildFloor(helper);
         ServerPlayer owner = newPlayer(helper, Element.NONE);

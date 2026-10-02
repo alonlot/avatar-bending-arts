@@ -13,7 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
@@ -21,10 +20,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -50,13 +47,27 @@ import java.util.function.Consumer;
  *       client ticks later, counted on {@code TickEvent.ClientTickEvent} END at 20 Hz - never per
  *       render frame (CONTROLLER_RULES: frame-counted lifetimes vary 5x with framerate). Damage is
  *       unaffected: the server already resolved it (ruling P14).</li>
- *   <li><b>Fist origin.</b> When the effect finally plays, a {@link VfxSpec.FlameTrail}'s
- *       {@code start} is replaced with the caster's right fist, computed by the pure
- *       {@link FistAnchor} from the caster's CURRENT position and body yaw plus the ability's
- *       registered pose at its strike beat. {@code end} and {@code impactPoint} are left exactly
- *       as the server sent them, so the trail still points where the server said it hit -
- *       {@code VfxSpec} itself is not edited (it is Plan 1D's file).</li>
+ *   <li><b>Fist origin: not applicable on this branch.</b> 1C moved a {@code FlameTrail}'s start to
+ *       the animated fist. Plan 1D's generic {@link VfxSpec} (F3) has no such record, and Fire Fists
+ *       is now a travelling projectile: its fireball spawns server-side at the caster's eye when the
+ *       cast is released and everything it draws is anchored to that entity. {@link FistAnchor} is
+ *       still used by the charge-loop ember cue ({@link #armPose}).</li>
  * </ol>
+ *
+ * <p><b>Only a CAST START reaches {@link #onCast} (ruling R29).</b> {@code ClientVfxHandler} routes
+ * a spec here only when the packet's {@code castStart} flag is set, which the casting player's
+ * emitter sets and the construct emitter never does ({@code CastAnimationRules.routeVfx}). A
+ * projectile's late impact/fizzle specs bypass this class entirely, so they cannot restart the
+ * release clip, stop the next charge or sit out the strike delay.
+ *
+ * <p><b>Fire Fists and the strike delay (decision).</b> Fire Fists' {@code execute} emits no spec
+ * from the player emitter, so {@code onCast} is never reached for it: its release clip comes from
+ * the server's fallback RELEASE phase ({@code ClientAnimationHandler}) and plays at once, while the
+ * fireball is already flying from the eye. The 0.2 s strike delay is deliberately NOT applied: the
+ * projectile is a real server entity whose position is authoritative, so holding its visuals back
+ * would desynchronise them from where it actually is (and from the damage). The punch and the
+ * fireball therefore leave together, a few ticks before the clip's fist is fully extended. The
+ * delay machinery stays for any bound ability that does emit a cast-time spec.
  *
  * <p>Anything unknown degrades to today's behaviour: a caster that is not a loaded
  * {@code AbstractClientPlayer} (out of render distance, or a non-player emitter), an ability with
@@ -77,13 +88,6 @@ public final class CastAnimations {
     /** Upper bound on queued effects, so a packet flood cannot grow this without limit. */
     private static final int MAX_PENDING = 64;
 
-    /**
-     * Ability id -> the right-arm pose at that ability's strike beat. One functional registration
-     * per animated ability; Plan 1D's abilities call {@link #registerStrikePose} from their own
-     * client setup rather than editing this class.
-     */
-    private static final Map<ResourceLocation, FistAnchor.ArmPose> STRIKE_POSES = new HashMap<>();
-
     private record Pending(int dueTick, int casterId, ResourceLocation abilityId, VfxSpec spec,
                            Consumer<VfxSpec> sink) {}
 
@@ -91,11 +95,6 @@ public final class CastAnimations {
 
     /** Our own 20 Hz counter (never a render frame count); may wrap - compare by subtraction. */
     private static int clientTicks;
-
-    static {
-        registerStrikePose(new ResourceLocation(Abilities.FIRE_FISTS.id()),
-                armPose(FireFistsAnimation.releasePoseAt(FireFistsAnimation.STRIKE_SECONDS)));
-    }
 
     private CastAnimations() {}
 
@@ -110,15 +109,9 @@ public final class CastAnimations {
                 pose.bodyHeight());
     }
 
-    /** Declares where {@code abilityId}'s right fist is on its strike beat. */
-    public static void registerStrikePose(ResourceLocation abilityId, FistAnchor.ArmPose pose) {
-        STRIKE_POSES.put(abilityId, pose);
-    }
-
     /**
      * The whole hook. Always ends with {@code sink} receiving a spec exactly once - immediately
-     * for anything this class cannot improve on, or {@code strikeTicks} ticks later with the
-     * fist-anchored start.
+     * for anything this class cannot improve on, or {@code strikeTicks} ticks later.
      */
     public static void onCast(int casterId, ResourceLocation abilityId, VfxSpec spec,
                               Consumer<VfxSpec> sink) {
@@ -134,7 +127,7 @@ public final class CastAnimations {
 
         int delay = Abilities.ANIMATIONS.strikeTicks(abilityId.toString());
         if (delay <= 0) {
-            sink.accept(anchored(casterId, abilityId, spec));
+            sink.accept(spec);
             return;
         }
         if (PENDING.size() >= MAX_PENDING) PENDING.remove(0);
@@ -170,28 +163,6 @@ public final class CastAnimations {
         PlayerAnimDriver.play(caster, clipId, true);
     }
 
-    /**
-     * A new spec with {@code start} moved to the caster's right fist, or the original spec when
-     * anything needed is missing. Never edits {@link VfxSpec} itself (Plan 1D owns that file).
-     */
-    private static VfxSpec anchored(int casterId, ResourceLocation abilityId, VfxSpec spec) {
-        if (!(spec instanceof VfxSpec.FlameTrail trail)) return spec;
-        FistAnchor.ArmPose pose = STRIKE_POSES.get(abilityId);
-        if (pose == null) return spec;
-        AbstractClientPlayer caster = casterPlayer(casterId);
-        if (caster == null) return spec;
-
-        double[] fist = FistAnchor.rightFist(caster.getX(), caster.getY(), caster.getZ(),
-                caster.yBodyRot, pose);
-        if (!Double.isFinite(fist[0]) || !Double.isFinite(fist[1]) || !Double.isFinite(fist[2])) {
-            AvatarBending.LOGGER.error("Fist anchor for {} was not finite ({}, {}, {}); "
-                    + "falling back to the server's origin", abilityId, fist[0], fist[1], fist[2]);
-            return spec;
-        }
-        return new VfxSpec.FlameTrail(new Vec3(fist[0], fist[1], fist[2]), trail.end(),
-                trail.charge(), trail.hitTarget(), trail.impactPoint(), trail.ribbonLifeTicks());
-    }
-
     private static AbstractClientPlayer casterPlayer(int casterId) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return null;
@@ -208,8 +179,7 @@ public final class CastAnimations {
             Pending pending = it.next();
             if (clientTicks - pending.dueTick() < 0) continue;
             it.remove();
-            pending.sink().accept(
-                    anchored(pending.casterId(), pending.abilityId(), pending.spec()));
+            pending.sink().accept(pending.spec());
         }
     }
 

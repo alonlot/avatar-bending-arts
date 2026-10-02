@@ -2,16 +2,13 @@ package com.avatarbending.network;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
-import com.avatarbending.ability.AbilityContext;
-import com.avatarbending.ability.ServerAbility;
 import com.avatarbending.core.BenderData;
-import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.ChargeClock;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.primitive.CastAnimationRules;
+import com.avatarbending.server.AbilityCaster;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
@@ -59,43 +56,25 @@ public record CUseAbilityPacket(String abilityId, float charge) {
         // Server-authoritative charge: measured from the begin this server stamped, 0 with no
         // begin or a begin for another ability. The start is consumed by EVERY release attempt,
         // fired or refused, so a second release can never re-use it.
-        float charge = ChargeClock.chargeAt(state.chargeStart(), abilityId, player.server.getTickCount());
+        //
+        // The begin stamped the ability the player was holding (the family root, KeyBinds), but the
+        // id sent at release may be a MODIFIER/SHIFT variant of it (F5, R-INPUT): the registry
+        // measures the charge against the family root so a variant cast keeps the charge it was
+        // held for (AbilityRegistry.chargeAt, unit-tested).
+        String chargeId = Abilities.REGISTRY.chargeId(abilityId);
+        float charge = Abilities.REGISTRY.chargeAt(state.chargeStart(), abilityId, player.server.getTickCount());
         state.clearChargeStart();
 
         int emittedBefore = AnimationSync.vfxEmissions(player);
-        boolean fired = tryFire(player, state, abilityId, charge);
+        // The single server cast path (R-CAST): validation, chi, cooldown, execute, sync. It also
+        // clamps the (already server-computed, always finite) charge.
+        boolean fired = AbilityCaster.tryCast(player, state, abilityId, charge);
         boolean emittedVfx = AnimationSync.vfxEmissions(player) != emittedBefore;
         AvatarBending.LOGGER.debug("Release: {} {} fired={} serverCharge={} clientClaimed={} emittedVfx={}",
                 player.getName().getString(), abilityId, fired, charge, clientCharge, emittedVfx);
 
         AnimationPhase phase = CastAnimationRules.phaseAfterRelease(fired, emittedVfx);
-        if (phase != null) AnimationSync.broadcastPhase(player, abilityId, phase);
+        if (phase != null) AnimationSync.broadcastPhase(player, chargeId, phase);
         return new Release(fired, charge);
-    }
-
-    private static boolean tryFire(ServerPlayer player, BenderState state, String abilityId,
-                                   float serverCharge) {
-        if (!state.getElement().isBender()) return false;
-        if (!state.hasLearned(abilityId)) return false;
-        if (!state.cooldowns().isReady(abilityId)) return false;
-
-        var maybe = Abilities.REGISTRY.get(abilityId);
-        if (maybe.isEmpty()) return false;
-        if (!(maybe.get() instanceof ServerAbility ability)) return false;
-        if (ability.element() != state.getElement()) return false;
-        if (!state.getTier().allows(ability.requiredTier())) return false;
-
-        // Defence in depth: the server-clock charge is always finite and in range, but the
-        // guard and clamp stay so no future change to its source can reach damage or cost.
-        float rawCharge = Float.isFinite(serverCharge) ? serverCharge : 0f;
-        float charge = Math.max(0f, Math.min(1f, rawCharge));
-        float cost = ability.chiCost() * (1f + charge);
-        if (!state.chi().spend(cost)) return false;
-
-        state.cooldowns().set(ability.id(), ability.cooldownTicks());
-        ability.execute(new AbilityContext(player, state, charge,
-                new ResourceLocation(ability.id())));
-        BenderCapability.sync(player);
-        return true;
     }
 }

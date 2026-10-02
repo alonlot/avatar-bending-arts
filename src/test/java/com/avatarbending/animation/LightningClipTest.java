@@ -1,0 +1,246 @@
+package com.avatarbending.animation;
+
+import com.avatarbending.ability.fire.LightningCurve;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Hand-authored Lightning clips (Plan 1D task 16; pose reference section 5.2 row 13): the four clips
+ * must join up (the generic {@link AbilityClipJsonTest} only proves they parse), keep the rig's rules
+ * (rigid limbs, soles on the ground, shoulders carried by the torso) and read as the poses they
+ * cite: FA-8 (Iroh: lead arm raised in front at shoulder height, the other hand low at the hip,
+ * wide stance) for the charge, FA-7 (Azula: deep side lunge, one arm straight up, the other swept
+ * across the body) for the release, FA-9 (comic panel, S~: forearms crossed in front of the face)
+ * for the redirection stance. Reads the JSON directly; there is deliberately no Java mirror.
+ */
+class LightningClipTest {
+
+    private static final String WINDUP = "lightning_windup";
+    private static final String LOOP = "lightning_charge_loop";
+    private static final String RELEASE = "lightning_release";
+    private static final String REDIRECT = "lightning_redirect_release";
+    private static final List<String> ALL = List.of(WINDUP, LOOP, RELEASE, REDIRECT);
+    private static final List<String> BONES =
+            List.of("right_arm", "left_arm", "torso", "right_leg", "left_leg", "body");
+    private static final Set<String> KNOWN_EASES = Set.of("easeOutQuad", "easeInQuad", "easeInOutQuad", "linear");
+    private static final double EPS = 1e-6;
+
+    private record Key(double[] v, String easing) {}
+
+    /** One parsed clip: bone -> channel -> time (seconds, sorted) -> {vector, easing}. */
+    private record Clip(String name, double length, boolean loop, Map<String, Map<String, TreeMap<Double, Key>>> bones) {
+        TreeMap<Double, Key> track(String bone, String channel) { return bones.get(bone).get(channel); }
+        double[] first(String bone, String channel) { return track(bone, channel).firstEntry().getValue().v; }
+        double[] last(String bone, String channel) { return track(bone, channel).lastEntry().getValue().v; }
+        double[] at(String bone, String channel, double t) { return track(bone, channel).get(t).v; }
+    }
+
+    private static Clip load(String name) throws Exception {
+        String path = "/assets/avatarbending/player_animation/" + name + ".json";
+        try (InputStream in = LightningClipTest.class.getResourceAsStream(path)) {
+            assertNotNull(in, "missing " + path);
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonObject anim = root.getAsJsonObject("animations").getAsJsonObject(name);
+            Map<String, Map<String, TreeMap<Double, Key>>> bones = new TreeMap<>();
+            for (var bone : anim.getAsJsonObject("bones").entrySet()) {
+                Map<String, TreeMap<Double, Key>> channels = new TreeMap<>();
+                for (var channel : bone.getValue().getAsJsonObject().entrySet()) {
+                    TreeMap<Double, Key> keys = new TreeMap<>();
+                    for (var k : channel.getValue().getAsJsonObject().entrySet()) {
+                        JsonObject kf = k.getValue().getAsJsonObject();
+                        var arr = kf.getAsJsonArray("vector");
+                        double[] v = {arr.get(0).getAsDouble(), arr.get(1).getAsDouble(), arr.get(2).getAsDouble()};
+                        String easing = kf.has("easing") ? kf.get("easing").getAsString() : null;
+                        keys.put(Double.parseDouble(k.getKey()), new Key(v, easing));
+                    }
+                    channels.put(channel.getKey(), keys);
+                }
+                bones.put(bone.getKey(), channels);
+            }
+            return new Clip(name, anim.get("animation_length").getAsDouble(), anim.get("loop").getAsBoolean(), bones);
+        }
+    }
+
+    @Test
+    void theWindupHoldAndBothReleasesJoinUpPoseForPose() throws Exception {
+        Clip windup = load(WINDUP);
+        for (String bone : BONES) {
+            for (String channel : windup.bones.get(bone).keySet()) {
+                double[] hold = windup.last(bone, channel);
+                for (String next : List.of(LOOP, RELEASE, REDIRECT)) {
+                    Clip c = load(next);
+                    assertTrue(c.bones.get(bone).containsKey(channel), next + " keys " + bone + "." + channel);
+                    assertArrayEquals(hold, c.first(bone, channel), EPS,
+                            "windup end == " + next + " start for " + bone + "." + channel);
+                }
+            }
+        }
+    }
+
+    @Test
+    void theHoldLoopsSeamlesslyOnItsOwnLength() throws Exception {
+        Clip loop = load(LOOP);
+        assertTrue(loop.loop, "the charge hold must loop");
+        assertEquals(1.0, loop.length, EPS);
+        for (String bone : BONES) {
+            for (String channel : loop.bones.get(bone).keySet()) {
+                assertArrayEquals(loop.first(bone, channel), loop.last(bone, channel), EPS,
+                        "loop end == loop start for " + bone + "." + channel);
+                assertEquals(loop.length, loop.track(bone, channel).lastKey(), EPS);
+            }
+        }
+    }
+
+    @Test
+    void windupAndReleasesAreOneShotsAndEveryReleaseEndsAtTheVanillaPoseAtItsLength() throws Exception {
+        assertFalse(load(WINDUP).loop);
+        for (String name : List.of(RELEASE, REDIRECT)) {
+            Clip release = load(name);
+            assertFalse(release.loop, name + " is a one-shot");
+            for (String bone : BONES) {
+                for (String channel : release.bones.get(bone).keySet()) {
+                    assertEquals(release.length, release.track(bone, channel).lastKey(), EPS,
+                            name + " " + bone + "." + channel + " last key is the clip's end");
+                    assertArrayEquals(new double[] {0, 0, 0}, release.last(bone, channel), 0.0,
+                            name + ": the recovery returns " + bone + "." + channel + " to neutral");
+                }
+            }
+        }
+    }
+
+    @Test
+    void everyChannelIsKeyedFromTimeZeroOnWholeTicksWithEasesTheLoaderKnowsAndOnlyRotationAndPosition() throws Exception {
+        for (String name : ALL) {
+            Clip clip = load(name);
+            assertEquals(Set.copyOf(BONES), clip.bones.keySet(), name + " keys exactly the six rig bones (never the head)");
+            for (String bone : BONES) {
+                for (var channel : clip.bones.get(bone).entrySet()) {
+                    assertTrue(Set.of("rotation", "position").contains(channel.getKey()),
+                            "rigid rig: no bend or other channel, got " + channel.getKey());
+                    TreeMap<Double, Key> keys = channel.getValue();
+                    assertEquals(0.0, keys.firstKey(), EPS, name + "." + bone + "." + channel.getKey() + " keyed from t=0");
+                    assertTrue(keys.lastKey() <= clip.length + EPS, "no key past the clip length");
+                    for (Key k : keys.values()) {
+                        if (k.easing != null) assertTrue(KNOWN_EASES.contains(k.easing), "ease " + k.easing);
+                    }
+                    for (double t : keys.keySet()) {
+                        assertEquals(Math.round(t * 20), t * 20, 1e-6, "whole-tick time " + t + " in " + name);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void theChargeEndsInIrohsPoseLeadArmAtShoulderHeightOtherHandLowAtTheHipInAWideStance() throws Exception {
+        Clip windup = load(WINDUP);
+        double[] lead = windup.last("right_arm", "rotation");
+        assertEquals(-90.0, lead[0], 15.0, "FA-8: lead arm raised in front at shoulder height (pitch -90)");
+        double[] low = windup.last("left_arm", "rotation");
+        assertTrue(low[0] >= 10.0 && low[0] <= 40.0, "FA-8: the other hand low at the hip (pitch +20), was " + low[0]);
+        assertTrue(windup.last("right_leg", "rotation")[2] >= 8, "wide stance: right leg out");
+        assertTrue(windup.last("left_leg", "rotation")[2] <= -8, "wide stance: left leg out");
+        assertEquals(0.0, windup.last("torso", "rotation")[1], 1e-9, "FA-8: torso upright, not twisted");
+    }
+
+    @Test
+    void theWindupSweepsTheLeadArmInASlowCircleOutThenUpThenToTheFront() throws Exception {
+        Clip windup = load(WINDUP);
+        var arm = windup.track("right_arm", "rotation");
+        assertTrue(windup.length >= 0.8, "slow: the canon motion is not a snap");
+        double[] out = arm.get(0.3).v, up = arm.get(0.6).v, front = arm.lastEntry().getValue().v;
+        assertTrue(out[2] >= 60, "first the arm swings out to the side (roll), was " + out[2]);
+        assertTrue(up[0] <= -130, "then it rises overhead (pitch), was " + up[0]);
+        assertEquals(-90.0, front[0], 15.0, "and ends in front at shoulder height");
+    }
+
+    @Test
+    void theReleaseIsAzulasSideLungeOneArmStraightUpTheOtherSweptAcrossTheBody() throws Exception {
+        Clip release = load(RELEASE);
+        double peak = 0.15; // the snap into the lunge takes 3 ticks: explosive, as Northern Shaolin is
+        double[] up = release.at("right_arm", "rotation", peak);
+        assertTrue(up[0] <= -150, "FA-7: one arm raised straight up (pitch <= -150), was " + up[0]);
+        double[] across = release.at("left_arm", "rotation", peak);
+        assertTrue(across[2] >= 20, "FA-7: the other arm swept across the body (inward roll), was " + across[2]);
+        assertTrue(across[0] > -70 && across[0] <= 0, "and low, not raised, pitch " + across[0]);
+        double spread = Math.abs(release.at("right_leg", "rotation", peak)[2]) + Math.abs(release.at("left_leg", "rotation", peak)[2]);
+        assertTrue(spread >= 50, "FA-7: a deep side lunge, the legs far apart, spread " + spread);
+        assertTrue(Math.abs(release.at("torso", "rotation", peak)[1]) >= 15, "the torso turns into it");
+        assertTrue(release.at("body", "position", peak)[1] <= -1.0, "and the body is lowered");
+    }
+
+    @Test
+    void theRedirectionStanceCrossesBothForearmsInFrontOfTheFaceAndHoldsThemWhileTheStanceLasts() throws Exception {
+        Clip redirect = load(REDIRECT);
+        double hold = 2.2;
+        double[] r = redirect.at("right_arm", "rotation", 0.2), l = redirect.at("left_arm", "rotation", 0.2);
+        assertTrue(r[0] <= -90 && l[0] <= -90, "FA-9: forearms raised to the face (pitch <= -90)");
+        // The crossing is done with YAW (applied after pitch). Roll at a near-horizontal pitch swings the
+        // arm sideways in the horizontal plane and splays the forearms APART, so roll must stay near zero.
+        assertTrue(r[1] <= -20, "the right arm sweeps inward across the face (negative yaw for the right arm), was " + r[1]);
+        assertTrue(l[1] >= 20, "the left arm sweeps inward across the face (positive yaw for the left arm), was " + l[1]);
+        assertEquals(0.0, r[2], 10.0, "no splaying roll on the right arm, was " + r[2]);
+        assertEquals(0.0, l[2], 10.0, "no splaying roll on the left arm, was " + l[2]);
+        assertArrayEquals(r, redirect.at("right_arm", "rotation", hold), EPS, "held to the end of the hold");
+        assertArrayEquals(l, redirect.at("left_arm", "rotation", hold), EPS, "held to the end of the hold");
+        assertTrue(hold - 0.2 >= 1.8, "a stance is HELD (0.2 s to 2.2 s), not a flick");
+    }
+
+    @Test
+    void theRedirectClipLastsExactlyTheStanceAndTheRecoveryIsTheLastSixTicks() throws Exception {
+        Clip redirect = load(REDIRECT);
+        assertEquals(LightningCurve.STANCE_TICKS / 20f, redirect.length, EPS,
+                "the pose must not drop before the stance ends: the clip is as long as the stance");
+        for (String bone : List.of("right_arm", "left_arm")) {
+            var keys = redirect.track(bone, "rotation");
+            double penultimate = keys.lowerKey(keys.lastKey());
+            assertEquals(redirect.length - 0.3, penultimate, EPS, bone + ": the pose is held until 0.3 s before the end");
+        }
+    }
+
+    @Test
+    void shouldersAreCarriedByTheTorsoAtEveryKeyframe() throws Exception {
+        for (String name : ALL) {
+            Clip clip = load(name);
+            for (double t : clip.track("torso", "rotation").keySet()) {
+                double yaw = Math.toRadians(clip.at("torso", "rotation", t)[1]);
+                double dx = 5 * (1 - Math.cos(yaw)), dz = 5 * Math.sin(yaw);
+                assertArrayEquals(new double[] {dx, 0, dz}, clip.at("right_arm", "position", t), 1e-3,
+                        name + " right shoulder at " + t);
+                assertArrayEquals(new double[] {-dx, 0, -dz}, clip.at("left_arm", "position", t), 1e-3,
+                        name + " left shoulder at " + t);
+            }
+        }
+    }
+
+    @Test
+    void theLowerSoleStaysOnTheGroundAndNoFootFloatsFarAtEveryKeyframe() throws Exception {
+        for (String name : ALL) {
+            Clip clip = load(name);
+            for (double t : clip.track("body", "position").keySet()) {
+                double drop = -clip.at("body", "position", t)[1]; // px the whole player is lowered
+                double right = lift(clip.at("right_leg", "rotation", t)) - drop;
+                double left = lift(clip.at("left_leg", "rotation", t)) - drop;
+                double lowest = Math.min(right, left), highest = Math.max(right, left);
+                assertTrue(lowest >= -0.5 && lowest <= 0.5, name + " at " + t + ": the lower sole is " + lowest + " px off the ground");
+                assertTrue(highest <= 1.5, name + " at " + t + ": a foot floats " + highest + " px");
+            }
+        }
+    }
+
+    /** Pixels a 12 px rigid leg at pitch/roll (degrees) lifts its sole: 12 * (1 - cos(pitch) * cos(roll)). */
+    private static double lift(double[] rot) {
+        return 12.0 * (1.0 - Math.cos(Math.toRadians(rot[0])) * Math.cos(Math.toRadians(rot[2])));
+    }
+}

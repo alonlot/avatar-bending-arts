@@ -1,0 +1,156 @@
+package com.avatarbending.ability.fire;
+
+import com.avatarbending.ability.fire.FireballBarrageCurve.Shape;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The numbers, timing and aiming maths of Fireball Barrage and its scatter variant (Plan 1D task 7). */
+class FireballBarrageCurveTest {
+
+    private static final double EPS = 1e-9;
+    private static final double[] SOUTH = {0, 0, 1};
+
+    private static double dot(double[] a, double[] b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    private static double len(double[] a) { return Math.sqrt(dot(a, a)); }
+    private static double angleDeg(double[] a, double[] b) {
+        return Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, dot(a, b) / (len(a) * len(b))))));
+    }
+
+    // ---- shapes ----
+
+    @Test
+    void thePrimaryIsFiveSingleDartsAndTheScatterNineInThreeFans() {
+        assertEquals(5, FireballBarrageCurve.totalDarts(FireballBarrageCurve.PRIMARY));
+        assertEquals(1, FireballBarrageCurve.PRIMARY.dartsPerJab());
+        assertEquals(9, FireballBarrageCurve.totalDarts(FireballBarrageCurve.SCATTER),
+                "the plan's scatter is nine bolts");
+        assertEquals(3, FireballBarrageCurve.SCATTER.dartsPerJab());
+    }
+
+    @Test
+    void onlyTheScatterStartsFiresAndBurnsCreatures() {
+        assertEquals(0, FireballBarrageCurve.PRIMARY.blockBudget(), "the primary's darts ignite no block");
+        assertEquals(0, FireballBarrageCurve.PRIMARY.igniteSeconds(), "nor any creature");
+        assertTrue(FireballBarrageCurve.SCATTER.blockBudget() > 0, "the scatter's darts start fires");
+        assertTrue(FireballBarrageCurve.SCATTER.igniteSeconds() > 0);
+    }
+
+    @Test
+    void aShapeAskingForTooManyDartsOrABadIntervalIsRejected() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Shape(9, 2, 3, 0, 0, 1, 10, 1f, 0.3f, 0, 0, 0, 0f)); // 18 > MAX_DARTS
+        assertThrows(IllegalArgumentException.class, () ->
+                new Shape(2, 1, 0, 0, 0, 1, 10, 1f, 0.3f, 0, 0, 0, 0f)); // interval 0
+        assertThrows(IllegalArgumentException.class, () ->
+                new Shape(0, 1, 3, 0, 0, 1, 10, 1f, 0.3f, 0, 0, 0, 0f)); // no jabs
+    }
+
+    // ---- timing ----
+
+    @Test
+    void jabsAreSpreadOverTicksFromTheCastTick() {
+        Shape p = FireballBarrageCurve.PRIMARY;
+        assertEquals(0, FireballBarrageCurve.jabTick(p, 0), "jab 0 leaves in the cast tick");
+        assertEquals(3, FireballBarrageCurve.jabTick(p, 1));
+        assertEquals(12, FireballBarrageCurve.lastJabTick(p));
+        assertTrue(FireballBarrageCurve.volleyLifeTicks(p) > FireballBarrageCurve.lastJabTick(p),
+                "the volley construct must outlive its last jab");
+        assertEquals(8, FireballBarrageCurve.lastJabTick(FireballBarrageCurve.SCATTER));
+    }
+
+    @Test
+    void dueJabsCountsTheJabsReachedAndCatchesUpAfterMissedTicks() {
+        Shape p = FireballBarrageCurve.PRIMARY; // jabs at ticks 0, 3, 6, 9, 12
+        assertEquals(0, FireballBarrageCurve.dueJabs(p, 1, 1));
+        assertEquals(0, FireballBarrageCurve.dueJabs(p, 1, 2));
+        assertEquals(1, FireballBarrageCurve.dueJabs(p, 1, 3));
+        assertEquals(1, FireballBarrageCurve.dueJabs(p, 2, 6));
+        assertEquals(2, FireballBarrageCurve.dueJabs(p, 1, 6), "two ticks missed: both jabs are thrown");
+        assertEquals(4, FireballBarrageCurve.dueJabs(p, 1, 1000), "never more than the volley has");
+        assertEquals(0, FireballBarrageCurve.dueJabs(p, 5, 1000), "nothing is due once every jab is thrown");
+    }
+
+    @Test
+    void dartLifeCoversTheFlightPlusAFizzleTick() {
+        Shape p = FireballBarrageCurve.PRIMARY;
+        int flight = (int) Math.ceil(p.range() / p.speed());
+        assertEquals(flight + 1, FireballBarrageCurve.dartLifeTicks(p), "flying steps plus one fizzle tick");
+    }
+
+    // ---- aiming ----
+
+    @Test
+    void aSingleDartWithNoJitterFliesExactlyAlongTheLook() {
+        double[] d = FireballBarrageCurve.dartDirection(FireballBarrageCurve.PRIMARY, SOUTH, 0, 0, 0);
+        assertArrayEquals(SOUTH, d, EPS);
+    }
+
+    @Test
+    void theJitterIsBoundedByTheShapesAngle() {
+        Shape p = FireballBarrageCurve.PRIMARY;
+        for (double r1 : new double[] {-1, -0.4, 0, 0.7, 1}) {
+            for (double r2 : new double[] {-1, 0.3, 1}) {
+                double[] d = FireballBarrageCurve.dartDirection(p, SOUTH, 0, r1, r2);
+                assertEquals(1.0, len(d), 1e-9, "a unit vector");
+                // The two jitter axes are each <= jitter; their combined angle is below 1.5x that.
+                assertTrue(angleDeg(d, SOUTH) <= p.jitterDegrees() * 1.5 + 1e-6,
+                        "off by " + angleDeg(d, SOUTH) + " at " + r1 + "," + r2);
+            }
+        }
+    }
+
+    @Test
+    void aWildRandomSampleIsClampedAndNanCountsAsZero() {
+        Shape p = FireballBarrageCurve.PRIMARY;
+        double[] wild = FireballBarrageCurve.dartDirection(p, SOUTH, 0, 1e9, -1e9);
+        double[] edge = FireballBarrageCurve.dartDirection(p, SOUTH, 0, 1, -1);
+        assertArrayEquals(edge, wild, EPS, "a sample outside [-1,1] is the nearest edge");
+        assertArrayEquals(SOUTH, FireballBarrageCurve.dartDirection(p, SOUTH, 0, Double.NaN, Double.NaN), EPS);
+    }
+
+    @Test
+    void theScatterFansEvenlyAcrossItsHalfAngleWithTheMiddleDartStraight() {
+        Shape s = FireballBarrageCurve.SCATTER;
+        assertEquals(-18.0, FireballBarrageCurve.fanYawDegrees(s, 0), EPS);
+        assertEquals(0.0, FireballBarrageCurve.fanYawDegrees(s, 1), EPS);
+        assertEquals(18.0, FireballBarrageCurve.fanYawDegrees(s, 2), EPS);
+        // A single-dart shape has no fan at all.
+        assertEquals(0.0, FireballBarrageCurve.fanYawDegrees(FireballBarrageCurve.PRIMARY, 0), EPS);
+    }
+
+    @Test
+    void theFanSpreadsToBothSidesOfTheCastersLook() {
+        // Facing +Z (south) the caster's right hand is -X. Slot 2 (+yaw) must go right = -X.
+        Shape noJitter = new Shape(3, 3, 4, 18.0, 0.0, 1.5, 14, 1f, 0.3f, 0, 0, 0, 0f);
+        double[] left = FireballBarrageCurve.dartDirection(noJitter, SOUTH, 0, 0, 0);
+        double[] middle = FireballBarrageCurve.dartDirection(noJitter, SOUTH, 1, 0, 0);
+        double[] right = FireballBarrageCurve.dartDirection(noJitter, SOUTH, 2, 0, 0);
+        assertTrue(left[0] > 0.2, "slot 0 swings to the caster's left (+X when facing +Z): " + left[0]);
+        assertArrayEquals(SOUTH, middle, EPS);
+        assertTrue(right[0] < -0.2, "slot 2 swings to the caster's right (-X when facing +Z): " + right[0]);
+        assertEquals(18.0, angleDeg(left, SOUTH), 1e-6);
+        assertEquals(18.0, angleDeg(right, SOUTH), 1e-6);
+        assertEquals(left[0], -right[0], 1e-9, "symmetric about the look");
+    }
+
+    @Test
+    void positivePitchAimsUpAndTheFanFollowsALookingUpCaster() {
+        double[] up = FireballBarrageCurve.aim(SOUTH, 0, 10);
+        assertTrue(up[1] > 0.1, "positive pitch is up: " + up[1]);
+        // Looking steeply up the fan is still a unit vector and still spreads sideways.
+        double[] steep = {0, 0.999, 0.0447};
+        double[] fanned = FireballBarrageCurve.aim(steep, 18, 0);
+        assertEquals(1.0, len(fanned), 1e-9);
+        assertEquals(18.0, angleDeg(fanned, steep), 1e-6);
+    }
+
+    @Test
+    void aVerticalOrDegenerateLookNeverProducesNanOrAZeroVector() {
+        for (double[] look : new double[][] {{0, 1, 0}, {0, -1, 0}, {0, 0, 0}, {Double.NaN, 0, 1}}) {
+            double[] d = FireballBarrageCurve.aim(look, 18, 5);
+            assertEquals(1.0, len(d), 1e-9, "unit vector for look " + java.util.Arrays.toString(look));
+            for (double c : d) assertFalse(Double.isNaN(c));
+        }
+    }
+}

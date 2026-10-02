@@ -1,5 +1,6 @@
 package com.avatarbending.network;
 
+import com.avatarbending.ability.Abilities;
 import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.BenderData;
 import net.minecraft.network.FriendlyByteBuf;
@@ -24,6 +25,9 @@ public record CEquipAbilityPacket(String abilityId) {
             ServerPlayer player = ctx.get().getSender();
             if (player == null) return;
             BenderData.of(player).ifPresent(data -> {
+                // Equip family roots only: a variant id is never equippable (it is chosen at
+                // cast time from the equipped root), whatever the learned set contains.
+                if (!Abilities.REGISTRY.isFamilyRoot(msg.abilityId())) return;
                 // equip() refuses anything not learned, so the client cannot equip a stolen id
                 if (data.state().equip(msg.abilityId())) BenderCapability.sync(player);
             });

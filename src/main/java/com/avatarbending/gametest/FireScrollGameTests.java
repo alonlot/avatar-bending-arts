@@ -1,6 +1,11 @@
 package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.Ability;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.Element;
+import com.avatarbending.core.MasteryTier;
 import com.avatarbending.item.ScrollItem;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,7 +26,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -75,7 +82,7 @@ public class FireScrollGameTests {
     }
 
     // (a) all 13 scrolls exist under avatarbending:scroll_<name> and teach avatarbending:<name>
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firescroll")
     public static void allThirteenFireScrollsAreRegisteredWithTheirAbilityIds(GameTestHelper helper) {
         helper.assertTrue(SCROLLS.size() == 13, "expected 13 scrolls in the table, found " + SCROLLS.size());
         for (String name : SCROLLS.keySet()) {
@@ -91,8 +98,35 @@ public class FireScrollGameTests {
         helper.succeed();
     }
 
+    // (a2) since the Plan 1D merge every scroll's ability is REAL: every registered ScrollItem's
+    // ability id resolves in Abilities.REGISTRY to a fire family root, and the tier this class (and
+    // the chest tables) file the scroll under is that ability's real required tier.
+    @GameTest(template = "empty", batch = "firescroll")
+    public static void everyScrollTeachesARegisteredFamilyRootOfTheTierItIsFiledUnder(GameTestHelper helper) {
+        Abilities.bootstrap();
+        List<String> problems = new ArrayList<>();
+        int scrolls = 0;
+        for (Item item : ForgeRegistries.ITEMS.getValues()) {
+            if (!(item instanceof ScrollItem scroll)) continue;
+            scrolls++;
+            String abilityId = scroll.abilityId();
+            Optional<Ability> found = Abilities.REGISTRY.get(abilityId);
+            if (found.isEmpty()) { problems.add(ForgeRegistries.ITEMS.getKey(item) + " teaches unregistered " + abilityId); continue; }
+            Ability a = found.get();
+            if (a.element() != Element.FIRE || a.variant() != AbilityVariant.PRIMARY || !a.family().equals(abilityId))
+                problems.add(abilityId + " is not a fire family root");
+            String name = abilityId.substring(abilityId.indexOf(':') + 1);
+            String filed = SCROLLS.get(name);
+            String real = a.requiredTier().name().toLowerCase(Locale.ROOT);
+            if (!real.equals(filed)) problems.add("scroll_" + name + " filed as " + filed + ", ability tier is " + real);
+        }
+        helper.assertTrue(scrolls == SCROLLS.size(), "expected " + SCROLLS.size() + " ScrollItems, found " + scrolls);
+        helper.assertTrue(problems.isEmpty(), "scroll/registry mismatches: " + problems);
+        helper.succeed();
+    }
+
     // (b) each tier's chest table yields only that tier's scrolls, and every one of them shows up
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firescroll")
     public static void noviceTableRollsOnlyNoviceScrollsAndAllFiveAppear(GameTestHelper helper) {
         Set<String> seen = rollManyTimes(helper, new ResourceLocation(NOVICE_TABLE));
         helper.assertTrue(idsOfTier("novice").containsAll(seen),
@@ -102,7 +136,7 @@ public class FireScrollGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firescroll")
     public static void adeptTableRollsOnlyAdeptScrollsAndAllFiveAppear(GameTestHelper helper) {
         Set<String> seen = rollManyTimes(helper, new ResourceLocation(ADEPT_TABLE));
         helper.assertTrue(idsOfTier("adept").containsAll(seen),
@@ -113,10 +147,17 @@ public class FireScrollGameTests {
     }
 
     // (c) spec 8.5 guard: NO avatarbending loot table, rolled many times, ever yields a Master scroll
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firescroll")
     public static void noLootTableEverRollsAMasterScroll(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Set<String> master = idsOfTier("master");
+        // The hand-written Master set PLUS every scroll whose ability the real registry calls Master.
+        Set<String> master = new TreeSet<>(idsOfTier("master"));
+        Abilities.bootstrap();
+        for (Ability a : Abilities.REGISTRY.familyRoots(Element.FIRE)) {
+            if (a.requiredTier() == MasteryTier.MASTER) {
+                master.add("avatarbending:scroll_" + a.id().substring(a.id().indexOf(':') + 1));
+            }
+        }
         List<String> rolledIds = new ArrayList<>();
         for (ResourceLocation id : level.getServer().getLootData().getKeys(LootDataType.TABLE)) {
             if (!AvatarBending.MODID.equals(id.getNamespace())) continue;

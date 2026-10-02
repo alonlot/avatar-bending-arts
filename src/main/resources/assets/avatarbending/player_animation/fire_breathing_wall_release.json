@@ -1,0 +1,32 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "fire_breathing_wall_release": {
+      "animation_length": 0.9,
+      "loop": false,
+      "bones": {
+        "right_arm": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0] },
+            "0.9": { "vector": [0, 0, 0] }
+          }
+        },
+        "left_arm": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0] },
+            "0.9": { "vector": [0, 0, 0] }
+          }
+        },
+        "torso": {
+          "rotation": {
+            "0.0": { "vector": [-10, 0, 0], "easing": "easeInQuad" },
+            "0.1": { "vector": [18, 0, 0], "easing": "easeInOutQuad" },
+            "0.65": { "vector": [16, 0, 0], "easing": "easeInOutQuad" },
+            "0.9": { "vector": [0, 0, 0] }
+          }
+        }
+      }
+    }
+  },
+  "geckolib_format_version": 2
+}

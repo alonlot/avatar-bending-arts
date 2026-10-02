@@ -15,7 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** A scroll teaches exactly one ability, and refuses if the element or tier is wrong. */
+/** A scroll teaches exactly one ability family, and refuses if the element or tier is wrong. */
 public class ScrollItem extends Item {
     private final String abilityId;
 
@@ -33,21 +33,25 @@ public class ScrollItem extends Item {
             return InteractionResultHolder.success(stack);
         }
 
-        var maybe = Abilities.REGISTRY.get(abilityId);
-        if (maybe.isEmpty()) {
-            // Ability not registered (its element's abilities are not merged into this build): say so
-            // instead of failing silently, and keep the scroll.
-            serverPlayer.displayClientMessage(Component.translatable("message.avatarbending.scroll_inert"), true);
-            return InteractionResultHolder.fail(stack);
-        }
-        var ability = maybe.get();
-
         var holder = BenderData.of(player);
         if (!holder.isPresent()) return InteractionResultHolder.fail(stack);
 
         BenderState state = holder.resolve().orElseThrow().state();
-        BenderState.LearnResult result =
-                state.learn(ability.id(), ability.element(), ability.requiredTier());
+        // Learning teaches the whole family: a scroll for a variant id learns the family root
+        // (with the root's element and tier), so the learned set only ever holds roots.
+        var family = Abilities.REGISTRY.learn(state, abilityId);
+        if (family.isEmpty()) {
+            // learn() is empty for an id that is not registered (its element's abilities are not in
+            // this build) or, defensively, for a registered variant whose root is missing. Only the
+            // unknown-id case is an "inert scroll": say so instead of failing silently. Either way
+            // the scroll is kept.
+            if (Abilities.REGISTRY.get(abilityId).isEmpty()) {
+                serverPlayer.displayClientMessage(Component.translatable("message.avatarbending.scroll_inert"), true);
+            }
+            return InteractionResultHolder.fail(stack);
+        }
+        var ability = family.get().root();
+        BenderState.LearnResult result = family.get().result();
 
         switch (result) {
             case LEARNED -> {

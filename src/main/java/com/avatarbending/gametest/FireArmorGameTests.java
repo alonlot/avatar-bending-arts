@@ -66,7 +66,7 @@ public class FireArmorGameTests {
     }
 
     // (a) 22 items exist, each an ArmorItem of the right slot, material and (namespaced) name
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firearmor")
     public static void allTwentyTwoArmorItemsAreRegisteredWithTheRightSlotAndMaterial(GameTestHelper helper) {
         int found = 0;
         for (String set : SETS) {
@@ -102,7 +102,7 @@ public class FireArmorGameTests {
     }
 
     // (a) nothing else is registered: exactly 22 ArmorItems carry our namespace, 4 per set + 2 regalia
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firearmor")
     public static void exactlyTwentyTwoArmorItemsCarryOurNamespace(GameTestHelper helper) {
         List<String> ours = new ArrayList<>();
         for (var entry : ForgeRegistries.ITEMS.getEntries()) {
@@ -117,7 +117,7 @@ public class FireArmorGameTests {
     }
 
     // (a) equipped on a real player: the item's attribute modifiers give exactly the material's defense
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firearmor")
     public static void equippedPieceGrantsExactlyTheMaterialsDefenseAndToughness(GameTestHelper helper) {
         List<String> names = new ArrayList<>();
         for (String set : SETS) for (String piece : PIECES) names.add(set + "_" + piece);
@@ -157,7 +157,7 @@ public class FireArmorGameTests {
     }
 
     // (a) a whole set worn together adds up to the pinned total (no piece lands in the wrong slot)
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firearmor")
     public static void aFullSetOnOnePlayerAddsUpToTheSetTotal(GameTestHelper helper) {
         for (int s = 0; s < SETS.length; s++) {
             ServerPlayer player = newDetachedPlayer(helper);
@@ -176,7 +176,7 @@ public class FireArmorGameTests {
     // Fire spec section 4 lists the Fire Army light set as "fire-resistant". The narrowest honest
     // reading is the item property (the dropped item survives fire and lava, like netherite gear);
     // no damage reduction or set bonus is invented. No other set is marked.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firearmor")
     public static void onlyTheFireArmyLightSetIsFireResistantAsAnItem(GameTestHelper helper) {
         for (String set : SETS) {
             for (String piece : PIECES) {
@@ -193,7 +193,7 @@ public class FireArmorGameTests {
     }
 
     // Repair uses vanilla items only (nothing to craft from a mod item that does not exist yet)
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firearmor")
     public static void everyMaterialIsRepairedWithAVanillaItem(GameTestHelper helper) {
         List<String> names = new ArrayList<>();
         for (String set : SETS) names.add(set + "_helmet");

@@ -8,6 +8,9 @@ import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.ChargeEmberRamp;
 import com.avatarbending.primitive.FistAnchor;
 import com.avatarbending.primitive.VfxQuality;
+import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.FlameParticleOptions;
+import com.avatarbending.vfx.VfxConfig;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -29,11 +32,13 @@ import java.util.function.IntFunction;
  * Reuses the existing flame particle and the viewer's own {@link VfxQuality}; no new assets.
  *
  * <p>Where the fist is comes from the pure {@link FistAnchor} and a per-ability hold pose
- * registered here, the same pattern as {@code CastAnimations.registerStrikePose}; an ability
+ * registered here, an ability
  * with no registered hold pose simply has no cue.
  */
 public final class ChargeEmberCue {
     private static final double JITTER = 0.04;
+    /** Same lifetime a default {@code VfxSpec} emitter gives its embers. */
+    private static final int EMBER_LIFETIME_TICKS = 20;
 
     /** Ability id -> the right-arm pose {@code heldTicks} client ticks into a hold. */
     private static final Map<ResourceLocation, IntFunction<FistAnchor.ArmPose>> HOLD_POSES = new HashMap<>();
@@ -69,7 +74,8 @@ public final class ChargeEmberCue {
         float scale = ChargeEmberRamp.scale(heldTicks, ChargeClock.MAX_CHARGE_TICKS);
         RandomSource random = level.random;
         for (int i = 0; i < embers; i++) {
-            level.addParticle(FlameParticleOptions.defaultFire(scale),
+            level.addParticle(new FlameParticleOptions(VfxRamp.FIRE, scale, EMBER_LIFETIME_TICKS,
+                    FlameParticleOptions.DEFAULT_TURBULENCE, 1f),
                     fist[0] + (random.nextDouble() - 0.5) * JITTER,
                     fist[1] + (random.nextDouble() - 0.5) * JITTER,
                     fist[2] + (random.nextDouble() - 0.5) * JITTER,
