@@ -1,11 +1,14 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.core.air.AirClothing;
 import com.avatarbending.core.air.AirFoods;
+import com.avatarbending.item.air.AirClothingItem;
 import com.avatarbending.item.air.AirLoreItem;
 import com.avatarbending.item.air.BisonWhistleItem;
 import com.avatarbending.item.air.FruitPieItem;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemNameBlockItem;
 import net.minecraftforge.registries.DeferredRegister;
@@ -65,6 +68,34 @@ public final class AirItems {
             () -> new Item(food(AirFoods.MOON_PEACH_NUTRITION, AirFoods.MOON_PEACH_SATURATION)));
     public static final RegistryObject<Item> MOON_PEACH_PIT = ITEMS.register("moon_peach_pit",
             () -> new ItemNameBlockItem(AirBlocks.MOON_PEACH_CROP.get(), new Item.Properties()));
+
+    // --- Clothing (Air spec section 6, R-ARMOR) ---
+    private static RegistryObject<Item> garment(String name, ArmorItem.Type type, AirClothing.Garment g) {
+        return ITEMS.register(name, () -> new AirClothingItem(type, g, new Item.Properties()));
+    }
+
+    public static final RegistryObject<Item> YOUNG_AIRBENDER_SHAWL =
+            garment("young_airbender_shawl", ArmorItem.Type.CHESTPLATE, AirClothing.Garment.YOUNG_GARB);
+    public static final RegistryObject<Item> YOUNG_AIRBENDER_TROUSERS =
+            garment("young_airbender_trousers", ArmorItem.Type.LEGGINGS, AirClothing.Garment.YOUNG_GARB);
+    public static final RegistryObject<Item> YOUNG_AIRBENDER_BOOTS =
+            garment("young_airbender_boots", ArmorItem.Type.BOOTS, AirClothing.Garment.YOUNG_GARB);
+    public static final RegistryObject<Item> MONK_ROBE =
+            garment("monk_robe", ArmorItem.Type.CHESTPLATE, AirClothing.Garment.MONK_ROBES);
+    public static final RegistryObject<Item> MONK_TROUSERS =
+            garment("monk_trousers", ArmorItem.Type.LEGGINGS, AirClothing.Garment.MONK_ROBES);
+    public static final RegistryObject<Item> NUN_ROBE =
+            garment("nun_robe", ArmorItem.Type.CHESTPLATE, AirClothing.Garment.NUN_ROBES);
+    public static final RegistryObject<Item> NUN_TROUSERS =
+            garment("nun_trousers", ArmorItem.Type.LEGGINGS, AirClothing.Garment.NUN_ROBES);
+    public static final RegistryObject<Item> ANOINTING_HOOD =
+            garment("anointing_hood", ArmorItem.Type.HELMET, AirClothing.Garment.ANOINTING_ROBE);
+    public static final RegistryObject<Item> ANOINTING_ROBE =
+            garment("anointing_robe", ArmorItem.Type.CHESTPLATE, AirClothing.Garment.ANOINTING_ROBE);
+    public static final RegistryObject<Item> PILGRIM_WRAP =
+            garment("pilgrim_wrap", ArmorItem.Type.CHESTPLATE, AirClothing.Garment.PILGRIM_WRAP);
+    public static final RegistryObject<Item> PILGRIM_LEGGINGS =
+            garment("pilgrim_leggings", ArmorItem.Type.LEGGINGS, AirClothing.Garment.PILGRIM_WRAP);
 
     private AirItems() {}
 }

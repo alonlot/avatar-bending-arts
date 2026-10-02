@@ -39,5 +39,16 @@
   "item.avatarbending.moon_peach_pit": "Moon Peach Pit",
   "block.avatarbending.moon_peach_crop": "Moon Peach",
   "message.avatarbending.pie_needs_airbender": "Only an airbender can raise the filling",
-  "message.avatarbending.not_enough_chi": "Not enough chi"
+  "message.avatarbending.not_enough_chi": "Not enough chi",
+  "item.avatarbending.young_airbender_shawl": "Young Airbender's Shawl",
+  "item.avatarbending.young_airbender_trousers": "Young Airbender's Trousers",
+  "item.avatarbending.young_airbender_boots": "Young Airbender's Boots",
+  "item.avatarbending.monk_robe": "Monk's Robe",
+  "item.avatarbending.monk_trousers": "Monk's Trousers",
+  "item.avatarbending.nun_robe": "Nun's Robe",
+  "item.avatarbending.nun_trousers": "Nun's Trousers",
+  "item.avatarbending.anointing_hood": "Anointing Hood",
+  "item.avatarbending.anointing_robe": "Anointing Robe",
+  "item.avatarbending.pilgrim_wrap": "Pilgrim's Wrap",
+  "item.avatarbending.pilgrim_leggings": "Pilgrim's Leggings"
 }
