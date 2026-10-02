@@ -45,5 +45,12 @@
   "ability.avatarbending.fire_whip.desc": "Fire whip / fire lashes. A lash of flame unfurls from your shoulder, burns what it crosses, and grabs the first creature it hurts and drags it to you. Hold to charge a longer reach. Modifier: a barrage of lashes that blankets an area.",
   "ability.avatarbending.fire_whip_barrage": "Fire Whip: Barrage",
   "ability.avatarbending.fire_whip_barrage.desc": "Five lashes fan out at once, blanketing an area. They do not pull.",
-  "entity.avatarbending.fire_whip": "Fire Whip"
+  "entity.avatarbending.fire_whip": "Fire Whip",
+  "ability.avatarbending.fire_breathing": "Fire Breathing",
+  "ability.avatarbending.fire_breathing.desc": "Fire breathing: a deep inhale, a held beat, then an explosive exhale. A cone of fire from your mouth burns everything in front of you, and needs no arm motion at all. Hold to breathe a wider cone. Modifier: a wall of fiery breath. Sneak: an obscuring smokescreen.",
+  "ability.avatarbending.fire_breathing_wall": "Fire Breathing: Wall of Fiery Breath",
+  "ability.avatarbending.fire_breathing_wall.desc": "A wider, longer wall of fire breathed where you face. It stays put for a second, burns what it touches and lights the ground along its length. Hold the modifier key when you release.",
+  "ability.avatarbending.fire_breathing_smoke": "Fire Breathing: Smokescreen",
+  "ability.avatarbending.fire_breathing_smoke.desc": "A cloud of thick smoke breathed ahead of you. It does no damage, but blinds the hostile creatures standing in it and makes mobs that were after you lose track of you. Hold sneak when you release.",
+  "entity.avatarbending.fire_breath": "Fire Breath"
 }

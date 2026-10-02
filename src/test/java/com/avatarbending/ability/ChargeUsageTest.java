@@ -23,6 +23,7 @@ class ChargeUsageTest {
             if (a.usesCharge()) declared.add(a.id());
         }
         assertEquals(Set.of(
+                "avatarbending:fire_breathing", // FireBreathCurve: the cone's width ("hold: wider")
                 "avatarbending:fire_fists",    // FireFistsCurve: speed, size, damage, ignite
                 "avatarbending:fire_stream",   // FireStreamCurve: reach, width, damage, targets
                 "avatarbending:fire_whip"),    // FireWhipCurve: reach
