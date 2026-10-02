@@ -52,7 +52,9 @@ Pillow 10.4, ffmpeg 6.0, ElevenLabs sound-generation API.
   render using `cut=z` (and `hide=water` where flooded) before the commit step — never the
   flat renderer alone, and never a render with the roof/canopy still on.
 - **Sound budget is real money.** Every cue starts at Tier 1 (retuned vanilla) or Tier 2
-  (layered vanilla composite declared in `sounds.json`). Only the eight cues named in the
+  (layered vanilla composite played from CODE: a `sounds.json` `sounds` list is a weighted RANDOM
+  choice and never layers, so a helper plays several `SoundEvent`s together from a per-cue table
+  -- Ruling R19). Only the eight cues named in the
   Fire spec's section 7 are generated with ElevenLabs, and only in the dedicated sound task
   at the end, after the free versions exist and are named as insufficient.
 - Every task ends with a commit. Tasks with Java changes also end with
@@ -1590,7 +1592,7 @@ git commit -m "feat(worldgen): add the firebending academy's awakening brazier"
 
 **Interfaces:**
 - Consumes: `nbt_writer` (Task 1), `avatarbending:awakening_brazier` (Task 5)
-- Produces: `data/avatarbending/structure/caldera_town.nbt`; the world places it as a
+- Produces: `data/avatarbending/structures/caldera_town.nbt`; the world places it as a
   vanilla jigsaw structure keyed to `avatarbending:caldera_town`
 
 **Note on an uncertain API.** The master spec's critical context names "biome tags via
@@ -1777,7 +1779,7 @@ Expected: `wrote .../caldera_town.nbt - N blocks, 1 entities`.
 
 ```bash
 python .claude/skills/rendering-minecraft-structures/render_structure.py \
-  src/main/resources/data/avatarbending/structure/caldera_town.nbt
+  src/main/resources/data/avatarbending/structures/caldera_town.nbt
 ```
 
 Check layout only: four houses around the square, the academy larger than the houses, paths
@@ -1786,7 +1788,7 @@ sealed boxes from outside per the master spec's own listed example:
 
 ```bash
 python .claude/skills/rendering-minecraft-structures/textured/export_assets.py \
-  src/main/resources/data/avatarbending/structure/caldera_town.nbt \
+  src/main/resources/data/avatarbending/structures/caldera_town.nbt \
   --jar ~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar \
   --mod src/main/resources/assets/avatarbending
 ```
@@ -1924,7 +1926,7 @@ silent scope cut.
 
 **Interfaces:**
 - Consumes: `nbt_writer`, `avatarbending:dragon_step_plate`, `avatarbending:rising_pedestal`
-- Produces: `data/avatarbending/structure/sun_warrior_ruins.nbt`, placed as
+- Produces: `data/avatarbending/structures/sun_warrior_ruins.nbt`, placed as
   `avatarbending:sun_warrior_ruins`
 
 - [ ] **Step 1: Write the structure build script**
@@ -2110,7 +2112,7 @@ python build_scripts/generate_sun_warrior_ruins.py
 
 ```bash
 python .claude/skills/rendering-minecraft-structures/render_structure.py \
-  src/main/resources/data/avatarbending/structure/sun_warrior_ruins.nbt
+  src/main/resources/data/avatarbending/structures/sun_warrior_ruins.nbt
 ```
 
 Then export and view textured with the cutaway — this structure is opaque on every side
@@ -2118,7 +2120,7 @@ Then export and view textured with the cutaway — this structure is opaque on e
 
 ```bash
 python .claude/skills/rendering-minecraft-structures/textured/export_assets.py \
-  src/main/resources/data/avatarbending/structure/sun_warrior_ruins.nbt \
+  src/main/resources/data/avatarbending/structures/sun_warrior_ruins.nbt \
   --jar ~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar \
   --mod src/main/resources/assets/avatarbending
 ```
@@ -3725,9 +3727,9 @@ This is the plan's last look at the two structures as whole places, not individu
 
 ```bash
 python build_scripts/render_flythrough.py \
-  --nbt src/main/resources/data/avatarbending/structure/caldera_town.nbt --seconds 12
+  --nbt src/main/resources/data/avatarbending/structures/caldera_town.nbt --seconds 12
 python build_scripts/render_flythrough.py \
-  --nbt src/main/resources/data/avatarbending/structure/sun_warrior_ruins.nbt --seconds 16
+  --nbt src/main/resources/data/avatarbending/structures/sun_warrior_ruins.nbt --seconds 16
 ```
 
 Watch both MP4s. Confirm: Caldera Town reads as a wheel of streets around the square with
