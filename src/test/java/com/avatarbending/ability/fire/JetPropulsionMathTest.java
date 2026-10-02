@@ -68,6 +68,17 @@ class JetPropulsionMathTest {
     }
 
     @Test
+    void aClientClaimOfBeingOnTheGroundRefillsOnlyWhenTheServerSeesSupport() {
+        assertTrue(JetPropulsionMath.standsOnSolidGround(true, true));
+        assertFalse(JetPropulsionMath.standsOnSolidGround(true, false), "onGround is client-reported: no support, no refill");
+        assertFalse(JetPropulsionMath.standsOnSolidGround(false, true), "standing over a block but airborne (mid-hop): no refill");
+        assertFalse(JetPropulsionMath.standsOnSolidGround(false, false));
+        // End to end through the fuel decision: a spoofed flag with nothing below keeps the stored use.
+        assertEquals(65, JetPropulsionMath.fuelUsedAtCast(JetPropulsionMath.standsOnSolidGround(true, false), 65));
+        assertEquals(0, JetPropulsionMath.fuelUsedAtCast(JetPropulsionMath.standsOnSolidGround(true, true), 65));
+    }
+
+    @Test
     void slowFallIsTheThrustPlusATailAndAlwaysBounded() {
         assertEquals(40 + JetPropulsionMath.FLIGHT_SLOW_FALL_TAIL_TICKS,
                 JetPropulsionMath.slowFallTicks(40, JetPropulsionMath.FLIGHT_SLOW_FALL_TAIL_TICKS));

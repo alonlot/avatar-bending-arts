@@ -229,6 +229,26 @@ public class JetPropulsionGameTests {
     }
 
     // ------------------------------------------------------------------
+    // The refill does not trust the client's onGround: a caster 4 blocks above the floor who REPORTS
+    // onGround=true (a modified client) gets no refill - the stored 30 stays and the tap adds 10.
+    // Red if JetPropulsion.grantFuel passes player.onGround() straight to fuelUsedAtCast (the tank is
+    // refilled: used == 10, not 40), i.e. if the serverSeesSupport probe is dropped.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "jetpropulsion")
+    public static void aSpoofedOnGroundFlagWithNothingBelowDoesNotRefillTheTank(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = caster(helper, 2, 4, 2, 0f, 0f);
+        JetPropulsion.setFuelUsed(caster, 30);
+        caster.setOnGround(true); // the client's claim; the server sees only air under the feet
+
+        helper.assertTrue(cast(caster, master(), JET, 0f), "setup: the cast");
+
+        helper.assertTrue(JetPropulsion.fuelUsed(caster) == 30 + JetPropulsionMath.FLIGHT_MIN_TICKS,
+                "no refill from a spoofed onGround: expected 40 used, got " + JetPropulsion.fuelUsed(caster));
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
     // MASTER tier is required, and ADEPT is refused (checked per variant: the family is learned).
     // Red if JetPropulsion.requiredTier drops to ADEPT (the cast is accepted).
     // ------------------------------------------------------------------
