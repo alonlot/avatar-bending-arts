@@ -45,5 +45,17 @@
   "ability.avatarbending.fire_whip.desc": "Fire whip / fire lashes. A lash of flame unfurls from your shoulder, burns what it crosses, and grabs the first creature it hurts and drags it to you. Hold to charge a longer reach. Modifier: a barrage of lashes that blankets an area.",
   "ability.avatarbending.fire_whip_barrage": "Fire Whip: Barrage",
   "ability.avatarbending.fire_whip_barrage.desc": "Five lashes fan out at once, blanketing an area. They do not pull.",
-  "entity.avatarbending.fire_whip": "Fire Whip"
+  "entity.avatarbending.fire_whip": "Fire Whip",
+  "ability.avatarbending.flame_charge": "Flame Charge",
+  "ability.avatarbending.flame_charge.desc": "Flame charge / fire dash. Crouch, then rocket forward along your aim in a trail of fire; whatever you run into is hurt and set alight, and you stop in a burst of flame. Modifier: the recoiling jet hurls you clear backward.",
+  "ability.avatarbending.flame_charge_recoil": "Flame Charge: Recoiling Jet",
+  "ability.avatarbending.flame_charge_recoil.desc": "Fire jets from your palms and throw you backward and up, clear of whatever you were facing. Hold the modifier key when you release.",
+  "entity.avatarbending.flame_charge_construct": "Flame Charge",
+  "ability.avatarbending.jet_propulsion": "Jet Propulsion",
+  "ability.avatarbending.jet_propulsion.desc": "Jet propulsion / jet flight (Master). Fire from your hands and feet lifts you and carries you where you look; hold to charge a longer flight. A limited amount of fuel burns between touches of the ground. Modifier: jet-stepping, a brief air-walk on flame bursts. Shift: run up a vertical surface.",
+  "ability.avatarbending.jet_propulsion_air_walk": "Jet Propulsion: Jet-Stepping",
+  "ability.avatarbending.jet_propulsion_air_walk.desc": "Walk on the air for a couple of seconds on bursts of flame under your feet, then float down. Hold the modifier key when you release.",
+  "ability.avatarbending.jet_propulsion_wall_run": "Jet Propulsion: Wall Run",
+  "ability.avatarbending.jet_propulsion_wall_run.desc": "Face a wall and run straight up it on jets from your feet, hopping over the top. Nothing happens if there is no wall in front of you. Hold sneak when you release.",
+  "entity.avatarbending.jet_propulsion_construct": "Jet Propulsion"
 }

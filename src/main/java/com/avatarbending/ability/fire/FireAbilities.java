@@ -24,5 +24,7 @@ public final class FireAbilities {
         BlazingRing.register(registry, animations);
         FireballBarrage.register(registry, animations);
         FireWhip.register(registry, animations);
+        FlameCharge.register(registry, animations);
+        JetPropulsion.register(registry, animations);
     }
 }
