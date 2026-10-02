@@ -6,6 +6,7 @@
   "screen.avatarbending.radial": "Choose a technique",
   "item.avatarbending.scroll_fire_fists": "Scroll: Fire Fists",
   "ability.avatarbending.fire_fists": "Fire Fists",
+  "ability.avatarbending.fire_fists.desc": "Fire fists / fire jabs: a punch throws a small fireball. Tap for a fast jab; hold to charge a larger, slower, hotter blast that burns wider where it lands.",
   "message.avatarbending.learned": "Learned %s",
   "message.avatarbending.already_known": "You already know this technique",
   "message.avatarbending.wrong_element": "This scroll is not for your element",
