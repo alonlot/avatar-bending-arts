@@ -29,5 +29,11 @@
   "ability.avatarbending.fire_blade.desc": "Fire blade / fire pinwheel. A condensed crescent slash that cuts without burning or destroying. Modifier: a whirling long-range disc.",
   "ability.avatarbending.fire_blade_disc": "Fire Blade: Whirling Disc",
   "ability.avatarbending.fire_blade_disc.desc": "A spinning disc of fire that flies a long way, cutting through everything in its path.",
-  "entity.avatarbending.fire_blade_disc": "Fire Blade Disc"
+  "entity.avatarbending.fire_blade_disc": "Fire Blade Disc",
+  "ability.avatarbending.fireball_barrage": "Fireball Barrage",
+  "ability.avatarbending.fireball_barrage.desc": "Fireball barrage / cloud of flame darts. Rapid alternating jabs throw a volley of five small fire darts. Modifier: scattering darts that start fires.",
+  "ability.avatarbending.fireball_barrage_scatter": "Fireball Barrage: Scattering Darts",
+  "ability.avatarbending.fireball_barrage_scatter.desc": "Three jabs, each throwing a fan of three darts that scatter wide; every dart that lands starts a fire. Hold the modifier key when you release.",
+  "entity.avatarbending.fire_dart": "Fire Dart",
+  "entity.avatarbending.fire_volley": "Fireball Barrage"
 }
