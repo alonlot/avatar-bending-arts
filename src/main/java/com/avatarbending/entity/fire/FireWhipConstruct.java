@@ -166,7 +166,9 @@ public class FireWhipConstruct extends BendingConstruct {
         Vec3 base = position();
 
         if (striking) {
-            List<double[][]> arcs = arcs(base, FireWhipCurve.extendFraction(age));
+            // The sweep always uses the FREE lash: once a creature is grabbed the drawn lash goes
+            // taut to it, but creatures further along the lash must still be hurt (gametest fix).
+            List<double[][]> arcs = arcs(base, FireWhipCurve.extendFraction(age), false);
             sweep(level, owner, arcs);
             if (age == FireWhipCurve.EXTEND_TICKS) crack(level);
         }
@@ -187,7 +189,7 @@ public class FireWhipConstruct extends BendingConstruct {
 
     /** Sends (starting it on the first call) the anchored lash effect for the current state. */
     private void draw(Vec3 base) {
-        var spec = FireWhipVfx.lash(base, arcs(base, FireWhipCurve.extendFraction(age)), ramp, power, width());
+        var spec = FireWhipVfx.lash(base, arcs(base, FireWhipCurve.extendFraction(age), true), ramp, power, width());
         if (fx == null) fx = vfx().startAnchored(spec);
         else fx.update(spec);
     }
@@ -200,9 +202,9 @@ public class FireWhipConstruct extends BendingConstruct {
      * Every lash's current curve in world space: unfurled to {@code fraction} of its length - or,
      * while a creature is grabbed, the (only) lash drawn taut straight to it.
      */
-    private List<double[][]> arcs(Vec3 base, double fraction) {
+    private List<double[][]> arcs(Vec3 base, double fraction, boolean taut) {
         double[] b = {base.x, base.y, base.z};
-        Entity held = grabbed != null && level() instanceof ServerLevel server ? server.getEntity(grabbed) : null;
+        Entity held = taut && grabbed != null && level() instanceof ServerLevel server ? server.getEntity(grabbed) : null;
         List<double[][]> out = new ArrayList<>(tips.length);
         for (int i = 0; i < tips.length; i++) {
             double side = (i % 2 == 0) ? 1.0 : -1.0; // neighbouring lashes bulge opposite ways
