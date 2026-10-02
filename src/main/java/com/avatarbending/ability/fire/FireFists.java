@@ -4,6 +4,7 @@ import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.ServerAbility;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.VfxRamp;
@@ -61,7 +62,7 @@ public class FireFists implements ServerAbility {
                 FireFistsCurve.speed(charge),
                 FireFistsCurve.RANGE,
                 FireFistsCurve.hitRadius(charge),
-                FireFistsCurve.damage(charge),
+                FireDamage.scale(player, ctx.state().getTier(), FireFistsCurve.damage(charge)),
                 FireFistsCurve.igniteSeconds(charge),
                 FireFistsCurve.blockIgniteRadius(charge),
                 IGNITE_BUDGET,

@@ -1,6 +1,7 @@
 package com.avatarbending.core.fire;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.core.MasteryTier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -30,8 +31,10 @@ import org.jetbrains.annotations.Nullable;
  * all). Always pass the bending player as the causing entity so kill credit, mob aggro and the
  * death message name them.
  *
- * <p>Damage scaling ({@code scale(ServerPlayer, MasteryTier, float)}) is deliberately absent:
- * it arrives with the fire passives (Plan 1D Task 5) and will live in this class.
+ * <p>Damage scaling: every ability's base damage goes through {@link #scale} exactly once, which
+ * applies the fire passives - proper form (planted vs sprinting), blue fire (Master) and solar
+ * attunement (sun height, zero during a solar eclipse). The arithmetic is the pure
+ * {@link FireScaling}; this class only reads the player and the level.
  */
 public final class FireDamage {
 
@@ -56,6 +59,18 @@ public final class FireDamage {
                 level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                         .getHolderOrThrow(FIRE_BENDING),
                 direct, causing);
+    }
+
+    /**
+     * Applies fire's passives to {@code baseDamage}: proper form (a planted stance - on the ground,
+     * not sprinting - hits harder than mid-sprint), blue fire (Master tier) and solar attunement
+     * (scales with sun height; zero during a solar eclipse). Call once per hit, on the base damage.
+     */
+    public static float scale(ServerPlayer player, MasteryTier tier, float baseDamage) {
+        ServerLevel level = player.serverLevel();
+        boolean planted = player.onGround() && !player.isSprinting();
+        return FireScaling.scale(baseDamage, planted, tier,
+                FireChiSampler.sunHeight(level), FireChiSampler.isEclipseNow(level));
     }
 
     /** A fire bending damage source dealt directly by {@code caster} (direct = causing = caster). */
