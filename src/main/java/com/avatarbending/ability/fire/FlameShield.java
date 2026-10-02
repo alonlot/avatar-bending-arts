@@ -73,6 +73,8 @@ public class FlameShield implements ServerAbility {
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 10f; }
     @Override public int cooldownTicks() { return 40; }
+    /** Held charge lengthens the disc, so chi is billed for it too (parallel-rules addendum 3). */
+    @Override public boolean usesCharge() { return true; }
 
     /**
      * Registers the family (root + wall + sphere) and the animation clips: the ONE call

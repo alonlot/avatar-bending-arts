@@ -25,7 +25,9 @@ class ChargeUsageTest {
         assertEquals(Set.of(
                 "avatarbending:fire_fists",    // FireFistsCurve: speed, size, damage, ignite
                 "avatarbending:fire_stream",   // FireStreamCurve: reach, width, damage, targets
-                "avatarbending:fire_whip"),    // FireWhipCurve: reach
+                "avatarbending:fire_whip",
+                "avatarbending:flame_shield",           // FlameShieldMath.deflectLifeTicks
+                "avatarbending:jet_propulsion"),   // JetPropulsionMath.flightTicks    // FireWhipCurve: reach
                 declared);
     }
 }
