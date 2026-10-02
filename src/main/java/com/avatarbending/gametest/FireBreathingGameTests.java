@@ -579,6 +579,9 @@ public class FireBreathingGameTests {
         Mob bystander = husk(helper, 4, 4);
         Mob walled = husk(helper, 2, 8);
         Mob outside = husk(helper, 7, 4);
+        // No AI here: a live husk's own target goals drop an unreachable/unseen target by themselves, which
+        // would make "keeps its target" meaningless. The live-AI behaviour is the next test's job.
+        for (Mob m : new Mob[] {inCloud, bystander, walled, outside}) m.setNoAi(true);
         inCloud.setTarget(caster);
         angryCow.setTarget(caster);
         bystander.setTarget(calmCow);
