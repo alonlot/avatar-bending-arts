@@ -6,6 +6,9 @@ import com.avatarbending.entity.fire.FireBladeDiscConstruct;
 import com.avatarbending.entity.fire.FireDartConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.entity.fire.FireballVolleyConstruct;
+
+    /**
+import com.avatarbending.entity.fire.FireWhipConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -97,6 +100,22 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(2)
                             .build("fire_volley"));
+
+    /**
+     * {@code avatarbending:fire_whip}: Fire Whip's lash(es) (Task 10), a stationary
+     * {@link FireWhipConstruct} that lives a few ticks at the caster's shoulder. Small box (the
+     * lash is hit-tested along its drawn curve, not by this box), fire immune, tracked out to 4
+     * chunks like the other fire constructs; it never moves, so it needs no frequent position
+     * updates.
+     */
+    public static final RegistryObject<EntityType<FireWhipConstruct>> FIRE_WHIP =
+            ENTITY_TYPES.register("fire_whip", () ->
+                    EntityType.Builder.<FireWhipConstruct>of(FireWhipConstruct::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(20)
+                            .build("fire_whip"));
 
     private FireEntities() {}
 

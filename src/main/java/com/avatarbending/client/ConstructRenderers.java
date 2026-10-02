@@ -30,6 +30,7 @@ public final class ConstructRenderers {
         event.registerEntityRenderer(FireEntities.BLAZING_RING_CONSTRUCT.get(), NoopRenderer::new);
         event.registerEntityRenderer(FireEntities.FIRE_DART.get(), NoopRenderer::new);
         event.registerEntityRenderer(FireEntities.FIRE_VOLLEY.get(), NoopRenderer::new);
+        event.registerEntityRenderer(FireEntities.FIRE_WHIP.get(), NoopRenderer::new);
     }
 
     /** Renders nothing: the particles, ribbon and heat haze are VFX-seam effects anchored to the entity. */
