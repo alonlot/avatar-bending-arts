@@ -1,0 +1,161 @@
+package com.avatarbending.ability.fire;
+
+import com.avatarbending.primitive.ProjectileMath;
+
+/**
+ * The numbers and the aiming/timing maths of Fireball Barrage and its scattering variant, with no
+ * Minecraft types (JUnit-testable). Canon: "fireball barrage / cloud of flame darts" (Fire spec,
+ * ability 3): "L: volley of small blasts - R: scattering darts that start fires".
+ *
+ * <p>A volley is a number of <b>jabs</b>, one every {@link Shape#jabIntervalTicks()} ticks; each jab
+ * throws {@link Shape#dartsPerJab()} darts. The primary throws one dart per jab (a rapid line of
+ * single jabs, "alternating jabs while stepping forward"); the scatter throws a fan of three per
+ * jab. Jab 0 leaves in the cast tick; the later jabs are driven by the volley construct, one per
+ * interval, each aimed along the caster's look vector AT THAT TICK.
+ */
+public final class FireballBarrageCurve {
+
+    /** One tick of life beyond the flying steps, for the tick on which a spent dart fizzles. */
+    public static final int DART_LIFE_MARGIN_TICKS = 1;
+    /** The volley construct outlives its last jab by this many ticks (it removes itself then). */
+    public static final int VOLLEY_TAIL_TICKS = 2;
+    /** Largest total dart count any shape may ask for (bounds the entities one cast can spawn). */
+    public static final int MAX_DARTS = 16;
+
+    /**
+     * How one volley is thrown and what each dart does.
+     *
+     * @param jabs              jabs in the volley, 1 or more
+     * @param dartsPerJab       darts thrown by each jab, 1 or more
+     * @param jabIntervalTicks  ticks between one jab and the next
+     * @param fanHalfDegrees    for {@code dartsPerJab > 1}: the darts of a jab are spread evenly across
+     *                          +-this many degrees of yaw (camera frame); 0 for single darts
+     * @param jitterDegrees     each dart is further off the nominal aim by up to this much, on both axes
+     * @param speed             dart speed, blocks per tick
+     * @param range             blocks a dart flies before it fizzles
+     * @param damage            base fire damage of one dart (before {@code FireDamage.scale})
+     * @param hitRadius         added to each side of a target's box when testing a hit
+     * @param igniteSeconds     seconds a struck creature burns
+     * @param blockIgniteRadius 0 = only the block in front of the hit face
+     * @param blockBudget       blocks one DART may ignite on landing; 0 = it ignites nothing
+     * @param power             0 to 1 visual strength (small: these are small blasts)
+     */
+    public record Shape(int jabs, int dartsPerJab, int jabIntervalTicks, double fanHalfDegrees,
+                        double jitterDegrees, double speed, double range, float damage, float hitRadius,
+                        int igniteSeconds, int blockIgniteRadius, int blockBudget, float power) {
+        public Shape {
+            if (jabs < 1 || dartsPerJab < 1 || jabs * dartsPerJab > MAX_DARTS) {
+                throw new IllegalArgumentException("bad volley size " + jabs + " x " + dartsPerJab);
+            }
+            if (jabIntervalTicks < 1) throw new IllegalArgumentException("interval " + jabIntervalTicks);
+            if (!(fanHalfDegrees >= 0.0 && fanHalfDegrees <= 60.0)) throw new IllegalArgumentException("fan " + fanHalfDegrees);
+            if (!(jitterDegrees >= 0.0 && jitterDegrees <= 30.0)) throw new IllegalArgumentException("jitter " + jitterDegrees);
+            if (!(speed > 0.0 && range > 0.0)) throw new IllegalArgumentException("speed/range");
+            if (!(damage >= 0f) || !(hitRadius >= 0f)) throw new IllegalArgumentException("damage/hitRadius");
+        }
+    }
+
+    /** L: five single darts, one every 3 ticks (0.15 s), a tight cone. No fire on landing. */
+    public static final Shape PRIMARY = new Shape(5, 1, 3, 0.0, 3.0,
+            1.6, 16.0, 2.5f, 0.3f, 0, 0, 0, 0.2f);
+
+    /** R: three jabs of a three-dart fan, every 4 ticks. Each dart burns a creature 2 s and starts a fire. */
+    public static final Shape SCATTER = new Shape(3, 3, 4, 18.0, 4.0,
+            1.5, 14.0, 1.5f, 0.3f, 2, 0, 1, 0.2f);
+
+    private FireballBarrageCurve() {}
+
+    public static int totalDarts(Shape shape) {
+        return shape.jabs() * shape.dartsPerJab();
+    }
+
+    /** Ticks after the cast on which jab {@code jab} is thrown (jab 0 = the cast tick itself). */
+    public static int jabTick(Shape shape, int jab) {
+        if (jab < 0) throw new IllegalArgumentException("jab " + jab);
+        return jab * shape.jabIntervalTicks();
+    }
+
+    public static int lastJabTick(Shape shape) {
+        return jabTick(shape, shape.jabs() - 1);
+    }
+
+    /** Ticks the volley construct lives: until its last jab plus a short tail. */
+    public static int volleyLifeTicks(Shape shape) {
+        return lastJabTick(shape) + VOLLEY_TAIL_TICKS;
+    }
+
+    /** Ticks one dart may live: its flying steps plus a margin. */
+    public static int dartLifeTicks(Shape shape) {
+        return ProjectileMath.lifeTicksFor(shape.range(), shape.speed(), DART_LIFE_MARGIN_TICKS);
+    }
+
+    /**
+     * How many jabs, starting at {@code nextJab}, are due by tick {@code elapsed} after the cast.
+     * More than one only if the volley missed ticks (it catches up rather than dropping jabs).
+     */
+    public static int dueJabs(Shape shape, int nextJab, long elapsed) {
+        int n = 0;
+        for (int j = Math.max(0, nextJab); j < shape.jabs() && jabTick(shape, j) <= elapsed; j++) n++;
+        return n;
+    }
+
+    /** Yaw (degrees, camera frame, + = the caster's right) of dart {@code k} of a jab's fan. */
+    public static double fanYawDegrees(Shape shape, int k) {
+        int n = shape.dartsPerJab();
+        if (n <= 1) return 0.0;
+        int idx = Math.max(0, Math.min(n - 1, k));
+        return -shape.fanHalfDegrees() + 2.0 * shape.fanHalfDegrees() * idx / (n - 1);
+    }
+
+    /**
+     * The unit direction of one dart: the caster's {@code look} turned by {@code yawDegrees}
+     * (+ = to the caster's right) and {@code pitchDegrees} (+ = up) in the camera frame. Both
+     * offsets are clamped to +-60 degrees; a zero or non-finite look falls back to +Z.
+     */
+    public static double[] aim(double[] look, double yawDegrees, double pitchDegrees) {
+        double[] f = unit(look);
+        // right = look x up: facing +Z (south) the right hand is -X.
+        double rx = -f[2], ry = 0.0, rz = f[0];
+        double rl = Math.sqrt(rx * rx + rz * rz);
+        if (rl < 1e-6) { // looking straight up or down: any horizontal axis will do
+            rx = 1; rz = 0;
+        } else {
+            rx /= rl; rz /= rl;
+        }
+        // up' = right x look
+        double ux = ry * f[2] - rz * f[1], uy = rz * f[0] - rx * f[2], uz = rx * f[1] - ry * f[0];
+        double ty = Math.tan(Math.toRadians(clamp60(yawDegrees)));
+        double tp = Math.tan(Math.toRadians(clamp60(pitchDegrees)));
+        return unit(new double[] {
+                f[0] + rx * ty + ux * tp,
+                f[1] + ry * ty + uy * tp,
+                f[2] + rz * ty + uz * tp});
+    }
+
+    /**
+     * The direction of dart {@code k} of a jab: its fan slot plus a random jitter. {@code r1} and
+     * {@code r2} are uniform samples in [-1, 1] (yaw and pitch); out-of-range or NaN samples are
+     * clamped / counted as 0, so a bad random source cannot throw a dart sideways.
+     */
+    public static double[] dartDirection(Shape shape, double[] look, int k, double r1, double r2) {
+        double yaw = fanYawDegrees(shape, k) + sample(r1) * shape.jitterDegrees();
+        double pitch = sample(r2) * shape.jitterDegrees();
+        return aim(look, yaw, pitch);
+    }
+
+    private static double sample(double r) {
+        if (Double.isNaN(r)) return 0.0;
+        return Math.max(-1.0, Math.min(1.0, r));
+    }
+
+    private static double clamp60(double deg) {
+        if (Double.isNaN(deg)) return 0.0;
+        return Math.max(-60.0, Math.min(60.0, deg));
+    }
+
+    private static double[] unit(double[] v) {
+        double len = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        if (!(len > 1e-9) || !Double.isFinite(len)) return new double[] {0, 0, 1};
+        return new double[] {v[0] / len, v[1] / len, v[2] / len};
+    }
+}
