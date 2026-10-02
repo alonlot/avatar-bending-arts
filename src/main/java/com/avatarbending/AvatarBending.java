@@ -21,6 +21,7 @@ public class AvatarBending {
         com.avatarbending.registry.ModItems.ITEMS.register(modBus);
         com.avatarbending.registry.ModParticles.PARTICLES.register(modBus);
         com.avatarbending.client.vfx.VfxConfig.register();
+        com.avatarbending.world.earth.EarthConfig.register();
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

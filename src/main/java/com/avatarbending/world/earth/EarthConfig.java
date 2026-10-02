@@ -1,0 +1,84 @@
+package com.avatarbending.world.earth;
+
+import com.avatarbending.core.earth.BlockCapTable;
+import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.config.ModConfig;
+
+import java.util.List;
+
+/**
+ * Earth's server config, file {@value #FILE_NAME} (phase ruling P-11). Holds master spec 5.4's
+ * {@code world_edits} toggle for earth, the Borrowed-tier duration, the per-player journal cap
+ * (P-12), per-ability block caps and the spring window (P-10). Getters fall back to defaults
+ * before the server config is loaded.
+ */
+public final class EarthConfig {
+    public enum WorldEditMode { PERMANENT, REVERTING, CONSTRUCTS_ONLY }
+
+    public static final String FILE_NAME = "avatarbending-earth-server.toml";
+    public static final int DEFAULT_BORROWED_DURATION_TICKS = 1200;
+    public static final int DEFAULT_JOURNAL_CAP_PER_PLAYER = 4096;
+    public static final int DEFAULT_SPRING_DAYS = 8;
+    public static final int DEFAULT_YEAR_DAYS = 32;
+
+    private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
+
+    public static final ForgeConfigSpec.EnumValue<WorldEditMode> WORLD_EDITS = BUILDER
+            .comment("PERMANENT (default): earthbending reshapes terrain for good. REVERTING: the Borrowed tier,"
+                    + " edits are restored after borrowedDurationTicks, on chunk unload, dimension unload or"
+                    + " server stop. CONSTRUCTS_ONLY: earth abilities never write blocks.")
+            .defineEnum("world_edits", WorldEditMode.PERMANENT);
+
+    public static final ForgeConfigSpec.IntValue BORROWED_DURATION_TICKS = BUILDER
+            .comment("REVERTING mode only: ticks before a borrowed block is put back.")
+            .defineInRange("borrowedDurationTicks", DEFAULT_BORROWED_DURATION_TICKS, 20, 72000);
+
+    public static final ForgeConfigSpec.IntValue JOURNAL_CAP_PER_PLAYER = BUILDER
+            .comment("Journal entries kept per player. PERMANENT: oldest entries beyond this are forgotten"
+                    + " (limits /bending earth undo depth). REVERTING: at this many live entries abilities"
+                    + " degrade to construct-only.")
+            .defineInRange("journalCapPerPlayer", DEFAULT_JOURNAL_CAP_PER_PLAYER, 16, 1_000_000);
+
+    public static final ForgeConfigSpec.IntValue SPRING_DAYS = BUILDER
+            .comment("Spring = the first springDays of every yearDays in-game days (earthbenders gain power).")
+            .defineInRange("springDays", DEFAULT_SPRING_DAYS, 0, 1000);
+
+    public static final ForgeConfigSpec.IntValue YEAR_DAYS = BUILDER
+            .comment("Length of the in-game year in days, for the spring window.")
+            .defineInRange("yearDays", DEFAULT_YEAR_DAYS, 1, 1000);
+
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> ABILITY_BLOCK_CAPS = BUILDER
+            .comment("Per-ability displaced-block caps, entries \"<ability>=<cap>\", e.g. \"earth_wall=64\"."
+                    + " 0 means that ability is always construct-only. Unlisted abilities use their own default.")
+            .defineList("abilityBlockCaps", List.of(), BlockCapTable::isValidEntry);
+
+    public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    private EarthConfig() {}
+
+    /** Called once from the AvatarBending constructor. */
+    public static void register() {
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SPEC, FILE_NAME);
+    }
+
+    public static WorldEditMode worldEdits() { return read(WORLD_EDITS, WorldEditMode.PERMANENT); }
+    public static int borrowedDurationTicks() { return read(BORROWED_DURATION_TICKS, DEFAULT_BORROWED_DURATION_TICKS); }
+    public static int journalCapPerPlayer() { return read(JOURNAL_CAP_PER_PLAYER, DEFAULT_JOURNAL_CAP_PER_PLAYER); }
+    public static int springDays() { return read(SPRING_DAYS, DEFAULT_SPRING_DAYS); }
+    public static int yearDays() { return read(YEAR_DAYS, DEFAULT_YEAR_DAYS); }
+
+    public static int capFor(String abilityPath, int dflt) {
+        List<? extends String> entries = read(ABILITY_BLOCK_CAPS, List.of());
+        return BlockCapTable.parse(entries).capFor(abilityPath, dflt);
+    }
+
+    private static <T> T read(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
+        try {
+            T v = value.get();
+            return v == null ? fallback : v;
+        } catch (IllegalStateException | NullPointerException notLoadedYet) {
+            return fallback;
+        }
+    }
+}
