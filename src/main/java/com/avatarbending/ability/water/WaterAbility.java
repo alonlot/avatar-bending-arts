@@ -1,0 +1,69 @@
+package com.avatarbending.ability.water;
+
+import com.avatarbending.ability.AbilityContext;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.ability.ServerAbility;
+import com.avatarbending.core.Element;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.water.WaterAbilityIds;
+import com.avatarbending.core.water.WaterPhase;
+
+/**
+ * Base of every waterbending ability. One public class per family; its L / R / shift variants
+ * are separate registered INSTANCES with their own ids (ruling R-D10 - it satisfies 1D's R-A,
+ * whose point was that every registered type be a referenceable public class), each declaring
+ * {@link #family()} = the root id and {@link #variant()} (1D R-INPUT). Tier comes from the family
+ * row of the contract table ({@link WaterAbilityIds}); variants share it.
+ *
+ * <p>{@link #execute} runs on the server only (AbilityCaster). It computes {@link WaterCast.Power}
+ * once, notifies a WaterBendingTarget the caster is aiming at (Plan C's canal lock, R-D12), then
+ * delegates to {@link #run}.
+ */
+public abstract class WaterAbility implements ServerAbility {
+    /**
+     * @param castPhase the state of water this variant bends - what a WaterBendingTarget is told
+     */
+    public record Spec(String name, AbilityVariant variant, float chiCost, int cooldownTicks, WaterPhase castPhase) {}
+
+    private final Spec spec;
+    private final WaterAbilityIds.Family family;
+
+    protected WaterAbility(Spec spec) {
+        this.spec = spec;
+        this.family = WaterAbilityIds.familyOf(spec.name());
+        String expected = switch (spec.variant()) {
+            case PRIMARY -> family.root();
+            case MODIFIER -> family.modifier();
+            case SHIFT -> family.shift();
+        };
+        if (!spec.name().equals(expected)) {
+            throw new IllegalArgumentException(spec.name() + " is not the " + spec.variant()
+                    + " variant of " + family.root() + " (expected " + expected + ")");
+        }
+    }
+
+    public Spec spec() { return spec; }
+    public String name() { return spec.name(); }
+    public String familyName() { return family.root(); }
+    public boolean offensive() { return WaterAbilityIds.isOffensive(spec.name()); }
+
+    @Override public String id() { return WaterAbilityIds.id(spec.name()); }
+    @Override public String family() { return WaterAbilityIds.id(family.root()); }
+    @Override public AbilityVariant variant() { return spec.variant(); }
+    @Override public Element element() { return Element.WATER; }
+    @Override public MasteryTier requiredTier() { return family.tier(); }
+    @Override public float chiCost() { return spec.chiCost(); }
+    @Override public int cooldownTicks() { return spec.cooldownTicks(); }
+
+    @Override
+    public final void execute(AbilityContext ctx) {
+        WaterCast.Power power = WaterCast.power(ctx, this);
+        WaterWorldEdit.notifyTargetInSight(ctx.player(), spec.castPhase());
+        run(ctx, power);
+    }
+
+    protected abstract void run(AbilityContext ctx, WaterCast.Power power);
+
+    /** Spec "hold L": a charge at or above {@link WaterCast#HOLD_THRESHOLD}. */
+    protected static boolean held(AbilityContext ctx) { return ctx.charge() >= WaterCast.HOLD_THRESHOLD; }
+}

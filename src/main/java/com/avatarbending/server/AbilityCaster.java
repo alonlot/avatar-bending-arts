@@ -27,10 +27,15 @@ public final class AbilityCaster {
         var maybe = Abilities.REGISTRY.get(abilityId);
         if (maybe.isEmpty()) return false;
         if (!(maybe.get() instanceof ServerAbility ability)) return false;
-        if (CastRules.check(state, ability) != CastRules.Refusal.NONE) return false;
+        if (CastRules.check(state, ability, CastGates.permitsUnlearned(player, state, ability))
+                != CastRules.Refusal.NONE) return false;
 
         float charge = CastRules.clampCharge(rawCharge);
-        if (!state.chi().spend(CastRules.chiCost(ability, charge))) return false;
+        // Per-element gate (R-D1): refuses before chi is spent, scales the cost, commits after.
+        CastGates.Verdict verdict = CastGates.check(player, state, ability, charge);
+        if (!verdict.allowed()) return false;
+        if (!state.chi().spend(CastRules.chiCost(ability, charge) * verdict.costMultiplier())) return false;
+        verdict.onCommit().run();
 
         state.cooldowns().set(ability.id(), ability.cooldownTicks());
         // The cast window (m1): specs the player's emitter sends while execute runs are the cast

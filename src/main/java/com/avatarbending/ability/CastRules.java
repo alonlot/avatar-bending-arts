@@ -21,9 +21,19 @@ public final class CastRules {
      * its Master variant).
      */
     public static Refusal check(BenderState state, Ability ability) {
+        return check(state, ability, false);
+    }
+
+    /**
+     * As {@link #check(BenderState, Ability)}, but {@code waiveFamily} skips ONLY the
+     * {@code NOT_LEARNED} and {@code NOT_EQUIPPED} checks (Phase 2 water ruling R-T1-3: the Spirit
+     * Oasis rite's counter, a server/GameTest seam; see {@code server.CastGates}). Bender, cooldown,
+     * element and tier are still enforced.
+     */
+    public static Refusal check(BenderState state, Ability ability, boolean waiveFamily) {
         if (!state.getElement().isBender()) return Refusal.NOT_A_BENDER;
-        if (!state.hasLearned(ability.family())) return Refusal.NOT_LEARNED;
-        if (!state.getEquipped().equals(ability.family())) return Refusal.NOT_EQUIPPED;
+        if (!waiveFamily && !state.hasLearned(ability.family())) return Refusal.NOT_LEARNED;
+        if (!waiveFamily && !state.getEquipped().equals(ability.family())) return Refusal.NOT_EQUIPPED;
         if (!state.cooldowns().isReady(ability.id())) return Refusal.ON_COOLDOWN;
         if (ability.element() != state.getElement()) return Refusal.WRONG_ELEMENT;
         if (!state.getTier().allows(ability.requiredTier())) return Refusal.TIER_TOO_LOW;
