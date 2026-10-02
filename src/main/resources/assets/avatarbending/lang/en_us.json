@@ -70,5 +70,12 @@
   "ability.avatarbending.jet_propulsion_air_walk.desc": "Walk on the air for a couple of seconds on bursts of flame under your feet, then float down. Hold the modifier key when you release.",
   "ability.avatarbending.jet_propulsion_wall_run": "Jet Propulsion: Wall Run",
   "ability.avatarbending.jet_propulsion_wall_run.desc": "Face a wall and run straight up it on jets from your feet, hopping over the top. Nothing happens if there is no wall in front of you. Hold sneak when you release.",
-  "entity.avatarbending.jet_propulsion_construct": "Jet Propulsion"
+  "entity.avatarbending.jet_propulsion_construct": "Jet Propulsion",
+  "ability.avatarbending.fire_breathing": "Fire Breathing",
+  "ability.avatarbending.fire_breathing.desc": "Fire breathing: a deep inhale, a held beat, then an explosive exhale. A cone of fire from your mouth burns everything in front of you, and needs no arm motion at all. Hold to breathe a wider cone. Modifier: a wall of fiery breath. Sneak: an obscuring smokescreen.",
+  "ability.avatarbending.fire_breathing_wall": "Fire Breathing: Wall of Fiery Breath",
+  "ability.avatarbending.fire_breathing_wall.desc": "A wider, longer wall of fire breathed where you face. It stays put for a second, burns what it touches and lights the ground along its length. Hold the modifier key when you release.",
+  "ability.avatarbending.fire_breathing_smoke": "Fire Breathing: Smokescreen",
+  "ability.avatarbending.fire_breathing_smoke.desc": "A cloud of thick smoke breathed ahead of you. It does no damage, but blinds the hostile creatures standing in it and makes mobs that were after you lose track of you. Hold sneak when you release.",
+  "entity.avatarbending.fire_breath": "Fire Breath"
 }

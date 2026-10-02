@@ -3,6 +3,7 @@ package com.avatarbending.registry;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.fire.BlazingRingConstruct;
 import com.avatarbending.entity.fire.FireBladeDiscConstruct;
+import com.avatarbending.entity.fire.FireBreathConstruct;
 import com.avatarbending.entity.fire.FireDartConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.entity.fire.FireWhipConstruct;
@@ -127,6 +128,17 @@ public final class FireEntities {
     public static final RegistryObject<EntityType<FlameShieldConstruct>> FLAME_SHIELD_CONSTRUCT =
             ENTITY_TYPES.register("flame_shield_construct", () ->
                     EntityType.Builder.<FlameShieldConstruct>of(FlameShieldConstruct::new, MobCategory.MISC)
+
+    /**
+     * {@code avatarbending:fire_breath}: Fire Breathing's flame, wall and smoke (Task 15), one
+     * {@link FireBreathConstruct} with a mode. It sits at the caster's eye and a cone follows the
+     * head, so it updates EVERY tick (the anchored effect is read from its client-side position);
+     * fire immune, small box (hits are the pure cone test, not the box), tracked out to 4 chunks
+     * like the other fire constructs.
+     */
+    public static final RegistryObject<EntityType<FireBreathConstruct>> FIRE_BREATH =
+            ENTITY_TYPES.register("fire_breath", () ->
+                    EntityType.Builder.<FireBreathConstruct>of(FireBreathConstruct::new, MobCategory.MISC)
                             .sized(0.5f, 0.5f)
                             .fireImmune()
                             .clientTrackingRange(4)
@@ -161,6 +173,9 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(1)
                             .build("jet_propulsion_construct"));
+
+    /**
+                            .build("fire_breath"));
 
     private FireEntities() {}
 

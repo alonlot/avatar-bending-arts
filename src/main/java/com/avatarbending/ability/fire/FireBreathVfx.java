@@ -1,0 +1,121 @@
+package com.avatarbending.ability.fire;
+
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.VfxRamp;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The look of Fire Breathing as data (Plan 1D Task 15); builds {@link VfxSpec}s only, nothing here
+ * touches a renderer or the client.
+ *
+ * <ul>
+ *   <li>{@link #cast}: a burst at the mouth, played from the PLAYER emitter at cast time, so it is
+ *       the cast start (R29) that carries the release clip (each of the three abilities emits one,
+ *       so each has its own clip). The breath itself comes from the construct.</li>
+ *   <li>{@link #flame}: the cone or wall of fire as an ANCHORED sustained effect on the breath
+ *       construct (every offset is relative to the construct, which sits at the caster's eye):
+ *       a body cone of embers and a fast narrow core streaming out of the mouth, plus held heat.
+ *       Re-sent while the breath follows the head or its front is still advancing; emitter
+ *       directions are not rotated with the entity, so a re-aim is an update.</li>
+ *   <li>{@link #cloud}: the smokescreen as an ANCHORED sustained effect: real occluding smoke
+ *       ({@code minecraft:large_smoke}, which ignores ramps) plus a grey ember haze, filling the
+ *       cloud's sphere.</li>
+ * </ul>
+ * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} at Master tier (this ability is Master only,
+ * so the caller reads {@code FirePassives.blueFireUnlocked} and in practice always gets blue).
+ * {@code power} is 0-1 (clamped, NaN as 0): the charge of an L breath, which makes it thicker and
+ * denser. Sustained emitter counts are PER CLIENT TICK, so they are kept small (VfxSpec docs).
+ */
+public final class FireBreathVfx {
+
+    /** Vanilla smoke: occludes (unlike the additive embers); the client skips an unknown id. */
+    public static final ResourceLocation LARGE_SMOKE = new ResourceLocation("minecraft", "large_smoke");
+
+    private static final int BODY_LIFE_TICKS = 10;
+    private static final int CORE_LIFE_TICKS = 8;
+    private static final int CAST_LIFE_TICKS = 10;
+    private static final int SMOKE_LIFE_TICKS = 40;
+    /** Below this reach there is no flame to speak of (a wall at the mouth). */
+    private static final double MIN_REACH = 0.1;
+
+    private FireBreathVfx() {}
+
+    /** The burst at the mouth when a breath (or the smoke) is let out. {@code mouth} is a world position. */
+    public static VfxSpec cast(FireBreathMode mode, Vec3 mouth, Vec3 look, VfxRamp ramp) {
+        if (mode == FireBreathMode.SMOKE) {
+            return VfxSpec.builder()
+                    .emitter(VfxSpec.Emitter.cone(mouth, look, 35f)
+                            .sprite(LARGE_SMOKE).count(10).speed(0.15f).lifetime(CAST_LIFE_TICKS))
+                    .build();
+        }
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.cone(mouth, look, 25f)
+                        .count(mode == FireBreathMode.WALL ? 14 : 10)
+                        .speed(0.35f)
+                        .scale(1.1f)
+                        .lifetime(CAST_LIFE_TICKS)
+                        .ramp(ramp))
+                .heat(mouth, 0.4f)
+                .build();
+    }
+
+    /**
+     * The flame of a cone or wall, as offsets from the construct's position.
+     *
+     * @param mouth     the mouth, as an offset from the construct (see {@link FireBreathGeometry#mouth})
+     * @param dir       the unit aim of the flame
+     * @param reach     how far the flame reaches now (the front, stopped by any wall)
+     * @param endRadius the radius of the cone's far end at full length
+     * @param length    the full length of the flame
+     */
+    public static VfxSpec flame(FireBreathMode mode, Vec3 mouth, Vec3 dir, double reach, double length,
+                                double endRadius, VfxRamp ramp, float power) {
+        float p = clamp(power);
+        double r = Math.max(0.0, Math.min(length, reach));
+        if (r < MIN_REACH) {
+            // The flame is against the caster's face: a puff at the mouth, nothing travels.
+            return VfxSpec.builder()
+                    .emitter(VfxSpec.Emitter.sphere(mouth, 0.2f).count(2).speed(0.02f).lifetime(CORE_LIFE_TICKS).ramp(ramp))
+                    .heat(mouth, 0.3f)
+                    .build();
+        }
+        float spread = (float) Math.max(4.0, Math.min(45.0,
+                FireBreathGeometry.halfAngleDegrees(length, FireBreathCurve.MOUTH_RADIUS, endRadius)));
+        float speed = (float) Math.max(0.05, r / BODY_LIFE_TICKS);
+        boolean wall = mode == FireBreathMode.WALL;
+        return VfxSpec.builder()
+                // The body: embers fanning out to the cone's width.
+                .emitter(VfxSpec.Emitter.cone(mouth, dir, spread)
+                        .count(5 + Math.round(p * 3f) + (wall ? 2 : 0))
+                        .speed(speed)
+                        .scale(1.3f + p * 0.8f + (wall ? 0.2f : 0f))
+                        .lifetime(BODY_LIFE_TICKS)
+                        .ramp(ramp))
+                // The core: a fast narrow jet down the middle.
+                .emitter(VfxSpec.Emitter.cone(mouth, dir, spread / 3f)
+                        .count(3)
+                        .speed((float) Math.max(0.05, r / CORE_LIFE_TICKS))
+                        .scale(1.0f + p * 0.4f)
+                        .lifetime(CORE_LIFE_TICKS)
+                        .ramp(ramp))
+                .heat(mouth.add(dir.scale(r * 0.4)), 0.5f + p * 0.3f)
+                .build();
+    }
+
+    /** The smoke cloud: {@code centre} is an offset from the construct, {@code radius} the cloud's. */
+    public static VfxSpec cloud(Vec3 centre, double radius) {
+        float r = (float) Math.max(0.5, radius);
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(centre, r * 0.6f)
+                        .sprite(LARGE_SMOKE).count(4).speed(0.01f).lifetime(SMOKE_LIFE_TICKS))
+                .emitter(VfxSpec.Emitter.sphere(centre, r * 0.8f)
+                        .count(3).speed(0.01f).scale(2.0f).lifetime(SMOKE_LIFE_TICKS).ramp(VfxRamp.SMOKE))
+                .build();
+    }
+
+    private static float clamp(float v) {
+        if (Float.isNaN(v)) return 0f;
+        return Math.max(0f, Math.min(1f, v));
+    }
+}
