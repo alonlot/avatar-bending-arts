@@ -69,6 +69,8 @@ public class FireWhip implements ServerAbility {
     @Override public MasteryTier requiredTier() { return MasteryTier.ADEPT; }
     @Override public float chiCost() { return 9f; }
     @Override public int cooldownTicks() { return 20; }
+    /** The reach/size/damage grow with the held charge, so chi is billed for it too. */
+    @Override public boolean usesCharge() { return true; }
 
     /**
      * Registers the family (root + barrage variant) and the animation clips: the ONE call

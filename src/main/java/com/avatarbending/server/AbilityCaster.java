@@ -41,7 +41,7 @@ public final class AbilityCaster {
         if (!(maybe.get() instanceof ServerAbility ability)) return false;
         if (CastRules.check(state, ability) != CastRules.Refusal.NONE) return false;
 
-        float charge = CastRules.clampCharge(rawCharge);
+        float charge = CastRules.effectiveCharge(ability, rawCharge); // 0 for an ability that ignores charge
         if (!state.chi().spend(CastRules.chiCost(ability, charge))) return false;
 
         state.cooldowns().set(ability.id(), ability.cooldownTicks());

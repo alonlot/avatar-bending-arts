@@ -36,7 +36,16 @@ public final class CastRules {
         return Math.max(0f, Math.min(1f, finite));
     }
 
-    /** Chi for a cast at an already-clamped charge. */
+    /**
+     * The charge a cast really runs with: {@link #clampCharge} of the raw charge for an ability that
+     * {@linkplain Ability#usesCharge() uses charge}, and always 0 for one that does not - so chi is
+     * not billed for a charge the ability ignores, and the {@code AbilityContext} never carries one.
+     */
+    public static float effectiveCharge(Ability ability, float rawCharge) {
+        return ability.usesCharge() ? clampCharge(rawCharge) : 0f;
+    }
+
+    /** Chi for a cast at an already-effective charge (see {@link #effectiveCharge}). */
     public static float chiCost(Ability ability, float clampedCharge) {
         return ability.chiCost() * (1f + clampedCharge);
     }

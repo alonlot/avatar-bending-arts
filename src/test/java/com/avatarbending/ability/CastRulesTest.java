@@ -130,4 +130,38 @@ class CastRulesTest {
         assertEquals(CastRules.Refusal.NOT_EQUIPPED, CastRules.check(s, SPHERE),
                 "a variant of a family that is not equipped is refused");
     }
+
+    // ---- usesCharge: chi and context charge only for abilities that actually scale with it ----
+
+    private record Charger(String id, Element element, MasteryTier requiredTier,
+                           float chiCost, int cooldownTicks) implements Ability {
+        @Override public boolean usesCharge() { return true; }
+    }
+
+    private static final Ability CHARGER = new Charger("avatarbending:charger", Element.FIRE, MasteryTier.NOVICE, 10f, 5);
+
+    @Test
+    void anAbilityDoesNotUseChargeUnlessItSaysSo() {
+        assertFalse(ROOT.usesCharge(), "the default is: charge is ignored");
+        assertFalse(SPHERE.usesCharge());
+        assertTrue(CHARGER.usesCharge());
+    }
+
+    @Test
+    void anAbilityThatIgnoresChargeRunsAtZeroChargeWhateverWasHeld() {
+        for (float raw : new float[] {0f, 0.5f, 1f, 7f, Float.NaN}) {
+            assertEquals(0f, CastRules.effectiveCharge(ROOT, raw), "raw " + raw);
+        }
+        assertEquals(20f, CastRules.chiCost(ROOT, CastRules.effectiveCharge(ROOT, 1f)),
+                "a fully held charge must not be billed to an ability that ignores it");
+    }
+
+    @Test
+    void anAbilityThatUsesChargeKeepsTheClampedChargeAndPaysForIt() {
+        assertEquals(0.4f, CastRules.effectiveCharge(CHARGER, 0.4f));
+        assertEquals(1f, CastRules.effectiveCharge(CHARGER, 7f));
+        assertEquals(0f, CastRules.effectiveCharge(CHARGER, Float.NaN));
+        assertEquals(20f, CastRules.chiCost(CHARGER, CastRules.effectiveCharge(CHARGER, 1f)), "10 x (1 + 1)");
+        assertEquals(10f, CastRules.chiCost(CHARGER, CastRules.effectiveCharge(CHARGER, 0f)));
+    }
 }

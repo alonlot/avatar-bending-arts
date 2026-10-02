@@ -140,4 +140,34 @@ public class AbilityFamilyGameTests {
                         + (chiBefore - state.chi().get()) + ", expected " + baseCost + ")");
         helper.succeed();
     }
+
+    /**
+     * Chi is billed for charge only to abilities that use it ({@code Ability.usesCharge()}): Fire
+     * Fists at charge 1 costs double, Fire Blade (which ignores charge) costs its base price however
+     * long the key was held. Red if {@code AbilityCaster.tryCast} stops going through
+     * {@code CastRules.effectiveCharge} (Fire Blade is then billed double), or if FireFists loses its
+     * {@code usesCharge} override (Fire Fists is then billed base).
+     */
+    @GameTest(template = "empty", batch = "abilityfamily")
+    public static void chiIsBilledForChargeOnlyToAbilitiesThatUseIt(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer fists = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        ServerPlayer blade = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+        BenderState fistsState = AbilityGameTestSupport.freshFireState();
+        BenderState bladeState = AbilityGameTestSupport.freshFireState(
+                com.avatarbending.core.MasteryTier.ADEPT, "avatarbending:fire_blade");
+        float fistsChi = fistsState.chi().get(), bladeChi = bladeState.chi().get();
+        float fistsBase = Abilities.FIRE_FISTS.chiCost();
+        float bladeBase = Abilities.REGISTRY.get("avatarbending:fire_blade").orElseThrow().chiCost();
+
+        helper.assertTrue(cast(fists, fistsState, FIRE_FISTS_ID, 1f), "setup: the fully charged fists must be accepted");
+        helper.assertTrue(cast(blade, bladeState, "avatarbending:fire_blade", 1f), "setup: the blade must be accepted");
+
+        helper.assertTrue(Math.abs((fistsChi - fistsState.chi().get()) - 2f * fistsBase) < 0.001f,
+                "a fully charged Fire Fists must cost double (spent " + (fistsChi - fistsState.chi().get()) + ")");
+        helper.assertTrue(Math.abs((bladeChi - bladeState.chi().get()) - bladeBase) < 0.001f,
+                "Fire Blade ignores charge so a full hold must cost its base price (spent "
+                        + (bladeChi - bladeState.chi().get()) + ", base " + bladeBase + ")");
+        helper.succeed();
+    }
 }

@@ -94,6 +94,8 @@ public class FireStream implements ServerAbility {
     @Override public MasteryTier requiredTier() { return MasteryTier.NOVICE; }
     @Override public float chiCost() { return 8f; }
     @Override public int cooldownTicks() { return 15; }
+    /** The reach/size/damage grow with the held charge, so chi is billed for it too. */
+    @Override public boolean usesCharge() { return true; }
 
     /**
      * Registers the family root, its tracking variant and the animation clip set (ruling R-MS: one
