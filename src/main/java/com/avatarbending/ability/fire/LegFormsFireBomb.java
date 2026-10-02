@@ -7,10 +7,9 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.primitive.Targeting;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
@@ -103,7 +102,6 @@ public class LegFormsFireBomb implements ServerAbility {
         // A player-emitter play at cast time is the cast start (R29): it carries this variant's clip.
         ctx.vfx().play(LegFormsVfx.fireBomb(centre, LegForms.rampFor(ctx)));
 
-        level.playSound(null, centre.x, centre.y, centre.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6f, 1.4f);
-        level.playSound(null, centre.x, centre.y, centre.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.8f, 0.7f);
+        FireCues.play(level, centre, "leg_forms_fire_bomb.cast");
     }
 }

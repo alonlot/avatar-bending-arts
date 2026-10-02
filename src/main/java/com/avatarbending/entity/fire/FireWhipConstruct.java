@@ -5,18 +5,18 @@ import com.avatarbending.ability.fire.FireWhipCurve;
 import com.avatarbending.ability.fire.FireWhipGeometry;
 import com.avatarbending.ability.fire.FireWhipVfx;
 import com.avatarbending.core.fire.FireDamage;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -329,9 +329,7 @@ public class FireWhipConstruct extends BendingConstruct {
     private void crack(ServerLevel level) {
         vfx().play(FireWhipVfx.crack(List.of(tips), ramp, power));
         Vec3 mid = tips[tips.length / 2];
-        // Layered vanilla (CONTROLLER_RULES sound policy): a blaze snap over a fire flare.
-        level.playSound(null, mid.x, mid.y, mid.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.6f, 1.7f);
-        level.playSound(null, mid.x, mid.y, mid.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.5f, 1.9f);
+        FireCues.playBeatOr(level, mid, abilityId().toString(), Beat.IMPACT, "fire_whip.impact");
     }
 
     /** Stops the drawn effect (while this entity still has viewers) and removes the construct. */

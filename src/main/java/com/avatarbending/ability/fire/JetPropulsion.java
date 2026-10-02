@@ -10,10 +10,9 @@ import com.avatarbending.entity.fire.JetPropulsionConstruct;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.phys.AABB;
@@ -149,8 +148,7 @@ public class JetPropulsion implements ServerAbility {
 
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
         ctx.vfx().play(JetPropulsionVfx.liftoff(player.position(), ramp));
-        level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.0f, 0.5f);
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.6f, 0.7f);
+        FireCues.play(level, player, "jet_propulsion.cast");
     }
 
     // ---- helpers shared by the three members (package-private: the variants are in their own files) ----

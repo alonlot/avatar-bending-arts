@@ -10,9 +10,8 @@ import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.entity.fire.FireBladeDiscConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -75,9 +74,6 @@ public class FireBladeDisc implements ServerAbility {
         ctx.vfx().play(FireBladeVfx.discThrow(
                 player.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET)), look, ramp));
 
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
-                SoundSource.PLAYERS, 0.8f, 0.9f);
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE,
-                SoundSource.PLAYERS, 0.8f, 1.2f);
+        FireCues.play(player.serverLevel(), player, "fire_blade_disc.cast");
     }
 }

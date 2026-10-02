@@ -12,11 +12,10 @@ import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -172,8 +171,7 @@ public class LegForms implements ServerAbility {
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
         ctx.vfx().play(LegFormsVfx.somersault(player.position(), facing, rampFor(ctx)));
 
-        level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.8f, 1.3f);
-        level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.6f, 1.2f);
+        FireCues.play(level, player, "leg_forms.cast");
     }
 
     // ------------------------------------------------------------------------------------------
@@ -201,8 +199,7 @@ public class LegForms implements ServerAbility {
         new ServerVfxEmitter(player, new ResourceLocation(SPIRAL_ANIMATION_ID))
                 .play(LegFormsVfx.spiral(centre, rampFor(ctx)));
 
-        level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.0f, 1.6f);
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 0.7f, 1.2f);
+        FireCues.play(level, player, "leg_forms.spiral");
     }
 
     /** The caster's horizontal facing as a unit vector (Minecraft yaw 0 = +Z). */

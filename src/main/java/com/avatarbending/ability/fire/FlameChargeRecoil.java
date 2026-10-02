@@ -7,10 +7,9 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.entity.fire.FireMovementConstruct;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -63,7 +62,6 @@ public class FlameChargeRecoil implements ServerAbility {
 
         // Cast-time player-emitter play: the cast start that carries the recoil release clip (R29).
         ctx.vfx().play(FlameChargeVfx.recoil(chest, look, ramp));
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.0f, 1.9f);
-        level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.4f, 1.5f);
+        FireCues.play(level, player, "flame_charge_recoil.cast");
     }
 }

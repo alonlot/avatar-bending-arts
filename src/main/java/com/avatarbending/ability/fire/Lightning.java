@@ -11,10 +11,9 @@ import com.avatarbending.entity.fire.LightningBoltConstruct;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -124,10 +123,7 @@ public class Lightning implements ServerAbility {
         Vec3 hand = player.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET));
         ctx.vfx().play(LightningVfx.cast(hand, look, charge));
 
-        // Layered vanilla (CONTROLLER_RULES sound policy): the channeling crack and a high bolt snap.
-        level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS,
-                1.0f, 1.5f - charge * 0.3f);
-        level.playSound(null, player.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS,
-                0.6f, 1.7f);
+        // The channeling crack and a high bolt snap; a longer charge lowers the pitch (the old 1.5 - 0.3 * charge).
+        FireCues.play(level, player, "lightning.cast", 1.0f - charge * 0.2f);
     }
 }

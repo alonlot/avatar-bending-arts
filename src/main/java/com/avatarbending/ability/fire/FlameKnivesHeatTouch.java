@@ -9,9 +9,9 @@ import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -58,11 +58,9 @@ public class FlameKnivesHeatTouch implements ServerAbility {
         Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(0.8)).add(0, -0.4, 0);
         ctx.vfx().play(FlameKnivesVfx.touch(hand, blockCentre, changed, ramp));
 
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRE_AMBIENT,
-                SoundSource.PLAYERS, 0.8f, 1.0f);
+        FireCues.play(level, player, "flame_knives_heat_touch.cast");
         if (changed) {
-            level.playSound(null, hit.getBlockPos(), SoundEvents.FIRE_EXTINGUISH,
-                    SoundSource.BLOCKS, 0.5f, 1.4f);
+            FireCues.play(level, hit.getBlockPos(), "flame_knives_heat_touch.impact", SoundSource.BLOCKS);
         }
     }
 }

@@ -11,10 +11,9 @@ import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -86,10 +85,7 @@ public class FlameKnives implements ServerAbility {
         double[][] arc = FlameKnivesMath.slashArc(eye.x, eye.y, eye.z, look.x, look.y, look.z);
         ctx.vfx().play(FlameKnivesVfx.slash(FlameKnivesVfx.toVec3(arc), ramp));
 
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE,
-                SoundSource.PLAYERS, 0.7f, 1.8f);
-        level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
-                SoundSource.PLAYERS, 0.5f, 1.4f);
+        FireCues.play(level, player, "flame_knives.cast");
     }
 
     /** Master tier throws blue fire (R-C): the same FirePassives rule that adds its damage bonus. */

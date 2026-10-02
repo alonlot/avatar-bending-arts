@@ -8,13 +8,12 @@ import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -190,8 +189,7 @@ public class FlameChargeConstruct extends FireMovementConstruct {
         Vec3 c = owner.position().add(0, 0.9, 0);
         strike(level, owner, new AABB(c, c).inflate(FlameChargeMath.IMPACT_RADIUS));
         vfx().play(FlameChargeVfx.impact(at, ramp));
-        level.playSound(null, owner.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.0f, 0.8f);
-        level.playSound(null, owner.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.35f, 1.6f);
+        FireCues.play(level, owner, "flame_charge.impact");
         discard();
     }
 

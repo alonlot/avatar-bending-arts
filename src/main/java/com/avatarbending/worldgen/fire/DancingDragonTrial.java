@@ -7,11 +7,11 @@ import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.registry.FireItems;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -74,7 +74,7 @@ public final class DancingDragonTrial {
         if (current.getBlock() instanceof RisingPedestalBlock
                 && !current.getValue(RisingPedestalBlock.RAISED)) {
             level.setBlock(pedestal, current.setValue(RisingPedestalBlock.RAISED, true), 3);
-            level.playSound(null, pedestal, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0f, 0.8f);
+            FireCues.play(level, pedestal, "dancing_dragon.complete", SoundSource.BLOCKS);
             ItemStack sunstone = new ItemStack(FireItems.SUNSTONE.get());
             if (!player.getInventory().add(sunstone)) {
                 // Full inventory: the pedestal is now raised for good, so this chamber's one

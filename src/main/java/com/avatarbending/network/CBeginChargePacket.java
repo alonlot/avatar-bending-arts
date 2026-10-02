@@ -4,8 +4,10 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.server.AbilityCaster;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -72,6 +74,8 @@ public record CBeginChargePacket(String abilityId) {
         AvatarBending.LOGGER.debug("Charge begin: {} {} at server tick {}",
                 player.getName().getString(), abilityId, now);
         AnimationSync.broadcastPhase(player, abilityId, AnimationPhase.WINDUP);
+        // The low draw of gathering flame: only abilities with a charge cue in FireCueTable make a sound.
+        FireCues.playBeat(player.serverLevel(), player, abilityId, Beat.CHARGE);
         return true;
     }
 }

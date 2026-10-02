@@ -14,14 +14,13 @@ import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.TargetingMath;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -214,7 +213,7 @@ public class FireBreathConstruct extends BendingConstruct {
         igniteBlocks(level, owner, origin, mouth, wall, hitWall, wallDistance, reach, length);
 
         if (mode == FireBreathMode.WALL && lifeTicks() % 10 == 0) {
-            level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 0.8f, 0.9f);
+            FireCues.play(level, origin, "fire_breathing_wall.loop");
         }
         if (fx == null || FireBreathCurve.redrawsOn(mode.followsHead(), age)) {
             send(FireBreathVfx.flame(mode, mouth.subtract(origin), axis, reach, length, endRadius, ramp, power));

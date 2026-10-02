@@ -6,15 +6,15 @@ import com.avatarbending.ability.fire.BlazingRingMath;
 import com.avatarbending.ability.fire.FlameShieldMath;
 import com.avatarbending.ability.fire.FlameShieldVfx;
 import com.avatarbending.core.fire.FireDamage;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -173,8 +173,7 @@ public class FlameShieldConstruct extends BendingConstruct {
         }
         updateEffect();
         if (lifeTicks() % 20 == 0) {
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS,
-                    0.7f, mode == Mode.WALL ? 0.7f : 0.9f);
+            FireCues.playBeat(level, position(), abilityId().toString(), Beat.LOOP);
         }
         intercept(level, owner);
         burn(level, owner);
@@ -242,8 +241,7 @@ public class FlameShieldConstruct extends BendingConstruct {
             if (normal == null) continue;
             budget--;
             vfx().play(FlameShieldVfx.flare(fire.position(), normal, ramp));
-            level.playSound(null, fire.getX(), fire.getY(), fire.getZ(), SoundEvents.FIRE_EXTINGUISH,
-                    SoundSource.PLAYERS, 0.5f, 1.4f);
+            FireCues.playBeat(level, fire.position(), abilityId().toString(), Beat.ABSORB);
             fire.absorb();
         }
 
@@ -257,8 +255,7 @@ public class FlameShieldConstruct extends BendingConstruct {
             budget--;
             vfx().play(FlameShieldVfx.flare(projectile.position(), normal, ramp));
             if (absorbs(projectile)) {
-                level.playSound(null, projectile.getX(), projectile.getY(), projectile.getZ(),
-                        SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5f, 1.4f);
+                FireCues.playBeat(level, projectile.position(), abilityId().toString(), Beat.ABSORB);
                 projectile.discard();
             } else {
                 double[] r = FlameShieldMath.reflect(v.x, v.y, v.z, normal.x, normal.y, normal.z,
@@ -266,8 +263,7 @@ public class FlameShieldConstruct extends BendingConstruct {
                 projectile.setDeltaMovement(r[0], r[1], r[2]);
                 projectile.hasImpulse = true;   // sync the new velocity to viewers
                 projectile.hurtMarked = true;
-                level.playSound(null, projectile.getX(), projectile.getY(), projectile.getZ(),
-                        SoundEvents.GENERIC_BURN, SoundSource.PLAYERS, 0.5f, 1.3f);
+                FireCues.playBeat(level, projectile.position(), abilityId().toString(), Beat.REFLECT);
             }
         }
     }

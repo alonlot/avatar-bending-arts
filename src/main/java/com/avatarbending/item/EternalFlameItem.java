@@ -1,12 +1,11 @@
 package com.avatarbending.item;
 
 import com.avatarbending.core.EternalFlameTemperature;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
@@ -51,8 +50,7 @@ public class EternalFlameItem extends Item {
         if (level.isClientSide) return InteractionResultHolder.success(stack);
 
         setTemperature(stack, EternalFlameTemperature.feed(temperature(stack)));
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE,
-                SoundSource.PLAYERS, 0.6f, 1.6f);
+        FireCues.play(level, player, "eternal_flame.feed");
         return InteractionResultHolder.success(stack);
     }
 

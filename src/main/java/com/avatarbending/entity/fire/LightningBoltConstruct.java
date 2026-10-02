@@ -5,14 +5,14 @@ import com.avatarbending.ability.fire.LightningCurve;
 import com.avatarbending.ability.fire.LightningVfx;
 import com.avatarbending.core.fire.LightningRedirectHandler;
 import com.avatarbending.core.fire.LightningRedirectLedger;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -126,9 +126,8 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
 
     @Override
     protected void playImpactSound(ServerLevel level, Vec3 at) {
-        // Layered vanilla (CONTROLLER_RULES sound policy): the thunder roll under a dry crack.
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 2.0f, 1.1f);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 1.5f, 1.3f);
+        // The thunder roll under a dry crack; a redirected bolt has its own (lightning_redirect.impact).
+        FireCues.playBeatOr(level, at, abilityId().toString(), Beat.IMPACT, "lightning.impact");
     }
 
     @Override

@@ -5,14 +5,14 @@ import com.avatarbending.ability.fire.FireballBarrageCurve.Shape;
 import com.avatarbending.ability.fire.FireballBarrageVfx;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
@@ -97,9 +97,8 @@ public class FireballVolleyConstruct extends BendingConstruct {
                     shape.power());
             thrown.add(FireDartConstruct.throwDart(owner, abilityId, params, life));
         }
-        // Layered vanilla (sound policy): a firecharge pop; later jabs of a volley a touch higher.
-        level.playSound(null, owner.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS,
-                0.6f, 1.3f + 0.08f * (jab % 4));
+        // The variant's own cast cue; later jabs of a volley a touch higher (the cue's base pitch is 1.3).
+        FireCues.playBeat(level, owner, abilityId.toString(), Beat.CAST, 1.0f + 0.08f * (jab % 4) / 1.3f);
         return thrown;
     }
 

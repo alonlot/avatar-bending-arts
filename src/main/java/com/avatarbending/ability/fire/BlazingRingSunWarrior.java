@@ -10,11 +10,10 @@ import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.entity.fire.BlazingRingConstruct;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -75,8 +74,7 @@ public class BlazingRingSunWarrior implements ServerAbility {
         ctx.vfx().play(BlazingRingVfx.conjure(centre, ramp));
 
         // Layered vanilla: a deep blaze breath over the ignition.
-        level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_AMBIENT, SoundSource.PLAYERS, 1.0f, 0.6f);
-        level.playSound(null, centre.x, centre.y, centre.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.8f, 0.8f);
+        FireCues.play(level, player, "blazing_ring_sun_warrior.cast");
     }
 
     /** Where the circle hangs; see the class javadoc. */

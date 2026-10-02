@@ -11,10 +11,9 @@ import com.avatarbending.entity.fire.FireBreathConstruct;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -103,9 +102,7 @@ public class FireBreathing implements ServerAbility {
         breathe(ctx, FireBreathMode.CONE, ctx.charge());
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        // Layered vanilla (CONTROLLER_RULES sound policy): a low ghast roar under a fire crackle.
-        level.playSound(null, player.blockPosition(), SoundEvents.GHAST_SHOOT, SoundSource.PLAYERS, 1.0f, 0.6f);
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 1.0f, 0.8f);
+        FireCues.play(level, player, "fire_breathing.cast");
     }
 
     /**

@@ -9,10 +9,9 @@ import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.entity.fire.FireWhipConstruct;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -77,7 +76,6 @@ public class FireWhipBarrage implements ServerAbility {
         // variant's release clip to every viewer.
         ctx.vfx().play(FireWhipVfx.cast(base, look, ramp));
 
-        level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 0.6f);
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.0f, 0.7f);
+        FireCues.play(level, player, "fire_whip_barrage.cast");
     }
 }

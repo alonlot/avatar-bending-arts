@@ -4,6 +4,7 @@ import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.ability.fire.FireProjectileVfx;
 import com.avatarbending.core.fire.FireDamage;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.FireWorldEdit;
@@ -11,14 +12,13 @@ import com.avatarbending.primitive.HomingMath;
 import com.avatarbending.primitive.ProjectileMath;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -320,9 +320,10 @@ public class FireProjectileConstruct extends BendingConstruct {
         return FireProjectileVfx.fizzle(position(), params.ramp(), params.power());
     }
 
-    /** Extension point (Lightning's bolt, Task 16): the sound at the impact. Defaults to the burn hiss. */
+    /** Extension point (Lightning's bolt, Task 16): the sound at the impact. Defaults to the ability's own
+     *  impact cue, else the generic burn hiss. */
     protected void playImpactSound(ServerLevel level, Vec3 at) {
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_BURN, SoundSource.PLAYERS, 0.5f, 1.1f);
+        FireCues.playBeatOr(level, at, abilityId().toString(), Beat.IMPACT, "fire_projectile.impact");
     }
 
     @Override

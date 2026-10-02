@@ -8,9 +8,8 @@ import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 
 /**
  * Canon: "fire fists / fire jabs" - jabs and punches produce miniature fireballs and missiles of
@@ -72,8 +71,8 @@ public class FireFists implements ServerAbility {
                 charge);
         FireProjectileConstruct.launch(player, ctx.abilityId(), params, FireFistsCurve.lifeTicks(charge));
 
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE,
-                SoundSource.PLAYERS, 0.8f, 1.2f - charge * 0.4f);
+        // A longer charge lowers the pitch (the cue's base pitch is 1.2; the old pitch was 1.2 - 0.4 * charge).
+        FireCues.play(player.serverLevel(), player, "fire_fists.cast", 1.0f - charge / 3.0f);
         // Animation: the release clip comes from the server's fallback RELEASE phase (this cast emits
         // no player-emitter spec; the fireball's effects use the construct emitter). The 1C strike
         // delay does not apply to a projectile - see CastAnimations (ruling R29).

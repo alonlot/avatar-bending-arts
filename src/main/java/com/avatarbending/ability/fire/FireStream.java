@@ -16,13 +16,11 @@ import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.ProjectileMath;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
@@ -227,13 +225,8 @@ public class FireStream implements ServerAbility {
         }
     }
 
-    /** The layered vanilla cue (spec section 7): a low ghast shot under a fire crackle. */
+    /** The cue (spec section 7): a low ghast shot under a fire crackle; a longer charge lowers the pitch. */
     private static void playCue(ServerLevel level, ServerPlayer player, float charge) {
-        play(level, player, SoundEvents.GHAST_SHOOT, 0.9f, 0.7f - charge * 0.2f);
-        play(level, player, SoundEvents.FIRE_AMBIENT, 1.0f, 1.0f - charge * 0.2f);
-    }
-
-    private static void play(ServerLevel level, ServerPlayer player, SoundEvent sound, float volume, float pitch) {
-        level.playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, volume, pitch);
+        FireCues.play(level, player, "fire_stream.cast", 1.0f - charge * 0.2f);
     }
 }

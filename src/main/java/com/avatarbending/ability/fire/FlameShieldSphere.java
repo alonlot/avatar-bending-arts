@@ -7,10 +7,9 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.entity.fire.FlameShieldConstruct;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -60,8 +59,7 @@ public class FlameShieldSphere implements ServerAbility {
         // play at cast time is the cast start (R29): it carries this variant's release clip.
         ctx.vfx().play(FlameShieldVfx.cast(centre, FlameShield.ramp(ctx), FlameShieldMath.SPHERE_RADIUS));
 
-        // Layered vanilla: a hiss of extinguished fire under a blaze breath (the smoke screen).
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1.0f, 0.6f);
-        level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_AMBIENT, SoundSource.PLAYERS, 0.8f, 0.6f);
+        // A hiss of extinguished fire under a blaze breath (the smoke screen).
+        FireCues.play(level, player, "flame_shield_sphere.cast");
     }
 }

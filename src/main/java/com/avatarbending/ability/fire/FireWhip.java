@@ -11,10 +11,9 @@ import com.avatarbending.entity.fire.FireWhipConstruct;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -118,9 +117,8 @@ public class FireWhip implements ServerAbility {
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
         ctx.vfx().play(FireWhipVfx.cast(base, look, ramp));
 
-        // Layered vanilla (CONTROLLER_RULES sound policy): a whoosh under a fire flare; the crack
-        // itself is played by the lash when it reaches full length.
-        level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8f, 0.7f);
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.7f, 0.9f);
+        // A whoosh under a fire flare; the crack itself (fire_whip.impact) is played by the lash when it
+        // reaches full length.
+        FireCues.play(level, player, "fire_whip.cast");
     }
 }

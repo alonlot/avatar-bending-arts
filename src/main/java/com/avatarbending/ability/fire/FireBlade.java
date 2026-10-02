@@ -10,10 +10,9 @@ import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -148,8 +147,7 @@ public class FireBlade implements ServerAbility {
         ctx.vfx().play(FireBladeVfx.slash(eye, look, ramp));
 
         // Layered vanilla (CONTROLLER_RULES sound policy): a blade whoosh over a fire flare.
-        level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.7f, 1.4f);
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.5f, 1.7f);
+        FireCues.play(level, player, "fire_blade.cast");
     }
 
     /** A rider's own mount (or a boat's other passengers) is never cut by its own rider. */

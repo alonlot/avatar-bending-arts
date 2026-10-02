@@ -8,10 +8,10 @@ import com.avatarbending.core.MasteryTier;
 import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -83,13 +83,9 @@ public class FlameKnivesBlowtorch implements ServerAbility {
         Vec3 end = eye.add(look.scale(march.length()));
         ctx.vfx().play(FlameKnivesVfx.blowtorch(hand, end, cuts, ramp));
 
-        level.playSound(null, player.blockPosition(), SoundEvents.LAVA_AMBIENT,
-                SoundSource.PLAYERS, 0.6f, 1.5f);
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE,
-                SoundSource.PLAYERS, 0.5f, 0.7f);
+        FireCues.play(level, player, "flame_knives_blowtorch.cast");
         if (!cuts.isEmpty()) {
-            level.playSound(null, BlockPos.containing(cuts.get(0)), SoundEvents.ANVIL_LAND,
-                    SoundSource.BLOCKS, 0.25f, 1.8f);
+            FireCues.play(level, BlockPos.containing(cuts.get(0)), "flame_knives_blowtorch.impact", SoundSource.BLOCKS);
         }
     }
 }

@@ -11,9 +11,8 @@ import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.HomingMath;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -81,10 +80,7 @@ public class FireStreamTrack implements ServerAbility {
         FireProjectileConstruct.launchHoming(player, ctx.abilityId(), params,
                 FireStreamCurve.trackLifeTicks(), target, FireStreamCurve.TRACK_TURN_DEGREES_PER_TICK);
 
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.GHAST_SHOOT,
-                SoundSource.PLAYERS, 0.8f, 1.5f);
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.FIRE_AMBIENT,
-                SoundSource.PLAYERS, 0.8f, 1.2f);
+        FireCues.play(player.serverLevel(), player, "fire_stream_track.cast");
     }
 
     /**

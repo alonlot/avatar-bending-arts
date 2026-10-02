@@ -2,13 +2,13 @@ package com.avatarbending.entity.fire;
 
 import com.avatarbending.ability.fire.JetPropulsionMath;
 import com.avatarbending.ability.fire.JetPropulsionVfx;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -114,7 +114,7 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
         push(owner, v);
         if (tick % 2 == 0) vfx().play(JetPropulsionVfx.exhaust(owner.position(), new Vec3(vx, vy, vz), ramp));
         if (tick % 6 == 0) {
-            level.playSound(null, owner.blockPosition(), SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 0.7f, 1.4f);
+            FireCues.playBeat(level, owner, abilityId().toString(), Beat.LOOP);
         }
     }
 
@@ -127,7 +127,7 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
         push(owner, JetPropulsionMath.airWalkVelocity(tick, look.x, look.z));
         if (JetPropulsionMath.isStepTick(tick)) {
             vfx().play(JetPropulsionVfx.step(owner.position(), ramp));
-            level.playSound(null, owner.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.4f, 1.7f);
+            FireCues.playBeat(level, owner, abilityId().toString(), Beat.LOOP);
         }
     }
 
@@ -143,7 +143,7 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
         push(owner, JetPropulsionMath.wallRunVelocity(wallDx, wallDz));
         if (tick % 3 == 0) {
             vfx().play(JetPropulsionVfx.wallBurst(owner.position(), wallDx, wallDz, ramp));
-            level.playSound(null, owner.blockPosition(), SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 0.5f, 1.6f);
+            FireCues.playBeat(level, owner, abilityId().toString(), Beat.LOOP);
         }
     }
 

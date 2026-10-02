@@ -7,12 +7,11 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.entity.fire.FlameShieldConstruct;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -90,9 +89,7 @@ public class FlameShieldWall implements ServerAbility {
         // cast start (R29): it is what carries this variant's release clip to every viewer.
         ctx.vfx().play(FlameShieldVfx.cast(player.getEyePosition().add(0, 0.4, 0), FlameShield.ramp(ctx), 0.0));
 
-        // Layered vanilla: a deep fire flare under a blaze breath.
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 1.2f, 0.7f);
-        level.playSound(null, foot.x, foot.y, foot.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.8f, 0.8f);
+        FireCues.play(level, player, "flame_shield_wall.cast");
     }
 
     /**

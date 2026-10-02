@@ -7,10 +7,9 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.fire.LightningRedirectHandler;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -66,7 +65,6 @@ public class LightningRedirect implements ServerAbility {
         Vec3 chest = player.position().add(0.0, player.getBbHeight() * 0.6, 0.0);
         ctx.vfx().play(LightningVfx.stanceCast(chest));
 
-        level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7f, 1.8f);
-        level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8f, 1.2f);
+        FireCues.play(level, player, "lightning_redirect.cast");
     }
 }

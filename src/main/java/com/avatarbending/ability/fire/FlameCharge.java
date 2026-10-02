@@ -11,10 +11,9 @@ import com.avatarbending.entity.fire.FlameChargeConstruct;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -138,7 +137,6 @@ public class FlameCharge implements ServerAbility {
 
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
         ctx.vfx().play(FlameChargeVfx.launch(player.position(), new Vec3(v[0], 0, v[2]), ramp));
-        level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.0f, 0.7f);
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.6f, 0.9f);
+        FireCues.play(level, player, "flame_charge.cast");
     }
 }

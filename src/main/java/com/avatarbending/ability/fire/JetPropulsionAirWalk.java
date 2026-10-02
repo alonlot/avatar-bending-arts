@@ -7,10 +7,9 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.entity.fire.JetPropulsionConstruct;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -66,6 +65,6 @@ public class JetPropulsionAirWalk implements ServerAbility {
 
         // Cast-time player-emitter play: the cast start that carries the air-walk release clip (R29).
         ctx.vfx().play(JetPropulsionVfx.step(player.position(), ramp));
-        level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_AMBIENT, SoundSource.PLAYERS, 0.8f, 1.2f);
+        FireCues.play(level, player, "jet_propulsion_air_walk.cast");
     }
 }

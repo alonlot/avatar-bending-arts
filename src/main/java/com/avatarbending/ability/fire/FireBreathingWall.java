@@ -5,10 +5,9 @@ import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.ability.ServerAbility;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 
 /**
  * Canon: "wall of fiery breath" - the spec's <b>R</b> of Fire Breathing: "wall of breath". Fire spec
@@ -44,7 +43,6 @@ public class FireBreathingWall implements ServerAbility {
         FireBreathing.breathe(ctx, FireBreathMode.WALL, 0f);
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        level.playSound(null, player.blockPosition(), SoundEvents.GHAST_SHOOT, SoundSource.PLAYERS, 1.2f, 0.4f);
-        level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.8f, 0.6f);
+        FireCues.play(level, player, "fire_breathing_wall.cast");
     }
 }

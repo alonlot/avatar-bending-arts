@@ -4,12 +4,12 @@ import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -55,8 +55,7 @@ public class AwakeningBrazierBlock extends Block {
             }
             s.setTier(MasteryTier.NOVICE);
             BenderCapability.sync(serverPlayer);
-            // Vanilla placeholder; Plan 1E Task 11 swaps in the custom awakening cue.
-            level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 1.0f, 0.7f);
+            FireCues.play(level, pos, "awakening", SoundSource.BLOCKS);
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.FLAME, pos.getX() + 0.5, pos.getY() + 1.0,
                         pos.getZ() + 0.5, 30, 0.4, 0.6, 0.4, 0.03);

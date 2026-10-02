@@ -11,10 +11,9 @@ import com.avatarbending.entity.fire.FlameShieldConstruct;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -115,9 +114,7 @@ public class FlameShield implements ServerAbility {
                 FireDamage.scale(player, ctx.state().getTier(), FlameShieldMath.DEFLECT_DAMAGE),
                 ramp(ctx), 0.0, 1.0);
 
-        // Layered vanilla: a low blaze breath over a fire flare.
-        level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_AMBIENT, SoundSource.PLAYERS, 0.8f, 0.8f);
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 1.0f, 0.9f);
+        FireCues.play(level, player, "flame_shield.cast");
     }
 
     /** Master tier flames are blue (R-C): the same FirePassives rule that adds its damage bonus. */

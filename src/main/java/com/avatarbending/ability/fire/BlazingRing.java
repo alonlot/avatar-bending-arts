@@ -13,12 +13,11 @@ import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -160,8 +159,7 @@ public class BlazingRing implements ServerAbility {
         ctx.vfx().play(BlazingRingVfx.sweep(centre, ramp));
 
         // Layered vanilla (fire spec section 7): a blaze shot at 0.7 pitch over a fire flare.
-        level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.7f, 0.7f);
-        level.playSound(null, player.blockPosition(), SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS, 0.8f, 0.8f);
+        FireCues.play(level, player, "blazing_ring.cast");
     }
 
     /**

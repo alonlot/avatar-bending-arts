@@ -7,10 +7,9 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.entity.fire.JetPropulsionConstruct;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -74,7 +73,7 @@ public class JetPropulsionWallRun implements ServerAbility {
 
         // Cast-time player-emitter play: the cast start that carries the wall-run release clip (R29).
         ctx.vfx().play(JetPropulsionVfx.wallBurst(player.position(), wallDx, wallDz, ramp));
-        level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.7f, 1.5f);
+        FireCues.play(level, player, "jet_propulsion_wall_run.cast");
     }
 
     /** The wall the caster is facing, or null: a collider hit on a horizontal face within reach of the chest. */

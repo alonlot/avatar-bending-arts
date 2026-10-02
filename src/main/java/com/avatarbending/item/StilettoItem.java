@@ -1,8 +1,7 @@
 package com.avatarbending.item;
 
 import com.avatarbending.entity.StilettoEntity;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -29,8 +28,7 @@ public class StilettoItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         boolean creative = player.getAbilities().instabuild;
         if (!level.isClientSide) {
-            level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.7f, 1.2f);
+            FireCues.play(level, player.position(), "stiletto.throw");
             StilettoEntity entity = new StilettoEntity(level, player);
             entity.setItem(stack);
             // A creative player's stiletto is not consumed, so it must not drop one either.

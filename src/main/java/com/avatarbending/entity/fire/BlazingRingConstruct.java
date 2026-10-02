@@ -4,15 +4,15 @@ import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.fire.BlazingRingMath;
 import com.avatarbending.ability.fire.BlazingRingVfx;
 import com.avatarbending.core.fire.FireDamage;
+import com.avatarbending.core.sound.Beat;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
+import com.avatarbending.sound.FireCues;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -93,8 +93,7 @@ public class BlazingRingConstruct extends BendingConstruct {
             effect = vfx().startAnchored(BlazingRingVfx.suspended(ramp));
         }
         if (lifeTicks() % 20 == 0) {
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRE_AMBIENT, SoundSource.PLAYERS,
-                    0.8f, 0.9f);
+            FireCues.playBeat(level, position(), abilityId().toString(), Beat.LOOP);
         }
 
         double cx = getX(), cy = getY(), cz = getZ();
