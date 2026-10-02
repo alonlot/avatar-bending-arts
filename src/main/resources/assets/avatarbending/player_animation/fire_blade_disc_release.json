@@ -1,0 +1,68 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "fire_blade_disc_release": {
+      "animation_length": 0.6,
+      "loop": false,
+      "bones": {
+        "right_arm": {
+          "rotation": {
+            "0.0": { "vector": [40, 0, 30], "easing": "easeInQuad" },
+            "0.1": { "vector": [-90, -20, 0], "easing": "easeOutQuad" },
+            "0.3": { "vector": [-85, -30, 0], "easing": "easeInOutQuad" },
+            "0.6": { "vector": [0, 0, 0] }
+          },
+          "position": {
+            "0.0": { "vector": [0.468461, 0, 2.113091], "easing": "easeInQuad" },
+            "0.1": { "vector": [0.468461, 0, -2.113091], "easing": "easeOutQuad" },
+            "0.3": { "vector": [0.669873, 0, -2.5], "easing": "easeInOutQuad" },
+            "0.6": { "vector": [0, 0, 0] }
+          }
+        },
+        "left_arm": {
+          "rotation": {
+            "0.0": { "vector": [-120, 0, -30] },
+            "0.3": { "vector": [-120, 0, -30], "easing": "easeInOutQuad" },
+            "0.6": { "vector": [0, 0, 0] }
+          },
+          "position": {
+            "0.0": { "vector": [-0.468461, 0, -2.113091], "easing": "easeInQuad" },
+            "0.1": { "vector": [-0.468461, 0, 2.113091], "easing": "easeOutQuad" },
+            "0.3": { "vector": [-0.669873, 0, 2.5], "easing": "easeInOutQuad" },
+            "0.6": { "vector": [0, 0, 0] }
+          }
+        },
+        "torso": {
+          "rotation": {
+            "0.0": { "vector": [0, 25, 0], "easing": "easeInQuad" },
+            "0.1": { "vector": [0, -25, 0], "easing": "easeOutQuad" },
+            "0.3": { "vector": [0, -30, 0], "easing": "easeInOutQuad" },
+            "0.6": { "vector": [0, 0, 0] }
+          }
+        },
+        "right_leg": {
+          "rotation": {
+            "0.0": { "vector": [30, 0, 0] },
+            "0.3": { "vector": [30, 0, 0], "easing": "easeInOutQuad" },
+            "0.6": { "vector": [0, 0, 0] }
+          }
+        },
+        "left_leg": {
+          "rotation": {
+            "0.0": { "vector": [-30, 0, 0] },
+            "0.3": { "vector": [-30, 0, 0], "easing": "easeInOutQuad" },
+            "0.6": { "vector": [0, 0, 0] }
+          }
+        },
+        "body": {
+          "position": {
+            "0.0": { "vector": [0, -1.6, 0] },
+            "0.3": { "vector": [0, -1.6, 0], "easing": "easeInOutQuad" },
+            "0.6": { "vector": [0, 0, 0] }
+          }
+        }
+      }
+    }
+  },
+  "geckolib_format_version": 2
+}

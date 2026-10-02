@@ -14,5 +14,10 @@
   "death.attack.avatarbending.fire_bending": "%1$s was burned by %2$s's firebending",
   "death.attack.avatarbending.fire_bending.player": "%1$s was burned by firebending while fighting %2$s",
   "death.attack.avatarbending.fire_bending.item": "%1$s was burned by %2$s's firebending using %3$s",
-  "entity.avatarbending.fire_projectile": "Fireball"
+  "entity.avatarbending.fire_projectile": "Fireball",
+  "ability.avatarbending.fire_blade": "Fire Blade",
+  "ability.avatarbending.fire_blade.description": "Fire blade / fire pinwheel. A condensed crescent slash that cuts without burning or destroying. Modifier: a whirling long-range disc.",
+  "ability.avatarbending.fire_blade_disc": "Fire Blade: Whirling Disc",
+  "ability.avatarbending.fire_blade_disc.description": "A spinning disc of fire that flies a long way, cutting through everything in its path.",
+  "entity.avatarbending.fire_blade_disc": "Fire Blade Disc"
 }
