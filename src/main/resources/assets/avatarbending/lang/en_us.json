@@ -14,5 +14,9 @@
   "death.attack.avatarbending.fire_bending": "%1$s was burned by %2$s's firebending",
   "death.attack.avatarbending.fire_bending.player": "%1$s was burned by firebending while fighting %2$s",
   "death.attack.avatarbending.fire_bending.item": "%1$s was burned by %2$s's firebending using %3$s",
-  "entity.avatarbending.fire_projectile": "Fireball"
+  "entity.avatarbending.fire_projectile": "Fireball",
+  "ability.avatarbending.fire_stream": "Fire Stream",
+  "ability.avatarbending.fire_stream.desc": "Iroh's steady open-palm pressure: a jet of fire. Tap for a short lick of flame; hold to charge a long, wide torrent that punches through up to three foes.",
+  "ability.avatarbending.fire_stream_track": "Fire Stream: Tracking",
+  "ability.avatarbending.fire_stream_track.desc": "Fire missile that curves toward the target nearest your crosshair. Hold the modifier key when you release."
 }
