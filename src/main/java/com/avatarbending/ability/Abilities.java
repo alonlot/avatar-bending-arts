@@ -24,6 +24,7 @@ public final class Abilities {
                 "avatarbending:fire_fists_release",
                 null),
                 FireFistsAnimation.STRIKE_SECONDS);
+        com.avatarbending.ability.water.WaterAbilities.registerAll(REGISTRY);
         bootstrapped = true;
     }
 }

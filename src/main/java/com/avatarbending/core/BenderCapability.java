@@ -74,7 +74,13 @@ public class BenderCapability {
             BenderState state = data.state();
             if (!state.getElement().isBender()) return;
             state.cooldowns().tick();
-            state.chi().tick(0.25f, 1.0f); // element multipliers arrive with Task 8's conditions
+            if (state.getElement() == com.avatarbending.core.Element.WATER) {
+                if (player.tickCount % 10 == 0) {
+                    com.avatarbending.core.water.WaterChiSampler.tick(player, state.chi(), 10);
+                }
+            } else {
+                state.chi().tick(0.25f, 1.0f); // element multipliers arrive with Task 8's conditions
+            }
             if (player.tickCount % 20 == 0) sync(player);
         });
     }

@@ -130,4 +130,39 @@ class CastRulesTest {
         assertEquals(CastRules.Refusal.NOT_EQUIPPED, CastRules.check(s, SPHERE),
                 "a variant of a family that is not equipped is refused");
     }
+
+    // ---- R-T1-3: the waiveFamily overload skips ONLY NOT_LEARNED and NOT_EQUIPPED ----
+
+    @Test
+    void waivingTheFamilyAdmitsAnUnlearnedUnequippedCast() {
+        BenderState s = fireBender(MasteryTier.MASTER); // nothing learned, nothing equipped
+        assertEquals(CastRules.Refusal.NOT_LEARNED, CastRules.check(s, ROOT, false));
+        assertEquals(CastRules.Refusal.NONE, CastRules.check(s, ROOT, true));
+        BenderState learnedOther = fireBender(MasteryTier.MASTER, ROOT_ID, OTHER_ID);
+        assertEquals(CastRules.Refusal.NOT_EQUIPPED, CastRules.check(learnedOther, OTHER, false));
+        assertEquals(CastRules.Refusal.NONE, CastRules.check(learnedOther, OTHER, true));
+    }
+
+    @Test
+    void theTwoArgumentCheckDoesNotWaiveAnything() {
+        BenderState s = fireBender(MasteryTier.MASTER);
+        assertEquals(CastRules.Refusal.NOT_LEARNED, CastRules.check(s, ROOT));
+    }
+
+    @Test
+    void aWaivedCastIsStillRefusedOnCooldownElementAndTier() {
+        BenderState cooling = fireBender(MasteryTier.MASTER);
+        cooling.cooldowns().set(ROOT_ID, 100);
+        assertEquals(CastRules.Refusal.ON_COOLDOWN, CastRules.check(cooling, ROOT, true));
+
+        BenderState water = new BenderState();
+        water.forceElement(Element.WATER);
+        water.setTier(MasteryTier.MASTER);
+        assertEquals(CastRules.Refusal.WRONG_ELEMENT, CastRules.check(water, ROOT, true));
+
+        BenderState novice = fireBender(MasteryTier.NOVICE);
+        assertEquals(CastRules.Refusal.TIER_TOO_LOW, CastRules.check(novice, ROOT, true),
+                "ROOT needs ADEPT");
+        assertEquals(CastRules.Refusal.NOT_A_BENDER, CastRules.check(new BenderState(), ROOT, true));
+    }
 }
