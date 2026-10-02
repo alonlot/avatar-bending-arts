@@ -34,4 +34,19 @@ public interface Ability {
         int colon = id.indexOf(':');
         return colon >= 0 ? id.substring(colon + 1) : id;
     }
+
+    /**
+     * The id of this ability's family root: the primary ability that learning, equipping and the
+     * wheel work in terms of. A primary is its own family; a variant overrides this with its
+     * primary's id (Plan 1D amendment 4). The server checks {@code hasLearned(family())}, and the
+     * learned set only ever contains family roots.
+     */
+    default String family() {
+        return id();
+    }
+
+    /** Which input flavour of its family this ability is. Variants override it. */
+    default AbilityVariant variant() {
+        return AbilityVariant.PRIMARY;
+    }
 }

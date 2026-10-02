@@ -59,6 +59,12 @@ public final class Net {
                 SPlayVfxPacket::encode, SPlayVfxPacket::decode, SPlayVfxPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
+        // Plan 1D task F4: sustained-effect START/UPDATE/STOP. Pinned server-to-client for the
+        // same reason as SPlayVfxPacket (its handler reaches client-only rendering code).
+        CHANNEL.registerMessage(id++, SSustainedVfxPacket.class,
+                SSustainedVfxPacket::encode, SSustainedVfxPacket::decode, SSustainedVfxPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
         // Plan 1C Task 5. Client-to-server: stamps the server-side charge start (the charge is
         // never taken from the client) and broadcasts WINDUP.
         CHANNEL.registerMessage(id++, CBeginChargePacket.class,

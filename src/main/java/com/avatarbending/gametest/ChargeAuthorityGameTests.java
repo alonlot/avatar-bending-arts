@@ -19,8 +19,6 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -61,15 +59,13 @@ public class ChargeAuthorityGameTests {
         floor(helper);
         ServerPlayer cheat = caster(helper, 2);
         ServerPlayer tap = caster(helper, 10);
-        LivingEntity cheatTarget = zombie(helper, 2);
-        LivingEntity tapTarget = zombie(helper, 10);
 
-        float cheatDamage = damageOf(cheatTarget, () -> {
+        float cheatDamage = damageOf(helper, cheat, () -> {
             var r = CUseAbilityPacket.release(cheat, FIRE_FISTS_ID, 1.0f);
             helper.assertTrue(r.fired(), "the cheat release is still a legal tap and must fire");
             helper.assertTrue(r.charge() == 0f, "no begin -> server charge 0, got " + r.charge());
         });
-        float tapDamage = damageOf(tapTarget, () -> CUseAbilityPacket.release(tap, FIRE_FISTS_ID, 0f));
+        float tapDamage = damageOf(helper, tap, () -> CUseAbilityPacket.release(tap, FIRE_FISTS_ID, 0f));
 
         helper.assertTrue(chiSpent(cheat) == BASE_CHI,
                 "a claimed charge of 1.0 must cost base chi (6), spent " + chiSpent(cheat));
@@ -89,14 +85,12 @@ public class ChargeAuthorityGameTests {
         helper.assertTrue(CBeginChargePacket.begin(holder, FIRE_FISTS_ID), "the begin must be accepted");
 
         helper.runAfterDelay(FULL_HOLD_TICKS, () -> {
-            LivingEntity holdTarget = zombie(helper, 2);
-            LivingEntity tapTarget = zombie(helper, 10);
-            float holdDamage = damageOf(holdTarget, () -> {
+            float holdDamage = damageOf(helper, holder, () -> {
                 var r = CUseAbilityPacket.release(holder, FIRE_FISTS_ID, 0f);
                 helper.assertTrue(r.fired(), "the held release must fire");
                 helper.assertTrue(r.charge() == 1f, "a full server-timed hold must be charge 1, got " + r.charge());
             });
-            float tapDamage = damageOf(tapTarget, () -> CUseAbilityPacket.release(tap, FIRE_FISTS_ID, 0f));
+            float tapDamage = damageOf(helper, tap, () -> CUseAbilityPacket.release(tap, FIRE_FISTS_ID, 0f));
 
             helper.assertTrue(chiSpent(holder) == 2 * BASE_CHI,
                     "a full charge must cost double chi (12), spent " + chiSpent(holder));
@@ -197,7 +191,30 @@ public class ChargeAuthorityGameTests {
         helper.succeed();
     }
 
-    // P13 fallback plumbing: the real ServerVfxEmitter counts a cast's emissions.
+    // m7: a begin (and the cast it leads to) only works for the EQUIPPED family. Goes red if
+    // CBeginChargePacket.begin drops its equipped check: a learned but unequipped fire_fists then
+    // stamps a charge start. Equipping it (what the radial wheel does) makes the same begin work.
+    @GameTest(template = "empty")
+    public static void beginIsRefusedForALearnedButUnequippedFamily(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = caster(helper, 2);
+        state(player).restoreEquipped(""); // learned, but not the technique on the wheel
+        helper.assertFalse(CBeginChargePacket.begin(player, FIRE_FISTS_ID),
+                "a begin for a learned family that is not equipped must be refused");
+        helper.assertTrue(state(player).chargeStart() == null, "a refused begin must stamp nothing");
+        var release = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 1f);
+        helper.assertFalse(release.fired(), "the cast of an unequipped family must be refused too");
+
+        helper.assertTrue(state(player).equip(FIRE_FISTS_ID), "setup: equipping a learned family must work");
+        helper.assertTrue(CBeginChargePacket.begin(player, FIRE_FISTS_ID),
+                "once equipped the same begin must be accepted");
+        helper.succeed();
+    }
+
+    // P13 fallback plumbing: only the PLAYER emitter counts toward the "did this cast emit an
+    // effect" decision. Fire Fists is a projectile (Plan 1D): its launch emits nothing from the
+    // player, and the fireball's own effects go through the construct emitter, so a Fire Fists
+    // cast is counted as "no effect" and the server's fallback RELEASE plays the punch clip.
     @GameTest(template = "empty")
     public static void releaseCountsVfxEmissionsForTheFallbackDecision(GameTestHelper helper) {
         floor(helper);
@@ -205,8 +222,19 @@ public class ChargeAuthorityGameTests {
         int before = AnimationSync.vfxEmissions(player);
         var fired = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 0f);
         helper.assertTrue(fired.fired(), "the cast must fire");
+        helper.assertTrue(AnimationSync.vfxEmissions(player) == before,
+                "Fire Fists launches a projectile and emits nothing from the player emitter "
+                        + "(its effects come from the construct emitter, which is not counted)");
+
+        // The player emitter DOES count, which is what drives the no-fallback decision.
+        var spec = com.avatarbending.ability.VfxSpec.builder()
+                .emitter(com.avatarbending.ability.VfxSpec.Emitter.point(net.minecraft.world.phys.Vec3.ZERO)
+                        .sprite(com.avatarbending.ability.VfxSpec.FLAME_EMBER).count(1))
+                .build();
+        new com.avatarbending.network.ServerVfxEmitter(player,
+                new net.minecraft.resources.ResourceLocation(FIRE_FISTS_ID)).play(spec);
         helper.assertTrue(AnimationSync.vfxEmissions(player) == before + 1,
-                "Fire Fists emits one FlameTrail, which ServerVfxEmitter must count (so no fallback RELEASE)");
+                "a player-emitter spec must be counted");
 
         int afterCast = AnimationSync.vfxEmissions(player);
         var refused = CUseAbilityPacket.release(player, FIRE_FISTS_ID, 0f); // on cooldown
@@ -286,6 +314,7 @@ public class ChargeAuthorityGameTests {
         new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
         BlockPos abs = helper.absolutePos(new BlockPos(laneX, 1, 2));
         player.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0f, 0f);
+        AbilityGameTestSupport.containProjectilesOf(helper, player); // stray fireballs must not reach the next test
 
         BenderState state = state(player);
         state.forceElement(Element.FIRE);
@@ -294,15 +323,16 @@ public class ChargeAuthorityGameTests {
         return player;
     }
 
-    /** A zombie on the caster's look vector (tall enough to reach eye height, see FireFistsGameTests). */
-    private static LivingEntity zombie(GameTestHelper helper, int laneX) {
-        return helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(laneX, 1, 6));
-    }
-
-    private static float damageOf(LivingEntity target, Runnable cast) {
-        float before = target.getHealth();
+    /**
+     * The damage the cast's fireball is configured to deal. Fire Fists is a travelling projectile
+     * (Plan 1D), so no health is lost in the casting tick: the charge the server computed shows up
+     * as the {@code damage} of the {@code FireProjectileConstruct} the cast launched (read from the
+     * real construct, which the real hit later applies unchanged). Zero if no fireball was launched.
+     */
+    private static float damageOf(GameTestHelper helper, ServerPlayer caster, Runnable cast) {
         cast.run();
-        return before - target.getHealth();
+        var shots = ProjectileGameTestSupport.projectilesOf(helper, caster);
+        return shots.size() == 1 ? shots.get(0).params().damage() : 0f;
     }
 
     private static BenderState state(ServerPlayer player) {

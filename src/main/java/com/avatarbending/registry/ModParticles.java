@@ -1,7 +1,7 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
-import com.avatarbending.client.vfx.FlameParticleOptions;
+import com.avatarbending.vfx.FlameParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;

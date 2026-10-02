@@ -1,0 +1,85 @@
+package com.avatarbending.primitive;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class VfxRampTest {
+
+    /** The FIRE table exactly as it lived in FlameParticle before Plan 1D task F3 moved it here. */
+    private static final List<ColorRamp.Stop> LEGACY_FLAME_PARTICLE_FIRE = List.of(
+            new ColorRamp.Stop(0.00f, 1.00f, 0.95f, 0.55f, 0.00f),
+            new ColorRamp.Stop(0.10f, 1.00f, 0.85f, 0.30f, 0.95f),
+            new ColorRamp.Stop(0.55f, 0.98f, 0.45f, 0.08f, 0.85f),
+            new ColorRamp.Stop(1.00f, 0.35f, 0.10f, 0.05f, 0.00f));
+
+    @Test
+    void fireStopsAreExactlyTheOldFlameParticleStops() {
+        assertEquals(LEGACY_FLAME_PARTICLE_FIRE, VfxRamp.FIRE.ramp().stops());
+    }
+
+    @Test
+    void everyRampIsWellFormed() {
+        for (VfxRamp ramp : VfxRamp.values()) {
+            List<ColorRamp.Stop> stops = ramp.ramp().stops();
+            assertTrue(stops.size() >= 2, ramp + " needs at least two stops");
+            assertEquals(0f, stops.get(0).t(), ramp + " must start at t=0");
+            assertEquals(1f, stops.get(stops.size() - 1).t(), ramp + " must end at t=1");
+            for (int i = 0; i < stops.size(); i++) {
+                ColorRamp.Stop s = stops.get(i);
+                if (i > 0) assertTrue(s.t() > stops.get(i - 1).t(), ramp + " stop t must strictly increase");
+                for (float c : new float[] {s.r(), s.g(), s.b(), s.a()}) {
+                    assertTrue(c >= 0f && c <= 1f, ramp + " component out of [0,1]: " + s);
+                }
+            }
+            // Additive sprites that do not start and end at alpha 0 visibly pop in/out.
+            assertEquals(0f, stops.get(0).a(), ramp + " must fade in from alpha 0");
+            assertEquals(0f, stops.get(stops.size() - 1).a(), ramp + " must fade out to alpha 0");
+        }
+    }
+
+    @Test
+    void blueFireSharesFiresAlphaEnvelopeAndIsBlue() {
+        List<ColorRamp.Stop> fire = VfxRamp.FIRE.ramp().stops();
+        List<ColorRamp.Stop> blue = VfxRamp.BLUE_FIRE.ramp().stops();
+        assertEquals(fire.size(), blue.size());
+        for (int i = 0; i < fire.size(); i++) {
+            assertEquals(fire.get(i).t(), blue.get(i).t(), "same keyframe times");
+            assertEquals(fire.get(i).a(), blue.get(i).a(), "same alpha envelope");
+            assertTrue(blue.get(i).b() > blue.get(i).r(), "blue fire must be blue-dominant at every stop");
+            assertTrue(blue.get(i).b() >= blue.get(i).g(), "blue fire must not read green/cyan");
+        }
+        // Pale white-blue core, deep blue tail.
+        ColorRamp.Stop core = blue.get(0);
+        ColorRamp.Stop tail = blue.get(blue.size() - 1);
+        assertTrue(core.r() > 0.8f && core.g() > 0.8f, "core is pale (near white)");
+        assertTrue(tail.r() < 0.2f && tail.g() < 0.2f, "tail is deep blue");
+    }
+
+    @Test
+    void lightningIsWhiteVioletBlueAndShort() {
+        List<ColorRamp.Stop> stops = VfxRamp.LIGHTNING.ramp().stops();
+        float[] peak = VfxRamp.LIGHTNING.ramp().sample(stops.get(1).t());
+        assertTrue(peak[0] > 0.9f && peak[1] > 0.9f && peak[2] > 0.9f, "peaks white");
+        assertTrue(stops.get(1).t() < VfxRamp.FIRE.ramp().stops().get(1).t(),
+                "lightning flashes to full brightness sooner than fire");
+        float[] late = VfxRamp.LIGHTNING.ramp().sample(0.5f);
+        assertTrue(late[2] > late[0] && late[2] > late[1], "decays toward violet-blue");
+        assertTrue(late[3] < VfxRamp.FIRE.ramp().sample(0.5f)[3], "short: mostly faded by mid-life");
+    }
+
+    @Test
+    void wireIdsAreUniqueAndRoundTrip() {
+        Set<Integer> seen = new HashSet<>();
+        for (VfxRamp ramp : VfxRamp.values()) {
+            assertTrue(seen.add(ramp.wireId()), "duplicate wire id " + ramp.wireId());
+            assertSame(ramp, VfxRamp.byWireId(ramp.wireId()));
+        }
+        assertNull(VfxRamp.byWireId(9999));
+        assertNull(VfxRamp.byWireId(-1));
+    }
+}
