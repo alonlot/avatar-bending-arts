@@ -48,8 +48,8 @@
         "body": {
           "rotation": {
             "0.0": { "vector": [0, 0, 0], "easing": "easeOutQuad" },
-            "0.15": { "vector": [55, 0, 0], "easing": "easeInOutQuad" },
-            "0.4": { "vector": [55, 0, 0], "easing": "easeInOutQuad" },
+            "0.15": { "vector": [-55, 0, 0], "easing": "easeInOutQuad" },
+            "0.4": { "vector": [-55, 0, 0], "easing": "easeInOutQuad" },
             "0.6": { "vector": [0, 0, 0] }
           }
         }

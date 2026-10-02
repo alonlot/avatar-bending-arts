@@ -20,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * already proves each exists and parses through playerAnimator's loader). No Java mirror of the
  * poses is kept, by instruction; this pins what silently drifts: the windup/release seam, whole-tick
  * keyframe times, the registered strike beats, recovery to neutral, and the things unique to this
- * family: the somersault turns the body one full backward revolution that ends HELD at 360, the
+ * family: the somersault turns the body one full backward revolution that ends HELD at -360 (JSON
+ * body X is NEGATED by the loader, so -X is the backward direction), the
  * spiral one full turn about the vertical axis, and each release keeps the pose its pose-reference
  * row describes (the kick leg is up in FA-12 terms, the dropkick leans back with both legs thrust).
  */
@@ -155,11 +156,13 @@ class LegFormsClipTest {
             assertEquals(0.0, v[2], 0.0, "...and no roll");
         }
         assertEquals(360.0, peak, 0.0, "one full revolution");
-        assertTrue(spin.values().stream().anyMatch(v -> v[0] == 360.0),
-                "JSON +X on the body bone is a lean BACK (the loader negates body X): a backflip");
-        // A 'step' leaving the 360 key holds it until the next whole tick, instead of playing the turn in reverse.
-        assertEquals("step", easingOfKeyWith(SOMERSAULT, "body", "rotation", 0, 360.0),
-                "the 360 key must leave with a constant (step) ease");
+        assertTrue(spin.values().stream().anyMatch(v -> v[0] == -360.0),
+                "the loader NEGATES body X, so JSON +X on the body bone is a lean FORWARD (flame_charge_release"
+                        + " +62, jet air walk +55): a BACKflip must turn toward -X");
+        assertTrue(spin.values().stream().noneMatch(v -> v[0] > 0.0), "the somersault never leans forward");
+        // A 'step' leaving the -360 key holds it until the next whole tick, instead of playing the turn in reverse.
+        assertEquals("step", easingOfKeyWith(SOMERSAULT, "body", "rotation", 0, -360.0),
+                "the -360 key must leave with a constant (step) ease");
     }
 
     @Test
@@ -201,7 +204,8 @@ class LegFormsClipTest {
     void theDropkickLeansBackWithBothLegsThrustAndTheBombLandsLowWithArmsFlungOut() throws IOException {
         var kick = load(DROPKICK);
         double beat = seconds(LegFormsDropkick.STRIKE_SECONDS);
-        assertTrue(kick.get("body").get("rotation").get(beat)[0] >= 45.0, "FA-13: the body leans well back about the hips");
+        // JSON body X is negated by the loader: negative = lean BACK (positive = forward, as in flame_charge_release).
+        assertTrue(kick.get("body").get("rotation").get(beat)[0] <= -45.0, "FA-13: the body leans well back about the hips");
         assertTrue(kick.get("right_leg").get("rotation").get(beat)[0] < -20.0);
         assertTrue(kick.get("left_leg").get("rotation").get(beat)[0] < -20.0, "a DOUBLE-leg kick: both legs forward");
 
