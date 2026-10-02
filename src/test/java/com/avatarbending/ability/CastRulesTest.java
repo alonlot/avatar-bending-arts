@@ -164,4 +164,34 @@ class CastRulesTest {
         assertEquals(20f, CastRules.chiCost(CHARGER, CastRules.effectiveCharge(CHARGER, 1f)), "10 x (1 + 1)");
         assertEquals(10f, CastRules.chiCost(CHARGER, CastRules.effectiveCharge(CHARGER, 0f)));
     }
+
+    // ---- solar eclipse: Fire casts are refused, other elements and other refusals are untouched ----
+
+    @Test
+    void aSolarEclipseRefusesAFireCastButNotOtherwise() {
+        BenderState s = fireBender(MasteryTier.ADEPT, ROOT_ID);
+        assertEquals(CastRules.Refusal.ECLIPSE, CastRules.check(s, ROOT, true));
+        assertEquals(CastRules.Refusal.NONE, CastRules.check(s, ROOT, false));
+        assertEquals(CastRules.Refusal.NONE, CastRules.check(s, ROOT), "the two-argument form is 'no eclipse'");
+    }
+
+    @Test
+    void theEclipseRuleIsElementGated() {
+        BenderState water = new BenderState();
+        water.forceElement(Element.WATER);
+        water.setTier(MasteryTier.ADEPT);
+        Ability waterRoot = new Prim("avatarbending:tide", Element.WATER, MasteryTier.NOVICE, 10f, 20);
+        water.restoreLearned(Set.of(waterRoot.id()));
+        water.restoreEquipped(waterRoot.id());
+        assertEquals(CastRules.Refusal.NONE, CastRules.check(water, waterRoot, true),
+                "an eclipse does not touch a waterbender's casts");
+    }
+
+    @Test
+    void anEclipseDoesNotMaskTheEarlierRefusals() {
+        BenderState s = fireBender(MasteryTier.ADEPT, ROOT_ID);
+        s.cooldowns().set(ROOT_ID, 100);
+        assertEquals(CastRules.Refusal.ON_COOLDOWN, CastRules.check(s, ROOT, true));
+        assertEquals(CastRules.Refusal.TIER_TOO_LOW, CastRules.check(fireBender(MasteryTier.ADEPT, ROOT_ID), SPHERE, true));
+    }
 }

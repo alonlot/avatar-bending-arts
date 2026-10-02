@@ -5,6 +5,8 @@ import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.fire.FireSunClock;
+import com.avatarbending.core.fire.SolarEclipseSchedule;
 import com.avatarbending.network.CBeginChargePacket;
 import com.avatarbending.network.CUseAbilityPacket;
 import net.minecraft.core.BlockPos;
@@ -127,6 +129,40 @@ public class CastRefusalGameTests {
 
         player.setHealth(player.getMaxHealth());
         helper.assertTrue(CBeginChargePacket.begin(player, FIRE_FISTS_ID), "control: a living player may begin");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // A solar eclipse negates fire casts: the real overworld is moved to noon of the scheduled eclipse
+    // day (SolarEclipseSchedule via the real FireChiSampler.isEclipseNow, synchronous, time restored in
+    // a finally), and a Fire Fists cast is refused with nothing spent, no cooldown and no projectile;
+    // on the day after, the same cast is accepted (control: the eclipse refused it, not the setup).
+    // Red if AbilityCaster.tryCast drops the eclipse argument of CastRules.check (the cast fires), or
+    // CastRules.check stops answering ECLIPSE for a Fire ability.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "castrefusal")
+    public static void aSolarEclipseRefusesAFireCastWithNothingSpent(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer player = caster(helper);
+        BenderState state = freshFireState();
+        float chi = state.chi().get();
+        long saved = helper.getLevel().getDayTime();
+        try {
+            long eclipseNoon = SolarEclipseSchedule.ECLIPSE_DAY_OFFSET * FireSunClock.TICKS_PER_DAY + 6000L;
+            helper.getLevel().setDayTime(eclipseNoon);
+            helper.assertTrue(com.avatarbending.core.fire.FireChiSampler.isEclipseNow(helper.getLevel()),
+                    "setup: the level must be in a solar eclipse");
+            helper.assertFalse(cast(player, state, FIRE_FISTS_ID, 0f), "a fire cast during an eclipse must be refused");
+            helper.assertTrue(state.chi().get() == chi, "a refused cast must spend no chi");
+            helper.assertTrue(state.cooldowns().isReady(FIRE_FISTS_ID), "a refused cast must start no cooldown");
+            helper.assertTrue(projectilesOf(helper, player).isEmpty(), "a refused cast must launch nothing");
+
+            helper.getLevel().setDayTime(eclipseNoon + FireSunClock.TICKS_PER_DAY);
+            helper.assertTrue(cast(player, state, FIRE_FISTS_ID, 0f), "control: the day after the eclipse the cast works");
+            projectilesOf(helper, player).forEach(p -> p.discard());
+        } finally {
+            helper.getLevel().setDayTime(saved);
+        }
         helper.succeed();
     }
 }

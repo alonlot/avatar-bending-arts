@@ -1,6 +1,7 @@
 package com.avatarbending.ability;
 
 import com.avatarbending.core.BenderState;
+import com.avatarbending.core.Element;
 
 /**
  * The pure half of the server cast validation (see {@code server.AbilityCaster}): every check that
@@ -10,7 +11,7 @@ import com.avatarbending.core.BenderState;
 public final class CastRules {
     private CastRules() {}
 
-    public enum Refusal { NONE, NOT_A_BENDER, NOT_LEARNED, NOT_EQUIPPED, ON_COOLDOWN, WRONG_ELEMENT, TIER_TOO_LOW }
+    public enum Refusal { NONE, NOT_A_BENDER, NOT_LEARNED, NOT_EQUIPPED, ON_COOLDOWN, WRONG_ELEMENT, TIER_TOO_LOW, ECLIPSE }
 
     /**
      * Checks, in order: bender; the FAMILY is learned (learning teaches the whole family, and the
@@ -21,12 +22,25 @@ public final class CastRules {
      * its Master variant).
      */
     public static Refusal check(BenderState state, Ability ability) {
+        return check(state, ability, false);
+    }
+
+    /**
+     * {@link #check(BenderState, Ability)} plus the solar-eclipse rule (Fire spec: an eclipse
+     * negates fire - chi regeneration and damage already read zero, and the cast itself is refused
+     * so a zero-damage hit cannot still ignite a mob). {@code eclipseActive} is whether the cast's
+     * world is in a solar eclipse right now ({@code FireChiSampler.isEclipseNow}, passed in to
+     * keep this class pure). Element-gated: only FIRE abilities are refused, and only once every other
+     * check has passed, so nothing about the refusal order of the other reasons changes.
+     */
+    public static Refusal check(BenderState state, Ability ability, boolean eclipseActive) {
         if (!state.getElement().isBender()) return Refusal.NOT_A_BENDER;
         if (!state.hasLearned(ability.family())) return Refusal.NOT_LEARNED;
         if (!state.getEquipped().equals(ability.family())) return Refusal.NOT_EQUIPPED;
         if (!state.cooldowns().isReady(ability.id())) return Refusal.ON_COOLDOWN;
         if (ability.element() != state.getElement()) return Refusal.WRONG_ELEMENT;
         if (!state.getTier().allows(ability.requiredTier())) return Refusal.TIER_TOO_LOW;
+        if (eclipseActive && ability.element() == Element.FIRE) return Refusal.ECLIPSE;
         return Refusal.NONE;
     }
 

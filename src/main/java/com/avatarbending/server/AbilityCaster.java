@@ -6,6 +6,8 @@ import com.avatarbending.ability.CastRules;
 import com.avatarbending.ability.ServerAbility;
 import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.BenderState;
+import com.avatarbending.core.Element;
+import com.avatarbending.core.fire.FireChiSampler;
 import com.avatarbending.network.AnimationSync;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,8 +32,8 @@ public final class AbilityCaster {
 
     /**
      * @return whether the ability executed. Refusals (unknown id, not a {@link ServerAbility},
-     *         a dead/dying player or a spectator, family not learned, cooldown, element, tier, not
-     *         enough chi) spend nothing.
+     *         a dead/dying player or a spectator, family not learned, cooldown, element, tier, a Fire cast
+     *         during a solar eclipse, not enough chi) spend nothing.
      */
     public static boolean tryCast(ServerPlayer player, BenderState state, String abilityId,
                                   float rawCharge) {
@@ -39,7 +41,10 @@ public final class AbilityCaster {
         var maybe = Abilities.REGISTRY.get(abilityId);
         if (maybe.isEmpty()) return false;
         if (!(maybe.get() instanceof ServerAbility ability)) return false;
-        if (CastRules.check(state, ability) != CastRules.Refusal.NONE) return false;
+        // A solar eclipse negates fire: the cast is refused outright with nothing spent (scaling the
+        // damage to 0 alone would still ignite what the zero-damage hit touches).
+        boolean eclipse = ability.element() == Element.FIRE && FireChiSampler.isEclipseNow(player.serverLevel());
+        if (CastRules.check(state, ability, eclipse) != CastRules.Refusal.NONE) return false;
 
         float charge = CastRules.effectiveCharge(ability, rawCharge); // 0 for an ability that ignores charge
         if (!state.chi().spend(CastRules.chiCost(ability, charge))) return false;
