@@ -1,6 +1,7 @@
 package com.avatarbending.ability;
 
 import com.avatarbending.core.BenderState;
+import com.avatarbending.core.ChargeClock;
 import com.avatarbending.core.Element;
 
 import java.util.ArrayList;
@@ -107,6 +108,26 @@ public class AbilityRegistry {
         Ability a = byId.get(id);
         if (a == null) return Optional.empty();
         return Optional.ofNullable(byId.get(a.family()));
+    }
+
+    /**
+     * The id a charge is stamped and measured under: the FAMILY ROOT of {@code abilityId}, or the
+     * id itself when it is not registered. The begin stamps the ability the player is holding (the
+     * root, from {@code KeyBinds}), but the id sent at release may be a MODIFIER / SHIFT variant
+     * of it (R-INPUT), so the charge must be measured against the root or a variant cast would
+     * silently lose the charge it was held for.
+     */
+    public String chargeId(String abilityId) {
+        return familyRoot(abilityId).map(Ability::id).orElse(abilityId);
+    }
+
+    /**
+     * The server-authoritative charge (0 to 1) of releasing {@code abilityId} at {@code nowTick}
+     * given the stamped {@code start}: {@link ChargeClock#chargeAt} measured against
+     * {@link #chargeId}. {@code CUseAbilityPacket.release} calls exactly this.
+     */
+    public float chargeAt(ChargeClock.Start start, String abilityId, int nowTick) {
+        return ChargeClock.chargeAt(start, chargeId(abilityId), nowTick);
     }
 
     /** True only for a registered family root. Equip and the wheel accept nothing else. */

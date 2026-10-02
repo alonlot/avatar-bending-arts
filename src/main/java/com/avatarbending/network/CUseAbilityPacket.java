@@ -2,7 +2,6 @@ package com.avatarbending.network;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
-import com.avatarbending.ability.Ability;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.ChargeClock;
@@ -59,10 +58,11 @@ public record CUseAbilityPacket(String abilityId, float charge) {
         // fired or refused, so a second release can never re-use it.
         //
         // The begin stamped the ability the player was holding (the family root, KeyBinds), but the
-        // id sent at release may be a MODIFIER/SHIFT variant of it (F5, R-INPUT): the charge is
-        // measured against the family root so a variant cast keeps the charge it was held for.
-        String chargeId = Abilities.REGISTRY.familyRoot(abilityId).map(Ability::id).orElse(abilityId);
-        float charge = ChargeClock.chargeAt(state.chargeStart(), chargeId, player.server.getTickCount());
+        // id sent at release may be a MODIFIER/SHIFT variant of it (F5, R-INPUT): the registry
+        // measures the charge against the family root so a variant cast keeps the charge it was
+        // held for (AbilityRegistry.chargeAt, unit-tested).
+        String chargeId = Abilities.REGISTRY.chargeId(abilityId);
+        float charge = Abilities.REGISTRY.chargeAt(state.chargeStart(), abilityId, player.server.getTickCount());
         state.clearChargeStart();
 
         int emittedBefore = AnimationSync.vfxEmissions(player);

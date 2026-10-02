@@ -1,6 +1,7 @@
 package com.avatarbending.ability;
 
 import com.avatarbending.core.BenderState;
+import com.avatarbending.core.ChargeClock;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import org.junit.jupiter.api.BeforeEach;
@@ -195,5 +196,37 @@ class AbilityFamilyTest {
         state.restoreLearned(Set.of(SHIELD_ID, SPHERE.id()));
         assertEquals(List.of(SHIELD), registry.available(state),
                 "the wheel must never offer a variant");
+    }
+
+    // ---- m8: the charge of a VARIANT release is measured against the family root ----
+
+    @Test
+    void aChargeIsMeasuredUnderTheFamilyRootForEveryMemberOfTheFamily() {
+        assertEquals(SHIELD_ID, registry.chargeId(SHIELD_ID));
+        assertEquals(SHIELD_ID, registry.chargeId(SPHERE.id()), "a MODIFIER variant charges under its root");
+        assertEquals(SHIELD_ID, registry.chargeId(WALL.id()), "a SHIFT variant charges under its root");
+        assertEquals("avatarbending:not_registered", registry.chargeId("avatarbending:not_registered"),
+                "an unknown id is measured under itself (and so gets charge 0 from any start)");
+    }
+
+    /** The begin stamps the root (what the player holds); the release names the variant. If the
+     *  charge were measured against the variant id the start would never match and a held
+     *  variant cast would fire at charge 0. */
+    @Test
+    void aVariantReleaseKeepsTheChargeTheRootWasHeldFor() {
+        ChargeClock.Start heldRoot = new ChargeClock.Start(SHIELD_ID, 100);
+        int release = 100 + ChargeClock.MAX_CHARGE_TICKS / 2;
+        assertEquals(0.5f, registry.chargeAt(heldRoot, SHIELD_ID, release), 1e-6f);
+        assertEquals(0.5f, registry.chargeAt(heldRoot, SPHERE.id(), release), 1e-6f,
+                "the MODIFIER variant release must keep the charge");
+        assertEquals(1f, registry.chargeAt(heldRoot, WALL.id(), 100 + ChargeClock.MAX_CHARGE_TICKS), 1e-6f,
+                "the SHIFT variant release of a full hold is a full charge");
+    }
+
+    @Test
+    void aReleaseOfAnotherFamilyOrWithNoStartGetsNoCharge() {
+        ChargeClock.Start heldRoot = new ChargeClock.Start(SHIELD_ID, 100);
+        assertEquals(0f, registry.chargeAt(heldRoot, FISTS.id(), 130), "a different family's start does not carry over");
+        assertEquals(0f, registry.chargeAt(null, SPHERE.id(), 130), "no begin, no charge");
     }
 }
