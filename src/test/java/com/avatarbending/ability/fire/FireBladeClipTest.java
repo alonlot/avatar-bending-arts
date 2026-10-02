@@ -120,8 +120,8 @@ class FireBladeClipTest {
     void theStrikeBeatsAreRealKeyframesOfTheirClips() throws IOException {
         assertTrue(load(RELEASE).get("right_arm").get("rotation").containsKey(seconds(FireBlade.STRIKE_SECONDS)),
                 "the slash's registered strike beat must be a keyframe of the lead arm (the sharp stop)");
-        assertTrue(load(DISC_RELEASE).get("right_arm").get("rotation").containsKey(seconds(FireBlade.DISC_STRIKE_SECONDS)),
-                "the throw's registered strike beat must be a keyframe of the lead arm (full extension)");
+        assertTrue(load(DISC_RELEASE).get("right_arm").get("rotation").containsKey(seconds(FireBlade.DISC_THROW_BEAT_SECONDS)),
+                "the throw beat must be a keyframe of the lead arm (full extension)");
         // The slash ends on a hold: the arm does not move between the strike and the recovery start.
         var arm = load(RELEASE).get("right_arm").get("rotation");
         assertArrayEquals(arm.get(seconds(FireBlade.STRIKE_SECONDS)), arm.get(0.3), 0.0,
@@ -136,7 +136,7 @@ class FireBladeClipTest {
         assertTrue(strike[0] < -90.0, "the slash ends with the arm raised above horizontal");
         assertTrue(strike[1] < 0.0, "...and swept across the body");
         // The disc throw is a forward reach: the arm is horizontal at the release beat.
-        double[] throwPose = load(DISC_RELEASE).get("right_arm").get("rotation").get(seconds(FireBlade.DISC_STRIKE_SECONDS));
+        double[] throwPose = load(DISC_RELEASE).get("right_arm").get("rotation").get(seconds(FireBlade.DISC_THROW_BEAT_SECONDS));
         assertEquals(-90.0, throwPose[0], 1e-9, "the arm reaches straight forward as the disc leaves");
     }
 
@@ -146,7 +146,9 @@ class FireBladeClipTest {
         assertEquals(Math.round(FireBlade.STRIKE_SECONDS * 20), Abilities.ANIMATIONS.strikeTicks(FireBlade.ID));
         assertEquals(Math.round(FireBlade.DISC_STRIKE_SECONDS * 20), Abilities.ANIMATIONS.strikeTicks(FireBladeDisc.ID));
         assertEquals(3, Abilities.ANIMATIONS.strikeTicks(FireBlade.ID));
-        assertEquals(2, Abilities.ANIMATIONS.strikeTicks(FireBladeDisc.ID));
+        assertEquals(0, Abilities.ANIMATIONS.strikeTicks(FireBladeDisc.ID),
+                "the disc is a server entity visible at once: its flourish is not delayed");
+        assertEquals(2, Math.round(FireBlade.DISC_THROW_BEAT_SECONDS * 20), "the throw keyframe stays at tick 2");
 
         var root = Abilities.ANIMATIONS.get(FireBlade.ID).orElseThrow();
         assertEquals("avatarbending:" + WINDUP, root.windup());
