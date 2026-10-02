@@ -166,7 +166,117 @@ runs; Task 1 Step 6 greps them too.
 
 ---
 
+## Task 1 reconciliation (authoritative)
+
+Done by Task 1 on 2026-10-02 against the merged tree (merge commit `7a2eaf7` = phase-2-water `3c24598`
++ 1D foundation `04408c3`, which already contains master `b140d36`, the Plan 1C animation layer and
+`docs/superpowers/specs/2026-10-02-animation-pose-reference.md`). **Where this section or an
+"Amendment (Task 1)" line under a task disagrees with the plan's code blocks, this section wins.**
+The code blocks were not rewritten; apply the amendments while implementing.
+
+### Baseline after the merge (Task 1 Steps 4-5)
+
+- `./gradlew build`: BUILD SUCCESSFUL. Unit tests **539** (1D + master side 448, Phase 2 Plan A water 91), 0 failed, 0 skipped. `ClientBoundaryTest`: 1 run, 0 failures, 0 skipped.
+- `./gradlew runGameTestServer`: **All 106 required tests passed** (1D + master side 71, Plan A water 35). (The earlier "50 GameTests" figure for Plan A included the 15 base-tree GameTests that 1D also carries.)
+- Merge conflicts: `AvatarBending.java` (kept 1D's `FireEntities.register` + the moved `vfx.VfxConfig.register()` and Plan A's `WaterRegistries`/`WaterConfig` lines), `en_us.json` (kept both sides' keys; file now ends with `entity.avatarbending.fire_projectile`). No Plan A code needed a fix; no `core/water` / `ability/water` name collides with 1D.
+- 1D moved `client/vfx/VfxConfig` -> `vfx/VfxConfig` and `client/vfx/FlameParticleOptions` -> `vfx/FlameParticleOptions` (common side).
+
+### Engine rows (E1-E16): plan name -> real name in the merged tree
+
+| Row | Plan assumed | Real (merged tree) | Verdict |
+|---|---|---|---|
+| E1 | `FireDamage.source(ServerLevel, @Nullable Entity, @Nullable Entity)`, `source(ServerPlayer)` | identical (`core/fire/FireDamage`) | OK |
+| E2 | `AbilityCaster.tryCast(ServerPlayer, BenderState, String, float) -> boolean` | identical signature. Body differs from the F5 brief: ONE pure call `CastRules.check(state, ability)` (bender, learned family, **equipped family (m7)**, cooldown of the variant id, element, tier of the variant) -> `CastRules.clampCharge` -> `state.chi().spend(CastRules.chiCost(ability, charge))` -> cooldown -> `execute` inside `AnimationSync.openCast/closeCast` -> sync only if `player.connection != null` | **changed** - Task 6 hook rewritten (below) |
+| E3 | `ability.AbilityVariant { PRIMARY, MODIFIER, SHIFT }` | identical, plus `fromInput(boolean modifierHeld, boolean shiftHeld)` | OK |
+| E4 | `Ability.family()` default `id()`, `variant()` default `PRIMARY` | identical | OK |
+| E5 | `AbilityRegistry.resolve(String, AbilityVariant)`, `familyRoots(Element)`; root registered first | identical; also `familyRoot(id)`, `isFamilyRoot`, `chargeId`, `learn(state,id)`. Registration also rejects a variant whose element differs from its root and a taken (family, variant) slot | OK |
+| E6 | `BendingConstruct.spawn(ServerLevel, EntityType<T>, ServerPlayer, Vec3, int)`, `configure(ServerPlayer, int)`, `owner()` null for players not in the player list | `spawn(ServerLevel, EntityType<T>, ServerPlayer owner, ResourceLocation abilityId, Vec3 pos, int lifeTicks[, Consumer<? super T> beforeAdd])`; `configure(ServerPlayer, ResourceLocation abilityId, int lifeTicks)`; `owner()` returns the **live reference first** (so detached GameTest players DO resolve), then the player list; `protected isOwner(Entity)`; **`public UUID ownerId()` already exists**; `abilityId()`, `lifeTicks()`; `protected VfxEmitter vfx()` (construct emitter incl. owner); `hitOnce(AABB, float, DamageSource) -> List<LivingEntity>`; `damageOnce(LivingEntity[, Entity struck], float, DamageSource) -> boolean` (false if already hit OR the target refused); `moveByDelta(Vec3)`; noGravity on by default; never changes dimension; not pickable/pushable/attackable; no `getAddEntityPacket` override needed | **changed** - Task 7 |
+| E7 | `BlockEditBudget(int)`, `take/spent/remaining/exhausted` | identical | OK |
+| E8 | `FireWorldEdit.place(level, actor, pos, BlockState, Direction face, budget)`, `breakBlock(level, actor, pos, budget)` | `private static boolean place(ServerLevel, ServerPlayer, BlockPos, Direction face, BlockState state, BlockEditBudget)` (**face before state**); `private static boolean breakBlock(ServerLevel, ServerPlayer, BlockPos, BlockState state, BlockEditBudget)` (**takes the current state, no face**). Still private. `public static canEdit(ServerLevel, BlockPos)`. Both run inside `EditDropSuppression` (pos +/-1, R-NODROP); a vetoed edit is not refunded | **changed** - Task 4 |
+| E9 | `Targeting.raycastEntity(Player, double)`, `lookBlock(Player, double)` | identical (+ `raycastBlock`, `lookPoint`) | OK |
+| E10 | `cone`, `sphere`, `tether(anchor, target, maxLength, strength)`, `surfacePick -> SurfacePick(hitPos, face, placePos)` | cone/sphere/tether identical (+ 5-arg `tether` with slack). `record SurfacePick(BlockPos surface, Direction face, BlockPos adjacent, Vec3 location)`: **`hitPos()` -> `surface()`, `placePos()` -> `adjacent()`** | **renamed** - Tasks 11, 12 |
+| E11 | `VfxSpec.Emitter(VfxSpec.Shape, Vec3, Vec3, double radius, ResourceLocation, int, int, float, float, float, VfxRamp, int light)`; `VfxSpec.Shape` | `VfxSpec.Emitter(EmitterShape shape, Vec3 origin, Vec3 axis, float radius, float halfAngleDegrees, ResourceLocation sprite, int baseCount, int lifetimeTicks, float scale, float speed, float turbulence, VfxRamp ramp, float emissive)`; shape enum is **`primitive.EmitterShape { POINT, LINE, CONE, SPHERE, RING }`**; CONE spreads by `halfAngleDegrees` (radius = origin jitter); `emissive` 0..1 float replaces `int light`. Compact ctor validates (baseCount 0..512, lifetime 1..400, radius 0..1024, finite vectors) and throws. Builders: `VfxSpec.builder()`, `Emitter.point/line/cone/sphere/ring(...)...build()`. `Ribbon(List<Vec3>, float width, int lifetime, VfxRamp, float brightness)` 5-arg ctor exists (6th component `anchorTrailTicks`), `Ribbon.arc(from, to, lift, n)` helper; width <= 16, brightness <= 4 | **changed** - Task 5 `WaterVfx` factories |
+| E12 | `VfxRamp` constants built from `ColorRamp`, accessor `colorRamp()` | enum ctor **`(int wireId, ColorRamp)`**, accessor **`ramp()`**, `wireId()`, `byWireId(int)`. Existing ids FIRE 0, BLUE_FIRE 1, LIGHTNING 2, SMOKE 3. `VfxRampTest` checks every ramp is well formed, starts/ends alpha 0, unique ids | **changed** - Task 5 |
+| E13 | `VfxEmitter.start(VfxSpec) -> VfxHandle` (`update`, `stop`); `ServerVfxEmitter.forEntity(Entity, ResourceLocation)` | identical, plus `startAnchored(spec)` (offset space), `VfxHandle.id()/isStopped()`, `forEntity(Entity, @Nullable ServerPlayer owner, ResourceLocation)`. Sustained effects expire after 10 s without `update`. `AbilityContext.vfx()` = `new ServerVfxEmitter(player, abilityId)`; its `play` during `tryCast` is flagged **castStart** (client routes it through `CastAnimations.onCast`: if the ability has a RELEASE clip bound it plays the clip and delays the spec by the strike time; with no clip it draws at once) | OK (+ owner overload) |
+| E14 | `ClientVfxHandler` method resolving a sprite id to `ParticleOptions` | `private static ParticleOptions optionsFor(VfxSpec.Emitter e)`: `VfxSpec.FLAME_EMBER` -> `vfx.FlameParticleOptions`; else a registered vanilla `SimpleParticleType`; else error-logged once and skipped | name + param `e` - Task 5 |
+| E15 | regen line shape | **shape 2** (foundation only): `state.chi().tick(0.25f, 1.0f); // element multipliers arrive with Task 8's conditions` (`BenderCapability` line 77). On the 1D branch tip (not merged here) 1D Task 4 turns it into `if (state.getElement() == Element.FIRE) { FireChiSampler.tickRegen(player, state.chi()); } else { state.chi().tick(0.25f, 1.0f); }` | Task 6 uses shape 2 |
+| E16 | `VfxSpecCodec.encode(VfxSpec, FriendlyByteBuf)` / `decode(FriendlyByteBuf)` | **`VfxSpecCodec.write(FriendlyByteBuf, VfxSpec)` / `read(FriendlyByteBuf)`** | **renamed** - Task 5 test |
+| F5 harness | `gametest/AbilityGameTestSupport` | `buildFloor`, `freshFireState(tier, families...)` (sets MASTER, learns roots, **equips the first**, then sets tier), `cast` (= `tryCast`), `spawnCaster`, `newDetachedServerPlayer`, `newNetworkedServerPlayer`, `fakeContext`, `containProjectilesOf(helper, player)` (a level-tick listener discards the player's `FireProjectileConstruct`s once they leave the test's X/Z footprint, milestone M2) | reuse - Tasks 3, 8 |
+| other 1D | - | `ability/CastRules` (pure: `Refusal {NONE, NOT_A_BENDER, NOT_LEARNED, NOT_EQUIPPED, ON_COOLDOWN, WRONG_ELEMENT, TIER_TOO_LOW}`, `check`, `clampCharge`, `chiCost`); `entity/fire/FireProjectileConstruct` (R-PROJ template: `Params`, `launch`, `MUZZLE_OFFSET`, swept collision); `primitive/HitTracker`, `primitive/ProjectileMath` (`segmentBoxEntry`, `entityIsNearer`, `lifeTicksFor`, `stepScale`); `registry/FireEntities` (own DeferredRegister); `client/ConstructRenderers` (no-op renderers for fire constructs); animation: `Abilities.ANIMATIONS.register(id, new AnimationClipSet(windup, loop, release, modifier), strikeSeconds)` + `assets/avatarbending/player_animation/*.json`, pattern `ability/fire/FireFistsAnimation` | informational |
+
+### Plan A / B / C rows
+
+| Row | Plan assumed | Real | Verdict |
+|---|---|---|---|
+| `WaterPhase`, `LunarCalendar`, `MeltTimer.meltTicks`, `PhaseChangeRules`, `HeldWaterTracker`, `WaterProfiles.get/save` | as planned | identical | OK |
+| `LunarEclipseSchedule.isEclipse(long)` | the only form | also `isEclipse(long, int periodFullMoons)`; Plan A uses the configured period `WaterConfig.eclipsePeriod()` | use the 2-arg form everywhere (or `WaterChiSampler.negatedNow(player)`) |
+| `WaterChiConditions.Inputs` (11 components), `costMultiplier`, `constructScale` | as planned | identical; also `negated(Inputs[, period])`, `constructScale(Inputs, period)`. Plan A ledger: `costMultiplier` ignores the eclipse (gate the eclipse first) | OK |
+| `WaterSourceRules` | `SourceKind`, `SourceReport(kinds, nearestDistance)`, `canDraw(String family, report)` | identical; `SourceKind {WATER_SOURCE, FLOWING_WATER, ICE, SNOW, CAULDRON, RAIN, WATER_SKIN, PLANT, CONDENSATION}`; `canDraw` accepts a namespaced OR bare family root | OK |
+| `WaterPassives.allowedWhileArmsBound(String)` argument | bare name | accepts namespaced or bare (strips through `WaterIds.path`) | OK |
+| `WaterPassives.emotionalAccuracyPenalty(float)` unit | 0..1 fraction (WaterCast multiplies by 12) | **returns DEGREES (0..12)** | **drop the `* MAX_SPREAD_DEGREES` in Task 6 `WaterCast`** (else spread reaches 144 deg) |
+| `WaterEditRules` | `Target`, `Action`, `onWater/onFreeze/onMelt` | `Target {FIRE, FARMLAND, DIRT, WATER_SOURCE, ICE, SNOW_LAYER_SPOT, WATERLOGGABLE, OTHER}`, `Action {EXTINGUISH, HYDRATE, MUD, FREEZE, MELT, LAY_SNOW, WATERLOG, NONE}`; Plan A ledger: LAY_SNOW needs a cold-biome gate in the caller | OK |
+| `WaterProfile` beans | `isBloodbender`, `get/setEclipseStrippedUntilDay`, `get/setPushPullWindowUntil` | identical; also `pushPullWindowOpen(long gameTime)`, `isStripped(long day)` | OK |
+| `WaterSourceScanner.scan(ServerPlayer, int)` | as planned | identical (`MAX_RADIUS` 8, `cached`, `WATER_SKIN_ID`); CONDENSATION is reported in every non-ultrawarm dimension (not only open air); PLANT by block class | OK |
+| `WaterChiSampler` | `inputsFor`, `tick`, 0.2/tick | identical (`tick(player, chi, ticksElapsed)`, `BASE_REGEN_PER_TICK = 0.2f`), plus `negatedNow`, `lunarDayTime(level)`, `costMultiplierFor`, `constructScaleFor` | OK |
+| `WaterConfig.BLOODBENDING_ENABLED`, `MAX_WATER_EDITS_PER_CAST` | fields | fields exist; **use the safe accessors `WaterConfig.bloodbendingEnabled()`, `maxWaterEditsPerCast()`, `eclipsePeriod()` in production code** (they work before the server config loads); GameTests that toggle still use `BLOODBENDING_ENABLED.set(...)` | amend Tasks 4, 6, 16 |
+| `WaterRegistries.register(IEventBus)`, `WaterEntities.ENTITIES` | as planned | identical | OK |
+| `WaterSounds` `water.*` events (Plan B) | registered | **Plan B is NOT on this branch**: `WaterSounds.SOUNDS` is empty and `sounds.json` has no `water.*` ids. `WaterSoundCues` falls back to vanilla by design | hero-cue GameTest deferred (Task 3) |
+| `item/water/WaterSkinItem` (Plan B) | exists | **absent** | seam (ruling R-T1-2) |
+| `block/water/WaterBendingTarget` (Plan C) | exists | **absent** | Plan D creates the contract interface (R-T1-2) |
+| `worldgen/water/SpiritOasisRite` (Plan C) incl. `arm` | exists | **absent** | seam (R-T1-2); rite tests deferred |
+
+### Task 1 rulings
+
+- Ruling R-T1-1: one merge of `04408c3` covers master too (master `b140d36` is an ancestor of `04408c3`); no separate master merge — cost if wrong: none (master-included check passes on HEAD).
+- Ruling R-T1-2: Plans B and C are not implemented on this branch, but Plan D runs now. Plan D therefore (a) creates `src/main/java/com/avatarbending/block/water/WaterBendingTarget.java` verbatim from the architecture contract (`void onWaterBending(ServerLevel, BlockPos, ServerPlayer, WaterPhase)`), which Plan C later implements and must not recreate; (b) routes the water skin and the Spirit Oasis rite through a new `ability/water/WaterPlanHooks` with settable static hooks (same pattern as Plan A's `WaterChiSampler.setNorthernWarriorSetCheck`): `skin` = {`int charges(ItemStack)`, `boolean consume(ItemStack, int)`, `void fill(ItemStack, int)`, `int maxCharges()`} defaulting to "no charges / false / no-op / 8", `rite` = {`boolean isRiteArmed(ServerLevel, ServerPlayer)`, `void completeCounter(ServerLevel, ServerPlayer)`} defaulting to "false / no-op"; Plan B and Plan C each install theirs with one line. Tests that need a registered target block, a skin with charges, an armed rite or a registered hero sound are **deferred** (listed per task below) and become acceptance tests of Plan B / C — cost if wrong: two one-line hook installs later; the deferred tests must actually be added by B/C.
+- Ruling R-T1-3: the R-D2 "unlearned" allowance is implemented as a pure overload `CastRules.check(BenderState, Ability, boolean waiveFamily)` that skips only `NOT_LEARNED` and `NOT_EQUIPPED` (the 2-arg form delegates with `false`), so the rite cast still gets the cooldown, element and tier checks — cost if wrong: one more ledgered touch of a 1D-owned pure file.
+- Ruling R-T1-4: water's `VfxRamp` wire ids are 16-20 (block 16-31 reserved for water) so Earth / Air / later Fire appends starting at 4 never collide in the six-plan merge — cost if wrong: none (ids only need to be unique).
+- Ruling R-T1-5: the water harness builds casters with `AbilityGameTestSupport.newNetworkedServerPlayer(h)` (gets 1D's containment registration) and its `cast(...)` equips the cast's family root before `tryCast` (1D m7 refuses any cast of a non-equipped family) — cost if wrong: a test that wants to observe `NOT_EQUIPPED` must call `AbilityCaster.tryCast` directly.
+- Ruling R-T1-6: in Task 8 widen `AbilityGameTestSupport.cullStrays` from `FireProjectileConstruct` to `BendingConstruct` (one type token, ledgered gametest-code touch) so stray water projectiles cannot hit neighbouring tests (1D milestone M2) — cost if wrong: a construct deliberately sent outside its own test footprint is culled (none planned).
+- Ruling R-T1-7: `WaterConstruct` drops its parallel owner fields and uses 1D's `owner()` / `isOwner` / `ownerId()` — 1D's `owner()` already prefers the live reference, which is what the plan's `boundOwner` existed for, and `ownerId()` would otherwise be silently overridden — cost if wrong: if 1D later drops the live reference, re-add a bound field.
+- Ruling R-T1-8: the solar-eclipse day the harness must avoid is `Math.floorMod(day, 100) == 60` (1D Tasks 3-5 ruling, `SolarEclipseSchedule.ECLIPSE_DAY_OFFSET`), not `day % 100 == 0` — cost if wrong: none for water batches (separate batches), cosmetic otherwise.
+- Ruling R-T1-9: ruling P-2 ("no animation wired") is superseded by the controller's 2026-10-02 instruction (as 1D's R-ANIM-NOW): abilities' animations follow the WATER section of `docs/superpowers/specs/2026-10-02-animation-pose-reference.md`. Each ability task below carries its pose mapping; the wiring itself (clip JSON + `Abilities.ANIMATIONS.register` from `WaterAbilities`) is done when the controller dispatches it, not by Task 1 — cost if wrong: the mapping notes are unused.
+
+### Flags: things that are unrunnable or unreachable as written
+
+1. **Plans B and C absent** (see R-T1-2): as written, Task 3's hero-cue GameTest fails; Task 4's `WaterBendingTarget` import and GameTest, Task 6's `WaterSkinItem` / `SpiritOasisRite` imports, Task 10/15 skin-refill assertions and Task 14's rite tests do not compile or cannot pass. Apply the per-task amendments.
+2. **R-D2 is unreachable from a real client.** `KeyBinds` only ever sends `Abilities.REGISTRY.resolve(equipped, variant)`, `CBeginChargePacket` and `CastRules` require the cast's family to be the equipped one, and an unlearned family cannot be equipped. So a player who has not learned Phase Change can never send `phase_change_counter`; only GameTests (direct `tryCast`) reach the allowance. Needs a design decision before Task 14 (e.g. Plan C's rite arming temporarily teaches + equips Phase Change, or the server maps the armed player's MODIFIER cast of any water family to the counter). Not decided here.
+3. Task 6 Step 2's hook text edits lines that do not exist in the real `tryCast` (rewritten under Task 6).
+4. Task 6 `WaterCast` multiplies an already-in-degrees penalty by 12 (fixed under Task 6).
+5. Task 5's `VfxRamp` append, `VfxSpec.Shape`, `VfxSpec.Emitter` arity and the codec method names do not compile as written (fixed under Task 5).
+6. Task 7's `spawn`/`configure` calls do not compile and its `ownerId()` silently overrides the engine's (fixed under Task 7).
+
+### Animation: what the WATER section of the pose reference says (apply in the ability tasks)
+
+Global: the WS-1 Beginning Posture is the neutral/ready pose for every water ability; the rig has
+**no elbow bend** (section 0.3), so every elbow angle is approximated with shoulder pitch/roll; follow
+`ability/fire/FireFistsAnimation` for authoring and register clips with `Abilities.ANIMATIONS`.
+Section 5.1 mapping and the water discrepancies the doc records:
+
+| Task | Ability | Windup / release / recover (doc 5.1) | Discrepancy or limit the doc notes |
+|---|---|---|---|
+| 8 | #1 Stream the Water | WS-1 figs 1-3 / fig 3 hold / fig 4 | Spec ties Pakku's title-card pose to the Beginning Posture; the still (WA-1) is a deep-stance arc closer to fig 7 / Water Cloak. Key Stream from the scroll WS-1 (standing, narrow), not the title still. The "palms turn over and draw back to the belly" half is not visible (I). |
+| 8 | #2 Water Bullet | WS-8 fig 21 / fig 22 / - | Strongest mapping, matches spec. Optional (I): WS-7 Press as the hold-L "compress" beat; no spec cite. |
+| 9 | #3 Water Whip | WS-6 fig 17 / fig 18 / fig 16 | Matches spec. |
+| 9 | #3 shift water kick | WS-3 fig 8 / 9 / 10 | Spec cites Korra's pro-bending kick; scroll fig 9 (stream driven off the foot) is a better canon anchor. Keep the D6 label; change the animation anchor to WS-3. |
+| 9 | #4 Water Shield | WS-2 fig 5 / figs 6-7 / - | Spec's "70% weight on the rear leg" is fig 5 (the setup); the finished Ward-off is **front-weighted**. |
+| 10 | #5 Ice Claws | - / WA-4 (hand only) / - | Weak: only splayed fingers before the face are sourced; the spec's "chamber at the hips" is not visible anywhere. |
+| 10 | #10 Ice Breath | none | No image: do not invent; the spec's "zero arm motion" stays a design choice (comment it). |
+| 11 | #6 Water Cloak | WA-3 (arms overhead) / WA-7, WA-8 / - | Partial. |
+| 11 | #7 Ice Spear | WS-3 fig 8 / 9 / 10 | Strongest. |
+| 12 | #8 Ice Prison | WS-5 low sweep / WS-5 push / - | Two-hand split is the real posture; the scroll shows only the pushing arm clearly. |
+| 12 | #9 Ice Sled | WS-4 fig 11 / skim / - | Rig limit: needs hip and knee flexion; a rigid-leg skeleton needs a 4-6 px body drop plus bends. |
+| 13 | #11 Water Spout | none | No image. |
+| 13 | #12 Water Rings | WA-3 / WA-6 / - | Partial. |
+| 14 | #13 Phase Change | WS-2 -> WS-4 -> WS-5 | Consistent with the spec order; the "rising Ward-off" beat ends front-weighted (same note as #4); the WS-4 beat has the Ice Sled rig limit. |
+| 15 | #14 Healing | WA-5 / - / - | Partial: palms open, slow circular strokes. |
+| 15, 16 | #15 Plantbending, #16 Bloodbending | none | No image; comment the spec description, do not invent. |
+
+---
+
 ### Task 1: Merge Plan 1D's foundation, reconcile engine names, re-baseline
+
+- Amendment (Task 1, DONE 2026-10-02): merged commit `04408c3` (not the branch tip; it already contains master `b140d36`) as `7a2eaf7`. Baseline: unit 539 (448 + 91 water), GameTests 106/106 (71 + 35 water), `ClientBoundaryTest` ran with 0 failures/0 skipped. Reconciliation, rulings R-T1-1..9 and flags are in "Task 1 reconciliation (authoritative)" above; Step 6's table is filled in there. Precondition note: Plans B and C are NOT on this branch (only Plan A) - see ruling R-T1-2.
 
 **Files:**
 - Modify (merge): whatever `git merge phase-1d-fire-abilities` touches
@@ -305,6 +415,8 @@ controller's to commit).
 ---
 
 ### Task 2: The water roster table and the pure cast-gate rules
+
+- Amendment (Task 1): no engine renames. `WaterSourceRules.canDraw` and `WaterPassives.allowedWhileArmsBound` accept namespaced or bare ids. Plan A's `WaterChiConditions.costMultiplier` ignores the eclipse, so `decide` must keep the eclipse denial first (it does).
 
 The contract's "Ability ids" table and spec 2.1's gates (lunar eclipse, arm dependence, water source
 proximity, bloodbending 2.3, push and pull, lunar attunement cost) as pure, JUnit-tested logic. Every
@@ -783,6 +895,14 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 
 ### Task 3: `WaterDamage`, `WaterSoundCues`, and the water GameTest harness
 
+- Amendment (Task 1): `WaterDamage` is correct as written (E1 identical).
+- Amendment (Task 1, R-T1-5): `WaterGameTestSupport.caster` builds the player with `AbilityGameTestSupport.newNetworkedServerPlayer(h)` and then `moveTo(...)` (still never added to the level), so 1D's projectile containment is registered for it.
+- Amendment (Task 1, R-T1-5): `water(...)` must follow `AbilityGameTestSupport.freshFireState`: `setTier(MASTER)`, `learn(rootId, WATER, MasteryTier.NOVICE)` for each family (fail the setup on any result other than `LEARNED`), `equip` the first family, then `setTier(tier)`. As written, learning a family above `tier` silently fails.
+- Amendment (Task 1, R-T1-5): `cast(...)` equips the family root first: `state.equip(WaterAbilityIds.id(WaterAbilityIds.familyOf(name).root()));` then `AbilityCaster.tryCast(...)`. 1D's `CastRules.check` refuses `NOT_EQUIPPED` for any family that is not the equipped one (m7); `equip` returns false for an unlearned family, so "not learned" tests still refuse.
+- Amendment (Task 1, R-T1-8): in `ordinaryDayTime/eclipseTime/fullMoonTime` replace `day % 100 != 0` with `Math.floorMod(day, 100) != 60` (1D's solar eclipse is day 60 of each 100). Use `LunarEclipseSchedule.isEclipse(t, WaterConfig.eclipsePeriod())`.
+- Amendment (Task 1, R-T1-2): Plan B is absent, so `heroCuesResolveToPlanBWaterSounds` cannot pass. Do not add it now; add instead `unregisteredCueFallsBackToVanilla` (asserts `WaterSoundCues.resolve(Cue.RELEASE) == SoundEvents.PLAYER_SPLASH` while `avatarbending:water.release` is unregistered; break-to-red: return `null`/another event). The hero test moves to Plan B's acceptance. Step 7's GameTest count is "baseline 106 + 2".
+- Amendment (Task 1): `en_us.json` currently ends with `"entity.avatarbending.fire_projectile": "Fireball"` - add the comma there.
+
 1D Amendment 1 / ruling R-B established that bending damage must be its own data-driven damage type
 (`FireDamage`, committed in `ea4e88c`, is the pattern — row E1). Water is not fire, and it is not
 drowning or freezing either: **ruling R-D4** — `avatarbending:water_bending` joins **no** vanilla
@@ -1246,6 +1366,10 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 ---
 
 ### Task 4: `WaterWorldEdit` on 1D's corrected routine, and restart-safe ice melting (D2)
+
+- Amendment (Task 1, E8): widen ONLY the two modifiers in `primitive/FireWorldEdit.java` (`private static boolean place(` ~line 217, `private static boolean breakBlock(` ~line 267) to `public`. The real signatures are `place(ServerLevel, ServerPlayer actor, BlockPos, Direction face, BlockState state, BlockEditBudget)` (face BEFORE state) and `breakBlock(ServerLevel, ServerPlayer actor, BlockPos, BlockState state, BlockEditBudget)` (the CURRENT state, no face). Rewrite every call in `WaterWorldEdit`: `FireWorldEdit.place(level, actor, pos, X, face, budget)` -> `FireWorldEdit.place(level, actor, pos, face, X, budget)`; `FireWorldEdit.breakBlock(level, actor, pos, budget)` -> `FireWorldEdit.breakBlock(level, actor, pos, level.getBlockState(pos), budget)`. Pre-checks use the public `FireWorldEdit.canEdit(level, pos)`. Drop suppression (R-NODROP, pos +/-1) and the "vetoed edit is not refunded" budget rule come with the routine; do not re-implement them. Melting ice in an ultrawarm dimension: `FireWorldEdit.meltIce` already evaporates through the break routine.
+- Amendment (Task 1): `budget(...)` uses `WaterConfig.maxWaterEditsPerCast()` (safe before the config loads), not `MAX_WATER_EDITS_PER_CAST.get()`. Plan A carry: `LAY_SNOW` needs a cold-biome gate in the caller.
+- Amendment (Task 1, R-T1-2): Plan C is absent. Create `src/main/java/com/avatarbending/block/water/WaterBendingTarget.java` in this task, verbatim from the architecture contract: `public interface WaterBendingTarget { void onWaterBending(ServerLevel level, BlockPos pos, ServerPlayer bender, WaterPhase phase); }` (Plan C implements it later and must not recreate it). The GameTest `waterBendingTargetIsNotifiedNotEdited` needs a registered implementing block, so it is deferred to Plan C; ledger it.
 
 Master spec 5.4, water row: "picks up and places real water source blocks; freezes water to ice and
 ice back to water; waterlogs blocks; extinguishes fire; hydrates farmland and turns dirt to mud; lays
@@ -2078,6 +2202,13 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 
 ### Task 5: Water VFX — greyscale droplet sprite, blue ramps, and the one `VfxSpec` builder
 
+- Amendment (Task 1, E12, R-T1-4): `VfxRamp`'s constructor is `(int wireId, ColorRamp)`, so the append is `WATER(16, com.avatarbending.primitive.water.WaterRamps.WATER), ICE(17, ...ICE), VAPOR(18, ...VAPOR), HEALING(19, ...HEALING), BLOOD(20, ...BLOOD);` (replace `SMOKE(...)`'s `;` with `,`). The accessor is `ramp()`, not `colorRamp()`: in `WaterDropParticle` use `options.rampEnum().ramp()`. 1D's `VfxRampTest` will cover the new ramps (well-formed, alpha 0 at both ends, unique ids).
+- Amendment (Task 1): `WaterDropOptions` carries the ramp as its WIRE ID (`ramp.wireId()` / `VfxRamp.byWireId(id)`, unknown id -> `WATER`), never `ordinal()` / `values()[i]`, because other elements append ramps. Model the record, `CODEC`, `DESERIALIZER` and bounded decode on 1D's `vfx/FlameParticleOptions` (same common-side package).
+- Amendment (Task 1, E14): the interpreter method is `private static ParticleOptions optionsFor(VfxSpec.Emitter e)` in `client/vfx/ClientVfxHandler`; insert as its first statements `ParticleOptions rampSprite = RampSpriteFactories.create(e.sprite(), e.ramp(), e.scale(), e.lifetimeTicks()); if (rampSprite != null) return rampSprite;`.
+- Amendment (Task 1, E16): `WaterVfxCodecTest` uses `VfxSpecCodec.write(buf, spec)` and `VfxSpecCodec.read(buf)`.
+- Amendment (Task 1, E11): in `WaterVfx` the shape type is `com.avatarbending.primitive.EmitterShape` (`EmitterShape.LINE/SPHERE/CONE/RING`; there is no `VfxSpec.Shape`). The private factory becomes `emitter(EmitterShape shape, Vec3 origin, Vec3 axis, float radius, float halfAngleDegrees, int baseCount, int lifetimeTicks, float scale, float speed, VfxRamp ramp)` -> `new VfxSpec.Emitter(shape, origin, axis, radius, halfAngleDegrees, SPRITE, clampedCount, lifetimeTicks, scale, speed, 0.02f, ramp, 0f)` (`emissive` 0 = lit by the world; water is not a light). Pass `halfAngleDegrees = 0` except for `cone`, which passes its half angle and a small origin jitter radius (e.g. 0.1f) instead of the end radius. Cast `double` radii to `float`. The record validates and THROWS on out-of-range values (baseCount 0..512, lifetime 1..400; ribbon width <= 16, brightness <= 4), so keep the clamps. The 5-argument `VfxSpec.Ribbon(points, width, lifetime, ramp, brightness)` exists; `VfxSpec.Ribbon.arc(from, to, lift, n)` may replace the local `arc`.
+- Amendment (Task 1, E13): `emitterFor(Entity)` stays only for non-construct anchors and becomes `ServerVfxEmitter.forEntity(anchor, owner, abilityId)`; constructs use their own `vfx()` (Task 7).
+
 Master spec 6 layer 1-2 via Plan 1D's generic emitter (ruling R-VFX, Amendments A-E): water gets
 ONE new particle, `avatarbending:water_drop` — a greyscale soft droplet/mist sheet (Amendment C's
 lesson: no colour baked into the sprite) tinted entirely by the ramp the emitter carries
@@ -2756,6 +2887,18 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 ---
 
 ### Task 6: The water cast path — `CastGates` hook, gates, per-cast power, the ability base, chi wiring
+
+- Amendment (Task 1, E2, R-T1-3): Step 2 is replaced. The real `tryCast` has no `hasLearned` line and no `cost` line. Make exactly these edits and ledger them:
+  (a) add to the pure `ability/CastRules` an overload `public static Refusal check(BenderState state, Ability ability, boolean waiveFamily)` that skips ONLY the `NOT_LEARNED` and `NOT_EQUIPPED` checks when `waiveFamily` is true; the existing 2-arg `check` delegates with `false`; add JUnit cases (waived unlearned cast still refused on cooldown/element/tier; not waived -> `NOT_LEARNED`/`NOT_EQUIPPED`);
+  (b) in `AbilityCaster.tryCast` replace `if (CastRules.check(state, ability) != CastRules.Refusal.NONE) return false;` with `if (CastRules.check(state, ability, CastGates.permitsUnlearned(player, state, ability)) != CastRules.Refusal.NONE) return false;`;
+  (c) directly before the chi spend insert `CastGates.Verdict verdict = CastGates.check(player, state, ability, charge); if (!verdict.allowed()) return false;` (after `float charge = CastRules.clampCharge(rawCharge);`);
+  (d) change the spend to `if (!state.chi().spend(CastRules.chiCost(ability, charge) * verdict.costMultiplier())) return false;` and insert `verdict.onCommit().run();` on the next line. Leave `AnimationSync.openCast/closeCast` and the `player.connection != null` sync guard untouched. The break-to-red step (remove `if (!verdict.allowed()) return false;`) still applies.
+- Amendment (Task 1): `WaterCast.power`: `WaterPassives.emotionalAccuracyPenalty(hp)` already returns DEGREES (0..12); drop `* MAX_SPREAD_DEGREES` (as written the spread reaches 144 degrees). Remove the "0..1 fraction" comment.
+- Amendment (Task 1): `WaterCastGate` and `WaterCast.eclipseNow` use `LunarEclipseSchedule.isEclipse(dayTime, WaterConfig.eclipsePeriod())` and `WaterConfig.bloodbendingEnabled()` (safe accessors), matching Plan A's sampler.
+- Amendment (Task 1, R-T1-2): Plan B/C are absent. Create `ability/water/WaterPlanHooks` (skin + rite hooks, see the ruling) and have `WaterSources.findSkin/consumeSkinCharge/fillSkin` and `WaterCastGate.permitsUnlearned` call it instead of importing `item.water.WaterSkinItem` / `worldgen.water.SpiritOasisRite`. Skin detection by item id (`WaterSourceScanner.WATER_SKIN_ID`) stays. Any Task 6 GameTest that needs skin charges or an armed rite is deferred (ledger it).
+- Amendment (Task 1): `Abilities.bootstrap` at `04408c3` has no `FireAbilities` hook yet; put `com.avatarbending.ability.water.WaterAbilities.registerAll(REGISTRY);` immediately before `bootstrapped = true;` (after the Fire Fists `ANIMATIONS.register(...)`). When 1D's later `FireAbilities.bootstrap(REGISTRY, ANIMATIONS);` merges in, keep both lines.
+- Amendment (Task 1, E15): apply shape 2 (foundation only). When 1D Task 4 later merges, its line is `if (state.getElement() == Element.FIRE) { FireChiSampler.tickRegen(player, state.chi()); } else { state.chi().tick(0.25f, 1.0f); ... }`; the merged result must be `if (WATER) {...} else if (FIRE) {...} else {...}`.
+- Amendment (Task 1): every GameTest that casts a family other than the first learned one relies on the harness `cast` equipping it (Task 3 amendment). Flag 2 (R-D2 unreachable from a real client) applies to `permitsUnlearned`.
 
 Spec 2.1's gates must refuse a cast BEFORE chi is spent and change what it costs, so they belong in
 the one server cast path, Plan 1D's `AbilityCaster.tryCast` (row E2, ruling R-CAST). **Ruling R-D1:**
@@ -3509,6 +3652,13 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 
 ### Task 7: `WaterConstruct` — the phase-changing water mass on 1D's `BendingConstruct`
 
+- Amendment (Task 1, E6): `BendingConstruct.spawn` is `spawn(ServerLevel, EntityType<T>, ServerPlayer owner, ResourceLocation abilityId, Vec3 pos, int lifeTicks, Consumer<? super T> beforeAdd)` (6-arg form without `beforeAdd` too). Add a `ResourceLocation abilityId` parameter to `WaterConstruct.spawnFor` (callers pass `ctx.abilityId()`), and set brittleness, size and phase inside `beforeAdd` so the entity joins the level with them.
+- Amendment (Task 1, E6): `transferTo` calls `configure(newOwner, abilityId(), Math.max(life, 40))`.
+- Amendment (Task 1, R-T1-7): delete `waterOwnerId`, `boundOwner`, `bindOwner`, the `ownerId()` method (the base already declares `public UUID ownerId()`; the plan's version would silently override it) and the `WaterOwner` NBT key (the base saves `Owner`). `waterOwner()` becomes `return owner();` (1D's `owner()` returns the live reference first, so detached GameTest players resolve). `isOwnedBy(Entity e)` becomes a public alias `return isOwner(e);`. `remove(...)`/`transferTo` read the previous owner from `ownerId()`.
+- Amendment (Task 1, E13): sustained VFX use the construct's own emitter: `vfx = vfx().start(spec)` (BendingConstruct's protected `vfx()`, which also reaches the owner when the owner is not tracking the entity), not `WaterVfx.emitterFor(this)`. Call it before `discard()`. The 2-tick update cadence satisfies the 10 s lease.
+- Amendment (Task 1): hits on living targets go through `damageOnce(target, amount, damageSource())` (or `damageOnce(parent, part, ...)` for multi-part creatures, or `hitOnce(box, amount, source)` for sweeps) and every side effect of a hit (knockback, slowness, freeze ticks, `clearFire`) is gated on the boolean it returns - 1D milestone M1: a refused hit does nothing. Applies to every construct in Tasks 8-16.
+- Amendment (Task 1): `EntityType.Builder.clientTrackingRange(...)` is in CHUNKS. Use `4` (64 blocks, as 1D's `fire_projectile`) for every water construct type in Tasks 7-16, not `64`. Base defaults to know: noGravity on, not pickable/pushable/attackable, never changes dimension. Water renderers stay in `client/water/WaterConstructRenderers`; do not edit 1D's `client/ConstructRenderers`.
+
 Water spec 2 "The phase-change rule": every ability that produces a body of water accepts R to
 freeze it; frozen constructs are hard and persistent, liquid ones fast and controllable. Master spec
 5.4 "Construct" tier: a real server entity rendered with a block model. `WaterConstruct` extends
@@ -4107,6 +4257,10 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 ---
 
 ### Task 8: #1 Stream the Water and #2 Water Bullet (+ the water projectile construct)
+
+- Amendment (Task 1, R-T1-6): widen `AbilityGameTestSupport.cullStrays` from `FireProjectileConstruct` to `BendingConstruct` (one type token; ledger it as a gametest-code touch) so a missed water projectile cannot fly into a neighbouring test (1D milestone M2).
+- Amendment (Task 1): `WaterProjectileConstruct` should match 1D's projectile template `entity/fire/FireProjectileConstruct` behaviour (R-PROJ): exclude the owner AND the owner's vehicle/passengers from hits (m2), hit multi-part creatures through their parts with `damageOnce(parent, part, ...)`, gate knockback/slowness/freeze/`clearFire` on the hit landing (M1), spawn at a muzzle offset with a wall-clip guard (`FireProjectileConstruct.MUZZLE_OFFSET`, 1D test 4f591eb), and use `ProjectileMath.lifeTicksFor(range, speed, margin)` so it flies exactly its range (m3). `spawnFor` takes `ctx.abilityId()` (Task 7 amendment).
+- Amendment (Task 1, animation, R-T1-9): Stream the Water = WS-1 figs 1-3 / fig 3 hold / fig 4, keyed from the scroll, NOT from Pakku's title-card still (pose doc discrepancy 2: that still is a deep-stance arc). Water Bullet = WS-8 fig 21 -> 22 (strongest); WS-7 Press is an optional hold-L compress beat (inference, no spec cite).
 
 Spec section 2 Novice rows 1-2. Stream draws REAL source blocks into a held mass (5.4), R freezes the
 held mass with the D1 set time, shift returns it to the very blocks it came from. Water Bullet drives
@@ -4733,6 +4887,9 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 ---
 
 ### Task 9: #3 Water Whip and #4 Water Shield (+ the ward construct and push-and-pull)
+
+- Amendment (Task 1): constructs here (ward, razor rings) follow the Task 7 hit / tracking-range amendments; direct `target.hurt(...)` calls from abilities gate their side effects on the returned boolean.
+- Amendment (Task 1, animation): Water Whip = WS-6 fig 17 / 18 / 16. The shift water kick's animation anchor is WS-3 figs 8-10 (pose doc: a better canon anchor than the spec's Korra pro-bending cite); keep the D6 label and name. Water Shield = WS-2 fig 5 -> figs 6-7; the spec's "70% weight on the rear leg" is only the fig 5 setup - the finished Ward-off is front-weighted (pose doc discrepancy 1).
 
 Spec rows 3-4 and passive "push and pull". The whip lashes (reach grows with the hold), R freezes
 the far end around the target and hauls it in (1D `Targeting.tether`, row E10), shift is the water
@@ -5448,6 +5605,10 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 
 ### Task 10: #5 Ice Claws and #10 Ice Breath — the condensation techniques
 
+- Amendment (Task 1, R-T1-2): Plan B is absent - the water-skin refill assertion (`WaterSkinItem.charges` before/after) is deferred to Plan B; `WaterSources.fillSkin` goes through `WaterPlanHooks`.
+- Amendment (Task 1): `VaporCloudConstruct` uses `clientTrackingRange(4)` and the Task 7 hit amendments.
+- Amendment (Task 1, animation): Ice Claws has only WA-4 (splayed fingers before the face) - the spec's "chamber at the hips" is not sourced (weak). Ice Breath has no image: comment the spec's "zero arm motion", do not invent a pose.
+
 Spec rows 5 and 10, passive "water source proximity": away from every source, only these two work,
 via condensation (Plan A's `canDraw`; `WaterCastRules` skips the skin charge for them). Ice Claws is
 close work (claws, darts, a parrying gauntlet); Ice Breath has **zero arm motion**, so it survives
@@ -6077,6 +6238,9 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 
 ### Task 11: #6 Water Cloak and #7 Ice Spear
 
+- Amendment (Task 1, E10): `Targeting.SurfacePick` is `(BlockPos surface, Direction face, BlockPos adjacent, Vec3 location)`: replace `pick.placePos()` with `pick.adjacent()` and, in the break-to-red step, `pick.hitPos()` with `pick.surface()`.
+- Amendment (Task 1, animation): Water Cloak = WA-3 (arms overhead) -> WA-7 / WA-8 (partial). Ice Spear = WS-3 figs 8 / 9 / 10 (strongest).
+
 Spec Adept rows 6-7. The cloak is a held construct riding the bender's shoulders whose tentacles
 auto-parry projectiles and grab hostiles (water rope); R turns it into octopus form — six tendrils
 striking independently; shift freezes the tendril tips into ice spears mid-swing (a phase change of
@@ -6595,6 +6759,10 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 ---
 
 ### Task 12: #8 Ice Prison and #9 Ice Sled
+
+- Amendment (Task 1, E10): in `IceSled.ramp` replace `pick.placePos()` with `pick.adjacent()`.
+- Amendment (Task 1): `IceSledConstruct` inherits noGravity = true from `BendingConstruct`; if the sled relies on vanilla gravity or `move`, call `setNoGravity(false)` in its constructor. It is not pickable; `player.startRiding(sled, true)` (force) is still required.
+- Amendment (Task 1, animation): Ice Prison = WS-5 low sweep (creeping ice) -> WS-5 push (seal). Ice Sled = WS-4 fig 11 -> skim; rig limit: needs hip/knee flexion (4-6 px body drop plus bends).
 
 Spec Adept rows 8-9. Ice Prison is all real blocks: creeping ice races along the ground (freezing
 the water on its path) and locks the target's feet; hold L envelops the target in a sealed ice dome;
@@ -7181,6 +7349,9 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 ---
 
 ### Task 13: #11 Water Spout and #12 Water Rings (+ suspending rain, D7)
+
+- Amendment (Task 1): `WaterSpoutConstruct` / `SuspendedRainConstruct` use `clientTrackingRange(4)` and the Task 7 hit amendments; spout and rain eclipse checks use `LunarEclipseSchedule.isEclipse(t, WaterConfig.eclipsePeriod())`.
+- Amendment (Task 1, animation): Water Spout has no image (comment the spec description). Water Rings = WA-3 -> WA-6 (partial).
 
 Spec Adept rows 11-12. The spout lifts its bender on a coiling pillar whose height is **capped by the
 water actually around them** (canon; `SpoutMath`, rain adds its share); R is the water drill that
@@ -7890,6 +8061,10 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 
 ### Task 14: #13 Phase Change — the mastery verb, counter-phase, and the Spirit Oasis rite finish
 
+- Amendment (Task 1, R-T1-2): Plan C is absent - `SpiritOasisRite.isRiteArmed/completeCounter` go through `WaterPlanHooks.rite`, and `SpiritOasisRite.arm` does not exist. `counterCompletesArmedRite` (the positive rite test) is deferred to Plan C; the "no rite armed -> unlearned counter refused" test stays (default hook = not armed).
+- Amendment (Task 1, flag 2): R-D2's unlearned counter is reachable only through direct `tryCast` (GameTests), not from a real client (the client sends only variants of the equipped family and an unlearned family cannot be equipped). Resolve the design before relying on the rite in play.
+- Amendment (Task 1, animation): Phase Change = WS-2 -> WS-4 -> WS-5, consistent with the spec; the rising Ward-off beat ends front-weighted; the WS-4 beat carries the Ice Sled rig limit.
+
 Spec Master row 13 and 2.2 part two. **D1's other half:** Novice freezing is slow and brittle; Phase
 Change is instant, free-form, mid-flight and applicable to ENEMY constructs. L re-phases every
 construct the bender owns at once (liquid → ice → vapor → liquid), with no re-cast. R is Pakku's
@@ -8197,6 +8372,9 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 ---
 
 ### Task 15: #14 Healing and #15 Plantbending (+ Huu's vine construct, ruling P-8)
+
+- Amendment (Task 1, R-T1-2): Plan B is absent - the "refill the water skin" assertions are deferred to Plan B; skin access goes through `WaterPlanHooks`.
+- Amendment (Task 1, animation): Healing = WA-5 (palms open toward the target, slow circular strokes; partial). Plantbending has no image.
 
 Spec Master rows 14-15. Healing is the one non-weapon: a watery glove that heals the bender (more
 when the hands are in water, and it warms a freezing body — "body temperature control"), R heals a
@@ -8839,6 +9017,9 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 
 ### Task 16: #16 Bloodbending — full moon only, server flag, master resistance
 
+- Amendment (Task 1): production code reads `WaterConfig.bloodbendingEnabled()`; the GameTest that toggles the flag keeps `BLOODBENDING_ENABLED.get()/set(...)` (the server config is loaded in GameTests). `BloodHoldConstruct` uses `clientTrackingRange(4)` and the Task 7 hit amendments.
+- Amendment (Task 1, animation): Bloodbending has no image; comment the spec's "rigid and abrupt" description, do not invent.
+
 Spec Master row 16 and section 2.3 (D3, ruling P-7). Learned only from Hama's scroll (Plan C); this
 task is the technique itself. The hard gates are in `WaterCastRules` (Task 2): the server flag
 `WaterConfig.BLOODBENDING_ENABLED` (off → refused everywhere) and **full moon only**. L seizes one
@@ -9265,6 +9446,8 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 
 ### Task 17: Roster, the eclipse sweep, koi stripping, and the lang file
 
+- Amendment (Task 1): roster tests use the real `AbilityRegistry.familyRoots(Element)` / `resolve(String, AbilityVariant)` (identical to the plan). Lang appends go after the last key (currently fire's `entity.avatarbending.fire_projectile` unless later tasks appended). Eclipse sweep: use the configured period (`WaterConfig.eclipsePeriod()`).
+
 The safety net for the whole plan: every one of the 16 families and all 47 ids is registered with
 the contract's tier, element, family and variant; the MODIFIER/SHIFT chords resolve to the right ids
 (bloodbending's missing shift falls back to its root — 1D R-INPUT); **every variant of every family is
@@ -9552,6 +9735,8 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 ---
 
 ### Task 18: Final verification
+
+- Amendment (Task 1): the engine-touch list in the ledger line also includes the `CastRules.check(state, ability, waiveFamily)` overload (R-T1-3), the `AbilityGameTestSupport.cullStrays` type widening (R-T1-6), and `VfxRamp` ids 16-20 (R-T1-4); the deferred B/C tests (R-T1-2) are listed in the hand-back.
 
 **Files:** none new (ledger only).
 
