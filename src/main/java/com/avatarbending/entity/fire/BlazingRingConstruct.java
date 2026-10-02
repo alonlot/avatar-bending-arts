@@ -39,7 +39,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p><b>Damage</b> is {@code FireDamage.source(level, ring, owner)} (direct entity the ring, causing
  * entity the owner), scaled ONCE at cast time by the caster's {@code FireDamage.scale} and stored
- * on the ring (saved with it), so it still hurts correctly if the owner logs out.
+ * on the ring (saved with it). If the owner is offline the ring hurts nobody and discards itself
+ * (a null causing entity would bypass PvP-off and claim protection).
  *
  * <p><b>Visuals</b> arrive through the VfxSpec seam only: one anchored sustained effect started on
  * the first tick ({@link BlazingRingVfx#suspended}) and stopped on expiry, followed by a collapse
@@ -101,6 +102,14 @@ public class BlazingRingConstruct extends BendingConstruct {
         AABB search = new AABB(cx - reach, cy - BlazingRingMath.RING_HALF_HEIGHT, cz - reach,
                 cx + reach, cy + BlazingRingMath.RING_HALF_HEIGHT, cz + reach);
         ServerPlayer owner = owner();
+        if (owner == null) {
+            // Owner offline: a ring with no attacker must not hurt anyone. Damage with a null causing
+            // entity is not attributed to a player, so it sails past PvP-off, teams and claim mods that
+            // key on the attacker. The ring fizzles out instead of going on as an anonymous hazard.
+            onExpire();
+            discard();
+            return;
+        }
         DamageSource source = FireDamage.source(level, this, owner);
 
         // Two single-pass steps on purpose (see BendingConstruct.hitOnce): the candidate query, then

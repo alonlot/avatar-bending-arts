@@ -411,6 +411,12 @@ public class FireProjectileConstruct extends BendingConstruct {
         // spawn invulnerability, a shield, a claim mod cancelling LivingAttackEvent, Fire
         // Resistance, a fire-immune mob - must not set the target alight, because burning damage
         // has no attacker and would sail past every one of those protections.
+        if (owner == null) {
+            // Owner offline: damage with no causing entity bypasses PvP-off / claim protection, so
+            // an ownerless projectile hurts nobody; it still bursts and ends.
+            conclude(level, target.getBoundingBox().getCenter());
+            return;
+        }
         int hurtFrames = target.invulnerableTime;
         boolean ownFrames = ignoresHurtFrames();
         if (ownFrames) target.invulnerableTime = 0; // this projectile's hit is judged on its own (see hook)
@@ -434,8 +440,9 @@ public class FireProjectileConstruct extends BendingConstruct {
      */
     private void hitThrough(ServerLevel level, List<PierceHit> through) {
         if (through.isEmpty()) return;
-        through.sort(Comparator.comparingDouble(PierceHit::t));
         ServerPlayer owner = owner();
+        if (owner == null) return; // no attacker, no damage (see hitEntity); the disc flies on
+        through.sort(Comparator.comparingDouble(PierceHit::t));
         for (PierceHit pass : through) {
             LivingEntity target = (LivingEntity) resolve(pass.candidate());
             if (damageOnce(target, pass.candidate(), params.damage(), FireDamage.source(level, this, owner))) {
