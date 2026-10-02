@@ -30,6 +30,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.entity.PartEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -61,8 +62,10 @@ import org.jetbrains.annotations.Nullable;
  *       backstop, after {@code life} ticks, or on reaching an unloaded chunk or the world's height
  *       limit, it fizzles and is destroyed.</li>
  * </ol>
- * Excluded from the entity sweep: the owner (by UUID), spectators, dead and non-pickable
- * entities, other constructs, and anything that is not a {@link LivingEntity}.
+ * Excluded from the entity sweep: the owner (by UUID) and everything the owner is riding or
+ * sharing a vehicle with, spectators, dead and non-pickable entities, other constructs, and
+ * anything that is not a {@link LivingEntity}. A multi-part creature (the Ender Dragon) is hit
+ * through the part in the path and counts as one target.
  *
  * <p><b>Visuals</b> go through the VfxSpec seam only ({@link #vfx()}, R-C): the flight is one
  * anchored sustained effect started on the first tick (ember stream, anchor-trail ribbon, held
@@ -198,6 +201,7 @@ public class FireProjectileConstruct extends BendingConstruct {
                 : ProjectileMath.blockHitFraction(from.distanceTo(block.getLocation()), length);
 
         LivingEntity target = null;
+        Entity struck = null;
         double entityT = ProjectileMath.MISS;
         float radius = params.hitRadius();
         AABB motion = new AABB(from, to).inflate(radius);
@@ -207,12 +211,13 @@ public class FireProjectileConstruct extends BendingConstruct {
                     box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
             if (t >= 0 && (entityT < 0 || t < entityT)) {
                 entityT = t;
-                target = (LivingEntity) candidate;
+                struck = candidate;
+                target = (LivingEntity) resolve(candidate);
             }
         }
 
         if (target != null && ProjectileMath.entityIsNearer(entityT, blockT)) {
-            hitEntity(level, target);
+            hitEntity(level, target, struck);
         } else if (blockT >= 0) {
             hitBlock(level, block);
         } else if (level.hasChunkAt(BlockPos.containing(to)) && !level.isOutsideBuildHeight(BlockPos.containing(to))) {
@@ -224,12 +229,36 @@ public class FireProjectileConstruct extends BendingConstruct {
         }
     }
 
-    private boolean canHit(Entity e) {
-        return e instanceof LivingEntity && !(e instanceof BendingConstruct)
-                && e.isAlive() && !e.isSpectator() && e.isPickable() && !isOwner(e);
+    /** The creature a swept candidate belongs to: itself, or for a multi-part entity's part (the
+     *  Ender Dragon's head, body, wings...) the whole creature. */
+    private static Entity resolve(Entity candidate) {
+        return candidate instanceof PartEntity<?> part ? part.getParent() : candidate;
     }
 
-    private void hitEntity(ServerLevel level, LivingEntity target) {
+    /**
+     * Whether the sweep may hit {@code candidate}. A {@link PartEntity} (the Ender Dragon is not
+     * itself pickable; only its parts are in the entity query) is judged by the creature it
+     * belongs to, as vanilla projectiles do (m2b). The owner is never hit, nor is anything the
+     * owner is riding or sharing a vehicle with (m2a): the rider's eye sits just above a mount's
+     * box, so a slightly downward shot would otherwise ignite the owner's own horse on the first
+     * step.
+     */
+    private boolean canHit(Entity candidate) {
+        Entity root = resolve(candidate);
+        if (!(root instanceof LivingEntity) || root instanceof BendingConstruct) return false;
+        if (!root.isAlive() || root.isSpectator() || isOwner(root)) return false;
+        if (!(candidate instanceof PartEntity<?>) && !candidate.isPickable()) return false;
+        return !isOwnersVehicleFamily(root);
+    }
+
+    /** True for the owner's root vehicle and everything sharing it (the mount, a boat's other
+     *  passengers): vanilla {@code Projectile.canHitEntity} excludes the same set. */
+    private boolean isOwnersVehicleFamily(Entity e) {
+        ServerPlayer owner = owner();
+        return owner != null && (e == owner.getRootVehicle() || owner.isPassengerOfSameVehicle(e));
+    }
+
+    private void hitEntity(ServerLevel level, LivingEntity target, Entity struck) {
         ServerPlayer owner = owner();
         // Real fire damage (avatarbending:fire_bending, in minecraft:is_fire), delivered by this
         // fireball (direct) on behalf of the bender (causing). The ignition is gated on the hit
@@ -237,7 +266,7 @@ public class FireProjectileConstruct extends BendingConstruct {
         // spawn invulnerability, a shield, a claim mod cancelling LivingAttackEvent, Fire
         // Resistance, a fire-immune mob - must not set the target alight, because burning damage
         // has no attacker and would sail past every one of those protections.
-        if (damageOnce(target, params.damage(), FireDamage.source(level, this, owner))) {
+        if (damageOnce(target, struck, params.damage(), FireDamage.source(level, this, owner))) {
             target.setSecondsOnFire(params.igniteSeconds());
         }
         Vec3 at = target.getBoundingBox().getCenter();

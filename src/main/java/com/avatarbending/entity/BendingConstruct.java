@@ -200,8 +200,20 @@ public abstract class BendingConstruct extends Entity {
      *         this, exactly as vanilla's {@code SmallFireball} does - a refused hit does nothing.
      */
     protected boolean damageOnce(LivingEntity target, float damage, DamageSource source) {
+        return damageOnce(target, target, damage, source);
+    }
+
+    /**
+     * {@link #damageOnce(LivingEntity, float, DamageSource)} for a multi-part target: the dedup is
+     * keyed on {@code target} (the whole creature, so hitting its head and then its body is still
+     * one hit), but the damage is dealt to {@code struck}, the part that was actually in the way.
+     * An Ender Dragon only takes damage through its {@code EnderDragonPart}s: its own
+     * {@code hurt(DamageSource, float)} always refuses. For an ordinary entity pass it twice (or
+     * use the three-argument overload).
+     */
+    protected boolean damageOnce(LivingEntity target, Entity struck, float damage, DamageSource source) {
         if (!hitTracker.tryHit(target.getUUID())) return false;
-        return target.hurt(source, damage);
+        return struck.hurt(source, damage);
     }
 
     /** Moves with vanilla collision ({@link Entity#move}); for constructs that glide along
