@@ -24,6 +24,8 @@ public class AvatarBending {
         com.avatarbending.vfx.VfxConfig.register();
         // Plan 4A (air) hooks - keep contiguous for merges.
         modBus.addListener(com.avatarbending.core.air.AirCapability::registerCapabilities);
+        com.avatarbending.registry.AirBlocks.BLOCKS.register(modBus);
+        com.avatarbending.registry.AirItems.ITEMS.register(modBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
