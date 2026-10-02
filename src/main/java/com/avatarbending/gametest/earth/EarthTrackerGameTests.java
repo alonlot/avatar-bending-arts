@@ -14,6 +14,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
@@ -75,6 +76,33 @@ public class EarthTrackerGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void aTeleportAwayFromAHostileIsNotFleeing(GameTestHelper helper) {
+        EarthTestPlayers.floor(helper, Blocks.STONE);
+        helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 1, 0));
+        ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
+        fill(p);
+        // 8 blocks straight away from the zombie (+z) in one tick: still within the 16 block threat radius.
+        p.moveTo(p.getX(), p.getY(), p.getZ() + 8.5, 0f, 0f);
+        EarthPlayerTracker.tickPlayer(p);
+        helper.assertTrue(!EarthPlayerTracker.jing(p).fleeing(), "a one-tick jump is a teleport, not a flight");
+        helper.assertTrue(EarthPlayerTracker.jing(p).value() > 0.9f,
+                "a teleport must not empty a full Jing meter, was " + EarthPlayerTracker.jing(p).value());
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void deathEmptiesJing(GameTestHelper helper) {
+        EarthTestPlayers.floor(helper, Blocks.STONE);
+        ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
+        fill(p);
+        helper.assertTrue(EarthPlayerTracker.jing(p).full(), "precondition: full Jing");
+        p.setHealth(0f);
+        EarthPlayerTracker.tickPlayer(p);
+        helper.assertTrue(EarthPlayerTracker.jing(p).value() == 0f, "a dead player's Jing must be emptied");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void attackingInterruptsJing(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 1, 6));
@@ -117,6 +145,12 @@ public class EarthTrackerGameTests {
         helper.assertTrue(!EarthPersistentFlags.blindBandit(p), "flag must default to false");
         EarthPersistentFlags.setBlindBandit(p, true);
         CompoundTag saved = p.saveWithoutId(new CompoundTag());
+        helper.assertTrue(saved.getCompound("ForgeData").getCompound(Player.PERSISTED_NBT_TAG)
+                        .getCompound(EarthPersistentFlags.KEY).getBoolean(EarthPersistentFlags.BLIND_BANDIT),
+                "the flag must live under ForgeData/PlayerPersisted, not the root ForgeData (lost on death)");
+        helper.assertTrue(p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG)
+                        .getCompound(EarthPersistentFlags.KEY).getBoolean(EarthPersistentFlags.BLIND_BANDIT),
+                "live persistent data must hold the flag under PERSISTED_NBT_TAG");
 
         var level = helper.getLevel();
         ServerPlayer reloaded = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "earth-test"));

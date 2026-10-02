@@ -97,6 +97,33 @@ public class EarthGroundGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void glassFloorIsWeakNotNatural(GameTestHelper helper) {
+        EarthTestPlayers.floor(helper, Blocks.STONE);
+        ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
+        float stone = EarthChiSampler.regenMultiplier(p);
+        helper.setBlock(3, 0, 3, Blocks.GLASS);
+        EarthGround g = EarthGroundSampler.sample(p);
+        helper.assertTrue(g.kind() == GroundKind.GLASS, "a glass floor must be GLASS, was " + g.kind());
+        helper.assertTrue(!g.groundIsBendable(), "standing on glass is not bendable ground");
+        float glass = EarthChiSampler.regenMultiplier(p);
+        float expectedGap = EarthChiConditions.BENDABLE_GROUND + EarthChiConditions.BAREFOOT_BONUS
+                - EarthChiConditions.REDUCED_GROUND;
+        helper.assertTrue(Math.abs((stone - glass) - expectedGap) < EPS,
+                "glass must cost the reduced-ground gap: stone=" + stone + " glass=" + glass);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void floatingOverAirIsAirborneEvenIfClientSaysOnGround(GameTestHelper helper) {
+        EarthTestPlayers.floor(helper, Blocks.STONE);
+        ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 3, 3, false); // 3 blocks above the floor
+        helper.assertTrue(p.onGround(), "precondition: the (spoofed) client flag says on ground");
+        helper.assertTrue(EarthGroundSampler.sample(p).kind() == GroundKind.AIR,
+                "air under the feet must read AIR regardless of onGround");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void airborneIsHeavilyReduced(GameTestHelper helper) {
         EarthTestPlayers.floor(helper, Blocks.STONE);
         ServerPlayer p = EarthTestPlayers.earthbender(helper, 3, 1, 3, false);
@@ -133,6 +160,14 @@ public class EarthGroundGameTests {
         EarthGround g = EarthGroundSampler.sample(p);
         helper.assertTrue(g.enclosedInPlatinum(), "netherite cage must read as platinum");
         helper.assertTrue(EarthChiSampler.negated(p), "no one bends inside platinum");
+
+        // A netherite FLOOR is not bendable ground, not even for a metalbender.
+        EarthTestPlayers.floor(helper, Blocks.NETHERITE_BLOCK);
+        EarthTestPlayers.cage(helper, 3, 1, 3, Blocks.AIR);
+        helper.setBlock(3, 0, 3, Blocks.NETHERITE_BLOCK);
+        EarthGround onNetherite = EarthGroundSampler.sample(p);
+        helper.assertTrue(!onNetherite.groundIsBendable(),
+                "a metalbender must not get bendable ground from netherite, kind=" + onNetherite.kind());
         helper.succeed();
     }
 }

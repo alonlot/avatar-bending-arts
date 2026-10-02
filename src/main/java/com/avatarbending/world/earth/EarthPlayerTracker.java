@@ -3,10 +3,12 @@ package com.avatarbending.world.earth;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.core.earth.EarthGround;
 import com.avatarbending.core.earth.JingMeter;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
@@ -32,6 +34,8 @@ public final class EarthPlayerTracker {
     public static final int WINDOW = 5;
     public static final double THREAT_RADIUS = 16.0;
     public static final int RECENT_ATTACKER_TICKS = 100;
+    /** More than this in one tick is a teleport, not movement. */
+    public static final double TELEPORT_DISTANCE = 8.0;
 
     private static final Map<UUID, State> STATES = new HashMap<>();
 
@@ -39,6 +43,7 @@ public final class EarthPlayerTracker {
         final JingMeter jing = new JingMeter();
         final ArrayDeque<Vec3> positions = new ArrayDeque<>();
         EarthGround ground;
+        ResourceKey<Level> lastDimension;
     }
 
     private EarthPlayerTracker() {}
@@ -57,9 +62,24 @@ public final class EarthPlayerTracker {
             return;
         }
         State s = state(player);
+        if (!player.isAlive()) {
+            // Death ends the wait; the corpse must not carry a stale window into the respawn.
+            s.jing.interrupt();
+            s.positions.clear();
+            s.lastDimension = null;
+            return;
+        }
         s.ground = EarthGroundSampler.sample(player);
 
         Vec3 now = player.position();
+        // A dimension change or a one-tick jump (teleport) is not walking: restart the window so
+        // the displacement does not read as fleeing.
+        Vec3 last = s.positions.peekLast();
+        if ((s.lastDimension != null && s.lastDimension != player.level().dimension())
+                || (last != null && last.distanceToSqr(now) > TELEPORT_DISTANCE * TELEPORT_DISTANCE)) {
+            s.positions.clear();
+        }
+        s.lastDimension = player.level().dimension();
         s.positions.addLast(now);
         while (s.positions.size() > WINDOW + 1) s.positions.removeFirst();
         int span = s.positions.size() - 1;

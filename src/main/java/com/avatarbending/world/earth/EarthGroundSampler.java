@@ -33,16 +33,26 @@ public final class EarthGroundSampler {
         BlockPos groundPos = player.getOnPos();
         BlockState ground = level.getBlockState(groundPos);
 
+        // Never trust the client's onGround alone: a floating player over air is airborne.
+        boolean grounded = player.onGround() && !ground.isAir();
+        // Glass is bendable matter (D17) but standing on it is weak (earth spec 1): keep it out of
+        // the bendable-ground flag so it classifies as GLASS. Netherite (platinum) is not metal
+        // ground for anyone: it falls through to a plain non-bendable surface.
+        boolean glassFloor = ground.is(Tags.Blocks.GLASS);
+        boolean bendableGround = !glassFloor
+                && EarthBlockTags.of(level, groundPos, ground) == EarthMatter.Bendability.BENDABLE;
+        boolean metalGround = ground.is(EarthBlockTags.METAL) && !ground.is(EarthBlockTags.PLATINUM);
+
         GroundKind kind = GroundKind.classify(
                 player.isInWater(),
-                player.onGround(),
+                grounded,
                 ground.is(BlockTags.SAND),
-                EarthBlockTags.of(level, groundPos, ground) == EarthMatter.Bendability.BENDABLE,
-                ground.is(EarthBlockTags.METAL) || ground.is(EarthBlockTags.PLATINUM),
+                bendableGround,
+                metalGround,
                 ground.is(BlockTags.ICE),
                 isWood(ground),
                 ground.is(BlockTags.WOOL) || ground.is(BlockTags.WOOL_CARPETS),
-                ground.is(Tags.Blocks.GLASS) || ground.is(Tags.Blocks.GLASS_PANES));
+                glassFloor || ground.is(Tags.Blocks.GLASS_PANES));
 
         boolean bootsEmpty = player.getItemBySlot(EquipmentSlot.FEET).isEmpty();
         boolean earthUnderfoot = kind == GroundKind.NATURAL || kind == GroundKind.SAND
