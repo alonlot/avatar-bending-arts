@@ -52,7 +52,7 @@ public class FlameShieldSphere implements ServerAbility {
 
         FlameShieldConstruct.spawnShield(player, ctx.abilityId(), FlameShieldConstruct.Mode.SPHERE, centre,
                 FlameShieldMath.SPHERE_LIFE_TICKS,
-                FireDamage.scale(player, ctx.state().getTier(), FlameShieldMath.SPHERE_DAMAGE),
+                FireDamage.scale(player, ctx.state(), FlameShieldMath.SPHERE_DAMAGE),
                 FlameShield.ramp(ctx), 0.0, 1.0);
 
         // The flourish: flame spreading out to the sphere's edge and a puff of smoke. A player-emitter

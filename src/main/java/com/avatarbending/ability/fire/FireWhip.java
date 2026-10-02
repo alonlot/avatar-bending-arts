@@ -34,7 +34,7 @@ import java.util.List;
  * rules it follows (fire damage via {@code FireDamage}, a refused hit does not grab, no hitting
  * through cover) and its labelled limits. The visuals are the construct's own anchored effect
  * ({@link FireWhipVfx#lash}) plus a cast-time shoulder flare through {@code ctx.vfx()}; at Master
- * the blue ramp is used ({@link FirePassives#blueFireUnlocked}). Chi, cooldown and tier are
+ * the blue ramp is used ({@link FirePassives#rampFor(com.avatarbending.core.BenderState)}). Chi, cooldown and tier are
  * enforced by {@code AbilityCaster} before this runs. Sound is layered vanilla.
  *
  * <p><b>Deviations from the plan's draft (labelled):</b> (1) the plan hit-tested a fat bounding
@@ -100,7 +100,7 @@ public class FireWhip implements ServerAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         float charge = FireWhipCurve.clamp(ctx.charge());
-        VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
 
         double reach = FireWhipCurve.reach(charge);
         Vec3 eye = player.getEyePosition();
@@ -111,7 +111,7 @@ public class FireWhip implements ServerAbility {
         Vec3 tip = FireWhipConstruct.reachPoint(player, look, reach);
 
         // One scale for the cast (planted form, blue fire, sun); fire damage delivered by the bender.
-        float damage = FireDamage.scale(player, ctx.state().getTier(), FireWhipCurve.DAMAGE);
+        float damage = FireDamage.scale(player, ctx.state(), FireWhipCurve.DAMAGE);
         FireWhipConstruct.lash(player, ctx.abilityId(), base, List.of(tip), true, damage, reach, ramp, charge);
 
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.

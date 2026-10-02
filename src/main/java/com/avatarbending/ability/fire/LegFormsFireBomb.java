@@ -79,7 +79,7 @@ public class LegFormsFireBomb implements ServerAbility {
             }
         }
 
-        float damage = FireDamage.scale(player, ctx.state().getTier(), LegFormsMath.BOMB_DAMAGE);
+        float damage = FireDamage.scale(player, ctx.state(), LegFormsMath.BOMB_DAMAGE);
         DamageSource source = FireDamage.source(level, player, player);
         Vec3 from = centre.add(0, 0.9, 0);
         for (LivingEntity target : Targeting.sphere(level, centre.add(0, 0.5, 0), LegFormsMath.BOMB_RADIUS, player)) {

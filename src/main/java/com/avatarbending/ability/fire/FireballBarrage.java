@@ -48,7 +48,7 @@ import net.minecraft.world.phys.Vec3;
  * (3) Held charge does nothing: the barrage is a tap ability (the plan gave it no charge scaling).
  *
  * <p>Visuals go through the VfxSpec seam only ({@link FireballBarrageVfx}); this class imports
- * nothing from the client packages. Master tier throws blue fire ({@link FirePassives#blueFireUnlocked}).
+ * nothing from the client packages. Blue fire is an opt-in for Masters ({@link FirePassives#usesBlueFire}).
  * Sound is vanilla (a firecharge pop per jab, played by the volley code).
  *
  * <p><b>Animation</b> (clips registered in {@link #register}): Fireball Barrage has NO image
@@ -107,11 +107,11 @@ public class FireballBarrage implements ServerAbility {
     /** The cast both members share: jab 0 now, the rest from the volley construct, plus the cast flare. */
     static void cast(AbilityContext ctx, FireballBarrageCurve.Shape shape, float flareConeDegrees) {
         ServerPlayer player = ctx.player();
-        MasteryTier tier = ctx.state().getTier();
-        // Master tier throws blue fire (R-C): the same FirePassives rule that adds its damage bonus.
-        VfxRamp ramp = FirePassives.blueFireUnlocked(tier) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        boolean blueFire = FirePassives.usesBlueFire(ctx.state());
+        // Blue fire is an opt-in for Masters: the same FirePassives rule that adds its damage bonus.
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
 
-        FireballVolleyConstruct.begin(player, ctx.abilityId(), shape, tier, ramp);
+        FireballVolleyConstruct.begin(player, ctx.abilityId(), shape, blueFire, ramp);
         // The whole volley sounds once here; each jab adds its own pop (FireballVolleyConstruct.throwJab).
         FireCues.playBeat(player.serverLevel(), player, ctx.abilityId().toString(), Beat.CAST);
 

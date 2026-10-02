@@ -20,7 +20,7 @@ public enum VfxRamp {
             new ColorRamp.Stop(0.55f, 0.98f, 0.45f, 0.08f, 0.85f),
             new ColorRamp.Stop(1.00f, 0.35f, 0.10f, 0.05f, 0.00f))),
 
-    /** Azula's blue fire (Master tier): pale white-blue core to deep blue, with FIRE's exact
+    /** Azula's blue fire (opt-in, MASTER only; /bending bluefire): pale white-blue core to deep blue, with FIRE's exact
      *  keyframe times and alpha envelope so it behaves identically and only the hue changes. */
     BLUE_FIRE(1, new ColorRamp(
             new ColorRamp.Stop(0.00f, 0.88f, 0.95f, 1.00f, 0.00f),

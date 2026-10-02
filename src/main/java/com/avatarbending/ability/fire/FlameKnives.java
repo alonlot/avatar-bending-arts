@@ -34,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
  * Targeting is {@link Targeting#raycastEntity}, so nothing behind cover can be hit.
  *
  * <p><b>VFX</b> go through the seam ({@code ctx.vfx()}, a {@code VfxSpec} from
- * {@link FlameKnivesVfx}); blue fire at Master. Sound is vanilla only.
+ * {@link FlameKnivesVfx}); blue fire for an opted-in Master. Sound is vanilla only.
  *
  * <h2>Animation</h2>
  * There is NO image reference for Flame Knives (pose reference 5.2: "3, 4 Fireball Barrage, Flame
@@ -75,7 +75,7 @@ public class FlameKnives implements ServerAbility {
         LivingEntity target = Targeting.raycastEntity(player, FlameKnivesMath.MELEE_RANGE,
                 e -> e != player.getRootVehicle() && !player.isPassengerOfSameVehicle(e));
         if (target != null) {
-            float damage = FireDamage.scale(player, ctx.state().getTier(), FlameKnivesMath.MELEE_DAMAGE);
+            float damage = FireDamage.scale(player, ctx.state(), FlameKnivesMath.MELEE_DAMAGE);
             boolean hurt = target.hurt(FireDamage.source(level, player, player), damage);
             if (hurt) target.setSecondsOnFire(FlameKnivesMath.MELEE_IGNITE_SECONDS);
         }
@@ -88,9 +88,9 @@ public class FlameKnives implements ServerAbility {
         FireCues.play(level, player, "flame_knives.cast");
     }
 
-    /** Master tier throws blue fire (R-C): the same FirePassives rule that adds its damage bonus. */
+    /** Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus. */
     static VfxRamp rampFor(AbilityContext ctx) {
-        return FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        return FirePassives.rampFor(ctx.state());
     }
 
     /**

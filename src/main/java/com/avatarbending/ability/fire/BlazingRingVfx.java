@@ -21,8 +21,8 @@ import net.minecraft.world.phys.Vec3;
  *       ring reads from any angle (unlike a flat ribbon, which would be edge-on at eye level).</li>
  *   <li>{@link #fizzle}: R - the circle collapsing inward when it runs out.</li>
  * </ul>
- * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} at Master tier (the caller reads
- * {@code FirePassives.blueFireUnlocked}).
+ * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller reads
+ * {@code FirePassives.rampFor}).
  */
 public final class BlazingRingVfx {
 

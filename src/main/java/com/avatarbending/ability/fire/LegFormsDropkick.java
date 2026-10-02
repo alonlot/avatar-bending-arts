@@ -71,7 +71,7 @@ public class LegFormsDropkick implements ServerAbility {
                 LegFormsMath.DROPKICK_HALF_ANGLE);
         for (LivingEntity target : inFront) {
             if (LegFormsSupport.sharesVehicleWith(player, target)) continue;
-            float damage = FireDamage.scale(player, ctx.state().getTier(), LegFormsMath.DROPKICK_DAMAGE);
+            float damage = FireDamage.scale(player, ctx.state(), LegFormsMath.DROPKICK_DAMAGE);
             if (target.hurt(FireDamage.source(level, player, player), damage)) {
                 target.setSecondsOnFire(LegFormsMath.DROPKICK_IGNITE_SECONDS);
                 LegFormsSupport.shove(target, LegFormsMath.outwardPush(dir[0], dir[2],

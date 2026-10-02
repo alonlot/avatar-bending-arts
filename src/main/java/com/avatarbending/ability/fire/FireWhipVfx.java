@@ -25,8 +25,8 @@ import java.util.List;
  *   <li>{@link #crack}: a one-shot burst at each tip the instant the lash is fully extended - the
  *       "crack" of the whip.</li>
  * </ul>
- * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} at Master tier (the caller reads
- * {@code FirePassives.blueFireUnlocked}). {@code power} is 0-1 (clamped, NaN as 0): the charge of
+ * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller reads
+ * {@code FirePassives.rampFor}). {@code power} is 0-1 (clamped, NaN as 0): the charge of
  * an L lash, which makes it thicker and denser.
  */
 public final class FireWhipVfx {

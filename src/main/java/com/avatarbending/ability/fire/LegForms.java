@@ -134,9 +134,9 @@ public class LegForms implements ServerAbility {
         }
     }
 
-    /** Master tier kicks in blue fire (R-C): the same FirePassives rule that adds its damage bonus. */
+    /** Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus. */
     static VfxRamp rampFor(AbilityContext ctx) {
-        return FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        return FirePassives.rampFor(ctx.state());
     }
 
     // ------------------------------------------------------------------------------------------
@@ -151,7 +151,7 @@ public class LegForms implements ServerAbility {
         LivingEntity target = Targeting.raycastEntity(player, LegFormsMath.SOMERSAULT_REACH,
                 e -> !LegFormsSupport.sharesVehicleWith(player, e));
         if (target != null) {
-            float damage = FireDamage.scale(player, ctx.state().getTier(), LegFormsMath.SOMERSAULT_DAMAGE);
+            float damage = FireDamage.scale(player, ctx.state(), LegFormsMath.SOMERSAULT_DAMAGE);
             if (target.hurt(FireDamage.source(level, player, player), damage)) {
                 target.setSecondsOnFire(LegFormsMath.SOMERSAULT_IGNITE_SECONDS);
                 Vec3 v = target.getDeltaMovement();
@@ -183,7 +183,7 @@ public class LegForms implements ServerAbility {
         ServerLevel level = player.serverLevel();
         Vec3 centre = player.position().add(0, 0.9, 0);
 
-        float damage = FireDamage.scale(player, ctx.state().getTier(), LegFormsMath.SPIRAL_DAMAGE);
+        float damage = FireDamage.scale(player, ctx.state(), LegFormsMath.SPIRAL_DAMAGE);
         DamageSource source = FireDamage.source(level, player, player);
         for (LivingEntity target : Targeting.sphere(level, centre, LegFormsMath.SPIRAL_RADIUS, player)) {
             if (LegFormsSupport.sharesVehicleWith(player, target)) continue;

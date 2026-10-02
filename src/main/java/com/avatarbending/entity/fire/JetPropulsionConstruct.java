@@ -47,7 +47,7 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
     private Mode mode = Mode.FLIGHT;
     private double vx, vy, vz;
     private double wallDx, wallDz;
-    private VfxRamp ramp = VfxRamp.BLUE_FIRE;
+    private VfxRamp ramp = VfxRamp.FIRE;
     private int elapsed;
 
     public JetPropulsionConstruct(EntityType<? extends JetPropulsionConstruct> type, Level level) {

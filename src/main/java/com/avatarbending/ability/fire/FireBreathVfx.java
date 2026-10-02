@@ -22,8 +22,8 @@ import net.minecraft.world.phys.Vec3;
  *       ({@code minecraft:large_smoke}, which ignores ramps) plus a grey ember haze, filling the
  *       cloud's sphere.</li>
  * </ul>
- * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} at Master tier (this ability is Master only,
- * so the caller reads {@code FirePassives.blueFireUnlocked} and in practice always gets blue).
+ * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller
+ * reads {@code FirePassives.rampFor}: orange unless the Master opted in to blue fire).
  * {@code power} is 0-1 (clamped, NaN as 0): the charge of an L breath, which makes it thicker and
  * denser. Sustained emitter counts are PER CLIENT TICK, so they are kept small (VfxSpec docs).
  */

@@ -1009,11 +1009,11 @@ public class FireBreathingGameTests {
         float tap = breathsOf(helper, tapCaster).get(0).damage();
         float full = breathsOf(helper, fullCaster).get(0).damage();
         float wall = breathsOf(helper, wallCaster).get(0).damage();
-        helper.assertTrue(tap == FireDamage.scale(tapCaster, MasteryTier.MASTER, FireBreathCurve.CONE_DAMAGE),
+        helper.assertTrue(tap == FireDamage.scale(tapCaster, false, FireBreathCurve.CONE_DAMAGE),
                 "a tap must be scale(4.0), got " + tap);
-        helper.assertTrue(full == FireDamage.scale(fullCaster, MasteryTier.MASTER, 2f * FireBreathCurve.CONE_DAMAGE),
+        helper.assertTrue(full == FireDamage.scale(fullCaster, false, 2f * FireBreathCurve.CONE_DAMAGE),
                 "a full charge must be scale(8.0), got " + full);
-        helper.assertTrue(wall == FireDamage.scale(wallCaster, MasteryTier.MASTER, FireBreathCurve.WALL_DAMAGE),
+        helper.assertTrue(wall == FireDamage.scale(wallCaster, false, FireBreathCurve.WALL_DAMAGE),
                 "the wall ignores charge and is scale(4.0), got " + wall);
         helper.assertTrue(full > tap, "holding must hit harder");
         helper.succeed();

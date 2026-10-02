@@ -66,8 +66,8 @@ import java.util.Map;
  *       {@link FireStreamCurve#blockCap}: 3 for a tap, the plan's 6 at full charge.</li>
  * </ol>
  * Chi, cooldown and tier are enforced by {@code AbilityCaster} before this runs. The visuals are one
- * {@link FireStreamVfx} spec through {@code ctx.vfx()}; at Master the blue ramp is used
- * ({@link FirePassives#blueFireUnlocked}). Sound is layered vanilla (spec section 7: a low
+ * {@link FireStreamVfx} spec through {@code ctx.vfx()}; for a Master who opted in the blue ramp is used
+ * ({@link FirePassives#rampFor(com.avatarbending.core.BenderState)}). Sound is layered vanilla (spec section 7: a low
  * {@code entity.ghast.shoot} under {@code block.fire.ambient}); no custom audio.
  *
  * <p>Animation clips (registered in {@link #register}): pose reference
@@ -118,7 +118,7 @@ public class FireStream implements ServerAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         float charge = FireStreamCurve.clamp(ctx.charge());
-        VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
 
         double range = FireStreamCurve.range(charge);
         Vec3 eye = player.getEyePosition();
@@ -142,7 +142,7 @@ public class FireStream implements ServerAbility {
         for (int index : chosen) {
             Hit hit = hits.get(index);
             // One scale per hit (planted form, blue fire, sun); fire damage delivered by the bender.
-            float amount = FireDamage.scale(player, ctx.state().getTier(), base);
+            float amount = FireDamage.scale(player, ctx.state(), base);
             if (hit.target.hurt(FireDamage.source(level, player, player), amount)) {
                 hit.target.setSecondsOnFire(igniteSeconds);
             }

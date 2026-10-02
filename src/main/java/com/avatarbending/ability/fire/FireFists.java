@@ -55,16 +55,15 @@ public class FireFists implements ServerAbility {
         ServerPlayer player = ctx.player();
         float charge = FireFistsCurve.clamp(ctx.charge());
 
-        // Master tier throws blue fire (R-C): the same FirePassives rule that adds its damage bonus.
-        VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier())
-                ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        // Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus.
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
 
         var params = new FireProjectileConstruct.Params(
                 player.getLookAngle(),
                 FireFistsCurve.speed(charge),
                 FireFistsCurve.RANGE,
                 FireFistsCurve.hitRadius(charge),
-                FireDamage.scale(player, ctx.state().getTier(), FireFistsCurve.damage(charge)),
+                FireDamage.scale(player, ctx.state(), FireFistsCurve.damage(charge)),
                 FireFistsCurve.igniteSeconds(charge),
                 FireFistsCurve.blockIgniteRadius(charge),
                 IGNITE_BUDGET,

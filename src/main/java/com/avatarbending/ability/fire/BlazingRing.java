@@ -128,7 +128,7 @@ public class BlazingRing implements ServerAbility {
         Vec3 waist = centre.add(0, 0.9, 0);
 
         // Same stance/sun/tier scaling for every creature this one kick sweeps: computed once.
-        float damage = FireDamage.scale(player, ctx.state().getTier(), BlazingRingMath.SWEEP_DAMAGE);
+        float damage = FireDamage.scale(player, ctx.state(), BlazingRingMath.SWEEP_DAMAGE);
         DamageSource source = FireDamage.source(player);
 
         double r = BlazingRingMath.SWEEP_RADIUS;
@@ -153,8 +153,8 @@ public class BlazingRing implements ServerAbility {
 
         igniteRing(level, player, centre, waist);
 
-        // Master tier kicks in blue fire (R-C): the same FirePassives rule that adds its damage bonus.
-        VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        // Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus.
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
         ctx.vfx().play(BlazingRingVfx.sweep(centre, ramp));
 

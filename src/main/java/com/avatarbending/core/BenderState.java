@@ -17,6 +17,7 @@ public class BenderState {
     private MasteryTier tier = MasteryTier.NOVICE;
     private final Set<String> learned = new LinkedHashSet<>();
     private String equipped = "";
+    private boolean blueFireEnabled;
 
     private final ChiPool chi = new ChiPool(DEFAULT_MAX_CHI);
     private final CooldownTracker cooldowns = new CooldownTracker();
@@ -34,6 +35,7 @@ public class BenderState {
     /** Only for the rare item that resets a bender; not reachable through normal play. */
     public void forceElement(Element newElement) {
         element = newElement == null ? Element.NONE : newElement;
+        if (element != Element.FIRE) blueFireEnabled = false; // the opt-in only means something to a firebender
         if (element == Element.NONE) {
             learned.clear();
             equipped = "";
@@ -43,6 +45,14 @@ public class BenderState {
 
     public MasteryTier getTier() { return tier; }
     public void setTier(MasteryTier newTier) { if (newTier != null) tier = newTier; }
+
+    /**
+     * The player's opt-in to blue fire (Azula's trait, {@code /bending bluefire}). Persisted and
+     * synced like the other fields; default false. It only has an effect for a MASTER firebender -
+     * see {@code FirePassives#usesBlueFire}, the single rule that combines it with the tier.
+     */
+    public boolean isBlueFireEnabled() { return blueFireEnabled; }
+    public void setBlueFireEnabled(boolean enabled) { blueFireEnabled = enabled; }
 
     public LearnResult learn(String abilityId, Element required, MasteryTier requiredTier) {
         if (element == Element.NONE) return LearnResult.NOT_A_BENDER;

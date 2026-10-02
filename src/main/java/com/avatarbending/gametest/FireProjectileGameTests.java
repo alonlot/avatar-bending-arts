@@ -2,6 +2,7 @@ package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.fire.FireFistsCurve;
+import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.VfxRamp;
@@ -373,6 +374,13 @@ public class FireProjectileGameTests {
     // Fire Fists configures the fireball from its charge curve, the caster's look vector, their
     // tier (blue fire at Master) and its own ability id / owner.
     // ------------------------------------------------------------------
+    /** A Master firebender who has opted in to blue fire (/bending bluefire on). */
+    private static BenderState optedInMaster() {
+        BenderState state = freshFireState(MasteryTier.MASTER, FIRE_FISTS_ID);
+        state.setBlueFireEnabled(true);
+        return state;
+    }
+
     @GameTest(template = "empty", batch = "fireprojectile")
     public static void fireFistsConfiguresTheFireballFromTheChargeCurve(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
@@ -381,7 +389,7 @@ public class FireProjectileGameTests {
         float charge = 0.5f;
 
         helper.assertTrue(cast(caster, freshFireState(), FIRE_FISTS_ID, charge), "setup: the novice cast must be accepted");
-        helper.assertTrue(cast(master, freshFireState(MasteryTier.MASTER, FIRE_FISTS_ID), FIRE_FISTS_ID, charge),
+        helper.assertTrue(cast(master, optedInMaster(), FIRE_FISTS_ID, charge),
                 "setup: the master cast must be accepted");
 
         List<FireProjectileConstruct> novice = projectilesOf(helper, caster);
@@ -392,14 +400,14 @@ public class FireProjectileGameTests {
         helper.assertTrue(p != null, "the fireball must be configured");
         helper.assertTrue(Math.abs(p.speed() - FireFistsCurve.speed(charge)) < 1e-9, "speed from the curve, got " + p.speed());
         // Plan Task 5: the curve's base damage goes through FireDamage.scale (stance, sun, tier) once.
-        float expectedDamage = com.avatarbending.core.fire.FireDamage.scale(caster, MasteryTier.NOVICE, FireFistsCurve.damage(charge));
+        float expectedDamage = com.avatarbending.core.fire.FireDamage.scale(caster, false, FireFistsCurve.damage(charge));
         helper.assertTrue(Math.abs(p.damage() - expectedDamage) < 1e-4f, "damage from the scaled curve (" + expectedDamage + "), got " + p.damage());
         helper.assertTrue(p.hitRadius() == FireFistsCurve.hitRadius(charge), "hit radius from the curve, got " + p.hitRadius());
         helper.assertTrue(p.igniteSeconds() == FireFistsCurve.igniteSeconds(charge), "ignite seconds from the curve, got " + p.igniteSeconds());
         helper.assertTrue(p.blockIgniteRadius() == FireFistsCurve.blockIgniteRadius(charge), "block radius from the curve, got " + p.blockIgniteRadius());
         helper.assertTrue(p.direction().distanceTo(new Vec3(0, 0, 1)) < 1e-6, "flies along the look vector (+Z), got " + p.direction());
         helper.assertTrue(p.ramp() == VfxRamp.FIRE, "a novice throws orange fire, got " + p.ramp());
-        helper.assertTrue(masterShots.get(0).params().ramp() == VfxRamp.BLUE_FIRE, "a master throws blue fire");
+        helper.assertTrue(masterShots.get(0).params().ramp() == VfxRamp.BLUE_FIRE, "a master who opted in to blue fire throws blue fire");
         helper.assertTrue(ball.lifeTicks() == FireFistsCurve.lifeTicks(charge), "life from the curve, got " + ball.lifeTicks());
         helper.assertTrue(caster.getUUID().equals(ball.ownerId()), "the fireball must belong to the caster");
         helper.assertTrue(FIRE_FISTS.equals(ball.abilityId()), "the fireball must carry its ability id, got " + ball.abilityId());

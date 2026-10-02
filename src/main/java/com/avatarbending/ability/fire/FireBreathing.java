@@ -33,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
  * ignition on a refused hit, cover, the owner gone, blocks only through {@code FireWorldEdit}). The
  * visuals are the construct's own anchored effect plus a cast-time burst at the mouth through
  * {@code ctx.vfx()}; at Master (the only tier this can be cast at) the blue ramp is used
- * ({@link FirePassives#blueFireUnlocked}). Chi, cooldown and tier are enforced by
+ * ({@link FirePassives#rampFor(com.avatarbending.core.BenderState)}). Chi, cooldown and tier are enforced by
  * {@code AbilityCaster} before this runs. Sound is layered vanilla.
  *
  * <p><b>Deviations from the plan's draft (labelled):</b> (1) the plan hit a fat axis-aligned box
@@ -113,8 +113,8 @@ public class FireBreathing implements ServerAbility {
      */
     static void breathe(AbilityContext ctx, FireBreathMode mode, float charge) {
         ServerPlayer player = ctx.player();
-        VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
-        float damage = FireDamage.scale(player, ctx.state().getTier(), FireBreathCurve.damage(mode, charge));
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
+        float damage = FireDamage.scale(player, ctx.state(), FireBreathCurve.damage(mode, charge));
         FireBreathConstruct.breathe(player, ctx.abilityId(), mode, charge, damage, ramp);
 
         Vec3 eye = player.getEyePosition();

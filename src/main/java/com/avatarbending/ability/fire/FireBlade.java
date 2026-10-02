@@ -120,7 +120,7 @@ public class FireBlade implements ServerAbility {
         Vec3 look = player.getLookAngle();
 
         // Same stance/sun/tier scaling for every creature this one slash cuts: computed once.
-        float damage = FireDamage.scale(player, ctx.state().getTier(), FireBladeCurve.ARC_DAMAGE);
+        float damage = FireDamage.scale(player, ctx.state(), FireBladeCurve.ARC_DAMAGE);
         DamageSource source = FireDamage.source(player);
         double[] eyeV = {eye.x, eye.y, eye.z};
         double[] lookV = {look.x, look.y, look.z};
@@ -141,8 +141,8 @@ public class FireBlade implements ServerAbility {
             target.hurt(source, damage);
         }
 
-        // Master tier cuts in blue fire (R-C): the same FirePassives rule that adds its damage bonus.
-        VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        // Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus.
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
         ctx.vfx().play(FireBladeVfx.slash(eye, look, ramp));
 

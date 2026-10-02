@@ -54,7 +54,7 @@ public class LightningRedirect implements ServerAbility {
     public void execute(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        float damage = FireDamage.scale(player, ctx.state().getTier(), LightningCurve.REDIRECT_DAMAGE);
+        float damage = FireDamage.scale(player, ctx.state(), LightningCurve.REDIRECT_DAMAGE);
         // The stance's sustained glow is anchored on the player and stopped by the handler on
         // every way the stance ends.
         LightningRedirectHandler.activate(player, LightningCurve.STANCE_TICKS, LightningCurve.STANCE_ABSORBS,

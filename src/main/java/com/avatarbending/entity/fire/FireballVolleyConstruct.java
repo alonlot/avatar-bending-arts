@@ -3,7 +3,6 @@ package com.avatarbending.entity.fire;
 import com.avatarbending.ability.fire.FireballBarrageCurve;
 import com.avatarbending.ability.fire.FireballBarrageCurve.Shape;
 import com.avatarbending.ability.fire.FireballBarrageVfx;
-import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.sound.Beat;
 import com.avatarbending.entity.BendingConstruct;
@@ -39,7 +38,7 @@ public class FireballVolleyConstruct extends BendingConstruct {
 
     @Nullable private Shape shape;
     @Nullable private VfxRamp ramp;
-    @Nullable private MasteryTier tier;
+    private boolean blueFire;
     private int nextJab;
     private int elapsed;
 
@@ -54,14 +53,14 @@ public class FireballVolleyConstruct extends BendingConstruct {
      * @return the darts of jab 0 (the later ones belong to the construct)
      */
     public static List<FireDartConstruct> begin(ServerPlayer owner, ResourceLocation abilityId, Shape shape,
-                                                MasteryTier tier, VfxRamp ramp) {
-        List<FireDartConstruct> first = throwJab(owner, abilityId, shape, tier, ramp, 0);
+                                                boolean blueFire, VfxRamp ramp) {
+        List<FireDartConstruct> first = throwJab(owner, abilityId, shape, blueFire, ramp, 0);
         if (shape.jabs() > 1) {
             BendingConstruct.spawn(owner.serverLevel(), FireEntities.FIRE_VOLLEY.get(), owner, abilityId,
                     owner.position(), FireballBarrageCurve.volleyLifeTicks(shape), v -> {
                         v.shape = shape;
                         v.ramp = ramp;
-                        v.tier = tier;
+                        v.blueFire = blueFire;
                         v.nextJab = 1;
                     });
         }
@@ -74,7 +73,7 @@ public class FireballVolleyConstruct extends BendingConstruct {
      * ({@code FireDamage.scale}). Plays the jab's sound. Returns the darts thrown.
      */
     public static List<FireDartConstruct> throwJab(ServerPlayer owner, ResourceLocation abilityId, Shape shape,
-                                                   MasteryTier tier, VfxRamp ramp, int jab) {
+                                                   boolean blueFire, VfxRamp ramp, int jab) {
         ServerLevel level = owner.serverLevel();
         RandomSource random = level.random;
         Vec3 look = owner.getLookAngle();
@@ -89,7 +88,7 @@ public class FireballVolleyConstruct extends BendingConstruct {
                     shape.speed(),
                     shape.range(),
                     shape.hitRadius(),
-                    FireDamage.scale(owner, tier, shape.damage()),
+                    FireDamage.scale(owner, blueFire, shape.damage()),
                     shape.igniteSeconds(),
                     shape.blockIgniteRadius(),
                     shape.blockBudget(),
@@ -105,7 +104,7 @@ public class FireballVolleyConstruct extends BendingConstruct {
     @Override
     protected void constructTick() {
         ServerPlayer owner = owner();
-        if (shape == null || ramp == null || tier == null || owner == null || !owner.isAlive()
+        if (shape == null || ramp == null || owner == null || !owner.isAlive()
                 || owner.level() != level()) {
             discard();
             return;
@@ -114,7 +113,7 @@ public class FireballVolleyConstruct extends BendingConstruct {
         elapsed++;
         int due = FireballBarrageCurve.dueJabs(shape, nextJab, elapsed);
         for (int i = 0; i < due; i++) {
-            throwJab(owner, abilityId(), shape, tier, ramp, nextJab);
+            throwJab(owner, abilityId(), shape, blueFire, ramp, nextJab);
             Vec3 look = owner.getLookAngle();
             vfx().play(FireballBarrageVfx.muzzle(
                     owner.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET)), look, ramp,

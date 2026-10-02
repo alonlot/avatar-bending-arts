@@ -6,6 +6,7 @@ import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.fire.FirePassives;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -54,6 +55,38 @@ public class BendCommand {
                         BenderCapability.sync(player);
                         ctx.getSource().sendSuccess(
                             () -> Component.literal("Awakened as " + e.getSerializedName()), false);
+                        return 1;
+                    })))
+            // Blue fire is Azula's personal trait, not what every master gets: it is an opt-in
+            // (persisted in BenderState) for MASTER firebenders only. FirePassives.usesBlueFire is
+            // the single rule that combines this flag with the tier.
+            .then(Commands.literal("bluefire")
+                .then(Commands.argument("enabled", StringArgumentType.word())
+                    .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                            java.util.stream.Stream.of("on", "off"), builder))
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        String raw = StringArgumentType.getString(ctx, "enabled");
+                        Boolean wanted = "on".equalsIgnoreCase(raw) ? Boolean.TRUE
+                                : "off".equalsIgnoreCase(raw) ? Boolean.FALSE : null;
+                        if (wanted == null) {
+                            ctx.getSource().sendFailure(Component.literal(
+                                    "Usage: /bending bluefire <on|off>"));
+                            return 0;
+                        }
+                        var data = BenderData.of(player).resolve();
+                        if (data.isEmpty() || !FirePassives.canToggleBlueFire(
+                                data.get().state().getElement(), data.get().state().getTier())) {
+                            ctx.getSource().sendFailure(Component.literal(
+                                    "Blue fire is only for Master firebenders (Azula's trait). "
+                                            + "You must be a firebender at Master tier."));
+                            return 0;
+                        }
+                        data.get().state().setBlueFireEnabled(wanted);
+                        BenderCapability.sync(player);
+                        ctx.getSource().sendSuccess(() -> Component.literal(wanted
+                                ? "Blue fire on: your fire burns blue (and hits 30% harder)."
+                                : "Blue fire off: your fire burns orange."), false);
                         return 1;
                     })))
             .then(Commands.literal("learn")

@@ -18,8 +18,8 @@ import net.minecraft.world.phys.Vec3;
  *       {@link FireProjectileVfx#flight}. The impact and fizzle are the shared ones in
  *       {@link FireProjectileVfx}, scaled down by the dart's small {@code power}.</li>
  * </ul>
- * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} at Master tier (the caller reads
- * {@code FirePassives.blueFireUnlocked}).
+ * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller reads
+ * {@code FirePassives.rampFor}).
  */
 public final class FireballBarrageVfx {
 

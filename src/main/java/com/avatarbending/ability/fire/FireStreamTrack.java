@@ -65,7 +65,7 @@ public class FireStreamTrack implements ServerAbility {
     @Override
     public void execute(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
-        VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
         LivingEntity target = lockTarget(player);
 
         var params = new FireProjectileConstruct.Params(
@@ -73,7 +73,7 @@ public class FireStreamTrack implements ServerAbility {
                 FireStreamCurve.TRACK_SPEED,
                 FireStreamCurve.TRACK_RANGE,
                 FireStreamCurve.TRACK_HIT_RADIUS,
-                FireDamage.scale(player, ctx.state().getTier(), FireStreamCurve.TRACK_DAMAGE),
+                FireDamage.scale(player, ctx.state(), FireStreamCurve.TRACK_DAMAGE),
                 FireStreamCurve.TRACK_IGNITE_SECONDS,
                 0,
                 FireStreamCurve.TRACK_BLOCK_BUDGET,

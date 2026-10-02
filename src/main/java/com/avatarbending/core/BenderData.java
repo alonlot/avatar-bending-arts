@@ -41,6 +41,7 @@ public class BenderData implements INBTSerializable<CompoundTag> {
     private static void applyTo(BenderState state, BenderState restored) {
         state.forceElement(restored.getElement());
         state.setTier(restored.getTier());
+        state.setBlueFireEnabled(restored.isBlueFireEnabled());
         state.restoreLearned(restored.getLearned());
         state.restoreEquipped(restored.getEquipped());
         state.chi().setMax(restored.chi().getMax());
@@ -55,6 +56,7 @@ public class BenderData implements INBTSerializable<CompoundTag> {
         tag.putString(BenderCodec.EQUIPPED, String.valueOf(flat.get(BenderCodec.EQUIPPED)));
         tag.putFloat(BenderCodec.CHI, ((Number) flat.get(BenderCodec.CHI)).floatValue());
         tag.putFloat(BenderCodec.CHI_MAX, ((Number) flat.get(BenderCodec.CHI_MAX)).floatValue());
+        tag.putBoolean(BenderCodec.BLUE_FIRE, Boolean.TRUE.equals(flat.get(BenderCodec.BLUE_FIRE)));
 
         ListTag learned = new ListTag();
         Object learnedObj = flat.get(BenderCodec.LEARNED);
@@ -85,6 +87,7 @@ public class BenderData implements INBTSerializable<CompoundTag> {
         if (tag.contains(BenderCodec.EQUIPPED)) flat.put(BenderCodec.EQUIPPED, tag.getString(BenderCodec.EQUIPPED));
         if (tag.contains(BenderCodec.CHI)) flat.put(BenderCodec.CHI, tag.getFloat(BenderCodec.CHI));
         if (tag.contains(BenderCodec.CHI_MAX)) flat.put(BenderCodec.CHI_MAX, tag.getFloat(BenderCodec.CHI_MAX));
+        if (tag.contains(BenderCodec.BLUE_FIRE)) flat.put(BenderCodec.BLUE_FIRE, tag.getBoolean(BenderCodec.BLUE_FIRE));
 
         if (tag.contains(BenderCodec.LEARNED)) {
             List<String> learned = new ArrayList<>();

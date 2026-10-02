@@ -61,11 +61,11 @@ public class BlazingRingSunWarrior implements ServerAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         Vec3 centre = ringCentre(level, player);
-        VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
 
         BlazingRingConstruct.spawnRing(player, ctx.abilityId(),
                 centre,
-                FireDamage.scale(player, ctx.state().getTier(), BlazingRingMath.RING_DAMAGE),
+                FireDamage.scale(player, ctx.state(), BlazingRingMath.RING_DAMAGE),
                 ramp, BlazingRingMath.RING_LIFE_TICKS);
 
         // The conjuring flourish. A player-emitter play at cast time is the cast start (R29): it is

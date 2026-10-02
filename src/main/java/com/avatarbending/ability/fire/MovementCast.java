@@ -14,9 +14,9 @@ import net.minecraft.server.level.ServerPlayer;
 final class MovementCast {
     private MovementCast() {}
 
-    /** Master tier throws blue fire (R-C): the same FirePassives rule that adds its damage bonus. */
+    /** Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus. */
     static VfxRamp rampFor(AbilityContext ctx) {
-        return FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        return FirePassives.rampFor(ctx.state());
     }
 
     /** Whether {@code player} may be launched at all (not riding, gliding, spectating, asleep, dead). */

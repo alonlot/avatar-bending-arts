@@ -53,7 +53,7 @@ import net.minecraft.world.phys.Vec3;
  * cast that cannot move the caster is refunded.
  *
  * <p>Visuals go through the VfxSpec seam only ({@link FlameChargeVfx}); this class imports nothing from
- * the client packages. Master tier throws blue fire ({@code FirePassives.blueFireUnlocked}). Sound is
+ * the client packages. A Master who opted in throws blue fire ({@code FirePassives.rampFor}). Sound is
  * vanilla (a blaze shot and a firecharge pop, layered in code).
  *
  * <h2>Animation</h2>
@@ -132,7 +132,7 @@ public class FlameCharge implements ServerAbility {
         player.setDeltaMovement(v[0], v[1], v[2]);
         player.hurtMarked = true;
 
-        float damage = FireDamage.scale(player, ctx.state().getTier(), FlameChargeMath.IMPACT_DAMAGE);
+        float damage = FireDamage.scale(player, ctx.state(), FlameChargeMath.IMPACT_DAMAGE);
         FlameChargeConstruct.begin(player, ctx.abilityId(), v, damage, ramp);
 
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.

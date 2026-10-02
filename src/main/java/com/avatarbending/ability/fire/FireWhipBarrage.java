@@ -53,7 +53,7 @@ public class FireWhipBarrage implements ServerAbility {
     public void execute(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
 
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
@@ -68,7 +68,7 @@ public class FireWhipBarrage implements ServerAbility {
             tips.add(FireWhipConstruct.reachPoint(player, new Vec3(d[0], d[1], d[2]), FireWhipCurve.BARRAGE_REACH));
         }
 
-        float damage = FireDamage.scale(player, ctx.state().getTier(), FireWhipCurve.DAMAGE);
+        float damage = FireDamage.scale(player, ctx.state(), FireWhipCurve.DAMAGE);
         FireWhipConstruct.lash(player, ctx.abilityId(), base, tips, false, damage,
                 FireWhipCurve.BARRAGE_REACH, ramp, 0f);
 

@@ -123,7 +123,7 @@ public class FireProjectileConstruct extends BendingConstruct {
      * @param blockIgniteRadius 0 = ignite just the block in front of the hit face, 1 = the 3x3x3
      *                          volume around it (each position still needs real support)
      * @param blockBudget       cap on blocks edited per impact (master spec 5.4)
-     * @param ramp              colour ramp: FIRE, or BLUE_FIRE at Master tier
+     * @param ramp              colour ramp: FIRE, or BLUE_FIRE for a Master who opted in
      * @param power             0 to 1 visual strength (size, density, brightness)
      */
     public record Params(Vec3 direction, double speed, double range, float hitRadius, float damage, int igniteSeconds,

@@ -18,9 +18,8 @@ import net.minecraft.world.phys.Vec3;
  *   <li>{@link #wallBurst}: the Wall Run's jets, fired down and back off the wall from the feet.</li>
  *   <li>{@link #fizzle}: a puff of smoke for a cast that had nothing to do (no wall, no fuel).</li>
  * </ul>
- * {@code ramp} is {@code BLUE_FIRE} for this Master ability in practice (the caller reads
- * {@code FirePassives.blueFireUnlocked}, which is true at Master), orange at lower tiers a test may
- * use.
+ * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller reads
+ * {@code FirePassives.rampFor}).
  */
 public final class JetPropulsionVfx {
 

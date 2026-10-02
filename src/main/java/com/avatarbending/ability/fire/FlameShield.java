@@ -111,14 +111,14 @@ public class FlameShield implements ServerAbility {
 
         FlameShieldConstruct.spawnShield(player, ctx.abilityId(), FlameShieldConstruct.Mode.DEFLECT, centre,
                 FlameShieldMath.deflectLifeTicks(ctx.charge()),
-                FireDamage.scale(player, ctx.state().getTier(), FlameShieldMath.DEFLECT_DAMAGE),
+                FireDamage.scale(player, ctx.state(), FlameShieldMath.DEFLECT_DAMAGE),
                 ramp(ctx), 0.0, 1.0);
 
         FireCues.play(level, player, "flame_shield.cast");
     }
 
-    /** Master tier flames are blue (R-C): the same FirePassives rule that adds its damage bonus. */
+    /** Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus. */
     static VfxRamp ramp(AbilityContext ctx) {
-        return FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        return FirePassives.rampFor(ctx.state());
     }
 }

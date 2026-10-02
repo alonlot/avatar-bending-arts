@@ -21,8 +21,8 @@ import net.minecraft.world.phys.Vec3;
  *       pushed out, pose ref FA-14) and throw the caster back - plus smoke.</li>
  *   <li>{@link #fizzle}: a puff of smoke for a cast that could not move the caster.</li>
  * </ul>
- * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} at Master tier (the caller reads
- * {@code FirePassives.blueFireUnlocked}).
+ * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller reads
+ * {@code FirePassives.rampFor}).
  */
 public final class FlameChargeVfx {
 

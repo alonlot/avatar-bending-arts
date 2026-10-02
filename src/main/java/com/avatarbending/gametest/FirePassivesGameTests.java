@@ -3,6 +3,7 @@ package com.avatarbending.gametest;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.BenderData;
+import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.BreathOfFireHandler;
@@ -151,13 +152,13 @@ public class FirePassivesGameTests {
         ServerPlayer player = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         player.setOnGround(true);
         player.setSprinting(false);
-        float planted = FireDamage.scale(player, MasteryTier.NOVICE, 10f);
+        float planted = FireDamage.scale(player, false, 10f);
         player.setSprinting(true);
-        float sprinting = FireDamage.scale(player, MasteryTier.NOVICE, 10f);
+        float sprinting = FireDamage.scale(player, false, 10f);
         player.setSprinting(false);
-        float plantedMaster = FireDamage.scale(player, MasteryTier.MASTER, 10f);
+        float plantedMaster = FireDamage.scale(player, true, 10f);
         player.setOnGround(false);
-        float airborne = FireDamage.scale(player, MasteryTier.NOVICE, 10f);
+        float airborne = FireDamage.scale(player, false, 10f);
 
         helper.assertTrue(planted > 0f, "setup: the test world must not be in a solar eclipse");
         helper.assertTrue(Math.abs(planted / sprinting - 1.25f / 0.8f) < 0.001f,
@@ -171,28 +172,41 @@ public class FirePassivesGameTests {
     }
 
     /**
-     * Fire Fists really uses FireDamage.scale: the fireball a Master launches carries 1.3x the
-     * damage of a Novice's identical cast. Goes red if FireFists passes the unscaled curve damage.
+     * Fire Fists really uses FireDamage.scale: the fireball a Master who opted in to blue fire
+     * launches carries 1.3x the damage of a Novice's identical cast, and a Master who did NOT opt
+     * in gets no bonus at all (orange fire). Goes red if FireFists passes the unscaled curve
+     * damage, or if the blue-fire bonus ignores the opt-in flag.
      */
     @GameTest(template = "empty", batch = "firepassives")
     public static void fireFistsDamageIsScaledByMastery(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer novice = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         ServerPlayer master = spawnCaster(helper, 10, 1, 2, 0f, 0f);
+        ServerPlayer orangeMaster = spawnCaster(helper, 14, 1, 2, 0f, 0f);
+        BenderState blueState = freshFireState(MasteryTier.MASTER, FIRE_FISTS_ID);
+        blueState.setBlueFireEnabled(true);
         helper.assertTrue(cast(novice, freshFireState(MasteryTier.NOVICE, FIRE_FISTS_ID), FIRE_FISTS_ID, 0f),
                 "setup: the novice cast must be accepted");
-        helper.assertTrue(cast(master, freshFireState(MasteryTier.MASTER, FIRE_FISTS_ID), FIRE_FISTS_ID, 0f),
+        helper.assertTrue(cast(master, blueState, FIRE_FISTS_ID, 0f),
                 "setup: the master cast must be accepted");
+        helper.assertTrue(cast(orangeMaster, freshFireState(MasteryTier.MASTER, FIRE_FISTS_ID), FIRE_FISTS_ID, 0f),
+                "setup: the orange master cast must be accepted");
 
         var novices = ProjectileGameTestSupport.projectilesOf(helper, novice);
         var masters = ProjectileGameTestSupport.projectilesOf(helper, master);
-        helper.assertTrue(novices.size() == 1 && masters.size() == 1, "each cast launches one fireball");
+        var orange = ProjectileGameTestSupport.projectilesOf(helper, orangeMaster);
+        helper.assertTrue(novices.size() == 1 && masters.size() == 1 && orange.size() == 1,
+                "each cast launches one fireball");
         float novDamage = novices.get(0).params().damage();
         float masDamage = masters.get(0).params().damage();
+        float orangeDamage = orange.get(0).params().damage();
         helper.assertTrue(novDamage > 0f, "setup: the test world must not be in a solar eclipse");
         helper.assertTrue(Math.abs(masDamage / novDamage - 1.3f) < 0.001f,
-                "a Master's Fire Fists must deal 1.3x a Novice's (novice " + novDamage
+                "a blue-fire Master's Fire Fists must deal 1.3x a Novice's (novice " + novDamage
                         + ", master " + masDamage + ")");
+        helper.assertTrue(Math.abs(orangeDamage - novDamage) < 0.001f,
+                "a Master who did not opt in to blue fire gets no bonus (novice " + novDamage
+                        + ", orange master " + orangeDamage + ")");
         helper.succeed();
     }
 

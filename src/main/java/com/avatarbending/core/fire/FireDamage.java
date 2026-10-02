@@ -1,7 +1,7 @@
 package com.avatarbending.core.fire;
 
 import com.avatarbending.AvatarBending;
-import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.BenderState;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  * death message name them.
  *
  * <p>Damage scaling: every ability's base damage goes through {@link #scale} exactly once, which
- * applies the fire passives - proper form (planted vs sprinting), blue fire (Master) and solar
+ * applies the fire passives - proper form (planted vs sprinting), blue fire (opt-in Master) and solar
  * attunement (sun height, zero during a solar eclipse). The arithmetic is the pure
  * {@link FireScaling}; this class only reads the player and the level.
  */
@@ -63,13 +63,19 @@ public final class FireDamage {
 
     /**
      * Applies fire's passives to {@code baseDamage}: proper form (a planted stance - on the ground,
-     * not sprinting - hits harder than mid-sprint), blue fire (Master tier) and solar attunement
-     * (scales with sun height; zero during a solar eclipse). Call once per hit, on the base damage.
+     * not sprinting - hits harder than mid-sprint), blue fire (only a MASTER who opted in, see
+     * {@link FirePassives#usesBlueFire}) and solar attunement (scales with sun height; zero during a
+     * solar eclipse). Call once per hit, on the base damage.
      */
-    public static float scale(ServerPlayer player, MasteryTier tier, float baseDamage) {
+    public static float scale(ServerPlayer player, BenderState state, float baseDamage) {
+        return scale(player, FirePassives.usesBlueFire(state), baseDamage);
+    }
+
+    /** As {@link #scale(ServerPlayer, BenderState, float)} with the blue-fire decision already made. */
+    public static float scale(ServerPlayer player, boolean blueFire, float baseDamage) {
         ServerLevel level = player.serverLevel();
         boolean planted = player.onGround() && !player.isSprinting();
-        return FireScaling.scale(baseDamage, planted, tier,
+        return FireScaling.scale(baseDamage, planted, blueFire,
                 FireChiSampler.sunHeight(level), FireChiSampler.isEclipseNow(level));
     }
 

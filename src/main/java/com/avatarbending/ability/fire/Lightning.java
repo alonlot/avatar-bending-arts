@@ -109,7 +109,7 @@ public class Lightning implements ServerAbility {
                 LightningCurve.SPEED,
                 LightningCurve.range(charge),
                 LightningCurve.hitRadius(charge),
-                FireDamage.scale(player, ctx.state().getTier(), LightningCurve.damage(charge)),
+                FireDamage.scale(player, ctx.state(), LightningCurve.damage(charge)),
                 LightningCurve.igniteSeconds(charge),
                 LightningCurve.blockIgniteRadius(charge),
                 LightningCurve.BLOCK_BUDGET,

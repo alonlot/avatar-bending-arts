@@ -55,14 +55,14 @@ public class FireBladeDisc implements ServerAbility {
     public void execute(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         Vec3 look = player.getLookAngle();
-        VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
 
         var params = new FireProjectileConstruct.Params(
                 look,
                 FireBladeCurve.DISC_SPEED,
                 FireBladeCurve.DISC_RANGE,
                 FireBladeCurve.DISC_HIT_RADIUS,
-                FireDamage.scale(player, ctx.state().getTier(), FireBladeCurve.DISC_DAMAGE),
+                FireDamage.scale(player, ctx.state(), FireBladeCurve.DISC_DAMAGE),
                 0,   // slices without destroying: ignites no creature...
                 0,   // ...and no block
                 0,

@@ -19,8 +19,8 @@ import java.util.List;
  *       lava-spark burst at each fixture it cut and a glowing tip.</li>
  *   <li>{@link #touch}: a small glow at the hand, and sparks at the block if it changed.</li>
  * </ul>
- * {@code ramp} is orange fire, or blue fire at Master (the caller decides, from
- * {@code FirePassives.blueFireUnlocked}).
+ * {@code ramp} is orange fire, or blue fire for an opted-in Master (the caller decides, from
+ * {@code FirePassives.rampFor}).
  */
 public final class FlameKnivesVfx {
     private static final ResourceLocation LAVA = new ResourceLocation("minecraft", "lava");

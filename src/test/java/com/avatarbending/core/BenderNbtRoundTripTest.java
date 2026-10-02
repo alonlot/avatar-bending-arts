@@ -89,4 +89,46 @@ class BenderNbtRoundTripTest {
         assertEquals(250f, restored.chi().getMax(), 0.001f);
         assertEquals(250f, restored.chi().get(), 0.001f);
     }
+
+    @Test
+    void blueFireOptInSurvivesARoundTrip() {
+        BenderState original = new BenderState();
+        original.awaken(Element.FIRE);
+        original.setTier(MasteryTier.MASTER);
+        original.setBlueFireEnabled(true);
+
+        BenderState restored = BenderCodec.read(BenderCodec.write(original));
+
+        assertTrue(restored.isBlueFireEnabled());
+    }
+
+    @Test
+    void blueFireIsOffByDefaultAndSurvivesAsOff() {
+        assertFalse(new BenderState().isBlueFireEnabled());
+        assertFalse(BenderCodec.read(BenderCodec.write(new BenderState())).isBlueFireEnabled());
+    }
+
+    @Test
+    void anOldSaveWithoutTheBlueFireFieldLoadsAsFalse() {
+        Map<String, Object> old = new HashMap<>(BenderCodec.write(new BenderState()));
+        old.remove(BenderCodec.BLUE_FIRE);
+        assertFalse(BenderCodec.read(old).isBlueFireEnabled());
+        assertFalse(BenderCodec.read(Map.of()).isBlueFireEnabled());
+    }
+
+    @Test
+    void aNonBooleanBlueFireValueLoadsAsFalse() {
+        Map<String, Object> in = new HashMap<>();
+        in.put(BenderCodec.BLUE_FIRE, "yes");
+        assertFalse(BenderCodec.read(in).isBlueFireEnabled());
+    }
+
+    @Test
+    void changingToANonFireElementClearsTheBlueFireOptIn() {
+        BenderState s = new BenderState();
+        s.forceElement(Element.FIRE);
+        s.setBlueFireEnabled(true);
+        s.forceElement(Element.WATER);
+        assertFalse(s.isBlueFireEnabled());
+    }
 }

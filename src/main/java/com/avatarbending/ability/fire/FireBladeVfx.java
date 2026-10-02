@@ -23,8 +23,8 @@ import java.util.List;
  *       relative to the disc entity) of a flat spinning ring, a hot core, a trail ribbon along its
  *       real path and held heat.</li>
  * </ul>
- * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} at Master tier (the caller reads
- * {@code FirePassives.blueFireUnlocked}).
+ * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller reads
+ * {@code FirePassives.rampFor}).
  */
 public final class FireBladeVfx {
 

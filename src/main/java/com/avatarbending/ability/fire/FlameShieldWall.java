@@ -82,7 +82,7 @@ public class FlameShieldWall implements ServerAbility {
 
         FlameShieldConstruct.spawnShield(player, ctx.abilityId(), FlameShieldConstruct.Mode.WALL, foot,
                 FlameShieldMath.WALL_LIFE_TICKS,
-                FireDamage.scale(player, ctx.state().getTier(), FlameShieldMath.WALL_DAMAGE),
+                FireDamage.scale(player, ctx.state(), FlameShieldMath.WALL_DAMAGE),
                 FlameShield.ramp(ctx), dir[0], dir[1]);
 
         // The cast flourish at the caster's raised hands. A player-emitter play at cast time is the

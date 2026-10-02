@@ -21,8 +21,8 @@ import net.minecraft.world.phys.Vec3;
  *   <li>{@link #fireBomb}: the downward thrust going off: a ring racing out along the ground, a
  *       burst above the landing spot and heavy smoke.</li>
  * </ul>
- * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} at Master tier (the caller reads
- * {@code FirePassives.blueFireUnlocked}).
+ * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller reads
+ * {@code FirePassives.rampFor}).
  */
 public final class LegFormsVfx {
 

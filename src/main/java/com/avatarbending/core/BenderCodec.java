@@ -19,6 +19,7 @@ public final class BenderCodec {
     public static final String CHI       = "chi";
     public static final String CHI_MAX   = "chiMax";
     public static final String COOLDOWNS = "cooldowns";
+    public static final String BLUE_FIRE = "blueFire";
 
     private BenderCodec() {}
 
@@ -31,6 +32,7 @@ public final class BenderCodec {
         out.put(CHI, state.chi().get());
         out.put(CHI_MAX, state.chi().getMax());
         out.put(COOLDOWNS, state.cooldowns().snapshot());
+        out.put(BLUE_FIRE, state.isBlueFireEnabled());
         return out;
     }
 
@@ -39,6 +41,9 @@ public final class BenderCodec {
         BenderState state = new BenderState();
         state.forceElement(Element.byName((String) in.get(ELEMENT)));
         state.setTier(MasteryTier.byName((String) in.get(TIER)));
+
+        // Old saves have no such key: absent (or not a Boolean) loads as false, i.e. orange fire.
+        state.setBlueFireEnabled(in.get(BLUE_FIRE) instanceof Boolean b && b);
 
         Object learned = in.get(LEARNED);
         if (learned instanceof List<?> list) {
