@@ -127,7 +127,7 @@ public class BlazingRingGameTests {
     // Red if: BlazingRing.execute stops calling target.hurt (health), drops or mis-signs the
     // knockback (velocity), restricts the sweep to a cone, or drops ctx.vfx().play (emission count).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "blazingring")
     public static void kickHurtsEveryoneAroundTheCasterAndThrowsThemOutward(GameTestHelper helper) throws Exception {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 6, 1, 6, 0f, 0f);
@@ -170,7 +170,7 @@ public class BlazingRingGameTests {
     // Red if: BlazingRingMath.inSweep loses its radius test or its vertical band (any bystander is
     // hurt: the plan's sphere would hurt the overhead one), or goes false for everything (control).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "blazingring")
     public static void kickHurtsOnlyWhatIsWithinReachAndLow(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 6, 0f, 0f);
@@ -194,7 +194,7 @@ public class BlazingRingGameTests {
     // the same distance on the other side is hurt (so the cast demonstrably ran).
     // Red if BlazingRing.canReach / the block clip is removed (the sheltered husk is hurt).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "blazingring")
     public static void kickDoesNotReachThroughAWall(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         helper.setBlock(2, 1, 4, Blocks.STONE);
@@ -219,7 +219,7 @@ public class BlazingRingGameTests {
     // Red if BlazingRing deals damageSources().playerAttack(...) instead of FireDamage.source (source
     // type / tag / health), or if the knockback is no longer gated on target.hurt(...) (the blaze moves).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "blazingring")
     public static void kickIsFireBendingDamageAndARefusedHitIsNotKnockedBack(GameTestHelper helper) throws Exception {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -255,7 +255,7 @@ public class BlazingRingGameTests {
     // and no knockback.
     // Red if the knockback is applied without checking target.hurt(...)'s result.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "blazingring")
     public static void kickVetoedByAnotherSystemDoesNothingToTheTarget(GameTestHelper helper) throws Exception {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -277,7 +277,7 @@ public class BlazingRingGameTests {
     // Red if chiCost() changes (exact amount), cooldownTicks() becomes 0, or requiredTier() rises
     // above NOVICE (the Novice cast is refused).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "blazingring")
     public static void kickSpendsChiHasACooldownAndNeedsOnlyNovice(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -300,7 +300,7 @@ public class BlazingRingGameTests {
     // Red if: BlazingRing.igniteRing is dropped, or seeds pos.below() as the plan did (the floor is
     // never air: zero fires), or the radius / budget change (count / distance).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "blazingring")
     public static void kickLeavesARingOfFireAtTheEdgeOfTheSweep(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 6, 0f, 0f);
@@ -331,7 +331,7 @@ public class BlazingRingGameTests {
     // Red if the ring bypasses FireWorldEdit (no event is seen / the fire stays), loses the actor,
     // or the budget is removed (attempts > cap).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "blazingring")
     public static void kickFireIsVetoableCappedAndAttributedToTheCaster(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 6, 0f, 0f);
@@ -409,7 +409,7 @@ public class BlazingRingGameTests {
     // Red if BlazingRingSunWarrior.ringCentre drops the hang offset (centre y = 1.0, the floor top) or
     // seeds the position from BlockPos.containing (a block off).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "blazingring")
     public static void circleAimedAtTheFloorHangsAboveIt(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 4, 1, 2, 0f, 45f); // pitch 45: looking down at the floor
@@ -435,7 +435,7 @@ public class BlazingRingGameTests {
     // instead of a ring (the middle husk is hurt), the radius is wrong (outside is hurt / on-line is
     // not), the owner filter is lost (owner husk hurt), the ignite is dropped, or the push is.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "blazingring")
     public static void circleBurnsWhatTouchesItNotTheInsideNorTheOutsideNorTheOwner(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
@@ -532,7 +532,7 @@ public class BlazingRingGameTests {
     // Red if chiCost() / cooldownTicks() change, requiredTier() rises above NOVICE, or the cooldown were
     // shared across the family.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "blazingring")
     public static void circleSpendsChiAndKeepsItsOwnCooldown(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -557,7 +557,7 @@ public class BlazingRingGameTests {
     // Red if FireEntities.BLAZING_RING_CONSTRUCT is not the type spawned, or a key is lost in
     // BlazingRingConstruct's save/load.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "blazingring")
     public static void circleSurvivesSaveAndLoad(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
