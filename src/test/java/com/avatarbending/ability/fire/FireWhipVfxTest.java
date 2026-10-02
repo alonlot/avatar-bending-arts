@@ -1,0 +1,104 @@
+package com.avatarbending.ability.fire;
+
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.VfxRamp;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Fire Whip's looks as data: the cast flare, the anchored lash ribbons and the crack. */
+class FireWhipVfxTest {
+
+    private static final Vec3 ORIGIN = new Vec3(10.15, 65.32, -3.5);
+
+    private static List<double[][]> arcs(int lashes) {
+        double[][] fan = FireWhipGeometry.fan(new double[] {0, 0, 1}, lashes, FireWhipCurve.BARRAGE_STEP_DEGREES);
+        double[] base = {ORIGIN.x, ORIGIN.y, ORIGIN.z};
+        List<double[][]> out = new ArrayList<>();
+        for (int i = 0; i < fan.length; i++) {
+            double[] tip = {base[0] + fan[i][0] * 8, base[1] + fan[i][1] * 8, base[2] + fan[i][2] * 8};
+            out.add(FireWhipGeometry.arc(base, tip, i % 2 == 0 ? 1 : -1, FireWhipCurve.LIFT_FRACTION,
+                    FireWhipCurve.ARC_POINTS));
+        }
+        return out;
+    }
+
+    @Test
+    void theLashIsOneRibbonPerArcAsOffsetsFromTheConstruct() {
+        List<double[][]> arcs = arcs(1);
+        VfxSpec spec = FireWhipVfx.lash(ORIGIN, arcs, VfxRamp.FIRE, 0f, 0.3f);
+
+        assertEquals(1, spec.ribbons().size());
+        VfxSpec.Ribbon ribbon = spec.ribbons().get(0);
+        assertFalse(ribbon.isAnchorTrail(), "the lash draws its own curve, not the entity's path");
+        assertEquals(FireWhipCurve.ARC_POINTS, ribbon.points().size());
+        assertEquals(0.0, ribbon.points().get(0).length(), 1e-9, "the root is at the construct (offset zero)");
+        double[] tip = arcs.get(0)[FireWhipCurve.ARC_POINTS - 1];
+        Vec3 expected = new Vec3(tip[0] - ORIGIN.x, tip[1] - ORIGIN.y, tip[2] - ORIGIN.z);
+        assertEquals(0.0, expected.distanceTo(ribbon.points().get(ribbon.points().size() - 1)), 1e-9,
+                "the ribbon ends (hottest) at the tip, relative to the construct");
+    }
+
+    @Test
+    void theBarrageFitsTheSpecCapsAndDrawsOneRibbonPerLash() {
+        VfxSpec spec = FireWhipVfx.lash(ORIGIN, arcs(FireWhipCurve.BARRAGE_LASHES), VfxRamp.FIRE, 0f, 0.22f);
+        assertEquals(FireWhipCurve.BARRAGE_LASHES, spec.ribbons().size());
+        assertTrue(spec.emitters().size() <= VfxSpec.MAX_EMITTERS);
+        assertFalse(spec.emitters().isEmpty());
+        assertEquals(1, spec.heatSources().size());
+        // Even the most the construct may carry must still be a valid spec.
+        assertDoesNotThrow(() -> FireWhipVfx.lash(ORIGIN, arcs(5), VfxRamp.BLUE_FIRE, 1f, 0.3f));
+    }
+
+    @Test
+    void chargeMakesTheLashThickerAndDenser() {
+        VfxSpec tap = FireWhipVfx.lash(ORIGIN, arcs(1), VfxRamp.FIRE, 0f, 0.3f);
+        VfxSpec full = FireWhipVfx.lash(ORIGIN, arcs(1), VfxRamp.FIRE, 1f, 0.3f);
+        assertTrue(full.ribbons().get(0).width() > tap.ribbons().get(0).width());
+        int tapCount = tap.emitters().stream().mapToInt(VfxSpec.Emitter::baseCount).sum();
+        int fullCount = full.emitters().stream().mapToInt(VfxSpec.Emitter::baseCount).sum();
+        assertTrue(fullCount > tapCount);
+        assertDoesNotThrow(() -> FireWhipVfx.lash(ORIGIN, arcs(1), VfxRamp.FIRE, Float.NaN, 0.3f), "NaN power counts as 0");
+    }
+
+    @Test
+    void everyPartHonoursTheRamp() {
+        for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
+            VfxSpec lash = FireWhipVfx.lash(ORIGIN, arcs(3), ramp, 0.5f, 0.3f);
+            lash.emitters().forEach(e -> assertEquals(ramp, e.ramp()));
+            lash.ribbons().forEach(r -> assertEquals(ramp, r.ramp()));
+            VfxSpec cast = FireWhipVfx.cast(ORIGIN, new Vec3(0, 0, 1), ramp);
+            cast.emitters().forEach(e -> assertEquals(ramp, e.ramp()));
+            VfxSpec crack = FireWhipVfx.crack(List.of(new Vec3(0, 65, 8)), ramp, 0.5f);
+            crack.emitters().forEach(e -> assertEquals(ramp, e.ramp()));
+        }
+    }
+
+    @Test
+    void theCrackBurstsAtEveryTipAndHasHeat() {
+        List<Vec3> tips = List.of(new Vec3(0, 65, 8), new Vec3(2, 65, 7.5), new Vec3(-2, 65, 7.5));
+        VfxSpec crack = FireWhipVfx.crack(tips, VfxRamp.FIRE, 0f);
+        assertEquals(tips.size(), crack.emitters().size());
+        for (int i = 0; i < tips.size(); i++) {
+            assertEquals(tips.get(i), crack.emitters().get(i).origin(), "a burst exactly at tip " + i);
+        }
+        assertEquals(1, crack.heatSources().size());
+        assertTrue(FireWhipVfx.crack(List.of(), VfxRamp.FIRE, 0f).emitters().isEmpty(), "no tips, no burst");
+    }
+
+    @Test
+    void theCastFlareIsAtTheShoulderAndNeedsNoRibbon() {
+        VfxSpec cast = FireWhipVfx.cast(ORIGIN, new Vec3(0, 0, 1), VfxRamp.FIRE);
+        assertFalse(cast.emitters().isEmpty());
+        assertTrue(cast.ribbons().isEmpty(), "the lash is the construct's, not the cast flare's");
+        for (VfxSpec.Emitter e : cast.emitters()) {
+            assertEquals(0.0, e.origin().distanceTo(ORIGIN), 1e-9);
+        }
+        assertFalse(cast.hasAnchorTrail(), "a one-shot play cannot carry an anchor trail");
+        assertDoesNotThrow(() -> FireWhipVfx.cast(ORIGIN, new Vec3(0, 1, 0), VfxRamp.FIRE), "a vertical look is fine");
+    }
+}

@@ -1,0 +1,141 @@
+package com.avatarbending.ability.fire;
+
+import com.avatarbending.primitive.ProjectileMath;
+
+/**
+ * The pure geometry of Fire Whip: where a lash leaves the caster, how the barrage fans out, the
+ * curve a lash is drawn along, and the hit test against that SAME curve (so what is drawn is what
+ * hurts, as for Fire Blade's crescent). Plain {@code double[3]} vectors, no Minecraft types, so
+ * every edge case is JUnit-testable ({@code FireWhipGeometryTest}).
+ *
+ * <p>The plan's draft hit-tested {@code new AABB(base, tip).inflate(0.6)}: for a diagonal lash that
+ * box is a huge slab, so it hurt creatures metres from the lash. {@link #arcTouchesBox} instead
+ * sweeps every segment of the lash polyline against the creature's box inflated by the hit radius.
+ */
+public final class FireWhipGeometry {
+
+    private static final double EPS = 1e-9;
+
+    private FireWhipGeometry() {}
+
+    /**
+     * The point the lash leaves the caster: the eye moved {@link FireWhipCurve#SHOULDER_RIGHT} to
+     * the caster's right (horizontally, as Minecraft's right: facing +Z it is -X) and
+     * {@link FireWhipCurve#SHOULDER_DOWN} down - "a big circular arc from the shoulder". A vertical
+     * or zero look falls back to a right of -X.
+     */
+    public static double[] shoulder(double[] eye, double[] look) {
+        double[] right = rightOf(look);
+        return new double[] {
+                eye[0] + right[0] * FireWhipCurve.SHOULDER_RIGHT,
+                eye[1] - FireWhipCurve.SHOULDER_DOWN,
+                eye[2] + right[2] * FireWhipCurve.SHOULDER_RIGHT};
+    }
+
+    /** The horizontal unit vector to the caster's right for a look direction. */
+    public static double[] rightOf(double[] look) {
+        double h = Math.hypot(look[0], look[2]);
+        if (!(h > 1e-6) || !Double.isFinite(h)) return new double[] {-1, 0, 0};
+        return new double[] {-look[2] / h, 0, look[0] / h};
+    }
+
+    /**
+     * {@code count} unit directions fanned symmetrically about {@code look}, {@code stepDegrees}
+     * apart, from the caster's right to left (index 0 is the right-most; the middle one, for an odd count, is
+     * exactly the look). Rotation is about the world Y axis, so the pitch of the look is kept.
+     * An empty array for a non-positive count, a non-finite input or a zero look.
+     */
+    public static double[][] fan(double[] look, int count, double stepDegrees) {
+        double len = look == null ? Double.NaN : Math.sqrt(look[0] * look[0] + look[1] * look[1] + look[2] * look[2]);
+        if (count <= 0 || !(len > EPS) || !Double.isFinite(len) || !Double.isFinite(stepDegrees)) {
+            return new double[0][];
+        }
+        double[][] out = new double[count][];
+        for (int i = 0; i < count; i++) {
+            double yaw = Math.toRadians((i - (count - 1) / 2.0) * stepDegrees);
+            double c = Math.cos(yaw), s = Math.sin(yaw);
+            double x = look[0] / len, y = look[1] / len, z = look[2] / len;
+            out[i] = new double[] {x * c + z * s, y, -x * s + z * c};
+        }
+        return out;
+    }
+
+    /** {@code from + (to - from) * fraction}: the tip of a lash that has unfurled that far. */
+    public static double[] lerp(double[] from, double[] to, double fraction) {
+        return new double[] {
+                from[0] + (to[0] - from[0]) * fraction,
+                from[1] + (to[1] - from[1]) * fraction,
+                from[2] + (to[2] - from[2]) * fraction};
+    }
+
+    /**
+     * {@code n} points of a lash from {@code from} to {@code to} (both endpoints exact), bulging
+     * sideways: a parabolic offset of {@code liftFraction * chordLength} at the midpoint, along the
+     * horizontal perpendicular of the chord, to the left for {@code side > 0} and the right for
+     * {@code side < 0} (facing along the chord). A vertical or zero-length chord bulges toward +X.
+     *
+     * @throws IllegalArgumentException for fewer than 2 points
+     */
+    public static double[][] arc(double[] from, double[] to, double side, double liftFraction, int n) {
+        if (n < 2) throw new IllegalArgumentException("n < 2");
+        double dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
+        double chord = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double h = Math.hypot(dx, dz);
+        // Left of the chord's heading, horizontal: facing +Z the left is +X.
+        double[] perp = h > 1e-6 ? new double[] {dz / h, 0, -dx / h} : new double[] {1, 0, 0};
+        double lift = Math.signum(side) * liftFraction * chord;
+        double[][] pts = new double[n][];
+        for (int i = 0; i < n; i++) {
+            if (i == 0) { pts[i] = from.clone(); continue; }
+            if (i == n - 1) { pts[i] = to.clone(); continue; }
+            double f = i / (double) (n - 1);
+            double bulge = 4 * f * (1 - f) * lift;
+            pts[i] = new double[] {
+                    from[0] + dx * f + perp[0] * bulge,
+                    from[1] + dy * f,
+                    from[2] + dz * f + perp[2] * bulge};
+        }
+        return pts;
+    }
+
+    /**
+     * Whether the lash polyline {@code points} passes within {@code radius} of the box
+     * {@code boxMin..boxMax}: any segment of it enters the box inflated by {@code radius} on every
+     * side ({@link ProjectileMath#segmentBoxEntry}, a swept test, so no segment can skip a thin
+     * target). False for fewer than 2 points or any non-finite input.
+     */
+    public static boolean arcTouchesBox(double[][] points, double[] boxMin, double[] boxMax, double radius) {
+        if (points == null || points.length < 2 || !Double.isFinite(radius) || radius < 0) return false;
+        for (int i = 0; i + 1 < points.length; i++) {
+            double[] a = points[i], b = points[i + 1];
+            double t = ProjectileMath.segmentBoxEntry(a[0], a[1], a[2], b[0], b[1], b[2],
+                    boxMin[0] - radius, boxMin[1] - radius, boxMin[2] - radius,
+                    boxMax[0] + radius, boxMax[1] + radius, boxMax[2] + radius);
+            if (t >= 0) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Distance along the lash (blocks, from its first point) at which it first touches the box, or
+     * {@code +infinity} if it never does; used to pick which creature a lash grabs (the nearest
+     * one to the caster along the lash). Same inflation and sweep as {@link #arcTouchesBox}.
+     */
+    public static double distanceToFirstTouch(double[][] points, double[] boxMin, double[] boxMax, double radius) {
+        if (points == null || points.length < 2 || !Double.isFinite(radius) || radius < 0) {
+            return Double.POSITIVE_INFINITY;
+        }
+        double walked = 0.0;
+        for (int i = 0; i + 1 < points.length; i++) {
+            double[] a = points[i], b = points[i + 1];
+            double seg = Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])
+                    + (b[2] - a[2]) * (b[2] - a[2]));
+            double t = ProjectileMath.segmentBoxEntry(a[0], a[1], a[2], b[0], b[1], b[2],
+                    boxMin[0] - radius, boxMin[1] - radius, boxMin[2] - radius,
+                    boxMax[0] + radius, boxMax[1] + radius, boxMax[2] + radius);
+            if (t >= 0) return walked + t * seg;
+            walked += seg;
+        }
+        return Double.POSITIVE_INFINITY;
+    }
+}
