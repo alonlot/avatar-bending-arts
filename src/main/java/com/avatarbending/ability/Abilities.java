@@ -1,5 +1,6 @@
 package com.avatarbending.ability;
 
+import com.avatarbending.ability.fire.FireAbilities;
 import com.avatarbending.ability.fire.FireFists;
 import com.avatarbending.ability.fire.FireFistsAnimation;
 import com.avatarbending.primitive.AnimationBinding;
@@ -24,6 +25,7 @@ public final class Abilities {
                 "avatarbending:fire_fists_release",
                 null),
                 FireFistsAnimation.STRIKE_SECONDS);
+        FireAbilities.bootstrap(REGISTRY, ANIMATIONS); // ruling R-MS: all other fire abilities
         bootstrapped = true;
     }
 }
