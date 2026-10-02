@@ -1,0 +1,92 @@
+package com.avatarbending.primitive;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.BiConsumer;
+
+/** Id to clip-set lookup. Pure logic: no Minecraft types, mirrors AbilityRegistry's shape. */
+public class AnimationBinding {
+    /** Minecraft's fixed tick rate; the client counts the strike delay on ClientTickEvent. */
+    public static final int TICKS_PER_SECOND = 20;
+
+    private final Map<String, AnimationClipSet> byAbility = new LinkedHashMap<>();
+    private final Map<String, Integer> strikeTicksByAbility = new LinkedHashMap<>();
+
+    /** Registers an ability whose effect plays the instant the cast packet arrives. */
+    public void register(String abilityId, AnimationClipSet clips) {
+        register(abilityId, clips, 0f);
+    }
+
+    /**
+     * Registers an ability together with its <b>strike time</b>: how far into the RELEASE clip the
+     * blow actually lands (Fire Fists: the full-extension keyframe). Plan amendment B / ruling P14
+     * keys the effect to that beat rather than to packet arrival, and the CLIENT does the waiting
+     * ({@code client/anim/CastAnimations}), so damage, GameTests and every server-side rule are
+     * untouched. Strike time is data here, not a constant in the client hook, so Plan 1D's
+     * abilities register their own beat with their clips.
+     *
+     * @param strikeSeconds seconds into the release clip, finite and >= 0. 0 means "play the
+     *                      effect immediately", which is what the four-argument
+     *                      {@link #register(String, AnimationClipSet)} keeps doing.
+     */
+    public void register(String abilityId, AnimationClipSet clips, float strikeSeconds) {
+        Objects.requireNonNull(abilityId, "abilityId");
+        Objects.requireNonNull(clips, "clips");
+        if (!Float.isFinite(strikeSeconds) || strikeSeconds < 0f) {
+            throw new IllegalArgumentException(
+                    "strikeSeconds must be finite and >= 0, was: " + strikeSeconds);
+        }
+        if (byAbility.putIfAbsent(abilityId, clips) != null) {
+            throw new IllegalArgumentException("Duplicate animation binding for: " + abilityId);
+        }
+        strikeTicksByAbility.put(abilityId, Math.round(strikeSeconds * TICKS_PER_SECOND));
+    }
+
+    /**
+     * Client ticks to wait after the cast packet before playing the ability's effect. 0 for an
+     * unregistered ability and for one registered without a strike time, i.e. "play now".
+     *
+     * <p>Rounds rather than truncates. playerAnimator's own loader truncates a keyframe's time
+     * ({@code (int)(seconds * 20f)}), and every 1C clip authors whole-tick times, so the two agree
+     * exactly for the clips that exist; rounding only differs for an off-tick strike time, where
+     * landing on the nearer tick beats always landing early.
+     */
+    public int strikeTicks(String abilityId) {
+        Integer ticks = strikeTicksByAbility.get(abilityId);
+        return ticks == null ? 0 : ticks;
+    }
+
+    public Optional<AnimationClipSet> get(String abilityId) {
+        return Optional.ofNullable(byAbility.get(abilityId));
+    }
+
+    /** Empty for RECOVER always, and for any phase whose slot is null for this ability. */
+    public Optional<String> clipFor(String abilityId, AnimationPhase phase) {
+        AnimationClipSet clips = byAbility.get(abilityId);
+        if (clips == null) return Optional.empty();
+        String clip = switch (phase) {
+            case WINDUP -> clips.windup();
+            case LOOP -> clips.loop();
+            case RELEASE -> clips.release();
+            case MODIFIER -> clips.modifier();
+            case RECOVER -> null;
+        };
+        return Optional.ofNullable(clip);
+    }
+
+    /**
+     * Read-only walk over every binding, in registration order. Used by the client's
+     * clip-resolution check to name every clip the game expects to find.
+     */
+    public void forEach(BiConsumer<String, AnimationClipSet> action) {
+        Objects.requireNonNull(action, "action");
+        byAbility.forEach(action);
+    }
+
+    public void clear() {
+        byAbility.clear();
+        strikeTicksByAbility.clear();
+    }
+}

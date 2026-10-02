@@ -1,8 +1,11 @@
 package com.avatarbending.client.vfx;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.primitive.HeatHazeGate;
+import com.avatarbending.vfx.VfxConfig;
 import com.mojang.blaze3d.shaders.AbstractUniform;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.EffectInstance;
 import net.minecraft.client.renderer.PostChain;
@@ -16,9 +19,10 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 
+import org.joml.Vector3f;
+
 import java.io.IOException;
 import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -88,15 +92,71 @@ public final class AvatarPostChain {
     private static int chainWidth = -1;
     private static int chainHeight = -1;
 
-    /** Heat sources accumulate strength each frame and decay; fed by abilities (e.g. Fire Fists
-     *  via the packet seam Task 9 builds), consumed here to drive the HazeStrength uniform. */
-    private static final List<Float> activeStrengths = new ArrayList<>();
+    /** Heat contributions marked since the last frame, already distance/frustum-weighted; folded
+     *  into {@link #currentStrength} per frame. A float accumulator, not a boxed list: sustained
+     *  effects mark every tick (F4). */
+    private static float pendingStrength = 0f;
+    private static boolean pending = false;
     private static float currentStrength = 0f;
+
+    /** Extra vertical FOV allowed for sprint/speed FOV effects, which raise the rendered FOV above
+     *  the option by up to ~15%; widening the gate never drops an on-screen source. */
+    private static final double DYNAMIC_FOV_MARGIN = 1.2;
+
+    private static final double[] CAMERA = new double[3];
+    private static final double[] FORWARD = new double[3];
+    private static final double[] SOURCE = new double[3];
 
     private AvatarPostChain() {}
 
-    public static void markHeatSource(Vec3 ignoredPosition, float strength) {
-        activeStrengths.add(strength);
+    /**
+     * A one-shot heat pulse at {@code position} (Plan 1B amendment G, fixed in Plan 1D task F4):
+     * the position is no longer discarded. The pulse is weighted by {@link HeatHazeGate#weight} -
+     * ignored beyond {@value HeatHazeGate#MAX_DISTANCE} blocks from the camera or outside the
+     * camera's view cone, and attenuated with distance - so a cast behind you or across the map no
+     * longer wobbles your whole screen.
+     */
+    public static void markHeatSource(Vec3 position, float strength) {
+        add(position, strength);
+    }
+
+    /**
+     * One client tick's worth of a HELD heat source (a sustained effect re-marks every tick). Its
+     * contribution is {@link HeatHazeGate#sustainedPerTick}, so the haze settles at
+     * {@code intensity} instead of ratcheting up to the cap. Gated exactly like
+     * {@link #markHeatSource}, re-evaluated every tick, so turning away removes it.
+     */
+    public static void holdHeatSource(Vec3 position, float intensity) {
+        add(position, HeatHazeGate.sustainedPerTick(intensity));
+    }
+
+    private static void add(Vec3 position, float strength) {
+        if (!(strength > 0f) || !VfxConfig.postChainShouldRun()) return;
+        float weight = gateWeight(position);
+        if (weight <= 0f) return;
+        pendingStrength += strength * weight;
+        pending = true;
+    }
+
+    /**
+     * The Minecraft-aware half of the gate: reads the camera position, its look vector, the FOV
+     * option and the window aspect, then defers to the pure {@link HeatHazeGate}. Uses a
+     * camera-forward cone circumscribing the frustum rather than the level renderer's culling
+     * frustum; see {@link HeatHazeGate}'s javadoc for why.
+     */
+    private static float gateWeight(Vec3 position) {
+        Minecraft mc = Minecraft.getInstance();
+        Camera camera = mc.gameRenderer.getMainCamera();
+        if (!camera.isInitialized()) return 0f;
+        Vec3 cam = camera.getPosition();
+        Vector3f look = camera.getLookVector();
+        CAMERA[0] = cam.x; CAMERA[1] = cam.y; CAMERA[2] = cam.z;
+        FORWARD[0] = look.x(); FORWARD[1] = look.y(); FORWARD[2] = look.z();
+        SOURCE[0] = position.x; SOURCE[1] = position.y; SOURCE[2] = position.z;
+        int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
+        double aspect = h > 0 ? w / (double) h : 1.0;
+        double half = HeatHazeGate.coneHalfAngle(mc.options.fov().get() * DYNAMIC_FOV_MARGIN, aspect);
+        return HeatHazeGate.weight(CAMERA, FORWARD, SOURCE, half);
     }
 
     /**
@@ -111,7 +171,7 @@ public final class AvatarPostChain {
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        currentStrength = Math.max(0f, currentStrength * 0.9f);
+        currentStrength = Math.max(0f, currentStrength * HeatHazeGate.DECAY_PER_TICK);
     }
 
     @SubscribeEvent
@@ -157,11 +217,12 @@ public final class AvatarPostChain {
         // that case - but the rebind below still always runs, regardless of which branch we took,
         // so this early-out can never depend on chain.process() having run to leave render-target
         // state correct for what follows.
-        boolean idle = currentStrength < 0.01f && activeStrengths.isEmpty();
+        boolean idle = currentStrength < 0.01f && !pending;
 
         if (!idle) {
-            for (float s : activeStrengths) currentStrength = Math.min(1.5f, currentStrength + s);
-            activeStrengths.clear();
+            currentStrength = Math.min(1.5f, currentStrength + pendingStrength);
+            pendingStrength = 0f;
+            pending = false;
 
             setUniform("HazeStrength", currentStrength);
             setUniform("GameTime", (mc.level == null ? 0 : mc.level.getGameTime()) / 20.0f);
@@ -188,7 +249,8 @@ public final class AvatarPostChain {
             chainWidth = -1;
             chainHeight = -1;
         }
-        activeStrengths.clear();
+        pendingStrength = 0f;
+        pending = false;
         currentStrength = 0f;
     }
 

@@ -1,0 +1,66 @@
+package com.avatarbending.primitive;
+
+/**
+ * The named colour ramps an effect can ask for (Plan 1D task F3, controller ruling R-VFX). Pure:
+ * an ability names a ramp in its {@code VfxSpec}; the client samples the matching
+ * {@link ColorRamp} over each particle's life (and along each ribbon). The flame sprite sheet is
+ * greyscale, so the ramp is the ONLY source of colour - which is what lets blue fire exist.
+ *
+ * <p>Every ramp starts and ends at alpha 0 (additive sprites otherwise pop in/out). The wire id
+ * is explicit rather than {@link #ordinal()} so reordering constants never changes the packet
+ * format; append new ramps with a new id, never reuse one.
+ */
+public enum VfxRamp {
+
+    /** Ordinary firebending orange: white-yellow core, orange body, dim red tail. These are the
+     *  exact stops {@code FlameParticle} carried before F3 moved them here. */
+    FIRE(0, new ColorRamp(
+            new ColorRamp.Stop(0.00f, 1.00f, 0.95f, 0.55f, 0.00f),
+            new ColorRamp.Stop(0.10f, 1.00f, 0.85f, 0.30f, 0.95f),
+            new ColorRamp.Stop(0.55f, 0.98f, 0.45f, 0.08f, 0.85f),
+            new ColorRamp.Stop(1.00f, 0.35f, 0.10f, 0.05f, 0.00f))),
+
+    /** Azula's blue fire (Master tier): pale white-blue core to deep blue, with FIRE's exact
+     *  keyframe times and alpha envelope so it behaves identically and only the hue changes. */
+    BLUE_FIRE(1, new ColorRamp(
+            new ColorRamp.Stop(0.00f, 0.88f, 0.95f, 1.00f, 0.00f),
+            new ColorRamp.Stop(0.10f, 0.62f, 0.82f, 1.00f, 0.95f),
+            new ColorRamp.Stop(0.55f, 0.18f, 0.40f, 1.00f, 0.85f),
+            new ColorRamp.Stop(1.00f, 0.04f, 0.07f, 0.42f, 0.00f))),
+
+    /** Lightning generation/redirection: flashes white almost immediately, decays through violet
+     *  to blue, and is mostly gone by mid-life - a spark, not a flame. */
+    LIGHTNING(2, new ColorRamp(
+            new ColorRamp.Stop(0.00f, 1.00f, 1.00f, 1.00f, 0.00f),
+            new ColorRamp.Stop(0.04f, 1.00f, 1.00f, 1.00f, 1.00f),
+            new ColorRamp.Stop(0.30f, 0.80f, 0.68f, 1.00f, 0.60f),
+            new ColorRamp.Stop(0.60f, 0.45f, 0.45f, 1.00f, 0.15f),
+            new ColorRamp.Stop(1.00f, 0.30f, 0.35f, 0.95f, 0.00f))),
+
+    /** Grey smoke/soot. Note: on an ADDITIVE render type (flame embers, ribbons) a dark ramp can
+     *  only brighten, so it reads as a faint grey haze; for real occluding smoke use a vanilla
+     *  sprite such as {@code minecraft:large_smoke}, which ignores ramps. */
+    SMOKE(3, new ColorRamp(
+            new ColorRamp.Stop(0.00f, 0.40f, 0.38f, 0.36f, 0.00f),
+            new ColorRamp.Stop(0.15f, 0.34f, 0.33f, 0.32f, 0.55f),
+            new ColorRamp.Stop(0.70f, 0.25f, 0.25f, 0.25f, 0.35f),
+            new ColorRamp.Stop(1.00f, 0.18f, 0.18f, 0.18f, 0.00f)));
+
+    private final int wireId;
+    private final ColorRamp ramp;
+
+    VfxRamp(int wireId, ColorRamp ramp) {
+        this.wireId = wireId;
+        this.ramp = ramp;
+    }
+
+    public int wireId() { return wireId; }
+
+    public ColorRamp ramp() { return ramp; }
+
+    /** @return the ramp with this wire id, or {@code null} if none (the decoder rejects it). */
+    public static VfxRamp byWireId(int id) {
+        for (VfxRamp r : values()) if (r.wireId == id) return r;
+        return null;
+    }
+}

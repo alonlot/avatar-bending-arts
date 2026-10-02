@@ -2,6 +2,7 @@
   "key.categories.avatarbending": "Avatar Bending",
   "key.avatarbending.bend": "Bend",
   "key.avatarbending.wheel": "Ability Wheel",
+  "key.avatarbending.modifier": "Ability Modifier (hold on release)",
   "screen.avatarbending.radial": "Choose a technique",
   "item.avatarbending.scroll_fire_fists": "Scroll: Fire Fists",
   "ability.avatarbending.fire_fists": "Fire Fists",
@@ -14,5 +15,9 @@
   "message.avatarbending.water.full_moon": "The full moon rises. Your waterbending swells with it.",
   "message.avatarbending.water.eclipse_start": "The moon is gone. Your waterbending leaves you.",
   "message.avatarbending.water.eclipse_end": "The moon returns, and your waterbending with it.",
-  "message.avatarbending.water.adept": "You have mastered the five novice forms. You are now an Adept waterbender."
+  "message.avatarbending.water.adept": "You have mastered the five novice forms. You are now an Adept waterbender.",
+  "death.attack.avatarbending.fire_bending": "%1$s was burned by %2$s's firebending",
+  "death.attack.avatarbending.fire_bending.player": "%1$s was burned by firebending while fighting %2$s",
+  "death.attack.avatarbending.fire_bending.item": "%1$s was burned by %2$s's firebending using %3$s",
+  "entity.avatarbending.fire_projectile": "Fireball"
 }

@@ -25,6 +25,12 @@ public enum VfxQuality {
         this.postChain = postChain;
     }
 
+    /** The raw particle multiplier for this tier. Sustained emitters spread it over time with
+     *  {@link EmissionCarry} rather than rounding it per tick (Plan 1D task F4). */
+    public float particleFactor() {
+        return particleFactor;
+    }
+
     /** Scales a designer-authored particle count for this tier. Never rounds a positive base to zero. */
     public int scaleParticles(int base) {
         if (base <= 0) return 0;
