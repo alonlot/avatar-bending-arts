@@ -27,53 +27,54 @@ Every symbol this plan consumes from another plan, with the signature this plan'
 | # | Symbol | Expected signature | Source |
 |---|---|---|---|
 | D1 | `com.avatarbending.primitive.BlockEditBudget` | `public BlockEditBudget(int cap)`; `boolean take()`; `int spent()`; `int remaining()`; `boolean exhausted()` (negative cap = 0) | *(seen)* 1D `5d86ba9` |
-| D2 | `com.avatarbending.primitive.FireWorldEdit` routine | private `place`: block-entity guard → `budget.take()` → `BlockSnapshot.create(level.dimension(), level, pos)` → `level.setBlockAndUpdate` → `ForgeEventFactory.onBlockPlace(actor, snapshot, face)` → `snapshot.restore(true, false)` on veto; private `breakBlock`: guard → take → post `new BlockEvent.BreakEvent(level, pos, state, actor)` BEFORE removal → `level.setBlock(pos, AIR, Block.UPDATE_ALL)`. Earth copies this routine; it does not call FireWorldEdit. | *(seen)* 1D `5baaf4c`, R-FWE |
-| D3 | `com.avatarbending.primitive.Targeting` | `static @Nullable LivingEntity raycastEntity(Player, double)`; `static BlockHitResult raycastBlock(Player, double)`; `static Vec3 lookPoint(Player, double)`; `static List<LivingEntity> cone(Player, double range, double halfAngleDegrees)` (excludes caster, LOS-checked, nearest first); `static List<LivingEntity> sphere(Level, Vec3 centre, double radius, @Nullable Entity exclude)`; `record SurfacePick(BlockPos surface, Direction face, BlockPos adjacent, Vec3 location)`; `static @Nullable SurfacePick surfacePick(Player, double)` | *(seen)* 1D `b312cdf` |
-| D4 | `com.avatarbending.entity.BendingConstruct` | `public abstract class BendingConstruct extends Entity`; ctor `protected BendingConstruct(EntityType<? extends BendingConstruct>, Level)` (sets no-gravity); `public static <T extends BendingConstruct> T spawn(ServerLevel, EntityType<T>, ServerPlayer owner, Vec3 pos, int lifeTicks)`; `public void configure(ServerPlayer, int)`; `@Nullable protected ServerPlayer owner()` (overridable, PlayerList lookup); `protected int life`; `protected abstract void constructTick()`; `protected void onExpire()`; `tick()` = `super.tick(); if client return; if (life-- <= 0) { onExpire(); discard(); return; } constructTick();`; `protected List<LivingEntity> hitOnce(AABB box, DamageSource source, float damage)` (R-HIT; excludes `owner()`, one hit per target per construct); `protected void moveByDelta(Vec3)`; `defineSynchedData`/`readAdditionalSaveData`/`addAdditionalSaveData` implemented (subclasses call `super`); `isPickable()`/`isPushable()` return false | 1D plan Task 1 + R-HIT |
-| D5 | `com.avatarbending.server.AbilityCaster` | `public static boolean tryCast(ServerPlayer player, BenderState state, String abilityId, float rawCharge)` with the order: bender → registered `ServerAbility` → `hasLearned(ability.family())` → cooldown ready (variant id) → element → tier allows the variant's tier → finite+clamp charge → `cost = chiCost() * (1 + charge)` → `chi().spend(cost)` → cooldown set → `execute(new AbilityContext(player, state, charge, new ResourceLocation(ability.id())))` → `BenderCapability.sync(player)` → `true` | R-CAST, F5 brief |
-| D6 | `com.avatarbending.ability.AbilityVariant` | `enum AbilityVariant { PRIMARY, MODIFIER, SHIFT }` (pure) | R-INPUT, F5 brief |
-| D7 | `com.avatarbending.ability.Ability` | adds `default String family() { return id(); }` and `default AbilityVariant variant() { return AbilityVariant.PRIMARY; }` | R-INPUT |
-| D8 | `com.avatarbending.ability.AbilityRegistry` | `register` validates: a variant's family is already registered with the same element; one ability per (family, variant) slot; `familyRoots(Element)` returns roots | F5 brief |
-| D9 | `com.avatarbending.ability.Abilities.bootstrap()` | after R-MS: `REGISTRY.register(FIRE_FISTS); FireAbilities.register(REGISTRY);` (one line per element) | R-MS |
-| D10 | `com.avatarbending.core.BenderCapability.tickPlayer` regen line | `state.chi().tick(0.25f, 1.0f);` (if 1D Task 4 has also merged: the non-FIRE `else` branch holds that line) | 1D plan Task 4 Step 8, ledger row 7 |
-| D11 | Custom damage-type pattern | `core.fire.FireDamage`: `ResourceKey<DamageType>` via `ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(MODID, name))`; `new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(KEY), direct, causing)`; JSON `data/avatarbending/damage_type/<name>.json` with `exhaustion`, `message_id`, `scaling`; tag file `data/minecraft/tags/damage_type/is_fire.json` `replace:false`; lang `death.attack.avatarbending.<name>` + `.item` + `.player` | *(seen)* 1D `ea4e88c`, R-B |
-| D12 | `com.avatarbending.gametest` harness pattern | event listeners: `MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, Class, Consumer)` + `unregister(listener)` in `finally`; networked player = `new ServerPlayer(server, level, profile)` + `new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), player)` | *(seen)* 1D `FireWorldEditGameTests`, `ScrollAndEquipGameTests` |
-| D13 | `@GameTestHolder` / template resolution | `@GameTest(template = "earth/gametest_arena")` + `@PrefixGameTestTemplate(false)` resolves to `avatarbending:earth/gametest_arena` → `data/avatarbending/structures/earth/gametest_arena.nbt`; test names are the lower-cased method names and must be globally unique | Forge 47.4.23 `GameTestRegistry.java.patch`, `ForgeGameTestHooks.getTemplateNamespace` (read) |
+| D2 | `com.avatarbending.primitive.FireWorldEdit` routine | **3B-T1: DIFFERS (merged 04408c3)** — real `place(ServerLevel, ServerPlayer actor, BlockPos, Direction face, BlockState, BlockEditBudget)`: `canEdit(level,pos)` guard (block entity / unbendable) → `budget.take()` → inside `EditDropSuppression.open(level, pos)`: `level.captureBlockSnapshots = true` → `level.setBlock(pos, state, UPDATE_ALL)` → collect this edit's captured snapshots → `onMultiBlockPlace`/`onBlockPlace(actor, snapshot, face)` → on veto restore ALL snapshots newest-first under `restoringBlockSnapshots` → on success replay `onPlace` + `markAndNotifyBlock(..., 512)`; real `breakBlock`: guard → take → post `BreakEvent` BEFORE removal → inside `EditDropSuppression.open` `setBlock(pos, AIR, UPDATE_ALL \| UPDATE_SUPPRESS_DROPS)` (double-plant partner removed too). Task 2's `placeRaw`/`breakRaw`/`rollback` and its fail-first steps are amended to mirror it. Was: private `place`: block-entity guard → `budget.take()` → `BlockSnapshot.create(level.dimension(), level, pos)` → `level.setBlockAndUpdate` → `ForgeEventFactory.onBlockPlace(actor, snapshot, face)` → `snapshot.restore(true, false)` on veto; private `breakBlock`: guard → take → post `new BlockEvent.BreakEvent(level, pos, state, actor)` BEFORE removal → `level.setBlock(pos, AIR, Block.UPDATE_ALL)`. Earth copies this routine; it does not call FireWorldEdit. | *(seen)* 1D `5baaf4c`, R-FWE |
+| D3 | `com.avatarbending.primitive.Targeting` | **3B-T1: OK** (also has `lookBlock(Player,double)` and `tether(...)`, unused here). `static @Nullable LivingEntity raycastEntity(Player, double)`; `static BlockHitResult raycastBlock(Player, double)`; `static Vec3 lookPoint(Player, double)`; `static List<LivingEntity> cone(Player, double range, double halfAngleDegrees)` (excludes caster, LOS-checked, nearest first); `static List<LivingEntity> sphere(Level, Vec3 centre, double radius, @Nullable Entity exclude)`; `record SurfacePick(BlockPos surface, Direction face, BlockPos adjacent, Vec3 location)`; `static @Nullable SurfacePick surfacePick(Player, double)` | *(seen)* 1D `b312cdf` |
+| D4 | `com.avatarbending.entity.BendingConstruct` | **3B-T1: DIFFERS** — real: `spawn(ServerLevel, EntityType<T>, ServerPlayer owner, ResourceLocation abilityId, Vec3 pos, int lifeTicks)` (+ overload with a trailing `Consumer<? super T> beforeAdd`); `configure(ServerPlayer, ResourceLocation abilityId, int lifeTicks)`; `protected @Nullable ServerPlayer owner()` (not final; prefers the live owner object, so a detached test owner works) + `protected boolean isOwner(Entity)` (UUID); `public @Nullable ResourceLocation abilityId()`, `public @Nullable UUID ownerId()`, `public int lifeTicks()`; `protected List<LivingEntity> hitOnce(AABB box, float damage, DamageSource source)` (damage BEFORE source); `protected boolean damageOnce(LivingEntity, float, DamageSource)`; `protected VfxEmitter vfx()`; `canChangeDimensions/isPickable/isPushable/isAttackable` false. Plan amended: the four `BendingConstruct.spawn` calls (Tasks 3, 12, 14, 15) pass the ability id; the two `hitOnce` calls (Tasks 3, 12) swap the last two arguments; `EarthBlockConstruct.abilityId()` (String, clashes with the base's `ResourceLocation abilityId()`) is renamed `earthAbilityId()`. Was: `public abstract class BendingConstruct extends Entity`; ctor `protected BendingConstruct(EntityType<? extends BendingConstruct>, Level)` (sets no-gravity); `public static <T extends BendingConstruct> T spawn(ServerLevel, EntityType<T>, ServerPlayer owner, Vec3 pos, int lifeTicks)`; `public void configure(ServerPlayer, int)`; `@Nullable protected ServerPlayer owner()` (overridable, PlayerList lookup); `protected int life`; `protected abstract void constructTick()`; `protected void onExpire()`; `tick()` = `super.tick(); if client return; if (life-- <= 0) { onExpire(); discard(); return; } constructTick();`; `protected List<LivingEntity> hitOnce(AABB box, DamageSource source, float damage)` (R-HIT; excludes `owner()`, one hit per target per construct); `protected void moveByDelta(Vec3)`; `defineSynchedData`/`readAdditionalSaveData`/`addAdditionalSaveData` implemented (subclasses call `super`); `isPickable()`/`isPushable()` return false | 1D plan Task 1 + R-HIT |
+| D5 | `com.avatarbending.server.AbilityCaster` | **3B-T1: OK signature, DIFFERS body** — the checks are `CastRules.check(state, ability)` (adds `NOT_EQUIPPED`: the cast's family must be `state.getEquipped()`), the spend is `if (!state.chi().spend(CastRules.chiCost(ability, charge))) return false;`, and `execute` runs inside `AnimationSync.openCast(player); try { ... } finally { AnimationSync.closeCast(player); }`; sync only when `player.connection != null`. Plan amended: `EarthTestSupport.cast` equips the family first (Task 2); Task 5 Step 4 (b)/(c) rewritten against the real lines. Expected: `public static boolean tryCast(ServerPlayer player, BenderState state, String abilityId, float rawCharge)` with the order: bender → registered `ServerAbility` → `hasLearned(ability.family())` → cooldown ready (variant id) → element → tier allows the variant's tier → finite+clamp charge → `cost = chiCost() * (1 + charge)` → `chi().spend(cost)` → cooldown set → `execute(new AbilityContext(player, state, charge, new ResourceLocation(ability.id())))` → `BenderCapability.sync(player)` → `true` | R-CAST, F5 brief |
+| D6 | `com.avatarbending.ability.AbilityVariant` | **3B-T1: OK** `enum AbilityVariant { PRIMARY, MODIFIER, SHIFT }` (pure; also `static fromInput(boolean modifierHeld, boolean shiftHeld)`) | R-INPUT, F5 brief |
+| D7 | `com.avatarbending.ability.Ability` | **3B-T1: OK** (`id()`, `element()`, `requiredTier()`, `chiCost()`, `cooldownTicks()`, `translationKey()`) adds `default String family() { return id(); }` and `default AbilityVariant variant() { return AbilityVariant.PRIMARY; }` | R-INPUT |
+| D8 | `com.avatarbending.ability.AbilityRegistry` | **3B-T1: OK** (`register` throws `IllegalArgumentException`/`IllegalStateException`; `familyRoots(Element)` returns `List<Ability>`; also `familyRoot(String)`, `resolve(String familyId, AbilityVariant)`, `isFamilyRoot`). `register` validates: a variant's family is already registered with the same element; one ability per (family, variant) slot; `familyRoots(Element)` returns roots | F5 brief |
+| D9 | `com.avatarbending.ability.Abilities.bootstrap()` | **3B-T1: DIFFERS** — at 04408c3 the body is `REGISTRY.register(FIRE_FISTS); ANIMATIONS.register(FIRE_FISTS.id(), new AnimationClipSet(...), FireFistsAnimation.STRIKE_SECONDS); bootstrapped = true;` (no `FireAbilities` line yet; 1D adds `FireAbilities.bootstrap()` later). Task 4 Step 8 adds its one line directly before `bootstrapped = true;`. Was expected: after R-MS: `REGISTRY.register(FIRE_FISTS); FireAbilities.register(REGISTRY);` (one line per element) | R-MS |
+| D10 | `com.avatarbending.core.BenderCapability.tickPlayer` regen line | **3B-T1: OK** (`state.chi().tick(0.25f, 1.0f); // element multipliers arrive with Task 8's conditions`, no FIRE branch at 04408c3) `state.chi().tick(0.25f, 1.0f);` (if 1D Task 4 has also merged: the non-FIRE `else` branch holds that line) | 1D plan Task 4 Step 8, ledger row 7 |
+| D11 | Custom damage-type pattern | **3B-T1: OK** (`fire_bending.json` also has `"effects": "burning"`; `data/minecraft/tags/damage_type/` holds only `is_fire.json`, so Task 3 creates `is_projectile.json`) `core.fire.FireDamage`: `ResourceKey<DamageType>` via `ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(MODID, name))`; `new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(KEY), direct, causing)`; JSON `data/avatarbending/damage_type/<name>.json` with `exhaustion`, `message_id`, `scaling`; tag file `data/minecraft/tags/damage_type/is_fire.json` `replace:false`; lang `death.attack.avatarbending.<name>` + `.item` + `.player` | *(seen)* 1D `ea4e88c`, R-B |
+| D12 | `com.avatarbending.gametest` harness pattern | **3B-T1: OK** (shared harness is `gametest.AbilityGameTestSupport`; see the batch rule in Global Constraints) event listeners: `MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, Class, Consumer)` + `unregister(listener)` in `finally`; networked player = `new ServerPlayer(server, level, profile)` + `new ServerGamePacketListenerImpl(server, new Connection(PacketFlow.SERVERBOUND), player)` | *(seen)* 1D `FireWorldEditGameTests`, `ScrollAndEquipGameTests` |
+| D13 | `@GameTestHolder` / template resolution | **3B-T1: OK** (3A's earth tests use `@GameTest(template = "empty")` → `avatarbending:empty` the same way; every `@GameTest` also carries `batch`, Global Constraints) `@GameTest(template = "earth/gametest_arena")` + `@PrefixGameTestTemplate(false)` resolves to `avatarbending:earth/gametest_arena` → `data/avatarbending/structures/earth/gametest_arena.nbt`; test names are the lower-cased method names and must be globally unique | Forge 47.4.23 `GameTestRegistry.java.patch`, `ForgeGameTestHooks.getTemplateNamespace` (read) |
 
 ### From Plan 3A (earth foundation — interfaces.md "3A produces")
 
 | # | Symbol | Expected signature |
 |---|---|---|
-| A1 | `core.earth.EarthMatter` | `enum Bendability { BENDABLE, METAL, NEVER }`; `static Bendability classify(boolean hasBlockEntity, boolean platinum, boolean unbendable, boolean metal, boolean bendable)`; `static boolean canBend(Bendability, boolean metalbender)` |
-| A2 | `world.earth.EarthBlockTags` | `TagKey<Block> BENDABLE, UNBENDABLE, METAL, PLATINUM`; `static EarthMatter.Bendability of(BlockGetter, BlockPos, BlockState)`; `static boolean canBend(BlockGetter, BlockPos, BlockState, boolean metalbender)`; the `bendable` tag file is `src/main/resources/data/avatarbending/tags/blocks/bendable.json` |
-| A3 | `core.earth.EarthGround` | `record EarthGround(GroundKind kind, boolean barefoot, boolean underground, boolean stoneBiome, boolean spring, boolean enclosedInMetal, boolean enclosedInPlatinum, boolean metalbender, boolean palmContact)`. The 9th component `palmContact` is 3A cross-plan request 1, and the 8-argument constructor is kept (it defaults `palmContact` to false), so every 8-argument call in this plan compiles unchanged. Also `earthContact()`, `groundIsBendable()` |
-| A4 | `core.earth.EarthChiConditions` | `static float regenMultiplier(EarthGround)`; `static float rangeMultiplier(EarthGround)`; `static boolean negated(EarthGround)` (metal enclosure; metalbenders exempt unless platinum) |
-| A5 | `core.earth.SeismicFidelity` | `enum { FULL, DEGRADED, FUZZY, NONE }`; `static SeismicFidelity of(EarthGround)`; `int radius()`; `boolean entityDetail()`; `boolean heartbeat()`; FUZZY on sand (no entity detail, no heartbeat); DEGRADED with boots |
-| A6 | `core.earth.JingMeter` | `void tick(boolean still, boolean fleeing)`; `void interrupt()`; `float value()`; `boolean full()`; `boolean fleeing()`; `float releaseMultiplier()` (bonus when full, then resets); `float costMultiplier()` (2.0 while fleeing else 1.0); plus (3A request 4) `int fullTicks()`, `static boolean isStill(double dx, double dy, double dz, boolean onGround)`, `static boolean isFleeing(double moveX, double moveZ, double awayX, double awayZ)`, and `EarthPlayerTracker.tickPlayer(ServerPlayer)`. This plan reads only the original members |
-| A7 | `world.earth.EarthEditJournal` | `static EarthEditJournal get(ServerLevel)`; `long beginOperation(UUID owner, String abilityId)`, which sets the `reverting` expiry itself from `borrowedDurationTicks`, so `EarthEditSession` needs no expiry argument; the overload `beginOperation(UUID, String, long expiryTick)` (3A request 5) exists for callers with their own duration; `void record(long op, BlockPos pos, BlockState oldState, @Nullable CompoundTag oldBeNbt, BlockState newState)`; `void endOperation(long op)`; `int undo(ServerLevel, UUID owner, int count)`, which returns **blocks** restored (count = operations); `boolean atLiveCap(UUID owner)` |
-| A8 | `world.earth.EarthConfig` | `EarthConfig.worldEdits()` (safe accessor: PERMANENT before the config loads; production code uses it) and `EarthConfig.WORLD_EDITS` (tests `.set` it) is a `ForgeConfigSpec.EnumValue<EarthConfig.WorldEditMode>` with `enum WorldEditMode { PERMANENT, REVERTING, CONSTRUCTS_ONLY }` nested in `EarthConfig`; `EarthConfig.JOURNAL_CAP_PER_PLAYER` is a `ForgeConfigSpec.IntValue`; `static int capFor(String abilityPath, int dflt)` (path = id without namespace; returns `dflt` when unconfigured); values settable with `.set(v)` |
-| A9 | `world.earth.EarthGroundSampler` | `static EarthGround sample(ServerPlayer)` — works on a player that is not ticked and not in the level's player list (reads blocks at the player's position) |
-| A10 | `world.earth.EarthPlayerTracker` | `static JingMeter jing(ServerPlayer)` (creates on first use); `static EarthGround ground(ServerPlayer)` (cached, sampled each tick for earthbenders) |
-| A11 | `world.earth.EarthCastBus` | `static void addListener(BiConsumer<ServerPlayer,String>)`; `static void fire(ServerPlayer caster, String abilityId)`; 3A registers the JingMeter-interrupt listener itself |
-| A12 | `world.earth.EarthPulses` / `EarthPulseKind` / `EarthPulseReceiver` | `static boolean deliver(ServerLevel, BlockPos, ServerPlayer, EarthPulseKind)`; `enum EarthPulseKind { STRIKE, RAISE, WAVE, WALL }` |
+| A1 | `core.earth.EarthMatter` | **3B-T1: OK**; `enum Bendability { BENDABLE, METAL, NEVER }`; `static Bendability classify(boolean hasBlockEntity, boolean platinum, boolean unbendable, boolean metal, boolean bendable)`; `static boolean canBend(Bendability, boolean metalbender)` |
+| A2 | `world.earth.EarthBlockTags` | **3B-T1: OK**; `TagKey<Block> BENDABLE, UNBENDABLE, METAL, PLATINUM`; `static EarthMatter.Bendability of(BlockGetter, BlockPos, BlockState)`; `static boolean canBend(BlockGetter, BlockPos, BlockState, boolean metalbender)`; the `bendable` tag file is `src/main/resources/data/avatarbending/tags/blocks/bendable.json` |
+| A3 | `core.earth.EarthGround` | **3B-T1: OK** (`GroundKind` is `core.earth.GroundKind`); `record EarthGround(GroundKind kind, boolean barefoot, boolean underground, boolean stoneBiome, boolean spring, boolean enclosedInMetal, boolean enclosedInPlatinum, boolean metalbender, boolean palmContact)`. The 9th component `palmContact` is 3A cross-plan request 1, and the 8-argument constructor is kept (it defaults `palmContact` to false), so every 8-argument call in this plan compiles unchanged. Also `earthContact()`, `groundIsBendable()` |
+| A4 | `core.earth.EarthChiConditions` | **3B-T1: OK** (also `accuracyMultiplier`, `maxChiBonus`); `static float regenMultiplier(EarthGround)`; `static float rangeMultiplier(EarthGround)`; `static boolean negated(EarthGround)` (metal enclosure; metalbenders exempt unless platinum) |
+| A5 | `core.earth.SeismicFidelity` | **3B-T1: OK** (radii FULL/DEGRADED 8, FUZZY 16; NONE when negated or ground not bendable); `enum { FULL, DEGRADED, FUZZY, NONE }`; `static SeismicFidelity of(EarthGround)`; `int radius()`; `boolean entityDetail()`; `boolean heartbeat()`; FUZZY on sand (no entity detail, no heartbeat); DEGRADED with boots |
+| A6 | `core.earth.JingMeter` | **3B-T1: OK** (`jing(ServerPlayer)` creates state on first use); `void tick(boolean still, boolean fleeing)`; `void interrupt()`; `float value()`; `boolean full()`; `boolean fleeing()`; `float releaseMultiplier()` (bonus when full, then resets); `float costMultiplier()` (2.0 while fleeing else 1.0); plus (3A request 4) `int fullTicks()`, `static boolean isStill(double dx, double dy, double dz, boolean onGround)`, `static boolean isFleeing(double moveX, double moveZ, double awayX, double awayZ)`, and `EarthPlayerTracker.tickPlayer(ServerPlayer)`. This plan reads only the original members |
+| A7 | `world.earth.EarthEditJournal` | **3B-T1: OK**; `static EarthEditJournal get(ServerLevel)`; `long beginOperation(UUID owner, String abilityId)`, which sets the `reverting` expiry itself from `borrowedDurationTicks`, so `EarthEditSession` needs no expiry argument; the overload `beginOperation(UUID, String, long expiryTick)` (3A request 5) exists for callers with their own duration; `void record(long op, BlockPos pos, BlockState oldState, @Nullable CompoundTag oldBeNbt, BlockState newState)`; `void endOperation(long op)`; `int undo(ServerLevel, UUID owner, int count)`, which returns **blocks** restored (count = operations); `boolean atLiveCap(UUID owner)` |
+| A8 | `world.earth.EarthConfig` | **3B-T1: OK** (`WorldEditMode` nested; the server config is loaded on the GameTest server, so `.set` works); `EarthConfig.worldEdits()` (safe accessor: PERMANENT before the config loads; production code uses it) and `EarthConfig.WORLD_EDITS` (tests `.set` it) is a `ForgeConfigSpec.EnumValue<EarthConfig.WorldEditMode>` with `enum WorldEditMode { PERMANENT, REVERTING, CONSTRUCTS_ONLY }` nested in `EarthConfig`; `EarthConfig.JOURNAL_CAP_PER_PLAYER` is a `ForgeConfigSpec.IntValue`; `static int capFor(String abilityPath, int dflt)` (path = id without namespace; returns `dflt` when unconfigured); values settable with `.set(v)` |
+| A9 | `world.earth.EarthGroundSampler` | **3B-T1: OK** (reads `player.onGround()`: an unticked test player that never moved may sample as airborne; tests that need ground contact set `setOnGround(true)`); `static EarthGround sample(ServerPlayer)` — works on a player that is not ticked and not in the level's player list (reads blocks at the player's position) |
+| A10 | `world.earth.EarthPlayerTracker` | **3B-T1: OK** (`ground` falls back to a fresh `EarthGroundSampler.sample` for an untracked player); `static JingMeter jing(ServerPlayer)` (creates on first use); `static EarthGround ground(ServerPlayer)` (cached, sampled each tick for earthbenders) |
+| A11 | `world.earth.EarthCastBus` | **3B-T1: OK** (the JingMeter interrupt is seeded in `EarthCastBus`'s static initializer: no `EarthSetup` line needed); `static void addListener(BiConsumer<ServerPlayer,String>)`; `static void fire(ServerPlayer caster, String abilityId)`; 3A registers the JingMeter-interrupt listener itself |
+| A12 | `world.earth.EarthPulses` / `EarthPulseKind` / `EarthPulseReceiver` | **3B-T1: OK** (receiver = the block or its block entity implementing `EarthPulseReceiver.onEarthPulse(level, pos, state, bender, kind)`); `static boolean deliver(ServerLevel, BlockPos, ServerPlayer, EarthPulseKind)`; `enum EarthPulseKind { STRIKE, RAISE, WAVE, WALL }` |
 
 ### From Plan 3C (world) and Plan 3D (equipment)
 
 | # | Symbol | Expected signature |
 |---|---|---|
-| C1 | `registry.EarthBlocks` | `public static final DeferredRegister<Block> BLOCKS` (registered on the mod bus by 3C); `RegistryObject<Block> EARTHBENT_GATE, CHUTE_LIFT_PAD`; 3B appends `QUICKSAND`, `THICK_MUD`, `EARTH_GLYPH` |
-| C2 | `block.earth.EarthbentGateBlock.OPEN` | `public static final BooleanProperty OPEN`; an earth pulse opens the whole connected gate (P-19) |
-| C3 | `block.earth.ChuteLiftPadBlock.FACING` | horizontal `DirectionProperty FACING`; a pulse launches a minecart standing on the rail directly above the pad toward `FACING` (non-zero horizontal velocity the same tick) |
-| E1 | `registry.EarthEntities` | `public static final DeferredRegister<EntityType<?>> ENTITIES` (registered on the mod bus by 3D; name confirmed in 3D Task 5); 3B appends its construct types |
-| E2 | `registry.EarthItems` | `RegistryObject<Item> WAR_HAMMER, METAL_CABLE_SPOOL, METEORITE_INGOT, SI_WONG_SANDBENDER_HELMET` (the Si Wong sandbender head wrap and goggles; 3D Task 2) |
-| E3 | `world.earth.EarthArmorEffects` | `static boolean immuneToDustBlind(Player)` (3D Task 3; a mob is never immune) |
-| E4 | `world.earth.SurveyorsChains` | `static boolean inhibited(ServerPlayer)`; `static void bind(ServerPlayer)` (binds for `INHIBIT_TICKS = 100`; 3D Task 5) |
-| E5 | Earth sound events (3D) | registered `SoundEvent`s named `avatarbending:earth.<family>.<cue>` for cue in `windup`, `release`, `impact`, `loop` for all 14 families, and `avatarbending:earth.hero.<name>` for the P-16 hero cues (`earth_release`, `earthquake_thud`, `seismic_pulse`, `metal_groan_ping`, `earth_grind_loop`, `sand_hiss`, `badgermole_rumble`, `neutral_jing_gate`). 3B looks them up by name at runtime; a missing name logs one error and falls back to a vanilla stone sound. |
+| C1 | `registry.EarthBlocks` | **3B-T1: MISSING → stub created by 3B T1 (P-29); 3C extends it in place.** The stub holds only `public static final DeferredRegister<Block> BLOCKS`, already registered on the mod bus in `AvatarBending` (3C must not add a second register line). `EARTHBENT_GATE`/`CHUTE_LIFT_PAD` do NOT exist until 3C: the two GameTests that use them are deferred (Tasks 6 and 7, see there). Original: `public static final DeferredRegister<Block> BLOCKS` (registered on the mod bus by 3C); `RegistryObject<Block> EARTHBENT_GATE, CHUTE_LIFT_PAD`; 3B appends `QUICKSAND`, `THICK_MUD`, `EARTH_GLYPH` |
+| C2 | `block.earth.EarthbentGateBlock.OPEN` | **3B-T1: MISSING — blocked on 3C** (Task 7's `earthWallOpensAnEarthbentGate` deferred; production code only calls 3A's `EarthPulses.deliver`, which compiles). `public static final BooleanProperty OPEN`; an earth pulse opens the whole connected gate (P-19) |
+| C3 | `block.earth.ChuteLiftPadBlock.FACING` | **3B-T1: MISSING — blocked on 3C** (Task 6's `rockColumnAtAChutePadLaunchesTheCart` deferred). horizontal `DirectionProperty FACING`; a pulse launches a minecart standing on the rail directly above the pad toward `FACING` (non-zero horizontal velocity the same tick) |
+| E1 | `registry.EarthEntities` | **3B-T1: MISSING → stub created by 3B T1 (P-29); 3D extends it in place.** `public static final DeferredRegister<EntityType<?>> ENTITIES`, already registered on the mod bus in `AvatarBending` (3D must not add a second line); 3B appends its construct types |
+| E2 | `registry.EarthItems` | **3B-T1: MISSING → stub created by 3B T1 (P-29): only `DeferredRegister<Item> ITEMS` (registered on the mod bus); 3C/3D extend it. The four items below do not exist until 3D: Tasks 9 (`WAR_HAMMER`), 14 (`SI_WONG_SANDBENDER_HELMET`) and 18 (`METAL_CABLE_SPOOL`, `METEORITE_INGOT`) are blocked on 3D.** Original: `RegistryObject<Item> WAR_HAMMER, METAL_CABLE_SPOOL, METEORITE_INGOT, SI_WONG_SANDBENDER_HELMET` (the Si Wong sandbender head wrap and goggles; 3D Task 2) |
+| E3 | `world.earth.EarthArmorEffects` | **3B-T1: MISSING → stub created by 3B T1 (P-29), returns false; 3D extends it in place.** `static boolean immuneToDustBlind(Player)` (3D Task 3; a mob is never immune) |
+| E4 | `world.earth.SurveyorsChains` | **3B-T1: MISSING → created by 3B T1 (P-29) with 3D Task 5's exact code (`UNTIL_KEY` persistent-data deadline, `INHIBIT_TICKS = 100`, `remainingTicks`); 3D adds the chains entity/item.** `static boolean inhibited(ServerPlayer)`; `static void bind(ServerPlayer)` (binds for `INHIBIT_TICKS = 100`; 3D Task 5) |
+| E5 | Earth sound events (3D) | **3B-T1: MISSING → stub created by 3B T1 (P-29) with 3D Task 1's exact API: `core.earth.EarthSoundNames` (verbatim from 3D, 93 names), `registry.EarthSounds` (`SOUNDS` registered on the mod bus, `get/cue/hero/all`, `play(Level, @Nullable Player, x, y, z, RegistryObject<SoundEvent>, SoundSource, float, float)`) and `core.earth.EarthSoundLayers` (stub: one vanilla stone/gravel layer per cue suffix, since no `sounds.json` primary exists yet). 3D extends all three in place (named handles, sounds.json, real layer table). Task 3's `EarthSoundCues` compiles unchanged.** registered `SoundEvent`s named `avatarbending:earth.<family>.<cue>` for cue in `windup`, `release`, `impact`, `loop` for all 14 families, and `avatarbending:earth.hero.<name>` for the P-16 hero cues (`earth_release`, `earthquake_thud`, `seismic_pulse`, `metal_groan_ping`, `earth_grind_loop`, `sand_hiss`, `badgermole_rumble`, `neutral_jing_gate`). 3B looks them up by name at runtime; a missing name logs one error and falls back to a vanilla stone sound. |
 
 ---
 
 ## Global Constraints
 
+- **GameTest batches (3B-T1, from Plan 1D `d7494c9`; binding):** every `@GameTest` carries `batch = "<name>"`, ONE distinct batch name per test class (snake_case of the class name without `GameTests`, e.g. `EarthWorldEditGameTests` → `batch = "earth_world_edit"`). With ~130 tests in the default batch the framework's grid put far rows outside the entity-ticking range and tests failed at random ("flew 0.0"). Keep a class under ~40 tests; a new test class gets a new batch name. Every `@GameTest` in this plan's code already carries its batch; 3A's earth classes use `earth_command_pulse`, `earth_config`, `earth_ground`, `earth_journal`, `earth_matter`, `earth_tracker`.
 - Minecraft 1.20.1, Forge 47.4.23, Java 17; mod id `avatarbending`; base package `com.avatarbending`. Never change versions.
 - Worktree `C:\Users\alonl\avatar_wt\phase-3-earth`, branch `phase-3-earth`; absolute paths only; never touch another worktree.
 - Memory lock, every Gradle command, run from the worktree root: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew <args> --console=plain`.
@@ -688,6 +689,7 @@ package com.avatarbending.world.earth;
 import com.avatarbending.core.earth.EarthMatter;
 import com.avatarbending.core.earth.RaisePlan;
 import com.avatarbending.primitive.BlockEditBudget;
+import com.avatarbending.primitive.EditDropSuppression;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -909,36 +911,81 @@ public final class EarthEditSession implements AutoCloseable {
         return true;
     }
 
-    /** Snapshot -> set -> place event (real face) -> restore on veto (R-FWE, Amendment 3). */
+    /**
+     * Mirrors 1D's merged {@code FireWorldEdit.place} (R-FWE as merged at 04408c3, 3B-T1 row D2):
+     * capture the block snapshots this one {@code setBlock} produces, post
+     * {@code onBlockPlace}/{@code onMultiBlockPlace} with the bender as actor and the real face,
+     * restore every captured snapshot newest-first on veto, replay the deferred
+     * {@code onPlace}/neighbour updates on success. Drops are suppressed for the edit.
+     */
     private boolean placeRaw(BlockPos pos, BlockState state, Direction face, List<Pending> pending) {
         BlockState old = level.getBlockState(pos);
-        BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos);
-        level.setBlock(pos, state, Block.UPDATE_ALL);
-        if (ForgeEventFactory.onBlockPlace(actor, snapshot, face)) {
-            snapshot.restore(true, false);
-            return false;
+        try (EditDropSuppression.Scope ignored = EditDropSuppression.open(level, pos)) {
+            List<BlockSnapshot> snapshots;
+            boolean wasCapturing = level.captureBlockSnapshots;
+            int alreadyCaptured = level.capturedBlockSnapshots.size();
+            level.captureBlockSnapshots = true;
+            try {
+                level.setBlock(pos, state, Block.UPDATE_ALL);
+            } finally {
+                level.captureBlockSnapshots = wasCapturing;
+                // Take only what this edit captured, leaving any enclosing capture intact.
+                List<BlockSnapshot> mine = level.capturedBlockSnapshots
+                        .subList(alreadyCaptured, level.capturedBlockSnapshots.size());
+                snapshots = new ArrayList<>(mine);
+                mine.clear();
+            }
+            if (snapshots.isEmpty()) return false; // the chunk refused the change
+
+            boolean vetoed = snapshots.size() > 1
+                    ? ForgeEventFactory.onMultiBlockPlace(actor, snapshots, face)
+                    : ForgeEventFactory.onBlockPlace(actor, snapshots.get(0), face);
+            if (vetoed) {
+                for (int i = snapshots.size() - 1; i >= 0; i--) {
+                    level.restoringBlockSnapshots = true;
+                    try {
+                        snapshots.get(i).restore(true, false); // a protection mod vetoed it
+                    } finally {
+                        level.restoringBlockSnapshots = false;
+                    }
+                }
+                return false;
+            }
+            for (BlockSnapshot snap : snapshots) {
+                BlockPos p = snap.getPos();
+                BlockState oldBlock = snap.getReplacedBlock();
+                BlockState newBlock = level.getBlockState(p);
+                newBlock.onPlace(level, p, oldBlock, false);
+                level.markAndNotifyBlock(p, level.getChunkAt(p), oldBlock, newBlock, snap.getFlag(), 512);
+            }
         }
         pending.add(new Pending(pos.immutable(), old, state));
         return true;
     }
 
-    /** BreakEvent before removal (Forge's pre-event contract), then air with no drops. */
+    /** BreakEvent before removal (Forge's pre-event contract), then air with no drops
+     *  (mirrors the merged {@code FireWorldEdit.breakBlock}). */
     private boolean breakRaw(BlockPos pos, List<Pending> pending) {
         BlockState old = level.getBlockState(pos);
         BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, old, actor);
         MinecraftForge.EVENT_BUS.post(event);
         if (event.isCanceled()) return false;
         BlockState air = Blocks.AIR.defaultBlockState();
-        level.setBlock(pos, air, Block.UPDATE_ALL);
+        try (EditDropSuppression.Scope ignored = EditDropSuppression.open(level, pos)) {
+            level.setBlock(pos, air, Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+        }
         pending.add(new Pending(pos.immutable(), old, air));
         return true;
     }
 
-    /** Restores every write of a failed multi-block edit, newest first. */
+    /** Restores every write of a failed multi-block edit, newest first, without drops. */
     private void rollback(List<Pending> pending) {
-        for (int i = pending.size() - 1; i >= 0; i--) {
-            Pending p = pending.get(i);
-            level.setBlock(p.pos(), p.oldState(), Block.UPDATE_ALL);
+        BlockPos[] touched = pending.stream().map(Pending::pos).toArray(BlockPos[]::new);
+        try (EditDropSuppression.Scope ignored = EditDropSuppression.open(level, touched)) {
+            for (int i = pending.size() - 1; i >= 0; i--) {
+                Pending p = pending.get(i);
+                level.setBlock(p.pos(), p.oldState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+            }
         }
         pending.clear();
     }
@@ -1190,9 +1237,17 @@ public final class EarthTestSupport {
         return s;
     }
 
-    /** Casts {@code avatarbending:<idPath>} through the real server caster. */
+    /**
+     * Casts {@code avatarbending:<idPath>} through the real server caster. The server only casts
+     * the EQUIPPED family (merged {@code CastRules} refusal {@code NOT_EQUIPPED}; 3B-T1 row D5), so
+     * the id's family is equipped first, as a player picks it on the wheel. {@code equip} refuses
+     * an unlearned family, so refusal tests are unaffected.
+     */
     public static boolean cast(ServerPlayer p, String idPath, float charge) {
-        return AbilityCaster.tryCast(p, state(p), NS + idPath, charge);
+        BenderState s = state(p);
+        String id = NS + idPath;
+        Abilities.REGISTRY.get(id).ifPresent(a -> s.equip(a.family()));
+        return AbilityCaster.tryCast(p, s, id, charge);
     }
 
     public static AABB arena(GameTestHelper h) {
@@ -1307,7 +1362,7 @@ public class EarthWorldEditGameTests {
     }
 
     // A raised column moves REAL blocks, keeps their order, conserves material, and stays.
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 140)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit", timeoutTicks = 140)
     public static void earthEditRaiseMovesRealBlocksThatStay(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         layeredColumn(h, 5, 5);
@@ -1329,7 +1384,7 @@ public class EarthWorldEditGameTests {
     }
 
     // The per-ability cap degrades the session instead of editing past it.
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit")
     public static void earthEditCapDegradesToConstructOnly(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer actor = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
@@ -1355,7 +1410,7 @@ public class EarthWorldEditGameTests {
     }
 
     // Tags: block entities, netherite, bedrock never; iron only for a metalbender's metal session.
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit")
     public static void earthEditRespectsBendabilityTags(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         h.setBlock(3, 4, 3, Blocks.CHEST);
@@ -1402,7 +1457,7 @@ public class EarthWorldEditGameTests {
     }
 
     // Veto: a cancelled place restores, a cancelled break keeps the block, a vetoed raise rolls back whole.
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit")
     public static void earthEditVetoRestoresEverything(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         h.setBlock(4, 4, 4, Blocks.GRAVEL);
@@ -1441,7 +1496,7 @@ public class EarthWorldEditGameTests {
     }
 
     // constructs_only: no world writes, the ability still gets a (phantom) construct.
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit")
     public static void earthEditConstructsOnlyModeNeverWrites(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
@@ -1462,7 +1517,7 @@ public class EarthWorldEditGameTests {
     }
 
     // reverting mode with the live journal cap hit degrades (P-12).
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit")
     public static void earthEditRevertingJournalCapDegrades(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
@@ -1486,7 +1541,7 @@ public class EarthWorldEditGameTests {
     }
 
     // Nothing drops: ores and soil removed, a column raised; zero item entities.
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit", timeoutTicks = 60)
     public static void earthEditNeverDropsItems(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         h.setBlock(3, 4, 3, Blocks.IRON_ORE);
@@ -1509,7 +1564,7 @@ public class EarthWorldEditGameTests {
     }
 
     // Every committed edit is journalled: an undo restores the raised column exactly.
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit")
     public static void earthEditIsJournalledForUndo(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         layeredColumn(h, 7, 7);
@@ -1528,7 +1583,7 @@ public class EarthWorldEditGameTests {
     }
 
     // The place event reports the real placed block and the real face (R-FWE).
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit")
     public static void earthEditPlaceEventSeesRealBlockAndFace(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
         ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
@@ -1561,10 +1616,10 @@ Run: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew runGameT
 Expected: all required tests pass; count = `baseline-gametests` + 9.
 
 Prove the guards can fail (break, run, see red, restore, report):
-- `earthEditPlaceEventSeesRealBlockAndFace`: move `level.setBlock(...)` in `placeRaw` after the `onBlockPlace` call → red (event sees air).
+- `earthEditPlaceEventSeesRealBlockAndFace`: in `placeRaw` post `ForgeEventFactory.onBlockPlace(actor, BlockSnapshot.create(level.dimension(), level, pos), face)` BEFORE the capture/`setBlock` block (and skip the captured-snapshot event) → red (event sees air).
 - `earthEditVetoRestoresEverything`: delete the `rollback(pending);` line in `raise`'s place loop → red (cells above the column survive).
 - `earthEditRespectsBendabilityTags`: in `canBend` delete `if (level.getBlockEntity(pos) != null) return false;` AND pass `true` instead of `metalbender` → red (iron taken by a plain session).
-- `earthEditNeverDropsItems`: replace `level.setBlock(pos, air, Block.UPDATE_ALL)` in `breakRaw` with `level.destroyBlock(pos, true)` → red.
+- `earthEditNeverDropsItems`: in `breakRaw` remove the `EditDropSuppression` scope and replace the `setBlock(pos, air, Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS)` with `level.destroyBlock(pos, true)` → red (the scope alone would still swallow the drop).
 - `earthEditCapDegradesToConstructOnly`: make `admit` return `true` without checking `budget.remaining()` → red.
 
 - [ ] **Step 12: Commit**
@@ -1606,7 +1661,7 @@ Earth spec 2.1 (the Construct tier: "a `BendingConstruct` server entity carrying
 - Create: `src/main/java/com/avatarbending/gametest/earth/EarthConstructGameTests.java`
 
 **Interfaces:**
-- Consumes: D3 `Targeting.lookPoint/sphere/raycastBlock`; D4 `BendingConstruct`; D11 damage-type pattern; A2 `EarthBlockTags.canBend`; A12 `EarthPulses.deliver`, `EarthPulseKind.STRIKE`; E1 `EarthEntities.ENTITY_TYPES`; E5 sound names; Task 2 `EarthWorldEdit`, `EarthEditSession`, `EarthTestSupport`.
+- Consumes: D3 `Targeting.lookPoint/sphere/raycastBlock`; D4 `BendingConstruct`; D11 damage-type pattern; A2 `EarthBlockTags.canBend`; A12 `EarthPulses.deliver`, `EarthPulseKind.STRIKE`; E1 `EarthEntities.ENTITIES`; E5 sound names; Task 2 `EarthWorldEdit`, `EarthEditSession`, `EarthTestSupport`.
 - Produces:
   - `EarthDamage.EARTH_BENDING`, `EARTH_BENDING_PROJECTILE`; `source(ServerLevel, @Nullable Entity direct, @Nullable Entity causing)`, `source(ServerPlayer)`, `projectile(ServerLevel, Entity construct, @Nullable Entity owner)`.
   - `EarthParticles.crumble(ServerLevel, Vec3, BlockState, int)`, `dust(ServerLevel, Vec3, BlockState, int, double spread)`.
@@ -2244,7 +2299,8 @@ public class EarthBlockConstruct extends BendingConstruct {
     public static EarthBlockConstruct create(ServerLevel level, EntityType<EarthBlockConstruct> type,
                                              ServerPlayer owner, Vec3 pos, BlockState state,
                                              String abilityId, int lifeTicks) {
-        EarthBlockConstruct c = BendingConstruct.spawn(level, type, owner, pos, lifeTicks);
+        EarthBlockConstruct c = BendingConstruct.spawn(level, type, owner,
+                new net.minecraft.resources.ResourceLocation(abilityId), pos, lifeTicks);
         c.ownerRef = new WeakReference<>(owner);
         c.setCarried(state);
         c.abilityId = abilityId;
@@ -2328,7 +2384,8 @@ public class EarthBlockConstruct extends BendingConstruct {
 
     public boolean resolves() { return resolves; }
 
-    public String abilityId() { return abilityId; }
+    /** The casting ability id as a String (the base's {@code abilityId()} returns a ResourceLocation). */
+    public String earthAbilityId() { return abilityId; }
 
     @Override
     @Nullable
@@ -2379,7 +2436,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         if (hits) {
             AABB swept = getBoundingBox().expandTowards(velocity).inflate(0.15);
             DamageSource source = EarthDamage.projectile(level, this, owner());
-            List<LivingEntity> struck = hitOnce(swept, source, damage);
+            List<LivingEntity> struck = hitOnce(swept, damage, source);
             if (!struck.isEmpty()) {
                 for (LivingEntity t : struck) applyImpact(t);
                 afterEntityHit(struck.get(0));
@@ -2604,7 +2661,7 @@ public class EarthBlockConstruct extends BendingConstruct {
 
 - [ ] **Step 5: Register the entity type and its renderer**
 
-Append to `src/main/java/com/avatarbending/registry/EarthEntities.java` (3D's file; add the imports `com.avatarbending.entity.earth.EarthBlockConstruct` and `net.minecraft.world.entity.MobCategory` if absent; place the field after 3D's last field):
+Append to `src/main/java/com/avatarbending/registry/EarthEntities.java` (3D's file; at 3B-T1 a stub holding only `ENTITIES`; add the imports `com.avatarbending.entity.earth.EarthBlockConstruct`, `net.minecraft.world.entity.MobCategory` and `net.minecraftforge.registries.RegistryObject` if absent; place the field after the last existing field):
 
 ```java
     /** Plan 3B: earthbent rocks, shields, stone hands, bombs (EarthBlockConstruct). */
@@ -2757,7 +2814,7 @@ public class EarthConstructGameTests {
                 h.absoluteVec(new Vec3(x, y, z)), Blocks.GRANITE.defaultBlockState(), "avatarbending:earth_fists", life);
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 100)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_construct", timeoutTicks = 100)
     public static void earthConstructLandsAsARealBlock(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer owner = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
@@ -2772,7 +2829,7 @@ public class EarthConstructGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_construct", timeoutTicks = 60)
     public static void earthConstructHitsWithEarthProjectileDamage(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer owner = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -2792,7 +2849,7 @@ public class EarthConstructGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 100)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_construct", timeoutTicks = 100)
     public static void earthConstructPhantomNeverBecomesABlock(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer owner = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
@@ -2806,7 +2863,7 @@ public class EarthConstructGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_construct")
     public static void earthConstructPlayerHitDeletesIt(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer owner = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
@@ -2821,7 +2878,7 @@ public class EarthConstructGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_construct", timeoutTicks = 60)
     public static void earthConstructExpiryResolvesInPlace(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer owner = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
@@ -2835,7 +2892,7 @@ public class EarthConstructGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 40)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_construct", timeoutTicks = 40)
     public static void earthConstructShieldTracksLookAndStopsArrows(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer owner = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 0f);
@@ -2855,7 +2912,7 @@ public class EarthConstructGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_construct", timeoutTicks = 60)
     public static void earthBindingAnchorsAndExpires(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer owner = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
@@ -2879,7 +2936,7 @@ public class EarthConstructGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 40)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_construct", timeoutTicks = 40)
     public static void earthSchedulerRunsTasksLater(GameTestHelper h) {
         boolean[] ran = {false};
         EarthScheduler.schedule(h.getLevel(), 10, () -> ran[0] = true);
@@ -3448,7 +3505,7 @@ Add to `en_us.json` (before the final `}`, comma after the previous entry):
 
 - [ ] **Step 8: Hook the earth roster into bootstrap (shared file, one line)**
 
-In `src/main/java/com/avatarbending/ability/Abilities.java`, inside `bootstrap()`, directly after the last existing `register` line and before `bootstrapped = true;`, add:
+In `src/main/java/com/avatarbending/ability/Abilities.java`, inside `bootstrap()`, directly before `bootstrapped = true;` (3B-T1 row D9: at 04408c3 the last statement before it is the multi-line `ANIMATIONS.register(FIRE_FISTS.id(), ..., FireFistsAnimation.STRIKE_SECONDS);`; if 1D's later `FireAbilities.bootstrap();` line is present, go after it), add:
 
 ```java
         com.avatarbending.ability.earth.EarthAbilities.register(REGISTRY);
@@ -3495,7 +3552,7 @@ public class EarthFistsGameTests {
 
     private EarthFistsGameTests() {}
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 80)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 80)
     public static void earthFistsTakesTheGroundAndStrikes(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -3520,7 +3577,7 @@ public class EarthFistsGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 100)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 100)
     public static void earthFistsCompressionMakesADenseRock(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 35f);
@@ -3542,7 +3599,7 @@ public class EarthFistsGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists")
     public static void earthFistsNeverTakesUnbendableGround(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.BEDROCK, 4);
         h.setBlock(8, 4, 3, Blocks.CHEST);
@@ -3559,7 +3616,7 @@ public class EarthFistsGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists")
     public static void earthFistsHitsTheWallFaceOnPositiveZ(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         for (int x = 6; x <= 10; x++) {
@@ -3575,7 +3632,7 @@ public class EarthFistsGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists")
     public static void earthFistsSmashShattersForeignRocksOnly(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 0f);
@@ -3599,7 +3656,7 @@ public class EarthFistsGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists")
     public static void earthFistsSmashBreaksOutOfBindings(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 0f);
@@ -3621,7 +3678,7 @@ public class EarthFistsGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 80)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 80)
     public static void earthFistsConstructsOnlyKeepsTheGround(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -3783,7 +3840,7 @@ public class EarthCastHookGameTests {
         }
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_cast_hook")
     public static void earthHookMetalEnclosureRefuses(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         enclose(h, 8, 5, 8, Blocks.IRON_BLOCK);
@@ -3797,7 +3854,7 @@ public class EarthCastHookGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_cast_hook")
     public static void earthHookMetalbenderIsExempt(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         enclose(h, 8, 5, 8, Blocks.IRON_BLOCK);
@@ -3808,7 +3865,7 @@ public class EarthCastHookGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_cast_hook")
     public static void earthHookPlatinumNegatesEveryone(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         enclose(h, 8, 5, 8, Blocks.NETHERITE_BLOCK);
@@ -3819,7 +3876,7 @@ public class EarthCastHookGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_cast_hook")
     public static void earthHookFleeingDoublesTheCost(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 0f);
@@ -3836,7 +3893,7 @@ public class EarthCastHookGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 80)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_cast_hook", timeoutTicks = 80)
     public static void earthHookFullJingBoostsTheRelease(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
         ServerPlayer plain = EarthTestSupport.caster(h, 3.5, 5, 2.5, 0f, 0f);
@@ -3865,7 +3922,7 @@ public class EarthCastHookGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_cast_hook")
     public static void earthHookFiresTheCastBus(GameTestHelper h) {
         listenToBus();
         EarthTestSupport.ground(h, Blocks.STONE, 4);
@@ -3877,7 +3934,7 @@ public class EarthCastHookGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_cast_hook")
     public static void earthHookSurveyorsChainsRefuse(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 0f);
@@ -3890,7 +3947,7 @@ public class EarthCastHookGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_cast_hook")
     public static void earthHookLeavesOtherElementsAlone(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         enclose(h, 8, 5, 8, Blocks.IRON_BLOCK);
@@ -3899,6 +3956,8 @@ public class EarthCastHookGameTests {
         s.forceElement(Element.FIRE);
         s.setTier(MasteryTier.NOVICE);
         s.learn("avatarbending:fire_fists", Element.FIRE, MasteryTier.NOVICE);
+        // Fire Fists is a travelling fireball since 1D FF-P: keep it out of neighbouring tests (1D M2).
+        com.avatarbending.gametest.AbilityGameTestSupport.containProjectilesOf(h, caster);
         boolean cast = AbilityCaster.tryCast(caster, s, "avatarbending:fire_fists", 0f);
         h.assertTrue(cast, "a firebender in an iron box is not affected by earth's metal enclosure");
         h.assertTrue(EarthChiSampler.regenMultiplier(caster, s) == 1.0f,
@@ -3906,7 +3965,7 @@ public class EarthCastHookGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_cast_hook")
     public static void earthChiSamplerUsesTheTrackedGround(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 0f);
@@ -3940,7 +3999,7 @@ In `src/main/java/com/avatarbending/server/AbilityCaster.java`:
     }
 ```
 
-(b) Replace the cost line (`float cost = ability.chiCost() * (1f + charge);`) with:
+(b) Replace the merged spend line (3B-T1 row D5: `if (!state.chi().spend(CastRules.chiCost(ability, charge))) return false;`) with:
 
 ```java
         float costMultiplier = 1f;
@@ -3949,17 +4008,20 @@ In `src/main/java/com/avatarbending/server/AbilityCaster.java`:
             if (!(m > 0f) || !Float.isFinite(m)) return false;
             costMultiplier *= m;
         }
-        float cost = ability.chiCost() * (1f + charge) * costMultiplier;
+        if (!state.chi().spend(CastRules.chiCost(ability, charge) * costMultiplier)) return false;
 ```
 
-(c) Wrap the `ability.execute(...)` statement (keep its argument exactly as it is) like this:
+(c) The merged `execute` already sits in `AnimationSync.openCast(player); try { ... } finally { AnimationSync.closeCast(player); }` (Plan 1C cast window). Keep that and add the hooks INSIDE it, keeping the `execute` argument exactly as it is:
 
 ```java
-        for (CastHook hook : HOOKS) hook.beforeExecute(player, state, ability, charge);
+        AnimationSync.openCast(player);
         try {
-            ability.execute(new AbilityContext(player, state, charge, new ResourceLocation(ability.id())));
+            for (CastHook hook : HOOKS) hook.beforeExecute(player, state, ability, charge);
+            ability.execute(new AbilityContext(player, state, charge,
+                    new ResourceLocation(ability.id())));
         } finally {
             for (CastHook hook : HOOKS) hook.afterExecute(player, state, ability);
+            AnimationSync.closeCast(player);
         }
 ```
 
@@ -4472,7 +4534,7 @@ public class RockColumnGameTests {
 
     private RockColumnGameTests() {}
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 100)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 100)
     public static void rockColumnRaisesUnderTheTargetAndStays(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -4495,7 +4557,7 @@ public class RockColumnGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column")
     public static void rockColumnGrowsOutOfAWallFace(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         for (int x = 6; x <= 10; x++) {
@@ -4516,7 +4578,7 @@ public class RockColumnGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 80)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 80)
     public static void rockColumnRutStreamRacesForward(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -4535,7 +4597,7 @@ public class RockColumnGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column")
     public static void rockColumnGroundShiftShovesSideways(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -4552,7 +4614,10 @@ public class RockColumnGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 40)
+    // 3B-T1 (P-25/P-29): DEFERRED until Plan 3C lands. EarthBlocks.CHUTE_LIFT_PAD and
+    // ChuteLiftPadBlock do not exist in this branch yet: do NOT write this test (nor its
+    // ChuteLiftPadBlock/EarthBlocks imports) now; whoever merges 3C adds it verbatim from here.
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 40)
     public static void rockColumnAtAChutePadLaunchesTheCart(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         h.setBlock(8, 4, 8, EarthBlocks.CHUTE_LIFT_PAD.get().defaultBlockState()
@@ -4573,7 +4638,7 @@ public class RockColumnGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column")
     public static void rockColumnDegradesUnderConstructsOnly(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -4598,7 +4663,7 @@ public class RockColumnGameTests {
 Run: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew runGameTestServer --console=plain`
 Expected: all required tests pass; +6.
 
-Prove the guards can fail: `rockColumnGrowsOutOfAWallFace` — pass `Direction.UP` instead of `hit.getDirection()` → red; `rockColumnAtAChutePadLaunchesTheCart` — delete the `EarthPulses.deliver` line → red (a column rises instead); `rockColumnRutStreamRacesForward` — schedule every step at delay 1 → red at tick 4.
+Prove the guards can fail: `rockColumnGrowsOutOfAWallFace` — pass `Direction.UP` instead of `hit.getDirection()` → red; `rockColumnAtAChutePadLaunchesTheCart` — delete the `EarthPulses.deliver` line → red (a column rises instead) (DEFERRED until 3C, see the test comment: skip this break and expect one GameTest fewer); `rockColumnRutStreamRacesForward` — schedule every step at delay 1 → red at tick 4.
 
 - [ ] **Step 6: Commit**
 
@@ -5043,7 +5108,7 @@ public class EarthWallGameTests {
         return n;
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 100)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wall", timeoutTicks = 100)
     public static void earthWallRisesAcrossTheAimAndStays(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -5060,7 +5125,7 @@ public class EarthWallGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wall")
     public static void earthWallHeldIsTallerAndWider(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -5072,7 +5137,10 @@ public class EarthWallGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    // 3B-T1 (P-25/P-29): DEFERRED until Plan 3C lands. EarthBlocks.EARTHBENT_GATE and
+    // EarthbentGateBlock do not exist in this branch yet: do NOT write this test (nor its
+    // EarthbentGateBlock/EarthBlocks imports) now; whoever merges 3C adds it verbatim from here.
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wall")
     public static void earthWallOpensAnEarthbentGate(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         h.setBlock(8, 5, 9, EarthBlocks.EARTHBENT_GATE.get());
@@ -5090,7 +5158,7 @@ public class EarthWallGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wall", timeoutTicks = 60)
     public static void earthWallRockShieldTracksTheLookThenHurls(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 0f);
@@ -5116,7 +5184,7 @@ public class EarthWallGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wall")
     public static void earthWallShelterDomesTheBender(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
@@ -5149,7 +5217,7 @@ public class EarthWallGameTests {
 Run: `python C:/Users/alonl/.avatar-tools/heavy.py P3 -- bash ./gradlew runGameTestServer --console=plain`
 Expected: all required tests pass; +5.
 
-Prove the guards can fail: `earthWallOpensAnEarthbentGate` — delete the `EarthPulses.deliver` branch → red; `earthWallShelterDomesTheBender` — replace the `take`+`place` pair with `s.place(cell, Blocks.STONE.defaultBlockState(), Direction.UP)` → red on the void count; `earthWallRockShieldTracksTheLookThenHurls` — in `EarthBlockConstruct.tickShield` use a fixed `new Vec3(0, 0, 1)` instead of the look → red.
+Prove the guards can fail: `earthWallOpensAnEarthbentGate` — delete the `EarthPulses.deliver` branch → red (DEFERRED until 3C, see the test comment: skip this break and expect one GameTest fewer); `earthWallShelterDomesTheBender` — replace the `take`+`place` pair with `s.place(cell, Blocks.STONE.defaultBlockState(), Direction.UP)` → red on the void count; `earthWallRockShieldTracksTheLookThenHurls` — in `EarthBlockConstruct.tickShield` use a fixed `new Vec3(0, 0, 1)` instead of the look → red.
 
 - [ ] **Step 6: Commit**
 
@@ -5813,7 +5881,7 @@ public class EarthGauntletGameTests {
 
     private EarthGauntletGameTests() {}
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet")
     public static void earthGauntletPunchesHardInMelee(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -5830,7 +5898,7 @@ public class EarthGauntletGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet")
     public static void earthGauntletCannotReachPastMelee(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -5842,7 +5910,7 @@ public class EarthGauntletGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet")
     public static void earthGauntletBothFistsHitHarder(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer one = EarthTestSupport.caster(h, 3.5, 5, 2.5, 0f, 0f);
@@ -5859,7 +5927,7 @@ public class EarthGauntletGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet")
     public static void earthEtchingCarvesASigilThenArmsAGlyph(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 22f);
@@ -5880,7 +5948,7 @@ public class EarthGauntletGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet")
     public static void earthGlyphCuffsAnyoneButItsMaker(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
@@ -5899,7 +5967,7 @@ public class EarthGauntletGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet")
     public static void earthWritingRaisesTheTextInPebbles(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 22f);
@@ -6223,7 +6291,7 @@ public class EarthquakeStompGameTests {
 
     private EarthquakeStompGameTests() {}
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp")
     public static void earthquakeStompThrowsNearbyOffBalance(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
@@ -6242,7 +6310,7 @@ public class EarthquakeStompGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp")
     public static void earthquakeStompWarHammerGainsReach(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer bare = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
@@ -6263,7 +6331,7 @@ public class EarthquakeStompGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 60)
     public static void earthquakeStompFissureStaysOpen(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 1.5, 0f, 0f);
@@ -6287,7 +6355,7 @@ public class EarthquakeStompGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 120)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 120)
     public static void earthquakeStompEarthBombLeavesACrater(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 12f);
@@ -6564,7 +6632,7 @@ public class SlabShacklesGameTests {
 
     private SlabShacklesGameTests() {}
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 40)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 40)
     public static void slabShacklesRockCuffsRootTheTarget(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -6583,7 +6651,7 @@ public class SlabShacklesGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 60)
     public static void slabShacklesEarthSinkingPullsTheTargetDown(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -6604,7 +6672,7 @@ public class SlabShacklesGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles")
     public static void slabShacklesRefusedOnAFreeTarget(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -6617,7 +6685,7 @@ public class SlabShacklesGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles")
     public static void slabShacklesCloseOnACuffedTarget(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -6632,7 +6700,7 @@ public class SlabShacklesGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles")
     public static void slabShacklesCancelTheWearersAttacks(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
@@ -7073,7 +7141,7 @@ public class MireGameTests {
         return n;
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 60)
     public static void mireTurnsTheGroundToQuicksand(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 22f);
@@ -7090,7 +7158,7 @@ public class MireGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 80)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 80)
     public static void mireQuicksandSwallowsWhoeverStandsOnIt(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 22f);
@@ -7104,7 +7172,7 @@ public class MireGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire")
     public static void mireSoftLandingForAFallingBender(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 11, 8.5, 0f, 0f);
@@ -7122,7 +7190,7 @@ public class MireGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire")
     public static void mireThickMudSlowsRatherThanSinks(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 22f);
@@ -7138,7 +7206,7 @@ public class MireGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 60)
     public static void mireMudbendingBlindsAndSplatters(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -7155,7 +7223,7 @@ public class MireGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "mire")
     public static void mireLeavesStoneAlone(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 22f);
@@ -7298,7 +7366,8 @@ public class EarthWaveConstruct extends BendingConstruct {
 
     public static EarthWaveConstruct launch(ServerLevel level, EntityType<EarthWaveConstruct> type,
                                             ServerPlayer rider, BlockState ground, int life) {
-        EarthWaveConstruct wave = BendingConstruct.spawn(level, type, rider, rider.position(), life);
+        EarthWaveConstruct wave = BendingConstruct.spawn(level, type, rider,
+                new net.minecraft.resources.ResourceLocation("avatarbending:earth_wave"), rider.position(), life);
         wave.ownerRef = new WeakReference<>(rider);
         wave.entityData.set(DATA_STATE, ground);
         rider.startRiding(wave, true);
@@ -7348,7 +7417,7 @@ public class EarthWaveConstruct extends BendingConstruct {
             EarthParticles.dust(level, position(), level.getBlockState(ground), 4, 0.5);
         }
         for (LivingEntity hit : hitOnce(getBoundingBox().inflate(0.5, 0.5, 0.5).move(dir.x, 0, dir.z),
-                EarthDamage.source(level, this, rider), BUMP_DAMAGE)) {
+                BUMP_DAMAGE, EarthDamage.source(level, this, rider))) {
             if (hit == rider) continue;
             hit.setDeltaMovement(hit.getDeltaMovement().add(dir.z * 0.6, 0.3, -dir.x * 0.6));
             hit.hurtMarked = true;
@@ -7798,7 +7867,7 @@ public class EarthWaveGameTests {
 
     private EarthWaveGameTests() {}
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 60)
     public static void earthWaveCarriesTheRiderAcrossTheGround(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -7818,7 +7887,7 @@ public class EarthWaveGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave")
     public static void earthWaveAnyDamageEndsTheRide(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -7834,7 +7903,7 @@ public class EarthWaveGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 60)
     public static void earthWaveOutwardSurgeCrashesIntoABerm(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -7854,7 +7923,7 @@ public class EarthWaveGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave")
     public static void earthWaveEarthElevatorClimbsTheWall(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         for (int y = 5; y <= 7; y++) h.setBlock(9, y, 8, Blocks.STONE);
@@ -7871,7 +7940,7 @@ public class EarthWaveGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave")
     public static void earthWaveStairFoldingFlattensTheStaircase(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         h.setBlock(8, 5, 6, Blocks.STONE_BRICK_STAIRS);
@@ -8572,7 +8641,7 @@ public class RockGlovesGameTests {
         for (int y = 5; y <= 12; y++) h.setBlock(9, y, 8, Blocks.STONE);
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_gloves", timeoutTicks = 60)
     public static void rockGlovesGrabAndRestrainAtRange(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -8591,7 +8660,7 @@ public class RockGlovesGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_gloves")
     public static void rockShoesClingToASheerWall(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         wall(h);
@@ -8610,7 +8679,7 @@ public class RockGlovesGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_gloves")
     public static void rockShoesSlideOnlyOnEarth(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 4.5, 5, 4.5, 0f, 0f);
@@ -8627,7 +8696,7 @@ public class RockGlovesGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_gloves")
     public static void magnetizationWalksUpAWall(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         wall(h);
@@ -8642,7 +8711,7 @@ public class RockGlovesGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 30)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_gloves", timeoutTicks = 30)
     public static void earthStatusExpiryGivesGravityBack(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         wall(h);
@@ -8659,7 +8728,7 @@ public class RockGlovesGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_gloves")
     public static void earthStatusesClearOnLogout(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         wall(h);
@@ -8801,7 +8870,8 @@ public class DustCloudConstruct extends BendingConstruct {
 
     public static DustCloudConstruct launch(ServerLevel level, EntityType<DustCloudConstruct> type, ServerPlayer owner,
                                             BlockState dust, double radius, int life) {
-        DustCloudConstruct cloud = BendingConstruct.spawn(level, type, owner, owner.position(), life);
+        DustCloudConstruct cloud = BendingConstruct.spawn(level, type, owner,
+                new net.minecraft.resources.ResourceLocation("avatarbending:dust_cloud"), owner.position(), life);
         cloud.ownerRef = new WeakReference<>(owner);
         cloud.radius = Math.max(1.0, Math.min(radius, 10.0));
         cloud.entityData.set(DATA_STATE, dust);
@@ -9174,7 +9244,7 @@ public class DustCloudGameTests {
 
     private DustCloudGameTests() {}
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 40)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud", timeoutTicks = 40)
     public static void dustCloudBlindsTheSightedOnly(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
@@ -9197,7 +9267,7 @@ public class DustCloudGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud")
     public static void summonTheStormAbradesWhoeverClosesIn(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
@@ -9215,7 +9285,7 @@ public class DustCloudGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 80)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud", timeoutTicks = 80)
     public static void dustSteppingPutsAStepUnderfoot(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SANDSTONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 9, 8.5, 0f, 0f);
@@ -9367,7 +9437,8 @@ public class SandSpoutConstruct extends BendingConstruct {
 
     public static SandSpoutConstruct lift(ServerLevel level, EntityType<SandSpoutConstruct> type, ServerPlayer owner,
                                           Vec3 base, float height, int life) {
-        SandSpoutConstruct spout = BendingConstruct.spawn(level, type, owner, base, life);
+        SandSpoutConstruct spout = BendingConstruct.spawn(level, type, owner,
+                new net.minecraft.resources.ResourceLocation("avatarbending:sand_spout"), base, life);
         spout.ownerRef = new WeakReference<>(owner);
         spout.targetHeight = Math.max(1f, Math.min(height, 12f));
         return spout;
@@ -9750,7 +9821,7 @@ public class SandSpoutGameTests {
 
     private SandSpoutGameTests() {}
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 40)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 40)
     public static void sandSpoutLiftsAndDisorients(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -9766,7 +9837,7 @@ public class SandSpoutGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout")
     public static void sandSpoutNeedsSand(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -9778,7 +9849,7 @@ public class SandSpoutGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 60)
     public static void sandSpoutIsRiddenOverSand(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -9793,7 +9864,7 @@ public class SandSpoutGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout")
     public static void sandCompactionFirmsTheFooting(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 90f);
@@ -9805,7 +9876,7 @@ public class SandSpoutGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 60)
     public static void sandCompactionThrowsAHardenedProjectile(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         for (int x = 6; x <= 10; x++) {
@@ -10808,7 +10879,7 @@ public class SeismicSenseGameTests {
         return false;
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 40)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 40)
     public static void seismicSenseToggles(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
@@ -10822,7 +10893,7 @@ public class SeismicSenseGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 20)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 20)
     public static void seismicSenseFeelsThroughWalls(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         for (int x = 0; x < 16; x++) {
@@ -10840,7 +10911,7 @@ public class SeismicSenseGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 20)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 20)
     public static void seismicSenseBootsShortenTheRange(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer barefoot = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
@@ -10861,7 +10932,7 @@ public class SeismicSenseGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 20)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 20)
     public static void seismicSenseSandIsFuzzyAndHidesHearts(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -10876,7 +10947,7 @@ public class SeismicSenseGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 20)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 20)
     public static void truthSeeingReadsAStressedHeart(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -10894,7 +10965,7 @@ public class SeismicSenseGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense")
     public static void cavityProbeFindsTheHollowBelow(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         h.setBlock(8, 1, 8, Blocks.AIR);
@@ -12389,7 +12460,7 @@ public class MetalbendingGameTests {
                 .filter(c -> c.getType() == EarthEntities.EARTH_SHARD.get()).toList();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending")
     public static void metalbendingHurlsIronOnlyForMetalbenders(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         h.setBlock(8, 4, 4, Blocks.IRON_BLOCK);
@@ -12408,7 +12479,7 @@ public class MetalbendingGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending")
     public static void metalbendingNeverBendsNetherite(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         h.setBlock(8, 4, 4, Blocks.NETHERITE_BLOCK);
@@ -12420,7 +12491,7 @@ public class MetalbendingGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending")
     public static void ironshardCloudFansShardsFromCarriedIron(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
@@ -12436,7 +12507,7 @@ public class MetalbendingGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending")
     public static void ironshardCloudShattersAimedMetalWhenEmptyHanded(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         h.setBlock(8, 6, 5, Blocks.IRON_BLOCK);
@@ -12450,7 +12521,7 @@ public class MetalbendingGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending")
     public static void cableGrapplePullsTheBenderToTheWall(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         for (int x = 4; x <= 12; x++) {
@@ -12474,7 +12545,7 @@ public class MetalbendingGameTests {
         for (int z = 2; z <= 11; z++) if (z != gapZ) h.setBlock(8, 4, z, Blocks.IRON_BLOCK);
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending", timeoutTicks = 60)
     public static void creepingMetalRacesAlongIronToTheTarget(GameTestHelper h) {
         ironLine(h, -1);
         ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 8f);
@@ -12488,7 +12559,7 @@ public class MetalbendingGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending", timeoutTicks = 60)
     public static void creepingMetalNeedsAnUnbrokenPath(GameTestHelper h) {
         ironLine(h, 6);
         ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 8f);
@@ -12502,7 +12573,7 @@ public class MetalbendingGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending")
     public static void metalArmorCountsMeteoriteDoubleAndEndsWithoutMetal(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
@@ -12522,7 +12593,7 @@ public class MetalbendingGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending")
     public static void lineSkatingRidesAChain(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         for (int z = 1; z <= 14; z++) h.setBlock(8, 8, z, Blocks.CHAIN);
@@ -13253,7 +13324,7 @@ public class EarthArmorGameTests {
         return caster;
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_armor")
     public static void earthArmorTakesTheGroundAndTradesReachForDefence(GameTestHelper h) {
         ServerPlayer caster = armored(h);
         double armor = caster.getAttributeValue(Attributes.ARMOR);
@@ -13271,7 +13342,7 @@ public class EarthArmorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_armor")
     public static void earthArmorAbsorbsMostFire(GameTestHelper h) {
         ServerPlayer caster = armored(h);
         LivingHurtEvent bare = new LivingHurtEvent(caster, h.getLevel().damageSources().inFire(), 8f);
@@ -13288,7 +13359,7 @@ public class EarthArmorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_armor")
     public static void earthArmorCracksUnderEnoughFire(GameTestHelper h) {
         ServerPlayer caster = armored(h);
         EarthTestSupport.cast(caster, "earth_armor", 0f);
@@ -13299,7 +13370,7 @@ public class EarthArmorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_armor")
     public static void earthArmorShedsBackIntoRealBlocks(GameTestHelper h) {
         ServerPlayer caster = armored(h);
         double armor = caster.getAttributeValue(Attributes.ARMOR);
@@ -13312,7 +13383,7 @@ public class EarthArmorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_armor", timeoutTicks = 60)
     public static void earthTunnelingDigsATunnelThatStays(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         for (int x = 6; x <= 10; x++) {
@@ -13338,7 +13409,7 @@ public class EarthArmorGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_armor")
     public static void earthTunnelingStopsAtObsidian(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         for (int x = 6; x <= 10; x++) {
@@ -13354,7 +13425,7 @@ public class EarthArmorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_armor")
     public static void meteorFallNeedsHeight(GameTestHelper h) {
         ServerPlayer caster = armored(h);
         EarthTestSupport.cast(caster, "earth_armor_meteor_fall", 0f);
@@ -13362,7 +13433,7 @@ public class EarthArmorGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EarthTestSupport.ARENA)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_armor")
     public static void meteorFallLandsSafelyStrikesAndCraters(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 11, 8.5, 0f, 90f);
