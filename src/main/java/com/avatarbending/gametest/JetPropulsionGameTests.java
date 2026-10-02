@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.ability.fire.JetPropulsion;
 import com.avatarbending.ability.fire.JetPropulsionMath;
+import com.avatarbending.ability.fire.MovementRules;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.entity.fire.JetPropulsionConstruct;
@@ -200,8 +201,9 @@ public class JetPropulsionGameTests {
         helper.assertTrue(cast(caster, state, JET, 1f), "the third cast is accepted but has nothing to burn");
 
         helper.assertTrue(caster.getDeltaMovement().equals(velocityBefore), "no new thrust from an empty tank");
-        helper.assertTrue(near(state.chi().get(), chiBefore) && state.cooldowns().isReady(JET),
-                "the empty-tank cast is refunded");
+        helper.assertTrue(near(state.chi().get(), chiBefore)
+                        && state.cooldowns().remaining(JET) == MovementRules.REFUND_COOLDOWN_TICKS,
+                "the empty-tank cast is refunded (chi back, only the short floor cooldown left)");
         helper.assertTrue(JetPropulsion.fuelUsed(caster) == JetPropulsionMath.AIR_BUDGET_TICKS, "the tank stays empty");
         helper.assertTrue(!running.isRemoved() && jetsOf(helper, caster).size() == 1,
                 "and the running jet is not disturbed");
@@ -285,7 +287,8 @@ public class JetPropulsionGameTests {
             helper.assertTrue(cast(caster, state, id, 0f), id + ": the cast itself is accepted");
             helper.assertTrue(caster.getDeltaMovement().equals(Vec3.ZERO), id + ": a glider is not pushed");
             helper.assertTrue(jetsOf(helper, caster).isEmpty(), id + ": no jet timer");
-            helper.assertTrue(near(state.chi().get(), chiBefore) && state.cooldowns().isReady(id), id + ": refunded");
+            helper.assertTrue(near(state.chi().get(), chiBefore)
+                    && state.cooldowns().remaining(id) == MovementRules.REFUND_COOLDOWN_TICKS, id + ": refunded");
         }
         helper.assertTrue(JetPropulsion.fuelUsed(caster) == 0, "and no fuel was burned");
         helper.succeed();
@@ -425,7 +428,8 @@ public class JetPropulsionGameTests {
 
         helper.assertTrue(caster.getDeltaMovement().equals(Vec3.ZERO), "no climb in open air, got " + caster.getDeltaMovement());
         helper.assertTrue(jetsOf(helper, caster).isEmpty(), "no timer");
-        helper.assertTrue(near(state.chi().get(), chiBefore) && state.cooldowns().isReady(WALL_RUN), "refunded");
+        helper.assertTrue(near(state.chi().get(), chiBefore)
+                && state.cooldowns().remaining(WALL_RUN) == MovementRules.REFUND_COOLDOWN_TICKS, "refunded");
         helper.assertTrue(JetPropulsion.fuelUsed(caster) == 0, "and no fuel burned");
         helper.succeed();
     }

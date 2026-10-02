@@ -2,6 +2,7 @@ package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.fire.FlameChargeMath;
+import com.avatarbending.ability.fire.MovementRules;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
@@ -155,7 +156,8 @@ public class FlameChargeGameTests {
                 "no horizontal dash from a straight-down look, got " + caster.getDeltaMovement());
         helper.assertTrue(dashesOf(helper, caster).isEmpty(), "no dash timer is spawned");
         helper.assertTrue(near(state.chi().get(), chiBefore), "the chi is refunded");
-        helper.assertTrue(state.cooldowns().isReady(CHARGE), "and the cooldown is cleared");
+        helper.assertTrue(state.cooldowns().remaining(CHARGE) == MovementRules.REFUND_COOLDOWN_TICKS,
+                "and only the short refund floor cooldown is left (not the full one, not zero)");
         helper.succeed();
     }
 
@@ -178,8 +180,9 @@ public class FlameChargeGameTests {
         helper.assertTrue(caster.getDeltaMovement().equals(Vec3.ZERO),
                 "a gliding caster is not pushed, got " + caster.getDeltaMovement());
         helper.assertTrue(dashesOf(helper, caster).isEmpty(), "no dash timer is spawned");
-        helper.assertTrue(near(state.chi().get(), chiBefore) && state.cooldowns().isReady(CHARGE),
-                "the cast is refunded");
+        helper.assertTrue(near(state.chi().get(), chiBefore)
+                        && state.cooldowns().remaining(CHARGE) == MovementRules.REFUND_COOLDOWN_TICKS,
+                "the cast is refunded (chi back, only the short floor cooldown left)");
         helper.succeed();
     }
 
