@@ -44,7 +44,9 @@ import java.util.List;
  *   <li><b>Follows</b> (DEFLECT and SPHERE only): moves to the caster - the disc to
  *       {@link FlameShieldMath#DEFLECT_DISTANCE} blocks along their look vector from the eye, the
  *       sphere to their middle. If the caster is gone (offline, dead, another world) the shield
- *       ends. A WALL never moves.</li>
+ *       ends. A WALL never moves, but it too ends when its owner is offline: damage with no causing
+ *       player would sail past PvP-off, teams and claim protections, so an ownerless shield of any
+ *       shape fizzles out instead of going on as an anonymous hazard (as the Blazing Ring does).</li>
  *   <li><b>Intercepts projectiles</b> (see below).</li>
  *   <li><b>Burns what touches it</b>: every living creature whose box touches the shape is hurt
  *       ONCE over the shield's whole life ({@code damageOnce}) with {@code FireDamage.source(level,
@@ -156,8 +158,12 @@ public class FlameShieldConstruct extends BendingConstruct {
             return;
         }
         ServerPlayer owner = owner();
+        if (owner == null) {
+            end(); // no attacker, no hazard: every shape (a wall included) ends with its owner offline
+            return;
+        }
         if (mode != Mode.WALL) {
-            if (owner == null || !owner.isAlive() || owner.level() != level) {
+            if (!owner.isAlive() || owner.level() != level) {
                 end(); // a held shield means nothing without the caster holding it
                 return;
             }
@@ -335,6 +341,7 @@ public class FlameShieldConstruct extends BendingConstruct {
     }
 
     private void burn(ServerLevel level, @Nullable ServerPlayer owner) {
+        if (owner == null) return; // never damage with a null causing entity (PvP-off / claims key on it)
         DamageSource source = FireDamage.source(level, this, owner);
         // Two single-pass steps on purpose (see BendingConstruct.hitOnce): the candidate query, then
         // the exact shape test and the once-only dedup inside damageOnce.

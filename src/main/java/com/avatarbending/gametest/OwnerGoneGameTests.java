@@ -2,7 +2,9 @@ package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.ability.fire.FlameShieldWall;
 import com.avatarbending.entity.fire.BlazingRingConstruct;
+import com.avatarbending.entity.fire.FlameShieldConstruct;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -50,6 +52,7 @@ public class OwnerGoneGameTests {
 
     private static final String DISC = "avatarbending:fire_blade_disc";
     private static final String CIRCLE = "avatarbending:blazing_ring_sun_warrior";
+    private static final String WALL = FlameShieldWall.ID;
 
     private OwnerGoneGameTests() {}
 
@@ -163,6 +166,51 @@ public class OwnerGoneGameTests {
             }
             helper.succeed();
         });
+    }
+
+    // ------------------------------------------------------------------
+    // The Flame Shield WALL of an owner who left hurts nobody and removes itself (a held disc / sphere
+    // already ended with its owner; the wall never moves so it used to keep burning, with a null attacker).
+    // A husk stands in the wall (same geometry as FlameShieldGameTests.wallBurnsWhatTouchesItAndNothingElse:
+    // cast from (8,1,2) looking +Z gives a wall at (8.5, 1, 6.5)).
+    // Red if FlameShieldConstruct.constructTick loses its `owner == null` end (the wall stays alive; with
+    // burn()'s own defensive `owner == null` return also gone, the husk is attacked with a null causing
+    // entity too).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "ownergone")
+    public static void aWallOfAnOfflineOwnerHurtsNobodyAndDiscardsItself(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+        LivingEntity inWall = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 1, 6));
+        float start = inWall.getHealth();
+        AttackLog log = logAttacksOn(inWall);
+        try {
+            helper.assertTrue(cast(caster, freshFireState(MasteryTier.ADEPT, "avatarbending:flame_shield"), WALL, 0f),
+                    "setup: the wall must be accepted");
+            helper.assertTrue(wallsOf(helper, caster).size() == 1, "setup: one wall must stand");
+            ownerLogsOut(caster);
+        } catch (RuntimeException | Error e) {
+            log.close();
+            throw e;
+        }
+        helper.runAfterDelay(6, () -> {
+            try {
+                helper.assertTrue(log.sources.isEmpty(),
+                        "an offline owner's wall must not attack anyone, saw " + log.sources.size());
+                helper.assertTrue(inWall.getHealth() == start, "the creature in the wall must be unhurt");
+                helper.assertFalse(inWall.isOnFire(), "and not set alight");
+                helper.assertTrue(wallsOf(helper, caster).isEmpty(), "the ownerless wall must discard itself");
+            } finally {
+                log.close();
+            }
+            helper.succeed();
+        });
+    }
+
+    private static List<FlameShieldConstruct> wallsOf(GameTestHelper helper, ServerPlayer caster) {
+        AABB wide = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(64.0);
+        return helper.getLevel().getEntitiesOfClass(FlameShieldConstruct.class, wide,
+                c -> caster.getUUID().equals(c.ownerId()));
     }
 
     private static List<BlazingRingConstruct> circlesOf(GameTestHelper helper, ServerPlayer caster) {
