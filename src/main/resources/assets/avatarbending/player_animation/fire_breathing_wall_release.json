@@ -20,8 +20,8 @@
         "torso": {
           "rotation": {
             "0.0": { "vector": [-10, 0, 0], "easing": "easeInQuad" },
-            "0.1": { "vector": [30, 0, 0], "easing": "easeInOutQuad" },
-            "0.65": { "vector": [26, 0, 0], "easing": "easeInOutQuad" },
+            "0.1": { "vector": [18, 0, 0], "easing": "easeInOutQuad" },
+            "0.65": { "vector": [16, 0, 0], "easing": "easeInOutQuad" },
             "0.9": { "vector": [0, 0, 0] }
           }
         }

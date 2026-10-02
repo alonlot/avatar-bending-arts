@@ -182,10 +182,24 @@ class FireBreathingClipTest {
         }
         for (String name : RELEASES) {
             Clip clip = load(name);
-            assertTrue(clip.peak("torso") >= 10, name + " must drive the torso clearly forward, peak " + clip.peak("torso"));
+            assertTrue(clip.peak("torso") >= 6, name + " must still drive the torso forward, peak " + clip.peak("torso"));
             double snapTime = 0.1; // the explosive part: backward arch to the peak in two ticks
             assertEquals(snapTime, clip.track("torso", "rotation").higherKey(0.0), EPS, name + ": the exhale snaps within two ticks");
             assertTrue(clip.track("torso", "rotation").get(snapTime).v[0] >= clip.peak("torso") - 5, name + ": the peak is reached by the snap");
+        }
+    }
+
+    @Test
+    void theTorsoHunchStaysSmallBecauseTheReferenceIsOnlyAHeadDrive() throws Exception {
+        // FA-17 shows a face close-up: no body lean at all. The torso stands in for the head, so its
+        // forward peak is capped (cone 14, wall 18, smoke 8 degrees) - more reads as a bow, not a breath.
+        assertTrue(load(RELEASE).peak("torso") <= 14.0 + EPS, "cone peak " + load(RELEASE).peak("torso"));
+        assertTrue(load(WALL).peak("torso") <= 18.0 + EPS, "wall peak " + load(WALL).peak("torso"));
+        assertTrue(load(SMOKE).peak("torso") <= 8.0 + EPS, "smoke peak " + load(SMOKE).peak("torso"));
+        for (String name : RELEASES) {
+            for (var key : load(name).track("torso", "rotation").entrySet()) {
+                assertTrue(key.getValue().v[0] <= 18.0 + EPS, name + " at " + key.getKey() + ": never past 18 degrees forward");
+            }
         }
     }
 
