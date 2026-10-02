@@ -16,7 +16,18 @@ import java.util.Map;
 public class AirData implements INBTSerializable<CompoundTag> {
     private final AirState state = new AirState();
 
+    // --- Session only: never serialized (Task 7, Spiritual awareness) ---
+    private final MeditationTracker meditation = new MeditationTracker();
+    private long lastAttackGameTime = Long.MIN_VALUE / 4;
+    private int cachedStoredUnits;
+
     public AirState state() { return state; }
+
+    public MeditationTracker meditation() { return meditation; }
+    public long lastAttackGameTime() { return lastAttackGameTime; }
+    public void setLastAttackGameTime(long gameTime) { lastAttackGameTime = gameTime; }
+    public int cachedStoredUnits() { return cachedStoredUnits; }
+    public void setCachedStoredUnits(int units) { cachedStoredUnits = Math.max(0, units); }
 
     public static LazyOptional<AirData> of(Player player) {
         return player.getCapability(AirCapability.AIR);

@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:diamond",
+    "minecraft:emerald",
+    "minecraft:gold_ingot",
+    "minecraft:raw_gold",
+    "minecraft:netherite_ingot",
+    "minecraft:netherite_scrap"
+  ]
+}
