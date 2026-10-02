@@ -5,6 +5,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.Tiers;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -103,6 +104,38 @@ public final class FireItems {
         armor("crown_prince_headpiece", FireArmorMaterials.CROWN_PRINCE_HEADPIECE, ArmorItem.Type.HELMET,
                 false, Rarity.RARE);
     }
+
+    // Plan 1E Task 10: weapons (Fire spec section 5; the plan's ModItems additions, Ruling R12).
+    // Stats are the plan's draft rebalanced against vanilla: no weapon out-hits a netherite sword's 8
+    // per swing except the kanabo, a slow club (10 at 0.8 speed, a netherite axe's 10 at 1.0).
+    // damage = the value below + Tiers.IRON's 2.0 bonus + the player's base 1.0.
+    //   dao 5 @1.8 (a firebender adds +2 and ignites) | dadao 8 @1.2 | spear 6 @1.4 +1 reach
+    //   jii 7 @1.2 +1 reach | kanabo 10 @0.8
+    // Reach uses Forge's ENTITY_REACH attribute (the draft claimed 1.20.1 had none).
+    public static final RegistryObject<Item> FIRE_DAO = ITEMS.register("fire_dao",
+            () -> new com.avatarbending.item.FireDaoItem(Tiers.IRON, 2, -2.2f, new Item.Properties()));
+
+    public static final RegistryObject<Item> DADAO = ITEMS.register("dadao",
+            () -> new com.avatarbending.item.HeavyWeaponItem(Tiers.IRON, 5.0f, -2.8f, 0.0, new Item.Properties()));
+
+    public static final RegistryObject<Item> SPEAR = ITEMS.register("spear",
+            () -> new com.avatarbending.item.HeavyWeaponItem(Tiers.IRON, 3.0f, -2.6f, 1.0, new Item.Properties()));
+
+    public static final RegistryObject<Item> JII = ITEMS.register("jii",
+            () -> new com.avatarbending.item.HeavyWeaponItem(Tiers.IRON, 4.0f, -2.8f, 1.0, new Item.Properties()));
+
+    public static final RegistryObject<Item> KANABO = ITEMS.register("kanabo",
+            () -> new com.avatarbending.item.HeavyWeaponItem(Tiers.IRON, 7.0f, -3.2f, 0.0, new Item.Properties()));
+
+    // Yuyan Archers' composite bow: a plain BowItem (400 uses) whose model carries pull/pulling stages.
+    public static final RegistryObject<Item> COMPOSITE_BOW = ITEMS.register("composite_bow",
+            () -> new net.minecraft.world.item.BowItem(new Item.Properties().durability(400)));
+
+    public static final RegistryObject<Item> FLAMING_ARROW = ITEMS.register("flaming_arrow",
+            () -> new com.avatarbending.item.FlamingArrowItem(new Item.Properties()));
+
+    public static final RegistryObject<Item> STILETTO = ITEMS.register("stiletto",
+            () -> new com.avatarbending.item.StilettoItem(new Item.Properties().stacksTo(16)));
 
     private FireItems() {}
 }

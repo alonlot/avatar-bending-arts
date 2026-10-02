@@ -2,11 +2,19 @@ package com.avatarbending.client;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.client.vfx.FlameParticleProvider;
+import com.avatarbending.registry.FireEntities;
+import com.avatarbending.registry.FireItems;
 import com.avatarbending.registry.ModParticles;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
@@ -14,5 +22,29 @@ public class ClientSetup {
     @SubscribeEvent
     public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.FLAME_EMBER.get(), FlameParticleProvider::new);
+    }
+
+    /** Plan 1E Task 10: the thrown stiletto is drawn as its own item sprite (it implements ItemSupplier). */
+    @SubscribeEvent
+    public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(FireEntities.STILETTO.get(), ThrownItemRenderer::new);
+    }
+
+    /**
+     * Plan 1E Task 10: the composite bow's model overrides key off the "pull" and "pulling" item
+     * properties, which vanilla registers for Items.BOW only. Same formulas as vanilla's.
+     */
+    @SubscribeEvent
+    public static void clientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            Item bow = FireItems.COMPOSITE_BOW.get();
+            ItemProperties.register(bow, new ResourceLocation("pull"), (stack, level, entity, seed) -> {
+                if (entity == null) return 0.0F;
+                return entity.getUseItem() != stack ? 0.0F
+                        : (float) (stack.getUseDuration() - entity.getUseItemRemainingTicks()) / 20.0F;
+            });
+            ItemProperties.register(bow, new ResourceLocation("pulling"), (stack, level, entity, seed) ->
+                    entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
+        });
     }
 }

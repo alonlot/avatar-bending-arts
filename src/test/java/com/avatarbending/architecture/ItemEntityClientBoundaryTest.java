@@ -1,0 +1,69 @@
+package com.avatarbending.architecture;
+
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+/**
+ * Plan 1E Task 10 companion to {@link ClientBoundaryTest}. Items and entities may import Minecraft
+ * but run on a dedicated server too, so neither the {@code item} nor the {@code entity} package
+ * (nor the Fire registries that build them) may reference a client-only type. The stiletto's
+ * renderer is registered from {@code client/ClientSetup}, never from these classes. Same byte
+ * scan as {@link ClientBoundaryTest}; skipped when nothing is compiled yet.
+ */
+class ItemEntityClientBoundaryTest {
+    private static final Path CLASSES = Paths.get("build", "classes", "java", "main", "com", "avatarbending");
+    private static final byte[] CLIENT = "com/avatarbending/client".getBytes(StandardCharsets.UTF_8);
+    private static final byte[] MC_CLIENT = "net/minecraft/client".getBytes(StandardCharsets.UTF_8);
+
+    @Test
+    void itemAndEntityPackagesAndFireRegistriesNeverReferenceClientOnlyTypes() throws IOException {
+        Assumptions.assumeTrue(Files.isDirectory(CLASSES), "nothing compiled yet");
+        List<Path> scanned = new ArrayList<>();
+        for (String pkg : List.of("item", "entity")) {
+            Path dir = CLASSES.resolve(pkg);
+            if (!Files.isDirectory(dir)) continue;
+            try (Stream<Path> s = Files.walk(dir)) {
+                s.filter(p -> p.toString().endsWith(".class")).forEach(scanned::add);
+            }
+        }
+        for (String name : List.of("FireItems", "FireEntities", "FireBlocks")) {
+            Path p = CLASSES.resolve("registry").resolve(name + ".class");
+            if (Files.isRegularFile(p)) scanned.add(p);
+        }
+        assertTrue(scanned.stream().anyMatch(p -> p.getFileName().toString().equals("StilettoEntity.class")),
+                "the scan must actually include the stiletto entity (nothing compiled under entity/?)");
+
+        List<String> violations = new ArrayList<>();
+        for (Path classFile : scanned) {
+            byte[] bytes = Files.readAllBytes(classFile);
+            if (contains(bytes, CLIENT)) violations.add(classFile + " references com/avatarbending/client");
+            if (contains(bytes, MC_CLIENT)) violations.add(classFile + " references net/minecraft/client");
+        }
+        if (!violations.isEmpty()) {
+            fail("Item/entity code must stay server-safe; client-only references:\n" + String.join("\n", violations));
+        }
+    }
+
+    private static boolean contains(byte[] haystack, byte[] needle) {
+        outer:
+        for (int i = 0; i <= haystack.length - needle.length; i++) {
+            for (int j = 0; j < needle.length; j++) {
+                if (haystack[i + j] != needle[j]) continue outer;
+            }
+            return true;
+        }
+        return false;
+    }
+}

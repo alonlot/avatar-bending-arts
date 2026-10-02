@@ -69,5 +69,14 @@
   "item.avatarbending.fire_sage_leggings": "Fire Sage Robe Skirt",
   "item.avatarbending.fire_sage_boots": "Fire Sage Boots",
   "item.avatarbending.fire_lord_headpiece": "Fire Lord's Crown",
-  "item.avatarbending.crown_prince_headpiece": "Crown Prince's Headpiece"
+  "item.avatarbending.crown_prince_headpiece": "Crown Prince's Headpiece",
+  "item.avatarbending.fire_dao": "Dao",
+  "item.avatarbending.dadao": "Dadao",
+  "item.avatarbending.spear": "Spear",
+  "item.avatarbending.jii": "Jii",
+  "item.avatarbending.kanabo": "Kanabo",
+  "item.avatarbending.composite_bow": "Composite Bow",
+  "item.avatarbending.flaming_arrow": "Flaming Arrow",
+  "item.avatarbending.stiletto": "Throwing Stiletto",
+  "entity.avatarbending.stiletto": "Stiletto"
 }
