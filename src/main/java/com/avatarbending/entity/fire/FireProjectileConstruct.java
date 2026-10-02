@@ -7,6 +7,7 @@ import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.FireWorldEdit;
+import com.avatarbending.primitive.HomingMath;
 import com.avatarbending.primitive.ProjectileMath;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
@@ -32,6 +33,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.PartEntity;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 /**
  * The one reusable travelling fire projectile (ruling R-PROJ): Fire Fists' fireball now; Fireball
@@ -73,9 +76,16 @@ import org.jetbrains.annotations.Nullable;
  * discarded, while it still has viewers. A viewer who starts tracking mid-flight sees the
  * fireball without its stream (a flight lasts under a second).
  *
- * <p><b>Homing / extension point.</b> The step velocity comes from {@link #stepVelocity()}; a
- * homing subclass (Fire Stream's tracking missiles) overrides it to bend the heading each tick
- * (and may keep its own target field). Nothing else in the sweep has to change.
+ * <p><b>Homing (Fire Stream's tracking missiles, ruling R-PROJ).</b> The step velocity comes from
+ * {@link #stepVelocity()}. A fireball launched with {@link #launchHoming} carries a target (its
+ * UUID) and a turn rate: every tick {@code stepVelocity} turns the heading toward the target's
+ * centre by at most that many degrees ({@link HomingMath#steer}, pure and unit tested), so the
+ * missile visibly curves instead of snapping. It gives the lock up - and flies straight on - when
+ * the target dies, unloads, or ends up more than {@link #HOMING_MAX_LOCK_DEGREES} off the nose (the
+ * missile has overshot it). Nothing else in the sweep changes: the swept collision, the owner
+ * immunity, the first-target rule and the block impact all see only the (bent) step vector. A
+ * fireball launched with {@link #launch} has no target and flies exactly as before (Fire Fists is
+ * unaffected). Homing state (target, turn rate, current heading) is saved with the entity.
  *
  * <p><b>Persistence:</b> {@link Params} are saved with the entity, so a fireball in a chunk that
  * unloads resumes flying on reload; an unreadable save (missing speed) leaves it without params
@@ -85,6 +95,11 @@ public class FireProjectileConstruct extends BendingConstruct {
 
     /** The fireball is spawned this far in front of the eye along the look vector (blocks). */
     public static final double MUZZLE_OFFSET = 0.6;
+
+    /** Largest homing turn rate a launch may ask for, degrees per tick (45 = near-instant). */
+    public static final double MAX_TURN_DEGREES_PER_TICK = 45.0;
+    /** A homing fireball drops its lock when the target is further than this off its heading. */
+    public static final double HOMING_MAX_LOCK_DEGREES = 100.0;
 
     /**
      * How one fireball flies and hurts.
@@ -132,6 +147,12 @@ public class FireProjectileConstruct extends BendingConstruct {
      *  actually flown. Saved with the entity. */
     private double remaining;
     @Nullable private VfxHandle flight;
+    /** Homing: the UUID of the locked target, or null (no homing / lock lost). Saved. */
+    @Nullable private UUID homingTarget;
+    /** Homing turn limit in radians per tick; 0 = this fireball does not home. Saved. */
+    private double turnRadians;
+    /** The current heading once homing has bent it; null = still {@code params.direction()}. Saved. */
+    @Nullable private Vec3 heading;
 
     public FireProjectileConstruct(EntityType<? extends FireProjectileConstruct> type, Level level) {
         super(type, level);
@@ -145,6 +166,22 @@ public class FireProjectileConstruct extends BendingConstruct {
      */
     public static FireProjectileConstruct launch(ServerPlayer owner, ResourceLocation abilityId,
                                                   Params params, int lifeTicks) {
+        return launchHoming(owner, abilityId, params, lifeTicks, null, 0.0);
+    }
+
+    /**
+     * {@link #launch}, plus homing: the fireball steers toward {@code target} by at most
+     * {@code turnDegreesPerTick} each tick (see the class javadoc). A null target or a turn rate
+     * of 0 is a plain straight fireball. Must be in (0, {@link #MAX_TURN_DEGREES_PER_TICK}] when
+     * a target is given.
+     */
+    public static FireProjectileConstruct launchHoming(ServerPlayer owner, ResourceLocation abilityId,
+                                                        Params params, int lifeTicks,
+                                                        @Nullable LivingEntity target, double turnDegreesPerTick) {
+        boolean homing = target != null && turnDegreesPerTick != 0.0;
+        if (homing && !(turnDegreesPerTick > 0.0 && turnDegreesPerTick <= MAX_TURN_DEGREES_PER_TICK)) {
+            throw new IllegalArgumentException("turnDegreesPerTick " + turnDegreesPerTick);
+        }
         ServerLevel level = owner.serverLevel();
         Vec3 eye = owner.getEyePosition();
         Vec3 ahead = eye.add(params.direction().scale(MUZZLE_OFFSET));
@@ -155,6 +192,10 @@ public class FireProjectileConstruct extends BendingConstruct {
                 start, lifeTicks, e -> {
                     e.params = params;
                     e.remaining = params.range();
+                    if (homing) {
+                        e.homingTarget = target.getUUID();
+                        e.turnRadians = Math.toRadians(turnDegreesPerTick);
+                    }
                     Vec3 d = params.direction();
                     e.setDeltaMovement(d.scale(params.speed()));
                     e.setRot((float) (Mth.atan2(d.x, d.z) * (180.0 / Math.PI)),
@@ -165,9 +206,48 @@ public class FireProjectileConstruct extends BendingConstruct {
     @Nullable
     public Params params() { return params; }
 
-    /** The vector this fireball travels this tick. Override to steer (homing missiles). */
+    /** The UUID of the creature this fireball is homing on, or null (not homing, or the lock was lost). */
+    @Nullable
+    public UUID homingTarget() { return homingTarget; }
+
+    /** Homing turn rate in degrees per tick; 0 for a plain fireball. */
+    public double turnDegreesPerTick() { return Math.toDegrees(turnRadians); }
+
+    /** The heading homing has bent the flight to, or null while it still flies {@code params.direction()}. */
+    @Nullable
+    public Vec3 heading() { return heading; }
+
+    /**
+     * The vector this fireball travels this tick: its heading times its speed. A homing fireball
+     * first turns the heading toward its target (and remembers the new heading); a plain one
+     * always flies along {@code params.direction()}. Called exactly once per tick.
+     */
     protected Vec3 stepVelocity() {
-        return params.direction().scale(params.speed());
+        Vec3 dir = heading != null ? heading : params.direction();
+        if (homingTarget != null && turnRadians > 0.0) {
+            dir = steered(dir);
+            heading = dir;
+        }
+        return dir.scale(params.speed());
+    }
+
+    /** {@code dir} turned toward the locked target by at most the turn rate, or unchanged (and the
+     *  lock cleared) when the target is gone, dead, or too far off the nose. */
+    private Vec3 steered(Vec3 dir) {
+        Entity locked = level() instanceof ServerLevel server ? server.getEntity(homingTarget) : null;
+        if (!(locked instanceof LivingEntity target) || !target.isAlive()) {
+            homingTarget = null;
+            return dir;
+        }
+        Vec3 to = target.getBoundingBox().getCenter().subtract(position());
+        double[] h = {dir.x, dir.y, dir.z};
+        double[] v = {to.x, to.y, to.z};
+        if (!HomingMath.keepsLock(HomingMath.angleBetween(h, v), Math.toRadians(HOMING_MAX_LOCK_DEGREES))) {
+            homingTarget = null;
+            return dir;
+        }
+        double[] n = HomingMath.steer(h, v, turnRadians);
+        return new Vec3(n[0], n[1], n[2]);
     }
 
     @Override
@@ -341,7 +421,7 @@ public class FireProjectileConstruct extends BendingConstruct {
      * Falls back to the hit face (the position then has no support and {@code canBePlacedAt}
      * rejects it anyway).
      */
-    private static Direction supportFace(ServerLevel level, BlockPos pos, Direction hitFace) {
+    public static Direction supportFace(ServerLevel level, BlockPos pos, Direction hitFace) {
         if (isSupport(level, pos.relative(hitFace.getOpposite()))) return hitFace;
         if (isSupport(level, pos.below())) return Direction.UP;
         for (Direction d : Direction.values()) {
@@ -372,6 +452,15 @@ public class FireProjectileConstruct extends BendingConstruct {
         tag.putInt("BlockBudget", params.blockBudget());
         tag.putString("Ramp", params.ramp().name());
         tag.putFloat("Power", params.power());
+        if (homingTarget != null && turnRadians > 0.0) {
+            tag.putUUID("HomingTarget", homingTarget);
+            tag.putDouble("TurnRadians", turnRadians);
+        }
+        if (heading != null) {
+            tag.putDouble("HeadX", heading.x);
+            tag.putDouble("HeadY", heading.y);
+            tag.putDouble("HeadZ", heading.z);
+        }
     }
 
     @Override
@@ -380,6 +469,9 @@ public class FireProjectileConstruct extends BendingConstruct {
         this.params = null;
         this.remaining = 0.0;
         this.flight = null; // a reloaded fireball restarts its flight effect on its next tick
+        this.homingTarget = null;
+        this.turnRadians = 0.0;
+        this.heading = null;
         if (!tag.contains("Speed", 99)) return;
         VfxRamp ramp;
         try {
@@ -396,8 +488,28 @@ public class FireProjectileConstruct extends BendingConstruct {
         } catch (IllegalArgumentException e) {
             this.params = null; // corrupt save: the fireball discards itself on its first tick
         }
+        readHoming(tag);
         double left = tag.getDouble("Remaining");
         this.remaining = this.params != null && tag.contains("Remaining", 99) && left >= 0.0 && left <= this.params.range()
                 ? left : (this.params != null ? this.params.range() : 0.0);
+    }
+
+    /** Restores the homing fields; anything out of range is dropped (a plain straight fireball). */
+    private void readHoming(CompoundTag tag) {
+        if (params == null) return;
+        if (tag.hasUUID("HomingTarget") && tag.contains("TurnRadians", 99)) {
+            double turn = tag.getDouble("TurnRadians");
+            if (turn > 0.0 && turn <= Math.toRadians(MAX_TURN_DEGREES_PER_TICK) + 1e-9) {
+                this.homingTarget = tag.getUUID("HomingTarget");
+                this.turnRadians = turn;
+            }
+        }
+        if (tag.contains("HeadX", 99) && tag.contains("HeadY", 99) && tag.contains("HeadZ", 99)) {
+            double x = tag.getDouble("HeadX"), y = tag.getDouble("HeadY"), z = tag.getDouble("HeadZ");
+            Vec3 h = new Vec3(x, y, z);
+            if (Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z) && h.lengthSqr() > 1e-12) {
+                this.heading = h.normalize();
+            }
+        }
     }
 }
