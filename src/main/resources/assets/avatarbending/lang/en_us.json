@@ -34,5 +34,12 @@
   "ability.avatarbending.blazing_ring.desc": "Blazing rings and arcs: a full 360-degree low spin kick that burns and throws back everything around you and leaves a ring of fire on the ground. Modifier: the Sun Warriors' suspended burning circle.",
   "ability.avatarbending.blazing_ring_sun_warrior": "Blazing Ring: Sun Warrior Circle",
   "ability.avatarbending.blazing_ring_sun_warrior.desc": "A circle of fire that hangs in the air where you aim and burns for several seconds. Anything that touches it is burned once and thrown outward; the inside of the circle is safe.",
-  "entity.avatarbending.blazing_ring_construct": "Blazing Ring"
+  "entity.avatarbending.blazing_ring_construct": "Blazing Ring",
+  "ability.avatarbending.flame_shield": "Flame Shield",
+  "ability.avatarbending.flame_shield.desc": "Jeong Jeong's flame shield: crossed forearms, then a circular parry outward. Hold to raise a disc of fire in front of you for longer; it swallows fireballs, knocks arrows aside and burns anything that closes to melee range. Modifier: a wall of flames. Shift (Master): a sphere of fire.",
+  "ability.avatarbending.flame_shield_wall": "Flame Shield: Wall of Flames",
+  "ability.avatarbending.flame_shield_wall.desc": "A wall of fire stands where you place it for ten seconds. It stops projectiles from either side and sets alight anything that touches it.",
+  "ability.avatarbending.flame_shield_sphere": "Flame Shield: Disappearing Fire",
+  "ability.avatarbending.flame_shield_sphere.desc": "Master only. A sphere of fire and smoke closes around you and follows you, masking your escape. It stops projectiles from every side and throws back what touches it.",
+  "entity.avatarbending.flame_shield_construct": "Flame Shield"
 }
