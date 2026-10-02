@@ -97,6 +97,28 @@ public final class FlameChargeMath {
         return Math.max(MIN_WALL_PROBE, (Double.isFinite(speed) ? Math.abs(speed) : 0.0) + WALL_PROBE_EXTRA);
     }
 
+    /**
+     * The block column {@code {x, z}} a trail fire goes in: the first cell BEHIND the caster (against the
+     * dash direction {@code dirX, dirZ}) whose footprint does not overlap the caster's own box (centred
+     * {@code (x, z)}, half width {@code halfWidth}). A fire in a cell the caster overlaps ignites the
+     * caster (vanilla fire sets whatever stands in it alight), so the dash lights the ground it has just
+     * left, not the ground it is standing in. Null when there is no direction (nothing is behind).
+     */
+    public static int[] trailCell(double x, double z, double dirX, double dirZ, double halfWidth) {
+        double[] d = MovementRules.horizontalDir(dirX, dirZ);
+        if (d[0] == 0.0 && d[1] == 0.0) return null;
+        double hw = Math.max(0.0, Double.isFinite(halfWidth) ? halfWidth : 0.0);
+        for (int i = 0; i <= 16; i++) {
+            double back = hw + 0.05 + 0.25 * i;
+            int cx = (int) Math.floor(x - d[0] * back);
+            int cz = (int) Math.floor(z - d[1] * back);
+            boolean overlapsX = cx < x + hw && cx + 1 > x - hw;
+            boolean overlapsZ = cz < z + hw && cz + 1 > z - hw;
+            if (!(overlapsX && overlapsZ)) return new int[] {cx, cz};
+        }
+        return null;
+    }
+
     /** Whether the tick-{@code tick} trail fire is due. */
     public static boolean trailDue(int tick) {
         return tick > 0 && tick % TRAIL_EVERY_TICKS == 0;

@@ -359,12 +359,14 @@ public class FlameChargeGameTests {
     }
 
     // ------------------------------------------------------------------
-    // Trail: a GROUNDED caster sets the block they stand in alight (through FireWorldEdit.ignite,
-    // fire against the floor: face UP). Red if the trail stops igniting (no fire), or ignites with
-    // the wrong seed so nothing takes.
+    // Trail: a GROUNDED caster sets the block BEHIND them alight (through FireWorldEdit.ignite, fire against
+    // the floor: face UP) and never the block they stand in (a fire in their own cell would ignite the
+    // caster). Caster at (2.5, 2.5) dashing +Z: the cell behind is (2, 1); their own cell is (2, 2).
+    // Red if the trail stops igniting (no fire), ignites with the wrong seed so nothing takes, or goes back
+    // to lighting owner.blockPosition() (the feet cell is lit and the cell behind is not).
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "flamecharge")
-    public static void trailLightsTheFeetBlockWhileGrounded(GameTestHelper helper) {
+    public static void trailLightsTheBlockBehindTheCasterWhileGrounded(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         caster.setOnGround(true);
@@ -372,8 +374,10 @@ public class FlameChargeGameTests {
         helper.assertTrue(cast(caster, adept(), CHARGE, 0f), "setup: the dash must be accepted");
 
         helper.runAfterDelay(5, () -> {
-            helper.assertTrue(helper.getBlockState(new BlockPos(2, 1, 2)).is(Blocks.FIRE),
-                    "the dash must light the block under the caster's feet while they are on the ground");
+            helper.assertTrue(helper.getBlockState(new BlockPos(2, 1, 1)).is(Blocks.FIRE),
+                    "the dash must light the block behind the caster while they are on the ground");
+            helper.assertFalse(helper.getBlockState(new BlockPos(2, 1, 2)).is(Blocks.FIRE),
+                    "but never the block the caster stands in (it would set the caster alight)");
             helper.succeed();
         });
     }
