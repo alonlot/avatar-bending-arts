@@ -78,5 +78,6 @@
   "item.avatarbending.composite_bow": "Composite Bow",
   "item.avatarbending.flaming_arrow": "Flaming Arrow",
   "item.avatarbending.stiletto": "Throwing Stiletto",
-  "entity.avatarbending.stiletto": "Stiletto"
+  "entity.avatarbending.stiletto": "Stiletto",
+  "message.avatarbending.scroll_inert": "This scroll's technique is not yet known to the world."
 }

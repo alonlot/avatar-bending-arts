@@ -406,6 +406,67 @@ public class FireWeaponGameTests {
         helper.succeed();
     }
 
+    // Ruling R26: the +2 is for a real melee swing only. Fire Fists deals its damage with
+    // damageSources().playerAttack(player), the same damage type as a swing, so the type alone
+    // cannot gate the bonus; AttackEntityEvent (fired by Player#attack) is the swing marker.
+
+    /** What a hit of exactly {@code amount} on a fresh pig costs it. */
+    private static double damageDealt(Pig pig, float before) {
+        return before - pig.getHealth();
+    }
+
+    @GameTest(template = "empty")
+    public static void fireFistsStyleHurtWithADaoInHandGetsNoDaoBonus(GameTestHelper helper) {
+        buildFloor(helper);
+        ServerPlayer player = newPlayer(helper, Element.FIRE);
+        wield(player, new ItemStack(item(helper, "fire_dao")));
+        Pig pig = spawnPig(helper, 8.0, 6.0);
+        float before = pig.getHealth();
+        // exactly what FireFists does to its target: playerAttack source, no Player#attack call
+        pig.hurt(helper.getLevel().damageSources().playerAttack(player), 3.0f);
+        helper.assertTrue(Math.abs(damageDealt(pig, before) - 3.0) < 1e-3,
+                "a non-swing playerAttack hurt (Fire Fists) must not get the dao bonus, dealt " + damageDealt(pig, before));
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void aRealDaoSwingGetsExactlyTheBonusAndOnlyForAFirebender(GameTestHelper helper) {
+        Item dao = item(helper, "fire_dao");
+        double[] none = swing(helper, Element.NONE, dao);
+        double[] fire = swing(helper, Element.FIRE, dao);
+        helper.assertTrue(none[0] > 0.0, "the plain swing must damage the pig (was " + none[0] + ")");
+        helper.assertTrue(Math.abs((fire[0] - none[0]) - FireDaoItem.CHANNELED_BONUS_DAMAGE) < 1e-3,
+                "a real swing by a firebender must do exactly +" + FireDaoItem.CHANNELED_BONUS_DAMAGE
+                        + ": fire " + fire[0] + " none " + none[0]);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void theDaoSwingMarkerIsConsumedByTheHitItBelongsTo(GameTestHelper helper) {
+        buildFloor(helper);
+        ServerPlayer player = newPlayer(helper, Element.FIRE);
+        wield(player, new ItemStack(item(helper, "fire_dao")));
+        Pig first = spawnPig(helper, 8.0, 6.0);
+        Pig second = spawnPig(helper, 10.0, 6.0);
+        float before = second.getHealth();
+        player.attack(first); // consumes the marker
+        // the swing is over: a later playerAttack hurt on anything, same tick, gets no bonus
+        second.hurt(helper.getLevel().damageSources().playerAttack(player), 3.0f);
+        helper.assertTrue(Math.abs(damageDealt(second, before) - 3.0) < 1e-3,
+                "the marker must be single-use, a second hurt dealt " + damageDealt(second, before));
+        // and a hurt of the same victim right after its own swing is not eligible either
+        Pig third = spawnPig(helper, 6.0, 6.0);
+        float beforeThird = third.getHealth();
+        player.attack(third);
+        float afterSwing = third.getHealth();
+        third.invulnerableTime = 0;
+        third.hurt(helper.getLevel().damageSources().playerAttack(player), 3.0f);
+        helper.assertTrue(Math.abs((afterSwing - third.getHealth()) - 3.0) < 1e-3,
+                "a hurt after the swing's own hit has been consumed must be unchanged, dealt "
+                        + (afterSwing - third.getHealth()) + " (swing dealt " + (beforeThird - afterSwing) + ")");
+        helper.succeed();
+    }
+
     // ------------------------------------------------------------------ (a) bow and flaming arrow
 
     @GameTest(template = "empty")

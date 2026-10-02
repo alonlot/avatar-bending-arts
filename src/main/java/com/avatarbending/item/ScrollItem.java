@@ -34,7 +34,12 @@ public class ScrollItem extends Item {
         }
 
         var maybe = Abilities.REGISTRY.get(abilityId);
-        if (maybe.isEmpty()) return InteractionResultHolder.fail(stack);
+        if (maybe.isEmpty()) {
+            // Ability not registered (its element's abilities are not merged into this build): say so
+            // instead of failing silently, and keep the scroll.
+            serverPlayer.displayClientMessage(Component.translatable("message.avatarbending.scroll_inert"), true);
+            return InteractionResultHolder.fail(stack);
+        }
         var ability = maybe.get();
 
         var holder = BenderData.of(player);

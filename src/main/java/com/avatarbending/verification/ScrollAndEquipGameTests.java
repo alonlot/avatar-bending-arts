@@ -10,6 +10,10 @@ import com.avatarbending.network.CEquipAbilityPacket;
 import com.avatarbending.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -25,6 +29,8 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.lang.reflect.Constructor;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -149,6 +155,52 @@ public class ScrollAndEquipGameTests {
     }
 
     // ------------------------------------------------------------------
+    // Scroll: an ability that is not registered in this build (its element's abilities are not
+    // merged) fails loudly: it tells the player, refuses, and keeps the scroll.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void scrollOfAnUnregisteredAbilityTellsThePlayerAndIsNotConsumed(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        Abilities.bootstrap();
+        helper.assertTrue(Abilities.REGISTRY.get("avatarbending:no_such_ability_for_this_test").isEmpty(),
+                "setup: the fake ability id must be unregistered");
+
+        var level = helper.getLevel();
+        List<Component> actionBar = new ArrayList<>();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level,
+                new GameProfile(UUID.randomUUID(), "avatarbending-test")) {
+            @Override
+            public void displayClientMessage(Component message, boolean actionBarMessage) {
+                if (actionBarMessage) actionBar.add(message);
+            }
+        };
+        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
+        benderDataOf(player).state().forceElement(Element.FIRE);
+
+        // An Item cannot be constructed once the registries are frozen (intrusive holder), so
+        // aim a REAL registered scroll at an unregistered ability id for the duration of the call.
+        ScrollItem inert = scrollFireFists();
+        String realId = inert.abilityId();
+        ItemStack stack = new ItemStack(inert);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        InteractionResultHolder<ItemStack> result;
+        try {
+            setAbilityId(inert, "avatarbending:no_such_ability_for_this_test");
+            result = inert.use(level, player, InteractionHand.MAIN_HAND);
+        } finally {
+            setAbilityId(inert, realId);
+        }
+
+        helper.assertTrue(result.getResult() == InteractionResult.FAIL, "an inert scroll must fail, got " + result.getResult());
+        helper.assertTrue(stack.getCount() == 1, "an inert scroll must not be consumed");
+        helper.assertTrue(actionBar.size() == 1
+                        && actionBar.get(0).getContents() instanceof TranslatableContents tc
+                        && tc.getKey().equals("message.avatarbending.scroll_inert"),
+                "an inert scroll must say so on the action bar, sent " + actionBar);
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
     // CEquipAbilityPacket: the server refuses to equip an unlearned ability.
     // ------------------------------------------------------------------
     @GameTest(template = "empty")
@@ -203,6 +255,16 @@ public class ScrollAndEquipGameTests {
             for (int z = 0; z < DEPTH; z++) {
                 helper.setBlock(x, 0, z, material);
             }
+        }
+    }
+
+    private static void setAbilityId(ScrollItem scroll, String id) {
+        try {
+            var field = ScrollItem.class.getDeclaredField("abilityId");
+            field.setAccessible(true);
+            field.set(scroll, id);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("could not retarget the scroll under test", e);
         }
     }
 

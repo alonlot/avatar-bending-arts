@@ -15,7 +15,7 @@ import org.jetbrains.annotations.NotNull;
 /** Mai's throwing stiletto (Fire spec section 5). Right-click throws one; see {@link StilettoEntity}. */
 public class StilettoItem extends Item {
     /** Ticks before another can be thrown: keeps a held stack from becoming an entity firehose. */
-    public static final int THROW_COOLDOWN_TICKS = 8;
+    public static final int THROW_COOLDOWN_TICKS = 16;
     private static final float THROW_SPEED = 2.0f;
     private static final float THROW_INACCURACY = 1.0f;
 

@@ -24,8 +24,11 @@ import static org.junit.jupiter.api.Assertions.fail;
  */
 class ItemEntityClientBoundaryTest {
     private static final Path CLASSES = Paths.get("build", "classes", "java", "main", "com", "avatarbending");
-    private static final byte[] CLIENT = "com/avatarbending/client".getBytes(StandardCharsets.UTF_8);
-    private static final byte[] MC_CLIENT = "net/minecraft/client".getBytes(StandardCharsets.UTF_8);
+    /** Every client-only package prefix an item/entity/registry class must never mention. */
+    private static final List<String> CLIENT_NEEDLES = List.of(
+            "com/avatarbending/client",
+            "net/minecraft/client",
+            "net/minecraftforge/client");
 
     @Test
     void itemAndEntityPackagesAndFireRegistriesNeverReferenceClientOnlyTypes() throws IOException {
@@ -38,22 +41,41 @@ class ItemEntityClientBoundaryTest {
                 s.filter(p -> p.toString().endsWith(".class")).forEach(scanned::add);
             }
         }
-        for (String name : List.of("FireItems", "FireEntities", "FireBlocks")) {
+        for (String name : List.of("FireItems", "FireEntities", "FireBlocks", "FireArmorMaterials")) {
             Path p = CLASSES.resolve("registry").resolve(name + ".class");
             if (Files.isRegularFile(p)) scanned.add(p);
         }
         assertTrue(scanned.stream().anyMatch(p -> p.getFileName().toString().equals("StilettoEntity.class")),
                 "the scan must actually include the stiletto entity (nothing compiled under entity/?)");
+        assertTrue(scanned.stream().anyMatch(p -> p.getFileName().toString().equals("FireArmorMaterials.class")),
+                "the scan must actually include FireArmorMaterials (registry class list drifted?)");
 
         List<String> violations = new ArrayList<>();
         for (Path classFile : scanned) {
             byte[] bytes = Files.readAllBytes(classFile);
-            if (contains(bytes, CLIENT)) violations.add(classFile + " references com/avatarbending/client");
-            if (contains(bytes, MC_CLIENT)) violations.add(classFile + " references net/minecraft/client");
+            for (String needle : CLIENT_NEEDLES) {
+                if (contains(bytes, needle.getBytes(StandardCharsets.UTF_8))) {
+                    violations.add(classFile + " references " + needle);
+                }
+            }
         }
         if (!violations.isEmpty()) {
             fail("Item/entity code must stay server-safe; client-only references:\n" + String.join("\n", violations));
         }
+    }
+
+    /** The scan itself must be able to flag each client prefix, or an empty violation list means nothing. */
+    @Test
+    void theScanFlagsEveryClientPackagePrefix() {
+        for (String needle : List.of("com/avatarbending/client/Foo", "net/minecraft/client/Minecraft",
+                "net/minecraftforge/client/event/RenderLevelStageEvent")) {
+            byte[] fake = ("Lead" + needle + ";tail").getBytes(StandardCharsets.UTF_8);
+            assertTrue(CLIENT_NEEDLES.stream().anyMatch(n -> contains(fake, n.getBytes(StandardCharsets.UTF_8))),
+                    "the needle list must flag a class that mentions " + needle);
+        }
+        byte[] clean = "net/minecraft/world/item/Item".getBytes(StandardCharsets.UTF_8);
+        assertTrue(CLIENT_NEEDLES.stream().noneMatch(n -> contains(clean, n.getBytes(StandardCharsets.UTF_8))),
+                "a server-safe reference must not be flagged");
     }
 
     private static boolean contains(byte[] haystack, byte[] needle) {
