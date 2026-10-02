@@ -25,6 +25,11 @@ public final class VfxConfig {
                       "segment counts and whether the bloom/heat-haze post-chain runs.")
             .define("quality", VfxQuality.MEDIUM.getSerializedName());
 
+    private static final ForgeConfigSpec.BooleanValue SHOW_ABILITY_HINTS = BUILDER
+            .comment("Show the key-hint panel (bottom-right) listing what tapping, holding and the",
+                      "variant key combos do for the equipped ability.")
+            .define("showAbilityHints", true);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private VfxConfig() {}
@@ -41,6 +46,15 @@ public final class VfxConfig {
             return VfxQuality.byName(QUALITY.get());
         } catch (IllegalStateException notLoadedYet) {
             return VfxQuality.MEDIUM;
+        }
+    }
+
+    /** Whether the key-hint panel is drawn. True when the config has not loaded yet. */
+    public static boolean showAbilityHints() {
+        try {
+            return SHOW_ABILITY_HINTS.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
         }
     }
 
