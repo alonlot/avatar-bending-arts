@@ -15,6 +15,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -23,6 +25,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.ZombifiedPiglin;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,6 +44,7 @@ import java.util.function.Consumer;
 import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
 import static com.avatarbending.gametest.AbilityGameTestSupport.cast;
 import static com.avatarbending.gametest.AbilityGameTestSupport.freshFireState;
+import static com.avatarbending.gametest.AbilityGameTestSupport.newNetworkedServerPlayer;
 import static com.avatarbending.gametest.AbilityGameTestSupport.spawnCaster;
 import static com.avatarbending.gametest.ProjectileGameTestSupport.AttackLog;
 import static com.avatarbending.gametest.ProjectileGameTestSupport.blockAttacksOn;
@@ -59,7 +64,8 @@ import static com.avatarbending.gametest.ProjectileGameTestSupport.logAttacksOn;
  * (2.5, 2.47, 2.8). Targets are husks (1.95 tall, 0.6 wide, no daylight burning) on the stone floor,
  * so a level look from eye height passes through their boxes. A cone is 5 blocks long and 1.0 wide
  * at its far end (2.5 at full charge); the wall 6 long and 2.5 wide; the smoke cloud is centred 2
- * blocks ahead of the eye and 4 across. WRITTEN, NOT RUN (the controller runs GameTests once per
+ * blocks ahead of the eye and 4 across (it drops the caster as a target from mobs and blinds players the
+ * caster may harm, once; it never blinds a mob). WRITTEN, NOT RUN (the controller runs GameTests once per
  * merged batch); each test names the production line that turns it red.
  */
 @GameTestHolder(AvatarBending.MODID)
@@ -550,26 +556,38 @@ public class FireBreathingGameTests {
     }
 
     // ------------------------------------------------------------------
-    // Shift: the smokescreen hurts nobody and blinds only the HOSTILE creatures it can reach. Caster at
-    // (2,1,2) facing +Z: the cloud is centred 2 blocks ahead of the eye, 4 across. A husk in it is
-    // blinded; a cow in it is not (not hostile); a husk behind a stone wall inside its radius is not
-    // (smoke does not pass walls); a husk outside the radius is not. The blinded husk takes no damage,
-    // is not set alight and is never even attacked; the caster is not blinded.
-    // Red if blind() drops its isHostile filter (the cow), its boxInSphere test (the far husk), its
-    // canSee test (the walled husk), or the smoke construct damages (attack log / health).
+    // Shift: the smokescreen hurts nobody and gives NO mob a Blindness effect (vanilla mobs ignore it);
+    // its one real effect on mobs is that those AFTER THE CASTER lose that target. Caster at (2,1,2)
+    // facing +Z: the cloud is centred 2 blocks ahead of the eye, 4 across. A husk in it that targets the
+    // caster and a cow in it that does too both lose the target; a husk in it that is after somebody
+    // else keeps its target; a husk behind a stone wall inside its radius (smoke does not pass walls)
+    // and one outside the radius keep theirs. Nobody takes damage, burns, is attacked or is blinded and
+    // no block is lit.
+    // Red if smokeEffects stops dropping targets (inCloud / angryCow), drops its canSee test (the walled
+    // husk loses its target), its boxInSphere test (the far husk), or drops the isAfter filter (the
+    // bystander loses its target), if a Blindness is applied to a mob again, or the smoke construct
+    // damages (attack log / health).
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "firebreathing")
-    public static void theSmokescreenBlindsOnlyHostileCreaturesItCanReachAndHurtsNobody(GameTestHelper helper) {
+    public static void theSmokescreenHurtsNobodyBlindsNoMobAndOnlyDropsTheCastersTargetWithinReach(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         wallOf(helper, Blocks.STONE, 0, 4, 6);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         Mob inCloud = husk(helper, 2, 5);
-        Mob cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(3, 1, 5));
+        Mob angryCow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(0, 1, 5));
+        Mob calmCow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(3, 1, 5));
+        Mob bystander = husk(helper, 4, 4);
         Mob walled = husk(helper, 2, 8);
         Mob outside = husk(helper, 7, 4);
+        inCloud.setTarget(caster);
+        angryCow.setTarget(caster);
+        bystander.setTarget(calmCow);
+        walled.setTarget(caster);
+        outside.setTarget(caster);
         float start = inCloud.getHealth();
         AttackLog log = logAttacksOn(inCloud);
         try {
+            helper.assertTrue(inCloud.getTarget() == caster && walled.getTarget() == caster, "setup: they target the caster");
             helper.assertTrue(cast(caster, master(), SMOKE, 0f), "setup: the smokescreen must be accepted");
             helper.assertTrue(breathsOf(helper, caster).get(0).mode() == FireBreathMode.SMOKE,
                     "the shift variant must breathe SMOKE");
@@ -579,10 +597,15 @@ public class FireBreathingGameTests {
         }
         helper.runAfterDelay(4, () -> {
             try {
-                helper.assertTrue(inCloud.hasEffect(MobEffects.BLINDNESS), "a hostile creature in the cloud must be blinded");
-                helper.assertFalse(cow.hasEffect(MobEffects.BLINDNESS), "a cow is not hostile and must not be blinded");
-                helper.assertFalse(walled.hasEffect(MobEffects.BLINDNESS), "smoke does not pass through a wall");
-                helper.assertFalse(outside.hasEffect(MobEffects.BLINDNESS), "a creature outside the cloud must not be blinded");
+                helper.assertTrue(inCloud.getTarget() != caster, "a monster in the cloud that was after the caster must lose the target");
+                helper.assertTrue(angryCow.getTarget() != caster, "so must any other mob, a cow included");
+                helper.assertTrue(bystander.getTarget() == calmCow, "a mob in the cloud that is after somebody else keeps its target");
+                helper.assertTrue(walled.getTarget() == caster, "smoke does not pass through a wall: the walled husk keeps its target");
+                helper.assertTrue(outside.getTarget() == caster, "a mob outside the cloud keeps its target");
+                for (Mob mob : new Mob[] {inCloud, angryCow, calmCow, bystander, walled, outside}) {
+                    helper.assertFalse(mob.hasEffect(MobEffects.BLINDNESS),
+                            "vanilla mobs ignore Blindness, so the smoke must not pretend to blind " + mob.getType());
+                }
                 helper.assertFalse(caster.hasEffect(MobEffects.BLINDNESS), "the caster must not be blinded by their own smoke");
                 helper.assertTrue(inCloud.getHealth() == start, "the smokescreen deals no damage");
                 helper.assertFalse(inCloud.isOnFire(), "and sets nothing alight");
@@ -596,55 +619,179 @@ public class FireBreathingGameTests {
     }
 
     // ------------------------------------------------------------------
-    // Shift: a mob that was after the caster counts as hostile even if it is no monster (a cow), is
-    // blinded, and LOSES its target - the smoke masks a retreat. An untargeting cow beside it is neither.
-    // Red if isHostile drops its `mob.getTarget() == owner` branch (the targeting cow is not blinded), or
-    // blind() drops `mob.setTarget(null)` (the targets survive).
+    // Shift: the smoke really makes mobs lose the caster, and keeps doing it. A husk keeps its TARGET
+    // goals (only its movement goals are removed so it stays in the cloud), and every few ticks the test
+    // re-tells it what a revenge goal would: "you are after the caster, and the caster hurt you".
+    // A zombified piglin (a NeutralMob) is told it is angry at the caster. The cloud scans every two
+    // ticks, so within three ticks of each re-telling (ticks 4, 8, 12 -> checks at 7, 11, 15; the old
+    // once-in-ten-ticks refresh would have left the mob holding the caster at all three) the husk's
+    // target and last attacker are no longer the caster and the piglin's target, anger target and anger
+    // timer are cleared. (The detached caster is not in the level, so nothing can re-acquire it on its
+    // own; the assertion is `!= caster` because a live husk may pick another lingering test player.)
+    // Red if the cloud drops targets only on some ticks (smokeScans cadence), drops `setTarget(null)`
+    // (hunter/piglin target), `setLastHurtByMob(null)` (the hunter's last attacker, which a revenge
+    // goal would re-acquire from) or `stopBeingAngry()` (the piglin's anger), or applies Blindness.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty", batch = "firebreathing")
-    public static void aSmokescreenMakesMobsThatWereAfterTheCasterLoseThem(GameTestHelper helper) {
+    @GameTest(template = "empty", batch = "firebreathing", timeoutTicks = 60)
+    public static void aSmokescreenKeepsMobsFromHoldingTheCasterEvenWhenTheyTryAgain(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        Mob hunter = husk(helper, 2, 5);
-        Mob angryCow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(0, 1, 5));
-        Mob calmCow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(4, 1, 5));
-        hunter.setTarget(caster);
-        angryCow.setTarget(caster);
-        helper.assertTrue(hunter.getTarget() == caster && angryCow.getTarget() == caster, "setup: both mobs target the caster");
+        // spawnWithNoFreeWill clears the movement goals (it stays in the cloud) but leaves the TARGET goals live
+        // (a hurt-by revenge goal and a nearest-player goal): the part of a husk that re-acquires.
+        Mob hunter = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 1, 5));
+        ZombifiedPiglin piglin = helper.spawnWithNoFreeWill(EntityType.ZOMBIFIED_PIGLIN, new BlockPos(1, 1, 4));
+        Runnable retell = () -> {
+            hunter.setTarget(caster);
+            hunter.setLastHurtByMob(caster);
+            piglin.setTarget(caster);
+            piglin.setPersistentAngerTarget(caster.getUUID());
+            piglin.setRemainingPersistentAngerTime(400);
+        };
+        retell.run();
+        helper.assertTrue(hunter.getTarget() == caster && hunter.getLastHurtByMob() == caster
+                && piglin.getTarget() == caster && caster.getUUID().equals(piglin.getPersistentAngerTarget()),
+                "setup: both are after the caster");
 
         helper.assertTrue(cast(caster, master(), SMOKE, 0f), "setup: the smokescreen must be accepted");
 
-        helper.runAfterDelay(4, () -> {
-            helper.assertTrue(hunter.hasEffect(MobEffects.BLINDNESS) && hunter.getTarget() != caster,
-                    "the husk must be blinded and no longer target the caster (a husk with live AI may pick another player)");
-            helper.assertTrue(angryCow.hasEffect(MobEffects.BLINDNESS) && angryCow.getTarget() != caster,
-                    "a non-monster mob that was after the caster is hostile too: blinded, target lost");
-            helper.assertFalse(calmCow.hasEffect(MobEffects.BLINDNESS), "a calm cow is left alone");
+        for (int t : new int[] {4, 8, 12}) {
+            helper.runAfterDelay(t, retell);
+            helper.runAfterDelay(t + 3L, () -> {
+                helper.assertTrue(hunter.getTarget() != caster,
+                        "the husk must not be holding the caster as its target " + 3 + " ticks after it re-acquired it");
+                helper.assertTrue(hunter.getLastHurtByMob() != caster, "and must have forgotten the caster as its last attacker");
+                helper.assertTrue(piglin.getTarget() != caster, "the piglin must have lost its target");
+                helper.assertTrue(piglin.getPersistentAngerTarget() == null && piglin.getRemainingPersistentAngerTime() == 0,
+                        "and must have stopped being angry at the caster");
+                helper.assertFalse(hunter.hasEffect(MobEffects.BLINDNESS) || piglin.hasEffect(MobEffects.BLINDNESS),
+                        "no mob is given a Blindness it would ignore");
+            });
+        }
+        helper.runAfterDelay(16, () -> {
+            breathsOf(helper, caster).forEach(b -> b.discard());
             helper.succeed();
         });
     }
 
     // ------------------------------------------------------------------
-    // Shift: the blindness is renewed while a creature stays in the cloud and wears off after it. A
-    // blinded husk still has it at tick 56 (the cloud's third refresh at tick 21 lasts to tick 61; the
-    // first two would have ended at 41 and 51) and has lost it by tick 90.
-    // Red if smokeRefreshes stops firing after the first tick (blind at 56 fails), or the effect has no
-    // duration (blind at 4 fails), or the cloud never expires its effects (blind at 90).
+    // Shift: players. The cloud blinds a player only where the caster could hurt them, and only once
+    // per cast. One test because it toggles the server's PvP flag (restored in every exit path) and no
+    // other test of the batch may see it flip. Targets are real players added to the level (a detached
+    // player is not in the level and cannot be found by the cloud), standing in the cloud at z=5:
+    //   ordinary survival player   -> blinded (the control), for at most 30 ticks, with the caster's smoke
+    //   creative player            -> not blinded
+    //   survival, abilities.invulnerable -> not blinded
+    //   spectator                  -> not blinded
+    //   survival, LivingAttackEvent cancelled for them (a claim / PvP mod) -> not blinded, and the probe
+    //                                 the cloud posted names the caster and the breath (FireDamage source)
+    // The ordinary player's effect is then removed by hand: ONCE per cast means the still-living cloud
+    // does not re-apply it by tick 12. Then PvP is switched OFF and a second caster's cloud does not blind
+    // its target (canHarmPlayer false), and once PvP is back ON the same cloud blinds them (so it was the
+    // flag, not the geometry, that spared them).
+    // Red if mayBlind loses its isCreative / abilities.invulnerable clause (those lanes blinded), its
+    // canHarmPlayer clause (the PvP-off lane blinded), its ForgeHooks.onPlayerAttack probe (the vetoed lane
+    // blinded, the probe log empty) or uses onLivingAttack (which never posts for a player: log empty), if
+    // the `blinded` set is dropped (re-blinded at tick 12), if the duration exceeds SMOKE_BLIND_TICKS, or
+    // if the blinding stops (the control lanes).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty", batch = "firebreathing", timeoutTicks = 120)
-    public static void smokeBlindnessIsRenewedWhileTheyStayAndWearsOffAfter(GameTestHelper helper) {
+    @GameTest(template = "empty", batch = "firebreathing", timeoutTicks = 100)
+    public static void theSmokescreenBlindsAPlayerOnlyWhereTheCasterMayHarmThemAndOnlyOncePerCast(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        Mob inCloud = husk(helper, 2, 5);
-        helper.assertTrue(cast(caster, master(), SMOKE, 0f), "setup: the smokescreen must be accepted");
+        MinecraftServer server = helper.getLevel().getServer();
+        boolean pvpBefore = server.isPvpAllowed();
+        List<ServerPlayer> spawned = new ArrayList<>();
+        List<AttackLog> logs = new ArrayList<>();
+        Runnable cleanup = () -> {
+            server.setPvpAllowed(pvpBefore);
+            logs.forEach(AttackLog::close);
+            spawned.forEach(p -> removePlayer(helper, p));
+        };
+        ServerPlayer casterA, casterB, ordinary, creative, invulnerable, spectator, vetoed, pvpOff;
+        AttackLog probe;
+        try {
+            server.setPvpAllowed(true);
+            casterA = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            casterB = spawnCaster(helper, 11, 1, 2, 0f, 0f);
+            ordinary = targetPlayer(helper, spawned, 0, 5);
+            creative = targetPlayer(helper, spawned, 1, 5);
+            creative.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+            invulnerable = targetPlayer(helper, spawned, 3, 5);
+            invulnerable.getAbilities().invulnerable = true;
+            spectator = targetPlayer(helper, spawned, 4, 5);
+            spectator.gameMode.changeGameModeForPlayer(GameType.SPECTATOR);
+            vetoed = targetPlayer(helper, spawned, 5, 5);
+            probe = blockAttacksOn(vetoed);
+            logs.add(probe);
+            pvpOff = targetPlayer(helper, spawned, 11, 5);
+            helper.assertTrue(casterA.canHarmPlayer(ordinary), "setup: with PvP on the caster may harm an ordinary player");
+            helper.assertTrue(cast(casterA, master(), SMOKE, 0f), "setup: the first smokescreen must be accepted");
+        } catch (RuntimeException | Error e) {
+            cleanup.run();
+            throw e;
+        }
+        final ServerPlayer fCasterA = casterA, fCasterB = casterB, fOrdinary = ordinary, fCreative = creative,
+                fInvulnerable = invulnerable, fSpectator = spectator, fVetoed = vetoed, fPvpOff = pvpOff;
+        final AttackLog fProbe = probe;
 
-        helper.runAfterDelay(4, () -> helper.assertTrue(inCloud.hasEffect(MobEffects.BLINDNESS), "blinded at tick 4"));
-        helper.runAfterDelay(56, () -> helper.assertTrue(inCloud.hasEffect(MobEffects.BLINDNESS),
-                "still blinded at tick 56: the cloud must have renewed it at ticks 11 and 21"));
-        helper.runAfterDelay(90, () -> {
-            helper.assertFalse(inCloud.hasEffect(MobEffects.BLINDNESS), "the blindness must wear off after the cloud is gone");
+        helper.runAfterDelay(4, () -> guarded(cleanup, () -> {
+            helper.assertTrue(fOrdinary.hasEffect(MobEffects.BLINDNESS), "an ordinary hostile player in the cloud must be blinded");
+            var effect = fOrdinary.getEffect(MobEffects.BLINDNESS);
+            helper.assertTrue(effect.getDuration() > 0 && effect.getDuration() <= FireBreathCurve.SMOKE_BLIND_TICKS,
+                    "the blindness is bounded to " + FireBreathCurve.SMOKE_BLIND_TICKS + " ticks, got " + effect.getDuration());
+            helper.assertFalse(fCreative.hasEffect(MobEffects.BLINDNESS), "a creative player must not be blinded");
+            helper.assertFalse(fInvulnerable.hasEffect(MobEffects.BLINDNESS), "a player whose abilities say invulnerable must not be blinded");
+            helper.assertFalse(fSpectator.hasEffect(MobEffects.BLINDNESS), "a spectator must not be blinded");
+            helper.assertFalse(fVetoed.hasEffect(MobEffects.BLINDNESS), "a player a claim / PvP mod protects (attack event cancelled) must not be blinded");
+            helper.assertFalse(fCasterA.hasEffect(MobEffects.BLINDNESS), "the caster must not be blinded by their own smoke");
+            helper.assertTrue(!fProbe.sources.isEmpty(),
+                    "the cloud must have asked the protection layer (a LivingAttackEvent for the target); onLivingAttack never posts for a player");
+            DamageSource asked = fProbe.sources.get(0);
+            helper.assertTrue(asked.is(FireDamage.FIRE_BENDING) && asked.getEntity() == fCasterA
+                            && asked.getDirectEntity() instanceof FireBreathConstruct,
+                    "the probe must be a fire-bending attack by the caster through the breath, got " + asked);
+            fOrdinary.removeEffect(MobEffects.BLINDNESS); // ONCE per cast: the living cloud must not re-apply it
+        }));
+        helper.runAfterDelay(12, () -> guarded(cleanup, () -> {
+            helper.assertFalse(fOrdinary.hasEffect(MobEffects.BLINDNESS),
+                    "a player is blinded once per cast: the cloud must not renew it while they stay");
+            server.setPvpAllowed(false);
+            helper.assertTrue(cast(fCasterB, master(), SMOKE, 0f), "setup: the second smokescreen must be accepted");
+            helper.assertFalse(fCasterB.canHarmPlayer(fPvpOff), "setup: with PvP off the caster may not harm anyone");
+        }));
+        helper.runAfterDelay(18, () -> guarded(cleanup, () -> {
+            helper.assertFalse(fPvpOff.hasEffect(MobEffects.BLINDNESS), "with PvP off nobody may be blinded by the caster's smoke");
+            server.setPvpAllowed(true);
+        }));
+        helper.runAfterDelay(25, () -> {
+            guarded(cleanup, () -> helper.assertTrue(fPvpOff.hasEffect(MobEffects.BLINDNESS),
+                    "control: once PvP is on again the same cloud blinds them, so it was the PvP flag that spared them"));
+            cleanup.run();
             helper.succeed();
         });
+    }
+
+    /** Runs {@code body}; if it throws, runs {@code cleanup} first (a failing GameTest stops running its later steps). */
+    private static void guarded(Runnable cleanup, Runnable body) {
+        try {
+            body.run();
+        } catch (RuntimeException | Error e) {
+            cleanup.run();
+            throw e;
+        }
+    }
+
+    /** A real (networked, channel-less) survival player standing at the relative column, added to the level. */
+    private static ServerPlayer targetPlayer(GameTestHelper helper, List<ServerPlayer> spawned, int x, int z) {
+        ServerPlayer player = newNetworkedServerPlayer(helper);
+        BlockPos abs = helper.absolutePos(new BlockPos(x, 1, z));
+        player.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0f, 0f);
+        helper.getLevel().addNewPlayer(player);
+        spawned.add(player);
+        return player;
+    }
+
+    private static void removePlayer(GameTestHelper helper, ServerPlayer player) {
+        if (!player.isRemoved()) helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
     }
 
     // ------------------------------------------------------------------
@@ -699,6 +846,174 @@ public class FireBreathingGameTests {
             helper.assertTrue(breathsOf(helper, caster).isEmpty(), "and must end");
             helper.succeed();
         });
+    }
+
+    // ------------------------------------------------------------------
+    // Owner a spectator: a breath whose caster switched to spectator after casting hurts nobody and
+    // ends (a spectator cannot breathe). Control: an ordinary caster beside them hurts their own husk, so
+    // it is the game mode that stopped the first breath. The caster is a networked test player (a game
+    // mode change sends packets; see CastRefusalGameTests).
+    // Red if constructTick loses its `owner.isSpectator()` check (the husk is hurt / the breath lives).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "firebreathing")
+    public static void aBreathOfASpectatingOwnerHurtsNobodyAndEnds(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = newNetworkedServerPlayer(helper);
+        BlockPos abs = helper.absolutePos(new BlockPos(2, 1, 2));
+        caster.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0f, 0f);
+        ServerPlayer control = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+        LivingEntity target = husk(helper, 2, 5);
+        LivingEntity controlTarget = husk(helper, 8, 5);
+        float start = target.getHealth(), controlStart = controlTarget.getHealth();
+        AttackLog log = logAttacksOn(target);
+        try {
+            helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
+            helper.assertTrue(cast(control, master(), BREATH, 0f), "setup: the control breath must be accepted");
+            helper.assertTrue(breathsOf(helper, caster).size() == 1, "setup: one breath must be alive");
+            caster.gameMode.changeGameModeForPlayer(GameType.SPECTATOR); // the owner becomes a spectator before its first tick
+            helper.assertTrue(caster.isSpectator(), "setup: the owner must be a spectator");
+        } catch (RuntimeException | Error e) {
+            log.close();
+            throw e;
+        }
+        helper.runAfterDelay(6, () -> {
+            try {
+                helper.assertTrue(log.sources.isEmpty(),
+                        "a spectating owner's breath must not attack anyone, saw " + log.sources.size() + " attack(s)");
+                helper.assertTrue(target.getHealth() == start && !target.isOnFire(), "the target must be unhurt and not alight");
+                helper.assertTrue(breathsOf(helper, caster).isEmpty(), "the breath of a spectator must end");
+                helper.assertTrue(hurt(controlTarget, controlStart), "control: an ordinary caster's breath hurts its husk");
+            } finally {
+                log.close();
+            }
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Owner in another dimension: a breath whose owner is no longer in its level hurts nobody and ends
+    // (the owner's PvP and claim rules live in the owner's world). The owner is moved to another loaded
+    // level after casting (ServerPlayer.setServerLevel) and moved back in every exit path. Control as above.
+    // Needs a second level in the GameTest server; if there is none the setup assertion says so.
+    // Red if constructTick loses its `owner.level() != level` check (the husk is hurt / the breath lives).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "firebreathing")
+    public static void aBreathWhoseOwnerIsInAnotherDimensionHurtsNobodyAndEnds(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        ServerPlayer control = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+        LivingEntity target = husk(helper, 2, 5);
+        LivingEntity controlTarget = husk(helper, 8, 5);
+        float start = target.getHealth(), controlStart = controlTarget.getHealth();
+        ServerLevel home = helper.getLevel();
+        ServerLevel elsewhere = null;
+        for (ServerLevel candidate : home.getServer().getAllLevels()) {
+            if (candidate != home) {
+                elsewhere = candidate;
+                break;
+            }
+        }
+        helper.assertTrue(elsewhere != null, "setup: the GameTest server must have a second dimension loaded");
+        AttackLog log = logAttacksOn(target);
+        try {
+            helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
+            helper.assertTrue(cast(control, master(), BREATH, 0f), "setup: the control breath must be accepted");
+            helper.assertTrue(breathsOf(helper, caster).size() == 1, "setup: one breath must be alive");
+            caster.setServerLevel(elsewhere); // the owner leaves the breath's dimension before its first tick
+            helper.assertTrue(caster.level() != home, "setup: the owner must be in another level");
+        } catch (RuntimeException | Error e) {
+            caster.setServerLevel(home);
+            log.close();
+            throw e;
+        }
+        helper.runAfterDelay(6, () -> {
+            try {
+                helper.assertTrue(log.sources.isEmpty(),
+                        "an owner in another dimension must not have their breath attack anyone, saw " + log.sources.size() + " attack(s)");
+                helper.assertTrue(target.getHealth() == start && !target.isOnFire(), "the target must be unhurt and not alight");
+                helper.assertTrue(breathsOf(helper, caster).isEmpty(), "the breath must end");
+                helper.assertTrue(hurt(controlTarget, controlStart), "control: an owner in the same level hurts their husk");
+            } finally {
+                caster.setServerLevel(home);
+                log.close();
+            }
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Immunity frames: a creature still in the first half of its damage immunity frames (invulnerableTime
+    // above 10; here 14, which falls to 10 four ticks in) is skipped, so the cone's one hit is not
+    // burned on a moment vanilla would swallow: no attack is even aimed at it at tick 2, and the hit then
+    // lands exactly once over the breath and sets it alight. (A hit refused for any other reason still
+    // consumes the hit: aRefusedHitDoesNotIgniteAndIsNotRetried.)
+    // Red if strike() loses its `canLandHit(creature.invulnerableTime)` skip (an attack is recorded at tick 2).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "firebreathing")
+    public static void aCreatureInItsImmunityFramesIsSkippedUntilTheHitCanLand(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        LivingEntity target = husk(helper, 2, 5);
+        float start = target.getHealth();
+        target.invulnerableTime = 14;
+        AttackLog log = logAttacksOn(target);
+        try {
+            helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
+        } catch (RuntimeException | Error e) {
+            log.close();
+            throw e;
+        }
+        helper.runAfterDelay(2, () -> {
+            try {
+                helper.assertTrue(target.invulnerableTime > FireBreathCurve.HALF_IFRAMES, "setup: still in its immunity frames");
+                helper.assertTrue(log.sources.isEmpty(),
+                        "no attack may be spent on a creature in its immunity frames, saw " + log.sources.size());
+                helper.assertTrue(target.getHealth() == start, "and it is not hurt yet");
+            } catch (RuntimeException | Error e) {
+                log.close();
+                throw e;
+            }
+        });
+        helper.runAfterDelay(OVER_CONE, () -> {
+            try {
+                long hits = log.sources.stream().filter(s -> s.is(FireDamage.FIRE_BENDING)).count();
+                helper.assertTrue(hits == 1, "once its frames are over the hit must land exactly once, got " + hits);
+                helper.assertTrue(hurt(target, start), "and hurt it");
+                helper.assertTrue(target.isOnFire(), "and set it alight");
+                helper.succeed();
+            } finally {
+                log.close();
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Balance: the cone's damage grows with the charge (a full charge doubles a tap, as it doubles the
+    // chi) and the wall is the same flat damage as a tap; both go through FireDamage.scale exactly once
+    // (the construct's damage equals scale(caster, tier, base) for the curve's base).
+    // Red if FireBreathing.breathe stops using FireBreathCurve.damage (flat damage), scales twice or not at
+    // all (equality with the single scale), or the cone ignores charge (full != double).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "firebreathing")
+    public static void theConesDamageGrowsWithTheChargeAndEveryHitIsScaledExactlyOnce(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer tapCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        ServerPlayer fullCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+        ServerPlayer wallCaster = spawnCaster(helper, 13, 1, 2, 0f, 0f);
+        helper.assertTrue(cast(tapCaster, master(), BREATH, 0f), "setup: the tap must be accepted");
+        helper.assertTrue(cast(fullCaster, master(), BREATH, 1f), "setup: the full charge must be accepted");
+        helper.assertTrue(cast(wallCaster, master(), WALL, 1f), "setup: the wall must be accepted");
+        float tap = breathsOf(helper, tapCaster).get(0).damage();
+        float full = breathsOf(helper, fullCaster).get(0).damage();
+        float wall = breathsOf(helper, wallCaster).get(0).damage();
+        helper.assertTrue(tap == FireDamage.scale(tapCaster, MasteryTier.MASTER, FireBreathCurve.CONE_DAMAGE),
+                "a tap must be scale(4.0), got " + tap);
+        helper.assertTrue(full == FireDamage.scale(fullCaster, MasteryTier.MASTER, 2f * FireBreathCurve.CONE_DAMAGE),
+                "a full charge must be scale(8.0), got " + full);
+        helper.assertTrue(wall == FireDamage.scale(wallCaster, MasteryTier.MASTER, FireBreathCurve.WALL_DAMAGE),
+                "the wall ignores charge and is scale(4.0), got " + wall);
+        helper.assertTrue(full > tap, "holding must hit harder");
+        helper.succeed();
     }
 
     // ------------------------------------------------------------------
@@ -796,11 +1111,13 @@ public class FireBreathingGameTests {
     }
 
     // ------------------------------------------------------------------
-    // The construct survives save and load as a breath: same entity type, mode, width, damage, aim,
-    // remaining life, owner and ability id; a save with no mode (or a corrupt one) loads as an
+    // The construct survives save and load as a breath: same entity type, mode, width, damage, charge
+    // power, colour ramp, aim, remaining life, owner and ability id; and, for a wall that has been ticking,
+    // its age and whether its ground line is lit; a save with no mode (or a corrupt one) loads as an
     // unconfigured (self-discarding) breath.
     // Red if FireEntities.FIRE_BREATH is not the type spawned, a key is lost in addAdditionalSaveData /
-    // readAdditionalSaveData (the copy differs), or the mode guard is removed.
+    // readAdditionalSaveData (Power, Ramp, Age or LineLit read back as their defaults, the copy differs),
+    // or the mode guard is removed.
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theBreathSurvivesSaveAndLoad(GameTestHelper helper) {
@@ -817,6 +1134,8 @@ public class FireBreathingGameTests {
         helper.assertTrue(copy.mode() == FireBreathMode.CONE, "the mode must survive NBT");
         helper.assertTrue(copy.damage() == 3.5f, "the damage must survive NBT, got " + copy.damage());
         helper.assertTrue(Math.abs(copy.endRadius() - FireBreathCurve.coneRadius(0.5f)) < 1e-9, "the width must survive NBT");
+        helper.assertTrue(copy.power() == 0.5f, "the charge power must survive NBT, got " + copy.power());
+        helper.assertTrue(copy.ramp() == VfxRamp.BLUE_FIRE, "the colour ramp must survive NBT, got " + copy.ramp());
         helper.assertTrue(copy.axis().distanceTo(original.axis()) < 1e-9, "the aim must survive NBT");
         helper.assertTrue(copy.lifeTicks() == original.lifeTicks(), "the remaining life must survive NBT");
         helper.assertTrue(caster.getUUID().equals(copy.ownerId()), "the owner must survive NBT");
@@ -831,6 +1150,22 @@ public class FireBreathingGameTests {
         bad.load(corrupt);
         helper.assertTrue(bad.mode() == null, "an unknown mode must load as an unconfigured breath");
         original.discard();
-        helper.succeed();
+
+        // Age and LineLit only move once a breath has ticked: a wall, saved a few ticks in (its ground
+        // line is lit from age FRONT_TICKS on).
+        ServerPlayer wallCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+        FireBreathConstruct wall = FireBreathConstruct.breathe(wallCaster, new ResourceLocation(WALL), FireBreathMode.WALL,
+                0f, 3.5f, VfxRamp.FIRE);
+        helper.runAfterDelay(FireBreathCurve.FRONT_TICKS + 3L, () -> {
+            helper.assertTrue(wall.age() >= FireBreathCurve.FRONT_TICKS && wall.lineLit(),
+                    "setup: the wall must have ticked and lit its ground line, age " + wall.age());
+            FireBreathConstruct reloaded = FireEntities.FIRE_BREATH.get().create(helper.getLevel());
+            reloaded.load(wall.saveWithoutId(new CompoundTag()));
+            helper.assertTrue(reloaded.age() == wall.age(), "the age must survive NBT, got " + reloaded.age() + " for " + wall.age());
+            helper.assertTrue(reloaded.lineLit(), "the lit ground line must survive NBT (or a reloaded wall lights it twice)");
+            helper.assertTrue(reloaded.ramp() == VfxRamp.FIRE && reloaded.power() == 0f, "and so must the defaults");
+            wall.discard();
+            helper.succeed();
+        });
     }
 }
