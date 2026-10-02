@@ -199,28 +199,37 @@ public class FireStreamGameTests {
     }
 
     // ------------------------------------------------------------------
-    // The impact lights the block in front of the HIT FACE (never BlockPos.containing): an oak
-    // wall on +Z and another on +X. Red if the seed is BlockPos.containing(hitLocation) (inside the
-    // wall block, not air) or ignores the hit face.
+    // The impact lights the block in front of the HIT FACE (never BlockPos.containing). The casters
+    // stand FLUSH to an oak wall (eye 0.5 from the wall face), so the path between eye and impact is
+    // shorter than one ignite spacing: igniteAlongPath offers NO point, and the ONLY thing that can
+    // light the cell in front of the wall is the impact seed
+    // hit.getBlockPos().relative(hit.getDirection()). (The old geometry had the wall 4.5 blocks away,
+    // where a path point at z+6.5 lit the very same cell and the seed was never needed.)
+    // +Z wall: caster (2,1,2) looking +Z, planks (2,1..3,3): hit location z = 3.0, seed (2,2,2).
+    // +X wall: caster (6,1,6) looking +X, planks (7,1..3,6): hit location x = 7.0, seed (6,2,6).
+    // Red if the seed is BlockPos.containing(hitLocation): that is (2,2,3) / (7,2,6), the plank
+    // itself (the hit location lies ON the face, flooring it lands in the wall block for a +Z / +X
+    // ray), FireWorldEdit.ignite refuses a non-air cell, and nothing at all is lit; also red if the
+    // seed ignores the hit face.
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "firestream")
     public static void theJetLightsAFlammableWallOnItsHitFace(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstop(helper);
         for (int y = 1; y <= 3; y++) {
-            helper.setBlock(2, y, 7, Blocks.OAK_PLANKS);   // +Z wall, for the caster facing +Z
-            helper.setBlock(8, y, 2, Blocks.OAK_PLANKS);   // +X wall, for the caster facing +X
+            helper.setBlock(2, y, 3, Blocks.OAK_PLANKS);   // +Z wall, flush to the caster at (2,1,2)
+            helper.setBlock(7, y, 6, Blocks.OAK_PLANKS);   // +X wall, flush to the caster at (6,1,6)
         }
         ServerPlayer south = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        ServerPlayer east = spawnCaster(helper, 3, 1, 2, -90f, 0f);
+        ServerPlayer east = spawnCaster(helper, 6, 1, 6, -90f, 0f);
 
         helper.assertTrue(cast(south, streamState(), STREAM, 0f), "the +Z cast must be accepted");
         helper.assertTrue(cast(east, streamState(), STREAM, 0f), "the +X cast must be accepted");
 
-        helper.assertTrue(helper.getBlockState(new BlockPos(2, 2, 6)).is(Blocks.FIRE),
-                "the +Z wall must be lit on its near face, got " + helper.getBlockState(new BlockPos(2, 2, 6)));
-        helper.assertTrue(helper.getBlockState(new BlockPos(7, 2, 2)).is(Blocks.FIRE),
-                "the +X wall must be lit on its near face, got " + helper.getBlockState(new BlockPos(7, 2, 2)));
+        helper.assertTrue(helper.getBlockState(new BlockPos(2, 2, 2)).is(Blocks.FIRE),
+                "the +Z wall must be lit on its near face, got " + helper.getBlockState(new BlockPos(2, 2, 2)));
+        helper.assertTrue(helper.getBlockState(new BlockPos(6, 2, 6)).is(Blocks.FIRE),
+                "the +X wall must be lit on its near face, got " + helper.getBlockState(new BlockPos(6, 2, 6)));
         helper.succeed();
     }
 
