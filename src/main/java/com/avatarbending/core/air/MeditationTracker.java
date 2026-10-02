@@ -4,6 +4,10 @@ package com.avatarbending.core.air;
  * DEVIATION (definition): meditation = sneaking, horizontally stationary, and no attack in the
  * last {@link #ATTACK_GRACE_TICKS}, sustained for {@link #SETTLE_TICKS}. Pure; one per player
  * session, owned by AirData.
+ *
+ * <p>{@link #ATTACK_GRACE_TICKS} is applied by the CALLER, not by this class: the tracker only
+ * sees the {@code attackedRecently} boolean, so whoever feeds {@link #tick} must compute it as
+ * "ticks since the player's last attack &lt; ATTACK_GRACE_TICKS".
  */
 public final class MeditationTracker {
     public static final int SETTLE_TICKS = 100;        // 5 s

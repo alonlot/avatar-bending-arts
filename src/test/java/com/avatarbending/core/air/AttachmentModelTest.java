@@ -95,6 +95,24 @@ class AttachmentModelTest {
     }
 
     @Test
+    void meditatingLiftsTheTempleBarOnceTheKillScoreFallsToTheRestoreThreshold() {
+        AirState s = new AirState();
+        s.setKillScore(21f);
+        s.setTempleBarred(true);
+        // Time and meditation alone (no giving) must lift the bar: tickSecond owns that call.
+        float perSecond = KILL_SCORE_DECAY_PER_SECOND + KILL_SCORE_MEDITATION_RELIEF_PER_SECOND;
+        int guard = (int) Math.ceil((21f - TEMPLE_RESTORE_THRESHOLD) / perSecond) + 5;
+        int seconds = 0;
+        while (s.getKillScore() > TEMPLE_RESTORE_THRESHOLD && seconds < guard) {
+            assertTrue(s.isTempleBarred(), "still barred while above the restore threshold");
+            tickSecond(s, 0, 0, true, 0f);
+            seconds++;
+        }
+        assertTrue(s.getKillScore() <= TEMPLE_RESTORE_THRESHOLD, "the score must actually reach the threshold");
+        assertFalse(s.isTempleBarred(), "tickSecond must re-evaluate the bar once the score is low enough");
+    }
+
+    @Test
     void meditationAndTimeAlsoLowerTheKillScore() {
         AirState s = new AirState();
         s.setKillScore(30f);
@@ -121,6 +139,17 @@ class AttachmentModelTest {
         s.setStrictVow(true);
         assertTrue(onAteMeat(s, 2, true, 0f));
         assertEquals(2f * MEAT_COST, s.getAttachment(), 1e-5f);
+    }
+
+    @Test
+    void resistanceScalesTheMeatCost() {
+        AirState s = new AirState();
+        assertTrue(onAteMeat(s, 20, false, 0.5f));
+        assertEquals(MEAT_COST * 0.5f, s.getAttachment(), 1e-5f);
+        AirState capped = new AirState();
+        assertTrue(onAteMeat(capped, 20, false, 5f));
+        assertEquals(MEAT_COST * (1f - MAX_RESISTANCE), capped.getAttachment(), 1e-5f,
+                "resistance is capped, so meat always costs something");
     }
 
     @Test

@@ -13,10 +13,15 @@ public final class SpiritualAwareness {
 
     /** CONSTANT: below this, an airbender is perfectly reliable. */
     public static final float CALM_BELOW = 20f;
+    /** CONSTANT: chi regen multiplier floor at maximum attachment. */
     public static final float WORST_REGEN_MIN = 0.3f;
+    /** CONSTANT: chi regen multiplier ceiling at maximum attachment. */
     public static final float WORST_REGEN_MAX = 0.7f;
+    /** CONSTANT: cooldown multiplier floor at maximum attachment (a good roll is still slower). */
     public static final float WORST_COOLDOWN_MIN = 1.2f;
+    /** CONSTANT: cooldown multiplier ceiling at maximum attachment. */
     public static final float WORST_COOLDOWN_MAX = 2.0f;
+    /** CONSTANT: misfire chance of a full-charge cast at maximum attachment. */
     public static final float WORST_MISFIRE = 0.45f;
     /** R-FLIGHT "no kills for a long window": three in-game days (3 x 24000 ticks / 20). */
     public static final int FLIGHT_KILL_WINDOW_SECONDS = 3600;

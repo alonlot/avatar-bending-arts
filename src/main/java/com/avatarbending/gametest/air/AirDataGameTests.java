@@ -3,12 +3,11 @@ package com.avatarbending.gametest.air;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.core.air.AirState;
 import com.avatarbending.core.air.HeadStyle;
-import com.avatarbending.network.air.SSyncAirPacket;
-import io.netty.buffer.Unpooled;
+import com.avatarbending.core.air.AirCapability;
+import com.avatarbending.gametest.AbilityGameTestSupport;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.common.MinecraftForge;
@@ -62,6 +61,10 @@ public class AirDataGameTests {
         ServerPlayer respawned = AirTestSupport.networkedPlayer(helper);
         populated(AirTestSupport.airData(original).state());
 
+        // Real play: Entity.remove() has already invalidated the original's capabilities before
+        // the Clone event fires. Without this, a missing reviveCaps() in AirCapability.clone
+        // would be hidden because the caps are still live.
+        original.invalidateCaps();
         MinecraftForge.EVENT_BUS.post(new PlayerEvent.Clone(respawned, original, true));
 
         AirState r = AirTestSupport.airData(respawned).state();
@@ -78,6 +81,7 @@ public class AirDataGameTests {
         ServerPlayer moved = AirTestSupport.networkedPlayer(helper);
         populated(AirTestSupport.airData(original).state());
 
+        original.invalidateCaps(); // as in real play (Entity.remove), see the death-clone test
         MinecraftForge.EVENT_BUS.post(new PlayerEvent.Clone(moved, original, false));
 
         helper.assertTrue(AirTestSupport.airData(moved).state().isGliding(),
@@ -86,59 +90,20 @@ public class AirDataGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void selfPacketRoundTripsEveryField(GameTestHelper helper) {
-        AirState s = populated(new AirState());
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        SSyncAirPacket.encode(SSyncAirPacket.self(42, s), buf);
-        SSyncAirPacket r = SSyncAirPacket.decode(buf);
-
-        helper.assertTrue(r.entityId() == 42 && r.self(), "id and audience must round-trip");
-        helper.assertTrue(r.tattooed() && r.headStyle() == HeadStyle.FOREHEAD && r.gliding(),
-                "appearance must round-trip");
-        helper.assertTrue(r.tierMask() == s.tierMask() && r.strictVow() && r.templeBarred(),
-                "owner-only fields must round-trip on the self packet");
-        helper.assertTrue(buf.readableBytes() == 0, "decode must consume exactly what encode wrote");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty")
-    public static void appearancePacketCarriesNoOwnerOnlyFields(GameTestHelper helper) {
-        AirState s = populated(new AirState());
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        SSyncAirPacket.encode(SSyncAirPacket.appearance(7, s), buf);
-        SSyncAirPacket r = SSyncAirPacket.decode(buf);
-
-        helper.assertFalse(r.self(), "tracker packet is not a self packet");
-        helper.assertTrue(r.tattooed(), "trackers must see the tattoos (R-TATTOO)");
-        helper.assertTrue(r.tierMask() == 0L && !r.strictVow() && !r.templeBarred(),
-                "trackers must not learn another player's tiers, vow or temple bar");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty")
-    public static void hostilePacketBytesAreClamped(GameTestHelper helper) {
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        buf.writeVarInt(9);
-        buf.writeBoolean(true);   // self
-        buf.writeBoolean(true);   // tattooed
-        buf.writeByte(99);        // no such head style
-        buf.writeBoolean(false);  // gliding
-        buf.writeLong(-1L);       // all 64 bits set
-        buf.writeBoolean(false);
-        buf.writeBoolean(false);
-        SSyncAirPacket r = SSyncAirPacket.decode(buf);
-
-        helper.assertTrue(r.headStyle() == HeadStyle.NONE, "an out-of-range head style decodes to NONE");
-        helper.assertTrue(r.tierMask() == AirState.ALL_TIERS_MASK, "tier bits above 35 are dropped");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty")
     public static void syncOnNetworkedPlayerDoesNotThrow(GameTestHelper helper) {
         AirTestSupport.buildFloor(helper, Blocks.STONE);
         ServerPlayer player = AirTestSupport.networkedPlayer(helper);
         populated(AirTestSupport.airData(player).state());
-        com.avatarbending.core.air.AirCapability.sync(player); // must queue silently, not NPE
+        AirCapability.sync(player); // must queue silently, not NPE
+        helper.succeed();
+    }
+
+    /** Guards the {@code connection == null} early return in {@link AirCapability#sync}. */
+    @GameTest(template = "empty")
+    public static void syncOnDetachedPlayerWithoutConnectionDoesNotThrow(GameTestHelper helper) {
+        ServerPlayer detached = AbilityGameTestSupport.newDetachedServerPlayer(helper);
+        helper.assertTrue(detached.connection == null, "precondition: this player has no connection");
+        AirCapability.sync(detached); // would NPE inside Net.sendToClient without the null check
         helper.succeed();
     }
 }

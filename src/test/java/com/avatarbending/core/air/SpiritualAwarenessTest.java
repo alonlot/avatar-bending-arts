@@ -27,6 +27,17 @@ class SpiritualAwarenessTest {
     }
 
     @Test
+    void theWorstBandIsStrictlyWorseThanAMiddlingOne() {
+        assertTrue(band(100f).regenMin() < band(20f).regenMin(), "regen floor drops past the calm line");
+        assertTrue(band(100f).regenMin() < band(60f).regenMin());
+        assertTrue(band(60f).regenMin() < band(20f).regenMin());
+        assertTrue(band(100f).cooldownMax() > band(60f).cooldownMax());
+        assertTrue(band(60f).cooldownMax() > band(20f).cooldownMax());
+        assertTrue(band(100f).misfireChance() > band(60f).misfireChance());
+        assertTrue(band(60f).misfireChance() > band(20f).misfireChance());
+    }
+
+    @Test
     void theBandWorsensMonotonicallyWithAttachment() {
         float prevRegen = 2f, prevCd = 0f, prevMisfire = -1f;
         for (int a = 0; a <= 100; a += 10) {
@@ -51,8 +62,14 @@ class SpiritualAwarenessTest {
 
     @Test
     void onlyChargedAbilitiesMisfireAndChargeScalesTheChance() {
-        assertFalse(misfires(100f, 0f, 0f), "an uncharged cast never misfires");
-        assertFalse(misfires(100f, Float.NaN, 0f));
+        // Contract pins. Today the "!(charge > 0)" guard is redundant with the arithmetic
+        // (chance * min(1, charge) <= 0 for charge 0, negative or NaN, so "roll < that" is false for
+        // every roll), so deleting the guard cannot turn these red. They hold the contract if the
+        // misfire arithmetic is ever changed. The roll is 0.1, low enough to misfire a full charge.
+        assertTrue(misfires(100f, 1f, 0.1f), "precondition: this roll misfires a full charge");
+        assertFalse(misfires(100f, 0f, 0.1f), "an uncharged cast never misfires");
+        assertFalse(misfires(100f, Float.NaN, 0.1f), "a NaN charge never misfires");
+        assertFalse(misfires(100f, -1f, 0.1f), "a negative charge never misfires");
         assertTrue(misfires(100f, 1f, 0.01f));
         float chance = band(100f).misfireChance();
         assertFalse(misfires(100f, 0.5f, chance * 0.6f), "half charge halves the chance");
