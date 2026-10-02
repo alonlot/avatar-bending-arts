@@ -77,5 +77,10 @@
   "ability.avatarbending.fire_breathing_wall.desc": "A wider, longer wall of fire breathed where you face. It stays put for a second, burns what it touches and lights the ground along its length. Hold the modifier key when you release.",
   "ability.avatarbending.fire_breathing_smoke": "Fire Breathing: Smokescreen",
   "ability.avatarbending.fire_breathing_smoke.desc": "A cloud of thick smoke breathed ahead of you. It does no damage, but blinds the hostile creatures standing in it and makes mobs that were after you lose track of you. Hold sneak when you release.",
-  "entity.avatarbending.fire_breath": "Fire Breath"
+  "entity.avatarbending.fire_breath": "Fire Breath",
+  "ability.avatarbending.lightning": "Lightning",
+  "ability.avatarbending.lightning.desc": "Lightning generation (Master). Slow circular arm motions with tension, two fingers extended, sweeping wide before the point: hold to gather the charge, release to fire a bolt that races out along your aim. It burns what it strikes and lights what it lands on; a full charge reaches further, hits wider and harder. The costliest and slowest-recharging technique there is. Modifier: the redirection stance.",
+  "ability.avatarbending.lightning_redirect": "Lightning: Redirection",
+  "ability.avatarbending.lightning_redirect.desc": "In through one arm, guided through the stomach, out the other. For a couple of seconds a bolt that would strike you (a storm, a Channeling trident, another bender's lightning) is turned away and sent back out where you are looking. A bolt that was already redirected cannot be redirected again. Hold the modifier key when you release.",
+  "entity.avatarbending.lightning_bolt_construct": "Lightning Bolt"
 }

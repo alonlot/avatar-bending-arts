@@ -11,6 +11,7 @@ import com.avatarbending.entity.fire.FireballVolleyConstruct;
 import com.avatarbending.entity.fire.FlameChargeConstruct;
 import com.avatarbending.entity.fire.FlameShieldConstruct;
 import com.avatarbending.entity.fire.JetPropulsionConstruct;
+import com.avatarbending.entity.fire.LightningBoltConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -178,6 +179,21 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(1)
                             .build("fire_breath"));
+
+    /**
+     * {@code avatarbending:lightning_bolt_construct}: Lightning's travelling bolt and the redirection
+     * stance's return bolt (Task 16), a {@link FireProjectileConstruct}. Same sizing, tracking and
+     * update rate as the fireball: it flies 4 blocks per tick, so it is updated EVERY tick, and it is
+     * tracked out to 4 chunks = 64 blocks like the other fire constructs (its reach is up to 48).
+     */
+    public static final RegistryObject<EntityType<LightningBoltConstruct>> LIGHTNING_BOLT_CONSTRUCT =
+            ENTITY_TYPES.register("lightning_bolt_construct", () ->
+                    EntityType.Builder.<LightningBoltConstruct>of(LightningBoltConstruct::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("lightning_bolt_construct"));
 
     private FireEntities() {}
 

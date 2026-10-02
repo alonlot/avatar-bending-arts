@@ -29,5 +29,6 @@ public final class FireAbilities {
         FlameCharge.register(registry, animations);
         JetPropulsion.register(registry, animations);
         FireBreathing.register(registry, animations);
+        Lightning.register(registry, animations);
     }
 }

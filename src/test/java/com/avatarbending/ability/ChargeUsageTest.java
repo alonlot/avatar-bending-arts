@@ -28,7 +28,8 @@ class ChargeUsageTest {
                 "avatarbending:fire_stream",   // FireStreamCurve: reach, width, damage, targets
                 "avatarbending:fire_whip",
                 "avatarbending:flame_shield",           // FlameShieldMath.deflectLifeTicks
-                "avatarbending:jet_propulsion"),   // JetPropulsionMath.flightTicks    // FireWhipCurve: reach
+                "avatarbending:jet_propulsion",    // JetPropulsionMath.flightTicks    // FireWhipCurve: reach
+                "avatarbending:lightning"),        // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
                 declared);
     }
 }
