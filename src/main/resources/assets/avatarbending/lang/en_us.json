@@ -29,5 +29,10 @@
   "ability.avatarbending.fire_blade.desc": "Fire blade / fire pinwheel. A condensed crescent slash that cuts without burning or destroying. Modifier: a whirling long-range disc.",
   "ability.avatarbending.fire_blade_disc": "Fire Blade: Whirling Disc",
   "ability.avatarbending.fire_blade_disc.desc": "A spinning disc of fire that flies a long way, cutting through everything in its path.",
-  "entity.avatarbending.fire_blade_disc": "Fire Blade Disc"
+  "entity.avatarbending.fire_blade_disc": "Fire Blade Disc",
+  "ability.avatarbending.fire_whip": "Fire Whip",
+  "ability.avatarbending.fire_whip.desc": "Fire whip / fire lashes. A lash of flame unfurls from your shoulder, burns what it crosses, and grabs the first creature it hurts and drags it to you. Hold to charge a longer reach. Modifier: a barrage of lashes that blankets an area.",
+  "ability.avatarbending.fire_whip_barrage": "Fire Whip: Barrage",
+  "ability.avatarbending.fire_whip_barrage.desc": "Five lashes fan out at once, blanketing an area. They do not pull.",
+  "entity.avatarbending.fire_whip": "Fire Whip"
 }

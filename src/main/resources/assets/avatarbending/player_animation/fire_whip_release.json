@@ -1,0 +1,71 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "fire_whip_release": {
+      "animation_length": 0.7,
+      "loop": false,
+      "bones": {
+        "right_arm": {
+          "rotation": {
+            "0.0": { "vector": [60, 0, 18], "easing": "easeInQuad" },
+            "0.1": { "vector": [-30, -10, 8], "easing": "easeOutQuad" },
+            "0.15": { "vector": [-140, -35, 0], "easing": "easeInOutQuad" },
+            "0.3": { "vector": [-150, -40, 0], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          },
+          "position": {
+            "0.0": { "vector": [0.669873, 0, 2.5], "easing": "easeInQuad" },
+            "0.15": { "vector": [0.954915, 0, -2.938926], "easing": "easeOutQuad" },
+            "0.3": { "vector": [1.284276, 0, -3.345653], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          }
+        },
+        "left_arm": {
+          "rotation": {
+            "0.0": { "vector": [-110, 0, -35], "easing": "easeInQuad" },
+            "0.1": { "vector": [-118, 0, -32], "easing": "easeOutQuad" },
+            "0.15": { "vector": [-125, 0, -30], "easing": "easeInOutQuad" },
+            "0.3": { "vector": [-125, 0, -30], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          },
+          "position": {
+            "0.0": { "vector": [-0.669873, 0, -2.5], "easing": "easeInQuad" },
+            "0.15": { "vector": [-0.954915, 0, 2.938926], "easing": "easeOutQuad" },
+            "0.3": { "vector": [-1.284276, 0, 3.345653], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          }
+        },
+        "torso": {
+          "rotation": {
+            "0.0": { "vector": [0, 30, 0], "easing": "easeInQuad" },
+            "0.15": { "vector": [0, -36, 0], "easing": "easeOutQuad" },
+            "0.3": { "vector": [0, -42, 0], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          }
+        },
+        "right_leg": {
+          "rotation": {
+            "0.0": { "vector": [30, 0, 0] },
+            "0.3": { "vector": [30, 0, 0], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          }
+        },
+        "left_leg": {
+          "rotation": {
+            "0.0": { "vector": [-30, 0, 0] },
+            "0.3": { "vector": [-30, 0, 0], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          }
+        },
+        "body": {
+          "position": {
+            "0.0": { "vector": [0, -1.61, 0] },
+            "0.3": { "vector": [0, -1.61, 0], "easing": "easeInOutQuad" },
+            "0.7": { "vector": [0, 0, 0] }
+          }
+        }
+      }
+    }
+  },
+  "geckolib_format_version": 2
+}
