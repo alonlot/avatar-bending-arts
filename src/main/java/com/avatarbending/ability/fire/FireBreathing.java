@@ -28,8 +28,8 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>One cast spawns one {@link FireBreathConstruct} in CONE mode at the caster's eye: a cone of
  * fire out of the mouth that follows the head for {@value FireBreathCurve#CONE_LIFE_TICKS} ticks and
- * widens with the held charge ({@link FireBreathCurve#coneRadius}: the engine's held-charge
- * convention - an ability resolves once at release with the accumulated charge). See the
+ * widens and hits harder with the held charge ({@link FireBreathCurve#coneRadius},
+ * {@link FireBreathCurve#coneDamage}: the engine's held-charge convention - an ability resolves once at release with the accumulated charge). See the
  * construct's javadoc for the full rules (fire damage via {@code FireDamage}, once per creature, no
  * ignition on a refused hit, cover, the owner gone, blocks only through {@code FireWorldEdit}). The
  * visuals are the construct's own anchored effect plus a cast-time burst at the mouth through
@@ -69,7 +69,7 @@ public class FireBreathing implements ServerAbility {
     @Override public MasteryTier requiredTier() { return MasteryTier.MASTER; }
     @Override public float chiCost() { return 12f; }
     @Override public int cooldownTicks() { return 30; }
-    /** The cone's width grows with the held charge ("hold: wider"), so chi is billed for it too. */
+    /** The cone's width and damage grow with the held charge ("hold: wider"), so chi is billed for it too. */
     @Override public boolean usesCharge() { return true; }
 
     /**
@@ -111,12 +111,13 @@ public class FireBreathing implements ServerAbility {
     /**
      * What every member does: spawn the breath in {@code mode} and play the cast-time burst at the
      * mouth (a player-emitter play at cast time is the cast start, R29: it is what carries the
-     * release clip to every viewer). The damage is scaled once, here, by {@code FireDamage.scale}.
+     * release clip to every viewer). The damage ({@link FireBreathCurve#damage}: the cone's base grows
+     * with the held charge, the wall's is fixed) is scaled once, here, by {@code FireDamage.scale}.
      */
     static void breathe(AbilityContext ctx, FireBreathMode mode, float charge) {
         ServerPlayer player = ctx.player();
         VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier()) ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
-        float damage = FireDamage.scale(player, ctx.state().getTier(), FireBreathCurve.DAMAGE);
+        float damage = FireDamage.scale(player, ctx.state().getTier(), FireBreathCurve.damage(mode, charge));
         FireBreathConstruct.breathe(player, ctx.abilityId(), mode, charge, damage, ramp);
 
         Vec3 eye = player.getEyePosition();

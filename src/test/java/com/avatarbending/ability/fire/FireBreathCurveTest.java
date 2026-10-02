@@ -63,20 +63,61 @@ class FireBreathCurveTest {
     }
 
     @Test
-    void theSmokeBlindsOnItsFirstTickAndEveryRefreshAfterwardsAndNeverBefore() {
-        assertFalse(FireBreathCurve.smokeRefreshes(0));
-        assertFalse(FireBreathCurve.smokeRefreshes(-5));
-        assertTrue(FireBreathCurve.smokeRefreshes(1), "the cloud blinds at once");
-        assertFalse(FireBreathCurve.smokeRefreshes(2));
-        assertFalse(FireBreathCurve.smokeRefreshes(FireBreathCurve.SMOKE_REFRESH_TICKS));
-        assertTrue(FireBreathCurve.smokeRefreshes(1 + FireBreathCurve.SMOKE_REFRESH_TICKS));
-        int refreshes = 0;
+    void theSmokeScansOnItsFirstTickAndEveryTwoTicksAfterwardsAndNeverBefore() {
+        assertFalse(FireBreathCurve.smokeScans(0));
+        assertFalse(FireBreathCurve.smokeScans(-5));
+        assertTrue(FireBreathCurve.smokeScans(1), "the cloud acts at once");
+        assertFalse(FireBreathCurve.smokeScans(2));
+        assertTrue(FireBreathCurve.smokeScans(1 + FireBreathCurve.SMOKE_SCAN_TICKS));
+        assertEquals(2, FireBreathCurve.SMOKE_SCAN_TICKS, "mobs must not be able to hold the caster as a target for more than a tick or two");
+        int scans = 0;
         for (int age = 1; age <= FireBreathCurve.SMOKE_LIFE_TICKS; age++) {
-            if (FireBreathCurve.smokeRefreshes(age)) refreshes++;
+            if (FireBreathCurve.smokeScans(age)) scans++;
+            // no gap between scans may exceed the scan interval (a mob re-acquires in the gap)
+            boolean someScanInAnyWindow = false;
+            for (int w = age; w < age + FireBreathCurve.SMOKE_SCAN_TICKS; w++) someScanInAnyWindow |= FireBreathCurve.smokeScans(w);
+            assertTrue(someScanInAnyWindow, "a scan within every " + FireBreathCurve.SMOKE_SCAN_TICKS + " ticks from age " + age);
         }
-        assertEquals(3, refreshes, "a 30 tick cloud refreshes at ticks 1, 11 and 21");
-        assertTrue(FireBreathCurve.SMOKE_BLIND_TICKS > FireBreathCurve.SMOKE_REFRESH_TICKS,
-                "the blindness must outlast the gap between refreshes or creatures flicker back to sight");
+        assertEquals(15, scans, "a 30 tick cloud scans at ages 1, 3, ... 29");
+    }
+
+    @Test
+    void theSmokeBlindnessIsBoundedSoOneCastCanNeverLockAPlayerOutOfTheirCooldown() {
+        // Applied once per player per cast: the worst case is entering on the cloud's last scan.
+        int worstCase = FireBreathCurve.SMOKE_LIFE_TICKS + FireBreathCurve.SMOKE_BLIND_TICKS;
+        assertEquals(30, FireBreathCurve.SMOKE_BLIND_TICKS, "1.5 seconds");
+        assertTrue(worstCase < new FireBreathingSmoke().cooldownTicks(),
+                "cloud life + blindness (" + worstCase + ") must end before the variant's cooldown, or a victim is blinded permanently");
+    }
+
+    @Test
+    void theConeHitsHarderTheLongerItIsHeldAndTheWallIsFixedAndTheSmokeNeverHurts() {
+        assertEquals(4.0f, FireBreathCurve.coneDamage(0f), 0f, "a tap");
+        assertEquals(8.0f, FireBreathCurve.coneDamage(1f), 0f, "a full charge doubles it (it also costs double chi)");
+        assertEquals(6.0f, FireBreathCurve.coneDamage(0.5f), 1e-6f);
+        assertEquals(4.0f, FireBreathCurve.coneDamage(-3f), 0f, "charge is clamped");
+        assertEquals(8.0f, FireBreathCurve.coneDamage(9f), 0f);
+        assertEquals(4.0f, FireBreathCurve.coneDamage(Float.NaN), 0f, "NaN counts as a tap");
+        assertEquals(FireBreathCurve.coneDamage(0f), FireBreathCurve.damage(FireBreathMode.CONE, 0f), 0f);
+        assertEquals(FireBreathCurve.coneDamage(1f), FireBreathCurve.damage(FireBreathMode.CONE, 1f), 0f);
+        assertEquals(4.0f, FireBreathCurve.damage(FireBreathMode.WALL, 0f), 0f);
+        assertEquals(4.0f, FireBreathCurve.damage(FireBreathMode.WALL, 1f), 0f, "the wall ignores charge");
+        assertEquals(0f, FireBreathCurve.damage(FireBreathMode.SMOKE, 1f), 0f, "the smoke deals no damage");
+        double previous = FireBreathCurve.coneDamage(0f);
+        for (int i = 1; i <= 10; i++) {
+            double now = FireBreathCurve.coneDamage(i / 10f);
+            assertTrue(now > previous, "strictly stronger with charge");
+            previous = now;
+        }
+    }
+
+    @Test
+    void aCreatureCanOnlyTakeTheOneHitOnceItsImmunityFramesAreInTheirSecondHalf() {
+        assertTrue(FireBreathCurve.canLandHit(0), "a fresh creature");
+        assertTrue(FireBreathCurve.canLandHit(FireBreathCurve.HALF_IFRAMES));
+        assertFalse(FireBreathCurve.canLandHit(FireBreathCurve.HALF_IFRAMES + 1), "vanilla swallows the hit above 10");
+        assertFalse(FireBreathCurve.canLandHit(20), "the full frames");
+        assertEquals(10, FireBreathCurve.HALF_IFRAMES, "vanilla LivingEntity.hurt's threshold");
     }
 
     @Test
@@ -100,7 +141,8 @@ class FireBreathCurveTest {
 
     @Test
     void theSmokeAndTheBreathAgreeOnWhatTheyOwe() {
-        assertEquals(2.5f, FireBreathCurve.DAMAGE, 0f, "the plan's damage");
+        assertTrue(FireBreathCurve.CONE_DAMAGE > 2.5f && FireBreathCurve.WALL_DAMAGE > 2.5f,
+                "a Master ability that costs 12+ chi must out-hit the plan's 2.5 per creature");
         assertTrue(FireBreathCurve.IGNITE_SECONDS > 0);
         assertTrue(FireBreathCurve.SMOKE_LIFE_TICKS >= FireBreathCurve.WALL_LIFE_TICKS, "the cloud lasts longest: it masks a retreat");
         assertTrue(FireBreathCurve.SMOKE_RADIUS > FireBreathCurve.CONE_CHARGED_RADIUS);

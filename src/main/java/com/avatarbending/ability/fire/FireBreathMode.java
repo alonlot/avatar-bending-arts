@@ -9,7 +9,8 @@ package com.avatarbending.ability.fire;
 public enum FireBreathMode {
     CONE(FireBreathCurve.CONE_LIFE_TICKS, FireBreathCurve.CONE_LENGTH, true, FireBreathCurve.CONE_BLOCK_CAP),
     WALL(FireBreathCurve.WALL_LIFE_TICKS, FireBreathCurve.WALL_LENGTH, false, FireBreathCurve.WALL_BLOCK_CAP),
-    /** No flame at all: no damage, no ignition, no fire; only the cloud's blindness. */
+    /** No flame at all: no damage, no ignition, no fire; only the cloud's real effects
+     *  (mobs after the caster lose them, players the caster may harm are blinded once). */
     SMOKE(FireBreathCurve.SMOKE_LIFE_TICKS, 0.0, false, 0);
 
     private final int lifeTicks;

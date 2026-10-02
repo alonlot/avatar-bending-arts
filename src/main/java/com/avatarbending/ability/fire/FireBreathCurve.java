@@ -15,9 +15,11 @@ package com.avatarbending.ability.fire;
  *       {@link #WALL_LIFE_TICKS} ticks, and fixed where it was breathed (a wall does not turn with
  *       the head). It also lights a line of fire along the ground.</li>
  *   <li><b>Shift, the smokescreen</b> ({@code FireBreathingSmoke}): no damage at all; a cloud
- *       {@link #SMOKE_RADIUS} blocks across, {@link #SMOKE_FORWARD} ahead of the caster, that blinds
- *       the hostile creatures standing in it for {@link #SMOKE_BLIND_TICKS} ticks, renewed every
- *       {@link #SMOKE_REFRESH_TICKS} ticks while they stay.</li>
+ *       {@link #SMOKE_RADIUS} blocks across, {@link #SMOKE_FORWARD} ahead of the caster. Spec: "shift:
+ *       obscuring smoke" - the cloud is the visual; the only mechanics added (labelled) are bounded and
+ *       honest: every {@link #SMOKE_SCAN_TICKS} ticks, a mob in the cloud that is after the caster loses
+ *       that target, and a player the caster may harm is blinded ONCE per cast for
+ *       {@link #SMOKE_BLIND_TICKS} ticks. Mobs get no Blindness effect (vanilla mobs ignore it).</li>
  * </ul>
  * Every charge-taking method clamps to [0, 1], NaN counting as 0.
  */
@@ -25,8 +27,21 @@ public final class FireBreathCurve {
 
     // ---- shared ------------------------------------------------------------------------------
 
-    /** Fire damage of one breath hit (the plan's number); a creature is hurt at most once per breath. */
-    public static final float DAMAGE = 2.5f;
+    /**
+     * Base fire damage of the cone at a tap (before {@code FireDamage.scale}); a creature is hurt at
+     * most once per breath. At full charge the cone does {@code 1 + 1} times this ({@link #coneDamage}),
+     * so holding longer is wider AND stronger, like the chi bill it is charged ({@code usesCharge}).
+     * The plan's 2.5 per creature was too little for a Master-tier ability that costs 12-24 chi.
+     */
+    public static final float CONE_DAMAGE = 4.0f;
+    /** Base fire damage of the wall (before {@code FireDamage.scale}); it ignores charge. */
+    public static final float WALL_DAMAGE = 4.0f;
+    /**
+     * A creature whose invulnerability counter is above this is in the first half of its damage
+     * immunity frames: vanilla would swallow the breath's one hit (or let only the excess over the
+     * last hit through), so the breath waits until the hit can land ({@link #canLandHit}).
+     */
+    public static final int HALF_IFRAMES = 10;
     /** Seconds a creature the breath actually hurt burns (a refused hit never ignites). */
     public static final int IGNITE_SECONDS = 4;
     /** Radius of the breath where it leaves the mouth. */
@@ -64,10 +79,15 @@ public final class FireBreathCurve {
     public static final double SMOKE_FORWARD = 2.0;
     /** The cloud never sits closer than this to a wall it is breathed against. */
     public static final double SMOKE_WALL_MARGIN = 0.3;
-    /** Blindness duration given to a creature in the cloud, in ticks (2 seconds). */
-    public static final int SMOKE_BLIND_TICKS = 40;
-    /** The cloud re-applies the blindness this often while a creature stays in it. */
-    public static final int SMOKE_REFRESH_TICKS = 10;
+    /**
+     * Blindness given to a player in the cloud, in ticks (1.5 seconds). Applied ONCE per player per cast
+     * (never renewed), so the longest a single cast can blind someone is the cloud's life plus this
+     * ({@value #SMOKE_LIFE_TICKS} + {@value #SMOKE_BLIND_TICKS} = 60 ticks) against the variant's 70 tick
+     * cooldown: never a permanent lock.
+     */
+    public static final int SMOKE_BLIND_TICKS = 30;
+    /** The cloud looks for mobs after the caster, and for players to blind, this often (ticks). */
+    public static final int SMOKE_SCAN_TICKS = 2;
 
     private FireBreathCurve() {}
 
@@ -98,9 +118,33 @@ public final class FireBreathCurve {
         return Math.max(0.0, Math.min(length, front));
     }
 
-    /** Whether the cloud blinds on this tick of its life (age counted from 1): first tick, then every refresh. */
-    public static boolean smokeRefreshes(int age) {
-        return age >= 1 && (age - 1) % SMOKE_REFRESH_TICKS == 0;
+    /** Whether the cloud scans on this tick of its life (age counted from 1): first tick, then every {@link #SMOKE_SCAN_TICKS}. */
+    public static boolean smokeScans(int age) {
+        return age >= 1 && (age - 1) % SMOKE_SCAN_TICKS == 0;
+    }
+
+    /** Base damage of one hit of {@code mode} at {@code charge} (before {@code FireDamage.scale}): 0 for the smoke. */
+    public static float damage(FireBreathMode mode, float charge) {
+        return switch (mode) {
+            case CONE -> coneDamage(charge);
+            case WALL -> WALL_DAMAGE;
+            case SMOKE -> 0f;
+        };
+    }
+
+    /** Base cone damage for a charge: {@link #CONE_DAMAGE} at a tap, twice that at full charge (charge clamped, NaN = 0). */
+    public static float coneDamage(float charge) {
+        return CONE_DAMAGE * (1f + clamp(charge));
+    }
+
+    /**
+     * Whether a creature with this {@code invulnerableTime} can take the breath's one hit: false while it
+     * is above {@link #HALF_IFRAMES}. The breath leaves such a creature unmarked and tries again next
+     * tick, so the hit is only spent when it can land. (A hit that is refused for any other reason, e.g.
+     * PvP off, still consumes it.)
+     */
+    public static boolean canLandHit(int invulnerableTime) {
+        return invulnerableTime <= HALF_IFRAMES;
     }
 
     /**

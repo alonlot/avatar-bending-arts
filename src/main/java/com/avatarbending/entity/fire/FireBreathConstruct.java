@@ -29,21 +29,25 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.entity.PartEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Fire Breathing's flame, wall and smoke - canon "fire breathing / wall of fiery breath /
@@ -58,7 +62,9 @@ import java.util.Map;
  * the axis ({@link FireBreathCurve#reach}). Every tick, every creature whose box touches the cone
  * ({@link FireBreathGeometry#touchesCone}) AND that the caster's eye can see (a collider clip, so
  * cover stops the flame for that creature) is hurt ONCE over the breath's whole life
- * ({@link #damageOnce}: a refused hit still uses that creature's one hit). Only a hit that LANDED
+ * ({@link #damageOnce}: a hit refused by PvP-off or a claim still uses that creature's one hit,
+ * but a creature still in the first half of its damage immunity frames is skipped until the hit can
+ * land, {@link FireBreathCurve#canLandHit}). Only a hit that LANDED
  * sets the creature alight ({@link FireBreathCurve#IGNITE_SECONDS}) - PvP-off, a claim mod, Fire
  * Resistance or a fire-immune mob refuse it and nothing more happens. The owner, what the owner
  * rides, spectators, the dead and other constructs are never touched.
@@ -72,11 +78,13 @@ import java.util.Map;
  * <p><b>SMOKE</b> ({@code FireBreathingSmoke}, shift): no damage, no fire. A cloud
  * {@link FireBreathCurve#SMOKE_RADIUS} blocks wide, {@link FireBreathCurve#SMOKE_FORWARD} ahead of
  * the caster and fixed there (labelled deviation: the plan centred it on the caster's eye and moved
- * it with them), blinds the HOSTILE creatures in it that the cloud's centre can see - monsters
- * ({@link Enemy}), a mob that is currently after the caster, and a player the caster is allowed to
- * fight ({@code canHarmPlayer}: PvP and team rules) - and makes a mob that was targeting the caster
- * lose that target. Applied on the first tick and every {@link FireBreathCurve#SMOKE_REFRESH_TICKS}
- * ticks while they stay.
+ * it with them). The cloud is the visual (the spec says only "obscuring smoke"); the mechanics added
+ * to it are small and real. Every {@link FireBreathCurve#SMOKE_SCAN_TICKS} ticks, for what the cloud's
+ * centre can see inside it: a MOB that is after the caster loses that target (and a neutral mob stops
+ * being angry at the caster, a mob last hurt by the caster forgets it) - no Blindness is applied to
+ * mobs, vanilla mobs ignore it; a PLAYER the caster may harm is blinded once per cast
+ * ({@link #mayBlind}: {@code canHarmPlayer}, not creative or invulnerable, not a spectator, and no
+ * claim / PvP mod vetoes a zero-damage attack by the caster on them).
  *
  * <p><b>Blocks.</b> Only through {@link FireWorldEdit#ignite} (vetoable, never a block entity, no
  * drops, spawn protection and the border respected) under one {@link BlockEditBudget} per breath
@@ -111,6 +119,8 @@ public class FireBreathConstruct extends BendingConstruct {
     private int age;
     private boolean lineLit;
     @Nullable private transient BlockEditBudget budget;
+    /** Players this cloud has already blinded (once each per cast); not saved: a reloaded cloud forgets. */
+    private final transient Set<UUID> blinded = new HashSet<>();
     @Nullable private VfxHandle fx;
 
     public FireBreathConstruct(EntityType<? extends FireBreathConstruct> type, Level level) {
@@ -153,6 +163,10 @@ public class FireBreathConstruct extends BendingConstruct {
     public float damage() { return damage; }
     public double endRadius() { return endRadius; }
     public Vec3 axis() { return axis; }
+    public float power() { return power; }
+    public VfxRamp ramp() { return ramp; }
+    /** Whether the wall has lit its ground line already. */
+    public boolean lineLit() { return lineLit; }
     /** Whether the sustained effect has been started and not yet stopped. */
     public boolean effectRunning() { return fx != null && !fx.isStopped(); }
     /** Whether the effect was ever started (it is stopped on removal, so this outlives it). */
@@ -245,6 +259,10 @@ public class FireBreathConstruct extends BendingConstruct {
         DamageSource source = FireDamage.source(level, this, owner);
         for (Map.Entry<Entity, Entity> hit : ordered) {
             LivingEntity creature = (LivingEntity) hit.getKey();
+            // In the first half of its damage immunity frames vanilla would swallow the one hit: wait
+            // (the creature stays unmarked) so the hit is spent only when it can land. A refusal for any
+            // other reason (PvP off, a claim) still consumes it.
+            if (!FireBreathCurve.canLandHit(creature.invulnerableTime)) continue;
             // Only a hit that LANDED ignites: a refused hit (PvP off, a claim mod, Fire Resistance, a
             // fire-immune mob), or a creature already hit by this breath, gets nothing more.
             if (damageOnce(creature, hit.getValue(), damage, source)) {
@@ -340,10 +358,10 @@ public class FireBreathConstruct extends BendingConstruct {
     // ---- the smokescreen ----------------------------------------------------------------------------
 
     private void smokeTick(ServerLevel level, ServerPlayer owner, Vec3 origin) {
-        boolean refresh = FireBreathCurve.smokeRefreshes(age);
-        if (!refresh && fx != null && !FireBreathCurve.redrawsOn(false, age)) return;
+        boolean scan = FireBreathCurve.smokeScans(age);
+        if (!scan && fx != null && !FireBreathCurve.redrawsOn(false, age)) return;
         Vec3 centre = cloudCentre(level, owner, origin);
-        if (refresh) blind(level, owner, centre);
+        if (scan) smokeEffects(level, owner, centre);
         if (fx == null || FireBreathCurve.redrawsOn(false, age)) {
             send(FireBreathVfx.cloud(centre.subtract(origin), FireBreathCurve.SMOKE_RADIUS));
         }
@@ -358,36 +376,80 @@ public class FireBreathConstruct extends BendingConstruct {
         return origin.add(axis.scale(FireBreathCurve.smokeOffset(distance)));
     }
 
-    private void blind(ServerLevel level, ServerPlayer owner, Vec3 centre) {
+    /**
+     * What the cloud really does, to whatever is inside it (a sphere around {@code centre}) and visible
+     * from its centre: a mob that is after the owner loses track of them; a player the owner may harm
+     * is blinded (once per cast). Nothing else is touched, and no Blindness goes to a mob (vanilla mobs
+     * never read it).
+     */
+    private void smokeEffects(ServerLevel level, ServerPlayer owner, Vec3 centre) {
         double r = FireBreathCurve.SMOKE_RADIUS;
         AABB area = new AABB(centre, centre).inflate(r);
         TargetingMath.Vec c = new TargetingMath.Vec(centre.x, centre.y, centre.z);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
-                e -> e.isAlive() && !e.isSpectator() && !isOwner(e) && !sharesVehicle(owner, e) && isHostile(owner, e))) {
+                e -> e.isAlive() && !e.isSpectator() && !isOwner(e) && !sharesVehicle(owner, e) && smokeConcerns(owner, e))) {
             AABB box = target.getBoundingBox();
             if (!TargetingMath.boxInSphere(c, r, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)) continue;
             if (!canSee(level, owner, centre, target)) continue; // smoke does not pass through walls
-            target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, FireBreathCurve.SMOKE_BLIND_TICKS, 0, false, false), owner);
-            if (target instanceof Mob mob && isAfter(mob, owner)) mob.setTarget(null);
+            if (target instanceof Mob mob) {
+                loseTrackOf(mob, owner);
+            } else if (target instanceof ServerPlayer player && !blinded.contains(player.getUUID())
+                    && mayBlind(level, owner, player)) {
+                blinded.add(player.getUUID());
+                player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, FireBreathCurve.SMOKE_BLIND_TICKS, 0, false, false), owner);
+            }
+        }
+    }
+
+    /** The cheap pre-filter: only a mob that is after the owner, and players, are of any interest to the cloud. */
+    private static boolean smokeConcerns(ServerPlayer owner, LivingEntity e) {
+        if (e instanceof Mob mob) return isAfter(mob, owner) || isAngryAt(mob, owner);
+        return e instanceof ServerPlayer;
+    }
+
+    /**
+     * Makes {@code mob} lose the owner: drops the target (so it must re-acquire), calms a neutral mob
+     * that is angry at the owner (which also forgets who last hurt it), and otherwise forgets the owner
+     * as its last attacker (a hurt-by-target goal would send it straight back).
+     */
+    private static void loseTrackOf(Mob mob, ServerPlayer owner) {
+        if (isAfter(mob, owner)) mob.setTarget(null);
+        if (mob instanceof NeutralMob angry && isAngryAt(mob, owner)) {
+            angry.stopBeingAngry();
+        } else if (isSameAs(mob.getLastHurtByMob(), owner)) {
+            mob.setLastHurtByMob(null);
         }
     }
 
     /**
-     * "Hostile" to {@code owner}: a monster ({@link Enemy}), any mob that is currently after the
-     * caster, or a player the caster may fight (PvP and team rules, {@code canHarmPlayer}). A cow, a
-     * villager or a friendly player is not blinded: the smokescreen hides a retreat, it does not grief.
+     * Whether the smokescreen may blind {@code other}: ALL of - the owner may harm them
+     * ({@code canHarmPlayer}: the server's PvP flag and team friendly-fire rules), they are not in
+     * creative mode, not flagged invulnerable (abilities), not a spectator, and no claim / PvP mod
+     * vetoes an attack by the owner on them. The veto probe posts Forge's {@code LivingAttackEvent} for
+     * a zero-damage {@code FireDamage} hit exactly as {@code Player.hurt} does:
+     * {@code ForgeHooks.onPlayerAttack} (47.4.23) returns true when the event was NOT cancelled.
+     * ({@code ForgeHooks.onLivingAttack} must not be used here: it returns true for any {@code Player}
+     * without posting anything, so it could never see a veto.) The event only carries data; it has no
+     * side effect beyond what a listener does.
      */
-    /** Whether {@code mob} is currently targeting {@code owner} (by identity, falling back to UUID). */
-    private static boolean isAfter(Mob mob, ServerPlayer owner) {
-        LivingEntity t = mob.getTarget();
-        return t != null && (t == owner || t.getUUID().equals(owner.getUUID()));
+    private boolean mayBlind(ServerLevel level, ServerPlayer owner, ServerPlayer other) {
+        if (other.isSpectator() || other.isCreative() || other.getAbilities().invulnerable) return false;
+        if (!owner.canHarmPlayer(other)) return false;
+        return ForgeHooks.onPlayerAttack(other, FireDamage.source(level, this, owner), 0f);
     }
 
-    private static boolean isHostile(ServerPlayer owner, LivingEntity target) {
-        if (target instanceof Enemy) return true;
-        if (target instanceof Mob mob) return isAfter(mob, owner);
-        if (target instanceof ServerPlayer other) return owner.canHarmPlayer(other);
-        return false;
+    /** Whether {@code mob} is currently targeting {@code owner} (by identity, falling back to UUID). */
+    private static boolean isAfter(Mob mob, ServerPlayer owner) {
+        return isSameAs(mob.getTarget(), owner);
+    }
+
+    /** Whether a neutral mob's persistent anger is aimed at {@code owner}. */
+    private static boolean isAngryAt(Mob mob, ServerPlayer owner) {
+        return mob instanceof NeutralMob angry && owner.getUUID().equals(angry.getPersistentAngerTarget());
+    }
+
+    private static boolean isSameAs(@Nullable LivingEntity entity, ServerPlayer owner) {
+        return entity != null && (entity == owner || entity.getUUID().equals(owner.getUUID()));
     }
 
     // ---- ending ------------------------------------------------------------------------------------
