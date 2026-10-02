@@ -533,6 +533,11 @@ public class FireProjectileConstruct extends BendingConstruct {
         int radius = params.blockIgniteRadius();
         BlockEditBudget budget = new BlockEditBudget(params.blockBudget());
 
+        // The block that was actually hit gets the spec 5.4 world effect even at ignite radius 0 (the
+        // scan below is centred on the AIR in front of it): a fireball into an ice wall melts it, into a
+        // snow bank clears it, into foliage burns it, into a campfire lights it.
+        FireWorldEdit.affect(level, owner, hit.getBlockPos(), hitFace, budget);
+
         for (BlockPos pos : BlockPos.betweenClosed(seed.offset(-radius, -radius, -radius),
                                                    seed.offset(radius, radius, radius))) {
             // The shared vetoable routine (Plan 1D task F2): air + support check, block-entity
@@ -540,6 +545,10 @@ public class FireProjectileConstruct extends BendingConstruct {
             // Each position reports the face it actually sits against (M3): the hit face only
             // describes the seed; a scan position one block off the wall rests on the floor.
             BlockPos target = pos.immutable();
+            // Spec 5.4 world effects first (ice melts, snow and foliage burn away, a candle or campfire
+            // is lit) under the same budget; they need a non-air block, fire needs air, so on any one
+            // cell exactly one of the two can apply and ordinary blocks behave exactly as before.
+            if (FireWorldEdit.affect(level, owner, target, hitFace, budget)) continue;
             FireWorldEdit.ignite(level, owner, target, supportFace(level, target, hitFace), budget);
         }
     }

@@ -158,6 +158,7 @@ public class FireStream implements ServerAbility {
         BlockEditBudget budget = new BlockEditBudget(FireStreamCurve.blockCap(charge));
         if (reachedBlock) {
             Direction face = block.getDirection();
+            FireWorldEdit.affect(level, player, block.getBlockPos(), face, budget); // spec 5.4: ice, snow, foliage, candles
             FireWorldEdit.ignite(level, player, block.getBlockPos().relative(face), face, budget);
         }
         igniteAlongPath(level, player, eye, end, reachedBlock ? block.getDirection() : Direction.UP, budget);
@@ -220,6 +221,7 @@ public class FireStream implements ServerAbility {
             if (budget.exhausted()) return;
             BlockPos pos = BlockPos.containing(from.add(dir.scale(d)));
             if (!level.hasChunkAt(pos) || level.isOutsideBuildHeight(pos)) continue;
+            if (FireWorldEdit.affect(level, player, pos, fallbackFace, budget)) continue;
             FireWorldEdit.ignite(level, player, pos,
                     FireProjectileConstruct.supportFace(level, pos, fallbackFace), budget);
         }

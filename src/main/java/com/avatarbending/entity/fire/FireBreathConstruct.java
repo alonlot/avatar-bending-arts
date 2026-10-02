@@ -322,6 +322,7 @@ public class FireBreathConstruct extends BendingConstruct {
         // The front has arrived exactly when the reach equals the wall distance (reach is capped by it).
         if (hitWall && reach >= wallDistance - 1e-6) {
             Direction face = wall.getDirection();
+            FireWorldEdit.affect(level, owner, wall.getBlockPos(), face, budget); // spec 5.4: ice, snow, foliage, candles
             FireWorldEdit.ignite(level, owner, wall.getBlockPos().relative(face), face, budget);
         }
         if (mode == FireBreathMode.WALL && !lineLit && age >= FireBreathCurve.FRONT_TICKS) {

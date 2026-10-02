@@ -257,6 +257,35 @@ public class FireFistsGameTests {
     }
 
     // ------------------------------------------------------------------
+    // Spec 5.4 world effects are wired into the fireball's block impact (Plan 1D final review: they were
+    // built but no ability called them). A tap straight down onto ICE melts it to water (the overworld
+    // case; ice in the Nether would evaporate); a tap along +Z into a SNOW BLOCK wall clears the block
+    // that was hit. Both at charge 0 = ignite radius 0, i.e. the scan covers only the air cell in front
+    // of the hit, so only the explicit hit-block call can do this.
+    // Red if FireProjectileConstruct.igniteAt drops its FireWorldEdit.affect(hit block) call.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "firefists")
+    public static void aFireballMeltsTheIceItHits(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        helper.setBlock(3, 0, 3, Blocks.ICE);
+        ServerPlayer caster = spawnCaster(helper, 3, 1, 3, 0f, 90f); // looking straight down
+        cast(caster, freshFireState(), FIRE_FISTS_ID, 0f);
+        helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(new BlockPos(3, 0, 3)).is(Blocks.WATER),
+                "a fireball into ice must melt it (master spec 5.4)"));
+    }
+
+    @GameTest(template = "empty", batch = "firefists")
+    public static void aFireballClearsTheSnowBlockItHits(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        helper.setBlock(3, 1, 5, Blocks.SNOW_BLOCK);
+        helper.setBlock(3, 2, 5, Blocks.SNOW_BLOCK);
+        ServerPlayer caster = spawnCaster(helper, 3, 1, 2, 0f, 0f); // looking along +Z at the upper block
+        cast(caster, freshFireState(), FIRE_FISTS_ID, 0f);
+        helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(new BlockPos(3, 2, 5)).isAir(),
+                "a fireball into a snow wall must clear the block it hit (master spec 5.4)"));
+    }
+
+    // ------------------------------------------------------------------
     // Check 6b: line of sight is respected (the A1 regression test). The fireball is a real
     // entity now: the wall stops it by physically being in the way.
     // ------------------------------------------------------------------

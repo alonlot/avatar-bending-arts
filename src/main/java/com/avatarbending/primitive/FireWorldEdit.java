@@ -161,6 +161,24 @@ public final class FireWorldEdit {
     }
 
     /**
+     * Master spec 5.4 "what fire does to the world" in one call, for an ability's fire sweep: if the
+     * block at {@code pos} is ice, snow, leaves, grass, a crop, or an unlit candle/campfire, applies
+     * the matching edit ({@link #meltIce}, {@link #removeSnow}, {@link #burnAway},
+     * {@link #lightIfLightable}, tried in that order) under the SAME {@code budget} the ability's
+     * fire placement uses, and returns whether one succeeded. Air and every other block return
+     * false without touching the budget, so a caller can try this on a cell and fall through to
+     * {@link #ignite} (which needs air) on the same cell: the two never apply to the same block.
+     */
+    public static boolean affect(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
+                                 BlockEditBudget budget) {
+        if (level.getBlockState(pos).isAir()) return false;
+        return meltIce(level, actor, pos, face, budget)
+                || removeSnow(level, actor, pos, face, budget)
+                || burnAway(level, actor, pos, face, budget)
+                || lightIfLightable(level, actor, pos, face, budget);
+    }
+
+    /**
      * Heat control: smelts a block in place - sand/red sand to glass, cobblestone to stone,
      * clay to terracotta (master spec 5.4; canon: Baku heating steel between his palms).
      */
