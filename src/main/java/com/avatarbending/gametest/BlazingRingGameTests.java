@@ -515,8 +515,11 @@ public class BlazingRingGameTests {
                         "the direct entity must be the circle");
                 helper.assertTrue(source.is(DamageTypeTags.IS_FIRE), "must be in minecraft:is_fire");
                 helper.assertFalse(onLine.isOnFire(), "a refused hit must not ignite (M1)");
-                helper.assertTrue(onLine.getDeltaMovement().equals(velocity), "a refused hit must not push, got "
-                        + onLine.getDeltaMovement());
+                // Horizontal only: a husk standing on the floor carries gravity's constant -0.0784 in y.
+                Vec3 now = onLine.getDeltaMovement();
+                helper.assertTrue(Math.abs(now.x - velocity.x) < 1e-6 && Math.abs(now.z - velocity.z) < 1e-6
+                                && now.y <= velocity.y + 1e-6,
+                        "a refused hit must not push, got " + now);
                 circlesOf(helper, caster).forEach(c -> c.discard());
                 helper.succeed();
             } finally {

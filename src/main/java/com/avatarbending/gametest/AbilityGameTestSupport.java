@@ -131,6 +131,9 @@ public final class AbilityGameTestSupport {
     }
 
     public static void buildFloor(GameTestHelper helper, Block material) {
+        // Entities left in this slot by an earlier batch's test (batches reuse the same grid
+        // origin) would stand in the way of this test's fireballs: clear them first.
+        helper.killAllEntities();
         for (int x = 0; x < WIDTH; x++) {
             for (int z = 0; z < DEPTH; z++) {
                 helper.setBlock(x, 0, z, material);
