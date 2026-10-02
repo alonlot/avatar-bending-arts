@@ -376,7 +376,7 @@ public class BlazingRingGameTests {
     // Red if: the spawn is dropped (no circle), the placement ignores the look (position), the life is
     // not RING_LIFE_TICKS (alive/gone checks), or ctx.vfx().play is dropped (emission count).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty", timeoutTicks = 200)
+    @GameTest(template = "empty", batch = "blazingring", timeoutTicks = 200)
     public static void circleHangsWhereAimedPersistsThenExpires(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 4, 1, 2, 0f, 0f); // looking +Z, level: no block within 6
@@ -489,7 +489,7 @@ public class BlazingRingGameTests {
     // the ignite is not gated on the hit landing (the target is on fire), or the push is not gated
     // (velocity), or the damage source is not fire-bending from the circle naming the owner.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty", timeoutTicks = 100)
+    @GameTest(template = "empty", batch = "blazingring", timeoutTicks = 100)
     public static void circleHitsEachCreatureOnceAndARefusedHitDoesNothingMore(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
