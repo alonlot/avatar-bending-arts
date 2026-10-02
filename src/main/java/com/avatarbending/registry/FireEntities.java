@@ -1,6 +1,7 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.entity.fire.BlazingRingConstruct;
 import com.avatarbending.entity.fire.FireBladeDiscConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import net.minecraft.world.entity.EntityType;
@@ -50,6 +51,23 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(1)
                             .build("fire_blade_disc"));
+
+    /**
+     * {@code avatarbending:blazing_ring_construct}: Blazing Ring's R variant (Task 9), the Sun
+     * Warrior's suspended burning circle. A stationary construct: it never moves, so it updates
+     * rarely (the sustained effect is anchored to its position, which a viewer already has), but
+     * it is tracked out to 4 chunks = 64 blocks like the other fire constructs so viewers that
+     * come into range pick the effect up. Fire immune, small box (hits are the pure circle test,
+     * not the box).
+     */
+    public static final RegistryObject<EntityType<BlazingRingConstruct>> BLAZING_RING_CONSTRUCT =
+            ENTITY_TYPES.register("blazing_ring_construct", () ->
+                    EntityType.Builder.<BlazingRingConstruct>of(BlazingRingConstruct::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(20)
+                            .build("blazing_ring_construct"));
 
     private FireEntities() {}
 
