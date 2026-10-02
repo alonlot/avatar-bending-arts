@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.fire.BlazingRingConstruct;
 import com.avatarbending.entity.fire.FireBladeDiscConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
+import com.avatarbending.entity.fire.FlameShieldConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -68,6 +69,21 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(20)
                             .build("blazing_ring_construct"));
+
+    /**
+     * {@code avatarbending:flame_shield_construct}: Flame Shield's disc, wall and sphere (Task 12),
+     * one entity type for the three shapes. The disc and the sphere follow their caster, so it is
+     * updated every tick; tracked out to 4 chunks = 64 blocks like the other fire constructs. Fire
+     * immune. The box is small: hits are the pure shape tests of {@code FlameShieldMath}, not the box.
+     */
+    public static final RegistryObject<EntityType<FlameShieldConstruct>> FLAME_SHIELD_CONSTRUCT =
+            ENTITY_TYPES.register("flame_shield_construct", () ->
+                    EntityType.Builder.<FlameShieldConstruct>of(FlameShieldConstruct::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("flame_shield_construct"));
 
     private FireEntities() {}
 

@@ -451,6 +451,17 @@ public class FireProjectileConstruct extends BendingConstruct {
         discard();
     }
 
+    /**
+     * Extension point (Flame Shield, Task 12): this projectile is swallowed by another bender's
+     * shield. It fizzles where it is - the flight effect stops and the fizzle plays, both sent
+     * while it still has viewers - and is removed. Deals no damage and ignites nothing.
+     */
+    public void absorb() {
+        if (isRemoved()) return;
+        onExpire();
+        discard();
+    }
+
     @Override
     protected void onExpire() {
         // Out of range. Also reached for a fireball that lost its params, which has nothing to draw.
