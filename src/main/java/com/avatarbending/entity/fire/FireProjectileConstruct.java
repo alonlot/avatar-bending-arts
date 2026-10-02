@@ -485,9 +485,11 @@ public class FireProjectileConstruct extends BendingConstruct {
      * Sets the impact alight. With a block ignite radius of 1 this scans a full 3x3x3 cube of
      * positions around the seed - {@code BaseFireBlock.canBePlacedAt} (inside
      * {@link FireWorldEdit#ignite}) then filters that cube down to the positions that really
-     * have support, so far fewer than 27 ever ignite. Goes through Forge's place event with the
-     * bending player as actor, so claim mods and spawn protection veto it exactly as they veto
-     * flint and steel (master spec 5.4).
+     * have support, so far fewer than 27 ever ignite. Every position goes through
+     * {@link FireWorldEdit}: {@code FireWorldEdit.mayEdit} first applies vanilla spawn protection,
+     * the world border and Adventure/Spectator mode (Forge's place event does not carry those
+     * checks), then Forge's place event with the bending player as actor lets claim mods veto it
+     * exactly as they veto flint and steel (master spec 5.4).
      *
      * <p>The seed is derived from the hit face, not the raw hit point: a {@code BlockHitResult}
      * location sits exactly on the surface of the block it hit, so flooring it with

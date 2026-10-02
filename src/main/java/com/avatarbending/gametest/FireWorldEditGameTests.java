@@ -632,6 +632,99 @@ public class FireWorldEditGameTests {
         });
     }
 
+    // ------------------------------------------------------------------
+    // 16. The world border refuses every edit entry, before the budget or any event. Open air above
+    // a stone floor, sand to smelt and a pair of iron bars to cut; the border is moved so that the
+    // test position lies outside it for the duration of this one synchronous body (restored in
+    // `finally`; GameTests of one level run on the server thread one tick at a time, so nothing else
+    // can observe the narrowed border). Control: with the border restored the same calls succeed, so
+    // it is the border, not the setup, that refused them. Spawn protection cannot be exercised
+    // headlessly: vanilla turns it off while the ops list is empty and adding an op would write
+    // ops.json; it shares the single ServerLevel.mayInteract call with the border.
+    // Red if FireWorldEdit.place / breakBlock stop calling mayEdit (or it drops level.mayInteract):
+    // the refused calls then succeed, the fire / glass / removed bars appear and the budget is spent.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "fireworldedit")
+    public static void theWorldBorderRefusesEveryEdit(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        helper.setBlock(4, 1, 4, Blocks.SAND);
+        helper.setBlock(8, 1, 4, Blocks.IRON_BARS);
+        BlockPos firePos = helper.absolutePos(new BlockPos(6, 1, 8));   // air over the stone floor
+        BlockPos sandPos = helper.absolutePos(new BlockPos(4, 1, 4));
+        BlockPos barsPos = helper.absolutePos(new BlockPos(8, 1, 4));
+        BlockEditBudget budget = new BlockEditBudget(9);
+
+        var border = level.getWorldBorder();
+        double centreX = border.getCenterX(), centreZ = border.getCenterZ(), size = border.getSize();
+        boolean ignited, smelted, cut;
+        try {
+            border.setCenter(firePos.getX() + 1000.0, firePos.getZ());
+            border.setSize(10.0);
+            helper.assertFalse(border.isWithinBounds(firePos), "setup: the position must be outside the narrowed border");
+            ignited = FireWorldEdit.ignite(level, actor, firePos, Direction.UP, budget);
+            smelted = FireWorldEdit.heatTransform(level, actor, sandPos, Direction.UP, budget);
+            cut = FireWorldEdit.meltMetal(level, actor, barsPos, Direction.UP, budget);
+        } finally {
+            border.setCenter(centreX, centreZ);
+            border.setSize(size);
+        }
+
+        helper.assertFalse(ignited, "ignite outside the world border must be refused");
+        helper.assertFalse(smelted, "heatTransform (place path) outside the world border must be refused");
+        helper.assertFalse(cut, "meltMetal (break path) outside the world border must be refused");
+        helper.assertTrue(level.getBlockState(firePos).isAir(), "no fire may appear outside the border");
+        helper.assertTrue(level.getBlockState(sandPos).is(Blocks.SAND), "the sand must be untouched");
+        helper.assertTrue(level.getBlockState(barsPos).is(Blocks.IRON_BARS), "the bars must be untouched");
+        helper.assertTrue(budget.spent() == 0, "a refused position must not spend budget, spent " + budget.spent());
+
+        // Control: border restored, the very same edits go through.
+        helper.assertTrue(FireWorldEdit.ignite(level, actor, firePos, Direction.UP, budget), "control: ignite inside the border");
+        helper.assertTrue(FireWorldEdit.heatTransform(level, actor, sandPos, Direction.UP, budget), "control: smelt inside the border");
+        helper.assertTrue(FireWorldEdit.meltMetal(level, actor, barsPos, Direction.UP, budget), "control: cut inside the border");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // 17. A player who may not build (Adventure mode clears the ability; Spectator too) cannot burn,
+    // smelt or cut: the same three entries as test 16, with the ability cleared the way
+    // GameType.updatePlayerAbilities does for Adventure. Control: with it restored the edits go through.
+    // Red if FireWorldEdit.mayEdit drops `actor.mayBuild()` (the actor stays a Survival player, so
+    // blockActionRestricted alone does not catch this) - the refused calls then succeed.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "fireworldedit")
+    public static void aPlayerWhoMayNotBuildCannotEdit(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer actor = newDetachedServerPlayer(helper);
+        helper.setBlock(4, 1, 4, Blocks.SAND);
+        helper.setBlock(8, 1, 4, Blocks.IRON_BARS);
+        BlockPos firePos = helper.absolutePos(new BlockPos(6, 1, 8));
+        BlockPos sandPos = helper.absolutePos(new BlockPos(4, 1, 4));
+        BlockPos barsPos = helper.absolutePos(new BlockPos(8, 1, 4));
+        BlockEditBudget budget = new BlockEditBudget(9);
+
+        actor.getAbilities().mayBuild = false;
+        helper.assertTrue(FireWorldEdit.mayEdit(level, actor, firePos) == false, "setup: mayEdit must refuse a non-builder");
+        boolean ignited = FireWorldEdit.ignite(level, actor, firePos, Direction.UP, budget);
+        boolean smelted = FireWorldEdit.heatTransform(level, actor, sandPos, Direction.UP, budget);
+        boolean cut = FireWorldEdit.meltMetal(level, actor, barsPos, Direction.UP, budget);
+        helper.assertFalse(ignited, "a player who may not build must not ignite");
+        helper.assertFalse(smelted, "a player who may not build must not smelt");
+        helper.assertFalse(cut, "a player who may not build must not cut");
+        helper.assertTrue(level.getBlockState(firePos).isAir(), "no fire");
+        helper.assertTrue(level.getBlockState(sandPos).is(Blocks.SAND), "sand untouched");
+        helper.assertTrue(level.getBlockState(barsPos).is(Blocks.IRON_BARS), "bars untouched");
+        helper.assertTrue(budget.spent() == 0, "a refused position must not spend budget, spent " + budget.spent());
+
+        actor.getAbilities().mayBuild = true;
+        helper.assertTrue(FireWorldEdit.ignite(level, actor, firePos, Direction.UP, budget), "control: ignite as a builder");
+        helper.assertTrue(FireWorldEdit.heatTransform(level, actor, sandPos, Direction.UP, budget), "control: smelt as a builder");
+        helper.assertTrue(FireWorldEdit.meltMetal(level, actor, barsPos, Direction.UP, budget), "control: cut as a builder");
+        helper.succeed();
+    }
+
     private static void buildPortalFrame(GameTestHelper helper, int x0) {
         for (int y = 1; y <= 5; y++) {
             helper.setBlock(x0, y, 3, Blocks.OBSIDIAN);

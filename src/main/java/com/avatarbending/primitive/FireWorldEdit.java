@@ -42,6 +42,12 @@ import java.util.Set;
  * ({@link #removeSnow}, {@link #burnAway}) accept it for a uniform signature, since Forge's
  * {@code BreakEvent} carries no face.
  *
+ * <h2>Who may edit</h2>
+ * Both routines first ask {@link #mayEdit}: vanilla spawn protection, the world border, Adventure
+ * mode and Spectator all refuse an edit, exactly as they refuse the player's own hands. Without it
+ * a bender could burn the protected spawn area or build outside the border, because Forge's
+ * place/break events do not carry those checks.
+ *
  * <h2>Place routine - mirrors {@code ForgeHooks#onPlaceItemIntoWorld} (Forge 47.4.23)</h2>
  * guard -> {@code budget.take()} -> {@code level.captureBlockSnapshots = true} ->
  * {@code setBlock(pos, state, UPDATE_ALL)} (the chunk is written, but {@code onPlace} and every
@@ -201,6 +207,24 @@ public final class FireWorldEdit {
     }
 
     /**
+     * Vanilla's own right-to-build checks for {@code actor} at {@code pos}, which a bare Forge
+     * place/break event does NOT apply (they live in the packet handlers and item use paths, not in
+     * {@code setBlock}): vanilla spawn protection and the world border
+     * ({@code ServerLevel.mayInteract}), and the player's build rights - Adventure mode (no
+     * {@code mayBuild}) and Spectator ({@code blockActionRestricted}). Every edit entry point
+     * ({@code place} and {@code breakBlock}, which every public edit funnels through) refuses
+     * BEFORE it takes budget or posts an event, so a refused position costs nothing. A bender
+     * can no longer burn a wall in the protected spawn area, outside the border or in Adventure
+     * mode. A GameTest caster that is not an operator sees no spawn protection (vanilla turns it
+     * off while the ops list is empty) and is a Survival player, so it passes.
+     */
+    public static boolean mayEdit(ServerLevel level, ServerPlayer actor, BlockPos pos) {
+        return level.mayInteract(actor, pos)
+                && !actor.blockActionRestricted(level, pos, actor.gameMode.getGameModeForPlayer())
+                && actor.mayBuild();
+    }
+
+    /**
      * The guard every edit passes: false for any position holding a block entity (chests,
      * furnaces, hoppers, signs, beds, campfires...) or a block on master spec 5.4's unbendable
      * list - bedrock, obsidian, reinforced deepslate, end portal frame, spawners, command
@@ -247,6 +271,7 @@ public final class FireWorldEdit {
                                  BlockState state, BlockEditBudget budget) {
         BlockState current = level.getBlockState(pos);
         if (!isCampfireLitChange(current, state) && !canEdit(level, pos)) return false;
+        if (!mayEdit(level, actor, pos)) return false; // spawn protection, border, Adventure/Spectator
         if (!budget.take()) return false;
 
         try (EditDropSuppression.Scope ignored = EditDropSuppression.open(level, pos)) {
@@ -296,11 +321,14 @@ public final class FireWorldEdit {
     private static boolean breakBlock(ServerLevel level, ServerPlayer actor, BlockPos pos,
                                       BlockState state, BlockEditBudget budget) {
         if (!canEdit(level, pos)) return false;
+        if (!mayEdit(level, actor, pos)) return false; // spawn protection, border, Adventure/Spectator
+        // The other half of a door or tall plant goes with it, so it must be editable too.
+        BlockPos partner = doublePlantPartner(level, pos, state);
+        if (partner != null && !mayEdit(level, actor, partner)) return false;
         if (!budget.take()) return false;
         BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, state, actor);
         if (MinecraftForge.EVENT_BUS.post(event)) return false;
 
-        BlockPos partner = doublePlantPartner(level, pos, state);
         BlockPos[] scopeBox = partner == null ? new BlockPos[] {pos} : new BlockPos[] {pos, partner};
         try (EditDropSuppression.Scope ignored = EditDropSuppression.open(level, scopeBox)) {
             if (partner != null) {
