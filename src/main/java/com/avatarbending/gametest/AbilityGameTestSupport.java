@@ -133,7 +133,10 @@ public final class AbilityGameTestSupport {
     public static void buildFloor(GameTestHelper helper, Block material) {
         // Entities left in this slot by an earlier batch's test (batches reuse the same grid
         // origin) would stand in the way of this test's fireballs: clear them first.
-        helper.killAllEntities();
+        // discard(), NOT kill(): killing a leftover husk drops rotten flesh into this test's volume.
+        helper.getLevel().getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO),
+                        helper.absolutePos(new BlockPos(WIDTH, 8, DEPTH))).inflate(1.0),
+                e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(e -> e.discard());
         for (int x = 0; x < WIDTH; x++) {
             for (int z = 0; z < DEPTH; z++) {
                 helper.setBlock(x, 0, z, material);

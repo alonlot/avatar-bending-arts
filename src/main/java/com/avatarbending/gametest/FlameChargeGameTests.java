@@ -258,9 +258,11 @@ public class FlameChargeGameTests {
         helper.runAfterDelay(OVER, () -> {
             log.close();
             helper.assertTrue(target.getHealth() < start, "the dash must hurt the creature it runs into");
-            helper.assertTrue(log.sources.size() == 1, "hurt exactly once (the impact burst must not re-hit), got "
-                    + log.sources.size());
-            DamageSource source = log.sources.get(0);
+            // Only the bending hits: the ignition's own burn damage (minecraft:on_fire) also reaches the log.
+            List<DamageSource> bending = log.sources.stream().filter(s -> s.is(FireDamage.FIRE_BENDING)).toList();
+            helper.assertTrue(bending.size() == 1, "hurt exactly once (the impact burst must not re-hit), got "
+                    + bending.size());
+            DamageSource source = bending.get(0);
             helper.assertTrue(source.is(FireDamage.FIRE_BENDING),
                     "the hit must be fire-bending damage (is_fire), not a generic attack: " + source);
             helper.assertTrue(source.getEntity() == caster, "the bender must be credited as the causing entity");
