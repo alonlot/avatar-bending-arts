@@ -135,22 +135,6 @@ public final class FireEntities {
                             .build("flame_shield_construct"));
 
     /**
-     * {@code avatarbending:fire_breath}: Fire Breathing's flame, wall and smoke (Task 15), one
-     * {@link FireBreathConstruct} with a mode. It sits at the caster's eye and a cone follows the
-     * head, so it updates EVERY tick (the anchored effect is read from its client-side position);
-     * fire immune, small box (hits are the pure cone test, not the box), tracked out to 4 chunks
-     * like the other fire constructs.
-     */
-    public static final RegistryObject<EntityType<FireBreathConstruct>> FIRE_BREATH =
-            ENTITY_TYPES.register("fire_breath", () ->
-                    EntityType.Builder.<FireBreathConstruct>of(FireBreathConstruct::new, MobCategory.MISC)
-                            .sized(0.5f, 0.5f)
-                            .fireImmune()
-                            .clientTrackingRange(4)
-                            .updateInterval(1)
-                            .build("fire_breath"));
-
-    /**
      * {@code avatarbending:flame_charge_construct}: the invisible timer of a Flame Charge dash
      * (Task 14). It follows its caster (the dash moves the caster every tick), is not saved, and
      * only needs viewers to receive its construct-emitter effects, so it is tracked out to 4
@@ -178,6 +162,22 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(1)
                             .build("jet_propulsion_construct"));
+
+    /**
+     * {@code avatarbending:fire_breath}: Fire Breathing's flame, wall and smoke (Task 15), one
+     * {@link FireBreathConstruct} with a mode. It sits at the caster's eye and a cone follows the
+     * head, so it updates EVERY tick (the anchored effect is read from its client-side position);
+     * fire immune, small box (hits are the pure cone test, not the box), tracked out to 4 chunks
+     * like the other fire constructs.
+     */
+    public static final RegistryObject<EntityType<FireBreathConstruct>> FIRE_BREATH =
+            ENTITY_TYPES.register("fire_breath", () ->
+                    EntityType.Builder.<FireBreathConstruct>of(FireBreathConstruct::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("fire_breath"));
 
     private FireEntities() {}
 

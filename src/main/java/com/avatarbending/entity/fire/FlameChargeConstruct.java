@@ -8,6 +8,7 @@ import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -124,8 +125,13 @@ public class FlameChargeConstruct extends FireMovementConstruct {
         vfx().play(FlameChargeVfx.trail(from, now, ramp));
 
         if (owner.onGround() && FlameChargeMath.trailDue(elapsed) && !budget.exhausted()) {
-            // The fire sits in the block the caster stands in, against the floor below: face UP.
-            FireWorldEdit.ignite(level, owner, owner.blockPosition(), Direction.UP, budget);
+            // The fire sits in the first cell BEHIND the caster that their own box does not overlap (a fire
+            // in a cell they stand in would set the caster alight), against the floor below: face UP.
+            int[] cell = FlameChargeMath.trailCell(owner.getX(), owner.getZ(), dirX, dirZ, owner.getBbWidth() * 0.5);
+            if (cell != null) {
+                FireWorldEdit.ignite(level, owner, new BlockPos(cell[0], owner.blockPosition().getY(), cell[1]),
+                        Direction.UP, budget);
+            }
         }
 
         if (strike(level, owner, owner.getBoundingBox().inflate(FlameChargeMath.PATH_INFLATE, 0.3,

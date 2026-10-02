@@ -76,13 +76,17 @@ final class LegFormsSupport {
      * ({@link LegFormsMath#BOMB_RING_POINTS} points), through {@link FireWorldEdit#ignite}: vetoable
      * via Forge's place event with {@code player} as the actor, never a block entity, no drops,
      * and capped by a budget of {@link LegFormsMath#BOMB_BLOCK_BUDGET}. Each fire reports the face
-     * it really rests against (the floor under it), not a hard-coded UP.
+     * it really rests against (the floor under it), not a hard-coded UP. A spot with no cover-free
+     * line from {@code from} (the blast origin: a wall or pillar between them) is skipped, the same
+     * rule {@link #canReach} applies to the hurt test: fire must not appear behind a wall the blast
+     * cannot hit through (the Blazing Ring fix, commit c6ac4b8).
      */
-    static void igniteRing(ServerLevel level, ServerPlayer player, Vec3 centre, double radius) {
+    static void igniteRing(ServerLevel level, ServerPlayer player, Vec3 centre, Vec3 from, double radius) {
         BlockEditBudget budget = new BlockEditBudget(LegFormsMath.BOMB_BLOCK_BUDGET);
         for (double[] p : LegFormsMath.ringPoints(centre.x, centre.z, radius, LegFormsMath.BOMB_RING_POINTS)) {
             BlockPos spot = groundSpot(level, BlockPos.containing(p[0], centre.y, p[1]));
             if (spot == null) continue;
+            if (!clear(level, player, from, Vec3.atCenterOf(spot))) continue; // behind cover
             Direction face = FireProjectileConstruct.supportFace(level, spot, Direction.UP);
             FireWorldEdit.ignite(level, player, spot, face, budget);
         }

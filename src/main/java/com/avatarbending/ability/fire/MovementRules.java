@@ -20,6 +20,18 @@ public final class MovementRules {
         return alive && !spectator && !passenger && !fallFlying && !sleeping;
     }
 
+    /**
+     * The cooldown (ticks) a refunded no-op cast keeps. The refund hands the chi back, but a cast that
+     * did nothing must not be re-castable on the very next tick: with a cooldown of 0 a held key could
+     * spam the cast (and its cast-time effect, animation and sound broadcast) every tick for free.
+     */
+    public static final int REFUND_COOLDOWN_TICKS = 5;
+
+    /** The cooldown left after refunding a no-op cast of an ability whose full cooldown is {@code abilityCooldown}. */
+    public static int refundCooldownTicks(int abilityCooldown) {
+        return Math.max(0, Math.min(REFUND_COOLDOWN_TICKS, abilityCooldown));
+    }
+
     /** {@code v} limited to {@code [lo, hi]}; a non-finite {@code v} becomes 0 (then limited). */
     public static double clamp(double v, double lo, double hi) {
         double finite = Double.isFinite(v) ? v : 0.0;

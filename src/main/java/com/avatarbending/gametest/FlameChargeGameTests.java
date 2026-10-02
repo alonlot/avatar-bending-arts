@@ -2,9 +2,11 @@ package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.fire.FlameChargeMath;
+import com.avatarbending.ability.fire.MovementRules;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
+import com.avatarbending.entity.fire.FireMovementConstruct;
 import com.avatarbending.entity.fire.FlameChargeConstruct;
 import com.avatarbending.network.AnimationSync;
 import net.minecraft.core.BlockPos;
@@ -119,6 +121,31 @@ public class FlameChargeGameTests {
     }
 
     // ------------------------------------------------------------------
+    // cancelMovementOf finds the owner's running movement timer by owner UUID across the whole level, not
+    // within a spatial radius: a dash timer left 40 blocks from its owner is still cancelled (it would
+    // otherwise keep fighting a newly cast jet over the player's velocity).
+    // Red if FireMovementConstruct.cancelMovementOf goes back to a bounded getEntitiesOfClass search
+    // (the far timer survives).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "flamecharge")
+    public static void cancelMovementOfFindsAFarAwayTimerByOwner(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        helper.assertTrue(cast(caster, adept(), CHARGE, 0f), "setup: the dash must be accepted");
+        List<FlameChargeConstruct> dashes = dashesOf(helper, caster);
+        helper.assertTrue(dashes.size() == 1, "setup: one dash timer");
+        FlameChargeConstruct dash = dashes.get(0);
+        dash.setPos(dash.getX() + 40.0, dash.getY(), dash.getZ()); // well beyond a 32 block search box
+        helper.assertTrue(FireMovementConstruct.hasMovementRunning(caster), "the far timer is still the owner's");
+
+        FireMovementConstruct.cancelMovementOf(caster);
+
+        helper.assertTrue(dash.isRemoved(), "a timer 40 blocks from its owner must still be cancelled");
+        helper.assertFalse(FireMovementConstruct.hasMovementRunning(caster), "and nothing is left running");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
     // Looking steeply up must not launch the caster skyward: the lift is clamped to a hop.
     // Red if FlameChargeMath.dashVelocity loses its MAX_DASH_Y clamp (y would be ~1.48 at pitch -80).
     // ------------------------------------------------------------------
@@ -155,7 +182,8 @@ public class FlameChargeGameTests {
                 "no horizontal dash from a straight-down look, got " + caster.getDeltaMovement());
         helper.assertTrue(dashesOf(helper, caster).isEmpty(), "no dash timer is spawned");
         helper.assertTrue(near(state.chi().get(), chiBefore), "the chi is refunded");
-        helper.assertTrue(state.cooldowns().isReady(CHARGE), "and the cooldown is cleared");
+        helper.assertTrue(state.cooldowns().remaining(CHARGE) == MovementRules.REFUND_COOLDOWN_TICKS,
+                "and only the short refund floor cooldown is left (not the full one, not zero)");
         helper.succeed();
     }
 
@@ -178,8 +206,9 @@ public class FlameChargeGameTests {
         helper.assertTrue(caster.getDeltaMovement().equals(Vec3.ZERO),
                 "a gliding caster is not pushed, got " + caster.getDeltaMovement());
         helper.assertTrue(dashesOf(helper, caster).isEmpty(), "no dash timer is spawned");
-        helper.assertTrue(near(state.chi().get(), chiBefore) && state.cooldowns().isReady(CHARGE),
-                "the cast is refunded");
+        helper.assertTrue(near(state.chi().get(), chiBefore)
+                        && state.cooldowns().remaining(CHARGE) == MovementRules.REFUND_COOLDOWN_TICKS,
+                "the cast is refunded (chi back, only the short floor cooldown left)");
         helper.succeed();
     }
 
@@ -330,12 +359,14 @@ public class FlameChargeGameTests {
     }
 
     // ------------------------------------------------------------------
-    // Trail: a GROUNDED caster sets the block they stand in alight (through FireWorldEdit.ignite,
-    // fire against the floor: face UP). Red if the trail stops igniting (no fire), or ignites with
-    // the wrong seed so nothing takes.
+    // Trail: a GROUNDED caster sets the block BEHIND them alight (through FireWorldEdit.ignite, fire against
+    // the floor: face UP) and never the block they stand in (a fire in their own cell would ignite the
+    // caster). Caster at (2.5, 2.5) dashing +Z: the cell behind is (2, 1); their own cell is (2, 2).
+    // Red if the trail stops igniting (no fire), ignites with the wrong seed so nothing takes, or goes back
+    // to lighting owner.blockPosition() (the feet cell is lit and the cell behind is not).
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "flamecharge")
-    public static void trailLightsTheFeetBlockWhileGrounded(GameTestHelper helper) {
+    public static void trailLightsTheBlockBehindTheCasterWhileGrounded(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         caster.setOnGround(true);
@@ -343,8 +374,10 @@ public class FlameChargeGameTests {
         helper.assertTrue(cast(caster, adept(), CHARGE, 0f), "setup: the dash must be accepted");
 
         helper.runAfterDelay(5, () -> {
-            helper.assertTrue(helper.getBlockState(new BlockPos(2, 1, 2)).is(Blocks.FIRE),
-                    "the dash must light the block under the caster's feet while they are on the ground");
+            helper.assertTrue(helper.getBlockState(new BlockPos(2, 1, 1)).is(Blocks.FIRE),
+                    "the dash must light the block behind the caster while they are on the ground");
+            helper.assertFalse(helper.getBlockState(new BlockPos(2, 1, 2)).is(Blocks.FIRE),
+                    "but never the block the caster stands in (it would set the caster alight)");
             helper.succeed();
         });
     }

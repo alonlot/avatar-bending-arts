@@ -59,4 +59,14 @@ class MovementRulesTest {
         assertArrayEquals(new double[] {0, 0}, MovementRules.horizontalDir(0, 0), 0.0);
         assertArrayEquals(new double[] {0, 0}, MovementRules.horizontalDir(Double.NaN, Double.NaN), 0.0);
     }
+
+    @Test
+    void aRefundedNoOpCastKeepsAShortFloorCooldownSoItCannotBeSpammedEveryTick() {
+        assertTrue(MovementRules.REFUND_COOLDOWN_TICKS > 0, "0 would let a held key re-cast every tick for free");
+        assertTrue(MovementRules.REFUND_COOLDOWN_TICKS <= 10, "but it is a floor, not the ability's real cooldown");
+        assertEquals(MovementRules.REFUND_COOLDOWN_TICKS, MovementRules.refundCooldownTicks(100));
+        assertEquals(3, MovementRules.refundCooldownTicks(3), "never longer than the ability's own cooldown");
+        assertEquals(0, MovementRules.refundCooldownTicks(0));
+        assertEquals(0, MovementRules.refundCooldownTicks(-4));
+    }
 }

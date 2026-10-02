@@ -138,6 +138,31 @@ class FlameChargeMathTest {
     }
 
     @Test
+    void theTrailFireGoesBehindTheCasterNeverInACellTheirBoxOverlaps() {
+        double hw = 0.3;
+        // Standing mid-cell dashing +Z: the cell behind is z-1 (the own cell overlaps).
+        assertArrayEquals(new int[] {2, 1}, FlameChargeMath.trailCell(2.5, 2.5, 0, 1, hw));
+        assertArrayEquals(new int[] {3, 2}, FlameChargeMath.trailCell(2.5, 2.5, -1, 0, hw));
+        assertArrayEquals(new int[] {1, 2}, FlameChargeMath.trailCell(2.5, 2.5, 1, 0, hw));
+        assertArrayEquals(new int[] {2, 3}, FlameChargeMath.trailCell(2.5, 2.5, 0, -1, hw));
+        // Sweep many positions and headings: the chosen cell never overlaps the caster's box and is behind.
+        for (int a = 0; a < 360; a += 15) {
+            double dx = Math.cos(Math.toRadians(a)), dz = Math.sin(Math.toRadians(a));
+            for (double px = 2.05; px < 3.0; px += 0.2) {
+                for (double pz = 2.05; pz < 3.0; pz += 0.2) {
+                    int[] c = FlameChargeMath.trailCell(px, pz, dx, dz, hw);
+                    assertNotNull(c);
+                    boolean overlaps = c[0] < px + hw && c[0] + 1 > px - hw && c[1] < pz + hw && c[1] + 1 > pz - hw;
+                    assertFalse(overlaps, "cell " + c[0] + "," + c[1] + " overlaps the caster at " + px + "," + pz
+                            + " heading " + a);
+                    assertTrue(Math.hypot(c[0] + 0.5 - px, c[1] + 0.5 - pz) < 3.0, "and it stays close behind the caster");
+                }
+            }
+        }
+        assertNull(FlameChargeMath.trailCell(2.5, 2.5, 0, 0, hw), "no direction, nothing is behind");
+    }
+
+    @Test
     void aStruckCreatureIsPushedAlongTheDashAndResistanceReducesIt() {
         double[] free = FlameChargeMath.targetPush(0, 1, 0.0);
         assertEquals(FlameChargeMath.TARGET_PUSH, free[2], 1e-12);

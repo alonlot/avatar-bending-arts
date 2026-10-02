@@ -16,6 +16,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -41,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
  * all three jets together may burn at most {@link JetPropulsionMath#AIR_BUDGET_TICKS} ticks of fuel between
  * touches of the ground ({@link JetPropulsionMath#grant}): the fuel used is stored on the player
  * ({@value #FUEL_KEY} in their persistent data) and refilled by a cast made from solid ground
- * ({@link JetPropulsionMath#fuelUsedAtCast}). A cast with an empty tank does nothing and is refunded
+ * ({@link JetPropulsionMath#fuelUsedAtCast}; the client's {@code onGround} claim only counts when the server also sees support under the feet, {@link JetPropulsionMath#standsOnSolidGround}). A cast with an empty tank does nothing and is refunded
  * ({@link MovementCast#refund}). The fuel is paid when the jet is granted, so ending a flight early
  * (landing, a liquid) does not hand it back. Fall damage is not removed by any other route: the effect
  * and the fall-distance reset last only while a jet fires and the slow fall is bounded.
@@ -88,6 +89,8 @@ public class JetPropulsion implements ServerAbility {
 
     /** Key in the player's persistent data holding the jet fuel burned since they last cast from the ground. */
     static final String FUEL_KEY = "avatarbending_jet_fuel_used";
+    /** How far below the feet the server looks for support when deciding a refill (blocks). */
+    static final double SUPPORT_PROBE = 0.2;
 
     @Override public String id() { return ID; }
     @Override public Element element() { return Element.FIRE; }
@@ -170,10 +173,21 @@ public class JetPropulsion implements ServerAbility {
      * @return the ticks granted, 0 if the tank is empty (nothing is recorded then)
      */
     static int grantFuel(ServerPlayer player, int requested) {
-        int used = JetPropulsionMath.fuelUsedAtCast(player.onGround(), fuelUsed(player));
+        boolean grounded = JetPropulsionMath.standsOnSolidGround(player.onGround(), serverSeesSupport(player));
+        int used = JetPropulsionMath.fuelUsedAtCast(grounded, fuelUsed(player));
         int granted = JetPropulsionMath.grant(requested, used);
         setFuelUsed(player, granted > 0 ? used + granted : used);
         return granted;
+    }
+
+    /**
+     * Server-side support check: is there a collision shape in the 0.2 blocks directly under the feet?
+     * The client-reported {@code onGround} alone is never trusted for the tank refill.
+     */
+    static boolean serverSeesSupport(ServerPlayer player) {
+        AABB box = player.getBoundingBox();
+        AABB below = new AABB(box.minX, box.minY - SUPPORT_PROBE, box.minZ, box.maxX, box.minY, box.maxZ);
+        return !player.level().noCollision(player, below);
     }
 
     /** A cast that has nothing to do (no fuel, no wall, cannot be moved): a puff of smoke and the charge handed back. */

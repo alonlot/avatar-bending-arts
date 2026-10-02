@@ -92,7 +92,7 @@ public class LegFormsFireBomb implements ServerAbility {
                     LegFormsMath.BOMB_KNOCKBACK, LegFormsMath.BOMB_LIFT, LegFormsSupport.resistanceOf(target)));
         }
 
-        LegFormsSupport.igniteRing(level, player, centre, LegFormsMath.BOMB_RADIUS);
+        LegFormsSupport.igniteRing(level, player, centre, from, LegFormsMath.BOMB_RADIUS);
 
         if (slam) {
             Vec3 v = player.getDeltaMovement();

@@ -47,7 +47,7 @@
         "body": {
           "rotation": {
             "0.0": { "vector": [0, 0, 0], "easing": "easeInOutQuad" },
-            "0.45": { "vector": [360, 0, 0], "easing": "step" },
+            "0.45": { "vector": [-360, 0, 0], "easing": "step" },
             "0.5": { "vector": [0, 0, 0], "easing": "easeInOutQuad" },
             "0.7": { "vector": [0, 0, 0] }
           }

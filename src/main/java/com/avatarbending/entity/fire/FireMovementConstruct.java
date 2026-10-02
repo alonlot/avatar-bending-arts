@@ -4,8 +4,11 @@ import com.avatarbending.ability.fire.MovementRules;
 import com.avatarbending.entity.BendingConstruct;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * Base of the two multi-tick fire movement timers (Plan 1D task 14: {@link FlameChargeConstruct}
@@ -44,18 +47,26 @@ public abstract class FireMovementConstruct extends BendingConstruct {
         return movable ? owner : null;
     }
 
+    /**
+     * The movement constructs {@code owner} has running, found by owner UUID across the WHOLE level (the
+     * construct follows its owner, but a fast dash or flight can leave it more than a spatial search
+     * radius behind, and a leftover would then fight the new one over the player's velocity).
+     */
+    private static List<? extends FireMovementConstruct> runningOf(ServerPlayer owner) {
+        return owner.serverLevel().getEntities(EntityTypeTest.forClass(FireMovementConstruct.class),
+                c -> c.isOwner(owner) && !c.isRemoved());
+    }
+
     /** Ends every movement construct {@code owner} has running (called before starting a new one). */
     public static void cancelMovementOf(ServerPlayer owner) {
-        for (FireMovementConstruct running : owner.serverLevel().getEntitiesOfClass(FireMovementConstruct.class,
-                owner.getBoundingBox().inflate(32.0), c -> c.isOwner(owner))) {
+        for (FireMovementConstruct running : runningOf(owner)) {
             running.discard();
         }
     }
 
     /** True while {@code owner} has a movement construct running (tests and callers that must not stack). */
     public static boolean hasMovementRunning(ServerPlayer owner) {
-        return !owner.serverLevel().getEntitiesOfClass(FireMovementConstruct.class,
-                owner.getBoundingBox().inflate(32.0), c -> c.isOwner(owner) && !c.isRemoved()).isEmpty();
+        return !runningOf(owner).isEmpty();
     }
 
     /** A movement effect is a few ticks long and has no state worth restoring: never written to disk. */

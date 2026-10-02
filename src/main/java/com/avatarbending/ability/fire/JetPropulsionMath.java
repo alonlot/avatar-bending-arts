@@ -59,6 +59,15 @@ public final class JetPropulsionMath {
         return Math.max(0, Math.min(requested, left));
     }
 
+    /**
+     * Whether a cast counts as "from solid ground": the player's {@code onGround} flag is reported BY
+     * THE CLIENT (a modified client can send it in mid-air for a free refill), so it only counts when
+     * the SERVER also sees something solid right under the feet.
+     */
+    public static boolean standsOnSolidGround(boolean reportedOnGround, boolean serverSeesSupport) {
+        return reportedOnGround && serverSeesSupport;
+    }
+
     /** The fuel counted as used at the start of a cast: a cast from solid ground refills the tank. */
     public static int fuelUsedAtCast(boolean onGround, int storedFuelUsed) {
         return onGround ? 0 : Math.max(0, storedFuelUsed);
