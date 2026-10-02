@@ -34,8 +34,10 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p><b>Animation.</b> The cast emits a ring pulse from the player emitter, so the packet is
  * stamped with THIS id and plays {@code lightning_redirect_release}: pose reference FA-9 (section
- * 5.2 row 13, "FA-9 for R"; a comic panel, labelled S~): forearms crossed in front of the face. See
- * {@link Lightning}.
+ * 5.2 row 13, "FA-9 for R"; a comic panel, labelled S~): forearms crossed in front of the face (crossed
+ * with arm YAW, applied after pitch: roll at a near-horizontal pitch splays the arms apart instead).
+ * The pose is held to 2.2 s and the clip ends at 2.5 s, the stance's own length
+ * ({@link LightningCurve#STANCE_TICKS}). See {@link Lightning}.
  */
 public class LightningRedirect implements ServerAbility {
 

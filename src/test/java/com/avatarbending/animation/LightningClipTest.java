@@ -1,5 +1,6 @@
 package com.avatarbending.animation;
 
+import com.avatarbending.ability.fire.LightningCurve;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -182,13 +183,30 @@ class LightningClipTest {
     @Test
     void theRedirectionStanceCrossesBothForearmsInFrontOfTheFaceAndHoldsThemWhileTheStanceLasts() throws Exception {
         Clip redirect = load(REDIRECT);
+        double hold = 2.2;
         double[] r = redirect.at("right_arm", "rotation", 0.2), l = redirect.at("left_arm", "rotation", 0.2);
         assertTrue(r[0] <= -90 && l[0] <= -90, "FA-9: forearms raised to the face (pitch <= -90)");
-        assertTrue(r[2] < -20, "the right arm crosses inward (negative roll for the right arm), was " + r[2]);
-        assertTrue(l[2] > 20, "the left arm crosses inward (positive roll for the left arm), was " + l[2]);
-        assertArrayEquals(r, redirect.at("right_arm", "rotation", 1.1), EPS, "held to the end of the hold");
-        assertArrayEquals(l, redirect.at("left_arm", "rotation", 1.1), EPS, "held to the end of the hold");
-        assertTrue(1.1 - 0.2 >= 0.8, "a stance is HELD (0.2 s to 1.1 s), not a flick");
+        // The crossing is done with YAW (applied after pitch). Roll at a near-horizontal pitch swings the
+        // arm sideways in the horizontal plane and splays the forearms APART, so roll must stay near zero.
+        assertTrue(r[1] <= -20, "the right arm sweeps inward across the face (negative yaw for the right arm), was " + r[1]);
+        assertTrue(l[1] >= 20, "the left arm sweeps inward across the face (positive yaw for the left arm), was " + l[1]);
+        assertEquals(0.0, r[2], 10.0, "no splaying roll on the right arm, was " + r[2]);
+        assertEquals(0.0, l[2], 10.0, "no splaying roll on the left arm, was " + l[2]);
+        assertArrayEquals(r, redirect.at("right_arm", "rotation", hold), EPS, "held to the end of the hold");
+        assertArrayEquals(l, redirect.at("left_arm", "rotation", hold), EPS, "held to the end of the hold");
+        assertTrue(hold - 0.2 >= 1.8, "a stance is HELD (0.2 s to 2.2 s), not a flick");
+    }
+
+    @Test
+    void theRedirectClipLastsExactlyTheStanceAndTheRecoveryIsTheLastSixTicks() throws Exception {
+        Clip redirect = load(REDIRECT);
+        assertEquals(LightningCurve.STANCE_TICKS / 20f, redirect.length, EPS,
+                "the pose must not drop before the stance ends: the clip is as long as the stance");
+        for (String bone : List.of("right_arm", "left_arm")) {
+            var keys = redirect.track(bone, "rotation");
+            double penultimate = keys.lowerKey(keys.lastKey());
+            assertEquals(redirect.length - 0.3, penultimate, EPS, bone + ": the pose is held until 0.3 s before the end");
+        }
     }
 
     @Test
