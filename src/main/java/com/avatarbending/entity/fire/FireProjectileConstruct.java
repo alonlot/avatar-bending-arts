@@ -33,6 +33,10 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.PartEntity;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 /**
  * The one reusable travelling fire projectile (ruling R-PROJ): Fire Fists' fireball now; Fireball
  * Barrage and Fire Stream's tracking missiles reuse it later. Canon: fire fists / fire jabs make
@@ -66,6 +70,11 @@ import org.jetbrains.annotations.Nullable;
  * sharing a vehicle with, spectators, dead and non-pickable entities, other constructs, and
  * anything that is not a {@link LivingEntity}. A multi-part creature (the Ender Dragon) is hit
  * through the part in the path and counts as one target.
+ *
+ * <p><b>Variants of the flight</b> (hooks, all default to Fire Fists' behaviour): {@link #pierces()}
+ * (cut through every creature, each hurt once - Fire Blade's disc), {@link #ignitesBlocks()} and
+ * {@link #flightSpec()}; a subclass registers its own entity type and launches through
+ * {@link #launchAs}.
  *
  * <p><b>Visuals</b> go through the VfxSpec seam only ({@link #vfx()}, R-C): the flight is one
  * anchored sustained effect started on the first tick (ember stream, anchor-trail ribbon, held
@@ -145,19 +154,30 @@ public class FireProjectileConstruct extends BendingConstruct {
      */
     public static FireProjectileConstruct launch(ServerPlayer owner, ResourceLocation abilityId,
                                                   Params params, int lifeTicks) {
+        return launchAs(FireEntities.FIRE_PROJECTILE.get(), owner, abilityId, params, lifeTicks);
+    }
+
+    /**
+     * {@link #launch} for a subclass entity type (Fire Blade's disc): identical muzzle, wall clip
+     * and set-up, only the {@link EntityType} differs.
+     */
+    protected static <T extends FireProjectileConstruct> T launchAs(EntityType<T> type, ServerPlayer owner,
+                                                                    ResourceLocation abilityId, Params params,
+                                                                    int lifeTicks) {
         ServerLevel level = owner.serverLevel();
         Vec3 eye = owner.getEyePosition();
         Vec3 ahead = eye.add(params.direction().scale(MUZZLE_OFFSET));
         BlockHitResult wall = level.clip(new ClipContext(eye, ahead,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
         Vec3 start = wall.getType() == HitResult.Type.MISS ? ahead : eye;
-        return BendingConstruct.spawn(level, FireEntities.FIRE_PROJECTILE.get(), owner, abilityId,
+        return BendingConstruct.spawn(level, type, owner, abilityId,
                 start, lifeTicks, e -> {
-                    e.params = params;
-                    e.remaining = params.range();
+                    FireProjectileConstruct p = e;
+                    p.params = params;
+                    p.remaining = params.range();
                     Vec3 d = params.direction();
-                    e.setDeltaMovement(d.scale(params.speed()));
-                    e.setRot((float) (Mth.atan2(d.x, d.z) * (180.0 / Math.PI)),
+                    p.setDeltaMovement(d.scale(params.speed()));
+                    p.setRot((float) (Mth.atan2(d.x, d.z) * (180.0 / Math.PI)),
                             (float) (Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * (180.0 / Math.PI)));
                 });
     }
@@ -168,6 +188,25 @@ public class FireProjectileConstruct extends BendingConstruct {
     /** The vector this fireball travels this tick. Override to steer (homing missiles). */
     protected Vec3 stepVelocity() {
         return params.direction().scale(params.speed());
+    }
+
+    /**
+     * Extension point (Fire Blade's disc): true makes this projectile cut THROUGH every creature
+     * in its path instead of stopping on the first. Each creature is still hurt at most once
+     * (the shared hit tracker), the projectile still stops on a block or at the end of its
+     * range, and an entity hit never ignites a block. Default false (Fire Fists' fireball).
+     */
+    protected boolean pierces() { return false; }
+
+    /**
+     * Extension point: whether a block impact ignites blocks. A blade that "slices without
+     * destroying" overrides this to false; the impact burst still plays and nothing is edited.
+     */
+    protected boolean ignitesBlocks() { return true; }
+
+    /** Extension point: the anchored flight effect started on the first tick. */
+    protected VfxSpec flightSpec() {
+        return FireProjectileVfx.flight(params.ramp(), params.power());
     }
 
     @Override
@@ -182,7 +221,7 @@ public class FireProjectileConstruct extends BendingConstruct {
             return;
         }
         if (flight == null) {
-            flight = vfx().startAnchored(FireProjectileVfx.flight(params.ramp(), params.power()));
+            flight = vfx().startAnchored(flightSpec());
         }
 
         Vec3 from = position();
@@ -205,10 +244,18 @@ public class FireProjectileConstruct extends BendingConstruct {
         double entityT = ProjectileMath.MISS;
         float radius = params.hitRadius();
         AABB motion = new AABB(from, to).inflate(radius);
+        boolean pierce = pierces();
+        List<PierceHit> through = pierce ? new ArrayList<>() : null;
         for (Entity candidate : level.getEntities(this, motion, this::canHit)) {
             AABB box = candidate.getBoundingBox().inflate(radius);
             double t = ProjectileMath.segmentBoxEntry(from.x, from.y, from.z, to.x, to.y, to.z,
                     box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+            if (pierce) {
+                // A piercing projectile collects EVERY creature it passes before a block; it
+                // never stops on one (see pierces()).
+                if (ProjectileMath.entityIsNearer(t, blockT)) through.add(new PierceHit(t, candidate));
+                continue;
+            }
             if (t >= 0 && (entityT < 0 || t < entityT)) {
                 entityT = t;
                 struck = candidate;
@@ -216,6 +263,7 @@ public class FireProjectileConstruct extends BendingConstruct {
             }
         }
 
+        if (pierce) hitThrough(level, through);
         if (target != null && ProjectileMath.entityIsNearer(entityT, blockT)) {
             hitEntity(level, target, struck);
         } else if (blockT >= 0) {
@@ -273,11 +321,35 @@ public class FireProjectileConstruct extends BendingConstruct {
         conclude(level, at);
     }
 
+    /** One creature a piercing step passes through, with how far along the step it is reached. */
+    private record PierceHit(double t, Entity candidate) {}
+
+    /**
+     * The piercing hit: nearest first, each creature hurt at most once over the projectile's whole
+     * life (the dedup is {@code damageOnce}'s, so a disc whose big hit radius still overlaps a
+     * creature on the next tick does not hurt it again). Same damage source and landed-hit rules
+     * as {@link #hitEntity}; the projectile carries on afterwards.
+     */
+    private void hitThrough(ServerLevel level, List<PierceHit> through) {
+        if (through.isEmpty()) return;
+        through.sort(Comparator.comparingDouble(PierceHit::t));
+        ServerPlayer owner = owner();
+        for (PierceHit pass : through) {
+            LivingEntity target = (LivingEntity) resolve(pass.candidate());
+            if (damageOnce(target, pass.candidate(), params.damage(), FireDamage.source(level, this, owner))) {
+                if (params.igniteSeconds() > 0) target.setSecondsOnFire(params.igniteSeconds());
+                // A small spark where the blade cuts through, sent while the entity still has viewers.
+                vfx().play(FireProjectileVfx.impact(target.getBoundingBox().getCenter(), params.ramp(),
+                        params.power() * 0.5f));
+            }
+        }
+    }
+
     private void hitBlock(ServerLevel level, BlockHitResult hit) {
         ServerPlayer owner = owner();
         // No owner online means no actor to post the place events with (claim mods and spawn
         // protection need one), so a block impact edits nothing - the burst still plays.
-        if (owner != null) igniteAt(level, owner, hit);
+        if (owner != null && ignitesBlocks()) igniteAt(level, owner, hit);
         conclude(level, hit.getLocation());
     }
 

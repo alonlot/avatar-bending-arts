@@ -26,6 +26,7 @@ public final class ConstructRenderers {
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(FireEntities.FIRE_PROJECTILE.get(), NoopRenderer::new);
+        event.registerEntityRenderer(FireEntities.FIRE_BLADE_DISC.get(), NoopRenderer::new);
     }
 
     /** Renders nothing: the particles, ribbon and heat haze are VFX-seam effects anchored to the entity. */
