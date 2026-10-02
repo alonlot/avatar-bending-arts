@@ -42,6 +42,7 @@ import net.minecraftforge.network.PacketDistributor;
 public record ServerVfxEmitter(ServerPlayer player, ResourceLocation abilityId) implements VfxEmitter {
     @Override
     public void play(VfxSpec spec) {
+        AnimationSync.noteVfxEmitted(player); // Plan 1C (P13): counts casts that emitted an effect
         if (player.connection == null) return;
         Net.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
                 new SPlayVfxPacket(player.getId(), abilityId, spec));
