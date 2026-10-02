@@ -1,0 +1,223 @@
+package com.avatarbending.ability.fire;
+
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.VfxRamp;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The look of Lightning as data (Fire spec ability 13); builds {@link VfxSpec}s only, nothing here
+ * touches a renderer or the client. Master tier is the only tier that can cast it, so there is no
+ * ramp choice to make: everything uses {@link VfxRamp#LIGHTNING} (white flash, then violet to
+ * blue - Azula's blue-white lightning; the orange ramp would be wrong and BLUE_FIRE reads as flame).
+ *
+ * <p>Deviation (labelled): the plan spawned a real vanilla {@code LightningBolt} at the impact for
+ * its sound and look. A vanilla bolt, even {@code setVisualOnly(true)}, still runs
+ * {@code clearCopperOnLightningStrike} and powers lightning rods at the strike point through plain
+ * {@code setBlockAndUpdate} - a world edit that bypasses {@code FireWorldEdit}'s spawn-protection,
+ * border and claim checks. So the stroke is drawn here instead (a sky-to-ground jagged ribbon from
+ * {@link LightningBoltPath}) with vanilla thunder sounds, and ALL damage and ignition stay under
+ * this mod's rules.
+ *
+ * <ul>
+ *   <li>{@link #cast}: one-shot at the raised hand when the bolt is released - crackling sparks and
+ *       a short arc. A player-emitter play at cast time is the cast start, which is what carries the
+ *       release clip to every viewer.</li>
+ *   <li>{@link #flight}: ANCHORED sustained effect on the travelling bolt: a white-hot core, sparks
+ *       and a short trail ribbon along its real path.</li>
+ *   <li>{@link #impact}: one-shot where the bolt lands - a jagged stroke falling out of the sky, two
+ *       forks, a spark burst, a flash and a strong heat pulse.</li>
+ *   <li>{@link #fizzle}: a small spark puff where the bolt ran out of range.</li>
+ *   <li>{@link #stance}: the redirection stance - an ANCHORED sustained effect on the bender: a
+ *       ring of sparks around the torso and a crackling core (Iroh's circuit through the stomach).</li>
+ *   <li>{@link #stanceCast}: the one-shot at the start of the stance (carries its release clip).</li>
+ *   <li>{@link #absorb}: the one-shot flash when a strike is turned away.</li>
+ * </ul>
+ * {@code power} (0 to 1, clamped, NaN as 0) is the charge: a stronger bolt is wider and brighter.
+ */
+public final class LightningVfx {
+
+    /** How high above the strike point the stroke starts. */
+    public static final double SKY_HEIGHT = 16.0;
+    private static final int STROKE_SEGMENTS = 10;
+    private static final int STROKE_LIFE_TICKS = 8;
+    private static final int SPARK_LIFE_TICKS = 6;
+    private static final int TRAIL_TICKS = 4;
+
+    private LightningVfx() {}
+
+    public static VfxSpec cast(Vec3 hand, Vec3 forward, float power) {
+        float p = clamp(power);
+        Vec3 dir = unit(forward);
+        VfxSpec.Builder spec = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(hand, 0.3f)
+                        .count(12 + Math.round(p * 12f))
+                        .speed(0.08f)
+                        .scale(0.8f + p * 0.4f)
+                        .lifetime(SPARK_LIFE_TICKS)
+                        .ramp(VfxRamp.LIGHTNING))
+                .emitter(VfxSpec.Emitter.cone(hand, dir, 30f)
+                        .count(8)
+                        .speed(0.3f)
+                        .scale(0.7f)
+                        .lifetime(SPARK_LIFE_TICKS)
+                        .ramp(VfxRamp.LIGHTNING))
+                .heat(hand, 0.8f);
+        spec.ribbon(new VfxSpec.Ribbon(toPoints(LightningBoltPath.stroke(vec(hand), vec(hand.add(dir.scale(2.2))),
+                6, 0.25, LightningBoltPath.seedFor(hand.x, hand.y, hand.z))),
+                0.22f, 5, VfxRamp.LIGHTNING, 2.5f));
+        return spec.build();
+    }
+
+    public static VfxSpec flight(float power) {
+        float p = clamp(power);
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
+                        .radius(0.04f)
+                        .count(2)
+                        .speed(0f)
+                        .scale(1.2f + p * 0.6f)
+                        .lifetime(4)
+                        .ramp(VfxRamp.LIGHTNING))
+                .emitter(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.25f)
+                        .count(3 + Math.round(p * 3f))
+                        .speed(0.12f)
+                        .scale(0.6f)
+                        .lifetime(SPARK_LIFE_TICKS)
+                        .ramp(VfxRamp.LIGHTNING))
+                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.14f + p * 0.16f, 5, VfxRamp.LIGHTNING, 2.2f))
+                .heat(Vec3.ZERO, 0.6f + p * 0.5f)
+                .build();
+    }
+
+    public static VfxSpec impact(Vec3 point, float power) {
+        float p = clamp(power);
+        long seed = LightningBoltPath.seedFor(point.x, point.y, point.z);
+        double[] ground = vec(point);
+        // The main stroke falls out of the sky onto the strike point, leaning a little.
+        double[] sky = {point.x + 1.2, point.y + SKY_HEIGHT, point.z - 0.8};
+        double[][] main = LightningBoltPath.stroke(sky, ground, STROKE_SEGMENTS, 1.1, seed);
+        VfxSpec.Builder spec = VfxSpec.builder()
+                .ribbon(new VfxSpec.Ribbon(toPoints(main), 0.45f + p * 0.35f, STROKE_LIFE_TICKS,
+                        VfxRamp.LIGHTNING, 3.2f));
+        // Two forks leaving the stroke at about 40% and 65% of its height, thinner and shorter.
+        for (int fork = 0; fork < 2; fork++) {
+            double[] start = main[fork == 0 ? 6 : 4];
+            double side = fork == 0 ? 1.0 : -1.0;
+            double[] end = {start[0] + 2.5 * side, start[1] - 3.5, start[2] + 2.0 * side};
+            spec.ribbon(new VfxSpec.Ribbon(toPoints(LightningBoltPath.stroke(start, end, 4, 0.5, seed + 1 + fork)),
+                    0.18f, STROKE_LIFE_TICKS - 2, VfxRamp.LIGHTNING, 2.2f));
+        }
+        spec.emitter(VfxSpec.Emitter.sphere(point, 0.2f)
+                        .count(16 + Math.round(p * 16f))
+                        .speed(0.2f)
+                        .scale(1.0f + p * 0.5f)
+                        .lifetime(10)
+                        .ramp(VfxRamp.LIGHTNING))
+                // The flash: a few huge short-lived sprites at the strike.
+                .emitter(VfxSpec.Emitter.point(point)
+                        .radius(0.1f)
+                        .count(3)
+                        .speed(0f)
+                        .scale(3.0f + p * 1.5f)
+                        .lifetime(4)
+                        .ramp(VfxRamp.LIGHTNING))
+                .heat(point, 2.0f + p * 1.5f);
+        return spec.build();
+    }
+
+    public static VfxSpec fizzle(Vec3 point, float power) {
+        float p = clamp(power);
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(point, 0.1f)
+                        .count(6 + Math.round(p * 4f))
+                        .speed(0.1f)
+                        .scale(0.7f)
+                        .lifetime(SPARK_LIFE_TICKS + 2)
+                        .ramp(VfxRamp.LIGHTNING))
+                .build();
+    }
+
+    /** The sustained effect of the redirection stance; every offset is relative to the bender. */
+    public static VfxSpec stance() {
+        Vec3 torso = new Vec3(0, 1.0, 0);
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.ring(torso, new Vec3(0, 1, 0), 0.8f)
+                        .count(4)
+                        .speed(0.03f)
+                        .scale(0.7f)
+                        .lifetime(SPARK_LIFE_TICKS)
+                        .ramp(VfxRamp.LIGHTNING))
+                .emitter(VfxSpec.Emitter.point(torso)
+                        .radius(0.35f)
+                        .count(2)
+                        .speed(0.02f)
+                        .scale(0.9f)
+                        .lifetime(SPARK_LIFE_TICKS)
+                        .ramp(VfxRamp.LIGHTNING))
+                .heat(torso, 0.5f)
+                .build();
+    }
+
+    /** One-shot at the moment the stance is taken; stamped with the variant's id it carries the
+     *  stance's release clip to every viewer. */
+    public static VfxSpec stanceCast(Vec3 center) {
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.ring(center, new Vec3(0, 1, 0), 0.9f)
+                        .count(20)
+                        .speed(0.05f)
+                        .scale(0.9f)
+                        .lifetime(10)
+                        .ramp(VfxRamp.LIGHTNING))
+                .emitter(VfxSpec.Emitter.sphere(center, 0.4f)
+                        .count(10)
+                        .speed(0.1f)
+                        .scale(0.8f)
+                        .lifetime(SPARK_LIFE_TICKS)
+                        .ramp(VfxRamp.LIGHTNING))
+                .heat(center, 0.8f)
+                .build();
+    }
+
+    /** The flash when a strike is turned away: a burst at the bender's chest. */
+    public static VfxSpec absorb(Vec3 center) {
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(center, 0.3f)
+                        .count(24)
+                        .speed(0.25f)
+                        .scale(1.2f)
+                        .lifetime(8)
+                        .ramp(VfxRamp.LIGHTNING))
+                .emitter(VfxSpec.Emitter.point(center)
+                        .count(2)
+                        .speed(0f)
+                        .scale(3.0f)
+                        .lifetime(4)
+                        .ramp(VfxRamp.LIGHTNING))
+                .heat(center, 1.5f)
+                .build();
+    }
+
+    private static List<Vec3> toPoints(double[][] pts) {
+        List<Vec3> out = new ArrayList<>(pts.length);
+        for (double[] p : pts) out.add(new Vec3(p[0], p[1], p[2]));
+        return out;
+    }
+
+    private static double[] vec(Vec3 v) {
+        return new double[] {v.x, v.y, v.z};
+    }
+
+    private static Vec3 unit(Vec3 v) {
+        double len = v.length();
+        if (!(len > 1e-9) || !Double.isFinite(len)) return new Vec3(0, 0, 1);
+        return v.scale(1.0 / len);
+    }
+
+    private static float clamp(float v) {
+        if (Float.isNaN(v)) return 0f;
+        return Math.max(0f, Math.min(1f, v));
+    }
+}
