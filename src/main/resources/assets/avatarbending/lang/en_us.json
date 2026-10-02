@@ -45,5 +45,12 @@
   "ability.avatarbending.fire_whip.desc": "Fire whip / fire lashes. A lash of flame unfurls from your shoulder, burns what it crosses, and grabs the first creature it hurts and drags it to you. Hold to charge a longer reach. Modifier: a barrage of lashes that blankets an area.",
   "ability.avatarbending.fire_whip_barrage": "Fire Whip: Barrage",
   "ability.avatarbending.fire_whip_barrage.desc": "Five lashes fan out at once, blanketing an area. They do not pull.",
-  "entity.avatarbending.fire_whip": "Fire Whip"
+  "entity.avatarbending.fire_whip": "Fire Whip",
+  "ability.avatarbending.flame_shield": "Flame Shield",
+  "ability.avatarbending.flame_shield.desc": "Jeong Jeong's flame shield: crossed forearms, then a circular parry outward. Hold to raise a disc of fire in front of you for longer; it swallows fireballs, knocks arrows aside and burns anything that closes to melee range. Modifier: a wall of flames. Shift (Master): a sphere of fire.",
+  "ability.avatarbending.flame_shield_wall": "Flame Shield: Wall of Flames",
+  "ability.avatarbending.flame_shield_wall.desc": "A wall of fire stands where you place it for ten seconds. It stops projectiles from either side and sets alight anything that touches it.",
+  "ability.avatarbending.flame_shield_sphere": "Flame Shield: Disappearing Fire",
+  "ability.avatarbending.flame_shield_sphere.desc": "Master only. A sphere of fire and smoke closes around you and follows you, masking your escape. It stops projectiles from every side and throws back what touches it.",
+  "entity.avatarbending.flame_shield_construct": "Flame Shield"
 }
