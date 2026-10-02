@@ -6,6 +6,7 @@ import com.avatarbending.ability.fire.MovementRules;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
+import com.avatarbending.entity.fire.FireMovementConstruct;
 import com.avatarbending.entity.fire.FlameChargeConstruct;
 import com.avatarbending.network.AnimationSync;
 import net.minecraft.core.BlockPos;
@@ -116,6 +117,31 @@ public class FlameChargeGameTests {
         helper.assertTrue(dashesOf(helper, caster).size() == 1, "one cast must spawn exactly one dash timer");
         helper.assertTrue(Math.abs((chiBefore - state.chi().get()) - 11f) < 0.001f, "the dash costs 11 chi");
         helper.assertFalse(state.cooldowns().isReady(CHARGE), "the cast starts the cooldown");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // cancelMovementOf finds the owner's running movement timer by owner UUID across the whole level, not
+    // within a spatial radius: a dash timer left 40 blocks from its owner is still cancelled (it would
+    // otherwise keep fighting a newly cast jet over the player's velocity).
+    // Red if FireMovementConstruct.cancelMovementOf goes back to a bounded getEntitiesOfClass search
+    // (the far timer survives).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "flamecharge")
+    public static void cancelMovementOfFindsAFarAwayTimerByOwner(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        helper.assertTrue(cast(caster, adept(), CHARGE, 0f), "setup: the dash must be accepted");
+        List<FlameChargeConstruct> dashes = dashesOf(helper, caster);
+        helper.assertTrue(dashes.size() == 1, "setup: one dash timer");
+        FlameChargeConstruct dash = dashes.get(0);
+        dash.setPos(dash.getX() + 40.0, dash.getY(), dash.getZ()); // well beyond a 32 block search box
+        helper.assertTrue(FireMovementConstruct.hasMovementRunning(caster), "the far timer is still the owner's");
+
+        FireMovementConstruct.cancelMovementOf(caster);
+
+        helper.assertTrue(dash.isRemoved(), "a timer 40 blocks from its owner must still be cancelled");
+        helper.assertFalse(FireMovementConstruct.hasMovementRunning(caster), "and nothing is left running");
         helper.succeed();
     }
 
