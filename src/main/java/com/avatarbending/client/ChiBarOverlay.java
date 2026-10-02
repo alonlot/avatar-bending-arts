@@ -76,6 +76,8 @@ public final class ChiBarOverlay {
                                int screenWidth, int screenHeight) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator() || !VfxConfig.showChiBar()) return;
+        // Creative mode bends for free (no chi spent), so the bar is hidden there like vanilla's hunger bar.
+        if (mc.player.getAbilities().instabuild) return;
         BenderState state = BenderData.of(mc.player).resolve().map(BenderData::state).orElse(null);
         if (state == null || !state.getElement().isBender()) return;
 

@@ -54,7 +54,9 @@ public final class AbilityCaster {
         // A solar eclipse negates fire: the cast is refused outright with nothing spent (scaling the
         // damage to 0 alone would still ignite what the zero-damage hit touches).
         boolean eclipse = ability.element() == Element.FIRE && FireChiSampler.isEclipseNow(player.serverLevel());
-        Refusal refusal = CastRules.check(state, ability, eclipse);
+        // User rule: in creative mode bending costs no chi and has no cooldown.
+        boolean freeCasting = player.getAbilities().instabuild;
+        Refusal refusal = CastRules.check(state, ability, eclipse, freeCasting);
         if (refusal == Refusal.ON_COOLDOWN) {
             return CastResult.onCooldown(ability, state.cooldowns().remaining(ability.id()));
         }
@@ -64,9 +66,10 @@ public final class AbilityCaster {
         float charge = CastRules.effectiveCharge(ability, rawCharge); // 0 for an ability that ignores charge
         float cost = CastRules.chiCost(ability, charge);
         float have = state.chi().get();
-        if (!state.chi().spend(cost)) return CastResult.notEnoughChi(ability, cost, have);
-
-        state.cooldowns().set(ability.id(), ability.cooldownTicks());
+        if (!freeCasting) {
+            if (!state.chi().spend(cost)) return CastResult.notEnoughChi(ability, cost, have);
+            state.cooldowns().set(ability.id(), ability.cooldownTicks());
+        }
         // The cast window (m1): specs the player's emitter sends while execute runs are the cast
         // start; ones a channelled ability sends on later ticks are not.
         AnimationSync.openCast(player);

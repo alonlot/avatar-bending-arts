@@ -155,6 +155,11 @@ public final class KeyHintOverlay {
         casts.put(KeyHintLines.Kind.HOLD, new KeyHintLines.Cast(root.id(), root.chiCost()));
         putVariantCast(casts, KeyHintLines.Kind.MODIFIER, root, AbilityVariant.MODIFIER);
         putVariantCast(casts, KeyHintLines.Kind.SHIFT, root, AbilityVariant.SHIFT);
+        // Creative mode casts free (no chi, no cooldown), so no row is ever greyed out or red there.
+        if (Minecraft.getInstance().player != null
+                && Minecraft.getInstance().player.getAbilities().instabuild) {
+            return lines;
+        }
         return KeyHintLines.withStatus(lines, casts, state.cooldowns()::remaining, state.chi().get());
     }
 

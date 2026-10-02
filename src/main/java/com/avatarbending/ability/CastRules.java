@@ -42,10 +42,20 @@ public final class CastRules {
      * check has passed, so nothing about the refusal order of the other reasons changes.
      */
     public static Refusal check(BenderState state, Ability ability, boolean eclipseActive) {
+        return check(state, ability, eclipseActive, false);
+    }
+
+    /**
+     * As {@link #check(BenderState, Ability, boolean)}; {@code freeCasting} (a creative-mode
+     * player, user rule) skips the cooldown check. Every other rule - learned, equipped, element,
+     * tier, eclipse - still applies, so creative tests the real roster rather than bypassing it.
+     */
+    public static Refusal check(BenderState state, Ability ability, boolean eclipseActive,
+                                boolean freeCasting) {
         if (!state.getElement().isBender()) return Refusal.NOT_A_BENDER;
         if (!state.hasLearned(ability.family())) return Refusal.NOT_LEARNED;
         if (!state.getEquipped().equals(ability.family())) return Refusal.NOT_EQUIPPED;
-        if (!state.cooldowns().isReady(ability.id())) return Refusal.ON_COOLDOWN;
+        if (!freeCasting && !state.cooldowns().isReady(ability.id())) return Refusal.ON_COOLDOWN;
         if (ability.element() != state.getElement()) return Refusal.WRONG_ELEMENT;
         if (!state.getTier().allows(ability.requiredTier())) return Refusal.TIER_TOO_LOW;
         if (eclipseActive && ability.element() == Element.FIRE) return Refusal.ECLIPSE;

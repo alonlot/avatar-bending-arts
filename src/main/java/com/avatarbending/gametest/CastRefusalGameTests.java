@@ -250,4 +250,32 @@ public class CastRefusalGameTests {
         projectilesOf(helper, player).forEach(p -> p.discard());
         helper.succeed();
     }
+
+    // ------------------------------------------------------------------
+    // User rule: in creative mode bending costs no chi and has no cooldown. A creative caster with 3
+    // chi (below the cost) casts Fire Fists twice back to back: both fire, chi stays at 3, and no
+    // cooldown is recorded. Control: the same player back in survival is refused for chi again.
+    // Red if AbilityCaster.cast spends chi or starts the cooldown for a creative player, or if
+    // CastRules still applies the cooldown check to them.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "castrefusal")
+    public static void creativeCastsCostNoChiAndHaveNoCooldown(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer player = caster(helper);
+        BenderState state = stateOf(player);
+        player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+        state.chi().spend(state.chi().get() - 3f);
+
+        helper.assertTrue(castResult(player, state, FIRE_FISTS_ID, 0f).fired(), "creative: the first cast fires with 3 chi");
+        helper.assertTrue(castResult(player, state, FIRE_FISTS_ID, 0f).fired(), "creative: a second cast at once also fires");
+        helper.assertTrue(state.chi().get() == 3f, "creative casts must spend no chi, chi is " + state.chi().get());
+        helper.assertTrue(state.cooldowns().isReady(FIRE_FISTS_ID), "creative casts must start no cooldown");
+        projectilesOf(helper, player).forEach(p -> p.discard());
+
+        player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        CastResult survival = castResult(player, state, FIRE_FISTS_ID, 0f);
+        helper.assertTrue(survival.refusal() == CastRules.Refusal.NOT_ENOUGH_CHI,
+                "control: in survival the same cast is refused for chi, was " + survival.refusal());
+        helper.succeed();
+    }
 }
