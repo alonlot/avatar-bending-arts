@@ -573,6 +573,23 @@ public class FireWorldGameTests {
     }
 
     // ------------------------------------------------------------------
+    // Whole-branch review MINOR-B: the three trial blocks are unbreakable by players, so a wither or the ender
+    // dragon must not be able to eat them either (the chamber's trial would be soft-locked for good).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "fireworld")
+    public static void trialBlocksAreWitherAndDragonImmune(GameTestHelper helper) {
+        for (var block : new net.minecraft.world.level.block.Block[] {
+                FireBlocks.DRAGON_STEP_PLATE.get(), FireBlocks.RISING_PEDESTAL.get(), FireBlocks.AWAKENING_BRAZIER.get()}) {
+            BlockState state = block.defaultBlockState();
+            helper.assertTrue(state.is(net.minecraft.tags.BlockTags.WITHER_IMMUNE),
+                    block + " must be in #minecraft:wither_immune");
+            helper.assertTrue(state.is(net.minecraft.tags.BlockTags.DRAGON_IMMUNE),
+                    block + " must be in #minecraft:dragon_immune");
+        }
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
     // Task 5: the Caldera Town awakening brazier (Fire spec section 3; the ceremony itself is
     // this mod's labelled filling-in). Each test right-clicks the REAL placed block through
     // BlockState#use - the same call ServerPlayerGameMode#useItemOn makes for a real click -
