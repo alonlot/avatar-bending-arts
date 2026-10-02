@@ -59,4 +59,15 @@ class SplineTest {
         assertArrayEquals(new double[]{0,0,0}, s.pointAt(0f), 1e-6);
         assertArrayEquals(new double[]{4,0,0}, s.pointAt(1f), 1e-6);
     }
+
+    @Test
+    void pointAtIntoAnOutArrayMatchesTheAllocatingForm() {
+        Spline s = new Spline(POINTS);
+        double[] out = new double[3];
+        for (int i = 0; i <= 20; i++) {
+            float t = i / 20f;
+            assertSame(out, s.pointAt(t, out));
+            assertArrayEquals(s.pointAt(t), out, 0.0, "t=" + t);
+        }
+    }
 }

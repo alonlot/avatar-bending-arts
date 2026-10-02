@@ -17,6 +17,14 @@ public class Spline {
 
     /** @param t in [0,1], clamped. @return {x,y,z} on the spline. */
     public double[] pointAt(float t) {
+        return pointAt(t, new double[3]);
+    }
+
+    /**
+     * Allocation-free form of {@link #pointAt(float)}: writes {x,y,z} into {@code out} and
+     * returns it (Plan 1D task F4 - ribbons are evaluated every frame).
+     */
+    public double[] pointAt(float t, double[] out) {
         float ct = Math.max(0f, Math.min(1f, t));
         int segments = points.size() - 1;
         float scaled = ct * segments;
@@ -28,11 +36,10 @@ public class Spline {
         double[] p2 = points.get(Math.min(points.size() - 1, i + 1));
         double[] p3 = points.get(Math.min(points.size() - 1, i + 2));
 
-        return new double[] {
-                catmullRom(p0[0], p1[0], p2[0], p3[0], localT),
-                catmullRom(p0[1], p1[1], p2[1], p3[1], localT),
-                catmullRom(p0[2], p1[2], p2[2], p3[2], localT)
-        };
+        out[0] = catmullRom(p0[0], p1[0], p2[0], p3[0], localT);
+        out[1] = catmullRom(p0[1], p1[1], p2[1], p3[1], localT);
+        out[2] = catmullRom(p0[2], p1[2], p2[2], p3[2], localT);
+        return out;
     }
 
     /** Tapers to zero at both ends, near {@code maxWidth} in the middle - a whip has a body and a tip. */

@@ -112,4 +112,15 @@ class RibbonMathTest {
         assertTrue(length(perp) > 0.0);
         assertFalse(Double.isNaN(perp[0]) || Double.isNaN(perp[1]) || Double.isNaN(perp[2]));
     }
+
+    @Test
+    void intoFormWritesTheSameVectorIntoTheCallersBuffer() {
+        double[][] tangents = {{1, 0, 0}, {0, 1, 0}, {0, 0, 2}, {1, 1, 1}, {0, 0, 0}};
+        double[][] toCams = {{0, 0, 5}, {3, 0, 0}, {0, 0, 1}, {-2, 1, 4}, {1, 1, 1}};
+        double[] out = new double[3];
+        for (int i = 0; i < tangents.length; i++) {
+            assertSame(out, RibbonMath.ribbonPerpendicularInto(tangents[i], toCams[i], out));
+            assertArrayEquals(RibbonMath.ribbonPerpendicular(tangents[i], toCams[i]), out, 0.0);
+        }
+    }
 }

@@ -5,9 +5,11 @@
 Writes `src/main/resources/assets/avatarbending/textures/particle/flame_sheet.png` - an 8-frame
 vertical strip, each frame 32x32, for FlameParticleProvider's SpriteSet to step through.
 
-The colour stops here are a hand-mirror of ColorRamp in
-src/main/java/com/avatarbending/primitive/ColorRamp.java. Python cannot import Java, so if one
-changes without the other, this comment is the tripwire: re-check both before committing either.
+GREYSCALE ON PURPOSE (Plan 1D task F3, Plan 1B amendment C): each frame carries only a
+luminance/alpha shape - a bright core fading to a dimmer edge - and no hue. All colour comes from
+the VfxRamp the particle samples at runtime (src/main/java/com/avatarbending/primitive/VfxRamp.java),
+which multiplies this sprite. The sheet used to bake orange in, so the ramp multiplied orange by
+orange and a blue ramp could never render blue.
 """
 
 import math
@@ -25,30 +27,20 @@ FRAME_SIZE = 32
 FRAME_COUNT = 8
 FRAME_TIME_TICKS = 2  # each frame holds for 2 game ticks -> full loop in 16 ticks (0.8s)
 
-# Mirrors ColorRamp.java's FIRE ramp stops: (t, r, g, b, a), t in [0,1] of a frame's own life,
-# used here as a static per-frame recolour rather than the particle's overall lifetime ramp
-# (that ramp is applied by FlameParticle at render time; this is the sprite's own palette).
-COLOR_STOPS = [
-    (0.00, 1.00, 0.95, 0.55),
-    (0.35, 1.00, 0.75, 0.25),
-    (0.70, 0.95, 0.35, 0.08),
-    (1.00, 0.55, 0.12, 0.05),
-]
+# Luminance from the hot core (life_t 0) to the cool edge (life_t 1). White at the core so a ramp
+# colour passes through unchanged there; the edge keeps ~55% so the flame body reads as a gradient
+# rather than a flat disc once the ramp tints it.
+CORE_LUMINANCE = 1.00
+EDGE_LUMINANCE = 0.55
 
 
 def lerp(a, b, f):
     return a + (b - a) * f
 
 
-def color_at(t):
+def luminance_at(t):
     t = max(0.0, min(1.0, t))
-    for (t0, r0, g0, b0), (t1, r1, g1, b1) in zip(COLOR_STOPS, COLOR_STOPS[1:]):
-        if t0 <= t <= t1:
-            span = t1 - t0
-            f = 0.0 if span <= 1e-6 else (t - t0) / span
-            return lerp(r0, r1, f), lerp(g0, g1, f), lerp(b0, b1, f)
-    r, g, b, _ = COLOR_STOPS[-1]
-    return r, g, b
+    return lerp(CORE_LUMINANCE, EDGE_LUMINANCE, t)
 
 
 def render_frame(frame_index):
@@ -77,14 +69,9 @@ def render_frame(frame_index):
                 continue
 
             life_t = min(1.0, radial * 0.9)  # hotter core (low t) to cooler edge (high t)
-            r, g, b = color_at(life_t)
+            lum = int(min(255, luminance_at(life_t) * 255))
             alpha = falloff
-            px[x, y] = (
-                int(min(255, r * 255)),
-                int(min(255, g * 255)),
-                int(min(255, b * 255)),
-                int(min(255, alpha * 255)),
-            )
+            px[x, y] = (lum, lum, lum, int(min(255, alpha * 255)))
     return img
 
 

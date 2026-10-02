@@ -2,6 +2,7 @@
   "key.categories.avatarbending": "Avatar Bending",
   "key.avatarbending.bend": "Bend",
   "key.avatarbending.wheel": "Ability Wheel",
+  "key.avatarbending.modifier": "Ability Modifier (hold on release)",
   "screen.avatarbending.radial": "Choose a technique",
   "item.avatarbending.scroll_fire_fists": "Scroll: Fire Fists",
   "ability.avatarbending.fire_fists": "Fire Fists",
@@ -9,5 +10,9 @@
   "message.avatarbending.already_known": "You already know this technique",
   "message.avatarbending.wrong_element": "This scroll is not for your element",
   "message.avatarbending.tier_too_low": "You are not skilled enough to read this",
-  "message.avatarbending.not_a_bender": "You are not a bender"
+  "message.avatarbending.not_a_bender": "You are not a bender",
+  "death.attack.avatarbending.fire_bending": "%1$s was burned by %2$s's firebending",
+  "death.attack.avatarbending.fire_bending.player": "%1$s was burned by firebending while fighting %2$s",
+  "death.attack.avatarbending.fire_bending.item": "%1$s was burned by %2$s's firebending using %3$s",
+  "entity.avatarbending.fire_projectile": "Fireball"
 }

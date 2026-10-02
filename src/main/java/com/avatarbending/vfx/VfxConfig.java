@@ -1,4 +1,4 @@
-package com.avatarbending.client.vfx;
+package com.avatarbending.vfx;
 
 import com.avatarbending.primitive.VfxQuality;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -9,7 +9,12 @@ import net.minecraftforge.fml.config.ModConfig;
  * Client-side quality setting, persisted to `config/avatarbending-client.toml`. Also owns the
  * Iris/Oculus detection so no other class needs to touch those mod IDs.
  *
- * Detection is by mod id only ({@code ModList.get().isLoaded(...)}), never by referencing Iris
+ * <p>Plan 1D task F3 amendment I: lives in the common {@code com.avatarbending.vfx} package, not
+ * under {@code client}, because the common mod constructor calls {@link #register()} on both
+ * sides. It must never import a client type ({@code ClientBoundaryTest} scans this package); a
+ * CLIENT config spec is registered on a dedicated server too and simply never loads there.
+ *
+ * <p>Detection is by mod id only ({@code ModList.get().isLoaded(...)}), never by referencing Iris
  * or Oculus classes directly - neither is a compile or runtime dependency of this mod.
  */
 public final class VfxConfig {

@@ -352,10 +352,13 @@ bending cues can be built from it by shifting pitch and volume. A non-exhaustive
 | lightning | `entity.lightning_bolt.thunder`, `block.beacon.activate` |
 
 **Tier 2 — layered composites (free).** Two or three vanilla events fired together with
-small pitch offsets and tick delays read as a genuinely new sound. `sounds.json` supports
-`"type": "event"` entries, so a composite can be declared as data rather than code — an
-earth pillar becomes `block.stone.place` at 0.6 pitch under `entity.ravager.step`, and it no
-longer sounds like either one.
+small pitch offsets and tick delays read as a genuinely new sound — an earth pillar becomes
+`block.stone.place` at 0.6 pitch under `entity.ravager.step`, and it no longer sounds like
+either one. **Layering must be done in code:** a `sounds.json` `sounds` list is a weighted
+*random* choice (`WeighedSoundEvents` plays exactly one entry per trigger), so it gives random
+variation, never simultaneous layers. A small helper plays each cue's layers together from a
+per-cue table. *(Corrected 2026-09-18; the original text wrongly said composites could be
+declared as data in `sounds.json`.)*
 
 **Tier 3 — custom ElevenLabs (paid, reserved).** Only for the signature cues no amount of
 vanilla layering can fake. Budget roughly **8-10 clips per element, ~40 total** rather than

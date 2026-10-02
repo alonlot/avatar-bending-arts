@@ -58,6 +58,30 @@ public final class Net {
         CHANNEL.registerMessage(id++, SPlayVfxPacket.class,
                 SPlayVfxPacket::encode, SPlayVfxPacket::decode, SPlayVfxPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        // Plan 1D task F4: sustained-effect START/UPDATE/STOP. Pinned server-to-client for the
+        // same reason as SPlayVfxPacket (its handler reaches client-only rendering code).
+        CHANNEL.registerMessage(id++, SSustainedVfxPacket.class,
+                SSustainedVfxPacket::encode, SSustainedVfxPacket::decode, SSustainedVfxPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        // Plan 1C Task 5. Client-to-server: stamps the server-side charge start (the charge is
+        // never taken from the client) and broadcasts WINDUP.
+        CHANNEL.registerMessage(id++, CBeginChargePacket.class,
+                CBeginChargePacket::encode, CBeginChargePacket::decode, CBeginChargePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        // Plan 1C Task 5. Server-to-client: ClientAnimationHandler touches playerAnimator, which
+        // must never load on a dedicated server - same pattern as SPlayVfxPacket above.
+        CHANNEL.registerMessage(id++, SPlayAnimationPacket.class,
+                SPlayAnimationPacket::encode, SPlayAnimationPacket::decode, SPlayAnimationPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        // Plan 1C Task 6 (ruling P19). Client-to-server: an abandoned hold clears the server's
+        // charge start and broadcasts RECOVER; it can never cast or spend anything.
+        CHANNEL.registerMessage(id++, CCancelChargePacket.class,
+                CCancelChargePacket::encode, CCancelChargePacket::decode, CCancelChargePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {
