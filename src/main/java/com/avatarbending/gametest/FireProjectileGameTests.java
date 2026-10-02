@@ -244,6 +244,36 @@ public class FireProjectileGameTests {
     }
 
     // ------------------------------------------------------------------
+    // Harness guard (milestone review M2): a fireball that misses everything must not fly out of
+    // its own test volume into the next test's. Aimed along +Z with nothing to hit, it would reach
+    // relative z 25 (the next structure starts at z 17); the harness discards it once it leaves
+    // the 12-deep footprint. Goes red if AbilityGameTestSupport.cullStrays does nothing: the
+    // sampled z then climbs to about 23.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty")
+    public static void aStrayFireballIsContainedInItsOwnTestVolume(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        double edgeZ = helper.absoluteVec(new Vec3(0, 0, AbilityGameTestSupport.DEPTH)).z;
+        double[] farthest = {Double.NEGATIVE_INFINITY};
+        int[] samples = {0};
+        helper.onEachTick(() -> projectilesOf(helper, caster).forEach(p -> {
+            farthest[0] = Math.max(farthest[0], p.getZ());
+            samples[0]++;
+        }));
+
+        helper.assertTrue(cast(caster, freshFireState(), FIRE_FISTS_ID, 0f), "setup: the cast must be accepted");
+
+        helper.runAfterDelay(FireFistsCurve.lifeTicks(0f) + 2, () -> {
+            helper.assertTrue(samples[0] >= 3, "setup: the fireball must have been seen flying, samples " + samples[0]);
+            helper.assertTrue(farthest[0] <= edgeZ,
+                    "a fireball must be culled once it leaves the test footprint (z edge " + edgeZ
+                            + ", it reached " + farthest[0] + ")");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
     // Muzzle clipping: a caster pressed against a wall must not spawn the fireball on the far
     // side of it (eye + 0.6 ahead would be inside / past a thin wall). It starts at the eye, so
     // it hits THIS wall: the wall's near side ignites and the husk behind is untouched.

@@ -294,6 +294,7 @@ public class ChargeAuthorityGameTests {
         new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
         BlockPos abs = helper.absolutePos(new BlockPos(laneX, 1, 2));
         player.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0f, 0f);
+        AbilityGameTestSupport.containProjectilesOf(helper, player); // stray fireballs must not reach the next test
 
         BenderState state = state(player);
         state.forceElement(Element.FIRE);

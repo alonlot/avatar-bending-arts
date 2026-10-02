@@ -4,20 +4,27 @@ import com.avatarbending.ability.Abilities;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.server.AbilityCaster;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.lang.reflect.Constructor;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -62,6 +69,58 @@ public final class AbilityGameTestSupport {
     public static final String FIRE_FISTS_ID = "avatarbending:fire_fists";
 
     private AbilityGameTestSupport() {}
+
+    // ------------------------------------------------------------------
+    // Fireball containment (milestone review M2). GameTests of one batch share a level; the
+    // framework lays the structures out 17 blocks apart along +Z (and 5 along +X), so a fireball
+    // that misses everything in its own test (7 of the 9 charge-authority tests, the cooldown /
+    // chi / family casts, ...) flies on into the NEXT test's volume and can hit or ignite
+    // things there - depending on which test lands in which slot. Every player the harness
+    // builds is therefore registered with the footprint of its own test, and a listener below
+    // discards that player's fireballs the moment their X or Z leaves it. X/Z only (Y is not
+    // checked), so the deliberately upward tests (fireballAdvancesByItsSpeedEachTick,
+    // unhitFireballTravelsItsRangeThenFizzles) are unaffected. It is a level-tick listener, not
+    // helper.onEachTick, because a test's own per-tick hooks stop at success while a stray
+    // fireball keeps flying.
+    // ------------------------------------------------------------------
+
+    /** Footprint {minX, maxX, minZ, maxZ} (absolute) of the test each caster belongs to. */
+    private static final Map<UUID, double[]> FOOTPRINTS = new ConcurrentHashMap<>();
+    private static boolean containmentRegistered;
+
+    /**
+     * Confines every fireball {@code player} launches to {@code helper}'s test footprint (the
+     * template's {@value #WIDTH} x {@value #DEPTH} floor area). Called by every player factory in
+     * this class; a test that builds a player by hand must call it too.
+     */
+    public static void containProjectilesOf(GameTestHelper helper, ServerPlayer player) {
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        FOOTPRINTS.put(player.getUUID(), new double[] {
+                origin.getX(), origin.getX() + WIDTH, origin.getZ(), origin.getZ() + DEPTH});
+        synchronized (AbilityGameTestSupport.class) {
+            if (!containmentRegistered) {
+                containmentRegistered = true;
+                MinecraftForge.EVENT_BUS.addListener(AbilityGameTestSupport::cullStrays);
+            }
+        }
+    }
+
+    private static void cullStrays(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
+        if (FOOTPRINTS.isEmpty()) return;
+        for (FireProjectileConstruct fireball
+                : level.getEntities(EntityTypeTest.forClass(FireProjectileConstruct.class), e -> true)) {
+            UUID owner = fireball.ownerId();
+            double[] box = owner == null ? null : FOOTPRINTS.get(owner);
+            if (box != null && isOutsideFootprint(fireball.getX(), fireball.getZ(), box)) {
+                fireball.discard();
+            }
+        }
+    }
+
+    private static boolean isOutsideFootprint(double x, double z, double[] box) {
+        return x < box[0] || x > box[1] || z < box[2] || z > box[3];
+    }
 
     public static void buildFloor(GameTestHelper helper, Block material) {
         for (int x = 0; x < WIDTH; x++) {
@@ -137,7 +196,9 @@ public final class AbilityGameTestSupport {
     public static ServerPlayer newDetachedServerPlayer(GameTestHelper helper) {
         var level = helper.getLevel();
         var profile = new GameProfile(UUID.randomUUID(), "avatarbending-test");
-        return new ServerPlayer(level.getServer(), level, profile);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile);
+        containProjectilesOf(helper, player);
+        return player;
     }
 
     /**
@@ -151,6 +212,7 @@ public final class AbilityGameTestSupport {
         var level = helper.getLevel();
         var profile = new GameProfile(UUID.randomUUID(), "avatarbending-test");
         ServerPlayer player = new ServerPlayer(level.getServer(), level, profile);
+        containProjectilesOf(helper, player);
         // The constructor wires itself onto both sides: it sets player.connection to itself
         // and calls connection.setListener(this), which is what lets a later
         // NetworkEvent.Context.getSender() (see fakeContext) find this player again.
