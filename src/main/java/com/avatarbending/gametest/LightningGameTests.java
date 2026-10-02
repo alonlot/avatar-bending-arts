@@ -78,10 +78,10 @@ public class LightningGameTests {
     }
 
     private static List<LightningBoltConstruct> boltsOf(GameTestHelper helper, ServerPlayer owner) {
+        // Level-wide by owner UUID: the shared projectilesOf box is too short for a bolt flying 32+ blocks up.
         List<LightningBoltConstruct> out = new ArrayList<>();
-        for (var p : projectilesOf(helper, owner)) {
-            if (p instanceof LightningBoltConstruct bolt) out.add(bolt);
-        }
+        helper.getLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(LightningBoltConstruct.class),
+                b -> owner.getUUID().equals(b.ownerId())).forEach(out::add);
         return out;
     }
 
@@ -303,9 +303,20 @@ public class LightningGameTests {
                 previous = y;
                 highest = Math.max(highest, y);
             }
-            helper.assertTrue(highest - startY >= LightningCurve.TAP_RANGE - LightningCurve.SPEED - 1e-6,
-                    "the bolt must fly its range, climbed " + (highest - startY));
-            helper.assertTrue(highest - startY <= LightningCurve.TAP_RANGE + 1e-6,
+            // The GameTest world has real terrain overhead (deepslate about 28 blocks above the test floor): a
+            // bolt aimed straight up is stopped by it like by any wall, so the expected climb is whichever of
+            // the tap range and the distance to the first solid block overhead is smaller.
+            var up = helper.getLevel().clip(new net.minecraft.world.level.ClipContext(
+                    new net.minecraft.world.phys.Vec3(caster.getX(), startY, caster.getZ()),
+                    new net.minecraft.world.phys.Vec3(caster.getX(), startY + LightningCurve.TAP_RANGE, caster.getZ()),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, caster));
+            double headroom = up.getType() == net.minecraft.world.phys.HitResult.Type.MISS
+                    ? LightningCurve.TAP_RANGE : up.getLocation().y - startY;
+            double expectedClimb = Math.min(LightningCurve.TAP_RANGE, headroom);
+            helper.assertTrue(highest - startY >= expectedClimb - LightningCurve.SPEED - 1e-6,
+                    "the bolt must fly its range (or to the build height), climbed " + (highest - startY));
+            helper.assertTrue(highest - startY <= expectedClimb + 1e-6,
                     "and no further than its range, climbed " + (highest - startY));
             helper.assertTrue(boltsOf(helper, caster).isEmpty(), "the spent bolt must be gone");
             helper.succeed();

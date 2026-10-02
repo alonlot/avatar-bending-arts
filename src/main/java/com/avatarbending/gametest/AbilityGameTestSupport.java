@@ -133,6 +133,21 @@ public final class AbilityGameTestSupport {
     public static void buildFloor(GameTestHelper helper, Block material) {
         // Entities left in this slot by an earlier batch's test (batches reuse the same grid
         // origin) would stand in the way of this test's fireballs: clear them first.
+        // Blocks left in this slot by an earlier batch's test (same reason): clear the volume to air with no
+        // neighbour updates and no drops, so nothing pops an item later. The floor is rebuilt below.
+        for (int x = 0; x < WIDTH; x++) {
+            for (int y = 0; y < 8; y++) {
+                for (int z = 0; z < DEPTH; z++) {
+                    BlockPos p = helper.absolutePos(new BlockPos(x, y, z));
+                    if (!helper.getLevel().getBlockState(p).isAir()) {
+                        helper.getLevel().setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                                net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                                        | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE
+                                        | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
+                    }
+                }
+            }
+        }
         // discard(), NOT kill(): killing a leftover husk drops rotten flesh into this test's volume.
         helper.getLevel().getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO),
                         helper.absolutePos(new BlockPos(WIDTH, 8, DEPTH))).inflate(1.0),
