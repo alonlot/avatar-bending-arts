@@ -4,6 +4,7 @@ import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.ServerAbility;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,9 +52,9 @@ public class FireFists implements ServerAbility {
         ServerPlayer player = ctx.player();
         float charge = FireFistsCurve.clamp(ctx.charge());
 
-        // Master tier throws blue fire (R-C). FirePassives.blueFireUnlocked arrives with plan
-        // Task 3; until then the tier check is the whole rule.
-        VfxRamp ramp = ctx.state().getTier() == MasteryTier.MASTER ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
+        // Master tier throws blue fire (R-C): the same FirePassives rule that adds its damage bonus.
+        VfxRamp ramp = FirePassives.blueFireUnlocked(ctx.state().getTier())
+                ? VfxRamp.BLUE_FIRE : VfxRamp.FIRE;
 
         var params = new FireProjectileConstruct.Params(
                 player.getLookAngle(),
