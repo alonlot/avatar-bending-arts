@@ -165,4 +165,44 @@ class FireStreamCurveTest {
         assertFalse(hit, "a straight missile misses a target two blocks off its line");
         assertTrue(ticksToReach(2, 7) > 0, "while the steered missile reaches that same target");
     }
+
+    // ---- creatures behind the caster (review fix): the sweep starts at the muzzle and skips them ----
+
+    @Test
+    void theSweepStartsAheadOfTheEyeButNeverBeyondTheJetsEnd() {
+        assertEquals(FireStreamCurve.SWEEP_START, FireStreamCurve.sweepStart(10.0), EPS);
+        assertTrue(FireStreamCurve.SWEEP_START > 0.0, "the sweep must not start at the eye");
+        assertEquals(0.1, FireStreamCurve.sweepStart(0.1), EPS, "a wall nearer than the muzzle caps it");
+        assertEquals(0.0, FireStreamCurve.sweepStart(-1.0), EPS);
+        assertEquals(0.0, FireStreamCurve.sweepStart(Double.NaN), EPS);
+    }
+
+    @Test
+    void aTorrentThatSweptFromTheEyeReachedBackToACreatureBehindTheCasterButTheMuzzleSweepDoesNot() {
+        // Eye at the origin, look +Z, full-charge half-width. A husk (0.6 wide) whose centre is 0.9
+        // behind the eye: its box z in [-1.2, -0.6], inflated by the torrent radius it reaches z +0.2.
+        float radius = FireStreamCurve.radius(1f);
+        double z0 = -0.9 - 0.3 - radius, z1 = -0.9 + 0.3 + radius;
+        double entryFromEye = ProjectileMath.segmentBoxEntry(0, 0, 0, 0, 0, 14,
+                -0.3 - radius, -1, z0, 0.3 + radius, 1, z1);
+        assertTrue(entryFromEye >= 0, "the bug: a sweep from the eye starts inside the inflated box (t = 0)");
+        double start = FireStreamCurve.sweepStart(14.0);
+        double entryFromMuzzle = ProjectileMath.segmentBoxEntry(0, 0, start, 0, 0, 14,
+                -0.3 - radius, -1, z0, 0.3 + radius, 1, z1);
+        assertEquals(ProjectileMath.MISS, entryFromMuzzle, 0.0, "a sweep from the muzzle never reaches it");
+        assertFalse(FireStreamCurve.isAhead(0, -0.65, -0.9, 0, 0, 1), "and its centre is behind the caster");
+    }
+
+    @Test
+    void aCreatureIsAheadWhenItsCentreIsInFrontOrExactlyBesideTheCaster() {
+        assertTrue(FireStreamCurve.isAhead(0, 0, 5, 0, 0, 1));
+        assertTrue(FireStreamCurve.isAhead(2, 0, 0, 0, 0, 1), "exactly beside (dot 0) counts as ahead");
+        assertFalse(FireStreamCurve.isAhead(0, 0, -0.01, 0, 0, 1));
+        assertFalse(FireStreamCurve.isAhead(3, 0, -4, 0, 0, 1));
+        // A tilted look: straight below a caster who looks down is ahead, straight above is behind.
+        double s = Math.sqrt(0.5);
+        assertTrue(FireStreamCurve.isAhead(0, -2, 0, 0, -s, s));
+        assertFalse(FireStreamCurve.isAhead(0, 2, 0, 0, -s, s));
+        assertFalse(FireStreamCurve.isAhead(Double.NaN, 0, 0, 0, 0, 1));
+    }
 }

@@ -123,9 +123,13 @@ public class FireStream implements ServerAbility {
         BlockHitResult block = Targeting.raycastBlock(player, range);
         boolean hitBlock = block.getType() == HitResult.Type.BLOCK;
         Vec3 reach = block.getLocation(); // the block face, or the range end on a miss
+        Vec3 look = player.getLookAngle();
 
-        // --- creatures: swept test of the jet against every candidate's inflated box ---
-        List<Hit> hits = struckCreatures(level, player, eye, reach, FireStreamCurve.radius(charge));
+        // --- creatures: swept test of the jet against every candidate's inflated box. The sweep
+        // starts at the muzzle, not the eye, and skips creatures behind the caster (see
+        // FireStreamCurve.SWEEP_START): a torrent's wide box must not strike what is behind you. ---
+        Vec3 sweepFrom = eye.add(look.scale(FireStreamCurve.sweepStart(eye.distanceTo(reach))));
+        List<Hit> hits = struckCreatures(level, player, eye, look, sweepFrom, reach, FireStreamCurve.radius(charge));
         double[] entries = new double[hits.size()];
         for (int i = 0; i < entries.length; i++) entries[i] = hits.get(i).t;
         int[] chosen = FireStreamCurve.nearestHits(entries, FireStreamCurve.maxTargets(charge));
@@ -145,7 +149,7 @@ public class FireStream implements ServerAbility {
         boolean struckCreature = chosen.length > 0;
         if (full) stopT = hits.get(chosen[chosen.length - 1]).t; // the jet stops at its last target
 
-        Vec3 end = eye.add(reach.subtract(eye).scale(stopT));
+        Vec3 end = sweepFrom.add(reach.subtract(sweepFrom).scale(stopT)); // stopT is along sweepFrom -> reach
         boolean reachedBlock = hitBlock && stopT >= 1.0;
 
         // --- blocks: the impact first (so the cap never starves it), then the path ---
@@ -157,7 +161,6 @@ public class FireStream implements ServerAbility {
         igniteAlongPath(level, player, eye, end, reachedBlock ? block.getDirection() : Direction.UP, budget);
 
         // --- effects ---
-        Vec3 look = player.getLookAngle();
         Vec3 muzzle = eye.add(look.scale(MUZZLE_AHEAD)).add(0, -MUZZLE_BELOW, 0);
         ctx.vfx().play(FireStreamVfx.beam(muzzle, end, ramp, charge, reachedBlock || struckCreature));
         playCue(level, player, charge);
@@ -170,10 +173,11 @@ public class FireStream implements ServerAbility {
      * Every living creature the segment {@code from -> to} crosses once each box is inflated by
      * {@code radius}. Same exclusions as the fireball: the caster (and what they ride), the dead,
      * spectators, other constructs and anything that cannot be picked; a multi-part creature (the
-     * Ender Dragon) counts once, through its nearest part.
+     * Ender Dragon) counts once, through its nearest part. A creature whose centre is behind the
+     * caster ({@link FireStreamCurve#isAhead}, relative to {@code eye} and {@code look}) is skipped.
      */
-    private static List<Hit> struckCreatures(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 to,
-                                             float radius) {
+    private static List<Hit> struckCreatures(ServerLevel level, ServerPlayer player, Vec3 eye, Vec3 look,
+                                             Vec3 from, Vec3 to, float radius) {
         Map<Entity, Double> nearest = new LinkedHashMap<>();
         AABB search = new AABB(from, to).inflate(radius + 0.5);
         for (Entity candidate : level.getEntities(player, search, e -> true)) {
@@ -182,6 +186,9 @@ public class FireStream implements ServerAbility {
             if (!root.isAlive() || root.isSpectator() || root == player) continue;
             if (!(candidate instanceof PartEntity<?>) && !candidate.isPickable()) continue;
             if (root == player.getRootVehicle() || player.isPassengerOfSameVehicle(root)) continue;
+            Vec3 centre = candidate.getBoundingBox().getCenter();
+            if (!FireStreamCurve.isAhead(centre.x - eye.x, centre.y - eye.y, centre.z - eye.z,
+                    look.x, look.y, look.z)) continue;
             AABB box = candidate.getBoundingBox().inflate(radius);
             double t = ProjectileMath.segmentBoxEntry(from.x, from.y, from.z, to.x, to.y, to.z,
                     box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);

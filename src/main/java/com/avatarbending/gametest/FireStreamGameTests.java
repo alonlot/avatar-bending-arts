@@ -234,6 +234,33 @@ public class FireStreamGameTests {
     }
 
     // ------------------------------------------------------------------
+    // A full-charge torrent is 0.8 wider than a husk on every side, so a creature standing right
+    // behind the caster (centre 0.9 behind the eye, box reaching back 1.2) used to be inside the
+    // sweep at t = 0 and was burned. Caster (4,1,6) facing +Z, one husk 0.9 behind, one 4 ahead.
+    // Red if FireStream.struckCreatures sweeps from the eye (FireStreamCurve.SWEEP_START = 0) AND
+    // drops the isAhead dot-product filter: the husk behind is then hurt. (Either fix alone is
+    // enough to spare it; the unit tests in FireStreamCurveTest pin each separately.)
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "firestream")
+    public static void aTorrentDoesNotBurnACreatureStandingBehindTheCaster(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        backstop(helper);
+        ServerPlayer caster = spawnCaster(helper, 4, 1, 6, 0f, 0f);
+        LivingEntity ahead = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 1, 9));
+        LivingEntity behind = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 1, 5));
+        Vec3 where = helper.absoluteVec(new Vec3(4.5, 1.0, 5.6)); // centre 0.9 behind the caster (z 6.5)
+        behind.moveTo(where.x, where.y, where.z);
+        float aheadStart = ahead.getHealth(), behindStart = behind.getHealth();
+
+        helper.assertTrue(cast(caster, streamState(), STREAM, 1f), "the full-charge cast must be accepted");
+
+        helper.assertTrue(ahead.getHealth() < aheadStart, "the husk in front must be hurt");
+        helper.assertTrue(behind.getHealth() == behindStart, "the husk behind the caster must not be hurt");
+        helper.assertFalse(behind.isOnFire(), "the husk behind the caster must not be set alight");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
     // The block cap: a jet skimming down onto the floor lights the floor at the impact and along
     // the path. A tap may light exactly 3 positions, a full charge more (up to the plan's 6).
     // Red if the budget is not applied (tap lights more than 3) or the cap does not rise with

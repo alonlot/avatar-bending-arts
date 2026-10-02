@@ -38,6 +38,12 @@ public final class FireStreamCurve {
     public static final int CHARGED_BLOCK_CAP = 6;
     /** Distance between the points along the jet where it tries to light a block. */
     public static final double IGNITE_SPACING = 1.0;
+    /**
+     * How far ahead of the eye (along the look vector) the creature sweep starts: a creature at or
+     * behind the caster is never struck. Without it a torrent's wide box (0.8 on every side) reached
+     * back past the eye and struck a creature standing behind the caster at t = 0.
+     */
+    public static final double SWEEP_START = 0.3;
 
     // ---- the tracking variant ----
     /** How far off the look vector (a cone half-angle, degrees) a target may be and still be locked. */
@@ -116,6 +122,25 @@ public final class FireStreamCurve {
         double[] out = new double[n];
         for (int i = 0; i < n; i++) out[i] = spacing * (i + 1);
         return out;
+    }
+
+    /**
+     * Distance from the eye at which the creature sweep starts: {@link #SWEEP_START}, but never
+     * beyond the jet's own end ({@code distanceToReach}, a wall right in front of the face); 0 for a
+     * negative or NaN distance.
+     */
+    public static double sweepStart(double distanceToReach) {
+        if (!(distanceToReach > 0.0)) return 0.0;
+        return Math.min(SWEEP_START, distanceToReach);
+    }
+
+    /**
+     * Whether a creature whose centre is {@code (dx, dy, dz)} from the eye is in front of the caster
+     * (or exactly beside them): the dot product with the look vector {@code (lx, ly, lz)} is not
+     * negative. A creature behind the caster is never struck; NaN is "not ahead".
+     */
+    public static boolean isAhead(double dx, double dy, double dz, double lx, double ly, double lz) {
+        return dx * lx + dy * ly + dz * lz >= 0.0; // false for NaN
     }
 
     /** Ticks the missile may live: its flight time at {@link #TRACK_SPEED} plus a margin. */
