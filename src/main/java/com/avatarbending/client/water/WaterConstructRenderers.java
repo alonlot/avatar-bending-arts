@@ -1,0 +1,19 @@
+package com.avatarbending.client.water;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.registry.WaterEntities;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Renderers for every water construct (one line per construct type; Tasks 8-16 append). */
+@Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class WaterConstructRenderers {
+    private WaterConstructRenderers() {}
+
+    @SubscribeEvent
+    public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(WaterEntities.WATER_MASS.get(), WaterConstructRenderer::new);
+    }
+}

@@ -30,5 +30,6 @@
   "entity.avatarbending.fire_projectile": "Fireball",
   "death.attack.avatarbending.water_bending": "%1$s was struck down by %2$s's waterbending",
   "death.attack.avatarbending.water_bending.player": "%1$s was struck down by waterbending while fighting %2$s",
-  "death.attack.avatarbending.water_bending.item": "%1$s was struck down by %2$s's waterbending using %3$s"
+  "death.attack.avatarbending.water_bending.item": "%1$s was struck down by %2$s's waterbending using %3$s",
+  "entity.avatarbending.water_mass": "Water Mass"
 }
