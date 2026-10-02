@@ -35,6 +35,11 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>every entity type in {@code FireEntities} has {@code entity.avatarbending.<id>}, and every
  *       item in {@code ModItems} has {@code item.avatarbending.<id>} (read from the registration
  *       statements in the source, because the {@code DeferredRegister}s need a running game);</li>
+ *   <li>no {@code entity.avatarbending.*} / {@code item.avatarbending.*} key is stale. "Registered"
+ *       means a {@code register("name", ...)} call in ANY file under {@code registry/} (other plans
+ *       register their entities and items in their own element classes: water's mass entity, air's
+ *       prayer beads, fire-world's sunstone...), and the sub-keys {@code .lore}, {@code .desc},
+ *       {@code .description} and {@code .tooltip} belong to their base name.</li>
  *   <li>the custom damage type's death messages exist.</li>
  * </ul>
  */
@@ -43,6 +48,9 @@ class AbilityLangTest {
     private static final String PREFIX_ABILITY = "ability.avatarbending.";
     private static final Path LANG = Paths.get("src", "main", "resources", "assets", "avatarbending",
             "lang", "en_us.json");
+    private static final Path REGISTRY_DIR = Paths.get("src", "main", "java", "com", "avatarbending", "registry");
+    /** Sub-keys that hang off an item/entity name (tooltip lines etc.) and are not names of their own. */
+    private static final List<String> SUB_KEY_SUFFIXES = List.of(".lore", ".desc", ".description", ".tooltip");
     private static final Path ENTITIES_SRC = Paths.get("src", "main", "java", "com", "avatarbending",
             "registry", "FireEntities.java");
     private static final Path ITEMS_SRC = Paths.get("src", "main", "java", "com", "avatarbending",
@@ -86,6 +94,46 @@ class AbilityLangTest {
             assertTrue(names.add(m.group(1)), "registered twice in " + source + ": " + m.group(1));
         }
         return names;
+    }
+
+    /**
+     * Every name registered by a {@code <anything>.register("name"} (or {@code registerFoo("name"}) call in every {@code registry/*.java}
+     * file: entities, items, particles, blocks, whichever plan owns the file. Duplicates across files are
+     * allowed here (an item and its entity may share a name); duplicate LANG keys are checked elsewhere.
+     */
+    private static Set<String> allRegisteredNames(Path registryDir) throws IOException {
+        Pattern call = Pattern.compile("\\bregister\\w*\\s*\\(\\s*\"([a-z0-9_]+)\"");
+        Set<String> names = new TreeSet<>();
+        try (var files = Files.list(registryDir)) {
+            for (Path source : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                Matcher m = call.matcher(Files.readString(source, StandardCharsets.UTF_8));
+                while (m.find()) names.add(m.group(1));
+            }
+        }
+        return names;
+    }
+
+    /** The base name of an entity/item key tail: {@code prayer_beads.lore} and {@code prayer_beads} both give {@code prayer_beads}. */
+    private static String baseName(String tail) {
+        for (String suffix : SUB_KEY_SUFFIXES) {
+            if (tail.endsWith(suffix) && tail.length() > suffix.length()) {
+                return tail.substring(0, tail.length() - suffix.length());
+            }
+        }
+        return tail;
+    }
+
+    /** The lang keys that name no registered entity/item, given the registered names. Pure, so the proofs can feed it ghosts. */
+    static List<String> staleEntityOrItemKeys(Iterable<String> langKeys, Set<String> registered) {
+        List<String> stale = new ArrayList<>();
+        for (String key : langKeys) {
+            for (String prefix : new String[] {"entity.avatarbending.", "item.avatarbending."}) {
+                if (key.startsWith(prefix) && !registered.contains(baseName(key.substring(prefix.length())))) {
+                    stale.add(key);
+                }
+            }
+        }
+        return stale;
     }
 
     // ------------------------------------------------------------------ the file itself
@@ -173,26 +221,34 @@ class AbilityLangTest {
     @Test
     void everyRegisteredItemHasAName() throws IOException {
         Set<String> registered = registrationNames(ITEMS_SRC, "ITEMS\\.register");
-        assertEquals(EXPECTED_ITEMS, registered,
-                "ModItems registers different items than this test knows (Plan 1E adds scrolls: add their "
-                        + "item.avatarbending.<id> lang keys and their ids to EXPECTED_ITEMS)");
+        assertTrue(registered.containsAll(EXPECTED_ITEMS),
+                "ModItems no longer registers the fire items this test knows: " + EXPECTED_ITEMS
+                        + " (registered: " + registered + ")");
+        // ModItems is shared: other plans append their own items (scrolls, prayer beads, ...). Each needs
+        // its name; the set itself is deliberately not pinned here, or every merge would break this test.
         for (String id : registered) assertKey("item.avatarbending." + id);
     }
 
     @Test
     void noEntityOrItemKeyIsStale() throws IOException {
-        Set<String> entities = registrationNames(ENTITIES_SRC, "ENTITY_TYPES\\.register");
-        Set<String> items = registrationNames(ITEMS_SRC, "ITEMS\\.register");
-        List<String> stale = new ArrayList<>();
-        for (String key : lang.keySet()) {
-            if (key.startsWith("entity.avatarbending.") && !entities.contains(key.substring("entity.avatarbending.".length()))) {
-                stale.add(key);
-            }
-            if (key.startsWith("item.avatarbending.") && !items.contains(key.substring("item.avatarbending.".length()))) {
-                stale.add(key);
-            }
-        }
-        assertTrue(stale.isEmpty(), "entity/item keys with no registration: " + stale);
+        Set<String> registered = allRegisteredNames(REGISTRY_DIR);
+        // Positive control: the scan must really see the registries (an empty set would call every key stale).
+        assertTrue(registered.containsAll(EXPECTED_ENTITIES) && registered.containsAll(EXPECTED_ITEMS),
+                "the registry scan lost the fire entities/items: " + registered);
+        List<String> stale = staleEntityOrItemKeys(lang.keySet(), registered);
+        assertTrue(stale.isEmpty(), "entity/item keys with no registration in any registry/*.java: " + stale);
+    }
+
+    /** Fail-first proof of the check itself: a ghost entity, a ghost item and a ghost lore key are stale; real sub-keys are not. */
+    @Test
+    void theStaleKeyCheckCatchesGhostsAndAcceptsSubKeys() {
+        Set<String> registered = Set.of("fire_projectile", "prayer_beads");
+        List<String> keys = List.of("entity.avatarbending.fire_projectile", "entity.avatarbending.ghost",
+                "item.avatarbending.prayer_beads", "item.avatarbending.prayer_beads.lore",
+                "item.avatarbending.prayer_beads.tooltip", "item.avatarbending.phantom.lore",
+                "item.avatarbending.phantom", "ability.avatarbending.whatever");
+        assertEquals(List.of("entity.avatarbending.ghost", "item.avatarbending.phantom.lore",
+                "item.avatarbending.phantom"), staleEntityOrItemKeys(keys, registered));
     }
 
     // ------------------------------------------------------------------ damage messages and UI strings
