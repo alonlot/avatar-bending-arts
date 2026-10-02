@@ -10,6 +10,10 @@ import com.avatarbending.entity.fire.FireballVolleyConstruct;
 
     /**
 import com.avatarbending.entity.fire.FlameShieldConstruct;
+
+    /**
+import com.avatarbending.entity.fire.FlameChargeConstruct;
+import com.avatarbending.entity.fire.JetPropulsionConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -132,6 +136,35 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(1)
                             .build("flame_shield_construct"));
+
+    /**
+     * {@code avatarbending:flame_charge_construct}: the invisible timer of a Flame Charge dash
+     * (Task 14). It follows its caster (the dash moves the caster every tick), is not saved, and
+     * only needs viewers to receive its construct-emitter effects, so it is tracked out to 4
+     * chunks like the other fire constructs.
+     */
+    public static final RegistryObject<EntityType<FlameChargeConstruct>> FLAME_CHARGE_CONSTRUCT =
+            ENTITY_TYPES.register("flame_charge_construct", () ->
+                    EntityType.Builder.<FlameChargeConstruct>of(FlameChargeConstruct::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("flame_charge_construct"));
+
+    /**
+     * {@code avatarbending:jet_propulsion_construct}: the invisible timer of a Jet Propulsion
+     * flight, air walk or wall run (Task 14). Follows its caster, not saved, tracked like the
+     * other fire constructs.
+     */
+    public static final RegistryObject<EntityType<JetPropulsionConstruct>> JET_PROPULSION_CONSTRUCT =
+            ENTITY_TYPES.register("jet_propulsion_construct", () ->
+                    EntityType.Builder.<JetPropulsionConstruct>of(JetPropulsionConstruct::new, MobCategory.MISC)
+                            .sized(0.3f, 0.3f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(1)
+                            .build("jet_propulsion_construct"));
 
     private FireEntities() {}
 

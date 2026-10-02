@@ -1,0 +1,48 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "flame_charge_windup": {
+      "animation_length": 0.3,
+      "loop": false,
+      "bones": {
+        "right_arm": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeOutQuad" },
+            "0.3": { "vector": [65, 0, 12] }
+          }
+        },
+        "left_arm": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeOutQuad" },
+            "0.3": { "vector": [65, 0, -12] }
+          }
+        },
+        "torso": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeInOutQuad" },
+            "0.3": { "vector": [28, 0, 0] }
+          }
+        },
+        "right_leg": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeOutQuad" },
+            "0.3": { "vector": [38, 0, 0] }
+          }
+        },
+        "left_leg": {
+          "rotation": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeOutQuad" },
+            "0.3": { "vector": [-38, 0, 0] }
+          }
+        },
+        "body": {
+          "position": {
+            "0.0": { "vector": [0, 0, 0], "easing": "easeInOutQuad" },
+            "0.3": { "vector": [0, -3, 0] }
+          }
+        }
+      }
+    }
+  },
+  "geckolib_format_version": 2
+}

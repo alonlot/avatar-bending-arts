@@ -26,5 +26,7 @@ public final class FireAbilities {
         FireWhip.register(registry, animations);
         FlameShield.register(registry, animations);
         LegForms.register(registry, animations);
+        FlameCharge.register(registry, animations);
+        JetPropulsion.register(registry, animations);
     }
 }
