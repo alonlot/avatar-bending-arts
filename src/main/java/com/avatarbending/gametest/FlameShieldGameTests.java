@@ -10,6 +10,7 @@ import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.entity.fire.FlameShieldConstruct;
+import com.avatarbending.entity.fire.LightningBoltConstruct;
 import com.avatarbending.network.AnimationSync;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
@@ -260,6 +261,35 @@ public class FlameShieldGameTests {
             helper.assertTrue(shieldsOf(helper, defender).size() == 1, "the shield itself is not used up by a fireball");
             shieldsOf(helper, defender).forEach(s -> s.discard());
             helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // The Master ultimate is NOT swallowed: the same geometry as discAbsorbsAnotherBendersFireball, but the
+    // attacker's projectile is a LightningBoltConstruct. The disc is up, the bolt flies -Z through it and
+    // hurts the husk standing behind the disc; the shield is not used up either.
+    // Red if FlameShieldConstruct.absorbsConstruct stops excluding LightningBoltConstruct (the disc eats
+    // the bolt: the husk is unhurt and the bolt is removed without reaching it).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "flameshield")
+    public static void discDoesNotAbsorbALightningBolt(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer defender = spawnCaster(helper, 8, 1, 3, 0f, 0f);
+        ServerPlayer attacker = spawnCaster(helper, 8, 1, 10, 180f, 0f);
+        LivingEntity target = husk(helper, 8, 2);
+        float start = target.getHealth();
+        helper.assertTrue(cast(defender, adept(), ROOT, 0f), "setup: the shield must be accepted");
+
+        FireProjectileConstruct.Params params = new FireProjectileConstruct.Params(new Vec3(0, 0, -1), 2.5, 30.0,
+                0.5f, 4f, 2, 0, 0, VfxRamp.LIGHTNING, 0.5f);
+        LightningBoltConstruct bolt = LightningBoltConstruct.strike(attacker, new ResourceLocation("avatarbending:lightning"),
+                params, 30);
+        helper.assertTrue(projectilesOf(helper, attacker).size() == 1, "setup: the bolt must be in flight");
+
+        helper.succeedWhen(() -> {
+            helper.assertTrue(target.getHealth() < start,
+                    "the bolt must pass the Adept's shield and hurt the husk behind it (bolt removed: " + bolt.isRemoved() + ")");
+            shieldsOf(helper, defender).forEach(s -> s.discard());
         });
     }
 

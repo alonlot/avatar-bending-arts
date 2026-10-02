@@ -70,7 +70,9 @@ import java.util.List;
  *       projectile of ANOTHER bender ({@link FireProjectileConstruct}: Fire Fists' fireball, Fireball
  *       Barrage, Fire Stream's tracking missile, Fire Blade's disc) and every vanilla
  *       {@link AbstractHurtingProjectile} (ghast and blaze fireballs, wither skulls, dragon
- *       fireballs) and {@link ShulkerBullet}. Fire into fire: the shield eats it. It is NOT sent
+ *       fireballs) and {@link ShulkerBullet}. Fire into fire: the shield eats it. The ONE exception
+ *       is {@link LightningBoltConstruct} (Lightning, the Master ultimate): the bolt passes through a
+ *       shield untouched - see {@link #absorbsConstruct}. A swallowed fireball is NOT sent
  *       back at the attacker - that "catch incoming fire and send it back" is the Master gate's
  *       flame redirection, which is another feature and is deliberately not reproduced here.</li>
  *   <li><b>Deflected</b> (knocked away): every other vanilla {@link Projectile} - arrows, tridents,
@@ -230,7 +232,7 @@ public class FlameShieldConstruct extends BendingConstruct {
 
         // Another bender's fire-bending projectiles (the construct kind): absorbed.
         for (FireProjectileConstruct fire : level.getEntitiesOfClass(FireProjectileConstruct.class, box,
-                p -> p.isAlive() && !sameOwner(p.ownerId()))) {
+                p -> p.isAlive() && !sameOwner(p.ownerId()) && absorbsConstruct(p))) {
             if (budget <= 0) return;
             FireProjectileConstruct.Params params = fire.params();
             if (params == null) continue;
@@ -275,6 +277,17 @@ public class FlameShieldConstruct extends BendingConstruct {
         if (!p.isAlive() || p instanceof FishingHook) return false;
         Entity thrower = p.getOwner();
         return thrower == null || !isOwner(thrower);
+    }
+
+    /**
+     * Whether another bender's fire-bending construct is swallowed by a shield. Everything is
+     * except {@link LightningBoltConstruct}: the Master ultimate (Fire spec ability 13) must not be
+     * stopped by an Adept's shield (labelled ruling, final review: a tier-3 ability must not be
+     * countered by a tier-2 one). The bolt flies through and hits whatever is behind; the Master's
+     * redirection stance is the intended answer to it.
+     */
+    static boolean absorbsConstruct(FireProjectileConstruct p) {
+        return !(p instanceof LightningBoltConstruct);
     }
 
     /** Fire and energy projectiles are swallowed; everything else is knocked away. */
