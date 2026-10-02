@@ -54,7 +54,7 @@ public class ChargeAuthorityGameTests {
     private ChargeAuthorityGameTests() {}
 
     // (a) A cheat client claims charge 1.0 with no begin: base damage, base chi.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "chargeauthority")
     public static void cheatReleaseWithoutBeginDealsBaseDamageAndCostsBaseChi(GameTestHelper helper) {
         floor(helper);
         ServerPlayer cheat = caster(helper, 2);
@@ -77,7 +77,7 @@ public class ChargeAuthorityGameTests {
     }
 
     // (b) An honest hold: begin, wait >= MAX_CHARGE_TICKS server ticks, release claiming 0.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "chargeauthority")
     public static void honestHoldDealsChargedDamageAndCostsDoubleChi(GameTestHelper helper) {
         floor(helper);
         ServerPlayer holder = caster(helper, 2);
@@ -102,7 +102,7 @@ public class ChargeAuthorityGameTests {
     }
 
     // (c) A start for ability A never charges a release of ability B.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "chargeauthority")
     public static void beginForOneAbilityDoesNotChargeAnother(GameTestHelper helper) {
         floor(helper);
         ServerPlayer realBegin = caster(helper, 2);
@@ -130,7 +130,7 @@ public class ChargeAuthorityGameTests {
     }
 
     // (d) After a release, a second release without a new begin has charge 0.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "chargeauthority")
     public static void secondReleaseWithoutNewBeginHasZeroCharge(GameTestHelper helper) {
         floor(helper);
         ServerPlayer player = caster(helper, 2);
@@ -154,7 +154,7 @@ public class ChargeAuthorityGameTests {
     }
 
     // A REFUSED release consumes the start too (ruling P12: "after every release attempt").
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "chargeauthority")
     public static void refusedReleaseAlsoConsumesTheStart(GameTestHelper helper) {
         floor(helper);
         ServerPlayer player = caster(helper, 2);
@@ -175,7 +175,7 @@ public class ChargeAuthorityGameTests {
     }
 
     // Begin validation: an unusable ability is refused AND wipes any earlier start.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "chargeauthority")
     public static void refusedBeginStampsNothingAndClearsAStaleStart(GameTestHelper helper) {
         floor(helper);
         ServerPlayer player = caster(helper, 2);
@@ -194,7 +194,7 @@ public class ChargeAuthorityGameTests {
     // m7: a begin (and the cast it leads to) only works for the EQUIPPED family. Goes red if
     // CBeginChargePacket.begin drops its equipped check: a learned but unequipped fire_fists then
     // stamps a charge start. Equipping it (what the radial wheel does) makes the same begin work.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "chargeauthority")
     public static void beginIsRefusedForALearnedButUnequippedFamily(GameTestHelper helper) {
         floor(helper);
         ServerPlayer player = caster(helper, 2);
@@ -215,7 +215,7 @@ public class ChargeAuthorityGameTests {
     // effect" decision. Fire Fists is a projectile (Plan 1D): its launch emits nothing from the
     // player, and the fireball's own effects go through the construct emitter, so a Fire Fists
     // cast is counted as "no effect" and the server's fallback RELEASE plays the punch clip.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "chargeauthority")
     public static void releaseCountsVfxEmissionsForTheFallbackDecision(GameTestHelper helper) {
         floor(helper);
         ServerPlayer player = caster(helper, 2);
@@ -246,7 +246,7 @@ public class ChargeAuthorityGameTests {
 
     // Plan 1C Task 6 / ruling P19: a hold abandoned without a release (screen opened mid-hold).
     // Held for a FULL charge first, so a start that survived the cancel would show up as charge 1.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "chargeauthority")
     public static void cancelClearsTheStartSoALaterTapChargesZero(GameTestHelper helper) {
         floor(helper);
         ServerPlayer player = caster(helper, 2);
@@ -273,7 +273,7 @@ public class ChargeAuthorityGameTests {
     }
 
     // A cancel only ever acts on a start the server really holds for that ability.
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "chargeauthority")
     public static void cancelWithoutAMatchingStartIsANoOp(GameTestHelper helper) {
         floor(helper);
         ServerPlayer player = caster(helper, 2);

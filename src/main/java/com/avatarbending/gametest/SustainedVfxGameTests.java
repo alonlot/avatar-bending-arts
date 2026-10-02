@@ -61,7 +61,7 @@ public class SustainedVfxGameTests {
 
     /** start / update / stop and startAnchored through {@code AbilityContext.vfx()} for a player
      *  whose connection is null (detached GameTest player / mid-disconnect). */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "sustainedvfx")
     public static void playerSustainedEffectLifecycleWithoutAConnection(GameTestHelper helper) {
         AbilityGameTestSupport.buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = AbilityGameTestSupport.spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -81,7 +81,7 @@ public class SustainedVfxGameTests {
     }
 
     /** The construct emitter on a real spawned entity: TRACKING_ENTITY broadcast + a detached owner. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "sustainedvfx")
     public static void constructEmitterOnASpawnedEntityDoesNotThrow(GameTestHelper helper) {
         AbilityGameTestSupport.buildFloor(helper, Blocks.STONE);
         Entity construct = helper.spawn(EntityType.ARMOR_STAND, new BlockPos(4, 1, 4));
@@ -107,7 +107,7 @@ public class SustainedVfxGameTests {
     /** A networked owner far outside the construct's tracking range gets the direct owner copy:
      *  that path really encodes the packets (SimpleChannel serialises on send) - exercising the
      *  sustained codec in-game - then queues them on the channel-less connection. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "sustainedvfx")
     public static void constructEmitterSendsToANetworkedOwnerOutOfRange(GameTestHelper helper) {
         AbilityGameTestSupport.buildFloor(helper, Blocks.STONE);
         Entity construct = helper.spawn(EntityType.ARMOR_STAND, new BlockPos(4, 1, 4));
@@ -129,7 +129,7 @@ public class SustainedVfxGameTests {
 
     /** Anchor trails need an anchor: the server rejects them in a one-shot play and in a
      *  world-space start, loudly, at cast time. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "sustainedvfx")
     public static void anchorTrailWithoutAnAnchorIsRejectedServerSide(GameTestHelper helper) {
         AbilityGameTestSupport.buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = AbilityGameTestSupport.spawnCaster(helper, 2, 1, 2, 0f, 0f);

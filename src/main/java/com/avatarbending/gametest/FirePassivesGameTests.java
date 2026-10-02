@@ -53,7 +53,7 @@ public class FirePassivesGameTests {
     // ------------------------------------------------------------------
 
     /** Goes red if resistFreezing does not clear the freeze counter for a firebender. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firepassives")
     public static void breathOfFireClearsFreezingForAFirebender(GameTestHelper helper) {
         ServerPlayer firebender = playerWithElement(helper, Element.FIRE);
         firebender.setTicksFrozen(120);
@@ -69,7 +69,7 @@ public class FirePassivesGameTests {
     }
 
     /** Goes red if the passive is applied to everyone, not only firebenders. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firepassives")
     public static void breathOfFireDoesNotProtectOtherElementsOrNonBenders(GameTestHelper helper) {
         ServerPlayer water = playerWithElement(helper, Element.WATER);
         ServerPlayer plain = playerWithElement(helper, Element.NONE);
@@ -97,7 +97,7 @@ public class FirePassivesGameTests {
      * multiples of 20 so BenderCapability's periodic client sync, which needs a connection, is
      * not triggered.)
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firepassives")
     public static void firebenderChiRegeneratesThroughTheFireConditionsOnSampleTicks(GameTestHelper helper) {
         ServerPlayer player = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         var state = BenderData.of(player).resolve().orElseThrow().state();
@@ -122,7 +122,7 @@ public class FirePassivesGameTests {
     }
 
     /** Other elements keep the flat per-tick rate - Task 4 must not change them. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firepassives")
     public static void otherElementsKeepTheFlatPerTickChiRegeneration(GameTestHelper helper) {
         ServerPlayer player = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         var state = BenderData.of(player).resolve().orElseThrow().state();
@@ -144,7 +144,7 @@ public class FirePassivesGameTests {
      * the same tick, so the sun term cancels in the ratios. Goes red if scale ignores the
      * player's stance or the tier.
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firepassives")
     public static void scaleAppliesProperFormAndBlueFire(GameTestHelper helper) {
         ServerPlayer player = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         player.setOnGround(true);
@@ -172,7 +172,7 @@ public class FirePassivesGameTests {
      * Fire Fists really uses FireDamage.scale: the fireball a Master launches carries 1.3x the
      * damage of a Novice's identical cast. Goes red if FireFists passes the unscaled curve damage.
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firepassives")
     public static void fireFistsDamageIsScaledByMastery(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer novice = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -220,7 +220,7 @@ public class FirePassivesGameTests {
      * appear (the cap), on any other tick none. Goes red if the passive never ignites anything,
      * if the cap is lost, or if the 40-tick throttle is lost.
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firepassives")
     public static void fanTheFlameSpreadsNearbyFireBoundedByTheBudget(GameTestHelper helper) {
         buildBurningWall(helper);
         ServerPlayer player = spawnCaster(helper, 5, 1, 3, 0f, 0f);
@@ -241,7 +241,7 @@ public class FirePassivesGameTests {
     }
 
     /** The passive belongs to firebenders only. Goes red if the element check is dropped. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firepassives")
     public static void fanTheFlameDoesNothingForOtherBenders(GameTestHelper helper) {
         buildBurningWall(helper);
         ServerPlayer water = spawnCaster(helper, 5, 1, 3, 0f, 0f);

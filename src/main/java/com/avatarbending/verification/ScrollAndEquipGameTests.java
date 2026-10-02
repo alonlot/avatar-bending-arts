@@ -52,7 +52,7 @@ public class ScrollAndEquipGameTests {
     // ------------------------------------------------------------------
     // Scroll: teaches the ability and is consumed.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "scrollandequip")
     public static void scrollTeachesAbilityAndConsumesItself(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         Abilities.bootstrap();
@@ -76,7 +76,7 @@ public class ScrollAndEquipGameTests {
     // ------------------------------------------------------------------
     // Scroll: wrong element refuses to teach and is not consumed.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "scrollandequip")
     public static void scrollWithWrongElementIsNotConsumed(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         Abilities.bootstrap();
@@ -100,7 +100,7 @@ public class ScrollAndEquipGameTests {
     // ------------------------------------------------------------------
     // Scroll: an already-known ability is not consumed a second time.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "scrollandequip")
     public static void scrollAlreadyKnownIsNotConsumedAgain(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         Abilities.bootstrap();
@@ -124,7 +124,7 @@ public class ScrollAndEquipGameTests {
     // ------------------------------------------------------------------
     // CEquipAbilityPacket: the server refuses to equip an unlearned ability.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "scrollandequip")
     public static void equipPacketRefusesUnlearnedAbility(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         Abilities.bootstrap();
@@ -145,7 +145,7 @@ public class ScrollAndEquipGameTests {
     // ------------------------------------------------------------------
     // CEquipAbilityPacket: the server equips an ability the player actually learned.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "scrollandequip")
     public static void equipPacketEquipsLearnedAbility(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         Abilities.bootstrap();
@@ -174,7 +174,7 @@ public class ScrollAndEquipGameTests {
     // root. Without the packet's isFamilyRoot check, equip() would accept it, because equip()
     // only asks "is it learned?".
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "scrollandequip")
     public static void equipPacketRefusesANonRootIdEvenIfItIsInTheLearnedSet(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         Abilities.bootstrap();

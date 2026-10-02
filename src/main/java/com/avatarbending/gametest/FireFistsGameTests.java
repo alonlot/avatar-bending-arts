@@ -63,7 +63,7 @@ public class FireFistsGameTests {
     // ------------------------------------------------------------------
     // Check 1: fires and damages - but NOT instantly: the fireball has to fly to the target.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firefists")
     public static void firesAndDamagesTarget(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -102,7 +102,7 @@ public class FireFistsGameTests {
     // ------------------------------------------------------------------
     // Check 2: charge scales damage.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firefists")
     public static void chargeScalesDamage(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
 
@@ -132,7 +132,7 @@ public class FireFistsGameTests {
     // ------------------------------------------------------------------
     // Check 3: cooldown blocks a second, immediate cast.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firefists")
     public static void cooldownBlocksImmediateSecondCast(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -157,7 +157,7 @@ public class FireFistsGameTests {
     // ------------------------------------------------------------------
     // Check 4: chi is spent and regenerates.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firefists")
     public static void chiIsSpentAndRegenerates(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -187,7 +187,7 @@ public class FireFistsGameTests {
     // ------------------------------------------------------------------
     // Check 5: BenderData round-trips through real NBT via a real player capability.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firefists")
     public static void benderDataSurvivesNbtRoundTrip(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer source = newDetachedServerPlayer(helper);
@@ -231,7 +231,7 @@ public class FireFistsGameTests {
     // ------------------------------------------------------------------
     // Check 6a: fire burns the world.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firefists")
     public static void igniteAtBurnsFlammableGround(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         // A flammable patch right under the caster's feet; aiming straight down, the fireball
@@ -260,7 +260,7 @@ public class FireFistsGameTests {
     // Check 6b: line of sight is respected (the A1 regression test). The fireball is a real
     // entity now: the wall stops it by physically being in the way.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firefists")
     public static void wallBlocksDamageAndIgnitionThroughCover(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         // A solid wall spanning from the floor to above the caster's eye height, directly on
@@ -299,7 +299,7 @@ public class FireFistsGameTests {
     // ignited. Check 6a above only ever exercised the -Y (straight down) direction, where
     // flooring happens to land on the correct side, which is exactly how this bug hid from it.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firefists")
     public static void igniteAtBurnsWallOnPositiveZLookDirection(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         // Flammable so the seed position (adjacent to its near face) has support to catch
@@ -324,7 +324,7 @@ public class FireFistsGameTests {
     // Same bug as 6c, mirrored onto the vertical axis: looking straight up, the hit point's
     // y = 3.0 (the ceiling's underside) used to floor to y = 3, the ceiling block itself.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firefists")
     public static void igniteAtBurnsCeilingOnPositiveYLookDirection(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         // Flammable so the seed position (directly below it) has support to catch fire on.
@@ -344,7 +344,7 @@ public class FireFistsGameTests {
     // 3x3x3 volume. Every prior test only ever asserted "fire appeared somewhere" across a
     // 3x3 scan; none confirmed the radius-1 expansion actually lights up more than one spot.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firefists")
     public static void chargedCastIgnitesMoreThanOneBlock(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         // A flammable 3x3 patch under the whole footprint the radius-1 volume can reach, so

@@ -33,7 +33,7 @@ public class TargetingGameTests {
 
     private TargetingGameTests() {}
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "targeting")
     public static void coneHitsVisibleTargetsInFrontOnly(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         // A wall that hides the "covered" zombie but not the "ahead" one.
@@ -66,7 +66,7 @@ public class TargetingGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "targeting")
     public static void sphereMeasuresToTheBoundingBox(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         // The excluded entity (normally the caster) stands at the centre, well inside the radius.
@@ -87,7 +87,7 @@ public class TargetingGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "targeting")
     public static void surfacePickUsesTheHitFaceOnAPositiveXWall(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         helper.setBlock(6, 1, 3, Blocks.STONE);
@@ -109,7 +109,7 @@ public class TargetingGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "targeting")
     public static void tetherPullsTowardTheAnchorWithinItsLength(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer anchor = spawnCaster(helper, 2, 1, 3, 0f, 0f);

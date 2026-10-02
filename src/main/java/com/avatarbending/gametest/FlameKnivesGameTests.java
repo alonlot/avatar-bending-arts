@@ -7,7 +7,6 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.network.AnimationSync;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -75,7 +74,14 @@ public class FlameKnivesGameTests {
     }
 
     private static void aimAt(ServerPlayer caster, GameTestHelper helper, double x, double y, double z) {
-        caster.lookAt(EntityAnchorArgument.Anchor.EYES, helper.absoluteVec(new Vec3(x, y, z)));
+        // Not ServerPlayer.lookAt: it writes a packet to the (null) connection of a detached caster.
+        Vec3 d = helper.absoluteVec(new Vec3(x, y, z)).subtract(caster.getEyePosition());
+        double horizontal = Math.sqrt(d.x * d.x + d.z * d.z);
+        float yaw = (float) (Math.atan2(-d.x, d.z) * (180.0 / Math.PI));
+        float pitch = (float) (-(Math.atan2(d.y, horizontal) * (180.0 / Math.PI)));
+        caster.setYRot(yaw);
+        caster.setXRot(pitch);
+        caster.setYHeadRot(yaw);
     }
 
     private static void assertNoItems(GameTestHelper helper, String when) {
@@ -93,7 +99,7 @@ public class FlameKnivesGameTests {
     /** Hurts with the fire-bending damage type, ignites, spends chi, starts the cooldown. Red if
      *  {@code execute} stops hurting (no damage), uses another damage type (the type check), or
      *  forgets setSecondsOnFire (not on fire). */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void meleeHurtsAndIgnitesWithFireDamage(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -126,7 +132,7 @@ public class FlameKnivesGameTests {
 
     /** A target beyond arm's reach is untouched, but the swing still costs chi. Red if the range
      *  constant is blown out (e.g. the raycast range becomes 10). */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void meleeDoesNotReachADistantTarget(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 1, 0f, 0f);
@@ -144,7 +150,7 @@ public class FlameKnivesGameTests {
 
     /** No hitting through cover (Targeting.raycastEntity stops at the first block). Red if the
      *  ability stops using the cover-aware raycast. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void meleeDoesNotHitThroughAWall(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -160,7 +166,7 @@ public class FlameKnivesGameTests {
 
     /** Milestone review M1: a target that refuses the hit (a claim / PvP mod cancelling the
      *  attack) must not be set on fire. Red if ignition is no longer guarded by hurt()'s result. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void aRefusedHitDoesNotIgnite(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -201,29 +207,29 @@ public class FlameKnivesGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void blowtorchMeltsBarsLookingPlusZ(GameTestHelper helper) {
         barsMeltInDirection(helper, 2, 2, 0f, 0, 1);
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void blowtorchMeltsBarsLookingPlusX(GameTestHelper helper) {
         barsMeltInDirection(helper, 2, 5, -90f, 1, 0);
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void blowtorchMeltsBarsLookingMinusX(GameTestHelper helper) {
         barsMeltInDirection(helper, 13, 5, 90f, -1, 0);
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void blowtorchMeltsBarsLookingMinusZ(GameTestHelper helper) {
         barsMeltInDirection(helper, 2, 9, 180f, 0, -1);
     }
 
     /** Looking straight down at a lantern on the floor ahead is not needed; instead aim at the
      *  lantern and the chain so the three other meltable shapes are exercised too. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void blowtorchCutsAChainAndALantern(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer chainCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -248,7 +254,7 @@ public class FlameKnivesGameTests {
 
     /** An iron door loses BOTH halves and drops no door item. Red if the door partner is not
      *  removed with it (a half-door would be left or would pop off as an item). */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void blowtorchCutsAWholeIronDoorAndDropsNothing(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -271,7 +277,7 @@ public class FlameKnivesGameTests {
 
     /** The beam is stopped by an ordinary wall: the bars behind it survive. Red if the march
      *  ignores {@code stopAt} and keeps clipping past a block it did not cut. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void blowtorchDoesNotMeltThroughAWall(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -290,7 +296,7 @@ public class FlameKnivesGameTests {
 
     /** The beam cuts through a fixture and keeps going: two separated bars both melt. Red if the
      *  beam stops after its first cut. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void blowtorchContinuesPastACutFixture(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -308,7 +314,7 @@ public class FlameKnivesGameTests {
 
     /** Master spec 5.4's per-ability block cap: a row of nine bars, a cap of eight. Red if the
      *  BlockEditBudget is dropped or enlarged (the ninth would melt too). */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void blowtorchRespectsTheBlockCap(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -329,7 +335,7 @@ public class FlameKnivesGameTests {
 
     /** A claim mod cancelling the BreakEvent keeps the metal AND stops the beam there: the
      *  second bars are never even offered to the event. Red if meltMetal skips the BreakEvent. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void aVetoedMeltLeavesTheMetalAndStopsTheBeam(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -386,29 +392,29 @@ public class FlameKnivesGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void heatTouchSmeltsLookingPlusZ(GameTestHelper helper) {
         touchSmeltsInDirection(helper, 2, 2, 0f, 0, 1);
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void heatTouchSmeltsLookingPlusX(GameTestHelper helper) {
         touchSmeltsInDirection(helper, 2, 5, -90f, 1, 0);
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void heatTouchSmeltsLookingMinusX(GameTestHelper helper) {
         touchSmeltsInDirection(helper, 13, 5, 90f, -1, 0);
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void heatTouchSmeltsLookingMinusZ(GameTestHelper helper) {
         touchSmeltsInDirection(helper, 2, 9, 180f, 0, -1);
     }
 
     /** Straight down at the floor: the hit location is on the TOP face (y = 1.0), so flooring it
      *  lands in the air ABOVE the block - the downward form of the same bug. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void heatTouchSmeltsLookingDown(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 4, 1, 4, 0f, 90f);
@@ -424,7 +430,7 @@ public class FlameKnivesGameTests {
 
     /** Sand (to glass) and clay (to terracotta) too: the other two heatTransform recipes, driven
      *  by the ability. Sand sits on a stone pillar so it does not fall. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void heatTouchTurnsSandToGlassAndClayToTerracotta(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer sandCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -443,7 +449,7 @@ public class FlameKnivesGameTests {
     }
 
     /** Reach: arm's length only. Red if the touch range is blown out. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void heatTouchDoesNotReachFarBlocks(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 1, 0f, 0f);
@@ -457,7 +463,7 @@ public class FlameKnivesGameTests {
 
     /** The touch targets the FIRST block hit: a stone block in front shields the cobblestone
      *  behind it (the hit position is the hit block, never a cell beyond). */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void heatTouchOnlyTouchesTheFirstBlock(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -473,7 +479,7 @@ public class FlameKnivesGameTests {
 
     /** A claim mod cancelling the place event restores the block; the cast itself still counts
      *  (chi, cooldown). Red if the edit bypasses FireWorldEdit's veto handling. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void aVetoedTouchRestoresTheBlock(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -512,7 +518,7 @@ public class FlameKnivesGameTests {
 
     /** The family gate on real variants (AbilityFamilyGameTests could only test the root while no
      *  variant existed): refused with the family unlearned, accepted once the ROOT is learned. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void variantsAreRefusedUntilTheFamilyIsLearned(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -538,7 +544,7 @@ public class FlameKnivesGameTests {
 
     /** Cooldown is per variant id: casting the blowtorch (20 ticks) leaves the primary ready and
      *  refuses a second blowtorch. Red if variants share the root's cooldown slot. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void cooldownIsPerVariant(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -557,7 +563,7 @@ public class FlameKnivesGameTests {
      *  is what starts the release clip on every viewer (CastAnimationRules), and the clips are
      *  bound to each ability id. Red if an execute path (a heat touch that changes nothing, a
      *  slash that hits nothing) skips its effect and so its animation. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "flameknives")
     public static void everyCastEmitsOneCastTimeEffect(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);

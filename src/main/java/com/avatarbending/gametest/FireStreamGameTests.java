@@ -80,7 +80,7 @@ public class FireStreamGameTests {
     // projectile), chi is spent and the cooldown set. Red if FireStream.execute stops calling
     // hurt()/setSecondsOnFire, or if it spawns a fireball instead of resolving the jet.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firestream")
     public static void streamHurtsAndIgnitesTheTargetInTheCastTick(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstop(helper);
@@ -104,7 +104,7 @@ public class FireStreamGameTests {
     // Charge scales damage (two lanes, same tick, same state). Red if FireStreamCurve.damage is
     // constant or execute ignores ctx.charge().
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firestream")
     public static void aChargedStreamHurtsMoreThanATap(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstop(helper);
@@ -129,7 +129,7 @@ public class FireStreamGameTests {
     // A tap stops at the first creature, a full torrent punches through up to three. Red if
     // FireStreamCurve.maxTargets is constant (either way round), or the nearest-first order breaks.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firestream")
     public static void aTapStopsAtTheFirstCreatureAndATorrentPunchesThrough(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstop(helper);
@@ -156,7 +156,7 @@ public class FireStreamGameTests {
     // Cover stops the jet: a husk behind a stone pillar is untouched. Red if the beam end ignores
     // Targeting.raycastBlock (the jet would reach through the wall).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firestream")
     public static void coverStopsTheJet(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstop(helper);
@@ -177,7 +177,7 @@ public class FireStreamGameTests {
     // target alight, and the attack must be real fire-bending damage. Red if the ignition is
     // unconditional (not gated on hurt()'s result) or the damage source is not FireDamage.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firestream")
     public static void aRefusedHitDoesNotIgnite(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstop(helper);
@@ -203,7 +203,7 @@ public class FireStreamGameTests {
     // wall on +Z and another on +X. Red if the seed is BlockPos.containing(hitLocation) (inside the
     // wall block, not air) or ignores the hit face.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firestream")
     public static void theJetLightsAFlammableWallOnItsHitFace(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstop(helper);
@@ -230,7 +230,7 @@ public class FireStreamGameTests {
     // Red if the budget is not applied (tap lights more than 3) or the cap does not rise with
     // charge (full lights no more than a tap).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firestream")
     public static void theBlockCapRisesWithCharge(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstop(helper);
@@ -257,7 +257,7 @@ public class FireStreamGameTests {
     // the family root is learned. Red if the track variant id is refused (family check on id()),
     // or the stream's cooldown also blocks the variant, or the chi costs are not charged.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firestream")
     public static void cooldownsAreSeparatePerVariantAndEachSpendsItsOwnChi(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstop(helper);
@@ -285,7 +285,7 @@ public class FireStreamGameTests {
     // without a target / FireProjectileConstruct.stepVelocity not steering), the lock cone does not
     // find an off-centre target (FireStreamTrack.lockTarget), or the turn rate is too low.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firestream")
     public static void theTrackingMissileCurvesToAnOffCentreTarget(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstop(helper);
@@ -317,7 +317,7 @@ public class FireStreamGameTests {
     // the side is left alone. Red if a target is chosen outside the cone (LOCK_HALF_ANGLE) or the
     // homing steers with no target.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firestream")
     public static void withNothingInTheConeTheMissileFliesStraight(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstop(helper);
@@ -349,7 +349,7 @@ public class FireStreamGameTests {
     // and load (target, turn rate, bent heading). Red if any of HomingTarget / TurnRadians /
     // HeadX..Z is dropped from addAdditionalSaveData / readHoming.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firestream")
     public static void homingStateSurvivesSaveAndLoad(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -384,7 +384,7 @@ public class FireStreamGameTests {
     // Red if FireProjectileConstruct.launch starts carrying a homing target or stepVelocity
     // writes a heading for a plain fireball.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firestream")
     public static void aPlainFireFistsFireballNeverHomes(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         backstop(helper);

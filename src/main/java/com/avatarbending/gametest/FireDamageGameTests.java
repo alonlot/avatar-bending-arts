@@ -48,7 +48,7 @@ public class FireDamageGameTests {
 
     private FireDamageGameTests() {}
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firedamage")
     public static void fireFistsDamageIsFireTyped(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -76,7 +76,7 @@ public class FireDamageGameTests {
         });
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firedamage")
     public static void fireResistanceNegatesFireFists(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -125,7 +125,7 @@ public class FireDamageGameTests {
      * ({@code target.setSecondsOnFire} not gated on {@code damageOnce}'s result): the husk is then
      * on fire although the hit was vetoed.
      */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firedamage")
     public static void aRefusedHitDoesNotIgnite(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -159,7 +159,7 @@ public class FireDamageGameTests {
         });
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "firedamage")
     public static void blazeIsImmuneToFireFists(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);

@@ -63,7 +63,7 @@ public class FireWorldEditGameTests {
     // ------------------------------------------------------------------
     // 1. The place event sees the real placed block (set BEFORE post), and the real hit face.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void placeEventSeesTheRealBlock(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerLevel level = helper.getLevel();
@@ -102,7 +102,7 @@ public class FireWorldEditGameTests {
     // ------------------------------------------------------------------
     // 2. A vetoed place event restores the original block and returns false.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void vetoedPlaceRestoresTheOriginalBlock(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerLevel level = helper.getLevel();
@@ -145,7 +145,7 @@ public class FireWorldEditGameTests {
     // ------------------------------------------------------------------
     // 3. A cancelled BreakEvent leaves the block in place.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void vetoedBreakLeavesTheBlock(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerLevel level = helper.getLevel();
@@ -190,7 +190,7 @@ public class FireWorldEditGameTests {
     //    The +Z and +Y cases are FireFistsGameTests 6c/6d; this adds the +X axis the original
     //    downward-only test never covered.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void fireFistsIgnitesNearSideOfPositiveXWall(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         helper.setBlock(6, 1, 3, Blocks.OAK_PLANKS);
@@ -214,7 +214,7 @@ public class FireWorldEditGameTests {
     // ------------------------------------------------------------------
     // 5. A budget of N allows exactly N edits.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void budgetAllowsExactlyNEdits(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerLevel level = helper.getLevel();
@@ -247,7 +247,7 @@ public class FireWorldEditGameTests {
     // ------------------------------------------------------------------
     // 6. Block entities (and the unbendable list) are never edited.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void blockEntityAndUnbendableBlocksAreNeverEdited(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerLevel level = helper.getLevel();
@@ -291,7 +291,7 @@ public class FireWorldEditGameTests {
     // ------------------------------------------------------------------
     // 7. Burning plants away drops nothing.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void burnAwayAndRemoveSnowDropNoItems(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerLevel level = helper.getLevel();
@@ -338,7 +338,7 @@ public class FireWorldEditGameTests {
     // ------------------------------------------------------------------
     // 8. Heat control smelts in place, ice melts, candles light.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void heatTransformMeltIceAndLightCandle(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerLevel level = helper.getLevel();
@@ -382,7 +382,7 @@ public class FireWorldEditGameTests {
     // ------------------------------------------------------------------
     // 9. R-NODROP: a torch standing on removed snow breaks, but drops nothing.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void removeSnowUnderATorchDropsNothing(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerLevel level = helper.getLevel();
@@ -414,7 +414,7 @@ public class FireWorldEditGameTests {
     //     halves go and nothing appears; the torch tests (9, 11) are the ones that prove the
     //     suppression works.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void burnAwayUpperTallGrassClearsBothHalvesWithoutDrops(GameTestHelper helper) {
         buildFloor(helper, Blocks.DIRT);
         ServerLevel level = helper.getLevel();
@@ -453,7 +453,7 @@ public class FireWorldEditGameTests {
     // ------------------------------------------------------------------
     // 11. R-NODROP: a torch standing on melted ice breaks, but drops nothing.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void meltIceUnderATorchDropsNothing(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerLevel level = helper.getLevel();
@@ -480,7 +480,7 @@ public class FireWorldEditGameTests {
     //     placement, ForgeHooks#onPlaceItemIntoWorld). Control frame: the same ignite, not
     //     vetoed, does build a portal - so the vetoed frame's emptiness is not vacuous.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void vetoedIgniteInPortalFrameChangesNothingElse(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerLevel level = helper.getLevel();
@@ -530,7 +530,7 @@ public class FireWorldEditGameTests {
     // 13. M1: the block-entity guard inside the place routine, through a real entry point.
     //     lightIfLightable accepts furnaces (spec 5.4) and only the guard refuses them.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void furnaceIsRefusedByTheBlockEntityGuard(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerLevel level = helper.getLevel();
@@ -557,7 +557,7 @@ public class FireWorldEditGameTests {
     // ------------------------------------------------------------------
     // 14. R-CAMPFIRE: an unlit campfire with food on it is lit and keeps the food.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void campfireIsLitAndKeepsItsFood(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerLevel level = helper.getLevel();
@@ -590,7 +590,7 @@ public class FireWorldEditGameTests {
     //     block that fire really sits against - never air (the single hit face would claim
     //     the air beside the 1-wide wall for positions next to it).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireworldedit")
     public static void chargedFireFistsReportsRealSupportForEachFire(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         helper.setBlock(3, 1, 5, Blocks.OAK_PLANKS);

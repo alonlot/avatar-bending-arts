@@ -62,6 +62,14 @@ import java.util.function.Supplier;
  */
 public final class AbilityGameTestSupport {
 
+    /*
+     * BATCHES: every @GameTest carries its own class's `batch = "<classname>"`. The framework lays
+     * one batch out as a grid (8 tests per row, rows ~17 blocks apart in +Z); with ~130 tests in
+     * one batch the far rows lay beyond the world's entity-ticking area, so projectiles there
+     * never moved ("flew 0.0") and different tests failed run to run. Keep each batch small (a
+     * class, at most ~40 tests) and give every NEW test class its own batch name.
+     */
+
     /** Must be large enough for every test's footprint (see the generator script). */
     public static final int WIDTH = 16;
     public static final int DEPTH = 12;

@@ -47,7 +47,7 @@ public class AbilityFamilyGameTests {
     /** The family gate: refused while the family is not learned, nothing spent; accepted after
      *  learning through the family path ({@code AbilityRegistry.learn}), which is what
      *  {@code /bending learn} and scrolls use. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "abilityfamily")
     public static void castIsRefusedUntilTheFamilyIsLearnedThenAccepted(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -75,7 +75,7 @@ public class AbilityFamilyGameTests {
 
     /** m7: learned is not enough, the family must be the equipped one (the wheel's choice). Goes
      *  red if {@code CastRules.check} drops the NOT_EQUIPPED rule: the cast is then accepted. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "abilityfamily")
     public static void castIsRefusedForALearnedButUnequippedFamily(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -93,7 +93,7 @@ public class AbilityFamilyGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "abilityfamily")
     public static void unknownAbilityIdIsRefusedAndSpendsNothing(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -107,7 +107,7 @@ public class AbilityFamilyGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "abilityfamily")
     public static void nonBenderCastIsRefused(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -124,7 +124,7 @@ public class AbilityFamilyGameTests {
 
     /** A non-finite charge from a hostile client is treated as 0 (the cast still goes through,
      *  at an uncharged cost), not propagated into chi maths. */
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "abilityfamily")
     public static void nonFiniteChargeIsTreatedAsUncharged(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);

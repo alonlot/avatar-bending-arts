@@ -75,7 +75,7 @@ public class FireBladeGameTests {
     // (isOnFire), edits blocks / ignites through FireWorldEdit (planks replaced or fire appears),
     // or drops its ctx.vfx().play (the emission count - that play is what carries the release clip).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireblade")
     public static void slashDamagesTheTargetInstantlyAndBurnsNothing(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         helper.setBlock(1, 1, 4, Blocks.OAK_PLANKS);
@@ -111,7 +111,7 @@ public class FireBladeGameTests {
     // Red if: FireBladeArc.inArc returns true unconditionally or loses its range / yaw tests
     // (any of the three bystanders is hurt). Control target red if the arc stops hitting at all.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireblade")
     public static void slashHurtsOnlyWhatIsInsideTheArc(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 6, 0f, 0f);
@@ -134,7 +134,7 @@ public class FireBladeGameTests {
     // L: cover matters. A stone wall between caster and target stops the slash.
     // Red if FireBlade.canSee / the clip is removed (the husk behind the wall is hurt).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireblade")
     public static void slashDoesNotCutThroughAWall(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         helper.setBlock(2, 1, 4, Blocks.STONE);
@@ -154,7 +154,7 @@ public class FireBladeGameTests {
     // Red if FireBlade deals damageSources().playerAttack(...) instead of FireDamage.source: the
     // recorded source is no longer avatarbending:fire_bending / is_fire, and the blaze takes damage.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireblade")
     public static void slashIsFireBendingDamageNamingTheCasterAndABlazeIgnoresIt(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -187,7 +187,7 @@ public class FireBladeGameTests {
     // Red if chiCost() changes (exact amount), cooldownTicks() becomes 0, or requiredTier()
     // drops to NOVICE (the Novice cast is accepted).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireblade")
     public static void slashSpendsChiHasACooldownAndNeedsAdept(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -216,7 +216,7 @@ public class FireBladeGameTests {
     // removed (only the first husk is hurt: timeout), FireBladeDisc passes an ignite time > 0
     // (isOnFire), or ctx.vfx().play is dropped (the emission count).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireblade")
     public static void discCutsThroughEveryCreatureInItsPathWithoutIgniting(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -253,7 +253,7 @@ public class FireBladeGameTests {
     // Red if the HitTracker dedup is lost in FireProjectileConstruct.hitThrough (a second attack on
     // the same husk is recorded).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireblade")
     public static void discHurtsEachCreatureExactlyOnce(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -285,7 +285,7 @@ public class FireBladeGameTests {
     // Red if: the disc stops checking blocks (the husk behind the wall is hurt), or
     // FireBladeDiscConstruct.ignitesBlocks() returns true (fire appears in front of the planks).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireblade")
     public static void discIsStoppedByAWallAndLeavesItUnburned(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         helper.setBlock(2, 1, 4, Blocks.OAK_PLANKS);
@@ -314,7 +314,7 @@ public class FireBladeGameTests {
     // Red if: Params.speed / range are not taken from FireBladeCurve in FireBladeDisc.execute, the
     // base class jumps instead of stepping, or the disc outlives its life.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireblade")
     public static void discFliesAtItsSpeedForItsRangeThenExpires(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, -90f); // straight up
@@ -346,7 +346,7 @@ public class FireBladeGameTests {
     // (its own variant id, its own cooldown) is still available.
     // Red if chiCost() / cooldownTicks() change, or the cooldown were shared across the family.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireblade")
     public static void discSpendsChiAndKeepsItsOwnCooldown(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -369,7 +369,7 @@ public class FireBladeGameTests {
     // Red if FireEntities.FIRE_BLADE_DISC is not the type thrown, or a Params key is lost in
     // FireProjectileConstruct's save/load.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireblade")
     public static void discSurvivesSaveAndLoad(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, -90f);

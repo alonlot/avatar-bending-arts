@@ -62,7 +62,7 @@ public class FireProjectileGameTests {
     // Lanes run along +X (yaw -90), 6 blocks apart in Z, so neither fireball can meet the other
     // lane's target. Tap: ~5 ticks to cover 11 blocks; charged (60% speed): ~8.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void chargedShotFliesSlowerButHitsHarder(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer tapCaster = spawnCaster(helper, 1, 1, 2, -90f, 0f);
@@ -90,7 +90,7 @@ public class FireProjectileGameTests {
     // The fireball really travels: aimed straight up into open air, it advances by exactly its
     // configured speed on every tick, instead of appearing at the target (a teleport/laser).
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void fireballAdvancesByItsSpeedEachTick(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, -90f); // straight up
@@ -121,7 +121,7 @@ public class FireProjectileGameTests {
     // so only a swept test finds it. The setup assertion proves that geometry from the real
     // constants, so a speed change cannot silently turn this into a plain overlap test.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void sweptCollisionHitsAThinTargetBetweenTwoSteps(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -154,7 +154,7 @@ public class FireProjectileGameTests {
     // (that is how it identifies them, which also holds across a relog), so this stand-in must be
     // skipped and a second, ordinary husk BEHIND it hit.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void ownerIsNeverHitByTheirOwnFireball(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -184,7 +184,7 @@ public class FireProjectileGameTests {
     // ------------------------------------------------------------------
     // The fireball hits the FIRST entity in its path and is destroyed: the one behind is spared.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void fireballStopsAtTheFirstTargetAndSparesThoseBehind(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -208,7 +208,7 @@ public class FireProjectileGameTests {
     // ------------------------------------------------------------------
     // Entity hit = damage + ignite the ENTITY. It must not also set the world alight.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void entityHitDoesNotIgniteBlocks(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -233,7 +233,7 @@ public class FireProjectileGameTests {
     // position. Goes red if the last step is not shortened (the farthest sample is then
     // start + 22.5 for a tap, 19.5 for a full charge) or if the range is ignored.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void unhitShotsFlyExactlyTheRangeAtEveryCharge(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer tapCaster = spawnCaster(helper, 2, 1, 2, 0f, -90f);
@@ -265,7 +265,7 @@ public class FireProjectileGameTests {
     // Range: an unhit fireball expires after its life and is removed, rather than flying on.
     // Straight up into open air so nothing can stop it and the chunk stays loaded.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void unhitFireballExpiresAtMaxRange(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, -90f);
@@ -288,7 +288,7 @@ public class FireProjectileGameTests {
     // the 12-deep footprint. Goes red if AbilityGameTestSupport.cullStrays does nothing: the
     // sampled z then climbs to about 23.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void aStrayFireballIsContainedInItsOwnTestVolume(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
@@ -316,7 +316,7 @@ public class FireProjectileGameTests {
     // side of it (eye + 0.6 ahead would be inside / past a thin wall). It starts at the eye, so
     // it hits THIS wall: the wall's near side ignites and the husk behind is untouched.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void fireballFiredFlushAgainstAWallHitsThatWall(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         // The wall's near face is at z=3.0, 0.5 in front of the eye (z=2.5): inside the 0.6 muzzle offset.
@@ -346,7 +346,7 @@ public class FireProjectileGameTests {
     // fly on through; (a full-block wall would be caught by the first sweep anyway, because a sweep
     // that starts inside a block hits at once). The husk behind must stay untouched.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void fireballCannotSpawnPastAThinWallInFrontOfTheCaster(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         helper.setBlock(2, 2, 2, Blocks.OAK_TRAPDOOR.defaultBlockState()
@@ -373,7 +373,7 @@ public class FireProjectileGameTests {
     // Fire Fists configures the fireball from its charge curve, the caster's look vector, their
     // tier (blue fire at Master) and its own ability id / owner.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void fireFistsConfiguresTheFireballFromTheChargeCurve(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f); // looking +Z
@@ -409,7 +409,7 @@ public class FireProjectileGameTests {
     // ------------------------------------------------------------------
     // Save/load: a fireball's configuration, life, owner and ability survive NBT.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty")
+    @GameTest(template = "empty", batch = "fireprojectile")
     public static void fireballSurvivesSaveAndLoad(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, -90f);
