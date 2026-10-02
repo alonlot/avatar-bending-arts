@@ -711,15 +711,21 @@ public class LegFormsGameTests {
     }
 
     // ------------------------------------------------------------------
-    // The blast does not pass through a wall: a husk behind a two-high wall is spared, an exposed one at
-    // the same distance is hurt.
-    // Red if LegFormsSupport.canReach is dropped from the bomb's loop.
+    // The blast does not pass through a wall: a husk behind a two-high wall (across the whole floor at
+    // z = 8, 1.5 blocks from the caster at z 6.5) is spared, an exposed one at the same distance is hurt,
+    // AND the ring fire respects the cover too: the ring point straight behind the wall (z 9.5) stays
+    // unlit while the open side of the ring (control) is lit.
+    // Red if LegFormsSupport.canReach is dropped from the bomb's loop (the sheltered husk is hurt), or
+    // LegFormsSupport.igniteRing loses its `clear(level, player, from, spot)` check (fire appears at
+    // z >= 9, behind the wall).
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "legforms")
     public static void fireBombDoesNotReachThroughAWall(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        helper.setBlock(8, 1, 8, Blocks.STONE);
-        helper.setBlock(8, 2, 8, Blocks.STONE);
+        for (int x = 0; x < AbilityGameTestSupport.WIDTH; x++) {
+            helper.setBlock(x, 1, 8, Blocks.STONE);
+            helper.setBlock(x, 2, 8, Blocks.STONE);
+        }
         ServerPlayer caster = standingCaster(helper, 8, 6, 0f);
         LivingEntity sheltered = husk(helper, 8, 9);
         LivingEntity exposed = husk(helper, 6, 6);
@@ -730,6 +736,19 @@ public class LegFormsGameTests {
 
         helper.assertTrue(exposed.getHealth() < exposedStart, "control: the exposed husk must be hurt");
         helper.assertTrue(sheltered.getHealth() == shelteredStart, "a wall must shield what is behind it from the blast");
+
+        long open = 0, behind = 0;
+        for (int x = 0; x < AbilityGameTestSupport.WIDTH; x++) {
+            for (int y = 0; y < 6; y++) {
+                for (int z = 0; z < AbilityGameTestSupport.DEPTH; z++) {
+                    if (!helper.getBlockState(new BlockPos(x, y, z)).is(Blocks.FIRE)) continue;
+                    if (z < 8) open++;
+                    if (z > 8) behind++;
+                }
+            }
+        }
+        helper.assertTrue(open > 0, "control: the open side of the ring must be lit");
+        helper.assertTrue(behind == 0, "no ring fire may be lit behind the wall, found " + behind);
         helper.succeed();
     }
 
