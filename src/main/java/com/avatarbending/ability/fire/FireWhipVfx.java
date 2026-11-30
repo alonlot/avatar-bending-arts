@@ -39,6 +39,9 @@ public final class FireWhipVfx {
     /** Arc point indices (of {@link FireWhipCurve#ARC_POINTS}) that shed embers, besides the tip. */
     private static final int[] EMBER_POINTS = {2, 4, 6};
 
+    /** The lash is drawn this much thicker than its hit width: a whip of fire, not a wire. */
+    static final float LASH_THICKNESS = 1.8f;
+
     private FireWhipVfx() {}
 
     public static VfxSpec cast(Vec3 shoulder, Vec3 forward, VfxRamp ramp) {
@@ -74,7 +77,7 @@ public final class FireWhipVfx {
         for (double[][] arc : arcs) {
             List<Vec3> points = new ArrayList<>(arc.length);
             for (double[] pt : arc) points.add(new Vec3(pt[0] - origin.x, pt[1] - origin.y, pt[2] - origin.z));
-            spec.ribbon(new VfxSpec.Ribbon(points, width + p * 0.15f, RIBBON_LIFE_TICKS, ramp, 1.5f));
+            spec.ribbon(new VfxSpec.Ribbon(points, (width + p * 0.15f) * LASH_THICKNESS, RIBBON_LIFE_TICKS, ramp, 1.5f));
             for (int index : EMBER_POINTS) {
                 if (index >= points.size() - 1) continue;
                 spec.emitter(VfxSpec.Emitter.point(points.get(index))

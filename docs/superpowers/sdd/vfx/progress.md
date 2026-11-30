@@ -59,5 +59,16 @@ read each `run/showcase/<family>/index.png` / `contact.png`, iterate on the look
 - F-3 First in-game frames (dev bench, High): everything read as white blobs (additive layers plus
   bloom). Fixed by moving body layers to the BODY style, halving GLOW layer alphas, a higher bloom
   threshold (0.22) and lower bloom intensity (0.6 High).
+- F-5 Recorder pass 1 (before looks were tuned; baseline = the recorder's own sheets of the old
+  look in `docs/superpowers/sdd/recorder/evidence/`): breath became a forward cone (was vertical
+  columns), lightning became a big branching sky stroke plus a hand bolt (was barely visible), jets
+  show exhaust cones (was none), shields have domes/walls/spheres (was rings of embers). Still too
+  thin and too yellow-white everywhere: fixed in pass 3 (orange palette sampled at 0.12/0.5/0.8 of
+  the ramp, patchy noise alpha, fatter crescents/ribbons/orbs, expanding kick ring).
+- F-6 The charge cue's embers used the new 64 px flame tongue at a tiny scale: it reads as thin
+  vertical lines on the floor ahead of the caster. The cue now uses the EMBER sprite and a fixed
+  body-relative hand point (the pose-derived fist point landed ahead of the caster in sheets).
+- F-7 The bloom composite read 4 full-screen textures; it now folds the levels upward at low
+  resolution and adds one texture at full size.
 - F-4 Measured on llvmpipe, 854x480 window, High: the glow chain costs 8.7-9.4 ms per frame
   (GPU-synchronous timing with `AVATARBENDING_VFX_PROFILE=1`, glFinish before/after), fps 39-56.

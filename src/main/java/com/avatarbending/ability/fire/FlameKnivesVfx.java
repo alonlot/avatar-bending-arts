@@ -37,6 +37,18 @@ public final class FlameKnivesVfx {
             // VFX engine: the knife-hand burns - a small hot orb at the leading hand - and the cut
             // throws sparks.
             b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, arc.get(arc.size() - 1)).radius(0.16f).lifetime(6).ramp(ramp));
+            // The cut itself: a short crescent of fire in the stroke's plane.
+            Vec3 start = arc.get(0), mid = arc.get(arc.size() / 2), end = arc.get(arc.size() - 1);
+            Vec3 normal = mid.subtract(start).cross(end.subtract(start));
+            Vec3 centre = start.add(end).scale(0.5);
+            Vec3 bulge = mid.subtract(centre);
+            if (normal.lengthSqr() > 1e-8 && bulge.lengthSqr() > 1e-6) {
+                double chord = start.distanceTo(end);
+                Vec3 c = mid.subtract(bulge.normalize().scale(Math.max(0.6, chord * 0.6)));
+                b.mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, c).axis(normal.normalize()).side(bulge)
+                        .radius((float) Math.min(4.0, mid.distanceTo(c) + 0.15)).length(0.5f).arc(110f).lifetime(6)
+                        .ramp(ramp).intensity(1.3f));
+            }
             b.emitter(VfxSpec.Emitter.line(arc.get(0), arc.get(arc.size() - 1)).radius(0.15f)
                     .sprite(VfxSprite.SPARK.id()).count(5).speed(0.25f).lifetime(8).ramp(ramp));
             // Embers shed at the start, middle and end of the stroke.

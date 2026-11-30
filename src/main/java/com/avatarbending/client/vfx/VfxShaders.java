@@ -50,6 +50,12 @@ public final class VfxShaders {
         bloomBlur = null;
         heatHaze = null;
         bloomCopy = null;
+        if (System.getenv("AVATARBENDING_VFX_NO_SHADERS") != null) {
+            // Test switch: behave like a driver that loads none of the mod's shaders (fallback path).
+            AvatarBending.LOGGER.warn("AVATARBENDING_VFX_NO_SHADERS set: VFX shaders not loaded, using fallbacks");
+            GlowPipeline.invalidate();
+            return;
+        }
         load(event, "vfx_mesh", DefaultVertexFormat.POSITION_COLOR_TEX, s -> mesh = s);
         load(event, "vfx_particle", DefaultVertexFormat.PARTICLE, s -> particle = s);
         load(event, "bloom_prefilter", DefaultVertexFormat.POSITION, s -> bloomPrefilter = s);
