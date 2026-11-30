@@ -65,6 +65,8 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
     public void render(SunDragonEntity dragon, float entityYaw, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int packedLight) {
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(dragon)));
+        VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(
+                dragon.variant() == SunDragonEntity.SHAW ? SHAW_BODY : RAN_BODY));
         int light = LightTexture.FULL_BRIGHT;
         Vec3 origin = new Vec3(Mth.lerp(partialTick, dragon.xo, dragon.getX()),
                 Mth.lerp(partialTick, dragon.yo, dragon.getY()), Mth.lerp(partialTick, dragon.zo, dragon.getZ()));
@@ -76,7 +78,7 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         pose.mulPose(Axis.XP.rotationDegrees(pitch));
         pose.scale(SCALE, SCALE, SCALE);
-        head(pose, vc, light, dragon.tickCount + partialTick);
+        head(pose, vc, body, light, dragon.tickCount + partialTick);
         pose.popPose();
 
         // The body: ONE continuous tube mesh through points spaced by DISTANCE along the head's path
@@ -86,8 +88,6 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
         Vec3[] points = bodyPoints(dragon, origin, partialTick);
         Vec3 headBack = origin.subtract(lookDir(yaw, pitch).scale(0.35));
         points[0] = headBack;
-        VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(
-                dragon.variant() == SunDragonEntity.SHAW ? SHAW_BODY : RAN_BODY));
         tube(pose, body, light, points, origin);
         ridgeAndLegs(pose, vc, light, points, origin, dragon.tickCount + partialTick);
         glow(pose, buffers, points, origin, dragon.variant() == SunDragonEntity.SHAW);
@@ -272,34 +272,91 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
         return out;
     }
 
-    private static void head(PoseStack pose, VertexConsumer vc, int light, float t) {
-        // skull and snout (forward = +Z)
-        box(pose, vc, light, -0.30f, -0.22f, -0.25f, 0.30f, 0.24f, 0.30f, SCALES, BELLY);
-        box(pose, vc, light, -0.20f, -0.14f, 0.30f, 0.20f, 0.16f, 0.85f, SCALES, BELLY);
-        // brow ridges and glowing eyes on the sides of the skull
-        for (int s = -1; s <= 1; s += 2) {
-            box(pose, vc, light, s > 0 ? 0.24f : -0.34f, 0.18f, 0.05f, s > 0 ? 0.34f : -0.24f, 0.26f, 0.32f, MANE, MANE);
-            box(pose, vc, light, s > 0 ? 0.29f : -0.32f, 0.04f, 0.10f, s > 0 ? 0.32f : -0.29f, 0.16f, 0.26f, EYE, EYE);
-            box(pose, vc, light, s > 0 ? 0.31f : -0.33f, 0.07f, 0.15f, s > 0 ? 0.33f : -0.31f, 0.13f, 0.20f, PUPIL, PUPIL);
+    /** Skull and snout rings {z, half-width, half-height, centre y} in head space (forward = +Z); the first ring is the neck join. */
+    private static final float[][] SKULL = {
+            {-0.175f, 0.165f, 0.165f, 0f}, {-0.08f, 0.24f, 0.22f, 0.01f}, {0.03f, 0.29f, 0.25f, 0.02f},
+            {0.15f, 0.27f, 0.23f, 0f}, {0.28f, 0.20f, 0.17f, -0.02f}, {0.45f, 0.165f, 0.13f, -0.04f},
+            {0.65f, 0.15f, 0.115f, -0.05f}, {0.82f, 0.125f, 0.10f, -0.05f}, {0.92f, 0.07f, 0.06f, -0.05f},
+            {0.96f, 0.015f, 0.015f, -0.05f}};
+    /** Lower jaw rings in jaw space (z from the hinge). */
+    private static final float[][] JAW = {
+            {0f, 0.17f, 0.08f, -0.04f}, {0.2f, 0.15f, 0.07f, -0.05f}, {0.45f, 0.12f, 0.055f, -0.055f},
+            {0.62f, 0.08f, 0.04f, -0.05f}, {0.68f, 0.015f, 0.015f, -0.05f}};
+    static final int HEAD_SIDES = 14;
+
+    private static float skullAt(int col, float z) {
+        for (int i = 0; i + 1 < SKULL.length; i++) {
+            if (z <= SKULL[i + 1][0]) {
+                float f = Mth.clamp((z - SKULL[i][0]) / (SKULL[i + 1][0] - SKULL[i][0]), 0f, 1f);
+                return Mth.lerp(f, SKULL[i][col], SKULL[i + 1][col]);
+            }
         }
-        // jaw, opening and closing slowly
+        return SKULL[SKULL.length - 1][col];
+    }
+
+    /** Surface x of the skull at height y and depth z, for placing eyes and ridges. */
+    private static float skullSide(float y, float z) {
+        float ry = skullAt(2, z), dy = (y - skullAt(3, z)) / ry;
+        return skullAt(1, z) * Mth.sqrt(Math.max(0.02f, 1f - dy * dy));
+    }
+
+    /** A lofted elliptical tube through {@code rings} wrapped in the body texture (angle = x, length = y). */
+    private static void loft(PoseStack pose, VertexConsumer vc, int light, float[][] rings) {
+        Matrix4f m = pose.last().pose();
+        Matrix3f n = pose.last().normal();
+        float v = 0f;
+        for (int i = 0; i + 1 < rings.length; i++) {
+            float[] r0 = rings[i], r1 = rings[i + 1];
+            float v1 = v + (r1[0] - r0[0]) * SCALE / (float) TEXTURE_LENGTH;
+            for (int k = 0; k < HEAD_SIDES; k++) {
+                double a0 = 2 * Math.PI * k / HEAD_SIDES, a1 = 2 * Math.PI * (k + 1) / HEAD_SIDES;
+                float u0 = (float) k / HEAD_SIDES, u1 = (float) (k + 1) / HEAD_SIDES;
+                loftVert(vc, m, n, light, r0, a0, u0, v);
+                loftVert(vc, m, n, light, r1, a0, u0, v1);
+                loftVert(vc, m, n, light, r1, a1, u1, v1);
+                loftVert(vc, m, n, light, r0, a1, u1, v);
+            }
+            v = v1;
+        }
+    }
+
+    private static void loftVert(VertexConsumer vc, Matrix4f m, Matrix3f n, int light, float[] r, double a, float u, float v) {
+        // angle 0 is the body's "side" (-X in head space), PI/2 the back, 3PI/2 the belly
+        float c = (float) Math.cos(a), s = (float) Math.sin(a);
+        float nx = -c / r[1], ny = s / Math.max(r[2], 0.01f);
+        float len = Mth.sqrt(nx * nx + ny * ny);
+        vc.vertex(m, -c * r[1], r[3] + s * r[2], r[0]).color(255, 255, 255, 255).uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx / len, ny / len, 0f).endVertex();
+    }
+
+    private static void head(PoseStack pose, VertexConsumer vc, VertexConsumer body, int light, float t) {
+        // rounded skull and snout: one lofted mesh in the body's scales, so head and body read as one surface
+        loft(pose, body, light, SKULL);
+        // brow ridges and glowing eyes on the sides of the skull, sitting on its surface
+        for (int s = -1; s <= 1; s += 2) {
+            float bx = skullSide(0.15f, 0.12f), ex = skullSide(0.08f, 0.17f), px = skullSide(0.10f, 0.19f);
+            box(pose, vc, light, s > 0 ? bx - 0.02f : -bx - 0.04f, 0.13f, 0.02f, s > 0 ? bx + 0.04f : -bx + 0.02f, 0.2f, 0.28f, MANE, MANE);
+            box(pose, vc, light, s > 0 ? ex - 0.02f : -ex - 0.025f, 0.03f, 0.12f, s > 0 ? ex + 0.025f : -ex + 0.02f, 0.13f, 0.24f, EYE, EYE);
+            box(pose, vc, light, s > 0 ? px : -px - 0.035f, 0.065f, 0.15f, s > 0 ? px + 0.035f : -px, 0.115f, 0.2f, PUPIL, PUPIL);
+        }
+        // lower jaw, a lofted shape hinged under the skull, opening and closing slowly
         float open = 8f + 10f * Mth.sin(t * 0.15f);
         pose.pushPose();
-        pose.translate(0, -0.2f, 0.25f);
+        pose.translate(0, -0.13f, 0.2f);
         pose.mulPose(Axis.XP.rotationDegrees(open));
-        box(pose, vc, light, -0.18f, -0.10f, 0f, 0.18f, 0.02f, 0.62f, BELLY, BELLY);
+        loft(pose, body, light, JAW);
         pose.popPose();
         // horns sweeping back
         for (int s = -1; s <= 1; s += 2) {
             pose.pushPose();
-            pose.translate(s * 0.25f, 0.3f, -0.2f);
+            pose.translate(s * 0.19f, 0.2f, -0.06f);
             pose.mulPose(Axis.XP.rotationDegrees(-35f));
             pose.mulPose(Axis.ZP.rotationDegrees(s * -12f));
             box(pose, vc, light, -0.05f, 0f, -1.1f, 0.05f, 0.1f, 0f, MANE, MANE);
             pose.popPose();
             // whiskers trailing from the snout
             pose.pushPose();
-            pose.translate(s * 0.27f, 0.0f, 0.95f);
+            pose.translate(s * 0.12f, -0.03f, 0.8f);
             pose.mulPose(Axis.YP.rotationDegrees(s * 30f + 8f * Mth.sin(t * 0.2f + s)));
             pose.mulPose(Axis.XP.rotationDegrees(20f));
             box(pose, vc, light, -0.02f, -0.02f, -1.2f, 0.02f, 0.02f, 0f, MANE, MANE);
@@ -310,7 +367,7 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
             float a = -60f + k * 30f;
             pose.pushPose();
             pose.mulPose(Axis.ZP.rotationDegrees(a));
-            pose.translate(0, 0.3f, -0.3f);
+            pose.translate(0, 0.22f, -0.12f);
             pose.mulPose(Axis.XP.rotationDegrees(-50f));
             box(pose, vc, light, -0.06f, 0f, -0.55f, 0.06f, 0.05f, 0f, MANE, MANE);
             pose.popPose();
