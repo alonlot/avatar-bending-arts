@@ -389,6 +389,78 @@ def master_seat_side():
     return img
 
 
+@texture('block/incense_burner')
+def incense_burner():
+    img = Image.new('RGBA', (16, 16), (150, 110, 60, 255))  # bronze
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 15, 2], fill=(190, 150, 90, 255))
+    for x in range(1, 15, 3):
+        d.point((x, 8), fill=(90, 60, 30, 255))
+    return img
+
+
+@texture('block/wind_chimes')
+def wind_chimes():
+    img = Image.new('RGBA', (16, 16), CLEAR)
+    d = ImageDraw.Draw(img)
+    d.line([(2, 1), (13, 1)], fill=BROWN_DARK, width=2)
+    for x, ln in ((3, 9), (6, 12), (9, 10), (12, 13)):
+        d.line([(x, 2), (x, 2 + ln)], fill=(214, 190, 120, 255), width=1)
+    return img
+
+
+@texture('block/air_nomad_banner')
+def air_nomad_banner():
+    """Yellow cloth between two wooden poles, the insignia in orange (spec 7)."""
+    img = Image.new('RGBA', (16, 16), CLEAR)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 1, 15], fill=WOOD_DARK)
+    d.rectangle([14, 0, 15, 15], fill=WOOD_DARK)
+    d.rectangle([2, 1, 13, 14], fill=YELLOW)
+    insignia(d, 8, 7, 4, ORANGE)
+    return img
+
+
+@texture('block/presiding_master_top')
+def presiding_master_top():
+    img = woven(YELLOW, YELLOW_DARK)
+    insignia(ImageDraw.Draw(img), 8, 8, 6, ORANGE_DARK)
+    return img
+
+
+@texture('block/presiding_master_side')
+def presiding_master_side():
+    img = Image.new('RGBA', (16, 16), (70, 48, 30, 255))
+    ImageDraw.Draw(img).rectangle([0, 0, 15, 3], fill=ORANGE)
+    return img
+
+
+@texture('block/sand_painting')
+def sand_painting():
+    img = Image.new('RGBA', (16, 16), (214, 208, 196, 255))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 15, 15], outline=(170, 164, 152, 255))
+    return img
+
+
+@texture('block/sand_grain')
+def sand_grain():
+    img = Image.new('RGBA', (16, 16), (255, 255, 255, 255))
+    px = img.load()
+    for x in range(16):
+        for y in range(16):
+            if (x * 7 + y * 13) % 5 == 0:
+                px[x, y] = (226, 226, 226, 255)
+    return img
+
+
+@texture('block/air_insignia')
+def air_insignia():
+    img = Image.new('RGBA', (16, 16), (226, 222, 214, 255))  # calcite
+    insignia(ImageDraw.Draw(img), 8, 8, 6, SKY_DARK)
+    return img
+
+
 def main():
     for rel, fn in TEXTURES:
         path = os.path.join(ASSETS, rel + '.png')

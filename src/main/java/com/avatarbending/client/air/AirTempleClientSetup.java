@@ -19,6 +19,7 @@ public final class AirTempleClientSetup {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(AirBlockEntities.GATE_PANEL.get(), SpinningBoardRenderer::new);
         event.registerBlockEntityRenderer(AirBlockEntities.AIRBALL_GOAL.get(), SpinningBoardRenderer::new);
+        event.registerBlockEntityRenderer(AirBlockEntities.SAND_PAINTING.get(), SandPaintingRenderer::new);
         event.registerEntityRenderer(com.avatarbending.registry.AirEntities.AIRBALL.get(),
                 ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 2.0f, false));
     }

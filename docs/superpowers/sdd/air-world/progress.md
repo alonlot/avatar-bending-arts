@@ -55,6 +55,9 @@ the task and listed below.
 | 8 | `ElementScrolls.SCROLL_AIR_SCOOTER` (lane-npc-avatar) declares air_scooter as MASTER, while R-BRACKET-TIER asks 4B to declare the six bracket techniques ADEPT | flagged, not changed: if 4B registers air_scooter as MASTER, the seat refuses an Adept with "needs Master mastery" until anointing (fail-safe) |
 | 8 | `MasterSeatGameTests` | `batch = "airseat"` |
 | 8 | plan's break-it #2 (delete the barred check in `use`) could never go red: the test right-clicks the seat, which reads the real registry, where 4B's ids are not registered, so nothing is taught either way | the right-click body moved into `MasterSeatBlock.visit(ServerPlayer, BlockPos, lookup)` (behaviour unchanged, `use` calls it with `Abilities.REGISTRY::get`); `theSeatRefusesTheBarred` also asserts `visit(..., LOOKUP)` teaches nothing (test strengthened, not weakened) |
+| 9 | `AirTempleHooksGameTests` looks up a `SandVialItem` in the item registry | uses `AirItems.SAND_VIAL_BLUE` (an `AirLoreItem`) and asserts the grain is exactly `DyeColor.BLUE` (stronger than the plan's `>= 0`) |
+| 9 | plan registers `SandPaintingRenderer` in `AirClientSetup` | registered in `AirTempleClientSetup` (R-AW-CLIENTSETUP) |
+| 9 | ids/properties: `incense_burner[lit]`, `wind_chimes`, `air_nomad_banner[facing]`, `presiding_master[facing]`, `sand_painting`, `air_insignia` | as the plan and as the templates place them; batches `airanointing`, `airhooks` |
 
 ## What 4C needs from 4A Tasks 8-12 (lane-air)
 
@@ -253,3 +256,6 @@ had no textures yet, so they are absent from these images).
   spiralGustPutsOutTheFire + straightGustDrivesTheFireIntoTheStraw (spiral inverted),
   anyPanelContactEndsTheAttempt (strikeAll without onContact). Restored; final
   `./gradlew runGameTestServer` on 7f53dac: "All 708 required tests passed".
+- 2026-11-30: merged lane-air-world 4d9a5d6. Task 9 (incense_burner, wind_chimes, air_nomad_banner,
+  presiding_master + BE, sand_painting + BE + renderer, air_insignia, AnointingSite, AirTempleHooks
+  facade, AnointingGameTests, AirTempleHooksGameTests) done; `./gradlew build` green (1658 JUnit).

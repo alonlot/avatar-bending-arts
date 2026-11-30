@@ -2,6 +2,11 @@ package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.block.air.AirAmbienceBlock;
+import com.avatarbending.block.air.AirNomadBannerBlock;
+import com.avatarbending.block.air.IncenseBurnerBlock;
+import com.avatarbending.block.air.PresidingMasterBlock;
+import com.avatarbending.block.air.SandPaintingBlock;
+import com.avatarbending.block.air.WindChimesBlock;
 import com.avatarbending.block.air.AirDoorBellowsBlock;
 import com.avatarbending.block.air.AirDoorBlock;
 import com.avatarbending.block.air.AirDoorLockBlock;
@@ -91,4 +96,23 @@ public final class AirBlocks {
     public static final RegistryObject<Block> MASTER_SEAT = templeBlock("master_seat",
             () -> new MasterSeatBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE)
                     .strength(-1.0f, 3600000.0f).sound(SoundType.WOOL).noOcclusion().noLootTable()));
+    public static final RegistryObject<Block> INCENSE_BURNER = templeBlock("incense_burner",
+            () -> new IncenseBurnerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN)
+                    .strength(1.5f, 6.0f).sound(SoundType.METAL).noOcclusion()
+                    .lightLevel(s -> s.getValue(IncenseBurnerBlock.LIT) ? 6 : 0)));
+    public static final RegistryObject<Block> WIND_CHIMES = templeBlock("wind_chimes",
+            () -> new WindChimesBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
+                    .strength(0.5f).sound(SoundType.AMETHYST).noCollission().noOcclusion()));
+    public static final RegistryObject<Block> AIR_NOMAD_BANNER = templeBlock("air_nomad_banner",
+            () -> new AirNomadBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
+                    .strength(1.0f).sound(SoundType.WOOL).noOcclusion()));
+    public static final RegistryObject<Block> PRESIDING_MASTER = templeBlock("presiding_master",
+            () -> new PresidingMasterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE)
+                    .strength(-1.0f, 3600000.0f).sound(SoundType.WOOD).noOcclusion().noLootTable()));
+    public static final RegistryObject<Block> SAND_PAINTING = templeBlock("sand_painting",
+            () -> new SandPaintingBlock(BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ)
+                    .strength(2.0f, 6.0f).sound(SoundType.STONE)));
+    public static final RegistryObject<Block> AIR_INSIGNIA = templeBlock("air_insignia",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ)
+                    .strength(1.5f, 6.0f).sound(SoundType.CALCITE)));
 }

@@ -23,4 +23,10 @@ public final class AirBlockEntities {
     public static final RegistryObject<BlockEntityType<com.avatarbending.block.air.entity.AirDoorLockBlockEntity>> AIR_DOOR_LOCK =
             BLOCK_ENTITIES.register("air_door_lock", () -> BlockEntityType.Builder.of(
                     com.avatarbending.block.air.entity.AirDoorLockBlockEntity::new, AirBlocks.AIR_DOOR_LOCK.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.avatarbending.block.air.entity.PresidingMasterBlockEntity>> PRESIDING_MASTER =
+            BLOCK_ENTITIES.register("presiding_master", () -> BlockEntityType.Builder.of(
+                    com.avatarbending.block.air.entity.PresidingMasterBlockEntity::new, AirBlocks.PRESIDING_MASTER.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.avatarbending.block.air.entity.SandPaintingBlockEntity>> SAND_PAINTING =
+            BLOCK_ENTITIES.register("sand_painting", () -> BlockEntityType.Builder.of(
+                    com.avatarbending.block.air.entity.SandPaintingBlockEntity::new, AirBlocks.SAND_PAINTING.get()).build(null));
 }
