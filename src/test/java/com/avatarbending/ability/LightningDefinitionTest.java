@@ -36,7 +36,8 @@ class LightningDefinitionTest {
         assertTrue(bolt.chiCost() >= 25f, "lightning must be the most expensive Fire ability");
         assertTrue(bolt.cooldownTicks() >= 100, "lightning must have the longest cooldown");
         for (Ability other : Abilities.REGISTRY.all()) {
-            if (other.id().equals(BOLT)) continue;
+            // Scoped to FIRE (4B drift E4): the bolt is the most expensive FIRE ability; other elements tune their own.
+            if (other.id().equals(BOLT) || other.element() != Element.FIRE) continue;
             assertTrue(bolt.chiCost() > other.chiCost(), "costs more chi than " + other.id());
             assertTrue(bolt.cooldownTicks() > other.cooldownTicks(), "recharges slower than " + other.id());
         }

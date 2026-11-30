@@ -6,7 +6,6 @@ import com.avatarbending.core.Element;
 import com.avatarbending.registry.AirItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,16 +18,19 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+import org.jetbrains.annotations.Nullable;
 
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -49,6 +51,10 @@ public final class SpiritualAwarenessHandler {
     public static final String GIFTED_TAG = "avatarbending_gifted";
     public static final String TOSSER_UUID_KEY = "avatarbending:tosser";
     public static final String TOSSER_ELEMENT_KEY = "avatarbending:tosser_element";
+    /** Compound on a tossed stack's own NBT: {Giver: UUID, Element: string}. Removed on pickup. */
+    public static final String TOSS_STAMP_KEY = "avatarbending_toss";
+    private static final String STAMP_GIVER = "Giver";
+    private static final String STAMP_ELEMENT = "Element";
 
     private SpiritualAwarenessHandler() {}
 
@@ -90,6 +96,7 @@ public final class SpiritualAwarenessHandler {
                             || Math.abs(pos.getZ() - c.getZ()) > SCAN_RADIUS
                             || Math.abs(pos.getY() - c.getY()) > SCAN_HEIGHT) continue;
                     if (!(e.getValue() instanceof Container container)) continue;
+                    if (holdsUnrolledLoot(e.getValue())) continue; // reading it would roll the loot
                     if (++scanned > MAX_CONTAINERS) return total;
                     int slots = Math.min(container.getContainerSize(), MAX_SLOTS_PER_CONTAINER);
                     for (int i = 0; i < slots; i++) total += valuableUnits(container.getItem(i));
@@ -97,6 +104,37 @@ public final class SpiritualAwarenessHandler {
             }
         }
         return total;
+    }
+
+    /**
+     * A loot chest nobody has opened yet still carries its loot table; reading any slot of it
+     * ({@code getItem}) rolls and fills it. The scan must leave such containers untouched (and
+     * an unrolled table is not anyone's wealth anyway).
+     */
+    public static boolean holdsUnrolledLoot(BlockEntity blockEntity) {
+        if (!(blockEntity instanceof RandomizableContainerBlockEntity randomizable)) return false;
+        Field field = LootTableField.FIELD;
+        if (field != null) {
+            try {
+                return field.get(randomizable) != null;
+            } catch (IllegalAccessException | RuntimeException ignored) {
+                // fall through to the slow but always-correct check
+            }
+        }
+        return randomizable.saveWithoutMetadata().contains("LootTable");
+    }
+
+    /** RandomizableContainerBlockEntity.lootTable (SRG f_59605_); null if it cannot be resolved. */
+    private static final class LootTableField {
+        static final Field FIELD = find();
+
+        private static Field find() {
+            try {
+                return ObfuscationReflectionHelper.findField(RandomizableContainerBlockEntity.class, "f_59605_");
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
     }
 
     public static boolean carriesNecklace(Player player) {
@@ -143,13 +181,6 @@ public final class SpiritualAwarenessHandler {
         if (barred != s.isTempleBarred()) AirCapability.sync(player);
     }
 
-    @SubscribeEvent
-    public static void onAttackEntity(AttackEntityEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            AirData.of(player).ifPresent(d -> d.setLastAttackGameTime(player.level().getGameTime()));
-        }
-    }
-
     // ------------------------------------------------------------------ kills
 
     @SubscribeEvent
@@ -175,15 +206,40 @@ public final class SpiritualAwarenessHandler {
 
     // ------------------------------------------------------------------ meat
 
+    /** Records the food level as the meal begins: "before eating" is read, never reconstructed. */
+    @SubscribeEvent
+    public static void onStartEating(LivingEntityUseItemEvent.Start event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        int level = AirTags.isMeat(event.getItem()) ? player.getFoodData().getFoodLevel() : -1;
+        AirData.of(player).ifPresent(d -> d.setFoodLevelAtUseStart(level));
+    }
+
+    @SubscribeEvent
+    public static void onStopEating(LivingEntityUseItemEvent.Stop event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            AirData.of(player).ifPresent(d -> d.setFoodLevelAtUseStart(-1));
+        }
+    }
+
     @SubscribeEvent
     public static void onFinishEating(LivingEntityUseItemEvent.Finish event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !AirBenders.isAirBender(player)) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        int recorded = AirData.of(player).map(AirData::foodLevelAtUseStart).orElse(-1);
+        AirData.of(player).ifPresent(d -> d.setFoodLevelAtUseStart(-1));
+        if (!AirBenders.isAirBender(player)) return;
         ItemStack eaten = event.getItem();
         if (!AirTags.isMeat(eaten)) return;
-        FoodProperties food = eaten.getItem().getFoodProperties();
-        // Finish fires after the food was applied (see task text), so undo it to get "before".
-        int before = player.getFoodData().getFoodLevel() - (food == null ? 0 : food.getNutrition());
-        applyMeat(player, eaten, Math.max(0, before));
+        applyMeat(player, eaten, recorded >= 0 ? recorded : reconstructedFoodBefore(player, eaten));
+    }
+
+    /**
+     * Fallback when no start was recorded (another mod finished the use): Finish fires after the
+     * food was applied, so undo the entity-aware nutrition. Underestimates when the meal was
+     * capped at 20, which only ever errs toward "starving" (no penalty).
+     */
+    private static int reconstructedFoodBefore(ServerPlayer player, ItemStack eaten) {
+        FoodProperties food = eaten.getFoodProperties(player);
+        return Math.max(0, player.getFoodData().getFoodLevel() - (food == null ? 0 : food.getNutrition()));
     }
 
     public static boolean applyMeat(ServerPlayer player, ItemStack eaten, int foodLevelBefore) {
@@ -197,36 +253,108 @@ public final class SpiritualAwarenessHandler {
 
     // ------------------------------------------------------------------ gifts
 
+    /**
+     * Stamps a toss with its giver. The entity's persistent data always gets it; a stack that
+     * matters (wealth or meat) also carries it in its own NBT, so it can never silently merge
+     * with another giver's (or an unstamped) item entity on the ground and lend it its stamp.
+     */
     @SubscribeEvent
     public static void onToss(ItemTossEvent event) {
-        CompoundTag data = event.getEntity().getPersistentData();
+        ItemEntity item = event.getEntity();
+        CompoundTag data = item.getPersistentData();
         Player tosser = event.getPlayer();
-        data.putUUID(TOSSER_UUID_KEY, tosser.getUUID());
         String element = BenderData.of(tosser).resolve()
                 .map(d -> d.state().getElement()).orElse(Element.NONE).getSerializedName();
+        data.putUUID(TOSSER_UUID_KEY, tosser.getUUID());
         data.putString(TOSSER_ELEMENT_KEY, element);
+        ItemStack stack = item.getItem();
+        if (valuableUnits(stack) > 0 || AirTags.isMeat(stack)) {
+            ItemStack stamped = stack.copy();
+            CompoundTag stamp = new CompoundTag();
+            stamp.putUUID(STAMP_GIVER, tosser.getUUID());
+            stamp.putString(STAMP_ELEMENT, element);
+            stamped.getOrCreateTag().put(TOSS_STAMP_KEY, stamp);
+            item.setItem(stamped);
+        }
+    }
+
+    /** Who tossed it: the stack's own stamp first (merge-proof), else the entity's. */
+    @Nullable
+    public static UUID giverOf(ItemEntity item, ItemStack stack) {
+        CompoundTag stamp = stackStamp(stack);
+        if (stamp != null && stamp.hasUUID(STAMP_GIVER)) return stamp.getUUID(STAMP_GIVER);
+        CompoundTag data = item.getPersistentData();
+        return data.hasUUID(TOSSER_UUID_KEY) ? data.getUUID(TOSSER_UUID_KEY) : null;
+    }
+
+    private static String giverElementOf(ItemEntity item, ItemStack stack) {
+        CompoundTag stamp = stackStamp(stack);
+        if (stamp != null && stamp.contains(STAMP_ELEMENT)) return stamp.getString(STAMP_ELEMENT);
+        return item.getPersistentData().getString(TOSSER_ELEMENT_KEY);
+    }
+
+    @Nullable
+    private static CompoundTag stackStamp(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag != null && tag.contains(TOSS_STAMP_KEY) ? tag.getCompound(TOSS_STAMP_KEY) : null;
     }
 
     /** Before pickup: meat tossed by someone else of another nation becomes "gifted". */
     @SubscribeEvent
     public static void onTouchItem(EntityItemPickupEvent event) {
         ItemEntity item = event.getItem();
-        CompoundTag data = item.getPersistentData();
-        if (!data.hasUUID(TOSSER_UUID_KEY)) return;
-        if (data.getUUID(TOSSER_UUID_KEY).equals(event.getEntity().getUUID())) return;
-        markGiftedFood(item.getItem(), data.getString(TOSSER_ELEMENT_KEY));
+        UUID giver = giverOf(item, item.getItem());
+        if (giver == null || giver.equals(event.getEntity().getUUID())) return;
+        markGiftedFood(item.getItem(), giverElementOf(item, item.getItem()));
     }
 
-    /** After a real pickup by someone else: credit the airbender who gave it away. */
+    /**
+     * After a real pickup: the stamp comes off the picked-up stack (so it stacks normally again),
+     * the giver is credited for net giving only, and the receiver's received balance grows.
+     * Re-picking one's own toss is neither a gift nor a receipt.
+     */
     @SubscribeEvent
     public static void onPickedUp(PlayerEvent.ItemPickupEvent event) {
-        CompoundTag data = event.getOriginalEntity().getPersistentData();
-        if (!data.hasUUID(TOSSER_UUID_KEY)) return;
-        UUID tosserId = data.getUUID(TOSSER_UUID_KEY);
-        if (tosserId.equals(event.getEntity().getUUID())) return;
-        if (!(event.getEntity().level() instanceof ServerLevel level)) return;
-        ServerPlayer tosser = level.getServer().getPlayerList().getPlayer(tosserId);
-        if (tosser != null) creditGift(tosser, event.getStack());
+        Player picker = event.getEntity();
+        ItemStack picked = event.getStack();
+        UUID giverId = giverOf(event.getOriginalEntity(), picked);
+        clearTossStamps(picker);
+        if (giverId == null || giverId.equals(picker.getUUID())) return;
+        if (!(picker instanceof ServerPlayer receiver)) return;
+        int units = valuableUnits(picked);
+        ServerPlayer giver = giverLookup.apply(receiver, giverId);
+        if (giver != null) creditGift(giver, picked);
+        recordReceived(receiver, units);
+    }
+
+    /**
+     * Finds the online giver. Production: the server's player list. GameTests swap it (and
+     * restore it in a finally) because test players are never added to the player list.
+     */
+    public static java.util.function.BiFunction<ServerPlayer, UUID, ServerPlayer> giverLookup =
+            defaultGiverLookup();
+
+    public static java.util.function.BiFunction<ServerPlayer, UUID, ServerPlayer> defaultGiverLookup() {
+        return (receiver, id) -> receiver.server.getPlayerList().getPlayer(id);
+    }
+
+    /** Removes toss stamps from every stack in the player's inventory. */
+    public static void clearTossStamps(Player player) {
+        Inventory inv = player.getInventory();
+        for (List<ItemStack> part : List.of(inv.items, inv.armor, inv.offhand)) {
+            for (ItemStack s : part) {
+                CompoundTag tag = s.getTag();
+                if (tag == null || !tag.contains(TOSS_STAMP_KEY)) continue;
+                tag.remove(TOSS_STAMP_KEY);
+                if (tag.isEmpty()) s.setTag(null);
+            }
+        }
+    }
+
+    public static void recordReceived(ServerPlayer receiver, int units) {
+        if (units <= 0) return;
+        AirData.of(receiver).ifPresent(d ->
+                d.setReceivedGiftUnits(GiftLedger.receive(d.receivedGiftUnits(), units)));
     }
 
     public static void markGiftedFood(ItemStack stack, String tosserElement) {
@@ -235,13 +363,17 @@ public final class SpiritualAwarenessHandler {
         }
     }
 
+    /** Credits net giving only: units first pay back what the giver received from others. */
     public static void creditGift(ServerPlayer tosser, ItemStack given) {
         if (!AirBenders.isAirBender(tosser)) return;
         int units = valuableUnits(given);
         if (units <= 0) return;
         AirData.of(tosser).ifPresent(d -> {
+            GiftLedger.Result net = GiftLedger.give(units, d.receivedGiftUnits());
+            d.setReceivedGiftUnits(net.receivedAfter());
+            if (net.credited() <= 0) return;
             boolean barred = d.state().isTempleBarred();
-            AttachmentModel.onGave(d.state(), units);
+            AttachmentModel.onGave(d.state(), net.credited());
             if (barred != d.state().isTempleBarred()) AirCapability.sync(tosser);
         });
     }
