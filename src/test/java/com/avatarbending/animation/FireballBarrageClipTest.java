@@ -166,6 +166,81 @@ class FireballBarrageClipTest {
         return 0;
     }
 
+    /** The rotation of {@code bone} keyed on exactly {@code tick}. */
+    private static double[] rotationAtTick(String clip, String bone, int tick) throws Exception {
+        JsonObject rotation = bones(clip).getAsJsonObject(bone).getAsJsonObject("rotation");
+        for (Map.Entry<String, JsonElement> e : rotation.entrySet()) {
+            if (tick(e.getKey()) == tick) return vector(e.getValue().getAsJsonObject());
+        }
+        fail(clip + " " + bone + " has no key at tick " + tick);
+        return null;
+    }
+
+    private static String easingAtTick(String clip, String bone, int tick) throws Exception {
+        JsonObject rotation = bones(clip).getAsJsonObject(bone).getAsJsonObject("rotation");
+        for (Map.Entry<String, JsonElement> e : rotation.entrySet()) {
+            JsonObject k = e.getValue().getAsJsonObject();
+            if (tick(e.getKey()) == tick) return k.has("easing") ? k.get("easing").getAsString() : null;
+        }
+        return null;
+    }
+
+    @Test
+    void theJabsSnapStepForwardAndTheHeadFollowsThenALongRecovery() throws Exception {
+        var shape = FireballBarrageCurve.PRIMARY;
+        // windup: both fists chambered at the ribs (elbows back) in a low left-lead bow stance
+        double[] wr = vector(keyAt(bones(WINDUP).getAsJsonObject("right_arm").getAsJsonObject("rotation"), false));
+        double[] wl = vector(keyAt(bones(WINDUP).getAsJsonObject("left_arm").getAsJsonObject("rotation"), false));
+        assertTrue(wr[0] >= 15 && wl[0] >= 15, "both fists chambered at the ribs");
+        assertTrue(vector(keyAt(bones(WINDUP).getAsJsonObject("left_leg").getAsJsonObject("rotation"), false))[0] <= -20,
+                "a low bow stance, left leg leading");
+        // every jab snaps out and the other fist snaps home on the same beat: easeOutExpo on the key before
+        assertEquals("easeOutExpo", easingAtTick(RELEASE, "right_arm", 0), "jab 0 is explosive");
+        for (int j = 0; j < shape.jabs(); j++) {
+            int t = FireballBarrageCurve.jabTick(shape, j) + ARM_LAG_TICKS;
+            assertEquals("easeOutExpo", easingAtTick(RELEASE, "right_arm", t), "jab " + j + " snaps back sharply");
+            double[] off = rotationAtTick(RELEASE, j % 2 == 0 ? "left_arm" : "right_arm", t);
+            assertTrue(off[0] >= 15, "jab " + j + ": the other fist is back at the ribs, pitch " + off[0]);
+            assertTrue(rotationAtTick(RELEASE, "head", t)[0] > 0, "jab " + j + ": chin tucked behind the fist");
+        }
+        // stepping forward: the lead leg switches (left, then right, then left again)
+        int jab1 = FireballBarrageCurve.jabTick(shape, 1) + ARM_LAG_TICKS;
+        int jab2 = FireballBarrageCurve.jabTick(shape, 2) + ARM_LAG_TICKS;
+        int jab4 = FireballBarrageCurve.jabTick(shape, 4) + ARM_LAG_TICKS;
+        assertTrue(rotationAtTick(RELEASE, "left_leg", jab1)[0] < -20, "left leg leads the first jabs");
+        assertTrue(rotationAtTick(RELEASE, "right_leg", jab2)[0] < -20, "a step: the right leg leads from jab 2");
+        assertTrue(rotationAtTick(RELEASE, "left_leg", jab4)[0] < -20, "and the left again on jab 4");
+        // the head follows the jabbing hand (yaw + = toward the right hand)
+        assertTrue(rotationAtTick(RELEASE, "head", jab2)[1] > 0 && rotationAtTick(RELEASE, "head", jab1)[1] < 0,
+                "the eyes follow the jabbing hand");
+        // a long follow-through after the last jab, ending at the vanilla pose
+        double length = root(RELEASE).get("animation_length").getAsDouble();
+        assertTrue(length * 20 - jab4 >= 8, "at least 0.4 s of recovery after the last jab, clip " + length + " s");
+        for (String bone : bones(RELEASE).keySet()) {
+            for (String chan : bones(RELEASE).getAsJsonObject(bone).keySet()) {
+                assertArrayEquals(new double[] {0, 0, 0},
+                        vector(keyAt(bones(RELEASE).getAsJsonObject(bone).getAsJsonObject(chan), false)), 1e-9,
+                        "the release ends neutral: " + bone + "." + chan);
+            }
+        }
+        // the scatter flings fan wider each throw
+        var scatter = FireballBarrageCurve.SCATTER;
+        double prev = 0;
+        for (int j = 0; j < scatter.jabs(); j++) {
+            double yaw = rotationAtTick(SCATTER_RELEASE, "right_arm", FireballBarrageCurve.jabTick(scatter, j) + ARM_LAG_TICKS)[1];
+            assertTrue(yaw > prev, "fling " + j + " sweeps wider than the last: " + yaw);
+            prev = yaw;
+        }
+    }
+
+    private static JsonObject root(String clip) throws Exception {
+        String path = "/assets/avatarbending/player_animation/" + clip + ".json";
+        try (InputStream in = FireballBarrageClipTest.class.getResourceAsStream(path)) {
+            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject()
+                    .getAsJsonObject("animations").getAsJsonObject(clip);
+        }
+    }
+
     @Test
     void theScatterFlingsBothHandsOnEachJabBeatSweepingOutwards() throws Exception {
         var shape = FireballBarrageCurve.SCATTER;

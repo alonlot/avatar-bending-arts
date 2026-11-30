@@ -29,8 +29,12 @@ import fire_fists_pose as mirror
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CLIP_DIR = os.path.join(ROOT, "src", "main", "resources", "assets", "avatarbending", "player_animation")
 
-KNOWN_BONES = ("right_arm", "left_arm", "torso", "right_leg", "left_leg", "body")
-EASES = (mirror.LINEAR, mirror.EASE_IN_QUAD, mirror.EASE_OUT_QUAD, mirror.EASE_IN_OUT_QUAD)
+# The head is keyed since the Northern Shaolin pass (an offset on the look direction); it is loaded
+# so the clip parses, but it is cosmetic and is neither mirrored nor drawn by the skeleton preview.
+KNOWN_BONES = ("right_arm", "left_arm", "torso", "right_leg", "left_leg", "head", "body")
+EASES = (mirror.LINEAR, mirror.EASE_IN_QUAD, mirror.EASE_OUT_QUAD, mirror.EASE_IN_OUT_QUAD,
+         mirror.EASE_IN_OUT_SINE, mirror.EASE_IN_CUBIC, mirror.EASE_OUT_CUBIC, mirror.EASE_OUT_CIRC,
+         mirror.EASE_OUT_EXPO)
 
 # Vanilla (classic) part defaults, model px. Arms: AnimationBuilder defaults, FistAnchor javap.
 ARM_DEFAULT_PIVOT = {"right_arm": (-5.0, 2.0, 0.0), "left_arm": (5.0, 2.0, 0.0)}
@@ -135,7 +139,7 @@ def load_clip(name, directory=CLIP_DIR):
     bones = {}
     for bone, channels in a.get("bones", {}).items():
         if bone not in KNOWN_BONES:
-            raise ClipError("%s: bone %r is keyed but the preview does not model it (head is never keyed)"
+            raise ClipError("%s: bone %r is keyed but the preview does not model it"
                             % (name, bone))
         bones[bone] = {}
         for channel, raw in channels.items():
@@ -163,12 +167,13 @@ def to_pose(states):
 
 
 def unlisted_components(states):
-    """Components the Java Pose does not carry; FireFistsAnimation's javadoc says they are keyed 0."""
+    """Components the Java Pose does not carry; FireFistsAnimation's javadoc says they are keyed 0.
+    (The torso's pitch and the head are keyed but cosmetic: not mirrored, not listed here.)"""
     ra, la, to, rl, ll, bd = (states[b] for b in ("right_arm", "left_arm", "torso", "right_leg", "left_leg", "body"))
     return {
         "right_arm yaw": ra.rot[1], "left_arm yaw": la.rot[1],
         "right_arm pos y": ra.pos[1], "left_arm pos y": la.pos[1],
-        "torso pitch": to.rot[0], "torso roll": to.rot[2],
+        "torso roll": to.rot[2],
         "torso pos": max(abs(c) for c in to.pos),
         "right_leg yaw": rl.rot[1], "left_leg yaw": ll.rot[1],
         "right_leg pos": max(abs(c) for c in rl.pos), "left_leg pos": max(abs(c) for c in ll.pos),
