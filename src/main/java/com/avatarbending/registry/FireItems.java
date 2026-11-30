@@ -27,6 +27,10 @@ public final class FireItems {
             () -> new BlockItem(FireBlocks.RISING_PEDESTAL.get(), new Item.Properties()));
 
     // Plan 1E Task 3: quest items (Fire spec section 5; Fire Lord portrait: section 3).
+    public static final RegistryObject<Item> DRAGON_OFFERING_ALTAR = ITEMS.register(
+            "dragon_offering_altar",
+            () -> new BlockItem(FireBlocks.DRAGON_OFFERING_ALTAR.get(), new Item.Properties()));
+
     public static final RegistryObject<Item> SUNSTONE = ITEMS.register(
             "sunstone", () -> new com.avatarbending.item.SunstoneItem(new Item.Properties()));
 

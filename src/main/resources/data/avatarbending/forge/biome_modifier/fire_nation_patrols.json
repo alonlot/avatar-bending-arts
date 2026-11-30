@@ -1,0 +1,7 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#avatarbending:has_structure/caldera_town",
+  "spawners": [
+    { "type": "avatarbending:fire_nation_bender", "weight": 3, "minCount": 2, "maxCount": 4 }
+  ]
+}

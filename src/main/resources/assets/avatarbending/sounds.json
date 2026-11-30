@@ -1437,5 +1437,870 @@
         "name": "avatarbending:earth/earth.sand_spout.loop"
       }
     ]
+  },
+  "water.item.water_skin_fill": {
+    "subtitle": "subtitles.avatarbending.water.item.water_skin_fill",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_water_skin_fill"
+      }
+    ]
+  },
+  "water.item.spring_draw": {
+    "subtitle": "subtitles.avatarbending.water.item.spring_draw",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_spring_draw"
+      }
+    ]
+  },
+  "water.item.vial_revive": {
+    "subtitle": "subtitles.avatarbending.water.item.vial_revive",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_vial_revive"
+      }
+    ]
+  },
+  "water.item.battle_club_disarm": {
+    "subtitle": "subtitles.avatarbending.water.item.battle_club_disarm",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_battle_club_disarm"
+      }
+    ]
+  },
+  "water.item.jaw_blade_sense": {
+    "subtitle": "subtitles.avatarbending.water.item.jaw_blade_sense",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_jaw_blade_sense"
+      }
+    ]
+  },
+  "water.item.boomerang_throw": {
+    "subtitle": "subtitles.avatarbending.water.item.boomerang_throw",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_boomerang_throw"
+      }
+    ]
+  },
+  "water.item.boomerang_catch": {
+    "subtitle": "subtitles.avatarbending.water.item.boomerang_catch",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_boomerang_catch"
+      }
+    ]
+  },
+  "water.item.flower_star_throw": {
+    "subtitle": "subtitles.avatarbending.water.item.flower_star_throw",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_flower_star_throw"
+      }
+    ]
+  },
+  "water.item.flower_star_shatter": {
+    "subtitle": "subtitles.avatarbending.water.item.flower_star_shatter",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_flower_star_shatter"
+      }
+    ]
+  },
+  "water.item.tangle_mine_arm": {
+    "subtitle": "subtitles.avatarbending.water.item.tangle_mine_arm",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_tangle_mine_arm"
+      }
+    ]
+  },
+  "water.item.tangle_mine_burst": {
+    "subtitle": "subtitles.avatarbending.water.item.tangle_mine_burst",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_tangle_mine_burst"
+      }
+    ]
+  },
+  "water.item.pump_spray": {
+    "subtitle": "subtitles.avatarbending.water.item.pump_spray",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_pump_spray"
+      }
+    ]
+  },
+  "water.item.wolf_shield_thrust": {
+    "subtitle": "subtitles.avatarbending.water.item.wolf_shield_thrust",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_wolf_shield_thrust"
+      }
+    ]
+  },
+  "water.item.betrothal_carve": {
+    "subtitle": "subtitles.avatarbending.water.item.betrothal_carve",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_betrothal_carve"
+      }
+    ]
+  },
+  "water.item.betrothal_bond": {
+    "subtitle": "subtitles.avatarbending.water.item.betrothal_bond",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_betrothal_bond"
+      }
+    ]
+  },
+  "water.item.betrothal_partner_fell": {
+    "subtitle": "subtitles.avatarbending.water.item.betrothal_partner_fell",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_betrothal_partner_fell"
+      }
+    ]
+  },
+  "water.item.skiff_paddle": {
+    "subtitle": "subtitles.avatarbending.water.item.skiff_paddle",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_skiff_paddle"
+      }
+    ]
+  },
+  "water.ice_dodging.start": {
+    "subtitle": "subtitles.avatarbending.water.ice_dodging.start",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_dodging_start"
+      }
+    ]
+  },
+  "water.ice_dodging.collision": {
+    "subtitle": "subtitles.avatarbending.water.ice_dodging.collision",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_dodging_collision"
+      }
+    ]
+  },
+  "water.ice_dodging.finish": {
+    "subtitle": "subtitles.avatarbending.water.ice_dodging.finish",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_dodging_finish"
+      }
+    ]
+  },
+  "water.ice_dodging.mark": {
+    "subtitle": "subtitles.avatarbending.water.ice_dodging.mark",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_dodging_mark"
+      }
+    ]
+  },
+  "air.air_ball_flight_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_ball_flight_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.air_ball_form": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_ball_form"
+      }
+    ]
+  },
+  "air.air_ball_impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_ball_impact"
+      }
+    ]
+  },
+  "air.air_blades_impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_blades_impact"
+      }
+    ]
+  },
+  "air.air_blades_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_blades_release"
+      }
+    ]
+  },
+  "air.air_blast_kick_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_blast_kick_release"
+      }
+    ]
+  },
+  "air.air_blast_push_start": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_blast_push_start"
+      }
+    ]
+  },
+  "air.air_blast_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_blast_release"
+      }
+    ]
+  },
+  "air.air_bomb_explosion_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_bomb_explosion_release"
+      }
+    ]
+  },
+  "air.air_bomb_impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_bomb_impact"
+      }
+    ]
+  },
+  "air.air_bomb_windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_bomb_windup"
+      }
+    ]
+  },
+  "air.air_channel_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_channel_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.air_impact_gust": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_impact_gust"
+      }
+    ]
+  },
+  "air.air_pull_gather_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_pull_gather_release"
+      }
+    ]
+  },
+  "air.air_pull_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_pull_release"
+      }
+    ]
+  },
+  "air.air_scooter_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_scooter_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.air_scooter_start": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_scooter_start"
+      }
+    ]
+  },
+  "air.air_shield_cocoon_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_shield_cocoon_release"
+      }
+    ]
+  },
+  "air.air_shield_deflect": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_shield_deflect"
+      }
+    ]
+  },
+  "air.air_shield_raise": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_shield_raise"
+      }
+    ]
+  },
+  "air.air_shield_stance_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_shield_stance_release"
+      }
+    ]
+  },
+  "air.air_spout_cloud_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_spout_cloud_release"
+      }
+    ]
+  },
+  "air.air_spout_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_spout_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.air_spout_start": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_spout_start"
+      }
+    ]
+  },
+  "air.air_swipe_redirect_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_swipe_redirect_release"
+      }
+    ]
+  },
+  "air.air_swipe_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_swipe_release"
+      }
+    ]
+  },
+  "air.air_windup_gather": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_windup_gather"
+      }
+    ]
+  },
+  "air.aircupressure_impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/aircupressure_impact"
+      }
+    ]
+  },
+  "air.aircupressure_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/aircupressure_release"
+      }
+    ]
+  },
+  "air.breath_of_wind_amplify_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/breath_of_wind_amplify_release"
+      }
+    ]
+  },
+  "air.breath_of_wind_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/breath_of_wind_release"
+      }
+    ]
+  },
+  "air.breath_of_wind_twisting_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/breath_of_wind_twisting_release"
+      }
+    ]
+  },
+  "air.concussive_wake_pulse": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/concussive_wake_pulse"
+      }
+    ]
+  },
+  "air.concussive_wake_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/concussive_wake_release"
+      }
+    ]
+  },
+  "air.directed_funnel_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/directed_funnel_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.directed_funnel_returning_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/directed_funnel_returning_release"
+      }
+    ]
+  },
+  "air.glider_flight_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/glider_flight_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.glider_snap_close": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/glider_snap_close"
+      }
+    ]
+  },
+  "air.glider_snap_open": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/glider_snap_open"
+      }
+    ]
+  },
+  "air.spiritual_projection_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/spiritual_projection_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.spiritual_projection_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/spiritual_projection_release"
+      }
+    ]
+  },
+  "air.tornado_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/tornado_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.tornado_merge_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/tornado_merge_release"
+      }
+    ]
+  },
+  "air.tornado_windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/tornado_windup"
+      }
+    ]
+  },
+  "air.wind_run_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/wind_run_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.wind_run_start": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/wind_run_start"
+      }
+    ]
+  },
+  "air.yangchen_suffocation_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/yangchen_suffocation_release"
+      }
+    ]
+  },
+  "npc.air.elder.refuse": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/air_elder_refuse_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.air.elder.refuse"
+  },
+  "npc.air.elder.teach": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/air_elder_teach_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.air.elder.teach"
+  },
+  "npc.air.monk.attack": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/air_monk_attack_1"
+      },
+      {
+        "name": "avatarbending:npc/air_monk_attack_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.air.monk.attack"
+  },
+  "npc.air.monk.greet": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/air_monk_greet_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.air.monk.greet"
+  },
+  "npc.air.monk.spot": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/air_monk_spot_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.air.monk.spot"
+  },
+  "npc.avatar.state.shout": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/avatar_state_shout_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.avatar.state.shout"
+  },
+  "npc.earth.master.refuse": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/earth_master_refuse_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.earth.master.refuse"
+  },
+  "npc.earth.master.teach": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/earth_master_teach_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.earth.master.teach"
+  },
+  "npc.earth.soldier.attack": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/earth_soldier_attack_1"
+      },
+      {
+        "name": "avatarbending:npc/earth_soldier_attack_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.earth.soldier.attack"
+  },
+  "npc.earth.soldier.greet": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/earth_soldier_greet_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.earth.soldier.greet"
+  },
+  "npc.earth.soldier.hurt": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/earth_soldier_hurt_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.earth.soldier.hurt"
+  },
+  "npc.earth.soldier.spot": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/earth_soldier_spot_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.earth.soldier.spot"
+  },
+  "npc.fire.master.attack": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_attack_1"
+      },
+      {
+        "name": "avatarbending:npc/fire_master_attack_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.attack"
+  },
+  "npc.fire.master.greet": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_greet_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.greet"
+  },
+  "npc.fire.master.hurt": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_hurt_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.hurt"
+  },
+  "npc.fire.master.refuse": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_refuse_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.refuse"
+  },
+  "npc.fire.master.spot": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_spot_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.spot"
+  },
+  "npc.fire.master.teach": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_teach_1"
+      },
+      {
+        "name": "avatarbending:npc/fire_master_teach_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.teach"
+  },
+  "npc.fire.master.victory": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_victory_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.victory"
+  },
+  "npc.fire.sage.greet": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_sage_greet_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.sage.greet"
+  },
+  "npc.fire.sage.refuse": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_sage_refuse_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.sage.refuse"
+  },
+  "npc.fire.sage.teach": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_sage_teach_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.sage.teach"
+  },
+  "npc.fire.soldier.attack": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_soldier_attack_1"
+      },
+      {
+        "name": "avatarbending:npc/fire_soldier_attack_2"
+      },
+      {
+        "name": "avatarbending:npc/fire_soldier_attack_3"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.soldier.attack"
+  },
+  "npc.fire.soldier.flee": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_soldier_flee_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.soldier.flee"
+  },
+  "npc.fire.soldier.greet": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_soldier_greet_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.soldier.greet"
+  },
+  "npc.fire.soldier.hurt": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_soldier_hurt_1"
+      },
+      {
+        "name": "avatarbending:npc/fire_soldier_hurt_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.soldier.hurt"
+  },
+  "npc.fire.soldier.spot": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_soldier_spot_1"
+      },
+      {
+        "name": "avatarbending:npc/fire_soldier_spot_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.soldier.spot"
+  },
+  "npc.fire.soldier.victory": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_soldier_victory_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.soldier.victory"
+  },
+  "npc.water.master.refuse": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/water_master_refuse_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.water.master.refuse"
+  },
+  "npc.water.master.teach": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/water_master_teach_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.water.master.teach"
+  },
+  "npc.water.warrior.attack": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/water_warrior_attack_1"
+      },
+      {
+        "name": "avatarbending:npc/water_warrior_attack_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.water.warrior.attack"
+  },
+  "npc.water.warrior.greet": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/water_warrior_greet_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.water.warrior.greet"
+  },
+  "npc.water.warrior.hurt": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/water_warrior_hurt_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.water.warrior.hurt"
+  },
+  "npc.water.warrior.spot": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/water_warrior_spot_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.water.warrior.spot"
+  },
+  "fire.ran_shaw_roar": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/ran_shaw_roar"
+      }
+    ]
+  },
+  "fire.ran_shaw_rainbow_fire": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/ran_shaw_rainbow_fire"
+      }
+    ]
+  },
+  "fire.awakening": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/awakening"
+      }
+    ]
+  },
+  "fire.dancing_dragon_complete": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/dancing_dragon_complete"
+      }
+    ]
+  },
+  "fire_shout.lightning_low": {
+    "subtitle": "subtitle.avatarbending.fire_shout",
+    "sounds": [
+      {
+        "name": "avatarbending:fire_shouts/lightning_low"
+      }
+    ]
+  },
+  "fire_shout.blazing_ring_low": {
+    "subtitle": "subtitle.avatarbending.fire_shout",
+    "sounds": [
+      {
+        "name": "avatarbending:fire_shouts/blazing_ring_low"
+      }
+    ]
+  },
+  "fire_shout.jet_propulsion_low": {
+    "subtitle": "subtitle.avatarbending.fire_shout",
+    "sounds": [
+      {
+        "name": "avatarbending:fire_shouts/jet_propulsion_low"
+      }
+    ]
+  },
+  "fire_shout.fire_breathing_low": {
+    "subtitle": "subtitle.avatarbending.fire_shout",
+    "sounds": [
+      {
+        "name": "avatarbending:fire_shouts/fire_breathing_low"
+      }
+    ]
   }
 }
