@@ -12,8 +12,9 @@ JUnit + GameTests. Next:
    `FISH_KEY_VIA_PROXY=1 python3 build_scripts/npc/generate_npc_barks.py fire_soldier_spot_1` first,
    then the batch; merge `build_scripts/npc/npc_sounds_json_block.json` into `sounds.json` and the
    subtitle lang keys into the lane's lang block. Event keys are already registered in `NpcBarks`.
-2. Recorder evidence: `build_scripts/showcase/run_showcase.sh` is not on dev or any branch yet
-   (no `origin/recorder`). Merge it when it appears; record an NPC fight and the Avatar State.
+2. Recorder evidence: done with `origin/recorder` merged. Scenes `scene:npc_fight` and
+   `scene:avatar_state` (`showcase/NpcScenes.java`, small hooks in ShowcaseRoster/Stage/Director):
+   `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:avatar_state`.
 3. Milestone E: water/earth/air NPC tactics rows, as each element lane merges abilities to dev.
    Clips (`npc_<nation>_guard|hit|bark`), skins and roster entities already exist for all four.
 4. Settlement rows for water (2C), earth (3C), air (4C) structure ids in `SettlementPopulator.ROSTERS`.
@@ -78,9 +79,8 @@ JUnit + GameTests. Next:
   the stored api.fish.audio secret is expired or lacks the `Bearer ` prefix. No barks generated
   (0/43, 2 requests spent, nothing charged). Bark events are registered with no `sounds.json`
   entries, so the client logs a missing-sound warning per event until the files exist.
-- F-2: No in-game visual evidence yet (no recorder). The skin contact sheet and stick-figure clip
-  previews are the only images seen. NPC rendering, `NpcAnimDriver` torso/arm application and the
-  Avatar glow layer are compiled but never watched.
+- F-2: Partly closed by the recorder scenes (see Evidence). Still never watched: water/earth/air NPCs
+  (no abilities yet), the guard/hit/bark clips in isolation, the Lion Turtle, energybending VFX.
 - F-3: playerAnimator rotates the torso without carrying the arms (arms are root parts); clips with a
   torso yaw (fire guard 28 deg, air guard 34 deg) therefore twist the chest away from the arms. The
   fire lane's clips solve this with shoulder position keys; the NPC clips do not yet.
@@ -98,6 +98,23 @@ JUnit + GameTests. Next:
   the lookup from (nation, voice, situation) to those events. Asked the coordinator to confirm.
 
 ## Evidence judgements
+
+- NPC fight (`docs/superpowers/evidence/npc/npc_fight.jpg`, `npc_fight_caster.jpg`; 9 s, a Fire Nation
+  named master vs three armoured dummies): it fights through the real cast path and real fire VFX:
+  fingertip lightning from a bow stance kills the first dummy at t47, a fire-breathing wall erupts
+  ahead at t95, fire projectiles finish the rest by t150. The skin (red robe, gold flame crown) reads
+  well on the player model and the windup/charge/release clips visibly drive arms and legs.
+  Weaknesses: the NPC never moves (all targets stay inside its range bands), it ends up surrounded by
+  its own lingering fire (a step-out-of-fire rule was added; the last take does not show clearly
+  whether the NPC was inside the fire, so the fix is unverified), and the default camera sees it
+  from behind. The barks are silent (F-1).
+- Avatar State (`docs/superpowers/evidence/npc/avatar_state.jpg`; fire master Avatar with air opened,
+  facing the camera): after two fixes (silhouette aura pass, waist-centred scaling) the whole body
+  glows pale blue-white with a bright rim on shoulders and arms, the arrow tattoos glow, and light
+  motes spiral around it for the whole take. Honest verdict: clearly "glowing", not yet the show's
+  blinding white radiance. There is no bloom, the 2-px eyes are hard to see at this distance, and a
+  faint haze sits above the head (the hat layer). The first two takes were much weaker: flat white
+  tattoo lines seen from behind, and they were rejected.
 
 - Skins (`docs/superpowers/evidence/npc/skins_contact.jpg`): every skin reads as its nation and role
   at a glance (Fire red/black/gold with masks and flame crowns, Water blue with fur trim and wolf

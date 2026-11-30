@@ -3,7 +3,7 @@ playerAnimator/geckolib JSON: npc_<nation>_guard (combat idle loop), npc_<nation
 npc_<nation>_bark (shout gesture). Sign conventions follow the fire clips: arm rotation x < 0 raises
 the arm forward, leg z +/- spreads a horse stance, body position y < 0 sinks the stance.
 Run from the repo root: python3 build_scripts/npc/generate_npc_clips.py"""
-import json, os
+import json, math, os
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
                    'src/main/resources/assets/avatarbending/player_animation')
@@ -20,7 +20,28 @@ def kf(*frames, ease='easeInOutSine'):
     return out
 
 
+def carry_arms(bones):
+    """playerAnimator arms are root parts: a torso yaw does not move them. Like the fire clips, key
+    each shoulder's position so the arms ride the turned chest: right (5(1-cos), 0, 5 sin),
+    left the negation (fire_fists_windup: yaw 15 -> right (0.17, 0, 1.29))."""
+    torso = bones.get('torso', {}).get('rotation')
+    if not torso:
+        return
+    for arm, sign in (('right_arm', 1), ('left_arm', -1)):
+        if arm not in bones or 'position' in bones[arm]:
+            continue
+        pos = {}
+        for t, k in torso.items():
+            yaw = math.radians(k['vector'][1])
+            v = {'vector': [round(sign * 5 * (1 - math.cos(yaw)), 4), 0, round(sign * 5 * math.sin(yaw), 4)]}
+            if 'easing' in k:
+                v['easing'] = k['easing']
+            pos[t] = v
+        bones[arm]['position'] = pos
+
+
 def clip(name, length, bones, loop=False):
+    carry_arms(bones)
     data = {'format_version': '1.8.0', 'animations': {name: {
         'animation_length': length, 'loop': loop, 'bones': bones}}, 'geckolib_format_version': 2}
     with open(os.path.join(OUT, name + '.json'), 'w') as fh:

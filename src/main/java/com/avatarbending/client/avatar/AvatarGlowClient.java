@@ -39,6 +39,7 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class AvatarGlowClient {
     private static final ResourceLocation EYES = new ResourceLocation(AvatarBending.MODID, "textures/entity/npc/avatar_glow_eyes.png");
+    private static final ResourceLocation AURA = new ResourceLocation(AvatarBending.MODID, "textures/entity/npc/avatar_aura.png");
     private static final ResourceLocation FULL = new ResourceLocation(AvatarBending.MODID, "textures/entity/npc/avatar_glow.png");
 
     public static final KeyMapping AVATAR_STATE = new KeyMapping("key.avatarbending.avatar_state",
@@ -87,11 +88,18 @@ public final class AvatarGlowClient {
             for (int id : GLOWING.keySet()) {
                 var entity = mc.level.getEntity(id);
                 if (entity == null) continue;
+                // A rising spiral of light around the body, plus motes drawn up off the ground.
+                double t = mc.level.getGameTime() * 0.45;
                 for (int i = 0; i < 3; i++) {
-                    mc.level.addParticle(ParticleTypes.END_ROD,
-                            entity.getX() + (mc.level.random.nextDouble() - 0.5) * 1.2,
-                            entity.getY() + mc.level.random.nextDouble() * 2.0,
-                            entity.getZ() + (mc.level.random.nextDouble() - 0.5) * 1.2, 0, 0.03, 0);
+                    double a = t + i * (Math.PI * 2 / 3);
+                    double h = ((mc.level.getGameTime() * 0.08 + i * 0.33) % 1.0) * 2.2;
+                    mc.level.addParticle(ParticleTypes.END_ROD, entity.getX() + Math.cos(a) * 0.85,
+                            entity.getY() + h, entity.getZ() + Math.sin(a) * 0.85,
+                            -Math.sin(a) * 0.04, 0.04, Math.cos(a) * 0.04);
+                }
+                for (int i = 0; i < 2; i++) {
+                    mc.level.addParticle(ParticleTypes.GLOW, entity.getX() + (mc.level.random.nextDouble() - 0.5) * 2.4,
+                            entity.getY() + 0.1, entity.getZ() + (mc.level.random.nextDouble() - 0.5) * 2.4, 0, 0.12, 0);
                 }
             }
         });
@@ -107,8 +115,32 @@ public final class AvatarGlowClient {
                            float netHeadYaw, float headPitch) {
             Boolean tattoos = GLOWING.get(player.getId());
             if (tattoos == null) return;
-            var consumer = buffers.getBuffer(RenderType.eyes(tattoos ? FULL : EYES));
-            getParentModel().renderToBuffer(pose, consumer, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+            ResourceLocation tex = tattoos ? FULL : EYES;
+            // Core: the marks themselves, full-bright and additive.
+            getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(tex)), 0xF000F0,
+                    OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+            // Aura: the whole silhouette, enlarged and additive, pulsing - the body itself seems to shine.
+            float breath = 0.75f + 0.25f * (float) Math.sin(ageInTicks * 0.2f);
+            for (float scale : new float[]{1.06f, 1.12f}) {
+                pose.pushPose();
+                pose.scale(scale, scale, scale);
+                pose.translate(0, 0.75f / scale - 0.75f, 0); // scale about the waist, not the neck
+                float k = (scale < 1.09f ? 0.24f : 0.12f) * breath;
+                getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(AURA)), 0xF000F0,
+                        OverlayTexture.NO_OVERLAY, 0.75f * k, 0.88f * k, k, 1f);
+                pose.popPose();
+            }
+            // Halo: two slightly larger, dimmer, blue-tinted passes read as light spilling off the marks.
+            float pulse = 0.75f + 0.25f * (float) Math.sin(ageInTicks * 0.35f);
+            for (float scale : new float[]{1.04f, 1.09f}) {
+                pose.pushPose();
+                pose.scale(scale, scale, scale);
+                pose.translate(0, 0.75f / scale - 0.75f, 0);
+                float k = (scale < 1.05f ? 0.55f : 0.3f) * pulse;
+                getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(tex)), 0xF000F0,
+                        OverlayTexture.NO_OVERLAY, 0.7f * k, 0.85f * k, k, 1f);
+                pose.popPose();
+            }
         }
     }
 }

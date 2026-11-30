@@ -38,6 +38,31 @@
         -10
        ]
       }
+     },
+     "position": {
+      "0": {
+       "vector": [
+        0.3015,
+        0,
+        1.7101
+       ],
+       "easing": "easeInOutSine"
+      },
+      "0.35": {
+       "vector": [
+        0.0,
+        0,
+        0.0
+       ],
+       "easing": "easeInOutSine"
+      },
+      "0.9": {
+       "vector": [
+        0.3015,
+        0,
+        1.7101
+       ]
+      }
      }
     },
     "head": {
