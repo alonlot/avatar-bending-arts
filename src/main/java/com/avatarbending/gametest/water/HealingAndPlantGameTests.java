@@ -251,9 +251,15 @@ public class HealingAndPlantGameTests {
         List<VineBindConstruct> binds = inTest(h, VineBindConstruct.class);
         h.assertTrue(binds.size() == 1 && binds.get(0).plants().size() == 3,
                 "one vine from each of the three plants (" + (binds.isEmpty() ? 0 : binds.get(0).plants().size()) + ")");
-        zombie.setDeltaMovement(new Vec3(0.8, 0, 0.8));
+        Zombie control = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(12, 1, 9));
+        // Toward the caster: the leaves stand at the zombie's sides and behind it.
+        zombie.setDeltaMovement(new Vec3(0, 0, -0.8));
+        control.setDeltaMovement(new Vec3(0, 0, -0.8));
         h.runAfterDelay(2, () -> {
-            h.assertTrue(Math.abs(zombie.getDeltaMovement().x) < 0.05, "a bound target is rooted in place");
+            double bound = Math.abs(zombie.getDeltaMovement().z);
+            double free = Math.abs(control.getDeltaMovement().z);
+            h.assertTrue(bound < 0.05 && bound < free * 0.25,
+                    "a bound target is rooted in place (" + bound + " vs unbound " + free + ")");
             inTest(h, VineBindConstruct.class).forEach(c -> c.discard());
             h.succeed();
         });
