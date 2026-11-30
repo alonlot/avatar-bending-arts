@@ -1,13 +1,23 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.block.air.AirAmbienceBlock;
 import com.avatarbending.block.air.MoonPeachCropBlock;
+import com.avatarbending.block.air.TrialCheckpointBlock;
+import com.avatarbending.block.air.TrialHazardBlock;
+import com.avatarbending.block.air.TrialMatBlock;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+
+import java.util.function.Supplier;
 
 /** Air-only blocks (R-REGISTRIES). Plan 4C appends its temple blocks here. */
 public final class AirBlocks {
@@ -18,4 +28,24 @@ public final class AirBlocks {
             () -> new MoonPeachCropBlock(BlockBehaviour.Properties.copy(Blocks.WHEAT)));
 
     private AirBlocks() {}
+
+    // ==== Plan 4C: temple blocks (append-only; every block also gets a BlockItem) ==========
+    private static RegistryObject<Block> templeBlock(String name, Supplier<Block> factory) {
+        RegistryObject<Block> block = BLOCKS.register(name, factory);
+        AirItems.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
+    public static final RegistryObject<Block> TRIAL_MAT = templeBlock("trial_mat",
+            () -> new TrialMatBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
+                    .strength(0.8f).sound(SoundType.WOOL).noOcclusion()));
+    public static final RegistryObject<Block> TRIAL_HAZARD = templeBlock("trial_hazard",
+            () -> new TrialHazardBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND)
+                    .strength(0.8f).sound(SoundType.WOOL).noOcclusion()));
+    public static final RegistryObject<Block> TRIAL_CHECKPOINT = templeBlock("trial_checkpoint",
+            () -> new TrialCheckpointBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT)
+                    .strength(1.0f).sound(SoundType.BAMBOO_WOOD).noOcclusion()));
+    public static final RegistryObject<Block> AIR_AMBIENCE = templeBlock("air_ambience",
+            () -> new AirAmbienceBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE)
+                    .strength(-1.0f, 3600000.0f).noCollission().noOcclusion().noLootTable()));
 }

@@ -35,6 +35,11 @@ the task and listed below.
 |---|---|---|
 | 2 | none: `core.MasteryTier {NOVICE, ADEPT, MASTER}` exists as the plan assumes; `ClientBoundaryTest` scans `core` (so `core/air/temple` is guarded) | none |
 | 2 | plan says "5 classes, 30 tests"; the plan's own test code has 31 (TrialAttemptTest has 11) | none (count only) |
+| 3 | `AirAccess` assumes `AirState.reduceAttachment`, `AirData.sync`, `item.air.SandVialItem` | per the global table: `setAttachment(getAttachment() - amount)`; `AirCapability.sync`; new `AirAccess.vialColor(ItemStack)` maps `AirItems.SAND_VIAL_{RED,YELLOW,BLUE,GREEN}` to `DyeColor`, `sandDyeId` uses it |
+| 3 | `AirBlocks` has no `templeBlock` helper and no 4C section; `AirItems.ITEMS` / `AirBlocks.BLOCKS` already registered once in the 4A block of `AvatarBending` | appended the plan's section at the end of `AirBlocks` (helper registers the `BlockItem` in `AirItems.ITEMS`); no new registration line |
+| 3 | `AirTestKit` builds its own channel-less player and a naive floor | delegates to `AbilityGameTestSupport.newNetworkedServerPlayer` (also registers fireball containment) and `buildFloor` (clears blocks left by earlier batches); WIDTH/DEPTH from it |
+| 3 | dev rule (AbilityGameTestSupport "BATCHES"): every new GameTest class gets its own `batch` | `AirCourseGameTests` uses `batch = "aircourse"`; later 4C classes get their own batch names too |
+| 3 | `en_us.json` air block ends at `item.avatarbending.pilgrim_leggings` (line 226), water keys follow | the 4C air-world keys are inserted right after it, one contiguous block |
 
 ## What 4C needs from 4A Tasks 8-12 (lane-air)
 
@@ -67,3 +72,7 @@ Conclusion: every 4C task can be built now. Merge-conflict surface with lane-air
 - 2026-11-30: Task 2 (pure rules, `core/air/temple`) done on the implementer branch: 31 JUnit
   green; all six "break it" guards proved red (applied together, exactly the six named tests
   failed) then restored green; `./gradlew build` green (1511 JUnit, 0 failures).
+- 2026-11-30: Task 3 (AirAccess, TempleSfx, AirTrialTracker, course blocks trial_mat / trial_hazard /
+  trial_checkpoint / air_ambience, textures, AirTestKit, AirCourseGameTests) done on the implementer
+  branch; `./gradlew build` green. GameTests and their "break it" steps not run per task (one
+  runGameTestServer at the end of Task 5).
