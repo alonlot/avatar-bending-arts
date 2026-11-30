@@ -30,6 +30,26 @@ public class SandSpoutGameTests {
 
     private SandSpoutGameTests() {}
 
+    /**
+     * LANE_RULES "position-independent GameTests": plots sit under natural terrain wherever the batch
+     * lands, so every test walls its arena in (barrier walls on the four sides above the ground and a
+     * barrier roof at the top of the template, so falling sand/gravel and water from the terrain cannot
+     * enter) and removes any stray mob that wandered in, before it builds anything.
+     */
+    private static void isolate(GameTestHelper h) {
+        h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, EarthTestSupport.arena(h),
+                e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
+        int top = EarthTestSupport.SIZE_Y - 1;
+        for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
+            for (int z = 0; z < EarthTestSupport.SIZE_Z; z++) {
+                boolean side = x == 0 || z == 0 || x == EarthTestSupport.SIZE_X - 1 || z == EarthTestSupport.SIZE_Z - 1;
+                for (int y = 5; y <= top; y++) {
+                    if (side || y == top) h.setBlock(x, y, z, Blocks.BARRIER);
+                }
+            }
+        }
+    }
+
     private static ServerPlayer sandbender(GameTestHelper h, double x, double y, double z, float yaw, float pitch) {
         ServerPlayer caster = EarthTestSupport.caster(h, x, y, z, yaw, pitch);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "sand_spout");
@@ -44,6 +64,7 @@ public class SandSpoutGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 40)
     public static void sandSpoutLiftsAndDisorients(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
         ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 8));
         h.runAtTickTime(2, () -> {
@@ -64,6 +85,7 @@ public class SandSpoutGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout")
     public static void sandSpoutNeedsSand(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
+        isolate(h);
         ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
         h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 8));
         EarthTestSupport.cast(caster, "sand_spout", 0f);
@@ -77,9 +99,10 @@ public class SandSpoutGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 60)
     public static void sandSpoutIsRiddenOverSand(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
         ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
 
-        EarthTestSupport.cast(caster, "sand_spout", 1f);
+        EarthTestSupport.cast(caster, "sand_spout", 0.6f); // 7.6 blocks: the ride stays under the sealed roof
 
         h.assertTrue(caster.getVehicle() instanceof SandSpoutConstruct, "a held Sand Spout is ridden");
         SandSpoutConstruct spout = (SandSpoutConstruct) caster.getVehicle();
@@ -95,6 +118,7 @@ public class SandSpoutGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 120)
     public static void sandSpoutCollapsesOffSand(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
+        isolate(h);
         for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
             for (int z = 0; z <= 7; z++) h.setBlock(x, 4, z, Blocks.SAND);
         }
@@ -118,6 +142,7 @@ public class SandSpoutGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 20)
     public static void sandSpoutGogglesKeepTheSandOut(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
         ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
         h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 8));
         EarthTestSupport.cast(caster, "sand_spout", 0f);
@@ -138,6 +163,7 @@ public class SandSpoutGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout")
     public static void sandCompactionFirmsTheFooting(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
         ServerPlayer caster = sandbender(h, 8.5, 5, 8.5, 0f, 90f);
 
         EarthTestSupport.cast(caster, "sand_spout_compaction", 0f);
@@ -152,6 +178,7 @@ public class SandSpoutGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 60)
     public static void sandCompactionThrowsAHardenedProjectile(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
         ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
         float start = husk.getHealth();
@@ -176,6 +203,7 @@ public class SandSpoutGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 20)
     public static void sandCompactionPullsTheAimedSand(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
+        isolate(h);
         for (int x = 6; x <= 10; x++) {
             for (int y = 5; y <= 8; y++) h.setBlock(x, y, 6, Blocks.SAND);
         }
@@ -189,6 +217,7 @@ public class SandSpoutGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout")
     public static void sandCompactionNeedsSand(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
         ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.cast(caster, "sand_spout_compaction", 0f);
         h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).is(Blocks.DIRT), "dirt is not sand");
@@ -200,6 +229,7 @@ public class SandSpoutGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout")
     public static void sandSpoutHoldWhirlsTheSandWhileCharging(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
         ServerPlayer caster = sandbender(h, 8.5, 5, 4.5, 0f, 0f);
         h.assertFalse(SandSpoutCharge.tick(caster, 1), "a tap shows no whirl");
         h.assertTrue(SandSpoutCharge.tick(caster, 10), "ten ticks into the hold the sand whirls");

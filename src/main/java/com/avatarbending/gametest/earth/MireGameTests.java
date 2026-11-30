@@ -29,6 +29,26 @@ public class MireGameTests {
 
     private MireGameTests() {}
 
+    /**
+     * LANE_RULES "position-independent GameTests": plots sit under natural terrain wherever the batch
+     * lands, so every test walls its arena in (barrier walls on the four sides above the ground and a
+     * barrier roof at the top of the template, so falling sand/gravel and water from the terrain cannot
+     * enter) and removes any stray mob that wandered in, before it builds anything.
+     */
+    private static void isolate(GameTestHelper h) {
+        h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, EarthTestSupport.arena(h),
+                e -> !(e instanceof net.minecraft.world.entity.player.Player)).forEach(net.minecraft.world.entity.Entity::discard);
+        int top = EarthTestSupport.SIZE_Y - 1;
+        for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
+            for (int z = 0; z < EarthTestSupport.SIZE_Z; z++) {
+                boolean side = x == 0 || z == 0 || x == EarthTestSupport.SIZE_X - 1 || z == EarthTestSupport.SIZE_Z - 1;
+                for (int y = 5; y <= top; y++) {
+                    if (side || y == top) h.setBlock(x, y, z, Blocks.BARRIER);
+                }
+            }
+        }
+    }
+
     private static int countIn(GameTestHelper h, Block b, int y0, int y1) {
         int n = 0;
         for (int y = y0; y <= y1; y++) n += EarthTestSupport.count(h, b, y);
@@ -44,6 +64,7 @@ public class MireGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 60)
     public static void mireTurnsTheGroundToQuicksand(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
         ServerPlayer caster = mireBender(h, 8.5, 5, 4.5, 0f, 22f);
 
         h.assertTrue(EarthTestSupport.cast(caster, "mire", 0f), "the cast must be accepted");
@@ -64,6 +85,7 @@ public class MireGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 40)
     public static void mireHeldMakesAWiderPatch(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
         ServerPlayer caster = mireBender(h, 8.5, 5, 4.5, 0f, 22f);
 
         EarthTestSupport.cast(caster, "mire", 1f);
@@ -78,6 +100,7 @@ public class MireGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 40)
     public static void mireAimedLevelAtACreatureMiresTheGroundUnderIt(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.GRASS_BLOCK, 4);
+        isolate(h);
         ServerPlayer caster = mireBender(h, 8.5, 5, 2.5, 0f, 0f);
         Mob husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
         husk.setOnGround(true);
@@ -92,6 +115,7 @@ public class MireGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 100)
     public static void mireQuicksandSwallowsWhoeverStandsOnIt(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
         ServerPlayer caster = mireBender(h, 8.5, 5, 4.5, 0f, 22f);
         EarthTestSupport.cast(caster, "mire", 0f);
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 8));
@@ -105,6 +129,7 @@ public class MireGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire")
     public static void mireSoftLandingForAFallingBender(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
         ServerPlayer caster = mireBender(h, 8.5, 11, 8.5, 0f, 0f);
         caster.setOnGround(false);
         caster.fallDistance = 10f;
@@ -122,17 +147,18 @@ public class MireGameTests {
         h.succeed();
     }
 
-    /** The soft landing is real physics: a creature falling seven blocks into quicksand is unhurt; onto dirt it is hurt. */
+    /** The soft landing is real physics: a creature falling six blocks into quicksand is unhurt; onto dirt it is hurt. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 100)
     public static void mireQuicksandCatchesAFallThatDirtDoesNot(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
         ServerPlayer caster = mireBender(h, 4.5, 5, 4.5, 0f, 22f);
         EarthTestSupport.cast(caster, "mire", 0f); // quicksand around (4, 4, 8)
         h.assertTrue(EarthTestSupport.at(h, 4, 4, 8).is(EarthBlocks.QUICKSAND.get()), "the pool exists");
-        LivingEntity caught = h.spawn(EntityType.HUSK, new BlockPos(4, 12, 8));
-        LivingEntity hurt = h.spawn(EntityType.HUSK, new BlockPos(12, 12, 8));
+        LivingEntity caught = h.spawn(EntityType.HUSK, new BlockPos(4, 11, 8));
+        LivingEntity hurt = h.spawn(EntityType.HUSK, new BlockPos(12, 11, 8));
         h.runAtTickTime(80, () -> {
-            h.assertTrue(hurt.getHealth() < hurt.getMaxHealth(), "a seven-block fall onto dirt hurts (control)");
+            h.assertTrue(hurt.getHealth() < hurt.getMaxHealth(), "a six-block fall onto dirt hurts (control)");
             h.assertTrue(caught.getHealth() == caught.getMaxHealth(),
                     "a fall into quicksand does not hurt, health " + caught.getHealth());
             h.succeed();
@@ -142,6 +168,7 @@ public class MireGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire")
     public static void mireThickMudSlowsRatherThanSinks(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
         ServerPlayer caster = mireBender(h, 8.5, 5, 4.5, 0f, 22f);
 
         EarthTestSupport.cast(caster, "mire_thick_mud", 0f);
@@ -159,6 +186,7 @@ public class MireGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 60)
     public static void mireMudbendingBlindsAndSplatters(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
         ServerPlayer caster = mireBender(h, 8.5, 5, 2.5, 0f, 0f);
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
 
@@ -179,6 +207,7 @@ public class MireGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire")
     public static void mireMudbendingNeedsSoil(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
+        isolate(h);
         ServerPlayer caster = mireBender(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.cast(caster, "mire_mudbending", 0f);
         h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).is(Blocks.STONE), "stone is not churned into mud");
@@ -189,6 +218,7 @@ public class MireGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire")
     public static void mireLeavesStoneAlone(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
+        isolate(h);
         ServerPlayer caster = mireBender(h, 8.5, 5, 4.5, 0f, 22f);
         EarthTestSupport.cast(caster, "mire", 0f);
         EarthTestSupport.cast(caster, "mire_thick_mud", 0f);
@@ -201,6 +231,7 @@ public class MireGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire")
     public static void mireHoldShowsTheChurnWhileCharging(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        isolate(h);
         ServerPlayer caster = mireBender(h, 8.5, 5, 4.5, 0f, 22f);
         h.assertFalse(MireCharge.tick(caster, 1), "a tap never shows the churn");
         h.assertTrue(MireCharge.tick(caster, 10), "ten ticks into the hold the aimed ground churns");
