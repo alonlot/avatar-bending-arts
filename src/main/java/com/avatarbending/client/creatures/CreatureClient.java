@@ -2,6 +2,7 @@ package com.avatarbending.client.creatures;
 
 import com.avatarbending.AvatarBending;
 
+import com.avatarbending.client.creatures.model.BadgermoleModelGeometry;
 import com.avatarbending.client.creatures.model.FlyingBisonModelGeometry;
 import com.avatarbending.entity.creatures.RiderInput;
 import com.avatarbending.registry.CreatureEntities;
@@ -27,6 +28,8 @@ import org.lwjgl.glfw.GLFW;
 public final class CreatureClient {
     public static final ModelLayerLocation FLYING_BISON =
             new ModelLayerLocation(ResourceLocation.tryBuild(AvatarBending.MODID, "flying_bison"), "main");
+    public static final ModelLayerLocation BADGERMOLE =
+            new ModelLayerLocation(ResourceLocation.tryBuild(AvatarBending.MODID, "badgermole"), "main");
 
     public static final KeyMapping MOUNT_DESCEND = new KeyMapping("key.avatarbending.mount_descend",
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.avatarbending");
@@ -36,11 +39,13 @@ public final class CreatureClient {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(FLYING_BISON, FlyingBisonModelGeometry::createBodyLayer);
+        event.registerLayerDefinition(BADGERMOLE, BadgermoleModelGeometry::createBodyLayer);
     }
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(CreatureEntities.FLYING_BISON.get(), FlyingBisonRenderer::new);
+        event.registerEntityRenderer(CreatureEntities.BADGERMOLE.get(), BadgermoleRenderer::new);
     }
 
     @SubscribeEvent

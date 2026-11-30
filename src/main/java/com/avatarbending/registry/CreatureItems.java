@@ -29,6 +29,16 @@ public final class CreatureItems {
     public static final RegistryObject<Item> FLYING_BISON_SPAWN_EGG = ITEMS.register("flying_bison_spawn_egg",
             () -> new ForgeSpawnEggItem(CreatureEntities.FLYING_BISON, 0xF2EDE4, 0x7B5233, new Item.Properties()));
 
+    // --- badgermole (spec 3.3)
+    /** A badgermole's digging claw: the claw pick's ingredient. */
+    public static final RegistryObject<Item> BADGERMOLE_CLAW = ITEMS.register("badgermole_claw",
+            () -> new Item(new Item.Properties()));
+    /** A shovel-like tool that digs earth matter fast (iron tier). */
+    public static final RegistryObject<Item> BADGERMOLE_CLAW_PICK = ITEMS.register("badgermole_claw_pick",
+            () -> new com.avatarbending.item.creatures.BadgermoleClawPickItem(new Item.Properties()));
+    public static final RegistryObject<Item> BADGERMOLE_SPAWN_EGG = ITEMS.register("badgermole_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.BADGERMOLE, 0x6E4A2C, 0xF0EADF, new Item.Properties()));
+
     public static final RegistryObject<CreativeModeTab> CREATURES_TAB = TABS.register("creatures",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avatarbending.creatures"))

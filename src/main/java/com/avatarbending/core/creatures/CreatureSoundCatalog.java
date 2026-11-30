@@ -22,9 +22,20 @@ public final class CreatureSoundCatalog {
             "creature.flying_bison.answer",
             "creature.flying_bison.bond");
 
+    public static final List<String> BADGERMOLE = List.of(
+            "creature.badgermole.sniff",
+            "creature.badgermole.growl",
+            "creature.badgermole.dig",
+            "creature.badgermole.hum",
+            "creature.badgermole.hurt",
+            "creature.badgermole.death");
+
+    /** Every species' cue list, in registration order. */
+    private static final List<List<String>> SPECIES = List.of(FLYING_BISON, BADGERMOLE);
+
     /** Every cue, in registration order. */
     public static List<String> all() {
-        return FLYING_BISON;
+        return SPECIES.stream().flatMap(List::stream).toList();
     }
 
     /** {@code creature.flying_bison.ambient} -> {@code creatures/flying_bison/ambient}. */

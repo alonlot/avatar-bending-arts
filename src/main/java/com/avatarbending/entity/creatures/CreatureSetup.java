@@ -12,11 +12,15 @@ public final class CreatureSetup {
 
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(CreatureEntities.FLYING_BISON.get(), FlyingBisonEntity.createAttributes().build());
+        event.put(CreatureEntities.BADGERMOLE.get(), BadgermoleEntity.createAttributes().build());
     }
 
     public static void spawnPlacements(SpawnPlacementRegisterEvent event) {
         event.register(CreatureEntities.FLYING_BISON.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, FlyingBisonEntity::checkSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(CreatureEntities.BADGERMOLE.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BadgermoleEntity::checkSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }

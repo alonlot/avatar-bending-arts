@@ -35,6 +35,7 @@ See spec section 5 (C-1 .. C-10). New rulings are appended here.
 | T11 GameTests | done | 14 bison GameTests; full suite 640/640 green on e6f5cce |
 | T12 recorder takes | done | `creature:<species>[:<action>]`; camera subject + per-take framing; ridden takes press the real keys |
 | T13 spawns | done | biome modifier: jagged/frozen/stony peaks, windswept hills, meadow; y >= 90, sky, solid ground |
+| Badgermole (branch `creatures-badgermole`) | done | `BadgermoleEntity`: hearing via `BadgermoleVibrations` (footsteps, jumps, casts read from the VFX counter), temper warn -> charge, music (note block event, jukebox/note/goat-horn game events, playing jukebox re-check) -> tranquil 5 min, roots tame 1 in 4 only while tranquil, saddle, ridden 3 x 3 tunnelling (two slices per step, every 8 ticks, mobGriefing, earth matter via `EarthBlockTags`, never ores/block entities/unbendables/hardness >= 50, no drops), surface paving, debris clearing, wild passages that refill the old one; `BadgermoleLessonEvent` after 60 s of stillness (ruling C-4, nothing granted). 11 JUnit (`BadgermoleRulesTest`) + 1 loot test; 12 GameTests in batches `creatures_badgermole` and `creatures_badgermole_music` (music carries 16 blocks into neighbouring plots, so the two music tests run alone). 6 sounds, 63 credits, 0 retries; checked for format only. Claw + claw pick (iron-tier DiggerItem, tag `mineable/badgermole_claw`), biome modifiers (`#minecraft:is_mountain`; dripstone/lush caves), spawn rule y < 50, no sky. |
 
 ## Evidence judgements
 - **Flying bison** (`evidence/creatures/flying_bison_*.jpg`, 3rd recording). First recording was a
@@ -47,6 +48,23 @@ See spec section 5 (C-1 .. C-10). New rulings are appended here.
   strands rather than thick shag; the wide takes (move, fly) are far away and small. Calf take was
   framed badly twice (mother inside a pillar, then in front of the camera); fixed in staging, not yet
   re-recorded.
+
+- **Badgermole** (`evidence/creatures/badgermole_*.jpg`, 3rd recording; the dig take re-recorded a
+  4th time). First recording: a small head lost in front of a log-stack body, dark slab ledges
+  like barrel bands, camera on the flank; the dig camera saw only the long side of a ridge, and an
+  ore placed dead centre stopped the mount in the tunnel mouth. Rebuilt: a bigger wedge head with
+  broad white side masks (no eyes), the white-between-black stripe running from the snout over the
+  head and down the back to the stubby tail, pink nose, ivory three-claw forepaws, seven slabs with
+  softer ledges; the dig wall is bored from behind. Now: from the front three-quarter it reads as a
+  show-style badgermole (massive, blind, brown, striped, masked, big claws) (`badgermole_closeup.jpg`).
+  The tranquil take shows the head and body sway beside a playing jukebox; the warn take shows a clear
+  rear-up on the hips toward a walking villager; the dig take shows a 3 x 3 tunnel opening in a stone
+  wall with the ore left in the tunnel's upper edge, the mount boring out through the arena's back
+  wall and paving a dirt path on the grass behind it. Weaknesses: the body is still visibly stepped
+  (like the bison); the raised forelegs in the rear-up are small on screen; the dig camera passes
+  inside the wall for about 1.5 s; the rider's head clips the 3-high tunnel roof; no music-note
+  particles were visible in the tranquil frames; the warn stand-in is a villager (a scripted
+  `warn()`), because the recorder's player is the camera.
 
 ## Open findings
 (none yet)

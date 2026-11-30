@@ -72,6 +72,23 @@ CUES = {
     "creature.flying_bison.bond": cue(
         "A giant fluffy creature's happy contented rumble: a warm deep purring groan that rises at the "
         "end, affectionate.", 2.0),
+    # ---------------------------------------------------------------- badgermole (spec 3.3)
+    "creature.badgermole.sniff": cue(
+        "A huge blind burrowing badger-like beast sniffing the air: three or four quick loud snuffling "
+        "sniffs through a big wet nose, curious, close.", 1.5),
+    "creature.badgermole.growl": cue(
+        "An enormous badger-mole creature rearing up with a deep threatening warning growl: a low "
+        "rumbling snarl that swells, heavy and territorial, felt in the chest.", 2.0),
+    "creature.badgermole.dig": cue(
+        "A giant creature digging through rock with huge claws: heavy scraping of claws on stone, "
+        "crumbling earth and a deep rumble of rock shifting underground.", 2.0),
+    "creature.badgermole.hum": cue(
+        "A huge gentle badger-like beast making a slow contented hum: a deep soft rumbling croon, "
+        "peaceful and drowsy, as if swaying to music.", 2.5),
+    "creature.badgermole.hurt": cue(
+        "A giant badger-like beast's short pained grunt and snort, deep and startled.", 1.0),
+    "creature.badgermole.death": cue(
+        "An enormous burrowing beast's long low dying groan that sinks into a final heavy breath.", 2.5),
 }
 
 

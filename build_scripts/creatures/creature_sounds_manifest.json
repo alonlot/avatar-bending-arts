@@ -152,6 +152,108 @@
         "actual_seconds": 2.0
       },
       "success": true
+    },
+    {
+      "name": "creature.badgermole.sniff",
+      "prompt": "A huge blind burrowing badger-like beast sniffing the air: three or four quick loud snuffling sniffs through a big wet nose, curious, close. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/creatures/badgermole/sniff.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "bytes": 18891,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true
+    },
+    {
+      "name": "creature.badgermole.growl",
+      "prompt": "An enormous badger-mole creature rearing up with a deep threatening warning growl: a low rumbling snarl that swells, heavy and territorial, felt in the chest. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/creatures/badgermole/growl.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "bytes": 20190,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true
+    },
+    {
+      "name": "creature.badgermole.dig",
+      "prompt": "A giant creature digging through rock with huge claws: heavy scraping of claws on stone, crumbling earth and a deep rumble of rock shifting underground. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/creatures/badgermole/dig.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "bytes": 22991,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true
+    },
+    {
+      "name": "creature.badgermole.hum",
+      "prompt": "A huge gentle badger-like beast making a slow contented hum: a deep soft rumbling croon, peaceful and drowsy, as if swaying to music. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 2.5,
+      "loop": false,
+      "file": "sounds/creatures/badgermole/hum.ogg",
+      "attempts": 1,
+      "character_cost": "14",
+      "bytes": 25988,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.48
+      },
+      "success": true
+    },
+    {
+      "name": "creature.badgermole.hurt",
+      "prompt": "A giant badger-like beast's short pained grunt and snort, deep and startled. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/creatures/badgermole/hurt.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "bytes": 13945,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true
+    },
+    {
+      "name": "creature.badgermole.death",
+      "prompt": "An enormous burrowing beast's long low dying groan that sinks into a final heavy breath. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 2.5,
+      "loop": false,
+      "file": "sounds/creatures/badgermole/death.ogg",
+      "attempts": 1,
+      "character_cost": "14",
+      "bytes": 28393,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.48
+      },
+      "success": true
     }
   ],
   "runs": [
@@ -180,6 +282,30 @@
         "requests": 8,
         "retries_of_failures": 0,
         "credits": 77
+      }
+    },
+    {
+      "cues": [
+        "creature.badgermole.sniff"
+      ],
+      "stats": {
+        "requests": 1,
+        "retries_of_failures": 0,
+        "credits": 8
+      }
+    },
+    {
+      "cues": [
+        "creature.badgermole.growl",
+        "creature.badgermole.dig",
+        "creature.badgermole.hum",
+        "creature.badgermole.hurt",
+        "creature.badgermole.death"
+      ],
+      "stats": {
+        "requests": 5,
+        "retries_of_failures": 0,
+        "credits": 55
       }
     }
   ]

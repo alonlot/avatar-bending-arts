@@ -1,6 +1,7 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.entity.creatures.BadgermoleEntity;
 import com.avatarbending.entity.creatures.FlyingBisonEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -24,6 +25,14 @@ public final class CreatureEntities {
                     .sized(3.0f, 2.6f)
                     .clientTrackingRange(16)
                     .build("flying_bison"));
+
+    /** Spec 3.3. Hitbox 2.4 x 1.8: the enormous blind tunneller. */
+    public static final RegistryObject<EntityType<BadgermoleEntity>> BADGERMOLE =
+            ENTITIES.register("badgermole", () -> EntityType.Builder
+                    .<BadgermoleEntity>of(BadgermoleEntity::new, MobCategory.CREATURE)
+                    .sized(2.4f, 1.8f)
+                    .clientTrackingRange(10)
+                    .build("badgermole"));
 
     private CreatureEntities() {}
 }

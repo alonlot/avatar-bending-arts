@@ -483,5 +483,16 @@
   "subtitles.avatarbending.creature.flying_bison.tail_beat": "Bison tail beats the air",
   "subtitles.avatarbending.creature.flying_bison.tail_slam": "Bison tail slams",
   "subtitles.avatarbending.creature.flying_bison.answer": "A distant bison answers",
-  "subtitles.avatarbending.creature.flying_bison.bond": "Flying bison rumbles happily"
+  "subtitles.avatarbending.creature.flying_bison.bond": "Flying bison rumbles happily",
+  "entity.avatarbending.badgermole": "Badgermole",
+  "item.avatarbending.badgermole_spawn_egg": "Badgermole Spawn Egg",
+  "item.avatarbending.badgermole_claw": "Badgermole Claw",
+  "item.avatarbending.badgermole_claw_pick": "Badgermole Claw Pick",
+  "message.avatarbending.badgermole.restless": "The badgermole is too restless to eat. Play it some music first.",
+  "subtitles.avatarbending.creature.badgermole.sniff": "Badgermole sniffs",
+  "subtitles.avatarbending.creature.badgermole.growl": "Badgermole growls",
+  "subtitles.avatarbending.creature.badgermole.dig": "Badgermole digs",
+  "subtitles.avatarbending.creature.badgermole.hum": "Badgermole hums contentedly",
+  "subtitles.avatarbending.creature.badgermole.hurt": "Badgermole hurts",
+  "subtitles.avatarbending.creature.badgermole.death": "Badgermole dies"
 }
