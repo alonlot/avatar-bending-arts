@@ -96,6 +96,7 @@ public final class ShowcaseStage {
         clearEntities(level, y0);
         buildArena(level, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
+        if (take.element() == Element.WATER) waterSource(level, y0); // water lane: a source in reach
         spawnDummies(level, y0);
         Placement placement = caster(player, take, y0);
         if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
@@ -108,6 +109,18 @@ public final class ShowcaseStage {
         int y0 = floorY(level);
         clearEntities(level, y0);
         buildArena(level, y0);
+    }
+
+    /**
+     * Water lane: waterbending refuses with no source in reach (water spec 2.1), so water takes get a
+     * 2 x 2 pool set into the floor on the caster's right, one block ahead (inside the gate's
+     * 8-block scan and in sight). Rebuilt every take with the arena.
+     */
+    private static void waterSource(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -3; dx <= -2; dx++) {
+            for (int dz = 1; dz <= 2; dz++) set(level, p.set(CASTER_X + dx, y0, CASTER_Z + dz), Blocks.WATER.defaultBlockState());
+        }
     }
 
     private static void environment(ServerLevel level) {

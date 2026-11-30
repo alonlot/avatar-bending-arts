@@ -255,3 +255,97 @@ Unverified: nothing watched in game (no recorder run, no client); VFX, block-mod
 animation timing vs the projectile spawn (spawns at cast, the clip's strike is ~0.5 s later) are unseen.
 Owner/vehicle exclusion and multipart hits follow 1D's code but have no water GameTest (test casters are not in
 the level). Snowball impact on blocks and the blast's wider world splash are untested.
+
+## 2D Task 9 (lane-water-t9, 2026-11-30): #3 Water Whip, #4 Water Shield, WaterWardConstruct, push and pull
+Branch lane-water-t9 from lane-water 5b32022. Commits c7b0847 (ShieldMath, WaterWhipRules + JUnit), b9b18c2
+(WaterWardConstruct, both families, VFX, registration, lang, GameTests), the strike-beat/VFX commit after the
+first recording, and the showcase-pool + evidence + ledger commit. Ids: water_whip, water_whip_ice,
+water_whip_kick, water_shield, water_shield_ice_wall, water_shield_sphere.
+What is real: L lash = a curved whip (belly bowed to the palm side, S-wave lift, crack on the aim line) that
+strikes the creature aimed at and half-strikes anything its body sweeps through (line of sight), splashes the
+block it cracks on; hold L reach 6 -> 10 and heavier. R = partial ice whip: the far third drawn as ice, the hit
+replaces the knockback with a haul toward the bender (WaterWhipRules.haul), slowness, frost. Shift = D6 water
+kick, arm-bound OK (existing gate), a low stream 8 blocks along the ground that stops at walls, hits each body
+once and douses fire. Shield L = WaterWardConstruct DISC tracking the crosshair, compression = the hold:
+>= 0.5 turns vanilla projectiles back (mirrored about the face, owner becomes the bender), swallows fiery ones
+and another bender's fire projectiles into steam (not lightning), absorbs another bender's water projectile;
+< 0.5 only slows them (fire passes). Every block opens push-and-pull (gate discount already existed; power
+x1.4 and window close already existed in WaterCast). R = standing wall of real ice (3x3, 5 wide at full-moon
+scale) where the disc stood (consumed) or 3 ahead, budgeted FireWorldEdit place events, never in a creature,
+D2 melt timer. Shift = SPHERE ward (r 2.2) turning attacks from every side. RINGS kind + sharpen()/spin()
+(razor damage, pinwheel return/shove) are in the construct for Tasks 13-14, untested here.
+Verified on the tip: see the final counts line below. New JUnit: ShieldMathTest 7, WaterWhipRulesTest 5.
+New GameTests: WhipAndShieldGameTests 16 (own batch water_whip_shield, @AfterBatch restore + melt clear).
+Red-first (mutation -> failing line, each restored):
+- ShieldMath.MIN_COMPRESSION=0 -> JUnit onlyACompressedShieldDeflects "expected <false> but was <true>",
+  anUncompressedShieldBarelySlowsAProjectile "a tap blocks little"; GameTests uncompressedShieldBlocksLittle
+  "the arrow must pass through the uncompressed disc", onlyACompressedShieldStopsTheFire "the hasty shield did
+  not stop the fire (spec #4 caveat)".
+- WaterWhipRules.lateral=0 -> theLashIsACurveNotABeam "the belly bows out by the bow, peak 0.0"; reach ignores
+  the charge -> holdingMakesALongerHeavierWhip "expected <10.0> but was <6.0>" and GameTest holdLIsALongerWhip
+  "hold L: a longer whip (reach 6.0) reaches it"; haul zero -> theFrozenEndHaulsTheTargetIn "toward the
+  bender, fast: 0.0".
+- no openPushPullWindow in the ward -> compressedShieldDeflectsAndOpensPushPull "a deflection opens the
+  push-and-pull window".
+- no setDeltaMovement in the ice whip -> iceWhipPullsTheTargetIn "...haul the target toward the bender,
+  v=(0.0, 0.0, 0.4000000059604645)" (the vanilla hit knockback pushes it AWAY - why the haul replaces it).
+- no occupied() check -> theIceWallNeverEntombsACreature "the wall stands round the pig, found 9".
+- kick fire douse off -> waterKickDousesFireAlongTheGround "the stream must douse the fire".
+- sphere faceNormal null -> sphereShieldDeflectsFromBehind "...attacks from behind are turned".
+- disc not consumed by R -> rFreezesTheShieldIntoARealIceWallThatMelts "the disc became the wall".
+- WaterCast push-pull damage = 1 -> theCounterAttackHitsHarder "the counter hits 1.4x, got 1.0" (and the
+  existing anOffensiveCastConsumesThePushPullWindowAndHitsHarder).
+- WaterStrikes.strikeTicks = 0 -> theIceWallNeverEntombsACreature "the wall sets on the clip's strike, not at
+  the press"; waterWhipLashesATarget failed on its setup line "Single Whip has a strike beat".
+Ruling: T9-1 factories are WaterWhip.variants() / WaterShield.variants() (T8-1); only the L variants declare
+usesCharge (ChargeUsageTest +water_whip, +water_shield) - so R's ice wall cannot read a hold: the plan's
+"5 wide when held" became "5 wide at full-moon construct scale (>= 1.5)" - cost if wrong: one condition.
+Ruling: T9-2 the ice whip's pull is WaterWhipRules.haul (speed grows with distance, lift 0.2-0.45, slack 1.5)
+SET as the target's velocity, not Targeting.tether ADDED: tether ramps from 0 at the slack and the vanilla hit
+knockback (+0.4 away) cancels it (red run above) - cost if wrong: none (tether stays available).
+Ruling: T9-3 whip and shield do not take source blocks: the gate requires a source in reach, the water "falls
+back" (only Stream/Bullet move real blocks, master 5.4); the ice wall's ice melts to air - cost if wrong:
+add a drawSource per cast.
+Ruling: T9-4 the disc and sphere absorb another bender's fire and water projectiles but never lightning; vanilla
+fireballs/AbstractHurtingProjectile are doused; a deflected vanilla projectile becomes the bender's (setOwner,
+"turn the attack around") unlike Flame Shield, which leaves the owner - cost if wrong: drop one line.
+Ruling: T9-5 NEW engine-adjacent class ability/water/WaterStrikes: the whip and the shield land on their
+release clip's strike beat (Abilities.ANIMATIONS.strikeTicks, capped 40) via a bounded server-tick queue
+(dropped if the bender dies/leaves/changes level, cleared on server stop). The first recording showed the lash
+hurting the zombie ~0.6 s before the whip was drawn (the client delays castStart VFX by the strike; the server
+did not). No VFX is played during the cast window, so 1C's fallback RELEASE broadcast drives the clip, and the
+strike-time VFX draws immediately - cost if wrong: Task 8's bullet/stream still act at the press (same
+mismatch, not changed here); other water families should route through WaterStrikes too.
+Ruling: T9-6 water_drop's quad is 0.22 x scale blocks, so the whip/ward VFX scales are multiplied by
+DROP_SCALE 2.6 (px()) and every sustained ward shape carries ring RIBBONS (loops of 20-24 points, swirling,
+wobble by compression); without them the sphere and disc were invisible at the recorder's distance. Task 8's
+projectile/mass VFX use the small scales and probably read weakly too (not changed) - cost if wrong: retune.
+Ruling: T9-7 WaterWardConstruct.rendersAsBlock() false (a frozen ward stays particles) and holdsWater() true
+(conductivity) - cost if wrong: none.
+Ruling: T9-8 recorder stage: water takes get a 2x2 water pool set into the floor on the caster's right, one
+block ahead (ShowcaseStage.waterSource, one line in stage()); without it every water take is refused for no
+source (recorder progress.md listed this gap) - cost if wrong: the recorder lane reshapes it.
+Shared-file edits: WaterAbilities.build +2 lines; WaterEntities +WATER_WARD (append); WaterConstructRenderers
++1 line; en_us water block +1 entity name +12 ability names/descs +8 hints (after water_bullet hints);
+ChargeUsageTest +2 ids; WaterPurityTest +ShieldMath, WaterWhipRules; showcase/ShowcaseStage +waterSource
+(recorder lane file, ledgered above). No 1D engine file touched.
+Evidence (recorded with build_scripts/showcase/run_showcase.sh water_whip,water_shield, shield L/R also with
+SHOWCASE_CAMERA="1.6,2.3,-4.2,-0.2,1.9,3.0,60" over the shoulder): docs/superpowers/evidence/water/
+water_whip{,_tap,_ice,_kick}.jpg, water_shield{,_tap,_ice_wall,_sphere}.jpg. Judgement: after the fix the lash
+and its hit land together on the Single Whip strike; the whip reads as an arcing ribbon of water with a
+droplet spray, not a beam (its sideways bow is mostly depth from the side camera, the S-lift carries the
+curve); the crack throws the zombie. The ice whip's far end frosts and the zombie is visibly hauled from 7 to
+about 3 blocks. The kick draws an arc off the foot and a low stream along the floor marks that knocks the
+zombie back. The compressed disc is a dense swirl of three rings facing the crosshair; the tapped disc is two
+thin wobbling rings shedding drops - it looks like it will not hold. The sphere is a shell of turning water
+bands around the bender. The ice wall rises as 3x3 real ice blocks at the strike with frost. Weak points: the
+whip's droplets are sparse against the sky, no projectile was in the arena so no deflection was watched, no
+sound heard (no audio device), the whip's crack is small at this distance.
+Unverified: deflection/absorb visuals (only GameTests), razor rings/pinwheel (Tasks 13-14), multiplayer
+viewers, a real player's first-person view of the disc.
+Final counts (tip incl. the showcase change): `test` 1629 tests, 0 failures, 0 skipped; `runGameTestServer`
+"All 699 required tests passed". The known fire flake FireBreathingGameTests.theWallLightsALineOfFire...
+("the wall must light the ground at z=4") failed in 2 of the 6 GameTest runs of this task (one mutation run,
+one full run) and passed on the re-run; nothing else flaked.
+Water ids declaring usesCharge after this task: stream_the_water, water_bullet, water_whip, water_shield
+(controller: these move to WaterChargeUsageTest at the next dev merge).
