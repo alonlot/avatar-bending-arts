@@ -254,5 +254,7 @@
   "ability.avatarbending.earth_fists_earth_smash.desc": "Earth smash: a stamping straight fist that shatters another bender's rocks in front of you and breaks you, or anyone in front of you, out of an earth binding.",
   "hint.avatarbending.earth_fists": "lift a block and punch it",
   "hint.avatarbending.earth_fists.charged": "compress chunks into a dense rock",
-  "hint.avatarbending.earth_fists_earth_smash": "shatter rocks, break bindings"
+  "hint.avatarbending.earth_fists_earth_smash": "shatter rocks, break bindings",
+  "message.avatarbending.earth.negated": "The earth does not answer: you are sealed in metal",
+  "message.avatarbending.earth.inhibited": "Surveyors' chains bind your earthbending"
 }

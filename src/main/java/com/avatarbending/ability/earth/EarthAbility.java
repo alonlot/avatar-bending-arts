@@ -5,6 +5,7 @@ import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.ability.ServerAbility;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.world.earth.EarthCastBus;
 import com.avatarbending.world.earth.EarthCastContext;
 
 /**
@@ -12,8 +13,9 @@ import com.avatarbending.world.earth.EarthCastContext;
  * names its family root; learning a scroll teaches the root; the server checks the variant's own
  * tier. Each concrete class is a public top-level class (ruling R-A).
  *
- * <p>{@link #execute} is final: it runs the technique ({@link #perform}) and then always closes
- * the per-cast {@link EarthCastContext} the earth cast gate opened, even if the technique threw.
+ * <p>{@link #execute} is final: it runs the technique ({@link #perform}) and then, even if the
+ * technique threw, closes the per-cast {@link EarthCastContext} the earth cast gate opened and
+ * fires {@link EarthCastBus} ("a successful earth cast happened": 3A's neutral-jing interrupt).
  */
 public abstract class EarthAbility implements ServerAbility {
     public static final String NS = "avatarbending:";
@@ -52,6 +54,7 @@ public abstract class EarthAbility implements ServerAbility {
             perform(ctx);
         } finally {
             EarthCastContext.end(ctx.player());
+            EarthCastBus.fire(ctx.player(), id());
         }
     }
 
