@@ -29,5 +29,7 @@ public final class EarthAbilities {
                 EarthFistsEarthSmash.SMASH_CLIP, null), EarthFistsEarthSmash.STRIKE_SECONDS);
         // Plan 3B Task 10: Slab Shackles (#6) - rock cuffs / earth sinking (hold) / slab shackles (R).
         SlabShacklesBootstrap.register(registry, animations);
+        // Plan 3B Task 8: Earth Gauntlet (#4) - gauntlet / both gauntlets (hold) / earth etching (R) / earth writing (shift).
+        EarthGauntletBootstrap.register(registry, animations);
     }
 }

@@ -81,6 +81,7 @@ public class RockBindingRenderer extends EntityRenderer<RockBindingConstruct> {
                 rubble(pose, buffers, light, state, width / 2.0 + 0.8, 10, 0.42, -0.2, age, 6f, seed + 3);
             }
             case SHACKLES -> slabs(pose, buffers, light, state, width, height, age);
+            case GAUNTLET, GAUNTLETS -> { } // drawn on the arms by EarthGauntletLayer
         }
         pose.popPose();
         super.render(entity, yaw, pt, pose, buffers, light);

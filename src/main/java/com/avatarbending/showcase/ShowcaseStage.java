@@ -100,6 +100,7 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         spawnDummies(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
+        if (take.family().equals("avatarbending:earth_gauntlet")) earthGauntletStage(level, y0, take);
         Placement placement = caster(player, take, y0);
         if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         return placement;
@@ -224,6 +225,25 @@ public final class ShowcaseStage {
         for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
             mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                     net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
+        }
+    }
+
+    /**
+     * Earth Gauntlet (#4): a melee art, so for L / hold the first dummy steps up to arm's length (2 blocks
+     * ahead); the concrete distance marks are not earth, so the line of fire is plain smooth stone (etching
+     * and writing work on the ground in front of a level look); for the R take the stone right ahead is
+     * already carved (a claim sigil) so the take shows the second etch arming a trap glyph.
+     */
+    private static void earthGauntletStage(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        for (int d = 1; d <= 12; d++) {
+            set(level, new BlockPos(CASTER_X, y0, CASTER_Z + d), Blocks.SMOOTH_STONE.defaultBlockState());
+        }
+        if (take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY) {
+            for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
+                if (mob.getType() == EntityType.ZOMBIE) mob.moveTo(CASTER_X + 0.5, y0 + 1, CASTER_Z + 2.5, 180f, 0f);
+            }
+        } else if (take.variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
+            set(level, new BlockPos(CASTER_X, y0, CASTER_Z + 1), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
         }
     }
 

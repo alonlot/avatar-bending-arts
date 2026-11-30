@@ -100,6 +100,27 @@ class EarthAnimationClipsTest {
     }
 
     @Test
+    void earthGauntletBindsItsFiveClipsAndTheStraightLandsOnTheStrikeBeat() throws IOException {
+        assertTrue(CLIPS.keySet().containsAll(List.of("earth_gauntlet_windup", "earth_gauntlet_charge_loop",
+                "earth_gauntlet_release", "earth_gauntlet_etching", "earth_gauntlet_writing")),
+                "Earth Gauntlet's five clips: " + CLIPS.keySet());
+        assertTrue(CLIPS.get("earth_gauntlet_charge_loop"), "both gauntlets: the chambered fists are the held loop");
+        JsonObject arm = raw("earth_gauntlet_release").getAsJsonObject("bones").getAsJsonObject("right_arm");
+        String beat = String.valueOf(EarthGauntlet.STRIKE_SECONDS);
+        assertTrue(arm.getAsJsonObject("rotation").has(beat), "the straight is keyed at the strike beat " + beat);
+        float pitch = arm.getAsJsonObject("rotation").getAsJsonObject(beat).getAsJsonArray("vector").get(0).getAsFloat();
+        assertTrue(pitch < -75f && pitch > -95f, "a straight at full extension, pitch " + pitch);
+        float elbow = arm.getAsJsonObject("position").getAsJsonObject(beat).getAsJsonArray("vector").get(1).getAsFloat();
+        assertTrue(elbow < 0f, "the elbow is dropped (shoulder lowered) at the strike, y " + elbow);
+        // Etching: two fingers trace across the ground: the arm sweeps (yaw) while pointing down.
+        JsonObject etch = raw("earth_gauntlet_etching").getAsJsonObject("bones").getAsJsonObject("right_arm")
+                .getAsJsonObject("rotation");
+        float from = etch.getAsJsonObject("0.25").getAsJsonArray("vector").get(1).getAsFloat();
+        float to = etch.getAsJsonObject("0.75").getAsJsonArray("vector").get(1).getAsFloat();
+        assertTrue(to - from > 30f, "the tracing sweeps across the body: yaw " + from + " -> " + to);
+    }
+
+    @Test
     void slabShacklesBindsItsFourClipsAndTheBeatsMatchTheServer() throws IOException {
         assertTrue(CLIPS.keySet().containsAll(List.of("slab_shackles_windup", "slab_shackles_sink_loop",
                 "slab_shackles_release", "slab_shackles_shackles")), "Slab Shackles' four clips: " + CLIPS.keySet());

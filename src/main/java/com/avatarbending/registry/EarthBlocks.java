@@ -3,8 +3,10 @@ package com.avatarbending.registry;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.block.earth.ChuteLiftPadBlock;
 import com.avatarbending.block.earth.EarthAwakeningStoneBlock;
+import com.avatarbending.block.earth.EarthGlyphBlock;
 import com.avatarbending.block.earth.EarthbentGateBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -53,6 +55,12 @@ public final class EarthBlocks {
                     .sound(SoundType.STONE)
                     .noLootTable()
                     .pushReaction(PushReaction.BLOCK)));
+
+    // ---- Plan 3B (abilities) ------------------------------------------------------------------
+
+    /** Earth Gauntlet's armed trap glyph (#4 earth etching): made only by earthbending, no item, no loot. */
+    public static final RegistryObject<Block> EARTH_GLYPH = BLOCKS.register("earth_glyph",
+            () -> new EarthGlyphBlock(BlockBehaviour.Properties.copy(Blocks.CHISELED_STONE_BRICKS).noLootTable()));
 
     private EarthBlocks() {}
 }

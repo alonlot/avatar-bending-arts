@@ -2,6 +2,7 @@ package com.avatarbending.client.earth;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.registry.EarthEntities;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -19,5 +20,15 @@ public final class EarthRenderers {
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(EarthEntities.EARTH_BLOCK.get(), EarthBlockConstructRenderer::new);
         event.registerEntityRenderer(EarthEntities.ROCK_BINDING.get(), RockBindingRenderer::new);
+    }
+
+    /** Plan 3B Task 8: Earth Gauntlet's rock sheath on the arms of every player model. */
+    @SubscribeEvent
+    public static void addLayers(EntityRenderersEvent.AddLayers event) {
+        for (String skin : event.getSkins()) {
+            if (event.getPlayerSkin(skin) instanceof PlayerRenderer renderer) {
+                renderer.addLayer(new EarthGauntletLayer(renderer));
+            }
+        }
     }
 }

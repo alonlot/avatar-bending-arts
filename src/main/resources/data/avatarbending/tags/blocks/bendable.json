@@ -123,6 +123,7 @@
     "minecraft:emerald_block",
     "minecraft:lapis_block",
     "minecraft:redstone_block",
-    "#forge:glass"
+    "#forge:glass",
+    "avatarbending:earth_glyph"
   ]
 }
