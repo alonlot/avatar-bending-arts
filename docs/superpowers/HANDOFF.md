@@ -110,6 +110,9 @@ owner's direction: **NPC benders, the Avatar / Avatar State, energybending**.
      (block models), air vortex shells; textured/scrolling-noise ribbons; true bloom (downsample +
      blur chain); camera shake; scorch/frost decals; more particle sheets (smoke, embers, spray,
      mist, dust, debris, wind streaks). Then re-skin fire with it.
+     **Status (branch `vfx-engine`):** built and fire re-skinned; ledger, rulings, per-family
+     judgements and llvmpipe timings in `docs/superpowers/sdd/vfx/progress.md`. Other elements use
+     it through `VfxSpec.Mesh` / `Shake` / `Decal`, the `VfxSprite` particles and their own ramps.
 3. **Element lanes (parallel, one agent per element):** water (fix batch → 2D 8–18 → 2B → 2C),
    earth (Task 2 fixes → 3B → 3C → 3D), air (fixes → 4A 8–12 → 4C → 4B), fire polish pass.
 4. **Animation pass** per element with the martial-arts style guide above (head, legs, longer

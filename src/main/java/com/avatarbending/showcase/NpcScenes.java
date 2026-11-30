@@ -84,9 +84,8 @@ public final class NpcScenes {
                     s.avatar().setStateReadyAt(0);
                 });
                 BenderCapability.sync(player);
-                // Face the camera (which sits behind the caster's mark) so the eyes and chest show.
-                player.teleportTo(level, at.x(), at.y(), at.z(), at.yaw() + 150f, 0f);
-                player.setYHeadRot(at.yaw() + 150f);
+                // The face is filmed with a front camera instead of turning the player (the client keeps
+                // its own view rotation): SHOWCASE_CAMERA="1.4,1.9,4.2,0,1.55,0,46" (see progress.md).
                 // Settle (20 client ticks) then pre-roll: awaken a few ticks into capture.
                 AVATAR_STATE.add(new Pending(player, level.getGameTime() + 24));
             }
@@ -116,7 +115,8 @@ public final class NpcScenes {
                 // The dummies would draw the master's attention: clear them for this scene.
                 level.getEntitiesOfClass(Mob.class, new AABB(at.x(), at.y(), at.z(), at.x(), at.y(), at.z()).inflate(30),
                         m -> !(m instanceof NpcBenderEntity)).forEach(Mob::discard);
-                LESSONS.add(new Lesson(player, master, level.getGameTime() + 30));
+                // After the take's bend-key press (~32 ticks after staging), so the student cannot cast the new lesson at the master.
+                LESSONS.add(new Lesson(player, master, level.getGameTime() + 50));
             }
             default -> AvatarBending.LOGGER.warn("unknown showcase scene {}", scene);
         }

@@ -16,8 +16,7 @@ class FireballBarrageVfxTest {
         Vec3 at = new Vec3(10.5, 65.8, -3.5), forward = new Vec3(0, 0, 1);
         VfxSpec spec = FireballBarrageVfx.muzzle(at, forward, VfxRamp.FIRE, 20f);
 
-        assertEquals(1, spec.emitters().size());
-        VfxSpec.Emitter e = spec.emitters().get(0);
+        VfxSpec.Emitter e = spec.emitters().get(spec.emitters().size() - 1);
         assertEquals(EmitterShape.CONE, e.shape());
         assertEquals(at, e.origin());
         assertEquals(20f, e.halfAngleDegrees(), 1e-6);
@@ -56,7 +55,7 @@ class FireballBarrageVfxTest {
         for (VfxSpec spec : new VfxSpec[] {
                 FireballBarrageVfx.muzzle(Vec3.ZERO, new Vec3(0, 0, 1), VfxRamp.BLUE_FIRE, 10f),
                 FireballBarrageVfx.dartFlight(VfxRamp.BLUE_FIRE, 0.2f)}) {
-            spec.emitters().forEach(e -> assertEquals(VfxRamp.BLUE_FIRE, e.ramp()));
+            FireVfxAssert.followsRamp(spec, VfxRamp.BLUE_FIRE);
             spec.ribbons().forEach(r -> assertEquals(VfxRamp.BLUE_FIRE, r.ramp()));
         }
     }

@@ -26,6 +26,7 @@ class AbilityClipJsonTest {
         Abilities.bootstrap();
         List<String> names = new ArrayList<>();
         Abilities.ANIMATIONS.forEach((id, set) -> collect(set, names));
+        Abilities.ANIMATIONS.forEachChargedRelease((id, clip) -> names.add(clip));
         assertFalse(names.isEmpty(), "no animation clips are registered at all");
         for (String clip : names) {
             assertTrue(clip.startsWith("avatarbending:"), "clip id must be namespaced: " + clip);

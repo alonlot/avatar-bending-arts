@@ -105,6 +105,19 @@ public class FlameParticle extends TextureSheetParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return AvatarParticleRenderTypes.FLAME_ADDITIVE;
+        return AvatarParticleRenderTypes.VFX_EMISSIVE;
+    }
+
+    /** Also lends a soft glow to the bloom buffer (VFX engine upgrade); a no-op without bloom. */
+    @Override
+    public void render(com.mojang.blaze3d.vertex.VertexConsumer consumer, net.minecraft.client.Camera camera,
+                       float partialTick) {
+        super.render(consumer, camera, partialTick);
+        if (fullBright) {
+            double px = net.minecraft.util.Mth.lerp(partialTick, xo, x);
+            double py = net.minecraft.util.Mth.lerp(partialTick, yo, y);
+            double pz = net.minecraft.util.Mth.lerp(partialTick, zo, z);
+            VfxDrawQueue.glowSprite(px, py, pz, quadSize * 1.4, rCol, gCol, bCol, alpha * 0.3f);
+        }
     }
 }
