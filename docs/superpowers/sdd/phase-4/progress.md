@@ -102,3 +102,14 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   openSky||!enclosed; n7 Infinity handling; n9 pieces read from AirItems source; m2/m3 LRU cache + leave/login clear; m6.
   JUnit 1491/0 in the agent's tree. GameTests added/changed (unrun): dressingAppliesSpeedAtOnce..., aNonBenderCannotRaise
   ThePieButSneakUseStillEatsIt, anAirbenderShortOfChiEatsThePieInstead, moon peach non-empty, windOnlyCountsUnderOpenSky.
+- GameTests on lane-air after Task 8 + cleanup (e4e4341): runGameTestServer "All 578 required tests passed".
+- 4B Task 0 drift check DONE: docs/superpowers/sdd/phase-4/4B_DRIFT.md (55-row table, per-task amendments, D-map,
+  engine cheat-sheet). Binding for every 4B implementer. Key: charge via AirTuning `charged` column (Ability.usesCharge
+  defaults false); scope ChargeUsageTest/LightningDefinitionTest to FIRE; lang .desc/hint keys per ability; creative
+  guards; AIR CastGates gate for re-press guard; BenderCapability gets one `else if (AIR)`; FireWorldEdit already public;
+  air VFX ramp ids 8-15; own air-only containment cull; each GameTest class its own batch; relYAboveSurface for sky tests.
+- Ruling: R-4C-SEAMS - 4C now runs in lane-air-world in parallel, so 4B's AirLinks carries neutral seams for 4C hooks
+  (temple/chime/scooter hooks return false/0, each ledgered) and Task 27 wires the real hooks once lane-air-world merges.
+  Overrides R4B-PREREQ's "do not stub" - cost if wrong: Task 27 re-touches AirLinks only.
+- Ruling: R-SOUND-4B - 4B owns AirCueTable/AirCues/registry AirSounds/sounds.json air block (coordinator sound ruling);
+  cues named <family>_<beat> in generate_air_sounds.py ABILITY_CUES - cost if wrong: none.
