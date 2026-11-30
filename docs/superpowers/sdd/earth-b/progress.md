@@ -38,6 +38,24 @@ Ruling: LB-4 every sheet recorded before dev aaea13af (camera fix) is re-recorde
 | 15 | sand_spout | B + sonnet fix | merged d645dc05, ACCEPTED (controller read sand_spout_primary_full_front: continuous twisting sand column floor-to-feet through the ride) |
 
 ## RESUME POINT
+PAUSED 2026-11-30 ~22:40 by coordinator (owner order). All agents stopped, no builds running.
+- DONE on lane-earth-b 802678e6 (pushed): Slab Shackles (also on dev via e623691), Mire (accepted), Sand Spout
+  (accepted, ridden column fixed d645dc05). Unit 2064/0 at 8d9fe146.
+- OPEN, not on lane-earth-b:
+  1. Drop-count GameTests position-dependent ("nothing drops"): SlabShackles CloseOnACuffedTargetAndSettleBack +
+     EarthSinkingForcesTheTargetDown (red on dev after plots moved), Mire mireTurnsTheGroundToQuicksand.
+     Agent A's fix for Slab Shackles + Gauntlet tests (sealed stone box) is commit 85ba2554 on branch
+     `lane-earth-b-wip-gauntlet` (pushed), NOT yet reviewed: check it counts only items from its own edit cells
+     and still goes red with a real-drop mutation. Mire/Sand Spout drop tests: fix agent was stopped before
+     committing anything (wt-earth-b-b clean at d645dc05).
+  2. Earth Gauntlet (#4): branch `lane-earth-b-wip-gauntlet` bb7237b3 (pushed): d1737f62 "complete" per the agent,
+     plus WIP bb7237b3 (EarthGauntletEarthWriting, RockBindingConstruct, earth_gauntlet.md). Not verified by the
+     controller: no test run, no recording read.
+- EXACT NEXT STEP on RESUME: (a) dispatch a sonnet agent in /home/user/wt-earth-b-a (branch earth-b-a = the WIP
+  branch) to finish Earth Gauntlet from bb7237b3, review 85ba2554 against the drop-count rule, and fix the Mire
+  and Sand Spout drop-count tests the same way (own-edit item count + sealed cells, red-with-mutation proof);
+  test + runGameTestServer; record earth_gauntlet and re-record slab_shackles after the camera fix (LB-4);
+  (b) controller reads the sheets, merges, runs full GameTests, sends READY TO MERGE.
 2026-11-30 22:35: Sand Spout accepted (d645dc05). Open: drop-count GameTests position-independent (sonnet agent: Mire/Sand Spout in wt-earth-b-b; agent A: Slab Shackles), then Earth Gauntlet (agent A). READY after full GameTests green.
 2026-11-30 21:55: Mire accepted + merged; Sand Spout merged, ridden-spout look being fixed (sonnet agent, wt-earth-b-b); agent A: fix shackles sinking GameTest, finish Earth Gauntlet. Not READY until our GameTest is green.
 2026-11-30 21:15: Slab Shackles merged (e36a8b0) and reported. A on Earth Gauntlet, B on Mire rework then Sand Spout.
