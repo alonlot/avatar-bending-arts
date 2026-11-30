@@ -71,8 +71,17 @@ Written by each settlement script to `docs/superpowers/sdd/water-world/npc_point
   not circular. Evidence `evidence/water-world/task2_blocks.jpg`, judged by the controller: totems
   and moon gate read well; carved ice shows a faint lighter tile edge (minor, open). Not reported to
   the coordinator alone: dev moved while M2 ran in the tree; M1+M2 are reported together.
-- M2 (Tasks 3-7) in progress: Tasks 3-5 on lane-water-world, Tasks 6-7 on worktree branch ww-mech2.
-- M3 (structures) in progress: city on ww-city, other settlements on ww-villages (worktrees).
+- M2 (Tasks 3-7) DONE: e781738 (Pakku's drill), 816e74d (healing hut), c076819 (Spirit Oasis
+  offering/blessing/rite installed in D's WaterPlanHooks seam, Tui and La, koi eclipse), b65132a
+  (canal lock, WaterBendingTarget notified-not-edited through WaterWorldEdit.applyWater), fba9582
+  (hama_scroll only, N-5; config-gated loot condition; six loot tables). RED-proofs reported for
+  every key test. Merged ww-mech2, ww-villages (structures pass 2) and origin/dev (3d5702c);
+  loot regenerated with ElementScrolls ids (Plan B ids still left out). Verified on the merge:
+  `./gradlew test` 1630/0 failures, `runGameTestServer` "All 704 required tests passed".
+  Finding for lane-water: `WaterCastPathGameTests.theRiteAllowanceOnlyAdmitsTheCounterWhileArmed`
+  calls `setRite(null)` without restoring the previous rite, so the real rite is inert for the rest
+  of a GameTest run (our tests do not depend on the live hook).
+- M3 (structures): villages accepted at pass 2 (merged); city pass 2 running on ww-city.
 
 ## Structure review log (controller reads every contact sheet)
 - ww-villages pass 1 (17d048d): prison accepted (black keep, red bands, beam-hung cages, Hama cell).
@@ -101,6 +110,8 @@ Written by each settlement script to `docs/superpowers/sdd/water-world/npc_point
   renderer (not committed).
 
 ## RESUME POINT
-Agents running: Tasks 3-5 (main tree), Tasks 6-7 (ww-mech2), city (ww-city), villages
-(ww-villages). NEXT: when M2 lands, merge ww-mech2 and origin/dev, run test + runGameTestServer,
-push, report READY TO MERGE (M1+M2).
+M1+M2 done and green on lane-water-world (merged dev). City pass 2 running on worktree branch
+ww-city (oasis cove, smooth wall top, offshore spike field). NEXT: review city pass 2, merge
+ww-city, then M4 = Task 16 (worldgen JSON for all structures, template-by-id GameTest, size
+asserts per the new SIZES, real-template GameTests for lock/school/hut/oasis, Structure.generate
+at ChunkPos(2000,2000)), in-game shots with the recorder, NPC points doc.
