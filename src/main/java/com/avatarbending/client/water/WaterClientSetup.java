@@ -31,6 +31,15 @@ public final class WaterClientSetup {
         });
     }
 
+    /** Plan B Task 12: the painted ice-dodging mark on every player's forehead. */
+    @SubscribeEvent
+    public static void addLayers(EntityRenderersEvent.AddLayers event) {
+        for (String skin : event.getSkins()) {
+            net.minecraft.client.renderer.entity.player.PlayerRenderer renderer = event.getSkin(skin);
+            if (renderer != null) renderer.addLayer(new IceDodgingMarkLayer(renderer));
+        }
+    }
+
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         // Plan B Task 6: thrown weapons fly as their own 3D item model, spinning (SpinningThrownRenderer).

@@ -1,6 +1,7 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.block.water.IceDodgingMarkerBlock;
 import com.avatarbending.block.water.PortableWaterPumpBlock;
 import com.avatarbending.block.water.SpiritOasisSpringBlock;
 import net.minecraft.world.level.block.Block;
@@ -26,6 +27,16 @@ public final class WaterBlocks {
             () -> new SpiritOasisSpringBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WATER).strength(-1.0f, 3600000.0f).noLootTable().noOcclusion()
                     .lightLevel(state -> 12).sound(SoundType.AMETHYST)));
+
+    // ---- Plan B Task 11: placed by Plan C at the ends of the Southern village's ice-dodging lane ----
+    public static final RegistryObject<Block> ICE_DODGING_START = BLOCKS.register("ice_dodging_start",
+            () -> new IceDodgingMarkerBlock(IceDodgingMarkerBlock.Kind.START, BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_BLUE).strength(-1.0f, 3600000.0f).noLootTable().noOcclusion()
+                    .sound(SoundType.BONE_BLOCK)));
+    public static final RegistryObject<Block> ICE_DODGING_FINISH = BLOCKS.register("ice_dodging_finish",
+            () -> new IceDodgingMarkerBlock(IceDodgingMarkerBlock.Kind.FINISH, BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_BLUE).strength(-1.0f, 3600000.0f).noLootTable().noOcclusion()
+                    .sound(SoundType.BONE_BLOCK)));
 
     private WaterBlocks() {}
 }

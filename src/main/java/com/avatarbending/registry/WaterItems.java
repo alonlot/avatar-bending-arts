@@ -144,6 +144,12 @@ public final class WaterItems {
     public static final RegistryObject<Item> PORTABLE_WATER_PUMP = ITEMS.register("portable_water_pump",
             () -> new BlockItem(WaterBlocks.PORTABLE_WATER_PUMP.get(), new Item.Properties()));
 
+    // ---- Plan B Task 11: the ice-dodging lane markers ----
+    public static final RegistryObject<Item> ICE_DODGING_START = ITEMS.register("ice_dodging_start",
+            () -> new BlockItem(WaterBlocks.ICE_DODGING_START.get(), new Item.Properties()));
+    public static final RegistryObject<Item> ICE_DODGING_FINISH = ITEMS.register("ice_dodging_finish",
+            () -> new BlockItem(WaterBlocks.ICE_DODGING_FINISH.get(), new Item.Properties()));
+
     // ---- Plan B Task 9 ----
     public static final RegistryObject<Item> SPIRIT_OASIS_SPRING = ITEMS.register("spirit_oasis_spring",
             () -> new net.minecraft.world.item.BlockItem(WaterBlocks.SPIRIT_OASIS_SPRING.get(),
