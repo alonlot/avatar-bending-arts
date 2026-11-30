@@ -87,14 +87,19 @@ public class BloodHoldConstruct extends WaterConstruct {
             Vec3 anchor = owner.getEyePosition().add(owner.getLookAngle().scale(BloodbendingRules.HOLD_DISTANCE))
                     .add(0, BloodbendingRules.LIFT - target.getBbHeight() * 0.5, 0);
             Vec3 gap = anchor.subtract(target.position());
-            double[] pull = BloodbendingRules.pull(gap.x, gap.y, gap.z);
-            target.setDeltaMovement(pull[0], pull[1], pull[2]);
+            // Puppet-string jerks: the body is yanked on its beat ticks and hangs frozen in between.
+            if (BloodbendingRules.jerkOn(age)) {
+                double[] pull = BloodbendingRules.jerkPull(gap.x, gap.y, gap.z);
+                target.setDeltaMovement(pull[0], pull[1], pull[2]);
+            } else {
+                target.setDeltaMovement(Vec3.ZERO);
+            }
         } else {
             Vec3 look = owner.getLookAngle();
             Vec3 flat = new Vec3(look.x, 0, look.z);
             if (flat.lengthSqr() > 1e-6) flat = flat.normalize().scale(BloodbendingRules.MARIONETTE_WALK);
             // Stiff steps: the puppet only moves on its beats, standing rigid between them.
-            double step = age % 4 < 2 ? 1.6 : 0.2;
+            double step = BloodbendingRules.jerkOn(age) ? BloodbendingRules.MARIONETTE_BEAT_SCALE : 0.0;
             target.setDeltaMovement(flat.x * step, target.getDeltaMovement().y, flat.z * step);
             if (BloodbendingRules.strikeDue(age) && target instanceof Mob puppet) forceStrike(level, owner, target, puppet);
         }
@@ -103,6 +108,8 @@ public class BloodHoldConstruct extends WaterConstruct {
             target.setYRot(owner.getYRot() + 180f + jerk);
             target.setYHeadRot(target.getYRot());
             target.setYBodyRot(target.getYRot());
+            // The head is yanked too: pitch kicks up and down on alternate twitches.
+            target.setXRot((age / BloodbendingRules.TWITCH_PERIOD_TICKS % 2 == 0 ? 1f : -1f) * BloodbendingRules.HEAD_JERK_DEGREES);
         }
         target.hurtMarked = true;
         if (age % 20 == 1) WaterSoundCues.playFamily(level, target.position(), "bloodbending", "loop", 0.8f);
