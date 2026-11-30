@@ -140,3 +140,50 @@ Ruling: L-E2 the sweep never touches a block with a block entity (hard rule 7); 
   shape update is still captured and journalled with its NBT — cost if wrong: none known.
 Ruling: L-E3 no mayInteract GameTest: spawn protection / world border are global server state shared by parallel
   GameTests — cost if wrong: a regression in the mayInteract gate is caught only in play.
+
+### 3B Tasks 3-5 — DONE (implementer report 2026-11-30; commits 972d4f4, ee9df6d, 19ec4d5, c2344ec)
+- Task 3: EarthDamage (earth_bending, earth_bending_projectile in minecraft:is_projectile), EarthBlockConstruct (+CONVERGE
+  mode, synced draw scale, lift along a face), EarthRenderers (block model), EarthParticles, EarthSoundCues,
+  EarthScheduler, EarthTargets, EarthBindings. Task 4: EarthAbility scaffold, EarthRules, EarthFists (L, hold =
+  compression of 2-4 chunks, R = earth smash), 4 Hung Gar clips (generator build_scripts/earth/generate_earth_fists_clips.py).
+  Task 5: EarthCastGate registered as the EARTH CastGates gate (negation, surveyors' chains, jing cost/release,
+  EarthCastBus in EarthAbility.execute finally); BenderCapability EARTH regen branch; FirePassivesGameTests control
+  element EARTH -> AIR.
+- Mutations shown red: 6 (T3 GameTests), 4 (T4 unit), 4 (T4 GameTests), 6 (T5 GameTests). Not shown red:
+  earthHookLeavesOtherElementsAlone (per-element gate makes the plan's mutation moot).
+Ruling: L-E4 GameTests never set() a ForgeConfigSpec value: the file watcher reloads it on another thread mid-test.
+  EarthConfig.overrideWorldEdits / overrideJournalCap are in-memory, server-thread test seams (f5cf103). Journal cap
+  minimum 0 (972d4f4) — cost if wrong: an admin can configure cap 0 (always construct-only in reverting mode).
+Ruling (implementer, adopted): cast hook = CastGates EARTH gate, not an AbilityCaster seam; gate denials (negated,
+  inhibited) apply in creative too; construct isAttackable; tracking range 8 chunks; compression 2-4 chunks.
+- After merging origin/dev (recorder, earth gear items, water/air work) 416e23c + f5cf103: unit 1589/0, GameTests 656/656.
+
+### Evidence — Earth Fists, first recording (run/showcase/earth_fists, 2026-11-30 19:20)
+Judgement: NOT acceptable yet. Tap (L): no rock at all (caster looks level; the source search finds nothing in front).
+Hold: the compressed rock tears out of the floor, tumbles, knocks the dummy back and lands as a real block — good —
+but nothing is visible during the 1.8 s charge (no converging chunks, no squeeze) and dust is barely visible. Animation:
+a straight zombie-like arm held forward for the whole charge, legs nearly straight; no rooted horse stance, no sink, no
+stomp: it does not read as Hung Gar. Smash: the stage has no incoming projectile, so nothing to judge. Fix round next.
+
+### Split (coordinator, 2026-11-30 19:25): lane-earth-a = T6, T7, T9, T12; lane-earth-b = T8, T10, T11, T15;
+lane-earth (this) = group C: T13 first, then T14, T16-T17, T18, T19; T20 last. Shared charge hook agreed with
+lane-earth-a: `EarthAbility.chargingTick(ServerPlayer, int ticksHeld)` + one `EarthChargeTicker`.
+
+### Earth Fists fix round — DONE 84c66f0, evidence a183b46 (docs/superpowers/evidence/earth/earth_fists_*.jpg)
+Judgement (controller, read from the final sheets): tap now lifts a rock at the feet, punches it at the zombie,
+knockback, lands as a block; the hold tears out chunks with grit, forms one rock at the chest, squeezes it and it
+turns to deepslate, punched on the beat. Still weak: a moderate (not deep) horse stance; the held rock overlaps the
+arms; dust thin on the pale floor. Accepted as the template.
+- af11ed5: drop tests count only new items within 2 blocks of their own edited cells (flaky "found 1" on dev);
+  shown red with drop suppression disabled.
+
+### Task 13 — timed statuses + Rock Gloves — DONE 0fb9c90 (merged into lane-earth; conflicts resolved: one aimAt/
+scaled in EarthBlockConstruct, Net.java appends kept in order, ShowcaseStage keeps both the NPC scenes and earthStage)
+Statuses: EarthStatus (10 values, ordinal = sync bit, append-only), EarthStatuses.register(status, behaviour) per
+ability, EarthStatusTicker, SEarthStatusPacket (Net append), EarthGravity/EarthGrip. Rock Gloves L/R/shift all done,
+8 Dai Li clips. Evidence docs/superpowers/evidence/earth/rock_gloves_*.jpg.
+Judgement (controller): magnetization reads clearly (walks up the wall, stands upside down on the ceiling). Gloves:
+the hands fly and clamp the zombie, but when the grip ends the two stone blocks land INSIDE the zombie's cells and
+entomb it (suffocation): must land beside the target. The hands are small cubes, not hand-shaped (needs the VFX
+toolkit). Rock shoes: the slide-to-wall cling reads; ceiling hang only GameTest-verified.
+Verified after the merge (lane-earth): unit 1758/0, GameTests 750/750.

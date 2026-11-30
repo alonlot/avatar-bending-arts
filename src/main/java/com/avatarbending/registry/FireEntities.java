@@ -207,6 +207,21 @@ public final class FireEntities {
                     .updateInterval(10)
                     .build(AvatarBending.MODID + ":stiletto"));
 
+    /**
+     * {@code avatarbending:sun_dragon}: Ran or Shaw, the two dragon masters of the Ran and Shaw rite
+     * (lane-fire). Scripted by {@code RanShawRite}; tracked out to 8 chunks (128 blocks: they are big and
+     * fly high) and updated every tick so the serpentine body trail is smooth.
+     */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.fire.SunDragonEntity>> SUN_DRAGON =
+            ENTITY_TYPES.register("sun_dragon", () ->
+                    EntityType.Builder.<com.avatarbending.entity.fire.SunDragonEntity>of(
+                                    com.avatarbending.entity.fire.SunDragonEntity::new, MobCategory.MISC)
+                            .sized(1.5f, 1.5f)
+                            .fireImmune()
+                            .clientTrackingRange(8)
+                            .updateInterval(1)
+                            .build("sun_dragon"));
+
     private FireEntities() {}
 
     public static void register(IEventBus modBus) {

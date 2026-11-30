@@ -82,8 +82,14 @@ public class BenderCapability {
                 if (player.tickCount % 10 == 0) {
                     com.avatarbending.core.water.WaterChiSampler.tick(player, state.chi(), 10);
                 }
+            } else if (state.getElement() == Element.AIR) {
+                // Plan 4B (R-CHIWIRE): air chi conditions x spiritual awareness x clothing.
+                com.avatarbending.core.air.bending.AirChiRegen.tickRegen(player, state.chi());
+            } else if (state.getElement() == Element.EARTH) {
+                // Phase 3 earth: ground contact, bare feet, spring, stone biome (tracked ground).
+                state.chi().tick(0.25f, com.avatarbending.world.earth.EarthChiSampler.regenMultiplier(player, state));
             } else {
-                state.chi().tick(0.25f, 1.0f); // other elements' conditions arrive with their plans
+                flatChiRegen(state.chi()); // other elements' conditions arrive with their plans
             }
             // Full snapshot each second; in between, every 10 ticks when chi changed, so the chi bar is smooth.
             // (A player with no connection, e.g. a detached GameTest player, has nothing to sync to.)
@@ -92,6 +98,14 @@ public class BenderCapability {
                 sync(player);
             }
         });
+    }
+
+    /** The flat default chi regeneration per tick, for an element whose plan has not wired its own conditions. */
+    public static final float FLAT_CHI_REGEN_PER_TICK = 0.25f;
+
+    /** One tick of the flat default (the chi tick's final branch); public so a GameTest can pin it directly. */
+    public static void flatChiRegen(ChiPool chi) {
+        chi.tick(FLAT_CHI_REGEN_PER_TICK, 1.0f);
     }
 
     public static void sync(ServerPlayer player) {

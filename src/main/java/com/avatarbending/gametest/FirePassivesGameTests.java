@@ -124,17 +124,27 @@ public class FirePassivesGameTests {
         helper.succeed();
     }
 
-    /** Elements without their own chi sampler (earth until its plan wires one) keep the flat per-tick rate. Water now has one (Phase 2), so it is no longer the control. */
+    /**
+     * The flat default chi regeneration (the chi tick's final branch) still pays 0.25 chi on every
+     * tick. Every element now has, or is getting, its own chi conditions (fire 1D, water Phase 2,
+     * earth Phase 3, air Plan 4B Task 7), so no element is left to serve as a control through
+     * {@link BenderCapability#tickPlayer}: the fallback is pinned directly, and each element's own
+     * wiring is tested by its lane (air: AirChiGameTests4B, AirChiWiringTest).
+     */
     @GameTest(template = "empty", batch = "firepassives")
     public static void otherElementsKeepTheFlatPerTickChiRegeneration(GameTestHelper helper) {
         ServerPlayer player = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         var state = BenderData.of(player).resolve().orElseThrow().state();
-        state.forceElement(Element.EARTH);
         state.chi().setAbsolute(10f);
-        player.tickCount = 11;
-        BenderCapability.tickPlayer(endTick(player));
+        BenderCapability.flatChiRegen(state.chi());
         helper.assertTrue(Math.abs(state.chi().get() - 10.25f) < 0.001f,
-                "a non-fire bender regenerates 0.25 chi on every tick (got " + state.chi().get() + ")");
+                "the flat default regenerates 0.25 chi on a tick (got " + state.chi().get() + ")");
+        BenderCapability.flatChiRegen(state.chi());
+        helper.assertTrue(Math.abs(state.chi().get() - 10.5f) < 0.001f,
+                "and again on the next tick: every tick, not sampled (got " + state.chi().get() + ")");
+        state.chi().setAbsolute(state.chi().getMax());
+        BenderCapability.flatChiRegen(state.chi());
+        helper.assertTrue(state.chi().get() == state.chi().getMax(), "never past the pool's maximum");
         helper.succeed();
     }
 

@@ -95,9 +95,13 @@ public final class ShowcaseStage {
         environment(level);
         clearEntities(level, y0);
         buildArena(level, y0);
+        // Creature takes (creatures lane): no dummies, the creature is the subject.
+        if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         spawnDummies(level, y0);
-        return caster(player, take, y0);
+        Placement placement = earthStage(player, take, y0, caster(player, take, y0));
+        if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
+        return placement;
     }
 
     /** Clears the arena (blocks and entities) after the last take, leaving the plain platform. */
@@ -238,5 +242,37 @@ public final class ShowcaseStage {
         BenderCapability.sync(player);
         AvatarBending.LOGGER.info("Showcase staged {} ({}) at {},{},{}", take.label(), take.abilityId(), x, y, z);
         return new Placement(x, y, z, 0f, CASTER_PITCH);
+    }
+
+    // --- earth staging (Plan 3B Task 13, appended) ---------------------------------------------
+
+    /** Caster pitch for {@link ShowcaseRoster#PROFILE_WALL_AND_CEILING}: looking up the wall (climbs). */
+    static final float LOOK_UP_PITCH = -35f;
+
+    /**
+     * Earth extras on top of the plain stage: every take starts with no earth status (a status from
+     * the previous take, e.g. rock shoes, must not carry over), and the Rock Gloves profiles build
+     * their stone (bendable stone bricks; a wall on the caster's left/ahead only, off the camera's
+     * sightline). Returns the caster's placement (re-aimed for the look-up profile).
+     */
+    private static Placement earthStage(ServerPlayer player, ShowcaseRoster.Take take, int y0, Placement placed) {
+        com.avatarbending.world.earth.EarthStatuses.clearAll(player);
+        ServerLevel level = player.serverLevel();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        if (ShowcaseRoster.PROFILE_SLIDE_TO_WALL.equals(take.profile())) {
+            for (int x = 0; x <= 3; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 5, y0, 6, Blocks.STONE_BRICKS);
+            return placed;
+        }
+        if (ShowcaseRoster.PROFILE_WALL_AND_CEILING.equals(take.profile())) {
+            for (int x = 0; x <= 2; x++) {
+                pillar(level, p, CASTER_X + x, CASTER_Z + 1, y0, 4, Blocks.STONE_BRICKS);
+                for (int z = CASTER_Z - 3; z <= CASTER_Z + 1; z++) {
+                    set(level, p.set(CASTER_X + x, y0 + 5, z), Blocks.STONE_BRICKS.defaultBlockState());
+                }
+            }
+            player.teleportTo(level, placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
+            return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
+        }
+        return placed;
     }
 }

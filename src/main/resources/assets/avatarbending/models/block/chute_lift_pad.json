@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "avatarbending:block/chute_lift_pad_top",
+    "side": "minecraft:block/stone_bricks",
+    "bottom": "minecraft:block/stone_bricks"
+  }
+}

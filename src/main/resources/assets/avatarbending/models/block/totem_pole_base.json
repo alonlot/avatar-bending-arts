@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "avatarbending:block/water_totem_base",
+    "side": "avatarbending:block/water_totem_side",
+    "top": "avatarbending:block/water_totem_end"
+  }
+}

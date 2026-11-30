@@ -12,6 +12,7 @@ import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.sound.FireCues;
+import com.avatarbending.sound.FireShouts;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -125,5 +126,6 @@ public class Lightning implements ServerAbility {
 
         // The generated release (no pitch retune); the bolt's loud strike plays where it lands.
         FireCues.play(level, player, "lightning.cast");
+        FireShouts.play(level, player, ID); // the kiai on the signature move
     }
 }

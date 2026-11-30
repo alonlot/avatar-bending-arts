@@ -95,6 +95,30 @@ public final class Net {
                 com.avatarbending.network.air.SAirCuePacket::decode,
                 com.avatarbending.network.air.SAirCuePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        // NPC / Avatar lane - appended block, keep contiguous for merges.
+        CHANNEL.registerMessage(id++, com.avatarbending.npc.SNpcAnimPacket.class,
+                com.avatarbending.npc.SNpcAnimPacket::encode,
+                com.avatarbending.npc.SNpcAnimPacket::decode,
+                com.avatarbending.npc.SNpcAnimPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, com.avatarbending.avatar.SAvatarGlowPacket.class,
+                com.avatarbending.avatar.SAvatarGlowPacket::encode,
+                com.avatarbending.avatar.SAvatarGlowPacket::decode,
+                com.avatarbending.avatar.SAvatarGlowPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, com.avatarbending.avatar.CAvatarActionPacket.class,
+                com.avatarbending.avatar.CAvatarActionPacket::encode,
+                com.avatarbending.avatar.CAvatarActionPacket::decode,
+                com.avatarbending.avatar.CAvatarActionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        // Plan 3B Task 13 (earth) - appended. Pinned PLAY_TO_CLIENT: the handler reaches the
+        // client-only earth status poses.
+        CHANNEL.registerMessage(id++, com.avatarbending.network.earth.SEarthStatusPacket.class,
+                com.avatarbending.network.earth.SEarthStatusPacket::encode,
+                com.avatarbending.network.earth.SEarthStatusPacket::decode,
+                com.avatarbending.network.earth.SEarthStatusPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {

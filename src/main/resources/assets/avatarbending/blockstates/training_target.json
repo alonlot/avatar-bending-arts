@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "avatarbending:block/training_target"
+    },
+    "lit=true": {
+      "model": "avatarbending:block/training_target_lit"
+    }
+  }
+}

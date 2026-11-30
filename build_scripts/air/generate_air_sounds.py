@@ -55,12 +55,201 @@ def cue(abilities, beat, prompt, seconds, loop=False, influence=0.6, style=STYLE
 # One entry per ability beat (windup / release / loop / impact), added family by family in
 # Plan 4B. Names: <family>_<beat>. Shared cues list every ability id that uses them.
 ABILITY_CUES = {
+    # --- shared beats
+    "air_windup_gather": cue(["air_blast", "air_ball", "air_swipe", "air_pull", "air_bomb", "air_blades"],
+        "windup: circular palm gathers air",
+        "A soft rising swirl of air drawn in by a circling palm, a breathy inhale of wind that "
+        "tightens and lifts in pitch, light and quick.", 1.0),
+    "air_impact_gust": cue(["air_blast", "air_ball", "air_pull", "air_swipe", "breath_of_wind"],
+        "impact: gust hits a body",
+        "A blunt soft thump of compressed air hitting a person and bursting outward into a short "
+        "whooshing gust, cloth flapping once.", 0.8),
+    "air_channel_loop": cue(["air_blast_push", "breath_of_wind", "air_shield"],
+        "sustained wind loop",
+        "A steady strong rushing wind pushed from open palms, smooth constant airflow with a soft "
+        "whistle on top, seamless loop.", 3.0, loop=True),
+    # --- 1 Air Blast
+    "air_blast_release": cue(["air_blast", "air_blast_kick"], "release: palm strike gust",
+        "A sharp punchy whump of a compressed packet of air thrust from a palm strike, a crisp "
+        "snap then a fast rushing whoosh.", 0.9),
+    "air_blast_kick_release": cue(["air_blast_kick"], "release: snap kick gust",
+        "A fast swishing snap kick that launches a tight gust of air, a quick whip of cloth then a "
+        "short rushing whoosh.", 0.8),
+    "air_blast_push_start": cue(["air_blast_push"], "start: sustained push",
+        "A gust of air swelling from two pushing palms into a heavy continuous rushing wind, "
+        "building quickly.", 1.2),
+    # --- 2 Air Ball
+    "air_ball_form": cue(["air_ball", "air_ball_levitate"], "windup: ball of air spun between hands",
+        "A small tight vortex of air spun between two hands, a whirring rotating whoosh rising "
+        "in speed, hollow and round.", 1.2),
+    "air_ball_flight_loop": cue(["air_ball", "air_ball_levitate"], "ball flight loop",
+        "A spinning ball of wind flying through the air, a fast whirring rotating hum with a soft "
+        "doppler whistle, seamless loop.", 2.0, loop=True),
+    "air_ball_impact": cue(["air_ball"], "impact: ball bursts",
+        "A spinning ball of air bursting on impact, a round soft pop and a spiralling burst of "
+        "wind scattering outward.", 1.0),
+    # --- 3 Air Shield
+    "air_shield_raise": cue(["air_shield"], "release: forearm sweep raises the shell",
+        "A swirling dome of wind raised by a sweeping arm, a rising circular whoosh that settles "
+        "into a humming wall of moving air.", 1.2),
+    "air_shield_deflect": cue(["air_shield", "air_shield_cocoon"], "impact: projectile deflected",
+        "An object caught and flung aside by a spinning wall of wind, a soft thud swallowed by a "
+        "quick swirling whoosh.", 0.8),
+    "air_shield_stance_release": cue(["air_shield_stance"], "release: stunning stance double palm",
+        "A deep low concussive pulse of air pushed from a rooted double palm strike, a dull heavy "
+        "thump with a short rolling wind tail.", 1.0),
+    "air_shield_cocoon_release": cue(["air_shield_cocoon"], "release: cocoon wraps and flings",
+        "A body spinning inside a tightening sphere of wind, a rising whirling roar that snaps "
+        "into a sudden outward blast of air.", 2.0),
+    # --- 4 Air Swipe
+    "air_swipe_release": cue(["air_swipe"], "release: crescent slice of air",
+        "A long sweeping crescent of cutting wind thrown by a turning arm, a sharp slicing swish "
+        "that whistles past, leaves rustling.", 1.0),
+    "air_swipe_redirect_release": cue(["air_swipe_redirect"], "release: catch and redirect",
+        "Something caught in a swirl of wind and whipped back the other way, a curving whoosh "
+        "that turns around and accelerates.", 1.0),
+    # --- 5 Air Pull
+    "air_pull_release": cue(["air_pull", "air_pull_augment", "air_pull_gather"], "release: suction",
+        "A reverse whoosh of air sucked inward toward an open palm, a hollow inhaling rush ending "
+        "in a soft pop.", 0.9),
+    "air_pull_gather_release": cue(["air_pull_gather"], "release: both arms gather many objects",
+        "A wide inward swirl of wind dragging many small things together, a broad sucking rush "
+        "with light clattering.", 1.3),
+    # --- 6 Wind Run
+    "wind_run_start": cue(["wind_run", "wind_run_wall", "wind_run_water"], "start: burst of speed",
+        "A sudden whoosh of a person bursting into a superhuman sprint on a cushion of air, a "
+        "fast rising rush.", 0.8),
+    "wind_run_loop": cue(["wind_run", "wind_run_wall", "wind_run_water"], "running wind loop",
+        "Rushing wind around a very fast runner, steady streaming air with light rhythmic foot "
+        "patters, seamless loop.", 2.5, loop=True),
+    # --- 7 Air Bomb
+    "air_bomb_windup": cue(["air_bomb", "air_bomb_shockwave", "air_bomb_explosion"], "windup",
+        "Air drawn in from all sides toward a crouching body, a deep rising inhale of wind "
+        "tightening into silence.", 1.2),
+    "air_bomb_impact": cue(["air_bomb", "air_bomb_shockwave"], "impact: ring of air slams out",
+        "A heavy boom of air slammed into the ground and bursting out in a ring, a deep thump and "
+        "a wide rushing blast of wind with dust.", 1.5),
+    "air_bomb_explosion_release": cue(["air_bomb_explosion"], "release: explosion of air",
+        "A huge spherical explosion of pure wind, a massive deep whump and a roaring outward "
+        "blast of air that rolls away, no fire, no debris.", 2.5),
+    # --- 8 Breath of Wind
+    "breath_of_wind_release": cue(["breath_of_wind"], "release: powerful exhaled gale",
+        "A powerful gale blown from a person's lungs, a huge long exhale turning into a howling "
+        "rushing wind that blasts forward.", 1.8),
+    "breath_of_wind_amplify_release": cue(["breath_of_wind_amplify"], "release: amplified whistle",
+        "A breath of air amplifying a high clear whistle tone so it carries far over mountains, "
+        "airy and resonant.", 1.5),
+    "breath_of_wind_twisting_release": cue(["breath_of_wind_twisting"], "release: twisting rings",
+        "A spiralling twisting wind breathed out in rings, a whirling corkscrew of air whooshing "
+        "forward in pulses.", 1.6),
+    # --- 9 Directed Funnel
+    "directed_funnel_loop": cue(["directed_funnel", "directed_funnel_aim"], "funnel loop",
+        "A narrow horizontal funnel of spinning wind, a tight steady whirling roar like a small "
+        "sideways tornado, seamless loop.", 3.0, loop=True),
+    "directed_funnel_returning_release": cue(["directed_funnel_returning"], "release: returning wind",
+        "A ring of wind racing around in a circle and slamming back inward, a circling whoosh "
+        "rising to a sudden collapsing gust.", 2.0),
+    # --- 10 Aircupressure
+    "aircupressure_release": cue(["aircupressure"], "release: flicked bullet of air",
+        "A tiny dense bullet of air flicked from two fingers, a thin high whistling zip and a "
+        "small sharp tap.", 0.7),
+    "aircupressure_impact": cue(["aircupressure", "aircupressure_catch"], "impact: pressure point",
+        "A precise tiny puff of air striking a pressure point, a muffled soft knock and a short "
+        "breathy hiss.", 0.6),
+    # --- 11 Air Scooter
+    "air_scooter_start": cue(["air_scooter", "air_scooter_passenger", "air_scooter_wheel"], "start",
+        "A ball of air spun up under a jumping rider, a quick rising whirr that settles into a "
+        "smooth spinning hum.", 1.0),
+    "air_scooter_loop": cue(["air_scooter", "air_scooter_passenger", "air_scooter_wheel"], "ride loop",
+        "A smooth fast spinning ball of air carrying a rider, a steady whirring hum with gentle "
+        "wind rush, seamless loop.", 2.5, loop=True),
+    # --- 12 Air Spout
+    "air_spout_start": cue(["air_spout", "air_spout_levitation"], "start: column lifts",
+        "A spiralling column of wind erupting upward under a person, a rising whooshing roar "
+        "lifting into the sky.", 1.5),
+    "air_spout_loop": cue(["air_spout", "air_spout_levitation"], "hover loop",
+        "A tall spinning column of air holding a person aloft, a steady deep swirling rush with a "
+        "soft whistle, seamless loop.", 3.0, loop=True),
+    "air_spout_cloud_release": cue(["air_spout_cloud"], "release: cloud gathered",
+        "Soft misty air gathered and packed into a cloud, a gentle billowing hush with a low "
+        "airy swell.", 1.5),
+    # --- 13 Tornado
+    "tornado_windup": cue(["tornado", "tornado_ride", "tornado_merge"], "windup: spinning kick",
+        "A fast spinning roundhouse kick whipping the air into a vortex, a rising whirling swoosh "
+        "spiralling up.", 1.2),
+    "tornado_loop": cue(["tornado", "tornado_ride", "tornado_merge"], "vortex loop",
+        "A roaring tornado of pure wind, a deep powerful spiralling howl with swirling gusts, no "
+        "debris, seamless loop.", 3.0, loop=True),
+    "tornado_merge_release": cue(["tornado_merge"], "release: hurricane",
+        "Two tornadoes merging into a huge hurricane of wind, an enormous rising spiralling roar "
+        "that swells and booms.", 2.5),
+    # --- 14 Air Blades
+    "air_blades_release": cue(["air_blades", "air_blades_staff"], "release: blade of air",
+        "A razor-thin blade of air sliced down from a knife hand, a very sharp high slicing "
+        "swish like a sword cutting the wind.", 0.8),
+    "air_blades_impact": cue(["air_blades", "air_blades_staff"], "impact: blade cuts",
+        "A blade of wind cutting cleanly through wood and leaves, a crisp slicing crack with a "
+        "rustle.", 0.7),
+    # --- 15 Concussive Wake
+    "concussive_wake_pulse": cue(["concussive_wake", "concussive_wake_wide"], "lap pulse",
+        "A soft whoosh of wind gathering with each step of a fast circle walk, a building "
+        "swirling pulse.", 0.8),
+    "concussive_wake_release": cue(["concussive_wake", "concussive_wake_wide"], "release: wake",
+        "A wall of churning wind driven forward from a double palm thrust, a deep heavy rushing "
+        "boom that rolls away along the ground.", 2.0),
+    # --- 16 Spiritual Projection
+    "spiritual_projection_release": cue(["spiritual_projection", "spiritual_projection_seek"],
+        "release: spirit leaves the body",
+        "An ethereal soft chime-like shimmer and a gentle breathy whoosh of a spirit rising out of "
+        "a meditating body, calm and mystical.", 2.0, influence=0.5),
+    "spiritual_projection_loop": cue(["spiritual_projection", "spiritual_projection_seek"],
+        "projection loop",
+        "A calm airy ethereal hum with faint shimmering tones and soft wind, otherworldly and "
+        "peaceful, seamless loop.", 3.0, loop=True, influence=0.5),
+    # --- 17 Yangchen's Suffocation
+    "yangchen_suffocation_release": cue(["yangchen_suffocation"], "release: air drawn from a head",
+        "Air being drawn away from around someone's head, a hollow muffled vacuum hush and a "
+        "fading wheeze of wind, eerie and quiet.", 2.0),
+    # --- 4A passives / gear
+    "glider_snap_open": cue(["glider"], "glider wings snap open",
+        "Wooden glider wings snapping open with a crisp fabric flap and a wooden click.", 0.7),
+    "glider_snap_close": cue(["glider"], "glider wings fold",
+        "Wooden glider wings folding shut, a fabric rustle and a soft wooden clack.", 0.7),
+    "glider_flight_loop": cue(["glider"], "gliding loop",
+        "Steady wind rushing past a person gliding through the sky on fabric wings, cloth "
+        "fluttering lightly, seamless loop.", 3.0, loop=True),
 }
 
 # --- WORLD / AMBIENT CUES (lane-air-world appends here) -----------------------------------------
 # Temple chimes, bison, wind, gates, airball. Names: world_<thing>_<beat>. Use style=WORLD_STYLE
 # or STYLE as fits.
 WORLD_CUES = {
+    # lane-air-world (Plan 4C): generated once before this catalog existed; marked success in the
+    # manifest, so they are never requested again. Prompts are recorded exactly as sent.
+    "world_zephyr_yard_hum": cue(["ZEPHYR_HUM"], "ambient loop (spec 5 Zephyr Yard)",
+        "A constant droning low-pitched hum of mountain wind passing over wooden vanes and carved panels in an open courtyard, steady and meditative, soft breathy air on top, seamless loop. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        6.0, loop=True, style=""),
+    "world_wind_hallway_loop": cue(["WIND_HALLWAY"], "ambient loop (spec 5 wind hallways)",
+        "Wind channelled through a long tall open stone corridor, a gentle continuous rush with a hollow resonant tone, distant gusts rising and falling, seamless loop. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        6.0, loop=True, style=""),
+    "world_chimes_ring": cue(["CHIMES"], "chimes rung by a breeze",
+        "A breeze rings a small set of hollow bamboo and thin brass wind chimes, delicate airy clinks and soft tones that fade into the wind. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        3.0, loop=False, style=""),
+    "world_anointing_chimes": cue(["ANOINTING"], "end of the master gate (spec 4 stage 3)",
+        "A rolling gust of incense smoke sweeps through a temple hall and rings many wind chimes one after another, building into a bright shimmering cascade of chimes, then settling into a soft sacred stillness. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        5.0, loop=False, style=""),
+    "world_gates_awakening": cue(["AWAKENING"], "awakening at the airbending gates",
+        "A soft rush of wind spirals upward around a person, a rising airy whoosh that swirls and lifts, ending in one clear bright exhaled breath of release, a moment of awakening. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        3.5, loop=False, style=""),
+    "world_gate_panels_spin_loop": cue(["GATE_SPIN"], "the airbending gates spinning",
+        "Heavy flat wooden panels spinning fast on creaking wooden hubs, rhythmic overlapping swish swish of air cut by the turning boards, a soft wooden knock now and then. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        3.0, loop=True, style=""),
+    "world_air_door_open": cue(["DOOR_OPEN"], "airbending door: pipes then the door",
+        "Air blown hard through a ring of horn-like wooden pipes set in a thick temple door, a low hollow organ-like moan rising in pitch, then heavy gears clunk and the great wooden door rumbles slowly open. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        4.0, loop=False, style=""),
+    "world_airball_goal": cue(["AIRBALL_GOAL"], "airball scores",
+        "A light hollow wooden ball thunks into a wooden goal ring that spins with a fast rattling whirr and slows down. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        2.0, loop=False, style=""),
 }
 
 CUES = {**ABILITY_CUES, **WORLD_CUES}

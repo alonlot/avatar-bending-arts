@@ -74,6 +74,9 @@ public final class EarthTestSupport {
         new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
         Vec3 abs = h.absoluteVec(new Vec3(x, y, z));
         player.moveTo(abs.x, abs.y, abs.z, yaw, pitch);
+        // Never ticked, so vanilla never computes it: every caster starts grounded. Tests that
+        // need an airborne bender call setOnGround(false) themselves.
+        player.setOnGround(true);
         return player;
     }
 
@@ -132,6 +135,30 @@ public final class EarthTestSupport {
         return h.getLevel().getEntitiesOfClass(ItemEntity.class, arena(h)).size();
     }
 
+    /** Ids of every item entity in the arena now; pass to {@link #newItemsNear} to ignore them. */
+    public static java.util.Set<UUID> itemIds(GameTestHelper h) {
+        java.util.Set<UUID> ids = new java.util.HashSet<>();
+        for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, arena(h))) ids.add(e.getUUID());
+        return ids;
+    }
+
+    /**
+     * Item entities NOT in {@code before} within 2 blocks of any of the relative {@code cells}: exactly the
+     * items this test's own edits could have dropped. Arena-wide counts also saw strays from neighbouring
+     * GameTest plots and from setup (flaky "found 1"); this keeps the zero-drop assertion just as strict for
+     * the edited cells and their dependents.
+     */
+    public static int newItemsNear(GameTestHelper h, java.util.Set<UUID> before, BlockPos... cells) {
+        int n = 0;
+        for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, arena(h))) {
+            if (before.contains(e.getUUID())) continue;
+            for (BlockPos rel : cells) {
+                if (new AABB(h.absolutePos(rel)).inflate(2.0).contains(e.position())) { n++; break; }
+            }
+        }
+        return n;
+    }
+
     public static <T extends Entity> List<T> entities(GameTestHelper h, Class<T> type) {
         return h.getLevel().getEntitiesOfClass(type, arena(h));
     }
@@ -161,14 +188,23 @@ public final class EarthTestSupport {
         }
     }
 
-    /** Runs {@code body} synchronously under another world_edits mode, restoring the old one. */
-    public static void withWorldEdits(EarthConfig.WorldEditMode mode, Runnable body) {
-        EarthConfig.WorldEditMode old = EarthConfig.WORLD_EDITS.get();
-        EarthConfig.WORLD_EDITS.set(mode);
+    /** Runs {@code body} synchronously with the journal cap overridden, then removes the override. */
+    public static void withJournalCap(int cap, Runnable body) {
+        EarthConfig.overrideJournalCap(cap);
         try {
             body.run();
         } finally {
-            EarthConfig.WORLD_EDITS.set(old);
+            EarthConfig.overrideJournalCap(null);
+        }
+    }
+
+    /** Runs {@code body} synchronously under another world_edits mode, restoring the old one. */
+    public static void withWorldEdits(EarthConfig.WorldEditMode mode, Runnable body) {
+        EarthConfig.overrideWorldEdits(mode); // never set() the spec: see EarthConfig's override note
+        try {
+            body.run();
+        } finally {
+            EarthConfig.overrideWorldEdits(null);
         }
     }
 

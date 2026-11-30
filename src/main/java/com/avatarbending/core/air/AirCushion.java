@@ -12,4 +12,15 @@ public final class AirCushion {
     public static boolean worthCatching(float fallDistance) {
         return fallDistance >= CATCH_MIN_FALL;
     }
+
+    /**
+     * Would this landing hurt at all? Mirrors vanilla {@code LivingEntity.calculateFallDamage}:
+     * {@code ceil((distance - 3 - jumpBoostLevels) * multiplier)}. A landing that deals 0 (a hay
+     * bale or bed with multiplier 0, Jump Boost absorbing the drop) is not worth any chi.
+     */
+    public static boolean wouldHurt(float fallDistance, float damageMultiplier, int jumpBoostLevels) {
+        if (!Float.isFinite(fallDistance) || !Float.isFinite(damageMultiplier)) return false;
+        if (!worthCatching(fallDistance) || damageMultiplier <= 0f) return false;
+        return (int) Math.ceil((fallDistance - CATCH_MIN_FALL - Math.max(0, jumpBoostLevels)) * damageMultiplier) > 0;
+    }
 }
