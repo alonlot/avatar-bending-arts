@@ -731,6 +731,190 @@ def meditation_circle(b):
         put(b, (x, y + hgt, z), 'avatarbending:air_insignia')
 
 
+# ---- decoration: banners, chimes, prayer flags, lanterns ---------------------------------------
+# Prayer flags (the one choice): a taut `minecraft:chain` line between two gate beams, with a
+# coloured wool block hanging under every second link. Chain needs no support (its ends just touch
+# the beams), wool is a quiet matt texture, and the cube reads as a pennant at this scale. Carpet
+# needs a floor and banners are loud, so neither is used for the lines.
+PLACED = {'banner': [], 'chime': [], 'lantern_up': [], 'lantern_down': [], 'flag': [], 'chain': []}
+FLAG_COLOURS = ['orange', 'white', 'yellow', 'light_blue', 'white', 'red']
+_NOT_SOLID = ('air', 'lantern', 'wind_chimes', 'banner', 'carpet', 'ladder', 'vine', 'grass', 'fern',
+              'cornflower', 'daisy', 'chain', 'trapdoor', 'pane', 'torch', 'lightning_rod', 'bars',
+              'air_ambience', 'candle', 'incense', 'meditation_mat', 'trial_')
+LANTERN_UP = ('minecraft:lantern', {'hanging': 'true', 'waterlogged': 'false'})
+LANTERN_DOWN = ('minecraft:lantern', {'hanging': 'false', 'waterlogged': 'false'})
+NOFENCE = {'north': 'false', 'south': 'false', 'east': 'false', 'west': 'false', 'waterlogged': 'false'}
+
+
+def _solid_face(v, face, allow_fence=False):
+    """Does block v offer a solid `face` ('down' to hang from, 'up' to stand on)?"""
+    if v is None:
+        return False
+    name, props = v[0], (v[1] or {})
+    if any(k in name for k in _NOT_SOLID):
+        return False
+    if name.endswith('_fence'):
+        return allow_fence
+    if name.endswith('_stairs'):
+        return props.get('half') == ('top' if face == 'down' else 'bottom')
+    if name.endswith('_slab'):
+        return props.get('type') in ('double', 'top' if face == 'down' else 'bottom')
+    return True
+
+
+def _empty(b, p):
+    v = b.get(p)
+    return v is None or v[0] == 'minecraft:air'
+
+
+def _has_roof(b, x, y, z):
+    return any(not _empty(b, (x, yy, z)) for yy in range(y + 1, H))
+
+
+def _drop_below(b, x, z, ytop):
+    """First free cell under the contiguous solid run that starts at (x, ytop, z), or None."""
+    y = ytop
+    if _empty(b, (x, y, z)):
+        return None
+    while not _empty(b, (x, y, z)):
+        y -= 1
+    return y
+
+
+def _rim(x0, z0, x1, z1, o):
+    ex0, ez0, ex1, ez1 = x0 - o, z0 - o, x1 + o, z1 + o
+    return ([(x, ez1) for x in range(ex0, ex1 + 1)] + [(ex1, z) for z in range(ez1 - 1, ez0 - 1, -1)]
+            + [(x, ez0) for x in range(ex1 - 1, ex0 - 1, -1)] + [(ex0, z) for z in range(ez0 + 1, ez1)])
+
+
+def _eave_hang(b, hall, kinds, salt):
+    """Hang chimes (C) and lanterns (L) from the rim of a hall's inverted roof, irregularly spaced."""
+    x0, z0, x1, z1, floor, o = hall
+    cells = _rim(x0, z0, x1, z1, o)
+    step = len(cells) / float(len(kinds))
+    for k, kind in enumerate(kinds):
+        i = int((k + 0.5 + (noise(k, floor, salt, 401) - 0.5) * 0.7) * step) % len(cells)
+        for j in range(8):                                # nudge along the rim until a slot is free
+            x, z = cells[(i + j) % len(cells)]
+            y = _drop_below(b, x, z, floor - 1)
+            if y is not None and _empty(b, (x, y, z)) and _solid_face(b.get((x, y + 1, z)), 'down'):
+                if kind == 'C':
+                    put(b, (x, y, z), 'avatarbending:wind_chimes')
+                    PLACED['chime'].append((x, y, z))
+                else:
+                    put(b, (x, y, z), *LANTERN_UP)
+                    PLACED['lantern_up'].append((x, y, z))
+                break
+
+
+def _gate(b, axis, c, a0, a1, y, chime_at, lantern_end=None):
+    """A timber gate over a walkway: fence posts at a0 and a1 (the rails), a stripped-log beam at
+    y + 4 reaching one block past each post. axis = the beam's axis ('x': posts at x = a0, a1 on the
+    line z = c; 'z': posts at z = a0, a1 on the line x = c). A chime hangs under the beam at
+    `chime_at` (a coordinate along the beam) and a lantern under one overhanging end."""
+    def cell(t, up):
+        return (t, y + up, c) if axis == 'x' else (c, y + up, t)
+    for t in (a0, a1):
+        if _empty(b, cell(t, 1)):
+            put(b, cell(t, 1), 'minecraft:spruce_fence', NOFENCE)
+        for up in (2, 3):
+            put(b, cell(t, up), 'minecraft:spruce_fence', NOFENCE)
+    for t in range(a0 - 1, a1 + 2):
+        put(b, cell(t, 4), BEAM, {'axis': axis})
+    put(b, cell(chime_at, 3), 'avatarbending:wind_chimes')
+    PLACED['chime'].append(cell(chime_at, 3))
+    if lantern_end is not None:
+        t = a0 - 1 if lantern_end == 0 else a1 + 1
+        put(b, cell(t, 3), *LANTERN_UP)
+        PLACED['lantern_up'].append(cell(t, 3))
+
+
+def _flag_line(b, axis, c, t0, t1, y, k0):
+    """A prayer-flag line: chain on y from t0 to t1 along `axis`, wool under every second link."""
+    for t in range(t0, t1 + 1):
+        p = (t, y, c) if axis == 'x' else (c, y, t)
+        assert _empty(b, p), 'prayer line blocked at %s' % (p,)
+        put(b, p, 'minecraft:chain', {'axis': axis, 'waterlogged': 'false'})
+        PLACED['chain'].append(p)
+        if (t - t0) % 2 == 1:
+            q = (p[0], y - 1, p[2])
+            if _empty(b, q):
+                col = FLAG_COLOURS[(k0 + (t - t0) // 2) % len(FLAG_COLOURS)]
+                put(b, q, 'minecraft:%s_wool' % col)
+                PLACED['flag'].append(q)
+
+
+def decorate(b):
+    """Lived-in touches, deterministic. Everything sits under a roof or the shelf (nothing shows
+    from straight above) and out of every doorway and walkway."""
+    zc = (25 + 43) // 2
+    _gate(b, 'z', 37, zc - 1, zc + 2, TA, zc, lantern_end=1)         # library -> anointing hall
+    _gate(b, 'z', 63, zc - 1, zc + 2, TA, zc + 1, lantern_end=0)     # anointing -> Pai Sho hall
+    for zg, ce in ((28, 0), (35, 1), (42, 0)):                       # tier B, out under the shelf
+        _gate(b, 'x', zg, 9, 12, TB, 10 + ce, lantern_end=(zg // 7) % 2)
+    _flag_line(b, 'z', 10, 29, 34, TB + 4, 0)
+    _flag_line(b, 'z', 10, 36, 41, TB + 4, 3)
+    _gate(b, 'x', 31, 61, 65, TB, 63, lantern_end=1)                 # statue hall -> tier B
+    _gate(b, 'x', 39, 61, 65, TB, 62, lantern_end=0)
+    _flag_line(b, 'z', 63, 32, 38, TB + 4, 1)
+    for zg in (30, 42):                                              # the Mushroom Bridge
+        for x in (85, 87):
+            put(b, (x, TC, zg), 'minecraft:spruce_planks')
+        _gate(b, 'x', zg, 85, 87, TC, 86, lantern_end=0 if zg == 30 else 1)
+    _flag_line(b, 'z', 86, 31, 41, TC + 4, 4)
+    # eaves: C = chime, L = lantern
+    halls = [((12, 25, 34, 43, TA, 3), 'LCL', 1), ((40, 25, 60, 43, TA, 3), 'LCL', 2),
+             ((66, 25, 86, 43, TA, 3), 'LLC', 3), ((30, 46, 52, 60, TB, 1), 'LCL', 4),
+             ((60, 46, 84, 60, TB, 1), 'LCL', 5), ((30, 22, 88, 28, TC, 3), 'LCLCL', 6)]
+    for hall, kinds, salt in halls:
+        _eave_hang(b, hall, kinds, salt)
+    # banners in the south-wall windows (a stacked pair fills the 2-high slot)
+    for (x0, z0, x1, z1, f2), pick in (((12, 25, 34, 43, TA), 2), ((40, 25, 60, 43, TA), 2),
+                                      ((66, 25, 86, 43, TA), 2), ((30, 22, 88, 28, TC), 3)):
+        wins = list(range(x0 + 2, x1 - 1, 4))
+        wins.sort(key=lambda x: noise(x, f2, z1, 410))
+        for x in sorted(wins[:pick]):
+            for y in (f2 + 3, f2 + 4):
+                put(b, (x, y, z1), 'avatarbending:air_nomad_banner', {'facing': 'south'})
+                PLACED['banner'].append((x, y, z1))
+    # rails: banner pairs on a few posts, standing lanterns on others
+    for (x, y, z), v in sorted(b.items()):
+        if v[0] != 'minecraft:spruce_fence' or not _empty(b, (x, y + 1, z)) or not _empty(b, (x, y + 2, z)):
+            continue
+        if y not in (TA + 1, TB + 1, TC + 1) or not _has_roof(b, x, y, z):
+            continue
+        props = v[1] or {}
+        r = noise(x, y, z, 420)
+
+        def near(lst, d):
+            return any(abs(x - q[0]) + abs(z - q[2]) < d and abs(y - q[1]) < 4 for q in lst)
+        if r < 0.10 and not near(PLACED['banner'], 7) and not near(PLACED['lantern_down'], 2):
+            face = 'east' if props.get('east') == 'true' else 'south'
+            for dy in (1, 2):
+                put(b, (x, y + dy, z), 'avatarbending:air_nomad_banner', {'facing': face})
+                PLACED['banner'].append((x, y + dy, z))
+        elif r < 0.30 and not near(PLACED['lantern_down'], 9) and not near(PLACED['banner'], 2):
+            put(b, (x, y + 1, z), *LANTERN_DOWN)
+            PLACED['lantern_down'].append((x, y + 1, z))
+
+
+def check_decor(b):
+    """Every chime and hanging lantern needs a solid block above; every standing lantern a solid
+    block or a fence below; nothing may show from straight above."""
+    for kind in ('chime', 'lantern_up'):
+        for (x, y, z) in PLACED[kind]:
+            assert b[(x, y, z)][0] in ('avatarbending:wind_chimes', 'minecraft:lantern'), (kind, x, y, z)
+            assert _solid_face(b.get((x, y + 1, z)), 'down', allow_fence=(kind == 'lantern_up')), \
+                '%s at %s has nothing solid above (%s)' % (kind, (x, y, z), b.get((x, y + 1, z)))
+    for (x, y, z) in PLACED['lantern_down']:
+        assert _solid_face(b.get((x, y - 1, z)), 'up', allow_fence=True), \
+            'standing lantern at %s has no support (%s)' % ((x, y, z), b.get((x, y - 1, z)))
+    for kind in ('chime', 'lantern_up', 'lantern_down', 'banner', 'flag', 'chain'):
+        for p in PLACED[kind]:
+            assert _has_roof(b, *p), '%s at %s is visible from above' % (kind, p)
+    print('  decor:', ', '.join('%s %d' % (k, len(v)) for k, v in PLACED.items()))
+
+
 # ---- assembly --------------------------------------------------------------------------------
 
 def build():
@@ -750,6 +934,7 @@ def build():
     entry = mushroom_rock_and_bridge(b)
     cliff_steps(b)
     meditation_circle(b)
+    decorate(b)
     assert poles >= 60, 'the court is a forest of poles (%d)' % poles
     b = {p: v for p, v in b.items() if 0 <= p[0] < W and 0 <= p[2] < D and 0 <= p[1] < H}
     return b, ents, entry, home, sanct
@@ -772,6 +957,7 @@ def checks(b, entry, sanct):
         ('great library', (23, TA + 1, 34)),
         ('sanctuary', (cx, TA + 1, cz + 3)),
     ]
+    check_decor(b)
     assert_reachable(b, entry, targets, doors_open=True, label='hanging_temple')
     natural = {'minecraft:stone', 'minecraft:andesite', 'minecraft:tuff', 'minecraft:cobblestone',
                'minecraft:gravel', 'minecraft:grass_block', 'minecraft:grass', 'minecraft:fern',
@@ -833,6 +1019,10 @@ def main():
         write_preview('hanging_sanctuary_cut', cut_near_half(crop(b, cx - R - 1, TA - 1, cz - R - 1,
                                                                   cx + R + 1, TA + 16, cz + R + 1), 'z'))
         write_preview('hanging_tierA', hull(crop(b, 8, TA - 30, 20, 92, TA + 12, 50)))
+        write_preview('hanging_decorA', crop(b, 8, TA - 20, 20, 92, TA + 10, 50))
+        write_preview('hanging_decorBC', crop(b, 8, TC - 14, 20, 96, TB + 8, 62))
+        write_preview('hanging_decorW', crop(b, 4, TB - 6, 18, 36, TB + 9, 50))
+        write_preview('hanging_decorE', crop(b, 56, TC - 8, 18, 96, TB + 9, 56))
         write_preview('hanging_statues', cut_near_half(crop(b, 50, TB - 2, 2, 78, TB + 28, 22), 'z'))
 
 
