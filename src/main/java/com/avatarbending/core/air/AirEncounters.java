@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
@@ -50,6 +51,9 @@ public final class AirEncounters {
         data.putLong(MIS_TRACK_UNTIL_KEY, now + UnusedToAir.MIS_TRACK_TICKS);
         data.putUUID(MIS_TRACK_FROM_KEY, bender.getUUID());
         mob.setTarget(null);
+        // Brain mobs (piglins, hoglins, wardens...) hunt from their ATTACK_TARGET memory, which
+        // setTarget does not touch.
+        mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
         mob.getNavigation().stop();
         Vec3 away = mob.position().subtract(bender.position());
         Vec3 dir = away.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : away.normalize();

@@ -389,7 +389,56 @@ FAMILY = [
 # ids to WaterSoundCatalog's extension point and generates them with its own script. Never generate a
 # cue here that the gear lane owns, and never one under two names.
 
-CUES = OrderedDict((file_name(c["cue"]), c) for c in HERO + PALETTE + FAMILY)
+# Item and culture cues (water spec sections 5 and 6), owned by lane-water-gear: appended to
+# WaterSoundCatalog.ITEM_AND_CULTURE and generated ONCE by the gear lane with these prompts (its
+# 2026-11-30 run: one proof cue, then 20; 168 credits). They live in this one table, manifest and
+# sounds.json writer so there is a single water catalog; a re-run skips them (manifest + OGG present).
+ITEM = [
+    cue('water.item.water_skin_fill', "item", 'Water skin fills',
+        'Filling a soft leather water skin from a cold pool: a gulping glug of water pouring into a pouch, the leather swelling and creaking, a final small slosh as a cork stopper is pushed in. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 1.6, influence=0.55),
+    cue('water.item.spring_draw', "item", 'Spirit water is drawn',
+        'Drawing glowing spirit water from a sacred pond into a small glass vial: a delicate trickle, a soft bright shimmer like tiny bells under water, calm and reverent. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 2.0, influence=0.55),
+    cue('water.item.vial_revive', "item", 'Spirit water revives',
+        'Mystical spirit water bringing a fallen warrior back to life: a deep soft inhale of light, a rising watery shimmer with chime overtones swelling into a warm glowing bloom, then calm. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 2.5, influence=0.55),
+    cue('water.item.battle_club_disarm', "item", 'Club hooks a weapon away',
+        'A heavy bone war club hooks an enemy weapon and wrenches it away: a hard wooden-bone clack, a scraping twist, and a weapon clattering away. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 1.0, influence=0.55),
+    cue('water.item.jaw_blade_sense', "item", 'Jaw blade hums',
+        'A blade carved from a shark jaw quietly hums as it senses footsteps through the ice: a low dry resonant buzz with faint ticking vibrations, eerie and subtle. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 1.2, influence=0.55),
+    cue('water.item.boomerang_throw', "item", 'Boomerang thrown',
+        'A wooden boomerang thrown hard: a sharp release snap then a fast spinning whirr whooshing away into the distance with doppler. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 1.0, influence=0.55),
+    cue('water.item.boomerang_catch', "item", 'Boomerang returns',
+        'A spinning wooden boomerang whirring back and caught in a gloved hand: rising whirr, then a solid leather slap of the catch. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 1.0, influence=0.55),
+    cue('water.item.flower_star_throw', "item", 'Flower star flies',
+        'A small frozen flower-shaped throwing star flicked from the fingers: a crisp tiny whip of air with a faint icy crystalline tinkle. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 0.6, influence=0.55),
+    cue('water.item.flower_star_shatter', "item", 'Flower star shatters',
+        'A small ice throwing star striking stone and shattering: a bright crisp crack and a sprinkle of tiny ice shards tinkling on the ground. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 0.8, influence=0.55),
+    cue('water.item.tangle_mine_arm', "item", 'Tangle mine set',
+        'Setting a floating bamboo and seaweed contact mine on water: a wooden knock, a rope cinched tight, a small splash as it settles and bobs. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 1.0, influence=0.55),
+    cue('water.item.tangle_mine_burst', "item", 'Tangle mine bursts',
+        'A tangle mine bursting on contact: a muffled underwater thump, a big splash, and wet seaweed ropes whipping out and snaring, no fire, no metal debris. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 1.4, influence=0.55),
+    cue('water.item.pump_spray', "item", 'Water pump sprays',
+        'A hand-cranked wooden water pump dousing a fire: rhythmic wooden creak, a pressurised water spray hissing on flames and steam rising. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 1.8, influence=0.55),
+    cue('water.item.wolf_shield_thrust', "item", 'Spear thrusts through the shield notch',
+        'A bone-tipped spear thrust through the notch of a round wooden wolf-head shield after a block: a dull wooden shield thud immediately followed by a fast stabbing whoosh and a hit. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 0.9, influence=0.55),
+    cue('water.item.betrothal_carve', "item", 'Pendant carved',
+        'Carving a small stone betrothal pendant with a knife: careful scraping and light chipping of a soft stone, a gentle brush of dust blown off. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 1.6, influence=0.55),
+    cue('water.item.betrothal_bond', "item", 'Betrothal sealed',
+        'A betrothal necklace fastened and a promise sealed: a soft ribbon tie, a warm gentle chime that blooms and fades, tender and hopeful. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 1.8, influence=0.55),
+    cue('water.item.betrothal_partner_fell', "item", 'Your betrothed has fallen',
+        'A sorrowful distant omen that a loved one has fallen: a low cold wind gust and a single long mournful bone-flute tone fading out. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 2.2, influence=0.55),
+    cue('water.item.skiff_paddle', "item", 'Skiff poles through water',
+        "A flat-bottomed swamp skiff propelled through murky water by a bender's rigid stroke: a rhythmic deep water push and gurgle against a wooden hull. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.", 1.4, influence=0.55),
+    cue('water.ice_dodging.start', "item", 'Ice dodging begins',
+        'The start of a rite of passage boat run between icebergs: a low Water Tribe horn call over open polar sea, a canoe paddle dipping in. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 2.2, influence=0.55),
+    cue('water.ice_dodging.collision', "item", 'Boat grazes ice',
+        'A small wooden sailboat grazing an iceberg: a hollow wooden knock and a long grinding scrape of hull against ice. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 1.0, influence=0.55),
+    cue('water.ice_dodging.finish', "item", 'Ice dodging complete',
+        'A boat run through the ice field completed: water rushing out into calm open sea and a short proud rising horn flourish. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 2.0, influence=0.55),
+    cue('water.ice_dodging.mark', "item", 'A mark is painted',
+        'A ceremonial mark painted on a forehead with a brush dipped in blue pigment: a soft wet brush stroke, then a deep warm resonant drum hit of honor. Sound effect for an Avatar: The Last Airbender style Water Tribe game, polar coast, natural materials (bone, whale tooth, seal leather, ice, wood), clean and close, no voice, no music.', 1.8, influence=0.55),
+]
+
+CUES = OrderedDict((file_name(c["cue"]), c) for c in HERO + PALETTE + FAMILY + ITEM)
 
 # Subtitles (en_us). Family subtitles are derived from FAMILY_NAMES and PHASE_VERBS.
 SUBTITLES = {
@@ -410,6 +459,8 @@ def subtitle(c):
     if c["kind"] == "family":
         _, root, phase = cid.split(".")
         return FAMILY_NAMES[root] + " " + PHASE_VERBS[phase]
+    if c["kind"] == "item":
+        return c["beat"]
     return SUBTITLES[cid]
 
 
@@ -645,7 +696,8 @@ def write_json():
 
 def check_table():
     ids = [c["cue"] for c in CUES.values()]
-    assert len(ids) == len(set(ids)) == 84, "the ability catalog is 8 hero + 12 palette + 64 family cues"
+    assert len(ids) == len(set(ids)) == 84 + len(ITEM), "8 hero + 12 palette + 64 family + the gear lane's item cues"
+    assert all(c["cue"].startswith(("water.item.", "water.ice_dodging.")) for c in ITEM)
     for c in CUES.values():
         if c["ref"]:
             assert c["ref"] in ids and not CUES[file_name(c["ref"])]["ref"], c

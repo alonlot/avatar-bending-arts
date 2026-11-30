@@ -14,6 +14,7 @@ import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.sound.FireCues;
+import com.avatarbending.sound.FireShouts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -160,6 +161,7 @@ public class BlazingRing implements ServerAbility {
 
         // Layered vanilla (fire spec section 7): a blaze shot at 0.7 pitch over a fire flare.
         FireCues.play(level, player, "blazing_ring.cast");
+        FireShouts.play(level, player, ID); // the kiai on the signature move
     }
 
     /**

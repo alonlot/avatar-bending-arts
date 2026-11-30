@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "avatarbending:block/earth_awakening_stone_top",
+    "side": "avatarbending:block/earth_awakening_stone_side",
+    "bottom": "minecraft:block/smooth_stone"
+  }
+}

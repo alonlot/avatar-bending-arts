@@ -1,0 +1,11 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "minecraft:jagged_peaks",
+    "minecraft:frozen_peaks",
+    "minecraft:stony_peaks",
+    "minecraft:windswept_hills",
+    "minecraft:meadow"
+  ],
+  "spawners": {"type": "avatarbending:flying_bison", "weight": 2, "minCount": 2, "maxCount": 4}
+}

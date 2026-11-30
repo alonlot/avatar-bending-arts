@@ -23,8 +23,8 @@ import net.minecraft.server.level.ServerPlayer;
  * ignores charge (the plan gives it a fixed shape).
  *
  * <p><b>Animation.</b> The cast emits a burst at the mouth from the player emitter, so the packet is
- * stamped with THIS id and plays {@code fire_breathing_wall_release}: the same torso-hunch
- * approximation of FA-17 as the cone (see {@link FireBreathing}), held longer and driven harder.
+ * stamped with THIS id and plays {@code fire_breathing_wall_release}: the same full-body
+ * exhale as the cone (see {@link FireBreathing}), a deeper lunge held while the wall lives.
  */
 public class FireBreathingWall implements ServerAbility {
 
