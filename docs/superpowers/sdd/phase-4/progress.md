@@ -266,3 +266,4 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   from the coordinator (my proposal: scroll tier >= family tier for the bracket list; filing them ADEPT instead breaks
   the chest-table test); FlyingBisonGameTests.aDrivenBisonTakesOff... and BadgermoleGameTests.calmWearsOff (creature /
   earth lanes, failed twice in a row on this tree).
+- Coordinator OWNER RULE (21:01, LANE_RULES Process on dev aa692d85): this session only plans, briefs, reviews and integrates; ALL coding goes to sub-agents with model sonnet. Running agents finish their tasks; new ones use sonnet.
