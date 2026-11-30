@@ -35,6 +35,18 @@ public final class IceBreathVfx {
             b.emitter(drop(VfxSpec.Emitter.cone(mouth, d, half), VfxRamp.VAPOR)
                     .count(48).speed(sp * k).scale(5.0f).lifetime(28).turbulence(0.05f));
         }
+        // The visible body of the exhale: streams of white breath fanning out along the cone.
+        Vec3 side = new Vec3(-d.z, 0, d.x).lengthSqr() < 1e-8 ? new Vec3(1, 0, 0) : new Vec3(-d.z, 0, d.x).normalize();
+        Vec3 up = side.cross(d).normalize();
+        double spread = Math.tan(Math.toRadians(half * 0.7));
+        double reach = 6 * k;
+        double[][] fan = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {0.7, 0.7}, {-0.7, -0.7}};
+        for (int i = 0; i < fan.length; i++) {
+            Vec3 dir = d.add(side.scale(fan[i][0] * spread)).add(up.scale(fan[i][1] * spread)).normalize();
+            Vec3 end = mouth.add(dir.scale(reach));
+            b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(mouth.add(dir.scale(0.3)), end, 0.15 * (i % 2 == 0 ? 1 : -1), 6),
+                    i == 0 ? 0.7f : 0.45f, 14, i == 0 ? VfxRamp.ICE : VfxRamp.VAPOR, i == 0 ? 1.4f : 1.1f));
+        }
         // Glittering ice crystals riding it out.
         b.emitter(drop(VfxSpec.Emitter.cone(mouth, d, half * 0.8f), VfxRamp.ICE)
                 .count(48).speed(0.38f * k).scale(0.9f).lifetime(22).emissive(0.6f));
@@ -78,6 +90,18 @@ public final class IceBreathVfx {
                         .count(n(2 + r)).speed(0.01f).scale(steam ? 7f : 4f).lifetime(30).turbulence(0.04f))
                 .emitter(drop(VfxSpec.Emitter.sphere(c.add(swirl), r * 0.35f), VfxRamp.VAPOR)
                         .count(3).speed(0.03f).scale(5.5f).lifetime(30).turbulence(0.08f));
+        // Slow swirls of fog rolling round the cloud: held ribbons, reshaped every update.
+        for (int k = 0; k < 3; k++) {
+            double a0 = spin * 0.6 + k * 2.094;
+            java.util.List<Vec3> pts = new java.util.ArrayList<>();
+            for (int j = 0; j < 7; j++) {
+                double a = a0 + j * 0.5;
+                double rr = r * (0.55 + 0.25 * Math.sin(j * 0.9 + k));
+                pts.add(c.add(Math.cos(a) * rr, (j / 6.0 - 0.5) * r * (steam ? 1.4 : 0.8), Math.sin(a) * rr));
+            }
+            b.ribbon(new VfxSpec.Ribbon(pts, Math.min(16f, 0.5f + 0.25f * r), 4, steam ? VfxRamp.VAPOR : VfxRamp.ICE,
+                    steam ? 1.2f : 0.9f));
+        }
         if (!steam) {
             b.emitter(drop(VfxSpec.Emitter.sphere(c, r * 0.85f), VfxRamp.ICE)
                     .count(n(3 + 1.2f * r)).speed(0.01f).scale(0.8f).lifetime(20).emissive(0.6f));

@@ -5,9 +5,44 @@ Branch `lane-water-s2` from origin/lane-water 1755b7c. Split S2 of the water abi
 #9 Ice Sled). Binding: LANE_RULES.md, water/ability-preamble.md, the water spec section 2.
 
 ## Status
-- Task 10: code + tests in 500ae33. GameTests green (707/707 with Task 11). Red-first done. Recording: see below.
-- Task 11: code + tests in 500ae33. Same run. Red-first done.
-- Task 12: in progress.
+- Task 10 (#5 Ice Claws, #10 Ice Breath): done. Task 11 (#6 Water Cloak, #7 Ice Spear): done.
+  Task 12 (#8 Ice Prison, #9 Ice Sled): done. All 18 ids implemented with every variant.
+- Verified on the merged tree (origin/lane-water 9717bf0 + origin/dev aa692d8 merged in):
+  `./gradlew test` 1994 tests, 0 failures, 0 skipped (after the ChargeUsageTest fix below).
+  `runGameTestServer`: 964 tests, 963 passed; all S2 tests green; ONE failure that is not water: earth
+  `BadgermoleGameTests.calmWearsOff` ("pacification is timed"), failed in all three post-merge runs (never before the dev merge), uses
+  game time only, no water code involved - reported, not hidden. Final run: see the READY message.
+- New GameTests: 31 (13 claws/breath, 10 cloak/spear, 8 prison/sled) in batches water_claws_breath, water_s2_dry, water_cloak_spear, water_prison_sled
+  (each with an @AfterBatch restore). New JUnit: ConeMathTest 4, CondensationRulesTest 5,
+  WaterCloakRulesTest 6, IceSpearRulesTest 3, IcePrisonRulesTest 3, IceSledRulesTest 3,
+  WaterChargeUsageTest 1.
+
+## Recorder judgement (run/showcase, contact sheets read; JPEGs in docs/superpowers/evidence/water/)
+Three recording rounds. Round 1 showed the Ice Breath cone, the steam screen and the claw rake as almost
+invisible (droplet sprite 0.22 x scale, VAPOR alpha <= 0.45) and the cloak arms as short hooks; fixed
+by enlarging every S2 particle, filling the breath cone at several speeds, ribbon streams for the
+breath and swirling ribbons in the clouds, three ice talons on each hand, longer cloak arms.
+Final judgement:
+- Ice Claws: L shows three white ice talons forming on each hand and a bold claw slash (the arena
+  dummies stand ~8 blocks off, so the rake whiffs in the recording; the hit is GameTest-proven).
+  R: three darts fly and hit (dummies hurt). Shift: an ice sheath rides the hand. Good.
+- Ice Breath: tap = white breath streams toward the targets (thin at the mouth, visible from ~2 blocks);
+  hold = a dense churning freezing mist over the dummies (best of the family); R = a big white fog
+  round the bender (reads as concealment; the swirl ribbons look a little like bright streaks);
+  shift = water gathers in the hand. Acceptable; the tap is the weakest beat.
+- Water Cloak: two large translucent water arms arch from the back over the shoulders and weave;
+  octopus = six arms on three rows; shift = the arms turn icy white. No dummy within reach in the
+  arena, so no strike is on film (GameTests prove strikes, grab, independent targeting, arrow swat).
+- Ice Spear: spear and the five-disc fan fly and hit. Hold L over stone shows only the frost fizzle
+  (canon: no water beneath, no spike - the arena dummies stand on stone). Anchor with the wall
+  profile: the cell in front of the wall is the bender's own, so no block is placed (by design: never
+  entomb); the GameTest proves placement at range.
+- Ice Prison: tap = creeping ice runs to the dummy and shackles its feet in ice; hold = a full round
+  dome of real ice over the dummy; R = encasement; shift = the ice line rises and throws a dummy. Strong.
+- Ice Sled: the bender rides an ice board forward fast; R with the wall profile freezes steps and
+  hooks up the wall; mist-stepping shows nothing on flat ground (it only acts off the ground).
+- Poses come from the existing Tai Chi clips (WaterAnimations); none was missing or wrong enough to
+  report. Gameplay happens at cast, the VFX at the clip strike (0.3-0.8 s later), as in Task 8.
 
 ## Red-first evidence (mutation -> failing line; each restored)
 Run 1 (all mutations at once):
@@ -36,9 +71,21 @@ Ruling: S2-8 frozen cloak tips thaw back to liquid after 200 ticks (D1 short-liv
 Ruling: S2-9 Ice Spear L and R take the held mass, else draw one source block (as #2 does); the spike (hold L) and the anchor do not draw - cost if wrong: one call.
 Ruling: S2-10 the iceberg spike raises columns on the four sides of the target and under its feet spot only when no creature stands there (never entombs) - cost if wrong: none.
 
-## Unverified
-- Not watched in a client yet: see the recording judgement below once done.
+Ruling: S2-11 ChargeUsageTest on dev is scoped to fire and earth; water's pins moved to
+`ability/water/WaterChargeUsageTest` (stream_the_water, water_bullet, ice_breath, ice_spear, ice_prison) -
+cost if wrong: lane-water must add water_whip / water_shield there, not to ChargeUsageTest.
+Ruling: S2-12 the recorder roster maps ice_sled_ramp and ice_spear_anchor to the existing
+PROFILE_WALL_AHEAD (two lines in showcase/ShowcaseRoster, committed inside merge 2a8ae36) - cost if wrong: two lines.
+Ruling: S2-13 Ice Prison / Ice Sled place ice without drawing source blocks (the gate requires a source in
+range; the plan never drew) - cost if wrong: a drawSource call per cast.
+
+## Unverified / open
+- No audio listened to (no device). Cue ids exist in the catalog (water.<family>.windup/release/impact/loop).
+- Sled riding was watched only in the recorder (no player input); dismount by sneak is vanilla, untested.
+- Mist-stepping never filmed off the ground (no recorder profile for it).
+- The gauntlet / sled are drawn by lane-water's faceted ice chunk; the cloak and clouds are particles and
+  ribbons only (no body mesh), by design.
 
 ## Resume point
-Tasks 10+11 committed 500ae33 (+ octopus test tightening uncommitted). Task 12 code written,
-not yet registered/compiled; recording of 10+11 running.
+All three tasks done and pushed on lane-water-s2; READY sent to the coordinator. Next if asked: retune
+from coordinator feedback; lane-water's Task 9 whip/shield ids go into WaterChargeUsageTest on merge.
