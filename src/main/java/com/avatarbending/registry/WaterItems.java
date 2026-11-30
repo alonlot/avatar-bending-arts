@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.water.WaterPlanHooks;
 import com.avatarbending.core.water.WaterChiSampler;
 import com.avatarbending.item.water.BattleClubItem;
+import com.avatarbending.item.water.BetrothalItem;
 import com.avatarbending.item.water.BoneSpearItem;
 import com.avatarbending.item.water.BoomerangItem;
 import com.avatarbending.item.water.FlowerStarItem;
@@ -142,6 +143,12 @@ public final class WaterItems {
             () -> new TangleMineItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> PORTABLE_WATER_PUMP = ITEMS.register("portable_water_pump",
             () -> new BlockItem(WaterBlocks.PORTABLE_WATER_PUMP.get(), new Item.Properties()));
+
+    // ---- Plan B Task 10: betrothal (water spec 5, 6) ----
+    public static final RegistryObject<Item> BETROTHAL_NECKLACE = ITEMS.register("betrothal_necklace",
+            () -> new BetrothalItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> BETROTHAL_ARMBAND = ITEMS.register("betrothal_armband",
+            () -> new BetrothalItem(new Item.Properties().stacksTo(1)));
 
     private WaterItems() {}
 }

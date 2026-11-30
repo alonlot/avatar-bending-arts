@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "avatarbending:item/betrothal_necklace"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "avatarbending:motif": 1
+      },
+      "model": "avatarbending:item/betrothal_necklace_full_moon"
+    },
+    {
+      "predicate": {
+        "avatarbending:motif": 2
+      },
+      "model": "avatarbending:item/betrothal_necklace_ocean_wave"
+    }
+  ]
+}
