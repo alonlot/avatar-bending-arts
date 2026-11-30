@@ -1,6 +1,9 @@
 package com.avatarbending.entity.water;
 
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.ability.water.StreamTheWaterVfx;
 import com.avatarbending.ability.water.WaterCast;
+import com.avatarbending.ability.water.WaterSoundCues;
 import com.avatarbending.ability.water.WaterWorldEdit;
 import com.avatarbending.core.water.WaterPhase;
 import net.minecraft.core.BlockPos;
@@ -25,6 +28,9 @@ import java.util.List;
 public class WaterMassConstruct extends WaterConstruct {
     public static final int LIFE_TICKS = 1200;
     public static final int MAX_VOLUME = 8;
+    /** The held mass's sloshing loop is re-played this often (spec 7: "the heavy sloshing weight of a held mass"). */
+    public static final int LOOP_PERIOD_TICKS = 40;
+    private static final String FAMILY = "stream_the_water";
     /** Origins are saved as a long array; a corrupt tag cannot make it unbounded. */
     private static final int MAX_ORIGINS = 64;
 
@@ -65,11 +71,36 @@ public class WaterMassConstruct extends WaterConstruct {
         Vec3 hand = owner.getEyePosition().add(owner.getLookAngle().scale(1.6))
                 .add(Math.cos(t) * 0.35, -0.35 + Math.sin(t * 0.5) * 0.12, Math.sin(t) * 0.35);
         setPos(hand.x, hand.y - size() * 0.5, hand.z);
+        if (tickCount % LOOP_PERIOD_TICKS == 1 && phase() != WaterPhase.ICE && level() instanceof ServerLevel server) {
+            WaterSoundCues.playFamily(server, position(), FAMILY, "loop", 0.35f);
+        }
+    }
+
+    /** The dense swirling sphere (liquid) or frost shell (ice): {@link StreamTheWaterVfx#heldMass}. */
+    @Override
+    protected VfxSpec vfxSpec() {
+        return StreamTheWaterVfx.heldMass(position().add(0, size() * 0.5, 0), size(), phase(), tickCount);
+    }
+
+    /**
+     * D1: Novice ice is "brittle and short-lived". A mass frozen by its owner keeps at most the
+     * owner's freeze lifetime, then breaks up ({@link #onExpire}).
+     */
+    @Override
+    protected void onPhaseChanged(WaterPhase from, WaterPhase to) {
+        ServerPlayer owner = waterOwner();
+        if (to == WaterPhase.ICE && owner != null) life = Math.min(life, WaterCast.freezeOf(owner).lifetimeTicks());
     }
 
     @Override
     protected void onExpire() {
         ServerPlayer owner = waterOwner();
+        if (phase() == WaterPhase.ICE && level() instanceof ServerLevel iceLevel) {
+            // The bolus breaks up where it hangs: a shatter, nothing placed.
+            WaterSoundCues.play(iceLevel, position(), WaterSoundCues.Cue.ICE_SHATTER, 0.6f);
+            vfx().play(StreamTheWaterVfx.freeze(position().add(0, size() * 0.5, 0), size()));
+            return;
+        }
         if (owner == null || phase() != WaterPhase.LIQUID || !(level() instanceof ServerLevel server)) return;
         // Fix batch I9: expiry can land on the very tick an eclipse or a koi strip starts (the
         // life check runs before constructTick's collapse); negated water falls as nothing.
