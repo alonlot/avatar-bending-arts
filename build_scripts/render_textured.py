@@ -31,9 +31,11 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEXTURED = os.path.join(ROOT, '.claude', 'skills', 'rendering-minecraft-structures', 'textured')
-CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
+CHROME_CANDIDATES = [r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+                     '/opt/pw-browsers/chromium']  # Linux cloud container (pre-installed Chromium)
+CHROME = next((c for c in CHROME_CANDIDATES if os.path.isfile(c)), CHROME_CANDIDATES[0])
 # Headless Chrome on a GPU-less / sandboxed session: SwiftShader gives a working WebGL context.
-CHROME_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+CHROME_ARGS = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
 
 
 def _free_port(preferred):
