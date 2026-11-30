@@ -42,6 +42,12 @@ public final class CreatureStage {
     /** Stages {@code take} on the reset arena whose floor is at {@code y0}; returns the subject's spot. */
     public static ShowcaseStage.Placement stage(ServerPlayer player, ShowcaseRoster.Take take, int y0) {
         RUNNING.clear();
+        // creatures from earlier takes that wandered or flew off the arena (they persist in the save)
+        for (net.minecraft.world.entity.Entity old : player.serverLevel().getEntities((net.minecraft.world.entity.Entity) null,
+                player.getBoundingBox().inflate(256, 128, 256),
+                e -> e.getType().getDescriptionId().startsWith("entity.avatarbending.") && e instanceof Mob)) {
+            old.discard();
+        }
         CreatureTakes.Spec spec = CreatureTakes.spec(take).orElseThrow(
                 () -> new IllegalArgumentException("no creature take " + take.profile()));
         ServerLevel level = player.serverLevel();
@@ -97,7 +103,7 @@ public final class CreatureStage {
             });
             case "calf" -> {
                 b.setAge(FlyingBisonEntity.CALF_AGE);
-                FlyingBisonEntity mother = spawn(level, CreatureEntities.FLYING_BISON.get(), x + 4.5, y, z + 2.5, 330f);
+                FlyingBisonEntity mother = spawn(level, CreatureEntities.FLYING_BISON.get(), x + 3.5, y, z + 7.5, 200f);
                 mother.setAge(0);
                 mother.goalSelector.removeAllGoals(g -> true);
                 run(b, t -> {

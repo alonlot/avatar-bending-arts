@@ -493,10 +493,10 @@ public class FlyingBisonEntity extends TamableAnimal {
 
     /** Seats in the bison's frame (left, up, forward), blocks: the driver on the head, three in the saddle. */
     static final double[][] SEATS = {
-            {0.0, 2.35, 2.45},
-            {0.55, 2.55, 0.45},
-            {-0.55, 2.55, 0.45},
-            {0.0, 2.55, -0.55},
+            {0.0, 2.42, 2.25},
+            {0.55, 2.62, 0.35},
+            {-0.55, 2.62, 0.35},
+            {0.0, 2.62, -0.6},
     };
 
     @Override

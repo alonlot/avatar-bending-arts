@@ -56,10 +56,10 @@ public final class CreatureTakes {
 
     static {
         // ------------------------------------------------ flying bison (spec 3.1)
-        double[] bisonSide = {11.0, 3.6, 2.0, 0.0, 1.5, 0.0, 52};
+        double[] bisonSide = {10.0, 6.5, 6.0, 0.0, 1.4, -1.0, 52};
         double[] bisonWide = {17.0, 6.0, 4.0, 0.0, 3.0, 4.0, 60};
         add(new Spec("flying_bison", "idle", 160, bisonSide, false, List.of()));
-        add(new Spec("flying_bison", "calf", 140, new double[]{8.0, 2.6, 1.0, 0.0, 1.0, 0.0, 50}, false, List.of()));
+        add(new Spec("flying_bison", "calf", 140, new double[]{11.0, 4.5, 4.0, -1.5, 1.0, 2.0, 55}, false, List.of()));
         add(new Spec("flying_bison", "move", 140, bisonWide, false, List.of()));
         add(new Spec("flying_bison", "fly", 320, bisonWide, false, List.of()));
         add(new Spec("flying_bison", "attack", 90, bisonSide, false, List.of()));
