@@ -25,3 +25,8 @@ Ruling: EA-1 lane-earth-world (gate block, chute pad) is NOT merged yet: its hea
   cost if wrong: those two GameTests land later.
 Ruling: EA-2 charge feedback is an interface (`EarthCharging`) and a separate ticker, not a new method on
   `EarthAbility`, so lane-earth's file is untouched - cost if wrong: one adapter if lane-earth builds its own.
+Ruling: EA-3 (agreed with lane-earth 19:33) lane-earth's Earth Fists fix adds the canonical
+  `protected void chargingTick(ServerPlayer, int)` on EarthAbility and the one ticker. When it is merged here,
+  delete `EarthCharging` and `EarthChargeTicker` (dc425af) and drop `implements EarthCharging` from the family
+  roots; their public `chargingTick` overrides then bind to lane-earth's method - cost if wrong: double feedback
+  per tick until removed.
