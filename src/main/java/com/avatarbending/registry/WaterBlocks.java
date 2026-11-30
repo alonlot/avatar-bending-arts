@@ -2,6 +2,7 @@ package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.block.water.PortableWaterPumpBlock;
+import com.avatarbending.block.water.SpiritOasisSpringBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -19,6 +20,12 @@ public final class WaterBlocks {
     public static final RegistryObject<Block> PORTABLE_WATER_PUMP = BLOCKS.register("portable_water_pump",
             () -> new PortableWaterPumpBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD).strength(2.0f, 3.0f).sound(SoundType.WOOD).noOcclusion()));
+
+    // ---- Plan B Task 9: placed by Plan C in the Spirit Oasis pond ----
+    public static final RegistryObject<Block> SPIRIT_OASIS_SPRING = BLOCKS.register("spirit_oasis_spring",
+            () -> new SpiritOasisSpringBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WATER).strength(-1.0f, 3600000.0f).noLootTable().noOcclusion()
+                    .lightLevel(state -> 12).sound(SoundType.AMETHYST)));
 
     private WaterBlocks() {}
 }

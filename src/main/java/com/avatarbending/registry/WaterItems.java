@@ -8,6 +8,7 @@ import com.avatarbending.item.water.BoneSpearItem;
 import com.avatarbending.item.water.BoomerangItem;
 import com.avatarbending.item.water.FlowerStarItem;
 import com.avatarbending.item.water.JawBladeItem;
+import com.avatarbending.item.water.SpiritOasisVialItem;
 import com.avatarbending.item.water.SwampSkiffItem;
 import com.avatarbending.item.water.TangleMineItem;
 import com.avatarbending.item.water.WaterArmorItem;
@@ -142,6 +143,14 @@ public final class WaterItems {
             () -> new TangleMineItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> PORTABLE_WATER_PUMP = ITEMS.register("portable_water_pump",
             () -> new BlockItem(WaterBlocks.PORTABLE_WATER_PUMP.get(), new Item.Properties()));
+
+    // ---- Plan B Task 9 ----
+    public static final RegistryObject<Item> SPIRIT_OASIS_SPRING = ITEMS.register("spirit_oasis_spring",
+            () -> new net.minecraft.world.item.BlockItem(WaterBlocks.SPIRIT_OASIS_SPRING.get(),
+                    new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final RegistryObject<Item> SPIRIT_OASIS_VIAL = ITEMS.register("spirit_oasis_vial",
+            () -> new SpiritOasisVialItem(new Item.Properties().stacksTo(1)
+                    .rarity(net.minecraft.world.item.Rarity.EPIC)));
 
     private WaterItems() {}
 }

@@ -109,6 +109,15 @@ leaves a fire 9 blocks away; pump model reads as stave tank, blue band, spout, b
   persistent data root (ends on death); SwampSkiffRenderer with own texture on the raft geometry;
   .tooltip lines for foods and skiff - cost if wrong: one line each.
 
+- Ruling WG-28 (Task 9): Plan 2C already owns SpiritOasisGameTests (the rite), moon_gate_threshold
+  and an oasis structure that places avatarbending:spirit_oasis_spring by NAME (pending Plan B); 2B
+  registers spirit_oasis_spring and spirit_oasis_vial with exactly those ids; the plan's test class is
+  renamed SpiritVialGameTests - cost if wrong: one class rename.
+- Ruling WG-29 (Task 9): the vial has no enchant glint (purple glint turned the water violet); EPIC
+  rarity marks it - cost if wrong: one method.
+- Ruling WG-30 (Task 9): the spring is a 14/16 basin, noOcclusion, light 12, sparkle particles;
+  placed as one block-state-free block - cost if wrong: 2C placement tweak.
+
 ## Open findings
 - Pump is not in the mineable/axe tag (shared tag file); Task 13 may add it with "replace": false.
 - Flaky (not 2B code, reported to coordinator 4bbacda): bloodbending-config GameTests failed once in 3
