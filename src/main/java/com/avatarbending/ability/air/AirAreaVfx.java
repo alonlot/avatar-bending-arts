@@ -117,21 +117,18 @@ public final class AirAreaVfx {
     public static VfxSpec breath(Vec3 look, float range, float halfAngle, boolean gale) {
         Vec3 d = safe(look);
         Vec3 mouth = mouthOffset(d);
+        Vec3 start = mouth.add(d.scale(gale ? 0.9 : 0.5)); // the cone opens ahead of the face: no glare at the lips
         float r = Math.max(1f, Math.min(24f, range));
         float half = Math.max(1f, Math.min(60f, halfAngle));
-        float far = (float) Math.min(16.0, Math.tan(Math.toRadians(half)) * r) + (gale ? 0.4f : 0.12f);
+        float far = (float) Math.min(16.0, Math.tan(Math.toRadians(half)) * r * (gale ? 0.8 : 0.5)) + (gale ? 0.3f : 0.06f);
         VfxSpec.Builder b = VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, mouth).axis(d).length(r * (gale ? 0.85f : 1f)).radius(far)
-                        .lifetime(8).ramp(VfxRamp.AIR).intensity(gale ? 0.75f : 0.9f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(r * (gale ? 0.8f : 0.95f)).radius(far)
+                        .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(gale ? 0.22f : 0.35f))
                 .emitter(VfxSpec.Emitter.cone(mouth, d, half * 0.7f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius(0.05f).count(gale ? 4 : 2).speed(Math.min(2.5f, r / 5f)).scale(gale ? 1.3f : 0.7f).lifetime(10))
+                        .radius(0.05f).count(gale ? 4 : 2).speed(Math.min(2.5f, r / 5f)).scale(gale ? 1.3f : 0.6f).lifetime(10))
                 .emitter(VfxSpec.Emitter.cone(mouth, d, half).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .radius(0.1f).count(gale ? 3 : 1).speed(Math.min(1.5f, r / 9f)).scale(gale ? 1.5f : 0.7f).lifetime(14));
-        if (gale) {
-            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, mouth).axis(d).length(r * 0.5f).radius(far * 0.45f)
-                    .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.6f));
-            AirVfx.dustSwirl(b, new Vec3(0, 0.1, 0), 1.0f, 1);
-        }
+                        .radius(0.1f).count(gale ? 3 : 1).speed(Math.min(1.5f, r / 9f)).scale(gale ? 1.4f : 0.5f).lifetime(14));
+        if (gale) AirVfx.dustSwirl(b, new Vec3(0, 0.1, 0), 1.0f, 1);
         return b.build();
     }
 
@@ -196,9 +193,11 @@ public final class AirAreaVfx {
         float h = Math.max(0.5f, Math.min(4f, height));
         return VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.WALL, Vec3.ZERO).axis(d).radius(hw).length(h)
-                        .lifetime(6).ramp(VfxRamp.AIR).intensity(0.8f + 0.6f * p))
-                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(-0.5)).axis(d).radius(hw * 0.85f).length(h * 0.9f)
-                        .lifetime(6).ramp(VfxRamp.AIR_STREAK).intensity(0.4f + 0.4f * p))
+                        .lifetime(6).ramp(VfxRamp.AIR).intensity(1.4f + 0.8f * p))
+                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(-0.6)).axis(d).radius(hw * 0.9f).length(h * 0.95f)
+                        .lifetime(6).ramp(VfxRamp.AIR_STREAK).intensity(0.9f + 0.5f * p))
+                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(-1.2)).axis(d).radius(hw * 0.8f).length(h * 0.85f)
+                        .lifetime(6).ramp(VfxRamp.AIR_STREAK).intensity(0.5f + 0.3f * p))
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
                         .radius(hw).count(2 + Math.round(2 * p)).speed(0.1f).scale(1.0f).lifetime(8))
                 .emitter(VfxSpec.Emitter.point(new Vec3(0, -h * 0.45, 0)).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
@@ -236,14 +235,17 @@ public final class AirAreaVfx {
         float p = clamp(power);
         float r = Math.max(0.4f, Math.min(8f, radius));
         float h = Math.max(1f, Math.min(16f, height));
-        VfxSpec.Builder b = VfxSpec.builder();
-        int bands = 4;
-        for (int i = 0; i < bands; i++) {
-            float f = (i + 0.5f) / bands;
-            float br = r * (0.55f + 0.75f * f);
-            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h * f - h / (2f * bands), 0)).axis(UP)
-                    .radius(br).length(h / bands * 0.9f).spin(1.6f + 0.6f * (bands - i)).lifetime(8)
-                    .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(0.55f + 0.3f * p));
+        // The funnel body: a translucent cone standing on its tip, wide at the top - one continuous
+        // column, not a stack of hoops - with two faint spinning bands inside it.
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(h).radius(r * 1.35f)
+                        .lifetime(8).ramp(VfxRamp.AIR).intensity(0.3f + 0.15f * p))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(h * 0.85f).radius(r * 0.9f)
+                        .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.22f));
+        for (int i = 0; i < 2; i++) {
+            float f = 0.3f + 0.45f * i;
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h * f, 0)).axis(UP).radius(r * (0.45f + 0.8f * f))
+                    .length(h * 0.18f).spin(2.2f + 0.8f * i).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.3f));
         }
         AirVfx.vortexShell(b, Vec3.ZERO, r * 0.7f, h, 1.8f, p > 0.5f ? 2 : 1);
         return AirVfx.dustSwirl(b, new Vec3(0, 0.15, 0), r * 1.3f, 2).build();
@@ -273,7 +275,7 @@ public final class AirAreaVfx {
         Vec3 intake = a.scale(-l / 2), muzzle = a.scale(l / 2);
         return VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.CONE, muzzle).axis(a.scale(-1)).length(l).radius(1.0f)
-                        .lifetime(8).ramp(VfxRamp.AIR).intensity(0.8f))
+                        .lifetime(8).ramp(VfxRamp.AIR).intensity(0.3f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.RING, intake.add(a.scale(0.2))).axis(a).radius(0.9f).length(0.35f)
                         .spin(3f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.8f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.RING, Vec3.ZERO).axis(a).radius(0.6f).length(0.3f)

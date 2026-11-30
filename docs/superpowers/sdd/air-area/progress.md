@@ -8,18 +8,22 @@ Concussive Wake; LapCounter, WakePower.
 
 ## Resume point
 
-- Merged origin/dev and origin/vfx-engine (toolkit usable per its progress.md) into the branch. Compiles.
-- NEXT: Task 15 Air Bomb.
+- Merged origin/dev and origin/vfx-engine (toolkit usable per its progress.md) into the branch.
+- All five families coded (fee988b, fix 2edf9cd). JUnit 1956/0. runGameTestServer: all 24 new
+  GameTests pass; each was proven red by its named sabotage line (two sabotage runs, set 1 and set 2
+  in the session scratchpad `sabotage.py`). Remaining GameTest failures are not ours (see findings).
+- BLOCKED on a coordinator ruling: scroll tier vs R-BRACKET-TIER (finding F-1).
+- NEXT: record all five (in progress), judge, iterate looks; evidence JPEGs; READY per family.
 
 ## Families
 
 | Task | Family | Code | JUnit | GameTests | Anim | VFX | Evidence | Ready |
 |---|---|---|---|---|---|---|---|---|
-| 15 | Air Bomb | - | - | - | - | - | - | - |
-| 16 | Breath of Wind | - | - | - | - | - | - | - |
-| 17 | Directed Funnel | - | - | - | - | - | - | - |
-| 21 | Tornado | - | - | - | - | - | - | - |
-| 23 | Concussive Wake | - | - | - | - | - | - | - |
+| 15 | Air Bomb | done | 6 | 8 green, red-proven | existing clips; armed pose id | AirAreaVfx bomb* | v1 recorded | - |
+| 16 | Breath of Wind | done | 4 | 5 green, red-proven | existing clips | breath cone mesh, amplify/twisting rings | pending | - |
+| 17 | Directed Funnel | done | 4 | 4 green, red-proven | existing clips | barrel cone+rings, vortex | pending | - |
+| 21 | Tornado | done | 5 | 4 green, red-proven | existing clips | vortex bands+arcs+dust | pending | - |
+| 23 | Concussive Wake | done | 5 | 3 green, red-proven | existing clips | body WALL curtain, palm burst | pending | - |
 
 ## Rulings
 
@@ -52,4 +56,16 @@ Concussive Wake; LapCounter, WakePower.
 
 ## Open findings
 
-(none yet)
+- F-1 (BLOCKER, ruling asked 21:15): `ElementScrollGameTests.everyElementScrollTeachesItsFamilyAtItsTier`
+  fails once Tornado / Concussive Wake register: AirTuning (lane-air R-BRACKET-TIER) says ADEPT,
+  `ElementScrolls` (npc-avatar) files their scrolls MASTER, which keeps them out of chests
+  (`elementChestTablesRollOnlyTheirTierAndNeverMaster`). Filing them ADEPT breaks the chest test,
+  so it was reverted. Will hit Air Blades, Scooter, Spout, Projection too.
+- F-2 (not ours): GameTests failing on this branch and owned elsewhere: `CreatureGameTests
+  aDrivenBisonTakesOffClimbsThenSinksAndLands` and canal lock `canalLockFallsBackWhenBentAgain`
+  (position-sensitive, listed in integration progress), `earthFistsHitsTheWallFaceOnPositiveZ` (1 of
+  4 runs), `aWallRunClimbsAFacedWallAndHopsOverTheTop` (2 of 4 runs), `hamaScrollRefusesWhen...` (1 of 4).
+  Adding GameTests shifts every plot (the known position sensitivity).
+- F-3 Air Bomb v1 recording: the landing fling did not play because AirChannels' end broadcasts
+  RECOVER after the channel's own RELEASE; fixed by sending the RELEASE one tick later. The dome was
+  an opaque glass bubble; now a faint 5-tick pressure front. Re-recording.

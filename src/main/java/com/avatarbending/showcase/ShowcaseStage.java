@@ -104,6 +104,8 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0);
         spawnDummies(level, y0);
         Placement placement = caster(player, take, y0);
+        if (ShowcaseRoster.PROFILE_FUNNEL_FEED.equals(take.profile())) funnelFeed(level, y0);
+        if (ShowcaseRoster.PROFILE_ARROWS_INCOMING.equals(take.profile())) arrowsIncoming(level, y0);
         if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         return placement;
     }
@@ -184,6 +186,34 @@ public final class ShowcaseStage {
     private static void ledge(ServerLevel level, int y0) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int z = -1; z <= 0; z++) pillar(level, p, CASTER_X, CASTER_Z + z, y0, LEDGE_HEIGHT, Blocks.SMOOTH_SANDSTONE);
+    }
+
+    /** Air lane: three lumps of coal on the floor one block ahead, under a placed funnel's intake; never picked up. */
+    private static void funnelFeed(ServerLevel level, int y0) {
+        for (int i = 0; i < 3; i++) {
+            var coal = new net.minecraft.world.entity.item.ItemEntity(level, CASTER_X + 0.3 + 0.2 * i, y0 + 1.0,
+                    CASTER_Z + 1.4, new ItemStack(Items.COAL));
+            coal.setDeltaMovement(Vec3.ZERO);
+            coal.setNeverPickUp();
+            level.addFreshEntity(coal);
+        }
+    }
+
+    /**
+     * Air lane: arrows with no gravity fly in at the caster's chest from ten blocks to its left,
+     * arriving 48, 64, 80, 96 and 112 ticks after staging (speeds solved for the arrow's 0.99 drag),
+     * so some arrive while a cast is active whether it is a tap or a full hold.
+     */
+    private static void arrowsIncoming(ServerLevel level, int y0) {
+        double d = 10;
+        for (int t = 48; t <= 112; t += 16) {
+            double v0 = d * 0.01 / (1 - Math.pow(0.99, t));
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(level, CASTER_X + 0.5 + d, y0 + 2.2, CASTER_Z + 0.5);
+            arrow.setNoGravity(true);
+            arrow.setDeltaMovement(-v0, 0, 0);
+            arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+            level.addFreshEntity(arrow);
+        }
     }
 
     private static void pillar(ServerLevel level, BlockPos.MutableBlockPos p, int x, int z, int y0,

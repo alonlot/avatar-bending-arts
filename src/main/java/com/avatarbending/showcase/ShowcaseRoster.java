@@ -52,11 +52,18 @@ public final class ShowcaseRoster {
     /** Client ticks of the circle-walk hold: three laps at walking speed (radius about 1.7 blocks). */
     public static final int CIRCLE_HOLD_TICKS = 150;
 
+    /** Coal lies right under where a placed air funnel's intake will hang (air lane: the coal cannon fires it). */
+    public static final String PROFILE_FUNNEL_FEED = "funnel_feed";
+    /** Arrows fly in at the caster from its left, one every 16 ticks (air lane: returning wind sends them back). */
+    public static final String PROFILE_ARROWS_INCOMING = "arrows_incoming";
+
     private static final Map<String, String> PROFILES = Map.of(
             "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
             "avatarbending:air_bomb", PROFILE_LEDGE,
             "avatarbending:concussive_wake", PROFILE_CIRCLE,
-            "avatarbending:concussive_wake_wide", PROFILE_CIRCLE);
+            "avatarbending:concussive_wake_wide", PROFILE_CIRCLE,
+            "avatarbending:directed_funnel", PROFILE_FUNNEL_FEED,
+            "avatarbending:directed_funnel_returning", PROFILE_ARROWS_INCOMING);
 
     private ShowcaseRoster() {}
 
