@@ -210,3 +210,13 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Merged origin/dev (earth chi branch beside the air one). Verified: JUnit 1804/0; runGameTestServer "All 765 required
   tests passed" (after fixing circlingDuringTheWakeHoldCountsLaps: needed a networked player).
 - 4B FOUNDATION COMPLETE (Tasks 1-8). Split proposal sent to the coordinator (see below).
+- 4B Task 9 Air Blast DONE e3a1eb0 (AirBlast + AirFamilyAssert + AirStrikes/AirCast.atStrike strike timing + AirHint
+  LangTest; 9 GameTests). GameTests: all air pass (only the known fire flake FlameCharge dash failed).
+- EVIDENCE air_blast v1 (recorder, docs/superpowers/evidence/air/air_blast_v1.jpg). Judgement: gameplay right - the tap
+  and charged blasts and the kick hit the zombie 7 blocks out and throw it far (maybe too far: over the wall); the deep
+  lunge-punch and kick poses read. VISUALS FAIL the bar: the charged trail is a flat glossy white sheet on the floor
+  (reads as a wet smear, not wind); wind streaks render vertical instead of along the flight line; a white bubble
+  appears around the head at release; a tapped packet is invisible in flight; the sustained push shows nothing and
+  pushes no dummy. -> VFX fix agent dispatched (iterates with the recorder, Air Blast as test bed).
+- Split proposal sent with the READY: lane-air keeps 10,11,12,13,18,22,25 + 27/28; air-mobility 14,19,20,24,26;
+  air-area 15,16,17,21,23.
