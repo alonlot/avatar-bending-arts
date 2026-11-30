@@ -59,6 +59,8 @@ class EarthAnimationClipsTest {
         // Rock Gloves' sustained hanging / wall-walking poses: played by the client off the synced
         // grip, not by a cast binding, so they are listed here explicitly.
         for (String pose : RockGloves.POSE_CLIPS) put(pose, true);
+        // Earth Wave's ride and elevator poses: played by the client off the synced vehicle.
+        for (String pose : EarthWave.POSE_CLIPS) put(pose, true);
     }
 
     private static void put(String id, boolean loop) {
@@ -112,6 +114,9 @@ class EarthAnimationClipsTest {
         assertTrue(CLIPS.keySet().containsAll(List.of("rock_gloves_windup", "rock_gloves_release",
                 "rock_gloves_rock_shoes", "rock_gloves_magnetization", "rock_gloves_wall_hang",
                 "rock_gloves_ceiling_hang", "rock_gloves_wall_walk", "rock_gloves_ceiling_walk")), CLIPS.keySet().toString());
+        assertTrue(CLIPS.keySet().containsAll(List.of("earth_wave_windup", "earth_wave_charge_loop", "earth_wave_release",
+                "earth_wave_ride", "earth_wave_outward_surge", "earth_wave_earth_elevator", "earth_wave_elevator_ride",
+                "earth_wave_stair_fold")), "Earth Wave's eight clips are bound or posed: " + CLIPS.keySet());
     }
 
     @Test

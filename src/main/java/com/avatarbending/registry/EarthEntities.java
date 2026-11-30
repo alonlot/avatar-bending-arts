@@ -2,6 +2,7 @@ package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.entity.earth.EarthWaveConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -24,6 +25,13 @@ public final class EarthEntities {
                     .<EarthBlockConstruct>of(EarthBlockConstruct::new, MobCategory.MISC)
                     .sized(0.98f, 0.98f).clientTrackingRange(8).updateInterval(1)
                     .build(AvatarBending.MODID + ":earth_block"));
+
+    /** Plan 3B Task 12: the ridden earth wave, the outward surge and the earth elevator (EarthWaveConstruct). */
+    public static final RegistryObject<EntityType<EarthWaveConstruct>> EARTH_WAVE =
+            ENTITIES.register("earth_wave", () -> EntityType.Builder
+                    .<EarthWaveConstruct>of(EarthWaveConstruct::new, MobCategory.MISC)
+                    .sized(1.4f, 0.8f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":earth_wave"));
 
     private EarthEntities() {}
 }
