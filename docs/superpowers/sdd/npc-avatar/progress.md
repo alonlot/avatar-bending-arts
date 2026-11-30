@@ -42,6 +42,12 @@ JUnit + GameTests. Next:
   (`generate_element_scrolls.py`), 12 NPC clips (`generate_npc_clips.py`, preview
   `preview_npc_clips.py`).
 
+## Verification (2026-11-30, after merging origin/dev 5213354)
+
+- `./gradlew test`: green (see count in the milestone message). `./gradlew runGameTestServer`: all 607
+  required tests passed, including NpcFireBenderGameTests (5), AvatarGameTests (7),
+  ElementScrollGameTests (2). Not verified: anything visual in game (F-2), barks (F-1).
+
 ## Rulings
 
 - N-1: NPCs cast through `AbilityCaster.cast` with a `FakePlayer` caster proxy that shares the
@@ -85,6 +91,11 @@ JUnit + GameTests. Next:
 - F-6: Lion Turtle renders as the vanilla turtle model at 8x with the vanilla texture referenced at runtime; it needs its own model. Spawns at
   weight 1 in deep ocean with a 512-block uniqueness check.
 - F-7: The water/earth/air chest loot tables exist but no structure references them yet.
+- F-8: LANE_RULES (merged from dev) now says NPC voice cues go INTO each element's sound catalog,
+  not a second catalog. `NpcBarks` currently registers its own events (no audio exists yet). When
+  the Fish Audio key works: register each nation's bark events in that element's catalog
+  (fire: `FireSounds`; others after their ability lane's catalog lands) and keep `NpcBarks` only as
+  the lookup from (nation, voice, situation) to those events. Asked the coordinator to confirm.
 
 ## Evidence judgements
 
