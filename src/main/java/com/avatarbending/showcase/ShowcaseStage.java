@@ -259,6 +259,7 @@ public final class ShowcaseStage {
         com.avatarbending.world.earth.EarthStatuses.clearAll(player);
         ServerLevel level = player.serverLevel();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        seismicStage(level, take, y0, p);
         if (ShowcaseRoster.PROFILE_SLIDE_TO_WALL.equals(take.profile())) {
             for (int x = 0; x <= 3; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 5, y0, 6, Blocks.STONE_BRICKS);
             return placed;
@@ -274,5 +275,45 @@ public final class ShowcaseStage {
             return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
         }
         return placed;
+    }
+
+    // --- seismic sense staging (Plan 3B Task 16, appended) --------------------------------------
+
+    /** Hollow cells under the floor (the dirt layer below the arena's stone; bedrock under it). */
+    private static final int[][] SEISMIC_HOLLOW_AHEAD = {{1, 1}, {2, 1}, {3, 1}, {1, 2}, {2, 2}, {3, 2}, {2, 3}};
+    private static final int[][] SEISMIC_HOLLOW_BELOW = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {0, 0}, {1, 0},
+            {-1, 1}, {0, 1}, {1, 1}};
+
+    /**
+     * Seismic Sense (earth #12) needs something to feel that the eye cannot see: a stone-brick wall
+     * between the caster and the dummies (they are felt THROUGH it), a sheep behind the wall (a
+     * passive creature), and a small hollow under the floor ahead (a cavity); the probe's profile
+     * puts the hollow right under the caster's feet. Every take first refills those cells, so no
+     * other take inherits a hole.
+     */
+    private static void seismicStage(ServerLevel level, ShowcaseRoster.Take take, int y0, BlockPos.MutableBlockPos p) {
+        BlockState dirt = Blocks.DIRT.defaultBlockState();
+        for (int[] c : SEISMIC_HOLLOW_AHEAD) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), dirt);
+        for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), dirt);
+        BlockState air = Blocks.AIR.defaultBlockState();
+        if (take.profile().startsWith("seismic_")) {
+            // The caster's black floor mark is concrete, which no earthbender can feel through
+            // (3A: seismic sense fails off bendable ground); a dark bendable stone keeps the mark.
+            set(level, p.set(CASTER_X, y0, CASTER_Z), Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+        }
+        if (ShowcaseRoster.PROFILE_SEISMIC_WALL.equals(take.profile())) {
+            for (int x = -6; x <= 8; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 6, y0, 3, Blocks.STONE_BRICKS);
+            for (int[] c : SEISMIC_HOLLOW_AHEAD) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), air);
+            Mob sheep = EntityType.SHEEP.create(level);
+            if (sheep != null) {
+                sheep.moveTo(CASTER_X - 2 + 0.5, y0 + 1, CASTER_Z + 7 + 0.5, 200f, 0f);
+                sheep.setPersistenceRequired();
+                sheep.setSilent(true);
+                sheep.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+                level.addFreshEntity(sheep);
+            }
+        } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(take.profile())) {
+            for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), air);
+        }
     }
 }
