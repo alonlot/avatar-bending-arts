@@ -62,5 +62,21 @@ public final class EarthAbilities {
         animations.register(probe.id(), new AnimationClipSet(SeismicSenseToggle.WINDUP_CLIP, null,
                 SeismicSenseCavityProbe.CLIP, null));
         EarthStatuses.register(EarthStatus.SEISMIC_SENSE, new com.avatarbending.world.earth.SeismicSenseBehaviour());
+
+        // Metalbending (#13, Task 18): the squeeze-then-shove clips; armor and line skating are timed statuses.
+        Metalbending metalbending = new Metalbending();
+        MetalbendingCreepingMetal creeping = new MetalbendingCreepingMetal();
+        MetalbendingMetalArmor metalArmor = new MetalbendingMetalArmor();
+        registry.register(metalbending);
+        registry.register(creeping);
+        registry.register(metalArmor);
+        animations.register(metalbending.id(), new AnimationClipSet(Metalbending.WINDUP_CLIP, Metalbending.CHARGE_LOOP_CLIP,
+                Metalbending.RELEASE_CLIP, MetalbendingCreepingMetal.CLIP), Metalbending.STRIKE_SECONDS);
+        animations.register(creeping.id(), new AnimationClipSet(Metalbending.WINDUP_CLIP, null,
+                MetalbendingCreepingMetal.CLIP, null), MetalbendingCreepingMetal.STRIKE_SECONDS);
+        animations.register(metalArmor.id(), new AnimationClipSet(Metalbending.WINDUP_CLIP, null,
+                MetalbendingMetalArmor.CLIP, null), MetalbendingMetalArmor.STRIKE_SECONDS);
+        EarthStatuses.register(EarthStatus.METAL_ARMOR, new com.avatarbending.world.earth.MetalArmorBehaviour());
+        EarthStatuses.register(EarthStatus.LINE_SKATING, new com.avatarbending.world.earth.LineSkatingBehaviour());
     }
 }

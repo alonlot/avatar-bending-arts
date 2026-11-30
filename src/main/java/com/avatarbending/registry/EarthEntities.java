@@ -37,4 +37,10 @@ public final class EarthEntities {
     public static final RegistryObject<EntityType<LargeEarthCoinEntity>> LARGE_EARTH_COIN = ENTITIES.register("large_earth_coin",
             () -> EntityType.Builder.<LargeEarthCoinEntity>of(LargeEarthCoinEntity::new, MobCategory.MISC)
                     .sized(3.0f, 3.0f).clientTrackingRange(10).updateInterval(2).build("avatarbending:large_earth_coin"));
+
+    /** Plan 3B Task 18: ironshard-cloud shards and creeping-metal lumps (an EarthBlockConstruct drawn at a quarter block). */
+    public static final RegistryObject<EntityType<EarthBlockConstruct>> EARTH_SHARD = ENTITIES.register("earth_shard",
+            () -> EntityType.Builder.<EarthBlockConstruct>of(EarthBlockConstruct::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":earth_shard"));
 }

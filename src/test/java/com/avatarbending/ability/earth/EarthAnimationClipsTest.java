@@ -67,6 +67,8 @@ class EarthAnimationClipsTest {
         for (String pose : RockGloves.POSE_CLIPS) put(pose, true);
         // Seismic Sense's breathing stillness: held by the client while the sense is on.
         put(SeismicSenseToggle.STILL_CLIP, true);
+        // Line skating's pose: held by the client while the LINE_SKATING status is on.
+        put(Metalbending.LINE_SKATING_CLIP, true);
     }
 
     private static void put(String id, boolean loop) {
@@ -229,6 +231,32 @@ class EarthAnimationClipsTest {
                 .getAsJsonObject("rotation");
         assertTrue(smashArm.has(String.valueOf(EarthFistsEarthSmash.STRIKE_SECONDS)),
                 "smash must key the right arm at its strike beat");
+    }
+
+    @Test
+    void metalbendingClipsSqueezeBeforeTheyShove() throws IOException {
+        Abilities.bootstrap();
+        assertTrue(CLIPS.keySet().containsAll(List.of("metalbending_windup", "metalbending_charge_loop",
+                "metalbending_release", "metalbending_creeping_metal", "metalbending_metal_armor",
+                "metalbending_line_skating")), CLIPS.keySet().toString());
+        // The shove leaves on the release clip's beat: both arms level (pitch -90) exactly then.
+        JsonObject bones = raw("metalbending_release").getAsJsonObject("bones");
+        String beat = String.valueOf(Metalbending.STRIKE_SECONDS);
+        for (String arm : List.of("right_arm", "left_arm")) {
+            JsonObject rot = bones.getAsJsonObject(arm).getAsJsonObject("rotation");
+            assertTrue(rot.has(beat), arm + " must be keyed at the shove beat " + beat);
+            assertEquals(-90f, rot.getAsJsonObject(beat).getAsJsonArray("vector").get(0).getAsFloat(), 1e-4f,
+                    "a flat two-handed shove: " + arm + " level at the beat");
+            // The squeeze before it: the hands close inward (roll falls through zero) well before the beat.
+            float open = rot.getAsJsonObject("0.0").getAsJsonArray("vector").get(2).getAsFloat();
+            float clench = rot.getAsJsonObject("0.4").getAsJsonArray("vector").get(2).getAsFloat();
+            assertTrue(Math.abs(open - clench) >= 15f, arm + " must visibly close before the shove: " + open + " -> " + clench);
+        }
+        for (String clip : List.of("metalbending_creeping_metal", "metalbending_metal_armor")) {
+            assertTrue(raw(clip).getAsJsonObject("bones").getAsJsonObject("right_arm").getAsJsonObject("rotation").size() >= 6,
+                    clip + ": a slow squeeze and then the move needs many keys");
+        }
+        assertEquals(Metalbending.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks("avatarbending:metalbending"));
     }
 
     /** Largest absolute value a channel of {@code bone} takes over the clip, per vector component. */

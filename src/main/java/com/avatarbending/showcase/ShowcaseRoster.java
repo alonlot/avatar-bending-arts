@@ -48,13 +48,36 @@ public final class ShowcaseRoster {
     /** The plain stage with the caster on bendable stone (earth #12 truth-seeing reads dummy 1). */
     public static final String PROFILE_SEISMIC_PLAIN = "seismic_plain";
 
-    private static final Map<String, String> PROFILES = Map.of(
-            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
-            "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
-            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
-            "avatarbending:seismic_sense", PROFILE_SEISMIC_WALL,
-            "avatarbending:seismic_sense_truth_seeing", PROFILE_SEISMIC_PLAIN,
-            "avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW);
+    /** Iron blocks beside the caster to lift and shove, with iron in the pack for the shard cloud (earth #13). */
+    public static final String PROFILE_METAL_HURL = "metal_hurl";
+    /** An unbroken iron strip in the floor from the caster to the first dummy (earth #13 creeping metal). */
+    public static final String PROFILE_METAL_RIPPLE = "metal_ripple";
+    /** Iron and meteorite ingots in the pack (earth #13 metal armor). */
+    public static final String PROFILE_METAL_ARMOR = "metal_armor";
+    /** A cable spool in hand and a tall wall ahead to grapple to (earth #13). */
+    public static final String PROFILE_METAL_GRAPPLE = "metal_grapple";
+    /** A cable spool in hand on a long iron strip with no dummies in the way (earth #13 line skating). */
+    public static final String PROFILE_METAL_SKATE = "metal_skate";
+
+    private static final Map<String, String> PROFILES = Map.ofEntries(
+            Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD),
+            Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),
+            Map.entry("avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING),
+            Map.entry("avatarbending:seismic_sense", PROFILE_SEISMIC_WALL),
+            Map.entry("avatarbending:seismic_sense_truth_seeing", PROFILE_SEISMIC_PLAIN),
+            Map.entry("avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW),
+            Map.entry("avatarbending:metalbending", PROFILE_METAL_HURL),
+            Map.entry("avatarbending:metalbending_creeping_metal", PROFILE_METAL_RIPPLE),
+            Map.entry("avatarbending:metalbending_metal_armor", PROFILE_METAL_ARMOR));
+
+    /**
+     * Extra takes of a variant under another staging profile (the same ability, a different thing in
+     * the caster's hand): {@code ability id -> {hold kind label, profile}}. Metalbending's L is a
+     * grapple and its shift is line skating only with a cable spool held.
+     */
+    private static final Map<String, String[]> EXTRA_TAKES = Map.of(
+            "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
+            "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE});
 
     private ShowcaseRoster() {}
 
@@ -151,6 +174,10 @@ public final class ShowcaseRoster {
         if (ability.usesCharge()) {
             out.add(new Take(root.id(), ability.id(), ability.variant(), "full", FULL_TICKS, profile,
                     root.element()));
+        }
+        String[] extra = EXTRA_TAKES.get(ability.id());
+        if (extra != null) {
+            out.add(new Take(root.id(), ability.id(), ability.variant(), extra[0], TAP_TICKS, extra[1], root.element()));
         }
     }
 }
