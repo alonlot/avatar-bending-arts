@@ -1357,12 +1357,242 @@
       "success": true,
       "check": "ok",
       "post_gain_db": 16
+    },
+    {
+      "name": "earth.world.gate_open",
+      "abilities": [
+        "world"
+      ],
+      "beat": "earthbent gate sinks open",
+      "prompt": "A massive solid stone slab sinking straight down into the ground, a deep grinding rumble that ends in a heavy settling thud. Sound effect for a fantasy martial-arts game: real heavy stone and earth, no voice, no music.",
+      "duration": 2.2,
+      "loop": false,
+      "file": "sounds/earth/earth.world.gate_open.ogg",
+      "attempts": 1,
+      "character_cost": "12",
+      "loop_flag_sent": false,
+      "bytes": 22694,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.world.gate_close",
+      "abilities": [
+        "world"
+      ],
+      "beat": "earthbent gate rises shut",
+      "prompt": "A massive solid stone slab rising up out of the ground and sealing shut, a deep grinding rumble ending in a hard stone clap. Sound effect for a fantasy martial-arts game: real heavy stone and earth, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/earth/earth.world.gate_close.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 18514,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.world.chute_launch",
+      "abilities": [
+        "world"
+      ],
+      "beat": "chute lift pad launches a cart",
+      "prompt": "A stone pad heaving up with a heavy thump that shoves a wooden cart up a rail, rumble and a rattling clack of iron wheels on rails. Sound effect for a fantasy martial-arts game: real heavy stone and earth, no voice, no music.",
+      "duration": 1.4,
+      "loop": false,
+      "file": "sounds/earth/earth.world.chute_launch.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 17835,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.36
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.world.awakening",
+      "abilities": [
+        "world"
+      ],
+      "beat": "the earth answers a new earthbender",
+      "prompt": "A slow deep swell of the ground rumbling awake beneath bare feet, a single resonant low boom of stone, then a soft settling of pebbles. Sound effect for a fantasy martial-arts game: real heavy stone and earth, no voice, no music.",
+      "duration": 2.5,
+      "loop": false,
+      "file": "sounds/earth/earth.world.awakening.ogg",
+      "attempts": 1,
+      "character_cost": "14",
+      "loop_flag_sent": false,
+      "bytes": 21651,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.gate.torch_snuff",
+      "abilities": [
+        "badgermole_trial"
+      ],
+      "beat": "light dies at the threshold",
+      "prompt": "A small torch flame snuffed out by a cold draft in a deep stone cave, a soft puff and hiss, then silence. Very soft and subtle, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/earth/earth.gate.torch_snuff.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11476,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.gate.trial_begin",
+      "abilities": [
+        "badgermole_trial"
+      ],
+      "beat": "something enormous stirs",
+      "prompt": "In a pitch dark cave, distant enormous claws scraping through earth and a low animal snuffle, heavy and slow. Sound effect for a fantasy martial-arts game: real heavy stone and earth, no voice, no music.",
+      "duration": 2.5,
+      "loop": false,
+      "file": "sounds/earth/earth.gate.trial_begin.ogg",
+      "attempts": 1,
+      "character_cost": "14",
+      "loop_flag_sent": false,
+      "bytes": 28128,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.gate.jing_full",
+      "abilities": [
+        "badgermole_trial"
+      ],
+      "beat": "neutral jing reached",
+      "prompt": "A long low exhale of the earth, one deep soft resonant hum swelling and settling, calm. Very soft and subtle, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/earth/earth.gate.jing_full.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 18295,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.gate.match",
+      "abilities": [
+        "badgermole_trial"
+      ],
+      "beat": "matched tremor",
+      "prompt": "A single soft deep thump of a foot on packed earth answered by a faint matching thump from below. Very soft and subtle, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/earth/earth.gate.match.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 10274,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.gate.trial_fail",
+      "abilities": [
+        "badgermole_trial"
+      ],
+      "beat": "the maze shifts",
+      "prompt": "Tunnels grinding and collapsing in the dark, rock walls sliding and reshaping, a long rolling rumble of moving earth. Sound effect for a fantasy martial-arts game: real heavy stone and earth, no voice, no music.",
+      "duration": 2.5,
+      "loop": false,
+      "file": "sounds/earth/earth.gate.trial_fail.ogg",
+      "attempts": 1,
+      "character_cost": "14",
+      "loop_flag_sent": false,
+      "bytes": 24632,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.gate.trial_complete",
+      "abilities": [
+        "badgermole_trial"
+      ],
+      "beat": "the badgermoles accept you",
+      "prompt": "A huge gentle animal purring rumble through stone, deep and warm, then a soft rising rumble of the earth opening. Sound effect for a fantasy martial-arts game: real heavy stone and earth, no voice, no music.",
+      "duration": 3.0,
+      "loop": false,
+      "file": "sounds/earth/earth.gate.trial_complete.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": false,
+      "bytes": 25173,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
     }
   ],
   "stats_last_run": {
-    "requests": 58,
+    "requests": 9,
     "retries_of_failures": 0,
-    "credits": 474
+    "credits": 96
   },
   "note": "credits = sum of character-cost response headers of the last run"
 }
