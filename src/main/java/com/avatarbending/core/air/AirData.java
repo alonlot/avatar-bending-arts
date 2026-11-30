@@ -45,6 +45,12 @@ public class AirData implements INBTSerializable<CompoundTag> {
     public int reedStreak() { return reedStreak; }
     public void setReedStreak(int streak) { reedStreak = Math.max(0, streak); }
 
+    // --- Session only: never serialized (Task 9, hypersensitivity cue rate limit) ---
+    private long lastCueGameTime = Long.MIN_VALUE / 4;
+
+    public long lastCueGameTime() { return lastCueGameTime; }
+    public void setLastCueGameTime(long gameTime) { lastCueGameTime = gameTime; }
+
     public static LazyOptional<AirData> of(Player player) {
         return player.getCapability(AirCapability.AIR);
     }

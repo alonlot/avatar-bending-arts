@@ -77,4 +77,18 @@ class AirDataSessionTest {
         assertEquals(0, reloaded.reedStreak());
         assertTrue(reloaded.combatStartGameTime() < 0, "combat is per session");
     }
+
+    @Test
+    void theHypersensitivityCueIsReadyInAFreshSessionAndNotSerialized() {
+        AirData data = new AirData();
+        long now = 10L;
+        assertTrue(now - data.lastCueGameTime() >= Hypersensitivity.CUE_COOLDOWN_TICKS,
+                "a fresh world can cue at once");
+        assertTrue(now - data.lastCueGameTime() > 0, "subtraction must not overflow");
+        data.setLastCueGameTime(5000L);
+        assertEquals(5000L, data.lastCueGameTime());
+        AirData reloaded = new AirData();
+        reloaded.deserializeNBT(data.serializeNBT());
+        assertTrue(reloaded.lastCueGameTime() < 0, "the cue stamp is per session");
+    }
 }
