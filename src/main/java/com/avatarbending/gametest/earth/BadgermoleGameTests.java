@@ -54,6 +54,16 @@ import static com.avatarbending.gametest.ProjectileGameTestSupport.logAttacksOn;
 @PrefixGameTestTemplate(false)
 public class BadgermoleGameTests {
     private static final String BATCH = "earth_badgermole";
+    /**
+     * Every test that makes music (or calls BadgermoleMusic.pacifyNear) runs ALONE in its own batch:
+     * music calms every badgermole within 16 blocks, which reaches the moles of neighbouring plots of
+     * the same batch and made calmWearsOff (and any "still wild" assertion) depend on plot layout.
+     * Batches run one after another, so a single-test batch has no neighbours.
+     */
+    private static final String MUSIC_NOTE = "earth_badgermole_music_note";
+    private static final String MUSIC_JUKEBOX = "earth_badgermole_music_jukebox";
+    private static final String MUSIC_HORN = "earth_badgermole_music_horn";
+    private static final String MUSIC_RANGE = "earth_badgermole_music_range";
     private static final BlockPos MOLE = new BlockPos(8, 1, 6);
 
     private BadgermoleGameTests() {}
@@ -214,7 +224,7 @@ public class BadgermoleGameTests {
 
     // ------------------------------------------------------------------ music
 
-    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 60)
+    @GameTest(template = "empty", batch = MUSIC_NOTE, timeoutTicks = 60)
     public static void aNoteBlockPlayedNearbyCalmsIt(GameTestHelper helper) {
         BadgermoleEntity mole = still(helper);
         helper.setBlock(new BlockPos(2, 1, 6), Blocks.NOTE_BLOCK);
@@ -233,7 +243,7 @@ public class BadgermoleGameTests {
         });
     }
 
-    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 80)
+    @GameTest(template = "empty", batch = MUSIC_JUKEBOX, timeoutTicks = 80)
     public static void aJukeboxPlayingADiscCalmsIt(GameTestHelper helper) {
         BadgermoleEntity mole = still(helper);
         BlockPos at = new BlockPos(2, 1, 9);
@@ -246,7 +256,7 @@ public class BadgermoleGameTests {
                 "a disc playing seven blocks away calms it"));
     }
 
-    @GameTest(template = "empty", batch = BATCH)
+    @GameTest(template = "empty", batch = MUSIC_HORN)
     public static void aGoatHornSoundedNearbyCalmsIt(GameTestHelper helper) {
         BadgermoleEntity mole = still(helper);
         ServerPlayer herder = EarthEquipmentTestSupport.networked(helper, 1.5, 1, 1.5, 0f, 0f);
@@ -259,7 +269,7 @@ public class BadgermoleGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", batch = BATCH)
+    @GameTest(template = "empty", batch = MUSIC_RANGE)
     public static void onlyMusicWithinSixteenBlocksCalms(GameTestHelper helper) {
         BadgermoleEntity mole = still(helper);
         long now = helper.getLevel().getGameTime();
@@ -356,5 +366,28 @@ public class BadgermoleGameTests {
         helper.assertTrue(copy.isPacified(until - 1) && !copy.isPacified(until), "the calm lasts exactly as long after a reload");
         helper.assertTrue(helper.absolutePos(MOLE).equals(copy.getHome()), "and it remembers its home");
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ the trial actor (lane-earth-world)
+
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 600)
+    public static void aCalmLeadWalksItsRouteAndStampsEachPadInOrder(GameTestHelper helper) {
+        BadgermoleEntity mole = live(helper);
+        mole.pacify(helper.getLevel().getGameTime() + VibrationSense.PACIFY_TICKS);
+        helper.assertTrue(((com.avatarbending.entity.creatures.BadgermoleTrialActor) mole).isPacified(),
+                "music-calm reads as willing to lead");
+        List<BlockPos> route = List.of(helper.absolutePos(new BlockPos(3, 0, 2)),
+                helper.absolutePos(new BlockPos(12, 0, 2)), helper.absolutePos(new BlockPos(12, 0, 9)));
+        mole.leadRoute(route);
+        helper.assertTrue(mole.getLeadPad() != null && mole.getLeadPad().equals(route.get(0)), "it heads for the first pad");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(mole.stampedPads().size() == route.size(),
+                    "stamped " + mole.stampedPads().size() + " of " + route.size() + " (mole at "
+                            + helper.relativeVec(mole.position()) + ", pad " + mole.getLeadPad() + " rel "
+                            + (mole.getLeadPad() == null ? null : helper.relativePos(mole.getLeadPad()))
+                            + ", path done " + mole.getNavigation().isDone() + ", calm " + mole.isCalm() + ")");
+            helper.assertTrue(mole.stampedPads().equals(route), "the pads are stamped in route order");
+            helper.assertTrue(mole.getLeadPad() == null, "and the route is finished");
+        });
     }
 }
