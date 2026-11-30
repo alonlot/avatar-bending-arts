@@ -64,3 +64,25 @@ Verified on dev at 4f1636c: `./gradlew test` 1480 tests, 0 failures. `./gradlew 
 - The client runs headless: `Xvfb :99 -screen 0 1280x720x24`, then
   `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ./gradlew runClient`. Title screen
   verified by an x11grab frame. No OpenAL device (no sound). ffmpeg and Pillow are installed.
+
+## Lane roster (started 2026-11-30 18:17-18:24 UTC; owner approved "split freely, up to 80% of the weekly limit")
+
+Coordinator/integrator: session_01RfGAouYW6XPdgB7P1aKzJR (merges READY branches into `dev`).
+
+| Lane | Branch | Where | Scope |
+|---|---|---|---|
+| Recorder | `recorder` | local agent | `/bending showcase`, headless capture, MP4 + contact sheet |
+| VFX engine | `vfx-engine` | local agent | geometry, textured ribbons, bloom, shake, decals, sheets; fire re-skin |
+| Water abilities | `lane-water` | session_01RfGAoss6j41nGm6be5g2Gn | fix batch, then 2D (to be split after the fix batch) |
+| Water gear/sound | `lane-water-gear` | session_01RfGAovrohtKyiqfgr6M42A | Plan 2B (water skin first) |
+| Water world | `lane-water-world` | session_01RfGAosyNWWnDEhFTngh21F | Plan 2C |
+| Earth abilities | `lane-earth` | session_01RfGAowAGgbGuNuAFWjjQ2n | M1-M4, 3B Tasks 3-5, then abilities (to be split) |
+| Earth world | `lane-earth-world` | session_01RfGAosje1Y1oY6kMX2vgc8 | Plan 3C (blocks the abilities need first) |
+| Earth equipment | `lane-earth-gear` | session_01RfGAosSeZRwrAHEKv7Kt4V | Plan 3D (ability items first) |
+| Air | `lane-air` | session_01RfGAosJCZRDLry8yYoHGi1 | fixes, 4A 8-12, 4B (to be split) |
+| Air world | `lane-air-world` | session_01RfGAotTLGRP2CfSZ6mt7Gi | Plan 4C |
+| NPC / Avatar / scrolls | `lane-npc-avatar` | session_01RfGAotPUqeNS1cNeZymVCa | NPC framework, nation NPCs, Avatar State, energybending, scrolls |
+| Fire polish | `lane-fire` | session_01RfGAotKXiTF8iZ6X5WRmap | Northern Shaolin animation pass, Ran/Shaw rite, sounds, flake fix |
+
+Budget rule: stop launching new sessions when any session's rate-limit status leaves "allowed"
+(the owner's cap is 80% of the weekly limit, changed from 85% on 2026-11-30; the exact percentage is only visible on claude.ai).

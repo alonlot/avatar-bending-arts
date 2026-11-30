@@ -47,6 +47,8 @@ public final class WaterGameTestSupport {
     public static final String BATCH_FULL_MOON = "water_full_moon";
     public static final String BATCH_BLOOD_OFF = "water_bloodbending_off";
     public static final String BATCH_RAIN = "water_rain";
+    /** The review fix batch's tests (its own batch: "water" is at the ~40-test batch limit). */
+    public static final String BATCH_HARDENING = "water_hardening";
 
     public static final int WIDTH = AbilityGameTestSupport.WIDTH;
     public static final int DEPTH = AbilityGameTestSupport.DEPTH;

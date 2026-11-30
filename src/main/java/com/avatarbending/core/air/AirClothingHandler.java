@@ -9,9 +9,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -42,17 +45,45 @@ public final class AirClothingHandler {
         return AirClothing.combine(worn(player));
     }
 
-    public static void refresh(Player player) {
+    /**
+     * Brings the clothing speed modifier in line with what the player wears. Writes the attribute
+     * only when the bonus changed, so the once-a-second safety net does not dirty it every second.
+     * @return true if the modifier was added, removed or replaced
+     */
+    public static boolean refresh(Player player) {
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed == null) return;
-        speed.removeModifier(SPEED_MODIFIER_ID);
+        if (speed == null) return false;
+        AttributeModifier current = speed.getModifier(SPEED_MODIFIER_ID);
         float bonus = bonusFor(player).speed();
+        if (!needsWrite(current == null ? null : current.getAmount(), bonus)) return false;
+        speed.removeModifier(SPEED_MODIFIER_ID);
         if (bonus > 0f) {
             speed.addTransientModifier(new AttributeModifier(SPEED_MODIFIER_ID,
                     "Air Nomad clothing", bonus, AttributeModifier.Operation.MULTIPLY_BASE));
         }
+        return true;
     }
 
+    /**
+     * @param appliedAmount the amount of the modifier now on the player, or null if there is none
+     * @param bonus         the speed bonus the clothing gives now (0 or less = none)
+     */
+    static boolean needsWrite(@Nullable Double appliedAmount, float bonus) {
+        if (bonus <= 0f) return appliedAmount != null;
+        return appliedAmount == null || Math.abs(appliedAmount - bonus) > 1e-6;
+    }
+
+    /** Putting a garment on or taking it off takes effect at once (server side). */
+    @SubscribeEvent
+    public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
+        if (event.getSlot().getType() != EquipmentSlot.Type.ARMOR) return;
+        if (event.getEntity() instanceof Player player && !player.level().isClientSide) refresh(player);
+    }
+
+    /**
+     * Safety net for what no equipment event reports (becoming or ceasing to be an airbender);
+     * cheap, because refresh skips the write when nothing changed.
+     */
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide) return;

@@ -30,7 +30,20 @@ public final class CastGates {
         }
     }
 
+    /**
+     * @param costMultiplier clamped to {@code [0, MAX_COST_MULTIPLIER]}; NaN becomes 1 (a gate can
+     *                       neither refund chi nor price a cast at infinity)
+     * @param onCommit       null means nothing to commit
+     */
     public record Verdict(boolean allowed, float costMultiplier, @Nullable String denyKey, Runnable onCommit) {
+        public static final float MAX_COST_MULTIPLIER = 4f;
+
+        public Verdict {
+            costMultiplier = Float.isNaN(costMultiplier) ? 1f
+                    : Math.max(0f, Math.min(MAX_COST_MULTIPLIER, costMultiplier));
+            if (onCommit == null) onCommit = () -> {};
+        }
+
         public static final Verdict ALLOW = new Verdict(true, 1f, null, () -> {});
 
         public static Verdict deny(String key) { return new Verdict(false, 1f, key, () -> {}); }
@@ -40,11 +53,25 @@ public final class CastGates {
 
     private CastGates() {}
 
-    /** Registers (or replaces) the gate for an element. Called from the element's registration hook. */
-    public static synchronized void register(Element element, Gate gate) { GATES.put(element, gate); }
+    /**
+     * Registers (or replaces) the gate for an element. Called from the element's registration hook.
+     * Returns the gate it replaced (null if none), so a test that installs a probe can put it back.
+     */
+    @Nullable
+    public static synchronized Gate register(Element element, Gate gate) { return GATES.put(element, gate); }
 
-    /** Removes an element's gate (test hygiene: a GameTest that installs a probe gate restores state). */
-    public static synchronized void unregister(Element element) { GATES.remove(element); }
+    /** Removes an element's gate and returns it (null if none). */
+    @Nullable
+    public static synchronized Gate unregister(Element element) { return GATES.remove(element); }
+
+    /**
+     * Test hygiene: puts back exactly what a probe replaced - the previous gate, or no gate at all
+     * when there was none.
+     */
+    public static synchronized void restore(Element element, @Nullable Gate previous) {
+        if (previous == null) GATES.remove(element);
+        else GATES.put(element, previous);
+    }
 
     @Nullable
     private static synchronized Gate gateFor(Element element) { return GATES.get(element); }
