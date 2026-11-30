@@ -24,6 +24,7 @@ class ChargeUsageTest {
         }
         assertEquals(Set.of(
                 "avatarbending:earth_fists",   // EarthRules.held: hold = earth compression (chunks, damage)
+                "avatarbending:rock_column",   // EarthRules.held: hold = rut stream (steps, damage)
                 "avatarbending:fire_breathing", // FireBreathCurve: the cone's width ("hold: wider")
                 "avatarbending:fire_fists",    // FireFistsCurve: speed, size, damage, ignite
                 "avatarbending:fire_stream",   // FireStreamCurve: reach, width, damage, targets

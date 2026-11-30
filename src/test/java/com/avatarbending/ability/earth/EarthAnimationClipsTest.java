@@ -51,6 +51,14 @@ class EarthAnimationClipsTest {
             put(set.release(), false);
             put(set.modifier(), false);
         }
+        // Animation-only bindings an earth ability broadcasts itself (not abilities of their own).
+        for (String extra : List.of(RockColumn.STREAM_BINDING)) {
+            AnimationClipSet set = Abilities.ANIMATIONS.get(extra).orElseThrow();
+            put(set.windup(), false);
+            put(set.loop(), true);
+            put(set.release(), false);
+            put(set.modifier(), false);
+        }
     }
 
     private static void put(String id, boolean loop) {
@@ -95,8 +103,10 @@ class EarthAnimationClipsTest {
         for (Ability a : Abilities.REGISTRY.forElement(Element.EARTH)) {
             assertTrue(Abilities.ANIMATIONS.get(a.id()).isPresent(), a.id() + " has no animation binding");
         }
-        assertEquals(List.of("earth_fists_windup", "earth_fists_charge_loop", "earth_fists_release", "earth_fists_smash"),
-                new ArrayList<>(CLIPS.keySet()));
+        assertTrue(CLIPS.keySet().containsAll(List.of(
+                "earth_fists_windup", "earth_fists_charge_loop", "earth_fists_release", "earth_fists_smash")), "" + CLIPS.keySet());
+        assertTrue(CLIPS.keySet().containsAll(List.of("rock_column_windup", "rock_column_charge_loop",
+                "rock_column_release", "rock_column_ground_shift", "rock_column_stream")), "" + CLIPS.keySet());
     }
 
     @Test
