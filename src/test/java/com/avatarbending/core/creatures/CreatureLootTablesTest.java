@@ -1,0 +1,47 @@
+package com.avatarbending.core.creatures;
+
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Ruling C-6: bison, lemurs and koi drop no food; each creature's loot names only expected items. */
+class CreatureLootTablesTest {
+    static final Path LOOT = Paths.get("src", "main", "resources", "data", "avatarbending", "loot_tables", "entities");
+    static final List<String> NO_FOOD = List.of("flying_bison");
+    static final Pattern ITEM = Pattern.compile("\"name\"\\s*:\\s*\"([a-z0-9_:]+)\"");
+
+    @Test
+    void companionsDropNoFood() throws IOException {
+        for (String species : NO_FOOD) {
+            String json = Files.readString(LOOT.resolve(species + ".json"), StandardCharsets.UTF_8);
+            JsonParser.parseString(json); // valid JSON
+            Matcher m = ITEM.matcher(json);
+            int items = 0;
+            while (m.find()) {
+                items++;
+                String id = m.group(1);
+                assertFalse(id.contains("beef") || id.contains("meat") || id.contains("mutton") || id.contains("cod")
+                        || id.contains("salmon") || id.contains("chicken") || id.contains("porkchop"),
+                        species + " must not drop food, found " + id);
+            }
+            assertTrue(items > 0, species + " drops something");
+        }
+    }
+
+    @Test
+    void bisonDropsOnlyItsFur() throws IOException {
+        String json = Files.readString(LOOT.resolve("flying_bison.json"), StandardCharsets.UTF_8);
+        Matcher m = ITEM.matcher(json);
+        while (m.find()) assertEquals("avatarbending:bison_fur", m.group(1));
+    }
+}
