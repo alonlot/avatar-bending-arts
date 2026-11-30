@@ -46,8 +46,16 @@ import static com.avatarbending.gametest.water.WaterGameTestSupport.*;
 @PrefixGameTestTemplate(false)
 public class ClawsAndBreathGameTests {
     public static final String BATCH_CONDENSATION = "water_claws_breath";
+    /**
+     * Dry-ground tests (no source anywhere): their own batch with no pools in it, because tests of one
+     * batch stand side by side and a neighbour's pool can fall inside the 8-block source scan.
+     */
+    public static final String BATCH_DRY = "water_s2_dry";
 
     private ClawsAndBreathGameTests() {}
+
+    @AfterBatch(batch = BATCH_DRY)
+    public static void afterDryBatch(ServerLevel level) { afterBatch(level); }
 
     @AfterBatch(batch = BATCH_CONDENSATION)
     public static void afterBatch(ServerLevel level) {
@@ -60,7 +68,7 @@ public class ClawsAndBreathGameTests {
 
     // ------------------------------------------------------------------ #5 Ice Claws
 
-    @GameTest(template = TEMPLATE, batch = BATCH_CONDENSATION)
+    @GameTest(template = TEMPLATE, batch = BATCH_DRY)
     public static void iceClawsWorkOffCondensationAlone(GameTestHelper h) {
         ordinaryDay(h);
         floor(h, Blocks.STONE);   // no water, ice, snow or skin anywhere
@@ -224,7 +232,7 @@ public class ClawsAndBreathGameTests {
         h.succeedWhen(() -> h.assertTrue(zombie.hasEffect(MobEffects.BLINDNESS), "the fog must blind those inside"));
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH_CONDENSATION)
+    @GameTest(template = TEMPLATE, batch = BATCH_DRY)
     public static void steamWithNothingToBoilIsOnlyAWisp(GameTestHelper h) {
         ordinaryDay(h);
         floor(h, Blocks.STONE);
@@ -237,7 +245,7 @@ public class ClawsAndBreathGameTests {
         h.succeed();
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH_CONDENSATION)
+    @GameTest(template = TEMPLATE, batch = BATCH_DRY)
     public static void condensationRefillsTheWaterSkin(GameTestHelper h) {
         ordinaryDay(h);
         floor(h, Blocks.STONE);
@@ -260,7 +268,7 @@ public class ClawsAndBreathGameTests {
         h.succeed();
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH_CONDENSATION)
+    @GameTest(template = TEMPLATE, batch = BATCH_DRY)
     public static void condensationWithNoSkinGathersInTheHand(GameTestHelper h) {
         ordinaryDay(h);
         floor(h, Blocks.STONE);

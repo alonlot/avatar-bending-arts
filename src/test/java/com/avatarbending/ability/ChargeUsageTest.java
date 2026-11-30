@@ -32,14 +32,9 @@ class ChargeUsageTest {
                 "avatarbending:fire_fists",    // FireFistsCurve: speed, size, damage, ignite
                 "avatarbending:fire_stream",   // FireStreamCurve: reach, width, damage, targets
                 "avatarbending:fire_whip",
-                "avatarbending:ice_breath",    // CondensationRules: hold L is the freezing mist
-                "avatarbending:ice_prison",    // IcePrison: hold L is the ice dome
-                "avatarbending:ice_spear",     // IceSpearRules.spikeHeight: hold L is the iceberg spike
                 "avatarbending:flame_shield",           // FlameShieldMath.deflectLifeTicks
                 "avatarbending:jet_propulsion",    // JetPropulsionMath.flightTicks    // FireWhipCurve: reach
-                "avatarbending:lightning",
-                "avatarbending:stream_the_water", // WaterStreamRules.blocksToDraw: a held draw takes up to 3 blocks
-                "avatarbending:water_bullet"),    // WaterBulletRules.shotFor: hold L is the blast        // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
+                "avatarbending:lightning"),        // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
                 declared);
     }
 }

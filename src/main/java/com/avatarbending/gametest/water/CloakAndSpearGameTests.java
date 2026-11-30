@@ -139,7 +139,7 @@ public class CloakAndSpearGameTests {
         h.succeed();
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
+    @GameTest(template = TEMPLATE, batch = ClawsAndBreathGameTests.BATCH_DRY)
     public static void noWaterNoCloak(GameTestHelper h) {
         ordinaryDay(h);
         floor(h, Blocks.STONE);
