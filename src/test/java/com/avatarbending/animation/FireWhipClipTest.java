@@ -236,9 +236,10 @@ class FireWhipClipTest {
         double[] torsoLater = release.at("torso", "rotation", 0.35);
         assertTrue(torsoAtStrike[1] <= -25, "the right shoulder is through at the strike, yaw " + torsoAtStrike[1]);
         assertTrue(torsoLater[1] <= torsoAtStrike[1] - 15, "the torso whips on well past the strike (follow-through)");
-        assertEquals(35.0, release.first("torso", "rotation")[1], EPS, "from a wound-back torso");
-        assertTrue(torsoLater[1] - release.first("torso", "rotation")[1] <= -80,
-                "the torso swings through a big arc (wound +35 to past -50)");
+        assertEquals(45.0, release.first("torso", "rotation")[1], EPS, "from a wound-back torso");
+        assertTrue(torsoAtStrike[1] <= -35, "a strike turn of at least 35 degrees (reads in game), yaw " + torsoAtStrike[1]);
+        assertTrue(torsoLater[1] - release.first("torso", "rotation")[1] <= -100,
+                "the torso swings through a big arc (wound +45 to past -55)");
         assertTrue(release.at("right_arm", "rotation", 0.35)[1] < strikeArm[1], "the arm carries on across after the crack");
     }
 
@@ -254,8 +255,10 @@ class FireWhipClipTest {
         assertTrue(lead[0] <= -35 && rear[0] >= 35, "a deep bow stance at the crack, legs " + lead[0] + " / " + rear[0]);
         assertTrue(Math.abs(lead[0]) > Math.abs(windup.last("left_leg", "rotation")[0]), "the lunge deepens into the crack");
         double[] head = release.at("head", "rotation", strike);
-        assertTrue(head[0] > 0 && head[1] < 0, "the chin tucks and the eyes follow the arm across");
-        assertTrue(windup.last("head", "rotation")[1] > 0, "from looking back along the wound arm");
+        assertTrue(head[0] >= 15 && head[1] <= -15, "the chin tucks and the eyes follow the arm across (15+ degrees)");
+        assertTrue(windup.last("head", "rotation")[1] >= 15, "from looking back along the wound arm");
+        assertTrue(release.at("head", "rotation", 0.7)[0] < 0, "the head snaps back up on the recoil");
+        assertTrue(release.at("torso", "rotation", strike)[0] >= 10, "the torso leans into the crack");
         assertTrue(release.length >= 1.0, "a big arc: crack in 3 ticks, then a long follow-through and recovery");
         Clip loop = load(LOOP);
         assertFalse(java.util.Arrays.equals(loop.at("torso", "rotation", 0.5), loop.first("torso", "rotation")),

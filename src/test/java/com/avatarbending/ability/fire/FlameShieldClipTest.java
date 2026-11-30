@@ -148,7 +148,8 @@ class FlameShieldClipTest {
                 "each arm swept INWARD across the face (right yaw negative, left positive): crossed");
         assertEquals(0.0, rightArm[2], 10.0, "no splaying roll on the right arm");
         assertEquals(0.0, leftArm[2], 10.0, "no splaying roll on the left arm");
-        assertTrue(windup.get("head").get("rotation").lastEntry().getValue()[0] > 0, "the chin is tucked behind the cross");
+        assertTrue(rightLeg[2] >= 30.0 && leftLeg[2] <= -30.0, "in-game recording ruling: a horse stance is rolled 30+ degrees");
+        assertTrue(windup.get("head").get("rotation").lastEntry().getValue()[0] >= 15, "the chin is tucked behind the cross");
         assertTrue(length(WINDUP) >= 0.6, "long anticipation: step out, circle the arms, cross");
     }
 
@@ -211,12 +212,14 @@ class FlameShieldClipTest {
     @Test
     void theDeflectionSnapsTheForearmsOutwardInACircularParryThenCirclesThemUpOverhead() throws IOException {
         var r = load(RELEASE);
-        assertEquals("easeOutExpo", eases(RELEASE, "right_arm", "rotation").get(0.0), "the parry is a snap");
+        assertEquals("easeOutExpo", eases(RELEASE, "torso", "rotation").get(0.0), "the parry is a snap");
+        assertEquals("easeOutBack", eases(RELEASE, "right_arm", "rotation").get(0.0), "the arms overshoot the parry (recoil)");
         double[] right = r.get("right_arm").get("rotation").get(0.1), left = r.get("left_arm").get("rotation").get(0.1);
         assertTrue(right[1] >= 30.0 && left[1] <= -30.0, "two ticks in, the forearms have swept OUTWARD past the shoulders");
         assertTrue(r.get("right_arm").get("rotation").get(0.3)[0] < -150.0, "then the circle carries them up overhead (FA-5)");
-        assertTrue(r.get("head").get("rotation").get(0.3)[0] < 0.0, "the chin lifts with the arms");
-        assertTrue(r.get("right_leg").get("rotation").get(0.1)[2] >= 25.0, "the horse stance holds under the parry");
+        assertTrue(r.get("head").get("rotation").get(0.3)[0] <= -15.0, "the chin lifts with the arms (15+ degrees)");
+        assertTrue(r.get("right_leg").get("rotation").get(0.1)[2] >= 30.0, "the horse stance holds under the parry");
+        assertTrue(r.get("torso").get("rotation").get(0.1)[1] <= -30.0, "the torso turns with the parry");
     }
 
     @Test

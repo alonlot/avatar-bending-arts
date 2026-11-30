@@ -232,8 +232,12 @@ class FireBladeClipTest {
         assertTrue(r.get("left_leg").get("rotation").get(0.3)[0] < leadAtStrike, "the stance sinks deeper during the stop");
         assertTrue(r.get("body").get("position").get(0.3)[1] < r.get("body").get("position").get(strike)[1], "the body drops into it");
         assertTrue(r.get("head").get("rotation").get(0.3)[0] > r.get("head").get("rotation").get(strike)[0], "the chin tucks in");
-        assertTrue(r.get("torso").get("rotation").get(strike)[1] <= -20, "the right shoulder is through at the stop");
-        assertTrue(r.get("head").get("rotation").get(strike)[1] < 0, "the eyes follow the blade across");
+        // In-game recording ruling: a strike turns 35+ degrees, leans 10+, head offsets 15+ to read in game.
+        assertTrue(r.get("torso").get("rotation").get(strike)[1] <= -35, "the right shoulder is through at the stop");
+        assertTrue(r.get("torso").get("rotation").get(strike)[0] >= 10, "the torso leans into the cut");
+        assertTrue(r.get("head").get("rotation").get(strike)[1] <= -15, "the eyes follow the blade across");
+        assertTrue(r.get("head").get("rotation").get(strike)[0] >= 15, "the chin tucks into the strike");
+        assertTrue(r.get("head").get("rotation").get(0.5)[0] < 0, "and snaps back up as the arm lets go");
     }
 
     @Test

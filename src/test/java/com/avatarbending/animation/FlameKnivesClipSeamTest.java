@@ -220,13 +220,17 @@ class FlameKnivesClipSeamTest {
         assertEquals("easeOutExpo", track(SLASH, "right_arm", "rotation").get(0.0).get("easing").getAsString(),
                 "the snap into the cut is an expo ease-out");
         double[] lead = rot(SLASH, "left_leg", strike), rear = rot(SLASH, "right_leg", strike);
-        assertTrue(lead[0] <= -30 && rear[0] >= 30, "a deep bow stance at the strike, legs " + lead[0] + " / " + rear[0]);
+        assertTrue(lead[0] <= -38 && rear[0] >= 33, "a deep bow stance at the strike (lead about -40, rear about +35), legs "
+                + lead[0] + " / " + rear[0]);
         assertTrue(Math.abs(lead[0]) > Math.abs(last(WINDUP, "left_leg")[0]), "the stance sinks deeper into the cut");
         assertTrue(at(SLASH, "body", "position", strike)[1] <= -1.5, "and the body drops with it");
         assertTrue(rot(SLASH, "left_arm", strike)[0] >= 15, "the rear hand pulls back to the hip as the knife hand cuts");
-        assertTrue(rot(SLASH, "torso", strike)[1] <= -15, "the right shoulder drives through");
+        // In-game recording ruling: smaller amplitudes read as mild, so a strike turns 35+ degrees and
+        // the head offset is at least 15 degrees.
+        assertTrue(rot(SLASH, "torso", strike)[1] <= -35, "the right shoulder drives through, 35 degrees or more");
+        assertTrue(rot(SLASH, "torso", strike)[0] >= 10, "and the torso leans into the cut");
         double[] head = rot(SLASH, "head", strike);
-        assertTrue(head[0] > 0 && head[1] < 0, "the chin tucks into the strike and the eyes follow the hand across");
+        assertTrue(head[0] >= 15 && head[1] <= -15, "the chin tucks into the strike and the eyes follow the hand across");
         assertTrue(rot(SLASH, "right_arm", 0.2)[1] < rot(SLASH, "right_arm", strike)[1],
                 "follow-through: the hand keeps travelling across after the strike");
         assertTrue(rot(SLASH, "torso", 0.2)[1] < rot(SLASH, "torso", strike)[1], "and the torso keeps turning");
