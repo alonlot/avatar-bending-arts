@@ -28,7 +28,7 @@ class WaterPurityTest {
             "WaterPhase", "LunarCalendar", "LunarEclipseSchedule", "LunarWatch", "WaterIds",
             "WaterSourceRules", "WaterChiConditions", "WaterPassives", "WaterProgression",
             "HeldWaterTracker", "PhaseChangeRules", "MeltTimer", "WaterEditRules", "WaterProfile", "MeltQueue",
-            "WaterProjectileRules", "WaterStreamRules", "WaterBulletRules",
+            "WaterProjectileRules", "WaterStreamRules", "WaterBulletRules", "HeldMassOrbit",
             "ConeMath", "CondensationRules", "WaterCloakRules", "IceSpearRules",
             "IcePrisonRules", "IceSledRules");
 

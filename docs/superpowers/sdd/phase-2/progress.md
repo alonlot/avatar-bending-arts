@@ -255,3 +255,35 @@ Unverified: nothing watched in game (no recorder run, no client); VFX, block-mod
 animation timing vs the projectile spawn (spawns at cast, the clip's strike is ~0.5 s later) are unseen.
 Owner/vehicle exclusion and multipart hits follow 1D's code but have no water GameTest (test casters are not in
 the level). Snowball impact on blocks and the blast's wider world splash are untested.
+
+### Evidence (water look pass, 2026-11-30): Stream the Water, Water Bullet
+Commits 95734e9 (3D bodies, hover orbit, synced kind/holder) plus 71e4555 (tuning). The recorder was
+run four times (`run_showcase.sh avatarbending:stream_the_water,avatarbending:water_bullet`, all takes ok).
+Files: docs/superpowers/evidence/water/stream_the_water.jpg (primary_full caster close-up),
+stream_the_water_wide.jpg, water_bullet.jpg (primary_full contact sheet), water_bullet_flight.jpg (flight
+frames picked from the takes, because the 20-frame contact sheet never samples the 4-6 tick flight).
+Ruling: LW-1 aHeldMassOrbitsItsOwnersHand encoded the old point 1.6 blocks ahead of the eyes; it now checks
+the HeldMassOrbit hover point (0.3 tolerance, was 0.8) and that the mass is within 1.1 of the lead shoulder -
+cost if wrong: one assertion.
+Ruling: LW-2 rendersAsBlock() is true for every projectile kind (each ice kind has its own crystal; the
+snowball is a snow clump), so no water projectile is particles-only any more - cost if wrong: none.
+
+**Stream the Water** (judgement): the held mass now reads as a body of water. In every frame after the draw,
+a deep-blue, translucent globe about 0.75 blocks across hangs beside the caster's right hand at chest height
+and drifts slowly round it. Its outline wobbles from frame to frame and a pale fresnel rim edges it. The thin
+hollow ribbon ring that used to orbit two blocks ahead is gone. Weak points: the surface looks fairly flat
+in the middle, and the water texture and specular glint barely show at the recorder's distance, so it reads
+more as "blue jelly ball" than "glossy". The shedding droplets are too small to see in the contact sheets.
+The freeze take (R) shows no ice: each take is staged fresh, so there is no held mass to freeze. The
+faceted ice chunk is therefore NOT seen in a recording; it uses the same crystal code as the ice slug, which
+is seen. Shift (return) likewise has nothing to return in its take.
+
+**Water Bullet** (judgement): in flight the L tap is a compact blue teardrop slug, round head forward and
+tapering tail, with a faint short spray streak. The full hold (blast) is a broad, wavy, flattened body of
+water, clearly bigger, and it visibly ripples between frames. R is a pale-cyan, jagged, faceted ice shard. The
+flat white disc of the old flight ribbon is gone. Weak points: the shots live only 4-6 ticks, so the contact
+sheet itself shows only the impact spray and the follow-through. The flight is only visible in
+water_bullet_flight.jpg. The ice slug is small (0.6-size shot, about 0.6 blocks long) and pale. The impact
+splash is still particles only. The snowball (shift) was refused on this stage ("There is no snow to pack"),
+so its snow-clump mesh is unseen. Darts, spears and discs have meshes but no caster yet, so they are unseen
+too.

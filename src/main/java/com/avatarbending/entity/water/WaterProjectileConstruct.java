@@ -16,6 +16,9 @@ import com.avatarbending.primitive.ProjectileMath;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -140,6 +143,10 @@ public class WaterProjectileConstruct extends WaterConstruct {
         }
     }
 
+    /** The kind's ordinal (-1 before launch), synced so the client can shape the body per kind. */
+    private static final EntityDataAccessor<Integer> DATA_KIND =
+            SynchedEntityData.defineId(WaterProjectileConstruct.class, EntityDataSerializers.INT);
+
     @Nullable private Kind kind;
     private Vec3 velocity = Vec3.ZERO;
     private float damage;
@@ -149,6 +156,24 @@ public class WaterProjectileConstruct extends WaterConstruct {
 
     public WaterProjectileConstruct(EntityType<? extends WaterProjectileConstruct> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_KIND, -1);
+    }
+
+    /** The kind on either side (the client reads the synced copy), or null before launch. */
+    @Nullable
+    public Kind syncedKind() {
+        int i = this.entityData.get(DATA_KIND);
+        Kind[] all = Kind.values();
+        return i < 0 || i >= all.length ? null : all[i];
+    }
+
+    private void syncKind() {
+        this.entityData.set(DATA_KIND, kind == null ? -1 : kind.ordinal());
     }
 
     /**
@@ -177,6 +202,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
      */
     public void launch(Kind kind, Vec3 direction, float damage) {
         this.kind = kind == null ? Kind.BULLET : kind;
+        syncKind();
         this.damage = Float.isFinite(damage) ? Math.max(0f, damage) : 0f;
         this.remaining = this.kind.range();
         this.life = ProjectileMath.lifeTicksFor(this.kind.range(), this.kind.speed(), LIFE_MARGIN);
@@ -223,11 +249,13 @@ public class WaterProjectileConstruct extends WaterConstruct {
         return WaterProjectileRules.impactDamage(damage, phase() == WaterPhase.ICE, brittleness);
     }
 
-    /** Ice slugs, spears and frozen bullets are drawn as small ice blocks; darts, discs and snowballs stay particles. */
+    /**
+     * Every ice kind is drawn as a faceted ice mesh shaped per kind (slug, dart, spear, disc, a
+     * frozen bullet or blast); the snowball is drawn as a packed snow clump by the renderer too,
+     * so nothing here falls back to particles only.
+     */
     @Override
-    public boolean rendersAsBlock() {
-        return kind != Kind.SNOWBALL && kind != Kind.ICE_DART && kind != Kind.ICE_DISC;
-    }
+    public boolean rendersAsBlock() { return true; }
 
     /** This projectile runs its own anchored flight effect (it must show while ICE too). */
     @Override
@@ -432,6 +460,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
         double left = tag.getDouble("ProjRemaining");
         remaining = kind == null ? 0.0 : Double.isFinite(left) ? Math.max(0.0, Math.min(kind.range(), left)) : 0.0;
         if (velocity.lengthSqr() < 1e-12) kind = null; // nothing to fly: discards on its next tick
+        syncKind();
     }
 
     @Override

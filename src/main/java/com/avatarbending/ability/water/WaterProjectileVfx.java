@@ -10,10 +10,11 @@ import net.minecraft.world.phys.Vec3;
  * blast, ice slug and snowball now; darts, spears and discs later), as data in ONE place so the
  * VFX engine lane can re-skin it. Built on {@link WaterVfx}'s droplet sprite and phase ramps.
  * <ul>
- *   <li>{@link #flight}: ANCHORED sustained effect (offsets from the projectile). Liquid: a dense
- *       droplet core, a thick shedding trail that the client smears along each tick's move,
- *       falling drips and a water ribbon following the real path. Ice: a hard sparkling core,
- *       a frost-sparkle trail, a thin cold mist and a bright thin ice ribbon. Per-tick counts are
+ *   <li>{@link #flight}: ANCHORED sustained effect (offsets from the projectile) around the body the
+ *       renderer draws ({@code client/water/WaterConstructRenderer}: a teardrop glob, a broad
+ *       wavy blast, an ice shard). Liquid: droplets shedding off the skin, a spray trail densest
+ *       right behind the body, mist, drips and a thin short streak. Ice: frost glinting on the
+ *       skin, a frost-sparkle trail, a thin cold mist and a thin short ice streak. Per-tick counts are
  *       small (sustained bases are particles per client tick).</li>
  *   <li>{@link #impact}: one-shot splash (crown ring on the struck face, spray cone thrown back
  *       off it, a heavy droplet burst) or shatter (shards, frost puff, spray).</li>
@@ -23,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
  * </ul>
  */
 public final class WaterProjectileVfx {
-    private static final int TRAIL_TICKS = 7;
+    private static final int TRAIL_TICKS = 3;
 
     private WaterProjectileVfx() {}
 
@@ -31,15 +32,18 @@ public final class WaterProjectileVfx {
         float s = clampSize(size);
         if (phase == WaterPhase.ICE) {
             return VfxSpec.builder()
-                    .emitter(drop(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.08f * s), VfxRamp.ICE)
-                            .count(n(2 + s)).speed(0.005f).scale(0.6f + 0.3f * s).lifetime(6).emissive(0.35f))
+                    // Frost glinting right on the crystal's skin (the renderer draws the shard itself).
+                    .emitter(drop(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.3f * s), VfxRamp.ICE)
+                            .count(n(3 + 2 * s)).speed(0.005f).scale(0.3f + 0.15f * s).lifetime(5).emissive(0.4f))
+                    // The frost-sparkle trail, densest just behind the body.
                     .emitter(drop(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.12f * s), VfxRamp.ICE)
-                            .count(n(3 + 2 * s)).speed(0.02f).scale(0.35f).lifetime(16).turbulence(0.12f)
+                            .count(n(5 + 3 * s)).speed(0.015f).scale(0.3f).lifetime(10).turbulence(0.1f)
                             .emissive(0.4f))
                     .emitter(drop(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.18f * s), VfxRamp.VAPOR)
-                            .count(n(1 + s)).speed(0.01f).scale(0.8f + 0.4f * s).lifetime(18).turbulence(0.05f))
-                    .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.14f + 0.12f * s), 8,
-                            VfxRamp.ICE, 1.3f))
+                            .count(n(1 + s)).speed(0.01f).scale(0.7f + 0.3f * s).lifetime(14).turbulence(0.05f))
+                    // A thin, short cold streak (the body is the mesh, not this ribbon).
+                    .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.05f + 0.05f * s), 6,
+                            VfxRamp.ICE, 0.35f))
                     .build();
         }
         if (phase == WaterPhase.VAPOR) {
@@ -49,17 +53,21 @@ public final class WaterProjectileVfx {
                     .build();
         }
         return VfxSpec.builder()
-                // The body: a dense, wobbling knot of droplets.
-                .emitter(drop(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.12f * s), VfxRamp.WATER)
-                        .count(n(4 + 2 * s)).speed(0.01f).scale(0.9f + 0.4f * s).lifetime(6).turbulence(0.06f))
-                // The shed trail, smeared by the client along the last tick's move.
-                .emitter(drop(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.14f * s), VfxRamp.WATER)
-                        .count(n(5 + 3 * s)).speed(0.03f).scale(0.55f + 0.25f * s).lifetime(14).turbulence(0.04f))
+                // Droplets clinging to and shedding off the body's skin (the renderer draws the body).
+                .emitter(drop(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.3f * s), VfxRamp.WATER)
+                        .count(n(4 + 2 * s)).speed(0.02f).scale(0.45f + 0.2f * s).lifetime(6).turbulence(0.06f))
+                // The spray trail, densest right behind the body, smeared along each tick's move.
+                .emitter(drop(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.12f * s), VfxRamp.WATER)
+                        .count(n(7 + 3 * s)).speed(0.025f).scale(0.4f + 0.2f * s).lifetime(10).turbulence(0.04f))
+                // Fine mist in the wake.
+                .emitter(drop(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.2f * s), VfxRamp.VAPOR)
+                        .count(n(1 + s)).speed(0.01f).scale(0.6f + 0.3f * s).lifetime(10).turbulence(0.05f))
                 // Drips falling off the underside.
-                .emitter(drop(VfxSpec.Emitter.cone(new Vec3(0, -0.1 * s, 0), new Vec3(0, -1, 0), 35f), VfxRamp.WATER)
-                        .count(n(1 + s)).speed(0.06f).scale(0.4f).lifetime(18))
-                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.25f + 0.25f * s), 10,
-                        VfxRamp.WATER, 0.9f))
+                .emitter(drop(VfxSpec.Emitter.cone(new Vec3(0, -0.2 * s, 0), new Vec3(0, -1, 0), 35f), VfxRamp.WATER)
+                        .count(n(1 + s)).speed(0.06f).scale(0.35f).lifetime(16))
+                // A thin, short spray streak (the body is the mesh, not this ribbon).
+                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.06f + 0.07f * s), 6,
+                        VfxRamp.WATER, 0.3f))
                 .build();
     }
 
@@ -120,8 +128,8 @@ public final class WaterProjectileVfx {
                 // Driven out along the push.
                 .emitter(drop(VfxSpec.Emitter.cone(hands, d, 14f), ramp)
                         .count(n(12 + 6 * s)).speed(0.45f).scale(0.45f).lifetime(10))
-                .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(hands, hands.add(d.scale(2.5)), 0.12, 5),
-                        Math.min(16f, 0.2f + 0.2f * s), 8, ramp, 0.9f))
+                .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(hands, hands.add(d.scale(1.5)), 0.08, 5),
+                        Math.min(16f, 0.06f + 0.06f * s), 5, ramp, 0.6f))
                 .build();
     }
 

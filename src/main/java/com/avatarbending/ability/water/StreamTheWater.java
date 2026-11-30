@@ -125,7 +125,7 @@ public final class StreamTheWater extends WaterAbility {
         WaterMassConstruct mass = WaterConstructs.heldMass(player);
         if (mass == null) {
             mass = WaterConstruct.spawnFor(level, WaterEntities.WATER_MASS.get(), player, abilityId,
-                    player.getEyePosition().add(player.getLookAngle().scale(1.6)),
+                    WaterMassConstruct.hoverPosition(player, player.position(), player.getYRot(), 0, 1f),
                     WaterMassConstruct.LIFE_TICKS, WaterPhase.LIQUID, 1f);
             mass.setVolume(WaterStreamRules.volumeAfterDraw(0, taken.size(), WaterMassConstruct.MAX_VOLUME));
         } else {
