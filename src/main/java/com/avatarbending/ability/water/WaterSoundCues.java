@@ -14,7 +14,7 @@ import java.util.Set;
 
 /**
  * Plays the {@code avatarbending:water.*} sound events Plan B registered in {@code WaterSounds}
- * (Tier-3 hero cues per ruling P-9, Tier-1/2 composites for the rest). Looked up by id, not by
+ * (every one a generated sound, see {@code core/water/WaterSoundCatalog}). Looked up by id, not by
  * {@code WaterSounds} field, so this compiles independently of Plan B's field names; a cue Plan B
  * did not register falls back to the retuned vanilla event named here and is logged ONCE at error
  * level (CONTROLLER_RULES: silent degradation is how features ship inert). Spec section 7: water
@@ -60,20 +60,30 @@ public final class WaterSoundCues {
 
     private WaterSoundCues() {}
 
+    /**
+     * The registered sound event with this id, or {@code fallback} when none is registered (no
+     * logging). The one registry lookup every cue in this class goes through.
+     */
+    public static SoundEvent resolveOr(ResourceLocation id, SoundEvent fallback) {
+        if (ForgeRegistries.SOUND_EVENTS.containsKey(id)) {
+            SoundEvent registered = ForgeRegistries.SOUND_EVENTS.getValue(id);
+            if (registered != null) return registered;
+        }
+        return fallback;
+    }
+
     public static SoundEvent resolve(Cue cue) {
         return resolve(cue.id(), cue.fallback);
     }
 
     /**
      * The registered sound event {@code id}, or {@code fallback} when nothing is registered under
-     * it (logged once per id). Public so the fallback path stays testable once Plan B registers
-     * every real cue.
+     * it (logged once per id). Public so the fallback path stays testable once every real cue is
+     * registered.
      */
     public static SoundEvent resolve(ResourceLocation id, SoundEvent fallback) {
-        if (ForgeRegistries.SOUND_EVENTS.containsKey(id)) {
-            SoundEvent registered = ForgeRegistries.SOUND_EVENTS.getValue(id);
-            if (registered != null) return registered;
-        }
+        SoundEvent event = resolveOr(id, null);
+        if (event != null) return event;
         synchronized (LOGGED) {
             if (LOGGED.add(id)) {
                 AvatarBending.LOGGER.error("Water sound event {} is not registered (Plan B WaterSounds); "
@@ -85,6 +95,32 @@ public final class WaterSoundCues {
 
     /** The cue's vanilla fallback event (what {@link #resolve} returns while the cue is unregistered). */
     public static SoundEvent fallbackOf(Cue cue) { return cue.fallback; }
+
+    /** The generic cue a family beat falls back to when {@code water.<root>.<phase>} is not registered. */
+    public static Cue phaseFallback(String phase) {
+        return switch (phase) {
+            case "windup" -> Cue.DRAW;
+            case "release" -> Cue.RELEASE;
+            case "impact" -> Cue.IMPACT;
+            case "loop" -> Cue.SPOUT_LOOP;
+            default -> throw new IllegalArgumentException("unknown sound phase " + phase);
+        };
+    }
+
+    /**
+     * Plays the family beat {@code avatarbending:water.<root>.<phase>} (phases windup, release, impact,
+     * loop). When that event is not registered, plays the generic cue for the phase instead
+     * ({@link #phaseFallback}: windup DRAW, release RELEASE, impact IMPACT, loop SPOUT_LOOP).
+     */
+    public static void playFamily(ServerLevel level, Vec3 at, String root, String phase, float volume) {
+        Cue generic = phaseFallback(phase);
+        SoundEvent event = resolveOr(new ResourceLocation(AvatarBending.MODID, "water." + root + "." + phase), null);
+        if (event == null) {
+            play(level, at, generic, volume);
+            return;
+        }
+        level.playSound(null, at.x, at.y, at.z, event, SoundSource.PLAYERS, volume, 1f);
+    }
 
     public static void play(ServerLevel level, Vec3 at, Cue cue, float volume) {
         SoundEvent event = resolve(cue);
