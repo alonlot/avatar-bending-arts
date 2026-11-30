@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /** Id to clip-set lookup. Pure logic: no Minecraft types, mirrors AbilityRegistry's shape. */
 public class AnimationBinding {
@@ -13,6 +14,7 @@ public class AnimationBinding {
 
     private final Map<String, AnimationClipSet> byAbility = new LinkedHashMap<>();
     private final Map<String, Integer> strikeTicksByAbility = new LinkedHashMap<>();
+    private final Map<String, AirborneHold> airborneHoldsByRelease = new LinkedHashMap<>();
 
     /** Registers an ability whose effect plays the instant the cast packet arrives. */
     public void register(String abilityId, AnimationClipSet clips) {
@@ -85,8 +87,31 @@ public class AnimationBinding {
         byAbility.forEach(action);
     }
 
+    /**
+     * Registers an airborne hold chained after {@code hold.releaseClip()} (see {@link AirborneHold}).
+     * Keyed by the release CLIP, not the ability: whichever binding plays that clip gets the hold.
+     */
+    public void registerAirborneHold(AirborneHold hold) {
+        Objects.requireNonNull(hold, "hold");
+        if (airborneHoldsByRelease.putIfAbsent(hold.releaseClip(), hold) != null) {
+            throw new IllegalArgumentException("Duplicate airborne hold for: " + hold.releaseClip());
+        }
+    }
+
+    /** The airborne hold armed by this release clip, if any. */
+    public Optional<AirborneHold> airborneHoldFor(String releaseClip) {
+        return Optional.ofNullable(airborneHoldsByRelease.get(releaseClip));
+    }
+
+    /** Read-only walk over every airborne hold, in registration order (clip-resolution check, tests). */
+    public void forEachAirborneHold(Consumer<AirborneHold> action) {
+        Objects.requireNonNull(action, "action");
+        airborneHoldsByRelease.values().forEach(action);
+    }
+
     public void clear() {
         byAbility.clear();
         strikeTicksByAbility.clear();
+        airborneHoldsByRelease.clear();
     }
 }
