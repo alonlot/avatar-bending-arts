@@ -49,6 +49,7 @@ Weak: the jaw blade reads as a toothed bone blade more than a jaw; the club's ho
 | 16337b66 | Task 7 tangle mine + portable pump (wg-task-7: bb23da3) | unit 1804/0, GameTests 821/821; RED: 7 breaks each failed its own test |
 | b3735d16 | origin/dev merge | unit 1962/0; GameTests 953: earth BadgermoleGameTests.calmWearsOff fails twice (earth-gear batch isolation: a note block in a neighbour test re-pacifies), earthFists once; no 2B failure. READY sent |
 | 4909178d | Task 9 Spirit Oasis spring + vial (wg-task-9: b493b02e) | unit 1962/0; GameTests 957: only earth calmWearsOff (known, not 2B); RED: 5 breaks each failed its own test |
+| 3b1875a5 | Task 10 betrothal (wg-task-10: e9c6c007) | unit 1965/0; GameTests 963: only earth calmWearsOff (known); RED: 7 breaks each failed its own test |
 
 Judgement (provisions, evidence/water-gear/provisions.jpg): four foods distinct at 16 px (prunes on
 bone dish, loaf, noodle bowl with chopsticks, cookies); skiff clearly not vanilla: dark wet planks,
@@ -62,6 +63,12 @@ Judgement (Spirit Oasis, evidence/water-gear/spirit_oasis.jpg): at night the spr
 mossy stone basin with a pale glowing surface, sparkles and light; the vial (corked flask, silver-blue
 fill) is clear in frames, hotbar and hand; the revive burst (glow + end-rod sparkles) is visible. Weak:
 the surface glow is a lit texture, subtle at distance.
+
+Judgement (betrothal, evidence/water-gear/betrothal.jpg, betrothal_icons.jpg): necklace = blue ribbon U
+with bone bead and carved pale stone; three motifs distinct (square swirl, moon disc, waves) and the
+armband reads as a blue cord ring with a lashed stone. Weak: the wave motif is closest to a scribble;
+held/worn the items are flat sprites (no worn-necklace layer: open polish item); bond particles not
+photographed (needs two players).
 
 ## Rulings
 - Ruling WG-S1: palette ids renamed to the ids 2D already plays on dev (impact_slap->impact,
@@ -124,7 +131,13 @@ the surface glow is a lit texture, subtle at distance.
 - Ruling WG-30 (Task 9): the spring is a 14/16 basin, noOcclusion, light 12, sparkle particles;
   placed as one block-state-free block - cost if wrong: 2C placement tweak.
 
+- Ruling WG-31..33 (Task 10): icons in icons/betrothal.py; armband carries the same three motifs;
+  flat models with an avatarbending:motif override (Task 13 must never write betrothal_*.json);
+  BATCH_GEAR_2 "water_gear_2" added (water_gear was at 38) - cost if wrong: none / one tuple.
+
 ## Open findings
+- Polish (not blocking): a worn betrothal necklace render layer (canon: always worn) does not exist;
+  the ocean-wave motif reads weakly at 16 px.
 - Pump is not in the mineable/axe tag (shared tag file); Task 13 may add it with "replace": false.
 - Flaky (not 2B code, reported to coordinator 4bbacda): bloodbending-config GameTests failed once in 3
   runs (suspect WaterConfig set() vs Forge async config reload); FireBreathing sustained-effect once.
