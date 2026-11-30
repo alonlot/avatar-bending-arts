@@ -3,10 +3,14 @@ package com.avatarbending.registry;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.item.earth.EarthKitItem;
 import com.avatarbending.item.earth.EarthMeleeWeaponItem;
+import com.avatarbending.item.earth.HookSwordItem;
 import com.avatarbending.item.earth.MeteoriteIngotItem;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -48,6 +52,33 @@ public final class EarthItems {
      *  keys the Earthquake Stomp hammer variant (a hammer strike with extra reach) off it. */
     public static final RegistryObject<Item> WAR_HAMMER = ITEMS.register("war_hammer",
             () -> new EarthMeleeWeaponItem(Tiers.IRON, 7.0f, -3.2f, 0.5, 1.0, new Item.Properties()));
+    /** A sledgehammer connected to an iron chain: a medium-distance weapon. */
+    public static final RegistryObject<Item> HAMMER_AND_CHAIN = ITEMS.register("hammer_and_chain",
+            () -> new EarthMeleeWeaponItem(Tiers.IRON, 8.0f, -3.4f, 2.0, new Item.Properties()));
+    /** Kori Morishita's meteor hammer: two weights on a rope or chain, easily concealed. */
+    public static final RegistryObject<Item> METEOR_HAMMER = ITEMS.register("meteor_hammer",
+            () -> new EarthMeleeWeaponItem(Tiers.IRON, 5.0f, -2.8f, 2.5, new Item.Properties()));
+    /** Sickle-type farming implement doubling as a weapon: a real hoe (tills soil). */
+    public static final RegistryObject<Item> KAMA = ITEMS.register("kama",
+            () -> new HoeItem(Tiers.IRON, 1, -1.0f, new Item.Properties()));
+    /** Earth Army issue axe. */
+    public static final RegistryObject<Item> EARTH_ARMY_AXE = ITEMS.register("earth_army_axe",
+            () -> new AxeItem(Tiers.IRON, 6.0f, -3.1f, new Item.Properties()));
+    /** Earth Army issue spear ("spear" is the fire lane's id). */
+    public static final RegistryObject<Item> EARTH_ARMY_SPEAR = ITEMS.register("earth_army_spear",
+            () -> new EarthMeleeWeaponItem(Tiers.IRON, 5.0f, -2.6f, 1.0, new Item.Properties()));
+    /** Earth Army polearm: a guandao-style crescent blade on a long haft. */
+    public static final RegistryObject<Item> EARTH_ARMY_POLEARM = ITEMS.register("earth_army_polearm",
+            () -> new EarthMeleeWeaponItem(Tiers.IRON, 7.0f, -3.0f, 1.5, new Item.Properties()));
+    /** Dadao: single-edged chopping sword ("dadao" is the fire lane's id). */
+    public static final RegistryObject<Item> EARTH_KINGDOM_DADAO = ITEMS.register("earth_kingdom_dadao",
+            () -> new EarthMeleeWeaponItem(Tiers.IRON, 7.0f, -2.9f, 0.0, new Item.Properties()));
+    /** Jet's hook swords: one item per sword; two held together hook for reach (EarthWeaponEvents). */
+    public static final RegistryObject<Item> HOOK_SWORD = ITEMS.register("hook_sword",
+            () -> new HookSwordItem(Tiers.IRON, 4.0f, -2.2f, new Item.Properties()));
+    /** Kyoshi Warrior sidearm. */
+    public static final RegistryObject<Item> KYOSHI_KATANA = ITEMS.register("kyoshi_katana",
+            () -> new SwordItem(Tiers.IRON, 3, -2.2f, new Item.Properties()));
 
     // ---------------------------------------------------------------------------------------
     // Plan 3D Task 6 — metal, money and trophies (earth spec 6).
