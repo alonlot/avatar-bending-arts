@@ -100,47 +100,11 @@ the world, add the structure piece's origin and apply its rotation. Roles: see `
 
 ## RESUME POINT
 
-Tasks 1-6 done and pushed; dev merged (d4db69e, 640/640 GameTests). Omashu and Earth Rumble
-builder agents still running. Uncommitted: three structure-load GameTests in
-EarthWorldDataGameTests (run them once Omashu/Rumble sizes are final; MAX_VERTICAL is 96).
-Next: review Omashu + Rumble evidence, set Rumble `start_height` from its plaza y, run test +
-GameTests, READY TO MERGE.
-
-- Walled town (round 2, controller review of `walled_town_overview_*`, `_gatehouse`, `_street`,
-  `_academy`): reads as a walled Earth Kingdom town. The three-tier green pagoda gatehouse with the
-  9x9 emblem and green/gold hangings carries the Ba Sing Se read; the rings separate by roof colour
-  (dark lower, green middle, gold upper on a raised terrace). Round 1 roofs had notched corners that
-  read as crenellations; round 2 roofs are smooth stair slopes with lifted corners. Still weak:
-  small 3-wide pyramid upper storeys look a little like towers; the academy courtyard is partly
-  hidden by its gate and platform roofs from low angles (clear from above); wall buttresses are
-  subtle in flat light. Gate x53..57 y1..7 z6..7 (70 blocks); awakening stone (44,1,46);
-  chests (34,1,96) (70,2,44) (78,2,38) (31,4,48) (43,6,62); postern door (105,1,64).
-
-- Earth Rumble (round 2): reads as the show's arena: a huge earthen dome, the 25x25 ring a stage
-  seen from every seat, the host's booth with the emblem, chandeliers of froglight crystals.
-  Round 1 seating was a uniform grey field; round 2 has dark radial aisles, warm mud-brick rows and
-  dark-oak best seats. Still weak: the ring-side parapet is grey on grey; banners render as squares
-  in the viewer (unjudged); light levels unchecked in game. Chests (45,22,9) (55,22,9) (57,7,82)
-  (42,57,5); passage x47..53 y7..13 to z 99; shaft x/z 5..15; plaza y 55.
-- Omashu (round 1): from the bridge it reads as the show's city: green upturned-eave roofs piled
-  up a rock spire behind a sheer wall, the 9x9 emblem over gate 1, the palace pagoda as the crown.
-  Throne room is plain all-rock (as the spec says) and the arena is all earth with balconies.
-  Still weak: 8-high retaining walls show as grey bands from east/west; the west flank is mostly
-  chute; the south side is bare crag; no ponds (no turtle-duck markers yet). Gates
-  (60,25,27)-(64,33,28), (60,33,45)-(64,41,46), (60,57,77)-(64,65,78); palace doors
-  (57,57,83)-(58,59,84), (66,57,83)-(67,59,84); 10 chute pads (table in the Omashu report,
-  `generate_omashu.py` prints them); minecarts on S4 and S0; chests (70,57,89) (70,50,93)
-  (41,25,32) (46,41,53). Ruling W-13: 10 pads (a pad mid-leg) instead of the plan's 4-6, so each
-  lift is 8 cells / 4 rise, inside what `LAUNCH_SPEED` was tested for - cost if wrong: none.
-- Badgermole cavern (round 2): lightless maze of raw strata rock in three perfect-maze layouts
-  (seeds 11/23/37), an earthen den 15x15 at floor level that flares into a 17-high vault with
-  ledges and dripstone, a carved mural gallery (Oma and Shu, the badgermole lesson), a spiral shaft
-  to a weathered shrine with the emblem. Round 1 den was a low 7-high room; fixed. Still weak:
-  patchy grey/brown vault skin, dense crown dripstone, crude 3x7 mural glyphs.
-  Geometry for the future trial controller (ruling W-14, replaces Plan 3D's constants where they
-  differ): piece 63x45x35; controller (17,1,17) (chiseled stone bricks placeholder); pads
-  (22,1,17) (21,1,21) (17,1,22) (13,1,21) (12,1,17) (13,1,13) (17,1,12) (21,1,13); maze template
-  origin (1,2,1) (= controller + (-16,1,-16)); CHAMBER_HALF 7 at dy 1..6, CHAMBER_TOP 17 with a
-  flared vault above dy 6 (radius test, see `FLARE` in the script); dark threshold x 34 z 14..16;
-  mural gallery x 35..49; shaft x 50..54 z 13..17; surface y 29 (start_height -30); badgermole
-  markers (14,2,20) (20,2,14). Layout swapping (P-8) needs a controller block: not built here.
+Milestone 1 reported READY TO MERGE (2026-11-30): Tasks 1-8 + badgermole cavern, dev merged
+(2383e40). Verified: `./gradlew test` green (run 6); `runGameTestServer` 658/658 (run 7). Run 6
+had one water-lane failure, `WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon`,
+which passed in run 7 (flake, reported to the coordinator).
+Open, in order: (1) Omashu polish round (east/west retaining-wall bands, west flank houses, south
+crag, a palace pond for turtle ducks); (2) wire creature markers to lane-creatures' CreatureSpawns
+when it is on dev; (3) cavern trial controller / layout swaps (P-8) if the coordinator assigns
+them; (4) world/block/ambient sound cues via lane-earth's catalog (coordinator rule), none yet.
