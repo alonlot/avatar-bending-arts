@@ -191,11 +191,11 @@
   {
     "role": "merchant",
     "pos": [
-      79,
+      76,
       25,
-      31
+      30
     ],
-    "note": "street before a pottery on T0"
+    "note": "street before a shop on T0"
   },
   {
     "role": "townsfolk",
@@ -211,7 +211,34 @@
     "pos": [
       92,
       25,
-      87
+      79
+    ],
+    "note": "street before a house on T0"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      33,
+      25,
+      40
+    ],
+    "note": "street before a house on T0"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      66,
+      25,
+      38
+    ],
+    "note": "street before a house on T0"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      88,
+      25,
+      35
     ],
     "note": "street before a house on T0"
   },
@@ -219,42 +246,6 @@
     "role": "townsfolk",
     "pos": [
       38,
-      25,
-      37
-    ],
-    "note": "street before a house on T0"
-  },
-  {
-    "role": "townsfolk",
-    "pos": [
-      72,
-      25,
-      37
-    ],
-    "note": "street before a house on T0"
-  },
-  {
-    "role": "townsfolk",
-    "pos": [
-      39,
-      33,
-      45
-    ],
-    "note": "street before a house on T1"
-  },
-  {
-    "role": "townsfolk",
-    "pos": [
-      66,
-      33,
-      42
-    ],
-    "note": "street before a house on T1"
-  },
-  {
-    "role": "townsfolk",
-    "pos": [
-      88,
       33,
       50
     ],
@@ -263,7 +254,34 @@
   {
     "role": "townsfolk",
     "pos": [
+      50,
+      33,
+      43
+    ],
+    "note": "street before a house on T1"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
       83,
+      33,
+      45
+    ],
+    "note": "street before a house on T1"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      86,
+      33,
+      77
+    ],
+    "note": "street before a house on T1"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      41,
       33,
       98
     ],
@@ -274,34 +292,16 @@
     "pos": [
       73,
       33,
-      47
+      48
     ],
     "note": "street before a house on T1"
   },
   {
     "role": "townsfolk",
     "pos": [
-      76,
+      39,
       41,
-      53
-    ],
-    "note": "street before a house on T2"
-  },
-  {
-    "role": "townsfolk",
-    "pos": [
-      80,
-      41,
-      91
-    ],
-    "note": "street before a tower on T2"
-  },
-  {
-    "role": "townsfolk",
-    "pos": [
-      47,
-      41,
-      58
+      54
     ],
     "note": "street before a house on T2"
   }

@@ -343,7 +343,7 @@ def is_void(x, y, z):
 
 def cave_block(x, y, z):
     """Deepslate and tuff, with brown dripstone-block seams so the rock reads as earth."""
-    if smooth(x, y, z, 5, 43) > 0.7:
+    if smooth(x, y, z, 5, 43) > 0.76:
         return 'minecraft:dripstone_block'
     return tex(CAVE, x, y, z, 44)
 
@@ -417,8 +417,8 @@ def ground_surface(b, x, z, g, kind):
             outward = 'east' if dx > 0 else 'west'
         else:
             outward = 'south' if dz > 0 else 'north'
-        stairs = 'minecraft:polished_andesite_stairs' if aisle else SEAT
-        slabs = 'minecraft:polished_andesite_slab' if aisle else 'minecraft:smooth_stone_slab'
+        stairs = 'minecraft:polished_deepslate_stairs' if aisle else seat_block(dx, dz, t)
+        slabs = 'minecraft:polished_deepslate_slab' if aisle else 'minecraft:smooth_stone_slab'
         if frac < 0.5:
             stair(b, (x, g, z), stairs, outward)          # the seat's back is outward
         else:
@@ -427,13 +427,30 @@ def ground_surface(b, x, z, g, kind):
         put(b, (x, g, z), tex(PAVING, x, g, z, 49))
 
 
+AISLES = 12                  # radial aisles, every 30 degrees, from the east axis
+
+
+def aisle_offset(dx, dz):
+    """Distance in blocks, along the row, from the nearest radial aisle's centre line."""
+    a = math.atan2(dz, dx)
+    step = 2 * math.pi / AISLES
+    da = abs(a - round(a / step) * step)
+    return norm(dx, dz) * da
+
+
 def aisle_at(dx, dz):
-    """Radial aisles on the four diagonals and the east/west axes, 3 wide."""
-    if abs(abs(dx) - abs(dz)) <= 1:
-        return True
-    if abs(dz) <= 1 and abs(dx) > abs(dz):
-        return True
-    return False
+    """Twelve radial aisles of dark polished deepslate, 3 wide, cut the tiers into sections."""
+    return aisle_offset(dx, dz) <= 1.5
+
+
+def seat_block(dx, dz, t):
+    """Seat stairs by row: stone brick, with a warm mud-brick row every third row, and dark oak
+    for the best seats in the rows round the host's booth."""
+    if dz < 0 and abs(dx) <= 14 and t >= 6:
+        return 'minecraft:dark_oak_stairs'
+    if t % 3 == 0 and t > 0:
+        return 'minecraft:mud_brick_stairs'
+    return SEAT
 
 
 def broken_front_rows(b):
@@ -572,6 +589,37 @@ def lights(b, void):
             k += 1
 
 
+def parapet_and_banners(b):
+    """A stone-brick railing along the ring-side edge of the first intact row (on row 2's
+    walkway, broken rows below it), gaps at the aisles; and a standing banner at the head of
+    every aisle on the concourse, green and gold in turn, facing the ring."""
+    for x in range(N):
+        for z in range(N):
+            dx, dz = x - C, z - C
+            g, kind = column_ground(x, z)
+            if kind != 'tier' or aisle_at(dx, dz):
+                continue
+            n = norm(dx, dz)
+            t = int((n - TIER0) // 2)
+            if t != 2 or (n - TIER0) / 2.0 - t < 0.5:
+                continue
+            v = b.get((x, g, z))
+            if v and v[0].endswith('_slab') and is_air(b, (x, g + 1, z)):
+                put(b, (x, g + 1, z), 'minecraft:stone_brick_wall')
+    for i in range(AISLES):
+        a = 2 * math.pi * i / AISLES
+        ca, sa = math.cos(a), math.sin(a)
+        s_ = (TIER0 + 2 * TIERS + 0.6) / norm(ca, sa)
+        x, z = int(round(C + ca * s_)), int(round(C + sa * s_))
+        if not (is_air(b, (x, CONC + 1, z)) and is_air(b, (x, CONC + 2, z))) or \
+                b.get((x, CONC, z), ('',))[0] in ('', 'minecraft:air'):
+            continue
+        theta = math.atan2(ca, -sa)          # facing the centre: 0 = south, 4 = west
+        rot = int(round(theta / (2 * math.pi) * 16)) % 16
+        put(b, (x, CONC + 1, z), 'minecraft:%s_banner' % ('green' if i % 2 else 'yellow'),
+            {'rotation': str(rot)}, {'id': 'minecraft:banner'})
+
+
 def low_lights(b):
     """Light where people stand: crystals set in the pit's retaining wall (they light the ring
     and the pit), and lanterns on the aisle steps every third row."""
@@ -598,7 +646,7 @@ def low_lights(b):
             frac = (n - TIER0) / 2.0 - t
             if t % 3 != 1 or frac < 0.5:
                 continue
-            centre = abs(abs(dx) - abs(dz)) == 0 or (abs(dz) == 0 and abs(dx) > 0)
+            centre = aisle_offset(dx, dz) <= 0.5
             if centre and is_air(b, (x, g + 1, z)) and b.get((x, g, z), ('',))[0].endswith('_slab'):
                 put(b, (x, g, z), 'minecraft:chiseled_stone_bricks')   # a top slab's height
                 lantern(b, (x, g + 1, z))
@@ -658,7 +706,7 @@ def stalactites(b, void):
             n = norm(x - C, z - C)
             if n < 14 or n > 40:
                 continue
-            if smooth(x, 3, z, 4, 74) < 0.73 or noise(x, 4, z, 75) > 0.22:
+            if smooth(x, 3, z, 4, 74) < 0.77 or noise(x, 4, z, 75) > 0.22:
                 continue
             t = top_void(void, x, z)
             if t is None or not is_air(b, (x, t, z)) or not is_air(b, (x, t - 1, z)):
@@ -928,7 +976,7 @@ def ground_layer(b):
                     put(b, (x, G, z), 'minecraft:coarse_dirt')
             else:
                 put(b, (x, G, z), tex(PAVING, x, G, z, 112))
-            air(b, x, G + 1, z, x, G + 10, z)
+            air(b, x, G + 1, z, x, G + 6, z)
     # the square: polished andesite grid lines over the stone-brick field
     for x in range(SQ[0], SQ[2] + 1):
         for z in range(SQ[1], SQ[3] + 1):
@@ -1624,6 +1672,7 @@ def build():
     announcer_booth(b)
     lights(b, void)
     low_lights(b)
+    parapet_and_banners(b)
     wall_crystals(b, void)
     stalactites(b, void)
     concourse_details(b, void)
