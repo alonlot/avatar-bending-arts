@@ -227,6 +227,8 @@ public final class ShowcaseStage {
             BenderState state = data.state();
             state.forceElement(element);
             state.setTier(MasteryTier.MASTER);
+            // VFX engine work: AVATARBENDING_SHOWCASE_BLUE=1 records a fire Master's opt-in blue fire.
+            state.setBlueFireEnabled("1".equals(System.getenv("AVATARBENDING_SHOWCASE_BLUE")));
             state.restoreLearned(Set.of(root.id()));
             state.equip(root.id());
             state.clearChargeStart();

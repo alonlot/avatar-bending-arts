@@ -66,7 +66,7 @@ public final class ChargeEmberCue {
         var ability = Abilities.REGISTRY.get(abilityId);
         if (ability.isEmpty() || ability.get().element() != com.avatarbending.core.Element.FIRE) return;
         float f = Math.min(1f, heldTicks / (float) ChargeClock.MAX_CHARGE_TICKS);
-        VfxRamp ramp = abilityId.contains("lightning") ? VfxRamp.LIGHTNING : VfxRamp.FIRE;
+        VfxRamp ramp = abilityId.contains("lightning") ? VfxRamp.LIGHTNING : fireRampOf(player);
         var mesh = com.avatarbending.ability.VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.ORB,
                         new net.minecraft.world.phys.Vec3(at[0], at[1], at[2]))
                 .radius(0.06f + 0.16f * f).lifetime(4).ramp(ramp).intensity(0.7f + 0.5f * f).build();
@@ -79,6 +79,17 @@ public final class ChargeEmberCue {
             held.reconfigure(mesh);
         }
         SEEN.add(player.getId());
+    }
+
+    /**
+     * The local player's own fire colour (their synced state knows the blue-fire opt-in); other
+     * players' blue-fire flag is not synced to this client, so they gather orange until the cast's
+     * own (server-coloured) effects arrive.
+     */
+    private static VfxRamp fireRampOf(AbstractClientPlayer player) {
+        if (player != net.minecraft.client.Minecraft.getInstance().player) return VfxRamp.FIRE;
+        return com.avatarbending.core.BenderData.of(player).resolve()
+                .map(d -> com.avatarbending.core.fire.FirePassives.rampFor(d.state())).orElse(VfxRamp.FIRE);
     }
 
     /** End of a client tick: glows whose charge ended this tick fade out. */

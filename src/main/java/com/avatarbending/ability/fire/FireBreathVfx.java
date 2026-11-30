@@ -34,7 +34,7 @@ public final class FireBreathVfx {
     /** Vanilla smoke: occludes (unlike the additive embers); the client skips an unknown id. */
     public static final ResourceLocation LARGE_SMOKE = new ResourceLocation("minecraft", "large_smoke");
 
-    private static final int BODY_LIFE_TICKS = 10;
+    private static final int BODY_LIFE_TICKS = 7;
     private static final int CORE_LIFE_TICKS = 8;
     private static final int CAST_LIFE_TICKS = 10;
     private static final int SMOKE_LIFE_TICKS = 40;
@@ -122,7 +122,7 @@ public final class FireBreathVfx {
         float r = (float) Math.max(0.5, radius);
         return VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.sphere(centre, r * 0.6f)
-                        .sprite(VfxSprite.SMOKE.id()).count(4).speed(0.01f).scale(2.2f).lifetime(SMOKE_LIFE_TICKS)
+                        .sprite(VfxSprite.SMOKE.id()).count(6).speed(0.01f).scale(2.6f).lifetime(SMOKE_LIFE_TICKS)
                         .ramp(VfxRamp.SMOKE).emissive(0f))
                 .emitter(VfxSpec.Emitter.sphere(centre, r * 0.6f)
                         .sprite(LARGE_SMOKE).count(1).speed(0.01f).lifetime(SMOKE_LIFE_TICKS))

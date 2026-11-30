@@ -123,6 +123,7 @@ public class VfxParticle extends TextureSheetParticle {
             case FLASH -> a = (1f - life) * (1f - life);
             case DEBRIS -> a = Math.min(1f, (1f - life) * 4f);
             case SPRAY -> a = Math.min(0.9f, (1f - life) * 3f);
+            case SMOKE -> a = Math.min(0.95f, a * 1.7f); // cartoon smoke is solid; the ramp's alpha is for embers
             default -> { }
         }
         setAlpha(Math.max(0f, Math.min(1f, a)));
