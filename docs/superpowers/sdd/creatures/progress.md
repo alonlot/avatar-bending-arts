@@ -73,8 +73,8 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
   ridden flight (face, arrow, saddle, rider on the head with reins, legs tucked, tail strokes).
   Weaknesses that remain: the body is still visibly stepped from the side; the fringe reads as thin
   strands rather than thick shag; the wide takes (move, fly) are far away and small. Calf take was
-  framed badly twice (mother inside a pillar, then in front of the camera); fixed in staging, not yet
-  re-recorded.
+  framed badly twice (mother inside a pillar, then in front of the camera); the third recording shows
+  calf and mother side by side, the calf trotting to the front (`flying_bison_calf.jpg`).
 
 - **Badgermole** (`evidence/creatures/badgermole_*.jpg`, 3rd recording; the dig take re-recorded a
   4th time). First recording: a small head lost in front of a log-stack body, dark slab ledges
@@ -118,9 +118,9 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
   body with fins and flippers swims in the pool; ridden, it swims, leaps out onto the rim and back;
   the framing of the ridden take is busy. Recording mistakes on the way: the first pool dug through
   the superflat bedrock and the rider fell out of the world; fixed and bedrock restored.
-- **Turtle duck and koi**: ducklings ride the mother's shell (seen); the first take had the family
-  submerged (staging aimed under the waterline and nothing made them float) - buoyancy added, not yet
-  re-recorded. Koi: the four patterns circle their anchors and read from above, dimmed by the water.
+- **Turtle duck and koi**: the first swim take had the family submerged (staging aimed under the
+  waterline and nothing made them float); with buoyancy added, the re-recording shows the mother
+  floating with three ducklings riding her shell, turning in the pool (`turtle_duck_swim.jpg`). Koi: the four patterns circle their anchors and read from above, dimmed by the water.
 
 ## Open findings
 - Every creature's body made of stacked slabs reads as stepped from the side (bison, badgermole).
