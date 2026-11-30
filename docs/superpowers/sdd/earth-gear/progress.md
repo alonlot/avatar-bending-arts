@@ -71,5 +71,26 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
   red-corded obi), the straw hat is a wide woven cone. Weak points: the lamellar is busy at a
   distance; the Metal Clan set is blocky; the overhead shot in the sheet is framed badly (shows ground).
 
+### M2b — Task 6 rest: bracelet, Dai Li kit, Pai Sho tile, Earth Rumble belt, jennamite (2026-11-30)
+- `METEORITE_BRACELET` (trembles near a latent metalbender, P-6: NBT flag, glint, tooltip, sound + sparks
+  every 40 ticks), `ROCK_GLOVES`, `ROCK_SHOES` (Dai Li kit; techniques are 3B's), `PAI_SHO_ROCK_TILE`,
+  `EARTH_RUMBLE_BELT` (trophy), `JENNAMITE_CRYSTAL` block + item (creeps 3 generations by random tick,
+  sneak-place = dormant building material, slows walkers, bendable, drops itself).
+- `EarthMetalItemGameTests` (6, batch `earth_metal_items`). GameTests 593/593.
+- Fail-first (one batched run, 4 breaks, exactly 4 reds): creep without retiring the parent ->
+  `jennamiteCreepsButOnlyThreeGenerations` (25 blocks); jennamite removed from bendable.json ->
+  `dormantJennamiteIsABendableBuildingMaterial`; latent ignoring tier -> `braceletStaysStillForTheIneligible`;
+  Dai Li headgear texture removed -> `sculptedHelmetsHaveGeometryAndTexture`. All restored.
+- Fix: commit 223bcfc broke `ItemEntityClientBoundaryTest` (EarthArmorItem overrode `initializeClient`,
+  naming `net/minecraftforge/client`); I had run only GameTests before that commit. Ruling G-7: items name
+  no client type; `client.earth.EarthHeadgear` attaches the extension at FMLClientSetupEvent by setting
+  Forge's own `Item.renderProperties` field (a Forge-added field, not obfuscated). Re-rendered: hats show.
+- Ruling G-8: `EarthTagDataTest.everyValueIsVanillaNamespacedOrForgeGlass` now also accepts
+  `avatarbending:<id>` when `<id>` is a literal `BLOCKS.register` in `EarthBlocks` (plan Task 6 adds
+  jennamite to the bendable tag); the typo guard the test exists for is kept — cost if wrong: one test line.
+- Evidence: `m2_kit_and_jennamite.jpg` (read). The kit reads in frames and hotbar (ring bracelet, stone fist,
+  stone clog, ivory tile with a green emblem, gold-and-red belt); jennamite reads as jade crystal shards.
+  Weak: icons are small in frames at this distance; the belt in first person is a flat sprite.
+
 ## RESUME POINT
 M1 merged-ready (READY sent 3b1b9a7). M2a armor art committed. A sub-agent builds Task 4 (nine weapons + EarthEquipmentRules + hook-sword reach) in a worktree. Next: merge its branch, then Task 3 set effects (raised helmet vs fire, Kyoshi counter) on top of its EarthEquipmentRules, fail-first proofs (incl. a missing headgear texture), push, READY. Then Task 5 (war fans, chains, wrist shields), Task 6 rest (bracelet, jennamite, Dai Li kit, tile, belt), Task 7 coin, Task 8 badgermole, Tasks 9-12 gates, Task 13 loot (after lane-earth-world), gear cues into lane-earth's catalog (G-4).

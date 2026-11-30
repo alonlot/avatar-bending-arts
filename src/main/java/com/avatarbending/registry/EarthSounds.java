@@ -38,6 +38,8 @@ public final class EarthSounds {
 
     // Named handles for Plan 3D's item, entity, lesson and gate moments (EarthSoundNames.MOMENTS).
     public static final RegistryObject<SoundEvent> LOCKPICK = get("earth.item.lockpick");
+    public static final RegistryObject<SoundEvent> BRACELET_TREMBLE = get("earth.item.bracelet_tremble");
+    public static final RegistryObject<SoundEvent> JENNAMITE_CREEP = get("earth.item.jennamite_creep");
 
     private EarthSounds() {}
 

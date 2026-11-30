@@ -4,8 +4,10 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.item.earth.EarthArmorItem;
 import com.avatarbending.item.earth.EarthKitItem;
 import com.avatarbending.item.earth.EarthMeleeWeaponItem;
+import com.avatarbending.item.earth.MeteoriteBraceletItem;
 import com.avatarbending.item.earth.MeteoriteIngotItem;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.Tiers;
@@ -121,4 +123,21 @@ public final class EarthItems {
      *  iron doors and trapdoors, and it counts double in Plan 3B's metal armor. */
     public static final RegistryObject<Item> METEORITE_INGOT = ITEMS.register("meteorite_ingot",
             () -> new MeteoriteIngotItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    /** Toph's meteorite bracelet: trembles near a latent metalbender (P-6). */
+    public static final RegistryObject<Item> METEORITE_BRACELET = ITEMS.register("meteorite_bracelet",
+            () -> new MeteoriteBraceletItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    /** Dai Li kit (P-4): detachable stone hands; the rock-glove technique is Plan 3B's. */
+    public static final RegistryObject<Item> ROCK_GLOVES = ITEMS.register("rock_gloves",
+            () -> new EarthKitItem(new Item.Properties().stacksTo(1), "tooltip.avatarbending.rock_gloves"));
+    /** Dai Li kit (P-4): slide, cling and hang; the rock-shoe technique is Plan 3B's. */
+    public static final RegistryObject<Item> ROCK_SHOES = ITEMS.register("rock_shoes",
+            () -> new EarthKitItem(new Item.Properties().stacksTo(1), "tooltip.avatarbending.rock_shoes"));
+    /** The Pai Sho "Rock" tile: the emblem in miniature; the academy's teaching token. */
+    public static final RegistryObject<Item> PAI_SHO_ROCK_TILE = ITEMS.register("pai_sho_rock_tile",
+            () -> new EarthKitItem(new Item.Properties().stacksTo(16), "tooltip.avatarbending.pai_sho_rock_tile"));
+    /** The Earth Rumble championship belt: a trophy (no cosmetic slot, plan Deviation 7). */
+    public static final RegistryObject<Item> EARTH_RUMBLE_BELT = ITEMS.register("earth_rumble_belt",
+            () -> new EarthKitItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), "tooltip.avatarbending.earth_rumble_belt"));
+    public static final RegistryObject<Item> JENNAMITE_CRYSTAL = ITEMS.register("jennamite_crystal",
+            () -> new BlockItem(EarthBlocks.JENNAMITE_CRYSTAL.get(), new Item.Properties()));
 }

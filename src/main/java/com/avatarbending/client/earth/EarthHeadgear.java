@@ -1,6 +1,7 @@
 package com.avatarbending.client.earth;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.item.earth.EarthArmorItem;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -17,12 +18,16 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -93,6 +98,24 @@ public final class EarthHeadgear {
             JsonArray boxes = e.getValue();
             event.registerLayerDefinition(layer(e.getKey()), () -> definition(boxes));
         }
+    }
+
+    /**
+     * Attaches the headgear model to every sculpted earth helmet. Items may not name client types
+     * (ItemEntityClientBoundaryTest), so instead of overriding {@code Item#initializeClient} the
+     * client sets Forge's own render-properties field, which {@code IClientItemExtensions.of(item)}
+     * reads at render time. The field is added by Forge's patch, so its name is not obfuscated.
+     */
+    @SubscribeEvent
+    public static void clientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            for (Item item : ForgeRegistries.ITEMS.getValues()) {
+                if (item instanceof EarthArmorItem armor && armor.headgear() != null) {
+                    ObfuscationReflectionHelper.setPrivateValue(Item.class, item, extensions(armor::headgear),
+                            "renderProperties");
+                }
+            }
+        });
     }
 
     @SubscribeEvent
