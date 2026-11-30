@@ -28,6 +28,8 @@ class WaterWhipRulesTest {
         assertTrue(WaterWhipRules.lateral(0.3, len) > WaterWhipRules.lateral(0.7, len),
                 "the belly trails toward the palm (the sweep)");
         assertTrue(WaterWhipRules.lift(0.5, len) > 0);
+        assertEquals(0.0, WaterWhipRules.lift(0, len), 1e-9);
+        assertEquals(0.0, WaterWhipRules.lift(1, len), 1e-9, "the crack is on the aim line");
     }
 
     @Test

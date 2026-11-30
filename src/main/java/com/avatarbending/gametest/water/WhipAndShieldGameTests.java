@@ -5,6 +5,8 @@ import com.avatarbending.ability.water.ArmBinding;
 import com.avatarbending.ability.water.WaterBullet;
 import com.avatarbending.ability.water.WaterCast;
 import com.avatarbending.ability.water.WaterShield;
+import com.avatarbending.ability.water.WaterStrikes;
+import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.water.IceMeltData;
@@ -48,7 +50,8 @@ import static com.avatarbending.gametest.water.WaterGameTestSupport.*;
  * rule (R freezes the standing disc into a wall of real ice on the D2 timer); the canon caveat (a
  * tapped shield only slows an arrow and lets a fireball through, a compressed one turns both);
  * push-and-pull (a block opens the window, the next offensive cast is cheaper and harder and closes
- * it); and the refusals (arms bound, no source). Own batch with its own restore (R-INT-6).
+ * it); the strike beat (whip and ward land when the clip's arm does, {@link WaterStrikes}); and the
+ * refusals (arms bound, no source). Own batch with its own restore (R-INT-6).
  */
 @GameTestHolder(AvatarBending.MODID)
 @PrefixGameTestTemplate(false)
@@ -79,6 +82,11 @@ public class WhipAndShieldGameTests {
         return arrow;
     }
 
+    /** Ticks after a cast by which its strike has landed (the clip's strike beat, plus a tick of slack). */
+    static int strike(String name) {
+        return WaterStrikes.strikeTicks(WaterAbilityIds.id(name)) + 2;
+    }
+
     private static void clearWards(GameTestHelper h) {
         inTest(h, WaterWardConstruct.class).forEach(WaterWardConstruct::discard);
     }
@@ -95,9 +103,13 @@ public class WhipAndShieldGameTests {
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
         float before = zombie.getHealth();
         h.assertTrue(cast(caster, state, "water_whip", 0f), "the lash must be accepted");
-        h.assertTrue(zombie.getHealth() < before, "the whip must hit a zombie 4 blocks away");
-        h.assertTrue(zombie.getDeltaMovement().z > 0, "the crack drives it away from the bender");
-        h.succeed();
+        h.assertTrue(WaterStrikes.strikeTicks(WaterAbilityIds.id("water_whip")) > 0, "setup: Single Whip has a strike beat");
+        h.assertTrue(zombie.getHealth() == before, "the lash lands on the clip's strike, not before the arm moves");
+        h.runAfterDelay(strike("water_whip"), () -> {
+            h.assertTrue(zombie.getHealth() < before, "the whip must hit a zombie 4 blocks away");
+            h.assertTrue(zombie.getDeltaMovement().z > 0, "the crack drives it away from the bender");
+            h.succeed();
+        });
     }
 
     // Red if hold L stops lengthening the whip (WaterWhipRules.reach ignores the charge).
@@ -117,9 +129,11 @@ public class WhipAndShieldGameTests {
         float h1 = far1.getHealth(), h2 = far2.getHealth();
         h.assertTrue(cast(tapper, tapState, "water_whip", 0f), "a tap must be accepted");
         h.assertTrue(cast(holder, holdState, "water_whip", 1f), "a hold must be accepted");
-        h.assertTrue(far1.getHealth() == h1, "a tapped whip (reach " + WaterWhipRules.reach(0f) + ") must fall short");
-        h.assertTrue(far2.getHealth() < h2, "hold L: a longer whip (reach " + WaterWhipRules.reach(1f) + ") reaches it");
-        h.succeed();
+        h.runAfterDelay(strike("water_whip"), () -> {
+            h.assertTrue(far1.getHealth() == h1, "a tapped whip (reach " + WaterWhipRules.reach(0f) + ") must fall short");
+            h.assertTrue(far2.getHealth() < h2, "hold L: a longer whip (reach " + WaterWhipRules.reach(1f) + ") reaches it");
+            h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
@@ -132,11 +146,13 @@ public class WhipAndShieldGameTests {
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 9));
         float before = zombie.getHealth();
         h.assertTrue(cast(caster, state, "water_whip_ice", 0f), "R must be accepted");
-        h.assertTrue(zombie.getHealth() < before, "the ice end strikes");
-        h.assertTrue(zombie.getDeltaMovement().z < -0.2,
-                "the frozen whip end must haul the target toward the bender, v=" + zombie.getDeltaMovement());
-        h.assertTrue(zombie.getTicksFrozen() > 0, "the far end freezes around the target");
-        h.succeed();
+        h.runAfterDelay(strike("water_whip_ice"), () -> {
+            h.assertTrue(zombie.getHealth() < before, "the ice end strikes");
+            h.assertTrue(zombie.getDeltaMovement().z < -0.2,
+                    "the frozen whip end must haul the target toward the bender, v=" + zombie.getDeltaMovement());
+            h.assertTrue(zombie.getTicksFrozen() > 0, "the far end freezes around the target");
+            h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
@@ -153,8 +169,10 @@ public class WhipAndShieldGameTests {
         h.assertFalse(cast(caster, state, "water_whip_ice", 0f), "arms bound: the ice whip is refused");
         h.assertTrue(zombie.getHealth() == before, "setup: nothing hit yet");
         h.assertTrue(cast(caster, state, "water_whip_kick", 0f), "arms bound: the kick is lower-body bending (D6)");
-        h.assertTrue(zombie.getHealth() < before, "the low stream must hit");
-        h.succeed();
+        h.runAfterDelay(strike("water_whip_kick"), () -> {
+            h.assertTrue(zombie.getHealth() < before, "the low stream must hit");
+            h.succeed();
+        });
     }
 
     // The kick's stream runs along the ground and puts out the fire on its path.
@@ -168,8 +186,10 @@ public class WhipAndShieldGameTests {
         BenderState state = water(caster, MasteryTier.NOVICE, "water_whip");
         h.assertTrue(h.getBlockState(new BlockPos(2, 1, 6)).is(Blocks.FIRE), "setup: fire on the path");
         h.assertTrue(cast(caster, state, "water_whip_kick", 0f), "the kick must be accepted");
-        h.assertFalse(h.getBlockState(new BlockPos(2, 1, 6)).is(Blocks.FIRE), "the stream must douse the fire");
-        h.succeed();
+        h.runAfterDelay(strike("water_whip_kick"), () -> {
+            h.assertFalse(h.getBlockState(new BlockPos(2, 1, 6)).is(Blocks.FIRE), "the stream must douse the fire");
+            h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
@@ -196,20 +216,22 @@ public class WhipAndShieldGameTests {
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "water_shield");
         h.assertTrue(cast(caster, state, "water_shield", 1f), "a held (compressed) shield must be accepted");
-        List<WaterWardConstruct> wards = inTest(h, WaterWardConstruct.class);
-        h.assertTrue(wards.size() == 1, "one shield disc");
-        WaterWardConstruct disc = wards.get(0);
-        h.assertTrue(disc.kind() == WaterWardConstruct.Kind.DISC && disc.blocks(), "a compressed disc");
-        h.assertTrue(disc.lifeTicks() == ShieldMath.discLifeTicks(1f), "the hold sustains it, life " + disc.lifeTicks());
-        h.assertFalse(WaterCast.pushPullOpen(caster), "setup: no window before a block");
-        Arrow arrow = arrow(h, 2.5, 2.6, 10.5, new Vec3(0, 0, -1.2));
-        h.succeedWhen(() -> {
-            h.assertTrue(disc.deflectedCount() == 1, "the compressed disc must deflect the arrow");
-            h.assertTrue(arrow.getDeltaMovement().z > 0, "the arrow must be turned back");
-            h.assertTrue(arrow.getOwner() == caster, "turned around: it is the bender's attack now");
+        Arrow[] arrow = new Arrow[1];
+        WaterWardConstruct[] disc = new WaterWardConstruct[1];
+        h.startSequence().thenExecuteAfter(strike("water_shield"), () -> {
+            List<WaterWardConstruct> wards = inTest(h, WaterWardConstruct.class);
+            h.assertTrue(wards.size() == 1, "one shield disc");
+            disc[0] = wards.get(0);
+            h.assertTrue(disc[0].kind() == WaterWardConstruct.Kind.DISC && disc[0].blocks(), "a compressed disc");
+            h.assertTrue(disc[0].lifeTicks() >= ShieldMath.discLifeTicks(1f) - 2, "the hold sustains it, life " + disc[0].lifeTicks());
+            h.assertFalse(WaterCast.pushPullOpen(caster), "setup: no window before a block");
+            arrow[0] = arrow(h, 2.5, 2.6, 10.5, new Vec3(0, 0, -1.2));
+        }).thenWaitUntil(() -> {
+            h.assertTrue(disc[0].deflectedCount() == 1, "the compressed disc must deflect the arrow");
+            h.assertTrue(arrow[0].getDeltaMovement().z > 0, "the arrow must be turned back");
+            h.assertTrue(arrow[0].getOwner() == caster, "turned around: it is the bender's attack now");
             h.assertTrue(WaterCast.pushPullOpen(caster), "a deflection opens the push-and-pull window");
-            clearWards(h);
-        });
+        }).thenExecute(() -> clearWards(h)).thenSucceed();
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
@@ -220,16 +242,18 @@ public class WhipAndShieldGameTests {
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "water_shield");
         h.assertTrue(cast(caster, state, "water_shield", 0f), "a tapped shield must be accepted");
-        WaterWardConstruct disc = inTest(h, WaterWardConstruct.class).get(0);
-        Arrow arrow = arrow(h, 2.5, 2.6, 10.5, new Vec3(0, 0, -1.2));
-        h.succeedWhen(() -> {
-            h.assertTrue(disc.slowedCount() == 1, "the arrow must pass through the uncompressed disc");
-            h.assertTrue(disc.deflectedCount() == 0, "spec #4 caveat: an uncompressed shield does not stop it");
-            h.assertTrue(arrow.getDeltaMovement().z < 0 && arrow.getDeltaMovement().z > -1.2,
-                    "the arrow keeps coming, a little slower: " + arrow.getDeltaMovement());
+        Arrow[] arrow = new Arrow[1];
+        WaterWardConstruct[] disc = new WaterWardConstruct[1];
+        h.startSequence().thenExecuteAfter(strike("water_shield"), () -> {
+            disc[0] = inTest(h, WaterWardConstruct.class).get(0);
+            arrow[0] = arrow(h, 2.5, 2.6, 10.5, new Vec3(0, 0, -1.2));
+        }).thenWaitUntil(() -> {
+            h.assertTrue(disc[0].slowedCount() == 1, "the arrow must pass through the uncompressed disc");
+            h.assertTrue(disc[0].deflectedCount() == 0, "spec #4 caveat: an uncompressed shield does not stop it");
+            h.assertTrue(arrow[0].getDeltaMovement().z < 0 && arrow[0].getDeltaMovement().z > -1.2,
+                    "the arrow keeps coming, a little slower: " + arrow[0].getDeltaMovement());
             h.assertFalse(WaterCast.pushPullOpen(caster), "nothing was blocked: no push-and-pull");
-            clearWards(h);
-        });
+        }).thenExecute(() -> clearWards(h)).thenSucceed();
     }
 
     private static FireProjectileConstruct.Params fireball(Vec3 direction) {
@@ -255,9 +279,14 @@ public class WhipAndShieldGameTests {
         h.assertTrue(cast(hasty, s1, "water_shield", 0f), "setup: the hasty shield");
         h.assertTrue(cast(braced, s2, "water_shield", 1f), "setup: the compressed shield");
         ResourceLocation fists = new ResourceLocation(AbilityGameTestSupport.FIRE_FISTS_ID);
-        FireProjectileConstruct ball1 = FireProjectileConstruct.launch(attacker1, fists, fireball(new Vec3(0, 0, -1)), 30);
-        FireProjectileConstruct ball2 = FireProjectileConstruct.launch(attacker2, fists, fireball(new Vec3(0, 0, -1)), 30);
-        h.runAfterDelay(12, () -> {
+        FireProjectileConstruct[] balls = new FireProjectileConstruct[2];
+        h.runAfterDelay(strike("water_shield"), () -> {
+            h.assertTrue(inTest(h, WaterWardConstruct.class).size() == 2, "setup: both discs stand");
+            balls[0] = FireProjectileConstruct.launch(attacker1, fists, fireball(new Vec3(0, 0, -1)), 30);
+            balls[1] = FireProjectileConstruct.launch(attacker2, fists, fireball(new Vec3(0, 0, -1)), 30);
+        });
+        h.runAfterDelay(strike("water_shield") + 12L, () -> {
+            FireProjectileConstruct ball1 = balls[0], ball2 = balls[1];
             h.assertTrue(husk1.getHealth() < start1, "the hasty shield did not stop the fire (spec #4 caveat)");
             h.assertTrue(ball2.isRemoved() && husk2.getHealth() == start2 && !husk2.isOnFire(),
                     "the compressed shield swallows the fireball (removed " + ball2.isRemoved() + ")");
@@ -277,14 +306,16 @@ public class WhipAndShieldGameTests {
         ServerPlayer caster = caster(h, 2, 1, 6, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "water_shield");
         h.assertTrue(cast(caster, state, "water_shield_sphere", 0f), "shift must be accepted");
-        WaterWardConstruct sphere = inTest(h, WaterWardConstruct.class).get(0);
-        h.assertTrue(sphere.kind() == WaterWardConstruct.Kind.SPHERE, "a sphere enclosing the bender");
-        Arrow arrow = arrow(h, 2.5, 2.2, 0.5, new Vec3(0, 0, 1.2));
-        h.succeedWhen(() -> {
-            h.assertTrue(sphere.deflectedCount() == 1, "the sphere encloses the bender: attacks from behind are turned");
-            h.assertTrue(arrow.getDeltaMovement().z < 0, "the arrow is sent back the way it came");
-            clearWards(h);
-        });
+        Arrow[] arrow = new Arrow[1];
+        WaterWardConstruct[] sphere = new WaterWardConstruct[1];
+        h.startSequence().thenExecuteAfter(strike("water_shield_sphere"), () -> {
+            sphere[0] = inTest(h, WaterWardConstruct.class).get(0);
+            h.assertTrue(sphere[0].kind() == WaterWardConstruct.Kind.SPHERE, "a sphere enclosing the bender");
+            arrow[0] = arrow(h, 2.5, 2.2, 0.5, new Vec3(0, 0, 1.2));
+        }).thenWaitUntil(() -> {
+            h.assertTrue(sphere[0].deflectedCount() == 1, "the sphere encloses the bender: attacks from behind are turned");
+            h.assertTrue(arrow[0].getDeltaMovement().z < 0, "the arrow is sent back the way it came");
+        }).thenExecute(() -> clearWards(h)).thenSucceed();
     }
 
     // The phase-change rule: R freezes the standing disc into a standing wall of real ice blocks that
@@ -297,10 +328,15 @@ public class WhipAndShieldGameTests {
         ServerPlayer caster = caster(h, 6, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "water_shield");
         h.assertTrue(cast(caster, state, "water_shield", 1f), "setup: a standing disc");
-        h.assertTrue(inTest(h, WaterWardConstruct.class).size() == 1, "setup: one disc");
-        h.assertTrue(cast(caster, state, "water_shield_ice_wall", 0f), "R must be accepted");
-        h.assertTrue(inTest(h, WaterWardConstruct.class).isEmpty(), "the disc became the wall");
         BlockPos from = new BlockPos(5, 1, 5), to = new BlockPos(7, 3, 5);
+        h.startSequence().thenExecuteAfter(strike("water_shield"), () -> {
+            h.assertTrue(inTest(h, WaterWardConstruct.class).size() == 1, "setup: one disc");
+            h.assertTrue(cast(caster, state, "water_shield_ice_wall", 0f), "R must be accepted");
+        }).thenExecuteAfter(strike("water_shield_ice_wall"), () -> wallStandsThenMelts(h, from, to)).thenIdle(1);
+    }
+
+    private static void wallStandsThenMelts(GameTestHelper h, BlockPos from, BlockPos to) {
+        h.assertTrue(inTest(h, WaterWardConstruct.class).isEmpty(), "the disc became the wall");
         int ice = countBlocks(h, Blocks.ICE, from, to);
         h.assertTrue(ice == 9, "R must raise a 3x3 wall of real ice at z=5, found " + ice);
         IceMeltData melts = IceMeltData.get(h.getLevel());
@@ -328,11 +364,15 @@ public class WhipAndShieldGameTests {
         BenderState state = water(caster, MasteryTier.NOVICE, "water_shield");
         Pig pig = h.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 1, 5));
         h.assertTrue(cast(caster, state, "water_shield_ice_wall", 0f), "R must be accepted");
-        int ice = countBlocks(h, Blocks.ICE, new BlockPos(5, 1, 5), new BlockPos(7, 3, 5));
-        h.assertTrue(ice >= 6 && ice < 9, "the wall stands round the pig, found " + ice);
-        h.assertFalse(h.getBlockState(new BlockPos(6, 1, 5)).is(Blocks.ICE), "no ice inside the pig");
-        h.assertTrue(pig.isAlive(), "the pig is not entombed");
-        h.succeed();
+        h.assertTrue(countBlocks(h, Blocks.ICE, new BlockPos(5, 1, 5), new BlockPos(7, 3, 5)) == 0,
+                "the wall sets on the clip's strike, not at the press");
+        h.runAfterDelay(strike("water_shield_ice_wall"), () -> {
+            int ice = countBlocks(h, Blocks.ICE, new BlockPos(5, 1, 5), new BlockPos(7, 3, 5));
+            h.assertTrue(ice >= 6 && ice < 9, "the wall stands round the pig, found " + ice);
+            h.assertFalse(h.getBlockState(new BlockPos(6, 1, 5)).is(Blocks.ICE), "no ice inside the pig");
+            h.assertTrue(pig.isAlive(), "the pig is not entombed");
+            h.succeed();
+        });
     }
 
     // ------------------------------------------------------------------ push and pull
@@ -371,13 +411,15 @@ public class WhipAndShieldGameTests {
         WaterCast.openPushPullWindow(counter);
         h.assertTrue(cast(plain, s1, "water_whip", 0f), "plain lash");
         h.assertTrue(cast(counter, s2, "water_whip", 0f), "counter lash");
-        float plainHit = a - pig1.getHealth(), counterHit = b - pig2.getHealth();
-        h.assertTrue(plainHit > 0, "setup: the plain lash hits");
-        float ratio = counterHit / plainHit;
-        h.assertTrue(Math.abs(ratio - WaterPassives.pushPullDamageMultiplier(true)) < 0.02f,
-                "push and pull: the counter hits " + WaterPassives.pushPullDamageMultiplier(true) + "x, got " + ratio);
-        h.assertFalse(WaterCast.pushPullOpen(counter), "and the window is spent");
-        h.succeed();
+        h.assertFalse(WaterCast.pushPullOpen(counter), "the window is spent by the cast");
+        h.runAfterDelay(strike("water_whip"), () -> {
+            float plainHit = a - pig1.getHealth(), counterHit = b - pig2.getHealth();
+            h.assertTrue(plainHit > 0, "setup: the plain lash hits");
+            float ratio = counterHit / plainHit;
+            h.assertTrue(Math.abs(ratio - WaterPassives.pushPullDamageMultiplier(true)) < 0.02f,
+                    "push and pull: the counter hits " + WaterPassives.pushPullDamageMultiplier(true) + "x, got " + ratio);
+            h.succeed();
+        });
     }
 
     // A shield is not an attack: casting it does not spend an open window.
@@ -395,7 +437,9 @@ public class WhipAndShieldGameTests {
         h.assertTrue(Math.abs((before - state.chi().get()) - WaterShield.SPHERE.chiCost() * lunar) < 1e-3f,
                 "a defensive cast pays full price");
         h.assertTrue(WaterCast.pushPullOpen(caster), "the window waits for the next attack");
-        clearWards(h);
-        h.succeed();
+        h.runAfterDelay(strike("water_shield_sphere"), () -> {
+            clearWards(h);
+            h.succeed();
+        });
     }
 }

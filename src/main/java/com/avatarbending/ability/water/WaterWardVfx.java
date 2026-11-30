@@ -41,21 +41,29 @@ public final class WaterWardVfx {
         float[] radii = {r, r * 0.68f, r * 0.36f};
         for (int i = 0; i < radii.length; i++) {
             b.emitter(drop(VfxSpec.Emitter.ring(center, n, radii[i]), ramp)
-                    .count(n(3 + 5 * c - i)).speed(-0.012f * c + 0.02f * loose).scale(0.55f + 0.2f * c)
+                    .count(n(3 + 5 * c - i)).speed(-0.012f * c + 0.02f * loose).scale(px(0.55f + 0.2f * c))
                     .lifetime(5 + Math.round(2 * c)).turbulence(0.02f + 0.08f * loose));
         }
-        // Two spokes spinning in the disc plane: the circular parry.
+        // The body of the disc: rings of water swirling in its plane (ribbons read at any distance).
+        // A compressed disc is three thick, steady rings; a tapped one two thin, wobbling ones.
         Vec3[] basis = basis(n);
+        int bands = c >= 0.5f ? 3 : 2;
+        for (int i = 0; i < bands; i++) {
+            double wobble = (0.04 + 0.16 * loose) * radii[i];
+            b.ribbon(new VfxSpec.Ribbon(loop(center, basis, radii[i], 20, age * (0.35 - 0.1 * i) + i, wobble, 3 + i),
+                    0.12f + 0.22f * c, 4, ramp, 0.7f + 0.3f * c));
+        }
+        // Two spokes spinning in the disc plane: the circular parry.
         for (int k = 0; k < 2; k++) {
             double a = age * 0.45 + k * Math.PI / 2;
             Vec3 spoke = basis[0].scale(Math.cos(a)).add(basis[1].scale(Math.sin(a))).scale(r * 0.95);
             b.emitter(drop(VfxSpec.Emitter.line(center.subtract(spoke), center.add(spoke)).radius(0.05f), ramp)
-                    .count(n(2 + 3 * c)).speed(0.01f).scale(0.45f).lifetime(4));
+                    .count(n(2 + 3 * c)).speed(0.01f).scale(px(0.45f)).lifetime(4));
         }
         if (loose > 0.4f) {
             // An uncompressed disc sheds: drops falling off its lower rim.
             b.emitter(drop(VfxSpec.Emitter.cone(center.subtract(0, r * 0.7, 0), new Vec3(0, -1, 0), 25f), ramp)
-                    .count(n(2)).speed(0.08f).scale(0.4f).lifetime(14));
+                    .count(n(2)).speed(0.08f).scale(px(0.4f)).lifetime(14));
         }
         return b.build();
     }
@@ -65,15 +73,24 @@ public final class WaterWardVfx {
         VfxRamp ramp = WaterVfx.ramp(phase);
         VfxSpec.Builder b = VfxSpec.builder()
                 .emitter(drop(VfxSpec.Emitter.ring(center, new Vec3(0, 1, 0), r), ramp)
-                        .count(n(6)).speed(-0.005f).scale(0.6f).lifetime(7));
+                        .count(n(6)).speed(-0.005f).scale(px(0.6f)).lifetime(7));
         for (int k = 0; k < 3; k++) {
             double a = age * 0.12 + k * Math.PI / 3;
             Vec3 axis = new Vec3(Math.cos(a), 0.25, Math.sin(a));
             b.emitter(drop(VfxSpec.Emitter.ring(center, axis, r), ramp)
-                    .count(n(5)).speed(0f).scale(0.55f).lifetime(7));
+                    .count(n(5)).speed(0f).scale(px(0.55f)).lifetime(7));
         }
         b.emitter(drop(VfxSpec.Emitter.ring(center.subtract(0, 0.95, 0), new Vec3(0, 1, 0), r * 0.85f), ramp)
-                .count(n(3)).speed(0.03f).scale(0.5f).lifetime(10));
+                .count(n(3)).speed(0.03f).scale(px(0.5f)).lifetime(10));
+        // The shell: an equator and three meridians of flowing water, their planes turning round the bender.
+        b.ribbon(new VfxSpec.Ribbon(loop(center, basis(new Vec3(0, 1, 0)), r, 24, age * 0.2, 0.06 * r, 4),
+                0.22f, 4, ramp, 0.85f));
+        for (int k = 0; k < 3; k++) {
+            double a = age * 0.12 + k * Math.PI / 3;
+            Vec3 axis = new Vec3(Math.cos(a), 0.25, Math.sin(a)).normalize();
+            b.ribbon(new VfxSpec.Ribbon(loop(center, basis(axis), r, 24, age * 0.25 + k, 0.05 * r, 3),
+                    0.18f, 4, ramp, 0.75f));
+        }
         return b.build();
     }
 
@@ -86,10 +103,27 @@ public final class WaterWardVfx {
         for (int i = 0; i < count; i++) {
             Vec3 tilt = new Vec3(0.08 * Math.sin(age * 0.2 + i), 1, 0.08 * Math.cos(age * 0.2 + i));
             b.emitter(drop(VfxSpec.Emitter.ring(center.add(0, heights[i], 0), tilt, r), ramp)
-                    .count(n(razor ? 5 : 7)).speed(0f).scale(razor ? 0.35f : 0.6f).lifetime(razor ? 5 : 7)
+                    .count(n(razor ? 5 : 7)).speed(0f).scale(px(razor ? 0.35f : 0.6f)).lifetime(razor ? 5 : 7)
                     .emissive(razor ? 0.45f : 0f));
+            b.ribbon(new VfxSpec.Ribbon(loop(center.add(0, heights[i], 0), basis(tilt.normalize()), r, 24,
+                    age * 0.3 + i, razor ? 0.0 : 0.05 * r, 4), razor ? 0.1f : 0.24f, 4, ramp, razor ? 1.5f : 0.85f));
         }
         return b.build();
+    }
+
+    /**
+     * A closed loop of {@code points} + 1 points round {@code center} in the plane of {@code basis},
+     * turned by {@code phase} radians, its radius rippling by {@code wobble} in {@code lobes} waves
+     * (water flowing round the ring, not a rigid hoop).
+     */
+    static List<Vec3> loop(Vec3 center, Vec3[] basis, double radius, int points, double phase, double wobble, int lobes) {
+        List<Vec3> pts = new java.util.ArrayList<>(points + 1);
+        for (int i = 0; i <= points; i++) {
+            double a = phase + 2 * Math.PI * i / points;
+            double rr = radius + wobble * Math.sin(lobes * a - phase * 2);
+            pts.add(center.add(basis[0].scale(Math.cos(a) * rr)).add(basis[1].scale(Math.sin(a) * rr)));
+        }
+        return pts;
     }
 
     /** Water gathering into the shape as it forms (negative speed: drawn inward). */
@@ -97,7 +131,7 @@ public final class WaterWardVfx {
         float r = (float) clampR(radius);
         return VfxSpec.builder()
                 .emitter(drop(VfxSpec.Emitter.sphere(center, r * 1.2f), WaterVfx.ramp(phase))
-                        .count(n(30)).speed(-0.08f).scale(0.6f).lifetime(12))
+                        .count(n(30)).speed(-0.08f).scale(px(0.6f)).lifetime(12))
                 .build();
     }
 
@@ -106,9 +140,9 @@ public final class WaterWardVfx {
         Vec3 n = unit(normal, new Vec3(0, 1, 0));
         VfxRamp ramp = WaterVfx.ramp(phase);
         return VfxSpec.builder()
-                .emitter(drop(VfxSpec.Emitter.cone(at, n, 50f), ramp).count(n(22)).speed(0.3f).scale(0.5f).lifetime(14))
-                .emitter(drop(VfxSpec.Emitter.ring(at, n, 0.45f), ramp).count(n(16)).speed(0.14f).scale(0.55f).lifetime(12))
-                .emitter(drop(VfxSpec.Emitter.sphere(at, 0.2f), ramp).count(n(12)).speed(0.1f).scale(0.6f).lifetime(14))
+                .emitter(drop(VfxSpec.Emitter.cone(at, n, 50f), ramp).count(n(22)).speed(0.3f).scale(px(0.5f)).lifetime(14))
+                .emitter(drop(VfxSpec.Emitter.ring(at, n, 0.45f), ramp).count(n(16)).speed(0.14f).scale(px(0.55f)).lifetime(12))
+                .emitter(drop(VfxSpec.Emitter.sphere(at, 0.2f), ramp).count(n(12)).speed(0.1f).scale(px(0.6f)).lifetime(14))
                 .build();
     }
 
@@ -116,11 +150,11 @@ public final class WaterWardVfx {
     public static VfxSpec douse(Vec3 at) {
         return VfxSpec.builder()
                 .emitter(drop(VfxSpec.Emitter.sphere(at, 0.4f), VfxRamp.VAPOR)
-                        .count(n(24)).speed(0.06f).scale(1.3f).lifetime(30).turbulence(0.08f))
+                        .count(n(24)).speed(0.06f).scale(px(1.3f)).lifetime(30).turbulence(0.08f))
                 .emitter(drop(VfxSpec.Emitter.cone(at, new Vec3(0, 1, 0), 30f), VfxRamp.VAPOR)
-                        .count(n(12)).speed(0.12f).scale(1.0f).lifetime(26).turbulence(0.06f))
+                        .count(n(12)).speed(0.12f).scale(px(1.0f)).lifetime(26).turbulence(0.06f))
                 .emitter(drop(VfxSpec.Emitter.sphere(at, 0.25f), VfxRamp.WATER)
-                        .count(n(10)).speed(0.12f).scale(0.5f).lifetime(12))
+                        .count(n(10)).speed(0.12f).scale(px(0.5f)).lifetime(12))
                 .build();
     }
 
@@ -129,9 +163,9 @@ public final class WaterWardVfx {
         float r = (float) clampR(radius);
         VfxRamp ramp = WaterVfx.ramp(phase);
         return VfxSpec.builder()
-                .emitter(drop(VfxSpec.Emitter.sphere(center, r), ramp).count(n(34)).speed(0.04f).scale(0.6f).lifetime(18))
+                .emitter(drop(VfxSpec.Emitter.sphere(center, r), ramp).count(n(34)).speed(0.04f).scale(px(0.6f)).lifetime(18))
                 .emitter(drop(VfxSpec.Emitter.cone(center, new Vec3(0, -1, 0), 40f), ramp)
-                        .count(n(18)).speed(0.15f).scale(0.5f).lifetime(18))
+                        .count(n(18)).speed(0.15f).scale(px(0.5f)).lifetime(18))
                 .build();
     }
 
@@ -147,7 +181,7 @@ public final class WaterWardVfx {
             if (emitters >= VfxSpec.MAX_EMITTERS - 6) break;
             Vec3 c = Vec3.atCenterOf(p);
             b.emitter(drop(VfxSpec.Emitter.sphere(c, 0.55f), VfxRamp.ICE)
-                    .count(n(10)).speed(0.05f).scale(0.5f).lifetime(22).emissive(0.35f));
+                    .count(n(10)).speed(0.05f).scale(px(0.5f)).lifetime(22).emissive(0.35f));
             emitters++;
         }
         if (!blocks.isEmpty()) {
@@ -158,13 +192,13 @@ public final class WaterWardVfx {
             Vec3 mid = bottom.add(top).scale(0.5);
             // Water sheeting up the wall, then the cold mist and splinters off its face.
             b.emitter(drop(VfxSpec.Emitter.line(bottom, new Vec3(bottom.x, top.y, bottom.z)).radius(0.5f), VfxRamp.WATER)
-                    .count(n(24)).speed(0.1f).scale(0.6f).lifetime(10));
+                    .count(n(24)).speed(0.1f).scale(px(0.6f)).lifetime(10));
             b.emitter(drop(VfxSpec.Emitter.line(new Vec3(top.x, bottom.y, top.z), top).radius(0.5f), VfxRamp.WATER)
-                    .count(n(24)).speed(0.1f).scale(0.6f).lifetime(10));
+                    .count(n(24)).speed(0.1f).scale(px(0.6f)).lifetime(10));
             b.emitter(drop(VfxSpec.Emitter.cone(mid, f, 60f), VfxRamp.ICE)
-                    .count(n(26)).speed(0.25f).scale(0.4f).lifetime(16).emissive(0.3f));
+                    .count(n(26)).speed(0.25f).scale(px(0.4f)).lifetime(16).emissive(0.3f));
             b.emitter(drop(VfxSpec.Emitter.sphere(mid, 1.6f), VfxRamp.VAPOR)
-                    .count(n(20)).speed(0.02f).scale(1.3f).lifetime(34).turbulence(0.06f));
+                    .count(n(20)).speed(0.02f).scale(px(1.3f)).lifetime(34).turbulence(0.06f));
             b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(bottom, top, 0.3, 6), 0.6f, 10, VfxRamp.ICE, 1.3f));
         }
         return b.build();
@@ -180,6 +214,15 @@ public final class WaterWardVfx {
     private static VfxSpec.Emitter.Builder drop(VfxSpec.Emitter.Builder b, VfxRamp ramp) {
         return b.sprite(WaterVfx.SPRITE).ramp(ramp).emissive(0f).turbulence(0.02f);
     }
+
+    /**
+     * The droplet sprite's quad is 0.22 x scale blocks ({@code WaterDropParticle}), so the sizes
+     * written in this class (tuned as fractions of a drop) are multiplied up to read at fighting
+     * distance - a lash or a ward must be visible from ten blocks, not only up close.
+     */
+    private static final float DROP_SCALE = 2.6f;
+
+    private static float px(float scale) { return Math.max(0f, Math.min(64f, scale * DROP_SCALE)); }
 
     private static int n(float count) {
         return Math.max(1, Math.min(WaterVfx.MAX_BASE_COUNT, Math.round(count)));

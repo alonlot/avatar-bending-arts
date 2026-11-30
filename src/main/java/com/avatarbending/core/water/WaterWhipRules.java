@@ -65,10 +65,13 @@ public final class WaterWhipRules {
         return bow(length) * Math.sin(Math.PI * t) * (1.0 - 0.35 * t) / BELLY_PEAK;
     }
 
-    /** Upward offset at {@code f}: the whip lifts through the middle of its length (a fifth of the bow). */
+    /**
+     * Upward offset at {@code f}: the whip lifts through the middle of its length and rolls in an
+     * S toward the tip (the wave travelling down a cracking whip) - zero at both ends.
+     */
     public static double lift(double f, double length) {
         double t = clamp01(f);
-        return 0.2 * bow(length) * Math.sin(Math.PI * t);
+        return bow(length) * (0.35 * Math.sin(Math.PI * t) + 0.3 * Math.sin(2 * Math.PI * t) * (1.0 - t));
     }
 
     /** Share of the whip, from the palm, that stays liquid on the partial ice whip. */

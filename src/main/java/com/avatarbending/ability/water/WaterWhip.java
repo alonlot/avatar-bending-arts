@@ -71,11 +71,19 @@ public final class WaterWhip extends WaterAbility {
 
     @Override
     protected void run(AbilityContext ctx, WaterCast.Power power) {
-        switch (variant()) {
-            case PRIMARY -> lash(ctx, power);
-            case MODIFIER -> iceWhip(ctx, power);
-            case SHIFT -> kick(ctx, power);
-        }
+        ServerPlayer player = ctx.player();
+        ServerLevel level = player.serverLevel();
+        // The draw swells as the arm winds; the whip itself lands on the clip's strike beat.
+        WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
+        // Spec 7: the freeze is audible on every R press.
+        if (variant() == AbilityVariant.MODIFIER) WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.8f);
+        WaterStrikes.onStrike(player, id(), () -> {
+            switch (variant()) {
+                case PRIMARY -> lash(ctx, power);
+                case MODIFIER -> iceWhip(ctx, power);
+                case SHIFT -> kick(ctx, power);
+            }
+        });
     }
 
     /** The lead palm (right hand), a little below and beside the eye. */
@@ -105,7 +113,6 @@ public final class WaterWhip extends WaterAbility {
         WaterMassConstruct held = WaterConstructs.heldMass(player);
         float heft = power.scale() * (1f + 0.5f * c) * (held != null ? Math.max(1f, held.size()) : 1f);
         double reach = WaterWhipRules.reach(c);
-        WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
 
         LivingEntity target = Targeting.raycastEntity(player, reach, e -> lashable(player, e));
         BlockHitResult block = null;
@@ -168,9 +175,6 @@ public final class WaterWhip extends WaterAbility {
     private static void iceWhip(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
-        // Spec 7: the freeze is audible on every R press.
-        WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.8f);
         LivingEntity target = Targeting.raycastEntity(player, WaterWhipRules.ICE_REACH, e -> lashable(player, e));
         Vec3 tip = target != null ? target.position().add(0, target.getBbHeight() * 0.5, 0)
                 : Targeting.lookPoint(player, WaterWhipRules.ICE_REACH);
@@ -198,7 +202,6 @@ public final class WaterWhip extends WaterAbility {
     private static void kick(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.6f);
         Vec3 look = player.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0, look.z);
         if (flat.lengthSqr() < 1e-6) flat = Vec3.directionFromRotation(0, player.getYRot());

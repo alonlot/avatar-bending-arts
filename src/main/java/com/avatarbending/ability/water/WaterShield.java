@@ -72,11 +72,19 @@ public final class WaterShield extends WaterAbility {
 
     @Override
     protected void run(AbilityContext ctx, WaterCast.Power power) {
-        switch (variant()) {
-            case PRIMARY -> disc(ctx, power);
-            case MODIFIER -> iceWall(ctx, power);
-            case SHIFT -> sphere(ctx, power);
-        }
+        ServerPlayer player = ctx.player();
+        ServerLevel level = player.serverLevel();
+        WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
+        // Spec 7: the freeze is audible on every R press.
+        if (variant() == AbilityVariant.MODIFIER) WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 1f);
+        // The ward rises (or the wall sets) on the Ward-off's strike beat, not before the arm moves.
+        WaterStrikes.onStrike(player, id(), () -> {
+            switch (variant()) {
+                case PRIMARY -> disc(ctx, power);
+                case MODIFIER -> iceWall(ctx, power);
+                case SHIFT -> sphere(ctx, power);
+            }
+        });
     }
 
     private static void disc(AbilityContext ctx, WaterCast.Power power) {
@@ -88,7 +96,7 @@ public final class WaterShield extends WaterAbility {
         WaterWardConstruct disc = WaterConstruct.spawnFor(level, WaterEntities.WATER_WARD.get(), player,
                 ctx.abilityId(), at, ShieldMath.discLifeTicks(compression), WaterPhase.LIQUID, power.scale());
         disc.setup(WaterWardConstruct.Kind.DISC, compression, 1);
-        WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.6f + 0.3f * compression);
+        WaterSoundCues.playFamily(level, at, FAMILY, "release", 0.6f + 0.3f * compression);
         ctx.vfx().play(WaterWardVfx.forming(at, disc.radius(), WaterPhase.LIQUID));
     }
 
@@ -100,7 +108,7 @@ public final class WaterShield extends WaterAbility {
         WaterWardConstruct sphere = WaterConstruct.spawnFor(level, WaterEntities.WATER_WARD.get(), player,
                 ctx.abilityId(), at, ShieldMath.SPHERE_LIFE, WaterPhase.LIQUID, power.scale());
         sphere.setup(WaterWardConstruct.Kind.SPHERE, 1f, 1);
-        WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.9f);
+        WaterSoundCues.playFamily(level, at, FAMILY, "release", 0.9f);
         ctx.vfx().play(WaterWardVfx.forming(at, ShieldMath.SPHERE_RADIUS, WaterPhase.LIQUID));
     }
 
@@ -114,8 +122,7 @@ public final class WaterShield extends WaterAbility {
     private static void iceWall(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        // Spec 7: the freeze is audible on every R press.
-        WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 1f);
+        WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.7f); // the set
         Direction facing = Direction.fromYRot(player.getYRot());
         BlockPos base = null;
         // "Freeze IT": a standing disc drops and sets into the wall where it stands, one step out
