@@ -115,5 +115,20 @@ look like A-frames; that is a rig limit, not fixable in clips.
 - Generator: should flag a chain's loop clip built without loop=True (two agents hit it).
 - Sub-agent poses between keys can dip a foot about 1-1.4 px below ground (Sun Warrior release
   start, Blazing release at 0.8 s); every key pose is grounded.
-- The dragons of the Ran and Shaw rite have NOT been seen rendered (the recorder covers
-  abilities only); the rite is proven by GameTests, not by an image.
+- (resolved) The Ran and Shaw rite now has a recorder scene: `scene:ran_shaw`
+  (showcase/FireScenes + one-line hooks in ShowcaseRoster, ShowcaseStage, ShowcaseDirector). Run it
+  with SHOWCASE_CAMERA="10,7,-12,0,2.5,0,70" for a wide view. See the judgement below.
+
+### Ran and Shaw rite, recorded (2026-11-30 19:55-20:05; evidence/fire/ran_shaw_rite*.jpg)
+Take 1 found a REAL BUG that the GameTests missed: the rite never started, because
+`Inventory.contains(ItemStack)` also compares NBT and a carried Eternal Flame always has a
+Temperature tag once it has ticked (GameTest players never tick). Fixed (check by item), and the
+GameTest flame now carries the tag. Take 2: the dragons flew the choreography, but the body followed
+52 ticks of path, so each was a 40-block ribbon. Fixed: body segments spaced by distance (26 x 0.45
+blocks). Take 3: a caterpillar look (body as thick as the head, eyes on every face). Fixed: a thinner
+tapering body, a 2x head with side eyes, brow ridges, swept horns, mane and whiskers.
+Judgement on take 4: two long serpentine Eastern dragons, red Ran and blue Shaw, rise, circle and
+weave around the offerer, then coil in close and wrap them in a spiral of many-coloured fire, then
+leave; reads as the rite. Weak: the box-built body shows dense scale noise up close; the coil during
+the breath bunches the body near the offerer; in the arena they rise through the floor (in the
+ruins they rise from the caves); no wing-like silhouette details beyond fins (true to the show).

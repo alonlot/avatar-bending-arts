@@ -212,7 +212,9 @@ public final class ShowcaseDirector {
                 quiet = busy(mc) ? 0 : quiet + 1;
                 // NPC/Avatar lane scenes run a fixed length: an NPC fight is quiet between casts.
                 if (take.profile().startsWith(com.avatarbending.showcase.NpcScenes.PREFIX)) {
-                    if (since >= com.avatarbending.showcase.NpcScenes.SCENE_TICKS) endTake(take);
+                    int length = com.avatarbending.showcase.FireScenes.owns(take.profile()) // fire lane: the whole rite
+                            ? com.avatarbending.showcase.FireScenes.SCENE_TICKS : com.avatarbending.showcase.NpcScenes.SCENE_TICKS;
+                    if (since >= length) endTake(take);
                 } else if ((since >= MIN_FOLLOW && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
             }
             default -> { }
