@@ -322,6 +322,136 @@ public final class AirVfx {
         return dustSwirl(b, new Vec3(0, 0.1, 0), 1.2f, 1).build();
     }
 
+    // ------------------------------------------------------------------ Air Shield family (4B Task 11)
+    // Composed from the vocabulary only; the base looks above are not touched here.
+
+    /**
+     * The air shield, ANCHORED to the bender (offsets from the feet) and re-aimed with update(): a
+     * dome of wind - four swirl rings stacked from the ground up, each narrower than the one below
+     * (a hemisphere of radius {@code radius}, not a column) - wisps drifting over its surface, grit
+     * dragged round the feet, and in front of the bender, across {@code facing}, a vertical disc of
+     * wind streaks: the travelling circular parry that turns attacks aside. Per tick: 1-2 each.
+     */
+    public static VfxSpec shieldDome(float radius, Vec3 facing, float power) {
+        float r = Math.max(0.8f, Math.min(4f, radius));
+        float p = clamp(power);
+        Vec3 f = flat(facing);
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (double s : SHIELD_DOME_RINGS) {
+            float ringR = (float) Math.max(0.35, r * Math.sqrt(1.0 - s * s));
+            swirlRing(b, new Vec3(0, 0.1 + r * s, 0), ringR, s < 0.9 && p > 0.5f ? 2 : 1, 14);
+        }
+        b.emitter(VfxSpec.Emitter.ring(f.scale(r * 0.8).add(0, 1.0, 0), f, r * 0.5f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
+                .count(2).speed(0.10f).scale(0.9f + 0.3f * p).lifetime(8));
+        b.emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.1, 0), r).sprite(WISP).ramp(VfxRamp.AIR)
+                .count(1).speed(0.02f).scale(0.9f).lifetime(14));
+        return dustSwirl(b, new Vec3(0, 0.1, 0), r, 1).build();
+    }
+
+    /** Heights (as a fraction of the radius) of the shield dome's swirl rings; sin of each ring's elevation. */
+    private static final double[] SHIELD_DOME_RINGS = {0.08, 0.45, 0.75, 0.95};
+
+    /**
+     * Air Shield's release, one-shot, cast-moment: the forearm sweeping across the centreline throws
+     * a breath of wind sideways across the front ({@code facing} turned left), a ring of vortex arcs
+     * opens round the chest, and the stepping-round feet drag grit in a circle.
+     */
+    public static VfxSpec shieldRaise(Vec3 hand, Vec3 facing, Vec3 feet, float power) {
+        float p = clamp(power);
+        Vec3 f = flat(facing);
+        Vec3 across = new Vec3(f.z, 0, -f.x); // the sweep: right to left across the body
+        VfxSpec.Builder b = puffLook(VfxSpec.builder(), hand, across.add(f.scale(0.5)), Math.max(0.5f, p));
+        swirlRing(b, feet.add(0, 1.1, 0), 0.9f + 0.4f * p, 8 + Math.round(4f * p), 12);
+        swirlRing(b, feet.add(0, 0.5, 0), 1.2f + 0.5f * p, 6, 12);
+        return dustSwirl(b, feet, 1.4f + 0.6f * p, 10).build();
+    }
+
+    /**
+     * An attack turned aside by the shield or the cocoon, one-shot at the contact point: streaks
+     * flung along {@code outward}, a tight twist of vortex arcs where it was caught, and a puff.
+     */
+    public static VfxSpec shieldDeflect(Vec3 at, Vec3 outward, float power) {
+        float p = clamp(power);
+        Vec3 d = safe(outward);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.cone(at, d, 35f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.15f)
+                        .count(8 + Math.round(6f * p)).speed(0.45f + 0.2f * p).scale(0.9f + 0.3f * p).lifetime(8))
+                .emitter(VfxSpec.Emitter.sphere(at, 0.3f).sprite(POOF).count(2).speed(0.04f).lifetime(8));
+        swirlRing(b, at, 0.45f, 5, 8);
+        return puffLook(b, at, d, Math.max(0.4f, p)).build();
+    }
+
+    /**
+     * Stunning stance, ANCHORED to the bender: the coiled stance - a low ring of vortex arcs round
+     * the knees and a tighter one at the hands. Per tick: 1 each.
+     */
+    public static VfxSpec stanceGuard() {
+        VfxSpec.Builder b = swirlRing(VfxSpec.builder(), new Vec3(0, 0.5, 0), 1.0f, 1, 12);
+        return swirlRing(b, new Vec3(0, 1.2, 0), 0.6f, 1, 10).build();
+    }
+
+    /**
+     * Stunning stance's release, one-shot, cast-moment (also its return blast): the rooted double
+     * palm - a breath off both palms along {@code dir}, a ring of streaks pushed out round the waist
+     * and grit stamped out from the planted feet.
+     */
+    public static VfxSpec stanceRelease(Vec3 palm, Vec3 dir, Vec3 feet, float power) {
+        float p = Math.max(0.5f, clamp(power));
+        VfxSpec.Builder b = puffLook(VfxSpec.builder(), palm, dir, p);
+        b.emitter(VfxSpec.Emitter.ring(feet.add(0, 1.0, 0), UP, 0.6f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
+                .count(10).speed(0.30f).scale(0.9f).lifetime(8));
+        return dustSwirl(b, feet, 1.6f, 12).build();
+    }
+
+    /**
+     * The air cocoon, ANCHORED to the bender: a full sphere of wind round the body (centre at the
+     * waist) - five swirl rings from below the feet to above the head, the widest at the equator, all
+     * spinning fast, and wisps drawn inward as it tightens. Per tick: 1-2 each.
+     */
+    public static VfxSpec cocoonWrap(float radius) {
+        float r = Math.max(0.8f, Math.min(3f, radius));
+        Vec3 c = new Vec3(0, 0.9, 0);
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (double s : COCOON_RINGS) {
+            float ringR = (float) Math.max(0.3, r * Math.sqrt(1.0 - s * s));
+            swirlRing(b, c.add(0, r * s, 0), ringR, Math.abs(s) < 0.5 ? 2 : 1, 10);
+        }
+        return b.emitter(VfxSpec.Emitter.sphere(c, r + 0.2f).sprite(WISP).ramp(VfxRamp.AIR)
+                .count(2).speed(-0.06f).scale(0.8f).lifetime(10)).build();
+    }
+
+    /** Heights (as a fraction of the radius) of the cocoon's swirl rings, below and above its centre. */
+    private static final double[] COCOON_RINGS = {-0.8, -0.4, 0.0, 0.4, 0.8};
+
+    /** The cocoon's release, one-shot, cast-moment: the arms wrapping inward - wisps drawn to the chest, a tight orbit. */
+    public static VfxSpec cocoonGather(Vec3 chest, Vec3 feet) {
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(chest, 1.2f).sprite(WISP).ramp(VfxRamp.AIR)
+                        .count(14).speed(-0.08f).scale(0.8f).lifetime(12));
+        swirlRing(b, chest, 0.7f, 8, 12);
+        return dustSwirl(b, feet, 1.2f, 8).build();
+    }
+
+    /**
+     * The cocoon flinging open, one-shot at {@code centre}: the wrapped wind blasted outward in every
+     * direction - a sphere of streaks, a ground ring of streaks and wisps, a burst and a dust ring.
+     */
+    public static VfxSpec cocoonFling(Vec3 centre, float radius) {
+        float r = Math.max(0.8f, Math.min(4f, radius));
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(centre, 0.6f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(28).speed(0.55f + 0.1f * r).scale(1.1f).lifetime(10))
+                .emitter(VfxSpec.Emitter.ring(centre.add(0, -0.8, 0), UP, 0.8f).sprite(WISP).ramp(VfxRamp.AIR)
+                        .count(16).speed(0.30f).scale(1.2f).lifetime(14));
+        burst(b, centre, 1f);
+        return dustSwirl(b, centre.add(0, -0.8, 0), r, 16).build();
+    }
+
+    private static Vec3 flat(Vec3 v) {
+        Vec3 h = new Vec3(v.x, 0, v.z);
+        return h.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : h.normalize();
+    }
+
     /** Renews a long sustained effect before the client's 10-second idle expiry (VfxHandle contract). */
     public static void keepAlive(VfxHandle handle, VfxSpec spec, int age) {
         if (handle != null && !handle.isStopped() && age > 0 && age % 100 == 0) handle.update(spec);
