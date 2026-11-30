@@ -81,6 +81,14 @@ Written by each settlement script to `docs/superpowers/sdd/water-world/npc_point
   straight pillars, chamber reads as a brown cave -> pass 2. Raided: tents read as stepped mounds,
   grey igloos, stray-block noise -> pass 2. Rebuilt: reads as a European castle (merlons, square
   towers) -> redo in Water Tribe language, pass 2.
+- ww-villages pass 2 (ad4db89), ACCEPTED: rebuilt now a white/blue ice town with round spired
+  towers, curved smooth-topped wall, bone-ribbed arched gates, domes and vaulted halls, readable
+  plaza emblem (weak: heavy blue bands on towers, lumpy small domes). Raided: steep hide cones with
+  skirt bands and crossed poles, white igloos, clutter removed (weak: chunky stair texture).
+  Banyan: domed irregular crown with emergent masses, tapered leaning mixed-bark prop roots (weak:
+  chamber upper part still solid wood). Swamp: five huts got woven root cone roofs.
+  Sizes: raided 64x24x64, rebuilt 80x28x80, swamp 72x30x72, banyan 96x52x96, prison 27x14x21;
+  Southern start_height -4.
 
 ## RESUME POINT
 Agents running: Tasks 3-5 (main tree), Tasks 6-7 (ww-mech2), city (ww-city), villages
