@@ -1,6 +1,7 @@
 package com.avatarbending.gametest.air;
 
 import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.air.AirChannels;
 import com.avatarbending.ability.air.AirTechnique;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
@@ -51,12 +52,9 @@ public final class AirAbilityTestSupport {
         return AirTechnique.withFixedRoll(0.5f, () -> AbilityGameTestSupport.cast(player, state, id, charge));
     }
 
-    /**
-     * Runs the per-tick channel logic {@code n} times, as PlayerTickEvent would. Plan 4B Task 6 adds
-     * the channel tick and replaces this body with the loop.
-     */
+    /** Runs the per-tick channel logic {@code n} times, as PlayerTickEvent would (plan deviation 16). */
     public static void tickChannels(ServerPlayer player, BenderState state, int n) {
-        throw new UnsupportedOperationException("Plan 4B Task 6: AirChannels.tickPlayer");
+        for (int i = 0; i < n; i++) AirChannels.tickPlayer(player, state);
     }
 
     /** Constructs of {@code type} owned by {@code owner} near this test's volume. */
