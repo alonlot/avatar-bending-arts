@@ -3,6 +3,7 @@ build/
 run/
 run-data/
 run-gametest/
+run-showcase/
 .idea/
 *.iml
 eclipse/
@@ -12,3 +13,6 @@ logs/
 # Structure viewer: regenerated asset cache and renders (export_assets.py output)
 .claude/skills/rendering-minecraft-structures/textured/build/
 __pycache__/
+
+# Agent git worktrees (local working copies of other branches)
+.claude/worktrees/

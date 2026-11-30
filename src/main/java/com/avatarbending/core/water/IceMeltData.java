@@ -29,7 +29,7 @@ public final class IceMeltData extends SavedData {
         ListTag list = tag.getList("Entries", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag e = list.getCompound(i);
-            data.queue.schedule(e.getLong("Pos"), e.getLong("Due"), e.getBoolean("Water"));
+            data.queue.schedule(e.getLong("Pos"), e.getLong("Due"), e.getBoolean("Water"), e.getBoolean("Packed"));
         }
         return data;
     }
@@ -42,6 +42,7 @@ public final class IceMeltData extends SavedData {
             e.putLong("Pos", entry.pos());
             e.putLong("Due", entry.dueTick());
             e.putBoolean("Water", entry.revertToWater());
+            if (entry.packed()) e.putBoolean("Packed", true);
             list.add(e);
         }
         tag.put("Entries", list);
@@ -49,7 +50,12 @@ public final class IceMeltData extends SavedData {
     }
 
     public void schedule(BlockPos pos, long dueTick, boolean revertToWater) {
-        queue.schedule(pos.asLong(), dueTick, revertToWater);
+        schedule(pos, dueTick, revertToWater, false);
+    }
+
+    /** @param packed the placed block is packed ice (else plain ice); only that exact block melts */
+    public void schedule(BlockPos pos, long dueTick, boolean revertToWater, boolean packed) {
+        queue.schedule(pos.asLong(), dueTick, revertToWater, packed);
         setDirty();
     }
 
@@ -66,4 +72,10 @@ public final class IceMeltData extends SavedData {
     }
 
     public MeltQueue queue() { return queue; }
+
+    /** Drops every scheduled melt (GameTest hygiene: batches share one level). */
+    public void clear() {
+        if (queue.size() > 0) setDirty();
+        queue.clear();
+    }
 }

@@ -2,11 +2,12 @@
 # Fire generations: 44 cues / 373 credits, 0 retries. The audio it produced lives in
 # src/main/resources/assets/avatarbending/sounds/fire/ and the manifest it wrote is
 # build_scripts/fire_sounds_manifest.json (also the test oracle for FireSoundAssetsTest).
-# This script reads the ElevenLabs key from a file outside the repo and never prints or stores it.
+# This script reads the ElevenLabs key from the ELEVENLABS_API_KEY environment variable and never
+# prints or stores it (see read_key for the cloud proxy case).
 """Generate the Avatar: Bending Arts fire-ability sound effects through the ElevenLabs SFX API.
 
-Staging only: nothing here touches a git worktree. Reads the API key from
-C:\\Users\\alonl\\eleven_key.txt (never printed, never written anywhere), writes MP3s to a scratch
+Staging only: nothing here touches a git worktree. Reads the API key from the environment variable
+ELEVENLABS_API_KEY (never printed, never written anywhere), writes MP3s to a scratch
 directory, converts each to mono 44.1 kHz OGG Vorbis with ffmpeg, then verifies every file with
 ffprobe and writes manifest.json.
 
@@ -25,7 +26,10 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-KEY_FILE = r"C:\Users\alonl\eleven_key.txt"
+KEY_ENV = "ELEVENLABS_API_KEY"
+# In a cloud session whose network proxy injects the key header for api.elevenlabs.io, set
+# ELEVENLABS_KEY_VIA_PROXY=1 instead: a placeholder is sent and the proxy replaces it.
+PROXY_ENV = "ELEVENLABS_KEY_VIA_PROXY"
 API = "https://api.elevenlabs.io/v1/sound-generation"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(HERE, "sounds")
@@ -210,8 +214,12 @@ CUES = {
 
 
 def read_key():
-    with open(KEY_FILE, encoding="utf-8") as fh:
-        return fh.read().strip()
+    key = os.environ.get(KEY_ENV, "").strip()
+    if key:
+        return key
+    if os.environ.get(PROXY_ENV) == "1":
+        return "proxy-injected"
+    sys.exit(f"{KEY_ENV} is not set (or set {PROXY_ENV}=1 where a proxy injects the key). Nothing was requested.")
 
 
 def request_mp3(key, spec, with_loop):

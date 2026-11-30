@@ -14,6 +14,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -192,6 +194,9 @@ public class EarthWorldEditGameTests {
         h.assertTrue(raised[0] == 0 && results.get(2) == EarthEditSession.Outcome.VETOED,
                 "a raise with one vetoed cell must report VETOED and 0, got " + raised[0] + " " + results.get(2));
         assertColumn(h, 10, 10, LAYERS, "after the vetoed raise rolled back");
+        h.assertTrue(EarthEditJournal.get(level).entries(actor.getUUID()) == 0,
+                "a vetoed edit must leave nothing in the journal, found "
+                        + EarthEditJournal.get(level).entries(actor.getUUID()));
         h.assertTrue(EarthTestSupport.at(h, 10, 5, 10).isAir() && EarthTestSupport.at(h, 10, 6, 10).isAir(),
                 "no raised block may survive a rollback");
         h.succeed();
@@ -307,6 +312,222 @@ public class EarthWorldEditGameTests {
         h.assertTrue(placed.size() == 1 && placed.get(0).is(Blocks.GRANITE),
                 "the event must see the granite that was placed, got " + placed);
         h.assertTrue(against.get(0).is(Blocks.DIRT), "placedAgainst must be the block behind the UP face, got " + against);
+        h.succeed();
+    }
+
+    // ---- 3B Task 2 fix round (review majors M1-M4) ----
+
+    private static int journalled(ServerLevel level, ServerPlayer actor) {
+        return EarthEditJournal.get(level).entries(actor.getUUID());
+    }
+
+    // M1: blocks that break BECAUSE of an edit (a torch on the taken stone, both halves of tall
+    // grass on the taken dirt) are journalled with it, so undo puts them back exactly.
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit", timeoutTicks = 60)
+    public static void earthEditJournalsDependentsAndUndoRestoresThem(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        h.setBlock(6, 5, 6, Blocks.TORCH);
+        h.setBlock(8, 4, 6, Blocks.DIRT);
+        h.setBlock(8, 5, 6, Blocks.TALL_GRASS.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
+        h.setBlock(8, 6, 6, Blocks.TALL_GRASS.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
+        ServerLevel level = h.getLevel();
+        ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
+        try (EarthEditSession s = EarthWorldEdit.begin(level, actor, "avatarbending:earth_fists", 16)) {
+            h.assertTrue(s.take(h.absolutePos(new BlockPos(6, 4, 6)), Direction.UP).outcome()
+                    == EarthEditSession.Outcome.EDITED, "take the stone under the torch");
+            h.assertTrue(s.take(h.absolutePos(new BlockPos(8, 4, 6)), Direction.UP).outcome()
+                    == EarthEditSession.Outcome.EDITED, "take the dirt under the tall grass");
+        }
+        h.assertTrue(EarthTestSupport.at(h, 6, 5, 6).isAir(), "the torch must fall with its support");
+        h.assertTrue(EarthTestSupport.at(h, 8, 5, 6).isAir() && EarthTestSupport.at(h, 8, 6, 6).isAir(),
+                "both halves of the tall grass must go with the dirt");
+        int entries = journalled(level, actor);
+        h.assertTrue(entries == 5, "2 taken blocks + torch + 2 grass halves must be journalled, got " + entries);
+        int undone = EarthEditJournal.get(level).undo(level, actor.getUUID(), 1);
+        h.assertTrue(undone == 5, "undo must restore all 5 cells, restored " + undone);
+        h.assertTrue(EarthTestSupport.at(h, 6, 4, 6).is(Blocks.STONE) && EarthTestSupport.at(h, 6, 5, 6).is(Blocks.TORCH),
+                "undo must put the stone AND the torch back");
+        h.assertTrue(EarthTestSupport.at(h, 8, 4, 6).is(Blocks.DIRT)
+                        && EarthTestSupport.at(h, 8, 5, 6).is(Blocks.TALL_GRASS)
+                        && EarthTestSupport.at(h, 8, 6, 6).is(Blocks.TALL_GRASS),
+                "undo must put the dirt and both grass halves back");
+        h.runAtTickTime(20, () -> {
+            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "no item may drop, found " + EarthTestSupport.itemEntities(h));
+            h.assertTrue(EarthTestSupport.at(h, 6, 5, 6).is(Blocks.TORCH)
+                    && EarthTestSupport.at(h, 8, 6, 6).is(Blocks.TALL_GRASS), "restored dependents must stay");
+            h.succeed();
+        });
+    }
+
+    // M3: sugar cane and cactus do not break in the same tick as their ground; vanilla schedules
+    // a tick and drops them a tick later. The edit must take them with the ground, no drops.
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit", timeoutTicks = 80)
+    public static void earthEditNeverDropsScheduledTickDependents(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        h.setBlock(5, 4, 5, Blocks.SAND);
+        h.setBlock(6, 4, 5, Blocks.WATER);
+        h.setBlock(5, 5, 5, Blocks.SUGAR_CANE);
+        h.setBlock(5, 6, 5, Blocks.SUGAR_CANE);
+        h.setBlock(5, 4, 9, Blocks.SAND);
+        h.setBlock(5, 5, 9, Blocks.CACTUS);
+        ServerLevel level = h.getLevel();
+        ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
+        try (EarthEditSession s = EarthWorldEdit.begin(level, actor, "avatarbending:earth_fists", 16)) {
+            h.assertTrue(s.remove(h.absolutePos(new BlockPos(5, 4, 5)), Direction.UP) == EarthEditSession.Outcome.EDITED,
+                    "remove the sand under the cane");
+            h.assertTrue(s.remove(h.absolutePos(new BlockPos(5, 4, 9)), Direction.UP) == EarthEditSession.Outcome.EDITED,
+                    "remove the sand under the cactus");
+        }
+        h.assertTrue(EarthTestSupport.at(h, 5, 5, 5).isAir() && EarthTestSupport.at(h, 5, 6, 5).isAir(),
+                "the whole cane stalk must go in the same tick as its sand");
+        h.assertTrue(EarthTestSupport.at(h, 5, 5, 9).isAir(), "the cactus must go in the same tick as its sand");
+        int entries = journalled(level, actor);
+        h.assertTrue(entries == 5, "2 sand + 2 cane + 1 cactus must be journalled, got " + entries);
+        h.runAtTickTime(40, () -> {
+            h.assertTrue(EarthTestSupport.itemEntities(h) == 0,
+                    "cane and cactus must never drop, found " + EarthTestSupport.itemEntities(h));
+            h.succeed();
+        });
+    }
+
+    // M2: a listener that THROWS in the middle of a multi-block raise must not leave half a
+    // column in the world: everything written so far is rolled back, nothing is journalled.
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit")
+    public static void earthEditRollsBackWhenAWriteThrows(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        layeredColumn(h, 10, 10);
+        ServerLevel level = h.getLevel();
+        ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
+        BlockPos boom = h.absolutePos(new BlockPos(10, 3, 10)); // the LAST move of the raise
+        int[] raised = {-1};
+        EarthEditSession.Outcome[] out = new EarthEditSession.Outcome[1];
+        boolean[] threw = {false};
+        EarthTestSupport.withListener(BlockEvent.EntityPlaceEvent.class, e -> {
+            if (e.getPos().equals(boom)) throw new IllegalStateException("protection plugin crashed (test)");
+        }, () -> {
+            try (EarthEditSession s = EarthWorldEdit.begin(level, actor, "avatarbending:rock_column", 24)) {
+                raised[0] = s.raise(h.absolutePos(new BlockPos(10, 4, 10)), Direction.UP, 2);
+                out[0] = s.lastOutcome();
+            } catch (RuntimeException e) {
+                threw[0] = true;
+            }
+        });
+        h.assertFalse(threw[0], "a failing listener must not escape the edit session");
+        h.assertTrue(raised[0] == 0 && out[0] == EarthEditSession.Outcome.VETOED,
+                "a raise whose write threw must report VETOED and 0, got " + raised[0] + " " + out[0]);
+        assertColumn(h, 10, 10, LAYERS, "after the throwing raise rolled back");
+        h.assertTrue(EarthTestSupport.at(h, 10, 5, 10).isAir() && EarthTestSupport.at(h, 10, 6, 10).isAir(),
+                "no raised block may survive the rollback");
+        h.assertTrue(journalled(level, actor) == 0, "nothing may be journalled, got " + journalled(level, actor));
+        h.succeed();
+    }
+
+    // M4: vetoing a VACATED cell (a break, not a place) rolls the whole raise back; vetoing the
+    // break half of move() undoes its place half; the break event sees the block still there.
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit")
+    public static void earthEditVetoedBreakRollsBackRaiseAndMove(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        layeredColumn(h, 12, 12);
+        h.setBlock(3, 4, 12, Blocks.GRANITE);
+        ServerLevel level = h.getLevel();
+        ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
+        BlockPos vacated = h.absolutePos(new BlockPos(12, 2, 12));
+        BlockPos from = h.absolutePos(new BlockPos(3, 4, 12));
+        BlockPos to = h.absolutePos(new BlockPos(3, 5, 12));
+        List<BlockState> seenState = new ArrayList<>();
+        List<BlockState> seenInWorld = new ArrayList<>();
+        int[] raised = {-1};
+        EarthEditSession.Outcome[] out = new EarthEditSession.Outcome[2];
+        EarthTestSupport.withListener(BlockEvent.BreakEvent.class, e -> {
+            if (e.getPos().equals(vacated)) e.setCanceled(true);
+            if (e.getPos().equals(from)) {
+                seenState.add(e.getState());
+                seenInWorld.add(level.getBlockState(from));
+                e.setCanceled(true);
+            }
+        }, () -> {
+            try (EarthEditSession s = EarthWorldEdit.begin(level, actor, "avatarbending:rock_column", 24)) {
+                raised[0] = s.raise(h.absolutePos(new BlockPos(12, 4, 12)), Direction.UP, 2);
+                out[0] = s.lastOutcome();
+                out[1] = s.move(from, to, Direction.UP);
+            }
+        });
+        h.assertTrue(raised[0] == 0 && out[0] == EarthEditSession.Outcome.VETOED,
+                "a vetoed vacated cell must veto the raise, got " + raised[0] + " " + out[0]);
+        assertColumn(h, 12, 12, LAYERS, "after the vacated-cell veto");
+        h.assertTrue(EarthTestSupport.at(h, 12, 5, 12).isAir() && EarthTestSupport.at(h, 12, 6, 12).isAir(),
+                "no raised block may survive the vacated-cell veto");
+        h.assertTrue(out[1] == EarthEditSession.Outcome.VETOED, "move with a vetoed break: " + out[1]);
+        h.assertTrue(level.getBlockState(from).is(Blocks.GRANITE) && level.getBlockState(to).isAir(),
+                "a vetoed move must leave the granite where it was and nothing at the target");
+        h.assertTrue(seenState.size() == 1 && seenState.get(0).is(Blocks.GRANITE)
+                        && seenInWorld.get(0).is(Blocks.GRANITE),
+                "the break event must see the granite, still in the world, got " + seenState + " / " + seenInWorld);
+        h.assertTrue(journalled(level, actor) == 0, "nothing may be journalled, got " + journalled(level, actor));
+        h.succeed();
+    }
+
+    // M4: the reverting cap counts the writes an edit WOULD make (cap 2, a raise needs 6):
+    // it must degrade before writing instead of overshooting. Cap 1: one take, then degrade.
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit")
+    public static void earthEditRevertingCapCountsTheWritesOfOneEdit(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        layeredColumn(h, 4, 10);
+        ServerLevel level = h.getLevel();
+        ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
+        ServerPlayer other = EarthTestSupport.caster(h, 1.5, 5, 3.5, 0f, 0f);
+        BlockPos a = h.absolutePos(new BlockPos(8, 4, 3));
+        BlockPos b = h.absolutePos(new BlockPos(9, 4, 3));
+        int[] raised = {-1};
+        EarthEditSession.Outcome[] out = new EarthEditSession.Outcome[3];
+        int oldCap = EarthConfig.JOURNAL_CAP_PER_PLAYER.get();
+        try {
+            EarthTestSupport.withWorldEdits(EarthConfig.WorldEditMode.REVERTING, () -> {
+                EarthConfig.JOURNAL_CAP_PER_PLAYER.set(2);
+                try (EarthEditSession s = EarthWorldEdit.begin(level, actor, "avatarbending:rock_column", 24)) {
+                    raised[0] = s.raise(h.absolutePos(new BlockPos(4, 4, 10)), Direction.UP, 2);
+                    out[0] = s.lastOutcome();
+                }
+                EarthConfig.JOURNAL_CAP_PER_PLAYER.set(1);
+                try (EarthEditSession s = EarthWorldEdit.begin(level, other, "avatarbending:earth_fists", 16)) {
+                    out[1] = s.take(a, Direction.UP).outcome();
+                    out[2] = s.take(b, Direction.UP).outcome();
+                }
+            });
+        } finally {
+            EarthConfig.JOURNAL_CAP_PER_PLAYER.set(oldCap);
+        }
+        h.assertTrue(raised[0] == 0 && out[0] == EarthEditSession.Outcome.DEGRADED,
+                "a raise that would pass the live cap must degrade, got " + raised[0] + " " + out[0]);
+        assertColumn(h, 4, 10, LAYERS, "a degraded raise writes nothing");
+        h.assertTrue(out[1] == EarthEditSession.Outcome.EDITED, "first take under cap 1: " + out[1]);
+        h.assertTrue(out[2] == EarthEditSession.Outcome.DEGRADED, "second take at cap 1: " + out[2]);
+        h.assertTrue(level.getBlockState(b).is(Blocks.STONE), "the degraded take leaves the stone");
+        h.succeed();
+    }
+
+    // M4: the per-ability budget is all-or-nothing for a raise; a same-state place is not an edit.
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_world_edit")
+    public static void earthEditBudgetIsAllOrNothingAndNoOpIsRefused(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        layeredColumn(h, 6, 12);
+        ServerLevel level = h.getLevel();
+        ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
+        int raised;
+        EarthEditSession.Outcome raiseOut;
+        EarthEditSession.Outcome noop;
+        try (EarthEditSession s = EarthWorldEdit.begin(level, actor, "avatarbending:earth_test_budget", 3)) {
+            raised = s.raise(h.absolutePos(new BlockPos(6, 4, 12)), Direction.UP, 2);
+            raiseOut = s.lastOutcome();
+        }
+        try (EarthEditSession s = EarthWorldEdit.begin(level, actor, "avatarbending:earth_fists", 4)) {
+            noop = s.place(h.absolutePos(new BlockPos(2, 8, 2)), Blocks.AIR.defaultBlockState(), Direction.UP);
+        }
+        h.assertTrue(raised == 0 && raiseOut == EarthEditSession.Outcome.DEGRADED,
+                "a raise over budget must degrade whole, got " + raised + " " + raiseOut);
+        assertColumn(h, 6, 12, LAYERS, "an over-budget raise writes nothing");
+        h.assertTrue(noop == EarthEditSession.Outcome.REFUSED, "placing air into air is no edit: " + noop);
+        h.assertTrue(journalled(level, actor) == 0, "nothing may be journalled, got " + journalled(level, actor));
         h.succeed();
     }
 }

@@ -1,26 +1,26 @@
 package com.avatarbending.core.water;
 
+import com.avatarbending.ability.water.WaterSources;
 import com.avatarbending.core.water.WaterSourceRules.SourceKind;
 import com.avatarbending.core.water.WaterSourceRules.SourceReport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraftforge.registries.ForgeRegistries;
+import com.avatarbending.ability.water.WaterSources;
 
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Reads the world around a player into a {@link SourceReport} — water spec 2.1 "Water source
@@ -36,7 +36,7 @@ public final class WaterSourceScanner {
     public static final int RESCAN_MOVE_BLOCKS = 2;
     public static final String WATER_SKIN_ID = "avatarbending:water_skin";
 
-    private static final ResourceLocation WATER_SKIN = new ResourceLocation(WATER_SKIN_ID);
+    private static final AtomicLong SCANS = new AtomicLong();
     private static final Map<UUID, Cached> CACHE = new ConcurrentHashMap<>();
 
     private record Cached(long gameTime, ResourceKey<Level> dimension, BlockPos pos, SourceReport report) {}
@@ -44,6 +44,7 @@ public final class WaterSourceScanner {
     private WaterSourceScanner() {}
 
     public static SourceReport scan(ServerPlayer player, int radius) {
+        SCANS.incrementAndGet();
         int r = Math.max(0, Math.min(MAX_RADIUS, radius));
         ServerLevel level = player.serverLevel();
         BlockPos center = player.blockPosition();
@@ -117,14 +118,11 @@ public final class WaterSourceScanner {
         return null;
     }
 
+    /** A water skin is a source only while it holds water: charges > 0 (fix batch I1). */
     private static boolean hasWaterSkin(ServerPlayer player) {
-        var inventory = player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
-            if (!stack.isEmpty() && WATER_SKIN.equals(ForgeRegistries.ITEMS.getKey(stack.getItem()))) {
-                return true;
-            }
-        }
-        return false;
+        return WaterSources.hasChargedSkin(player);
     }
+
+    /** How many full scans have run since start (test seam: one cast must cost one scan). */
+    public static long scanCount() { return SCANS.get(); }
 }
