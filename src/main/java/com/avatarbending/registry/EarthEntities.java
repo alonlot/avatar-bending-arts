@@ -1,9 +1,12 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.entity.earth.LargeEarthCoinEntity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Earth entity types (interfaces.md). STUB created by Plan 3B Task 1 (ruling P-29), registered on
@@ -16,4 +19,9 @@ public final class EarthEntities {
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, AvatarBending.MODID);
 
     private EarthEntities() {}
+
+    /** Plan 3D Task 7 (P-9): the large earth coin - wall section, tower piece, vehicle, thrown shot. */
+    public static final RegistryObject<EntityType<LargeEarthCoinEntity>> LARGE_EARTH_COIN = ENTITIES.register("large_earth_coin",
+            () -> EntityType.Builder.<LargeEarthCoinEntity>of(LargeEarthCoinEntity::new, MobCategory.MISC)
+                    .sized(3.0f, 3.0f).clientTrackingRange(10).updateInterval(2).build("avatarbending:large_earth_coin"));
 }

@@ -92,5 +92,23 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
   stone clog, ivory tile with a green emblem, gold-and-red belt); jennamite reads as jade crystal shards.
   Weak: icons are small in frames at this distance; the belt in first person is a flat sprite.
 
+### M2c — Task 7: the large earth coin (2026-11-30)
+- `LargeEarthCoinEntity` (wall section / tower piece / vehicle / thrown shot, P-9), `LargeEarthCoinItem`,
+  `EarthEntities.LARGE_EARTH_COIN`, `EarthItems.LARGE_EARTH_COIN`, `client.earth.LargeEarthCoinRenderer`
+  + `LargeEarthCoinClient` (own registration class, no shared client setup file).
+- Ruling G-9 (replaces plan Deviation 9): the coin's faces are alpha-cut textured quads over the
+  stepped-disc rim, so the face is round and carries the carved ring, the raised square boss and the
+  hole; the coin is stone (bent from rock), not bronze — cost if wrong: one texture.
+- Bug in the plan's code, found by its own GameTests: `Level.noCollision` counts any entity whose box
+  touches (1e-7 inflation), so a coin flush beside or on another was refused (wall and tower tests red).
+  Fixed with `LargeEarthCoinItem.fits` (box deflated by 1e-4).
+- Tests: `LargeEarthCoinGameTests` (5, batch `earth_large_coin`). Run: 597/598; the one red was
+  water's `bloodbendingServerFlagRefusesEvenAtFullMoon` right after "avatarbending-water-server.toml
+  changed" while the server ran 225 ticks behind: an open finding for lane-water (load flake?), not
+  touched here.
+- Evidence: `m2_large_earth_coin.jpg` (read): three upright stone coins stand as a wall with a Royal
+  Guard visible through a hole; four flat coins stack into a drum-like lookout tower. Weak: the rim
+  steps show at the silhouette; the tower reads as a barrel from the side.
+
 ## RESUME POINT
 M1 merged-ready (READY sent 3b1b9a7). M2a armor art committed. A sub-agent builds Task 4 (nine weapons + EarthEquipmentRules + hook-sword reach) in a worktree. Next: merge its branch, then Task 3 set effects (raised helmet vs fire, Kyoshi counter) on top of its EarthEquipmentRules, fail-first proofs (incl. a missing headgear texture), push, READY. Then Task 5 (war fans, chains, wrist shields), Task 6 rest (bracelet, jennamite, Dai Li kit, tile, belt), Task 7 coin, Task 8 badgermole, Tasks 9-12 gates, Task 13 loot (after lane-earth-world), gear cues into lane-earth's catalog (G-4).

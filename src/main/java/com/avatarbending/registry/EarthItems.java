@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.item.earth.EarthArmorItem;
 import com.avatarbending.item.earth.EarthKitItem;
 import com.avatarbending.item.earth.EarthMeleeWeaponItem;
+import com.avatarbending.item.earth.LargeEarthCoinItem;
 import com.avatarbending.item.earth.MeteoriteBraceletItem;
 import com.avatarbending.item.earth.MeteoriteIngotItem;
 import net.minecraft.world.item.ArmorItem;
@@ -138,6 +139,9 @@ public final class EarthItems {
     /** The Earth Rumble championship belt: a trophy (no cosmetic slot, plan Deviation 7). */
     public static final RegistryObject<Item> EARTH_RUMBLE_BELT = ITEMS.register("earth_rumble_belt",
             () -> new EarthKitItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), "tooltip.avatarbending.earth_rumble_belt"));
+    /** Plan 3D Task 7 (P-9): the large earth coin - placed as a wall, stacked as a tower, ridden, hurled. */
+    public static final RegistryObject<Item> LARGE_EARTH_COIN = ITEMS.register("large_earth_coin",
+            () -> new LargeEarthCoinItem(new Item.Properties().stacksTo(4)));
     public static final RegistryObject<Item> JENNAMITE_CRYSTAL = ITEMS.register("jennamite_crystal",
             () -> new BlockItem(EarthBlocks.JENNAMITE_CRYSTAL.get(), new Item.Properties()));
 }
