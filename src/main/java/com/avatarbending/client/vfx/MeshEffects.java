@@ -235,6 +235,7 @@ public final class MeshEffects {
                     (float) Math.min(mesh.length(), d), mesh.arcDegrees(), mesh.spin(), mesh.lifetimeTicks(),
                     mesh.ramp(), mesh.intensity());
         }
-        MeshPainter.paint(mesh, ax + o.x, ay + o.y, az + o.z, time, i.life(pt), i.fade(pt), i.seed, view, q);
+        MeshPainter.paint(mesh, ax + o.x, ay + o.y, az + o.z, time, i.life(pt), i.fade(pt), i.seed, view, q,
+                !i.sustained);
     }
 }

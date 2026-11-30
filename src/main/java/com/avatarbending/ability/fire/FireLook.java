@@ -49,6 +49,9 @@ public final class FireLook {
     public static VfxSpec.Builder impact(VfxSpec.Builder b, Vec3 point, VfxRamp ramp, float power, boolean heavy) {
         float p = clamp(power);
         b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, point).radius(0.8f + 1.0f * p).lifetime(5).ramp(ramp))
+                // A ball of fire blooming out of the hit (a one-shot orb swells over its life).
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, point).radius(0.45f + 0.55f * p).lifetime(8).ramp(ramp)
+                        .intensity(1.1f))
                 .emitter(VfxSpec.Emitter.sphere(point, 0.15f).count(8 + Math.round(8 * p)).speed(0.07f + 0.05f * p)
                         .scale(1.3f + 0.7f * p).lifetime(14).ramp(ramp))
                 .emitter(VfxSpec.Emitter.sphere(point, 0.1f).sprite(VfxSprite.SPARK.id()).count(8 + Math.round(10 * p))

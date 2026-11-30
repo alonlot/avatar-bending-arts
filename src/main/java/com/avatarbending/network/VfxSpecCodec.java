@@ -144,6 +144,8 @@ public final class VfxSpecCodec {
                 heat.add(new VfxSpec.HeatSource(readVec3(buf), readFinite(buf)));
             }
 
+            // VFX engine parts. A buffer that ends after the heat sources (an older writer) simply has none.
+            if (!buf.isReadable()) return new VfxSpec(emitters, ribbons, heat);
             int meshCount = readCount(buf, VfxSpec.MAX_MESHES, "mesh");
             List<VfxSpec.Mesh> meshes = new ArrayList<>(meshCount);
             for (int i = 0; i < meshCount; i++) {

@@ -37,10 +37,10 @@ class BlazingRingVfxTest {
     @Test
     void everyPartHonoursTheRamp() {
         for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
-            BlazingRingVfx.sweep(FEET, ramp).emitters().forEach(e -> assertEquals(ramp, e.ramp()));
-            BlazingRingVfx.conjure(FEET, ramp).emitters().forEach(e -> assertEquals(ramp, e.ramp()));
-            BlazingRingVfx.suspended(ramp).emitters().forEach(e -> assertEquals(ramp, e.ramp()));
-            BlazingRingVfx.fizzle(FEET, ramp).emitters().forEach(e -> assertEquals(ramp, e.ramp()));
+            FireVfxAssert.followsRamp(BlazingRingVfx.sweep(FEET, ramp), ramp);
+            FireVfxAssert.followsRamp(BlazingRingVfx.conjure(FEET, ramp), ramp);
+            FireVfxAssert.followsRamp(BlazingRingVfx.suspended(ramp), ramp);
+            FireVfxAssert.followsRamp(BlazingRingVfx.fizzle(FEET, ramp), ramp);
         }
     }
 

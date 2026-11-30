@@ -86,17 +86,15 @@ public final class FireBladeVfx {
     }
 
     public static VfxSpec discThrow(Vec3 at, Vec3 forward, VfxRamp ramp) {
-        VfxSpec.Builder b = VfxSpec.builder();
-        FireLook.windup(b, at, ramp, 0.6f);
-        return b
+        VfxSpec.Builder b = VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.cone(at, forward, 25f)
                         .count(10)
                         .speed(0.12f)
                         .scale(0.9f)
                         .lifetime(EMBER_LIFE_TICKS)
                         .ramp(ramp))
-                .heat(at, 0.4f)
-                .build();
+                .heat(at, 0.4f);
+        return FireLook.windup(b, at, ramp, 0.6f).build();
     }
 
     public static VfxSpec discFlight(VfxRamp ramp, float power) {

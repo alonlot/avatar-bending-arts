@@ -1,7 +1,10 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.DecalKind;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
@@ -38,7 +41,14 @@ public final class LegFormsVfx {
     public static VfxSpec somersault(Vec3 feet, Vec3 facing, VfxRamp ramp) {
         Vec3 from = feet.add(facing.scale(-0.8)).add(0, 0.3, 0);
         Vec3 to = feet.add(facing.scale(2.4)).add(0, 1.7, 0);
+        Vec3 f = facing.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : facing.normalize();
+        Vec3 side = new Vec3(-f.z, 0, f.x);
         return VfxSpec.builder()
+                // VFX engine: the rising kick as a big crescent of fire in the kick's plane, and a
+                // flash where the foot snaps up.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, feet.add(0, 1.0, 0)).axis(side).side(f.add(0, 0.6, 0))
+                        .radius(1.7f).length(0.75f).arc(150f).lifetime(8).ramp(ramp).intensity(1.3f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, to).radius(0.9f).lifetime(4).ramp(ramp))
                 .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 1.0, 7), 0.4f, 9, ramp, 1.8f))
                 .emitter(VfxSpec.Emitter.sphere(to, 0.25f)
                         .count(14).speed(0.06f).scale(1.0f).lifetime(12).ramp(ramp))
@@ -51,6 +61,14 @@ public final class LegFormsVfx {
     /** @param centre the middle of the caster's body */
     public static VfxSpec spiral(Vec3 centre, VfxRamp ramp) {
         return VfxSpec.builder()
+                // VFX engine: the tornado kick throws a horizontal crescent round the body (spinning)
+                // and a wave of fire outward.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, centre.add(0, 0.5, 0)).axis(UP)
+                        .radius((float) LegFormsMath.SPIRAL_RADIUS).length(0.8f).arc(300f).spin(2.5f)
+                        .lifetime(9).ramp(ramp).intensity(1.3f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, centre.add(0, 0.3, 0)).axis(UP)
+                        .radius((float) LegFormsMath.SPIRAL_RADIUS + 0.8f).length(0.7f).lifetime(9).ramp(ramp))
+                .shake(centre, 0.15f, 10f)
                 .emitter(VfxSpec.Emitter.ring(centre.add(0, -0.2, 0), UP, 1.6f)
                         .count(16).speed(0.1f).scale(1.1f).lifetime(12).ramp(ramp))
                 .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.5, 0), UP, (float) (LegFormsMath.SPIRAL_RADIUS - 0.3))
@@ -69,6 +87,11 @@ public final class LegFormsVfx {
         Vec3 from = feet.add(0, 1.0, 0).subtract(dir.scale(0.5));
         Vec3 to = from.add(dir.scale(3.0));
         return VfxSpec.builder()
+                // VFX engine: a cone of fire driven ahead of both feet and a flash at their tip.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, from).axis(dir).length(3.2f).radius(0.9f).lifetime(8).ramp(ramp)
+                        .intensity(1.3f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, to).radius(1.0f).lifetime(4).ramp(ramp))
+                .shake(to, 0.15f, 10f)
                 .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 0.0, 5), 0.35f, 8, ramp, 2.0f))
                 .emitter(VfxSpec.Emitter.cone(from.add(dir.scale(1.0)), dir, 20f)
                         .count(18).speed(0.25f).scale(1.0f).lifetime(10).ramp(ramp))
@@ -81,7 +104,16 @@ public final class LegFormsVfx {
     /** @param centre the blast centre, on the surface it goes off against */
     public static VfxSpec fireBomb(Vec3 centre, VfxRamp ramp) {
         Vec3 low = centre.add(0, 0.15, 0);
-        return VfxSpec.builder()
+        VfxSpec.Builder b = VfxSpec.builder();
+        FireLook.impact(b, centre.add(0, 0.6, 0), ramp, 1f, true);
+        return b
+                // VFX engine: the downward bomb - a ground blast ring, a dome of fire and a scorch.
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius((float) LegFormsMath.BOMB_RADIUS + 1f)
+                        .length(1.2f).lifetime(11).ramp(ramp).intensity(1.5f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, low).axis(UP).radius((float) LegFormsMath.BOMB_RADIUS * 0.6f)
+                        .arc(90f).lifetime(8).ramp(ramp))
+                .decal(centre.add(0, 0.01, 0), UP, (float) Math.min(4.0, LegFormsMath.BOMB_RADIUS * 0.7),
+                        DecalKind.SCORCH, FireLook.SCORCH_TICKS)
                 .emitter(VfxSpec.Emitter.ring(low, UP, (float) (LegFormsMath.BOMB_RADIUS - 0.3))
                         .count(24).speed(0.14f).scale(1.2f).lifetime(12).ramp(ramp))
                 .emitter(VfxSpec.Emitter.ring(low, UP, (float) (LegFormsMath.BOMB_RADIUS * 0.5))
@@ -89,7 +121,8 @@ public final class LegFormsVfx {
                 .emitter(VfxSpec.Emitter.sphere(centre.add(0, 0.6, 0), 0.6f)
                         .count(20).speed(0.15f).scale(1.2f).lifetime(14).ramp(ramp))
                 .emitter(VfxSpec.Emitter.sphere(centre.add(0, 0.5, 0), 0.8f)
-                        .sprite(LARGE_SMOKE).count(14).speed(0.05f).lifetime(24).ramp(ramp))
+                        .sprite(VfxSprite.SMOKE.id()).count(8).speed(0.05f).scale(1.4f).lifetime(34)
+                        .ramp(VfxRamp.SMOKE).emissive(0f))
                 .heat(centre.add(0, 0.5, 0), 0.9f)
                 .build();
     }

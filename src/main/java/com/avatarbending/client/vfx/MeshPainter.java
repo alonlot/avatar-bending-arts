@@ -44,12 +44,13 @@ final class MeshPainter {
      * @param fade   overall alpha (fade in/out), 0..1
      */
     static void paint(VfxSpec.Mesh m, double x, double y, double z, double time, float life, float fade,
-                      long seed, View view, VfxQuality q) {
+                      long seed, View view, VfxQuality q, boolean oneShot) {
         if (fade <= 0.003f) return;
         VfxTextures.Palette pal = VfxTextures.palette(m.ramp());
         float k = Math.min(2f, m.intensity());
         switch (m.kind()) {
-            case ORB -> orb(m, x, y, z, time, fade * k, seed, view, pal, q);
+            case ORB -> orb(m, x, y, z, time, fade * k, seed, view, pal, q,
+                    oneShot ? 0.45 + 0.75 * Math.sqrt(life) : 1.0);
             case CONE -> cone(m, x, y, z, time, fade * k, view, pal, q);
             case SHELL -> shell(m, x, y, z, time, fade * k, view, pal, q);
             case WALL -> wall(m, x, y, z, time, fade * k, seed, pal, q);
@@ -74,8 +75,8 @@ final class MeshPainter {
     // ---------------------------------------------------------------- ORB
 
     private static void orb(VfxSpec.Mesh m, double x, double y, double z, double time, float a, long seed,
-                            View view, VfxTextures.Palette pal, VfxQuality q) {
-        double r = m.radius();
+                            View view, VfxTextures.Palette pal, VfxQuality q, double swell) {
+        double r = m.radius() * swell;
         double flick = 1.0 + 0.09 * Flicker.flicker(time * 7.0, seed);
         float[] hot = pal.hot(), body = pal.body(), rim = pal.rim();
         // Halo: a wide soft light around the ball.

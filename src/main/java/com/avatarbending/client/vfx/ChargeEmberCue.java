@@ -52,7 +52,45 @@ public final class ChargeEmberCue {
                         (held - windupTicks) / (float) AnimationBinding.TICKS_PER_SECOND)));
     }
 
+    /** VFX engine: the windup glow, one held orb per charging player, released when the charge ends. */
+    private static final Map<Integer, MeshEffects.Instance> GLOWS = new HashMap<>();
+    private static final java.util.Set<Integer> SEEN = new java.util.HashSet<>();
+
     private ChargeEmberCue() {}
+
+    /**
+     * A small orb of fire gathering at the hand while a fire ability charges, growing with the
+     * charge (lightning gathers white-blue). Only fire abilities; other elements bring their own.
+     */
+    private static void glow(AbstractClientPlayer player, String abilityId, int heldTicks, double[] at) {
+        var ability = Abilities.REGISTRY.get(abilityId);
+        if (ability.isEmpty() || ability.get().element() != com.avatarbending.core.Element.FIRE) return;
+        float f = Math.min(1f, heldTicks / (float) ChargeClock.MAX_CHARGE_TICKS);
+        VfxRamp ramp = abilityId.contains("lightning") ? VfxRamp.LIGHTNING : VfxRamp.FIRE;
+        var mesh = com.avatarbending.ability.VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.ORB,
+                        new net.minecraft.world.phys.Vec3(at[0], at[1], at[2]))
+                .radius(0.06f + 0.16f * f).lifetime(4).ramp(ramp).intensity(0.7f + 0.5f * f).build();
+        MeshEffects.Instance held = GLOWS.get(player.getId());
+        if (held == null) {
+            held = MeshEffects.hold(mesh, com.avatarbending.primitive.SustainedEffects.NO_ANCHOR);
+            if (held == null) return;
+            GLOWS.put(player.getId(), held);
+        } else {
+            held.reconfigure(mesh);
+        }
+        SEEN.add(player.getId());
+    }
+
+    /** End of a client tick: glows whose charge ended this tick fade out. */
+    public static void endTick() {
+        if (GLOWS.isEmpty()) return;
+        GLOWS.entrySet().removeIf(e -> {
+            if (SEEN.contains(e.getKey())) return false;
+            e.getValue().release();
+            return true;
+        });
+        SEEN.clear();
+    }
 
     /** Declares where {@code abilityId}'s right fist is while it is being held. */
     public static void registerHoldPose(ResourceLocation abilityId, IntFunction<FistAnchor.ArmPose> poseAtHeldTick) {
@@ -61,14 +99,19 @@ public final class ChargeEmberCue {
 
     /** One client tick of the cue for {@code player}, who has been charging for {@code heldTicks}. */
     public static void emit(ClientLevel level, AbstractClientPlayer player, String abilityId, int heldTicks) {
-        int count = ChargeEmberRamp.count(heldTicks, ChargeClock.MAX_CHARGE_TICKS);
-        if (count == 0) return;
         IntFunction<FistAnchor.ArmPose> pose = HOLD_POSES.get(new ResourceLocation(abilityId));
-        if (pose == null) return;
-
-        double[] fist = FistAnchor.rightFist(player.getX(), player.getY(), player.getZ(),
-                player.yBodyRot, pose.apply(heldTicks));
+        // The gathering sits at the right hand held in front of the body (a fixed body-relative
+        // point: robust for every hold pose). Recorder evidence showed the pose-derived fist landing
+        // on the floor ahead of the caster, so that anchor is no longer used for the cue.
+        double yaw = Math.toRadians(player.yBodyRot);
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        double rx = -fz, rz = fx;
+        double[] fist = {player.getX() + fx * 0.5 + rx * 0.28, player.getY() + 1.1,
+                player.getZ() + fz * 0.5 + rz * 0.28};
         if (!Double.isFinite(fist[0]) || !Double.isFinite(fist[1]) || !Double.isFinite(fist[2])) return;
+        glow(player, abilityId, heldTicks, fist);
+        int count = ChargeEmberRamp.count(heldTicks, ChargeClock.MAX_CHARGE_TICKS);
+        if (count == 0 || pose == null) return;
 
         int embers = VfxConfig.get().scaleParticles(count);
         float scale = ChargeEmberRamp.scale(heldTicks, ChargeClock.MAX_CHARGE_TICKS);

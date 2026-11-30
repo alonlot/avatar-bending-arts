@@ -96,8 +96,6 @@ public final class FireBreathVfx {
                 .mesh(VfxSpec.Mesh.of(MeshKind.CONE, mouth).axis(dir).length((float) r)
                         .radius((float) Math.min(16.0, endNow)).lifetime(6).ramp(ramp)
                         .intensity(1.0f + p * 0.3f))
-                .emitter(VfxSpec.Emitter.cone(mouth.add(dir.scale(r * 0.8)), dir, 40f).sprite(VfxSprite.SMOKE.id())
-                        .count(1).speed(0.05f).scale(1.2f).lifetime(26).ramp(VfxRamp.SMOKE).emissive(0f))
                 // The body: embers fanning out to the cone's width.
                 .emitter(VfxSpec.Emitter.cone(mouth, dir, spread)
                         .count(5 + Math.round(p * 3f) + (wall ? 2 : 0))
@@ -112,6 +110,9 @@ public final class FireBreathVfx {
                         .scale(1.0f + p * 0.4f)
                         .lifetime(CORE_LIFE_TICKS)
                         .ramp(ramp))
+                // Smoke curling off the far end (last, after the flame emitters).
+                .emitter(VfxSpec.Emitter.cone(mouth.add(dir.scale(r * 0.8)), dir, 40f).sprite(VfxSprite.SMOKE.id())
+                        .count(1).speed(0.05f).scale(1.2f).lifetime(26).ramp(VfxRamp.SMOKE).emissive(0f))
                 .heat(mouth.add(dir.scale(r * 0.4)), 0.5f + p * 0.3f)
                 .build();
     }

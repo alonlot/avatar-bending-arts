@@ -2,6 +2,7 @@ package com.avatarbending.entity.fire;
 
 import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.ability.fire.FireLook;
 import com.avatarbending.ability.fire.FireProjectileVfx;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.sound.Beat;
@@ -301,6 +302,16 @@ public class FireProjectileConstruct extends BendingConstruct {
      */
     protected boolean ignoresHurtFrames() { return false; }
 
+    /**
+     * Extension point (VFX engine upgrade): the one-shot burst where the projectile is loosed,
+     * played once with the flight effect (a flash and a puff of flame thrown forward). Null for none.
+     */
+    @Nullable
+    protected VfxSpec launchSpec() {
+        return FireLook.release(VfxSpec.builder(), position(), params.direction(), params.ramp(),
+                0.3f + 0.7f * params.power()).build();
+    }
+
     /** Extension point: the anchored flight effect started on the first tick. */
     protected VfxSpec flightSpec() {
         return FireProjectileVfx.flight(params.ramp(), params.power());
@@ -339,6 +350,8 @@ public class FireProjectileConstruct extends BendingConstruct {
         }
         if (flight == null) {
             flight = vfx().startAnchored(flightSpec());
+            VfxSpec launch = launchSpec();
+            if (launch != null) vfx().play(launch);
         }
 
         Vec3 from = position();
