@@ -1,6 +1,5 @@
 package com.avatarbending.ability.water;
 
-import com.avatarbending.AvatarBending;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -15,7 +14,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -27,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class WaterSources {
     public static final int DRAW_RADIUS = 8;
-    public static final ResourceLocation WATER_SKIN_ID = new ResourceLocation(AvatarBending.MODID, "water_skin");
+    public static final ResourceLocation WATER_SKIN_ID = WaterPlanHooks.WATER_SKIN_ID;
 
     private WaterSources() {}
 
@@ -37,29 +36,48 @@ public final class WaterSources {
                 || s.is(Blocks.WATER_CAULDRON);
     }
 
-    /** The block being looked at if drawable, else the nearest drawable block within {@code radius}. */
+    /**
+     * The block being looked at if drawable, else the nearest drawable block the bender can see
+     * within a true sphere of {@code radius} (fix batch I2: the old cube reached ~13.8 blocks at
+     * its corners and drew through walls).
+     */
     @Nullable
     public static BlockPos nearestDrawable(ServerPlayer player, int radius) {
         ServerLevel level = player.serverLevel();
-        BlockHitResult look = level.clip(new ClipContext(player.getEyePosition(),
-                player.getEyePosition().add(player.getLookAngle().scale(radius)),
+        int r = Math.max(0, radius);
+        Vec3 eye = player.getEyePosition();
+        BlockHitResult look = level.clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(r)),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
         if (look.getType() == HitResult.Type.BLOCK && isDrawable(level.getBlockState(look.getBlockPos()))) {
             return look.getBlockPos();
         }
         BlockPos center = player.blockPosition();
+        double maxSq = (double) r * r;
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
-        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, -radius, -radius),
-                center.offset(radius, radius, radius))) {
-            if (!isDrawable(level.getBlockState(pos))) continue;
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
             double d = pos.distSqr(center);
-            if (d < bestDist) {
-                bestDist = d;
-                best = pos.immutable();
-            }
+            if (d > maxSq || d >= bestDist) continue;
+            if (!level.isLoaded(pos) || !isDrawable(level.getBlockState(pos))) continue;
+            if (!inSight(level, player, eye, pos)) continue;
+            bestDist = d;
+            best = pos.immutable();
         }
         return best;
+    }
+
+    /**
+     * Line of sight from the eye to the block: its centre, or a point just under its top face (a
+     * source sunk into the floor is seen over the rim). Fluids do not block; the block itself may.
+     */
+    static boolean inSight(ServerLevel level, ServerPlayer player, Vec3 eye, BlockPos pos) {
+        Vec3 center = Vec3.atCenterOf(pos);
+        for (Vec3 target : new Vec3[] {center, center.add(0, 0.45, 0)}) {
+            BlockHitResult hit = level.clip(new ClipContext(eye, target, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, player));
+            if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos)) return true;
+        }
+        return false;
     }
 
     /** Water source blocks in the box [-h..h] x [-down..up] x [-h..h] around {@code center}. */
@@ -86,16 +104,36 @@ public final class WaterSources {
         return ItemStack.EMPTY;
     }
 
-    /** First water skin in the inventory (by item id, Plan B), or EMPTY. */
+    /** First water skin in the inventory, charged or not ({@link WaterPlanHooks.Skin#isSkin}), or EMPTY. */
     public static ItemStack findSkin(Player player) {
-        for (ItemStack stack : player.getInventory().items) {
-            if (!stack.isEmpty() && WATER_SKIN_ID.equals(ForgeRegistries.ITEMS.getKey(stack.getItem()))) return stack;
+        WaterPlanHooks.Skin hook = WaterPlanHooks.skin();
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (!stack.isEmpty() && hook.isSkin(stack)) return stack;
         }
         return ItemStack.EMPTY;
     }
 
-    public static boolean consumeSkinCharge(ServerPlayer player) {
-        ItemStack skin = findSkin(player);
+    /** First water skin that still holds at least one charge, or EMPTY (fix batch I1). */
+    public static ItemStack findChargedSkin(Player player) {
+        WaterPlanHooks.Skin hook = WaterPlanHooks.skin();
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (!stack.isEmpty() && hook.isSkin(stack) && hook.charges(stack) > 0) return stack;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** A water skin is a source only while it holds water (fix batch I1). */
+    public static boolean hasChargedSkin(Player player) {
+        return !findChargedSkin(player).isEmpty();
+    }
+
+    /** Takes one charge from the first charged skin; false if there is none or the hook refuses. */
+    public static boolean consumeSkinCharge(Player player) {
+        ItemStack skin = findChargedSkin(player);
         return !skin.isEmpty() && WaterPlanHooks.skin().consume(skin, 1);
     }
 

@@ -29,6 +29,8 @@ public final class WaterVfx {
     public static final int MAX_BASE_COUNT = 64;
 
     private static final float MAX_SCALE = 8f;
+    /** VfxSpec.Emitter's radius bound. */
+    public static final float MAX_RADIUS = 1024f;
     private static final float MAX_RIBBON_WIDTH = 16f;
     /** Control points per stream ribbon: enough for a visible arc (the engine caps at 64). */
     private static final int STREAM_POINTS = 6;
@@ -54,28 +56,30 @@ public final class WaterVfx {
 
     /** Splash, shatter or puff at a point. */
     public static VfxSpec burst(Vec3 at, WaterPhase phase, int count, double radius) {
-        return compose(List.of(emitter(EmitterShape.SPHERE, at, Vec3.ZERO, (float) Math.max(0, radius), 0f,
+        return compose(List.of(emitter(EmitterShape.SPHERE, at, Vec3.ZERO, clampRadius(radius), 0f,
                 count, 16, 1.0f, 0.12f, ramp(phase))), List.of());
     }
 
     /** Ice breath / steam: a cone from the mouth. Small origin jitter; the spread is the half angle. */
     public static VfxSpec cone(Vec3 apex, Vec3 direction, double range, double halfAngleDegrees, WaterPhase phase) {
-        Vec3 axis = direction.lengthSqr() < 1e-12 ? new Vec3(0, 0, 1) : direction.normalize().scale(Math.max(0, range));
-        float half = (float) Math.max(0, Math.min(180, halfAngleDegrees));
+        Vec3 axis = direction.lengthSqr() < 1e-12 || !Double.isFinite(direction.lengthSqr())
+                ? new Vec3(0, 0, 1) : direction.normalize();
+        axis = axis.scale(clampRadius(range));
+        float half = Double.isNaN(halfAngleDegrees) ? 0f : (float) Math.max(0, Math.min(180, halfAngleDegrees));
         return compose(List.of(emitter(EmitterShape.CONE, apex, axis, 0.1f, half, 40, 18, 1.2f, 0.25f,
                 ramp(phase))), List.of());
     }
 
     /** Horizontal ring: water rings, sphere shield equator, maelstrom surface. */
     public static VfxSpec ring(Vec3 center, double radius, WaterPhase phase) {
-        float r = (float) Math.max(0, radius);
+        float r = clampRadius(radius);
         return compose(List.of(emitter(EmitterShape.RING, center, new Vec3(0, 1, 0), r, 0f,
                 (int) (12 + 6 * r), 10, 0.8f, 0.02f, ramp(phase))), List.of());
     }
 
     /** Healing's silvery-blue glow around a body. */
     public static VfxSpec glow(Vec3 center, double radius) {
-        return compose(List.of(emitter(EmitterShape.SPHERE, center, Vec3.ZERO, (float) Math.max(0, radius), 0f,
+        return compose(List.of(emitter(EmitterShape.SPHERE, center, Vec3.ZERO, clampRadius(radius), 0f,
                 24, 24, 0.8f, 0.03f, VfxRamp.HEALING)), List.of());
     }
 
@@ -91,6 +95,12 @@ public final class WaterVfx {
      */
     public static VfxEmitter emitterFor(Entity anchor, @Nullable ServerPlayer owner) {
         return ServerVfxEmitter.forEntity(anchor, owner, CONSTRUCT_EFFECT);
+    }
+
+    /** The engine's radius range is [0, 1024]; NaN or negative becomes 0, +infinity the cap. */
+    static float clampRadius(double radius) {
+        if (Double.isNaN(radius)) return 0f;
+        return (float) Math.max(0, Math.min(MAX_RADIUS, radius));
     }
 
     private static float clampScale(float scale) {

@@ -66,4 +66,36 @@ class AirChiConditionsTest {
                 multiplier(new Inputs(true, 0, false, 0, false, 64)), 1e-6f,
                 "a ravine floor open to the sky is not 'deep underground'");
     }
+
+    @Test
+    void infiniteAltitudeSaturatesInsteadOfVanishing() {
+        float full = multiplier(new Inputs(false, ALTITUDE_FULL_AT, false, 0, false, 0));
+        assertEquals(full, multiplier(new Inputs(false, Double.POSITIVE_INFINITY, false, 0, false, 0)), 1e-6f,
+                "+Infinity above sea level is as high as it gets, not zero");
+        assertEquals(1f, multiplier(new Inputs(false, Double.NEGATIVE_INFINITY, false, 0, false, 0)), 1e-6f,
+                "-Infinity above sea level gives no altitude bonus");
+        assertEquals(1f, multiplier(new Inputs(false, Double.NaN, false, 0, false, 0)), 1e-6f,
+                "NaN gives no altitude bonus");
+    }
+
+    @Test
+    void infiniteDepthIsDeepAndNaNDepthIsNot() {
+        float deep = multiplier(new Inputs(false, 0, false, 0, true, 64));
+        assertEquals(deep, multiplier(new Inputs(false, 0, false, 0, true, Double.POSITIVE_INFINITY)), 1e-6f);
+        float enclosedOnly = multiplier(new Inputs(false, 0, false, 0, true, 0));
+        assertEquals(enclosedOnly, multiplier(new Inputs(false, 0, false, 0, true, Double.NaN)), 1e-6f);
+        assertEquals(enclosedOnly, multiplier(new Inputs(false, 0, false, 0, true, Double.NEGATIVE_INFINITY)), 1e-6f);
+    }
+
+    @Test
+    void anEnclosedPlayerGetsNoAltitudeBonus() {
+        // A sealed room on a mountain top, or anywhere in a dimension without sky light (the Nether):
+        // being high up does not help when no air moves around you.
+        assertEquals(multiplier(new Inputs(false, 0, false, 0, true, 0)),
+                multiplier(new Inputs(false, ALTITUDE_FULL_AT, false, 0, true, 0)), 1e-6f);
+        assertTrue(multiplier(new Inputs(false, ALTITUDE_FULL_AT, false, 0, false, 0)) > 1f,
+                "a covered but not sealed spot (a shelter with a window) still counts altitude");
+        assertTrue(multiplier(new Inputs(true, ALTITUDE_FULL_AT, false, 0, false, 0))
+                > multiplier(new Inputs(true, 0, false, 0, false, 0)), "open sky counts altitude");
+    }
 }

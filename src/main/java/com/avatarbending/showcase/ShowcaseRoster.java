@@ -1,0 +1,125 @@
+package com.avatarbending.showcase;
+
+import com.avatarbending.ability.Ability;
+import com.avatarbending.ability.AbilityRegistry;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.ChargeClock;
+import com.avatarbending.core.Element;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Which takes the ability recorder plays for a {@code /bending showcase <target>} (dev tooling, see
+ * {@code docs/superpowers/sdd/recorder/progress.md}). Pure: no Minecraft types, unit-tested.
+ *
+ * <p>A take is one performance of one variant of one family through the real client input path:
+ * the bend key held for {@link Take#holdTicks()} client ticks with the variant's key held, then
+ * released. Every variant gets a tap; a variant whose ability {@linkplain Ability#usesCharge() uses
+ * charge} also gets a full-charge hold.
+ *
+ * <p>Targets: {@code all} (every family of every element, registry order), an element name
+ * ({@code fire}), a family root id (all its variants) or a variant id (that variant only). Ids may
+ * omit the {@code avatarbending:} namespace. A comma-separated list of targets plays each in turn.
+ */
+public final class ShowcaseRoster {
+    /** A tap: key down for two client ticks (a quick press), so the server sees almost no charge. */
+    public static final int TAP_TICKS = 2;
+    /** A full charge: a few ticks past the charge clock's maximum so the server reads 1.0. */
+    public static final int FULL_TICKS = ChargeClock.MAX_CHARGE_TICKS + 6;
+
+    /** Staging extras some variants need to do anything at all (they never change the ability). */
+    public static final String PROFILE_DEFAULT = "default";
+    /** A tall wall right in front of the caster (Jet Propulsion's wall run needs a wall to climb). */
+    public static final String PROFILE_WALL_AHEAD = "wall_ahead";
+
+    private static final Map<String, String> PROFILES = Map.of(
+            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD);
+
+    private ShowcaseRoster() {}
+
+    /**
+     * One recorded performance.
+     *
+     * @param family     the family root id (what is learned and equipped)
+     * @param abilityId  the id the client is expected to send at release
+     * @param variant    which variant key is held at release
+     * @param holdKind   {@code tap} or {@code full}
+     * @param holdTicks  client ticks the bend key is held down
+     * @param profile    staging profile ({@link #PROFILE_DEFAULT} or an extra)
+     */
+    public record Take(String family, String abilityId, AbilityVariant variant, String holdKind,
+                       int holdTicks, String profile, Element element) {
+        /** {@code run/showcase/<familyDir>/<variantDir>/}. */
+        public String familyDir() { return AbilityRegistry.shortId(family); }
+
+        public String variantDir() {
+            return variant.name().toLowerCase(Locale.ROOT) + "_" + holdKind;
+        }
+
+        public String label() { return AbilityRegistry.shortId(abilityId) + " " + variantDir(); }
+    }
+
+    /** The takes for {@code target}; empty when the target names nothing registered. */
+    public static List<Take> build(AbilityRegistry registry, String target) {
+        String t = target == null ? "" : target.trim().toLowerCase(Locale.ROOT);
+        List<Take> out = new ArrayList<>();
+        if (t.isEmpty()) return out;
+        if (t.contains(",")) { // a comma list: each part in order, a take listed twice played once
+            for (String part : t.split(",")) {
+                for (Take take : build(registry, part)) if (!out.contains(take)) out.add(take);
+            }
+            return out;
+        }
+        if (t.equals("all")) {
+            for (Element e : Element.values()) {
+                if (!e.isBender()) continue;
+                for (Ability root : registry.familyRoots(e)) addFamily(registry, root, out);
+            }
+            return out;
+        }
+        Optional<Element> element = elementNamed(t);
+        if (element.isPresent()) {
+            for (Ability root : registry.familyRoots(element.get())) addFamily(registry, root, out);
+            return out;
+        }
+        String id = AbilityRegistry.normalizeId(t);
+        Optional<Ability> ability = registry.get(id);
+        if (ability.isEmpty()) return out;
+        if (ability.get().variant() == AbilityVariant.PRIMARY) {
+            addFamily(registry, ability.get(), out);
+        } else {
+            Ability root = registry.familyRoot(id).orElseThrow();
+            addVariant(root, ability.get(), out);
+        }
+        return out;
+    }
+
+    private static Optional<Element> elementNamed(String name) {
+        for (Element e : Element.values()) {
+            if (e.isBender() && e.getSerializedName().equals(name)) return Optional.of(e);
+        }
+        return Optional.empty();
+    }
+
+    private static void addFamily(AbilityRegistry registry, Ability root, List<Take> out) {
+        for (AbilityVariant v : AbilityVariant.values()) {
+            String id = registry.resolve(root.id(), v);
+            if (v != AbilityVariant.PRIMARY && id.equals(root.id())) continue; // no such variant
+            registry.get(id).ifPresent(a -> addVariant(root, a, out));
+        }
+    }
+
+    private static void addVariant(Ability root, Ability ability, List<Take> out) {
+        String profile = PROFILES.getOrDefault(ability.id(), PROFILE_DEFAULT);
+        out.add(new Take(root.id(), ability.id(), ability.variant(), "tap", TAP_TICKS, profile,
+                root.element()));
+        if (ability.usesCharge()) {
+            out.add(new Take(root.id(), ability.id(), ability.variant(), "full", FULL_TICKS, profile,
+                    root.element()));
+        }
+    }
+}

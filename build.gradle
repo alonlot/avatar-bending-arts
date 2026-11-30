@@ -91,6 +91,14 @@ minecraft {
         client {
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             property 'forge.enabledGameTestNamespaces', mod_id
+
+            // Dev screenshot harness (build_scripts/earth/gear_showcase.sh). Inert unless
+            // -PgearShowcase=<scene file> is passed.
+            if (project.hasProperty('gearShowcase')) {
+                property 'avatarbending.gearShowcase', project.property('gearShowcase')
+                property 'avatarbending.gearShowcaseOut', project.findProperty('gearShowcaseOut') ?: ''
+                args '--width', '1280', '--height', '720'
+            }
         }
 
         server {
@@ -105,6 +113,26 @@ minecraft {
             property 'forge.enabledGameTestNamespaces', mod_id
             // Own directory: a fresh, seeded world every run (see the runGameTestServer doFirst below).
             workingDirectory project.file('run-gametest')
+        }
+
+        // Ability recorder, unattended (dev tooling; docs/superpowers/sdd/recorder/progress.md).
+        // The client opens the superflat world "showcase", runs /bending showcase <target>, records
+        // every take to run/showcase/ and quits. Use build_scripts/showcase/run_showcase.sh, or:
+        //   ./gradlew runShowcase -Pshowcase=avatarbending:fire_fists
+        // Own working directory, so its options.txt and world never touch the run/ dev client's.
+        showcase {
+            parent runs.client
+            workingDirectory project.file('run-showcase')
+            property 'avatarbending.showcase', (project.findProperty('showcase') ?: 'all').toString()
+            property 'avatarbending.showcase.out', project.file('run/showcase').absolutePath
+            property 'avatarbending.showcase.lockstep', (project.findProperty('showcaseLockstep') ?: 'true').toString()
+            property 'avatarbending.showcase.fpt', (project.findProperty('showcaseFpt') ?: '3').toString()
+            if (project.hasProperty('showcaseCamera')) {
+                property 'avatarbending.showcase.camera', project.property('showcaseCamera').toString()
+            }
+            property 'forge.logging.console.level', 'info'
+            args '--width', (project.findProperty('showcaseWidth') ?: '1280').toString(),
+                 '--height', (project.findProperty('showcaseHeight') ?: '720').toString()
         }
 
         data {
@@ -413,6 +441,8 @@ def gameTestOnlyPatterns = [
         'com/avatarbending/gametest/**',
         'com/avatarbending/verification/**',
         'data/avatarbending/structures/empty.nbt',
+        // The ability recorder (/bending showcase, runShowcase): dev tooling, ruling R-REC-1.
+        'com/avatarbending/showcase/**',
 ]
 
 // Example for how to get properties into the manifest for reading at runtime.
@@ -474,7 +504,7 @@ tasks.withType(JavaCompile).configureEach {
 
 // Belt-and-suspenders alongside the eager configuration-time patch call above:
 // explicitly order the run tasks after the patch task too.
-tasks.matching { it.name == 'runClient' || it.name == 'runServer' || it.name == 'runGameTestServer' }.configureEach {
+tasks.matching { it.name == 'runClient' || it.name == 'runServer' || it.name == 'runGameTestServer' || it.name == 'runShowcase' }.configureEach {
     dependsOn patchPlayerAnimMixinCompat
 }
 
