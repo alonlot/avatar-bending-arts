@@ -93,6 +93,9 @@ public final class AirMotion {
         clearSpeedAndStep(p);
     }
 
+    /** A stopping server: no grant outlives it (review m6). */
+    public static void forgetAll() { GRANTS.clearAll(); }
+
     private static void turnOff(ServerPlayer p) {
         if (p.isCreative() || p.isSpectator()) return;
         p.getAbilities().mayfly = false;

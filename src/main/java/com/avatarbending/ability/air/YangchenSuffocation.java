@@ -93,6 +93,9 @@ public final class YangchenSuffocation {
         stagger(t);
     }
 
+    /** Whether the bender may seize {@code target}: PvP, teams, creative and the bender's own mount all refuse it (review M1). */
+    public static boolean mayDaze(ServerPlayer bender, LivingEntity target) { return AirForce.mayAffect(bender, target); }
+
     /** Every held tick: no sprint, no path, no target. */
     public static void stagger(LivingEntity t) {
         if (t.isSprinting()) t.setSprinting(false);
@@ -139,7 +142,7 @@ public final class YangchenSuffocation {
             if (age < strikeAge) return true; // the palm is still cupping
             if (target == null) {
                 LivingEntity seized = Targeting.raycastEntity(p, range);
-                if (seized == null) {
+                if (seized == null || !mayDaze(p, seized)) {
                     emitter.play(AirVfx.fizzle(palmOf(p)));
                     return false;
                 }
