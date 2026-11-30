@@ -2,6 +2,7 @@ package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.entity.earth.LargeEarthCoinEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -26,4 +27,9 @@ public final class EarthEntities {
                     .build(AvatarBending.MODID + ":earth_block"));
 
     private EarthEntities() {}
+
+    /** Plan 3D Task 7 (P-9): the large earth coin - wall section, tower piece, vehicle, thrown shot. */
+    public static final RegistryObject<EntityType<LargeEarthCoinEntity>> LARGE_EARTH_COIN = ENTITIES.register("large_earth_coin",
+            () -> EntityType.Builder.<LargeEarthCoinEntity>of(LargeEarthCoinEntity::new, MobCategory.MISC)
+                    .sized(3.0f, 3.0f).clientTrackingRange(10).updateInterval(2).build("avatarbending:large_earth_coin"));
 }
