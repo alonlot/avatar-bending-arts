@@ -116,7 +116,7 @@
       "facing": "south",
       "role": "guard",
       "x": 48,
-      "y": 47,
+      "y": 49,
       "z": 95
     },
     {
@@ -151,7 +151,7 @@
       "facing": "south",
       "role": "guard",
       "x": 64,
-      "y": 47,
+      "y": 49,
       "z": 95
     },
     {
@@ -213,9 +213,44 @@
     {
       "facing": "south",
       "role": "villager",
+      "x": 23,
+      "y": 26,
+      "z": 64
+    },
+    {
+      "facing": "south",
+      "role": "villager",
+      "x": 38,
+      "y": 26,
+      "z": 68
+    },
+    {
+      "facing": "south",
+      "role": "villager",
+      "x": 75,
+      "y": 26,
+      "z": 68
+    },
+    {
+      "facing": "south",
+      "role": "villager",
       "x": 90,
       "y": 26,
       "z": 63
+    },
+    {
+      "facing": "south",
+      "role": "villager",
+      "x": 99,
+      "y": 10,
+      "z": 87
+    },
+    {
+      "facing": "south",
+      "role": "villager",
+      "x": 99,
+      "y": 26,
+      "z": 60
     }
   ]
 }

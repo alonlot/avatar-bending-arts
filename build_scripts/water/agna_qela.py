@@ -52,7 +52,7 @@ TOP = {1: 9, 2: 17, 3: 25, 4: 33}
 BAY_FLOOR, BAY_SURFACE = 3, 5
 WALL_Z0, WALL_Z1, WALL_TOP = 92, 98, 33
 FACE_Z, FRONT_Z = WALL_Z1, WALL_Z1 + 2     # curtain face; the gatehouse's protruding face
-GATEHOUSE = (41, 71, 46)                 # x0, x1, top
+GATEHOUSE = (41, 71, 48)                 # x0, x1, top
 LOCK_STONE = (54, 6, 95)                 # facing west; chamber x 55..57, z 92..98
 AXIS = 56
 BASE_Y = 3                               # lowest layer the city writes on land
@@ -254,8 +254,7 @@ def make_canal(c, x, z, surface):
     W.water(c.b, (x, surface - 1, z))
     W.water(c.b, (x, surface, z))
     for y in range(surface + 1, surface + 3):
-        if c.get((x, y, z)) not in (None,) or True:
-            c.put((x, y, z), AIR)
+        c.put((x, y, z), AIR)
 
 
 def canals(c):
@@ -335,10 +334,6 @@ def cliff_fall(c, x, z, toward, lower_surface, height):
     c.put((x, height, z), WATER, {'level': '1'})
     for y in range(lower_surface + 1, height):
         c.put((x, y, z), WATER, {'level': '8'})
-    # clear the cliff face cells the fall would pass through
-    for y in range(lower_surface + 1, height + 1):
-        if c.zone.get((x, z)) == 'cliff':
-            pass
 
 
 # --- the curtain wall, the gate, the lock --------------------------------------------------
@@ -358,7 +353,7 @@ def emblem_cells():
     # crescent moon, opening to the upper right
     for u in range(-12, 13):
         for v in range(0, 23):
-            if math.hypot(u + 0.5, v - 15.5) <= 4.8 and math.hypot(u - 1.6, v - 16.8) > 4.0:
+            if math.hypot(u + 0.5, v - 15.5) <= 4.8 and math.hypot(u - 2.0, v - 17.0) > 4.3:
                 out[(u, v)] = 'minecraft:blue_concrete'
     crest = ["..###..",
              ".#...#.",
@@ -461,10 +456,10 @@ def curtain_wall(c):
     # the inner face of the arch: back wall z 94 blue ice except the tunnel mouth
     for u, v in arch:
         if 6 <= 4 + v:
-            c.put((AXIS + u, 4 + v, FACE_Z), A.BLUE)
+            c.put((AXIS + u, 4 + v, FACE_Z), A.PACKED)
     # towers: two gate towers and two end bastions, with spires
     for tx in (38, 74):
-        A.tower(c.b, tx, BASE_Y, LOCK_STONE[2] + 1, 4, 47, 300 + tx, spire_h=17, base_course=A.PACKED)
+        A.tower(c.b, tx, BASE_Y, LOCK_STONE[2] + 1, 4, 52, 300 + tx, spire_h=17, base_course=A.PACKED)
         for dx, dz in A.disc(4):
             c.zone[(tx + dx, LOCK_STONE[2] + 1 + dz)] = 'wall'
     for tx in (wx0 + 3, wx1 - 3):
@@ -512,8 +507,6 @@ def gate_and_lock(c):
             c.reserved.add((x, z))
     for z in range(WALL_Z0 - 4, WALL_Z1 + 2):
         c.reserved.update({(54, z), (55, z), (56, z), (57, z), (58, z)})
-    for x in range(51, 59):                   # the upper stub's walls carry the plaza level
-        pass
 
 
 def wall_ramps(c, wx0, wx1):
@@ -578,10 +571,12 @@ def bridge_x(c, x0, x1, z0, z1, surface):
             c.put((x, deck, z), A.TRIM if edge else A.PACKED)
             c.put((x, deck + 1, z), AIR)
             if (x, z) in c.canal:
-                W.stair(c.b, (x, deck - 1, z), A.STEP, 'east' if x <= (x0 + x1) / 2 else 'west',
-                        half='top') if x in (min(xx for xx in range(x0, x1 + 1) if (xx, z) in c.canal),
-                                             max(xx for xx in range(x0, x1 + 1) if (xx, z) in c.canal)) \
-                    else W.bone(c.b, (x, deck - 1, z), 'x')
+                wet = [xx for xx in range(x0, x1 + 1) if (xx, z) in c.canal]
+                if x in (min(wet), max(wet)):          # the arch springs: upside-down steps
+                    W.stair(c.b, (x, deck - 1, z), A.STEP, 'east' if x == min(wet) else 'west',
+                            half='top')
+                else:                                  # a whale-bone rib under the crown
+                    W.bone(c.b, (x, deck - 1, z), 'x')
             c.reserved.add((x, z))
         W.stair(c.b, (x0 - 1, deck, z), A.STEP, 'east')
         W.stair(c.b, (x1 + 1, deck, z), A.STEP, 'west')
@@ -719,9 +714,8 @@ def buildings(c):
                                 balcony=False)
                         count['dome_tower'] += 1
                     count['dome'] += 1
-                    if n % 2 == 0:
-                        c.npcs.append((x + A.DIRS[d][0] * (r + 1), y0, z + A.DIRS[d][1] * (r + 1),
-                                       'villager', d))
+                    c.npcs.append((x + A.DIRS[d][0] * (r + 1), y0, z + A.DIRS[d][1] * (r + 1),
+                                   'villager', d))
                 occupy(c, x, z, r)
                 n += 1
                 break
@@ -749,6 +743,7 @@ def buildings(c):
                 W.chest(c.b, (x + 1, y0, z + 1 if door == 'south' else z + d - 2), 'east', NOVICE_LOOT)
                 c.chests += 1
             W.lantern(c.b, (x + w - 2, y0, z + d // 2), soul=True)
+            c.npcs.append((x + w // 2, y0, z + d if door == 'south' else z - 1, 'villager', door))
             for px, pz in rect:
                 c.reserved.add((px, pz))
             count['hall'] += 1

@@ -196,7 +196,9 @@ def throne_hall(b):
     # hollow tier two's interior and a barrel vault up into tier three
     for x in range(hx0, hx1 + 1):
         for z in range(hz0, hz1 + 1):
-            W.put(b, (x, 10, z), A.WHITE if (x + z) % 2 else A.PACKED)
+            border = x in (hx0, hx1) or z in (hz0, hz1)
+            runner = abs(x - CX) <= 1
+            W.put(b, (x, 10, z), A.WHITE if border else (A.TRIM if runner else A.PACKED))
             for y in range(11, 19):
                 W.put(b, (x, y, z), A.AIR)
     vx0, vx1, vz0, vz1 = 16, 40, 12, 25
@@ -216,19 +218,29 @@ def throne_hall(b):
     # the arch on four whale-bone pillars, a pointed bone arch between each pair
     px0, px1, pz0, pz1 = CX - 6, CX + 6, 15, 22
     for x, z in ((px0, pz0), (px1, pz0), (px0, pz1), (px1, pz1)):
-        for y in range(11, 18):
+        for y in range(11, 17):
             W.bone(b, (x, y, z))
         W.put(b, (x, 11, z), A.BLUE)
-    for x in range(px0, px1 + 1):
-        u = (x - CX) / 6.5
-        soffit = 13 + int(round(4.2 * math.sqrt(max(0.0, 1 - u * u))))
-        for z in (pz0, pz1):
-            W.bone(b, (x, min(soffit, 18), z), 'x')
-            for y in range(min(soffit, 18) + 1, 19):
-                W.bone(b, (x, y, z), 'x')
-    for z in range(pz0, pz1 + 1):
-        for x in (px0, px1):
-            W.bone(b, (x, 18, z), 'z')
+    # pointed whale-bone arches rising into the vault: front and back between the pillar pairs,
+    # and along both sides; only the rib itself, so the curve reads against the vault
+    def soffit(u, half):
+        return 16 + int(round(6 * (1 - (abs(u) / float(half)) ** 1.5)))
+    for z in (pz0, pz1):
+        prev = None
+        for x in range(px0, px1 + 1):
+            y = soffit(x - CX, 6)
+            lo = y if prev is None else min(y, prev + 1) if x <= CX else y
+            for yy in range(min(y, prev) if prev is not None else y, max(y, prev if prev is not None else y) + 1):
+                W.bone(b, (x, yy, z), 'x')
+            prev = y
+    cz = (pz0 + pz1) / 2.0
+    for x in (px0, px1):
+        prev = None
+        for z in range(pz0, pz1 + 1):
+            y = 16 + int(round(3 * (1 - (abs(z - cz) / 3.5) ** 1.5)))
+            for yy in range(min(y, prev) if prev is not None else y, max(y, prev if prev is not None else y) + 1):
+                W.bone(b, (x, yy, z), 'z')
+            prev = y
     # the chief's dais under the arch
     for x in range(CX - 3, CX + 4):
         for z in range(pz0 + 1, pz0 + 4):
