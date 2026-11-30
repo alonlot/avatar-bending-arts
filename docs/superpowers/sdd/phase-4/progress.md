@@ -160,3 +160,4 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - 4A COMPLETE. lane-air before the dev merge: JUnit 1564/0, runGameTestServer "All 624 required tests passed".
 - Merged origin/dev 6eb7747 (recorder, water, earth gear). Re-verification of the merged tree running.
 - 4B Task 1 dispatched (worktree).
+- Coordinator ruling N-5: scroll_<family> items for all elements are registered by lane-npc-avatar; air lanes reference those ids, never register them.
