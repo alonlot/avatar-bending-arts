@@ -3,6 +3,7 @@ package com.avatarbending.registry;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.block.air.AirAmbienceBlock;
 import com.avatarbending.block.air.BaguaCentreBlock;
+import com.avatarbending.block.air.GatePanelBlock;
 import com.avatarbending.block.air.MeditationMatBlock;
 import com.avatarbending.block.air.StrawBundleBlock;
 import com.avatarbending.block.air.StrawBurnerBlock;
@@ -66,4 +67,7 @@ public final class AirBlocks {
             () -> new StrawBundleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
                     .strength(0.5f).sound(SoundType.GRASS).noOcclusion()
                     .lightLevel(s -> s.getValue(StrawBundleBlock.BURNING) ? 10 : 0)));
+    public static final RegistryObject<Block> GATE_PANEL = templeBlock("gate_panel",
+            () -> new GatePanelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion()));
 }

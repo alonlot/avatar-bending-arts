@@ -41,6 +41,9 @@ the task and listed below.
 | 3 | dev rule (AbilityGameTestSupport "BATCHES"): every new GameTest class gets its own `batch` | `AirCourseGameTests` uses `batch = "aircourse"`; later 4C classes get their own batch names too |
 | 3 | `en_us.json` air block ends at `item.avatarbending.pilgrim_leggings` (line 226), water keys follow | the 4C air-world keys are inserted right after it, one contiguous block |
 | 4 | none in the touched APIs (`BlockStateProperties.LIT`, `LevelAccessor.scheduleTick`, `Vec3.dot/normalize`, `Block.use` 1.20.1 signature all compile as written) | `AirPracticeGameTests` gets `batch = "airpractice"`; lang keys appended after `message.avatarbending.air_trial.abandoned` |
+| 5 | plan puts `AirBlockEntities.BLOCK_ENTITIES.register(modBus)` "after the existing `ModParticles` line" | LANE_RULES: registration lines only inside the element's block; added once (P-32) at the end of the Plan 4A air block in `AvatarBending` (after `AirItems.ITEMS.register`) |
+| 5 | `BenderState.chi().spend(float)` returns boolean, `MasteryTier.allows` exists; `ClientBoundaryTest` scans `registry` and `entity` (top-level), not `block/air/entity` | none: `AirBlockEntities`, `SpinningBoard` and `GatePanelBlockEntity` reference no client type; client classes live in `client/air` (`AirClientSetup` MOD-bus, Dist.CLIENT, its own class) |
+| 5 | `AirGatesGameTests` | `batch = "airgates"` |
 
 ## What 4C needs from 4A Tasks 8-12 (lane-air)
 
@@ -61,6 +64,19 @@ Conclusion: every 4C task can be built now. Merge-conflict surface with lane-air
   by the lane controller, because they are the visual centre of 4C and need render iterations;
   Java blocks they place are referenced by id, and R-MANIFEST's GameTest proves the ids register.
   Cost if wrong: a template re-generation when a Java property name changes.
+- Ruling R-AW-TESTKIT: `AirTestKit` keeps the plan's API (`floor/player/airbender/bender/clearTiers/
+  use/inside/stepOn/hit`) but its floor and player delegate to `AbilityGameTestSupport` (one copy of
+  the channel-less-player recipe, plot clearing between batches, fireball containment). Cost if
+  wrong: none; a test needing a bare player can still build one.
+- Ruling R-AW-BATCH: each 4C GameTest class has its own batch (`aircourse`, `airpractice`,
+  `airgates`; later classes follow `air<topic>`), per the dev BATCHES rule. Cost if wrong: none.
+- Ruling R-AW-VIALS: `AirAccess.vialColor` returns null (and `sandDyeId` -1) for any item that is
+  not one of 4A's four vials; no new item class. Cost if wrong: one mapping line per new vial.
+- Ruling R-AW-BREAKIT: Task 2's six JUnit "break it" mutations were applied together in one run
+  (they touch independent guards); exactly the six named tests went red, then all green after
+  restore. GameTest "break it" steps were not run per task (controller instruction: one
+  runGameTestServer at the end of Task 5). Cost if wrong: a GameTest guard that cannot fail goes
+  unnoticed until review re-runs the break-it list.
 
 ## NPC spawn points (for lane-npc-avatar)
 
@@ -79,3 +95,10 @@ Conclusion: every 4C task can be built now. Merge-conflict surface with lane-air
   runGameTestServer at the end of Task 5).
 - 2026-11-30: Task 4 (meditation_mat[zephyr], bagua_centre, straw_burner[lit], straw_bundle[burning],
   AirPracticeGameTests) done on the implementer branch; `./gradlew build` green.
+- 2026-11-30: Task 5 (gate_panel + GatePanelBlockEntity/SpinningBoard BER, GateCourse,
+  AirBlockEntities registered once in the air block, TrialMatBlock spins the gates on a GATES start,
+  AirGatesGameTests) done on the implementer branch; `./gradlew build` green (1511 JUnit, 0
+  failures); one `./gradlew runGameTestServer`: "All 585 required tests passed" (batches aircourse 7,
+  airpractice 6, airgates 5 ran; the known fire flake did not fire this run). GameTest "break it"
+  steps of Tasks 3-5 not yet run. Not seen in game: the BER-drawn gate boards and block textures
+  (no client run). Next: Tasks 6-10.

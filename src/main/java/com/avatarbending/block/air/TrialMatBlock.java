@@ -1,7 +1,9 @@
 package com.avatarbending.block.air;
 
 import com.avatarbending.world.air.AirTrialTracker;
+import com.avatarbending.world.air.GateCourse;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
@@ -57,8 +59,14 @@ public class TrialMatBlock extends Block {
                                  InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (state.getValue(ROLE) != Role.START || !(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
-        AirTrialTracker.begin(sp, state.getValue(KIND).trial(), pos);
-        // Task 5 adds: spin the gate course when a GATES attempt starts.
+        CourseKind kind = state.getValue(KIND);
+        AirTrialTracker.BeginResult r = AirTrialTracker.begin(sp, kind.trial(), pos);
+        if (kind == CourseKind.GATES && r == AirTrialTracker.BeginResult.STARTED
+                && level instanceof ServerLevel sl) {
+            // Ruling R-NPC: the mat is the master who sets the gates spinning for the pupil.
+            AirTrialTracker.active(sp).ifPresent(a -> GateCourse.spinAround(
+                    sl, pos, a.params().speed(), (int) a.params().limitTicks() + 40));
+        }
         return InteractionResult.CONSUME;
     }
 

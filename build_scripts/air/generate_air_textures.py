@@ -212,6 +212,26 @@ def straw_bundle_burning():
     return img
 
 
+@texture('block/gate_panel_board')
+def gate_panel_board():
+    """A lacquered wooden panel with the insignia -- the airbending gates' boards."""
+    img = Image.new('RGBA', (16, 16), WOOD)
+    d = ImageDraw.Draw(img)
+    for y in range(0, 16, 4):
+        d.line([(0, y), (15, y)], fill=WOOD_DARK)
+    d.rectangle([0, 0, 15, 15], outline=BROWN_DARK)
+    insignia(d, 8, 8, 4, ORANGE)
+    return img
+
+
+@texture('block/gate_panel_post')
+def gate_panel_post():
+    img = Image.new('RGBA', (16, 16), BROWN)
+    d = ImageDraw.Draw(img)
+    d.line([(7, 0), (7, 15)], fill=BROWN_DARK)
+    return img
+
+
 def main():
     for rel, fn in TEXTURES:
         path = os.path.join(ASSETS, rel + '.png')
