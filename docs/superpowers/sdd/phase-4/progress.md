@@ -161,3 +161,12 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Merged origin/dev 6eb7747 (recorder, water, earth gear). Re-verification of the merged tree running.
 - 4B Task 1 dispatched (worktree).
 - Coordinator ruling N-5: scroll_<family> items for all elements are registered by lane-npc-avatar; air lanes reference those ids, never register them.
+- Merged tree 6eb7747 verified: JUnit 1613/0; runGameTestServer 3 runs: run 3 "All 663 required tests passed"; runs 1
+  and 2 each had ONE different non-air failure (earth EarthWorldEditGameTests.earthEditNeverDropsItems "found 1";
+  fire FlameChargeGameTests.theDashKeepsPushingAlongTheLineFadingThenEnds "elapsed 1") - flakes of other lanes.
+- 4B Task 1 DONE (cherry-pick of afe0462): AirTuning (+charged column, 33 charged / 10 not), AirClips (+SECONDS length
+  table: windups 0.5-1.5 s, releases 1.0-2.5 s, showpieces >= 1.6 s), AirCastGate; 22 JUnit; 1635/0 in agent tree.
+  Spec cross-check: 17 families / 43 ids complete. Glide pose reuses 4A's air_glider_glide (65 new clips in Task 8).
+- Ruling R-AIR-STRIKE (overrides plan R4B-STRIKE0): releases use a non-zero strike delay = the release clip's strike
+  keyframe (water's precedent), so a tap still shows the anticipation and the effect lands on the strike - cost if
+  wrong: casts feel ~0.2-0.4 s delayed; retune per ability.
