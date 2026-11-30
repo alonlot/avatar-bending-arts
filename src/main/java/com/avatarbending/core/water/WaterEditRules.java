@@ -42,4 +42,22 @@ public final class WaterEditRules {
     public static Action onMelt(Target target) {
         return target == Target.ICE ? Action.MELT : Action.NONE;
     }
+
+    /**
+     * Ultrawarm dimensions (the Nether) boil liquid water away, as vanilla does for a bucket: no
+     * edit may leave a water source or a waterlogged block there (fix batch I3).
+     */
+    public static Action forDimension(Action action, boolean ultraWarm) {
+        return ultraWarm && action == Action.WATERLOG ? Action.NONE : action;
+    }
+
+    /** Whether a real water source block may be placed (5.4 "places real water source blocks"). */
+    public static boolean mayPlaceWaterSource(boolean ultraWarm) {
+        return !ultraWarm;
+    }
+
+    /** Whether melting placed ice gives the water source back (else it leaves air). */
+    public static boolean meltsBackToWater(boolean revertToWater, boolean ultraWarm) {
+        return revertToWater && !ultraWarm;
+    }
 }

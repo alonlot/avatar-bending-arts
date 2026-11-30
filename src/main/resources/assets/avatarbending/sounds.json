@@ -311,16 +311,7 @@
     "subtitle": "subtitles.avatarbending.water.release",
     "sounds": [
       {
-        "name": "minecraft:entity.player.splash.high_speed",
-        "volume": 0.9,
-        "pitch": 0.8,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:item.bucket.empty",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "type": "event"
+        "name": "avatarbending:water/release"
       }
     ]
   },
@@ -328,16 +319,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_freeze",
     "sounds": [
       {
-        "name": "minecraft:block.glass.place",
-        "volume": 1.0,
-        "pitch": 1.6,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "volume": 0.8,
-        "pitch": 1.4,
-        "type": "event"
+        "name": "avatarbending:water/ice_freeze"
       }
     ]
   },
@@ -345,16 +327,7 @@
     "subtitle": "subtitles.avatarbending.water.whip",
     "sounds": [
       {
-        "name": "minecraft:entity.player.attack.sweep",
-        "volume": 1.0,
-        "pitch": 1.4,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity.fishing_bobber.throw",
-        "volume": 0.9,
-        "pitch": 0.7,
-        "type": "event"
+        "name": "avatarbending:water/whip"
       }
     ]
   },
@@ -362,16 +335,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_breath",
     "sounds": [
       {
-        "name": "minecraft:entity.player.breath",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.powder_snow.break",
-        "volume": 0.8,
-        "pitch": 0.6,
-        "type": "event"
+        "name": "avatarbending:water/ice_breath"
       }
     ]
   },
@@ -379,16 +343,7 @@
     "subtitle": "subtitles.avatarbending.water.spout_loop",
     "sounds": [
       {
-        "name": "minecraft:block.bubble_column.whirlpool_inside",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:ambient.underwater.loop",
-        "volume": 0.8,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/spout_loop"
       }
     ]
   },
@@ -396,16 +351,7 @@
     "subtitle": "subtitles.avatarbending.water.healing",
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.chime",
-        "volume": 0.9,
-        "pitch": 1.2,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.beacon.ambient",
-        "volume": 0.5,
-        "pitch": 1.6,
-        "type": "event"
+        "name": "avatarbending:water/healing"
       }
     ]
   },
@@ -413,10 +359,7 @@
     "subtitle": "subtitles.avatarbending.water.bloodbending",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.heartbeat",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/bloodbending"
       }
     ]
   },
@@ -424,16 +367,7 @@
     "subtitle": "subtitles.avatarbending.water.full_moon",
     "sounds": [
       {
-        "name": "minecraft:block.conduit.activate",
-        "volume": 0.8,
-        "pitch": 0.7,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.amethyst_block.resonate",
-        "volume": 0.9,
-        "pitch": 0.6,
-        "type": "event"
+        "name": "avatarbending:water/full_moon"
       }
     ]
   },
@@ -441,16 +375,7 @@
     "subtitle": "subtitles.avatarbending.water.draw",
     "sounds": [
       {
-        "name": "minecraft:item.bucket.fill",
-        "volume": 0.8,
-        "pitch": 0.7,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.bubble_column.upwards_inside",
-        "volume": 0.7,
-        "pitch": 1.2,
-        "type": "event"
+        "name": "avatarbending:water/draw"
       }
     ]
   },
@@ -458,16 +383,7 @@
     "subtitle": "subtitles.avatarbending.water.hold_slosh",
     "sounds": [
       {
-        "name": "minecraft:entity.player.swim",
-        "volume": 0.5,
-        "pitch": 0.6,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity.generic.swim",
-        "volume": 0.5,
-        "pitch": 0.7,
-        "type": "event"
+        "name": "avatarbending:water/hold_slosh"
       }
     ]
   },
@@ -475,16 +391,7 @@
     "subtitle": "subtitles.avatarbending.water.impact",
     "sounds": [
       {
-        "name": "minecraft:entity.generic.splash",
-        "volume": 1.0,
-        "pitch": 1.1,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity.player.splash",
-        "volume": 0.9,
-        "pitch": 1.3,
-        "type": "event"
+        "name": "avatarbending:water/impact"
       }
     ]
   },
@@ -492,16 +399,7 @@
     "subtitle": "subtitles.avatarbending.water.stream_loop",
     "sounds": [
       {
-        "name": "minecraft:block.water.ambient",
-        "volume": 0.9,
-        "pitch": 1.1,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.bubble_column.upwards_ambient",
-        "volume": 0.8,
-        "pitch": 0.9,
-        "type": "event"
+        "name": "avatarbending:water/stream_loop"
       }
     ]
   },
@@ -509,16 +407,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_shatter",
     "sounds": [
       {
-        "name": "minecraft:block.glass.break",
-        "volume": 1.0,
-        "pitch": 1.2,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.amethyst_cluster.break",
-        "volume": 0.9,
-        "pitch": 1.1,
-        "type": "event"
+        "name": "avatarbending:water/ice_shatter"
       }
     ]
   },
@@ -526,16 +415,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_groan",
     "sounds": [
       {
-        "name": "minecraft:block.basalt.place",
-        "volume": 0.8,
-        "pitch": 0.5,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.amethyst_block.hit",
-        "volume": 0.7,
-        "pitch": 0.5,
-        "type": "event"
+        "name": "avatarbending:water/ice_groan"
       }
     ]
   },
@@ -543,16 +423,7 @@
     "subtitle": "subtitles.avatarbending.water.creeping_ice",
     "sounds": [
       {
-        "name": "minecraft:block.powder_snow.step",
-        "volume": 1.0,
-        "pitch": 1.6,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.amethyst_cluster.step",
-        "volume": 0.8,
-        "pitch": 1.5,
-        "type": "event"
+        "name": "avatarbending:water/creeping_ice"
       }
     ]
   },
@@ -560,16 +431,7 @@
     "subtitle": "subtitles.avatarbending.water.sled",
     "sounds": [
       {
-        "name": "minecraft:block.honey_block.slide",
-        "volume": 0.7,
-        "pitch": 1.6,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:item.brush.brushing.sand",
-        "volume": 0.8,
-        "pitch": 1.4,
-        "type": "event"
+        "name": "avatarbending:water/sled"
       }
     ]
   },
@@ -577,16 +439,7 @@
     "subtitle": "subtitles.avatarbending.water.steam",
     "sounds": [
       {
-        "name": "minecraft:block.fire.extinguish",
-        "volume": 0.9,
-        "pitch": 0.8,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.lava.extinguish",
-        "volume": 0.7,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/steam"
       }
     ]
   },
@@ -594,16 +447,7 @@
     "subtitle": "subtitles.avatarbending.water.plant",
     "sounds": [
       {
-        "name": "minecraft:block.azalea_leaves.break",
-        "volume": 0.9,
-        "pitch": 0.8,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.mangrove_roots.step",
-        "volume": 0.9,
-        "pitch": 0.7,
-        "type": "event"
+        "name": "avatarbending:water/plant"
       }
     ]
   },
@@ -611,10 +455,7 @@
     "subtitle": "subtitles.avatarbending.water.plant_wither",
     "sounds": [
       {
-        "name": "minecraft:block.chorus_flower.death",
-        "volume": 0.8,
-        "pitch": 1.2,
-        "type": "event"
+        "name": "avatarbending:water/plant_wither"
       }
     ]
   },
@@ -622,16 +463,7 @@
     "subtitle": "subtitles.avatarbending.water.frost_spread",
     "sounds": [
       {
-        "name": "minecraft:block.powder_snow.break",
-        "volume": 0.8,
-        "pitch": 1.4,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.glass.step",
-        "volume": 0.6,
-        "pitch": 1.8,
-        "type": "event"
+        "name": "avatarbending:water/frost_spread"
       }
     ]
   },
@@ -639,10 +471,7 @@
     "subtitle": "subtitles.avatarbending.water.stream_the_water.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.draw",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/stream_the_water_windup"
       }
     ]
   },
@@ -650,10 +479,7 @@
     "subtitle": "subtitles.avatarbending.water.stream_the_water.release",
     "sounds": [
       {
-        "name": "avatarbending:water.release",
-        "volume": 0.7,
-        "pitch": 1.2,
-        "type": "event"
+        "name": "avatarbending:water/stream_the_water_release"
       }
     ]
   },
@@ -661,10 +487,7 @@
     "subtitle": "subtitles.avatarbending.water.stream_the_water.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.impact",
-        "volume": 0.8,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/stream_the_water_impact"
       }
     ]
   },
@@ -672,10 +495,7 @@
     "subtitle": "subtitles.avatarbending.water.stream_the_water.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.stream_loop",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/stream_the_water_loop"
       }
     ]
   },
@@ -683,10 +503,7 @@
     "subtitle": "subtitles.avatarbending.water.water_bullet.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.draw",
-        "volume": 1.0,
-        "pitch": 1.1,
-        "type": "event"
+        "name": "avatarbending:water/water_bullet_windup"
       }
     ]
   },
@@ -694,10 +511,7 @@
     "subtitle": "subtitles.avatarbending.water.water_bullet.release",
     "sounds": [
       {
-        "name": "avatarbending:water.release",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/water_bullet_release"
       }
     ]
   },
@@ -705,10 +519,7 @@
     "subtitle": "subtitles.avatarbending.water.water_bullet.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.impact",
-        "volume": 1.0,
-        "pitch": 0.9,
-        "type": "event"
+        "name": "avatarbending:water/water_bullet_impact"
       }
     ]
   },
@@ -716,10 +527,7 @@
     "subtitle": "subtitles.avatarbending.water.water_bullet.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.hold_slosh",
-        "volume": 0.8,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/water_bullet_loop"
       }
     ]
   },
@@ -727,10 +535,7 @@
     "subtitle": "subtitles.avatarbending.water.water_whip.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.draw",
-        "volume": 1.0,
-        "pitch": 1.2,
-        "type": "event"
+        "name": "avatarbending:water/water_whip_windup"
       }
     ]
   },
@@ -739,8 +544,6 @@
     "sounds": [
       {
         "name": "avatarbending:water.whip",
-        "volume": 1.0,
-        "pitch": 1.0,
         "type": "event"
       }
     ]
@@ -749,10 +552,7 @@
     "subtitle": "subtitles.avatarbending.water.water_whip.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.impact",
-        "volume": 1.0,
-        "pitch": 1.3,
-        "type": "event"
+        "name": "avatarbending:water/water_whip_impact"
       }
     ]
   },
@@ -760,10 +560,7 @@
     "subtitle": "subtitles.avatarbending.water.water_whip.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.stream_loop",
-        "volume": 0.8,
-        "pitch": 1.3,
-        "type": "event"
+        "name": "avatarbending:water/water_whip_loop"
       }
     ]
   },
@@ -771,10 +568,7 @@
     "subtitle": "subtitles.avatarbending.water.water_shield.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.draw",
-        "volume": 1.0,
-        "pitch": 0.9,
-        "type": "event"
+        "name": "avatarbending:water/water_shield_windup"
       }
     ]
   },
@@ -782,10 +576,7 @@
     "subtitle": "subtitles.avatarbending.water.water_shield.release",
     "sounds": [
       {
-        "name": "avatarbending:water.release",
-        "volume": 0.8,
-        "pitch": 0.7,
-        "type": "event"
+        "name": "avatarbending:water/water_shield_release"
       }
     ]
   },
@@ -793,16 +584,7 @@
     "subtitle": "subtitles.avatarbending.water.water_shield.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.impact",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:item.shield.block",
-        "volume": 0.6,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/water_shield_impact"
       }
     ]
   },
@@ -810,10 +592,7 @@
     "subtitle": "subtitles.avatarbending.water.water_shield.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.hold_slosh",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/water_shield_loop"
       }
     ]
   },
@@ -821,10 +600,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_claws.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.frost_spread",
-        "volume": 0.8,
-        "pitch": 1.3,
-        "type": "event"
+        "name": "avatarbending:water/ice_claws_windup"
       }
     ]
   },
@@ -832,10 +608,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_claws.release",
     "sounds": [
       {
-        "name": "avatarbending:water.ice_freeze",
-        "volume": 0.8,
-        "pitch": 1.5,
-        "type": "event"
+        "name": "avatarbending:water/ice_claws_release"
       }
     ]
   },
@@ -843,10 +616,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_claws.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.ice_shatter",
-        "volume": 0.9,
-        "pitch": 1.4,
-        "type": "event"
+        "name": "avatarbending:water/ice_claws_impact"
       }
     ]
   },
@@ -854,10 +624,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_claws.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.creeping_ice",
-        "volume": 0.4,
-        "pitch": 1.8,
-        "type": "event"
+        "name": "avatarbending:water/ice_claws_loop"
       }
     ]
   },
@@ -865,10 +632,7 @@
     "subtitle": "subtitles.avatarbending.water.water_cloak.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.draw",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/water_cloak_windup"
       }
     ]
   },
@@ -876,10 +640,7 @@
     "subtitle": "subtitles.avatarbending.water.water_cloak.release",
     "sounds": [
       {
-        "name": "avatarbending:water.release",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/water_cloak_release"
       }
     ]
   },
@@ -887,10 +648,7 @@
     "subtitle": "subtitles.avatarbending.water.water_cloak.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.impact",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/water_cloak_impact"
       }
     ]
   },
@@ -898,10 +656,7 @@
     "subtitle": "subtitles.avatarbending.water.water_cloak.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.hold_slosh",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "type": "event"
+        "name": "avatarbending:water/water_cloak_loop"
       }
     ]
   },
@@ -909,10 +664,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_spear.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.draw",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/ice_spear_windup"
       }
     ]
   },
@@ -920,10 +672,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_spear.release",
     "sounds": [
       {
-        "name": "avatarbending:water.ice_freeze",
-        "volume": 1.0,
-        "pitch": 1.2,
-        "type": "event"
+        "name": "avatarbending:water/ice_spear_release"
       }
     ]
   },
@@ -931,10 +680,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_spear.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.ice_shatter",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/ice_spear_impact"
       }
     ]
   },
@@ -942,10 +688,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_spear.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.frost_spread",
-        "volume": 0.5,
-        "pitch": 1.2,
-        "type": "event"
+        "name": "avatarbending:water/ice_spear_loop"
       }
     ]
   },
@@ -953,10 +696,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_prison.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.frost_spread",
-        "volume": 1.0,
-        "pitch": 0.9,
-        "type": "event"
+        "name": "avatarbending:water/ice_prison_windup"
       }
     ]
   },
@@ -964,10 +704,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_prison.release",
     "sounds": [
       {
-        "name": "avatarbending:water.ice_freeze",
-        "volume": 1.0,
-        "pitch": 0.9,
-        "type": "event"
+        "name": "avatarbending:water/ice_prison_release"
       }
     ]
   },
@@ -975,10 +712,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_prison.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.ice_groan",
-        "volume": 1.0,
-        "pitch": 0.9,
-        "type": "event"
+        "name": "avatarbending:water/ice_prison_impact"
       }
     ]
   },
@@ -986,10 +720,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_prison.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.creeping_ice",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/ice_prison_loop"
       }
     ]
   },
@@ -997,10 +728,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_sled.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.frost_spread",
-        "volume": 0.8,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/ice_sled_windup"
       }
     ]
   },
@@ -1008,10 +736,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_sled.release",
     "sounds": [
       {
-        "name": "avatarbending:water.ice_freeze",
-        "volume": 0.8,
-        "pitch": 1.1,
-        "type": "event"
+        "name": "avatarbending:water/ice_sled_release"
       }
     ]
   },
@@ -1019,10 +744,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_sled.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.ice_shatter",
-        "volume": 0.8,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/ice_sled_impact"
       }
     ]
   },
@@ -1030,10 +752,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_sled.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.sled",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/ice_sled_loop"
       }
     ]
   },
@@ -1041,10 +760,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_breath.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.ice_breath",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/ice_breath_windup"
       }
     ]
   },
@@ -1052,10 +768,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_breath.release",
     "sounds": [
       {
-        "name": "avatarbending:water.frost_spread",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/ice_breath_release"
       }
     ]
   },
@@ -1063,10 +776,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_breath.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.ice_freeze",
-        "volume": 0.7,
-        "pitch": 1.3,
-        "type": "event"
+        "name": "avatarbending:water/ice_breath_impact"
       }
     ]
   },
@@ -1074,10 +784,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_breath.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.frost_spread",
-        "volume": 0.6,
-        "pitch": 0.9,
-        "type": "event"
+        "name": "avatarbending:water/ice_breath_loop"
       }
     ]
   },
@@ -1085,10 +792,7 @@
     "subtitle": "subtitles.avatarbending.water.water_spout.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.draw",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "type": "event"
+        "name": "avatarbending:water/water_spout_windup"
       }
     ]
   },
@@ -1096,10 +800,7 @@
     "subtitle": "subtitles.avatarbending.water.water_spout.release",
     "sounds": [
       {
-        "name": "avatarbending:water.release",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "type": "event"
+        "name": "avatarbending:water/water_spout_release"
       }
     ]
   },
@@ -1107,10 +808,7 @@
     "subtitle": "subtitles.avatarbending.water.water_spout.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.impact",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "type": "event"
+        "name": "avatarbending:water/water_spout_impact"
       }
     ]
   },
@@ -1119,8 +817,6 @@
     "sounds": [
       {
         "name": "avatarbending:water.spout_loop",
-        "volume": 1.0,
-        "pitch": 1.0,
         "type": "event"
       }
     ]
@@ -1129,10 +825,7 @@
     "subtitle": "subtitles.avatarbending.water.water_rings.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.draw",
-        "volume": 1.0,
-        "pitch": 1.1,
-        "type": "event"
+        "name": "avatarbending:water/water_rings_windup"
       }
     ]
   },
@@ -1140,10 +833,7 @@
     "subtitle": "subtitles.avatarbending.water.water_rings.release",
     "sounds": [
       {
-        "name": "avatarbending:water.release",
-        "volume": 0.8,
-        "pitch": 1.3,
-        "type": "event"
+        "name": "avatarbending:water/water_rings_release"
       }
     ]
   },
@@ -1151,10 +841,7 @@
     "subtitle": "subtitles.avatarbending.water.water_rings.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.impact",
-        "volume": 0.8,
-        "pitch": 1.2,
-        "type": "event"
+        "name": "avatarbending:water/water_rings_impact"
       }
     ]
   },
@@ -1162,10 +849,7 @@
     "subtitle": "subtitles.avatarbending.water.water_rings.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.stream_loop",
-        "volume": 0.7,
-        "pitch": 1.2,
-        "type": "event"
+        "name": "avatarbending:water/water_rings_loop"
       }
     ]
   },
@@ -1173,10 +857,7 @@
     "subtitle": "subtitles.avatarbending.water.phase_change.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.frost_spread",
-        "volume": 0.8,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/phase_change_windup"
       }
     ]
   },
@@ -1184,10 +865,7 @@
     "subtitle": "subtitles.avatarbending.water.phase_change.release",
     "sounds": [
       {
-        "name": "avatarbending:water.ice_freeze",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/phase_change_release"
       }
     ]
   },
@@ -1195,10 +873,7 @@
     "subtitle": "subtitles.avatarbending.water.phase_change.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.steam",
-        "volume": 0.8,
-        "pitch": 1.2,
-        "type": "event"
+        "name": "avatarbending:water/phase_change_impact"
       }
     ]
   },
@@ -1206,10 +881,7 @@
     "subtitle": "subtitles.avatarbending.water.phase_change.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.hold_slosh",
-        "volume": 0.8,
-        "pitch": 0.9,
-        "type": "event"
+        "name": "avatarbending:water/phase_change_loop"
       }
     ]
   },
@@ -1217,10 +889,7 @@
     "subtitle": "subtitles.avatarbending.water.healing.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.draw",
-        "volume": 0.6,
-        "pitch": 1.4,
-        "type": "event"
+        "name": "avatarbending:water/healing_windup"
       }
     ]
   },
@@ -1229,8 +898,6 @@
     "sounds": [
       {
         "name": "avatarbending:water.healing",
-        "volume": 1.0,
-        "pitch": 1.0,
         "type": "event"
       }
     ]
@@ -1239,10 +906,7 @@
     "subtitle": "subtitles.avatarbending.water.healing.impact",
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.chime",
-        "volume": 0.8,
-        "pitch": 1.5,
-        "type": "event"
+        "name": "avatarbending:water/healing_impact"
       }
     ]
   },
@@ -1250,10 +914,7 @@
     "subtitle": "subtitles.avatarbending.water.healing.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.healing",
-        "volume": 0.6,
-        "pitch": 1.1,
-        "type": "event"
+        "name": "avatarbending:water/healing_loop"
       }
     ]
   },
@@ -1261,10 +922,7 @@
     "subtitle": "subtitles.avatarbending.water.plantbending.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.plant",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/plantbending_windup"
       }
     ]
   },
@@ -1272,10 +930,7 @@
     "subtitle": "subtitles.avatarbending.water.plantbending.release",
     "sounds": [
       {
-        "name": "avatarbending:water.plant",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "type": "event"
+        "name": "avatarbending:water/plantbending_release"
       }
     ]
   },
@@ -1283,10 +938,7 @@
     "subtitle": "subtitles.avatarbending.water.plantbending.impact",
     "sounds": [
       {
-        "name": "avatarbending:water.plant_wither",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/plantbending_impact"
       }
     ]
   },
@@ -1294,10 +946,7 @@
     "subtitle": "subtitles.avatarbending.water.plantbending.loop",
     "sounds": [
       {
-        "name": "avatarbending:water.plant",
-        "volume": 0.6,
-        "pitch": 1.2,
-        "type": "event"
+        "name": "avatarbending:water/plantbending_loop"
       }
     ]
   },
@@ -1305,10 +954,7 @@
     "subtitle": "subtitles.avatarbending.water.bloodbending.windup",
     "sounds": [
       {
-        "name": "avatarbending:water.bloodbending",
-        "volume": 0.6,
-        "pitch": 0.9,
-        "type": "event"
+        "name": "avatarbending:water/bloodbending_windup"
       }
     ]
   },
@@ -1316,10 +962,7 @@
     "subtitle": "subtitles.avatarbending.water.bloodbending.release",
     "sounds": [
       {
-        "name": "avatarbending:water.bloodbending",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/bloodbending_release"
       }
     ]
   },
@@ -1327,10 +970,7 @@
     "subtitle": "subtitles.avatarbending.water.bloodbending.impact",
     "sounds": [
       {
-        "name": "minecraft:entity.player.hurt",
-        "volume": 0.6,
-        "pitch": 0.6,
-        "type": "event"
+        "name": "avatarbending:water/bloodbending_impact"
       }
     ]
   },
@@ -1339,8 +979,6 @@
     "sounds": [
       {
         "name": "avatarbending:water.bloodbending",
-        "volume": 0.8,
-        "pitch": 1.0,
         "type": "event"
       }
     ]
@@ -1349,8 +987,7 @@
     "subtitle": "subtitles.avatarbending.water.item.water_skin_fill",
     "sounds": [
       {
-        "name": "avatarbending:water/item/water_skin_fill",
-        "stream": false
+        "name": "avatarbending:water/item_water_skin_fill"
       }
     ]
   },
@@ -1358,8 +995,7 @@
     "subtitle": "subtitles.avatarbending.water.item.spring_draw",
     "sounds": [
       {
-        "name": "avatarbending:water/item/spring_draw",
-        "stream": false
+        "name": "avatarbending:water/item_spring_draw"
       }
     ]
   },
@@ -1367,8 +1003,7 @@
     "subtitle": "subtitles.avatarbending.water.item.vial_revive",
     "sounds": [
       {
-        "name": "avatarbending:water/item/vial_revive",
-        "stream": false
+        "name": "avatarbending:water/item_vial_revive"
       }
     ]
   },
@@ -1376,8 +1011,7 @@
     "subtitle": "subtitles.avatarbending.water.item.battle_club_disarm",
     "sounds": [
       {
-        "name": "avatarbending:water/item/battle_club_disarm",
-        "stream": false
+        "name": "avatarbending:water/item_battle_club_disarm"
       }
     ]
   },
@@ -1385,8 +1019,7 @@
     "subtitle": "subtitles.avatarbending.water.item.jaw_blade_sense",
     "sounds": [
       {
-        "name": "avatarbending:water/item/jaw_blade_sense",
-        "stream": false
+        "name": "avatarbending:water/item_jaw_blade_sense"
       }
     ]
   },
@@ -1394,8 +1027,7 @@
     "subtitle": "subtitles.avatarbending.water.item.boomerang_throw",
     "sounds": [
       {
-        "name": "avatarbending:water/item/boomerang_throw",
-        "stream": false
+        "name": "avatarbending:water/item_boomerang_throw"
       }
     ]
   },
@@ -1403,8 +1035,7 @@
     "subtitle": "subtitles.avatarbending.water.item.boomerang_catch",
     "sounds": [
       {
-        "name": "avatarbending:water/item/boomerang_catch",
-        "stream": false
+        "name": "avatarbending:water/item_boomerang_catch"
       }
     ]
   },
@@ -1412,8 +1043,7 @@
     "subtitle": "subtitles.avatarbending.water.item.flower_star_throw",
     "sounds": [
       {
-        "name": "avatarbending:water/item/flower_star_throw",
-        "stream": false
+        "name": "avatarbending:water/item_flower_star_throw"
       }
     ]
   },
@@ -1421,8 +1051,7 @@
     "subtitle": "subtitles.avatarbending.water.item.flower_star_shatter",
     "sounds": [
       {
-        "name": "avatarbending:water/item/flower_star_shatter",
-        "stream": false
+        "name": "avatarbending:water/item_flower_star_shatter"
       }
     ]
   },
@@ -1430,8 +1059,7 @@
     "subtitle": "subtitles.avatarbending.water.item.tangle_mine_arm",
     "sounds": [
       {
-        "name": "avatarbending:water/item/tangle_mine_arm",
-        "stream": false
+        "name": "avatarbending:water/item_tangle_mine_arm"
       }
     ]
   },
@@ -1439,8 +1067,7 @@
     "subtitle": "subtitles.avatarbending.water.item.tangle_mine_burst",
     "sounds": [
       {
-        "name": "avatarbending:water/item/tangle_mine_burst",
-        "stream": false
+        "name": "avatarbending:water/item_tangle_mine_burst"
       }
     ]
   },
@@ -1448,8 +1075,7 @@
     "subtitle": "subtitles.avatarbending.water.item.pump_spray",
     "sounds": [
       {
-        "name": "avatarbending:water/item/pump_spray",
-        "stream": false
+        "name": "avatarbending:water/item_pump_spray"
       }
     ]
   },
@@ -1457,8 +1083,7 @@
     "subtitle": "subtitles.avatarbending.water.item.wolf_shield_thrust",
     "sounds": [
       {
-        "name": "avatarbending:water/item/wolf_shield_thrust",
-        "stream": false
+        "name": "avatarbending:water/item_wolf_shield_thrust"
       }
     ]
   },
@@ -1466,8 +1091,7 @@
     "subtitle": "subtitles.avatarbending.water.item.betrothal_carve",
     "sounds": [
       {
-        "name": "avatarbending:water/item/betrothal_carve",
-        "stream": false
+        "name": "avatarbending:water/item_betrothal_carve"
       }
     ]
   },
@@ -1475,8 +1099,7 @@
     "subtitle": "subtitles.avatarbending.water.item.betrothal_bond",
     "sounds": [
       {
-        "name": "avatarbending:water/item/betrothal_bond",
-        "stream": false
+        "name": "avatarbending:water/item_betrothal_bond"
       }
     ]
   },
@@ -1484,8 +1107,7 @@
     "subtitle": "subtitles.avatarbending.water.item.betrothal_partner_fell",
     "sounds": [
       {
-        "name": "avatarbending:water/item/betrothal_partner_fell",
-        "stream": false
+        "name": "avatarbending:water/item_betrothal_partner_fell"
       }
     ]
   },
@@ -1493,8 +1115,7 @@
     "subtitle": "subtitles.avatarbending.water.item.skiff_paddle",
     "sounds": [
       {
-        "name": "avatarbending:water/item/skiff_paddle",
-        "stream": false
+        "name": "avatarbending:water/item_skiff_paddle"
       }
     ]
   },
@@ -1502,8 +1123,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_dodging.start",
     "sounds": [
       {
-        "name": "avatarbending:water/ice_dodging/start",
-        "stream": false
+        "name": "avatarbending:water/ice_dodging_start"
       }
     ]
   },
@@ -1511,8 +1131,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_dodging.collision",
     "sounds": [
       {
-        "name": "avatarbending:water/ice_dodging/collision",
-        "stream": false
+        "name": "avatarbending:water/ice_dodging_collision"
       }
     ]
   },
@@ -1520,8 +1139,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_dodging.finish",
     "sounds": [
       {
-        "name": "avatarbending:water/ice_dodging/finish",
-        "stream": false
+        "name": "avatarbending:water/ice_dodging_finish"
       }
     ]
   },
@@ -1529,8 +1147,7 @@
     "subtitle": "subtitles.avatarbending.water.ice_dodging.mark",
     "sounds": [
       {
-        "name": "avatarbending:water/ice_dodging/mark",
-        "stream": false
+        "name": "avatarbending:water/ice_dodging_mark"
       }
     ]
   }

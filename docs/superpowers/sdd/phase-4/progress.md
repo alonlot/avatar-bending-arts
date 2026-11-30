@@ -78,3 +78,45 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - REMAINING 4A: Task 8 (body passives, plan lines 4799-5401), Task 9 (hypersensitivity, 5402-6131; Net id 9 SAirCuePacket), Task 10 (glider physics/focus/metal fans, 6132-6751), Task 11 (glider staff, 6752-7553; must clear persisted gliding on join/respawn per review m1), Task 12 (tattoos/head styles/commands, 7554-8088; R-HEAD no scalp). Then Plan 4C (executed after 4A), then 4B.
 - NEXT STEPS ON RESUME: (1) fix the one failing GameTest (see above) with a sonnet implementer (opus if it fails twice); fold in the batch-2 minors n1-n7,n9 and batch-1 m2/m3/m6 as one cleanup commit; (2) dispatch Task 8 sonnet implementer using the same prompt shape (amendments: Sonnet trailer, net id 9 next, AirItems append above `private AirItems() {}`, lang after not_enough_chi, AirTestSupport delegates to AbilityGameTestSupport); (3) review Tasks 7-9 as batch 3; (4) Tasks 10-12 + batch 4 review; (5) final single runGameTestServer + sabotage pass using the break-lines listed per task above; (6) whole-4A opus review; then 4C.
 - Prompt tips that worked: tell implementers to use Write (not Bash heredocs) for large Java; to run `test --tests` for red/green and one `build` before commit; do NOT run runGameTestServer/runClient (controller does); give break-line per GameTest.
+
+## SESSION 3 (2026-11-30, cloud lane `lane-air`, branch from origin/dev 7b27c76)
+- Lane rules: docs/superpowers/sdd/LANE_RULES.md. Coordinator: session_01RfGAouYW6XPdgB7P1aKzJR.
+- Baseline on lane-air: `./gradlew test` 1480 tests, 0 failures. Sealed-room GameTest already fixed on dev (R-INT-5).
+- Dispatched in parallel (worktrees): cleanup commit (n1-n7, n9, m2, m3, m6); 4A Task 8 (body passives);
+  read-only 4B Task 0 drift check (report in session scratchpad, to be folded into this ledger).
+- Recorder (`origin/recorder`) and `origin/vfx-engine` do not exist yet: evidence pending.
+- Coordinator scope change (18:24): Plan 4C moved to session lane-air-world (it merges origin/lane-air). This lane:
+  fixes, 4A Tasks 8-12, then 4B (Task 0 drift first). After 4A + 4B foundation (scaffolding, chi wiring, cast hook):
+  READY TO MERGE with a proposed split of the 17 families over 2-3 sessions.
+- Coordinator sound ruling: lane-air owns the air sound catalog (build_scripts/air/generate_air_sounds.py, manifest
+  build_scripts/air/air_sounds_manifest.json, pushed b17716c); lane-air-world appends only WORLD_CUES.
+- 4A Task 8 DONE 553599d (AgilityModel, ReedInTheWind, Evasion, AirCushion, AirPassivesHandler, AirData combat session
+  fields; JUnit 1489/0; 8 GameTests AirPassivesGameTests unrun). Ruling (impl): onAttacked ignores damage <= 0 (fire breath
+  posts zero-damage LivingAttackEvent as a permission probe) - cost if wrong: none. Break-lines: fall-cancel chi guard;
+  tryCatch distanceToSqr; IS_FREEZING branch / setTicksFrozen(0); agility removeModifier; onJump setDeltaMovement;
+  reed streak set/reset; event.setCanceled after evade; zero-damage early return.
+- Worktree note: agent worktrees start at an old commit; briefs tell implementers to merge lane-air first.
+- Cleanup DONE (cherry-picked as below, orig 9ec6cd2): n1 equipment-change listener + no rewrite when unchanged; n2 pie
+  falls back to eating; n3 WhistleRange clamp (MAX 128, Ruling: own pick - cost: 4B whistle capped at 128); n4; n5
+  GameTest windOnlyCountsUnderOpenSky (batch air_weather + @AfterBatch restoreWeather); n6 altitude only if
+  openSky||!enclosed; n7 Infinity handling; n9 pieces read from AirItems source; m2/m3 LRU cache + leave/login clear; m6.
+  JUnit 1491/0 in the agent's tree. GameTests added/changed (unrun): dressingAppliesSpeedAtOnce..., aNonBenderCannotRaise
+  ThePieButSneakUseStillEatsIt, anAirbenderShortOfChiEatsThePieInstead, moon peach non-empty, windOnlyCountsUnderOpenSky.
+- GameTests on lane-air after Task 8 + cleanup (e4e4341): runGameTestServer "All 578 required tests passed".
+- 4B Task 0 drift check DONE: docs/superpowers/sdd/phase-4/4B_DRIFT.md (55-row table, per-task amendments, D-map,
+  engine cheat-sheet). Binding for every 4B implementer. Key: charge via AirTuning `charged` column (Ability.usesCharge
+  defaults false); scope ChargeUsageTest/LightningDefinitionTest to FIRE; lang .desc/hint keys per ability; creative
+  guards; AIR CastGates gate for re-press guard; BenderCapability gets one `else if (AIR)`; FireWorldEdit already public;
+  air VFX ramp ids 8-15; own air-only containment cull; each GameTest class its own batch; relYAboveSurface for sky tests.
+- Ruling: R-4C-SEAMS - 4C now runs in lane-air-world in parallel, so 4B's AirLinks carries neutral seams for 4C hooks
+  (temple/chime/scooter hooks return false/0, each ledgered) and Task 27 wires the real hooks once lane-air-world merges.
+  Overrides R4B-PREREQ's "do not stub" - cost if wrong: Task 27 re-touches AirLinks only.
+- Ruling: R-SOUND-4B - 4B owns AirCueTable/AirCues/registry AirSounds/sounds.json air block (coordinator sound ruling);
+  cues named <family>_<beat> in generate_air_sounds.py ABILITY_CUES - cost if wrong: none.
+- 4A Task 9 DONE 735736a (Hypersensitivity, UnusedToAir, HypersensitivityHandler, AirEncounters, SAirCuePacket appended
+  last in Net, primitive/air/AirRipple, HypersensitivityHud ripple arcs, AirClientSetup; JUnit 1511/0; 9 GameTests
+  AirSensesGameTests unrun). Rulings (impl): outdoor tests use relYAboveSurface; detect uses head yaw; HUD = gradient
+  quads via RenderType.gui (AirRipple unit-tested); overlay above CROSSHAIR; stillMisTracking half-open window. HUD look
+  unverified in a client. Break-lines: outsideView; strength SHAVED; indoors factor; approaching; decode clamps;
+  onChangeTarget setCanceled; stillMisTracking; inFirstEncounter; Enemy guard.
+- Dispatched: Task 10 (worktree), Task 12 (worktree), batch-3 review Tasks 7-9 + cleanup (read-only).

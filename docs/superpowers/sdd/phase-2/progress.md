@@ -145,3 +145,63 @@ Review of D Tasks 2-7 (sonnet) dispatched 05:16 (reviewer is not an implementer 
 Important: I1 WaterCastGate:431 empty water skin gives free casts (hasWaterSkin by item id; consumeSkinCharge fails silently after chi spent) -> re-decide without WATER_SKIN and deny NO_SOURCE when charges<=0 (needs WaterPlanHooks.skin().charges; Plan B real impl later); I2 WaterSources.nearestDrawable ignores range+LOS (cube reach ~13.8, through walls) -> distSqr<=r^2 + level.clip LOS; I3 WaterWorldEdit placeWater and WATERLOG ignore ultrawarm dims (water in Nether) -> refuse when ultraWarm; I4 shatterBrittle hardness<=0.6 removes dirt/sand/ice etc -> tag allow-list (glass, panes, leaves, ice); I5 rule-7/hit-face untested (add splash tests with +X and +Y hits, break-veto test, budget exhaustion, drawSource cauldron); I6 hardcoded Direction.UP in wither/grow/drawSource-cauldron -> add Direction face param; I7 WaterDamageGameTests.unregisteredCueFallsBackToVanilla will fail when Plan B merges -> make conditional on registry; I8 WaterConstruct.remove() refreshHeld on every reason -> guard with reason.shouldDestroy(); I9 WaterMassConstruct.onExpire skips eclipse/negation check -> early return.
 Minor: CastGates.unregister(FIRE) in test should restore previous gate; clamp verdict.costMultiplier [0,4] and null onCommit->no-op; WaterVfx radius clamps (0-1024, finite) incl. splash; brittleness NaN + PendingTicks cap in NBT; WaterMassConstruct dimension check vs owner; IceMeltTicker melts any ice at a scheduled pos (player-placed later) + shared queue leakage between GameTests; double scan per cast in WaterCastGate; refreshHeld 32-block radius.
 Merge expectations: conflicts in VfxRamp tail, BenderCapability line, en_us.json last line — keep both.
+
+## Fix batch (lane-water, 2026-11-30)
+Fixes for "D Tasks 2-7 review". Method: all new tests and the minimal seams (new signatures that
+kept the old behaviour, plus a temporary seed mutation in `splash` for I5) were written first and
+run; the red output is quoted below; then the fixes; then both suites green.
+Red runs: `./gradlew test` 7 failures; `runGameTestServer` run 1: 15 failures (2 were test bugs:
+the wither test popped its crops with a neighbour update in the dark plot, the I9 tests spawned the
+mass above air), run 2 after fixing those tests: 17 required tests failed, all of them new tests.
+
+| Finding | Commit | Red-first evidence (test: failing assertion) |
+|---|---|---|
+| I1 empty skin free casts | 2a8e26e | `anEmptyWaterSkinIsNotASource`: "an empty water skin must not be a source (free casts)"; `aChargedSkinPaysOneChargeAndNeverCastsForFree`: "a charge that cannot be taken must refuse the cast before chi is spent". `WaterPlanHooksTest` (NbtSkin) was compile-red only (new API) |
+| I2 draw range + sight | 2a8e26e | `drawingHonoursTheSphereAndLineOfSight`: "nothing is drawable: one source is walled off, the other out of range; got BlockPos{...}" |
+| I3 ultrawarm | fb4c891 | `WaterEditRulesTest.ultrawarmDimensionsRefuseLiquidWater`: "no waterlogging in the Nether ==> expected NONE but was WATERLOG"; GameTest `theNetherRefusesBentWater` (real Nether level): "no water source may be placed in the Nether" |
+| I4 shatter allow-list | fb4c891 | `iceShattersOnlyGlassPanesLeavesAndIce`: "clay/dirt/sand/gravel/packed_ice must NOT shatter"; `WaterShatterableTagTest`: "missing .../water_shatterable.json" |
+| I5 splash faces, veto, budget, cauldron | 3dca10f | with `seed = struck` mutated in: `aSplashOnAnEastFaceWetsEastOfTheWallOnly`: "the fire BEHIND the wall is untouched"; `aSplashOnATopFaceReachesAboveTheFloor`: "a +Y hit seeds above the floor". `aSplashHonoursABreakVeto` and `aSplashStopsWhenItsBudgetIsSpent` passed under the mutation (they guard other properties); cauldron below |
+| I6 hard-coded UP | fb4c891 | `drawingFromACauldronLowersItAndReportsTheFace`: "the place event must carry the NORTH face it was given, placed against stone"; `witherAndGrowReportTheFaceTheyWereGiven`: "wither must report the SOUTH face, placed against farmland" |
+| I7 sound fallback robustness | d2d2772 | no red possible before Plan B registers sounds; the test now proves the fallback on a never-registered id and checks each cue against the registry. The sound lane owns this test too (coordinator reconciles at merge) |
+| I8 remove() on every reason | 62aabd5 | `aMassThatLeavesWithoutBeingDestroyedKeepsTheHeldWater`: "a mass changing dimension is still held (it is not destroyed)" |
+| I9 onExpire under negation | 62aabd5 | `aStrippedOwnersExpiringMassWetsNothing`: "wet blocks 1"; `aMassExpiringInAnEclipseWetsNothing` (eclipse batch): "wet blocks 1" |
+| M CastGates test restores previous gate | 005674a | test hygiene; `CastGatesTest.registerReturnsTheReplacedGateAndRestorePutsItBack` (compile-red, new API) |
+| M verdict clamp / null onCommit | 005674a | `CastGatesTest`: "expected 4.0 but was 1000.0"; "expected: not null" |
+| M WaterVfx radius / splash radius | fb4c891 | `radiiAreClampedAndFiniteSoNoBuilderThrows`: "IllegalArgumentException: radius NaN outside [0.0, 1024.0]"; `splashRadiusIsAtLeastOneAndBounded`: "expected 4 but was 2147483647" |
+| M brittleness NaN + PendingTicks cap | 62aabd5 | `corruptConstructSaveDataIsBounded`: "NaN brittleness must not reach damage, got NaN" |
+| M mass vs owner dimension | 62aabd5 | `aMassWhoseOwnerIsInAnotherDimensionCollapses`: "a mass must not orbit an owner in another dimension; it is at (0.75, 60.8, 2.33)" |
+| M melt only placed ice + queue leak | fe88d36 | `theMeltTickerOnlyMeltsTheIceItPlaced`: "ice the ticker did not place must not melt, got air"; `miningOrPlacingAtAScheduledSpotForgetsTheMelt`: "a player mining the placed ice ends its melt". Queue leak: cleared in @AfterBatch (no red test) |
+| M double scan per cast | 2a8e26e | `oneGateCheckScansTheWorldOnce`: "one cast must scan the world once, scanned 2 times" |
+| M refreshHeld radius | 62aabd5 | no red test (search moved to an 8-block box around the owner; regression check in the I8 test: a second held mass keeps the tracker) |
+| RAIN-branch scan test | 3dca10f | coverage test, passed first time: `rainUnderOpenSkyIsASourceAndUnderRockIsNot` |
+
+Ruling: FB-1 skin charge is taken inside the gate (before the spend), and only when the spend will succeed (creative, or chi.canSpend(chiCost x multiplier)); no CastGates/AbilityCaster change - cost if wrong: any non-cast caller of CastGates.check on a skin-only source would take a charge (only AbilityCaster calls it today).
+Ruling: FB-2 the default skin hook is `WaterPlanHooks.NbtSkin` (item id avatarbending:water_skin, int tag "Charges", max 8, clamped on read); `Skin.isSkin` is a new default method. The gear lane's real hook (aac4818, WaterSkinItem.HOOK) compiles against it unchanged (same tag name, does not override isSkin, `setSkin` now returns the previous hook) - cost if wrong: a one-line merge fix.
+Ruling: FB-3 "duplicated line in precipitationAt": no duplicated line exists in this tree (checked lane-water, phase-2-water and dev). The duplicated work was the second precipitation/scan per cast, which the single-scan change removes; precipitationAt itself is unchanged - cost if wrong: the integrator meant something else; tell me.
+Ruling: FB-4 ultrawarm still allows extinguish, hydrate and mud (no liquid water stays behind); only water sources and waterlogging are refused, and placed ice in an ultrawarm dimension melts to air - cost if wrong: one switch arm.
+Ruling: FB-5 water_shatterable = #forge:glass, #forge:glass_panes (optional), glass, glass_pane, tinted_glass, #minecraft:leaves, ice, frosted_ice; packed and blue ice excluded (the plan says "glass and leaves"; ice/frosted ice added per review) - cost if wrong: tag edit.
+Ruling: FB-6 held-water lookup is 8 blocks around the owner (the mass orbits 1.6 blocks from the eye); an owner not in the level holds nothing - cost if wrong: a held construct type that sits farther than 8 blocks from its owner must raise HELD_RADIUS.
+Ruling: FB-7 new tests live in their own batch `water_hardening` (the `water` batch is at the ~40-test limit) with @AfterBatch time/weather restore and melt-queue clear (R-INT-6) - cost if wrong: none.
+Final: `./gradlew test` 1495 tests, 0 failures, 0 skipped. `./gradlew runGameTestServer`: "All 587 required tests passed" (one green run after the fixes; the known fire flake did not appear in any of the 3 runs). Intermediate commits were not built one by one; the tip was.
+
+## lane-water milestone 1 (2026-11-30, cloud session)
+Branch lane-water (from origin/dev 7b27c76). Merged: origin/dev, lane-water-sound (2B Tasks 1+14:
+WaterSoundCatalog/WaterSounds/WaterSoundPlayer, WaterSoundCues.playFamily, 84 ids / 80 ElevenLabs
+generations, 741 credits, manifest build_scripts/water_sounds_manifest.json, notes
+docs/superpowers/sdd/water/sound-notes.md), lane-water-anim (74 Tai Chi clips for all 47 ids,
+WaterAnimations catalog wired in Abilities.bootstrap, previews docs/superpowers/evidence/water/anim/,
+notes docs/superpowers/sdd/water/anim-notes.md). Verified at bff60bd: unit 1521/0 failures,
+runGameTestServer 597/597.
+Ruling: LW-1 the WaterSoundCues merge keeps both resolve(id, fallback) (logged once) and resolveOr
+(silent); I7 test keeps the fix batch's version (probe id + every enum cue vs registry) - cost if
+wrong: none (both are covered).
+Ruling: LW-2 roster is 47 ids (bloodbending has no shift variant, spec 2 row 16), not 48 - cost if
+wrong: none.
+Unverified: no audio listened to (no device); possible loop seams in ice_prison/ice_spear/ice_claws
+loops; clips judged only from box projections, never in game (no recorder yet).
+Scope (coordinator 2026-11-30): Plan 2B -> lane-water-gear (except Tasks 1+14 owned here), Plan 2C
+-> lane-water-world. lane-water keeps the fix batch + Plan 2D.
+RESUME POINT: next is 2D Task 8 (Stream the Water, Water Bullet, WaterProjectileConstruct) using
+docs/superpowers/sdd/water/ability-preamble.md; families may be split across sessions by the
+coordinator (proposal: S1 Tasks 8, 9, 13, 14, 17, 18; S2 Tasks 10, 11, 12 after Task 8; S3 Tasks
+15, 16 from now).

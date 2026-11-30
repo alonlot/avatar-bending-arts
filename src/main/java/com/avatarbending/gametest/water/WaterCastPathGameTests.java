@@ -263,7 +263,7 @@ public class WaterCastPathGameTests {
      * registered ability yet, Tasks 8-16 add them; Fire Fists is the one registered ServerAbility).
      * Proves each part of the hook: a refusal spends nothing and runs nothing, the cost multiplier
      * scales the spend, the commit runs once and only after a successful spend, and the unlearned
-     * allowance waives learned/equipped but nothing else. The FIRE gate is removed afterwards.
+     * allowance waives learned/equipped but nothing else. The previous FIRE gate (if any) is put back.
      */
     @GameTest(template = TEMPLATE, batch = BATCH)
     public static void abilityCasterConsultsTheElementGate(GameTestHelper h) {
@@ -277,7 +277,7 @@ public class WaterCastPathGameTests {
         boolean[] allow = {false};
         float[] mult = {1f};
         boolean[] waive = {false};
-        CastGates.register(Element.FIRE, new CastGates.Gate() {
+        CastGates.Gate previousFireGate = CastGates.register(Element.FIRE, new CastGates.Gate() {
             @Override public CastGates.Verdict check(ServerPlayer p, BenderState s,
                                                      com.avatarbending.ability.ServerAbility a, float charge) {
                 return allow[0] ? new CastGates.Verdict(true, mult[0], null, commits::incrementAndGet)
@@ -322,7 +322,7 @@ public class WaterCastPathGameTests {
             h.assertTrue(AbilityCaster.tryCast(caster, stranger, id, 0f), "the gate's allowance admits one unlearned cast");
             h.assertFalse(AbilityCaster.tryCast(caster, stranger, id, 0f), "the waived cast still honours the cooldown");
         } finally {
-            CastGates.unregister(Element.FIRE);
+            CastGates.restore(Element.FIRE, previousFireGate); // whatever was there before, not "none"
         }
         h.succeed();
     }

@@ -14,9 +14,10 @@ import java.util.Map;
 
 /**
  * Every Water sound event, one per {@link WaterSoundCatalog#all()} id, registered under
- * {@code avatarbending:<cue>}. The sounds themselves are data in
- * {@code assets/avatarbending/sounds.json} (written by
- * {@code build_scripts/water/generate_water_sounds_json.py}).
+ * {@code avatarbending:<cue>}. The sounds themselves are data in {@code assets/avatarbending/sounds.json}
+ * (water entries written by {@code build_scripts/water/generate_water_sounds.py}; the audio is under
+ * {@code sounds/water/}). Plan A's LunarEvents looks up {@code water.full_moon} by id. This class is the
+ * ONLY place water sound events are registered (a duplicate registry name crashes startup).
  */
 public final class WaterSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS =
@@ -42,6 +43,7 @@ public final class WaterSounds {
 
     private WaterSounds() {}
 
+    /** The registered event of a catalog cue; {@link IllegalArgumentException} for an unknown cue. */
     public static SoundEvent get(String cue) {
         RegistryObject<SoundEvent> event = BY_CUE.get(cue);
         if (event == null) throw new IllegalArgumentException("unknown water sound cue " + cue);

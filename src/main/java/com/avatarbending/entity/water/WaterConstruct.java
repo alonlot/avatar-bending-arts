@@ -56,6 +56,8 @@ public abstract class WaterConstruct extends BendingConstruct {
     public static final float MAX_SIZE = 4f;
     /** A construct handed to a new owner (counter-phase) lives at least this long. */
     public static final int TRANSFER_MIN_LIFE = 40;
+    /** Longest D1 set a save may carry (the slowest real set is a Novice's 20 ticks). */
+    public static final int MAX_PENDING_TICKS = 200;
     /** The sustained effect is re-sent this often (1D leases it for 10 s). */
     private static final int VFX_PERIOD_TICKS = 2;
 
@@ -148,10 +150,11 @@ public abstract class WaterConstruct extends BendingConstruct {
     /** Counter-phase (#13 R): the construct now belongs to {@code newOwner}. */
     public void transferTo(ServerPlayer newOwner) {
         UUID previous = ownerId();
+        ServerPlayer previousPlayer = waterOwner();
         configure(newOwner, abilityId(), Math.max(life, TRANSFER_MIN_LIFE));
         stopVfx(); // the sustained effect is re-created against the new owner
         if (level() instanceof ServerLevel server && previous != null && holdsWater()) {
-            WaterConstructs.refreshHeld(server, previous, position());
+            WaterConstructs.refreshHeld(server, previous, previousPlayer);
         }
         syncHeld();
     }
@@ -231,10 +234,13 @@ public abstract class WaterConstruct extends BendingConstruct {
     @Override
     public void remove(RemovalReason reason) {
         stopVfx(); // before super.remove: once removed the entity has no viewers
+        ServerPlayer livingOwner = waterOwner();
         super.remove(reason);
+        // Fix batch I8: only a construct that is gone for good gives up its held water. Unloading
+        // with a chunk or changing dimension keeps it (the same mass lives on elsewhere).
         UUID owner = ownerId();
-        if (level() instanceof ServerLevel server && holdsWater() && owner != null) {
-            WaterConstructs.refreshHeld(server, owner, position());
+        if (reason.shouldDestroy() && level() instanceof ServerLevel server && holdsWater() && owner != null) {
+            WaterConstructs.refreshHeld(server, owner, livingOwner);
         }
     }
 
@@ -244,11 +250,12 @@ public abstract class WaterConstruct extends BendingConstruct {
         WaterPhase[] all = WaterPhase.values();
         this.entityData.set(DATA_PHASE, Math.max(0, Math.min(all.length - 1, tag.getInt("WaterPhase"))));
         setSize(tag.contains("WaterSize") ? tag.getFloat("WaterSize") : 1f);
-        brittleness = Math.max(0f, Math.min(1f, tag.getFloat("Brittleness")));
+        float b = tag.getFloat("Brittleness");
+        brittleness = Float.isFinite(b) ? Math.max(0f, Math.min(1f, b)) : 1f; // corrupt: the most brittle
         pendingPhase = null;
         if (tag.contains("PendingPhase")) {
             pendingPhase = all[Math.max(0, Math.min(all.length - 1, tag.getInt("PendingPhase")))];
-            pendingTicks = Math.max(1, tag.getInt("PendingTicks"));
+            pendingTicks = Math.max(1, Math.min(MAX_PENDING_TICKS, tag.getInt("PendingTicks")));
         }
     }
 

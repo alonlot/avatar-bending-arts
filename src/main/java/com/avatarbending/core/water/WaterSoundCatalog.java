@@ -2,18 +2,22 @@ package com.avatarbending.core.water;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Every Water sound cue id (water spec section 7, master spec 10.1). Pure: no Minecraft types,
- * so the catalog itself is unit tested. Ids are paths under the {@code avatarbending}
- * namespace ({@code avatarbending:water.release}).
+ * Every Water sound cue id (water spec section 7; shared id table
+ * {@code docs/superpowers/sdd/water-gear/sound-ids.md}). Pure: no Minecraft types, so the catalog is
+ * unit tested. Ids are paths under the {@code avatarbending} namespace ({@code avatarbending:water.release}).
  *
- * <p>Water cues swell rather than strike (the gathering draw, the sloshing held mass, the low
- * pressurized surge, the wet slap, the rolling stream loop); ice is the separate signature
- * palette (the crystalline freeze that stops then groans, the dry shatter, the travelling
- * tick of creeping ice, the sled's scraping hiss).
+ * <p>Water cues swell rather than strike (the gathering draw, the sloshing held mass, the low pressurized
+ * surge, the wet slap, the rolling stream loop); ice is the separate signature palette (the crystalline
+ * freeze that stops then groans, the dry shatter, the travelling tick of creeping ice, the sled's
+ * scraping hiss). Every ability cue here is a generated sound
+ * ({@code build_scripts/water/generate_water_sounds.py}, manifest
+ * {@code build_scripts/water_sounds_manifest.json}); a family beat that IS a hero sound plays the hero
+ * ({@link #HERO_REFERENCES}).
  */
 public final class WaterSoundCatalog {
     private WaterSoundCatalog() {}
@@ -27,20 +31,20 @@ public final class WaterSoundCatalog {
 
     public static final List<String> PHASES = List.of("windup", "release", "impact", "loop");
 
-    // --- Tier-3 hero cues (ruling P-9): Tier 2 until Task 14 generates them ---------------
+    // --- the eight hero cues (ruling P-9) ---------------------------------------------------
     /** The element's signature release: a low pressurized surge. */
     public static final String RELEASE = "water.release";
-    /** Every R-press freeze: a rising crystalline crackle that stops, then a low groan. */
+    /** Every R-press freeze: a fast rising crystalline crackle that stops, then a low groan. */
     public static final String ICE_FREEZE = "water.ice_freeze";
     /** Water Whip: a rising draw into a sharp liquid crack. */
     public static final String WHIP = "water.whip";
     /** Ice Breath: inhale, held silence, soft hissing exhale, frost crackle. */
     public static final String ICE_BREATH = "water.ice_breath";
-    /** Water Spout: deep rotating rumble with a hollow core, seamless loop. */
+    /** Water Spout: deep rotating rumble with a hollow core, a seamless loop. */
     public static final String SPOUT_LOOP = "water.spout_loop";
-    /** Healing: the one non-percussive cue, a watery shimmer (silvery-blue glow). */
+    /** Healing: the one non-percussive cue, a soft sustained chime with a watery shimmer. */
     public static final String HEALING = "water.healing";
-    /** Bloodbending: a low wet pulse at heartbeat tempo. */
+    /** Bloodbending: a low wet pulse at heartbeat tempo, a seamless loop. */
     public static final String BLOODBENDING = "water.bloodbending";
     /** The full moon rising (played by Plan A's LunarEvents). */
     public static final String FULL_MOON = "water.full_moon";
@@ -48,14 +52,17 @@ public final class WaterSoundCatalog {
     public static final List<String> HERO = List.of(RELEASE, ICE_FREEZE, WHIP, ICE_BREATH,
             SPOUT_LOOP, HEALING, BLOODBENDING, FULL_MOON);
 
-    // --- shared palette ---------------------------------------------------------------------
+    // --- shared ability palette (ids as WaterSoundCues.Cue plays them) ----------------------
     public static final String DRAW = "water.draw";
+    /** Loop. */
     public static final String HOLD_SLOSH = "water.hold_slosh";
     public static final String IMPACT = "water.impact";
+    /** Loop. */
     public static final String STREAM_LOOP = "water.stream_loop";
     public static final String ICE_SHATTER = "water.ice_shatter";
     public static final String ICE_GROAN = "water.ice_groan";
     public static final String CREEPING_ICE = "water.creeping_ice";
+    /** Loop: the ice sled's scraping hiss. */
     public static final String SLED = "water.sled";
     public static final String STEAM = "water.steam";
     public static final String PLANT = "water.plant";
@@ -63,51 +70,67 @@ public final class WaterSoundCatalog {
     public static final String FROST_SPREAD = "water.frost_spread";
 
     public static final List<String> PALETTE = List.of(DRAW, HOLD_SLOSH, IMPACT, STREAM_LOOP,
-            ICE_SHATTER, ICE_GROAN, CREEPING_ICE, SLED, STEAM, PLANT,
-            PLANT_WITHER, FROST_SPREAD);
+            ICE_SHATTER, ICE_GROAN, CREEPING_ICE, SLED, STEAM, PLANT, PLANT_WITHER, FROST_SPREAD);
 
-    // --- item and culture cues (water spec 5 and 6) -----------------------------------------
-    public static final String WATER_SKIN_FILL = "water.item.water_skin_fill";
-    public static final String SPRING_DRAW = "water.item.spring_draw";
-    public static final String VIAL_REVIVE = "water.item.vial_revive";
-    public static final String BATTLE_CLUB_DISARM = "water.item.battle_club_disarm";
-    public static final String JAW_BLADE_SENSE = "water.item.jaw_blade_sense";
-    public static final String BOOMERANG_THROW = "water.item.boomerang_throw";
-    public static final String BOOMERANG_CATCH = "water.item.boomerang_catch";
-    public static final String FLOWER_STAR_THROW = "water.item.flower_star_throw";
-    public static final String FLOWER_STAR_SHATTER = "water.item.flower_star_shatter";
-    public static final String TANGLE_MINE_ARM = "water.item.tangle_mine_arm";
-    public static final String TANGLE_MINE_BURST = "water.item.tangle_mine_burst";
-    public static final String PUMP_SPRAY = "water.item.pump_spray";
-    public static final String WOLF_SHIELD_THRUST = "water.item.wolf_shield_thrust";
-    public static final String BETROTHAL_CARVE = "water.item.betrothal_carve";
-    public static final String BETROTHAL_BOND = "water.item.betrothal_bond";
-    public static final String BETROTHAL_PARTNER_FELL = "water.item.betrothal_partner_fell";
-    public static final String SKIFF_PADDLE = "water.item.skiff_paddle";
-    public static final String ICE_DODGING_START = "water.ice_dodging.start";
-    public static final String ICE_DODGING_COLLISION = "water.ice_dodging.collision";
-    public static final String ICE_DODGING_FINISH = "water.ice_dodging.finish";
-    public static final String ICE_DODGING_MARK = "water.ice_dodging.mark";
+    // ======================================================================================
+    // EXTENSION POINT (lane-water-gear): item and culture cue ids (water spec sections 5 and 6)
+    // are appended to this list by the gear lane, which also generates and registers their audio.
+    // Ids must start with "water.item." or "water.ice_dodging."; all() includes them, so
+    // WaterSounds registers them with no further change.
+    // ======================================================================================
+    public static final List<String> ITEM_AND_CULTURE = List.of(
+            "water.item.water_skin_fill",
+            "water.item.spring_draw",
+            "water.item.vial_revive",
+            "water.item.battle_club_disarm",
+            "water.item.jaw_blade_sense",
+            "water.item.boomerang_throw",
+            "water.item.boomerang_catch",
+            "water.item.flower_star_throw",
+            "water.item.flower_star_shatter",
+            "water.item.tangle_mine_arm",
+            "water.item.tangle_mine_burst",
+            "water.item.pump_spray",
+            "water.item.wolf_shield_thrust",
+            "water.item.betrothal_carve",
+            "water.item.betrothal_bond",
+            "water.item.betrothal_partner_fell",
+            "water.item.skiff_paddle",
+            "water.ice_dodging.start",
+            "water.ice_dodging.collision",
+            "water.ice_dodging.finish",
+            "water.ice_dodging.mark");
 
-    public static final List<String> ITEM_AND_CULTURE = List.of(WATER_SKIN_FILL, SPRING_DRAW,
-            VIAL_REVIVE, BATTLE_CLUB_DISARM, JAW_BLADE_SENSE, BOOMERANG_THROW, BOOMERANG_CATCH,
-            FLOWER_STAR_THROW, FLOWER_STAR_SHATTER, TANGLE_MINE_ARM, TANGLE_MINE_BURST,
-            PUMP_SPRAY, WOLF_SHIELD_THRUST, BETROTHAL_CARVE, BETROTHAL_BOND,
-            BETROTHAL_PARTNER_FELL, SKIFF_PADDLE, ICE_DODGING_START, ICE_DODGING_COLLISION,
-            ICE_DODGING_FINISH, ICE_DODGING_MARK);
+    /** Family beats that play a hero sound (sounds.json references the hero event). */
+    public static final Map<String, String> HERO_REFERENCES;
+
+    static {
+        Map<String, String> refs = new LinkedHashMap<>();
+        refs.put("water.water_whip.release", WHIP);
+        refs.put("water.water_spout.loop", SPOUT_LOOP);
+        refs.put("water.healing.release", HEALING);
+        refs.put("water.bloodbending.loop", BLOODBENDING);
+        HERO_REFERENCES = Collections.unmodifiableMap(refs);
+    }
+
+    /** Ability cues whose clip is a seamless loop (generated with the loop option). */
+    public static final List<String> LOOPS;
+
+    static {
+        List<String> loops = new ArrayList<>(List.of(SPOUT_LOOP, BLOODBENDING, HOLD_SLOSH, STREAM_LOOP, SLED));
+        for (String root : FAMILIES) loops.add("water." + root + ".loop");
+        LOOPS = Collections.unmodifiableList(loops);
+    }
 
     /**
-     * Tier-2 layering: cues that {@code WaterSoundPlayer} fires together with their primary
-     * cue in the same tick (sounds.json alternatives are picked one at a time, never layered).
+     * Layering: cues that {@code WaterSoundPlayer} fires together with their primary cue in the same tick
+     * (sounds.json alternatives are picked one at a time, never layered). Only where a second generated
+     * sound adds something the primary does not carry.
      */
     public static final Map<String, List<String>> LAYERS = Map.of(
-            // Ice Prison seals: the freeze, then the structural groan of a whole dome of ice.
+            // Ice Prison seals: the freeze crackle, then the structural groan of a whole dome of ice.
             "water.ice_prison.release", List.of(ICE_GROAN),
-            // An ice spear striking still carries its water: shatter plus slap.
-            "water.ice_spear.impact", List.of(IMPACT),
-            // The spout rises out of a moving body of water.
-            "water.water_spout.windup", List.of(STREAM_LOOP),
-            // Pakku's counter is three phases in one exchange: freeze with a hiss of steam.
+            // Pakku's counter is three phases in one exchange: the flash freeze with a hiss of steam.
             "water.phase_change.release", List.of(STEAM));
 
     public static String familyCue(String root, String phase) {
@@ -124,11 +147,17 @@ public final class WaterSoundCatalog {
         return Collections.unmodifiableList(out);
     }
 
-    /** Hero, then palette, then family, then item/culture cues: the registration order. */
-    public static List<String> all() {
+    /** The ability cues this lane generates or references: hero, palette, family. */
+    public static List<String> abilityCues() {
         List<String> out = new ArrayList<>(HERO);
         out.addAll(PALETTE);
         out.addAll(familyCues());
+        return Collections.unmodifiableList(out);
+    }
+
+    /** Hero, then palette, then family, then item/culture cues: the registration order. */
+    public static List<String> all() {
+        List<String> out = new ArrayList<>(abilityCues());
         out.addAll(ITEM_AND_CULTURE);
         return Collections.unmodifiableList(out);
     }
@@ -137,9 +166,25 @@ public final class WaterSoundCatalog {
         return LAYERS.getOrDefault(cue, List.of());
     }
 
-    /** {@code water.spout_loop} → {@code spout_loop}: the OGG name under sounds/water/. */
+    public static boolean isLoop(String cue) {
+        return LOOPS.contains(cue);
+    }
+
+    /**
+     * The OGG name under {@code sounds/water/} for a generated ability cue:
+     * {@code water.ice_spear.impact -> ice_spear_impact}, {@code water.spout_loop -> spout_loop}.
+     */
+    public static String fileName(String cue) {
+        if (!all().contains(cue)) throw new IllegalArgumentException("not a water cue: " + cue);
+        if (HERO_REFERENCES.containsKey(cue)) {
+            throw new IllegalArgumentException(cue + " plays the hero " + HERO_REFERENCES.get(cue) + ", it has no file");
+        }
+        return cue.substring("water.".length()).replace('.', '_');
+    }
+
+    /** {@code water.spout_loop -> spout_loop}: the OGG name of a hero cue. */
     public static String heroFileName(String heroCue) {
         if (!HERO.contains(heroCue)) throw new IllegalArgumentException("not a hero cue: " + heroCue);
-        return heroCue.substring("water.".length());
+        return fileName(heroCue);
     }
 }

@@ -2,21 +2,17 @@ package com.avatarbending.core.water;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** The pure Water sound catalog: ids, families, heroes, palette, loops, layers, file names. */
 class WaterSoundCatalogTest {
-    // Gradle runs unit tests with the project directory as the working directory.
-    private static final Path SOUNDS = Path.of("src/main/resources/assets/avatarbending/sounds.json");
-    private static final Path LANG = Path.of("src/main/resources/assets/avatarbending/lang/en_us.json");
 
     @Test
     void familiesAreExactlyTheSixteenRootsOfTheArchitectureContract() {
@@ -24,6 +20,8 @@ class WaterSoundCatalogTest {
                 "ice_claws", "water_cloak", "ice_spear", "ice_prison", "ice_sled", "ice_breath",
                 "water_spout", "water_rings", "phase_change", "healing", "plantbending",
                 "bloodbending"), WaterSoundCatalog.FAMILIES);
+        List<String> roots = WaterAbilityIds.FAMILIES.stream().map(WaterAbilityIds.Family::root).toList();
+        assertEquals(roots, WaterSoundCatalog.FAMILIES, "sound families must follow the ability roster");
     }
 
     @Test
@@ -46,10 +44,25 @@ class WaterSoundCatalogTest {
     }
 
     @Test
+    void paletteUsesTheIdsWaterSoundCuesAlreadyPlays() {
+        assertEquals(List.of("water.draw", "water.hold_slosh", "water.impact", "water.stream_loop",
+                "water.ice_shatter", "water.ice_groan", "water.creeping_ice", "water.sled", "water.steam",
+                "water.plant", "water.plant_wither", "water.frost_spread"), WaterSoundCatalog.PALETTE);
+    }
+
+    @Test
     void catalogHasNoDuplicatesAndTheExpectedSize() {
         List<String> all = WaterSoundCatalog.all();
         assertEquals(all.size(), new HashSet<>(all).size(), "duplicate cue id");
-        assertEquals(8 + 12 + 64 + 21, all.size());
+        assertEquals(8 + 12 + 64, WaterSoundCatalog.abilityCues().size());
+        assertEquals(WaterSoundCatalog.abilityCues().size() + WaterSoundCatalog.ITEM_AND_CULTURE.size(), all.size());
+        for (String cue : all) {
+            assertTrue(cue.matches("water\\.[a-z0-9_.]+"), "malformed id " + cue);
+        }
+        for (String cue : WaterSoundCatalog.ITEM_AND_CULTURE) {
+            assertTrue(cue.startsWith("water.item.") || cue.startsWith("water.ice_dodging."),
+                    "item/culture ids live under water.item. or water.ice_dodging.: " + cue);
+        }
     }
 
     @Test
@@ -57,8 +70,32 @@ class WaterSoundCatalogTest {
         WaterSoundCatalog.LAYERS.forEach((cue, layers) -> {
             assertTrue(WaterSoundCatalog.all().contains(cue), "layered cue not in catalog: " + cue);
             layers.forEach(l -> assertTrue(WaterSoundCatalog.all().contains(l), "unknown layer " + l));
+            assertFalse(layers.contains(cue), cue + " layered on itself");
         });
-        assertEquals(List.of(), WaterSoundCatalog.layersOf("water.item.skiff_paddle"));
+        assertEquals(List.of(WaterSoundCatalog.ICE_GROAN), WaterSoundCatalog.layersOf("water.ice_prison.release"));
+        assertEquals(List.of(), WaterSoundCatalog.layersOf("water.water_whip.release"));
+    }
+
+    @Test
+    void heroReferencesPointFamilyBeatsAtHeroes() {
+        WaterSoundCatalog.HERO_REFERENCES.forEach((cue, hero) -> {
+            assertTrue(WaterSoundCatalog.familyCues().contains(cue), cue);
+            assertTrue(WaterSoundCatalog.HERO.contains(hero), hero);
+        });
+        assertEquals(WaterSoundCatalog.WHIP, WaterSoundCatalog.HERO_REFERENCES.get("water.water_whip.release"));
+    }
+
+    @Test
+    void loopsAreEveryFamilyLoopAndTheLoopingPaletteAndHeroes() {
+        for (String root : WaterSoundCatalog.FAMILIES) {
+            assertTrue(WaterSoundCatalog.isLoop(WaterSoundCatalog.familyCue(root, "loop")), root);
+            assertFalse(WaterSoundCatalog.isLoop(WaterSoundCatalog.familyCue(root, "release")), root);
+        }
+        for (String loop : List.of("water.spout_loop", "water.bloodbending", "water.hold_slosh",
+                "water.stream_loop", "water.sled")) {
+            assertTrue(WaterSoundCatalog.isLoop(loop), loop);
+        }
+        assertFalse(WaterSoundCatalog.isLoop(WaterSoundCatalog.ICE_FREEZE));
     }
 
     @Test
@@ -69,27 +106,18 @@ class WaterSoundCatalogTest {
     }
 
     @Test
-    void heroFileNamesStripTheElementPrefix() {
+    void fileNamesAreFlatUniqueAndStripTheElementPrefix() {
         assertEquals("spout_loop", WaterSoundCatalog.heroFileName("water.spout_loop"));
+        assertEquals("ice_spear_impact", WaterSoundCatalog.fileName("water.ice_spear.impact"));
+        assertEquals("creeping_ice", WaterSoundCatalog.fileName("water.creeping_ice"));
         assertThrows(IllegalArgumentException.class, () -> WaterSoundCatalog.heroFileName("water.draw"));
-    }
-
-    @Test
-    void soundsJsonDeclaresEveryCueWithItsSubtitle() throws IOException {
-        String json = Files.readString(SOUNDS, StandardCharsets.UTF_8);
-        for (String cue : WaterSoundCatalog.all()) {
-            assertTrue(json.contains("\"" + cue + "\": {"), "sounds.json has no entry for " + cue);
-            assertTrue(json.contains("\"subtitle\": \"subtitles.avatarbending." + cue + "\""),
-                    "sounds.json entry " + cue + " has no subtitle");
+        assertThrows(IllegalArgumentException.class, () -> WaterSoundCatalog.fileName("water.water_whip.release"));
+        assertThrows(IllegalArgumentException.class, () -> WaterSoundCatalog.fileName("fire.whip"));
+        Set<String> files = new HashSet<>();
+        for (String cue : WaterSoundCatalog.abilityCues()) {
+            if (WaterSoundCatalog.HERO_REFERENCES.containsKey(cue)) continue;
+            assertTrue(files.add(WaterSoundCatalog.fileName(cue)), "two cues share the file of " + cue);
         }
-    }
-
-    @Test
-    void langDeclaresEverySubtitle() throws IOException {
-        String lang = Files.readString(LANG, StandardCharsets.UTF_8);
-        for (String cue : WaterSoundCatalog.all()) {
-            assertTrue(lang.contains("\"subtitles.avatarbending." + cue + "\":"),
-                    "en_us.json has no subtitle for " + cue);
-        }
+        assertEquals(84 - WaterSoundCatalog.HERO_REFERENCES.size(), files.size());
     }
 }

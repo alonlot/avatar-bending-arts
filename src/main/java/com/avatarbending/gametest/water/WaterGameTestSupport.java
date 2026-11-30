@@ -54,6 +54,8 @@ public final class WaterGameTestSupport {
     public static final String BATCH_RAIN = "water_rain";
     /** Plan 2B gear, items and culture (lane-water-gear): ordinary day, clear weather, set by each test. */
     public static final String BATCH_GEAR = "water_gear";
+    /** The review fix batch's tests (its own batch: "water" is at the ~40-test batch limit). */
+    public static final String BATCH_HARDENING = "water_hardening";
 
     public static final int WIDTH = AbilityGameTestSupport.WIDTH;
     public static final int DEPTH = AbilityGameTestSupport.DEPTH;

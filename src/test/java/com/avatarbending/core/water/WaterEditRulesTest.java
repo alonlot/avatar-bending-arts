@@ -47,4 +47,20 @@ class WaterEditRulesTest {
         }
         assertEquals(Action.NONE, WaterEditRules.onMelt(null));
     }
+
+    /** Fix batch I3: the Nether boils bent water away; nothing may leave liquid water there. */
+    @Test
+    void ultrawarmDimensionsRefuseLiquidWater() {
+        assertEquals(Action.NONE, WaterEditRules.forDimension(Action.WATERLOG, true), "no waterlogging in the Nether");
+        assertEquals(Action.WATERLOG, WaterEditRules.forDimension(Action.WATERLOG, false));
+        assertFalse(WaterEditRules.mayPlaceWaterSource(true), "no water source in the Nether");
+        assertTrue(WaterEditRules.mayPlaceWaterSource(false));
+        assertFalse(WaterEditRules.meltsBackToWater(true, true), "melting ice in the Nether leaves air");
+        assertTrue(WaterEditRules.meltsBackToWater(true, false));
+        assertFalse(WaterEditRules.meltsBackToWater(false, false));
+        for (Action a : new Action[]{Action.EXTINGUISH, Action.HYDRATE, Action.MUD, Action.FREEZE, Action.MELT,
+                Action.LAY_SNOW, Action.NONE}) {
+            assertEquals(a, WaterEditRules.forDimension(a, true), a + " leaves no liquid water and is unchanged");
+        }
+    }
 }
