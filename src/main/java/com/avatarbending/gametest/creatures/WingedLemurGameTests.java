@@ -82,6 +82,7 @@ public class WingedLemurGameTests {
             helper.assertTrue(itemsNear(helper, player, 2.5, Items.APPLE).size() == 1,
                     "the apple lies at the owner's feet");
             helper.assertFalse(lemur.hasCarried(), "and the lemur let go of it");
+            FlyingBisonGameTests.tidy(helper); // leave no items for other lanes' "nothing drops" tests
         });
     }
 
@@ -100,6 +101,7 @@ public class WingedLemurGameTests {
             helper.assertTrue(!itemsNear(helper, player, 2.5, Items.SWEET_BERRIES).isEmpty(),
                     "the berries lie at the owner's feet");
             helper.assertTrue(lemur.getHealth() >= health, "the thorns do not hurt a lemur");
+            FlyingBisonGameTests.tidy(helper);
         });
     }
 
