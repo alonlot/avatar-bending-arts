@@ -1,0 +1,95 @@
+package com.avatarbending.npc;
+
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.Ability;
+import com.avatarbending.core.BenderCapability;
+import com.avatarbending.core.BenderData;
+import com.avatarbending.core.BenderState;
+import com.avatarbending.core.Element;
+import com.avatarbending.core.MasteryTier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Teaching at a master NPC (spec 4): the first family the master knows that the student lacks and
+ * whose tier the student's tier in that element allows. Novice lessons cost 4 emeralds, adept 12,
+ * master lessons are free (the tier gate is the price). The master demonstrates with a real cast
+ * aimed at the sky, then the student learns the family.
+ */
+public final class NpcTeaching {
+    private NpcTeaching() {}
+
+    public static int fee(MasteryTier tier) {
+        return switch (tier) {
+            case NOVICE -> 4;
+            case ADEPT -> 12;
+            case MASTER -> 0;
+        };
+    }
+
+    /** The next family this master would teach this student; null when there is none. */
+    @Nullable
+    public static Ability nextLesson(NpcBenderEntity master, BenderState student) {
+        Element e = master.nation().element();
+        if (!student.bends(e)) return null;
+        for (Ability root : Abilities.REGISTRY.familyRoots(e)) {
+            if (master.state().hasLearned(root.id()) && !student.hasLearned(root.id())
+                    && student.tierFor(e).allows(root.requiredTier())) return root;
+        }
+        return null;
+    }
+
+    public static boolean handle(NpcBenderEntity npc, Player player) {
+        if (!npc.getRank().teaches() || !(player instanceof ServerPlayer sp)) return false;
+        BenderState s = BenderData.of(sp).map(BenderData::state).orElse(null);
+        if (s == null || !s.bends(npc.nation().element())) return false;
+        Ability lesson = nextLesson(npc, s);
+        if (lesson == null) {
+            npc.bark(NpcBarks.Situation.REFUSE, 1f);
+            sp.displayClientMessage(Component.translatable("message.avatarbending.npc.nothing_to_teach"), true);
+            return true;
+        }
+        int fee = fee(lesson.requiredTier());
+        if (!sp.getAbilities().instabuild && countEmeralds(sp) < fee) {
+            sp.displayClientMessage(Component.translatable("message.avatarbending.npc.fee", fee,
+                    Component.translatable("ability.avatarbending." + lesson.translationKey())), true);
+            return true;
+        }
+        if (!sp.getAbilities().instabuild) takeEmeralds(sp, fee);
+        demonstrate(npc, lesson);
+        s.learn(lesson.id(), lesson.element(), lesson.requiredTier());
+        npc.bark(NpcBarks.Situation.TEACH, 1f);
+        sp.displayClientMessage(Component.translatable("message.avatarbending.learned",
+                Component.translatable("ability.avatarbending." + lesson.translationKey())), true);
+        if (sp.connection != null) BenderCapability.sync(sp);
+        return true;
+    }
+
+    /** A real cast through the cast path, aimed up and away from the student. Skipped when it cannot fire. */
+    static void demonstrate(NpcBenderEntity npc, Ability lesson) {
+        if (!npc.state().cooldowns().isReady(lesson.id())) return;
+        float pitch = npc.getXRot();
+        npc.setXRot(-70f);
+        NpcCaster.cast(npc, lesson.id(), 0.5f);
+        npc.setXRot(pitch);
+    }
+
+    private static int countEmeralds(ServerPlayer p) {
+        int n = 0;
+        for (var stack : p.getInventory().items) if (stack.is(Items.EMERALD)) n += stack.getCount();
+        return n;
+    }
+
+    private static void takeEmeralds(ServerPlayer p, int fee) {
+        for (var stack : p.getInventory().items) {
+            if (fee <= 0) return;
+            if (!stack.is(Items.EMERALD)) continue;
+            int take = Math.min(fee, stack.getCount());
+            stack.shrink(take);
+            fee -= take;
+        }
+    }
+}

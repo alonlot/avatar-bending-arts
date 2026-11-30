@@ -90,6 +90,23 @@ public final class Net {
                 com.avatarbending.network.air.SSyncAirPacket::decode,
                 com.avatarbending.network.air.SSyncAirPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        // NPC / Avatar lane - appended block, keep contiguous for merges.
+        CHANNEL.registerMessage(id++, com.avatarbending.npc.SNpcAnimPacket.class,
+                com.avatarbending.npc.SNpcAnimPacket::encode,
+                com.avatarbending.npc.SNpcAnimPacket::decode,
+                com.avatarbending.npc.SNpcAnimPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, com.avatarbending.avatar.SAvatarGlowPacket.class,
+                com.avatarbending.avatar.SAvatarGlowPacket::encode,
+                com.avatarbending.avatar.SAvatarGlowPacket::decode,
+                com.avatarbending.avatar.SAvatarGlowPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, com.avatarbending.avatar.CAvatarActionPacket.class,
+                com.avatarbending.avatar.CAvatarActionPacket::encode,
+                com.avatarbending.avatar.CAvatarActionPacket::decode,
+                com.avatarbending.avatar.CAvatarActionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {
