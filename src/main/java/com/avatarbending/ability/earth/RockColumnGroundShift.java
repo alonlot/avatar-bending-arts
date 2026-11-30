@@ -103,6 +103,7 @@ public class RockColumnGroundShift extends EarthAbility {
                     t.addEffect(new MobEffectInstance(MobEffects.CONFUSION, CONFUSION_TICKS, 0));
                     t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 1));
                     RockColumnVfx.shoved(level, t.position(), side, feet);
+                    RockColumnVfx.shoveShake(player, id(), t.position());
                     EarthSoundCues.play(level, t.position(), familyPath(), "impact", 0.9f, 0.85f);
                 }
             });

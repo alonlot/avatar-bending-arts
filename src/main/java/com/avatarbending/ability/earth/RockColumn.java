@@ -279,6 +279,7 @@ public class RockColumn extends EarthAbility {
         Vec3 n = Vec3.atLowerCornerOf(dir.getNormal());
         Vec3 base = Vec3.atCenterOf(surface).add(n.scale(0.5));
         RockColumnVfx.erupted(level, base, surfaceState, dir, stood);
+        RockColumnVfx.eruptShake(player, id(), base, stood);
         if (stood <= 0) return;
         // Whoever the column met: on top of a floor column (launched), or in front of a wall one (rammed).
         AABB body = new AABB(surface.relative(dir)).minmax(new AABB(surface.relative(dir, stood)));

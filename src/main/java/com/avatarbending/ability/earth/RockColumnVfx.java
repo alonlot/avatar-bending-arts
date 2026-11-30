@@ -1,11 +1,15 @@
 package com.avatarbending.ability.earth;
 
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.network.ServerVfxEmitter;
 import com.avatarbending.world.earth.EarthParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -153,6 +157,24 @@ final class RockColumnVfx {
     /** A release at full Jing: the ground answers - a wide dust ring around the bender. */
     static void jingRelease(ServerLevel level, Vec3 feet, BlockState ground) {
         EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 2.0, 16);
+    }
+
+    /**
+     * VFX toolkit: a camera jolt for viewers near the column as it stands (heavier for a taller
+     * column). Sent on a later tick than the cast, so it is never a cast-start spec and never
+     * restarts the caster's release clip. The rock itself stays real blocks and block dust.
+     */
+    static void eruptShake(ServerPlayer owner, String abilityId, Vec3 base, int height) {
+        if (height <= 0) return;
+        float strength = Math.min(0.6f, 0.18f + 0.06f * height);
+        new ServerVfxEmitter(owner, new ResourceLocation(abilityId))
+                .play(VfxSpec.builder().shake(base, strength, 10f + 2f * height).build());
+    }
+
+    /** VFX toolkit: the ground shift's shove, a short sideways jolt where the ground slid under someone. */
+    static void shoveShake(ServerPlayer owner, String abilityId, Vec3 at) {
+        new ServerVfxEmitter(owner, new ResourceLocation(abilityId))
+                .play(VfxSpec.builder().shake(at, 0.16f, 8f).build());
     }
 
     /**

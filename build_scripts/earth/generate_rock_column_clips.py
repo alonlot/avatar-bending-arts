@@ -80,7 +80,7 @@ clip("rock_column_charge_loop", 1.2, [
 CROUCH = READY.but(hip=(0.0, 0.5), lean=24, sink=1.6, tyaw=-4,
                    ra=(-28, -6, 2), la=(30, 6, 14), head=(30, 0, 0))
 UPPERCUT = READY.but(hip=(0.2, 0.2), lean=-8, sink=1.6, tyaw=6, shrug=0.6,
-                     ra=(-170, 4, 16), la=(24, 8, 16), head=(-26, 0, 0))
+                     ra=(-166, 4, 28), la=(24, 8, 16), head=(-26, 0, 0))
 clip("rock_column_release", 1.1, [
     (0.0, READY.but(la=(10, 4, 10)), "easeOutQuad"),
     # the sink: weight drops onto the lead knee, the right fist sinks to the floor in front of it
@@ -89,8 +89,8 @@ clip("rock_column_release", 1.1, [
     (0.35, CROUCH.but(sink=1.8, lean=26, ra=(-20, -6, 2), head=(32, 0, 0)), "easeOutBack"),
     # the beat: the fist is driven straight up overhead, chest opening, eyes following the rock up
     (0.45, UPPERCUT, "easeOutSine"),
-    (0.65, UPPERCUT.but(sink=1.9, lean=-6, ra=(-166, 4, 18), head=(-22, 0, 0)), None),
-    (0.8, UPPERCUT.but(sink=1.9, lean=-5, ra=(-164, 4, 18), head=(-18, 0, 0)), "easeInOutCubic"),
+    (0.65, UPPERCUT.but(sink=1.9, lean=-6, ra=(-162, 4, 30), head=(-22, 0, 0)), None),
+    (0.8, UPPERCUT.but(sink=1.9, lean=-5, ra=(-160, 4, 30), head=(-18, 0, 0)), "easeInOutCubic"),
     (1.1, NEUTRAL, None)], strike=0.45)
 
 # ------------------------------------------------------------------ hold release: the rut stream
