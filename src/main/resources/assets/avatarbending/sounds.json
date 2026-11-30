@@ -306,5 +306,681 @@
         "name": "avatarbending:fire/lightning_redirect"
       }
     ]
+  },
+  "water.release": {
+    "subtitle": "subtitles.avatarbending.water.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/release"
+      }
+    ]
+  },
+  "water.ice_freeze": {
+    "subtitle": "subtitles.avatarbending.water.ice_freeze",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_freeze"
+      }
+    ]
+  },
+  "water.whip": {
+    "subtitle": "subtitles.avatarbending.water.whip",
+    "sounds": [
+      {
+        "name": "avatarbending:water/whip"
+      }
+    ]
+  },
+  "water.ice_breath": {
+    "subtitle": "subtitles.avatarbending.water.ice_breath",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_breath"
+      }
+    ]
+  },
+  "water.spout_loop": {
+    "subtitle": "subtitles.avatarbending.water.spout_loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/spout_loop"
+      }
+    ]
+  },
+  "water.healing": {
+    "subtitle": "subtitles.avatarbending.water.healing",
+    "sounds": [
+      {
+        "name": "avatarbending:water/healing"
+      }
+    ]
+  },
+  "water.bloodbending": {
+    "subtitle": "subtitles.avatarbending.water.bloodbending",
+    "sounds": [
+      {
+        "name": "avatarbending:water/bloodbending"
+      }
+    ]
+  },
+  "water.full_moon": {
+    "subtitle": "subtitles.avatarbending.water.full_moon",
+    "sounds": [
+      {
+        "name": "avatarbending:water/full_moon"
+      }
+    ]
+  },
+  "water.draw": {
+    "subtitle": "subtitles.avatarbending.water.draw",
+    "sounds": [
+      {
+        "name": "avatarbending:water/draw"
+      }
+    ]
+  },
+  "water.hold_slosh": {
+    "subtitle": "subtitles.avatarbending.water.hold_slosh",
+    "sounds": [
+      {
+        "name": "avatarbending:water/hold_slosh"
+      }
+    ]
+  },
+  "water.impact": {
+    "subtitle": "subtitles.avatarbending.water.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/impact"
+      }
+    ]
+  },
+  "water.stream_loop": {
+    "subtitle": "subtitles.avatarbending.water.stream_loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/stream_loop"
+      }
+    ]
+  },
+  "water.ice_shatter": {
+    "subtitle": "subtitles.avatarbending.water.ice_shatter",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_shatter"
+      }
+    ]
+  },
+  "water.ice_groan": {
+    "subtitle": "subtitles.avatarbending.water.ice_groan",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_groan"
+      }
+    ]
+  },
+  "water.creeping_ice": {
+    "subtitle": "subtitles.avatarbending.water.creeping_ice",
+    "sounds": [
+      {
+        "name": "avatarbending:water/creeping_ice"
+      }
+    ]
+  },
+  "water.sled": {
+    "subtitle": "subtitles.avatarbending.water.sled",
+    "sounds": [
+      {
+        "name": "avatarbending:water/sled"
+      }
+    ]
+  },
+  "water.steam": {
+    "subtitle": "subtitles.avatarbending.water.steam",
+    "sounds": [
+      {
+        "name": "avatarbending:water/steam"
+      }
+    ]
+  },
+  "water.plant": {
+    "subtitle": "subtitles.avatarbending.water.plant",
+    "sounds": [
+      {
+        "name": "avatarbending:water/plant"
+      }
+    ]
+  },
+  "water.plant_wither": {
+    "subtitle": "subtitles.avatarbending.water.plant_wither",
+    "sounds": [
+      {
+        "name": "avatarbending:water/plant_wither"
+      }
+    ]
+  },
+  "water.frost_spread": {
+    "subtitle": "subtitles.avatarbending.water.frost_spread",
+    "sounds": [
+      {
+        "name": "avatarbending:water/frost_spread"
+      }
+    ]
+  },
+  "water.stream_the_water.windup": {
+    "subtitle": "subtitles.avatarbending.water.stream_the_water.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/stream_the_water_windup"
+      }
+    ]
+  },
+  "water.stream_the_water.release": {
+    "subtitle": "subtitles.avatarbending.water.stream_the_water.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/stream_the_water_release"
+      }
+    ]
+  },
+  "water.stream_the_water.impact": {
+    "subtitle": "subtitles.avatarbending.water.stream_the_water.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/stream_the_water_impact"
+      }
+    ]
+  },
+  "water.stream_the_water.loop": {
+    "subtitle": "subtitles.avatarbending.water.stream_the_water.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/stream_the_water_loop"
+      }
+    ]
+  },
+  "water.water_bullet.windup": {
+    "subtitle": "subtitles.avatarbending.water.water_bullet.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_bullet_windup"
+      }
+    ]
+  },
+  "water.water_bullet.release": {
+    "subtitle": "subtitles.avatarbending.water.water_bullet.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_bullet_release"
+      }
+    ]
+  },
+  "water.water_bullet.impact": {
+    "subtitle": "subtitles.avatarbending.water.water_bullet.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_bullet_impact"
+      }
+    ]
+  },
+  "water.water_bullet.loop": {
+    "subtitle": "subtitles.avatarbending.water.water_bullet.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_bullet_loop"
+      }
+    ]
+  },
+  "water.water_whip.windup": {
+    "subtitle": "subtitles.avatarbending.water.water_whip.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_whip_windup"
+      }
+    ]
+  },
+  "water.water_whip.release": {
+    "subtitle": "subtitles.avatarbending.water.water_whip.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water.whip",
+        "type": "event"
+      }
+    ]
+  },
+  "water.water_whip.impact": {
+    "subtitle": "subtitles.avatarbending.water.water_whip.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_whip_impact"
+      }
+    ]
+  },
+  "water.water_whip.loop": {
+    "subtitle": "subtitles.avatarbending.water.water_whip.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_whip_loop"
+      }
+    ]
+  },
+  "water.water_shield.windup": {
+    "subtitle": "subtitles.avatarbending.water.water_shield.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_shield_windup"
+      }
+    ]
+  },
+  "water.water_shield.release": {
+    "subtitle": "subtitles.avatarbending.water.water_shield.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_shield_release"
+      }
+    ]
+  },
+  "water.water_shield.impact": {
+    "subtitle": "subtitles.avatarbending.water.water_shield.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_shield_impact"
+      }
+    ]
+  },
+  "water.water_shield.loop": {
+    "subtitle": "subtitles.avatarbending.water.water_shield.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_shield_loop"
+      }
+    ]
+  },
+  "water.ice_claws.windup": {
+    "subtitle": "subtitles.avatarbending.water.ice_claws.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_claws_windup"
+      }
+    ]
+  },
+  "water.ice_claws.release": {
+    "subtitle": "subtitles.avatarbending.water.ice_claws.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_claws_release"
+      }
+    ]
+  },
+  "water.ice_claws.impact": {
+    "subtitle": "subtitles.avatarbending.water.ice_claws.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_claws_impact"
+      }
+    ]
+  },
+  "water.ice_claws.loop": {
+    "subtitle": "subtitles.avatarbending.water.ice_claws.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_claws_loop"
+      }
+    ]
+  },
+  "water.water_cloak.windup": {
+    "subtitle": "subtitles.avatarbending.water.water_cloak.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_cloak_windup"
+      }
+    ]
+  },
+  "water.water_cloak.release": {
+    "subtitle": "subtitles.avatarbending.water.water_cloak.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_cloak_release"
+      }
+    ]
+  },
+  "water.water_cloak.impact": {
+    "subtitle": "subtitles.avatarbending.water.water_cloak.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_cloak_impact"
+      }
+    ]
+  },
+  "water.water_cloak.loop": {
+    "subtitle": "subtitles.avatarbending.water.water_cloak.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_cloak_loop"
+      }
+    ]
+  },
+  "water.ice_spear.windup": {
+    "subtitle": "subtitles.avatarbending.water.ice_spear.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_spear_windup"
+      }
+    ]
+  },
+  "water.ice_spear.release": {
+    "subtitle": "subtitles.avatarbending.water.ice_spear.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_spear_release"
+      }
+    ]
+  },
+  "water.ice_spear.impact": {
+    "subtitle": "subtitles.avatarbending.water.ice_spear.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_spear_impact"
+      }
+    ]
+  },
+  "water.ice_spear.loop": {
+    "subtitle": "subtitles.avatarbending.water.ice_spear.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_spear_loop"
+      }
+    ]
+  },
+  "water.ice_prison.windup": {
+    "subtitle": "subtitles.avatarbending.water.ice_prison.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_prison_windup"
+      }
+    ]
+  },
+  "water.ice_prison.release": {
+    "subtitle": "subtitles.avatarbending.water.ice_prison.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_prison_release"
+      }
+    ]
+  },
+  "water.ice_prison.impact": {
+    "subtitle": "subtitles.avatarbending.water.ice_prison.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_prison_impact"
+      }
+    ]
+  },
+  "water.ice_prison.loop": {
+    "subtitle": "subtitles.avatarbending.water.ice_prison.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_prison_loop"
+      }
+    ]
+  },
+  "water.ice_sled.windup": {
+    "subtitle": "subtitles.avatarbending.water.ice_sled.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_sled_windup"
+      }
+    ]
+  },
+  "water.ice_sled.release": {
+    "subtitle": "subtitles.avatarbending.water.ice_sled.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_sled_release"
+      }
+    ]
+  },
+  "water.ice_sled.impact": {
+    "subtitle": "subtitles.avatarbending.water.ice_sled.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_sled_impact"
+      }
+    ]
+  },
+  "water.ice_sled.loop": {
+    "subtitle": "subtitles.avatarbending.water.ice_sled.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_sled_loop"
+      }
+    ]
+  },
+  "water.ice_breath.windup": {
+    "subtitle": "subtitles.avatarbending.water.ice_breath.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_breath_windup"
+      }
+    ]
+  },
+  "water.ice_breath.release": {
+    "subtitle": "subtitles.avatarbending.water.ice_breath.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_breath_release"
+      }
+    ]
+  },
+  "water.ice_breath.impact": {
+    "subtitle": "subtitles.avatarbending.water.ice_breath.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_breath_impact"
+      }
+    ]
+  },
+  "water.ice_breath.loop": {
+    "subtitle": "subtitles.avatarbending.water.ice_breath.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_breath_loop"
+      }
+    ]
+  },
+  "water.water_spout.windup": {
+    "subtitle": "subtitles.avatarbending.water.water_spout.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_spout_windup"
+      }
+    ]
+  },
+  "water.water_spout.release": {
+    "subtitle": "subtitles.avatarbending.water.water_spout.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_spout_release"
+      }
+    ]
+  },
+  "water.water_spout.impact": {
+    "subtitle": "subtitles.avatarbending.water.water_spout.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_spout_impact"
+      }
+    ]
+  },
+  "water.water_spout.loop": {
+    "subtitle": "subtitles.avatarbending.water.water_spout.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water.spout_loop",
+        "type": "event"
+      }
+    ]
+  },
+  "water.water_rings.windup": {
+    "subtitle": "subtitles.avatarbending.water.water_rings.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_rings_windup"
+      }
+    ]
+  },
+  "water.water_rings.release": {
+    "subtitle": "subtitles.avatarbending.water.water_rings.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_rings_release"
+      }
+    ]
+  },
+  "water.water_rings.impact": {
+    "subtitle": "subtitles.avatarbending.water.water_rings.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_rings_impact"
+      }
+    ]
+  },
+  "water.water_rings.loop": {
+    "subtitle": "subtitles.avatarbending.water.water_rings.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/water_rings_loop"
+      }
+    ]
+  },
+  "water.phase_change.windup": {
+    "subtitle": "subtitles.avatarbending.water.phase_change.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/phase_change_windup"
+      }
+    ]
+  },
+  "water.phase_change.release": {
+    "subtitle": "subtitles.avatarbending.water.phase_change.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/phase_change_release"
+      }
+    ]
+  },
+  "water.phase_change.impact": {
+    "subtitle": "subtitles.avatarbending.water.phase_change.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/phase_change_impact"
+      }
+    ]
+  },
+  "water.phase_change.loop": {
+    "subtitle": "subtitles.avatarbending.water.phase_change.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/phase_change_loop"
+      }
+    ]
+  },
+  "water.healing.windup": {
+    "subtitle": "subtitles.avatarbending.water.healing.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/healing_windup"
+      }
+    ]
+  },
+  "water.healing.release": {
+    "subtitle": "subtitles.avatarbending.water.healing.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water.healing",
+        "type": "event"
+      }
+    ]
+  },
+  "water.healing.impact": {
+    "subtitle": "subtitles.avatarbending.water.healing.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/healing_impact"
+      }
+    ]
+  },
+  "water.healing.loop": {
+    "subtitle": "subtitles.avatarbending.water.healing.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/healing_loop"
+      }
+    ]
+  },
+  "water.plantbending.windup": {
+    "subtitle": "subtitles.avatarbending.water.plantbending.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/plantbending_windup"
+      }
+    ]
+  },
+  "water.plantbending.release": {
+    "subtitle": "subtitles.avatarbending.water.plantbending.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/plantbending_release"
+      }
+    ]
+  },
+  "water.plantbending.impact": {
+    "subtitle": "subtitles.avatarbending.water.plantbending.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/plantbending_impact"
+      }
+    ]
+  },
+  "water.plantbending.loop": {
+    "subtitle": "subtitles.avatarbending.water.plantbending.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water/plantbending_loop"
+      }
+    ]
+  },
+  "water.bloodbending.windup": {
+    "subtitle": "subtitles.avatarbending.water.bloodbending.windup",
+    "sounds": [
+      {
+        "name": "avatarbending:water/bloodbending_windup"
+      }
+    ]
+  },
+  "water.bloodbending.release": {
+    "subtitle": "subtitles.avatarbending.water.bloodbending.release",
+    "sounds": [
+      {
+        "name": "avatarbending:water/bloodbending_release"
+      }
+    ]
+  },
+  "water.bloodbending.impact": {
+    "subtitle": "subtitles.avatarbending.water.bloodbending.impact",
+    "sounds": [
+      {
+        "name": "avatarbending:water/bloodbending_impact"
+      }
+    ]
+  },
+  "water.bloodbending.loop": {
+    "subtitle": "subtitles.avatarbending.water.bloodbending.loop",
+    "sounds": [
+      {
+        "name": "avatarbending:water.bloodbending",
+        "type": "event"
+      }
+    ]
   }
 }
