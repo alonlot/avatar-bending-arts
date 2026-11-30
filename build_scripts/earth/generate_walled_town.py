@@ -173,8 +173,30 @@ def wall_side(kind):
         stair(w, (t, 6, 2), 'minecraft:stone_brick_stairs', FACING_IN)
         stair(w, (t, 11, 3), 'minecraft:stone_brick_stairs', FACING_IN)
         stair(w, (t, WALL_H, 3), 'minecraft:stone_brick_stairs', FACING_IN, half='top')
-        if t % 8 == 4:                                  # shadow slits in the battered face
-            air(w, t, 8, 3, t, 9, 3)
+        # plinth at the foot of the battered face
+        put(w, (t, 1, 1), tex([('minecraft:andesite', 3), ('minecraft:cobblestone', 1)],
+                              t, 1, 1, 9))
+        stair(w, (t, 2, 1), 'minecraft:stone_brick_stairs', FACING_IN)
+        # a dark string course along the middle of the face
+        put(w, (t, 10, 3), 'minecraft:deepslate_bricks' if t % 9 else
+            'minecraft:chiseled_stone_bricks')
+        if t % 9 == 0:                                  # buttresses following the batter
+            for y in range(1, 6):
+                put(w, (t, y, 1), tex(WALL_LOW, t, y, 1, 10))
+            for y in range(6, 11):
+                put(w, (t, y, 2), tex(WALL, t, y, 2, 11))
+            for y in range(11, WALL_H):
+                put(w, (t, y, 3), tex(WALL, t, y, 3, 12))
+            put(w, (t, 10, 2), 'minecraft:chiseled_stone_bricks')
+            stair(w, (t, 6, 1), 'minecraft:stone_brick_stairs', FACING_IN)
+            stair(w, (t, 11, 2), 'minecraft:stone_brick_stairs', FACING_IN)
+            put(w, (t, 1, 0), 'minecraft:andesite')
+            stair(w, (t, 2, 0), 'minecraft:stone_brick_stairs', FACING_IN)
+        if t % 9 == 4:                                  # arrow slits in the battered face
+            air(w, t, 7, 3, t, 8, 3)
+        if t % 9 == 6 and t not in range(14, 25) and t not in range(38, 49) \
+                and t not in range(62, 73) and t not in range(87, 98):
+            air(w, t, 13, 4, t, 14, 4)
         for o in range(5, 10):
             put(w, (t, WALL_H, o), 'minecraft:polished_andesite' if t % 6 else
                 'minecraft:stone_bricks')
@@ -213,8 +235,14 @@ def side_tower(w, t0):
                 if o >= (0 if y <= 5 else 1):
                     put(w, (t, y, o), tex(WALL_LOW if y <= 3 else WALL, t, y, o, 12))
         stair(w, (t, 6, 0), 'minecraft:stone_brick_stairs', FACING_IN)
+    for t in range(t0, t1 + 1):                       # string course and plinth
+        put(w, (t, 10, 1), 'minecraft:deepslate_bricks')
+        put(w, (t, 1, 0), 'minecraft:andesite')
+    for o in range(1, 2):
+        for t in (t0, t1):
+            put(w, (t, 10, o), 'minecraft:chiseled_stone_bricks')
     for t in (t0 + 2, t0 + 6):                          # arrow slits
-        for y in (9, 13):
+        for y in (7, 13):
             air(w, t, y, 1, t, y + 1, 1)
     air(w, t0 + 1, 17, 2, t1 - 1, 19, 10)
     fill(w, t0 + 1, 16, 2, t1 - 1, 16, 10, 'minecraft:spruce_planks')
@@ -302,8 +330,11 @@ def corner_tower():
         stair(w, (k, 6, 0), 'minecraft:stone_brick_stairs', 'south')
         stair(w, (0, 6, k), 'minecraft:stone_brick_stairs', 'east')
     stair(w, (0, 6, 0), 'minecraft:stone_brick_stairs', 'south', shape='outer_left')
+    for k in range(1, 13):                              # string course
+        put(w, (k, 10, 1), 'minecraft:deepslate_bricks')
+        put(w, (1, 10, k), 'minecraft:deepslate_bricks')
     for k in (4, 8):
-        for y in (9, 13):
+        for y in (8, 13):
             air(w, k, y, 1, k, y + 1, 1)
             air(w, 1, y, k, 1, y + 1, k)
     air(w, 2, 17, 2, 10, 20, 10)
@@ -460,7 +491,7 @@ def lower_house(b, x0, z0, w, d, door_side, salt, y0=0):
 
 
 def row(b, a0, a1, c0, depth, axis, door_side, salt, build, widths=(5, 7, 9, 7, 5, 9, 11),
-        gap=2):
+        gap=3):
     """Pack buildings along a row: along x (axis 'x', depth along z starting at c0) or along z.
     Returns the list of (a, w) placed."""
     a = a0

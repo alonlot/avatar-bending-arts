@@ -684,7 +684,7 @@ def badgermole_passage(b):
     z_start = C + PIT + 2
     for z in range(z_start, N):
         n_axis = z - C
-        rough = n_axis > RC - 4
+        rough = n_axis > TIER0 + 2 * TIERS + 1
         for x in range(C - PASS_W - 2, C + PASS_W + 3):
             dx = abs(x - C)
             for y in range(FLOOR - 1, DECK + 2):
@@ -739,10 +739,32 @@ def badgermole_passage(b):
     put(b, (ax + 3, FLOOR + 1, az), 'minecraft:grindstone', {'face': 'floor', 'facing': 'west'})
     lantern(b, (ax + 1, FLOOR + 3, az + 2), hanging=True)
     CHESTS.append((ax + 3, FLOOR + 1, az + 1))
-    # lanterns on the tunnel walls
-    for z in range(z_start + 4, RC + C - 2, 6):
+    # lanterns along the built stretch; beyond it, a badgermole's leavings: a gravel and
+    # coarse-dirt trail down the middle, spoil heaped against the walls, claw grooves
+    z_rough = C + TIER0 + 2 * TIERS + 2
+    for z in range(z_start + 4, z_rough - 1, 6):
         for x in (C - PASS_W, C + PASS_W):
             lantern(b, (x, FLOOR + 1, z))
+    for z in range(z_start, N):
+        for x in range(C - PASS_W, C + PASS_W + 1):
+            if noise(x, FLOOR, z, 83) < (0.55 if z >= z_rough else 0.2):
+                put(b, (x, FLOOR, z), 'minecraft:coarse_dirt' if noise(x, 1, z, 84) < 0.5
+                    else 'minecraft:gravel')
+        if z >= z_rough:
+            for x in (C - PASS_W, C + PASS_W):
+                if is_air(b, (x, FLOOR + 1, z)) and smooth(x, 0, z, 2, 85) > 0.5:
+                    put(b, (x, FLOOR + 1, z), tex(BOULDER, x, FLOOR + 1, z, 86))
+                    if noise(x, 2, z, 87) < 0.5 and is_air(b, (x, FLOOR + 2, z)):
+                        slab(b, (x, FLOOR + 2, z), 'minecraft:cobblestone_slab', 'bottom')
+    # three claw grooves raking each wall of the bore
+    for side in (-1, 1):
+        xw = C + side * (PASS_W + 1)
+        for g in range(3):
+            for k in range(4):
+                p = (xw, FLOOR + 3 + k, z_rough + 2 + g * 2 + k)
+                if p[2] < N and not is_air(b, p):
+                    put(b, p, 'minecraft:air')
+    lantern(b, (C, FLOOR + PASS_H, z_rough), hanging=True)
 
 
 CHESTS = []
@@ -1375,8 +1397,6 @@ def gatehouse(b, x, gate_z):
             log(b, (xx, G + 10, zz), 'minecraft:stripped_dark_oak_log')
             log(b, (xx, G + 11, zz), 'minecraft:stripped_dark_oak_log')
     hip_roof(b, x0 + 1, z0 + 1, x1 - 1, z1 - 1, G + 12, 'green_gold', over=2)
-    emblem(b, x0 - 1, G + 10, gate_z, 'z', 2, 'minecraft:gold_block', 'minecraft:dark_oak_planks') \
-        if False else None
     for zz in (gate_z - 3, gate_z + 3):
         wall_banner(b, (x0 - 1, G + 5, zz), 'green', 'west')
         lantern(b, (x0 - 1, G + 1, zz))
@@ -1455,6 +1475,20 @@ def path(b, x0, z0, x1, z1, mix=None):
                                           ('minecraft:stone_bricks', 1)], x, G, z, 155))
 
 
+def spirit_screen(b, x, cz):
+    """A spirit screen inside the gate: a free-standing stone wall the path walks round, the
+    Earth Kingdom emblem on its face toward the gate, a little green tiled cap."""
+    for z in range(cz - 4, cz + 5):
+        put(b, (x, G + 1, z), 'minecraft:stone_bricks')
+        for y in range(G + 2, G + 9):
+            put(b, (x, y, z), 'minecraft:calcite' if abs(z - cz) < 4 else 'minecraft:stone_bricks')
+    emblem(b, x, G + 5, cz, 'z', 3, 'minecraft:gold_block', 'minecraft:chiseled_stone_bricks')
+    hip_roof(b, x, cz - 4, x, cz + 4, G + 9, 'green', over=1, shallow=0)
+    # the path splits round it
+    path(b, x - 1, cz - 6, x + 1, cz - 5)
+    path(b, x - 1, cz + 5, x + 1, cz + 6)
+
+
 def estate(b):
     x0, z0, x1, z1 = EST
     estate_wall(b, x0, z0, x1, z1, GATE_Z)
@@ -1466,8 +1500,7 @@ def estate(b):
     # the main hall: a grand two-storey hall on a high podium facing the gate
     building(b, 80, 31, 94, 51, 'west', 'hall', 2, 'green_gold', pod=2,
              plaster='minecraft:calcite', banners=('green', 'yellow'), salt=160)
-    emblem(b, 78, 64 + 0, 41, 'z', 3, 'minecraft:gold_block', 'minecraft:chiseled_stone_bricks') \
-        if False else None
+    spirit_screen(b, 70, GATE_Z)
     # side halls: north (facing south) and the west guest hall (facing east), single roofs
     building(b, 68, 11, 90, 20, 'south', 'hall', 1, 'green', pod=1, banners=('green', None),
              salt=161)
@@ -1533,6 +1566,12 @@ def shaft_mouth(b):
         run_cells = [(x, z) for x in (9, 8) for z in (10, 11, 12)]
     for (x, z) in hole:
         put(b, (x, G, z), 'minecraft:air')
+    # the run's top step is level with the floor: keep it a stair, not a block
+    top_row = {'SE': [(7, z) for z in (10, 11, 12)], 'SW': [(x, 7) for x in (4, 5, 6)],
+               'NW': [(9, z) for z in (4, 5, 6)], 'NE': [(x, 9) for x in (10, 11, 12)]}[last_from]
+    heading = {'SE': 'west', 'SW': 'north', 'NW': 'east', 'NE': 'south'}[last_from]
+    for (x, z) in top_row:
+        stair(b, (x, G, z), 'minecraft:stone_brick_stairs', heading)
     for (x, z) in hole:
         for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             q = (x + dx, z + dz)

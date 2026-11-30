@@ -107,6 +107,13 @@ def main():
     if not os.path.exists(os.path.join(args.build, args.nbt)):
         sys.exit('export %s into %s first (export_assets.py)' % (args.nbt, args.build))
     _patch_viewer(args.build)
+    # The shared camera script never clears between shots: with preserveDrawingBuffer the previous
+    # frame's depth buffer survives and occludes the next one. Clear first (runtime patch only).
+    draw = 'window.__renderer.drawStructure(m);'
+    if draw in rf.CAMERA_JS and 'DEPTH_BUFFER_BIT' not in rf.CAMERA_JS:
+        rf.CAMERA_JS = rf.CAMERA_JS.replace(
+            draw, 'window.__gl.clearColor(0.055, 0.055, 0.07, 1); '
+                  'window.__gl.clear(window.__gl.COLOR_BUFFER_BIT | window.__gl.DEPTH_BUFFER_BIT); ' + draw)
     rf.VIEWER = args.build
     rf.FRAME_DIR = args.frames
     rf.Handler.frame_dir = args.frames

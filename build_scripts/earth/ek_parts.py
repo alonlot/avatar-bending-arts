@@ -264,13 +264,15 @@ def _st(b, pos, name, facing, half='bottom', shape='straight'):
 
 def hip_roof(b, x0, z0, x1, z1, y, roof, overhang=2, rings=None, ridge=None, finial=None,
              flare=True):
-    """A hip roof with flared, upturned eaves over the wall rectangle x0..x1 / z0..z1, starting at
-    level y (one above the wall top). `roof` is a ROOFS key or dict. Ring 0 (the outermost, at
-    `overhang` blocks out) is a slab ring; ring i >= 1 is a stair ring at y + i - 1, each one block
-    further in, until the roof closes in a ridge line (capped, with horned ends) or an apex
-    (pyramid, with a finial). With `rings` it stops after that many rings: a skirt (pent) roof
-    for a multi-tier hall, leaving the inner rectangle for the next storey. Returns the level the
-    next storey starts at (skirt) or the ridge top (full roof)."""
+    """A hip roof with upturned eaves over the wall rectangle x0..x1 / z0..z1; y is one above
+    the wall top. `roof` is a ROOFS key or dict. Every course is stairs: ring i (ring 0 is the
+    eave course, `overhang` blocks out) sits at y + i - 1, one block further in per ring, until
+    the roof closes in a ridge line (a continuous slab cap with one small lifted stair at each
+    end) or an apex (pyramid, with a finial). The upturn is a smooth lift at the four eave
+    corners only: the corner stair carries one more piece on top (FLARE_TIP), nothing along the
+    edges. With `rings` it stops after that many rings: a skirt (pent) roof for a multi-tier
+    hall, leaving the inner rectangle for the next storey. Returns the level the next storey
+    starts at (skirt) or the ridge top (full roof)."""
     m = ROOFS[roof] if isinstance(roof, str) else roof
     ox0, oz0, ox1, oz1 = x0 - overhang, z0 - overhang, x1 + overhang, z1 + overhang
     i = 0
@@ -281,31 +283,29 @@ def hip_roof(b, x0, z0, x1, z1, y, roof, overhang=2, rings=None, ridge=None, fin
         rx0, rz0, rx1, rz1 = ox0 + i, oz0 + i, ox1 - i, oz1 - i
         if rx0 > rx1 or rz0 > rz1:
             break
-        yy = y + max(i - 1, 0)
+        yy = y + i - 1
         if rx0 == rx1 or rz0 == rz1:  # ridge line or apex
             for x in range(rx0, rx1 + 1):
                 for z in range(rz0, rz1 + 1):
                     put(b, (x, yy, z), m['block'])
             if rx0 == rx1 and rz0 == rz1:
-                put(b, (rx0, yy + 1, rz0), finial or m['block'])
-                if not finial:
-                    _sl(b, (rx0, yy + 2, rz0), m['slab'])
+                if finial:
+                    put(b, (rx0, yy + 1, rz0), finial)
+                else:
+                    _sl(b, (rx0, yy + 1, rz0), m['slab'])
                 top = yy + 2
             else:
                 along_x = rx1 > rx0
                 cells = [(x, rz0) for x in range(rx0, rx1 + 1)] if along_x else \
                         [(rx0, z) for z in range(rz0, rz1 + 1)]
                 for k, (x, z) in enumerate(cells):
-                    if k == 0 or k == len(cells) - 1:
+                    end = k == 0 or k == len(cells) - 1
+                    if ridge and not end:
+                        put(b, (x, yy + 1, z), ridge)
+                    elif end:
                         f = ('west' if k == 0 else 'east') if along_x else \
                             ('north' if k == 0 else 'south')
-                        if ridge:   # grand roofs: a tall horn on a ridge block
-                            put(b, (x, yy + 1, z), ridge)
-                            _st(b, (x, yy + 2, z), m['stairs'], f)
-                        else:       # ordinary roofs: the ridge end simply lifts
-                            _st(b, (x, yy + 1, z), m['stairs'], f)
-                    elif ridge:
-                        put(b, (x, yy + 1, z), ridge)
+                        _st(b, (x, yy + 1, z), m['stairs'], f)   # the one ridge-end ornament
                     else:
                         _sl(b, (x, yy + 1, z), m['slab'])
                 top = yy + 2
@@ -316,23 +316,12 @@ def hip_roof(b, x0, z0, x1, z1, y, roof, overhang=2, rings=None, ridge=None, fin
                 if rx0 < x < rx1 and rz0 < z < rz1:
                     continue
                 c = corners.get((x, z))
-                if i == 0:
-                    if c and flare:
-                        put(b, (x, yy, z), m['block'])
-                        f, s = _OUTER_TIP[c]
-                        _st(b, (x, yy + 1, z), m['stairs'], f, shape=s)
-                    elif c:
-                        _sl(b, (x, yy, z), m['eave'])
-                    elif flare and (x in (rx0 + 1, rx1 - 1) and z in (rz0, rz1)):
-                        _st(b, (x, yy, z), m['stairs'], 'west' if x == rx0 + 1 else 'east')
-                    elif flare and (z in (rz0 + 1, rz1 - 1) and x in (rx0, rx1)):
-                        _st(b, (x, yy, z), m['stairs'], 'north' if z == rz0 + 1 else 'south')
-                    else:
-                        _sl(b, (x, yy, z), m['eave'])
-                    continue
                 if c:
                     f, s = _INNER_CORNER[c]
                     _st(b, (x, yy, z), m['stairs'], f, shape=s)
+                    if i == 0 and flare:
+                        f, s = _OUTER_TIP[c]
+                        _st(b, (x, yy + 1, z), m['stairs'], f, shape=s)
                 elif z == rz0:
                     _st(b, (x, yy, z), m['stairs'], 'south')
                 elif z == rz1:
@@ -484,8 +473,6 @@ def ek_building(b, x0, z0, w, d, style, roof, y0=0, wall_h=4, door_side='south',
                 air(b, cx, fy + 1, cz, cx, top - 1, cz)  # keep the doorway clear
                 put(b, (cx, top, cz), st['beam'],
                     {'axis': 'x' if door_side in ('north', 'south') else 'z'})
-        if top - 1 >= fy + 3:
-            lantern(b, (out[0], top - 1, out[1]), hanging=True)
         if door_side in ('north', 'south'):
             fill(b, x0, top, pz, x1, top, pz, st['beam'], {'axis': 'x'})
         else:
@@ -526,6 +513,10 @@ def ek_building(b, x0, z0, w, d, style, roof, y0=0, wall_h=4, door_side='south',
         ry = nxt + upper_h + 1
     roof_top = hip_roof(b, rx0, rz0, rx1, rz1, ry, roof, overhang=overhang, ridge=ridge,
                         finial=finial, flare=flare)
+    if porch and top - 1 >= fy + 3:
+        above = b.get((out[0], top, out[1]))
+        if above and not above[0].endswith(('_stairs', '_slab')):
+            lantern(b, (out[0], top - 1, out[1]), hanging=True)
     return {'door': (out[0], fy + 1, out[1]), 'floor': fy, 'top': roof_top,
             'inside': (x0 + 1, z0 + 1, x1 - 1, z1 - 1)}
 
