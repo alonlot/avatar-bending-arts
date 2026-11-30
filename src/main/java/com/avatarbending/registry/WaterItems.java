@@ -4,6 +4,8 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.water.WaterPlanHooks;
 import com.avatarbending.core.water.WaterChiSampler;
 import com.avatarbending.item.water.BoneSpearItem;
+import com.avatarbending.item.water.BoomerangItem;
+import com.avatarbending.item.water.FlowerStarItem;
 import com.avatarbending.item.water.WaterArmorItem;
 import com.avatarbending.item.water.WaterArmorSets;
 import com.avatarbending.item.water.WaterSkinItem;
@@ -83,6 +85,12 @@ public final class WaterItems {
             () -> new BoneSpearItem(WaterToolTiers.BONE, new Item.Properties()));
     public static final RegistryObject<Item> WOLF_SHIELD = ITEMS.register("wolf_shield",
             () -> new WolfShieldItem(new Item.Properties().durability(420)));
+
+    // ---- Plan B Task 6: thrown weapons (water spec 5) ----
+    public static final RegistryObject<Item> BOOMERANG = ITEMS.register("boomerang",
+            () -> new BoomerangItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> FLOWER_STAR = ITEMS.register("flower_star",
+            () -> new FlowerStarItem(new Item.Properties().stacksTo(16)));
 
     private WaterItems() {}
 }
