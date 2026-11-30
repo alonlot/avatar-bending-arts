@@ -34,6 +34,7 @@ public class AvatarBending {
         modBus.addListener(com.avatarbending.core.air.AirCapability::registerCapabilities);
         com.avatarbending.registry.AirBlocks.BLOCKS.register(modBus);
         com.avatarbending.registry.AirItems.ITEMS.register(modBus);
+        com.avatarbending.registry.AirSounds.SOUNDS.register(modBus); // Plan 4B air cues (R-SOUND-4B)
         com.avatarbending.registry.WaterRegistries.register(modBus); // Phase 2 water registries
         com.avatarbending.config.WaterConfig.register();             // Phase 2 water server config
         // NPC / Avatar lane - keep contiguous for merges.

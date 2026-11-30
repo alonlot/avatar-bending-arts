@@ -31,12 +31,12 @@ public final class NpcTactics {
         CONTROL,
         /** Heals self or allies. */
         HEAL,
-        /** Moves the caster: never chosen (ruling N-2, the proxy would move instead of the NPC). */
+        /** Moves the caster: closes distance to a far target or escapes when hurt (ruling N-2, revised). */
         MOVEMENT,
         /** Only meaningful as a reaction to a specific incoming attack (lightning redirection). */
         REACTION;
 
-        public boolean selectable() { return this != MOVEMENT && this != REACTION; }
+        public boolean selectable() { return this != REACTION; }
     }
 
     public record Row(String abilityId, Role role, float minRange, float maxRange, int windupTicks,

@@ -1,5 +1,7 @@
-# NOTE (provenance only): run once; do not re-run; credits are limited.
-# Fire generations: 44 cues / 373 credits, 0 retries. The audio it produced lives in
+# NOTE (provenance only): run once per cue; do not re-run a cue that succeeded; credits are limited.
+# Fire generations, run 1 (phase 1E): 44 cues / 373 credits, 0 retries.
+# Run 2 (lane-fire): the 4 WORLD cues below (ran_shaw_roar, ran_shaw_rainbow_fire, awakening,
+# dancing_dragon_complete), merged into the same manifest; the manifest's "runs" list records each run. The audio it produced lives in
 # src/main/resources/assets/avatarbending/sounds/fire/ and the manifest it wrote is
 # build_scripts/fire_sounds_manifest.json (also the test oracle for FireSoundAssetsTest).
 # This script reads the ElevenLabs key from the ELEVENLABS_API_KEY environment variable and never
@@ -32,14 +34,19 @@ KEY_ENV = "ELEVENLABS_API_KEY"
 PROXY_ENV = "ELEVENLABS_KEY_VIA_PROXY"
 API = "https://api.elevenlabs.io/v1/sound-generation"
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT_DIR = os.path.join(HERE, "sounds")
+# Written straight into the mod's assets (run 1 staged them in build_scripts/sounds and copied them).
+OUT_DIR = os.path.join(os.path.dirname(HERE), "src", "main", "resources", "assets", "avatarbending", "sounds", "fire")
 TMP_DIR = os.path.join(os.environ.get("TEMP", "."), "avatar_fire_sfx")
-MANIFEST = os.path.join(HERE, "manifest.json")
+MANIFEST = os.path.join(HERE, "fire_sounds_manifest.json")
 WORKERS = 4
 MAX_ATTEMPTS = 6
 
 STYLE = (" Avatar: The Last Airbender firebending sound effect: punchy, roaring, controlled blast of "
          "flame, not a campfire, no explosion debris, no voice, no music.")
+
+
+WORLD_STYLE = (" Original sound effect for a fantasy martial-arts world inspired by ancient sun-worshipping "
+               "fire temples: warm, ceremonial, awe-inspiring, no voice, no words, no music melody.")
 
 
 def cue(abilities, beat, prompt, seconds, loop=False, influence=0.6):
@@ -210,6 +217,25 @@ CUES = {
         "Lightning caught and bent through the body, a rising electric whine swirling around, "
         "then a sharp snapping crack as the bolt shoots back out. No voice, no music.", 1.5,
         influence=0.65),
+
+    # --- WORLD (run 2, lane-fire): the Ran and Shaw rite, the awakening brazier, the Dancing Dragon.
+    # "abilities" is empty: these are world moments, played by world cues of the same name.
+    "ran_shaw_roar": cue([], "world: the two dragons roar",
+        "Two enormous ancient dragons roaring together from a mountain cave, a deep resonant "
+        "bellowing roar with a rumbling fiery breath underneath, majestic and awe-inspiring rather "
+        "than monstrous, echoing off stone cliffs." + WORLD_STYLE, 3.0, influence=0.55),
+    "ran_shaw_rainbow_fire": cue([], "world: the dragons' fire envelops the offerer",
+        "Two dragons breathing a vast swirling vortex of fire around a person, a huge warm roaring "
+        "rush of flame circling and rising, wondrous and gentle rather than destructive, with "
+        "shimmering bright overtones that swell and slowly fade." + WORLD_STYLE, 4.0, influence=0.55),
+    "awakening": cue([], "world: the awakening brazier ignites",
+        "A sacred brazier igniting: a soft deep whoomph of flame catching, then a warm rising "
+        "shimmering swell like a held breath of fire turning into light, ending in a gentle bright "
+        "resonant ring." + WORLD_STYLE, 3.0),
+    "dancing_dragon_complete": cue([], "world: the form is complete, the pedestal rises",
+        "An ancient stone pedestal grinding slowly upward in a temple chamber while a deep "
+        "ceremonial swell of fire rises around it, a low gong-like resonance and a rush of flame "
+        "blooming, triumphant and solemn." + WORLD_STYLE, 3.0),
 }
 
 
@@ -322,12 +348,28 @@ def main():
     os.makedirs(TMP_DIR, exist_ok=True)
     os.makedirs(OUT_DIR, exist_ok=True)
     only = sys.argv[1:]
-    names = [n for n in CUES if not only or n in only]
+    # Merge into the existing manifest: a cue that already succeeded is NEVER requested again.
+    previous = {"cues": [], "runs": []}
+    if os.path.exists(MANIFEST):
+        with open(MANIFEST, encoding="utf-8") as fh:
+            previous = json.load(fh)
+    done = {e["name"] for e in previous["cues"] if e.get("success")}
+    names = [n for n in CUES if (not only or n in only) and n not in done]
+    skipped = [n for n in CUES if (not only or n in only) and n in done]
+    if skipped:
+        print("already generated, not requested again:", ", ".join(skipped), flush=True)
     print("cues:", len(names), "requested seconds:", sum(CUES[n]["seconds"] for n in names), flush=True)
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         entries = list(pool.map(lambda n: run_one(key, n, CUES[n]), names))
-    manifest = {"cues": entries, "stats": dict(stats),
-                "note": "credits = sum of character-cost response headers for this run"}
+    by_name = {e["name"]: e for e in previous["cues"]}
+    for e in entries:
+        by_name[e["name"]] = e
+    runs = previous.get("runs") or [{"stats": previous.get("stats"), "note": previous.get("note")}]
+    runs.append({"stats": dict(stats), "cues": names,
+                 "note": "credits = sum of character-cost response headers for this run"})
+    manifest = {"cues": list(by_name.values()), "runs": runs,
+                "stats": {k: sum((r.get("stats") or {}).get(k, 0) for r in runs) for k in stats},
+                "note": "stats = totals over all runs; see runs for each run"}
     with open(MANIFEST, "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=2)
     print(json.dumps(stats), "ok:", sum(e["success"] for e in entries), "/", len(entries))
