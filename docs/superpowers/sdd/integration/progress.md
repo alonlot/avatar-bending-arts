@@ -118,3 +118,11 @@ location in the (fixed-seed) world; neither touches earth code. Owners fix them 
 of where the plot lands (clear the air volume they use, set the biome/water they need):
 - CreatureGameTests aDrivenBisonTakesOffClimbsThenSinksAndLands ("back on the ground") - lane-creatures
 - WaterWorldEditGameTests.placedIceMeltsBackInAHotBiome ("ice that froze a source must melt back") - lane-water
+
+## 20:47 merges: lane-air e7debcf (4B foundation), lane-earth b7aa6ca (Earth Fists fix, T13 + Rock Gloves),
+lane-earth-gear 185125f (badgermole; ruling reversed: lane-earth-gear's EarthEntities.BADGERMOLE is the one
+badgermole, lane-creatures does not build one), lane-water-gear 4bbacda (2B Tasks 4-6), vfx-engine 13a2677
+(construct geometry, textured ribbons, bloom, shake, decals, sheets, fire re-skin).
+Unit green; GameTests 2 known failures with owners: BadgermoleGameTests.calmWearsOff (lane-earth-gear),
+aDrivenBisonTakesOff... (lane-creatures). Air splits started: lane-air-mobility session_01RfGAosMNKLLtspTtRBNmSv,
+lane-air-area session_01RfGAowTYkC5nVWzgQnBeqE. VFX agent continues on `vfx-polish` (local).

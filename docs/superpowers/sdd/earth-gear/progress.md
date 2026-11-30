@@ -134,5 +134,72 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
   `kyoshiWarriorTurnsAFrontalBlowBack` (5 vs 5) red; coin driver check removed -> `aNonbenderCannotDriveTheCoin`
   red; exactly 3 reds. (b) frontal check forced true -> exactly `raisedHelmetDoesNothingAgainstFireFromBehind` red (4.0 vs 10.0). All restored.
 
+### M3 badgermole — Plan 3D Task 8 (2026-11-30)
+- What: `EarthEntities.BADGERMOLE` (CREATURE, 2.0 x 1.5 box, never spawns naturally, no biome modifier), GeckoLib
+  `BadgermoleEntity` (80 hp, 7 dmg, 0.9 knockback resistance, step 1, persistent, not a mount: `canAddPassenger` false),
+  `VibrationSense` (pure, P-7 constants), `BadgermoleVibrationTargetGoal` (blind: samples players every 10 ticks, no
+  sight, walls ignored, sneaking/still silent, target forgotten after 40 silent ticks), `BadgermoleCircleGoal` /
+  `BadgermoleLeadGoal` (trial hooks for Tasks 9-11), `world.earth.BadgermoleMusic` (Forge `VanillaGameEvent`:
+  NOTE_BLOCK_PLAY / JUKEBOX_PLAY / INSTRUMENT_PLAY within 16 blocks calm it 6000 ticks; a calmed mole drops its target,
+  stops wandering and lies down), `world.earth.EarthEntityAttributes` (attributes + egg in the vanilla spawn-egg tab),
+  `BADGERMOLE_SPAWN_EGG` (0x6B4A2E / 0xEFE8D8), six `EarthSounds.BADGERMOLE_*` handles (names already in MOMENTS; no
+  sounds.json edit, G-4: the client logs "missing sound" until lane-earth generates the cues), lang via `earth_gear_lang.py`.
+- Client (G-7 boundary kept): `client/earth/BadgermoleModel`, `BadgermoleRenderer`, `EarthGearEntityRenderers`
+  (Dist.CLIENT, MOD bus). Calm state is a synced data flag so the calm animation plays client side; the attack
+  triggers the `stamp` animation through GeckoLib's triggerable-animation packet.
+- Assets: `build_scripts/earth/generate_badgermole_assets.py` writes geo (bones body, head, snout, 4 legs, 2 forepaw
+  bones with claws, tail; trunk = chest + shoulder hump + hind + rump + cut-out fur skirt + belly), 4 animations (idle
+  breathing + blind head sweep + snout sniffs; walk; stamp, play-once; calm, sphinx lie-down), a 256x128 texture with
+  auto-packed UVs (fur strands, darker belly/legs, white-between-black stripe from forehead over hump to tail, white
+  mask with a dark band where eyes would be, dark nose, pale claws), spawn egg model.
+- Fix vs the plan: the plan's target goal used `tickCount % SAMPLE_TICKS == 0`, but goal selection only runs on ticks
+  where `tickCount + id` is even, so a mole with an odd entity id would never sample. The goal keeps its own clock.
+- Tests: `VibrationSenseTest` (4), `BadgermoleAssetsTest` (5: entity anim names exist, anims move only real bones, nets
+  fit and only the skirt has holes, stripe pixels, pale claws + darker belly, no natural spawn data).
+  `BadgermoleGameTests` (16, batch `earth_badgermole`): direct sense tests (walker targeted, still/sneaking ignored,
+  walls do not hide, beyond 6 ignored, forgotten after 40 ticks), LIVE tests with real in-level players and the mole's
+  real AI (a pacing player is targeted and attacked; a sneaking pacer and a statue are left alone; a calmed mole never
+  attacks), music through the real vanilla paths (redstone-powered note block, jukebox block entity playing a disc,
+  goat horn `InstrumentItem#use`), radius 16 and non-music events, calm wears off, attributes/size/egg, not a mount +
+  no biome spawns it, calm and home survive a save.
+- Fail-first (restored after): JUnit: `sneaking ||` removed from `VibrationSense.perceives` -> `stillnessSneakingAndDistanceAreSilent` red.
+  GameTests, one batched run of 4 breaks, exactly 7 red and nothing else: handler body disabled ->
+  `aNoteBlockPlayedNearbyCalmsIt`, `aJukeboxPlayingADiscCalmsIt`, `aGoatHornSoundedNearbyCalmsIt`; `isShiftKeyDown()` ->
+  `false` in the entity -> `aStillOrSneakingPlayerIsNotFelt`, `liveASneakingPlayerAndAStillOneAreLeftAlone`; melee goal
+  removed -> `liveAnApproachingPlayerWhoMovesIsAttacked`; `canAddPassenger` true -> `itIsNoMountAndNeverSpawnsNaturally`.
+  (A first red run showed that test mounting a DETACHED player crashes the server on the next tick; it now uses a
+  networked player, so the red is the assertion, not a crash.)
+- Evidence: `docs/superpowers/evidence/earth-gear/m3_badgermole.jpg` (in game, read). Judgement: from the
+  three-quarter and front it reads as a badger-like giant mole: low broad brown body heaviest at a shoulder hump, a
+  wedge head tapering to a long blunt pale snout and dark nose, white cheek mask with a black band where the eyes
+  would be (no eyes), white forehead blaze, three big pale claws per forepaw. From above the one-white-between-two-black
+  stripe runs cleanly from forehead to tail. The calm pose (pacified) lies sphinx-like with claws flat in front; the
+  stamp rears up with the forepaws and claws raised, then slams. Next to the armor stand it is about chest high
+  standing and waist high lying, as the brief asked (2.8 long, 1.5 tall).
+- Weak points: from a pure side view the stripe is invisible (it sits on top) and the body reads as a generic brown
+  boxy mammal; the fur skirt's ragged hem is subtle at distance; canon badgermoles are bigger than this brief's size;
+  in the attack shots the third-person camera puts the player in front of the mole; no sounds until lane-earth
+  generates the six `earth.badgermole.*` cues; `/ride` (force) can still seat a player, only normal mounting is refused.
+
+
+### M3 integration (2026-11-30, lane session)
+- Ruling G-11: the badgermole is drawn at 1.6x (GeckoLib `withScale`) with a 3.2 x 2.4 hitbox: the
+  sub-agent's 2.0 x 1.5 mole stood chest-high to a soldier, and canon badgermoles are enormous. Cost if
+  wrong: one constant; Task 11's cavern passages must be at least 4 blocks wide and 3 high.
+- Re-rendered (`m3_badgermole.jpg` replaced, read): calm, it lies higher than a soldier's shoulder;
+  rearing for the stamp it dwarfs the player; the stripe, mask, pale snout and claws read at a glance.
+- Suites on the merged tree: unit green, GameTests 775/775. In the run before (same code but 2.0 x 1.5)
+  two reds were known flakes owned by other lanes (EarthWorldEditGameTests scheduled-tick drops,
+  WaterCastPathGameTests bloodbending flag), both listed in integration/progress.md.
+
 ## RESUME POINT
-M1 merged-ready (READY sent 3b1b9a7). M2a armor art committed. A sub-agent builds Task 4 (nine weapons + EarthEquipmentRules + hook-sword reach) in a worktree. Next: merge its branch, then Task 3 set effects (raised helmet vs fire, Kyoshi counter) on top of its EarthEquipmentRules, fail-first proofs (incl. a missing headgear texture), push, READY. Then Task 5 (war fans, chains, wrist shields), Task 6 rest (bracelet, jennamite, Dai Li kit, tile, belt), Task 7 coin, Task 8 badgermole, Tasks 9-12 gates, Task 13 loot (after lane-earth-world), gear cues into lane-earth's catalog (G-4).
+M1 (3b1b9a7) and M2 (5e7a5a1) reported READY. M3 badgermole merged and scaled; reporting READY.
+Done: Tasks 2, 3, 4, 6, 7, 8 (+ M1 items). Not done, in order:
+ 1. Task 5: metal war fans (thrown + returned), surveyors' chains (thrown entity calling `SurveyorsChains.bind`),
+    retractable wrist shields + Kyoshi shield-wall formation (`WristShieldFormation`, rules already in
+    EarthEquipmentRules).
+ 2. Task 9 (NeutralJingTrialModel, pure TDD), Task 10 (coin lesson + LessonCoinEntity), Task 11 (badgermole
+    cavern structure: >=4-wide passages for the 3.2-wide mole, G-11), Task 12 (trial service, reward).
+ 3. Task 13 loot: after lane-earth-world lands `loot_tables/chests/earth_*.json` (D-10); creative tabs now.
+ 4. Gear cues into lane-earth's catalog (G-4): after merging lane-earth, check its manifest; the 2 gear hero
+    cues `badgermole_rumble`, `neutral_jing_gate` only if lane-earth has not made them.

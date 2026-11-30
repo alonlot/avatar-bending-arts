@@ -33,7 +33,7 @@ class LightningVfxTest {
     void everyPartOfEveryEffectUsesTheLightningRamp() {
         for (VfxSpec spec : everySpec()) {
             assertFalse(spec.emitters().isEmpty() && spec.ribbons().isEmpty());
-            spec.emitters().forEach(e -> assertEquals(VfxRamp.LIGHTNING, e.ramp()));
+            FireVfxAssert.followsRamp(spec, VfxRamp.LIGHTNING);
             spec.ribbons().forEach(r -> assertEquals(VfxRamp.LIGHTNING, r.ramp()));
         }
     }

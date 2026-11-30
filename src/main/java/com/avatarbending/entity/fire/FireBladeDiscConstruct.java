@@ -44,6 +44,6 @@ public class FireBladeDiscConstruct extends FireProjectileConstruct {
 
     @Override
     protected VfxSpec flightSpec() {
-        return FireBladeVfx.discFlight(params().ramp(), params().power());
+        return FireBladeVfx.discFlight(params().ramp(), params().power(), params().direction());
     }
 }

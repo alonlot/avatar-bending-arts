@@ -16,6 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
+import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -186,4 +187,11 @@ public final class EarthItems {
             () -> new LargeEarthCoinItem(new Item.Properties().stacksTo(4)));
     public static final RegistryObject<Item> JENNAMITE_CRYSTAL = ITEMS.register("jennamite_crystal",
             () -> new BlockItem(EarthBlocks.JENNAMITE_CRYSTAL.get(), new Item.Properties()));
+
+    // ---------------------------------------------------------------------------------------
+    // Plan 3D Task 8 — the badgermole (P-7): never spawns naturally; the egg is for creative play.
+    // ---------------------------------------------------------------------------------------
+    /** Brown body with the cream of the back stripe and face mask. */
+    public static final RegistryObject<Item> BADGERMOLE_SPAWN_EGG = ITEMS.register("badgermole_spawn_egg",
+            () -> new ForgeSpawnEggItem(EarthEntities.BADGERMOLE, 0x6B4A2E, 0xEFE8D8, new Item.Properties()));
 }
