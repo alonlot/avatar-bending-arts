@@ -120,3 +120,15 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   unverified in a client. Break-lines: outsideView; strength SHAVED; indoors factor; approaching; decode clamps;
   onChangeTarget setCanceled; stillMisTracking; inFirstEncounter; Enemy guard.
 - Dispatched: Task 10 (worktree), Task 12 (worktree), batch-3 review Tasks 7-9 + cleanup (read-only).
+- Batch-3 review (Tasks 7-9 + cleanup) result: Critical none. Major: M1 reed treats non-melee (explosion, sonic boom,
+  thorns, FireDamage/WaterDamage) as melee (AirPassivesHandler:121) -> damage-type check PLAYER_ATTACK/MOB_ATTACK(_NO_AGGRO);
+  M2 only left-click melee ends "passive" (bow/trident/4B casts keep the whiff) -> stamp lastAttackGameTime from server
+  LivingAttack/Hurt where source entity is the airbender + public hook for 4B casts; M3 give/take-back loop with a partner
+  wipes attachment and kill score (SpiritualAwarenessHandler:221-247) -> net-giving ledger (received counter) / giver stamp;
+  M4 stored-wealth scan unpacks unopened loot chests (:92-95) -> skip containers still holding a LootTable;
+  M5 stuck arrows cue forever (HypersensitivityHandler:68-72) -> require real motion / !inGround.
+  Minor: m6 cushion spends chi on zero-damage landings; m7 evasion at NORMAL priority before other vetoes -> LOW;
+  m8 brain mobs keep ATTACK_TARGET memory -> eraseMemory; m9 bending constructs never sensed -> scan BendingConstruct
+  not owned by the player; m10 pre-meal food level via before=current-nutrition (entity-aware call); m11 GameTest
+  zombie-health assertion cannot fail; m12 gift pickup listeners untested via real events. ALL to be fixed in one
+  fix commit (queued after Task 10/12 free a Gradle slot).
