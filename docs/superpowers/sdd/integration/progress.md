@@ -111,3 +111,10 @@ load (the container also runs client recordings) or on shared world state.
 - 20:08 lane-earth-world (Plan 3C + badgermole cavern), lane-water-world (2C M1+M2), lane-npc-avatar
   (footwork, radiant Avatar State, earth NPCs), lane-creatures (flying bison): unit green,
   GameTests 799/799.
+
+## 20:31 merge of lane-earth-gear 5e7a5a1 (M2): unit green; GameTests 2 CONSISTENT failures (2 runs)
+Both are position-sensitive tests exposed because ~30 new earth-gear GameTests shifted every plot's
+location in the (fixed-seed) world; neither touches earth code. Owners fix them to be independent
+of where the plot lands (clear the air volume they use, set the biome/water they need):
+- CreatureGameTests aDrivenBisonTakesOffClimbsThenSinksAndLands ("back on the ground") - lane-creatures
+- WaterWorldEditGameTests.placedIceMeltsBackInAHotBiome ("ice that froze a source must melt back") - lane-water
