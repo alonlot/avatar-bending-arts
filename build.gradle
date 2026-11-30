@@ -91,6 +91,14 @@ minecraft {
         client {
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             property 'forge.enabledGameTestNamespaces', mod_id
+
+            // Dev screenshot harness (build_scripts/earth/gear_showcase.sh). Inert unless
+            // -PgearShowcase=<scene file> is passed.
+            if (project.hasProperty('gearShowcase')) {
+                property 'avatarbending.gearShowcase', project.property('gearShowcase')
+                property 'avatarbending.gearShowcaseOut', project.findProperty('gearShowcaseOut') ?: ''
+                args '--width', '1280', '--height', '720'
+            }
         }
 
         server {
