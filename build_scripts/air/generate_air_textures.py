@@ -300,6 +300,22 @@ def air_door_side():
     return Image.new('RGBA', (16, 16), (52, 34, 20, 255))
 
 
+@texture('block/master_seat_top')
+def master_seat_top():
+    img = woven(ORANGE, ORANGE_DARK)
+    insignia(ImageDraw.Draw(img), 8, 8, 6, YELLOW)
+    return img
+
+
+@texture('block/master_seat_side')
+def master_seat_side():
+    img = Image.new('RGBA', (16, 16), BROWN)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 15, 5], fill=ORANGE)
+    d.line([(0, 6), (15, 6)], fill=YELLOW)
+    return img
+
+
 def main():
     for rel, fn in TEXTURES:
         path = os.path.join(ASSETS, rel + '.png')

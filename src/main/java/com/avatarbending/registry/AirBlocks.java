@@ -8,6 +8,7 @@ import com.avatarbending.block.air.AirDoorLockBlock;
 import com.avatarbending.block.air.AirballGoalBlock;
 import com.avatarbending.block.air.BaguaCentreBlock;
 import com.avatarbending.block.air.GatePanelBlock;
+import com.avatarbending.block.air.MasterSeatBlock;
 import com.avatarbending.block.air.MeditationMatBlock;
 import com.avatarbending.block.air.StrawBundleBlock;
 import com.avatarbending.block.air.StrawBurnerBlock;
@@ -87,4 +88,7 @@ public final class AirBlocks {
     public static final RegistryObject<Block> AIR_DOOR_BELLOWS = templeBlock("air_door_bellows",
             () -> new AirDoorBellowsBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN)
                     .strength(-1.0f, 3600000.0f).sound(SoundType.WOOL).noLootTable()));
+    public static final RegistryObject<Block> MASTER_SEAT = templeBlock("master_seat",
+            () -> new MasterSeatBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE)
+                    .strength(-1.0f, 3600000.0f).sound(SoundType.WOOL).noOcclusion().noLootTable()));
 }

@@ -50,6 +50,11 @@ the task and listed below.
 | 6 | sound | TempleSfx vanilla fallbacks only; no sounds.json entries (coordinator note 2) |
 | 6 | `AirballGameTests` | `batch = "airball"` |
 | 7 | none in the touched APIs (`ChiPool.spend/refund`, `BlockStateProperties.OPEN/HORIZONTAL_FACING`, `BaseEntityBlock.createTickerHelper`) | `AirDoorGameTests` gets `batch = "airdoor"`; ids/properties as the plan: `air_door[facing,open]`, `air_door_lock[facing,master_only]`, `air_door_bellows[facing]` |
+| 8 | `MasterSeatBlock.teach` sends `message.avatarbending.tier_too_low` on TIER_TOO_LOW; on dev that key is the scroll's "You are not skilled enough to read this" | uses the cast refusal keys `message.avatarbending.cast.tier_too_low.{adept,master}` with the ability name |
+| 8 | `Ability`, `AbilityRegistry.get(String) : Optional<Ability>`, `BenderState.learn/hasLearned/restoreLearned` exist as the plan assumes; no scroll item is referenced (coordinator note 3: the seat teaches by ability id only) | none |
+| 8 | `ElementScrolls.SCROLL_AIR_SCOOTER` (lane-npc-avatar) declares air_scooter as MASTER, while R-BRACKET-TIER asks 4B to declare the six bracket techniques ADEPT | flagged, not changed: if 4B registers air_scooter as MASTER, the seat refuses an Adept with "needs Master mastery" until anointing (fail-safe) |
+| 8 | `MasterSeatGameTests` | `batch = "airseat"` |
+| 8 | plan's break-it #2 (delete the barred check in `use`) could never go red: the test right-clicks the seat, which reads the real registry, where 4B's ids are not registered, so nothing is taught either way | the right-click body moved into `MasterSeatBlock.visit(ServerPlayer, BlockPos, lookup)` (behaviour unchanged, `use` calls it with `Abilities.REGISTRY::get`); `theSeatRefusesTheBarred` also asserts `visit(..., LOOKUP)` teaches nothing (test strengthened, not weakened) |
 
 ## What 4C needs from 4A Tasks 8-12 (lane-air)
 
@@ -180,3 +185,6 @@ had no textures yet, so they are absent from these images).
   build` green (1658 JUnit, 0 failures). GameTests at the end of Task 8.
 - 2026-11-30: Task 7 (air_door / air_door_lock + AirDoorLockBlockEntity / air_door_bellows,
   AirDoorGameTests) done; `./gradlew build` green. GameTests at the end of Task 8.
+- 2026-11-30: Task 8 (master_seat[facing], AirTempleData invention memory, MasterSeatGameTests)
+  done; `./gradlew build` green (1658 JUnit). runGameTestServer before the seat refactor: "All 708
+  required tests passed" (airball 3, airdoor 6, airseat 4 + the Task 3-5 batches).
