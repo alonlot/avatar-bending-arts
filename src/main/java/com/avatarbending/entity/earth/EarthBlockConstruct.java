@@ -535,18 +535,65 @@ public class EarthBlockConstruct extends BendingConstruct {
         if (resolveAt(target, face)) discard(); else crumble();
     }
 
-    /** Places the carried block at (or just above) {@code landing}; false when it must crumble instead. */
+    /**
+     * Places the carried block at (or just above) {@code landing}, or - when a creature stands
+     * there - in the nearest free cell beside it ({@link #landingCell}); false when it must crumble
+     * instead.
+     */
     private boolean resolveAt(BlockPos landing, Direction face) {
         ServerLevel level = (ServerLevel) level();
         ServerPlayer owner = owner();
         if (!resolves || owner == null) return false;
         try (EarthEditSession session = EarthWorldEdit.begin(level, owner, abilityId, 2)) {
-            BlockPos target = session.isPlaceable(landing) ? landing : landing.above();
+            BlockPos target = landingCell(session, landing);
+            if (target == null) return false;
             if (session.place(target, carried(), face) != EarthEditSession.Outcome.EDITED) return false;
             EarthConstructVfx.landed(level, Vec3.atCenterOf(target), carried());
             EarthSoundCues.play(level, Vec3.atCenterOf(target), EarthSoundCues.familyOf(abilityId), "impact", 0.8f, 0.9f);
             return true;
         }
+    }
+
+    /** How far beside a creature a landing block may be moved (cells, each horizontal axis). */
+    static final int BESIDE_REACH = 2;
+
+    /**
+     * Where a landing block resolves: {@code landing} (or the cell above it when {@code landing}
+     * holds a block), but never a cell that any living creature's box intersects - stone resolving
+     * inside a creature entombs it (a rock-glove grip ending used to bury its target). Such a
+     * landing moves to the nearest free, supported cell beside it on the same level (within
+     * {@link #BESIDE_REACH}, nearest to where the construct came down); null when there is none,
+     * and the construct crumbles.
+     */
+    @Nullable
+    private BlockPos landingCell(EarthEditSession session, BlockPos landing) {
+        if (freeFor(session, landing)) return landing;
+        if (!session.isPlaceable(landing) && freeFor(session, landing.above())) return landing.above();
+        BlockPos best = null;
+        double bestDist = Double.POSITIVE_INFINITY;
+        for (int dx = -BESIDE_REACH; dx <= BESIDE_REACH; dx++) {
+            for (int dz = -BESIDE_REACH; dz <= BESIDE_REACH; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                BlockPos c = landing.offset(dx, 0, dz);
+                if (!freeFor(session, c)) continue;
+                BlockPos below = c.below();
+                if (level().getBlockState(below).getCollisionShape(level(), below).isEmpty()) continue;
+                double ddx = c.getX() + 0.5 - getX();
+                double ddz = c.getZ() + 0.5 - getZ();
+                double d = ddx * ddx + ddz * ddz;
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = c;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Placeable, and no living creature's box reaches into the cell. */
+    private boolean freeFor(EarthEditSession session, BlockPos pos) {
+        return session.isPlaceable(pos)
+                && level().getEntitiesOfClass(LivingEntity.class, new AABB(pos), LivingEntity::isAlive).isEmpty();
     }
 
     /** Earth bomb impact: area knockdown and a 3x3 crater; returns where the bomb block settles. */
