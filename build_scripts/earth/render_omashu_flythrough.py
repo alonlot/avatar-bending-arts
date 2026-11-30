@@ -43,6 +43,11 @@ STILLS = [
     ('chute_leg', (14.0, 62.0, 64.0), (40.0, 42.0, 84.0)),
     ('plaza', (62.5, GRADE + 5, 34.5), (62.5, GRADE + 22, 62.0)),
     ('city_south_east', (130.0, 70.0, 140.0), (62.0, 48.0, 72.0)),
+    # build/earth_review/omashu_palace_cut.nbt: x 49..62, y 39..78, z 74..98 of the template
+    ('palace_cut', (40.0, 30.0, 4.0), (8.0, 17.0, 13.0), 'omashu_palace_cut.nbt'),
+    ('palace_cut_arena', (34.0, 14.0, 22.0), (8.0, 6.0, 12.0), 'omashu_palace_cut.nbt'),
+    # build/earth_review/omashu_chute_west.nbt: x 22..51, y 22..60, z 70..97
+    ('chute_cut', (-12.0, 40.0, -6.0), (14.0, 18.0, 14.0), 'omashu_chute_west.nbt'),
 ]
 
 
@@ -118,7 +123,18 @@ def main():
     rf.FRAME_DIR = args.frames
     rf.Handler.frame_dir = args.frames
     if args.stills:
-        return rf._run(args, [(e, p) for _, e, p in STILLS], [n for n, _, _ in STILLS])
+        groups = {}
+        for row in STILLS:
+            groups.setdefault(row[3] if len(row) > 3 else args.nbt, []).append(row)
+        for nbt, rows in groups.items():
+            if not os.path.exists(os.path.join(args.build, nbt)):
+                print('skipping stills of %s: not exported into %s' % (nbt, args.build))
+                continue
+            args.nbt = nbt
+            # _run empties its frame directory first: one directory per template
+            rf.FRAME_DIR = rf.Handler.frame_dir = os.path.join(args.frames, os.path.splitext(nbt)[0])
+            rf._run(args, [(r[1], r[2]) for r in rows], [r[0] for r in rows])
+        return 0
     frames = int(args.seconds * args.fps)
     path = build_path(frames)
     if args.probe:

@@ -1480,8 +1480,8 @@ def main():
     f = surf(4)
     # the renderer cannot hold the full template's ~1M explicit air cells: a review copy without them
     write_structure('omashu_view', review_copy(b), out_dir=REVIEW, check_gates=False)
-    # the sealed palace, sectioned: render with --cut x (keeps the west half, x <= 62) from the east
-    write_structure('omashu_palace_cut', section(b, None, x0, f - 17, z0 - 1, x1, f + 22, z1 + 1),
+    # the sealed palace, sectioned down its axis (x <= 62: the throne in profile), seen from the east
+    write_structure('omashu_palace_cut', section(b, None, x0 - 3, f - 17, z0 - 3, 62, f + 22, z1 + 3),
                     out_dir=REVIEW, check_gates=False)
     # a west chute leg and its viaduct, everything east of it dropped
     write_structure('omashu_chute_west', section(b, None, 22, GRADE - 2, 70, 51, surf(4) + 4, 97),
