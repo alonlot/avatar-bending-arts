@@ -472,7 +472,7 @@ public class FireBreathingGameTests {
     }
 
     // ------------------------------------------------------------------
-    // R: the wall lights a line of fire on the ground along its length (a cone does not). On the stone
+    // R: the wall lights a line of fire on the ground along its length (a cone does not). On the
     // floor the wall's points fall at 1.5, 3.0 and 4.5 blocks from the mouth: blocks z=4, 5 and 7 of its
     // column. The cone's lane stays dark.
     // Red if the line loop is dropped or limited to the wrong mode (the wall lane is dark / the cone
@@ -487,10 +487,22 @@ public class FireBreathingGameTests {
         helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
         helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
 
-        helper.runAfterDelay(FireBreathCurve.FRONT_TICKS + 4, () -> {
+        // The check is keyed to the BREATHS' OWN AGE, not to the test's tick count: a construct spawned in a
+        // freshly loaded test plot can start ticking a few ticks late, and a fixed delay then checked before
+        // the wall had lit its line (the old flake; vanilla burnout cannot be it: fire's first scheduled
+        // tick is 30+ ticks away). Once both breaths are past the front (FRONT_TICKS, when the line is
+        // lit) by three ticks, the same assertions run exactly once.
+        final int checkAge = FireBreathCurve.FRONT_TICKS + 3;
+        final boolean[] checked = {false};
+        helper.onEachTick(() -> {
+            if (checked[0]) return;
+            List<FireBreathConstruct> wall = breathsOf(helper, wallCaster), cone = breathsOf(helper, coneCaster);
+            if (wall.size() != 1 || cone.size() != 1
+                    || wall.get(0).age() < checkAge || cone.get(0).age() < checkAge) return;
+            checked[0] = true;
             for (int z : new int[] {4, 5, 7}) {
                 helper.assertTrue(helper.getBlockState(new BlockPos(2, 1, z)).is(Blocks.FIRE),
-                        "the wall must light the ground at z=" + z);
+                        "the wall must light the ground at z=" + z + " (wall age " + wall.get(0).age() + ")");
             }
             helper.assertFalse(fireInColumns(helper, 7, 9), "a cone over open ground lights nothing");
             helper.succeed();

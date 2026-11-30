@@ -11,6 +11,7 @@ public final class WaterRegistries {
     private WaterRegistries() {}
 
     public static void register(IEventBus modBus) {
+        WaterWorldRegistries.bootstrap();
         WaterBlocks.BLOCKS.register(modBus);
         WaterBlockEntities.BLOCK_ENTITIES.register(modBus);
         WaterItems.ITEMS.register(modBus);

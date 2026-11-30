@@ -90,9 +90,37 @@ public final class ShowcaseCamera {
         return new Vec3(rx * ruf[0] + fx * ruf[2], ruf[1], rz * ruf[0] + fz * ruf[2]);
     }
 
+    // ---- creature takes (creatures lane, append-only) ------------------------------------
+    private static final double[] DEFAULT_EYE = eye.clone(), DEFAULT_LOOK = look.clone();
+    private static final double DEFAULT_FOV = fov;
+    /** When set, the camera follows and frames this entity instead of the local player. */
+    private static net.minecraft.world.entity.Entity subject;
+
+    /** Frames a creature take: camera offset, aim and FOV in the subject's staged frame. */
+    public static void frame(double[] spec) {
+        eye = new double[]{spec[0], spec[1], spec[2]};
+        look = new double[]{spec[3], spec[4], spec[5]};
+        fov = spec[6];
+    }
+
+    /** Back to the ability framing (defaults or the -D override). */
+    public static void defaultFraming() {
+        eye = DEFAULT_EYE.clone();
+        look = DEFAULT_LOOK.clone();
+        fov = DEFAULT_FOV;
+        subject = null;
+    }
+
+    public static void setSubject(net.minecraft.world.entity.Entity e) { subject = e; }
+
+    private static net.minecraft.world.entity.Entity followed() {
+        if (subject != null && subject.isAlive()) return subject;
+        return Minecraft.getInstance().player;
+    }
+
     /** How far the camera has followed the caster this frame. */
     private static Vec3 follow(float partial) {
-        Player p = Minecraft.getInstance().player;
+        net.minecraft.world.entity.Entity p = followed();
         if (p == null) return Vec3.ZERO;
         Vec3 pos = p.getPosition(partial);
         Vec3 d = pos.subtract(anchor);
@@ -135,7 +163,7 @@ public final class ShowcaseCamera {
      * make_media.py uses it to cut a steady close-up of the caster from every frame.
      */
     public static int[] casterBox(float partial, int width, int height) {
-        Player p = Minecraft.getInstance().player;
+        net.minecraft.world.entity.Entity p = followed();
         if (!active || p == null) return null;
         Vec3 pos = p.getPosition(partial);
         double hw = p.getBbWidth() / 2 + 0.35;

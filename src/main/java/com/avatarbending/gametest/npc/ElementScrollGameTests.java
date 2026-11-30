@@ -34,7 +34,10 @@ public class ElementScrollGameTests {
     public static void everyElementScrollTeachesItsFamilyAtItsTier(GameTestHelper helper) {
         Abilities.bootstrap();
         List<String> problems = new ArrayList<>();
-        helper.assertTrue(ElementScrolls.entries().size() == 47, "expected 47 element scrolls");
+        helper.assertTrue(ElementScrolls.entries().size() == 46, "expected 46 element scrolls");
+        // Bloodbending is taught only by Hama's scroll (water spec 2.3, water-world C-3/P-7): no generic scroll.
+        helper.assertTrue(ElementScrolls.entries().stream().noneMatch(e -> e.family().equals("bloodbending")),
+                "a generic bloodbending scroll would bypass Hama's scroll gate");
         for (var e : ElementScrolls.entries()) {
             if (!(e.item().get() instanceof ScrollItem scroll)) { problems.add(e.family() + " is not a ScrollItem"); continue; }
             String id = AvatarBending.MODID + ":" + e.family();
@@ -64,7 +67,7 @@ public class ElementScrollGameTests {
                 }
                 Set<String> expected = new HashSet<>();
                 for (var e : ElementScrolls.entries()) {
-                    if (e.element().getSerializedName().equals(element) && e.tier() == tier && !e.family().equals("bloodbending"))
+                    if (e.element().getSerializedName().equals(element) && e.tier() == tier)
                         expected.add(AvatarBending.MODID + ":" + e.family());
                 }
                 helper.assertTrue(seen.equals(expected), element + " " + tier + " table rolled " + seen + ", expected " + expected);

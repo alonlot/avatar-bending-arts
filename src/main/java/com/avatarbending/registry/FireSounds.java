@@ -8,7 +8,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * The 44 generated fire sound events (Plan 1E Task 12; the plan's {@code ModSounds}, named per Ruling R12).
+ * The 48 generated fire sound events (44 ability cues, 4 world cues) and the fire kiai shouts (Plan 1E Task 12; the plan's {@code ModSounds}, named per Ruling R12).
  * One event per generated file: {@code avatarbending:fire.<cue>} plays
  * {@code assets/avatarbending/sounds/fire/<cue>.ogg} through {@code sounds.json}. The names are the
  * manifest's ({@code build_scripts/fire_sounds_manifest.json}); {@code FireSoundAssetsTest} keeps this list,
@@ -39,10 +39,25 @@ public final class FireSounds {
             "jet_propulsion_launch", "jet_propulsion_thrust", "jet_air_walk_step",
             "jet_wall_run", "fire_breathing_inhale", "fire_breathing_exhale",
             "fire_breathing_wall", "fire_breathing_smoke", "lightning_charge",
-            "lightning_strike", "lightning_redirect"
+            "lightning_strike", "lightning_redirect",
+            // world (lane-fire run 2): the Ran and Shaw rite, the awakening brazier, the Dancing Dragon
+            "ran_shaw_roar", "ran_shaw_rainbow_fire", "awakening", "dancing_dragon_complete"
+    };
+
+    /**
+     * Kiai shouts (Fish Audio TTS, {@code build_scripts/fire_shouts_manifest.json}); each becomes the event
+     * {@code fire_shout.<name>} playing {@code sounds/fire_shouts/<name>.ogg}. {@code FireShoutAssetsTest}
+     * keeps this list, the files and {@code sounds.json} in step with that manifest.
+     */
+    static final String[] SHOUT_NAMES = {
+            "lightning_low", "blazing_ring_low", "jet_propulsion_low", "fire_breathing_low"
     };
 
     static {
+        for (String name : SHOUT_NAMES) {
+            SOUNDS.register("fire_shout." + name, () -> SoundEvent.createVariableRangeEvent(
+                    new ResourceLocation(AvatarBending.MODID, "fire_shout." + name)));
+        }
         for (String name : CUE_NAMES) {
             SOUNDS.register("fire." + name, () -> SoundEvent.createVariableRangeEvent(
                     new ResourceLocation(AvatarBending.MODID, "fire." + name)));

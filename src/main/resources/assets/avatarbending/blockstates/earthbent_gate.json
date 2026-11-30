@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "open=false": { "model": "avatarbending:block/earthbent_gate" },
+    "open=true": { "model": "avatarbending:block/earthbent_gate" }
+  }
+}

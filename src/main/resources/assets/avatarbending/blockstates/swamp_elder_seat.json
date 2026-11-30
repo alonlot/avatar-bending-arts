@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "avatarbending:block/swamp_elder_seat"
+    },
+    "facing=east": {
+      "model": "avatarbending:block/swamp_elder_seat",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "avatarbending:block/swamp_elder_seat",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "avatarbending:block/swamp_elder_seat",
+      "y": 270
+    }
+  }
+}
