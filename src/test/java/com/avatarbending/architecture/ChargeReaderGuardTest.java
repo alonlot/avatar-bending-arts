@@ -59,7 +59,11 @@ class ChargeReaderGuardTest {
             "com/avatarbending/ability/fire/Lightning",
             "com/avatarbending/ability/fire/MovementCast",
             // Base of every water ability; it overrides usesCharge() to true for all its subclasses.
-            "com/avatarbending/ability/water/WaterAbility");
+            "com/avatarbending/ability/water/WaterAbility",
+            // Air (Plan 4B): AirTechnique declares usesCharge() from its AirTuning row's `charged`
+            // column (pinned by AirChargeUsageTest); AirCast is the body-facing view of the same cast.
+            "com/avatarbending/ability/air/AirCast",
+            "com/avatarbending/ability/air/AirTechnique");
 
     @Test
     void exactlyTheKnownClassesReadTheCastCharge() throws IOException {

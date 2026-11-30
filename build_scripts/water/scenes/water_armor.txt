@@ -1,0 +1,219 @@
+# Water Tribe armor (Plan 2B Tasks 2-3): each set on an armor stand (front, side, 3/4), worn by the
+# player (third-person front and back), then all 20 icons in item frames and a line-up of the five sets.
+# Generated layout; edit freely. Run: GEARPHOTO_DISPLAY=:96 build_scripts/water/gear_photo.sh <this> <out>
+/time set 6000
+/gamerule sendCommandFeedback false
+/kill @e[type=armor_stand]
+/kill @e[type=item_frame]
+/fill -6 -61 -6 12 -61 14 minecraft:snow_block
+/fill -6 -60 -6 12 -55 14 minecraft:air
+/fill -4 -60 -3 4 -56 -3 minecraft:smooth_stone
+/fill -3 -60 -3 -3 -56 4 minecraft:smooth_stone
+/clear @s
+/effect give @s minecraft:night_vision 99999 0 true
+# ---- water_tribe_parka
+/kill @e[type=armor_stand]
+/summon armor_stand 0.5 -60 0.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],Pose:{LeftArm:[-10f,0f,-12f],RightArm:[-14f,0f,12f]},ArmorItems:[{id:"avatarbending:water_tribe_parka_boots",Count:1b},{id:"avatarbending:water_tribe_parka_leggings",Count:1b},{id:"avatarbending:water_tribe_parka_chestplate",Count:1b},{id:"avatarbending:water_tribe_parka_helmet",Count:1b}]}
+/tp @s 0.5 -60 2.9 180 8
+hud off
+view first
+wait 60
+shot water_tribe_parka_stand_front
+/tp @s 2.9 -60 0.5 90 8
+wait 30
+shot water_tribe_parka_stand_side
+/tp @s 2.2 -60 2.2 135 8
+wait 30
+shot water_tribe_parka_stand_34
+/kill @e[type=armor_stand]
+/item replace entity @s armor.head with avatarbending:water_tribe_parka_helmet
+/item replace entity @s armor.chest with avatarbending:water_tribe_parka_chestplate
+/item replace entity @s armor.legs with avatarbending:water_tribe_parka_leggings
+/item replace entity @s armor.feet with avatarbending:water_tribe_parka_boots
+/tp @s 0.5 -60 0.5 0 5
+view front
+wait 30
+shot water_tribe_parka_worn_front
+view third
+wait 20
+shot water_tribe_parka_worn_back
+view first
+/item replace entity @s armor.head with minecraft:air
+/item replace entity @s armor.chest with minecraft:air
+/item replace entity @s armor.legs with minecraft:air
+/item replace entity @s armor.feet with minecraft:air
+# ---- southern_warrior
+/kill @e[type=armor_stand]
+/summon armor_stand 0.5 -60 0.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],Pose:{LeftArm:[-10f,0f,-12f],RightArm:[-14f,0f,12f]},ArmorItems:[{id:"avatarbending:southern_warrior_boots",Count:1b},{id:"avatarbending:southern_warrior_leggings",Count:1b},{id:"avatarbending:southern_warrior_chestplate",Count:1b},{id:"avatarbending:southern_warrior_helmet",Count:1b}]}
+/tp @s 0.5 -60 2.9 180 8
+hud off
+view first
+wait 60
+shot southern_warrior_stand_front
+/tp @s 2.9 -60 0.5 90 8
+wait 30
+shot southern_warrior_stand_side
+/tp @s 2.2 -60 2.2 135 8
+wait 30
+shot southern_warrior_stand_34
+/kill @e[type=armor_stand]
+/item replace entity @s armor.head with avatarbending:southern_warrior_helmet
+/item replace entity @s armor.chest with avatarbending:southern_warrior_chestplate
+/item replace entity @s armor.legs with avatarbending:southern_warrior_leggings
+/item replace entity @s armor.feet with avatarbending:southern_warrior_boots
+/tp @s 0.5 -60 0.5 0 5
+view front
+wait 30
+shot southern_warrior_worn_front
+view third
+wait 20
+shot southern_warrior_worn_back
+view first
+/item replace entity @s armor.head with minecraft:air
+/item replace entity @s armor.chest with minecraft:air
+/item replace entity @s armor.legs with minecraft:air
+/item replace entity @s armor.feet with minecraft:air
+# ---- wolf_armor
+/kill @e[type=armor_stand]
+/summon armor_stand 0.5 -60 0.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],Pose:{LeftArm:[-10f,0f,-12f],RightArm:[-14f,0f,12f]},ArmorItems:[{id:"avatarbending:wolf_armor_boots",Count:1b},{id:"avatarbending:wolf_armor_leggings",Count:1b},{id:"avatarbending:wolf_armor_chestplate",Count:1b},{id:"avatarbending:wolf_armor_helmet",Count:1b}]}
+/tp @s 0.5 -60 2.9 180 8
+hud off
+view first
+wait 60
+shot wolf_armor_stand_front
+/tp @s 2.9 -60 0.5 90 8
+wait 30
+shot wolf_armor_stand_side
+/tp @s 2.2 -60 2.2 135 8
+wait 30
+shot wolf_armor_stand_34
+/kill @e[type=armor_stand]
+/item replace entity @s armor.head with avatarbending:wolf_armor_helmet
+/item replace entity @s armor.chest with avatarbending:wolf_armor_chestplate
+/item replace entity @s armor.legs with avatarbending:wolf_armor_leggings
+/item replace entity @s armor.feet with avatarbending:wolf_armor_boots
+/tp @s 0.5 -60 0.5 0 5
+view front
+wait 30
+shot wolf_armor_worn_front
+view third
+wait 20
+shot wolf_armor_worn_back
+view first
+/item replace entity @s armor.head with minecraft:air
+/item replace entity @s armor.chest with minecraft:air
+/item replace entity @s armor.legs with minecraft:air
+/item replace entity @s armor.feet with minecraft:air
+# ---- northern_water_warrior
+/kill @e[type=armor_stand]
+/summon armor_stand 0.5 -60 0.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],Pose:{LeftArm:[-10f,0f,-12f],RightArm:[-14f,0f,12f]},ArmorItems:[{id:"avatarbending:northern_water_warrior_boots",Count:1b},{id:"avatarbending:northern_water_warrior_leggings",Count:1b},{id:"avatarbending:northern_water_warrior_chestplate",Count:1b},{id:"avatarbending:northern_water_warrior_helmet",Count:1b}]}
+/tp @s 0.5 -60 2.9 180 8
+hud off
+view first
+wait 60
+shot northern_water_warrior_stand_front
+/tp @s 2.9 -60 0.5 90 8
+wait 30
+shot northern_water_warrior_stand_side
+/tp @s 2.2 -60 2.2 135 8
+wait 30
+shot northern_water_warrior_stand_34
+/kill @e[type=armor_stand]
+/item replace entity @s armor.head with avatarbending:northern_water_warrior_helmet
+/item replace entity @s armor.chest with avatarbending:northern_water_warrior_chestplate
+/item replace entity @s armor.legs with avatarbending:northern_water_warrior_leggings
+/item replace entity @s armor.feet with avatarbending:northern_water_warrior_boots
+/tp @s 0.5 -60 0.5 0 5
+view front
+wait 30
+shot northern_water_warrior_worn_front
+view third
+wait 20
+shot northern_water_warrior_worn_back
+view first
+/item replace entity @s armor.head with minecraft:air
+/item replace entity @s armor.chest with minecraft:air
+/item replace entity @s armor.legs with minecraft:air
+/item replace entity @s armor.feet with minecraft:air
+# ---- foggy_swamp
+/kill @e[type=armor_stand]
+/summon armor_stand 0.5 -60 0.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],Pose:{LeftArm:[-10f,0f,-12f],RightArm:[-14f,0f,12f]},ArmorItems:[{id:"avatarbending:foggy_swamp_boots",Count:1b},{id:"avatarbending:foggy_swamp_leggings",Count:1b},{id:"avatarbending:foggy_swamp_chestplate",Count:1b},{id:"avatarbending:foggy_swamp_helmet",Count:1b}]}
+/tp @s 0.5 -60 2.9 180 8
+hud off
+view first
+wait 60
+shot foggy_swamp_stand_front
+/tp @s 2.9 -60 0.5 90 8
+wait 30
+shot foggy_swamp_stand_side
+/tp @s 2.2 -60 2.2 135 8
+wait 30
+shot foggy_swamp_stand_34
+/kill @e[type=armor_stand]
+/item replace entity @s armor.head with avatarbending:foggy_swamp_helmet
+/item replace entity @s armor.chest with avatarbending:foggy_swamp_chestplate
+/item replace entity @s armor.legs with avatarbending:foggy_swamp_leggings
+/item replace entity @s armor.feet with avatarbending:foggy_swamp_boots
+/tp @s 0.5 -60 0.5 0 5
+view front
+wait 30
+shot foggy_swamp_worn_front
+view third
+wait 20
+shot foggy_swamp_worn_back
+view first
+/item replace entity @s armor.head with minecraft:air
+/item replace entity @s armor.chest with minecraft:air
+/item replace entity @s armor.legs with minecraft:air
+/item replace entity @s armor.feet with minecraft:air
+# ---- icons
+/fill -1 -60 10 7 -56 10 minecraft:spruce_planks
+/summon item_frame 5 -57 9 {Facing:2b,Item:{id:"avatarbending:water_tribe_parka_helmet",Count:1b}}
+/summon item_frame 5 -58 9 {Facing:2b,Item:{id:"avatarbending:water_tribe_parka_chestplate",Count:1b}}
+/summon item_frame 5 -59 9 {Facing:2b,Item:{id:"avatarbending:water_tribe_parka_leggings",Count:1b}}
+/summon item_frame 5 -60 9 {Facing:2b,Item:{id:"avatarbending:water_tribe_parka_boots",Count:1b}}
+/summon item_frame 4 -57 9 {Facing:2b,Item:{id:"avatarbending:southern_warrior_helmet",Count:1b}}
+/summon item_frame 4 -58 9 {Facing:2b,Item:{id:"avatarbending:southern_warrior_chestplate",Count:1b}}
+/summon item_frame 4 -59 9 {Facing:2b,Item:{id:"avatarbending:southern_warrior_leggings",Count:1b}}
+/summon item_frame 4 -60 9 {Facing:2b,Item:{id:"avatarbending:southern_warrior_boots",Count:1b}}
+/summon item_frame 3 -57 9 {Facing:2b,Item:{id:"avatarbending:wolf_armor_helmet",Count:1b}}
+/summon item_frame 3 -58 9 {Facing:2b,Item:{id:"avatarbending:wolf_armor_chestplate",Count:1b}}
+/summon item_frame 3 -59 9 {Facing:2b,Item:{id:"avatarbending:wolf_armor_leggings",Count:1b}}
+/summon item_frame 3 -60 9 {Facing:2b,Item:{id:"avatarbending:wolf_armor_boots",Count:1b}}
+/summon item_frame 2 -57 9 {Facing:2b,Item:{id:"avatarbending:northern_water_warrior_helmet",Count:1b}}
+/summon item_frame 2 -58 9 {Facing:2b,Item:{id:"avatarbending:northern_water_warrior_chestplate",Count:1b}}
+/summon item_frame 2 -59 9 {Facing:2b,Item:{id:"avatarbending:northern_water_warrior_leggings",Count:1b}}
+/summon item_frame 2 -60 9 {Facing:2b,Item:{id:"avatarbending:northern_water_warrior_boots",Count:1b}}
+/summon item_frame 1 -57 9 {Facing:2b,Item:{id:"avatarbending:foggy_swamp_helmet",Count:1b}}
+/summon item_frame 1 -58 9 {Facing:2b,Item:{id:"avatarbending:foggy_swamp_chestplate",Count:1b}}
+/summon item_frame 1 -59 9 {Facing:2b,Item:{id:"avatarbending:foggy_swamp_leggings",Count:1b}}
+/summon item_frame 1 -60 9 {Facing:2b,Item:{id:"avatarbending:foggy_swamp_boots",Count:1b}}
+/tp @s 3.5 -60 6.3 0 -8
+view first
+wait 40
+shot armor_icons_frames
+hud on
+/item replace entity @s hotbar.0 with minecraft:air
+/item replace entity @s hotbar.4 with avatarbending:water_tribe_parka_helmet
+/item replace entity @s hotbar.1 with avatarbending:southern_warrior_chestplate
+/item replace entity @s hotbar.2 with avatarbending:wolf_armor_helmet
+/item replace entity @s hotbar.3 with avatarbending:northern_water_warrior_helmet
+/item replace entity @s hotbar.5 with avatarbending:foggy_swamp_boots
+/item replace entity @s hotbar.6 with avatarbending:water_tribe_parka_boots
+/item replace entity @s hotbar.7 with avatarbending:wolf_armor_chestplate
+/item replace entity @s hotbar.8 with avatarbending:foggy_swamp_helmet
+wait 20
+shot armor_icons_hotbar
+hud off
+/kill @e[type=item_frame]
+/fill -1 -60 10 7 -56 10 minecraft:air
+# ---- line-up
+/summon armor_stand -1.5 -60 6.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],Pose:{LeftArm:[-10f,0f,-12f],RightArm:[-14f,0f,12f]},ArmorItems:[{id:"avatarbending:water_tribe_parka_boots",Count:1b},{id:"avatarbending:water_tribe_parka_leggings",Count:1b},{id:"avatarbending:water_tribe_parka_chestplate",Count:1b},{id:"avatarbending:water_tribe_parka_helmet",Count:1b}]}
+/summon armor_stand 0.5 -60 6.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],Pose:{LeftArm:[-10f,0f,-12f],RightArm:[-14f,0f,12f]},ArmorItems:[{id:"avatarbending:southern_warrior_boots",Count:1b},{id:"avatarbending:southern_warrior_leggings",Count:1b},{id:"avatarbending:southern_warrior_chestplate",Count:1b},{id:"avatarbending:southern_warrior_helmet",Count:1b}]}
+/summon armor_stand 2.5 -60 6.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],Pose:{LeftArm:[-10f,0f,-12f],RightArm:[-14f,0f,12f]},ArmorItems:[{id:"avatarbending:wolf_armor_boots",Count:1b},{id:"avatarbending:wolf_armor_leggings",Count:1b},{id:"avatarbending:wolf_armor_chestplate",Count:1b},{id:"avatarbending:wolf_armor_helmet",Count:1b}]}
+/summon armor_stand 4.5 -60 6.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],Pose:{LeftArm:[-10f,0f,-12f],RightArm:[-14f,0f,12f]},ArmorItems:[{id:"avatarbending:northern_water_warrior_boots",Count:1b},{id:"avatarbending:northern_water_warrior_leggings",Count:1b},{id:"avatarbending:northern_water_warrior_chestplate",Count:1b},{id:"avatarbending:northern_water_warrior_helmet",Count:1b}]}
+/summon armor_stand 6.5 -60 6.5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f],Pose:{LeftArm:[-10f,0f,-12f],RightArm:[-14f,0f,12f]},ArmorItems:[{id:"avatarbending:foggy_swamp_boots",Count:1b},{id:"avatarbending:foggy_swamp_leggings",Count:1b},{id:"avatarbending:foggy_swamp_chestplate",Count:1b},{id:"avatarbending:foggy_swamp_helmet",Count:1b}]}
+/tp @s 2.5 -59 12.5 180 12
+wait 40
+shot armor_lineup
+quit

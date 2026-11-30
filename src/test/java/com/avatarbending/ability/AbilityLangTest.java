@@ -64,7 +64,9 @@ class AbilityLangTest {
             "fire_whip", "flame_shield_construct", "flame_charge_construct", "jet_propulsion_construct",
             "fire_breath", "lightning_bolt_construct",
             // Plan 1E (merge of master into phase-1e): Mai's thrown stiletto.
-            "stiletto");
+            "stiletto",
+            // lane-fire: Ran and Shaw, the dragon masters of the Sun-Blessed Peak rite.
+            "sun_dragon");
 
     /** The item registrations of {@code ModItems} (Plan 1E owns the other scrolls and items). */
     private static final Set<String> EXPECTED_ITEMS = Set.of("scroll_fire_fists");
@@ -215,12 +217,12 @@ class AbilityLangTest {
     // ------------------------------------------------------------------ entities and items
 
     @Test
-    void theFireEntityRegistrationsAreTheKnownTwelveAndEachHasAName() throws IOException {
+    void theFireEntityRegistrationsAreTheKnownThirteenAndEachHasAName() throws IOException {
         Set<String> registered = registrationNames(ENTITIES_SRC, "ENTITY_TYPES\\.register");
         assertEquals(EXPECTED_ENTITIES, registered,
                 "FireEntities registers a different set of entity types than this test knows: add the new "
                         + "entity's entity.avatarbending.<id> lang key and then its id to EXPECTED_ENTITIES");
-        assertEquals(12, registered.size());
+        assertEquals(13, registered.size());
         for (String id : registered) assertKey("entity.avatarbending." + id);
     }
 

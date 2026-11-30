@@ -54,7 +54,11 @@ public final class ShowcaseRoster {
     public record Take(String family, String abilityId, AbilityVariant variant, String holdKind,
                        int holdTicks, String profile, Element element) {
         /** {@code run/showcase/<familyDir>/<variantDir>/}. */
-        public String familyDir() { return AbilityRegistry.shortId(family); }
+        public String familyDir() {
+            // NPC/Avatar lane scenes (NpcScenes) record under run/showcase/scene_<name>/.
+            return profile.startsWith(NpcScenes.PREFIX) ? "scene_" + profile.substring(NpcScenes.PREFIX.length())
+                    : AbilityRegistry.shortId(family);
+        }
 
         public String variantDir() {
             return variant.name().toLowerCase(Locale.ROOT) + "_" + holdKind;
@@ -68,6 +72,16 @@ public final class ShowcaseRoster {
         String t = target == null ? "" : target.trim().toLowerCase(Locale.ROOT);
         List<Take> out = new ArrayList<>();
         if (t.isEmpty()) return out;
+        if (t.startsWith(NpcScenes.PREFIX) && !t.contains(",")) { // NPC/Avatar lane: a staged scene, recorded like one take
+            String scene = t.substring(NpcScenes.PREFIX.length());
+            if (NpcScenes.NAMES.contains(scene) && registry.get("avatarbending:fire_fists").isPresent()) {
+                out.add(new Take("avatarbending:fire_fists", "avatarbending:fire_fists", AbilityVariant.PRIMARY,
+                        "tap", TAP_TICKS, NpcScenes.PREFIX + scene, Element.FIRE));
+            }
+            return out;
+        }
+        // Creature takes (creatures lane, append-only): creatures, creature:<species>[:<action>].
+        if (!t.contains(",") && CreatureTakes.isCreatureTarget(t)) return CreatureTakes.build(t);
         if (t.contains(",")) { // a comma list: each part in order, a take listed twice played once
             for (String part : t.split(",")) {
                 for (Take take : build(registry, part)) if (!out.contains(take)) out.add(take);

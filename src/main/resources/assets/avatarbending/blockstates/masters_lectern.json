@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "avatarbending:block/masters_lectern"
+    },
+    "facing=east": {
+      "model": "avatarbending:block/masters_lectern",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "avatarbending:block/masters_lectern",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "avatarbending:block/masters_lectern",
+      "y": 270
+    }
+  }
+}

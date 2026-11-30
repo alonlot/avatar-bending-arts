@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "avatarbending:block/chi_path_node"
+    },
+    "lit=true": {
+      "model": "avatarbending:block/chi_path_node_lit"
+    }
+  }
+}

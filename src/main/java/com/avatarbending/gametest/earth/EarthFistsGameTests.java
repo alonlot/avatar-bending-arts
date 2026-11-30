@@ -1,6 +1,9 @@
 package com.avatarbending.gametest.earth;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.earth.EarthChargeTicker;
+import com.avatarbending.network.CBeginChargePacket;
+import com.avatarbending.network.CUseAbilityPacket;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.registry.EarthEntities;
@@ -237,6 +240,146 @@ public class EarthFistsGameTests {
         h.runAtTickTime(60, () -> {
             h.assertTrue(EarthTestSupport.count(h, Blocks.DIRT, 5) == dirtOnFloorBefore,
                     "a phantom rock must not create a block where it lands");
+            h.succeed();
+        });
+    }
+
+    private static final String FISTS = "avatarbending:earth_fists";
+
+    private static List<EarthBlockConstruct> held(GameTestHelper h) {
+        return EarthTestSupport.entities(h, EarthBlockConstruct.class).stream()
+                .filter(c -> c.mode() == EarthBlockConstruct.Mode.HELD).toList();
+    }
+
+    /**
+     * The recorder's stage, reproduced: a flat smooth-stone floor, the caster looking (nearly) level
+     * at a target 7 blocks ahead, and an unbendable concrete distance strip running straight ahead
+     * of the feet. The look ray finds no ground in reach, so the tap must fall back to bendable
+     * ground near the feet / in front - it may not fizzle.
+     */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 80)
+    public static void earthFistsTapOnTheShowcaseFloorStillLiftsARock(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.SMOOTH_STONE, 4);
+        h.setBlock(8, 4, 2, Blocks.BLACK_CONCRETE);
+        for (int d = 1; d <= 12; d++) h.setBlock(8, 4, 2 + d, d % 5 == 0 ? Blocks.RED_CONCRETE : Blocks.YELLOW_CONCRETE);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 3f);
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists");
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
+        float start = husk.getHealth();
+        int floorBefore = EarthTestSupport.count(h, Blocks.SMOOTH_STONE, 4);
+
+        h.assertTrue(EarthTestSupport.cast(caster, "earth_fists", 0f), "the cast must be accepted");
+
+        h.assertTrue(rocks(h).size() == 1, "a level look on a bendable floor must still lift ONE rock, got " + rocks(h).size());
+        h.assertTrue(EarthTestSupport.count(h, Blocks.SMOOTH_STONE, 4) == floorBefore - 1,
+                "the rock is a real block taken out of the floor near the feet");
+        h.runAtTickTime(40, () -> {
+            h.assertTrue(husk.getHealth() < start, "the punched rock must hit the target ahead");
+            h.succeed();
+        });
+    }
+
+    /**
+     * Hold = compression, seen DURING the hold (earth spec #1: "holds the rock at chest height ...
+     * visibly squeezing it smaller"): the chunks tear out and converge while the key is still down,
+     * the rock is held in front of the chest, loose and big, then squeezed small and fused dense
+     * before the release; the release punches that same rock away on the strike beat.
+     */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 120)
+    public static void earthFistsHoldGathersAndSqueezesTheRockWhileTheKeyIsHeld(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 0f);
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists").equip(FISTS);
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 11));
+        float hp = husk.getHealth();
+        int gravelBefore = EarthTestSupport.count(h, Blocks.GRAVEL, 4);
+        h.assertTrue(CBeginChargePacket.begin(caster, FISTS), "the hold must begin");
+        h.onEachTick(() -> EarthChargeTicker.tick(caster));
+        EarthBlockConstruct[] rock = new EarthBlockConstruct[1];
+        h.runAtTickTime(22, () -> {
+            h.assertTrue(EarthTestSupport.count(h, Blocks.GRAVEL, 4) <= gravelBefore - 2,
+                    "the chunks must tear out of the ground DURING the hold");
+            List<EarthBlockConstruct> r = held(h);
+            h.assertTrue(r.size() == 1, "one rock held during the hold, got " + r.size());
+            rock[0] = r.get(0);
+            Vec3 c = rock[0].position().add(0, rock[0].getBbHeight() / 2.0, 0);
+            double up = c.y - caster.getY();
+            double ahead = c.z - caster.getZ();
+            h.assertTrue(up > 0.8 && up < 1.6, "held at chest height, was " + up);
+            h.assertTrue(ahead > 0.4 && ahead < 1.4 && Math.abs(c.x - caster.getX()) < 0.3,
+                    "held just in front of the chest, was " + ahead);
+            h.assertTrue(rock[0].renderScale() > 1.0f, "gathered loose and big first, was " + rock[0].renderScale());
+        });
+        h.runAtTickTime(33, () -> {
+            h.assertTrue(rock[0].heldUnreleased(), "still held until the release");
+            h.assertTrue(rock[0].carried().is(Blocks.STONE), "squeezed dense before the release (gravel -> stone)");
+            h.assertTrue(rock[0].renderScale() < 0.9f, "visibly squeezed smaller, was " + rock[0].renderScale());
+            int gravelNow = EarthTestSupport.count(h, Blocks.GRAVEL, 4);
+            CUseAbilityPacket.Release r = CUseAbilityPacket.release(caster, FISTS, 0f);
+            h.assertTrue(r.fired() && r.charge() >= 0.99f, "a full hold fires, charge " + r.charge());
+            h.assertTrue(rocks(h).stream().filter(c -> c.mode() != EarthBlockConstruct.Mode.HELD).toList().isEmpty()
+                    && held(h).size() == 1 && held(h).get(0) == rock[0], "the release throws the held rock, no second one");
+            h.assertTrue(EarthTestSupport.count(h, Blocks.GRAVEL, 4) == gravelNow, "the release takes nothing more");
+        });
+        h.runAtTickTime(36, () -> h.assertTrue(rock[0].mode() == EarthBlockConstruct.Mode.HELD,
+                "the rock waits for the punch beat"));
+        h.runAtTickTime(45, () -> h.assertTrue(rock[0].isRemoved() || rock[0].mode() != EarthBlockConstruct.Mode.HELD,
+                "punched away on the strike beat"));
+        h.runAtTickTime(90, () -> {
+            h.assertTrue(husk.getHealth() < hp, "the dense rock must hit the target ahead");
+            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.succeed();
+        });
+    }
+
+    /** An abandoned hold leaves nothing hovering: the held rock drops and lands as a real block. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 100)
+    public static void earthFistsAbandonedHoldDropsTheRock(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 0f);
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists").equip(FISTS);
+        CBeginChargePacket.begin(caster, FISTS);
+        h.onEachTick(() -> EarthChargeTicker.tick(caster));
+        BlockPos[] column = new BlockPos[1];
+        boolean[] hole = new boolean[1];
+        h.runAtTickTime(25, () -> {
+            h.assertTrue(held(h).size() == 1, "a rock is held");
+            column[0] = held(h).get(0).blockPosition(); // absolute: the rock's own cell, at floor + 1
+            hole[0] = h.getLevel().getBlockState(column[0].below()).isAir();
+            EarthTestSupport.state(caster).clearChargeStart();
+        });
+        h.runAtTickTime(80, () -> {
+            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "nothing may hover on");
+            // The loose (unfused) rock falls straight down and settles as a real gravel block: into
+            // the hole a chunk left under it, or on the floor.
+            BlockPos landed = hole[0] ? column[0].below() : column[0];
+            h.assertTrue(h.getLevel().getBlockState(landed).is(Blocks.GRAVEL),
+                    "the dropped rock lands as a real block at " + landed + " (hole under it: " + hole[0] + ")");
+            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.succeed();
+        });
+    }
+
+    /** R with nothing to break still visibly strikes: the ground in front crumbles (visual only). */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 60)
+    public static void earthFistsSmashWithNothingToBreakStillStrikesTheGround(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 0f);
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists");
+        int stoneBefore = EarthTestSupport.count(h, Blocks.STONE, 4);
+
+        h.assertTrue(EarthTestSupport.cast(caster, "earth_fists_earth_smash", 0f), "the smash must be accepted");
+
+        h.runAtTickTime(10, () -> {
+            List<EarthBlockConstruct> pulse = EarthTestSupport.entities(h, EarthBlockConstruct.class);
+            h.assertTrue(pulse.size() >= 2, "the strike must kick ground chunks up in front, got " + pulse.size());
+            h.assertTrue(pulse.stream().allMatch(c -> !c.resolves() && c.ownedBy(caster) && c.getZ() > caster.getZ() + 0.5),
+                    "the pulse chunks are in front, the caster's own, and never become blocks");
+        });
+        h.runAtTickTime(45, () -> {
+            h.assertTrue(EarthTestSupport.count(h, Blocks.STONE, 4) == stoneBefore, "the pulse is visual: the ground stays");
+            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "the chunks have crumbled");
+            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
             h.succeed();
         });
     }

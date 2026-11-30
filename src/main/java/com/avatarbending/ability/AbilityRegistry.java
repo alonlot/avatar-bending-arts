@@ -103,7 +103,7 @@ public class AbilityRegistry {
     public List<Ability> available(BenderState state) {
         List<Ability> out = new ArrayList<>();
         for (Ability a : byId.values()) {
-            if (a.variant() == AbilityVariant.PRIMARY && a.element() == state.getElement()
+            if (a.variant() == AbilityVariant.PRIMARY && state.bends(a.element())
                     && state.hasLearned(a.id())) out.add(a);
         }
         return out;
