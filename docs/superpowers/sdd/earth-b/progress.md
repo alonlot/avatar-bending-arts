@@ -35,9 +35,10 @@ Ruling: LB-4 every sheet recorded before dev aaea13af (camera fix) is re-recorde
 | 10 | slab_shackles | A | merged e36a8b0, accepted (controller read primary_full_caster + closeup_shackles) |
 | 8 | earth_gauntlet | A | in progress |
 | 11 | mire | B | merged a994a2e7, ACCEPTED (controller read mire_primary_full_caster_front after camera fix: deep horse, dropped body, alternating low arms, held press) |
-| 15 | sand_spout | B | merged a994a2e7; tap ACCEPTED; ridden spout NOT accepted (column under the rider reads as 1-2 flying blocks, ribbons whitish) - sonnet fix agent in wt-earth-b-b |
+| 15 | sand_spout | B + sonnet fix | merged d645dc05, ACCEPTED (controller read sand_spout_primary_full_front: continuous twisting sand column floor-to-feet through the ride) |
 
 ## RESUME POINT
+2026-11-30 22:35: Sand Spout accepted (d645dc05). Open: drop-count GameTests position-independent (sonnet agent: Mire/Sand Spout in wt-earth-b-b; agent A: Slab Shackles), then Earth Gauntlet (agent A). READY after full GameTests green.
 2026-11-30 21:55: Mire accepted + merged; Sand Spout merged, ridden-spout look being fixed (sonnet agent, wt-earth-b-b); agent A: fix shackles sinking GameTest, finish Earth Gauntlet. Not READY until our GameTest is green.
 2026-11-30 21:15: Slab Shackles merged (e36a8b0) and reported. A on Earth Gauntlet, B on Mire rework then Sand Spout.
 2026-11-30: branch created and pushed; worktrees and agents being set up. If agents are gone: check
