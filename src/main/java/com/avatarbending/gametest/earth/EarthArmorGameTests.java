@@ -6,6 +6,15 @@ import com.avatarbending.registry.EarthArmorMaterials;
 import com.avatarbending.registry.EarthItems;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -120,6 +129,79 @@ public class EarthArmorGameTests {
         helper.assertTrue(((EarthArmorItem) EarthItems.DAI_LI_HELMET.get()).headgear().equals("dai_li_hat"), "Dai Li hat style");
         helper.assertTrue(((EarthArmorItem) EarthItems.SI_WONG_SANDBENDER_HELMET.get()).headgear() == null,
                 "the sandbender wrap is a flat-textured head piece");
+        helper.succeed();
+    }
+
+    // ---- plan Task 3: set effects driven through real damage ----
+    private static DamageSource fireFrom(GameTestHelper helper, Vec3 from) {
+        var holder = helper.getLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(DamageTypes.IN_FIRE);
+        // A positioned source with no causing entity: in_fire never scales with difficulty then.
+        return new DamageSource(holder, from);
+    }
+
+    private static float damageTaken(ServerPlayer player, DamageSource source, float amount) {
+        float before = player.getHealth();
+        player.hurt(source, amount);
+        return before - player.getHealth();
+    }
+
+    @GameTest(template = "empty", batch = "earth_armor")
+    public static void raisedBenderHelmetBlocksFrontalFire(GameTestHelper helper) {
+        EarthEquipmentTestSupport.floor(helper, Blocks.STONE);
+        ServerPlayer raised = EarthEquipmentTestSupport.detached(helper, 3.5, 1, 2.5, 0f, 0f);
+        ServerPlayer open = EarthEquipmentTestSupport.detached(helper, 11.5, 1, 2.5, 0f, 0f);
+        raised.setItemSlot(EquipmentSlot.HEAD, new ItemStack(EarthItems.EARTH_ARMY_BENDER_HELMET.get()));
+        open.setItemSlot(EquipmentSlot.HEAD, new ItemStack(EarthItems.EARTH_ARMY_BENDER_HELMET.get()));
+        raised.setShiftKeyDown(true);   // the "raise helmet" pose
+
+        float shielded = damageTaken(raised, fireFrom(helper, raised.position().add(0, 1.5, 3)), 10f);
+        float unshielded = damageTaken(open, fireFrom(helper, open.position().add(0, 1.5, 3)), 10f);
+
+        helper.assertTrue(shielded > 0f, "some fire still gets through");
+        helper.assertTrue(shielded < unshielded * 0.7f,
+                "a raised bender helmet must cut frontal fire (" + shielded + " vs " + unshielded + ")");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "earth_armor")
+    public static void raisedHelmetDoesNothingAgainstFireFromBehind(GameTestHelper helper) {
+        EarthEquipmentTestSupport.floor(helper, Blocks.STONE);
+        ServerPlayer raised = EarthEquipmentTestSupport.detached(helper, 3.5, 1, 6.5, 0f, 0f);
+        ServerPlayer open = EarthEquipmentTestSupport.detached(helper, 11.5, 1, 6.5, 0f, 0f);
+        raised.setItemSlot(EquipmentSlot.HEAD, new ItemStack(EarthItems.EARTH_ARMY_BENDER_HELMET.get()));
+        open.setItemSlot(EquipmentSlot.HEAD, new ItemStack(EarthItems.EARTH_ARMY_BENDER_HELMET.get()));
+        raised.setShiftKeyDown(true);
+
+        float behindRaised = damageTaken(raised, fireFrom(helper, raised.position().add(0, 1.5, -3)), 10f);
+        float behindOpen = damageTaken(open, fireFrom(helper, open.position().add(0, 1.5, -3)), 10f);
+
+        helper.assertTrue(Math.abs(behindRaised - behindOpen) < 0.001f,
+                "the helmet only shields the front (" + behindRaised + " vs " + behindOpen + ")");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "earth_armor")
+    public static void kyoshiWarriorTurnsAFrontalBlowBack(GameTestHelper helper) {
+        EarthEquipmentTestSupport.floor(helper, Blocks.STONE);
+        ServerPlayer facing = EarthEquipmentTestSupport.networked(helper, 2.5, 1, 2.5, 0f, 0f);
+        ServerPlayer turned = EarthEquipmentTestSupport.networked(helper, 11.5, 1, 6.5, 0f, 0f);
+        for (ServerPlayer p : new ServerPlayer[]{facing, turned}) {
+            p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(EarthItems.KYOSHI_WARRIOR_HELMET.get()));
+            p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(EarthItems.KYOSHI_WARRIOR_CHESTPLATE.get()));
+            p.setItemSlot(EquipmentSlot.LEGS, new ItemStack(EarthItems.KYOSHI_WARRIOR_LEGGINGS.get()));
+            p.setItemSlot(EquipmentSlot.FEET, new ItemStack(EarthItems.KYOSHI_WARRIOR_BOOTS.get()));
+        }
+        Zombie ahead = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 4));
+        Zombie behind = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(11, 1, 4));
+
+        float frontTaken = damageTaken(facing, facing.damageSources().mobAttack(ahead), 8f);
+        float backTaken = damageTaken(turned, turned.damageSources().mobAttack(behind), 8f);
+
+        helper.assertTrue(frontTaken < backTaken,
+                "a frontal blow is turned (" + frontTaken + " vs " + backTaken + ")");
+        helper.assertTrue(ahead.getHealth() < ahead.getMaxHealth(), "the frontal attacker takes its own force back");
+        helper.assertTrue(behind.getHealth() == behind.getMaxHealth(), "an attacker from behind is not countered");
         helper.succeed();
     }
 }
