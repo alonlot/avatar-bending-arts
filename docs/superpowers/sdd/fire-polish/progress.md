@@ -5,6 +5,10 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- STATUS (19:33): all 13 families merged (sub-agent branches + Lightning) and recorded in game;
+  merged origin/dev 2383e40; JUnit 1633/1633, GameTests 645/645 (an earlier run: 631/631). The
+  wall-fire test passed in both runs; two green runs do not prove the flake gone, keep watching.
+  Milestone reported READY TO MERGE. Remaining work = "Open findings" at the end.
 - Foundation committed: clip generator `build_scripts/fire_anim/` (rig.py, build_fire_clips.py,
   render_clips.py box-model contact sheets, gradle_slot.sh lock), `AdditiveHeadModifier`,
   `FireClipStyleTest` (style oracle), Lightning family redone (LightningClipTest updated).
