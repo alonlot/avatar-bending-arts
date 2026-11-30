@@ -123,6 +123,13 @@ final class LemurGoals {
                 goTo(owner.position(), 1.35);
                 return;
             }
+            // vanilla ticks every-tick goals on odd ticks without asking canContinueToUse first:
+            // after a delivery (or a lost target) there is nothing to do until the goal is stopped
+            if (item != null && !item.isAlive()) item = null;
+            if (item == null && bush == null) {
+                timeout = 0;
+                return;
+            }
             Vec3 target = item != null ? item.position() : Vec3.atBottomCenterOf(bush);
             lemur.getLookControl().setLookAt(target.x, target.y + 0.2, target.z, 30f, 30f);
             Vec3 me = lemur.position();

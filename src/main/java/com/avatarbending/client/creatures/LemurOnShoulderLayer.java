@@ -40,7 +40,7 @@ public class LemurOnShoulderLayer<T extends Player> extends RenderLayer<T, Playe
         if (!LEMUR_ID.equals(tag.getString("id"))) return;
         pose.pushPose();
         // the shoulder top in the player model's space (as vanilla's parrot layer places it)
-        pose.translate(left ? 0.36f : -0.36f, player.isCrouching() ? 0.2f : 0.0f, 0.06f);
+        pose.translate(left ? 0.42f : -0.42f, player.isCrouching() ? 0.2f : 0.0f, 0.06f);
         float s = WingedLemurRenderer.MODEL_SCALE * 0.9f;
         pose.scale(s, s, s);
         pose.translate(0.0f, -1.501f, 0.0f); // the model's ground (y = 24 units) onto the shoulder

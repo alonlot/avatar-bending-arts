@@ -35,6 +35,7 @@ See spec section 5 (C-1 .. C-10). New rulings are appended here.
 | T11 GameTests | done | 14 bison GameTests; full suite 640/640 green on e6f5cce |
 | T12 recorder takes | done | `creature:<species>[:<action>]`; camera subject + per-take framing; ridden takes press the real keys |
 | T13 spawns | done | biome modifier: jagged/frozen/stony peaks, windswept hills, meadow; y >= 90, sky, solid ground |
+| T14 winged lemur | done (branch `creatures-lemur`) | `WingedLemurEntity` (vanilla `ShoulderRidingEntity`), `LemurGoals` (fetch fruit and ripe berry bushes, shoulder, wild leap), pure `GlideModel` (5 JUnit), wall climbing, shoulder layer on both player skins (`LemurOnShoulderLayer`), fruit in the mouth while fetching; 5 cues (25 credits, 0 retries; format checked only, nobody has listened); 7 GameTests (batch `creatures_lemur`); spawns cherry_grove + windswept_forest (weight 6) and jungle (weight 1), on grass, leaves or logs in the light; empty loot table (C-6); takes idle, move, fetch, shoulder |
 
 ## Evidence judgements
 - **Flying bison** (`evidence/creatures/flying_bison_*.jpg`, 3rd recording). First recording was a
@@ -48,5 +49,22 @@ See spec section 5 (C-1 .. C-10). New rulings are appended here.
   framed badly twice (mother inside a pillar, then in front of the camera); fixed in staging, not yet
   re-recorded.
 
+- **Winged lemur** (`evidence/creatures/winged_lemur_*.jpg`, 4th recording; the 3rd crashed on a
+  real fetch-goal bug, fixed). It reads as the show's winged lemur in the idle and shoulder takes:
+  big round blocky head, very wide pink-lined ears, large green eyes in a black face mask, a small
+  dark muzzle, white body with black bands over the back, black bands on the forearms, and a long
+  ringed tail that curls up and sways; the eat one-shot (paws to the mouth, nibbling) and the head
+  tilt are visible. On the shoulder it sits on the player's left shoulder at about head size, tail
+  hanging down the back. The move take shows it standing on a six-block log, leaping, gliding down
+  across the arena with arms out and the tail trailing straight, landing and hopping on. The fetch
+  take shows it running to an apple, carrying it in its mouth (seen in a close crop) and stopping by
+  the player; the dropped apple is mostly hidden behind the player's legs at that angle. Weaknesses:
+  the head and body are boxy (Minecraft blocks, not the show's round shapes); the pupils read as
+  vertical bars rather than round pupils; the spread membranes read only as a small pale fan below
+  the arm from the recorded angle, not as a clear wing silhouette; the move and fetch takes are wide
+  enough that the lemur is small in frame.
+
 ## Open findings
-(none yet)
+- Lemur: vanilla ticks every-tick goals on odd ticks without `canContinueToUse`; the fetch goal
+  now guards for a finished delivery (crashed the recorder once). The fetch GameTest passed before
+  the fix only by tick parity; no test forces that parity.
