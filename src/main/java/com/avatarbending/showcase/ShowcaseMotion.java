@@ -42,16 +42,19 @@ public final class ShowcaseMotion {
         default int minFollow(boolean full) { return 0; }
     }
 
-    /** Running on a circle to the left (radius ~5 blocks at wind-run speed). */
-    private static final float CIRCLE_LEFT = -6f;
+    /**
+     * Running on a circle to the RIGHT (radius ~4 blocks at wind-run speed): the camera's side,
+     * where no dummy stands between the locked follow camera and the caster.
+     */
+    private static final float CIRCLE = 8f;
 
     private static Input move(boolean sprint, float yaw) { return new Input(true, sprint, yaw, Float.NaN, false, false); }
 
     private static final Map<String, Script> SCRIPTS = Map.of(
             "avatarbending:wind_run", new Script() {
                 @Override public Input at(long t, boolean full) {
-                    if (!full) return t >= 2 && t <= 58 ? move(true, CIRCLE_LEFT) : Input.NONE;
-                    if (t >= 2 && t <= 24) return move(true, CIRCLE_LEFT);
+                    if (!full) return t >= 2 && t <= 58 ? move(true, CIRCLE) : Input.NONE;
+                    if (t >= 2 && t <= 24) return move(true, CIRCLE);
                     if (t >= 25 && t <= 40) return new Input(true, true, 0f, Float.NaN, true, t >= 28 && t <= 29);
                     return Input.NONE;
                 }
@@ -70,11 +73,11 @@ public final class ShowcaseMotion {
             },
             "avatarbending:air_scooter", new Script() {
                 // The held scooter levitates in place (spec): it must stand still to show it.
-                @Override public Input at(long t, boolean full) { return !full && t >= 3 && t <= 90 ? move(false, -5f) : Input.NONE; }
+                @Override public Input at(long t, boolean full) { return !full && t >= 3 && t <= 90 ? move(false, 9f) : Input.NONE; }
                 @Override public int minFollow(boolean full) { return full ? 120 : 100; }
             },
             "avatarbending:air_scooter_passenger", new Script() {
-                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 70 ? move(false, -5f) : Input.NONE; }
+                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 70 ? move(false, 9f) : Input.NONE; }
                 @Override public int minFollow(boolean full) { return 90; }
             },
             "avatarbending:air_scooter_wheel", new Script() {
@@ -87,7 +90,7 @@ public final class ShowcaseMotion {
             },
             "avatarbending:air_spout_levitation", new Script() {
                 // The board flies where the bender looks: turn on a circle.
-                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 90 ? new Input(false, false, -5f, Float.NaN, false, false) : Input.NONE; }
+                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 90 ? new Input(false, false, 8f, Float.NaN, false, false) : Input.NONE; }
                 @Override public int minFollow(boolean full) { return 100; }
             },
             "avatarbending:air_spout_cloud", new Script() {

@@ -8,6 +8,9 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeMod;
 
@@ -62,6 +65,17 @@ public final class AirMotion {
         AttributeInstance a = e.getAttribute(attribute);
         AttributeModifier m = a == null ? null : a.getModifier(id);
         return m == null ? 0.0 : m.getAmount();
+    }
+
+    /**
+     * Y of the first collision or liquid surface under {@code e}'s feet within {@code maxDrop}
+     * blocks (a spout stands on water too), or the feet's own y when there is none.
+     */
+    public static double groundBelow(Entity e, double maxDrop) {
+        Vec3 feet = e.position();
+        BlockHitResult hit = e.level().clip(new ClipContext(feet.add(0, 0.01, 0), feet.add(0, -maxDrop, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, e));
+        return hit.getType() == HitResult.Type.MISS ? feet.y : hit.getLocation().y;
     }
 
     public static void velocity(Entity e, Vec3 v) {

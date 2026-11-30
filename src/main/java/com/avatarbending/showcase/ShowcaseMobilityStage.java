@@ -19,6 +19,17 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class ShowcaseMobilityStage {
     private ShowcaseMobilityStage() {}
 
+    /**
+     * Ends whatever air channel, ride or hover the caster still has from the previous take (a spout,
+     * a board, a scooter ball) so every take starts on the ground. Called before the caster is staged.
+     */
+    static void resetCaster(net.minecraft.server.level.ServerPlayer player) {
+        com.avatarbending.core.BenderData.of(player).ifPresent(d -> com.avatarbending.ability.air.AirChannels.stopAll(
+                player, d.state(), com.avatarbending.core.air.bending.ChannelRules.EndReason.FINISHED));
+        com.avatarbending.ability.air.AirMotion.forget(player);
+        player.stopRiding();
+    }
+
     static void apply(ServerLevel level, int y0, String profile) {
         int cx = ShowcaseStage.CASTER_X, cz = ShowcaseStage.CASTER_Z;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();

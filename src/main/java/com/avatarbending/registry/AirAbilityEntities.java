@@ -3,6 +3,8 @@ package com.avatarbending.registry;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.air.AirProjectileConstruct;
 import com.avatarbending.entity.air.AirScooterConstruct;
+import com.avatarbending.entity.air.CloudPlatformConstruct;
+import com.avatarbending.entity.air.SpiritProjectionConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -25,6 +27,20 @@ public final class AirAbilityEntities {
                     EntityType.Builder.<AirScooterConstruct>of(AirScooterConstruct::new, MobCategory.MISC)
                             .sized(0.9f, 0.8f).fireImmune().clientTrackingRange(8).updateInterval(1)
                             .build("air_scooter"));
+
+    /** {@code avatarbending:cloud_platform}: cloudbending's standable cloud (an entity, so no block edit). */
+    public static final RegistryObject<EntityType<CloudPlatformConstruct>> CLOUD_PLATFORM =
+            ENTITY_TYPES.register("cloud_platform", () ->
+                    EntityType.Builder.<CloudPlatformConstruct>of(CloudPlatformConstruct::new, MobCategory.MISC)
+                            .sized(3.0f, 0.5f).fireImmune().clientTrackingRange(8).updateInterval(20)
+                            .build("cloud_platform"));
+
+    /** {@code avatarbending:spirit_projection}: the projected spirit (no physics; its owner is synced for the camera and the look). */
+    public static final RegistryObject<EntityType<SpiritProjectionConstruct>> SPIRIT_PROJECTION =
+            ENTITY_TYPES.register("spirit_projection", () ->
+                    EntityType.Builder.<SpiritProjectionConstruct>of(SpiritProjectionConstruct::new, MobCategory.MISC)
+                            .sized(0.6f, 1.8f).fireImmune().clientTrackingRange(8).updateInterval(1)
+                            .build("spirit_projection"));
 
     /** {@code avatarbending:air_projectile}: every travelling air current. Tracked 4 chunks, updated every tick (fast mover). */
     public static final RegistryObject<EntityType<AirProjectileConstruct>> AIR_PROJECTILE =

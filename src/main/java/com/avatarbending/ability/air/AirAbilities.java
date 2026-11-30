@@ -21,6 +21,9 @@ public final class AirAbilities {
         AirShield.register(registry, animations);
         WindRun.register(registry, animations);
         AirScooter.register(registry, animations);
+        AirSpout.register(registry, animations);
+        SpiritualProjection.register(registry, animations);
+        AirFlight.registerPoses(animations); // Task 26: not abilities, only the pose hooks (keep last)
     }
 
     /**

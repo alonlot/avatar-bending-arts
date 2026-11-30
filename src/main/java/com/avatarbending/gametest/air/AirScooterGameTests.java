@@ -135,4 +135,23 @@ public class AirScooterGameTests {
         helper.assertTrue(ball.isRemoved(), "and the ball dissolves");
         helper.succeed();
     }
+
+    // Red if: AirScooter.onDismount's setCanceled (or AirScooterConstruct's sneakLocked) is removed.
+    @GameTest(template = "empty", batch = BATCH)
+    public static void theSneakThatCastsTheWheelDoesNotThrowTheRiderOff(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = caster(helper, 3, 1, 3, 0f, 0f);
+        BenderState s = freshAirState(MasteryTier.ADEPT, AirScooter.ID);
+        p.setShiftKeyDown(true); // the wheel is cast with sneak held
+        cast(p, s, AirScooter.WHEEL, 0f);
+        AirScooterConstruct ball = (AirScooterConstruct) p.getVehicle();
+        helper.assertTrue(ball != null, "mounted");
+        p.stopRiding(); // what vanilla does to a sneaking passenger
+        helper.assertTrue(p.getVehicle() == ball, "the held sneak does not dismount the wheel");
+        p.setShiftKeyDown(false);
+        getOff(p, s);
+        helper.assertFalse(p.isPassenger(), "the channel's end still puts the rider down");
+        helper.assertTrue(ball.isRemoved(), "and the ball goes");
+        helper.succeed();
+    }
 }

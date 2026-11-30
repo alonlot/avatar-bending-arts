@@ -25,7 +25,9 @@ public final class AirConstructRenderers {
 
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(AirAbilityEntities.AIR_SCOOTER.get(), NoopRenderer::new); // air mobility
+        event.registerEntityRenderer(AirAbilityEntities.AIR_SCOOTER.get(), com.avatarbending.client.ConstructVfxRenderer::new); // air mobility: draws its anchored meshes
+        event.registerEntityRenderer(AirAbilityEntities.CLOUD_PLATFORM.get(), com.avatarbending.client.ConstructVfxRenderer::new); // air mobility: draws its anchored meshes
+        event.registerEntityRenderer(AirAbilityEntities.SPIRIT_PROJECTION.get(), SpiritProjectionRenderer::new); // air mobility
         event.registerEntityRenderer(AirAbilityEntities.AIR_PROJECTILE.get(), NoopRenderer::new);
     }
 

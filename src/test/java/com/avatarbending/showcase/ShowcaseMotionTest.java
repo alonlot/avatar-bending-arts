@@ -13,7 +13,7 @@ class ShowcaseMotionTest {
         assertFalse(ShowcaseMotion.at("avatarbending:wind_run", "tap", -1).any(), "nothing before the release");
         ShowcaseMotion.Input in = ShowcaseMotion.at("avatarbending:wind_run", "tap", 10);
         assertTrue(in.forward() && in.sprint(), "running");
-        assertTrue(in.yawDelta() < 0, "turning left, away from the camera and round the dummies");
+        assertTrue(in.yawDelta() > 0, "turning right: the camera side, clear of the dummies");
         assertFalse(ShowcaseMotion.at("avatarbending:wind_run", "tap", 200).any(), "lets go at the end");
     }
 

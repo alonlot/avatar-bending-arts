@@ -18,6 +18,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.EntityMountEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -46,6 +49,7 @@ import org.jetbrains.annotations.Nullable;
  * Animation: the mount (hands circling at knee height, the hop) then the standing adult ride,
  * a hand trailing, counter-rotating against the spin; the wheel with the arms crossed inside it.
  */
+@Mod.EventBusSubscriber(modid = com.avatarbending.AvatarBending.MODID)
 public final class AirScooter {
     public static final String ID = "avatarbending:air_scooter";
     public static final String PASSENGER = "avatarbending:air_scooter_passenger";
@@ -111,6 +115,18 @@ public final class AirScooter {
     static Entity passengerFor(ServerPlayer p) {
         Entity e = Targeting.raycastEntity(p, PASSENGER_REACH);
         return e instanceof LivingEntity && e.isAlive() && !e.isPassenger() && !e.isVehicle() ? e : null;
+    }
+
+    /**
+     * A sneaking rider stays on the ball until the channel lets go (the wheel is cast with sneak
+     * held; vanilla would dismount at once). A fresh sneak still ends the ride, through the channel.
+     */
+    @SubscribeEvent
+    public static void onDismount(EntityMountEvent event) {
+        if (event.isDismounting() && event.getEntityBeingMounted() instanceof AirScooterConstruct ball
+                && ball.holdsOn(event.getEntityMounting())) {
+            event.setCanceled(true);
+        }
     }
 
     // ------------------------------------------------------------------ channel
@@ -193,6 +209,7 @@ public final class AirScooter {
         @Override
         public void end(ServerPlayer p, ChannelRules.EndReason why) {
             if (ball != null && !ball.isRemoved()) {
+                ball.release();
                 ball.ejectPassengers();
                 ball.discard();
             }

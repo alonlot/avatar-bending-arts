@@ -59,6 +59,10 @@ public class AirScooterConstruct extends BendingConstruct {
     public static final double PASSENGER_BACK = 0.7;
 
     @Nullable private VfxHandle look;
+    /** Set by the channel just before it puts its riders down. */
+    private boolean releasing;
+    /** True while the sneak that was held at the mount (the wheel's cast key) is still held. */
+    private boolean sneakLocked;
 
     public AirScooterConstruct(EntityType<? extends AirScooterConstruct> type, Level level) {
         super(type, level);
@@ -73,6 +77,7 @@ public class AirScooterConstruct extends BendingConstruct {
                     e.entityData.set(MODE, mode.ordinal());
                     e.setYRot(rider.getYRot());
                 });
+        ball.sneakLocked = rider.isShiftKeyDown();
         rider.startRiding(ball, true);
         if (passenger != null && passenger != rider && passenger.isAlive() && !passenger.isPassenger()) {
             passenger.startRiding(ball, true);
@@ -102,9 +107,23 @@ public class AirScooterConstruct extends BendingConstruct {
 
     @Nullable public VfxHandle look() { return look; }
 
+    /** The channel is ending the ride: from now on the riders may be put down. */
+    public void release() { releasing = true; }
+
+    /**
+     * Whether a dismount should be refused: only while the sneak held AT THE MOUNT is still held (the
+     * air wheel is cast with sneak held, and vanilla dismounts a sneaking passenger at once). Once it
+     * is let go, a fresh sneak gets off as on any vehicle, which ends the channel.
+     */
+    public boolean holdsOn(Entity rider) { return !releasing && !isRemoved() && sneakLocked; }
+
     @Override
     protected void constructTick() {
-        if (getPassengers().isEmpty()) discard(); // the rider got off: the ball dissolves
+        if (getPassengers().isEmpty()) {
+            discard(); // the rider got off: the ball dissolves
+            return;
+        }
+        if (sneakLocked && !getFirstPassenger().isShiftKeyDown()) sneakLocked = false;
     }
 
     @Override

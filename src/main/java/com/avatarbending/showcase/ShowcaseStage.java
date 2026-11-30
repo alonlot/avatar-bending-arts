@@ -92,6 +92,7 @@ public final class ShowcaseStage {
     public static Placement stage(ServerPlayer player, ShowcaseRoster.Take take) {
         ServerLevel level = player.serverLevel();
         int y0 = floorY(level);
+        ShowcaseMobilityStage.resetCaster(player); // air mobility: no ride or hover carried into the next take
         environment(level);
         clearEntities(level, y0);
         buildArena(level, y0);
