@@ -269,3 +269,22 @@ had no textures yet, so they are absent from these images).
 - 2026-11-30: merged lane-air-world 4d9a5d6. Task 9 (incense_burner, wind_chimes, air_nomad_banner,
   presiding_master + BE, sand_painting + BE + renderer, air_insignia, AnointingSite, AirTempleHooks
   facade, AnointingGameTests, AirTempleHooksGameTests) done; `./gradlew build` green (1658 JUnit).
+- 2026-11-30: merged lane-air-world 767c8fe (lane-air's sound catalog). World chunk done on the
+  implementer branch: Task 9 (f23e675), R-MANIFEST + placement GameTests (d9dfc69; the FULL summit
+  148x129x160 and hanging 100x104x80 templates place in a GameTest in seconds, no memory trouble),
+  TempleSfx routed through lane-air's AirCueTable world rows (aaa14fa). `./gradlew build` green
+  (1726 JUnit). runGameTestServer before the lane-air merge: "All 724 required tests passed".
+  Break it (one run, 8 mutations, script build/tmp_extract/break9.py, not committed): exactly the
+  10 expected tests red -- chimesRungByBentSmokeEndTheCeremony + thePresidingMasterBendsTheSmoke...
+  + theInventionPathQualifiesAtThirty (anoint() removed), aHallWithoutIncenseIsRefused (incense
+  count forced to 1), onlyASustainedBlastDrivesThePipes (SUSTAINED guard dropped),
+  aVialPaintsAndAGustScattersThePainting (u/v swapped), everyModBlockTheTemplatesPlaceIsRegistered
+  (unknown id in the manifest), theSummitTemplePlaces... (insignia asserted one block off),
+  theHangingTemplePlaces... (5 paintings expected, found 4), theHeroMomentsAndAmbiencePlayTheWorldCues
+  (DOOR_OPEN routed to the vanilla flute). Restored.
+  Final runGameTestServer on aaa14fa (twice, all air batches green both times, incl. airsound,
+  airmanifest, airplacement, airanointing, airhooks): run 1 "1 required tests failed" =
+  WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon; run 2 "1 required tests
+  failed" = LightningGameTests.aFullChargeHitsMuchHarderThanATap ("full 0.0"). Each passed in the
+  other run and in the break run; neither touches air-world code. Reported as flakes (new since the
+  lane-air merge), not hidden; open finding for the coordinator.
