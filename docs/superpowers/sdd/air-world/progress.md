@@ -40,6 +40,7 @@ the task and listed below.
 | 3 | `AirTestKit` builds its own channel-less player and a naive floor | delegates to `AbilityGameTestSupport.newNetworkedServerPlayer` (also registers fireball containment) and `buildFloor` (clears blocks left by earlier batches); WIDTH/DEPTH from it |
 | 3 | dev rule (AbilityGameTestSupport "BATCHES"): every new GameTest class gets its own `batch` | `AirCourseGameTests` uses `batch = "aircourse"`; later 4C classes get their own batch names too |
 | 3 | `en_us.json` air block ends at `item.avatarbending.pilgrim_leggings` (line 226), water keys follow | the 4C air-world keys are inserted right after it, one contiguous block |
+| 4 | none in the touched APIs (`BlockStateProperties.LIT`, `LevelAccessor.scheduleTick`, `Vec3.dot/normalize`, `Block.use` 1.20.1 signature all compile as written) | `AirPracticeGameTests` gets `batch = "airpractice"`; lang keys appended after `message.avatarbending.air_trial.abandoned` |
 
 ## What 4C needs from 4A Tasks 8-12 (lane-air)
 
@@ -76,3 +77,5 @@ Conclusion: every 4C task can be built now. Merge-conflict surface with lane-air
   trial_checkpoint / air_ambience, textures, AirTestKit, AirCourseGameTests) done on the implementer
   branch; `./gradlew build` green. GameTests and their "break it" steps not run per task (one
   runGameTestServer at the end of Task 5).
+- 2026-11-30: Task 4 (meditation_mat[zephyr], bagua_centre, straw_burner[lit], straw_bundle[burning],
+  AirPracticeGameTests) done on the implementer branch; `./gradlew build` green.

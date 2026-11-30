@@ -132,6 +132,86 @@ def track_gate():
     return img
 
 
+@texture('block/meditation_mat')
+def meditation_mat():
+    img = woven(ORANGE, ORANGE_DARK)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 15, 15], outline=YELLOW)
+    return img
+
+
+@texture('block/meditation_mat_zephyr')
+def meditation_mat_zephyr():
+    img = woven(SKY, SKY_DARK)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 15, 15], outline=YELLOW)
+    return img
+
+
+@texture('block/bagua_centre')
+def bagua_centre():
+    """The eight trigrams around a centre: three stacked bars on each of eight sides."""
+    img = Image.new('RGBA', (16, 16), STONE)
+    d = ImageDraw.Draw(img)
+    for k in range(8):
+        a = k * math.pi / 4
+        for j in range(3):
+            r = 5 + j * 1.2
+            x, y = 8 + r * math.cos(a), 8 + r * math.sin(a)
+            d.point((x, y), fill=STONE_DARK if (k + j) % 2 else BROWN_DARK)
+    d.ellipse([6, 6, 9, 9], fill=BROWN_DARK)
+    return img
+
+
+@texture('block/straw_burner_side')
+def straw_burner_side():
+    img = Image.new('RGBA', (16, 16), STONE_DARK)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 15, 2], fill=STONE)
+    return img
+
+
+@texture('block/straw_burner_top_lit')
+def straw_burner_top_lit():
+    img = Image.new('RGBA', (16, 16), (60, 40, 30, 255))
+    d = ImageDraw.Draw(img)
+    d.ellipse([3, 3, 12, 12], fill=(240, 150, 40, 255))
+    d.ellipse([6, 6, 9, 9], fill=(255, 230, 140, 255))
+    return img
+
+
+@texture('block/straw_burner_top')
+def straw_burner_top():
+    img = Image.new('RGBA', (16, 16), (60, 40, 30, 255))
+    ImageDraw.Draw(img).ellipse([3, 3, 12, 12], fill=(40, 34, 30, 255))
+    return img
+
+
+@texture('block/straw_bundle')
+def straw_bundle():
+    img = Image.new('RGBA', (16, 16), (214, 186, 96, 255))
+    px = img.load()
+    for x in range(16):
+        for y in range(16):
+            if (x * 3 + y) % 5 == 0:
+                px[x, y] = (178, 150, 70, 255)
+    for x in range(16):
+        px[x, 5] = BROWN_DARK  # binding
+        px[x, 11] = BROWN_DARK
+    return img
+
+
+@texture('block/straw_bundle_burning')
+def straw_bundle_burning():
+    img = Image.new('RGBA', (16, 16), (70, 50, 34, 255))
+    px = img.load()
+    for x in range(16):
+        for y in range(8):
+            if (x + y) % 3 == 0:
+                px[x, y] = (230, 120, 30, 255)
+    return img
+
+
 def main():
     for rel, fn in TEXTURES:
         path = os.path.join(ASSETS, rel + '.png')
