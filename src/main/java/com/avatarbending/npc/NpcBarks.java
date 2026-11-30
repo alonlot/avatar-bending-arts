@@ -32,31 +32,18 @@ public final class NpcBarks {
     private static final Map<String, RegistryObject<SoundEvent>> EVENTS = new LinkedHashMap<>();
 
     static {
-        voice("fire", "soldier", "spot", "attack", "hurt", "flee", "victory", "greet");
-        voice("fire", "master", "spot", "attack", "hurt", "victory", "greet", "teach", "refuse");
-        voice("fire", "sage", "greet", "teach", "refuse");
-        voice("water", "warrior", "spot", "attack", "hurt", "greet");
-        voice("water", "master", "teach", "refuse");
-        voice("earth", "soldier", "spot", "attack", "hurt", "greet");
-        voice("earth", "master", "teach", "refuse");
-        voice("air", "monk", "spot", "attack", "greet");
-        voice("air", "elder", "teach", "refuse");
-    }
-
-    private NpcBarks() {}
-
-    private static void voice(String nation, String voice, String... situations) {
-        for (String s : situations) {
-            String key = "npc." + nation + "." + voice + "." + s;
+        for (String key : NpcBarkCatalog.keys()) {
             EVENTS.put(key, SOUNDS.register(key, () ->
                     SoundEvent.createVariableRangeEvent(new ResourceLocation(AvatarBending.MODID, key))));
         }
     }
 
+    private NpcBarks() {}
+
     public static void register(IEventBus modBus) { SOUNDS.register(modBus); }
 
     /** Every registered bark event key, for the resource tests. */
-    public static java.util.Set<String> keys() { return java.util.Collections.unmodifiableSet(EVENTS.keySet()); }
+    public static java.util.Set<String> keys() { return NpcBarkCatalog.keys(); }
 
     /** Which voice an NPC speaks with. */
     public static String voiceOf(NpcNation nation, NpcRole role, NpcRank rank) {
@@ -71,6 +58,13 @@ public final class NpcBarks {
 
     public static String eventKey(NpcNation nation, NpcRole role, NpcRank rank, Situation situation) {
         return "npc." + nation.key() + "." + voiceOf(nation, role, rank) + "." + situation.key();
+    }
+
+    /** The Avatar's shout on entering the Avatar State. */
+    @Nullable
+    public static SoundEvent avatarStateShout() {
+        RegistryObject<SoundEvent> event = EVENTS.get("npc.avatar.state.shout");
+        return event != null && event.isPresent() ? event.get() : null;
     }
 
     @Nullable

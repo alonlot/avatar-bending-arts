@@ -72,10 +72,16 @@ entity kept unless it is the proxy). Mobs retaliate against the NPC, death messa
 and damage from an NPC's cast to the NPC itself is cancelled. Instant self-effects of a cast
 (ignition, knockback) are undone by a snapshot/restore around `cast`.
 
-Known limits (accepted): on a server with `pvp=false`, vanilla refuses damage from any `Player`
+Movement families (Jet Propulsion, Flame Charge, Wind Run, Air Scooter, ...) are part of NPC
+rosters (coordinator review): whatever velocity, teleport, fall-distance reset or effect a cast or a
+movement construct gives the proxy is pushed into the NPC body right after the cast and every body
+tick (`NpcCasterProxy.pushIntoBody`, abilities flag velocity with `hurtMarked` as for a player);
+then the proxy is re-synced from the body. The decision scorer uses movement to close a long gap or
+to break away when badly hurt. A GameTest proves a Flame Charge and a Jet Propulsion cast move the
+NPC. A family that cannot work this way is recorded as a ruling with its reason.
+
+Known limit (accepted): on a server with `pvp=false`, vanilla refuses damage from any `Player`
 source to a player before Forge's attack event fires, so NPC bending cannot hurt players there.
-Movement families (Jet Propulsion, Wind Run, ...) move the proxy, not the NPC: they are excluded
-from NPC rosters (`NpcTactics.Role.MOVEMENT`).
 
 ### 1.3 AI
 
@@ -112,7 +118,11 @@ rules use the proxy positioned at the NPC); cooldowns tick on the NPC.
 
 ### 1.4 Animation, hit reactions, barks
 
-- The NPC renderer uses the vanilla player model (wide or slim) and a per-nation skin atlas.
+- The NPC renderer uses the vanilla player model with ORIGINAL procedural skins and outfits per
+  nation, role and rank (`build_scripts/npc/generate_npc_skins.py`), styled like the show: Fire
+  Nation soldiers in black lamellar with bone-white masks, officers with crests, masters in red robes
+  with a gold flame crown, sages in tall headpieces; Water Tribe parkas with fur trim; Earth Kingdom
+  green/tan lamellar, yellow officers, Dai Li robes; Air Nomad orange/yellow robes with blue arrows.
 - Clips are the element's playerAnimator JSON clips, applied to the NPC model on the client by
   `client/anim/NpcAnimDriver` (the same keyframe player as players; the lane-owned driver applies
   head, torso, arms and legs to the humanoid model).
@@ -240,5 +250,6 @@ instead of comparing the birth element and tier; `BenderState.learn` uses the sa
   attributed to the NPC; the NPC never hurts itself; chi and cooldowns are the NPC's; settlement
   population is once per start; the Avatar cycle order; the Avatar State effects and cost; the
   energybending limits; the master teaching flow; every scroll id maps to a family root of a spec.
-- Recorder: an NPC fight and the Avatar State, contact sheets under
+- Recorder: an NPC fight (the evidence for milestone A) and the Avatar State, as recorder scenes
+  (`/bending showcase scene:npc_fight`, `scene:avatar_state`); contact sheets under
   `docs/superpowers/evidence/npc/`.

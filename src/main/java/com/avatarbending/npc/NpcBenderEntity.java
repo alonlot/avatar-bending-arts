@@ -194,7 +194,10 @@ public class NpcBenderEntity extends PathfinderMob {
             if (s.getElement() == Element.FIRE) FireChiSampler.tick(proxy(), s.chi(), 10);
             else s.chi().tick(0.25f * 10, 1f);
         }
-        if (proxy != null && tickCount % 5 == 0) proxy.syncFromBody(); // constructs follow the body
+        if (proxy != null) { // movement constructs push the proxy; the body follows, then the proxy follows the body
+            proxy.pushIntoBody();
+            proxy.syncFromBody();
+        }
         if (barkCooldown > 0) barkCooldown--;
         if (staggerTicks > 0) staggerTicks--;
     }

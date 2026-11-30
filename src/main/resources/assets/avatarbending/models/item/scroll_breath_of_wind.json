@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "avatarbending:item/scroll_breath_of_wind"
-  }
-}

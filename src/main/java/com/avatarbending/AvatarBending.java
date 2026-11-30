@@ -40,7 +40,6 @@ public class AvatarBending {
         com.avatarbending.registry.NpcEntities.register(modBus);
         com.avatarbending.npc.NpcBarks.register(modBus);
         com.avatarbending.registry.AvatarItems.register(modBus);
-        com.avatarbending.registry.ElementScrolls.register(modBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
