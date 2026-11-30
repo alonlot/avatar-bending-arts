@@ -68,6 +68,7 @@ LEATHER = (122, 84, 52)
 LEATHER_DARK = (82, 54, 32)
 SEAL = (104, 88, 74)
 BONE = (230, 222, 196)
+SILVER = (176, 186, 200)
 WOLF = (104, 116, 138)
 WOLF_DARK = (66, 74, 94)
 AMBER = (240, 190, 40)
@@ -469,13 +470,15 @@ def wolf_armor():
 
 
 NORTH_FACE = [
-    # head-shell front: H hood, W white paint, R red line, B black band, . clear eye, M mask
+    # head-shell front: H hood, B black paint, R red line, W white paint, . clear eye, S silver mask rim, M mask
+    # Black forehead paint carrying the three red lines (red on black reads as war paint, never
+    # as red-and-white stripes), a white paint band round the eyes, and a navy mask edged in silver.
     "HHHHHHHH",
-    "HWRWRWRH",
-    "HWRWRWRH",
-    "BBBBBBBB",
-    "B..BB..B",
-    "MMMMMMMM",
+    "HBRBRBRH",
+    "HBRBRBRH",
+    "WWWWWWWW",
+    "W..WW..W",
+    "SSSSSSSS",
     "MMMMMMMM",
     "MMMMMMMM",
 ]
@@ -489,11 +492,12 @@ def northern_water_warrior():
     for y, row in enumerate(NORTH_FACE):
         for x, ch in enumerate(row):
             c = {"H": tone(NORTH, 0.05), "W": tone(WHITE, -0.05 * noise(x, y, 82)), "R": RED,
-                 "B": BLACK, "M": tone(NORTH, 0.12 - 0.08 * (y - 5) + (noise(x, y, 83) - 0.5) * 0.1)}.get(ch)
+                 "B": BLACK, "S": tone(SILVER, 0.1 - 0.25 * noise(x, y, 80)),
+                 "M": tone(NORTH, 0.12 - 0.08 * (y - 5) + (noise(x, y, 83) - 0.5) * 0.1)}.get(ch)
             if c:
                 l1.dot(HEAD["front"], x, y, c)
     for x in range(1, 7):                    # the mask's fold under the nose
-        l1.dot(HEAD["front"], x, 6, tone(NORTH, -0.3) if x in (2, 5) else l1.get(HEAD["front"], x, 6))
+        l1.dot(HEAD["front"], x, 6, tone(BONE, -0.15) if x in (2, 5) else l1.get(HEAD["front"], x, 6))  # bone toggles
     for f, cols in (("right", range(4, 8)), ("left", range(0, 4))):   # mask ties across the cheeks
         for x in cols:
             l1.dot(HEAD[f], x, 5, tone(NORTH, 0.25))
@@ -735,12 +739,15 @@ def check():
     reds = sorted((x, y) for y in range(8) for x in range(8) if is_red(at(n, HEAD["front"], x, y)))
     expect(reds == [(x, y) for x in (2, 4, 6) for y in (1, 2)],
            "northern warrior: expected THREE red forehead lines at cols 2/4/6, rows 1-2, got %s" % reds)
-    expect(all(is_white(at(n, HEAD["front"], x, y)) for x in (1, 3, 5) for y in (1, 2)),
-           "northern warrior: the red lines must sit on white paint")
-    expect(all(is_black(at(n, HEAD["front"], x, 3)) for x in range(8)), "northern warrior: black eye band missing")
+    expect(all(is_black(at(n, HEAD["front"], x, y)) for x in (1, 3, 5) for y in (1, 2)),
+           "northern warrior: the red lines must sit on black paint (red on white reads as a flag)")
+    expect(all(is_white(at(n, HEAD["front"], x, 3)) for x in range(8)), "northern warrior: white paint band missing")
     expect(all(clear(at(n, HEAD["front"], x, 4)) for x in (1, 2, 5, 6)), "northern warrior: the eyes must show")
-    expect(all(is_blue(at(n, HEAD["front"], x, y)) for x in range(8) for y in (5, 6, 7)),
-           "northern warrior: the face mask must cover the mouth (rows 5-7)")
+    expect(not any(is_red(at(n, HEAD["front"], x, y)) and is_white(at(n, HEAD["front"], x + 1, y))
+                   for x in range(7) for y in range(8)), "northern warrior: no red stripe next to white")
+    expect(all(not clear(at(n, HEAD["front"], x, y)) for x in range(8) for y in (5, 6, 7)),
+           "northern warrior: the face mask (silver rim + navy) must cover the mouth (rows 5-7)")
+    expect(all(is_blue(at(n, HEAD["front"], x, 7)) for x in range(8)), "northern warrior: navy mask")
     expect(all(is_blue(at(n, HEAD[f], 3, 3)) for f in ("back", "right", "left", "top")),
            "northern warrior: the hood must cover the head")
 
