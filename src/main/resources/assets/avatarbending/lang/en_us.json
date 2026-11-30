@@ -351,6 +351,16 @@
   "hint.avatarbending.earth_fists": "lift a block and punch it",
   "hint.avatarbending.earth_fists.charged": "compress chunks into a dense rock",
   "hint.avatarbending.earth_fists_earth_smash": "shatter rocks, break bindings",
+  "ability.avatarbending.earth_wall": "Earth Wall",
+  "ability.avatarbending.earth_wall.desc": "Raise a real wall of the ground between you and your aim; it stays. Hold to raise it taller and wider. Aimed at an earthbent gate, the wall's pulse opens it instead.",
+  "ability.avatarbending.earth_wall_rock_shield": "Earth Wall: Rock Shield",
+  "ability.avatarbending.earth_wall_rock_shield.desc": "Rock shield: tear a slab out of the ground and hold it before you; it follows your gaze and stops projectiles. Use it again to hurl the slab back at your attacker.",
+  "ability.avatarbending.earth_wall_earth_shelter": "Earth Wall: Earth Shelter",
+  "ability.avatarbending.earth_wall_earth_shelter.desc": "Earth shelter: draw the earth up from beneath you into a closed dome, for cover or to sleep in.",
+  "hint.avatarbending.earth_wall": "raise a wall of earth",
+  "hint.avatarbending.earth_wall.charged": "a taller, wider wall",
+  "hint.avatarbending.earth_wall_rock_shield": "lift a rock shield; again to hurl it",
+  "hint.avatarbending.earth_wall_earth_shelter": "close an earth dome over you",
   "message.avatarbending.earth.negated": "The earth does not answer: you are sealed in metal",
   "message.avatarbending.earth.inhibited": "Surveyors' chains bind your earthbending"
 }
