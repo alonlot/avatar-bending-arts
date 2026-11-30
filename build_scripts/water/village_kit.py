@@ -107,22 +107,23 @@ def bezier(p0, p1, p2, steps=None):
 
 # --- audits ----------------------------------------------------------------------------------
 
-_PASSABLE = ('air', 'carpet', 'ladder', 'lantern', 'torch', 'snow', 'vine', 'roots',
-             'button', 'pressure_plate', 'banner', 'sign', 'flower', 'grass', 'fern', 'lily_pad',
-             'cave_vines', 'hanging_roots', 'moss_carpet', 'rail', 'campfire', 'light',
-             'glow_lichen', 'chain', 'sapling', 'mangrove_propagule', 'fence_gate')
-_NOT_PASSABLE = ('snow_block', 'mangrove_roots', 'muddy_mangrove_roots', 'chain_command')
+_PASSABLE_SUFFIX = ('carpet', 'ladder', 'lantern', 'torch', 'vine', 'vines', 'vines_plant',
+                    'button', 'pressure_plate', 'banner', 'sign', 'flower', 'fern', 'lily_pad',
+                    'hanging_roots', 'rail', 'campfire', 'glow_lichen', 'chain', 'sapling',
+                    'propagule', 'fence_gate', 'tulip', 'orchid', 'dandelion', 'poppy')
+_PASSABLE_EXACT = ('air', 'cave_air', 'void_air', 'light', 'snow', 'grass', 'tall_grass',
+                   'moss_carpet', 'dead_bush', 'water')
 
 
 def passable(name):
+    """Can a player's body occupy this cell? (water counts: you can wade/swim)"""
     if name is None:
         return True
-    if any(t in name for t in _NOT_PASSABLE):
-        return name.endswith('hanging_roots')
-    return any(t in name.split(':')[-1] for t in _PASSABLE)
+    short = name.split(':')[-1]
+    return short in _PASSABLE_EXACT or short.endswith(_PASSABLE_SUFFIX)
 
 
-_STANDABLE_EXCLUDE = ('fence', 'wall', 'leaves', 'water', 'lava', 'air', 'carpet', 'lantern',
+_STANDABLE_EXCLUDE = ('fence', '_wall', 'leaves', 'water', 'lava', 'carpet', 'lantern',
                       'chain', 'banner', 'bars', 'ladder', 'vine', 'hanging_roots',
                       'campfire', 'trapdoor', 'button', 'pressure_plate', 'sign', 'torch')
 
@@ -131,7 +132,7 @@ def standable(name):
     if not name:
         return False
     short = name.split(':')[-1]
-    if short in ('snow', 'light', 'moss_carpet'):
+    if short in ('snow', 'light', 'moss_carpet', 'air', 'cave_air', 'void_air', 'wall_banner'):
         return False
     return not any(t in short for t in _STANDABLE_EXCLUDE)
 
@@ -166,8 +167,9 @@ def walk_graph_reach(b, starts, max_drop=1):
             ladder_here = cell(q) and 'ladder' in cell(q)
             if not (is_foot(q) or (ladder_here and passable(cell((q[0], q[1] + 1, q[2]))))):
                 continue
-            if q[1] > y and not passable(cell((x, y + 2, z))):
-                continue        # no head room to jump
+            below = cell((q[0], q[1] - 1, q[2])) or ''
+            if q[1] > y and not passable(cell((x, y + 2, z))) and not below.endswith('_stairs'):
+                continue        # no head room to jump (a stair is a step, not a jump)
             seen.add(q)
             queue.append(q)
     return seen
@@ -256,3 +258,15 @@ def light_dark_water(b, size, x0, z0, x1, z1, bed_y=0, minimum=10):
                 for dz in range(-2, 3):
                     done.add((x + dx, z + dz))
     return added
+
+
+def clip_foliage(b, size):
+    """Drop foliage that a crown threw past the template edge; anything else out there is a bug."""
+    sx, sy, sz = size
+    out = [p for p in b if not (0 <= p[0] < sx and 0 <= p[1] < sy and 0 <= p[2] < sz)]
+    bad = [(p, b[p][0]) for p in out if not any(t in b[p][0] for t in ('leaves', 'vines', 'roots', 'propagule', 'log', 'wood'))]
+    if bad:
+        raise AssertionError('non-foliage outside the template: %s' % bad[:5])
+    for p in out:
+        del b[p]
+    return len(out)
