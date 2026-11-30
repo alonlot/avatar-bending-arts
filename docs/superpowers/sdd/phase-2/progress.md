@@ -183,3 +183,25 @@ Ruling: FB-5 water_shatterable = #forge:glass, #forge:glass_panes (optional), gl
 Ruling: FB-6 held-water lookup is 8 blocks around the owner (the mass orbits 1.6 blocks from the eye); an owner not in the level holds nothing - cost if wrong: a held construct type that sits farther than 8 blocks from its owner must raise HELD_RADIUS.
 Ruling: FB-7 new tests live in their own batch `water_hardening` (the `water` batch is at the ~40-test limit) with @AfterBatch time/weather restore and melt-queue clear (R-INT-6) - cost if wrong: none.
 Final: `./gradlew test` 1495 tests, 0 failures, 0 skipped. `./gradlew runGameTestServer`: "All 587 required tests passed" (one green run after the fixes; the known fire flake did not appear in any of the 3 runs). Intermediate commits were not built one by one; the tip was.
+
+## lane-water milestone 1 (2026-11-30, cloud session)
+Branch lane-water (from origin/dev 7b27c76). Merged: origin/dev, lane-water-sound (2B Tasks 1+14:
+WaterSoundCatalog/WaterSounds/WaterSoundPlayer, WaterSoundCues.playFamily, 84 ids / 80 ElevenLabs
+generations, 741 credits, manifest build_scripts/water_sounds_manifest.json, notes
+docs/superpowers/sdd/water/sound-notes.md), lane-water-anim (74 Tai Chi clips for all 47 ids,
+WaterAnimations catalog wired in Abilities.bootstrap, previews docs/superpowers/evidence/water/anim/,
+notes docs/superpowers/sdd/water/anim-notes.md). Verified at bff60bd: unit 1521/0 failures,
+runGameTestServer 597/597.
+Ruling: LW-1 the WaterSoundCues merge keeps both resolve(id, fallback) (logged once) and resolveOr
+(silent); I7 test keeps the fix batch's version (probe id + every enum cue vs registry) - cost if
+wrong: none (both are covered).
+Ruling: LW-2 roster is 47 ids (bloodbending has no shift variant, spec 2 row 16), not 48 - cost if
+wrong: none.
+Unverified: no audio listened to (no device); possible loop seams in ice_prison/ice_spear/ice_claws
+loops; clips judged only from box projections, never in game (no recorder yet).
+Scope (coordinator 2026-11-30): Plan 2B -> lane-water-gear (except Tasks 1+14 owned here), Plan 2C
+-> lane-water-world. lane-water keeps the fix batch + Plan 2D.
+RESUME POINT: next is 2D Task 8 (Stream the Water, Water Bullet, WaterProjectileConstruct) using
+docs/superpowers/sdd/water/ability-preamble.md; families may be split across sessions by the
+coordinator (proposal: S1 Tasks 8, 9, 13, 14, 17, 18; S2 Tasks 10, 11, 12 after Task 8; S3 Tasks
+15, 16 from now).
