@@ -29,6 +29,7 @@ class ChargeUsageTest {
                 "avatarbending:earth_fists",   // EarthRules.held: hold = earth compression (chunks, damage)
                 "avatarbending:earth_wall",    // EarthRules.wallWidth/wallHeight: hold = taller and wider
                 "avatarbending:rock_column",   // EarthRules.held: hold = rut stream (steps, damage)
+                "avatarbending:slab_shackles", // hold = earth sinking (pit, collar height, hold length)
                 "avatarbending:fire_breathing", // FireBreathCurve: the cone's width ("hold: wider")
                 "avatarbending:fire_fists",    // FireFistsCurve: speed, size, damage, ignite
                 "avatarbending:fire_stream",   // FireStreamCurve: reach, width, damage, targets

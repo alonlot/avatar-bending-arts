@@ -105,6 +105,7 @@ public final class ShowcaseStage {
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
+        if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
@@ -233,6 +234,22 @@ public final class ShowcaseStage {
             mob.setCustomName(net.minecraft.network.chat.Component.literal("dummy " + (i + 1)));
             mob.setCustomNameVisible(false);
             level.addFreshEntity(mob);
+        }
+    }
+
+    /**
+     * Slab Shackles (#6): the line-of-fire mark under the first dummy is concrete, which is not earth,
+     * so it becomes smooth stone (earth sinking digs straight down under the target); for the R take
+     * every dummy is already slowed (canon: the arm slabs only land on a rooted, downed or slowed
+     * target; the roster cannot chain two casts in one take).
+     */
+    private static void slabShacklesStage(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        set(level, new BlockPos(CASTER_X + DUMMIES[0][0], y0, CASTER_Z + DUMMIES[0][1]),
+                Blocks.SMOOTH_STONE.defaultBlockState());
+        if (take.variant() != com.avatarbending.ability.AbilityVariant.MODIFIER) return;
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
+            mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
         }
     }
 
