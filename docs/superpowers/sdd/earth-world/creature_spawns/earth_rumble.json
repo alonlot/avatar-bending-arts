@@ -1,0 +1,46 @@
+[
+  {
+    "species": "badgermole",
+    "pos": [
+      50,
+      8,
+      50
+    ],
+    "count": 1,
+    "tame": true,
+    "note": "the ring sweeper: centre of the 25x25 ring (top surface y 7); it clears debris through the 7x7 passage x47..53 to the south edge"
+  },
+  {
+    "species": "turtle_duck",
+    "pos": [
+      24,
+      55,
+      88
+    ],
+    "count": 2,
+    "tame": false,
+    "note": "estate pond, 13 water cells"
+  },
+  {
+    "species": "turtle_duck",
+    "pos": [
+      32,
+      55,
+      88
+    ],
+    "count": 2,
+    "tame": false,
+    "note": "estate pond, 13 water cells"
+  },
+  {
+    "species": "turtle_duck",
+    "pos": [
+      83,
+      55,
+      75
+    ],
+    "count": 2,
+    "tame": false,
+    "note": "estate pond, 185 water cells"
+  }
+]

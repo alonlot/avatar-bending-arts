@@ -99,6 +99,8 @@ public final class ShowcaseStage {
         environment(level);
         clearEntities(level, y0);
         buildArena(level, y0);
+        // Creature takes (creatures lane): no dummies, the creature is the subject.
+        if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         if (take.element() == Element.EARTH) earthGround(level, y0);
         spawnDummies(level, y0);
@@ -235,6 +237,8 @@ public final class ShowcaseStage {
             BenderState state = data.state();
             state.forceElement(element);
             state.setTier(MasteryTier.MASTER);
+            // VFX engine work: AVATARBENDING_SHOWCASE_BLUE=1 records a fire Master's opt-in blue fire.
+            state.setBlueFireEnabled("1".equals(System.getenv("AVATARBENDING_SHOWCASE_BLUE")));
             state.restoreLearned(Set.of(root.id()));
             state.equip(root.id());
             state.clearChargeStart();

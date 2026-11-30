@@ -1,7 +1,9 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -29,7 +31,7 @@ public final class FireProjectileVfx {
     private static final int EMBER_LIFE_TICKS = 14;
     private static final int IMPACT_LIFE_TICKS = 20;
     /** Client ticks of path history the trail ribbon is built from (0.3 s). */
-    private static final int TRAIL_TICKS = 6;
+    private static final int TRAIL_TICKS = 4;
     private static final int RIBBON_LIFE_TICKS = 10;
 
     private FireProjectileVfx() {}
@@ -37,7 +39,14 @@ public final class FireProjectileVfx {
     public static VfxSpec flight(VfxRamp ramp, float power) {
         float p = clamp(power);
         return VfxSpec.builder()
-                // The fireball body: a small dense bright core, tight around the entity.
+                // The fireball itself (VFX engine): a layered, flickering ball with a white-hot heart,
+                // drawn by the construct's renderer at its interpolated position.
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO)
+                        .radius(0.3f + p * 0.22f)
+                        .lifetime(4)
+                        .ramp(ramp)
+                        .intensity(1.0f + p * 0.3f))
+                // A few loose flames peeling off the ball.
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
                         .radius(0.04f)
                         .count(1 + Math.round(p * 2f))
@@ -48,40 +57,47 @@ public final class FireProjectileVfx {
                 // The ember stream left behind (the client smears it along the last tick's move).
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
                         .radius(0.07f + p * 0.05f)
-                        .count(3 + Math.round(p * 3f))
+                        .count(2 + Math.round(p * 3f))
                         .speed(0.02f)
                         .scale(0.7f + p * 0.5f)
                         .lifetime(EMBER_LIFE_TICKS)
                         .ramp(ramp))
-                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.25f + p * 0.2f, RIBBON_LIFE_TICKS,
+                .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
+                        .radius(0.1f)
+                        .sprite(VfxSprite.EMBER.id())
+                        .count(1 + Math.round(p))
+                        .speed(0.03f)
+                        .scale(1f)
+                        .lifetime(16)
+                        .ramp(ramp))
+                // The comet tail: a textured flame ribbon along the fireball's real path.
+                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.32f + p * 0.26f, RIBBON_LIFE_TICKS,
                         ramp, 0.8f + p * 0.2f))
                 .heat(Vec3.ZERO, 0.3f + p * 0.4f)
                 .build();
     }
 
+    /** The burst where the fireball lands (an entity or a block): flash, flame, sparks, embers, smoke. */
     public static VfxSpec impact(Vec3 point, VfxRamp ramp, float power) {
         float p = clamp(power);
-        return VfxSpec.builder()
-                .emitter(VfxSpec.Emitter.sphere(point, 0.1f)
-                        .count(8 + Math.round(p * 8f))
-                        .speed(0.05f)
-                        .scale(1.2f + p * 0.6f)
-                        .lifetime(IMPACT_LIFE_TICKS)
-                        .ramp(ramp))
-                .heat(point, 0.3f + p * 0.4f)
-                .build();
+        return FireLook.impact(VfxSpec.builder(), point, ramp, p, p > 0.6f).build();
+    }
+
+    /** What a block hit adds: a scorch on the struck face and a shockwave lying in its plane. */
+    public static VfxSpec scorch(Vec3 point, Vec3 faceNormal, VfxRamp ramp, float power) {
+        return FireLook.scorch(VfxSpec.builder(), point, faceNormal, ramp, clamp(power)).build();
     }
 
     public static VfxSpec fizzle(Vec3 point, VfxRamp ramp, float power) {
         float p = clamp(power);
-        return VfxSpec.builder()
+        VfxSpec.Builder b = VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.sphere(point, 0.05f)
                         .count(3 + Math.round(p * 2f))
                         .speed(0.02f)
                         .scale(0.6f + p * 0.3f)
                         .lifetime(CORE_LIFE_TICKS + 4)
-                        .ramp(ramp))
-                .build();
+                        .ramp(ramp));
+        return FireLook.smokeWisps(b, point, 0.15f, 1 + Math.round(p * 2f)).build();
     }
 
     private static float clamp(float v) {

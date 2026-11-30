@@ -1147,6 +1147,174 @@
       "check": "ok"
     },
     {
+      "name": "world_air_door_open",
+      "abilities": [
+        "DOOR_OPEN"
+      ],
+      "beat": "airbending door: pipes then the door",
+      "prompt": "Air blown hard through a ring of horn-like wooden pipes set in a thick temple door, a low hollow organ-like moan rising in pitch, then heavy gears clunk and the great wooden door rumbles slowly open. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 4.0,
+      "loop": false,
+      "file": "sounds/air/world_air_door_open.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 4.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_airball_goal",
+      "abilities": [
+        "AIRBALL_GOAL"
+      ],
+      "beat": "airball scores",
+      "prompt": "A light hollow wooden ball thunks into a wooden goal ring that spins with a fast rattling whirr and slows down. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/air/world_airball_goal.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_anointing_chimes",
+      "abilities": [
+        "ANOINTING"
+      ],
+      "beat": "end of the master gate (spec 4 stage 3)",
+      "prompt": "A rolling gust of incense smoke sweeps through a temple hall and rings many wind chimes one after another, building into a bright shimmering cascade of chimes, then settling into a soft sacred stillness. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 5.0,
+      "loop": false,
+      "file": "sounds/air/world_anointing_chimes.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 5.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_chimes_ring",
+      "abilities": [
+        "CHIMES"
+      ],
+      "beat": "chimes rung by a breeze",
+      "prompt": "A breeze rings a small set of hollow bamboo and thin brass wind chimes, delicate airy clinks and soft tones that fade into the wind. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 3.0,
+      "loop": false,
+      "file": "sounds/air/world_chimes_ring.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_gate_panels_spin_loop",
+      "abilities": [
+        "GATE_SPIN"
+      ],
+      "beat": "the airbending gates spinning",
+      "prompt": "Heavy flat wooden panels spinning fast on creaking wooden hubs, rhythmic overlapping swish swish of air cut by the turning boards, a soft wooden knock now and then. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/air/world_gate_panels_spin_loop.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_gates_awakening",
+      "abilities": [
+        "AWAKENING"
+      ],
+      "beat": "awakening at the airbending gates",
+      "prompt": "A soft rush of wind spirals upward around a person, a rising airy whoosh that swirls and lifts, ending in one clear bright exhaled breath of release, a moment of awakening. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 3.5,
+      "loop": false,
+      "file": "sounds/air/world_gates_awakening.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.48
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_wind_hallway_loop",
+      "abilities": [
+        "WIND_HALLWAY"
+      ],
+      "beat": "ambient loop (spec 5 wind hallways)",
+      "prompt": "Wind channelled through a long tall open stone corridor, a gentle continuous rush with a hollow resonant tone, distant gusts rising and falling, seamless loop. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 6.0,
+      "loop": true,
+      "file": "sounds/air/world_wind_hallway_loop.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 6.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_zephyr_yard_hum",
+      "abilities": [
+        "ZEPHYR_HUM"
+      ],
+      "beat": "ambient loop (spec 5 Zephyr Yard)",
+      "prompt": "A constant droning low-pitched hum of mountain wind passing over wooden vanes and carved panels in an open courtyard, steady and meditative, soft breathy air on top, seamless loop. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 6.0,
+      "loop": true,
+      "file": "sounds/air/world_zephyr_yard_hum.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 6.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
       "name": "yangchen_suffocation_release",
       "abilities": [
         "yangchen_suffocation"

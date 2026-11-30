@@ -1,0 +1,747 @@
+"""The badgermole cavern (earth spec 3 master gate): a lightless Cave-of-Two-Lovers labyrinth
+under a mountain, the domed earthen den of two adult badgermoles at its heart (trial controller
+and eight tremor pads in its floor), a carved threshold gallery of Oma-and-Shu murals, a 5x5
+spiral-stair shaft up to the surface, and a weathered Earth Kingdom shrine and arch over the
+shaft mouth. Plus three maze layouts the trial controller swaps (ruling P-8).
+
+    python3 build_scripts/earth/generate_badgermole_cavern.py
+
+Writes data/avatarbending/structures/earth/badgermole_cavern.nbt (layout A baked in) and
+badgermole_maze_{a,b,c}.nbt (33x4x33, maze positions only: never the chamber), plus the creature
+and NPC spawn markers under docs/superpowers/sdd/earth-world/.
+
+Lightless by design: there is no light source anywhere below the surface (the trial is by feel).
+The controller and the tremor pads are placeholders (chiseled stone bricks / smooth basalt) until
+the Java blocks exist; their positions are printed and asserted below.
+"""
+import json
+import os
+import random
+import sys
+from collections import deque
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from earth_nbt import (ROOT, emblem, fill, noise, put, stair, tex,  # noqa: E402
+                       write_structure, section, is_solid)
+from ek_parts import hip_roof  # noqa: E402
+
+# --- MIRRORED in com.avatarbending.core.earth.BadgermoleCavernGeometry: change both together ---
+MAZE_CELLS = 8
+CELL_PITCH = 4
+MAZE_SIZE = MAZE_CELLS * CELL_PITCH + 1           # 33
+MAZE_HEIGHT = 4
+MAZE_ORIGIN_REL = (-16, 1, -16)                   # template origin relative to the controller
+CHAMBER_HALF = 7
+CHAMBER_TOP = 17                                  # was 7: the den rises into a tall cavern
+CAVERN_MAX_X = 17                                 # dark zone ends on the smooth basalt line
+PADS = [(5, 0), (4, 4), (0, 5), (-4, 4), (-5, 0), (-4, -4), (0, -5), (4, -4)]
+MOLE_SPAWNS = [(-3, 1, 3), (3, 1, -3)]
+LAYOUTS = {'badgermole_maze_a': 11, 'badgermole_maze_b': 23, 'badgermole_maze_c': 37}
+# --------------------------------------------------------------------------------------------
+
+SKIN = 1                                          # one rock layer round the whole cavern
+CTRL = (SKIN + 16, SKIN, SKIN + 16)               # (17, 1, 17): the chamber's centre floor block
+MO = tuple(CTRL[i] + MAZE_ORIGIN_REL[i] for i in range(3))   # (1, 2, 1): maze template origin
+FLOOR_Y = CTRL[1]                                 # 1
+CENTER_CELLS = {(i, j) for i in range(2, 6) for j in range(2, 6)}
+ENTRY_CELL = (7, 3)                               # its east border wall is always open
+CH_LO, CH_HI = 16 - CHAMBER_HALF, 16 + CHAMBER_HALF   # template-local chamber interior 9..23
+
+# Threshold (dark line), carved gallery, shaft -- world coordinates.
+ENTRY_Z = (MO[2] + 13, MO[2] + 15)                # z 14..16
+THRESH_X = CTRL[0] + CAVERN_MAX_X                 # 34: smooth basalt, where the dark begins
+GAL_X0, GAL_X1 = THRESH_X + 1, THRESH_X + 15      # 35..49
+GAL_Z0, GAL_Z1 = 13, 17
+SH_X0, SH_Z0 = GAL_X1 + 1, 13                     # shaft walls 50..54 x 13..17
+SH_X1, SH_Z1 = SH_X0 + 4, SH_Z0 + 4
+SH_CX, SH_CZ = SH_X0 + 2, SH_Z0 + 2               # centre pillar (52, 15)
+RING = [(-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1)]
+SURFACE_Y = 29                                    # the surface block layer (shrine platform)
+TOP_STEP = SURFACE_Y - FLOOR_Y                    # step k sits at y = FLOOR_Y + k
+assert RING[TOP_STEP % 8] == (1, 0), 'the top step must land on the east side of the ring'
+
+AIR = 'minecraft:air'
+
+# --- palettes (each within ~40 luma, one hue family) ----------------------------------------
+ZONES = [
+    [('minecraft:stone', 5), ('minecraft:andesite', 3), ('minecraft:cobblestone', 1)],
+    [('minecraft:tuff', 6), ('minecraft:stone', 2), ('minecraft:andesite', 2)],
+    [('minecraft:deepslate', 5), ('minecraft:cobbled_deepslate', 3), ('minecraft:tuff', 2)],
+    [('minecraft:dripstone_block', 5), ('minecraft:tuff', 2), ('minecraft:granite', 1)],
+]
+CLAW = ['minecraft:cobbled_deepslate', 'minecraft:deepslate', 'minecraft:stone',
+        'minecraft:packed_mud']
+FLOOR = [
+    [('minecraft:gravel', 4), ('minecraft:andesite', 2), ('minecraft:stone', 2)],
+    [('minecraft:coarse_dirt', 4), ('minecraft:gravel', 2), ('minecraft:tuff', 2)],
+    [('minecraft:tuff', 4), ('minecraft:cobbled_deepslate', 2), ('minecraft:gravel', 2)],
+    [('minecraft:coarse_dirt', 4), ('minecraft:rooted_dirt', 2), ('minecraft:dripstone_block', 2)],
+]
+EARTH = [('minecraft:coarse_dirt', 4), ('minecraft:rooted_dirt', 3), ('minecraft:dirt', 2),
+         ('minecraft:packed_mud', 2)]
+DEN_FLOOR = [('minecraft:packed_mud', 5), ('minecraft:coarse_dirt', 3), ('minecraft:rooted_dirt', 2)]
+SHAFT = [('minecraft:stone', 4), ('minecraft:andesite', 3), ('minecraft:tuff', 2),
+         ('minecraft:cobblestone', 1)]
+WEATHERED = [('minecraft:stone_bricks', 4), ('minecraft:cracked_stone_bricks', 3),
+             ('minecraft:mossy_stone_bricks', 3), ('minecraft:cobblestone', 1),
+             ('minecraft:mossy_cobblestone', 2)]
+BOULDER = [('minecraft:andesite', 4), ('minecraft:stone', 3), ('minecraft:cobblestone', 2),
+           ('minecraft:tuff', 1)]
+
+
+def zone(x, z):
+    """Large rock patches: one of ZONES per ~6x6 area, so walls read as strata, not confetti."""
+    v = noise(x // 6, 0, z // 6, 7)
+    return 0 if v < 0.35 else 1 if v < 0.62 else 2 if v < 0.86 else 3
+
+
+def rock(x, y, z, salt=1):
+    return (tex(ZONES[zone(x, z)], x, y, z, salt), None, None)
+
+
+def drip(direction, thickness='tip'):
+    return ('minecraft:pointed_dripstone',
+            {'thickness': thickness, 'vertical_direction': direction, 'waterlogged': 'false'}, None)
+
+
+def roots():
+    return ('minecraft:hanging_roots', {'waterlogged': 'false'}, None)
+
+
+# --- the maze ------------------------------------------------------------------------------
+
+def in_grid(c):
+    return 0 <= c[0] < MAZE_CELLS and 0 <= c[1] < MAZE_CELLS
+
+
+def neighbours(c):
+    for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        n = (c[0] + di, c[1] + dj)
+        if in_grid(n) and n not in CENTER_CELLS:
+            yield n
+
+
+def carve(seed):
+    """A perfect maze: seeded depth-first carve from the entry cell (a spanning tree of the 48
+    ring cells), then two chamber doorways chosen from the cells that touch the chamber."""
+    rng = random.Random(seed)
+    cells = [(i, j) for i in range(MAZE_CELLS) for j in range(MAZE_CELLS) if (i, j) not in CENTER_CELLS]
+    open_walls, seen, stack = set(), {ENTRY_CELL}, [ENTRY_CELL]
+    while stack:
+        c = stack[-1]
+        options = [n for n in neighbours(c) if n not in seen]
+        if not options:
+            stack.pop()
+            continue
+        n = rng.choice(options)
+        open_walls.add(frozenset((c, n)))
+        seen.add(n)
+        stack.append(n)
+    assert len(seen) == len(cells) and len(open_walls) == len(cells) - 1, 'not a perfect maze'
+    ring = sorted(c for c in cells if any((c[0] + di, c[1] + dj) in CENTER_CELLS
+                                          for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1))))
+    # the two doorways sit on different sides of the chamber, so the den is never a dead end pocket
+    while True:
+        doors = rng.sample(ring, 2)
+        side = [('w' if c[0] < 2 else 'e' if c[0] > 5 else 'n' if c[1] < 2 else 's') for c in doors]
+        if side[0] != side[1]:
+            return open_walls, set(doors)
+
+
+def wall_solid(x, z, open_walls, doors):
+    on_x, on_z = x % CELL_PITCH == 0, z % CELL_PITCH == 0
+    if on_x and on_z:
+        return True
+    if not on_x and not on_z:
+        return False
+    if on_x:
+        j = z // CELL_PITCH
+        a, b = (x // CELL_PITCH - 1, j), (x // CELL_PITCH, j)
+    else:
+        i = x // CELL_PITCH
+        a, b = (i, z // CELL_PITCH - 1), (i, z // CELL_PITCH)
+    if not in_grid(a) or not in_grid(b):
+        inside = a if in_grid(a) else b
+        return not (inside == ENTRY_CELL and on_x and x == MAZE_SIZE - 1)
+    if a in CENTER_CELLS and b in CENTER_CELLS:
+        return False
+    if a in CENTER_CELLS or b in CENTER_CELLS:
+        return (b if a in CENTER_CELLS else a) not in doors
+    return frozenset((a, b)) not in open_walls
+
+
+def in_chamber_xz(x, z):
+    return CH_LO <= x <= CH_HI and CH_LO <= z <= CH_HI
+
+
+def maze_blocks(seed):
+    """Template-local: x/z 0..32, y 0..3 (= 1..4 above the controller's floor). Raw rock walls in
+    strata patches with claw scores, hanging roots and dripstone at the ceiling, the odd
+    stalagmite in a corner. Nothing here ever touches the chamber interior."""
+    open_walls, doors = carve(seed)
+    b = {}
+    solid = {(x, z): wall_solid(x, z, open_walls, doors)
+             for x in range(MAZE_SIZE) for z in range(MAZE_SIZE)}
+    for (x, z), s in solid.items():
+        if in_chamber_xz(x, z):
+            continue
+        for y in range(MAZE_HEIGHT):
+            # the world position is used for texture, so a layout is continuous with the shell
+            wx, wy, wz = x + MO[0], y + MO[1], z + MO[2]
+            b[(x, y, z)] = rock(wx, wy, wz, 1) if s else (AIR, None, None)
+    # claw scores: a double diagonal raked across some 3-long wall segments
+    for x in range(MAZE_SIZE):
+        for z in range(MAZE_SIZE):
+            if in_chamber_xz(x, z) or not solid[(x, z)]:
+                continue
+            on_x, on_z = x % 4 == 0, z % 4 == 0
+            if on_x == on_z:
+                continue
+            t = (z % 4 if on_x else x % 4) - 1          # 0..2 along the segment
+            seg = (x // 4, z // 4, on_x)
+            if noise(*seg, 31 + seed) > 0.3:
+                continue
+            flip = noise(*seg, 41 + seed) < 0.5
+            u = 2 - t if flip else t
+            mark = CLAW[zone(x + MO[0], z + MO[2])]
+            for y in (u + 1, u):
+                if 0 <= y < MAZE_HEIGHT:
+                    b[(x, y, z)] = (mark, None, None)
+    # ceiling and floor dressing inside corridor cells (cells are 3x3, walls never move into them)
+    for x in range(MAZE_SIZE):
+        for z in range(MAZE_SIZE):
+            if in_chamber_xz(x, z) or solid[(x, z)]:
+                continue
+            walls = sum(solid.get((x + dx, z + dz), True) for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if walls == 0:
+                continue
+            r = noise(x, 0, z, 53 + seed)
+            if r < 0.07:
+                b[(x, 3, z)] = roots()
+            elif r < 0.12:
+                b[(x, 3, z)] = drip('down')
+            elif r < 0.14:
+                b[(x, 3, z)] = drip('down', 'frustum')
+                b[(x, 2, z)] = drip('down')
+            elif r > 0.95 and walls >= 2:
+                b[(x, 0, z)] = drip('up')                # a stalagmite tucked into a corner
+    return b, doors
+
+
+def maze_cells_reachable(blocks):
+    """Flood the template's floor layer from the east entrance; return the chamber-edge cells hit."""
+    start = (MAZE_SIZE - 1, 0, 14)
+    seen, q = {start}, deque([start])
+    hits = set()
+    while q:
+        x, y, z = q.popleft()
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (x + dx, 0, z + dz)
+            if in_chamber_xz(n[0], n[2]):
+                hits.add(n)
+                continue
+            v = blocks.get(n)
+            if v is None or n in seen:
+                continue
+            if v[0] in (AIR, 'minecraft:pointed_dripstone') and blocks[(n[0], 1, n[2])][0] == AIR:
+                seen.add(n)
+                q.append(n)
+    return seen, hits
+
+
+# --- the full piece ------------------------------------------------------------------------
+
+def solid_box(b, x0, y0, z0, x1, y1, z1, salt=1):
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            for z in range(z0, z1 + 1):
+                b[(x, y, z)] = rock(x, y, z, salt)
+
+
+# Den profile: half-width (dy 1..6 square, the 15x15 footprint where the maze meets it) and
+# radius above, flaring outward over the rock above the maze ring (never below dy 7, so at least
+# two blocks of rock stay over every corridor) and closing to a dome at CHAMBER_TOP.
+FLARE = {7: 9.6, 8: 11.0, 9: 12.2, 10: 12.9, 11: 13.2, 12: 13.0, 13: 12.4, 14: 11.4, 15: 9.8,
+         16: 7.4, 17: 4.4}
+DEN_MAX_R = 14
+
+
+def den_hollow(dx, dy, dz):
+    if 1 <= dy <= 4:
+        return max(abs(dx), abs(dz)) <= CHAMBER_HALF
+    if 5 <= dy <= 6:     # above the corridor ceiling: corners just rounded
+        return max(abs(dx), abs(dz)) <= CHAMBER_HALF and dx * dx + dz * dz <= 92
+    if dy in FLARE:
+        r = FLARE[dy] + 1.4 * (noise(dx, dy // 2, dz, 91) - 0.5)
+        inside = max(abs(dx), abs(dz)) <= CHAMBER_HALF and dy <= 9
+        return inside or dx * dx + dz * dz <= r * r
+    return False
+
+
+def drip_column(b, x, y_top, z, length):
+    """A downward dripstone of `length` hanging below the ceiling block at y_top + 1."""
+    order = {1: ['tip'], 2: ['frustum', 'tip'], 3: ['base', 'frustum', 'tip'],
+             4: ['base', 'middle', 'frustum', 'tip'], 5: ['base', 'middle', 'middle', 'frustum', 'tip']}
+    for i, t in enumerate(order[length]):
+        b[(x, y_top - i, z)] = drip('down', t)
+
+
+def den(b):
+    """The chamber: the 15x15 footprint where the maze meets it, rising into a tall earthen
+    cavern (dome top dy CHAMBER_TOP) that flares outward above the corridor height into the rock
+    over the maze ring, leaving ledges round the walls; packed-earth floor, buttress boulders in
+    front of the edge pillars (never in a possible doorway), half-buried bones, long dripstone and
+    hanging roots. Controller and pads in the floor. No light."""
+    cx, cy, cz = CTRL
+    shell = EARTH + [('minecraft:stone', 1), ('minecraft:tuff', 1), ('minecraft:dripstone_block', 1)]
+    for dx in range(-DEN_MAX_R - 1, DEN_MAX_R + 2):
+        for dz in range(-DEN_MAX_R - 1, DEN_MAX_R + 2):
+            x, z = cx + dx, cz + dz
+            if max(abs(dx), abs(dz)) <= CHAMBER_HALF:
+                b[(x, cy, z)] = (tex(DEN_FLOOR, x, cy, z, 5), None, None)
+            for dy in range(1, CHAMBER_TOP + 3):
+                y = cy + dy
+                if den_hollow(dx, dy, dz):
+                    b[(x, y, z)] = (AIR, None, None)
+                elif dy >= 5 or max(abs(dx), abs(dz)) <= CHAMBER_HALF:
+                    if dy <= 4:
+                        continue
+                    if any(den_hollow(dx + ox, dy + oy, dz + oz) for ox, oy, oz in
+                           ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))):
+                        b[(x, y, z)] = (tex(shell, x, y, z, 6), None, None)   # earthen skin
+    # ledges: the flare's floor (dy 6 rock over the maze ring) stepped up here and there
+    for dx in range(-DEN_MAX_R, DEN_MAX_R + 1):
+        for dz in range(-DEN_MAX_R, DEN_MAX_R + 1):
+            if max(abs(dx), abs(dz)) <= CHAMBER_HALF + 1:
+                continue
+            x, z = cx + dx, cz + dz
+            if b.get((x, cy + 7, z), (None,))[0] != AIR:
+                continue
+            put(b, (x, cy + 6, z), tex([('minecraft:coarse_dirt', 3), ('minecraft:rooted_dirt', 2),
+                                         ('minecraft:moss_block', 1), ('minecraft:tuff', 2)], x, cy + 6, z, 92))
+            r = noise(dx // 2, 0, dz // 2, 93)
+            if r < 0.3 and b.get((x, cy + 8, z), (None,))[0] == AIR:
+                put(b, (x, cy + 7, z), tex(BOULDER, x, cy + 7, z, 94))           # a step up
+            elif r > 0.93:
+                b[(x, cy + 7, z)] = drip('up')                                  # ledge stalagmite
+    # floor scatter: gravel, coarse dirt and dark rubble (never on pads / controller)
+    for dx in range(-7, 8):
+        for dz in range(-7, 8):
+            x, z = cx + dx, cz + dz
+            r = noise(x, 0, z, 61)
+            if r < 0.07:
+                b[(x, cy, z)] = ('minecraft:gravel', None, None)
+            elif r < 0.10:
+                b[(x, cy, z)] = ('minecraft:coarse_dirt', None, None)
+    # ceiling dressing: hanging roots everywhere, long dripstone where the vault is high
+    for dx in range(-DEN_MAX_R, DEN_MAX_R + 1):
+        for dz in range(-DEN_MAX_R, DEN_MAX_R + 1):
+            x, z = cx + dx, cz + dz
+            tops = [dy for dy in range(1, CHAMBER_TOP + 1) if b.get((x, cy + dy, z), (None,))[0] == AIR]
+            if not tops:
+                continue
+            top = max(tops)
+            if b.get((x, cy + top + 1, z), (AIR,))[0] in (AIR, 'minecraft:pointed_dripstone'):
+                continue
+            r = noise(x, 2, z, 67)
+            if r < 0.10:
+                b[(x, cy + top, z)] = roots()
+            elif r < 0.17 and top >= 11:
+                drip_column(b, x, cy + top, z, 2 + int(noise(x, 3, z, 68) * 4))   # 2..5 long
+            elif r < 0.24 and top >= 8:
+                drip_column(b, x, cy + top, z, 1)
+    # buttress boulders in front of edge pillars (pillar lines are never doorways)
+    butt = [((0, -7), 4, 1), ((4, -7), 2, 0), ((-7, 0), 3, 1), ((7, 4), 2, 0), ((0, 7), 3, 0),
+            ((-4, 7), 2, 1), ((7, -4), 3, 1), ((-7, -4), 1, 0)]
+    for (dx, dz), h, wide in butt:
+        x, z = cx + dx, cz + dz
+        for dy in range(1, h + 1):
+            b[(x, cy + dy, z)] = (tex(BOULDER, x, cy + dy, z, 8), None, None)
+        if wide:
+            out = (0, 1 if dz < 0 else -1) if abs(dz) == 7 else (1 if dx < 0 else -1, 0)
+            b[(x + out[0], cy + 1, z + out[1])] = (tex(BOULDER, x, cy + 1, z, 9), None, None)
+        if h < 4:
+            put(b, (x, cy + h + 1, z), 'minecraft:cobbled_deepslate_slab', {'type': 'bottom', 'waterlogged': 'false'})
+    # half-buried bones: at the foot of a buttress, under coarse dirt / gravel, one face showing
+    for (dx, dz), cover in (((4, -6), 'minecraft:coarse_dirt'), ((-4, 6), 'minecraft:gravel')):
+        put(b, (cx + dx, cy + 1, cz + dz), 'minecraft:bone_block', {'axis': 'x'})
+        put(b, (cx + dx, cy + 2, cz + dz), cover)
+    # and two ribs set into ledge walls high up
+    for dx, dz in ((-10, 3), (9, -7)):
+        for dy in range(7, 12):
+            p = (cx + dx, cy + dy, cz + dz)
+            if b.get(p, (AIR,))[0] != AIR and any(
+                    b.get((p[0] + ox, p[1], p[2] + oz), (None,))[0] == AIR
+                    for ox, oz in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                put(b, p, 'minecraft:bone_block', {'axis': 'y'})
+                break
+    # controller placeholder and the tremor-pad ring
+    put(b, CTRL, 'minecraft:chiseled_stone_bricks')
+    for dx, dz in PADS:
+        put(b, (cx + dx, cy, cz + dz), 'minecraft:smooth_basalt')
+        assert b.get((cx + dx, cy + 1, cz + dz))[0] == AIR
+
+
+# Carved panels, 13 wide (x 36..48), rows y 8..2 (top first). North: Oma (left, long hair) and
+# Shu (right) reaching toward the emblem between them (cols 3..9, drawn separately). South: a
+# badgermole digging forward, snout down, and a young bender copying its stance.
+MURAL_NORTH = [
+    ".#......." + ".#.",
+    "##......." + ".#.",
+    "###......" + "###",
+    ".#......." + ".#.",
+    "###......" + ".#.",
+    "###......" + ".#.",
+    "#.#......" + "#.#",
+]
+MURAL_NORTH = [r[:3] + '.' * 7 + r[9:12] for r in MURAL_NORTH]
+MURAL_SOUTH = [
+    "........." + "." + ".#.",
+    "..#####.." + "." + "###",
+    ".#######." + "." + ".#.",
+    "#########" + "#" + ".#.",
+    "#########" + "." + "###",
+    "##.##.##." + "." + "#.#",
+    "#..#..#.." + "." + "#.#",
+]
+
+
+def coin(b, cx, cy, wz, plane='x', frame='minecraft:weathered_cut_copper', ground='minecraft:smooth_stone'):
+    """The Earth Kingdom emblem as a 7x7 carving: weathered-copper square, green circle, dark hole.
+    plane 'x': spans x/y at z = wz; plane 'z': spans z/y at x = cx (wz is then the centre z)."""
+    for u in range(-3, 4):
+        for v in range(-3, 4):
+            c = max(abs(u), abs(v))
+            if c == 3:
+                blk = frame
+            elif c == 2 and not (abs(u) == 2 and abs(v) == 2):
+                blk = 'minecraft:oxidized_cut_copper'
+            elif c == 0:
+                blk = 'minecraft:polished_deepslate'
+            else:
+                blk = ground
+            if blk is None:
+                continue
+            put(b, (cx + u, cy + v, wz) if plane == 'x' else (cx, cy + v, wz + u), blk)
+
+
+def gallery(b):
+    """Threshold and the carved gallery: the dark line (smooth basalt) at x = 34, then a 5-wide,
+    7-tall hall with Oma-and-Shu murals on both walls and the emblem between the lovers."""
+    # rock mass round it
+    for x in range(THRESH_X, SH_X0 + 1):
+        for y in range(0, 11):
+            for z in range(GAL_Z0 - 2, GAL_Z1 + 3):
+                b[(x, y, z)] = rock(x, y, z, 2)
+    # threshold: 3 wide, corridor height, smooth basalt underfoot, chiselled door posts
+    for z in range(ENTRY_Z[0], ENTRY_Z[1] + 1):
+        put(b, (THRESH_X, FLOOR_Y, z), 'minecraft:smooth_basalt')
+        for y in range(FLOOR_Y + 1, FLOOR_Y + 1 + MAZE_HEIGHT):
+            put(b, (THRESH_X, y, z), AIR)
+    for z in (ENTRY_Z[0] - 1, ENTRY_Z[1] + 1):
+        for y in range(FLOOR_Y + 1, FLOOR_Y + 1 + MAZE_HEIGHT):
+            put(b, (THRESH_X, y, z), 'minecraft:chiseled_deepslate' if y in (2, 5)
+                else 'minecraft:polished_deepslate')
+    for z in range(ENTRY_Z[0] - 1, ENTRY_Z[1] + 2):
+        put(b, (THRESH_X, FLOOR_Y + 5, z), 'minecraft:polished_basalt', {'axis': 'z'})
+        put(b, (THRESH_X, FLOOR_Y + 6, z), 'minecraft:deepslate_tiles')
+        put(b, (THRESH_X, FLOOR_Y + 7, z), 'minecraft:cracked_deepslate_tiles')
+    put(b, (THRESH_X, FLOOR_Y + 6, 15), 'minecraft:chiseled_deepslate')
+    # hall volume
+    for x in range(GAL_X0, GAL_X1 + 1):
+        for z in range(GAL_Z0, GAL_Z1 + 1):
+            fl = 'minecraft:polished_andesite' if z == 15 else tex(
+                [('minecraft:stone_bricks', 4), ('minecraft:cracked_stone_bricks', 2),
+                 ('minecraft:andesite', 2), ('minecraft:polished_andesite', 1)], x, 1, z, 11)
+            put(b, (x, FLOOR_Y, z), fl)
+            for y in range(FLOOR_Y + 1, FLOOR_Y + 8):
+                put(b, (x, y, z), AIR)
+            put(b, (x, FLOOR_Y + 8, z), tex([('minecraft:stone_bricks', 3),
+                                             ('minecraft:cracked_stone_bricks', 2)], x, 9, z, 12))
+    # ceiling ribs every 4 blocks (dark deepslate beams), on small corbels at the walls
+    for x in range(GAL_X0 + 2, GAL_X1, 4):
+        for z in range(GAL_Z0, GAL_Z1 + 1):
+            put(b, (x, FLOOR_Y + 8, z), 'minecraft:deepslate_tiles')
+    # murals: framed panels on the north (z 12) and south (z 18) walls
+    for wz, art in ((GAL_Z0 - 1, MURAL_NORTH), (GAL_Z1 + 1, MURAL_SOUTH)):
+        for x in range(GAL_X0, GAL_X1 + 1):
+            for y in range(FLOOR_Y + 1, FLOOR_Y + 8):
+                frame = x in (GAL_X0, GAL_X1)
+                if frame:
+                    corner = y in (FLOOR_Y + 1, FLOOR_Y + 7)
+                    blk = 'minecraft:chiseled_stone_bricks' if corner else tex(
+                        [('minecraft:stone_bricks', 4), ('minecraft:cracked_stone_bricks', 2),
+                         ('minecraft:mossy_stone_bricks', 1)], x, y, wz, 13)
+                else:
+                    row = art[(FLOOR_Y + 7) - y]
+                    i = x - (GAL_X0 + 1)
+                    carved = i < len(row) and row[i] == '#'
+                    blk = 'minecraft:polished_deepslate' if carved else 'minecraft:smooth_stone'
+                    if not carved and noise(x, y, wz, 14) < 0.06:
+                        blk = 'minecraft:stone'                 # a worn spot
+                put(b, (x, y, wz), blk)
+    # the emblem between the lovers (north) and above the badgermoles' heads (south: small hole)
+    coin(b, GAL_X0 + 7, FLOOR_Y + 4, GAL_Z0 - 1)
+    # worn broken spots in the frame
+    for x, y, z in ((GAL_X0, FLOOR_Y + 3, GAL_Z1 + 1), (GAL_X1, FLOOR_Y + 5, GAL_Z0 - 1)):
+        put(b, (x, y, z), 'minecraft:cobblestone')
+    # a few rubble slabs on the hall floor, against the walls
+    for x, z in ((GAL_X0 + 2, GAL_Z1), (GAL_X1 - 4, GAL_Z0), (GAL_X1 - 1, GAL_Z1)):
+        put(b, (x, FLOOR_Y + 1, z), 'minecraft:cobblestone_slab', {'type': 'bottom', 'waterlogged': 'false'})
+
+
+def shaft(b):
+    """5x5 spiral-stair shaft: 1-thick walls, a centre pillar, one step up per ring cell, from the
+    gallery floor to the surface. The top step lands on the east side, level with the platform."""
+    for x in range(SH_X0, SH_X1 + 1):
+        for z in range(SH_Z0, SH_Z1 + 1):
+            wall = x in (SH_X0, SH_X1) or z in (SH_Z0, SH_Z1)
+            for y in range(0, SURFACE_Y):
+                if y == 0 or (x, z) == (SH_CX, SH_CZ):
+                    b[(x, y, z)] = (tex(SHAFT, x, y, z, 3), None, None)
+                elif wall:
+                    blk = tex(SHAFT + ([('minecraft:mossy_cobblestone', 3)] if y > SURFACE_Y - 6 else []),
+                              x, y, z, 4)
+                    b[(x, y, z)] = (blk, None, None)
+                else:
+                    b[(x, y, z)] = (AIR, None, None)
+            if y == 0:
+                pass
+    for z in range(ENTRY_Z[0], ENTRY_Z[1] + 1):
+        for y in range(FLOOR_Y + 1, FLOOR_Y + 4):
+            b[(SH_X0, y, z)] = (AIR, None, None)
+    for x in range(SH_X0 + 1, SH_X1):
+        for z in range(SH_Z0 + 1, SH_Z1):
+            b[(x, FLOOR_Y, z)] = ('minecraft:polished_andesite', None, None)
+    dirs = {(0, 1): 'south', (0, -1): 'north', (1, 0): 'east', (-1, 0): 'west'}
+    for k in range(1, TOP_STEP + 1):
+        px, pz = RING[(k - 1) % 8]
+        cx_, cz_ = RING[k % 8]
+        facing = dirs[(cx_ - px, cz_ - pz)]       # the low half on the side you arrive from
+        x, z, y = SH_CX + cx_, SH_CZ + cz_, FLOOR_Y + k
+        stair(b, (x, y, z), 'minecraft:stone_brick_stairs' if k % 3 else 'minecraft:cobblestone_stairs',
+              facing)
+        if k >= 2:
+            b[(x, y - 1, z)] = (tex(SHAFT, x, y - 1, z, 5), None, None)   # thick spiral slab
+    return (SH_CX + RING[TOP_STEP % 8][0], FLOOR_Y + TOP_STEP, SH_CZ + RING[TOP_STEP % 8][1])
+
+
+def boulder(b, cx, cy, cz, r, salt):
+    rr = r + 0.35
+    for dx in range(-r, r + 1):
+        for dy in range(0, r + 1):
+            for dz in range(-r, r + 1):
+                d = (dx * dx + (dy * 1.3) ** 2 + dz * dz) ** 0.5
+                if d <= rr + 0.4 * (noise(cx + dx, dy, cz + dz, salt) - 0.5):
+                    pos = (cx + dx, cy + dy, cz + dz)
+                    blk = tex(BOULDER + [('minecraft:mossy_cobblestone', 2 if dy == r else 0)],
+                              *pos, salt)
+                    put(b, pos, blk)
+    put(b, (cx, cy + r + 1, cz), 'minecraft:moss_carpet')
+
+
+def surface(b):
+    """The surface marker: a weathered stone platform round the shaft mouth, a small pavilion
+    with an upturned dark-tile hip roof over it, an emblem arch to the east, boulders."""
+    S = SURFACE_Y
+    px0, px1, pz0, pz1 = SH_CX - 7, SH_CX + 9, SH_CZ - 7, SH_CZ + 7   # 45..61 x 8..22
+    for x in range(px0 - 1, px1 + 2):
+        for z in range(pz0 - 1, pz1 + 2):
+            for y in range(S + 1, S + 16):
+                b[(x, y, z)] = (AIR, None, None)
+    for x in range(px0, px1 + 1):
+        for z in range(pz0, pz1 + 1):
+            dist = max(abs(x - (SH_CX + 1)) / 8.0, abs(z - SH_CZ) / 7.0)
+            if dist > 0.8 and noise(x, S, z, 71) < (dist - 0.8) * 3:
+                continue                                   # ragged weathered edge
+            if SH_X0 < x < SH_X1 and SH_Z0 < z < SH_Z1:
+                continue                                   # the shaft mouth
+            for y in range(S - 3, S):
+                if (x, y, z) not in b:
+                    b[(x, y, z)] = rock(x, y, z, 7)
+            b[(x, S, z)] = (tex(WEATHERED, x, S, z, 72), None, None)
+            if dist > 0.55 and noise(x, S + 1, z, 73) < 0.18:
+                put(b, (x, S + 1, z), 'minecraft:moss_carpet')
+    # the shaft mouth: hole, top step, centre pillar, rim
+    for x in range(SH_X0 + 1, SH_X1):
+        for z in range(SH_Z0 + 1, SH_Z1):
+            if (x, z) != (SH_CX, SH_CZ) and not b.get((x, S, z), (AIR,))[0].endswith('_stairs'):
+                b[(x, S, z)] = (AIR, None, None)
+    put(b, (SH_CX, S, SH_CZ), 'minecraft:chiseled_stone_bricks')
+    put(b, (SH_CX, S + 1, SH_CZ), 'minecraft:mossy_stone_brick_wall')
+    put(b, (SH_CX, S + 2, SH_CZ), 'minecraft:mossy_stone_brick_wall')
+    put(b, (SH_CX, S + 3, SH_CZ), 'minecraft:stone_brick_slab', {'type': 'bottom', 'waterlogged': 'false'})
+    for x in range(SH_X0, SH_X1 + 1):
+        for z in range(SH_Z0, SH_Z1 + 1):
+            if x in (SH_X0, SH_X1) or z in (SH_Z0, SH_Z1):
+                put(b, (x, S, z), 'minecraft:polished_andesite' if (x + z) % 2 else 'minecraft:andesite')
+                if not (x == SH_X1 and SH_CZ - 1 <= z <= SH_CZ + 1):
+                    put(b, (x, S + 1, z), 'minecraft:mossy_cobblestone_wall'
+                        if noise(x, S, z, 74) < 0.5 else 'minecraft:cobblestone_wall')
+    # pavilion: four posts, beams, upturned hip roof (dark tile, the lower rank: a humble shrine)
+    for x, z in ((SH_X0 - 1, SH_Z0 - 1), (SH_X1 + 1, SH_Z0 - 1), (SH_X0 - 1, SH_Z1 + 1), (SH_X1 + 1, SH_Z1 + 1)):
+        put(b, (x, S + 1, z), 'minecraft:chiseled_stone_bricks')
+        for y in range(S + 2, S + 5):
+            put(b, (x, y, z), 'minecraft:stone_bricks' if y != S + 3 else 'minecraft:mossy_stone_bricks')
+        put(b, (x, S + 5, z), 'minecraft:chiseled_stone_bricks')
+    for x in range(SH_X0 - 1, SH_X1 + 2):
+        for z in range(SH_Z0 - 1, SH_Z1 + 2):
+            if x in (SH_X0 - 1, SH_X1 + 1) or z in (SH_Z0 - 1, SH_Z1 + 1):
+                if (x, S + 5, z) not in b or b[(x, S + 5, z)][0] == AIR:
+                    put(b, (x, S + 5, z), 'minecraft:stone_bricks')
+    hip_roof(b, SH_X0 - 1, SH_Z0 - 1, SH_X1 + 1, SH_Z1 + 1, S + 7, 'black', overhang=1,
+             finial='minecraft:mossy_stone_brick_wall')
+    # moss creeping on the roof
+    for (x, y, z), v in list(b.items()):
+        if y >= S + 6 and v[0] == 'minecraft:deepslate_tile_stairs' and noise(x, y, z, 75) < 0.08:
+            b[(x, y, z)] = ('minecraft:mossy_stone_brick_stairs', v[1], None)
+    # the emblem arch, east of the pavilion: the way in
+    ax = SH_X1 + 4
+    for z in (SH_CZ - 4, SH_CZ + 4):
+        put(b, (ax, S + 1, z), 'minecraft:chiseled_stone_bricks')
+        for y in range(S + 2, S + 11):
+            put(b, (ax, y, z), tex(WEATHERED[:3], ax, y, z, 76))
+        stair(b, (ax - 1, S + 1, z), 'minecraft:stone_brick_stairs', 'east')
+        stair(b, (ax + 1, S + 1, z), 'minecraft:stone_brick_stairs', 'west')
+    for z in range(SH_CZ - 5, SH_CZ + 6):
+        put(b, (ax, S + 11, z), 'minecraft:polished_andesite' if abs(z - SH_CZ) < 4 else 'minecraft:chiseled_stone_bricks')
+    coin(b, ax, S + 7, SH_CZ, 'z', ground=None)
+    hip_roof(b, ax, SH_CZ - 5, ax, SH_CZ + 5, S + 13, 'black', overhang=1)
+    # boulders scattered round the platform (some half on, some off it)
+    for (x, z, r, s) in ((SH_X0 - 5, SH_CZ - 5, 2, 81), (SH_X1 + 6, SH_CZ + 6, 1, 82),
+                         (SH_X0 - 4, SH_CZ + 6, 1, 83), (SH_X1 + 3, SH_CZ - 8, 2, 84),
+                         (SH_X0 - 6, SH_CZ + 1, 1, 85), (SH_X1 + 1, SH_CZ - 7, 1, 86)):
+        boulder(b, x, S + 1, z, r, s)
+
+
+def build():
+    b = {}
+    layouts = {}
+    doors = {}
+    for name, seed in LAYOUTS.items():
+        layouts[name], doors[name] = maze_blocks(seed)
+    # rock mass round the maze: skin, floor, ceiling, cover
+    for x in range(0, MAZE_SIZE + 2):
+        for z in range(0, MAZE_SIZE + 2):
+            for y in range(0, FLOOR_Y + CHAMBER_TOP + 4):
+                b[(x, y, z)] = rock(x, y, z, 1)
+    # corridor floor and ceiling textures
+    for x in range(MO[0], MO[0] + MAZE_SIZE):
+        for z in range(MO[2], MO[2] + MAZE_SIZE):
+            b[(x, FLOOR_Y, z)] = (tex(FLOOR[zone(x, z)], x, FLOOR_Y, z, 3), None, None)
+    for (x, y, z), v in layouts['badgermole_maze_a'].items():
+        b[(x + MO[0], y + MO[1], z + MO[2])] = v
+    den(b)
+    gallery(b)
+    top_step = shaft(b)
+    surface(b)
+    return b, layouts, doors, top_step
+
+
+def check(b, layouts, doors):
+    cx, cy, cz = CTRL
+    for name, blocks in layouts.items():
+        size = [max(p[i] for p in blocks) + 1 for i in range(3)]
+        assert size == [MAZE_SIZE, MAZE_HEIGHT, MAZE_SIZE], (name, size)
+        assert not any(in_chamber_xz(p[0], p[2]) for p in blocks), name
+        assert not any('lantern' in v[0] or 'torch' in v[0] or 'glow' in v[0] for v in blocks.values())
+        seen, hits = maze_cells_reachable(blocks)
+        assert hits, '%s: the chamber is not reachable from the east entrance' % name
+        free = sum(1 for p, v in blocks.items() if p[1] == 0 and v[0] == AIR)
+        assert len(seen) >= free - 2, '%s: %d of %d corridor cells reachable' % (name, len(seen), free)
+    # no light below the surface
+    for (x, y, z), v in b.items():
+        if y < SURFACE_Y:
+            assert not any(k in v[0] for k in ('lantern', 'torch', 'glow', 'lava', 'campfire',
+                                                  'candle', 'froglight', 'shroomlight', 'sea_lantern')), (x, y, z, v)
+    # the flare never opens into the maze: two solid layers (dy 5, 6) over every corridor cell
+    for x in range(MO[0], MO[0] + MAZE_SIZE):
+        for z in range(MO[2], MO[2] + MAZE_SIZE):
+            if max(abs(x - cx), abs(z - cz)) > CHAMBER_HALF:
+                for dy in (5, 6):
+                    assert is_solid(b[(x, cy + dy, z)][0]), ('flare breaks into the maze', x, cy + dy, z)
+    # no bright bone on the open floor
+    for dx in range(-7, 8):
+        for dz in range(-7, 8):
+            assert b[(cx + dx, cy, cz + dz)][0] != 'minecraft:bone_block'
+    hollow_top = max(y for (x, y, z), v in b.items() if v[0] == AIR and x <= MO[0] + MAZE_SIZE and y < SURFACE_Y)
+    assert hollow_top <= cy + CHAMBER_TOP and hollow_top < SURFACE_Y - 6, hollow_top
+    for dx, dy, dz in MOLE_SPAWNS:
+        x, y, z = cx + dx, cy + dy, cz + dz
+        assert is_solid(b[(x, y - 1, z)][0])
+        for ox in (-1, 0, 1):
+            for oz in (-1, 0, 1):
+                for oy in range(4):
+                    assert b[(x + ox, y + oy, z + oz)][0] == AIR, ('mole headroom', (x + ox, y + oy, z + oz))
+
+
+def check_walk(b, npcs):
+    # every spiral step: a stair at y = FLOOR_Y + k with two clear blocks above it
+    for k in range(1, TOP_STEP + 1):
+        x, z = SH_CX + RING[k % 8][0], SH_CZ + RING[k % 8][1]
+        assert b[(x, FLOOR_Y + k, z)][0].endswith('_stairs'), k
+        for oy in (1, 2):
+            assert b[(x, FLOOR_Y + k + oy, z)][0] == AIR, ('step headroom', k)
+    for n in npcs:
+        x, y, z = n['pos']
+        assert is_solid(b[(x, y - 1, z)][0]) and b[(x, y, z)][0] == AIR and b[(x, y + 1, z)][0] == AIR, n
+
+
+def write_spawns():
+    cx, cy, cz = CTRL
+    docs = os.path.join(ROOT, 'docs', 'superpowers', 'sdd', 'earth-world')
+    creatures = [{'species': 'badgermole', 'pos': [cx + dx, cy + dy, cz + dz], 'count': 1, 'tame': False,
+                  'note': 'resident adult in the lightless den (BadgermoleCavernGeometry.MOLE_SPAWNS[%d] = '
+                          'controller + (%d, %d, %d)); packed-earth floor, 7 high, clear 3x3 and more'
+                          % (i, dx, dy, dz)}
+                 for i, (dx, dy, dz) in enumerate(MOLE_SPAWNS)]
+    with open(os.path.join(docs, 'creature_spawns', 'badgermole_cavern.json'), 'w') as fh:
+        json.dump(creatures, fh, indent=2)
+        fh.write('\n')
+    npcs = [{'role': 'monk', 'pos': [SH_X1 + 2, SURFACE_Y + 1, SH_CZ + 2],
+             'note': 'hermit keeper of the shrine at the shaft mouth: warns that light dies below '
+                     'and the badgermoles listen through the ground'}]
+    with open(os.path.join(docs, 'npc_spawns', 'badgermole_cavern.json'), 'w') as fh:
+        json.dump(npcs, fh, indent=2)
+        fh.write('\n')
+    return creatures, npcs
+
+
+def main():
+    b, layouts, doors, top_step = build()
+    check(b, layouts, doors)
+    problems = []
+    for name, blocks in layouts.items():
+        problems += write_structure(name, blocks)
+    problems += write_structure('badgermole_cavern', b)
+    creatures, npcs = write_spawns()
+    check_walk(b, npcs)
+    cx, cy, cz = CTRL
+    print('controller (placeholder chiseled_stone_bricks) at', CTRL)
+    print('tremor pads (smooth_basalt):', [(i, (cx + dx, cy, cz + dz)) for i, (dx, dz) in enumerate(PADS)])
+    print('maze template origin in the piece:', MO, ' surface block layer y =', SURFACE_Y,
+          ' top step', top_step)
+    for name in LAYOUTS:
+        print('  %s chamber doorways (cells): %s' % (name, sorted(doors[name])))
+    print('badgermoles:', [c['pos'] for c in creatures], ' npcs:', [n['pos'] for n in npcs])
+    if os.environ.get('REVIEW'):
+        out = os.environ['REVIEW']
+        os.makedirs(out, exist_ok=True)
+        from earth_nbt import write_nbt, build_template
+        write_nbt(os.path.join(out, 'bmc_gallery.nbt'),
+                  build_template(section(b, None, THRESH_X - 1, 0, GAL_Z0 - 2, SH_X0, 11, 15)))
+        write_nbt(os.path.join(out, 'bmc_gallery_s.nbt'),
+                  build_template(section(b, None, THRESH_X - 1, 0, 15, SH_X0, 11, GAL_Z1 + 2)))
+        write_nbt(os.path.join(out, 'bmc_den.nbt'),
+                  build_template(section(b, None, 0, 0, 0, 34, FLOOR_Y + CHAMBER_TOP + 3, cz)))
+        write_nbt(os.path.join(out, 'bmc_surface.nbt'),
+                  build_template(section(b, None, SH_X0 - 9, SURFACE_Y - 4, 0, SH_X1 + 10, SURFACE_Y + 14, 34)))
+        write_nbt(os.path.join(out, 'bmc_shaft.nbt'),
+                  build_template(section(b, None, SH_X0, 0, SH_Z0, SH_X1, SURFACE_Y + 2, SH_CZ - 1)))
+    if problems:
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()

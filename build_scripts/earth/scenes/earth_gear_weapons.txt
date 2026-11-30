@@ -1,0 +1,110 @@
+# Plan 3D milestone 2: the nine Earth Kingdom melee weapons beyond the war hammer, in game.
+# Superflat: entities stand at y=-60. The player looks south (+z, yaw 0); east (+x) is screen left.
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd tp @p 0.5 -60 0.5 0 0
+
+# Three groups of armor stands in profile (yaw 90: facing west, right hand toward the camera),
+# so each weapon's full length shows. Group 1: the long weapons.
+cmd summon armor_stand 4 -60 3.5 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[90f,0f],Pose:{RightArm:[-20f,0f,0f]},HandItems:[{id:"avatarbending:earth_army_spear",Count:1b},{}]}
+cmd summon armor_stand 0.5 -60 3.5 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[90f,0f],Pose:{RightArm:[-20f,0f,0f]},HandItems:[{id:"avatarbending:earth_army_polearm",Count:1b},{}]}
+cmd summon armor_stand -3 -60 3.5 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[90f,0f],Pose:{RightArm:[-20f,0f,0f]},HandItems:[{id:"avatarbending:hammer_and_chain",Count:1b},{}]}
+# Group 2
+cmd summon armor_stand 24 -60 3.5 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[90f,0f],Pose:{RightArm:[-20f,0f,0f]},HandItems:[{id:"avatarbending:meteor_hammer",Count:1b},{}]}
+cmd summon armor_stand 20.5 -60 3.5 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[90f,0f],Pose:{RightArm:[-20f,0f,0f]},HandItems:[{id:"avatarbending:earth_army_axe",Count:1b},{}]}
+cmd summon armor_stand 17 -60 3.5 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[90f,0f],Pose:{RightArm:[-20f,0f,0f]},HandItems:[{id:"avatarbending:kama",Count:1b},{}]}
+# Group 3 (the hook swords are a pair: one in each hand)
+cmd summon armor_stand 44 -60 3.5 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[90f,0f],Pose:{RightArm:[-20f,0f,0f]},HandItems:[{id:"avatarbending:earth_kingdom_dadao",Count:1b},{}]}
+cmd summon armor_stand 40.5 -60 3.5 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[90f,0f],Pose:{RightArm:[-20f,0f,0f],LeftArm:[-20f,0f,0f]},HandItems:[{id:"avatarbending:hook_sword",Count:1b},{id:"avatarbending:hook_sword",Count:1b}]}
+cmd summon armor_stand 37 -60 3.5 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[90f,0f],Pose:{RightArm:[-20f,0f,0f]},HandItems:[{id:"avatarbending:kyoshi_katana",Count:1b},{}]}
+
+# Item frames with the nine icons, 3 x 3, on a stone wall.
+cmd fill 79 -60 5 81 -58 5 minecraft:stone
+cmd summon item_frame 81 -58 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:earth_army_spear",Count:1b}}
+cmd summon item_frame 80 -58 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:earth_army_polearm",Count:1b}}
+cmd summon item_frame 79 -58 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:hammer_and_chain",Count:1b}}
+cmd summon item_frame 81 -59 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:meteor_hammer",Count:1b}}
+cmd summon item_frame 80 -59 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:earth_army_axe",Count:1b}}
+cmd summon item_frame 79 -59 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:kama",Count:1b}}
+cmd summon item_frame 81 -60 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:earth_kingdom_dadao",Count:1b}}
+cmd summon item_frame 80 -60 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:hook_sword",Count:1b}}
+cmd summon item_frame 79 -60 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:kyoshi_katana",Count:1b}}
+
+cmd clear @p
+cmd item replace entity @p hotbar.0 with avatarbending:earth_army_spear
+cmd item replace entity @p hotbar.1 with avatarbending:earth_army_polearm
+cmd item replace entity @p hotbar.2 with avatarbending:hammer_and_chain
+cmd item replace entity @p hotbar.3 with avatarbending:meteor_hammer
+cmd item replace entity @p hotbar.4 with avatarbending:earth_army_axe
+cmd item replace entity @p hotbar.5 with avatarbending:kama
+cmd item replace entity @p hotbar.6 with avatarbending:earth_kingdom_dadao
+cmd item replace entity @p hotbar.7 with avatarbending:hook_sword
+cmd item replace entity @p hotbar.8 with avatarbending:kyoshi_katana
+slot 0
+wait 20
+camera first
+fov 70
+
+hidegui true
+cmd tp @p 1.1 -60 -2.0 0 0
+wait 20
+shot profile_spear_polearm_chain
+cmd tp @p 21.1 -60 -2.0 0 0
+wait 20
+shot profile_meteor_axe_kama
+cmd tp @p 41.1 -60 -2.0 0 0
+wait 20
+shot profile_dadao_hooks_katana
+cmd tp @p 80.5 -59 1.4 0 0
+wait 20
+shot item_frames
+
+# First person, every weapon, hotbar visible.
+hidegui false
+cmd tp @p 100.5 -60 0.5 0 0
+wait 40
+shot fp_spear
+slot 1
+wait 40
+shot fp_polearm
+slot 2
+wait 40
+shot fp_hammer_and_chain
+slot 3
+wait 40
+shot fp_meteor_hammer
+slot 4
+wait 40
+shot fp_axe
+slot 5
+wait 40
+shot fp_kama
+slot 6
+wait 40
+shot fp_dadao
+slot 7
+cmd item replace entity @p weapon.offhand with avatarbending:hook_sword
+wait 40
+shot fp_hook_swords_pair
+slot 8
+cmd item replace entity @p weapon.offhand with air
+wait 40
+shot fp_katana
+
+# Third person: the polearm, the paired hook swords.
+hidegui true
+slot 1
+cmd tp @p 100.5 -60 0.5 90 5
+camera third_front
+wait 20
+shot tp_front_polearm
+slot 7
+cmd item replace entity @p weapon.offhand with avatarbending:hook_sword
+wait 20
+shot tp_front_hook_swords
+camera third_back
+wait 20
+shot tp_back_hook_swords
+quit
