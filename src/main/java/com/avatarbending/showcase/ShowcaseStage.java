@@ -106,6 +106,7 @@ public final class ShowcaseStage {
         spawnDummies(level, y0);
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
+        if (WaterScenes.owns(take.profile())) return WaterScenes.apply(player, take, placement); // water lane
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         return placement;
@@ -115,6 +116,7 @@ public final class ShowcaseStage {
     public static void finish(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         int y0 = floorY(level);
+        WaterScenes.cleanup(level); // water lane: restores the footprint of the last template
         clearEntities(level, y0);
         buildArena(level, y0);
     }
