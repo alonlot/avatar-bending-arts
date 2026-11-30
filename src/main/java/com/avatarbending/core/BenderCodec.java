@@ -20,6 +20,8 @@ public final class BenderCodec {
     public static final String CHI_MAX   = "chiMax";
     public static final String COOLDOWNS = "cooldowns";
     public static final String BLUE_FIRE = "blueFire";
+    /** NPC/Avatar lane: the Avatar's data, written only when it differs from the default. */
+    public static final String AVATAR    = "avatar";
 
     private BenderCodec() {}
 
@@ -33,6 +35,7 @@ public final class BenderCodec {
         out.put(CHI_MAX, state.chi().getMax());
         out.put(COOLDOWNS, state.cooldowns().snapshot());
         out.put(BLUE_FIRE, state.isBlueFireEnabled());
+        if (!state.avatar().isDefault()) out.put(AVATAR, state.avatar().write());
         return out;
     }
 
@@ -44,6 +47,8 @@ public final class BenderCodec {
 
         // Old saves have no such key: absent (or not a Boolean) loads as false, i.e. orange fire.
         state.setBlueFireEnabled(in.get(BLUE_FIRE) instanceof Boolean b && b);
+        // Old saves have no avatar key: not the Avatar.
+        if (in.get(AVATAR) instanceof Map<?, ?> av) state.avatar().read((Map<String, Object>) av);
 
         Object learned = in.get(LEARNED);
         if (learned instanceof List<?> list) {
