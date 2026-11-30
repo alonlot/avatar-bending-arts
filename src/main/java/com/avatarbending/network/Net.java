@@ -82,6 +82,14 @@ public final class Net {
         CHANNEL.registerMessage(id++, CCancelChargePacket.class,
                 CCancelChargePacket::encode, CCancelChargePacket::decode, CCancelChargePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        // Plan 4A (air) - appended block, keep contiguous for merges. Pinned PLAY_TO_CLIENT:
+        // the handler reaches client-only classes (see SSyncBenderPacket).
+        CHANNEL.registerMessage(id++, com.avatarbending.network.air.SSyncAirPacket.class,
+                com.avatarbending.network.air.SSyncAirPacket::encode,
+                com.avatarbending.network.air.SSyncAirPacket::decode,
+                com.avatarbending.network.air.SSyncAirPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {

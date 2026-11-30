@@ -1,0 +1,248 @@
+package com.avatarbending.core.air;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.core.BenderData;
+import com.avatarbending.core.Element;
+import com.avatarbending.registry.AirItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.Npc;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Spiritual awareness in the world (Air spec line 97, §8 "Vegetarianism" and "The pacifism
+ * constraint"). Reads the world, calls {@link AttachmentModel}. Never cancels anything.
+ */
+@Mod.EventBusSubscriber(modid = AvatarBending.MODID)
+public final class SpiritualAwarenessHandler {
+    public static final int STORED_SCAN_INTERVAL_TICKS = 100;
+    public static final int SCAN_RADIUS = 8;
+    public static final int SCAN_HEIGHT = 4;
+    public static final int MAX_CONTAINERS = 64;
+    public static final int MAX_SLOTS_PER_CONTAINER = 54;
+    /** CONSTANT: balance, not canon (Air spec line 391, the Air Nomad necklace). */
+    public static final float NECKLACE_RESISTANCE = 0.15f;
+    public static final String GIFTED_TAG = "avatarbending_gifted";
+    public static final String TOSSER_UUID_KEY = "avatarbending:tosser";
+    public static final String TOSSER_ELEMENT_KEY = "avatarbending:tosser_element";
+
+    private SpiritualAwarenessHandler() {}
+
+    // ------------------------------------------------------------------ counting
+
+    public static int valuableUnits(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        if (stack.is(AirTags.VALUABLES_DENSE)) return stack.getCount() * 9;
+        if (stack.is(AirTags.VALUABLES)) return stack.getCount();
+        return 0;
+    }
+
+    public static int carriedUnits(Player player) {
+        Inventory inv = player.getInventory();
+        return sum(inv.items) + sum(inv.armor) + sum(inv.offhand);
+    }
+
+    private static int sum(List<ItemStack> stacks) {
+        int total = 0;
+        for (ItemStack s : stacks) total += valuableUnits(s);
+        return total;
+    }
+
+    /** Ender chest + containers near the player. Bounded; callers throttle it. */
+    public static int storedUnits(Player player) {
+        int total = 0;
+        Container ender = player.getEnderChestInventory();
+        for (int i = 0; i < ender.getContainerSize(); i++) total += valuableUnits(ender.getItem(i));
+
+        Level level = player.level();
+        BlockPos c = player.blockPosition();
+        int scanned = 0;
+        for (int cx = (c.getX() - SCAN_RADIUS) >> 4; cx <= (c.getX() + SCAN_RADIUS) >> 4; cx++) {
+            for (int cz = (c.getZ() - SCAN_RADIUS) >> 4; cz <= (c.getZ() + SCAN_RADIUS) >> 4; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                for (Map.Entry<BlockPos, BlockEntity> e : level.getChunk(cx, cz).getBlockEntities().entrySet()) {
+                    BlockPos pos = e.getKey();
+                    if (Math.abs(pos.getX() - c.getX()) > SCAN_RADIUS
+                            || Math.abs(pos.getZ() - c.getZ()) > SCAN_RADIUS
+                            || Math.abs(pos.getY() - c.getY()) > SCAN_HEIGHT) continue;
+                    if (!(e.getValue() instanceof Container container)) continue;
+                    if (++scanned > MAX_CONTAINERS) return total;
+                    int slots = Math.min(container.getContainerSize(), MAX_SLOTS_PER_CONTAINER);
+                    for (int i = 0; i < slots; i++) total += valuableUnits(container.getItem(i));
+                }
+            }
+        }
+        return total;
+    }
+
+    public static boolean carriesNecklace(Player player) {
+        Inventory inv = player.getInventory();
+        for (List<ItemStack> part : List.of(inv.items, inv.armor, inv.offhand)) {
+            for (ItemStack s : part) if (s.is(AirItems.AIR_NOMAD_NECKLACE.get())) return true;
+        }
+        return false;
+    }
+
+    public static float resistance(Player player) {
+        float r = AirClothingHandler.bonusFor(player).attachmentResistance();
+        if (carriesNecklace(player)) r += NECKLACE_RESISTANCE;
+        return AttachmentModel.clampResistance(r);
+    }
+
+    // ------------------------------------------------------------------ the clock
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        if (!AirBenders.isAirBender(player)) return;
+        AirData.of(player).ifPresent(data -> {
+            long now = player.level().getGameTime();
+            data.meditation().tick(player.isShiftKeyDown(), player.getX(), player.getZ(),
+                    now - data.lastAttackGameTime() < MeditationTracker.ATTACK_GRACE_TICKS);
+            if (player.tickCount % STORED_SCAN_INTERVAL_TICKS == 0) {
+                data.setCachedStoredUnits(storedUnits(player));
+            }
+            if (player.tickCount % 20 == 0) secondTick(player, data);
+        });
+    }
+
+    /**
+     * One second of Spiritual awareness. Public so GameTests drive the exact production step.
+     * This is the ONLY driver of {@link AttachmentModel#tickSecond}, which is the only thing that
+     * advances {@code AirState.secondsSinceLastKill}.
+     */
+    public static void secondTick(ServerPlayer player, AirData data) {
+        AirState s = data.state();
+        boolean barred = s.isTempleBarred();
+        AttachmentModel.tickSecond(s, carriedUnits(player), data.cachedStoredUnits(),
+                data.meditation().isMeditating(), resistance(player));
+        if (barred != s.isTempleBarred()) AirCapability.sync(player);
+    }
+
+    @SubscribeEvent
+    public static void onAttackEntity(AttackEntityEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            AirData.of(player).ifPresent(d -> d.setLastAttackGameTime(player.level().getGameTime()));
+        }
+    }
+
+    // ------------------------------------------------------------------ kills
+
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer killer)) return;
+        if (killer == event.getEntity() || !AirBenders.isAirBender(killer)) return;
+        recordKill(killer, event.getEntity());
+    }
+
+    public static void recordKill(ServerPlayer killer, LivingEntity victim) {
+        AirData.of(killer).ifPresent(d -> {
+            boolean barred = d.state().isTempleBarred();
+            AttachmentModel.onKill(d.state(), kindOf(victim));
+            if (barred != d.state().isTempleBarred()) AirCapability.sync(killer);
+        });
+    }
+
+    public static AttachmentModel.KillKind kindOf(LivingEntity victim) {
+        if (victim instanceof Player || victim instanceof Npc) return AttachmentModel.KillKind.PERSON;
+        if (victim instanceof Enemy) return AttachmentModel.KillKind.MONSTER;
+        return AttachmentModel.KillKind.ANIMAL;
+    }
+
+    // ------------------------------------------------------------------ meat
+
+    @SubscribeEvent
+    public static void onFinishEating(LivingEntityUseItemEvent.Finish event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !AirBenders.isAirBender(player)) return;
+        ItemStack eaten = event.getItem();
+        if (!AirTags.isMeat(eaten)) return;
+        FoodProperties food = eaten.getItem().getFoodProperties();
+        // Finish fires after the food was applied (see task text), so undo it to get "before".
+        int before = player.getFoodData().getFoodLevel() - (food == null ? 0 : food.getNutrition());
+        applyMeat(player, eaten, Math.max(0, before));
+    }
+
+    public static boolean applyMeat(ServerPlayer player, ItemStack eaten, int foodLevelBefore) {
+        if (!AirTags.isMeat(eaten)) return false;
+        boolean gifted = eaten.hasTag() && eaten.getTag().getBoolean(GIFTED_TAG);
+        float res = resistance(player);
+        return AirData.of(player)
+                .map(d -> AttachmentModel.onAteMeat(d.state(), foodLevelBefore, gifted, res))
+                .orElse(false);
+    }
+
+    // ------------------------------------------------------------------ gifts
+
+    @SubscribeEvent
+    public static void onToss(ItemTossEvent event) {
+        CompoundTag data = event.getEntity().getPersistentData();
+        Player tosser = event.getPlayer();
+        data.putUUID(TOSSER_UUID_KEY, tosser.getUUID());
+        String element = BenderData.of(tosser).resolve()
+                .map(d -> d.state().getElement()).orElse(Element.NONE).getSerializedName();
+        data.putString(TOSSER_ELEMENT_KEY, element);
+    }
+
+    /** Before pickup: meat tossed by someone else of another nation becomes "gifted". */
+    @SubscribeEvent
+    public static void onTouchItem(EntityItemPickupEvent event) {
+        ItemEntity item = event.getItem();
+        CompoundTag data = item.getPersistentData();
+        if (!data.hasUUID(TOSSER_UUID_KEY)) return;
+        if (data.getUUID(TOSSER_UUID_KEY).equals(event.getEntity().getUUID())) return;
+        markGiftedFood(item.getItem(), data.getString(TOSSER_ELEMENT_KEY));
+    }
+
+    /** After a real pickup by someone else: credit the airbender who gave it away. */
+    @SubscribeEvent
+    public static void onPickedUp(PlayerEvent.ItemPickupEvent event) {
+        CompoundTag data = event.getOriginalEntity().getPersistentData();
+        if (!data.hasUUID(TOSSER_UUID_KEY)) return;
+        UUID tosserId = data.getUUID(TOSSER_UUID_KEY);
+        if (tosserId.equals(event.getEntity().getUUID())) return;
+        if (!(event.getEntity().level() instanceof ServerLevel level)) return;
+        ServerPlayer tosser = level.getServer().getPlayerList().getPlayer(tosserId);
+        if (tosser != null) creditGift(tosser, event.getStack());
+    }
+
+    public static void markGiftedFood(ItemStack stack, String tosserElement) {
+        if (AirTags.isMeat(stack) && !Element.AIR.getSerializedName().equals(tosserElement)) {
+            stack.getOrCreateTag().putBoolean(GIFTED_TAG, true);
+        }
+    }
+
+    public static void creditGift(ServerPlayer tosser, ItemStack given) {
+        if (!AirBenders.isAirBender(tosser)) return;
+        int units = valuableUnits(given);
+        if (units <= 0) return;
+        AirData.of(tosser).ifPresent(d -> {
+            boolean barred = d.state().isTempleBarred();
+            AttachmentModel.onGave(d.state(), units);
+            if (barred != d.state().isTempleBarred()) AirCapability.sync(tosser);
+        });
+    }
+}
