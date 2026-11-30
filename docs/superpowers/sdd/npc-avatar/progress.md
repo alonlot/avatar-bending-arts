@@ -94,7 +94,9 @@ GameTests 672 / 672 (dev c6921f5 merged).
   (earth lane); passed on the rerun. Not this lane's code.
 - F-9: Known flake seen once (1 of 2 runs): `WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon`
   flips a shared ForgeConfigSpec value; it passed on the rerun. Not this lane's code.
-- F-8: LANE_RULES (merged from dev) now says NPC voice cues go INTO each element's sound catalog,
+- F-8 (closed by coordinator ruling 19:50): voice barks stay in this lane's NpcBarks catalog with its
+  own TTS manifest; lane-fire's kiai shouts stay in fire's catalog; never generate a line twice.
+  Old note: LANE_RULES said NPC voice cues go INTO each element's sound catalog,
   not a second catalog. `NpcBarks` currently registers its own events (no audio exists yet). When
   the Fish Audio key works: register each nation's bark events in that element's catalog
   (fire: `FireSounds`; others after their ability lane's catalog lands) and keep `NpcBarks` only as
