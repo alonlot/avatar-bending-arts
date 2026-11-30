@@ -17,6 +17,8 @@ public final class TrialAttempt {
     public static final double BAGUA_INNER = 2.0;
     public static final double BAGUA_OUTER = 6.0;
     private static final double TWO_PI = Math.PI * 2.0;
+    /** Laps are counted with this tolerance (fraction of a lap) so float rounding never eats one. */
+    static final double LAP_EPSILON = 1e-6;
 
     private final TrialKind kind;
     private final int level;
@@ -100,7 +102,8 @@ public final class TrialAttempt {
             baguaAccum += d;
         }
         lastAngle = angle;
-        progress = (int) Math.floor(Math.abs(baguaAccum) / TWO_PI);
+        // A lap walked exactly is a lap: summed angle steps land a hair under k * 2pi in floating point.
+        progress = (int) Math.floor(Math.abs(baguaAccum) / TWO_PI + LAP_EPSILON);
         return progress >= params.required() ? end(Outcome.PASSED) : outcome;
     }
 

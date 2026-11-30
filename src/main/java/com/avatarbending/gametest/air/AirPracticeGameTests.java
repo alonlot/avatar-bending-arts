@@ -73,13 +73,21 @@ public class AirPracticeGameTests {
         h.setBlock(CENTRE, AirBlocks.BAGUA_CENTRE.get());
         ServerPlayer walker = AirTestKit.airbender(h, 8.5, 1, 6.5, MasteryTier.NOVICE);
         AirTestKit.use(h, CENTRE, walker);
+        h.assertTrue(AirTrialTracker.active(walker).isPresent(),
+                "using the centre stone starts a Bagua attempt (last outcome " + AirTrialTracker.lastOutcome(walker).orElse(null) + ")");
+        int steps = 0;
         for (int i = 0; i <= 48 && AirTrialTracker.active(walker).isPresent(); i++) {
             double a = i * Math.PI / 8;
             var abs = h.absoluteVec(new Vec3(8.5 + 4 * Math.cos(a), 1, 6.5 + 4 * Math.sin(a)));
             walker.moveTo(abs.x, abs.y, abs.z, 0f, 0f);
             AirTrialTracker.tick(walker);
+            steps++;
         }
-        h.assertTrue(AirTrialTracker.lastOutcome(walker).orElse(null) == Outcome.PASSED, "three laps pass level 1");
+        var rel = h.relativeVec(walker.position());
+        h.assertTrue(AirTrialTracker.lastOutcome(walker).orElse(null) == Outcome.PASSED,
+                "three laps pass level 1 (got " + AirTrialTracker.lastOutcome(walker).orElse(null) + " after " + steps
+                        + " steps; still active " + AirTrialTracker.active(walker).map(t -> "level " + t.level()
+                        + " progress " + t.progress() + " outcome " + t.outcome()).orElse("no") + "; walker at " + rel + ")");
 
         ServerPlayer stray = AirTestKit.airbender(h, 8.5, 1, 6.5, MasteryTier.NOVICE);
         AirTestKit.use(h, CENTRE, stray);

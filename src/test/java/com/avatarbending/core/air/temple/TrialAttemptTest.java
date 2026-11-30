@@ -104,4 +104,21 @@ class TrialAttemptTest {
         assertEquals(RUNNING, a.circle(9, 0));
         assertEquals(RUNNING, a.ignited());
     }
+
+    @org.junit.jupiter.api.Test
+    void exactlyThreeLapsWalkedInWorldCoordinatesPass() {
+        // Regression: 48 steps of pi/8 round a hair under 6pi in floating point (seen in the
+        // GameTest world at x 144.5, z 638.5); a lap walked exactly must still count.
+        double cx = 144.5, cz = 638.5;
+        for (double ox : new double[] {0.5, 144.5, 30000.5, -2_000_000.5}) {
+            TrialAttempt a = new TrialAttempt(TrialKind.BAGUA_CIRCLE, 0, 0);
+            TrialAttempt.Outcome o = RUNNING;
+            for (int i = 0; i <= 48 && o == RUNNING; i++) {
+                double ang = i * Math.PI / 8;
+                double x = ox + cx + 4 * Math.cos(ang), z = ox + cz + 4 * Math.sin(ang);
+                o = a.circle(Math.hypot(x - ox - cx, z - ox - cz), Math.atan2(z - ox - cz, x - ox - cx));
+            }
+            assertEquals(PASSED, o, "three exact laps pass (offset " + ox + ")");
+        }
+    }
 }
