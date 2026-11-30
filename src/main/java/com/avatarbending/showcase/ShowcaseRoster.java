@@ -41,10 +41,20 @@ public final class ShowcaseRoster {
     /** A wall right ahead under a stone ceiling, caster looking up: magnetization walks up it and onto the ceiling. */
     public static final String PROFILE_WALL_AND_CEILING = "wall_and_ceiling";
 
+    /** A wall between the caster and the dummies, a sheep behind it and a hollow under the floor (earth #12). */
+    public static final String PROFILE_SEISMIC_WALL = "seismic_wall";
+    /** A hollow under the floor right beneath the caster (earth #12 cavity probe). */
+    public static final String PROFILE_SEISMIC_HOLLOW = "seismic_hollow";
+    /** The plain stage with the caster on bendable stone (earth #12 truth-seeing reads dummy 1). */
+    public static final String PROFILE_SEISMIC_PLAIN = "seismic_plain";
+
     private static final Map<String, String> PROFILES = Map.of(
             "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
             "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
-            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING);
+            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
+            "avatarbending:seismic_sense", PROFILE_SEISMIC_WALL,
+            "avatarbending:seismic_sense_truth_seeing", PROFILE_SEISMIC_PLAIN,
+            "avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW);
 
     private ShowcaseRoster() {}
 
