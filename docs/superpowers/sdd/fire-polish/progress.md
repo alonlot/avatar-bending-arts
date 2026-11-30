@@ -72,7 +72,7 @@ from the rear 3/4 camera, and the redirect stance moves only the head and torso 
 held, as the test requires (the recording ends before the 2.5 s recovery). Lesson sent to all
 sub-agents: values that look right in render_clips.py read as about half as strong in game.
 
-### All 13 families, recorded in game (2026-11-30 19:10-19:35; evidence/fire/<family>_<take>.jpg)
+### All 13 families, recorded in game (2026-11-30 19:10-19:26; evidence/fire/<family>_<take>.jpg)
 Before (old clips, all 37 takes recorded on origin/recorder, sheets kept in the session scratchpad):
 small arm-only gestures, legs nearly still, head never moving; nothing read as a stance at a glance.
 After (generated clips, pass 2 sizes), caster close-up sheets, my judgement per family:
