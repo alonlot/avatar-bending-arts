@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "avatarbending:block/carved_ice_wave"
+    },
+    "facing=east": {
+      "model": "avatarbending:block/carved_ice_wave",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "avatarbending:block/carved_ice_wave",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "avatarbending:block/carved_ice_wave",
+      "y": 270
+    }
+  }
+}
