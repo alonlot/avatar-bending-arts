@@ -1349,16 +1349,8 @@
     "subtitle": "subtitles.avatarbending.water.item.water_skin_fill",
     "sounds": [
       {
-        "name": "minecraft:item.bottle.fill",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:item.bucket.fill",
-        "volume": 0.6,
-        "pitch": 1.2,
-        "type": "event"
+        "name": "avatarbending:water/item/water_skin_fill",
+        "stream": false
       }
     ]
   },
@@ -1366,16 +1358,8 @@
     "subtitle": "subtitles.avatarbending.water.item.spring_draw",
     "sounds": [
       {
-        "name": "minecraft:item.bottle.fill",
-        "volume": 1.0,
-        "pitch": 1.2,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.amethyst_block.chime",
-        "volume": 0.6,
-        "pitch": 1.6,
-        "type": "event"
+        "name": "avatarbending:water/item/spring_draw",
+        "stream": false
       }
     ]
   },
@@ -1383,16 +1367,8 @@
     "subtitle": "subtitles.avatarbending.water.item.vial_revive",
     "sounds": [
       {
-        "name": "minecraft:item.totem.use",
-        "volume": 0.7,
-        "pitch": 1.3,
-        "type": "event"
-      },
-      {
-        "name": "avatarbending:water.healing",
-        "volume": 1.0,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/item/vial_revive",
+        "stream": false
       }
     ]
   },
@@ -1400,16 +1376,8 @@
     "subtitle": "subtitles.avatarbending.water.item.battle_club_disarm",
     "sounds": [
       {
-        "name": "minecraft:entity.player.attack.knockback",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.bone_block.hit",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "type": "event"
+        "name": "avatarbending:water/item/battle_club_disarm",
+        "stream": false
       }
     ]
   },
@@ -1417,10 +1385,8 @@
     "subtitle": "subtitles.avatarbending.water.item.jaw_blade_sense",
     "sounds": [
       {
-        "name": "minecraft:block.sculk_sensor.clicking",
-        "volume": 0.8,
-        "pitch": 0.9,
-        "type": "event"
+        "name": "avatarbending:water/item/jaw_blade_sense",
+        "stream": false
       }
     ]
   },
@@ -1428,10 +1394,8 @@
     "subtitle": "subtitles.avatarbending.water.item.boomerang_throw",
     "sounds": [
       {
-        "name": "minecraft:item.trident.throw",
-        "volume": 0.8,
-        "pitch": 1.4,
-        "type": "event"
+        "name": "avatarbending:water/item/boomerang_throw",
+        "stream": false
       }
     ]
   },
@@ -1439,10 +1403,8 @@
     "subtitle": "subtitles.avatarbending.water.item.boomerang_catch",
     "sounds": [
       {
-        "name": "minecraft:item.trident.return",
-        "volume": 0.8,
-        "pitch": 1.5,
-        "type": "event"
+        "name": "avatarbending:water/item/boomerang_catch",
+        "stream": false
       }
     ]
   },
@@ -1450,10 +1412,8 @@
     "subtitle": "subtitles.avatarbending.water.item.flower_star_throw",
     "sounds": [
       {
-        "name": "minecraft:entity.snowball.throw",
-        "volume": 1.0,
-        "pitch": 1.3,
-        "type": "event"
+        "name": "avatarbending:water/item/flower_star_throw",
+        "stream": false
       }
     ]
   },
@@ -1461,16 +1421,8 @@
     "subtitle": "subtitles.avatarbending.water.item.flower_star_shatter",
     "sounds": [
       {
-        "name": "minecraft:block.glass.break",
-        "volume": 0.6,
-        "pitch": 1.8,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.azalea_leaves.break",
-        "volume": 0.8,
-        "pitch": 1.4,
-        "type": "event"
+        "name": "avatarbending:water/item/flower_star_shatter",
+        "stream": false
       }
     ]
   },
@@ -1478,10 +1430,8 @@
     "subtitle": "subtitles.avatarbending.water.item.tangle_mine_arm",
     "sounds": [
       {
-        "name": "minecraft:block.bamboo.place",
-        "volume": 1.0,
-        "pitch": 0.9,
-        "type": "event"
+        "name": "avatarbending:water/item/tangle_mine_arm",
+        "stream": false
       }
     ]
   },
@@ -1489,16 +1439,8 @@
     "subtitle": "subtitles.avatarbending.water.item.tangle_mine_burst",
     "sounds": [
       {
-        "name": "minecraft:entity.generic.explode",
-        "volume": 0.6,
-        "pitch": 1.4,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity.puffer_fish.blow_out",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "type": "event"
+        "name": "avatarbending:water/item/tangle_mine_burst",
+        "stream": false
       }
     ]
   },
@@ -1506,16 +1448,8 @@
     "subtitle": "subtitles.avatarbending.water.item.pump_spray",
     "sounds": [
       {
-        "name": "minecraft:block.fire.extinguish",
-        "volume": 1.0,
-        "pitch": 1.2,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity.generic.splash",
-        "volume": 0.8,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/item/pump_spray",
+        "stream": false
       }
     ]
   },
@@ -1523,16 +1457,8 @@
     "subtitle": "subtitles.avatarbending.water.item.wolf_shield_thrust",
     "sounds": [
       {
-        "name": "minecraft:entity.player.attack.strong",
-        "volume": 1.0,
-        "pitch": 1.1,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:item.trident.hit",
-        "volume": 0.8,
-        "pitch": 1.2,
-        "type": "event"
+        "name": "avatarbending:water/item/wolf_shield_thrust",
+        "stream": false
       }
     ]
   },
@@ -1540,10 +1466,8 @@
     "subtitle": "subtitles.avatarbending.water.item.betrothal_carve",
     "sounds": [
       {
-        "name": "minecraft:item.axe.scrape",
-        "volume": 0.8,
-        "pitch": 1.6,
-        "type": "event"
+        "name": "avatarbending:water/item/betrothal_carve",
+        "stream": false
       }
     ]
   },
@@ -1551,16 +1475,8 @@
     "subtitle": "subtitles.avatarbending.water.item.betrothal_bond",
     "sounds": [
       {
-        "name": "minecraft:block.amethyst_block.chime",
-        "volume": 1.0,
-        "pitch": 0.9,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity.player.levelup",
-        "volume": 0.5,
-        "pitch": 1.3,
-        "type": "event"
+        "name": "avatarbending:water/item/betrothal_bond",
+        "stream": false
       }
     ]
   },
@@ -1568,10 +1484,8 @@
     "subtitle": "subtitles.avatarbending.water.item.betrothal_partner_fell",
     "sounds": [
       {
-        "name": "minecraft:entity.wolf.howl",
-        "volume": 0.6,
-        "pitch": 0.9,
-        "type": "event"
+        "name": "avatarbending:water/item/betrothal_partner_fell",
+        "stream": false
       }
     ]
   },
@@ -1579,10 +1493,8 @@
     "subtitle": "subtitles.avatarbending.water.item.skiff_paddle",
     "sounds": [
       {
-        "name": "minecraft:entity.boat.paddle_water",
-        "volume": 1.0,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/item/skiff_paddle",
+        "stream": false
       }
     ]
   },
@@ -1590,16 +1502,8 @@
     "subtitle": "subtitles.avatarbending.water.ice_dodging.start",
     "sounds": [
       {
-        "name": "minecraft:entity.boat.paddle_water",
-        "volume": 1.0,
-        "pitch": 0.7,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:block.note_block.didgeridoo",
-        "volume": 0.8,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/ice_dodging/start",
+        "stream": false
       }
     ]
   },
@@ -1607,10 +1511,8 @@
     "subtitle": "subtitles.avatarbending.water.ice_dodging.collision",
     "sounds": [
       {
-        "name": "minecraft:block.glass.hit",
-        "volume": 1.0,
-        "pitch": 0.6,
-        "type": "event"
+        "name": "avatarbending:water/ice_dodging/collision",
+        "stream": false
       }
     ]
   },
@@ -1618,10 +1520,8 @@
     "subtitle": "subtitles.avatarbending.water.ice_dodging.finish",
     "sounds": [
       {
-        "name": "minecraft:ui.toast.challenge_complete",
-        "volume": 0.8,
-        "pitch": 1.0,
-        "type": "event"
+        "name": "avatarbending:water/ice_dodging/finish",
+        "stream": false
       }
     ]
   },
@@ -1629,16 +1529,8 @@
     "subtitle": "subtitles.avatarbending.water.ice_dodging.mark",
     "sounds": [
       {
-        "name": "minecraft:item.brush.brushing.generic",
-        "volume": 1.0,
-        "pitch": 1.2,
-        "type": "event"
-      },
-      {
-        "name": "minecraft:entity.player.levelup",
-        "volume": 0.6,
-        "pitch": 0.8,
-        "type": "event"
+        "name": "avatarbending:water/ice_dodging/mark",
+        "stream": false
       }
     ]
   }

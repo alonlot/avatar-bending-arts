@@ -234,6 +234,15 @@ ITEMS = OrderedDict([
 ])
 
 
+def generated_file(cue):
+    """Shared layout rule: cue water.a.b is generated to sounds/water/a/b.ogg (sound name
+    avatarbending:water/a/b). Returns that sound name when the OGG exists, else None."""
+    rel = cue.split(".")
+    if os.path.isfile(os.path.join(ASSETS, "sounds", *rel) + ".ogg"):
+        return "avatarbending:" + "/".join(rel)
+    return None
+
+
 def entry(alternatives, subtitle_key):
     return OrderedDict([
         ("subtitle", subtitle_key),
@@ -268,7 +277,16 @@ def build():
         for phase, verb in PHASE_VERBS.items():
             put("water." + root + "." + phase, phases[phase], FAMILY_NAMES[root] + " " + verb)
     for cue, (alternatives, subtitle) in ITEMS.items():
-        put(cue, alternatives, subtitle)
+        generated = generated_file(cue)
+        if generated:
+            key = "subtitles.avatarbending." + cue
+            sounds[cue] = OrderedDict([
+                ("subtitle", key),
+                ("sounds", [OrderedDict([("name", generated), ("stream", False)])]),
+            ])
+            subtitles[key] = subtitle
+        else:
+            put(cue, alternatives, subtitle)
     return sounds, subtitles
 
 
