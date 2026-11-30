@@ -28,12 +28,25 @@ public final class ShowcaseMotion {
      * @param setYaw     an absolute yaw to set this tick, or NaN
      * @param aim        face the nearest dummy this tick
      * @param bend       hold the bend key this tick (a recast)
+     * @param jump       hold the jump key this tick
+     * @param sneak      hold the sneak key this tick
      */
-    public record Input(boolean forward, boolean sprint, float yawDelta, float setYaw, boolean aim, boolean bend) {
-        public static final Input NONE = new Input(false, false, 0f, Float.NaN, false, false);
+    public record Input(boolean forward, boolean sprint, float yawDelta, float setYaw, boolean aim, boolean bend,
+                        boolean jump, boolean sneak) {
+        public static final Input NONE = new Input(false, false, 0f, Float.NaN, false, false, false, false);
 
-        public boolean any() { return forward || sprint || yawDelta != 0f || !Float.isNaN(setYaw) || aim || bend; }
+        public Input(boolean forward, boolean sprint, float yawDelta, float setYaw, boolean aim, boolean bend) {
+            this(forward, sprint, yawDelta, setYaw, aim, bend, false, false);
+        }
+
+        public boolean any() {
+            return forward || sprint || yawDelta != 0f || !Float.isNaN(setYaw) || aim || bend || jump || sneak;
+        }
     }
+
+    /** The unassisted-flight take (not an ability: {@link ShowcaseRoster} builds it for target {@code air_flight}). */
+    public static final String FLIGHT_TAKE = "avatarbending:air_flight";
+    public static final String PROFILE_FLIGHT = "air_flight";
 
     /** A scripted take: inputs by ticks since the release, and how long to keep recording at least. */
     private interface Script {
@@ -50,8 +63,19 @@ public final class ShowcaseMotion {
 
     private static Input move(boolean sprint, float yaw) { return new Input(true, sprint, yaw, Float.NaN, false, false); }
 
-    private static final Map<String, Script> SCRIPTS = Map.of(
-            "avatarbending:wind_run", new Script() {
+    private static final Map<String, Script> SCRIPTS = Map.ofEntries(
+            Map.entry(FLIGHT_TAKE, new Script() {
+                // Double-tap jump to take off (vanilla flight), rise, circle, come down with sneak.
+                @Override public Input at(long t, boolean full) {
+                    boolean jump = t == 2 || t == 3 || (t >= 6 && t <= 22);
+                    if (t >= 1 && t <= 22) return new Input(false, false, 0f, Float.NaN, false, false, jump, false);
+                    if (t >= 23 && t <= 70) return new Input(true, false, 7f, Float.NaN, false, false, false, false);
+                    if (t >= 71 && t <= 100) return new Input(false, false, 0f, Float.NaN, false, false, false, true);
+                    return Input.NONE;
+                }
+                @Override public int minFollow(boolean full) { return 110; }
+            }),
+            Map.entry("avatarbending:wind_run", new Script() {
                 @Override public Input at(long t, boolean full) {
                     if (!full) return t >= 2 && t <= 58 ? move(true, CIRCLE) : Input.NONE;
                     if (t >= 2 && t <= 24) return move(true, CIRCLE);
@@ -59,48 +83,48 @@ public final class ShowcaseMotion {
                     return Input.NONE;
                 }
                 @Override public int minFollow(boolean full) { return full ? 70 : 66; }
-            },
-            "avatarbending:wind_run_wall", new Script() {
+            }),
+            Map.entry("avatarbending:wind_run_wall", new Script() {
                 @Override public Input at(long t, boolean full) { return t >= 1 && t <= 45 ? move(false, 0f) : Input.NONE; }
                 @Override public int minFollow(boolean full) { return 60; }
-            },
-            "avatarbending:wind_run_water", new Script() {
+            }),
+            Map.entry("avatarbending:wind_run_water", new Script() {
                 @Override public Input at(long t, boolean full) {
                     if (t == 1) return new Input(true, true, 0f, WATER_RUN_YAW, false, false);
                     return t >= 2 && t <= 40 ? move(true, 0f) : Input.NONE;
                 }
                 @Override public int minFollow(boolean full) { return 56; }
-            },
-            "avatarbending:air_scooter", new Script() {
+            }),
+            Map.entry("avatarbending:air_scooter", new Script() {
                 // The held scooter levitates in place (spec): it must stand still to show it.
                 @Override public Input at(long t, boolean full) { return !full && t >= 3 && t <= 90 ? move(false, 9f) : Input.NONE; }
                 @Override public int minFollow(boolean full) { return full ? 120 : 100; }
-            },
-            "avatarbending:air_scooter_passenger", new Script() {
+            }),
+            Map.entry("avatarbending:air_scooter_passenger", new Script() {
                 @Override public Input at(long t, boolean full) { return t >= 3 && t <= 70 ? move(false, 9f) : Input.NONE; }
                 @Override public int minFollow(boolean full) { return 90; }
-            },
-            "avatarbending:air_scooter_wheel", new Script() {
-                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 50 ? move(false, 0f) : Input.NONE; }
+            }),
+            Map.entry("avatarbending:air_scooter_wheel", new Script() {
+                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 26 ? move(false, 0f) : Input.NONE; }
                 @Override public int minFollow(boolean full) { return 80; }
-            },
-            "avatarbending:air_spout", new Script() {
+            }),
+            Map.entry("avatarbending:air_spout", new Script() {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }
                 @Override public int minFollow(boolean full) { return 110; }
-            },
-            "avatarbending:air_spout_levitation", new Script() {
+            }),
+            Map.entry("avatarbending:air_spout_levitation", new Script() {
                 // The board flies where the bender looks: turn on a circle.
                 @Override public Input at(long t, boolean full) { return t >= 3 && t <= 90 ? new Input(false, false, 8f, Float.NaN, false, false) : Input.NONE; }
                 @Override public int minFollow(boolean full) { return 100; }
-            },
-            "avatarbending:air_spout_cloud", new Script() {
+            }),
+            Map.entry("avatarbending:air_spout_cloud", new Script() {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }
                 @Override public int minFollow(boolean full) { return 80; }
-            },
-            "avatarbending:spiritual_projection", new Script() {
+            }),
+            Map.entry("avatarbending:spiritual_projection", new Script() {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }
                 @Override public int minFollow(boolean full) { return 140; }
-            });
+            }));
 
     private ShowcaseMotion() {}
 

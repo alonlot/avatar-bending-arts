@@ -49,8 +49,10 @@ public final class WindRun {
     public static final double STRIDE = 0.6;
     /** CONSTANT: climbing speed up a wall (blocks/tick). */
     public static final double WALL_CLIMB = 0.32;
-    /** CONSTANT: upward speed that lifts a sinking water-runner back to the surface. */
-    public static final double WATER_LIFT = 0.12;
+    /** CONSTANT: the fastest the water run lifts a sunk runner back onto the surface (blocks/tick). */
+    public static final double WATER_LIFT = 0.35;
+    /** CONSTANT: how far ahead of the body the wall run feels for a wall (blocks). */
+    static final double WALL_REACH = 0.3;
     /** CONSTANT: a tapped run lasts 3 s, a full hold 8 s. */
     public static final int RUN_BASE_TICKS = 60;
     public static final int RUN_HELD_TICKS = 100;
@@ -86,12 +88,16 @@ public final class WindRun {
     }
 
     /**
-     * The water run's vertical speed: sinking into the water lifts the runner back up; on the
-     * surface it never lets them fall into it (a jump still rises).
+     * The water run's vertical speed at feet height {@code feetY} over water whose surface the
+     * runner stands on at {@code surfaceY} (the top of the water block, as if it were ice): below
+     * it the runner is lifted back up (at most {@link #WATER_LIFT}), on it they never fall in, and a
+     * jump still rises.
      */
-    static double waterVertical(boolean inWater, double vy) {
-        if (!Double.isFinite(vy)) return 0.0;
-        return inWater ? Math.max(WATER_LIFT, vy) : Math.max(0.0, vy);
+    static double waterVertical(double feetY, double surfaceY, double vy) {
+        if (!Double.isFinite(vy) || !Double.isFinite(feetY) || !Double.isFinite(surfaceY)) return 0.0;
+        double sunk = surfaceY - feetY;
+        if (sunk > 0.02) return Math.max(vy, Math.min(WATER_LIFT, sunk * 0.6 + 0.04));
+        return Math.max(0.0, vy);
     }
 
     static double cannonballSpeed(float charge) { return CANNONBALL_SPEED + CANNONBALL_HELD_SPEED * clamp(charge); }
@@ -118,6 +124,20 @@ public final class WindRun {
         c.startChannel(new CannonballChannel(c, dir, cannonballSpeed(c.charge())), CANNONBALL_TICKS); // replaces the run
         c.cue(AirLinks.Phase.RELEASE);
         c.castLook(AirMobilityVfx.cannonballLaunch(c.feet(), dir, c.charge()));
+    }
+
+    /**
+     * The y the water runner stands at: the top of the water block under (or around) the feet, or
+     * NaN when there is no water there.
+     */
+    static double waterSurface(ServerPlayer p) {
+        for (double dy : new double[] {-0.1, 0.4}) {
+            BlockPos at = BlockPos.containing(p.getX(), p.getY() + dy, p.getZ());
+            if (p.level().getFluidState(at).is(FluidTags.WATER) && !p.level().getFluidState(at.above()).is(FluidTags.WATER)) {
+                return at.getY() + 1.0;
+            }
+        }
+        return Double.NaN;
     }
 
     // ------------------------------------------------------------------ channels
@@ -149,17 +169,20 @@ public final class WindRun {
             Vec3 v = p.getDeltaMovement();
             boolean climbing = false;
             boolean onWater = false;
-            if (mode == Mode.WALL && p.horizontalCollision) {
+            if (mode == Mode.WALL && (p.horizontalCollision || AirMotion.wallAhead(p, p.getLookAngle(), WALL_REACH))) {
                 AirMotion.velocity(p, new Vec3(v.x, WALL_CLIMB, v.z));
                 p.resetFallDistance();
                 climbing = true;
             }
             if (mode == Mode.WATER && !p.isUnderWater()) {
-                BlockPos below = BlockPos.containing(p.getX(), p.getY() - 0.1, p.getZ());
-                if (p.isInWater() || p.level().getFluidState(below).is(FluidTags.WATER)) {
-                    AirMotion.velocity(p, new Vec3(v.x, waterVertical(p.isInWater(), v.y), v.z));
+                double surface = waterSurface(p);
+                if (!Double.isNaN(surface)) {
+                    AirMotion.gravity(p, 0.0);
+                    AirMotion.velocity(p, new Vec3(v.x, waterVertical(p.getY(), surface, v.y), v.z));
                     p.resetFallDistance();
                     onWater = true;
+                } else {
+                    AirMotion.clearGravity(p);
                 }
             }
             if (trail != null && age % REAIM_TICKS == 0) {
@@ -173,7 +196,10 @@ public final class WindRun {
         }
 
         @Override
-        public void end(ServerPlayer p, ChannelRules.EndReason why) { AirMotion.clearSpeedAndStep(p); }
+        public void end(ServerPlayer p, ChannelRules.EndReason why) {
+            AirMotion.clearSpeedAndStep(p);
+            if (mode == Mode.WATER) AirMotion.clearGravity(p);
+        }
 
         @Nullable @Override public VfxHandle sustained() { return trail; }
     }

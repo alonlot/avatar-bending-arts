@@ -78,6 +78,19 @@ public final class AirMotion {
         return hit.getType() == HitResult.Type.MISS ? feet.y : hit.getLocation().y;
     }
 
+    /**
+     * True when a solid wall stands right in front of {@code e} along {@code heading} (its box,
+     * nudged {@code reach} blocks that way, would collide). The server cannot rely on
+     * {@code horizontalCollision} for a player: once the client is pressed against a wall it sends
+     * no further movement into it, so the server never sees the collision.
+     */
+    public static boolean wallAhead(Entity e, Vec3 heading, double reach) {
+        Vec3 h = new Vec3(heading.x, 0, heading.z);
+        if (h.lengthSqr() < 1e-8) return false;
+        net.minecraft.world.phys.AABB box = e.getBoundingBox().deflate(0.02, 0.05, 0.02).move(h.normalize().scale(reach));
+        return !e.level().noCollision(e, box);
+    }
+
     public static void velocity(Entity e, Vec3 v) {
         e.setDeltaMovement(v);
         e.hasImpulse = true;

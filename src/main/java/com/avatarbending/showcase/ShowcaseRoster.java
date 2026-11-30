@@ -61,6 +61,7 @@ public final class ShowcaseRoster {
         /** {@code run/showcase/<familyDir>/<variantDir>/}. */
         public String familyDir() {
             // NPC/Avatar lane scenes (NpcScenes) record under run/showcase/scene_<name>/.
+            if (ShowcaseMotion.PROFILE_FLIGHT.equals(profile)) return "air_flight"; // air mobility: not an ability
             return profile.startsWith(NpcScenes.PREFIX) ? "scene_" + profile.substring(NpcScenes.PREFIX.length())
                     : AbilityRegistry.shortId(family);
         }
@@ -87,6 +88,13 @@ public final class ShowcaseRoster {
         }
         // Creature takes (creatures lane, append-only): creatures, creature:<species>[:<action>].
         if (!t.contains(",") && CreatureTakes.isCreatureTarget(t)) return CreatureTakes.build(t);
+        if (t.equals("air_flight") || t.equals(ShowcaseMotion.FLIGHT_TAKE)) { // air mobility: unassisted flight (R-FLIGHT)
+            if (registry.get("avatarbending:air_spout").isPresent()) {
+                out.add(new Take("avatarbending:air_spout", ShowcaseMotion.FLIGHT_TAKE, AbilityVariant.PRIMARY, "tap",
+                        TAP_TICKS, ShowcaseMotion.PROFILE_FLIGHT, Element.AIR));
+            }
+            return out;
+        }
         if (t.contains(",")) { // a comma list: each part in order, a take listed twice played once
             for (String part : t.split(",")) {
                 for (Take take : build(registry, part)) if (!out.contains(take)) out.add(take);

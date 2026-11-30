@@ -43,4 +43,30 @@ class ShowcaseMotionTest {
         assertEquals(0, ShowcaseMotion.minFollow("avatarbending:fire_fists", "tap"));
         assertTrue(ShowcaseMotion.minFollow("avatarbending:air_spout", "tap") > 40, "a hover is recorded long enough");
     }
+
+    @Test
+    void theFlightTakeDoubleTapsJumpThenFliesAndComesDown() {
+        boolean jumpEdge = false, flewForward = false, sank = false;
+        int presses = 0;
+        boolean was = false;
+        for (long t = 0; t < 120; t++) {
+            ShowcaseMotion.Input in = ShowcaseMotion.at(ShowcaseMotion.FLIGHT_TAKE, "tap", t);
+            if (in.jump() && !was) presses++;
+            was = in.jump();
+            flewForward |= in.forward();
+            sank |= in.sneak();
+        }
+        assertTrue(presses >= 2, "a double tap of jump (vanilla take-off), presses " + presses);
+        assertTrue(flewForward && sank, "flies on, then comes down");
+        assertTrue(ShowcaseMotion.minFollow(ShowcaseMotion.FLIGHT_TAKE, "tap") >= 100);
+    }
+
+    @Test
+    void theRosterBuildsOneFlightTake() {
+        com.avatarbending.ability.Abilities.bootstrap();
+        var takes = ShowcaseRoster.build(com.avatarbending.ability.Abilities.REGISTRY, "air_flight");
+        assertEquals(1, takes.size());
+        assertEquals(ShowcaseMotion.PROFILE_FLIGHT, takes.get(0).profile());
+        assertEquals("air_flight", takes.get(0).familyDir());
+    }
 }

@@ -30,6 +30,23 @@ public final class ShowcaseMobilityStage {
         player.stopRiding();
     }
 
+    /**
+     * The unassisted-flight take: a SURVIVAL airbender who has cleared all thirty-six tiers, carries
+     * nothing and has never killed (R-FLIGHT), with nothing equipped (the recorder's bend tap does
+     * nothing); flight is granted at once so the scripted double-tap of jump takes off.
+     */
+    static void afterCaster(net.minecraft.server.level.ServerPlayer player, ShowcaseRoster.Take take) {
+        if (!ShowcaseMotion.PROFILE_FLIGHT.equals(take.profile())) return;
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        com.avatarbending.core.air.AirData.of(player).ifPresent(d -> {
+            d.state().setClearedTierCount(com.avatarbending.core.air.AirState.TIER_COUNT);
+            d.state().setAttachment(0f);
+        });
+        com.avatarbending.core.BenderData.of(player).ifPresent(d -> d.state().restoreEquipped(""));
+        com.avatarbending.core.BenderCapability.sync(player);
+        com.avatarbending.ability.air.AirFlight.evaluate(player);
+    }
+
     static void apply(ServerLevel level, int y0, String profile) {
         int cx = ShowcaseStage.CASTER_X, cz = ShowcaseStage.CASTER_Z;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();

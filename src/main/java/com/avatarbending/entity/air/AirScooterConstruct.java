@@ -43,6 +43,11 @@ public class AirScooterConstruct extends BendingConstruct {
 
     private static final EntityDataAccessor<Integer> MODE =
             SynchedEntityData.defineId(AirScooterConstruct.class, EntityDataSerializers.INT);
+    /** Synced: the sneak held at the mount is still held (both sides refuse a sneak-dismount meanwhile). */
+    private static final EntityDataAccessor<Boolean> SNEAK_LOCK =
+            SynchedEntityData.defineId(AirScooterConstruct.class, EntityDataSerializers.BOOLEAN);
+    /** CONSTANT: server ticks the rider's sneak must stay let go before the lock opens (the client re-sends a held key). */
+    public static final int SNEAK_LOCK_RELEASE_TICKS = 4;
     /** CONSTANT: top speed (blocks/tick) of the ride and of the wheel; the rider's keys reach it in a few ticks. */
     public static final double RIDE_SPEED = 0.62;
     public static final double WHEEL_SPEED = 0.45;
@@ -61,8 +66,8 @@ public class AirScooterConstruct extends BendingConstruct {
     @Nullable private VfxHandle look;
     /** Set by the channel just before it puts its riders down. */
     private boolean releasing;
-    /** True while the sneak that was held at the mount (the wheel's cast key) is still held. */
-    private boolean sneakLocked;
+    /** Consecutive server ticks the rider has not been sneaking, while locked. */
+    private int sneakFreeTicks;
 
     public AirScooterConstruct(EntityType<? extends AirScooterConstruct> type, Level level) {
         super(type, level);
@@ -75,9 +80,9 @@ public class AirScooterConstruct extends BendingConstruct {
         AirScooterConstruct ball = BendingConstruct.spawn(rider.serverLevel(), AirAbilityEntities.AIR_SCOOTER.get(), rider,
                 abilityId, rider.position(), lifeTicks, e -> {
                     e.entityData.set(MODE, mode.ordinal());
+                    e.entityData.set(SNEAK_LOCK, rider.isShiftKeyDown());
                     e.setYRot(rider.getYRot());
                 });
-        ball.sneakLocked = rider.isShiftKeyDown();
         rider.startRiding(ball, true);
         if (passenger != null && passenger != rider && passenger.isAlive() && !passenger.isPassenger()) {
             passenger.startRiding(ball, true);
@@ -94,6 +99,7 @@ public class AirScooterConstruct extends BendingConstruct {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(MODE, Mode.RIDE.ordinal());
+        entityData.define(SNEAK_LOCK, false);
     }
 
     /** Starts (or re-aims) the ball's anchored look; it is stopped when the ball goes. Server side. */
@@ -115,7 +121,7 @@ public class AirScooterConstruct extends BendingConstruct {
      * air wheel is cast with sneak held, and vanilla dismounts a sneaking passenger at once). Once it
      * is let go, a fresh sneak gets off as on any vehicle, which ends the channel.
      */
-    public boolean holdsOn(Entity rider) { return !releasing && !isRemoved() && sneakLocked; }
+    public boolean holdsOn(Entity rider) { return !releasing && !isRemoved() && entityData.get(SNEAK_LOCK); }
 
     @Override
     protected void constructTick() {
@@ -123,7 +129,10 @@ public class AirScooterConstruct extends BendingConstruct {
             discard(); // the rider got off: the ball dissolves
             return;
         }
-        if (sneakLocked && !getFirstPassenger().isShiftKeyDown()) sneakLocked = false;
+        if (entityData.get(SNEAK_LOCK)) {
+            sneakFreeTicks = getFirstPassenger().isShiftKeyDown() ? 0 : sneakFreeTicks + 1;
+            if (sneakFreeTicks >= SNEAK_LOCK_RELEASE_TICKS) entityData.set(SNEAK_LOCK, false);
+        }
     }
 
     @Override

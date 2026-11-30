@@ -242,8 +242,13 @@ public final class AirMobilityVfx {
      */
     public static VfxSpec board(Vec3 heading) {
         Vec3 back = flat(heading).scale(-1);
-        VfxSpec.Builder b = AirVfx.streakTrail(VfxSpec.builder(), 0.7f, 0.2f, 0.5f)
-                .emitter(VfxSpec.Emitter.ring(new Vec3(0, -0.1, 0), UP, 0.55f).sprite(CLOUD).count(2).speed(0.005f).lifetime(14))
+        VfxSpec.Builder b = AirVfx.streakTrail(VfxSpec.builder(), 0.7f, 0.2f, 0.5f);
+        // The board: a flat spinning disc of wind under the soles, a soft dome of cloud on it.
+        b.mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, new Vec3(0, -0.08, 0)).axis(UP).radius(0.8f).length(0.7f).arc(360f)
+                .spin(1.2f).lifetime(10).ramp(VfxRamp.AIR).intensity(0.9f));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, new Vec3(0, -0.22, 0)).axis(UP).radius(0.7f).arc(60f).spin(0.6f)
+                .lifetime(10).ramp(VfxRamp.AIR).intensity(0.6f));
+        b.emitter(VfxSpec.Emitter.ring(new Vec3(0, -0.1, 0), UP, 0.55f).sprite(CLOUD).count(2).speed(0.005f).lifetime(14))
                 .emitter(VfxSpec.Emitter.ring(new Vec3(0, -0.12, 0), UP, 0.25f).sprite(CLOUD).count(1).speed(0.005f).lifetime(14))
                 .emitter(VfxSpec.Emitter.cone(new Vec3(0, -0.1, 0).add(back.scale(0.6)), back, 18f).sprite(AirVfx.WISP)
                         .ramp(VfxRamp.AIR).radius(0.25f).count(2).speed(0.15f).scale(1.0f).lifetime(12));
@@ -266,8 +271,15 @@ public final class AirMobilityVfx {
     public static VfxSpec cloudPlatform(float halfWidth) {
         float r = Math.max(0.5f, Math.min(4f, halfWidth));
         VfxSpec.Builder b = VfxSpec.builder();
+        // The body: soft overlapping spheres of cloud, a lumpy slab (puffs low and wide, one high).
+        float[][] puffs = {{0f, 0.25f, 0f, 0.75f}, {0.85f, 0.2f, 0.25f, 0.6f}, {-0.85f, 0.2f, -0.2f, 0.62f},
+                {0.3f, 0.2f, 0.85f, 0.55f}, {-0.35f, 0.2f, -0.85f, 0.55f}, {0.2f, 0.45f, -0.2f, 0.5f}};
+        for (float[] q : puffs) {
+            b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, new Vec3(q[0] * r / 1.5f, q[1], q[2] * r / 1.5f)).axis(UP)
+                    .radius(q[3] * r / 1.5f).arc(180f).spin(0.15f).lifetime(10).ramp(VfxRamp.AIR).intensity(0.4f));
+        }
         for (float f : new float[] {0.3f, 0.65f, 0.95f}) {
-            b.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.3, 0), UP, r * f).sprite(CLOUD).count(f > 0.9f ? 3 : 2)
+            b.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.3, 0), UP, r * f).sprite(CLOUD).count(f > 0.9f ? 5 : 4)
                     .speed(0.004f).lifetime(30));
         }
         b.emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.25, 0), r * 0.6f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)

@@ -83,6 +83,22 @@ public class WindRunGameTests {
         helper.succeed();
     }
 
+    // Red if: the WALL branch's AirMotion.wallAhead(...) check is dropped (a server never sees horizontalCollision).
+    @GameTest(template = "empty", batch = BATCH)
+    public static void theWallRunFeelsTheWallWithoutAClientCollision(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        for (int y = 1; y <= 4; y++) helper.setBlock(new BlockPos(3, y, 4), Blocks.STONE_BRICKS);
+        ServerPlayer p = caster(helper, 3, 1, 3, 0f, 0f); // facing the wall, pressed against it
+        p.moveTo(p.getX(), p.getY(), helper.absolutePos(new BlockPos(3, 1, 4)).getZ() - 0.31, 0f, 0f);
+        BenderState s = freshAirState(MasteryTier.ADEPT, WindRun.ID);
+        cast(p, s, WindRun.WALL, 0f);
+        p.horizontalCollision = false;
+        p.setDeltaMovement(0, -0.1, 0);
+        tickChannels(p, s, 1);
+        helper.assertTrue(p.getDeltaMovement().y == WindRun.WALL_CLIMB, "climbing the wall it faces, vy " + p.getDeltaMovement().y);
+        helper.succeed();
+    }
+
     // Red if: the RunChannel WALL branch's AirMotion.velocity(... WALL_CLIMB ...) line is deleted.
     @GameTest(template = "empty", batch = BATCH)
     public static void theWallRunClimbsWhileTouchingAWall(GameTestHelper helper) {
@@ -101,7 +117,7 @@ public class WindRunGameTests {
         helper.succeed();
     }
 
-    // Red if: WindRun.waterVertical returns vy (or its Math.max is dropped).
+    // Red if: WindRun.waterVertical returns vy unchanged.
     @GameTest(template = "empty", batch = BATCH)
     public static void theWaterRunIsMasterOnlyAndKeepsTheBenderUp(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);

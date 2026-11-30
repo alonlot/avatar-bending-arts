@@ -45,11 +45,13 @@ class WindRunDefinitionTest {
     }
 
     @Test
-    void theWaterRunNeverSinks() {
-        assertEquals(0.0, WindRun.waterVertical(false, -0.5), 1e-9, "on the surface: no falling in");
-        assertEquals(0.3, WindRun.waterVertical(false, 0.3), 1e-9, "a jump still rises");
-        assertEquals(WindRun.WATER_LIFT, WindRun.waterVertical(true, -0.2), 1e-9, "in the water: lifted back up");
-        assertEquals(0.0, WindRun.waterVertical(false, Double.NaN), 1e-9);
+    void theWaterRunStandsOnTheSurface() {
+        assertEquals(0.0, WindRun.waterVertical(64.0, 64.0, -0.5), 1e-9, "on the surface: no falling in");
+        assertEquals(0.3, WindRun.waterVertical(64.0, 64.0, 0.3), 1e-9, "a jump still rises");
+        double up = WindRun.waterVertical(63.4, 64.0, -0.2);
+        assertTrue(up > 0 && up <= WindRun.WATER_LIFT, "sunk: lifted back up, at most the lift, got " + up);
+        assertEquals(WindRun.WATER_LIFT, WindRun.waterVertical(60.0, 64.0, 0.0), 1e-9, "deep: the full lift");
+        assertEquals(0.0, WindRun.waterVertical(64.0, Double.NaN, 0.1), 1e-9);
     }
 
     @Test

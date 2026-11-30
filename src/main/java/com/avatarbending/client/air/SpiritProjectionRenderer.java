@@ -26,8 +26,12 @@ import java.util.UUID;
  * Original styling (no assets copied): the vanilla player model with a tint and alpha.
  */
 public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProjectionConstruct> {
-    /** CONSTANT: the spirit's tint and opacity (pale blue, half-seen). */
-    private static final float R = 0.62f, G = 0.85f, B = 1.0f, ALPHA = 0.5f;
+    /**
+     * CONSTANT: the faint see-through body under the glow. Kept low on purpose: in the recorder a
+     * stronger translucent pass rendered as a dark, near-opaque figure; the additive glow pass is the
+     * spirit's real body (verified in the recorder at these values).
+     */
+    private static final float R = 0.78f, G = 0.93f, B = 1.0f, ALPHA = 0.15f;
     private final PlayerModel<Player> wide;
     private final PlayerModel<Player> slim;
 
@@ -71,14 +75,16 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
         pose.scale(-1f, -1f, 1f);
         pose.translate(0, -1.501, 0);
         pose(model, t);
-        var vc = buffers.getBuffer(RenderType.entityTranslucent(getTextureLocation(spirit)));
+        // One see-through layer, back faces culled: stacked half-transparent faces (the skin's outer
+        // layer, the far side of the head) would add up to an opaque, darkened figure.
+        var vc = buffers.getBuffer(RenderType.entityTranslucentCull(getTextureLocation(spirit)));
         model.renderToBuffer(pose, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, R, G, B, ALPHA);
-        // The glow: the same figure again, additive (light only adds), a touch larger.
+        // The glow: the same figure again, additive (light only adds), then a larger faint halo.
         var glow = buffers.getBuffer(RenderType.eyes(getTextureLocation(spirit)));
-        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.30f, 0.50f, 0.75f, 1f);
-        pose.scale(1.07f, 1.03f, 1.07f);
-        pose.translate(0, -0.025, 0);
-        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.12f, 0.22f, 0.38f, 1f);
+        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.45f, 0.70f, 1.0f, 1f);
+        pose.scale(1.08f, 1.04f, 1.08f);
+        pose.translate(0, -0.03, 0);
+        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.18f, 0.30f, 0.50f, 1f);
         pose.popPose();
         super.render(spirit, yaw, partial, pose, buffers, light);
     }
@@ -87,6 +93,8 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
     private static void pose(PlayerModel<Player> m, float t) {
         float sway = 0.06f * Mth.sin(t * 0.09f);
         m.setAllVisible(true);
+        m.hat.visible = m.jacket.visible = m.leftSleeve.visible = m.rightSleeve.visible = false;
+        m.leftPants.visible = m.rightPants.visible = false;
         m.head.xRot = 0.05f;
         m.head.yRot = 0f;
         m.rightArm.xRot = 0.15f + sway;
@@ -98,11 +106,5 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
         m.rightLeg.zRot = 0.03f;
         m.leftLeg.zRot = -0.03f;
         m.body.xRot = 0.08f;
-        m.hat.copyFrom(m.head);
-        m.jacket.copyFrom(m.body);
-        m.rightSleeve.copyFrom(m.rightArm);
-        m.leftSleeve.copyFrom(m.leftArm);
-        m.rightPants.copyFrom(m.rightLeg);
-        m.leftPants.copyFrom(m.leftLeg);
     }
 }

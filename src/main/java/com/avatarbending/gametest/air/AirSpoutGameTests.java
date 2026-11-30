@@ -45,13 +45,13 @@ public class AirSpoutGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void theSpoutRisesThenHoversAndLandsSoftly(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer p = caster(helper, 3, 1, 3, 0f, 0f);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 3, 1, 3, 0f, 0f); // networked: the soft landing sends an effect packet
         BenderState s = freshAirState(MasteryTier.ADEPT, AirSpout.ID);
         helper.assertTrue(cast(p, s, AirSpout.ID, 0f), "the column rises");
         tickChannels(p, s, 1);
         helper.assertTrue(p.getDeltaMovement().y > 0.2, "rising on the column, vy " + p.getDeltaMovement().y);
         helper.assertTrue(p.getAbilities().mayfly, "float exemption (R4B-FLOAT)");
-        p.moveTo(p.getX(), p.getY() + AirSpout.BASE_HEIGHT, p.getZ()); // at the column's height
+        p.moveTo(p.getX(), p.getY() + AirSpout.BASE_HEIGHT, p.getZ(), 0f, 0f); // at the column's height (5-arg: no connection reset)
         tickChannels(p, s, 2);
         helper.assertTrue(Math.abs(p.getDeltaMovement().y) < 0.05, "hovering, vy " + p.getDeltaMovement().y);
         p.setShiftKeyDown(true);
@@ -70,7 +70,7 @@ public class AirSpoutGameTests {
         ServerPlayer p = caster(helper, 3, 1, 3, 0f, 0f);
         BenderState s = freshAirState(MasteryTier.ADEPT, AirSpout.ID);
         cast(p, s, AirSpout.ID, 0f);
-        p.moveTo(p.getX(), p.getY() + 2, p.getZ()); // a little way up the column
+        p.moveTo(p.getX(), p.getY() + 2, p.getZ(), 0f, 0f); // a little way up the column
         tickChannels(p, s, 10);
         helper.assertFalse(helper.getBlockState(new BlockPos(4, 1, 3)).getValue(CampfireBlock.LIT), "the campfire is out");
         helper.succeed();

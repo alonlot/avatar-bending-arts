@@ -102,6 +102,7 @@ public final class ShowcaseStage {
         spawnDummies(level, y0);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
         Placement placement = caster(player, take, y0);
+        ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
         if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         return placement;
     }

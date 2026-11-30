@@ -8,10 +8,10 @@ ProjectionMath, AirFlight. Binding: LANE_RULES.md, phase-4/4B_DRIFT.md.
 
 ## Resume point
 (updated per family, newest last)
-- Wind Run: code + JUnit + GameTests (5/5 green in a full runGameTestServer; the only failure in that
-  run was the known lane-creatures bison test). Recording pending.
-- Air Scooter: code + JUnit green; GameTests written, not yet run. Recording pending.
-- NEXT: record wind_run and air_scooter, judge, iterate; then Air Spout (Task 20).
+- All five families are coded with JUnit definition tests and GameTests (Tasks 14, 19, 20, 24, 26).
+- Recording passes 1-4 done (see Evidence); fixes from each pass are in.
+- NEXT: judge pass 4 sheets, record the flight take, full test + runGameTestServer, commit evidence,
+  READY TO MERGE.
 
 ## Rulings
 - Ruling R-MOB-VFX: the mobility looks live in `ability/air/AirMobilityVfx`, composed only from AirVfx's
@@ -36,8 +36,31 @@ ProjectionMath, AirFlight. Binding: LANE_RULES.md, phase-4/4B_DRIFT.md.
   ShowcaseMobilityStage.apply, the director keeps recording for the script's minFollow and exposes
   currentTake / ticksSinceRelease). Runs circle LEFT (Baguazhang circle, stays in the locked camera).
 
+- Ruling R-MOB-GLIDE: the glide pose is bound (R4B-POSES) but NOT broadcast by AirFlight: 4A's
+  client GlidePoseAnimator already plays air_glider_glide from the synced gliding flag; a server
+  broadcast would restart it on every viewer. Only the flight pose is broadcast. Cost if wrong: none.
+- Ruling R-SPIRIT-LOOK: the projected spirit has its own entity renderer (a translucent, glowing,
+  pale-blue copy of its owner on the vanilla player model, inner skin layer only, back faces culled)
+  instead of a particle look: the spec's "the projection itself drifts" needs a figure. Cost if
+  wrong: none (client only).
+- Ruling R-SCOOTER-SNEAK: a sneak held AT THE MOUNT (the wheel's cast key) cannot dismount the ball
+  (synced lock on the ball, Forge EntityMountEvent cancelled); it opens after the sneak has been let go
+  for 4 server ticks (a riding client re-sends a held sneak every tick). Found by the recorder: the
+  wheel was dismounted the instant it formed. Cost if wrong: a rider holding sneak through the mount
+  must let go once before sneaking off.
+- Ruling R-WALLRUN-PROBE: the wall run detects the wall with a collision probe ahead of the body
+  (AirMotion.wallAhead), not only horizontalCollision: a server never sees the collision once the
+  client is pressed against the wall. Found by the recorder (the plan's version never climbed).
+- Ruling R-MOB-MESHES: mobility looks use the vfx-engine meshes (SHELL/RING/CONE/CRESCENT, AIR ramp)
+  for the bodies of wind (wake cone, cannonball sphere, scooter ball, wheel, spout column, board, cloud);
+  the scooter ball and the cloud platform use client.ConstructVfxRenderer so their anchored meshes draw.
+  Particles alone were invisible against the daylit arena (pass 1).
+
 ## Open findings
-- (none yet)
+- lane-air: `air_projectile` still registers NoopRenderer; any mesh anchored to an air current would
+  not draw (none today). Tell lane-air if they add meshes to AirVfx.flight.
+- Known unrelated GameTest failure on dev: CreatureGameTests aDrivenBisonTakesOffClimbsThenSinksAndLands
+  (lane-creatures, position-sensitive; integration ledger 20:31).
 
 ## Evidence and judgements
 - (pending)

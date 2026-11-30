@@ -22,7 +22,6 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
 import static com.avatarbending.gametest.air.AirAbilityTestSupport.cast;
-import static com.avatarbending.gametest.air.AirAbilityTestSupport.caster;
 import static com.avatarbending.gametest.air.AirAbilityTestSupport.freshAirState;
 import static com.avatarbending.gametest.air.AirAbilityTestSupport.tickChannels;
 
@@ -30,8 +29,9 @@ import static com.avatarbending.gametest.air.AirAbilityTestSupport.tickChannels;
  * Plan 4B Task 19: Air Scooter through the real AbilityCaster and the channel runtime - the bender
  * mounts a real ball of air (a vehicle) and a fresh sneak puts them down and dissolves it; held still
  * it is the 5-10 s levitation; the passenger climbs on behind; the air wheel cuts timber ahead with no
- * drops and leaves stone alone. Casters are detached (yaw 0 faces +Z, feet y = 1): each test drives
- * the channel ticks itself and dismounts before it ends, so the level never ticks a detached rider.
+ * drops and leaves stone alone. Riders face +Z (yaw 0) at feet y = 1: each test drives
+ * the channel ticks itself. Riders are networked test players: vanilla teleports a dismounting player
+ * through its connection.
  */
 @GameTestHolder(AvatarBending.MODID)
 @PrefixGameTestTemplate(false)
@@ -48,7 +48,7 @@ public class AirScooterGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void theBenderRidesTheBallAndAFreshSneakPutsThemDown(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer p = caster(helper, 3, 1, 3, 0f, 0f);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 3, 1, 3, 0f, 0f);
         BenderState s = freshAirState(MasteryTier.ADEPT, AirScooter.ID);
         helper.assertTrue(cast(p, s, AirScooter.ID, 0f), "mounted");
         helper.assertTrue(p.getVehicle() instanceof AirScooterConstruct, "riding the ball of air");
@@ -68,7 +68,7 @@ public class AirScooterGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void heldStillTheScooterLevitatesForFiveToTenSeconds(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer p = caster(helper, 3, 1, 3, 0f, 0f);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 3, 1, 3, 0f, 0f);
         BenderState s = freshAirState(MasteryTier.ADEPT, AirScooter.ID);
         cast(p, s, AirScooter.ID, 1f);
         AirScooterConstruct ball = (AirScooterConstruct) p.getVehicle();
@@ -85,7 +85,7 @@ public class AirScooterGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void thePassengerClimbsOnBehindTheRider(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer p = caster(helper, 3, 1, 2, 0f, 0f);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 3, 1, 2, 0f, 0f);
         LivingEntity husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(3, 1, 4));
         BenderState s = freshAirState(MasteryTier.ADEPT, AirScooter.ID);
         cast(p, s, AirScooter.PASSENGER, 0f);
@@ -103,7 +103,7 @@ public class AirScooterGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void theAirWheelCutsTimberAheadWithoutDrops(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer p = caster(helper, 3, 1, 3, 0f, 0f);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 3, 1, 3, 0f, 0f);
         helper.setBlock(new BlockPos(3, 1, 4), Blocks.OAK_LOG);
         helper.setBlock(new BlockPos(3, 2, 4), Blocks.OAK_LOG);
         helper.setBlock(new BlockPos(2, 1, 4), Blocks.STONE_BRICKS);
@@ -125,7 +125,7 @@ public class AirScooterGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void gettingOffTheBallEndsTheRide(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer p = caster(helper, 3, 1, 3, 0f, 0f);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 3, 1, 3, 0f, 0f);
         BenderState s = freshAirState(MasteryTier.ADEPT, AirScooter.ID);
         cast(p, s, AirScooter.ID, 0f);
         AirScooterConstruct ball = (AirScooterConstruct) p.getVehicle();
@@ -140,7 +140,7 @@ public class AirScooterGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void theSneakThatCastsTheWheelDoesNotThrowTheRiderOff(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer p = caster(helper, 3, 1, 3, 0f, 0f);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 3, 1, 3, 0f, 0f);
         BenderState s = freshAirState(MasteryTier.ADEPT, AirScooter.ID);
         p.setShiftKeyDown(true); // the wheel is cast with sneak held
         cast(p, s, AirScooter.WHEEL, 0f);

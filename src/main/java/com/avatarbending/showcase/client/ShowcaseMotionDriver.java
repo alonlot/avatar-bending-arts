@@ -43,6 +43,8 @@ public final class ShowcaseMotionDriver {
         holding = true;
         mc.options.keyUp.setDown(in.forward());
         mc.options.keySprint.setDown(in.sprint());
+        mc.options.keyJump.setDown(in.jump());
+        mc.options.keyShift.setDown(in.sneak());
         if (in.sprint() && in.forward()) p.setSprinting(true);
         KeyBinds.BEND.setDown(in.bend());
         float yaw = p.getYRot();
@@ -76,6 +78,8 @@ public final class ShowcaseMotionDriver {
         holding = false;
         mc.options.keyUp.setDown(false);
         mc.options.keySprint.setDown(false);
+        mc.options.keyJump.setDown(false);
+        mc.options.keyShift.setDown(false);
         KeyBinds.BEND.setDown(false);
     }
 }

@@ -76,11 +76,14 @@ public final class SpiritualProjection {
         return nearestBond(p, r);
     }
 
-    /** A teammate (vanilla scoreboard team) or a tamed animal the bender owns, nearest first. */
+    /**
+     * A teammate (vanilla scoreboard team) or a tamed animal the bender owns (by owner UUID:
+     * {@code isOwnedBy} resolves the owner through the level's player list), nearest first.
+     */
     @Nullable
     public static LivingEntity nearestBond(ServerPlayer p, double r) {
         return p.serverLevel().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r),
-                        e -> e != p && e.isAlive() && (p.isAlliedTo(e) || (e instanceof TamableAnimal t && t.isOwnedBy(p))))
+                        e -> e != p && e.isAlive() && (p.isAlliedTo(e) || (e instanceof TamableAnimal t && p.getUUID().equals(t.getOwnerUUID()))))
                 .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
     }
 
