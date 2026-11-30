@@ -66,7 +66,7 @@ def release():
     """1.0 s: the weight eases onto the left foot (0.15) -> the right toe lifts (0.3) -> taps the
     ground once (0.35 = the tap) -> the weight comes back to centre (0.55) -> stillness."""
     shift = still(sway=0.4, right_leg=(KNEE, 1.5), left_leg=(KNEE + 1, -1.5))
-    lift = still(sway=0.5, right_leg=(-11, 1.5), left_leg=(KNEE + 1, -1.5), sink=SOFT - 0.2)
+    lift = still(sway=0.5, right_leg=(-20, 1.5), left_leg=(KNEE + 1, -1.5), sink=SOFT - 0.2)
     tap = still(sway=0.45, right_leg=(KNEE + 1, 1.5), left_leg=(KNEE + 1, -1.5), sink=SOFT + 0.25)
     return ef.clip("seismic_sense_release", 1.0, [
         (0.0, STILL, "easeInOutSine"),
@@ -104,7 +104,7 @@ def cavity_probe():
     """1.0 s: weight onto the left foot (0.2) -> the right heel lifts behind (0.35) -> drops hard
     (0.45 = the heel-tap, the body dips) -> the head tips a few degrees to listen (0.65) -> still."""
     shift = still(sway=0.5, left_leg=(KNEE + 1, -1.5))
-    lift = still(sway=0.6, right_leg=(9, 1.5), left_leg=(KNEE + 1, -1.5), sink=SOFT - 0.3)
+    lift = still(sway=0.6, right_leg=(15, 1.5), left_leg=(KNEE + 1, -1.5), sink=SOFT - 0.3)
     tap = still(sway=0.4, right_leg=(KNEE, 1.5), left_leg=(KNEE, -1.5), sink=SOFT + 0.7, torso=(2, 0))
     listen = still(head=(7, 0), sink=SOFT + 0.2, torso=(1, 0))
     return ef.clip("seismic_sense_cavity_probe", 1.0, [

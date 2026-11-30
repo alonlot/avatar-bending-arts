@@ -50,7 +50,7 @@ import java.util.List;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
 public final class SeismicOverlayRenderer {
     private static final int RING_SEGMENTS = 72;
-    private static final float RING_WIDTH = 0.28f;
+    private static final float RING_WIDTH = 0.4f;
     private static final float HALO_SCALE = 1.1f;
     private static final int FULL_BRIGHT = 0xF000F0;
 
@@ -95,7 +95,7 @@ public final class SeismicOverlayRenderer {
             for (SeismicMarker m : markers) {
                 if (m.kind() != SeismicMarker.CAVITY || !m.finite()) continue;
                 float[] c = SeismicOverlayStyle.rgb(m.kind());
-                cube(pose, fill, SeismicOverlayStyle.bounds(m), c, 0.18f + 0.22f * breath);
+                cube(pose, fill, SeismicOverlayStyle.bounds(m), c, 0.25f + 0.3f * breath);
             }
             buffers.endBatch(SeismicRenderTypes.fill());
 

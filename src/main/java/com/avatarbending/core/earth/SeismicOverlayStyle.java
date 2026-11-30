@@ -81,7 +81,7 @@ public final class SeismicOverlayStyle {
     public static float ringAlpha(float radius, float reach) {
         if (!(reach > 0f) || !Float.isFinite(radius)) return 0f;
         float f = Math.max(0f, Math.min(1f, radius / reach));
-        return 0.85f * (1f - f) * (1f - f) + 0.05f;
+        return 0.75f * (1f - f) + 0.1f;
     }
 
     /** Extra brightness (0..1) a creature at {@code distance} gets while a ring of {@code radius} passes it. */

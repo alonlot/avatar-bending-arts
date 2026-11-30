@@ -77,7 +77,8 @@ public class SeismicSenseTruthSeeing extends EarthAbility {
         SeismicFidelity fidelity = EarthChiSampler.seismic(player);
         Optional<HeartRead.Reading> reading = SeismicSense.readHeart(target, fidelity);
         if (reading.isEmpty()) {
-            tell(player, Component.translatable("message.avatarbending.earth.seismic_fuzzy"));
+            tell(player, Component.translatable(fidelity == SeismicFidelity.FUZZY
+                    ? "message.avatarbending.earth.seismic_fuzzy" : "message.avatarbending.earth.probe_blind"));
             return false;
         }
         HeartRead.Reading r = reading.get();
