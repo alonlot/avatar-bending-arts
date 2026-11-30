@@ -91,7 +91,7 @@ def rock_cliff(b):
             fz = face_z(x, y)
             back = TOP - 2.6 * max(0, 12 - 0)          # the ridge behind: slopes to the north
             for z in range(0, fz + 1):
-                ridge = TOP - 2.8 * max(0, 10 - z)
+                ridge = ridge_y(z)
                 if y > ridge:
                     continue
                 skin = z >= fz - 4 or z <= 2 or y >= ridge - 3 or x <= 2 or x >= W - 3 \
@@ -108,7 +108,7 @@ def rock_cliff(b):
             if z > face_z(x, TOP) and z > se:
                 continue
             if z <= face_z(x, TOP):
-                top = min(int(TOP - 2.8 * max(0, 10 - z)), int(cap))
+                top = min(int(ridge_y(z)), int(cap))
             else:
                 top = min(TOP - max(0, z - (se - 3)), int(cap))
                 if top < shelf_under(x, z) + 2:
@@ -133,6 +133,12 @@ def rock_cliff(b):
                 put(b, (x, top + 1, z), 'minecraft:oxeye_daisy')
 
 
+def ridge_y(z):
+    """The meadow behind the face: level to z = 3, then a short fall to the template's back edge
+    (the rooms carved into the rock reach z = 2; they must stay under the ridge)."""
+    return TOP - 4.0 * max(0, 3 - z)
+
+
 def ridge_top(x):
     return TOP
 
@@ -149,7 +155,7 @@ def solid_rock(b, x0, y0, z0, x1, y1, z1, salt=230):
     for x in range(min(x0, x1), max(x0, x1) + 1):
         for y in range(min(y0, y1), max(y0, y1) + 1):
             for z in range(min(z0, z1), max(z0, z1) + 1):
-                if (x, y, z) not in b:
+                if (x, y, z) not in b and y < min(ridge_y(z), x_cap(x)):   # never above the ridge
                     b[(x, y, z)] = (tex(ROCK, x, y, z, salt), None, None)
 
 
@@ -616,7 +622,7 @@ def hall_of_statues(b, ents):
 
 def nun_statue(b, x, y, z):
     """A 15-tall Air Nun statue facing south: robe flaring to the ground, hands together, a hood."""
-    stone = [('minecraft:stone', 3), ('minecraft:andesite', 1)]
+    stone = [('minecraft:calcite', 3), ('minecraft:polished_diorite', 1)]   # pale against the grey rock
     for dy in range(0, 15):
         if dy < 6:
             r = 2                                          # robe skirt
@@ -634,7 +640,7 @@ def nun_statue(b, x, y, z):
     for dx in (-2, 2):                                     # sleeves
         for dy in (7, 8):
             put(b, (x + dx, y + dy, z + 1), tex(stone, x, dy, z, 311))
-    put(b, (x, y + 8, z + 2), 'minecraft:stone')           # hands together
+    put(b, (x, y + 8, z + 2), 'minecraft:calcite')         # hands together
     put(b, (x, y + 12, z + 2), 'minecraft:smooth_stone')   # face
     put(b, (x, y + 10, z + 2), 'minecraft:stone_slab', {'type': 'top', 'waterlogged': 'false'})
 
@@ -778,6 +784,9 @@ def checks(b, entry, sanct):
         if not any(b.get((x, yy, z), AIR)[0] != 'minecraft:air' for yy in range(y + 1, H)):
             hidden += 1
     print('  built blocks visible from straight above:', hidden)
+    poke = [p for p, v in b.items() if p[2] <= 20 and p[1] > ridge_y(p[2]) + 1
+            and v[0] not in natural | {'minecraft:air'}]
+    assert not poke, 'rooms carved into the cliff must stay under the ridge: %s' % poke[:5]
     assert hidden == 0, 'spec 5: the Hanging Temple must be invisible from above'
 
 
