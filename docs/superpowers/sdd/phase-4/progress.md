@@ -250,3 +250,11 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   impact shows a starburst of curls and lines and the zombie is thrown; reads as airbending now, but still SUBTLE at
   contact-sheet scale (small packet at 7 blocks, faint kick, modest impact). Polish item for the final pass: larger
   impact burst, softer higher-res streak frames.
+- EVIDENCE v1 (after the VFX fix, before the toolkit): docs/superpowers/evidence/air/{air_ball,air_shield,air_swipe,
+  air_pull}_v1.jpg. Judgement: SWIPE reads best (clear white crescent, zombie thrown). BALL works (zombie thrown) but
+  the ball is a small faint swirl - needs a real sphere body. PULL works (zombie dragged to the bender) but the suction
+  streaks are faint. SHIELD/STANCE/COCOON: poses read (cocoon jump visible) but the dome and the cocoon sphere are
+  nearly invisible - FAIL. Levitate/redirect/augment/gather takes have nothing staged to act on (arena has no
+  projectiles/items), judged by GameTests only.
+- Merged origin/dev (VFX toolkit 49d0da98: primitive/vfx mesh builders, VfxSpec Mesh/Shake/Decal parts,
+  ConstructVfxRenderer, textured ribbons, bloom, wind/dust/mist particles). Next: AirLook layer on the toolkit.
