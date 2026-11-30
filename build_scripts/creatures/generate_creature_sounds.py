@@ -129,6 +129,33 @@ CUES = {
         "A giant badger-like beast's short pained grunt and snort, deep and startled.", 1.0),
     "creature.badgermole.death": cue(
         "An enormous burrowing beast's long low dying groan that sinks into a final heavy breath.", 2.5),
+    # ---------------------------------------------------------------- armadillo lion (spec 3.8)
+    "creature.armadillo_lion.roar": cue(
+        "A huge armoured lion-like predator's ferocious roar: a deep chesty lion roar with a gravelly "
+        "rattle of armour plates at the end, threatening and loud.", 2.2),
+    "creature.armadillo_lion.growl": cue(
+        "A big armoured lion's low rumbling growl while stalking prey: a soft menacing purr-growl, "
+        "deep and patient.", 1.8),
+    "creature.armadillo_lion.roll": cue(
+        "A heavy armoured ball rolling fast over hard dry ground: a rumbling clatter of plates, "
+        "crunching gravel and a rising rush.", 2.0),
+    "creature.armadillo_lion.hurt": cue(
+        "A large armoured lion's short pained snarl and grunt.", 0.8),
+    "creature.armadillo_lion.death": cue(
+        "A great armoured lion's last weakening roar fading into a heavy breath and a clatter of "
+        "plates settling.", 2.2),
+    # ---------------------------------------------------------------- cat owl (spec 3.11)
+    "creature.cat_owl.hoot": cue(
+        "An owl's soft hollow hoot at night, two calls, with a faint cat-like purring trill in the "
+        "second one; distant forest night, gentle.", 1.8, volume=0.8),
+    "creature.cat_owl.screech": cue(
+        "A small owl-cat's sharp screeching meow: a cat's yowl blended with an owl's raspy screech, "
+        "short and startled.", 1.0),
+    "creature.cat_owl.flap": cue(
+        "A medium owl taking off: three or four soft feathered wing beats, muffled whooshes, "
+        "nearly silent.", 1.0, volume=0.5),
+    "creature.cat_owl.hurt": cue("A small owl-cat's short pained mew-squawk.", 0.5),
+    "creature.cat_owl.death": cue("A small owl-cat's weak falling mew that fades out.", 1.0),
 }
 
 

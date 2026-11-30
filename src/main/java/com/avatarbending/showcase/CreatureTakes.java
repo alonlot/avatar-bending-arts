@@ -117,6 +117,17 @@ public final class CreatureTakes {
         add(new Spec("koi", "swim", 160, new double[]{3.0, 3.5, 2.0, 0.0, -1.8, 0.5, 50}, false, List.of()));
     }
 
+    static {
+        // ------------------------------------------------ wild creatures (spec 3.8, 3.11)
+        add(new Spec("armadillo_lion", "idle", 140, new double[]{3.6, 1.9, 4.2, 0.0, 0.7, 0.3, 50}, false, List.of()));
+        add(new Spec("armadillo_lion", "roar_roll", 120, new double[]{5.0, 3.0, -8.0, 5.0, 0.7, 2.0, 55}, false, List.of()));
+        add(new Spec("armadillo_lion", "move", 160, new double[]{1.0, 2.6, -6.5, 1.5, 0.6, 2.0, 55}, false, List.of()));
+        // the owl takes are staged on a post: the stage's spot is the post top
+        add(new Spec("cat_owl", "perch", 160, new double[]{1.3, 0.7, 1.9, 0.0, 0.35, 0.0, 40}, false, List.of()));
+        add(new Spec("cat_owl", "sleep", 120, new double[]{1.3, 0.7, 1.9, 0.0, 0.35, 0.0, 40}, false, List.of()));
+        add(new Spec("cat_owl", "fly", 240, new double[]{-5.5, 1.2, 1.0, 0.0, 0.6, 1.0, 50}, false, List.of()));
+    }
+
     private CreatureTakes() {}
 
     public static boolean isCreatureTarget(String target) {

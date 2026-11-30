@@ -161,6 +161,31 @@ def badgermole_claw_pick():
     save("badgermole_claw_pick", outline(img, (60, 46, 34, 255)))
 
 
+def armadillo_lion_plate():
+    """A curved armour plate of an armadillo lion: three overlapping brown-grey bands, a pale
+    rim on each band's upper edge and a dark seam under it, a tuft of sandy fur at one end."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            # an arched shield: inside an ellipse, flattened at the bottom
+            dx, dy = (x + 0.5 - 8) / 7.2, (y + 0.5 - 9.5) / 6.0
+            if dx * dx + dy * dy > 1.0 or y > 13:
+                continue
+            band = (y + int(1.2 * dx * dx * 3)) // 4      # bands curve with the arch
+            k = (y + int(1.2 * dx * dx * 3)) % 4
+            base = (132, 118, 103)
+            if k == 0:
+                base = (172, 160, 142)                    # light catching the band's edge
+            elif k == 3:
+                base = (84, 74, 64)                       # seam
+            shade = 0.9 + 0.1 * (1 - abs(dx)) - 0.04 * band
+            px[x, y] = tuple(int(v * shade) for v in base) + (255,)
+    for (x, y) in ((2, 13), (3, 14), (4, 13), (12, 13), (13, 14), (11, 14)):
+        px[x, y] = (214, 176, 119, 255)
+    save("armadillo_lion_plate", outline(img, (58, 50, 42, 255)))
+
+
 if __name__ == "__main__":
     bison_fur()
     koi_bucket()
@@ -168,3 +193,4 @@ if __name__ == "__main__":
     rhino_horn()
     badgermole_claw()
     badgermole_claw_pick()
+    armadillo_lion_plate()
