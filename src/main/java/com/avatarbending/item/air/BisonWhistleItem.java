@@ -23,8 +23,9 @@ import java.util.UUID;
 
 /**
  * Air spec line 387 and §9 lines 489-491: pitch "above human hearing, so it appears silent" -
- * the player hears a faint air-puff and nothing else, while animals react. Ruling R-BISON: the
- * flying bison is Phase 5, so the keyed-bison field is reserved and unread.
+ * the player hears a faint air-puff and nothing else, while animals react. The keyed-bison field
+ * ({@link #BONDED_BISON_TAG}) is written on Bonding Day by the creatures lane's flying bison, and a
+ * keyed whistle calls that bison from any distance ({@code entity.creatures.BisonCall}).
  */
 public class BisonWhistleItem extends Item {
     /** See {@link WhistleRange#CALL_RANGE}. */
@@ -53,6 +54,7 @@ public class BisonWhistleItem extends Item {
             return InteractionResultHolder.success(stack);
         }
         blow(serverPlayer, CALL_RANGE);
+        com.avatarbending.entity.creatures.BisonCall.answer(serverPlayer, stack); // creatures lane: the keyed bison
         player.getCooldowns().addCooldown(this, COOLDOWN_TICKS);
         return InteractionResultHolder.success(stack);
     }

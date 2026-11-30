@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "avatarbending:block/water_carved_ice_moon",
+    "side": "avatarbending:block/water_carved_ice_side",
+    "top": "avatarbending:block/water_carved_ice_side"
+  }
+}

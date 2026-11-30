@@ -35,6 +35,17 @@ public final class EarthItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, AvatarBending.MODID);
 
+    // ---- Plan 3C (world): block items ---------------------------------------------------------
+
+    public static final RegistryObject<Item> EARTHBENT_GATE_ITEM = ITEMS.register("earthbent_gate",
+            () -> new BlockItem(EarthBlocks.EARTHBENT_GATE.get(), new Item.Properties()));
+
+    public static final RegistryObject<Item> CHUTE_LIFT_PAD_ITEM = ITEMS.register("chute_lift_pad",
+            () -> new BlockItem(EarthBlocks.CHUTE_LIFT_PAD.get(), new Item.Properties()));
+
+    public static final RegistryObject<Item> EARTH_AWAKENING_STONE_ITEM = ITEMS.register("earth_awakening_stone",
+            () -> new BlockItem(EarthBlocks.EARTH_AWAKENING_STONE.get(), new Item.Properties()));
+
     private EarthItems() {}
 
     // ---------------------------------------------------------------------------------------
