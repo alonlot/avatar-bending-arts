@@ -1,0 +1,221 @@
+{
+  "agna_qela": [
+    {
+      "facing": "north",
+      "role": "armory_warrior",
+      "x": 18,
+      "y": 26,
+      "z": 23
+    },
+    {
+      "facing": "east",
+      "role": "canoe_bender",
+      "x": 22,
+      "y": 8,
+      "z": 78
+    },
+    {
+      "facing": "west",
+      "role": "canoe_bender",
+      "x": 56,
+      "y": 8,
+      "z": 80
+    },
+    {
+      "facing": "west",
+      "role": "canoe_bender",
+      "x": 56,
+      "y": 24,
+      "z": 62
+    },
+    {
+      "facing": "west",
+      "role": "canoe_bender",
+      "x": 70,
+      "y": 24,
+      "z": 66
+    },
+    {
+      "facing": "west",
+      "role": "canoe_bender",
+      "x": 90,
+      "y": 8,
+      "z": 80
+    },
+    {
+      "facing": "south",
+      "role": "chief_arnook",
+      "x": 56,
+      "y": 43,
+      "z": 34
+    },
+    {
+      "facing": "south",
+      "role": "creature:eel_hound",
+      "x": 7,
+      "y": 10,
+      "z": 73
+    },
+    {
+      "facing": "south",
+      "role": "creature:eel_hound",
+      "x": 24,
+      "y": 10,
+      "z": 83
+    },
+    {
+      "facing": "south",
+      "role": "creature:eel_hound",
+      "x": 52,
+      "y": 10,
+      "z": 82
+    },
+    {
+      "facing": "south",
+      "role": "creature:eel_hound",
+      "x": 69,
+      "y": 10,
+      "z": 82
+    },
+    {
+      "facing": "south",
+      "role": "creature:eel_hound",
+      "x": 92,
+      "y": 10,
+      "z": 77
+    },
+    {
+      "facing": "north",
+      "role": "creature:koi_anchor r=3",
+      "x": 57,
+      "y": 33,
+      "z": 8
+    },
+    {
+      "facing": "south",
+      "role": "guard",
+      "x": 18,
+      "y": 34,
+      "z": 95
+    },
+    {
+      "facing": "south",
+      "role": "guard",
+      "x": 30,
+      "y": 34,
+      "z": 95
+    },
+    {
+      "facing": "south",
+      "role": "guard",
+      "x": 48,
+      "y": 34,
+      "z": 58
+    },
+    {
+      "facing": "south",
+      "role": "guard",
+      "x": 48,
+      "y": 47,
+      "z": 95
+    },
+    {
+      "facing": "south",
+      "role": "guard",
+      "x": 50,
+      "y": 10,
+      "z": 88
+    },
+    {
+      "facing": "east",
+      "role": "guard",
+      "x": 52,
+      "y": 6,
+      "z": 94
+    },
+    {
+      "facing": "south",
+      "role": "guard",
+      "x": 62,
+      "y": 10,
+      "z": 88
+    },
+    {
+      "facing": "south",
+      "role": "guard",
+      "x": 64,
+      "y": 34,
+      "z": 58
+    },
+    {
+      "facing": "south",
+      "role": "guard",
+      "x": 64,
+      "y": 47,
+      "z": 95
+    },
+    {
+      "facing": "south",
+      "role": "guard",
+      "x": 82,
+      "y": 34,
+      "z": 95
+    },
+    {
+      "facing": "south",
+      "role": "guard",
+      "x": 94,
+      "y": 34,
+      "z": 95
+    },
+    {
+      "facing": "north",
+      "role": "healer",
+      "x": 89,
+      "y": 26,
+      "z": 8
+    },
+    {
+      "facing": "north",
+      "role": "healer",
+      "x": 99,
+      "y": 26,
+      "z": 8
+    },
+    {
+      "facing": "south",
+      "role": "pakku",
+      "x": 93,
+      "y": 26,
+      "z": 20
+    },
+    {
+      "facing": "south",
+      "role": "princess_yue",
+      "x": 58,
+      "y": 42,
+      "z": 42
+    },
+    {
+      "facing": "north",
+      "role": "princess_yue",
+      "x": 59,
+      "y": 34,
+      "z": 13
+    },
+    {
+      "facing": "south",
+      "role": "villager",
+      "x": 13,
+      "y": 10,
+      "z": 88
+    },
+    {
+      "facing": "south",
+      "role": "villager",
+      "x": 90,
+      "y": 26,
+      "z": 63
+    }
+  ]
+}
