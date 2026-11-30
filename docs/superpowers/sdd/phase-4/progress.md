@@ -195,3 +195,10 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   spout_board_release -62 deg, circle-walk steps subtle (no knees). Ruling (impl): JSON body Y positive = turn right
   (plan's -yaw note wrong); endTick = ceil(len*20)-1. Not yet seen in a game render.
 - Dispatched 4B Tasks 5+3 and 6+7 (two worktrees).
+- 4B Task 3 DONE 16c4d03 (primitive/AirWorldEdit: extinguish always; cut/shear/snow/cool-lava refused when mobGriefing
+  off; 64 edits/cast cap; AirTags.AIR_CUTTABLE + tag json; 7 GameTests). 4B Task 5 DONE 63b8aa5 (AirProjectileConstruct
+  shapes, AirAbilityEntities, client/air/AirConstructRenderers, AirVfx.flight(shape,power,halfWidth,heading) with
+  streaks/swirl/wisp core, deflect of fire/air constructs via AirForce, AirAbilityTestSupport, 9 GameTests).
+  JUnit 1688/0 in agent tree. Look not yet recorded.
+- Folded lane-air-world's 8 generated world cues into the air catalog (bc8860a), registered air.world_*.
+- Dispatched 4B Task 9 Air Blast (template family).
