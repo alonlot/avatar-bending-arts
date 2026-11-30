@@ -5,8 +5,11 @@ Spec: `docs/superpowers/specs/2026-11-30-creatures-design.md`.
 Plan: `docs/superpowers/plans/2026-11-30-creatures.md`.
 
 ## Resume point
-Milestone 2 (flying bison) built, tested and recorded (commit after e6f5cce). Next: milestone 3,
-winged lemur and badgermole (sub-agents in worktrees, see "Sub-agents"), then the mounts.
+Milestones 2-4 done on `lane-creatures`: flying bison, winged lemur, badgermole (both merged from
+sub-agent branches), the nation mounts (ostrich horse, polar bear dog, komodo rhino, eel hound),
+and part of milestone 5 (turtle duck, koi). In progress: armadillo lion and cat owl on a sub-agent
+branch `creatures-wild`. After that: merge it, full test + GameTests, merge origin/dev, report.
+Stretch (not started): hog monkey.
 
 ## How to work on a creature
 - Model/texture/animations: `python3 build_scripts/creatures/<species>.py` (uses `creature_model.py`);
@@ -20,7 +23,17 @@ winged lemur and badgermole (sub-agents in worktrees, see "Sub-agents"), then th
 - Gradle builds take `flock $SCRATCH/gradle.lock` (at most two builds per container).
 
 ## Rulings
-See spec section 5 (C-1 .. C-10). New rulings are appended here.
+See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
+- C-11 Flying bison steering follows the rider's look (yaw and pitch) like vanilla horses, not A/D
+  turning; A/D drift sideways. Cost if wrong: one method (`tickRidden`).
+- C-12 Komodo rhino charge builds in 20 ticks (spec: 1.5 s). Recorded: at sprint speed 30 ticks
+  carried it through typical targets before arming. Cost if wrong: one constant.
+- C-13 Eel hound drops leather, not a new "slimy hide" item (one item fewer for no gameplay).
+- C-14 A player-steered mount's server-side "is it moving" test uses its position one tick ago:
+  its server velocity is zero and `xo` is reset before `aiStep` (found by the recorder; the
+  rhino's charge never armed).
+- C-15 Koi circle through navigation, not the move control (vanilla fish move control acts only
+  while a path is followed).
 
 ## Status per task
 | Task | State | Notes |
@@ -37,6 +50,14 @@ See spec section 5 (C-1 .. C-10). New rulings are appended here.
 | T13 spawns | done | biome modifier: jagged/frozen/stony peaks, windswept hills, meadow; y >= 90, sky, solid ground |
 | Badgermole (branch `creatures-badgermole`) | done | `BadgermoleEntity`: hearing via `BadgermoleVibrations` (footsteps, jumps, casts read from the VFX counter), temper warn -> charge, music (note block event, jukebox/note/goat-horn game events, playing jukebox re-check) -> tranquil 5 min, roots tame 1 in 4 only while tranquil, saddle, ridden 3 x 3 tunnelling (two slices per step, every 8 ticks, mobGriefing, earth matter via `EarthBlockTags`, never ores/block entities/unbendables/hardness >= 50, no drops), surface paving, debris clearing, wild passages that refill the old one; `BadgermoleLessonEvent` after 60 s of stillness (ruling C-4, nothing granted). 11 JUnit (`BadgermoleRulesTest`) + 1 loot test; 12 GameTests in batches `creatures_badgermole` and `creatures_badgermole_music` (music carries 16 blocks into neighbouring plots, so the two music tests run alone). 6 sounds, 63 credits, 0 retries; checked for format only. Claw + claw pick (iron-tier DiggerItem, tag `mineable/badgermole_claw`), biome modifiers (`#minecraft:is_mountain`; dripstone/lush caves), spawn rule y < 50, no sky. |
 | T14 winged lemur | done (branch `creatures-lemur`) | `WingedLemurEntity` (vanilla `ShoulderRidingEntity`), `LemurGoals` (fetch fruit and ripe berry bushes, shoulder, wild leap), pure `GlideModel` (5 JUnit), wall climbing, shoulder layer on both player skins (`LemurOnShoulderLayer`), fruit in the mouth while fetching; 5 cues (25 credits, 0 retries; format checked only, nobody has listened); 7 GameTests (batch `creatures_lemur`); spawns cherry_grove + windswept_forest (weight 6) and jungle (weight 1), on grass, leaves or logs in the light; empty loot table (C-6); takes idle, move, fetch, shoulder |
+
+| T17 ostrich horse | done | `CreatureMount` base on `AbstractHorse` (C-9); speed 0.30-0.36, jump 0.8-1.0; Earth Kingdom green saddle; feathers + leather |
+| T18 polar bear dog | done | tamed with fish (1 in 3), x1.4 ridden speed on snow/ice, rides under water, bites what hurts its rider; pelt -> white wool |
+| T19 komodo rhino | done | fire immune; sprint while ridden builds a charge (20 ticks), the ram deals 10 and throws back, 80-tick cooldown; horn drop |
+| T20 eel hound | done | water mount on `FlightModel` with buoyant params; surface leap, dive, rider air topped up; amphibious AI |
+| T21 mount sounds/tests/takes | done | 17 cues (128 credits, 0 retries); 7 mount GameTests + 3 eel GameTests; takes idle, move, ride (+ charge; eel swim/ride in a pool stage) |
+| T23 turtle duck | done | ducklings ride the swimming mother (max 3), buoyant, bread/seed breeding, feathers; 4 cues (16 credits) |
+| T24 koi | done | 4 patterns (red_white, gold, ocean, moon), schooling, bucket keeps the pattern, circling anchor (NBT `AnchorX/Y/Z`, `Radius`; `KoiEntity.setCirclingAnchor`, `isCircling`), drops nothing; 4 pond GameTests |
 
 ## Evidence judgements
 - **Flying bison** (`evidence/creatures/flying_bison_*.jpg`, 3rd recording). First recording was a
@@ -81,7 +102,24 @@ See spec section 5 (C-1 .. C-10). New rulings are appended here.
   the arm from the recorded angle, not as a clear wing silhouette; the move and fetch takes are wide
   enough that the lemur is small in frame.
 
+- **Nation mounts** (`evidence/creatures/{ostrich_horse,polar_bear_dog,komodo_rhino,eel_hound}_*.jpg`).
+  Ostrich horse: reads clearly (feathered bird body with folded dark wings, cream breast, yellow
+  three-toed legs, a horse's neck and head with a dark mane); call and kick play. Polar bear dog:
+  white bear-dog with upright ears and a curled tail, blue Water Tribe saddle; small in the wide
+  takes. Komodo rhino: armoured lizard-rhino with ivory horn, back plates, club tail and a red,
+  gold-trimmed saddle; it looks more boar-like than lizard-like from the side because the sprawl of
+  the legs does not show. The charge take shows the ridden rhino ramming a husk (log line + hit at
+  tick 44), but the following camera then loses it behind the back wall. Eel hound: sleek blue eel
+  body with fins and flippers swims in the pool; ridden, it swims, leaps out onto the rim and back;
+  the framing of the ridden take is busy. Recording mistakes on the way: the first pool dug through
+  the superflat bedrock and the rider fell out of the world; fixed and bedrock restored.
+- **Turtle duck and koi**: ducklings ride the mother's shell (seen); the first take had the family
+  submerged (staging aimed under the waterline and nothing made them float) - buoyancy added, not yet
+  re-recorded. Koi: the four patterns circle their anchors and read from above, dimmed by the water.
+
 ## Open findings
+- Every creature's body made of stacked slabs reads as stepped from the side (bison, badgermole).
+- The mount, eel and turtle duck takes need a re-recording pass with tighter framing.
 - Lemur: vanilla ticks every-tick goals on odd ticks without `canContinueToUse`; the fetch goal
   now guards for a finished delivery (crashed the recorder once). The fetch GameTest passed before
   the fix only by tick parity; no test forces that parity.
