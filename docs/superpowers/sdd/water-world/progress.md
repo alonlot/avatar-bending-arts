@@ -108,10 +108,15 @@ Written by each settlement script to `docs/superpowers/sdd/water-world/npc_point
   blue cliff slab -> pass 2 (sculpted cove, wide waterfall, dense garden, rock works, arched
   bridge). The full city crashes the stock renderer (Chrome heap); the agent used a tiled
   renderer (not committed).
+- ww-city pass 2 (a60b1db), ACCEPTED and merged (527c917): Spirit Oasis rewritten as a lush
+  cove (cliff wraps three sides with planted terraces and ice drips, 3-wide waterfall into a plunge
+  pool and round koi pond, arched calcite moon bridge, cherries, bamboo, boulders, moon gate in a
+  white wall onto the palace terrace; weak: a few stray floating leaf blocks, tall cliff vs a
+  14-deep garden). Wall top smooth (no merlons). Spike field: three staggered rows across the bay
+  (15 deep), 41 spikes leaning outward. Sizes and contracts: `structure-contracts.md`.
 
 ## RESUME POINT
-M1+M2 done and green on lane-water-world (merged dev). City pass 2 running on worktree branch
-ww-city (oasis cove, smooth wall top, offshore spike field). NEXT: review city pass 2, merge
-ww-city, then M4 = Task 16 (worldgen JSON for all structures, template-by-id GameTest, size
-asserts per the new SIZES, real-template GameTests for lock/school/hut/oasis, Structure.generate
-at ChunkPos(2000,2000)), in-game shots with the recorder, NPC points doc.
+All structures accepted and merged. M4 implementer running in the main tree: worldgen JSON for
+every structure, Task 14 swamp elder (rules + seat), template GameTests at the contract sizes,
+real-template mechanism GameTests, Task 16 jigsaw assembly. NEXT: review M4, full test run, merge
+dev, report READY TO MERGE (M3+M4); consider an in-game capture of a generated structure.
