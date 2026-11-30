@@ -210,13 +210,17 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
   billboards, not 3D discs.
 
 ## RESUME POINT
-M1 (3b1b9a7) and M2 (5e7a5a1) reported READY. M3 badgermole merged and scaled; reporting READY.
-Done: Tasks 2, 3, 4, 6, 7, 8 (+ M1 items). Not done, in order:
- 1. Task 5: metal war fans (thrown + returned), surveyors' chains (thrown entity calling `SurveyorsChains.bind`),
-    retractable wrist shields + Kyoshi shield-wall formation (`WristShieldFormation`, rules already in
-    EarthEquipmentRules).
- 2. Task 9 (NeutralJingTrialModel, pure TDD), Task 10 (coin lesson + LessonCoinEntity), Task 11 (badgermole
-    cavern structure: >=4-wide passages for the 3.2-wide mole, G-11), Task 12 (trial service, reward).
- 3. Task 13 loot: after lane-earth-world lands `loot_tables/chests/earth_*.json` (D-10); creative tabs now.
- 4. Gear cues into lane-earth's catalog (G-4): after merging lane-earth, check its manifest; the 2 gear hero
-    cues `badgermole_rumble`, `neutral_jing_gate` only if lane-earth has not made them.
+Reported READY: M1 3b1b9a7, M2 5e7a5a1, M3 185125f. Since then on the branch (not yet reported):
+Task 9 + 10 (8c43768), creative tabs (35f1a5d, Task 13 half), armor icon evidence (46c3f3d), dev merged.
+Waiting on:
+ - Coordinator ruling (asked 2026-11-30 ~20:40): (1) badgermole ownership vs lane-creatures (proposal:
+   they adopt this lane's entity); (2) Tasks 11-12 (trial controller, pads, darkness, layout swaps, trial
+   service) vs lane-earth-world, which owns the cavern by ruling W-11 and already has trial cues
+   (earth.gate.*), a pad block and BadgermoleTrialActor/BadgermoleLessonEvent on its branch. Do not
+   build Tasks 11-12 until the ruling; if assigned here, build on earth-world's cavern template (its
+   layout replaces BadgermoleCavernGeometry's constants, which then must be re-derived from the template).
+ - Task 5 sub-agent (war fans, surveyors' chains, wrist shields) in a worktree: merge its branch, check
+   its evidence, run both suites.
+Then: Task 13 loot appender (needs Task 5 ids; classify earth_scrolls_* as scroll-only, skip), gear cues
+(20: earth.item.*, earth.lesson.*, earth.badgermole.*) into lane-earth's generator/manifest/sounds.json
+once lane-earth-world's W-15 cue commit is on dev (same files), report READY.
