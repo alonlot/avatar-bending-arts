@@ -351,6 +351,15 @@
   "hint.avatarbending.earth_fists": "lift a block and punch it",
   "hint.avatarbending.earth_fists.charged": "compress chunks into a dense rock",
   "hint.avatarbending.earth_fists_earth_smash": "shatter rocks, break bindings",
+  "ability.avatarbending.rock_gloves": "Rock Gloves",
+  "ability.avatarbending.rock_gloves.desc": "Rock gloves: tear two stone hands from the floor beside you and push them away with both palms; they fly to your target, clamp on and hold it fast at a distance.",
+  "ability.avatarbending.rock_gloves_rock_shoes": "Rock Gloves: Rock Shoes",
+  "ability.avatarbending.rock_gloves_rock_shoes.desc": "Rock shoes: stone closes over your feet. Slide fast along the ground, cling to sheer stone walls and hang from stone ceilings, perfectly still. Sneak to let go.",
+  "ability.avatarbending.rock_gloves_magnetization": "Rock Gloves: Magnetization",
+  "ability.avatarbending.rock_gloves_magnetization.desc": "Magnetization: scale stone hands-free. Look up to walk up a wall, down to walk down it; stand on a stone ceiling upside down and walk along it. Sneak to let go.",
+  "hint.avatarbending.rock_gloves": "stone hands grab and hold",
+  "hint.avatarbending.rock_gloves_rock_shoes": "slide, cling, hang",
+  "hint.avatarbending.rock_gloves_magnetization": "walk walls and ceilings",
   "message.avatarbending.earth.negated": "The earth does not answer: you are sealed in metal",
   "message.avatarbending.earth.inhibited": "Surveyors' chains bind your earthbending"
 }

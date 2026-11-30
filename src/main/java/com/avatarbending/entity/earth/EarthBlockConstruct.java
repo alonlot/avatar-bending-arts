@@ -99,6 +99,12 @@ public class EarthBlockConstruct extends BendingConstruct {
     @Nullable private Vec3 convergeTarget;
     private int convergeTicks;
     private int modeTicks;
+    /** Rock gloves (Task 13): launch at this entity's chest instead of the owner's aim point. */
+    @Nullable private UUID aimEntity;
+    /** Rock gloves: where on the grabbed body the hand clamps (0/0 = at the feet, the default). */
+    private double gripSide;
+    private double gripHeight;
+    private Vec3 gripOffset = Vec3.ZERO;
 
     public EarthBlockConstruct(EntityType<? extends EarthBlockConstruct> type, Level level) {
         super(type, level);
@@ -132,6 +138,25 @@ public class EarthBlockConstruct extends BendingConstruct {
     }
 
     public EarthBlockConstruct mud() { this.impact = Impact.MUD_BLIND; return this; }
+
+    /** Draws the carried block at {@code scale} of the box (a stone hand is smaller than a rock). */
+    public EarthBlockConstruct scaled(float scale) { setRenderScale(scale); return this; }
+
+    /** When the rise ends, launch at {@code target}'s chest rather than at the owner's aim point. */
+    public EarthBlockConstruct aimAt(@Nullable Entity target) {
+        this.aimEntity = target == null ? null : target.getUUID();
+        return this;
+    }
+
+    /**
+     * A grabbing construct clamps on at {@code heightFraction} of the target's height, {@code side}
+     * blocks to the right (+) or left (-) of its line of flight, instead of at the feet.
+     */
+    public EarthBlockConstruct grip(double side, double heightFraction) {
+        this.gripSide = Double.isFinite(side) ? Math.max(-1.0, Math.min(side, 1.0)) : 0.0;
+        this.gripHeight = Double.isFinite(heightFraction) ? Math.max(0.0, Math.min(heightFraction, 1.0)) : 0.0;
+        return this;
+    }
 
     /** Lifts straight up for {@code ticks}, then launches at the owner's aim (speed 0: drops instead). */
     public EarthBlockConstruct rise(int ticks, double speed) {
@@ -292,6 +317,8 @@ public class EarthBlockConstruct extends BendingConstruct {
             return;
         }
         Vec3 aim = Targeting.lookPoint(owner, 32.0);
+        Entity aimed = aimEntity == null ? null : ((ServerLevel) level()).getEntity(aimEntity);
+        if (aimed != null && aimed.isAlive()) aim = aimed.position().add(0, aimed.getBbHeight() * 0.6, 0);
         Vec3 dir = aim.subtract(centre());
         if (dir.lengthSqr() < 1.0E-4) dir = owner.getLookAngle();
         fly(dir.normalize().scale(launchSpeed));
@@ -351,7 +378,7 @@ public class EarthBlockConstruct extends BendingConstruct {
             fall();
             return;
         }
-        setPos(living.getX(), living.getY(), living.getZ());
+        setPos(living.getX() + gripOffset.x, living.getY() + gripOffset.y, living.getZ() + gripOffset.z);
     }
 
     private void tickBomb() {
@@ -409,6 +436,12 @@ public class EarthBlockConstruct extends BendingConstruct {
     private void afterEntityHit(LivingEntity first) {
         if (impact == Impact.GRAB) {
             attachedTo = first.getUUID();
+            if (gripSide != 0.0 || gripHeight > 0.0) {
+                Vec3 flat = new Vec3(velocity.x, 0, velocity.z);
+                Vec3 right = flat.lengthSqr() < 1.0E-6 ? Vec3.ZERO : new Vec3(-flat.z, 0, flat.x).normalize();
+                double y = first.getBbHeight() * gripHeight - getBbHeight() / 2.0;
+                gripOffset = right.scale(gripSide).add(0, Math.max(0.0, y), 0);
+            }
             setMode(Mode.ATTACHED);
             return;
         }

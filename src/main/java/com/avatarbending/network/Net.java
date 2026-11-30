@@ -95,6 +95,14 @@ public final class Net {
                 com.avatarbending.network.air.SAirCuePacket::decode,
                 com.avatarbending.network.air.SAirCuePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
+        // Plan 3B Task 13 (earth) - appended. Pinned PLAY_TO_CLIENT: the handler reaches the
+        // client-only earth status poses.
+        CHANNEL.registerMessage(id++, com.avatarbending.network.earth.SEarthStatusPacket.class,
+                com.avatarbending.network.earth.SEarthStatusPacket::encode,
+                com.avatarbending.network.earth.SEarthStatusPacket::decode,
+                com.avatarbending.network.earth.SEarthStatusPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {
