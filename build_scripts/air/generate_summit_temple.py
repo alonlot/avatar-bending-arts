@@ -561,7 +561,7 @@ def sanctuary(b, h):
     thick wooden door that opens only to a master's airbending; group meditation."""
     cx, cz, R = SANCT
     top = S + 38
-    tower(b, h, cx, cz, S, top, R, 30, doors=(), windows=False, chimes=False)
+    tower(b, h, cx, cz, S, top, R, 26, doors=(), windows=False, chimes=False)
     disc(b, cx, S, cz, R - 0.5, PATH, salt=81)
     insignia_mosaic(b, cx, S, cz, 6.5, ink='minecraft:light_blue_glazed_terracotta' and
                     'minecraft:light_blue_concrete', ground='minecraft:polished_deepslate')
