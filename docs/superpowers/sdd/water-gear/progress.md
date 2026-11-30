@@ -35,6 +35,16 @@ show in first person; blocking pose works in both views. The spear reads as drif
 binding, ivory leaf head, in hand and in frames. Weak point: the wolf crest is a stylised mask at
 ~12 texels.
 
+| 42b43e4 | Northern warrior helmet fix (coordinator review): red lines on black paint, white eye band, silver-rimmed navy mask; --check + unit test forbid red beside white | photographed worn: evidence/water-gear/northern_warrior_fix.jpg; reads as war paint, no flag look |
+| 4bbacda | Task 6 thrown weapons (wg-task-6: 82bf82f, efab992), Task 5 village weapons (wg-task-5: cc63dff), origin/dev merge (en_us union, no dev key lost) | unit 1798/0; GameTests 812/812 (run 3; run 1: 4 bloodbending-config flakes, run 2: one fire sustained-effect flake; reported). READY sent |
+
+Judgement (thrown, evidence/water-gear/thrown.jpg): boomerang and flower star are crisp in frames
+and hand; in flight both render as their spinning 3D item model (never invisible); the star's shatter
+on stone is a clear icy shard + snowflake burst. Weak: star translucency subtle; far boomerang tiny.
+Judgement (village weapons, evidence/water-gear/village_weapons.jpg): five distinct icons (club with
+hook notch, toothed jaw blade, curved scimitar, toothed machete, blue-headed axe); flat sprites in hand.
+Weak: the jaw blade reads as a toothed bone blade more than a jaw; the club's hook is ~4 px.
+
 ## Rulings
 - Ruling WG-S1: palette ids renamed to the ids 2D already plays on dev (impact_slap->impact,
   ice_creep->creeping_ice, ice_scrape_loop->sled, steam_hiss->steam, plant_rustle->plant) - cost if
@@ -71,7 +81,16 @@ binding, ivory leaf head, in hand and in frames. Weak point: the wolf crest is a
   --check uses colour classes because the sheets are shaded; icons live in icons/armor.py - cost if
   wrong: repaint one pattern.
 
+- Ruling WG-12..16 (Task 6): wooden boomerang with wrapped grip (art over spec's "metal"); spinning
+  item-model renderer; outbound 3 deg/tick curve + homing after 20 ticks; hit tests accept >=0.9x
+  damage (zombie armor); saved FlightTicks read as is (photo hover) - cost if wrong: constants/one icon.
+- Ruling WG-17 (Task 5): jaw blade = arctic wolf jawbone (spec), club/jaw blade extend
+  WaterMeleeItem, axe on WHALE_TOOTH tier, disarm cooldown only when something was hooked - cost
+  if wrong: one icon / one base class / one argument.
+
 ## Open findings
+- Flaky (not 2B code, reported to coordinator 4bbacda): bloodbending-config GameTests failed once in 3
+  runs (suspect WaterConfig set() vs Forge async config reload); FireBreathing sustained-effect once.
 - 2D-owned (lane-water): I1 `WaterCastGate` still decides "has a skin" by item id and
   `WaterSources.findSkin` returns the FIRST skin even if empty; with the real hook an empty skin now
   makes `consumeSkinCharge` return false after chi was spent (the free-cast bug is real until 2D's
@@ -85,9 +104,7 @@ merge it, take ITS catalog classes and I7 test, drop ours (WG-S1, WG-3 supersede
 generated gear cues through ITEM_AND_CULTURE, keep the skin + hook, resend READY TO MERGE.
 
 ## RESUME POINT
-HEAD 09363c7 on lane-water-gear: skin, catalog merge, Tasks 2-4 done and green (unit 1582/0,
-GameTests 642/642). READY sent for 3b8847e (Tasks 2-4 + skin + catalog merge); Task 4 merged after.
-Wave B running in worktrees: wg-task-5 (village weapons, display :96), wg-task-6 (thrown weapons,
-display :95). Next waves: C = Task 7 + Task 8 rest (foods, skiff); D = Task 9 + Task 10;
-E = Tasks 11+12 + Task 13. Task 14 belongs to lane-water (not this lane). After each wave: merge,
-full test + GameTest, push, READY TO MERGE to the coordinator.
+HEAD 4bbacda (READY sent): skin, catalog, Tasks 2-6 done. Wave C running: wg-task-7 (tangle mine +
+pump, display :96), wg-task-8 (foods + skiff, display :95). Next: D = Task 9 + Task 10;
+E = Tasks 11+12 + Task 13 (Task 13 must not overwrite bone_spear*/wolf_shield*/boomerang.json or
+any icon module texture). Task 14 is lane-water's.
