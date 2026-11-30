@@ -63,6 +63,18 @@ public final class WaterBullet extends WaterAbility {
     protected void run(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
+        WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
+        if (variant() == AbilityVariant.MODIFIER) {
+            WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.8f); // spec 7: every R press
+        }
+        // The palms draw in and press out: the shot leaves on the clip's strike beat, not at the key
+        // press (ruling T9-5 applied to the bullet).
+        WaterStrikes.onStrike(player, id(), () -> shoot(ctx, power));
+    }
+
+    private void shoot(AbilityContext ctx, WaterCast.Power power) {
+        ServerPlayer player = ctx.player();
+        ServerLevel level = player.serverLevel();
         WaterBulletRules.Input input = switch (variant()) {
             case PRIMARY -> WaterBulletRules.Input.L;
             case MODIFIER -> WaterBulletRules.Input.R;
@@ -71,10 +83,6 @@ public final class WaterBullet extends WaterAbility {
         WaterMassConstruct held = input == WaterBulletRules.Input.SHIFT ? null : WaterConstructs.heldMass(player);
         WaterBulletRules.Shot shot = WaterBulletRules.shotFor(input, held != null && held.phase() == WaterPhase.ICE,
                 held(ctx));
-        WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
-        if (shot.ice() && input == WaterBulletRules.Input.R) {
-            WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.8f); // spec 7: every R press
-        }
 
         float heldSize = Float.NaN;
         Vec3 hands = WaterProjectileConstruct.muzzle(player, player.getLookAngle());

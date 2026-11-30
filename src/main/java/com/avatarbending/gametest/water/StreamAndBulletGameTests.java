@@ -3,7 +3,9 @@ package com.avatarbending.gametest.water;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.ability.water.WaterStrikes;
 import com.avatarbending.core.water.IceMeltData;
+import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.core.water.PhaseChangeRules;
 import com.avatarbending.core.water.WaterDamage;
 import com.avatarbending.core.water.WaterPhase;
@@ -50,6 +52,11 @@ public class StreamAndBulletGameTests {
         IceMeltData.get(level).clear();
     }
 
+    /** Ticks after a cast by which its strike has landed (the clip's strike beat, plus a tick of slack). */
+    static int strike(String name) {
+        return WaterStrikes.strikeTicks(WaterAbilityIds.id(name)) + 2;
+    }
+
     private static int poolWater(GameTestHelper h) {
         return countBlocks(h, Blocks.WATER, new BlockPos(2, 1, 5), new BlockPos(3, 1, 6));
     }
@@ -75,21 +82,26 @@ public class StreamAndBulletGameTests {
         h.assertTrue(poolWater(h) == 4, "setup: four sources");
 
         h.assertTrue(cast(caster, state, "stream_the_water", 0f), "the draw must be accepted");
-        h.assertTrue(poolWater(h) == 3, "a tap must take exactly one real source block, left " + poolWater(h));
-        List<WaterMassConstruct> masses = inTest(h, WaterMassConstruct.class);
-        h.assertTrue(masses.size() == 1 && masses.get(0).phase() == WaterPhase.LIQUID, "one liquid mass must be held");
-        WaterMassConstruct mass = masses.get(0);
-        h.assertTrue(mass.origins().size() == 1 && mass.volume() == 1, "the mass remembers where it came from");
+        h.assertTrue(WaterStrikes.strikeTicks(WaterAbilityIds.id("stream_the_water")) > 0, "setup: the draw has a strike beat");
+        h.assertTrue(poolWater(h) == 4 && inTest(h, WaterMassConstruct.class).isEmpty(),
+                "the draw lands on the clip's strike, not at the press");
+        h.runAfterDelay(strike("stream_the_water"), () -> {
+            h.assertTrue(poolWater(h) == 3, "a tap must take exactly one real source block, left " + poolWater(h));
+            List<WaterMassConstruct> masses = inTest(h, WaterMassConstruct.class);
+            h.assertTrue(masses.size() == 1 && masses.get(0).phase() == WaterPhase.LIQUID, "one liquid mass must be held");
+            WaterMassConstruct mass = masses.get(0);
+            h.assertTrue(mass.origins().size() == 1 && mass.volume() == 1, "the mass remembers where it came from");
 
-        h.assertTrue(cast(caster, state, "stream_the_water_freeze", 0f), "R must be accepted");
-        int setTicks = PhaseChangeRules.freezeFor(MasteryTier.NOVICE, false).setTicks();
-        h.assertTrue(mass.isSetting() && mass.phase() == WaterPhase.LIQUID, "D1: a Novice freeze sets, it is not instant");
-        h.runAfterDelay(setTicks + 2L, () -> {
-            h.assertTrue(mass.isAlive() && mass.phase() == WaterPhase.ICE, "R must freeze the held mass solid (D1)");
-            h.assertTrue(mass.lifeTicks() <= PhaseChangeRules.NOVICE_FREEZE.lifetimeTicks(),
-                    "D1: a Novice bolus lives at most the freeze lifetime, has " + mass.lifeTicks());
-            mass.discard();
-            h.succeed();
+            h.assertTrue(cast(caster, state, "stream_the_water_freeze", 0f), "R must be accepted");
+            int setTicks = PhaseChangeRules.freezeFor(MasteryTier.NOVICE, false).setTicks();
+            h.assertTrue(mass.isSetting() && mass.phase() == WaterPhase.LIQUID, "D1: a Novice freeze sets, it is not instant");
+            h.runAfterDelay(setTicks + 2L, () -> {
+                h.assertTrue(mass.isAlive() && mass.phase() == WaterPhase.ICE, "R must freeze the held mass solid (D1)");
+                h.assertTrue(mass.lifeTicks() <= PhaseChangeRules.NOVICE_FREEZE.lifetimeTicks(),
+                        "D1: a Novice bolus lives at most the freeze lifetime, has " + mass.lifeTicks());
+                mass.discard();
+                h.succeed();
+            });
         });
     }
 
@@ -112,17 +124,19 @@ public class StreamAndBulletGameTests {
         h.assertTrue(cast(holder, holdState, "stream_the_water", 1f), "a full hold must be accepted");
         float tapCost = t0 - tapState.chi().get();
         float holdCost = h0 - holdState.chi().get();
-        int taken = before - sources(h, right[0], right[1]);
-        h.assertTrue(taken == 3, "hold L must take three real blocks, took " + taken);
-        List<WaterMassConstruct> held = holder.level().getEntitiesOfClass(WaterMassConstruct.class,
-                holder.getBoundingBox().inflate(4), m -> m.isOwnedBy(holder));
-        h.assertTrue(held.size() == 1 && held.get(0).volume() == 3 && held.get(0).origins().size() == 3,
-                "one larger mass of three blocks");
-        List<WaterMassConstruct> tapped = tapper.level().getEntitiesOfClass(WaterMassConstruct.class,
-                tapper.getBoundingBox().inflate(4), m -> m.isOwnedBy(tapper));
-        h.assertTrue(tapped.size() == 1 && held.get(0).size() > tapped.get(0).size(), "the held mass is the larger one");
-        h.assertTrue(holdCost > tapCost * 1.5f, "hold L drains more chi: tap " + tapCost + ", hold " + holdCost);
-        h.succeed();
+        h.runAfterDelay(strike("stream_the_water"), () -> {
+            int taken = before - sources(h, right[0], right[1]);
+            h.assertTrue(taken == 3, "hold L must take three real blocks, took " + taken);
+            List<WaterMassConstruct> held = holder.level().getEntitiesOfClass(WaterMassConstruct.class,
+                    holder.getBoundingBox().inflate(4), m -> m.isOwnedBy(holder));
+            h.assertTrue(held.size() == 1 && held.get(0).volume() == 3 && held.get(0).origins().size() == 3,
+                    "one larger mass of three blocks");
+            List<WaterMassConstruct> tapped = tapper.level().getEntitiesOfClass(WaterMassConstruct.class,
+                    tapper.getBoundingBox().inflate(4), m -> m.isOwnedBy(tapper));
+            h.assertTrue(tapped.size() == 1 && held.get(0).size() > tapped.get(0).size(), "the held mass is the larger one");
+            h.assertTrue(holdCost > tapCost * 1.5f, "hold L drains more chi: tap " + tapCost + ", hold " + holdCost);
+            h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_NOVICE)
@@ -133,13 +147,15 @@ public class StreamAndBulletGameTests {
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 30f);
         BenderState state = water(caster, MasteryTier.NOVICE, "stream_the_water");
         h.assertTrue(cast(caster, state, "stream_the_water", 1f), "a held draw must be accepted");
-        int afterDraw = poolWater(h);
-        h.assertTrue(afterDraw < 4, "hold L must draw at least one block");
+        h.runAfterDelay(strike("stream_the_water"), () -> {
+            int afterDraw = poolWater(h);
+            h.assertTrue(afterDraw < 4, "hold L must draw at least one block");
 
-        h.assertTrue(cast(caster, state, "stream_the_water_return", 0f), "shift must be accepted");
-        h.assertTrue(poolWater(h) == 4, "shift must put every drawn block back, pool has " + poolWater(h));
-        h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "and the mass is gone");
-        h.succeed();
+            h.assertTrue(cast(caster, state, "stream_the_water_return", 0f), "shift must be accepted");
+            h.assertTrue(poolWater(h) == 4, "shift must put every drawn block back, pool has " + poolWater(h));
+            h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "and the mass is gone");
+            h.succeed();
+        });
     }
 
     /** A line pool: drawing its end leaves a hole that does not refill (one neighbouring source). */
@@ -153,19 +169,21 @@ public class StreamAndBulletGameTests {
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 30f);
         BenderState state = water(caster, MasteryTier.NOVICE, "stream_the_water");
         h.assertTrue(cast(caster, state, "stream_the_water", 0f), "draw");
-        WaterMassConstruct mass = inTest(h, WaterMassConstruct.class).get(0);
-        BlockPos origin = mass.origins().get(0); // absolute
-        ServerLevel level = h.getLevel();
-        h.assertTrue(level.getBlockState(origin).isAir(), "the drawn block is gone from the world");
-        h.assertTrue(cast(caster, state, "stream_the_water_freeze", 0f), "R");
-        h.runAfterDelay(PhaseChangeRules.NOVICE_FREEZE.setTicks() + 2L, () -> {
-            h.assertTrue(mass.phase() == WaterPhase.ICE, "setup: the bolus is frozen");
-            String was = level.getBlockState(origin).toString();
-            h.assertTrue(cast(caster, state, "stream_the_water_return", 0f), "shift");
-            h.assertTrue(level.getBlockState(origin).is(Blocks.ICE), "the bolus goes back into its source block as ice, got "
-                    + level.getBlockState(origin) + " (was " + was + ")");
-            h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "and the bolus is gone");
-            h.succeed();
+        h.runAfterDelay(strike("stream_the_water"), () -> {
+            WaterMassConstruct mass = inTest(h, WaterMassConstruct.class).get(0);
+            BlockPos origin = mass.origins().get(0); // absolute
+            ServerLevel level = h.getLevel();
+            h.assertTrue(level.getBlockState(origin).isAir(), "the drawn block is gone from the world");
+            h.assertTrue(cast(caster, state, "stream_the_water_freeze", 0f), "R");
+            h.runAfterDelay(PhaseChangeRules.NOVICE_FREEZE.setTicks() + 2L, () -> {
+                h.assertTrue(mass.phase() == WaterPhase.ICE, "setup: the bolus is frozen");
+                String was = level.getBlockState(origin).toString();
+                h.assertTrue(cast(caster, state, "stream_the_water_return", 0f), "shift");
+                h.assertTrue(level.getBlockState(origin).is(Blocks.ICE), "the bolus goes back into its source block as ice, got "
+                        + level.getBlockState(origin) + " (was " + was + ")");
+                h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "and the bolus is gone");
+                h.succeed();
+            });
         });
     }
 
@@ -213,17 +231,23 @@ public class StreamAndBulletGameTests {
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
         float before = zombie.getHealth();
         h.assertTrue(cast(caster, state, "stream_the_water", 0f), "draw first");
-        h.assertTrue(cast(caster, state, "water_bullet", 0f), "the bullet must be accepted");
-        h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "the held mass is compressed into the bullet");
-        List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
-        h.assertTrue(shots.size() == 1 && shots.get(0).kind() == WaterProjectileConstruct.Kind.BULLET
-                && shots.get(0).phase() == WaterPhase.LIQUID, "one liquid bullet is in flight");
-        h.succeedWhen(() -> {
+        h.startSequence().thenExecuteAfter(strike("stream_the_water"), () -> {
+            h.assertTrue(inTest(h, WaterMassConstruct.class).size() == 1, "setup: the draw landed on its strike");
+            h.assertTrue(cast(caster, state, "water_bullet", 0f), "the bullet must be accepted");
+            h.assertTrue(inTest(h, WaterProjectileConstruct.class).isEmpty()
+                            && inTest(h, WaterMassConstruct.class).size() == 1,
+                    "the shot leaves on the clip's strike, not at the press");
+        }).thenExecuteAfter(strike("water_bullet"), () -> {
+            h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "the held mass is compressed into the bullet");
+            List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
+            h.assertTrue(shots.size() == 1 && shots.get(0).kind() == WaterProjectileConstruct.Kind.BULLET
+                    && shots.get(0).phase() == WaterPhase.LIQUID, "one liquid bullet is in flight");
+        }).thenWaitUntil(() -> {
             h.assertTrue(zombie.getHealth() < before, "the bullet must hit the zombie");
             h.assertTrue(zombie.getLastDamageSource() != null
                     && zombie.getLastDamageSource().is(WaterDamage.WATER_BENDING), "with water bending damage");
             h.assertTrue(inTest(h, WaterProjectileConstruct.class).isEmpty(), "and the bullet is spent");
-        });
+        }).thenSucceed();
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_NOVICE)
@@ -235,9 +259,13 @@ public class StreamAndBulletGameTests {
         BenderState state = water(caster, MasteryTier.NOVICE, "water_bullet");
         int before = sources(h, new BlockPos(6, 1, 1), new BlockPos(7, 1, 2));
         h.assertTrue(cast(caster, state, "water_bullet", 0f), "the bullet must be accepted");
-        int after = sources(h, new BlockPos(6, 1, 1), new BlockPos(7, 1, 2));
-        h.assertTrue(before - after == 1, "a bullet with nothing held draws exactly one source block, took " + (before - after));
-        h.succeed();
+        h.assertTrue(sources(h, new BlockPos(6, 1, 1), new BlockPos(7, 1, 2)) == before,
+                "nothing is drawn before the clip's strike");
+        h.runAfterDelay(strike("water_bullet"), () -> {
+            int after = sources(h, new BlockPos(6, 1, 1), new BlockPos(7, 1, 2));
+            h.assertTrue(before - after == 1, "a bullet with nothing held draws exactly one source block, took " + (before - after));
+            h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_NOVICE)
@@ -257,15 +285,16 @@ public class StreamAndBulletGameTests {
         float struckHp = struck.getHealth();
         float besideHp = beside.getHealth();
         h.assertTrue(cast(caster, state, "water_bullet", 1f), "a full hold must be accepted");
-        List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
-        h.assertTrue(shots.size() == 1 && shots.get(0).kind() == WaterProjectileConstruct.Kind.BLAST,
-                "hold L throws the blast");
-        h.assertTrue(shots.get(0).size() > 1f, "the blast is scaled up, size " + shots.get(0).size());
-        h.succeedWhen(() -> {
+        h.startSequence().thenExecuteAfter(strike("water_bullet"), () -> {
+            List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
+            h.assertTrue(shots.size() == 1 && shots.get(0).kind() == WaterProjectileConstruct.Kind.BLAST,
+                    "hold L throws the blast");
+            h.assertTrue(shots.get(0).size() > 1f, "the blast is scaled up, size " + shots.get(0).size());
+        }).thenWaitUntil(() -> {
             h.assertTrue(struck.getHealth() < struckHp, "the blast hits");
             h.assertTrue(beside.getHealth() < besideHp, "the wave drenches the creature beside it too");
             h.assertTrue(furthest[0] - struckZ > 0.5, "and shoves its target away (+Z), furthest " + (furthest[0] - struckZ));
-        });
+        }).thenSucceed();
     }
 
     /** CONTROLLER_RULES 7 regression shape: a horizontal +Z shot must leave ice on the NEAR face. */
@@ -278,15 +307,16 @@ public class StreamAndBulletGameTests {
         ServerPlayer caster = caster(h, 2, 1, 3, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "water_bullet");
         h.assertTrue(cast(caster, state, "water_bullet_frozen", 0f), "R must be accepted");
-        List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
-        h.assertTrue(shots.size() == 1 && shots.get(0).phase() == WaterPhase.ICE
-                && shots.get(0).kind() == WaterProjectileConstruct.Kind.ICE_SLUG, "R throws an ice slug");
-        h.succeedWhen(() -> {
+        h.startSequence().thenExecuteAfter(strike("water_bullet_frozen"), () -> {
+            List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
+            h.assertTrue(shots.size() == 1 && shots.get(0).phase() == WaterPhase.ICE
+                    && shots.get(0).kind() == WaterProjectileConstruct.Kind.ICE_SLUG, "R throws an ice slug");
+        }).thenWaitUntil(() -> {
             h.assertTrue(h.getBlockState(new BlockPos(2, 2, 6)).is(Blocks.ICE),
                     "the ice slug must leave ice in front of the wall at z=6");
             h.assertTrue(h.getBlockState(new BlockPos(2, 2, 7)).is(Blocks.STONE), "the wall itself is untouched");
             h.assertTrue(inTest(h, WaterProjectileConstruct.class).isEmpty(), "the slug shattered");
-        });
+        }).thenSucceed();
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_NOVICE)
@@ -299,13 +329,13 @@ public class StreamAndBulletGameTests {
         ServerPlayer caster = caster(h, 2, 1, 3, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "water_bullet");
         h.assertTrue(cast(caster, state, "water_bullet_frozen", 0f), "R must be accepted");
-        h.succeedWhen(() -> {
+        h.startSequence().thenExecuteAfter(strike("water_bullet_frozen"), () -> { }).thenWaitUntil(() -> {
             h.assertTrue(inTest(h, WaterProjectileConstruct.class).isEmpty(), "the slug struck");
             h.assertTrue(h.getBlockState(new BlockPos(2, 2, 6)).isAir(), "the glass shattered, got "
                     + h.getBlockState(new BlockPos(2, 2, 6)));
             h.assertTrue(h.getBlockState(new BlockPos(2, 2, 5)).is(Blocks.ICE), "ice is left on the glass's struck face");
             h.assertTrue(h.getBlockState(new BlockPos(2, 2, 7)).is(Blocks.STONE), "stone is not brittle");
-        });
+        }).thenSucceed();
     }
 
     /** The phase-change rule: a mass frozen by Stream's R leaves the hands as ice under Bullet's L. */
@@ -317,17 +347,18 @@ public class StreamAndBulletGameTests {
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 30f);
         BenderState state = water(caster, MasteryTier.NOVICE, "stream_the_water", "water_bullet");
         h.assertTrue(cast(caster, state, "stream_the_water", 0f), "draw");
-        h.assertTrue(cast(caster, state, "stream_the_water_freeze", 0f), "R");
-        h.runAfterDelay(PhaseChangeRules.NOVICE_FREEZE.setTicks() + 2L, () -> {
+        h.startSequence().thenExecuteAfter(strike("stream_the_water"), () -> {
+            h.assertTrue(cast(caster, state, "stream_the_water_freeze", 0f), "R");
+        }).thenExecuteAfter(PhaseChangeRules.NOVICE_FREEZE.setTicks() + 2, () -> {
             h.assertTrue(cast(caster, state, "water_bullet", 0f), "L");
+        }).thenExecuteAfter(strike("water_bullet"), () -> {
             List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
             h.assertTrue(shots.size() == 1 && shots.get(0).phase() == WaterPhase.ICE
                     && shots.get(0).kind() == WaterProjectileConstruct.Kind.ICE_SLUG,
                     "a frozen bolus is thrown as an ice slug");
             h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "the bolus left the hands");
             shots.forEach(WaterProjectileConstruct::discard);
-            h.succeed();
-        });
+        }).thenSucceed();
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_NOVICE)
@@ -340,16 +371,17 @@ public class StreamAndBulletGameTests {
         BenderState state = water(caster, MasteryTier.NOVICE, "water_bullet");
         double wallFace = h.absoluteVec(new net.minecraft.world.phys.Vec3(0, 0, 6)).z;
         h.assertTrue(cast(caster, state, "water_bullet_frozen", 0f), "R must be accepted");
-        List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
-        h.assertTrue(shots.isEmpty() || shots.get(0).getZ() < wallFace,
-                "the slug must start on the caster's side of the wall, at z " + (shots.isEmpty() ? -1 : shots.get(0).getZ()));
-        h.succeedWhen(() -> {
+        h.startSequence().thenExecuteAfter(strike("water_bullet_frozen"), () -> {
+            List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
+            h.assertTrue(shots.isEmpty() || shots.get(0).getZ() < wallFace,
+                    "the slug must start on the caster's side of the wall, at z " + (shots.isEmpty() ? -1 : shots.get(0).getZ()));
+        }).thenWaitUntil(() -> {
             h.assertTrue(inTest(h, WaterProjectileConstruct.class).isEmpty(), "the slug struck the wall");
             for (int y = 1; y <= 4; y++) {
                 h.assertFalse(h.getBlockState(new BlockPos(2, y, 7)).is(Blocks.ICE), "no ice behind the wall at y " + y);
             }
             h.assertTrue(h.getBlockState(new BlockPos(2, 2, 6)).is(Blocks.STONE), "the wall stands");
-        });
+        }).thenSucceed();
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_NOVICE)
@@ -370,13 +402,14 @@ public class StreamAndBulletGameTests {
         boolean allowed = cast(cold, coldState, "water_bullet_snowball", 0f);
         setInnerBiome(h, original); // the biome only matters to the gate
         h.assertTrue(allowed, "in a snowy biome the snowball is allowed");
-        List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
-        h.assertTrue(shots.size() == 1 && shots.get(0).kind() == WaterProjectileConstruct.Kind.SNOWBALL,
-                "a snowball is in flight");
-        h.succeedWhen(() -> {
+        h.startSequence().thenExecuteAfter(strike("water_bullet_snowball"), () -> {
+            List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
+            h.assertTrue(shots.size() == 1 && shots.get(0).kind() == WaterProjectileConstruct.Kind.SNOWBALL,
+                    "a snowball is in flight");
+        }).thenWaitUntil(() -> {
             h.assertTrue(zombie.getHealth() < before, "the snowball does a little damage");
             h.assertTrue(before - zombie.getHealth() <= 2f, "only a little: " + (before - zombie.getHealth()));
             h.assertTrue(zombie.getTicksFrozen() > 0, "and chills the target");
-        });
+        }).thenSucceed();
     }
 }
