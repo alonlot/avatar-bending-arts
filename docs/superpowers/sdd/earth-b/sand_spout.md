@@ -133,3 +133,24 @@ grains; the tap spout's column throws grains off as it turns. JPEGs replaced.
 GameTests made position-independent (LANE_RULES): every Sand Spout test walls and roofs its arena in
 barrier and removes stray mobs; the ride test uses charge 0.6 (a 7.6-block spout) so the ride stays
 under the roof.
+
+## Ridden column fix (controller review of sand_spout_primary_full_front.jpg)
+Cause: the recorder camera is caster-relative and the rider stands 7+ blocks up, so the old frames cut
+the column off ~2 blocks below the feet (only the top slabs were in frame); on top of that the column was
+a thin pillar (0.6-0.8 wide) with two small orbiting clumps, so even the visible part read as stacked
+blocks. Height, culling box and sync were checked and are correct (height synced via entity data each
+tick, culling box expanded by the height). No server-side value changed, so no new GameTest.
+Fix (visuals only): `SandSpoutRenderer` draws every 0.5-block layer as a turning core slab ringed by 3-4
+orbiting sand chunks of varying size/phase/spin, a wider funnel, a churning skirt of nine flat chunks on
+the ground and six chunks spilling round the feet; `SandSpoutVfx` doubles the grain streams over the full
+height (up to 16 rings), adds falling-sand spill off the top and a low grain skirt, a new `trail` (falling
+sand, dust and grains left behind the travelling spout, called from the construct while it travels), and
+the additive ribbons are dimmed (brightness 0.9/0.8 -> 0.3) so they no longer read white.
+Judgement (images, `*_front.jpg` = camera `7,-1.5,8,0,-3,0,70`; plain = default camera): front, from the
+rise (+0.73 s) to the slump (+4.3 s) a continuous twisting column of sand stands from the ground
+(sand floor visible at its foot, widest there) to the rider's feet, individual chunks at different
+orientations, grains streaming off its left side and above the top; the column travels across the floor
+over the ride. In the default camera the ridden column's base is a heap of turning sand chunks with
+grains thrown out and the rider on top (the lower column is out of that frame by design). The tap spout
+and compaction takes are unchanged in kind. Still weak: the column is chunky/blocky up close rather than
+fluid; the ground trail is thin grains and is hard to make out in stills; ribbons are now faint.
