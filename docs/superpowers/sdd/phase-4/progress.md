@@ -174,3 +174,5 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   (1 proof cue then a batch of 46; 0 retries; 47/47 within tolerance). Commit 699495a. Not listened to (no audio
   device in the container); loudness checked with ffmpeg volumedetect (mean -8..-16 dB, peak 0 dB).
 - Dispatched 4B Task 2 (cast scaffolding + sound plumbing) and 4B Task 8 (Baguazhang clips) in parallel.
+- Coordinator notes: BisonWhistleItem.use stays stable (lane-creatures adds a bonded-bison call); after lane-earth's
+  merge FirePassivesGameTests.otherElementsKeep... uses AIR as control -> 4B Task 7 must give it a new control.
