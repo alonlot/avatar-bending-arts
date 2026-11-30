@@ -100,8 +100,8 @@ public class WaterScrollLootGameTests {
 
     @GameTest(template = WaterWorldTestSupport.ARENA, batch = BATCH_OFF_TEACH)
     public static void hamaScrollRefusesWhenBloodbendingIsDisabled(GameTestHelper helper) {
-        boolean was = WaterConfig.bloodbendingEnabled();
-        WaterConfig.BLOODBENDING_ENABLED.set(false);
+        // In-memory override only: .set() writes the toml and Forge's file watcher reload races other tests.
+        Boolean was = WaterConfig.overrideBloodbendingEnabled(false);
         try {
             ServerPlayer master = WaterWorldTestSupport.waterBender(helper, MasteryTier.MASTER);
             boolean consumed = use(helper, master, new ItemStack(WaterWorldItems.HAMA_SCROLL.get()));
@@ -110,7 +110,7 @@ public class WaterScrollLootGameTests {
             helper.assertFalse(WaterProfiles.get(master).isBloodbender(), "and marks no one");
             helper.assertFalse(consumed, "and is kept");
         } finally {
-            WaterConfig.BLOODBENDING_ENABLED.set(was);
+            WaterConfig.overrideBloodbendingEnabled(was);
         }
         helper.succeed();
     }
@@ -136,15 +136,15 @@ public class WaterScrollLootGameTests {
 
     @GameTest(template = WaterWorldTestSupport.ARENA, batch = BATCH_OFF_LOOT)
     public static void prisonChestNeverYieldsHamasScrollWhenDisabled(GameTestHelper helper) {
-        boolean was = WaterConfig.bloodbendingEnabled();
-        WaterConfig.BLOODBENDING_ENABLED.set(false);
+        // In-memory override only: .set() writes the toml and Forge's file watcher reload races other tests.
+        Boolean was = WaterConfig.overrideBloodbendingEnabled(false);
         try {
             for (int i = 0; i < 50; i++) {
                 boolean found = roll(helper, "fire_nation_prison").stream().anyMatch(s -> s.is(WaterWorldItems.HAMA_SCROLL.get()));
                 helper.assertFalse(found, "with bloodbending.enabled=false the scroll never generates (P-7)");
             }
         } finally {
-            WaterConfig.BLOODBENDING_ENABLED.set(was);
+            WaterConfig.overrideBloodbendingEnabled(was);
         }
         helper.succeed();
     }
