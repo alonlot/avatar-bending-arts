@@ -58,6 +58,8 @@ the task and listed below.
 | 9 | `AirTempleHooksGameTests` looks up a `SandVialItem` in the item registry | uses `AirItems.SAND_VIAL_BLUE` (an `AirLoreItem`) and asserts the grain is exactly `DyeColor.BLUE` (stronger than the plan's `>= 0`) |
 | 9 | plan registers `SandPaintingRenderer` in `AirClientSetup` | registered in `AirTempleClientSetup` (R-AW-CLIENTSETUP) |
 | 9 | ids/properties: `incense_burner[lit]`, `wind_chimes`, `air_nomad_banner[facing]`, `presiding_master[facing]`, `sand_painting`, `air_insignia` | as the plan and as the templates place them; batches `airanointing`, `airhooks` |
+| 9+ | world sound wiring replaces plan Tasks 13/14 for this lane; lane-air (merged at 767c8fe) already registers the 8 world cues: `core/sound/AirCueTable` rows `world_*` (NAMED/LOOP), events `avatarbending:air.world_<name>`, its `registry/AirSounds` and sounds.json entries | no 4C `AirSounds`, `AirCueTable`, sounds.json entries or subtitles (a first draft that added them was removed before commit). `TempleSfx` resolves `AirCueTable.row(name).eventId()` through `FireCues.resolve`, routes AWAKENING, GATE_SPIN, DOOR_OPEN, CHIMES, ANOINTING, AIRBALL_GOAL and the two air_ambience loops to them (vanilla stand-in if a cue does not resolve); the loud door cue plays at volume 0.5 from code since lane-air's sounds.json entry has none. JUnit for OGG/manifest consistency skipped: lane-air's `AirSoundAssetsTest` already covers every table row incl. `world_*`. Routing held by `AirSoundGameTests` (batch `airsound`) |
+| 9+ | R-MANIFEST and placement GameTests | `AirManifestGameTests` (batch `airmanifest`), `AirTemplePlacementGameTests` (batch `airplacement`; templates placed at (6144,-60,6144) and (6144,-60,6656), chunks force-loaded for the test) |
 
 ## What 4C needs from 4A Tasks 8-12 (lane-air)
 
@@ -152,6 +154,14 @@ Conclusion: every 4C task can be built now. Merge-conflict surface with lane-air
 | 11/12 | R-AW-ONEPIECE: one template/pool per temple | worldgen test checks `air/summit_temple`, `air/hanging_temple` pools, `{summit,hanging}_air_temple` structures and sets |
 | 12.1 | none: Forge 47 has `ForgeRegistries.PAINTING_VARIANTS`, `PaintingVariant(int,int)`; vanilla lang `painting.<ns>.<id>.title/.author` | `AirPaintings` registered once, right after the AirCapability line of the air block |
 | all | `StructureTemplateManager.get` of a missing template returned a present, 0x0x0 template in the break run | the template test's size check (not `isPresent`) is what goes red |
+- Ruling R-AW-AMBIENT: the two 6-second ambience loops are replayed client-side from the marker's
+  animateTick (1 in 3 for the Zephyr hum, 1 in 4 for a wind hallway). animateTick reaches one block
+  only every few seconds at random, so this approximates a continuous hum without a sound-instance
+  manager. Not heard in game yet. Cost if wrong: two constants, or a client loop instance later.
+- Ruling R-AW-PLACEAREA: the placement GameTests place the full templates in dedicated areas
+  thousands of blocks from the GameTest plots (fresh world every run, so nothing accumulates);
+  positions asserted are read from the written .nbt files, not re-derived. Cost if wrong: a
+  generator change moves a block and the test names the exact template position that changed.
 
 ## NPC spawn points (for lane-npc-avatar)
 
