@@ -20,5 +20,6 @@ public final class EarthRenderers {
         event.registerEntityRenderer(EarthEntities.EARTH_BLOCK.get(), EarthBlockConstructRenderer::new);
         event.registerEntityRenderer(EarthEntities.DUST_CLOUD.get(), DustCloudRenderer::new);
         event.registerEntityRenderer(EarthEntities.DUST_STEP.get(), DustStepRenderer::new);
+        event.registerEntityRenderer(EarthEntities.ROCK_BINDING.get(), RockBindingRenderer::new);
     }
 }

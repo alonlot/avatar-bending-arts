@@ -91,5 +91,8 @@ public final class EarthAbilities {
                 DustCloudDustStepping.CLIP, null));
         EarthStatuses.register(EarthStatus.SUMMON_THE_STORM, new SummonTheStormBehaviour());
         EarthStatuses.register(EarthStatus.DUST_STEPPING, new DustSteppingBehaviour());
+        RockColumn.register(registry, animations);
+        // Plan 3B Task 10: Slab Shackles (#6) - rock cuffs / earth sinking (hold) / slab shackles (R).
+        SlabShacklesBootstrap.register(registry, animations);
     }
 }

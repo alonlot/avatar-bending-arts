@@ -55,17 +55,21 @@ public final class ShowcaseRoster {
     public static final String PROFILE_SEISMIC_PLAIN = "seismic_plain";
     /** A husk standing just ahead-left of the caster: inside the dust cloud and the storm (earth #10). */
     public static final String PROFILE_NEAR_DUMMY = "near_dummy";
+    /** Earth ground deep enough for a full-height raise (Rock Column's 3-block column needs 4 below). */
+    public static final String PROFILE_EARTH_DEEP = "earth_deep";
 
-    private static final Map<String, String> PROFILES = Map.of(
-            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
-            "avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED,
-            "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
-            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
-            "avatarbending:seismic_sense", PROFILE_SEISMIC_WALL,
-            "avatarbending:seismic_sense_truth_seeing", PROFILE_SEISMIC_PLAIN,
-            "avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW,
-            "avatarbending:dust_cloud", PROFILE_NEAR_DUMMY,
-            "avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY);
+    private static final Map<String, String> PROFILES = Map.ofEntries(
+            Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD),
+            Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
+            Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),
+            Map.entry("avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING),
+            Map.entry("avatarbending:seismic_sense", PROFILE_SEISMIC_WALL),
+            Map.entry("avatarbending:seismic_sense_truth_seeing", PROFILE_SEISMIC_PLAIN),
+            Map.entry("avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW),
+            Map.entry("avatarbending:dust_cloud", PROFILE_NEAR_DUMMY),
+            Map.entry("avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY),
+            Map.entry("avatarbending:rock_column", PROFILE_EARTH_DEEP),
+            Map.entry("avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP));
 
     private ShowcaseRoster() {}
 

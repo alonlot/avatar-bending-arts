@@ -11,13 +11,15 @@ import java.util.function.BiConsumer;
 /**
  * "A successful earth cast happened." Plan 3B's cast hook calls {@link #fire} once per successful
  * cast. The neutral-jing interrupt is seeded here as the first listener, so it is wired without
- * any registration hook and before any cast can happen.
+ * any registration hook and before any cast can happen; so is the badgermole trial's
+ * "any bending fails it" (earth spec 3, master gate).
  */
 public final class EarthCastBus {
     private static final List<BiConsumer<ServerPlayer, String>> LISTENERS = new CopyOnWriteArrayList<>();
 
     static {
         LISTENERS.add(EarthPlayerTracker::onEarthCast);
+        LISTENERS.add(BadgermoleTrials::onEarthCast);   // bending fails the badgermole trial
     }
 
     private EarthCastBus() {}

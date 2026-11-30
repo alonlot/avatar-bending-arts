@@ -234,6 +234,41 @@ def run_one(key, name, spec):
     print("done", name, entry["probe"]["actual_seconds"], "s", flush=True)
     return entry
 
+# World cues owned by the earth world lane (EarthSoundNames.WORLD): gates, chute, awakening, and
+# the badgermole cavern trial. Each is generated once, like the ability cues.
+WORLD = " Sound effect for a fantasy martial-arts game: real heavy stone and earth, no voice, no music."
+CUES.update({
+    "earth.world.gate_open": cue(["world"], "earthbent gate sinks open",
+        "A massive solid stone slab sinking straight down into the ground, a deep grinding rumble that"
+        " ends in a heavy settling thud." + WORLD, 2.2),
+    "earth.world.gate_close": cue(["world"], "earthbent gate rises shut",
+        "A massive solid stone slab rising up out of the ground and sealing shut, a deep grinding rumble"
+        " ending in a hard stone clap." + WORLD, 2.0),
+    "earth.world.chute_launch": cue(["world"], "chute lift pad launches a cart",
+        "A stone pad heaving up with a heavy thump that shoves a wooden cart up a rail, rumble and a"
+        " rattling clack of iron wheels on rails." + WORLD, 1.4),
+    "earth.world.awakening": cue(["world"], "the earth answers a new earthbender",
+        "A slow deep swell of the ground rumbling awake beneath bare feet, a single resonant low"
+        " boom of stone, then a soft settling of pebbles." + WORLD, 2.5),
+    "earth.gate.torch_snuff": cue(["badgermole_trial"], "light dies at the threshold",
+        "A small torch flame snuffed out by a cold draft in a deep stone cave, a soft puff and hiss,"
+        " then silence." + QUIET, 0.8),
+    "earth.gate.trial_begin": cue(["badgermole_trial"], "something enormous stirs",
+        "In a pitch dark cave, distant enormous claws scraping through earth and a low animal snuffle,"
+        " heavy and slow." + WORLD, 2.5),
+    "earth.gate.jing_full": cue(["badgermole_trial"], "neutral jing reached",
+        "A long low exhale of the earth, one deep soft resonant hum swelling and settling, calm." + QUIET, 2.0),
+    "earth.gate.match": cue(["badgermole_trial"], "matched tremor",
+        "A single soft deep thump of a foot on packed earth answered by a faint matching thump"
+        " from below." + QUIET, 0.8),
+    "earth.gate.trial_fail": cue(["badgermole_trial"], "the maze shifts",
+        "Tunnels grinding and collapsing in the dark, rock walls sliding and reshaping, a long rolling"
+        " rumble of moving earth." + WORLD, 2.5),
+    "earth.gate.trial_complete": cue(["badgermole_trial"], "the badgermoles accept you",
+        "A huge gentle animal purring rumble through stone, deep and warm, then a soft rising"
+        " rumble of the earth opening." + WORLD, 3.0),
+})
+
 
 def main():
     key = read_key()

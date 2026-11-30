@@ -150,6 +150,23 @@ def curtain_flame():
     return save('curtain_flame', value, alpha)
 
 
+def tongue():
+    """One flame tongue lying along U (u = 0 base, u = 1 tip), V across: for camera-facing cards
+    that give walls and rings volume from every angle (an edge-on curtain is just stripes)."""
+    w, h = 128, 64
+    x, y = va.grid(w, h)  # x: -1 base .. 1 tip, y: -1 .. 1 across
+    t = (x + 1) / 2
+    sway = 0.12 * np.sin(t * 5.0)
+    half = 0.85 * (1 - t) ** 0.8 * np.clip(t * 6, 0, 1) ** 0.5 + 0.02
+    d = np.abs(y - sway * t) - half
+    alpha = va.smooth_band(d, 0.06)
+    mid = va.smooth_band(d + 0.25 * half + 0.04, 0.05)
+    core_half = half * 0.45 * np.clip(1 - t / 0.75, 0, 1) ** 0.7
+    core = va.smooth_band(np.abs(y - sway * t) - core_half, 0.05)
+    value = 0.55 + 0.25 * mid + 0.2 * core
+    return save('tongue', value, alpha, clamp=True)
+
+
 def shockwave():
     w, h = 256, 32
     v = (np.arange(h) + 0.5) / h
@@ -227,7 +244,7 @@ def decal_frost():
 def main():
     os.makedirs(OUT, exist_ok=True)
     paths = [noise_flame(), strip_flame(), strip_bolt(), glow(), orb_body(), flash_tex(), crescent(),
-             curtain_flame(), shockwave(), decal_scorch(), decal_frost()]
+             curtain_flame(), tongue(), shockwave(), decal_scorch(), decal_frost()]
     if len(sys.argv) > 1:
         va.contact_sheet(paths, sys.argv[1], cell=160, cols=4)
     print('wrote %d mesh textures' % len(paths))

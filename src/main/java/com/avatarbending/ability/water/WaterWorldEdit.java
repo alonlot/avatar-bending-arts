@@ -194,7 +194,7 @@ public final class WaterWorldEdit {
     }
 
     /**
-     * Places bent ice into air or a water source and schedules its melt (D2):
+     * Places bent ice into air, a water source or flowing water and schedules its melt (D2):
      * {@link #meltDelay}. {@code maxLifetimeTicks} lets an ability shorten it (mist-stepping).
      */
     public static boolean placeIce(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
@@ -202,7 +202,9 @@ public final class WaterWorldEdit {
                                    int maxLifetimeTicks) {
         BlockState s = level.getBlockState(pos);
         boolean wasWater = s.is(Blocks.WATER) && s.getFluidState().isSource();
-        if (!s.isAir() && !wasWater) return false;
+        // Flowing water freezes too (Task 8: a bolus returned to a source hole the pool has run into).
+        boolean flowing = s.is(Blocks.WATER) && !wasWater;
+        if (!s.isAir() && !wasWater && !flowing) return false;
         BlockState ice = (packed ? Blocks.PACKED_ICE : Blocks.ICE).defaultBlockState();
         if (!FireWorldEdit.place(level, actor, pos, face, ice, budget)) return false;
         int delay = meltDelay(temperatureAt(level, pos), packed, freeze, maxLifetimeTicks);
