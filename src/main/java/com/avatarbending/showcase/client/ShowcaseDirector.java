@@ -233,7 +233,10 @@ public final class ShowcaseDirector {
                     variantKey = null;
                 }
                 quiet = busy(mc) ? 0 : quiet + 1;
-                if ((since >= MIN_FOLLOW && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
+                // NPC/Avatar lane scenes run a fixed length: an NPC fight is quiet between casts.
+                if (take.profile().startsWith(com.avatarbending.showcase.NpcScenes.PREFIX)) {
+                    if (since >= com.avatarbending.showcase.NpcScenes.SCENE_TICKS) endTake(take);
+                } else if ((since >= MIN_FOLLOW && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
             }
             default -> { }
         }

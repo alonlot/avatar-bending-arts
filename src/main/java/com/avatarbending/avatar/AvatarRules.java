@@ -1,0 +1,109 @@
+package com.avatarbending.avatar;
+
+import com.avatarbending.core.AvatarData;
+import com.avatarbending.core.BenderState;
+import com.avatarbending.core.Element;
+import com.avatarbending.core.MasteryTier;
+
+import java.util.Collection;
+import java.util.Set;
+
+/**
+ * The pure rules of the Avatar path (NPC/Avatar spec 3): recognition, opening the next element in
+ * cycle order, promotion in an opened element, the Avatar State's gates and the energybending
+ * limits. No Minecraft types.
+ */
+public final class AvatarRules {
+    private AvatarRules() {}
+
+    public static final int AVATAR_STATE_TICKS = 400;
+    public static final long DAY = 24000L;
+    public static final long ENERGY_COOLDOWN = 3 * DAY;
+    public static final float INVOLUNTARY_HEALTH_FRACTION = 0.2f;
+    public static final float DAMAGE_MULTIPLIER = 1.5f;
+
+    public enum Recognition { OK, NOT_A_BENDER, NOT_MASTER, ALREADY_AVATAR, ANOTHER_AVATAR_LIVES }
+
+    public static Recognition recognise(BenderState s, boolean anotherAvatarLives) {
+        if (!s.getElement().isBender()) return Recognition.NOT_A_BENDER;
+        if (s.avatar().isAvatar()) return Recognition.ALREADY_AVATAR;
+        if (s.getTier() != MasteryTier.MASTER) return Recognition.NOT_MASTER;
+        if (anotherAvatarLives) return Recognition.ANOTHER_AVATAR_LIVES;
+        return Recognition.OK;
+    }
+
+    public enum Opening { OK, NOT_AVATAR, NOT_NEXT_IN_CYCLE, PREVIOUS_NOT_MASTERED, ALL_OPEN }
+
+    /** May a named master of {@code element} open it for this Avatar now? */
+    public static Opening canOpen(BenderState s, Element element) {
+        AvatarData a = s.avatar();
+        if (!a.isAvatar()) return Opening.NOT_AVATAR;
+        Element next = a.nextToOpen(s.getElement());
+        if (next == Element.NONE) return Opening.ALL_OPEN;
+        if (next != element) return Opening.NOT_NEXT_IN_CYCLE;
+        if (s.tierFor(AvatarData.previousInCycle(element)) != MasteryTier.MASTER) return Opening.PREVIOUS_NOT_MASTERED;
+        return Opening.OK;
+    }
+
+    /**
+     * The tier an Avatar is promoted to in an opened {@code element}: the next tier once every
+     * family root of the current tier ({@code rootsAtCurrentTier}) is learned; null for no promotion.
+     */
+    public static MasteryTier promotion(BenderState s, Element element, Collection<String> rootsAtCurrentTier) {
+        if (!s.avatar().isAvatar() || element == s.getElement()) return null;
+        MasteryTier t = s.avatar().extraElements().get(element);
+        if (t == null || t == MasteryTier.MASTER) return null;
+        if (rootsAtCurrentTier.isEmpty()) return null; // the element's abilities are not in this build
+        for (String id : rootsAtCurrentTier) if (!s.hasLearned(id)) return null;
+        return MasteryTier.values()[t.ordinal() + 1];
+    }
+
+    public static boolean allFourMastered(BenderState s) {
+        if (!s.avatar().isAvatar() || s.getTier() != MasteryTier.MASTER) return false;
+        for (Element e : Set.of(Element.FIRE, Element.AIR, Element.WATER, Element.EARTH)) {
+            if (s.tierFor(e) != MasteryTier.MASTER || !s.bends(e)) return false;
+        }
+        return true;
+    }
+
+    /** The Avatar State needs two or more elements (spec 3.2). */
+    public static boolean avatarStateUnlocked(BenderState s) {
+        return s.avatar().isAvatar() && !s.avatar().extraElements().isEmpty();
+    }
+
+    public enum StateTrigger { OK, NOT_UNLOCKED, ALREADY_ACTIVE, ON_COOLDOWN, NOT_CONTROLLED }
+
+    /** {@code voluntary}: the key/command, which needs all four mastered; involuntary is the near-death trigger. */
+    public static StateTrigger canEnterState(BenderState s, long now, boolean voluntary) {
+        if (!avatarStateUnlocked(s)) return StateTrigger.NOT_UNLOCKED;
+        if (s.avatar().inAvatarState()) return StateTrigger.ALREADY_ACTIVE;
+        if (s.avatar().stateReadyAt() > now) return StateTrigger.ON_COOLDOWN;
+        if (voluntary && !allFourMastered(s)) return StateTrigger.NOT_CONTROLLED;
+        return StateTrigger.OK;
+    }
+
+    public enum Energy { OK, NOT_AVATAR, NOT_BLESSED, NOT_ALL_MASTERED, IN_AVATAR_STATE, ON_COOLDOWN,
+        TARGET_IS_AVATAR, TARGET_NOT_SUBDUED, NOTHING_TO_TAKE, NOTHING_TO_RESTORE }
+
+    /**
+     * Energybending limits (spec 3.3). {@code remove}: take the target's bending; else restore it.
+     * {@code targetElement}/{@code targetTaken}: what the target bends now / what was taken from it.
+     */
+    public static Energy canEnergybend(BenderState caster, long now, boolean targetIsAvatar, boolean subdued,
+                                       boolean remove, Element targetElement, Element targetTaken) {
+        AvatarData a = caster.avatar();
+        if (!a.isAvatar()) return Energy.NOT_AVATAR;
+        if (!a.lionTurtleBlessed()) return Energy.NOT_BLESSED;
+        if (!allFourMastered(caster)) return Energy.NOT_ALL_MASTERED;
+        if (a.inAvatarState()) return Energy.IN_AVATAR_STATE;
+        if (a.energyReadyAt() > now) return Energy.ON_COOLDOWN;
+        if (targetIsAvatar) return Energy.TARGET_IS_AVATAR;
+        if (remove) {
+            if (!subdued) return Energy.TARGET_NOT_SUBDUED;
+            if (!targetElement.isBender()) return Energy.NOTHING_TO_TAKE;
+        } else if (!targetTaken.isBender() || targetElement.isBender()) {
+            return Energy.NOTHING_TO_RESTORE;
+        }
+        return Energy.OK;
+    }
+}
