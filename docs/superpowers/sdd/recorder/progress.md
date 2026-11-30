@@ -153,7 +153,8 @@ server takes it at tick start and returns one at tick end, the client waits for 
 next tick; all waits bounded, timeouts counted in meta - 0 in every run so far). Playback at
 60 fps is true game speed and no tick is skipped. Grab cost: 3.4 ms per frame at 960x540, 6.8 ms at
 1280x720 (glReadPixels via `Screenshot.takeScreenshot`); PNG encoding is on two writer threads with a
-48-frame queue (the render thread waits if it fills). A full fire run (37 takes) takes about RUNTIME.
+48-frame queue (the render thread waits if it fills). A full fire run (`fire`: 37 takes) took 516 s end to end (game launch, world load, 37 takes, clean quit), plus
+about 2 minutes of make_media.
 
 ## Rulings
 
@@ -161,7 +162,8 @@ next tick; all waits bounded, timeouts counted in meta - 0 in every run so far).
   excluded by `gameTestOnlyPatterns` in build.gradle (jar and jarJar). The command attaches to the
   `/bending` literal from its own `RegisterCommandsEvent` subscriber (Brigadier merges literals), and
   the recorder has its own channel (`avatarbending:showcase`, accepts a peer without it), so no
-  shipped class references it and `Net`'s packet ids are untouched. Verified: VERIFY_JAR.
+  shipped class references it and `Net`'s packet ids are untouched. Verified 2026-11-30: `unzip -l build/libs/avatarbending-0.1.0.jar | grep -c showcase` = 0
+  (and `com/avatarbending/client/KeyBinds*` present).
 - **R-REC-2 Dummies keep their AI.** A NoAI mob ignores knockback and gravity, which hides exactly
   what the dummies are for. They get movement speed 0, follow range 0, no reinforcements, no loot,
   so they stand still but fly back, burn and die visibly.
@@ -199,8 +201,56 @@ next tick; all waits bounded, timeouts counted in meta - 0 in every run so far).
 
 ## Findings for the element lanes (seen in recorder output, not fixed here)
 
-FINDINGS
+Recorded 2026-11-30, `fire` roster, 37 takes, all recorded (status ok). The server's own log
+(`run-showcase/logs/debug.log`, "Release: ...") shows all 37 releases `fired=true` with the variant
+id the key implies (MODIFIER -> `fire_stream_track`, `lightning_redirect`, ...; SHIFT ->
+`flame_knives_heat_touch`, `jet_propulsion_wall_run`, `fire_breathing_smoke`, ...) and
+`serverCharge=1.0` on every full hold, 0.03 to 0.1 on taps. No action-bar text was seen in any take,
+so the action-bar capture is not yet proven by a real refusal.
+
+What the sheets I read show (impressions for the fire polish lane, not verdicts):
+- Fire Fists, full hold: during the 36-tick hold the pose changes once (stance widens about 4 ticks
+  in) and then holds still; the punch (arm fully extended, lunge) appears about 6 ticks after the
+  key is released, with an elongated flash toward the dummy, flames on the dummy and knockback.
+  Part of that 6-tick delay may be recorder latency (under lockstep each packet hop costs up to one
+  tick): check against a live client before treating it as an animation bug.
+- Fire Stream, full hold: clear lunge windup; on release a faint beam, then a stream that sets the
+  dummies and the floor alight and knocks the zombie back into the wall.
+- Lightning, full hold: arms forward during the hold; the bolt is visible for only a few ticks as a
+  thin white squiggle plus a vertical white streak over the target; the zombie dies (fire column,
+  death poof). The bolt is easy to miss at 60 fps.
+- Fire Breathing (primary, wall, smoke): the flames rise as vertical columns about 3 to 4 blocks in
+  front of the caster rather than a cone reaching forward; no take hit a dummy (7+ blocks away). The
+  wall variant leaves a line of ground fire 3 to 6 blocks out. Smoke shows as dark specks.
+- Jet Propulsion, full hold: the caster flies off low and far (the follow camera keeps it framed);
+  no exhaust flame is visible on the sampled frames.
+- Jet Propulsion wall run: crouch at release, climbs the 5-high wall, vaults over, rises, lands.
+- Lightning Redirect: the stage has no incoming bolt, so only the redirect pose is recorded.
+- Takes with no dummy impact: flame_knives (all three), fire_blade primary, blazing_ring (both),
+  flame_shield (all four), leg_forms (all three), flame_charge_recoil, jet_propulsion (all four),
+  fire_breathing (all four), lightning_redirect. Some are expected (shields, movement); the rest need
+  a look at their sheets.
 
 ## Evidence contact sheets
 
-EVIDENCE
+Read with the image tool on 2026-11-30 (JPEG copies committed under `evidence/`; the full-size
+PNGs, MP4s and per-family `index.png` live in the run directory, which is not committed):
+
+| Sheet | Run path |
+|---|---|
+| `evidence/fire_fists_primary_full_contact.jpg` | `run/showcase/fire_fists/primary_full/contact.png` |
+| `evidence/fire_fists_primary_full_caster.jpg` | `run/showcase/fire_fists/primary_full/contact_caster.png` |
+| `evidence/fire_stream_primary_full_contact.jpg` | `run/showcase/fire_stream/primary_full/contact.png` |
+| `evidence/lightning_primary_full_contact.jpg` | `run/showcase/lightning/primary_full/contact.png` |
+| `evidence/jet_propulsion_primary_full_contact.jpg` | `run/showcase/jet_propulsion/primary_full/contact.png` |
+| `evidence/jet_propulsion_wall_run_contact.jpg` | `run/showcase/jet_propulsion/shift_tap/contact.png` |
+
+Also read: `run/showcase/fire_fists/primary_tap/contact_caster.png`,
+`run/showcase/fire_breathing/index.png`, `run/showcase/lightning/modifier_tap/contact.png`.
+
+What they show about the recorder itself: the caster is in frame in every frame of every sheet read,
+about 30 % of the frame height in the wide view and about 70 % in the close-up, where arms, legs and
+head are readable (punch extension, lunge, crouch). Windup, release and impact are marked and land
+on the right frames. The camera does not move in grounded takes and follows smoothly when the
+caster flies or climbs. No frames are missing under lockstep: every tick has exactly 3 frames except
+the first (meta check). Timing: tick labels advance 1/3 per frame and 60 fps playback is real time.
