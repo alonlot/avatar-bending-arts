@@ -14,7 +14,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * NPC voice barks (spec 1.4): one sound event {@code npc.<nation>.<voice>.<situation>} per voice
+ * NPC voice barks (spec 1.4), the lane's own voice catalog (coordinator ruling: voice lines are
+ * cross-element, not element SFX; lane-fire's kiai shouts stay in fire's catalog and no line is ever
+ * generated twice across the two). One sound event {@code npc.<nation>.<voice>.<situation>} per voice
  * and situation, each listing every generated line variant in {@code sounds.json}. The line files
  * and the manifest that is their test oracle come from {@code build_scripts/npc/generate_npc_barks.py}.
  */
