@@ -3,9 +3,12 @@ package com.avatarbending.registry;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.water.WaterPlanHooks;
 import com.avatarbending.core.water.WaterChiSampler;
+import com.avatarbending.item.water.BoneSpearItem;
 import com.avatarbending.item.water.WaterArmorItem;
 import com.avatarbending.item.water.WaterArmorSets;
 import com.avatarbending.item.water.WaterSkinItem;
+import com.avatarbending.item.water.WaterToolTiers;
+import com.avatarbending.item.water.WolfShieldItem;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
@@ -74,6 +77,12 @@ public final class WaterItems {
         if (item == null) throw new IllegalArgumentException("unknown water armor piece " + id);
         return item;
     }
+
+    // ---- Plan B Task 4: bone-headed spear and the notched wolf shield (water spec 4, 5) ----
+    public static final RegistryObject<Item> BONE_SPEAR = ITEMS.register("bone_spear",
+            () -> new BoneSpearItem(WaterToolTiers.BONE, new Item.Properties()));
+    public static final RegistryObject<Item> WOLF_SHIELD = ITEMS.register("wolf_shield",
+            () -> new WolfShieldItem(new Item.Properties().durability(420)));
 
     private WaterItems() {}
 }

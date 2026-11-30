@@ -6,7 +6,7 @@
 All art is original, drawn pixel by pixel from simple shapes with the helpers in pixelart.py
 (shaded by a fixed top-left light, 1 px dark outline, the vanilla icon convention). Each
 module in icons/ (one per plan task, so parallel work never edits the same file) exposes
-ICONS = {texture_name: () -> 16x16 RGBA Image} and an optional check(images) with canon asserts.
+ICONS = {texture_name: () -> RGBA Image (16x16 icons, square 16n atlases for 3D models)} and an optional check(images) with canon asserts.
 """
 import importlib
 import os
@@ -41,7 +41,8 @@ def main():
         return
     os.makedirs(ITEM_TEX, exist_ok=True)
     for name, im in images.items():
-        assert im.size == (16, 16), name
+        # 16x16 icons; square multiples of 16 for 3D model atlases (e.g. wolf_shield_model 64x64)
+        assert im.size[0] == im.size[1] and im.size[0] % 16 == 0, name
         im.save(os.path.join(ITEM_TEX, name + ".png"))
     print("wrote %d icons" % len(images))
 
