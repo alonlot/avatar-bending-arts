@@ -1,0 +1,276 @@
+package com.avatarbending.ability.earth;
+
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.network.ServerVfxEmitter;
+import com.avatarbending.primitive.DecalKind;
+import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.registry.EarthEntities;
+import com.avatarbending.vfx.VfxSprite;
+import com.avatarbending.world.earth.EarthParticles;
+import com.avatarbending.world.earth.EarthScheduler;
+import com.avatarbending.world.earth.EarthTargets;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Every particle, construct and VFX-toolkit call Earthquake Stomp (#5) makes, in ONE class so the
+ * ability's rules never touch a renderer (P-14: the actual block's vanilla crumbs and dust; the
+ * rock itself is block-model constructs and real blocks).
+ *
+ * <p>Intent (earth spec 5, spec 8): the stomp is felt more than seen - a ground wave of rock
+ * hopping out from the heel in rings with a dust ring riding each, a strong camera jolt, a
+ * toolkit dust shockwave and a dark stamp on the floor. The fissure is a seam racing out along a
+ * line: grit and a puff at each opened cell, cracks of grit racing ahead of it, ground thrown to
+ * both sides. The earth bomb is a rock torn out of the floor, a trail of grit, then a blast ring,
+ * a crater of thrown earth and a heavy jolt. While the key is held the ground trembles around the
+ * planted foot and hairline cracks creep out of it.
+ */
+final class EarthquakeStompVfx {
+    /** Phantom rock hops spawned by one stomp, at the most (each is a small entity for ~10 ticks). */
+    static final int MAX_HOPS = 40;
+    private static final int[] RING_POINTS = {6, 9, 12, 14};
+
+    private EarthquakeStompVfx() {}
+
+    // ------------------------------------------------------------------ the stomp (tap)
+
+    /** The foot comes down: a stamp of grit at the heel and a bite out of the floor under it. */
+    static void heel(ServerLevel level, Vec3 centre, BlockState ground, boolean hammer) {
+        EarthParticles.crumble(level, centre.add(0, 0.1, 0), ground, hammer ? 28 : 18);
+        EarthParticles.chips(level, centre.add(0, 0.15, 0), ground, hammer ? 30 : 20, 0.3);
+        EarthParticles.dust(level, centre.add(0, 0.15, 0), ground, 14, 0.7);
+        EarthParticles.ring(level, centre.add(0, 0.05, 0), ground, hammer ? 1.0 : 0.8, 14);
+    }
+
+    /**
+     * The ground wave: rings of rock hop out of the floor from the centre, nearest first, with a
+     * dust ring riding each - the ripple moves out at about 1.5 blocks per tick. The hopping rock
+     * is phantom (a visual only: no world edit, nothing dropped) and only comes off bendable
+     * ground; other ground just throws dust.
+     */
+    static void ripple(ServerLevel level, ServerPlayer owner, String abilityId, Vec3 centre, double radius,
+                       BlockState fallback) {
+        int rings = radius > 6.5 ? 4 : 3;
+        int[] budget = {MAX_HOPS};
+        for (int k = 1; k <= rings; k++) {
+            final int ring = k;
+            final double r = Math.max(1.2, radius * k / rings * 0.96);
+            int delay = (int) Math.round(r / 1.5);
+            Runnable task = () -> {
+                if (owner.isRemoved()) return;
+                int points = RING_POINTS[Math.min(ring - 1, RING_POINTS.length - 1)];
+                EarthParticles.ring(level, centre.add(0, 0.05, 0), fallback, r, EarthParticles.MAX_RING_POINTS);
+                for (int j = 0; j < points; j++) {
+                    double a = Math.PI * 2.0 * j / points + ring * 0.55;
+                    double x = centre.x + Math.cos(a) * r;
+                    double z = centre.z + Math.sin(a) * r;
+                    BlockPos g = EarthTargets.groundBelow(level, BlockPos.containing(x, centre.y + 1.5, z), 4);
+                    if (g == null) continue;
+                    BlockState state = level.getBlockState(g);
+                    Vec3 surface = new Vec3(x, g.getY() + 1.0, z);
+                    EarthParticles.chips(level, surface.add(0, 0.1, 0), state, 3, 0.16);
+                    if (budget[0] <= 0 || !EarthTargets.bendableAt(level, g)) continue;
+                    budget[0]--;
+                    EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), owner,
+                                    surface.subtract(0, 0.2, 0), state, abilityId, 30)
+                            .phantom()
+                            .scaled(0.62f - 0.05f * ring)
+                            .rise(5, 0.0, Direction.UP, 0.95 - 0.12 * ring);
+                }
+            };
+            if (delay <= 0) task.run(); else EarthScheduler.schedule(level, delay, task);
+        }
+    }
+
+    /** Someone thrown off balance by the quake: grit kicked up off their feet. */
+    static void thrown(ServerLevel level, Vec3 feet, BlockState ground) {
+        EarthParticles.chips(level, feet.add(0, 0.1, 0), ground, 10, 0.2);
+        EarthParticles.dust(level, feet.add(0, 0.2, 0), ground, 6, 0.4);
+    }
+
+    /**
+     * VFX toolkit, the stomp's impact: a camera jolt for everyone near, a dust shockwave ring
+     * racing out along the floor and a dark stamp on the floor under the heel. Sent on a later
+     * tick than the cast (the beat of the clip), so it never restarts the release clip.
+     */
+    static void quake(ServerPlayer owner, String abilityId, Vec3 centre, double radius, float release, boolean hammer) {
+        float shake = Math.min(0.7f, (hammer ? 0.46f : 0.36f) * (0.8f + 0.2f * release));
+        VfxSpec.Builder b = VfxSpec.builder()
+                .shake(centre, shake, (float) Math.min(40.0, 14.0 + radius * 2.0))
+                .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.12, 0), new Vec3(0, 1, 0), 0.8f)
+                        .sprite(VfxSprite.DUST.id()).count(26).speed((float) Math.min(0.5, 0.2 + radius * 0.03))
+                        .lifetime(16).scale(2.4f).ramp(VfxRamp.SMOKE).turbulence(0.02f))
+                .decal(centre.add(0, 0.02, 0), new Vec3(0, 1, 0), hammer ? 1.5f : 1.2f, DecalKind.CRACK, 240);
+        emit(owner, abilityId, b.build());
+    }
+
+    /** A hammer head driven into the dirt: the heavy burst at the strike point. */
+    static void hammerStrike(ServerLevel level, Vec3 at, BlockState ground) {
+        EarthParticles.chips(level, at.add(0, 0.2, 0), ground, 36, 0.38);
+        EarthParticles.crumble(level, at.add(0, 0.3, 0), ground, 30);
+        EarthParticles.dust(level, at.add(0, 0.25, 0), ground, 20, 0.9);
+    }
+
+    // ------------------------------------------------------------------ the fissure (hold)
+
+    /**
+     * One opened cell of the fissure: a plume where the seam opens, grit thrown to both sides, and
+     * cracks of grit racing ahead of it along the line.
+     */
+    static void fissureStep(ServerLevel level, Vec3 cellTop, Vec3 heading, BlockState state, boolean opened,
+                            int index) {
+        Vec3 side = new Vec3(-heading.z, 0, heading.x);
+        EarthParticles.crumble(level, cellTop.add(0, 0.2, 0), state, opened ? 14 : 5);
+        EarthParticles.dust(level, cellTop.add(0, 0.15, 0), state, opened ? 8 : 3, 0.5);
+        if (opened) {
+            thrown(level, cellTop.add(side.scale(0.55)).add(0, 0.1, 0), side, state, 5, 0.3);
+            thrown(level, cellTop.add(side.scale(-0.55)).add(0, 0.1, 0), side.scale(-1), state, 5, 0.3);
+        }
+        for (int a = 1; a <= 3; a++) {
+            Vec3 p = cellTop.add(heading.scale(a)).add(0, 0.08, 0);
+            EarthParticles.chips(level, p, state, 3, 0.1);
+            if (a == 3 || index % 2 == 0) EarthParticles.dust(level, p, state, 1, 0.12);
+        }
+    }
+
+    /** The stomp that opens a fissure: the heel strikes and a crack runs out of it before the seam follows. */
+    static void fissureStart(ServerLevel level, Vec3 feet, Vec3 heading, BlockState ground, double length) {
+        heel(level, feet, ground, false);
+        for (double d = 1.0; d <= Math.min(length, 5.0); d += 1.0) {
+            Vec3 p = feet.add(heading.scale(d)).add(0, 0.08, 0);
+            EarthParticles.chips(level, p, ground, 4, 0.14);
+        }
+    }
+
+    /** The fissure's end: a last heave of grit and a small camera jolt for the line. */
+    static void fissureEnd(ServerLevel level, ServerPlayer owner, String abilityId, Vec3 cellTop, BlockState state) {
+        EarthParticles.crumble(level, cellTop.add(0, 0.3, 0), state, 16);
+        EarthParticles.dust(level, cellTop.add(0, 0.2, 0), state, 12, 0.7);
+        emit(owner, abilityId, VfxSpec.builder().shake(cellTop, 0.2f, 14f).build());
+    }
+
+    // ------------------------------------------------------------------ hold feedback
+
+    /**
+     * Hold feedback: the ground trembles around the planted foot (dust shaken loose, a ring every
+     * few ticks), hairline cracks of grit creep out of the heel in four directions and lengthen
+     * with the hold, and once it is long enough to be a fissure a crack line points at the aim.
+     */
+    static void charging(ServerLevel level, ServerPlayer owner, String abilityId, Vec3 feet, Vec3 aim, double reach,
+                         BlockState ground, int ticks) {
+        double a = ticks * 2.1;
+        Vec3 jitter = new Vec3(Mth.cos((float) a) * 0.7, 0.04, Mth.sin((float) a) * 0.7);
+        EarthParticles.dust(level, feet.add(jitter), ground, 3, 0.3);
+        if ((ticks & 1) == 0) EarthParticles.chips(level, feet.add(-jitter.x, 0.06, -jitter.z), ground, 3, 0.1);
+        if (ticks % 3 == 0) {
+            double len = Math.min(3.0, 0.6 + ticks / 8.0);
+            for (int q = 0; q < 4; q++) {
+                double ang = Math.PI / 2.0 * q + Math.PI / 4.0 + Math.sin(q * 1.7) * 0.25;
+                for (double d = 0.8; d <= len; d += 0.8) {
+                    Vec3 p = feet.add(Math.cos(ang) * d, 0.06, Math.sin(ang) * d);
+                    EarthParticles.chips(level, p, ground, 1, 0.06);
+                }
+            }
+        }
+        if (ticks % 8 == 0) EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 1.0 + Math.min(1.2, ticks / 40.0), 12);
+        if (ticks >= 14 && ticks % 3 == 1) {
+            // the line the fissure will take: grit hopping all along it, a spray at the creeping tip
+            for (double d = 1.5; d <= reach; d += 1.0) {
+                Vec3 p = feet.add(aim.scale(d)).add(0, 0.08, 0);
+                EarthParticles.chips(level, p, ground, 2, 0.08);
+            }
+            Vec3 tip = feet.add(aim.scale(reach)).add(0, 0.12, 0);
+            EarthParticles.crumble(level, tip, ground, 5);
+        }
+        if (ticks % 10 == 0) {
+            float strength = Math.min(0.1f, 0.03f + ticks * 0.0012f);
+            emit(owner, abilityId, VfxSpec.builder().shake(feet, strength, 8f).build());
+        }
+    }
+
+    // ------------------------------------------------------------------ earth bomb (R)
+
+    /** The rock is torn out of the floor: crumble and a dust ring at the hole. */
+    static void bombTearOut(ServerLevel level, Vec3 mouth, BlockState state) {
+        EarthParticles.crumble(level, mouth.add(0, 0.4, 0), state, 20);
+        EarthParticles.dust(level, mouth.add(0, 0.3, 0), state, 12, 0.6);
+        EarthParticles.ring(level, mouth.add(0, 0.05, 0), state, 1.0, 12);
+    }
+
+    /** The rock hangs levitated over the bender: grit shaken off it. */
+    static void bombHover(ServerLevel level, Vec3 at, BlockState state) {
+        EarthParticles.chips(level, at, state, 4, 0.1);
+        EarthParticles.dust(level, at, state, 2, 0.4);
+    }
+
+    /**
+     * The bomb is driven into the ground: the blast ring, a throw of earth from the crater, a
+     * heavy camera jolt and a big dark stamp (the toolkit's decal) around the crater.
+     */
+    static void bombSlam(ServerLevel level, ServerPlayer owner, String abilityId, Vec3 centre, float radius,
+                         BlockState ground) {
+        EarthParticles.crumble(level, centre.add(0, 0.5, 0), ground, 36);
+        EarthParticles.dust(level, centre.add(0, 0.4, 0), ground, 24, radius * 0.4);
+        for (double r = 1.0; r <= radius; r += 1.0) {
+            EarthParticles.ring(level, centre.add(0, 0.08, 0), ground, r, EarthParticles.MAX_RING_POINTS);
+        }
+        for (int i = 0; i < 12; i++) {
+            double ang = Math.PI * 2.0 * i / 12;
+            thrown(level, centre.add(Math.cos(ang) * 0.9, 0.3, Math.sin(ang) * 0.9),
+                    new Vec3(Math.cos(ang), 0, Math.sin(ang)), ground, 4, 0.34);
+        }
+        VfxSpec.Builder b = VfxSpec.builder()
+                .shake(centre, Math.min(0.8f, 0.5f + 0.06f * radius), 24f)
+                .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.12, 0), new Vec3(0, 1, 0), 1.0f)
+                        .sprite(VfxSprite.DUST.id()).count(32).speed(0.34f).lifetime(18).scale(2.8f)
+                        .ramp(VfxRamp.SMOKE).turbulence(0.02f))
+                .emitter(VfxSpec.Emitter.sphere(centre.add(0, 0.5, 0), 0.8f)
+                        .sprite(VfxSprite.DEBRIS.id()).count(24).speed(0.34f).lifetime(26).scale(1.4f)
+                        .ramp(VfxRamp.SMOKE))
+                .decal(centre.add(0, 0.02, 0), new Vec3(0, 1, 0), Math.min(4f, radius + 0.5f), DecalKind.CRACK, 360);
+        emit(owner, abilityId, b.build());
+    }
+
+    // ------------------------------------------------------------------ shared
+
+    /** A full-Jing release: the ground answers with a wide dust ring around the bender. */
+    static void jingRelease(ServerLevel level, Vec3 feet, BlockState ground) {
+        EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 2.2, 16);
+    }
+
+    /** Nothing to dig or lift: a little dust, nothing more. */
+    static void fizzle(ServerLevel level, Vec3 at, BlockState ground) {
+        EarthParticles.dust(level, at.add(0, 0.1, 0), ground, 4, 0.3);
+    }
+
+    /** VFX toolkit: plays {@code spec} to everyone who can see the caster. */
+    private static void emit(ServerPlayer owner, String abilityId, VfxSpec spec) {
+        new ServerVfxEmitter(owner, new ResourceLocation(abilityId)).play(spec);
+    }
+
+    /**
+     * Grit thrown in one direction: vanilla sends a particle with velocity {@code (dx, dy, dz) * speed}
+     * when the count is 0, so each crumb is sent on its own with a jittered heading.
+     */
+    static void thrown(ServerLevel level, Vec3 at, Vec3 dir, BlockState state, int count, double speed) {
+        if (state.isAir()) return;
+        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        int n = Math.max(1, Math.min(count, EarthParticles.MAX_PER_CALL));
+        for (int i = 0; i < n; i++) {
+            double jx = (level.random.nextDouble() - 0.5) * 0.5;
+            double jz = (level.random.nextDouble() - 0.5) * 0.5;
+            double up = 0.2 + level.random.nextDouble() * 0.3;
+            level.sendParticles(crumb, at.x + jx, at.y, at.z + jz, 0,
+                    dir.x + jz * 0.4, up, dir.z + jx * 0.4, speed * (0.7 + level.random.nextDouble() * 0.6));
+        }
+    }
+}

@@ -50,13 +50,24 @@ public final class ShowcaseRoster {
     /** Earth ground deep enough for a full-height raise (Rock Column's 3-block column needs 4 below). */
     public static final String PROFILE_EARTH_DEEP = "earth_deep";
 
-    private static final Map<String, String> PROFILES = Map.of(
-            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
-            "avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED,
-            "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
-            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
-            "avatarbending:rock_column", PROFILE_EARTH_DEEP,
-            "avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP);
+    /**
+     * Earthquake Stomp (lane-earth-a): two extra dummies right beside the caster, inside a plain stomp's
+     * 5-block radius (the stage's own dummies stand 7 or more ahead, out of it).
+     */
+    public static final String PROFILE_STOMP_NEAR = "stomp_near";
+    /** Earthquake Stomp with a war hammer in the caster's hands (the hammer's reach covers dummy 1). */
+    public static final String PROFILE_WAR_HAMMER = "war_hammer";
+    /** Target name of the hammer takes (family earthquake_stomp, recorded under its own folder). */
+    public static final String TARGET_STOMP_HAMMER = "earthquake_stomp_hammer";
+
+    private static final Map<String, String> PROFILES = Map.ofEntries(
+            Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD),
+            Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
+            Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),
+            Map.entry("avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING),
+            Map.entry("avatarbending:rock_column", PROFILE_EARTH_DEEP),
+            Map.entry("avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP),
+            Map.entry("avatarbending:earthquake_stomp", PROFILE_STOMP_NEAR));
 
     private ShowcaseRoster() {}
 
@@ -74,6 +85,7 @@ public final class ShowcaseRoster {
                        int holdTicks, String profile, Element element) {
         /** {@code run/showcase/<familyDir>/<variantDir>/}. */
         public String familyDir() {
+            if (PROFILE_WAR_HAMMER.equals(profile)) return TARGET_STOMP_HAMMER; // the hammer takes get their own folder
             // NPC/Avatar lane scenes (NpcScenes) record under run/showcase/scene_<name>/.
             return profile.startsWith(NpcScenes.PREFIX) ? "scene_" + profile.substring(NpcScenes.PREFIX.length())
                     : AbilityRegistry.shortId(family);
@@ -97,6 +109,18 @@ public final class ShowcaseRoster {
                     && registry.get("avatarbending:fire_fists").isPresent()) {
                 out.add(new Take("avatarbending:fire_fists", "avatarbending:fire_fists", AbilityVariant.PRIMARY,
                         "tap", TAP_TICKS, NpcScenes.PREFIX + scene, Element.FIRE));
+            }
+            return out;
+        }
+        // Earthquake Stomp with a war hammer (earth lane): the root's tap and hold, the hammer in hand.
+        String bare = t.startsWith("avatarbending:") ? t.substring("avatarbending:".length()) : t;
+        if (bare.equals(TARGET_STOMP_HAMMER)) {
+            Optional<Ability> root = registry.get("avatarbending:earthquake_stomp");
+            if (root.isPresent()) {
+                out.add(new Take(root.get().id(), root.get().id(), AbilityVariant.PRIMARY, "tap", TAP_TICKS,
+                        PROFILE_WAR_HAMMER, root.get().element()));
+                out.add(new Take(root.get().id(), root.get().id(), AbilityVariant.PRIMARY, "full", FULL_TICKS,
+                        PROFILE_WAR_HAMMER, root.get().element()));
             }
             return out;
         }

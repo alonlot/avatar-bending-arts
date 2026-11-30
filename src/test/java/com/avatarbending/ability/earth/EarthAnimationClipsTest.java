@@ -59,6 +59,8 @@ class EarthAnimationClipsTest {
         // Rock Gloves' sustained hanging / wall-walking poses: played by the client off the synced
         // grip, not by a cast binding, so they are listed here explicitly.
         for (String pose : RockGloves.POSE_CLIPS) put(pose, true);
+        // The war hammer's overhead swing: its binding id is not an ability (the root names it when a hammer is held).
+        Abilities.ANIMATIONS.get(EarthquakeStomp.HAMMER_BINDING).ifPresent(set -> put(set.release(), false));
         // Charged release clips (a hold's own release, e.g. Rock Column's rut stream).
         Abilities.ANIMATIONS.forEachChargedRelease((id, clip) -> {
             if (id.startsWith(NS) && Abilities.REGISTRY.get(id).map(x -> x.element() == Element.EARTH).orElse(false)) {
@@ -120,6 +122,9 @@ class EarthAnimationClipsTest {
                 "rock_gloves_ceiling_hang", "rock_gloves_wall_walk", "rock_gloves_ceiling_walk")), CLIPS.keySet().toString());
         assertTrue(CLIPS.keySet().containsAll(List.of("rock_column_windup", "rock_column_charge_loop",
                 "rock_column_release", "rock_column_ground_shift", "rock_column_stream")), "" + CLIPS.keySet());
+        assertTrue(CLIPS.keySet().containsAll(List.of("earthquake_stomp_windup", "earthquake_stomp_charge_loop",
+                "earthquake_stomp_release", "earthquake_stomp_fissure", "earthquake_stomp_hammer",
+                "earthquake_stomp_earth_bomb")), "Earthquake Stomp's six clips are bound: " + CLIPS.keySet());
     }
 
     @Test
