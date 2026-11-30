@@ -123,3 +123,13 @@ ridden column), 3 (charge ribbons, ride pose loop) - final.
 - Still weak / not verified in images: footing (look down) is GameTest only (the director cannot
   look down); camera shake cannot be seen in stills; the spout's slab stack is blocky up close; the
   ribbons read pale/whitish rather than sand-coloured (additive rendering).
+
+## Re-recorded after the recorder camera fix (dev aaea13af) - final evidence
+Re-recorded (default + front camera) on the merged tree. With billboards facing the camera the hold
+is now strongly visible: a whirl of sand grains and dust spirals round the caster from the first
+hold ticks, thickening and rising to above the head by the end of the hold, with the pale ribbon
+streams inside it; the release flings the arms up as the spout rises; the ridden spout trails
+grains; the tap spout's column throws grains off as it turns. JPEGs replaced.
+GameTests made position-independent (LANE_RULES): every Sand Spout test walls and roofs its arena in
+barrier and removes stray mobs; the ride test uses charge 0.6 (a 7.6-block spout) so the ride stays
+under the roof.

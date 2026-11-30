@@ -148,3 +148,13 @@ crouch, hands reaching forward, head bowed toward the patch. Mudbending - a deep
 hands at the ground, the slurry bolus scooped up to the chest in front, a bow-stance push, the bolus
 hits the zombie (impact) and splats; blindness on the zombie. Gameplay sheets unchanged in substance
 (5x5 patch under both dummies, soft landing waist-deep, thick mud patch).
+
+## Re-recorded after the recorder camera fix (dev aaea13af; LANE_RULES) - final evidence
+All Mire takes re-recorded (default + front camera) on the merged tree (lane-earth-b db107165: the
+camera fix, the engine's per-variant release clips). With billboards now facing the camera the
+particles read as proper clods: during the hold brown and grass clods swirl and tighten round the
+zombie, a ring of grass grit pulses at the caster's feet; the release opens the 5x5 brown patch and
+both dummies sink; mudbending shows the crouch, the scoop, the slurry bolus pushed into the zombie and
+a brown splat with blindness swirls. JPEGs replaced.
+GameTests made position-independent (LANE_RULES): every Mire test walls and roofs its arena in
+barrier above the ground and removes stray mobs; the fall test now drops six blocks.
