@@ -63,6 +63,79 @@ def woven(base, dark, step=2):
     return img
 
 
+# ==== Plan 4C Task 12 Step 1 (lane-air-world): the flying-bison painting ====
+# Kept in one block here (not above main()) so it merges cleanly with the temple-block textures.
+
+BISON_FUR = (244, 242, 236, 255)
+BISON_SHADE = (206, 200, 188, 255)
+BISON_LINE = (120, 106, 90, 255)
+BISON_ARROW = (122, 82, 44, 255)
+PAINT_SKY = (132, 190, 228, 255)
+PAINT_SKY_LIGHT = (168, 212, 238, 255)
+CLOUD = (250, 252, 255, 255)
+CLOUD_LINE = (196, 220, 238, 255)
+
+
+def cloud_swirl(d, cx, cy, r):
+    """A flat Air Nomad cloud: three lobes and one spiral curl."""
+    for dx, rr in ((-r, r * 0.7), (0, r), (r, r * 0.75)):
+        d.ellipse([cx + dx - rr, cy - rr * 0.8, cx + dx + rr, cy + rr * 0.5], fill=CLOUD)
+    d.rectangle([cx - r * 1.6, cy, cx + r * 1.7, cy + r * 0.5], fill=CLOUD)
+    pts = []
+    for i in range(10):
+        t = i / 9.0
+        a = math.pi * 0.2 + t * math.pi * 1.6
+        rr = r * 0.55 * (1 - 0.7 * t)
+        pts.append((cx + rr * math.cos(a), cy - r * 0.1 + rr * math.sin(a)))
+    d.line(pts, fill=CLOUD_LINE, width=1)
+
+
+@texture('painting/flying_bison')
+def flying_bison_painting():
+    """Spec 5 Hanging Temple: "flying bison paintings on the walls". A white six-legged sky bison
+    flying right over cloud swirls: broad flat beaver tail, horns, the brown arrow from tail to
+    forehead (spec 7), framed in Air Nomad orange. 64 x 32 = a 4 x 2 block painting."""
+    img = Image.new('RGBA', (64, 32), PAINT_SKY)
+    d = ImageDraw.Draw(img)
+    for y in range(2, 10):                                   # lighter sky near the top
+        d.line([(0, y), (63, y)], fill=PAINT_SKY_LIGHT)
+    for cx, cy, r in ((9, 27, 4), (31, 29, 3), (53, 27, 4), (9, 6, 2), (58, 6, 2)):
+        cloud_swirl(d, cx, cy, r)
+    for y in (13, 18):                                       # wind lines behind it
+        d.line([(2, y), (5, y)], fill=CLOUD)
+    # broad flat tail, fanned out behind
+    d.polygon([(6, 10), (14, 13), (14, 18), (6, 21), (4, 15)], fill=BISON_FUR, outline=BISON_LINE)
+    d.line([(6, 15), (12, 15)], fill=BISON_SHADE)
+    # six legs (three pairs, the far leg of each pair shaded), drawn before the body
+    for x in (16, 26, 36):
+        d.rectangle([x + 4, 19, x + 6, 24], fill=BISON_SHADE, outline=BISON_LINE)
+        d.rectangle([x, 19, x + 2, 25], fill=BISON_FUR, outline=BISON_LINE)
+    # the big body, belly shaded, a scalloped fur fringe underneath
+    d.ellipse([12, 8, 46, 23], fill=BISON_FUR, outline=BISON_LINE)
+    d.chord([14, 13, 44, 22], 10, 170, fill=BISON_SHADE)
+    for x in range(17, 43, 4):
+        d.point((x, 22), fill=BISON_LINE)
+    # the head: wide face, pale muzzle with a dark nose, an eye
+    d.ellipse([41, 9, 55, 22], fill=BISON_FUR, outline=BISON_LINE)
+    d.ellipse([49, 15, 57, 21], fill=BISON_SHADE, outline=BISON_LINE)
+    d.point((55, 17), fill=(52, 40, 34, 255))                # nose
+    d.rectangle([49, 13, 50, 13], fill=(30, 24, 20, 255))    # eye
+    # horns: short, curving up and forward from the top of the head
+    horn, horn_dark = (226, 208, 166, 255), (150, 128, 92, 255)
+    d.line([(44, 10), (44, 7), (46, 5)], fill=horn_dark, width=2)
+    d.line([(44, 10), (44, 7), (46, 5)], fill=horn, width=1)
+    d.line([(50, 10), (51, 7), (53, 6)], fill=horn_dark, width=2)
+    d.line([(50, 10), (51, 7), (53, 6)], fill=horn, width=1)
+    # the brown arrow: shaft along the back from the tail tip, head on the forehead pointing at
+    # the face
+    d.line([(5, 15), (14, 12), (24, 10), (38, 10), (44, 11)], fill=BISON_ARROW, width=2)
+    d.polygon([(43, 8), (50, 11), (43, 14)], fill=BISON_ARROW)
+    d.rectangle([0, 0, 63, 31], outline=ORANGE_DARK)         # orange frame
+    d.rectangle([1, 1, 62, 30], outline=ORANGE)
+    return img
+# ==== end Plan 4C flying-bison painting ====
+
+
 @texture('block/trial_mat_start')
 def trial_mat_start():
     img = woven(YELLOW, YELLOW_DARK)
