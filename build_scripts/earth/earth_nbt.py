@@ -393,3 +393,61 @@ def write_structure(name, blocks, entities=None, out_dir=None, check_gates=True)
     for p in problems[:40]:
         print('    ' + p)
     return problems
+
+
+# --- transforms (added for the walled town rebuild; nothing above depends on them) ------------
+
+_CW = {'north': 'east', 'east': 'south', 'south': 'west', 'west': 'north'}
+_SWAP_LR = {'outer_left': 'outer_right', 'outer_right': 'outer_left',
+            'inner_left': 'inner_right', 'inner_right': 'inner_left', 'straight': 'straight'}
+
+
+def _rot_props(props, turns):
+    if not props:
+        return props
+    p = dict(props)
+    for _ in range(turns % 4):
+        if p.get('facing') in _CW:
+            p['facing'] = _CW[p['facing']]
+        if p.get('axis') in ('x', 'z'):
+            p['axis'] = 'z' if p['axis'] == 'x' else 'x'
+        if 'orientation' in p:
+            a, _, c = p['orientation'].partition('_')
+            p['orientation'] = (_CW.get(a, a)) + '_' + (_CW.get(c, c))
+    return p
+
+
+def rotate_cw(sub, size, turns=1):
+    """Rotate a build `turns` quarter turns clockwise (seen from above, north up) inside a square
+    footprint of side `size`: (x, z) -> (size-1-z, x). Facings, log axes and jigsaw orientations
+    turn with it; stair shapes are unchanged by rotation."""
+    s = size - 1
+    out = dict(sub)
+    for _ in range(turns % 4):
+        nxt = {}
+        for (x, y, z), (name, props, be) in out.items():
+            nxt[(s - z, y, x)] = (name, _rot_props(props, 1), be)
+        out = nxt
+    return out
+
+
+def mirror_x(sub, size):
+    """Mirror a build east-west inside a footprint of width `size`."""
+    s = size - 1
+    out = {}
+    for (x, y, z), (name, props, be) in sub.items():
+        p = dict(props) if props else props
+        if p:
+            if p.get('facing') in ('east', 'west'):
+                p['facing'] = 'west' if p['facing'] == 'east' else 'east'
+            if 'shape' in p:
+                p['shape'] = _SWAP_LR.get(p['shape'], p['shape'])
+            if 'hinge' in p:
+                p['hinge'] = 'right' if p['hinge'] == 'left' else 'left'
+        out[(s - x, y, z)] = (name, p, be)
+    return out
+
+
+def is_solid(name):
+    """Public alias of the audit's solidity test (for NPC spawn checks)."""
+    return _solid(name)

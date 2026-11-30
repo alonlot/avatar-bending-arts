@@ -299,8 +299,11 @@ def hip_roof(b, x0, z0, x1, z1, y, roof, overhang=2, rings=None, ridge=None, fin
                     if k == 0 or k == len(cells) - 1:
                         f = ('west' if k == 0 else 'east') if along_x else \
                             ('north' if k == 0 else 'south')
-                        put(b, (x, yy + 1, z), ridge or m['block'])
-                        _st(b, (x, yy + 2, z), m['stairs'], f)
+                        if ridge:   # grand roofs: a tall horn on a ridge block
+                            put(b, (x, yy + 1, z), ridge)
+                            _st(b, (x, yy + 2, z), m['stairs'], f)
+                        else:       # ordinary roofs: the ridge end simply lifts
+                            _st(b, (x, yy + 1, z), m['stairs'], f)
                     elif ridge:
                         put(b, (x, yy + 1, z), ridge)
                     else:

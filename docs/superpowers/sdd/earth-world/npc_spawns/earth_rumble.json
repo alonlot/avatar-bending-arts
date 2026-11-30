@@ -2,10 +2,208 @@
   {
     "role": "rumble_announcer",
     "pos": [
-      48,
-      21,
-      15
+      50,
+      22,
+      16
     ],
     "note": "the host's booth, at the parapet over the ring"
+  },
+  {
+    "role": "merchant",
+    "pos": [
+      24,
+      56,
+      15
+    ],
+    "note": "north row grocer, at the counter"
+  },
+  {
+    "role": "merchant",
+    "pos": [
+      46,
+      56,
+      15
+    ],
+    "note": "the cloth merchant's front"
+  },
+  {
+    "role": "merchant",
+    "pos": [
+      14,
+      56,
+      24
+    ],
+    "note": "west row grocer"
+  },
+  {
+    "role": "merchant",
+    "pos": [
+      24,
+      56,
+      64
+    ],
+    "note": "teahouse front"
+  },
+  {
+    "role": "merchant",
+    "pos": [
+      25,
+      56,
+      30
+    ],
+    "note": "vegetable stall"
+  },
+  {
+    "role": "merchant",
+    "pos": [
+      47,
+      56,
+      51
+    ],
+    "note": "pottery stall"
+  },
+  {
+    "role": "merchant",
+    "pos": [
+      32,
+      56,
+      35
+    ],
+    "note": "the cabbage cart"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      38,
+      56,
+      38
+    ],
+    "note": "by the well"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      30,
+      56,
+      41
+    ],
+    "note": "market square"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      50,
+      56,
+      44
+    ],
+    "note": "market square, east side"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      18,
+      56,
+      40
+    ],
+    "note": "west street"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      40,
+      56,
+      63
+    ],
+    "note": "south street"
+  },
+  {
+    "role": "farmer",
+    "pos": [
+      28,
+      56,
+      80
+    ],
+    "note": "cabbage patch gate"
+  },
+  {
+    "role": "guard",
+    "pos": [
+      17,
+      56,
+      15
+    ],
+    "note": "by the arena pavilion"
+  },
+  {
+    "role": "rumble_spectator",
+    "pos": [
+      16,
+      56,
+      6
+    ],
+    "note": "queueing at the arena pavilion"
+  },
+  {
+    "role": "guard",
+    "pos": [
+      59,
+      56,
+      38
+    ],
+    "note": "estate gate, north post"
+  },
+  {
+    "role": "guard",
+    "pos": [
+      59,
+      56,
+      44
+    ],
+    "note": "estate gate, south post"
+  },
+  {
+    "role": "noble",
+    "pos": [
+      77,
+      58,
+      41
+    ],
+    "note": "on the main hall steps"
+  },
+  {
+    "role": "noble",
+    "pos": [
+      71,
+      57,
+      68
+    ],
+    "note": "in the garden pavilion"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      82,
+      56,
+      64
+    ],
+    "note": "estate garden path"
+  },
+  {
+    "role": "guard",
+    "pos": [
+      70,
+      56,
+      41
+    ],
+    "note": "estate forecourt"
+  },
+  {
+    "role": "rumble_spectator",
+    "pos": [
+      9,
+      56,
+      16
+    ],
+    "note": "pavilion, by the stair down"
   }
 ]
