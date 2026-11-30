@@ -67,12 +67,13 @@ public final class ElementScrolls {
     public static final RegistryObject<Item> SCROLL_BREATH_OF_WIND = registerScroll("scroll_breath_of_wind", Element.AIR, MasteryTier.ADEPT);
     public static final RegistryObject<Item> SCROLL_DIRECTED_FUNNEL = registerScroll("scroll_directed_funnel", Element.AIR, MasteryTier.ADEPT);
     public static final RegistryObject<Item> SCROLL_AIRCUPRESSURE = registerScroll("scroll_aircupressure", Element.AIR, MasteryTier.ADEPT);
-    public static final RegistryObject<Item> SCROLL_AIR_SCOOTER = registerScroll("scroll_air_scooter", Element.AIR, MasteryTier.MASTER);
-    public static final RegistryObject<Item> SCROLL_AIR_SPOUT = registerScroll("scroll_air_spout", Element.AIR, MasteryTier.MASTER);
-    public static final RegistryObject<Item> SCROLL_TORNADO = registerScroll("scroll_tornado", Element.AIR, MasteryTier.MASTER);
-    public static final RegistryObject<Item> SCROLL_AIR_BLADES = registerScroll("scroll_air_blades", Element.AIR, MasteryTier.MASTER);
-    public static final RegistryObject<Item> SCROLL_CONCUSSIVE_WAKE = registerScroll("scroll_concussive_wake", Element.AIR, MasteryTier.MASTER);
-    public static final RegistryObject<Item> SCROLL_SPIRITUAL_PROJECTION = registerScroll("scroll_spiritual_projection", Element.AIR, MasteryTier.MASTER);
+    public static final RegistryObject<Item> SCROLL_AIR_SCOOTER = registerScroll("scroll_air_scooter", Element.AIR, MasteryTier.ADEPT);
+    public static final RegistryObject<Item> SCROLL_AIR_SPOUT = registerScroll("scroll_air_spout", Element.AIR, MasteryTier.ADEPT);
+    public static final RegistryObject<Item> SCROLL_TORNADO = registerScroll("scroll_tornado", Element.AIR, MasteryTier.ADEPT);
+    public static final RegistryObject<Item> SCROLL_AIR_BLADES = registerScroll("scroll_air_blades", Element.AIR, MasteryTier.ADEPT);
+    public static final RegistryObject<Item> SCROLL_CONCUSSIVE_WAKE = registerScroll("scroll_concussive_wake", Element.AIR, MasteryTier.ADEPT);
+    public static final RegistryObject<Item> SCROLL_SPIRITUAL_PROJECTION = registerScroll("scroll_spiritual_projection", Element.AIR, MasteryTier.ADEPT);
+    public static final RegistryObject<Item> SCROLL_YANGCHEN_SUFFOCATION = registerScroll("scroll_yangchen_suffocation", Element.AIR, MasteryTier.MASTER);
 
     private ElementScrolls() {}
 
