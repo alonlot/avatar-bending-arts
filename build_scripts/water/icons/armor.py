@@ -327,20 +327,21 @@ def northern_helmet():
         ".....HHHHHH.....",
         "....HHHHHHHH....",
         "...HHHHHHHHHH...",
-        "..HHHWRWRWRWHHH.",
-        "..HHHWRWRWRWHHH.",
-        "..HHHKKKKKKKHHH.",
-        "..HHHKeKKKeKHHH.",
-        "..HHHMMMMMMMHHH.",
-        "..HHHMMmMmMMHHH.",
+        "..HHHKRKRKRKHHH.",
+        "..HHHKRKRKRKHHH.",
+        "..HHHWWWWWWWHHH.",
+        "..HHHWeWWWeWHHH.",
+        "..HHHSSSSSSSHHH.",
+        "..HHHMMbMbMMHHH.",
         "..HHHMMMMMMMHHH.",
         "...HHHMMMMMHHH..",
         "....HHHHHHHHH...",
         "................",
         "................",
         "................",
-    ], {"H": NORTH_C, "W": WHITE_C, "R": RED_C, "K": BLACK_C, "e": (236, 236, 236),
-        "M": shade(NORTH_C, 0.3), "m": NAVY_DEEP_C}, seed=14, light=0.3)
+    ], {"H": NORTH_C, "W": WHITE_C, "R": RED_C, "K": BLACK_C,
+        "M": shade(NORTH_C, 0.3), "m": NAVY_DEEP_C, "e": (20, 20, 24),
+        "S": (176, 186, 200), "b": (214, 204, 176)}, seed=14, light=0.3)
 
 
 def northern_chestplate():

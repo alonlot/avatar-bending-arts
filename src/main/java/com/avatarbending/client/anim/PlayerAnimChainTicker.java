@@ -35,6 +35,7 @@ public final class PlayerAnimChainTicker {
             ChargeTracker.State charge = PlayerAnimDriver.chargeOf(player);
             if (charge != null) ChargeEmberCue.emit(level, player, charge.abilityId(), charge.heldTicks());
         }
+        ChargeEmberCue.endTick();
     }
 
     /** Leaving a world drops every charge, so none can carry into the next one. */

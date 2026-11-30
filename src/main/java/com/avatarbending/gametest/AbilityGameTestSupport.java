@@ -6,6 +6,7 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.server.AbilityCaster;
+import com.avatarbending.server.DelayedCasts;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -137,6 +138,16 @@ public final class AbilityGameTestSupport {
                 fireball.discard();
             }
         }
+        // Air (4B drift E28): a separate, air-only loop. Never widen the fire loop above to every
+        // BendingConstruct - other lanes' tests place walls/masses near the footprint edge.
+        for (com.avatarbending.entity.air.AirProjectileConstruct current
+                : level.getEntities(EntityTypeTest.forClass(com.avatarbending.entity.air.AirProjectileConstruct.class), e -> true)) {
+            UUID owner = current.ownerId();
+            double[] box = owner == null ? null : FOOTPRINTS.get(owner);
+            if (box != null && isOutsideFootprint(current.getX(), current.getZ(), box)) {
+                current.discard();
+            }
+        }
     }
 
     private static boolean isOutsideFootprint(double x, double z, double[] box) {
@@ -213,7 +224,11 @@ public final class AbilityGameTestSupport {
     public static boolean cast(ServerPlayer player, BenderState state, String abilityId,
                                float charge) {
         Abilities.bootstrap();
-        return AbilityCaster.tryCast(player, state, abilityId, charge);
+        boolean fired = AbilityCaster.tryCast(player, state, abilityId, charge);
+        // A cast's beat-timed part (Fire Fists' fireball leaves on the clip's strike tick) runs at
+        // once here: these tests are about WHAT a cast does; FireFistsGameTests pins WHEN.
+        DelayedCasts.runAllPendingNow(player);
+        return fired;
     }
 
     /**
@@ -223,7 +238,9 @@ public final class AbilityGameTestSupport {
     public static com.avatarbending.ability.CastResult castResult(ServerPlayer player, BenderState state,
                                                                   String abilityId, float charge) {
         Abilities.bootstrap();
-        return AbilityCaster.cast(player, state, abilityId, charge);
+        com.avatarbending.ability.CastResult result = AbilityCaster.cast(player, state, abilityId, charge);
+        DelayedCasts.runAllPendingNow(player);   // see cast(): the beat-timed part at once
+        return result;
     }
 
     /** Places a real ServerPlayer in the test level, standing at the given relative position

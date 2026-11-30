@@ -128,7 +128,26 @@ def main():
         'left_arm': {'rotation': kf((0, (-74, 0, 26)), (0.5, (-90, 0, 80)), (1.0, (-74, 0, 26)))},
         'right_arm': {'rotation': kf((0, (-52, 0, -24)), (0.5, (-90, 0, -80)), (1.0, (-52, 0, -24)))},
         'head': {'rotation': kf((0, (0, 10, 0)), (0.5, (0, -20, 0)), (1.0, (0, 10, 0)))}})
-    print('wrote 12 clips')
+    # TEACH - the master presents the technique to the student before demonstrating it.
+    clip('npc_fire_teach', 1.3, {  # fist-in-palm salute, then an open palm offered forward, then a sharp chamber
+        'right_arm': {'rotation': kf((0, (0, 0, 0)), (0.3, (-80, 0, 30)), (0.7, (-80, 0, 30)), (1.0, (-85, 0, -5)), (1.3, (-30, 0, -10)))},
+        'left_arm': {'rotation': kf((0, (0, 0, 0)), (0.3, (-80, 0, -30)), (0.7, (-80, 0, -30)), (1.3, (-20, 0, 5)))},
+        'head': {'rotation': kf((0, (0, 0, 0)), (0.3, (15, 0, 0)), (0.7, (15, 0, 0)), (1.0, (0, 0, 0)))},
+        'torso': {'rotation': kf((0, (0, 0, 0)), (0.3, (12, 0, 0)), (0.7, (12, 0, 0)), (1.0, (0, 15, 0)), (1.3, (0, 0, 0)))}})
+    clip('npc_water_teach', 1.6, {  # both palms rise slowly in front, turn over, and sink: push and pull
+        'left_arm': {'rotation': kf((0, (-10, 0, 10)), (0.6, (-80, 0, 15)), (1.0, (-80, 0, 15)), (1.6, (-30, 0, 10)))},
+        'right_arm': {'rotation': kf((0, (-10, 0, -10)), (0.6, (-80, 0, -15)), (1.0, (-80, 0, -15)), (1.6, (-30, 0, -10)))},
+        'body': {'position': kf((0, (0, -0.4, 0)), (0.6, (0, 0, 0)), (1.6, (0, -0.8, 0)))}})
+    clip('npc_earth_teach', 1.3, {  # a planted stomp, then one open palm pressed down toward the ground
+        'right_leg': {'rotation': kf((0, (0, 0, 20)), (0.25, (-45, 0, 20)), (0.4, (0, 0, 32)), (1.3, (0, 0, 32)), ease='easeInQuad')},
+        'right_arm': {'rotation': kf((0, (-20, 0, -10)), (0.4, (-20, 0, -10)), (0.8, (-70, 0, -5)), (1.3, (-40, 0, -10)))},
+        'body': {'position': kf((0, (0, -1.0, 0)), (0.4, (0, -2.2, 0)), (1.3, (0, -2.0, 0)), ease='easeInQuad')}})
+    clip('npc_air_teach', 1.4, {  # a bow with palms together, then the hands open outward like a gust
+        'left_arm': {'rotation': kf((0, (0, 0, 0)), (0.4, (-70, 0, -35)), (0.8, (-70, 0, -35)), (1.4, (-60, 0, 70)))},
+        'right_arm': {'rotation': kf((0, (0, 0, 0)), (0.4, (-70, 0, 35)), (0.8, (-70, 0, 35)), (1.4, (-60, 0, -70)))},
+        'head': {'rotation': kf((0, (0, 0, 0)), (0.4, (20, 0, 0)), (0.8, (20, 0, 0)), (1.4, (-5, 0, 0)))},
+        'torso': {'rotation': kf((0, (0, 0, 0)), (0.4, (15, 0, 0)), (0.8, (15, 0, 0)), (1.4, (0, 0, 0)))}})
+    print('wrote 16 clips')
 
 
 if __name__ == '__main__':

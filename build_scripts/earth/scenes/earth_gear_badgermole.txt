@@ -1,0 +1,61 @@
+# Plan 3D Task 8: the badgermole, by eye. Superflat: entities stand at y=-60.
+# Mole A (x=0, z=6) stands facing west (yaw 90) for the side / front / three-quarter / top views.
+# Mole B (x=10, z=6) has music in its ears (PacifiedUntil far in the future): the calm pose,
+#   next to a player-sized armor stand for scale.
+# Mole C (x=22, z=8), summoned late, has its AI: a survival player walks up to it and it stamps (the attack).
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd summon avatarbending:badgermole 0.5 -60 6.5 {NoAI:1b,Rotation:[90f,0f],PersistenceRequired:1b}
+cmd summon avatarbending:badgermole 10.5 -60 6.5 {NoAI:1b,Rotation:[150f,0f],PacifiedUntil:900000000L}
+cmd summon armor_stand 7.5 -60 5.0 {NoBasePlate:1b,ShowArms:1b,Rotation:[200f,0f],ArmorItems:[{},{id:"avatarbending:earth_army_bender_leggings",Count:1b},{id:"avatarbending:earth_army_bender_chestplate",Count:1b},{id:"avatarbending:earth_army_bender_helmet",Count:1b}]}
+cmd clear @p
+wait 40
+camera first
+hidegui true
+fov 70
+# side view (camera south of mole A, looking north... at -z looking +z)
+cmd tp @p 0.5 -59.3 2.0 0 10
+wait 20
+shot side
+cmd tp @p -4.0 -59.3 6.5 -90 10
+wait 20
+shot front
+cmd tp @p -3.0 -58.8 3.0 -45 18
+wait 20
+shot three_quarter
+cmd tp @p 4.0 -58.8 3.0 45 18
+wait 20
+shot three_quarter_rear
+cmd setblock 0 -55 6 barrier
+cmd tp @p 0.5 -54.0 6.5 0 90
+wait 20
+shot top
+cmd tp @p 9.0 -59.0 1.5 0 8
+wait 20
+shot calm_with_stand
+cmd tp @p 9.0 -59.0 1.5 0 8
+wait 7
+shot calm_later
+# the attack: a survival player walks up to mole C
+cmd gamemode survival @p
+cmd summon avatarbending:badgermole 22.5 -60 8.5 {Rotation:[180f,0f]}
+camera third_back
+cmd tp @p 21.3 -60 3.0 -12 4
+wait 6
+cmd tp @p 21.3 -60 3.6 -12 4
+wait 6
+cmd tp @p 21.3 -60 4.2 -12 4
+wait 6
+cmd tp @p 21.3 -60 4.8 -12 4
+wait 4
+shot approach
+wait 6
+shot stamp_a
+wait 4
+shot stamp_b
+wait 4
+shot stamp_c
+wait 6
+shot stamp_d
+quit

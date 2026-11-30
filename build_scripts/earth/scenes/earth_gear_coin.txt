@@ -1,0 +1,37 @@
+# Plan 3D Task 7: large earth coins - a wall of upright coins, a flat-coin tower, a rider.
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+# wall: three upright coins side by side, discs facing the camera (north)
+cmd summon avatarbending:large_earth_coin -3.0 -60 8.0 {Rotation:[0f,0f]}
+cmd summon avatarbending:large_earth_coin 0.0 -60 8.0 {Rotation:[0f,0f]}
+cmd summon avatarbending:large_earth_coin 3.0 -60 8.0 {Rotation:[0f,0f]}
+# a lookout tower of flat coins
+cmd summon avatarbending:large_earth_coin 8.0 -60 9.0 {Flat:1b}
+cmd summon avatarbending:large_earth_coin 8.0 -59.5 9.0 {Flat:1b}
+cmd summon avatarbending:large_earth_coin 8.0 -59.0 9.0 {Flat:1b}
+cmd summon avatarbending:large_earth_coin 8.0 -58.5 9.0 {Flat:1b}
+# a soldier behind the wall for scale
+cmd summon armor_stand 0.0 -60 10.0 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[180f,0f],ArmorItems:[{},{id:"avatarbending:royal_earthbender_guard_leggings",Count:1b},{id:"avatarbending:royal_earthbender_guard_chestplate",Count:1b},{id:"avatarbending:royal_earthbender_guard_helmet",Count:1b}]}
+cmd clear @p
+cmd item replace entity @p hotbar.0 with avatarbending:large_earth_coin
+camera first
+hidegui true
+fov 70
+cmd tp @p 0.5 -60 0.5 0 0
+wait 40
+shot coin_wall
+cmd tp @p -6.5 -59 4.5 -60 10
+wait 20
+shot coin_wall_angle
+cmd tp @p 12.5 -58 3.5 35 20
+wait 20
+shot coin_tower
+cmd tp @p 0.5 -58 9.5 180 25
+wait 20
+shot behind_the_wall
+hidegui false
+cmd tp @p 0.5 -60 3.5 0 0
+wait 20
+shot hotbar_coin
+quit

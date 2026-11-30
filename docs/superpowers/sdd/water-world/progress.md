@@ -54,9 +54,17 @@ owner's bar (AM-20..25).
 - Creature spawn points (lane-creatures relay): `creature:koi_anchor` (oasis pond),
   `creature:polar_bear_dog` (Southern village), `creature:eel_hound` (city docks), in npc_points.json.
 
-## NPC spawn points (for lane-npc-avatar)
-Written by each settlement script to `docs/superpowers/sdd/water-world/npc_points.json`
-(template-local x, y, z, role, facing; AM-26). Filled in as the structures land.
+## NPC spawn points (for lane-npc-avatar and lane-creatures)
+File: `docs/superpowers/sdd/water-world/npc_points.json`, keyed by structure name; each entry has
+template-local `x, y, z` (a free foot cell), `role`, `facing`. Roles prefixed `creature:` are for
+lane-creatures (`koi_anchor r=3` = circle centre and radius). Nothing is placed in the world for
+them (P-3); convert to world coordinates with the structure piece's position and rotation.
+- `agna_qela` (36): armory_warrior, canoe_bender x5, chief_arnook, creature:eel_hound x5, creature:koi_anchor, guard x11, healer x2, pakku, princess_yue x2, villager x7
+- `banyan_grove_tree` (2): swamp_elder, swamp_villager
+- `fire_nation_prison` (0): 
+- `foggy_swamp_village` (16): skiff_poler x4, swamp_child, swamp_villager x11
+- `southern_village_raided` (17): child x3, creature:polar_bear_dog x4, southern_elder, villager x6, warrior x3
+- `southern_village_rebuilt` (28): child x2, creature:polar_bear_dog x5, southern_elder, villager x9, warrior x11
 
 ## Open items
 - Plan B dependency: re-run `generate_water_loot.py` and re-render the structures with B blocks after
@@ -82,6 +90,16 @@ Written by each settlement script to `docs/superpowers/sdd/water-world/npc_point
   calls `setRite(null)` without restoring the previous rite, so the real rite is inert for the rest
   of a GameTest run (our tests do not depend on the live hook).
 - M3 (structures): villages accepted at pass 2 (merged); city pass 2 running on ww-city.
+- M4 (Tasks 8-16) DONE: 63f3dd9 (worldgen JSON for all six structures; Southern pool raided 3 :
+  rebuilt 1; exclusions southern->agna_qela 10, banyan->swamp village 6, prison->caldera_town 4),
+  f679f3e (swamp elder: SwampElderRules + seat, 16 emeralds after phase_change, refuses
+  bloodbenders), 11e0bb3 (every template at its contract size and counts; lock, drill, healing
+  trial and oasis offering/no-freeze run in the real pieces; every water template loads by id),
+  a1e9557 (Structure.generate assembles every structure at far chunks, ground layer on the natural
+  top block; every chest names a loaded table). The jigsaw test found the Southern village sunk one
+  block: start_height -4 -> -3 (no .nbt change). Controller fix: `BloodbendingSwitch` test override,
+  because Forge's config file watcher reloaded `bloodbending.enabled` mid-test once.
+  The same race can hit lane-water's `WaterCastPathGameTests` (it also flips WaterConfig).
 
 ## Structure review log (controller reads every contact sheet)
 - ww-villages pass 1 (17d048d): prison accepted (black keep, red bands, beam-hung cages, Hama cell).
@@ -115,8 +133,17 @@ Written by each settlement script to `docs/superpowers/sdd/water-world/npc_point
   14-deep garden). Wall top smooth (no merlons). Spike field: three staggered rows across the bay
   (15 deep), 41 spikes leaning outward. Sizes and contracts: `structure-contracts.md`.
 
+## Final verification (2026-11-30, after merging origin/dev)
+`./gradlew test` 1800 tests, 0 failures. `runGameTestServer`: run 1 failed lane-water's
+`bloodbendingServerFlagRefusesEvenAtFullMoon` (Forge's config watcher reloaded
+avatarbending-water-server.toml in the same second; the race BloodbendingSwitch fixed for Plan C's
+tests); runs 2-3 failed lane-creatures' `aDrivenBisonTakesOffClimbsThenSinksAndLands` deterministically
+(plain origin/dev: 799/799 green, so the plot shift from our added tests exposed a one-column
+surface sample; fixed by clearing the flight volume in that test); run 4 "All 823 required tests
+passed". The fire flake did not show.
+
 ## RESUME POINT
-All structures accepted and merged. M4 implementer running in the main tree: worldgen JSON for
-every structure, Task 14 swamp elder (rules + seat), template GameTests at the contract sizes,
-real-template mechanism GameTests, Task 16 jigsaw assembly. NEXT: review M4, full test run, merge
-dev, report READY TO MERGE (M3+M4); consider an in-game capture of a generated structure.
+Plan 2C COMPLETE (Tasks 1-16). Open items above stay for later: re-run generate_water_loot.py when the
+rest of Plan B lands; re-render structures with Plan B blocks; D's deferred counterCompletesArmedRite;
+lane-water should adopt BloodbendingSwitch (or an equivalent) in WaterCastGate's tests; optional
+in-game capture of a generated structure (the recorder stages abilities only).

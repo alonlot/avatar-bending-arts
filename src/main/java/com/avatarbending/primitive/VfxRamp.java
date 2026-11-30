@@ -53,7 +53,13 @@ public enum VfxRamp {
     VAPOR(18, com.avatarbending.primitive.water.WaterRamps.VAPOR),
     HEALING(19, com.avatarbending.primitive.water.WaterRamps.HEALING),
     BLOOD(20, com.avatarbending.primitive.water.WaterRamps.BLOOD),
-    SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP);
+    SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),
+
+    // Plan 4B air (ruling R4B-RAMP, drift E23). Wire ids 8-15 are reserved for air; earth takes 4-7.
+    // Stop tables live in primitive/air/AirRamps.
+    AIR(10, com.avatarbending.primitive.air.AirRamps.AIR),
+    AIR_STREAK(11, com.avatarbending.primitive.air.AirRamps.AIR_STREAK),
+    AIR_DUST(12, com.avatarbending.primitive.air.AirRamps.AIR_DUST);
 
     private final int wireId;
     private final ColorRamp ramp;

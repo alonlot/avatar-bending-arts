@@ -1,0 +1,396 @@
+{
+ "template": "avatarbending:earth/walled_town",
+ "nation": "earth",
+ "points": [
+  {
+   "marker": "merchant",
+   "x": 51,
+   "y": 1,
+   "z": 20,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "merchant",
+   "x": 59,
+   "y": 1,
+   "z": 30,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "merchant",
+   "x": 46,
+   "y": 1,
+   "z": 25,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 55,
+   "y": 1,
+   "z": 27,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 36,
+   "y": 1,
+   "z": 24,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 30,
+   "y": 1,
+   "z": 21,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 80,
+   "y": 1,
+   "z": 22,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 20,
+   "y": 1,
+   "z": 60,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 91,
+   "y": 1,
+   "z": 70,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "farmer",
+   "x": 39,
+   "y": 1,
+   "z": 89,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 74,
+   "y": 1,
+   "z": 89,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 59,
+   "y": 2,
+   "z": 39,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 64,
+   "y": 2,
+   "z": 43,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "farmer",
+   "x": 78,
+   "y": 2,
+   "z": 36,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 55,
+   "y": 1,
+   "z": 44,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "merchant",
+   "x": 54,
+   "y": 1,
+   "z": 52,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 37,
+   "y": 2,
+   "z": 69,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 73,
+   "y": 1,
+   "z": 74,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "academy_master",
+   "x": 32,
+   "y": 4,
+   "z": 46,
+   "facing": "south",
+   "rank": "NAMED_MASTER",
+   "role": "WARRIOR",
+   "name": "npc.avatarbending.name.master_dao_shen"
+  },
+  {
+   "marker": "student",
+   "x": 42,
+   "y": 1,
+   "z": 45,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "student",
+   "x": 46,
+   "y": 1,
+   "z": 47,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "student",
+   "x": 40,
+   "y": 1,
+   "z": 48,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "student",
+   "x": 47,
+   "y": 1,
+   "z": 44,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "noble",
+   "x": 55,
+   "y": 7,
+   "z": 75,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "noble",
+   "x": 55,
+   "y": 5,
+   "z": 64,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "noble",
+   "x": 42,
+   "y": 6,
+   "z": 66,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "monk",
+   "x": 67,
+   "y": 5,
+   "z": 74,
+   "facing": "south",
+   "rank": "MASTER",
+   "role": "SAGE",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 20,
+   "y": 17,
+   "z": 7,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 92,
+   "y": 17,
+   "z": 7,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 104,
+   "y": 17,
+   "z": 50,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 7,
+   "y": 17,
+   "z": 70,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 60,
+   "y": 17,
+   "z": 104,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 20,
+   "y": 12,
+   "z": 7,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 7,
+   "y": 22,
+   "z": 7,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "gate_earthbender",
+   "x": 55,
+   "y": 1,
+   "z": 19,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 51,
+   "y": 1,
+   "z": 19,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 58,
+   "y": 2,
+   "z": 18,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 55,
+   "y": 25,
+   "z": 15,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 46,
+   "y": 9,
+   "z": 9,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  }
+ ]
+}
