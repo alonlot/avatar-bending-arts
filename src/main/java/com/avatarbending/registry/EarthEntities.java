@@ -2,6 +2,7 @@ package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.entity.earth.SandSpoutConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -24,6 +25,13 @@ public final class EarthEntities {
                     .<EarthBlockConstruct>of(EarthBlockConstruct::new, MobCategory.MISC)
                     .sized(0.98f, 0.98f).clientTrackingRange(8).updateInterval(1)
                     .build(AvatarBending.MODID + ":earth_block"));
+
+    /** Plan 3B Sand Spout (#11): the whirling sand column, ridden or lifting (SandSpoutConstruct). */
+    public static final RegistryObject<EntityType<SandSpoutConstruct>> SAND_SPOUT =
+            ENTITIES.register("sand_spout", () -> EntityType.Builder
+                    .<SandSpoutConstruct>of(SandSpoutConstruct::new, MobCategory.MISC)
+                    .sized(0.9f, 0.9f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":sand_spout"));
 
     private EarthEntities() {}
 }

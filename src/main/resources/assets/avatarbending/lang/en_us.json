@@ -363,6 +363,14 @@
   "hint.avatarbending.mire_mudbending": "throw a blinding mud bolus",
   "block.avatarbending.quicksand": "Quicksand",
   "block.avatarbending.thick_mud": "Thick Mud",
+  "ability.avatarbending.sand_spout": "Sand Spout",
+  "ability.avatarbending.sand_spout.desc": "Sandbending: a whirling column of sand bursts up under your target, throwing it up and spinning it round. Hold to raise a tall spout under yourself and ride it across the sand; off sand it slumps. Sand only.",
+  "ability.avatarbending.sand_spout_compaction": "Sand Spout: Compaction",
+  "ability.avatarbending.sand_spout_compaction.desc": "Compaction: squeeze a block of sand into hard sandstone and hurl it, or look down to pack the sand underfoot into firm footing.",
+  "hint.avatarbending.sand_spout": "a whirling sand spout under the target",
+  "hint.avatarbending.sand_spout.charged": "ride a tall spout over sand",
+  "hint.avatarbending.sand_spout_compaction": "hurl compacted sand, or firm footing",
+  "entity.avatarbending.sand_spout": "Sand Spout",
   "message.avatarbending.earth.negated": "The earth does not answer: you are sealed in metal",
   "message.avatarbending.earth.inhibited": "Surveyors' chains bind your earthbending"
 }

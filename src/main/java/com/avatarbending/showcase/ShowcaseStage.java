@@ -98,6 +98,7 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         spawnDummies(level, y0);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
+        if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
         Placement placed = caster(player, take, y0);
         if (take.family().equals("avatarbending:mire") && take.abilityId().equals("avatarbending:mire")
                 && take.holdKind().equals("tap")) placed = dropFromHeight(player, placed);
@@ -254,6 +255,21 @@ public final class ShowcaseStage {
             for (int z = CASTER_Z - 2; z <= CASTER_Z + 12; z++) {
                 set(level, p.set(x, y0, z), Blocks.GRASS_BLOCK.defaultBlockState());
                 set(level, p.set(x, y0 - 1, z), Blocks.DIRT.defaultBlockState());
+            }
+        }
+    }
+
+    /**
+     * Sand Spout (#11) bends sand only: a sand patch (two deep) from just behind the caster to past
+     * the dummies, so the spout can rise under a dummy, the ridden spout can travel and then slump
+     * at the patch's far edge, and compaction has sand to pull.
+     */
+    private static void sandPatch(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 4; x <= CASTER_X + 5; x++) {
+            for (int z = CASTER_Z - 2; z <= CASTER_Z + 12; z++) {
+                set(level, p.set(x, y0, z), Blocks.SAND.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.SANDSTONE.defaultBlockState());
             }
         }
     }

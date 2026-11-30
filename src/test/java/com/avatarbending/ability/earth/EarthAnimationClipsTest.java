@@ -153,6 +153,7 @@ class EarthAnimationClipsTest {
             for (Map.Entry<String, JsonElement> kf : body.getAsJsonObject("position").entrySet()) {
                 lowest = Math.min(lowest, kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(1).getAsFloat());
             }
+            if (path.startsWith("sand_spout_")) continue; // spec #11: deliberately NOT Hung Gar (see sandSpout... below)
             assertTrue(lowest <= -1.5f, path + ": a rooted horse stance drops the body at least 1.5 px, lowest " + lowest);
         }
     }
@@ -220,5 +221,45 @@ class EarthAnimationClipsTest {
                 .getAsJsonObject("rotation");
         assertTrue(smashArm.has(String.valueOf(EarthFistsEarthSmash.STRIKE_SECONDS)),
                 "smash must key the right arm at its strike beat");
+    }
+
+    /**
+     * Earth spec #11: Sand Spout is "deliberately not Hung Gar" - weight high (the body never sinks,
+     * it rises onto the toes), and both arms describe long spirals (big swings of both shoulder
+     * pitch and roll through the loop).
+     */
+    @Test
+    void sandSpoutClipsKeepTheWeightHighAndSpiralTheArms() throws IOException {
+        assertTrue(CLIPS.keySet().containsAll(List.of("sand_spout_windup", "sand_spout_spiral_loop",
+                "sand_spout_release", "sand_spout_compaction")), "Sand Spout's four clips: " + CLIPS.keySet());
+        for (String path : CLIPS.keySet()) {
+            if (!path.startsWith("sand_spout_")) continue;
+            JsonObject body = raw(path).getAsJsonObject("bones").getAsJsonObject("body").getAsJsonObject("position");
+            float lowest = 0f;
+            float highest = 0f;
+            for (Map.Entry<String, JsonElement> kf : body.entrySet()) {
+                float y = kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(1).getAsFloat();
+                lowest = Math.min(lowest, y);
+                highest = Math.max(highest, y);
+            }
+            assertTrue(lowest >= -0.3f, path + ": weight high - the body never sinks into a stance, lowest " + lowest);
+            assertTrue(highest >= 0.5f, path + ": the body rises onto the toes, highest " + highest);
+        }
+        for (String arm : List.of("right_arm", "left_arm")) {
+            JsonObject rot = raw("sand_spout_spiral_loop").getAsJsonObject("bones").getAsJsonObject(arm)
+                    .getAsJsonObject("rotation");
+            float pMin = 999f, pMax = -999f, rMin = 999f, rMax = -999f;
+            for (Map.Entry<String, JsonElement> kf : rot.entrySet()) {
+                var v = kf.getValue().getAsJsonObject().getAsJsonArray("vector");
+                pMin = Math.min(pMin, v.get(0).getAsFloat());
+                pMax = Math.max(pMax, v.get(0).getAsFloat());
+                rMin = Math.min(rMin, Math.abs(v.get(2).getAsFloat()));
+                rMax = Math.max(rMax, Math.abs(v.get(2).getAsFloat()));
+            }
+            assertTrue(pMax - pMin >= 90f && rMax - rMin >= 50f,
+                    arm + " must describe a long spiral: pitch swing " + (pMax - pMin) + ", roll swing " + (rMax - rMin));
+        }
+        assertEquals(SandSpoutCompaction.LIFT_TICKS, Abilities.ANIMATIONS.strikeTicks("avatarbending:sand_spout_compaction"),
+                "the compacted stone leaves on the push beat");
     }
 }

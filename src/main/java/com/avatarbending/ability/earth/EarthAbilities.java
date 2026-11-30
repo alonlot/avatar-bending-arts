@@ -40,5 +40,14 @@ public final class EarthAbilities {
                 MireThickMud.CLIP, null), MireThickMud.STRIKE_SECONDS);
         animations.register(mudbending.id(), new AnimationClipSet(Mire.WINDUP_CLIP, null,
                 MireMudbending.CLIP, null), MireMudbending.STRIKE_SECONDS);
+        // Sand Spout (#11): spout (hold: ridden spout), compaction (R). Not Hung Gar: circular sandbending clips.
+        SandSpout spout = new SandSpout();
+        SandSpoutCompaction compaction = new SandSpoutCompaction();
+        registry.register(spout);
+        registry.register(compaction);
+        animations.register(spout.id(), new AnimationClipSet(SandSpout.WINDUP_CLIP, SandSpout.LOOP_CLIP,
+                SandSpout.RELEASE_CLIP, SandSpoutCompaction.CLIP), SandSpout.STRIKE_SECONDS);
+        animations.register(compaction.id(), new AnimationClipSet(SandSpout.WINDUP_CLIP, null,
+                SandSpoutCompaction.CLIP, null), SandSpoutCompaction.STRIKE_SECONDS);
     }
 }
