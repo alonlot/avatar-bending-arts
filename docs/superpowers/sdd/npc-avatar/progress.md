@@ -101,6 +101,16 @@ GameTests 800 / 800 (dev merged 2026-11-30 20:10, settlement markers).
   `aDrivenBisonTakesOffClimbsThenSinksAndLands` (creatures) fail on this branch AND on a clean
   origin/dev worktree (same two, every run); dev documents them as position-sensitive tests exposed by
   the earth-gear merge. Not this lane's code; 798/800 otherwise green.
+- F-16: After merging dev 49d0da98: `calmWearsOff` and `aDrivenBisonTakesOffClimbsThenSinksAndLands`
+  (creatures) fail on this branch AND on a clean origin/dev worktree; `aCalledBisonFliesToItsCaller`
+  failed once on this branch only (creatures, likely flaky). Not this lane's code.
+- F-14: After the VFX toolkit merge, `RenderType.eyes` layers on players rendered dark/invisible
+  (likely the glow pipeline's state around entity batches). Worked around by drawing the Avatar glow
+  layer with `entityTranslucentEmissive`. Reported to the coordinator for the vfx-engine lane (vanilla
+  spider/enderman eyes may be affected too - not verified).
+- F-15: `ServerVfxEmitter.forEntity(player, player, id)` (anchor == owner) never reaches the owner's
+  own client (`ownerNotTracking` is false for oneself, and TRACKING_ENTITY excludes self). Worked
+  around with the player emitter `new ServerVfxEmitter(player, id)`. Reported to the coordinator.
 - F-11: Civilian roles (merchant, farmer, townsfolk, child, noble, ...) wear the nation's soldier/
   warrior skins: no civilian skins yet. They do not bend or fight.
 - F-12: Flake seen once (1 of 2 runs): `LightningGameTests.aFullChargeHitsMuchHarderThanATap` (full 0.0).
@@ -119,6 +129,21 @@ GameTests 800 / 800 (dev merged 2026-11-30 20:10, settlement markers).
 
 ## Evidence judgements
 
+Re-recorded after the recorder camera rotation fix (dev aaea13af; earlier sheets had particle
+billboards facing the wrong way):
+- Avatar State (`avatar_state.jpg`): with billboards facing correctly the client accent particles were
+  far too dense (blocky cloud puffs hid the body); a sonnet sub-agent cut them to light accents
+  (one cloud puff per 3 ticks, one spiral mote per tick, one glow mote per 2 ticks). Now the body,
+  the energy shell and the blazing eyes read clearly; a few motes still collect at the shell's upper
+  left (minor). Reviewed by the lane owner.
+- NPC fire fight (`npc_fight.jpg`): fire streams, fireballs, a fire wall and lightning (t143); the master
+  moves through the arena. Good.
+- Earth fight (`npc_fight_earth.jpg`): rocks lifted, thrown and shattering into dust; rooted master. Good.
+- Teaching (`npc_teach.jpg`): gesture, then the demonstration burst at t65. Good.
+
+Process: since 2026-11-30 21:01 (LANE_RULES, owner rule) all coding is delegated to sonnet sub-agents;
+the lane owner plans, briefs, reviews diffs and contact sheets, and integrates.
+
 Recorder scenes: `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:avatar_state,scene:npc_teach`.
 
 - NPC fight (`npc_fight.jpg`, `npc_fight_caster.jpg`; 9 s, Fire Nation named master vs three armoured
@@ -130,7 +155,14 @@ Recorder scenes: `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:a
   Rejected earlier takes: (1) static master that never moved; (2) footwork walked it into its own
   fire wall and the step-out rule ran it off-camera while burning. Remaining weakness: fire lingers on
   the arena floor for the whole take (fire lane's wall behaviour, not NPC code).
-- Avatar State, front camera (`avatar_state.jpg`, `avatar_state_closeup.jpg`; recorded with
+- Avatar State with the VFX toolkit's TRUE BLOOM (`avatar_state.jpg`, `avatar_state_closeup.jpg` = an
+  awakening sequence t18-28 plus t135): the awakening is a blinding white flash with radial rays and a
+  camera shake (t20-23), then a crackling electric energy shell (SHELL mesh, LIGHTNING ramp) surrounds
+  the Avatar for the whole state over a floor shockwave; the eyes are hot white cores with real bloom
+  halos (toolkit glowSprite), the forehead arrow glows, a translucent aura hugs the body. The fake
+  bloom sprites were removed. Weakness: the shell is strong enough to veil the body a little; the
+  spinning foot ring is hidden under it. Earlier take with the toolkit: no meshes at all (F-15) and a
+  dark body (F-14), both fixed. Previous judgement (fake bloom): front camera ( recorded with
   `SHOWCASE_CAMERA="1.4,1.9,4.2,0,1.55,0,46" build_scripts/showcase/run_showcase.sh scene:avatar_state`):
   facing the camera, the eyes and face blaze white, the body glows and light spills onto the floor
   around the feet for the whole take. This closes the "head turned away" weakness. Previous judgement:

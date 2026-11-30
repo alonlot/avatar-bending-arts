@@ -47,11 +47,16 @@ public final class ShowcaseRoster {
     /** A wall right ahead under a stone ceiling, caster looking up: magnetization walks up it and onto the ceiling. */
     public static final String PROFILE_WALL_AND_CEILING = "wall_and_ceiling";
 
+    /** Earth ground deep enough for a full-height raise (Rock Column's 3-block column needs 4 below). */
+    public static final String PROFILE_EARTH_DEEP = "earth_deep";
+
     private static final Map<String, String> PROFILES = Map.of(
             "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
             "avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED,
             "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
-            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING);
+            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
+            "avatarbending:rock_column", PROFILE_EARTH_DEEP,
+            "avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP);
 
     private ShowcaseRoster() {}
 

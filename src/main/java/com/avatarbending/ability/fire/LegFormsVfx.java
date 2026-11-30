@@ -47,7 +47,7 @@ public final class LegFormsVfx {
                 // VFX engine: the rising kick as a big crescent of fire in the kick's plane, and a
                 // flash where the foot snaps up.
                 .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, feet.add(0, 1.0, 0)).axis(side).side(f.add(0, 0.6, 0))
-                        .radius(1.7f).length(1.1f).arc(150f).lifetime(8).ramp(ramp).intensity(1.3f))
+                        .radius(2.1f).length(1.4f).arc(160f).lifetime(12).ramp(ramp).intensity(1.7f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, to).radius(0.9f).lifetime(4).ramp(ramp))
                 .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 1.0, 7), 0.4f, 9, ramp, 1.8f))
                 .emitter(VfxSpec.Emitter.sphere(to, 0.25f)
@@ -108,6 +108,9 @@ public final class LegFormsVfx {
         FireLook.impact(b, centre.add(0, 0.6, 0), ramp, 1f, true);
         return b
                 // VFX engine: the downward bomb - a ground blast ring, a dome of fire and a scorch.
+                // A standing ring of fire racing out over the blast (taller than the ground fire it lights).
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, low).axis(UP).radius((float) LegFormsMath.BOMB_RADIUS + 0.5f)
+                        .length(2.2f).lifetime(14).ramp(ramp).intensity(1.8f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius((float) LegFormsMath.BOMB_RADIUS + 1f)
                         .length(1.2f).lifetime(11).ramp(ramp).intensity(1.5f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, low).axis(UP).radius((float) LegFormsMath.BOMB_RADIUS * 0.6f)
