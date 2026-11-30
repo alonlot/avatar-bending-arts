@@ -225,3 +225,9 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   Air Ball release beat uses the vanilla stand-in (no RELEASE row) - consider mapping air_windup_gather/air_blast_release.
   Evidence pending (after the VFX fix).
 - Dispatched 4B Task 11 Air Shield + AirGuard.
+- Coordinator accepted the split: lane-air-mobility (14,19,20,24,26), lane-air-area (15,16,17,21,23); lane-air keeps
+  10,11,12,13,18,22,25 + 27/28.
+- 4B Task 11 Air Shield DONE (cherry-pick of 4de3dec): shield guard channel (deflect within 2.5, push-off, melee halved),
+  stunning stance (halve + cancel knockback + return packet), cocoon (Master; 1.5 s negation except bypass-invuln; fling
+  open on natural end), AirGuard handlers, 8 shield looks from base looks; 9 GameTests unrun; JUnit 1833/0.
+- Dispatched Tasks 12+13 (Swipe, Pull).
