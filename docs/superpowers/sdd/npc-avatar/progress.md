@@ -45,8 +45,8 @@ JUnit + GameTests. Next:
 
 ## Verification (2026-11-30, after merging origin/dev 5213354)
 
-- `./gradlew test`: green (see count in the milestone message). `./gradlew runGameTestServer`: all 607
-  required tests passed, including NpcFireBenderGameTests (5), AvatarGameTests (7),
+- `./gradlew test`: 1585 tests, 0 failures (after merging dev c747596). Earlier: 1536. `./gradlew runGameTestServer`: all 640 (after merging dev c747596; earlier 607)
+  required tests passed (latest run: 640), including NpcFireBenderGameTests (5), AvatarGameTests (7),
   ElementScrollGameTests (2). Not verified: anything visual in game (F-2), barks (F-1).
 
 ## Rulings
