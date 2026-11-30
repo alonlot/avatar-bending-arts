@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "avatarbending:block/dragon_offering_altar"
+    },
+    "facing=east": {
+      "model": "avatarbending:block/dragon_offering_altar",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "avatarbending:block/dragon_offering_altar",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "avatarbending:block/dragon_offering_altar",
+      "y": 270
+    }
+  }
+}

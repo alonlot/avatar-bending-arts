@@ -41,6 +41,14 @@ class HypersensitivityTest {
     }
 
     @Test
+    void aCreepingDriftIsNotAnIncomingThreat() {
+        assertTrue(incoming(0, 0, 1.5, 0, 0, 5), "a flying arrow is incoming");
+        assertFalse(incoming(0, 0, MIN_THREAT_SPEED * 0.5, 0, 0, 5), "a resting arrow's residual motion is not");
+        assertFalse(incoming(0, 0, -1.5, 0, 0, 5), "receding is never incoming");
+        assertFalse(incoming(Double.NaN, 0, 1, 0, 0, 5), "garbage motion is not a threat");
+    }
+
+    @Test
     void intensityFallsWithDistanceAndIsBounded() {
         assertTrue(intensity(1f, 2, 16) > intensity(1f, 12, 16));
         assertEquals(0f, intensity(1f, 20, 16), 1e-6f);

@@ -1018,12 +1018,130 @@
       },
       "success": true,
       "check": "ok"
+    },
+    {
+      "name": "ran_shaw_roar",
+      "abilities": [],
+      "beat": "world: the two dragons roar",
+      "prompt": "Two enormous ancient dragons roaring together from a mountain cave, a deep resonant bellowing roar with a rumbling fiery breath underneath, majestic and awe-inspiring rather than monstrous, echoing off stone cliffs. Original sound effect for a fantasy martial-arts world inspired by ancient sun-worshipping fire temples: warm, ceremonial, awe-inspiring, no voice, no words, no music melody.",
+      "duration": 3.0,
+      "loop": false,
+      "file": "sounds/ran_shaw_roar.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": false,
+      "bytes": 30340,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "ran_shaw_rainbow_fire",
+      "abilities": [],
+      "beat": "world: the dragons' fire envelops the offerer",
+      "prompt": "Two dragons breathing a vast swirling vortex of fire around a person, a huge warm roaring rush of flame circling and rising, wondrous and gentle rather than destructive, with shimmering bright overtones that swell and slowly fade. Original sound effect for a fantasy martial-arts world inspired by ancient sun-worshipping fire temples: warm, ceremonial, awe-inspiring, no voice, no words, no music melody.",
+      "duration": 4.0,
+      "loop": false,
+      "file": "sounds/ran_shaw_rainbow_fire.ogg",
+      "attempts": 1,
+      "character_cost": "22",
+      "loop_flag_sent": false,
+      "bytes": 40413,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 4.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "awakening",
+      "abilities": [],
+      "beat": "world: the awakening brazier ignites",
+      "prompt": "A sacred brazier igniting: a soft deep whoomph of flame catching, then a warm rising shimmering swell like a held breath of fire turning into light, ending in a gentle bright resonant ring. Original sound effect for a fantasy martial-arts world inspired by ancient sun-worshipping fire temples: warm, ceremonial, awe-inspiring, no voice, no words, no music melody.",
+      "duration": 3.0,
+      "loop": false,
+      "file": "sounds/awakening.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": false,
+      "bytes": 33176,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "dancing_dragon_complete",
+      "abilities": [],
+      "beat": "world: the form is complete, the pedestal rises",
+      "prompt": "An ancient stone pedestal grinding slowly upward in a temple chamber while a deep ceremonial swell of fire rises around it, a low gong-like resonance and a rush of flame blooming, triumphant and solemn. Original sound effect for a fantasy martial-arts world inspired by ancient sun-worshipping fire temples: warm, ceremonial, awe-inspiring, no voice, no words, no music melody.",
+      "duration": 3.0,
+      "loop": false,
+      "file": "sounds/dancing_dragon_complete.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": false,
+      "bytes": 30568,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    }
+  ],
+  "runs": [
+    {
+      "stats": {
+        "requests": 44,
+        "retries_of_failures": 0,
+        "credits": 373
+      },
+      "note": "credits = sum of character-cost response headers for this run"
+    },
+    {
+      "stats": {
+        "requests": 1,
+        "retries_of_failures": 0,
+        "credits": 16
+      },
+      "cues": [
+        "ran_shaw_roar"
+      ],
+      "note": "credits = sum of character-cost response headers for this run"
+    },
+    {
+      "stats": {
+        "requests": 3,
+        "retries_of_failures": 0,
+        "credits": 54
+      },
+      "cues": [
+        "ran_shaw_rainbow_fire",
+        "awakening",
+        "dancing_dragon_complete"
+      ],
+      "note": "credits = sum of character-cost response headers for this run"
     }
   ],
   "stats": {
-    "requests": 44,
+    "requests": 48,
     "retries_of_failures": 0,
-    "credits": 373
+    "credits": 443
   },
-  "note": "credits = sum of character-cost response headers for this run"
+  "note": "stats = totals over all runs; see runs for each run"
 }

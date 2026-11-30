@@ -12,7 +12,7 @@ D = os.path.join(ROOT, 'src/main/resources/data/avatarbending')
 FAMILIES = {
     'water': {'novice': ['stream_the_water', 'water_bullet', 'water_whip', 'water_shield', 'ice_claws'],
               'adept': ['water_cloak', 'ice_spear', 'ice_prison', 'ice_sled', 'ice_breath', 'water_spout', 'water_rings'],
-              'master': ['phase_change', 'healing', 'plantbending', 'bloodbending']},
+              'master': ['phase_change', 'healing', 'plantbending']},  # bloodbending: only Hama's scroll (water-world C-3/P-7)
     'earth': {'novice': ['earth_fists', 'rock_column', 'earth_wall', 'earth_gauntlet', 'earthquake_stomp'],
               'adept': ['slab_shackles', 'mire', 'earth_wave', 'rock_gloves', 'dust_cloud', 'sand_spout'],
               'master': ['seismic_sense', 'metalbending', 'lavabending', 'earth_armor']},

@@ -78,7 +78,28 @@ public final class WaterSoundCatalog {
     // Ids must start with "water.item." or "water.ice_dodging."; all() includes them, so
     // WaterSounds registers them with no further change.
     // ======================================================================================
-    public static final List<String> ITEM_AND_CULTURE = List.of();
+    public static final List<String> ITEM_AND_CULTURE = List.of(
+            "water.item.water_skin_fill",
+            "water.item.spring_draw",
+            "water.item.vial_revive",
+            "water.item.battle_club_disarm",
+            "water.item.jaw_blade_sense",
+            "water.item.boomerang_throw",
+            "water.item.boomerang_catch",
+            "water.item.flower_star_throw",
+            "water.item.flower_star_shatter",
+            "water.item.tangle_mine_arm",
+            "water.item.tangle_mine_burst",
+            "water.item.pump_spray",
+            "water.item.wolf_shield_thrust",
+            "water.item.betrothal_carve",
+            "water.item.betrothal_bond",
+            "water.item.betrothal_partner_fell",
+            "water.item.skiff_paddle",
+            "water.ice_dodging.start",
+            "water.ice_dodging.collision",
+            "water.ice_dodging.finish",
+            "water.ice_dodging.mark");
 
     /** Family beats that play a hero sound (sounds.json references the hero event). */
     public static final Map<String, String> HERO_REFERENCES;
@@ -154,7 +175,7 @@ public final class WaterSoundCatalog {
      * {@code water.ice_spear.impact -> ice_spear_impact}, {@code water.spout_loop -> spout_loop}.
      */
     public static String fileName(String cue) {
-        if (!abilityCues().contains(cue)) throw new IllegalArgumentException("not a water ability cue: " + cue);
+        if (!all().contains(cue)) throw new IllegalArgumentException("not a water cue: " + cue);
         if (HERO_REFERENCES.containsKey(cue)) {
             throw new IllegalArgumentException(cue + " plays the hero " + HERO_REFERENCES.get(cue) + ", it has no file");
         }

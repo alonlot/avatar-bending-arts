@@ -30,8 +30,8 @@ public final class PlayerAnimSetup {
     /**
      * AnimationStack applies active layers in ascending priority, each one fed the output of the
      * layers below it (starting from vanilla's pose), so the highest priority is applied last and
-     * wins on every part it keys. Parts a clip does not key (the head) pass the incoming value
-     * through untouched, so vanilla head rotation survives.
+     * wins on every part it keys. The head is the exception: {@link AdditiveHeadModifier} turns a
+     * clip's head keys into an offset added to vanilla look rotation, so looking always works.
      */
     private static final int PRIORITY = 1000;
 
@@ -58,6 +58,7 @@ public final class PlayerAnimSetup {
     }
 
     private static IAnimation createLayer(AbstractClientPlayer player) {
-        return new ModifierLayer<>();
+        // The head keys of a clip add to the look direction instead of replacing it.
+        return new ModifierLayer<>(null, new AdditiveHeadModifier());
     }
 }
