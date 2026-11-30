@@ -62,7 +62,9 @@ final class RockColumnVfx {
         }
         Vec3 n = Vec3.atLowerCornerOf(face.getNormal());
         if (face == Direction.UP) {
-            EarthParticles.ring(level, base.add(0, 0.05, 0), state, 1.5, 16);
+            EarthParticles.ring(level, base.add(0, 0.05, 0), state, 1.3, 16);
+            EarthParticles.ring(level, base.add(0, 0.1, 0), state, 2.1, 16);
+            EarthParticles.dust(level, base.add(0, 0.2, 0), state, 16, 1.0);
         } else {
             EarthParticles.dust(level, base, state, 12, 0.7);
         }
@@ -107,16 +109,21 @@ final class RockColumnVfx {
         if ((ticks & 1) == 0) {
             double a = ticks * 2.4;
             Vec3 jitter = new Vec3(Mth.cos((float) a) * 0.6, 0.05, Mth.sin((float) a) * 0.6);
-            EarthParticles.dust(level, feet.add(jitter), ground, 2, 0.3);
+            EarthParticles.dust(level, feet.add(jitter), ground, 3, 0.3);
         }
         if (ticks % 3 == 0) {
+            // the crack line: grit jumping out of the ground all along it, a spray at its creeping tip
             for (double d = 1.5; d <= reach; d += 1.0) {
-                EarthParticles.chips(level, feet.add(dir.scale(d)).add(0, 0.05, 0), ground, 1, 0.05);
+                Vec3 p = feet.add(dir.scale(d)).add(0, 0.08, 0);
+                EarthParticles.chips(level, p, ground, 2, 0.08);
+                EarthParticles.dust(level, p, ground, 1, 0.15);
             }
-            EarthParticles.crumble(level, feet.add(dir.scale(reach)).add(0, 0.1, 0), ground, 3);
+            Vec3 tip = feet.add(dir.scale(reach)).add(0, 0.15, 0);
+            EarthParticles.crumble(level, tip, ground, 6);
+            EarthParticles.dust(level, tip, ground, 3, 0.25);
         }
-        if (ticks % 10 == 0) {
-            EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 0.9, 8);
+        if (ticks % 8 == 0) {
+            EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 1.0, 10);
         }
     }
 

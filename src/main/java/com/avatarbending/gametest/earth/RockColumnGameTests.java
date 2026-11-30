@@ -199,14 +199,21 @@ public class RockColumnGameTests {
         EarthTestSupport.cast(caster, "rock_column", 1f);
 
         h.runAtTickTime(4, () -> {
-            h.assertTrue(EarthTestSupport.at(h, 8, 5, 4).is(Blocks.STONE), "the first protrusion is up");
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 4).is(Blocks.STONE), "the first protrusion is up (2 out)");
             h.assertTrue(EarthTestSupport.at(h, 8, 5, 12).isAir(), "the stream races: far protrusions must not exist yet");
         });
         h.runAtTickTime(40, () -> {
-            int bumps = 0;
-            for (int z = 4; z <= 15; z++) if (EarthTestSupport.at(h, 8, 5, z).is(Blocks.STONE)) bumps++;
-            h.assertTrue(bumps >= 10, "a held Rock Column must leave a line of permanent protrusions, found " + bumps);
-            h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).isAir(), "they are small: one block");
+            int bumps = 0, ruts = 0, lumps = 0;
+            for (int z = 4; z <= 15; z++) {
+                if (EarthTestSupport.at(h, 8, 5, z).is(Blocks.STONE)) bumps++;
+                if (EarthTestSupport.at(h, 8, 4, z).isAir()) ruts++;
+                if (EarthTestSupport.at(h, 7, 5, z).is(Blocks.STONE) || EarthTestSupport.at(h, 9, 5, z).is(Blocks.STONE)) lumps++;
+            }
+            h.assertTrue(bumps >= 6, "a held Rock Column must leave a line of permanent protrusions, found " + bumps);
+            h.assertTrue(ruts >= 5, "and ruts between them, found " + ruts);
+            h.assertTrue(lumps >= 5 && EarthTestSupport.at(h, 7, 5, 7).is(Blocks.STONE) != EarthTestSupport.at(h, 7, 5, 9).is(Blocks.STONE),
+                    "each rut's earth is shoved aside, alternating sides, found " + lumps);
+            h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).isAir() && EarthTestSupport.at(h, 8, 6, 7).isAir(), "they are small: one block");
             h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
             h.succeed();
         });

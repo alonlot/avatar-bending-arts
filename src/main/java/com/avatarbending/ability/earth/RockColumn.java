@@ -89,6 +89,8 @@ public class RockColumn extends EarthAbility {
     /** Ticks between two protrusions of the rut stream. */
     static final int STEP_TICKS = 2;
     static final double LAUNCH_BASE = 0.45;
+    /** Column launch: base plus this much per block of column (times the release). */
+    static final double LAUNCH_PER_BLOCK = 0.06;
 
     public RockColumn() {
         super("rock_column", "rock_column", AbilityVariant.PRIMARY, MasteryTier.NOVICE, 8f, 20);
@@ -288,7 +290,7 @@ public class RockColumn extends EarthAbility {
                 double top = surface.getY() + 1.0 + stood;
                 if (e.getY() < top) e.teleportTo(e.getX(), top, e.getZ());
                 e.setDeltaMovement(e.getDeltaMovement().multiply(0.3, 0, 0.3)
-                        .add(0, LAUNCH_BASE + 0.1 * Math.max(stood, 2) * release, 0));
+                        .add(0, LAUNCH_BASE + LAUNCH_PER_BLOCK * Math.max(stood, 2) * release, 0));
             } else {
                 e.setDeltaMovement(e.getDeltaMovement().add(n.scale(0.9 * release)).add(0, 0.25, 0));
             }
@@ -349,6 +351,7 @@ public class RockColumn extends EarthAbility {
         Vec3 start = player.position();
         Vec3 dir = EarthTargets.horizontalLook(player);
         int steps = EarthRules.rutSteps(charge, release);
+        int targetStep = -1;
         if (target != null) {
             Vec3 to = target.position().subtract(start);
             Vec3 flat = new Vec3(to.x, 0, to.z);
@@ -356,6 +359,7 @@ public class RockColumn extends EarthAbility {
                 dir = flat.normalize();
                 // The stream races all the way to them (it starts two blocks out).
                 steps = Math.max(steps, (int) Math.ceil(flat.length()));
+                targetStep = (int) Math.round(flat.length()) - 1;
             }
         }
         steps = Math.min(steps, (int) Math.floor(range));
@@ -371,14 +375,28 @@ public class RockColumn extends EarthAbility {
         for (int i = 1; i <= steps; i++) {
             final int dist = i + 1;
             final boolean sound = i % 2 == 1;
+            // Ruts and protrusions: every other cell of the line is a rut (its surface block shoved
+            // aside onto the ground beside it, alternating sides); the rest push up as one-block
+            // protrusions. The cell under the target and the last cell always push up.
+            final boolean rut = i % 2 == 0 && i != steps && i != targetStep;
+            final Direction aside = (i / 2) % 2 == 0 ? Direction.fromYRot(yawOf(heading) + 90) : Direction.fromYRot(yawOf(heading) - 90);
             EarthScheduler.schedule(level, STEP_TICKS * i, () -> {
                 BlockPos column = BlockPos.containing(start.x + heading.x * dist, start.y + 1.5,
                         start.z + heading.z * dist);
                 BlockPos ground = EarthTargets.groundBelow(level, column, 4);
                 if (ground == null) return;
                 BlockState state = level.getBlockState(ground);
-                int got = session.raise(ground, Direction.UP, 1);
-                if (got > 0) settle(level, session, ground, Direction.UP, got);
+                int got;
+                if (rut) {
+                    got = 0;
+                    BlockPos lump = ground.relative(aside).above();
+                    if (session.move(ground, lump, Direction.UP) == EarthEditSession.Outcome.EDITED) {
+                        settle(level, session, lump, Direction.UP, 1);
+                    }
+                } else {
+                    got = session.raise(ground, Direction.UP, 1);
+                    if (got > 0) settle(level, session, ground, Direction.UP, got);
+                }
                 Vec3 mouth = Vec3.atBottomCenterOf(ground.above());
                 RockColumnVfx.rut(level, mouth, state, last[0] == null ? null : Vec3.atBottomCenterOf(last[0].above()),
                         got > 0);
@@ -399,6 +417,10 @@ public class RockColumn extends EarthAbility {
             });
         }
         EarthScheduler.schedule(level, STEP_TICKS * steps + 1, session::close);
+    }
+
+    private static float yawOf(Vec3 flat) {
+        return (float) Math.toDegrees(Math.atan2(-flat.x, flat.z));
     }
 
     // ------------------------------------------------------------------ charge feedback
