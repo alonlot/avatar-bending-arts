@@ -300,8 +300,21 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
 - `EarthArmorGameTests.sculptedHelmetsHaveGeometryAndTexture` now counts 10 sculpted helmets plus garments.
   Unit green; GameTests 958/958.
 
+### M7 — gear sound cues in lane-earth's catalog (ruling G-4) (2026-11-30)
+- 20 cues generated ONCE each with ElevenLabs through lane-earth's `generate_earth_sounds.py` (key via the
+  proxy, `ELEVENLABS_KEY_VIA_PROXY=1`): `earth.item.*` (11: large coin place/hurl/impact, war fan
+  throw/catch, chains throw/bind, wrist shield lock, bracelet tremble, lockpick, jennamite creep),
+  `earth.lesson.*` (3), `earth.badgermole.*` (6). Pipeline proven on one cue first (3 credits), then 19
+  (120 credits); 0 retries; all mono 44.1 kHz OGG within tolerance. Manifest updated (oracle).
+- `sounds.json`: 20 entries with subtitles (lang via earth_gear_lang.py) + `earth.hero.badgermole_rumble`
+  aliased to the badgermole ambient (no extra credits, like lane-earth's hero aliases).
+  `neutral_jing_gate` stays for lane-earth-world (trial owner).
+- `EarthSoundLayers.of`: MOMENTS names get no stub stone layer (they have their own primaries); ability
+  cues untouched. New JUnit `EarthGearSoundLayersTest`. `EarthSoundAssetsTest` oracle now includes MOMENTS.
+- Not verified by ear: the container has no audio device. Checked by format, length and the oracle only.
+- Fail-first: an item OGG removed -> `EarthSoundAssetsTest` 2 reds; restored. Unit green; GameTests 1055/1055.
+
 ## RESUME POINT
 Next: the armor polish pass the coordinator asked for (18:54): Si Wong first (hooded head wrap silhouette
 with extra geometry, face cloth, BIG round dark goggles, darker sash, visible folds and fringes, higher
-detail shading), then the same bar on the other ten sets; re-render with close-ups. Then the gear sound
-cues (item/lesson/badgermole/kit) into lane-earth's catalog once earth-world's W-15 cue commit is on dev.
+detail shading), then the same bar on the other ten sets; re-render with close-ups. Gear cues DONE (M7).
