@@ -164,15 +164,19 @@ public final class GlowPipeline {
                 pass(haze, main, false);
             }
 
-            // 3. composite: add the blurred levels onto the scene
-            ShaderInstance comp = VfxShaders.bloomComposite();
+            // 3. composite: fold the levels upward at low resolution (each smaller level added into
+            // the next bigger one, weighted so level 0 ends up holding sum(w_i * L_i) / w_0), then add
+            // level 0 onto the scene: ONE texture read per screen pixel instead of one per level.
+            ShaderInstance copy = VfxShaders.bloomCopy();
             float[] w = BloomMath.levelWeights(n);
-            for (int i = 0; i < 4; i++) {
-                comp.setSampler("Level" + i, levels[Math.min(i, n - 1)].getColorTextureId());
+            for (int i = n - 1; i >= 1; i--) {
+                copy.setSampler("DiffuseSampler", levels[i].getColorTextureId());
+                copy.safeGetUniform("Intensity").set(w[i] / w[i - 1]);
+                pass(copy, levels[i - 1], true);
             }
-            comp.safeGetUniform("Weights").set(w[0], n > 1 ? w[1] : 0f, n > 2 ? w[2] : 0f, n > 3 ? w[3] : 0f);
-            comp.safeGetUniform("Intensity").set(q.bloomIntensity());
-            pass(comp, main, true);
+            copy.setSampler("DiffuseSampler", levels[0].getColorTextureId());
+            copy.safeGetUniform("Intensity").set(q.bloomIntensity() * w[0]);
+            pass(copy, main, true);
 
             if (PROFILE) {
                 org.lwjgl.opengl.GL11.glFinish();

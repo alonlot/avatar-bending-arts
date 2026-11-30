@@ -54,7 +54,8 @@ final class MeshPainter {
             case CONE -> cone(m, x, y, z, time, fade * k, view, pal, q);
             case SHELL -> shell(m, x, y, z, time, fade * k, view, pal, q);
             case WALL -> wall(m, x, y, z, time, fade * k, seed, pal, q);
-            case RING -> ring(m, x, y, z, time, fade * k, pal, q);
+            case RING -> ring(m, x, y, z, time, fade * k, pal, q,
+                    oneShot ? 0.15 + 0.85 * (1 - Math.pow(1 - Math.min(1f, life), 3)) : 1.0);
             case CRESCENT -> crescent(m, x, y, z, time, fade * k, pal, q);
             case BOLT -> bolt(m, x, y, z, time, fade * k, seed, view, pal, q);
             case SHOCKWAVE -> shockwave(m, x, y, z, life, fade * k, pal, q);
@@ -163,7 +164,7 @@ final class MeshPainter {
         int rings = q.scaleMeshDetail(cap > 2 ? 10 : 6, 4);
         int segs = q.scaleMeshDetail(18, 10);
         // Outer skin: glowing rim, see-through face (a shield you can see the caster behind).
-        SURFACE.color(body[0], body[1], body[2], 0.9f * a).fresnel(0.18f, 1f, 1.6f)
+        SURFACE.color(body[0], body[1], body[2], 0.9f * a).fresnel(0.06f, 1f, 1.3f)
                 .uv(3f, 2f, (float) (time * 0.05), (float) (-time * 0.7));
         ShellMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.BODY), view, x, y, z, b, m.radius(), cap, 1.0,
                 rings, segs, 0.2, SURFACE);
@@ -196,7 +197,7 @@ final class MeshPainter {
         int n = Math.max(3, q.scaleMeshDetail((int) Math.ceil(half * 3), 3) + 1);
         float[] hot = pal.hot(), body = pal.body(), rim = pal.rim();
         for (int layer = 0; layer < 3; layer++) {
-            double depth = (layer - 1) * 0.18;
+            double depth = (layer - 1) * 0.4;
             double[] pts = new double[n * 3];
             double[] h = new double[n];
             for (int i = 0; i < n; i++) {
@@ -226,9 +227,9 @@ final class MeshPainter {
     // ---------------------------------------------------------------- RING
 
     private static void ring(VfxSpec.Mesh m, double x, double y, double z, double time, float a,
-                             VfxTextures.Palette pal, VfxQuality q) {
+                             VfxTextures.Palette pal, VfxQuality q, double grow) {
         Basis b = Basis.around(m.axis().x, m.axis().y, m.axis().z);
-        double r = m.radius();
+        double r = Math.max(0.2, m.radius() * grow);
         int n = q.scaleMeshDetail(Math.max(16, (int) Math.ceil(r * 7)), 12);
         float[] hot = pal.hot(), body = pal.body(), rim = pal.rim();
         double spin = time * m.spin() * Math.PI * 2;
@@ -293,7 +294,7 @@ final class MeshPainter {
 
     /** Draws jagged channels as electric strands: a wide coloured glow and a thin white core. */
     static void paintChannels(List<BoltPaths.Channel> channels, double width, float a, View view, VfxTextures.Palette pal) {
-        float[] body = pal.body();
+        float[] body = pal.rim();
         MeshSink glow = VfxDrawQueue.sink(VfxTextures.STRIP_BOLT, Style.GLOW);
         for (BoltPaths.Channel c : channels) {
             int n = c.n();
@@ -305,8 +306,8 @@ final class MeshPainter {
                 hw[i] = width * c.width() * 2.6 * (0.4 + 0.6 * taper);
                 al[i] = (float) (0.3 + 0.7 * taper);
             }
-            StripMesh.build(glow, view, c.points(), hw, al, n, 0f, 0.5f, body[0], body[1], body[2], 0.85f * a);
-            for (int i = 0; i < n; i++) hw[i] *= 0.3;
+            StripMesh.build(glow, view, c.points(), hw, al, n, 0f, 0.5f, body[0], body[1], body[2], a);
+            for (int i = 0; i < n; i++) hw[i] *= 0.28;
             StripMesh.build(glow, view, c.points(), hw, al, n, 0f, 0.5f, 1f, 1f, 1f, a);
         }
     }

@@ -13,7 +13,7 @@ public enum VfxQuality {
     // particles, ribbon segments, heat haze, bloom levels, first bloom level (1 = half size), bloom intensity, mesh detail
     LOW(0.25f, 0.25f, false, 0, 2, 0f, 0.5f),
     MEDIUM(0.55f, 0.5f, false, 2, 2, 0.5f, 0.75f),
-    HIGH(1.0f, 1.0f, true, 3, 1, 0.6f, 1.0f),
+    HIGH(1.0f, 1.0f, true, 3, 2, 0.6f, 1.0f),
     ULTRA(1.75f, 1.5f, true, 4, 1, 0.7f, 1.5f);
 
     private final float particleFactor;

@@ -47,7 +47,7 @@ public final class LegFormsVfx {
                 // VFX engine: the rising kick as a big crescent of fire in the kick's plane, and a
                 // flash where the foot snaps up.
                 .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, feet.add(0, 1.0, 0)).axis(side).side(f.add(0, 0.6, 0))
-                        .radius(1.7f).length(0.75f).arc(150f).lifetime(8).ramp(ramp).intensity(1.3f))
+                        .radius(1.7f).length(1.1f).arc(150f).lifetime(8).ramp(ramp).intensity(1.3f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, to).radius(0.9f).lifetime(4).ramp(ramp))
                 .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 1.0, 7), 0.4f, 9, ramp, 1.8f))
                 .emitter(VfxSpec.Emitter.sphere(to, 0.25f)

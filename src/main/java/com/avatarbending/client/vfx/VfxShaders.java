@@ -25,8 +25,8 @@ public final class VfxShaders {
     private static ShaderInstance particle;
     private static ShaderInstance bloomPrefilter;
     private static ShaderInstance bloomBlur;
-    private static ShaderInstance bloomComposite;
     private static ShaderInstance heatHaze;
+    private static ShaderInstance bloomCopy;
 
     private VfxShaders() {}
 
@@ -34,12 +34,12 @@ public final class VfxShaders {
     public static ShaderInstance particle() { return particle; }
     public static ShaderInstance bloomPrefilter() { return bloomPrefilter; }
     public static ShaderInstance bloomBlur() { return bloomBlur; }
-    public static ShaderInstance bloomComposite() { return bloomComposite; }
     public static ShaderInstance heatHaze() { return heatHaze; }
+    public static ShaderInstance bloomCopy() { return bloomCopy; }
 
     /** True when every post-processing shader loaded, so the glow chain may run. */
     public static boolean postReady() {
-        return bloomPrefilter != null && bloomBlur != null && bloomComposite != null && heatHaze != null;
+        return bloomPrefilter != null && bloomBlur != null && bloomCopy != null && heatHaze != null;
     }
 
     @SubscribeEvent
@@ -48,14 +48,14 @@ public final class VfxShaders {
         particle = null;
         bloomPrefilter = null;
         bloomBlur = null;
-        bloomComposite = null;
         heatHaze = null;
+        bloomCopy = null;
         load(event, "vfx_mesh", DefaultVertexFormat.POSITION_COLOR_TEX, s -> mesh = s);
         load(event, "vfx_particle", DefaultVertexFormat.PARTICLE, s -> particle = s);
         load(event, "bloom_prefilter", DefaultVertexFormat.POSITION, s -> bloomPrefilter = s);
         load(event, "bloom_blur", DefaultVertexFormat.POSITION, s -> bloomBlur = s);
-        load(event, "bloom_composite", DefaultVertexFormat.POSITION, s -> bloomComposite = s);
         load(event, "heat_haze", DefaultVertexFormat.POSITION, s -> heatHaze = s);
+        load(event, "bloom_copy", DefaultVertexFormat.POSITION, s -> bloomCopy = s);
         // The glow buffers belong to the old shaders' GL context state; rebuild lazily.
         GlowPipeline.invalidate();
     }

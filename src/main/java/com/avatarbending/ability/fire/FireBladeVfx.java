@@ -65,7 +65,7 @@ public final class FireBladeVfx {
                 // The blade itself (VFX engine): a condensed white-hot crescent mesh in the plane of
                 // the cut, fading fast - the "condensing" beat - over a textured flame ribbon.
                 .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, eye.add(fwd.scale(reach * 0.12)))
-                        .axis(normal.normalize()).side(fwd).radius((float) (reach * 0.92)).length(0.95f)
+                        .axis(normal.normalize()).side(fwd).radius((float) (reach * 0.92)).length(1.3f)
                         .arc(118f).lifetime(SLASH_LIFE_TICKS - 1).ramp(ramp).intensity(1.5f))
                 .ribbon(new VfxSpec.Ribbon(points, 0.55f, SLASH_LIFE_TICKS, ramp, 1.8f));
         FireLook.release(spec, eye.add(fwd.scale(0.8)), fwd, ramp, 0.4f);
@@ -116,7 +116,7 @@ public final class FireBladeVfx {
                 // The pinwheel (VFX engine): a near-full spinning crescent with motion ghosts, flat
                 // (normal = up), and a small hot hub, drawn by the disc's renderer.
                 .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, Vec3.ZERO).axis(spinAxis)
-                        .radius(0.62f + p * 0.18f).length(0.32f + p * 0.08f).arc(300f).spin(3.2f)
+                        .radius(0.75f + p * 0.2f).length(0.45f + p * 0.1f).arc(300f).spin(3.2f)
                         .lifetime(4).ramp(ramp).intensity(1.3f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).radius(0.13f + p * 0.05f).lifetime(4).ramp(ramp))
                 // Sparks thrown off the rim.

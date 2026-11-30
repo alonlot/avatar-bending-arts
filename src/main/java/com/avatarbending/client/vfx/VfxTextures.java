@@ -40,9 +40,9 @@ public final class VfxTextures {
 
     public static Palette palette(VfxRamp ramp) {
         return PALETTES.computeIfAbsent(ramp, r -> {
-            float[] hot = rgb(r.ramp().sample(0.08f));
-            float[] body = rgb(r.ramp().sample(0.35f));
-            float[] rim = rgb(r.ramp().sample(0.7f));
+            float[] hot = rgb(r.ramp().sample(0.12f));
+            float[] body = rgb(r.ramp().sample(0.5f));
+            float[] rim = rgb(r.ramp().sample(0.8f));
             return new Palette(hot, body, rim);
         });
     }

@@ -30,14 +30,14 @@ def frame(t, seed):
     # Overall licking height: grows quickly, then falls back as the flame dies.
     grow = math.sin(math.pi * min(1.0, 0.12 + t * 0.95))
     base_y = 0.55 - 0.12 * t
-    base_r = 0.33 * (1.0 - 0.45 * t)
+    base_r = 0.38 * (1.0 - 0.4 * t)
 
     d = va.circle_sdf(x, y, 0.0, base_y, base_r)
     tongues = [
         # (base x, tip x, height, base radius, phase)
-        (0.00, 0.02, 1.35, 0.29, 0.0),
-        (-0.17, -0.30, 0.85, 0.17, 1.7),
-        (0.18, 0.30, 0.78, 0.16, 3.1),
+        (0.00, 0.02, 1.2, 0.36, 0.0),
+        (-0.2, -0.32, 0.8, 0.22, 1.7),
+        (0.21, 0.32, 0.72, 0.21, 3.1),
         (-0.05, -0.12, 0.60, 0.13, 4.4),
     ]
     for bx, tx, height, r0, ph in tongues:

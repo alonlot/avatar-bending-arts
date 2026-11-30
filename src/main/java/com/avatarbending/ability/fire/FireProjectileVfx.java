@@ -31,7 +31,7 @@ public final class FireProjectileVfx {
     private static final int EMBER_LIFE_TICKS = 14;
     private static final int IMPACT_LIFE_TICKS = 20;
     /** Client ticks of path history the trail ribbon is built from (0.3 s). */
-    private static final int TRAIL_TICKS = 6;
+    private static final int TRAIL_TICKS = 4;
     private static final int RIBBON_LIFE_TICKS = 10;
 
     private FireProjectileVfx() {}
@@ -42,7 +42,7 @@ public final class FireProjectileVfx {
                 // The fireball itself (VFX engine): a layered, flickering ball with a white-hot heart,
                 // drawn by the construct's renderer at its interpolated position.
                 .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO)
-                        .radius(0.2f + p * 0.16f)
+                        .radius(0.3f + p * 0.22f)
                         .lifetime(4)
                         .ramp(ramp)
                         .intensity(1.0f + p * 0.3f))

@@ -52,7 +52,9 @@ public final class BlazingRingVfx {
         }
         // VFX engine: the kick's ring as one expanding band of fire racing out along the ground,
         // a flash at the kicking foot, sparks and smoke thrown outward, and a jolt.
-        spec.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius((float) BlazingRingMath.SWEEP_RADIUS + 0.4f)
+        spec.mesh(VfxSpec.Mesh.of(MeshKind.RING, low.subtract(0, 0.15, 0)).axis(UP)
+                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(1.0f).lifetime(12).ramp(ramp).intensity(1.2f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius((float) BlazingRingMath.SWEEP_RADIUS + 0.4f)
                         .length(1.1f).lifetime(11).ramp(ramp).intensity(1.5f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low.add(0, 0.35, 0)).axis(UP)
                         .radius((float) BlazingRingMath.SWEEP_RADIUS).length(0.5f).lifetime(8).ramp(ramp))
@@ -94,7 +96,7 @@ public final class BlazingRingVfx {
                 // The burning circle (VFX engine): a standing band of flame tongues, slowly turning,
                 // with a burning line on its underside, drawn by the ring's renderer.
                 .mesh(VfxSpec.Mesh.of(MeshKind.RING, Vec3.ZERO).axis(UP).radius((float) BlazingRingMath.RING_RADIUS)
-                        .length(0.85f).spin(0.12f).lifetime(8).ramp(ramp).intensity(1.1f))
+                        .length(1.1f).spin(0.12f).lifetime(8).ramp(ramp).intensity(1.1f))
                 // Loose flames along the band.
                 .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, UP, (float) BlazingRingMath.RING_RADIUS)
                         .count(3)

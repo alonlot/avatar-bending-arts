@@ -40,7 +40,9 @@ def noise_flame():
     v = 0.65 * n + 0.35 * n2
     v = (v - v.min()) / (v.max() - v.min())
     bands = va.posterize(v, 4, 0.12)
-    alpha = va.smoothstep(0.18, 0.42, v)
+    # Patchy: about a third of the surface is open, so shells and cones read as licking fire with
+    # gaps rather than a solid painted skin.
+    alpha = va.smoothstep(0.3, 0.52, v)
     value = 0.5 + 0.5 * bands
     return save('noise_flame', value, alpha)
 

@@ -102,7 +102,7 @@ public final class RibbonRenderer {
         for (int i = 0; i < n; i++) {
             float t = i / (float) segments;
             double flick = 1.0 + 0.12 * Flicker.flicker(time * 6 + t * 4, trail.seed);
-            hw[i] = halfWidths[i] * 1.35 * flick;
+            hw[i] = halfWidths[i] * 2.0 * flick;
             alpha[i] = colors[i * 4 + 3] * (float) Math.sin(Math.PI * t + 1e-4);
             r += colors[i * 4];
             g += colors[i * 4 + 1];
@@ -114,8 +114,10 @@ public final class RibbonRenderer {
         float scroll = (float) (-time * 2.2 + (trail.seed & 255) / 64.0);
         float a = life * Math.min(1.5f, trail.brightness);
         VfxTextures.Palette pal = VfxTextures.palette(trail.rampKind);
+        // Body in the ramp's own orange (the ramp table's average tints it slightly toward its life).
+        float[] body = pal.body();
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.BODY), view, pts, hw, alpha, n,
-                scroll, 0.55f, r, g, b, Math.min(1f, a));
+                scroll, 0.55f, (body[0] * 2 + r) / 3, (body[1] * 2 + g) / 3, (body[2] * 2 + b) / 3, Math.min(1f, a));
         for (int i = 0; i < n; i++) hw[i] *= 0.35;
         float[] hot = pal.hot();
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.GLOW), view, pts, hw, alpha, n,

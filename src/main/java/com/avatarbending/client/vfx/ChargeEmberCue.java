@@ -117,8 +117,9 @@ public final class ChargeEmberCue {
         float scale = ChargeEmberRamp.scale(heldTicks, ChargeClock.MAX_CHARGE_TICKS);
         RandomSource random = level.random;
         for (int i = 0; i < embers; i++) {
-            level.addParticle(new FlameParticleOptions(VfxRamp.FIRE, scale, EMBER_LIFETIME_TICKS,
-                    FlameParticleOptions.DEFAULT_TURBULENCE, 1f),
+            // Embers (tiny glowing flecks), not flame tongues: at this size a tongue reads as a line.
+            level.addParticle(new com.avatarbending.vfx.VfxParticleOptions(com.avatarbending.vfx.VfxSprite.EMBER,
+                    VfxRamp.FIRE, 0.8f + scale, EMBER_LIFETIME_TICKS, FlameParticleOptions.DEFAULT_TURBULENCE, 1f),
                     fist[0] + (random.nextDouble() - 0.5) * JITTER,
                     fist[1] + (random.nextDouble() - 0.5) * JITTER,
                     fist[2] + (random.nextDouble() - 0.5) * JITTER,
