@@ -33,11 +33,7 @@ class ChargeUsageTest {
                 "avatarbending:fire_whip",
                 "avatarbending:flame_shield",           // FlameShieldMath.deflectLifeTicks
                 "avatarbending:jet_propulsion",    // JetPropulsionMath.flightTicks    // FireWhipCurve: reach
-                "avatarbending:lightning",        // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
-                // Water: every WaterAbility reads the charge (hold L); these are Plan 2D Tasks 15-16.
-                "avatarbending:healing", "avatarbending:healing_ally", "avatarbending:healing_cleanse", // HealingRules channel
-                "avatarbending:plantbending", "avatarbending:plantbending_drain", "avatarbending:plantbending_liquids", // seize / Huu's vine
-                "avatarbending:bloodbending", "avatarbending:bloodbending_marionette"), // BloodbendingRules.holdTicks
+                "avatarbending:lightning"),        // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
                 declared);
     }
 }

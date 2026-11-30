@@ -28,9 +28,30 @@ import static com.avatarbending.gametest.water.WaterGameTestSupport.*;
 @GameTestHolder(AvatarBending.MODID)
 @PrefixGameTestTemplate(false)
 public class BloodbendingGameTests {
+    /**
+     * Own full-moon batch: adding tests to the shared water_full_moon batch shifts the GameTest plots
+     * of every later batch, and two tests elsewhere are plot-position sensitive (see
+     * docs/superpowers/sdd/water-s3/progress.md, finding F4).
+     */
+    public static final String BATCH_BLOOD_MOON = "water_blood_moon";
+
     private BloodbendingGameTests() {}
 
-    @GameTest(template = TEMPLATE, batch = BATCH_FULL_MOON)
+    @net.minecraft.gametest.framework.AfterBatch(batch = BATCH_BLOOD_MOON)
+    public static void afterBloodMoon(net.minecraft.server.level.ServerLevel level) {
+        HealingAndPlantGameTests.afterMaster(level);
+    }
+
+    /**
+     * Grips move bodies (the marionette walks its puppet out of the plot), and GameTest cleanup only
+     * removes entities inside a plot: every test removes its grips and the mobs it moved.
+     */
+    private static void cleanUp(GameTestHelper h, net.minecraft.world.entity.Entity... mobs) {
+        inTest(h, BloodHoldConstruct.class).forEach(c -> c.discard());
+        for (var m : mobs) if (m != null) m.discard();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_BLOOD_MOON)
     public static void bloodbendingSeizesLiftsAndDragsATargetUnderTheFullMoon(GameTestHelper h) {
         fullMoonNight(h);
         floor(h, Blocks.STONE);
@@ -46,11 +67,11 @@ public class BloodbendingGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(zombie.getY() > startY + 0.3, "the victim is lifted off the ground");
             h.assertTrue(zombie.getZ() < startZ - 1.0, "and dragged toward the point the bender holds it at");
-            inTest(h, BloodHoldConstruct.class).forEach(c -> c.discard());
+            cleanUp(h, zombie);
         });
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH_FULL_MOON, timeoutTicks = 100)
+    @GameTest(template = TEMPLATE, batch = BATCH_BLOOD_MOON, timeoutTicks = 100)
     public static void theHeldBodyHangsAtTheGripAndDoesNotKeepRising(GameTestHelper h) {
         fullMoonNight(h);
         floor(h, Blocks.STONE);
@@ -63,18 +84,18 @@ public class BloodbendingGameTests {
             h.assertTrue(Math.abs(zombie.getY() - anchorFeet) < 0.6,
                     "after three seconds the body still hangs at the grip (feet y " + zombie.getY()
                             + ", grip " + anchorFeet + "), it does not drift up or fall");
-            inTest(h, BloodHoldConstruct.class).forEach(c -> c.discard());
+            cleanUp(h, zombie);
             h.succeed();
         });
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH_FULL_MOON, timeoutTicks = 200)
+    @GameTest(template = TEMPLATE, batch = BATCH_BLOOD_MOON, timeoutTicks = 200)
     public static void marionetteForcesThePuppetToStrike(GameTestHelper h) {
         fullMoonNight(h);
         floor(h, Blocks.STONE);
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.MASTER, "bloodbending");
-        h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 5));
+        Zombie puppet = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 5));
         Zombie victim = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 1, 6));
         float before = victim.getHealth();
         h.assertTrue(cast(caster, state, "bloodbending_marionette", 0f), "R must be accepted");
@@ -83,11 +104,11 @@ public class BloodbendingGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(victim.getHealth() < before, "the puppet must be forced to strike its neighbour");
             h.assertTrue(hold.strikeCount() > 0, "a forced strike is counted");
-            inTest(h, BloodHoldConstruct.class).forEach(c -> c.discard());
+            cleanUp(h, puppet, victim);
         });
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH_FULL_MOON, timeoutTicks = 100)
+    @GameTest(template = TEMPLATE, batch = BATCH_BLOOD_MOON, timeoutTicks = 100)
     public static void marionetteWalksThePuppetWhereTheBenderLooks(GameTestHelper h) {
         fullMoonNight(h);
         floor(h, Blocks.STONE);
@@ -98,11 +119,11 @@ public class BloodbendingGameTests {
         h.assertTrue(cast(caster, state, "bloodbending_marionette", 0f), "R must be accepted");
         h.succeedWhen(() -> {
             h.assertTrue(puppet.getZ() > startZ + 1.0, "the puppet is walked along the bender's gaze");
-            inTest(h, BloodHoldConstruct.class).forEach(c -> c.discard());
+            cleanUp(h, puppet);
         });
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH_FULL_MOON)
+    @GameTest(template = TEMPLATE, batch = BATCH_BLOOD_MOON)
     public static void masterWaterbendersResistTheHold(GameTestHelper h) {
         fullMoonNight(h);
         floor(h, Blocks.STONE);
@@ -120,7 +141,7 @@ public class BloodbendingGameTests {
         h.succeed();
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH_FULL_MOON, timeoutTicks = 60)
+    @GameTest(template = TEMPLATE, batch = BATCH_BLOOD_MOON, timeoutTicks = 60)
     public static void aMasterWaterbenderBreaksTheGripAfterTheWindow(GameTestHelper h) {
         fullMoonNight(h);
         floor(h, Blocks.STONE);
@@ -143,20 +164,20 @@ public class BloodbendingGameTests {
         });
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH_FULL_MOON)
+    @GameTest(template = TEMPLATE, batch = BATCH_BLOOD_MOON)
     public static void aNewGripLetsGoOfTheLastBody(GameTestHelper h) {
         fullMoonNight(h);
         floor(h, Blocks.STONE);
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.MASTER, "bloodbending");
-        h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
         h.assertTrue(cast(caster, state, "bloodbending", 0f), "first grip");
         state.cooldowns().clear();
         h.assertTrue(cast(caster, state, "bloodbending_marionette", 0f), "second grip");
         List<BloodHoldConstruct> holds = inTest(h, BloodHoldConstruct.class);
         h.assertTrue(holds.size() == 1 && holds.get(0).kind() == BloodHoldConstruct.Kind.MARIONETTE,
                 "one bloodbender holds one body at a time");
-        holds.forEach(c -> c.discard());
+        cleanUp(h, zombie);
         h.succeed();
     }
 

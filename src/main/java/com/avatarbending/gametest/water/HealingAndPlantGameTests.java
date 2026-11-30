@@ -390,7 +390,10 @@ public class HealingAndPlantGameTests {
         h.assertTrue(cast(caster, state, "plantbending", 1f), "hold L must be accepted");
         h.succeedWhen(() -> {
             h.assertTrue(zombie.getHealth() < before || !zombie.isAlive(), "the vine construct must fight the hostile");
-            inTest(h, HuuVineGolem.class).forEach(v -> v.discard());
+            // The golem flings what it hits, possibly out of the plot: remove both explicitly.
+            h.getLevel().getEntitiesOfClass(HuuVineGolem.class, caster.getBoundingBox().inflate(48),
+                    v -> v.isOwnedBy(caster)).forEach(v -> v.discard());
+            zombie.discard();
         });
     }
 

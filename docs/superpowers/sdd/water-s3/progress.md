@@ -101,9 +101,25 @@ without foreground leaf cubes. Run 2 + bloodbending run 3 (strings from the rais
 ## Open findings
 - F1 unexplained falling droplet streaks ahead of the healer during glove takes (cosmetic).
 - F2 plantbending_liquids depends on the held mass's look (Task 8, S1).
+- F4 (other lanes, pre-existing) `WaterWorldEditGameTests.placedIceMeltsBackInAHotBiome` (lane-water)
+  and `FlyingBisonGameTests.aDrivenBisonTakesOffClimbsThenSinksAndLands` (lane-creatures) depend on
+  where their GameTest plot lands: on plain origin/dev (9a6d0a7), adding 7 EMPTY tests to batch
+  water_full_moon makes both fail on every run (806 tests, 2 failed); dev itself passes 799/799.
+  My bloodbending tests therefore run in their own batch `water_blood_moon` (no shift of those
+  plots). Owners should make the two tests independent of plot terrain.
+- F5 (water-world, pre-existing race) `WaterScrollLootGameTests.prisonChestNeverYieldsHamasScrollWhenDisabled`
+  failed in 2 of 5 runs on this branch, at the start of the run before any of my tests: the test
+  toggles an autosaved Forge server config, and a file-watcher reload can restore the on-disk value
+  mid-test. Same family as the listed flake `bloodbendingServerFlagRefusesEvenAtFullMoon`.
 - F3 Huu's vine golem uses the vanilla iron-golem crack overlay when damaged (vanilla texture over
   the moss) - cosmetic.
 
+## Verification after merging origin/dev (9a6d0a7)
+- `./gradlew test`: green (1812 tests; dev scopes ChargeUsageTest to fire+earth, my water ids
+  removed from it again). `./gradlew runGameTestServer`: All 826 required tests passed (run gt8);
+  earlier runs: F4 before the batch move, F5 twice, the listed fire-breathing sustained-VFX flake once.
+- Test hygiene: bloodbending tests discard the mobs they move; the golem fight test discards its
+  golem by owner in a wide box (a marionette puppet or a flung zombie can leave the plot).
+
 ## RESUME POINT
-Tasks 15 and 16 complete on this branch. Next: merge origin/dev, full test + runGameTestServer,
-report READY TO MERGE. Later polish candidates: F1-F3.
+Tasks 15 and 16 complete and reported READY TO MERGE. Next polish candidates: F1-F3.
