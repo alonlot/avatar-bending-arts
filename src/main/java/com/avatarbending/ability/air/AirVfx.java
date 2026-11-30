@@ -546,6 +546,86 @@ public final class AirVfx {
         return puffLook(b, at, d, 0.7f).build();
     }
 
+    // ------------------------------------------------------------------ Air Pull family (4B Task 13)
+    // Composed from the vocabulary only; the base looks above are not touched here.
+
+    /**
+     * Air Pull's release, one-shot, cast-moment: suction toward the open palm - five lines of wind
+     * streaks running INWARD from a funnel mouth {@code reach} blocks out along {@code dir} to the palm,
+     * wisps drawn into the palm, the tight twist of the hooking retraction there, and grit dragged round
+     * the feet as the bender spins away (the pull is the bender's own turn).
+     */
+    public static VfxSpec pullRelease(Vec3 palm, Vec3 dir, float reach, Vec3 feet, float power) {
+        float p = clamp(power);
+        Vec3 d = safe(dir);
+        Vec3 side = side(d);
+        Vec3 up = side.cross(d).normalize();
+        float r = Math.max(1.5f, Math.min(24f, reach));
+        double mouth = Math.min(1.6, 0.12 * r);
+        VfxSpec.Builder b = VfxSpec.builder();
+        Vec3[] offsets = {Vec3.ZERO, side.scale(mouth), side.scale(-mouth), up.scale(mouth), up.scale(-mouth)};
+        for (Vec3 off : offsets) {
+            Vec3 far = palm.add(d.scale(r)).add(off);
+            b.emitter(VfxSpec.Emitter.line(far, palm).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.1f)
+                    .count(5 + Math.round(p * 3f)).speed(0.55f + 0.25f * p).scale(0.8f + 0.3f * p).lifetime(10));
+        }
+        b.emitter(VfxSpec.Emitter.sphere(palm.add(d.scale(0.4)), 1.1f).sprite(WISP).ramp(VfxRamp.AIR)
+                .count(10 + Math.round(p * 6f)).speed(-0.08f).scale(0.8f + 0.3f * p).lifetime(12));
+        swirlRing(b, palm, 0.35f, 6, 10);
+        return dustSwirl(b, feet, 1.1f + 0.5f * p, 8 + Math.round(p * 6f)).build();
+    }
+
+    /**
+     * What the pull has caught, one-shot at {@code at}: a ring of vortex arcs round it and wind streaks
+     * running from it {@code toward} the bender - the suction's grip as it is yanked in.
+     */
+    public static VfxSpec pullDrag(Vec3 at, Vec3 toward) {
+        Vec3 d = safe(toward);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.cone(at, d, 12f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.3f)
+                        .count(10).speed(0.6f).scale(1.0f).lifetime(10))
+                .emitter(VfxSpec.Emitter.sphere(at, 0.6f).sprite(WISP).ramp(VfxRamp.AIR)
+                        .count(6).speed(-0.05f).scale(0.9f).lifetime(10));
+        return swirlRing(b, at, 0.6f, 6, 10).build();
+    }
+
+    /**
+     * Air Pull: Augment's release, one-shot, cast-moment: the palm drawn back to the ear and swept on -
+     * a tight twist of vortex arcs at the palm and the breath of the sweep along {@code dir}.
+     */
+    public static VfxSpec augmentRelease(Vec3 palm, Vec3 dir) {
+        VfxSpec.Builder b = swirlRing(VfxSpec.builder(), palm, 0.3f, 5, 8);
+        return puffLook(b, palm, dir, 0.6f).build();
+    }
+
+    /** A thrown thing the augment speeds on, one-shot at {@code at}: a fresh tail of wind streaks along its {@code heading}. */
+    public static VfxSpec augmentTail(Vec3 at, Vec3 heading) {
+        Vec3 d = safe(heading);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.cone(at, d, 6f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.1f)
+                        .count(8).speed(0.7f).scale(0.9f).lifetime(8));
+        return swirlRing(b, at, 0.3f, 4, 8).build();
+    }
+
+    /**
+     * Air Pull: Gather's release, one-shot, cast-moment: everything drawn in at once - a ground ring of
+     * wind streaks {@code radius} out running INWARD to the feet, a sphere of wisps sucked toward the
+     * chest, a wide orbit at the knees and a tight one where the arms fold to the chest, and grit from
+     * the full turn.
+     */
+    public static VfxSpec gatherRelease(Vec3 chest, Vec3 feet, float radius, float power) {
+        float p = clamp(power);
+        float r = Math.max(1f, Math.min(16f, radius));
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.ring(feet.add(0, 0.3, 0), UP, r).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(24 + Math.round(p * 16f)).speed(-Math.min(1.2f, 0.08f * r + 0.2f)).scale(1.0f + 0.4f * p).lifetime(10))
+                .emitter(VfxSpec.Emitter.sphere(chest, Math.min(6f, r * 0.6f)).sprite(WISP).ramp(VfxRamp.AIR)
+                        .count(14 + Math.round(p * 8f)).speed(-0.12f).scale(1.0f).lifetime(14));
+        swirlRing(b, feet.add(0, 0.5, 0), Math.min(4f, r * 0.35f), 8, 12);
+        swirlRing(b, chest, 0.5f, 6, 10);
+        return dustSwirl(b, feet, 1.4f + 0.4f * p, 10 + Math.round(p * 6f)).build();
+    }
+
     private static Vec3 flat(Vec3 v) {
         Vec3 h = new Vec3(v.x, 0, v.z);
         return h.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : h.normalize();
