@@ -167,29 +167,38 @@ def down_spire(b, cx, cz, top, height, r0):
         {'facing': 'down', 'powered': 'false', 'waterlogged': 'false'})
 
 
-def inverted_roof(b, x0, z0, x1, z1, y, overhang=2):
-    """A hip roof flipped upside down under a hall's floor: eave courses step IN going down,
-    upside-down green-glazed rim, dark timber soffit. Returns the y below the last course."""
+def inverted_roof(b, x0, z0, x1, z1, y, overhang=3):
+    """A pagoda roof flipped upside down under a hall's floor (spec 5: every building hangs upside
+    down): tiers step IN going down, each tier a dark-timber eave ring (upside-down stairs) over a
+    green course, so from below the roof reads as stacked eaves, not a tray. Returns the y below
+    the last course."""
     ex0, ez0, ex1, ez1 = x0 - overhang, z0 - overhang, x1 + overhang, z1 + overhang
     level = 0
-    while ex1 - ex0 >= 2 and ez1 - ez0 >= 2:
+    while ex1 - ex0 >= 4 and ez1 - ez0 >= 4 and level < 6:
         yy = y - level
+        eave = level % 2 == 0
         for x in range(ex0, ex1 + 1):
-            stair(b, (x, yy, ez0), 'minecraft:dark_oak_stairs', 'south', half='top')
-            stair(b, (x, yy, ez1), 'minecraft:dark_oak_stairs', 'north', half='top')
-        for z in range(ez0 + 1, ez1):
-            stair(b, (ex0, yy, z), 'minecraft:dark_oak_stairs', 'east', half='top')
-            stair(b, (ex1, yy, z), 'minecraft:dark_oak_stairs', 'west', half='top')
-        for x in range(ex0 + 1, ex1):
-            for z in range(ez0 + 1, ez1):
-                b.setdefault((x, yy, z), (tex(SPIRE_G, x, yy, z, 234), None, None))
-        ex0 += 1
-        ez0 += 1
-        ex1 -= 1
-        ez1 -= 1
+            for z in range(ez0, ez1 + 1):
+                ring = x in (ex0, ex1) or z in (ez0, ez1)
+                if ring and eave:
+                    if z == ez0:
+                        stair(b, (x, yy, z), 'minecraft:dark_oak_stairs', 'south', half='top')
+                    elif z == ez1:
+                        stair(b, (x, yy, z), 'minecraft:dark_oak_stairs', 'north', half='top')
+                    elif x == ex0:
+                        stair(b, (x, yy, z), 'minecraft:dark_oak_stairs', 'east', half='top')
+                    else:
+                        stair(b, (x, yy, z), 'minecraft:dark_oak_stairs', 'west', half='top')
+                elif ring:
+                    put(b, (x, yy, z), SPIRE_G)
+                else:
+                    b.setdefault((x, yy, z), (SPIRE_G, None, None))
+        if not eave:                                      # each tier steps in after its green course
+            ex0 += 2
+            ez0 += 2
+            ex1 -= 2
+            ez1 -= 2
         level += 1
-        if level >= 3:
-            break
     return y - level
 
 
