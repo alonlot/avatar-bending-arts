@@ -22,6 +22,7 @@ public final class AirAbilities {
         AirSwipe.register(registry, animations);
         AirPull.register(registry, animations);
         Aircupressure.register(registry, animations);
+        AirBlades.register(registry, animations);
     }
 
     /**

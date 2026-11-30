@@ -747,6 +747,86 @@ public final class AirVfx {
                 .build();
     }
 
+    // ------------------------------------------------------------------ Air Blades family (4B Task 22)
+    // Composed from the vocabulary only; the base looks above are not touched here. The one air look
+    // with a hard, bright edge: thin, razor ribbons, sparks along the cut, nothing soft or billowing.
+
+    /**
+     * Air Blades' release, one-shot, cast-moment: the cutting slash left in the air where the hand
+     * stopped. The knife-hand: a thin bright ribbon dropping on a diagonal from high-outside (right) to
+     * low-across in front of the hand, a fainter echo, sparks along the edge and a needle of streaks
+     * along {@code dir}. The {@code staff} form: the two-handed reaping arc - a long flat crescent
+     * {@code halfWidth} each side with its echo and streaks off both horns. No dust: the cut is made by
+     * stopping, not by turning.
+     */
+    public static VfxSpec bladeRelease(Vec3 hand, Vec3 dir, float halfWidth, float power, boolean staff) {
+        float p = clamp(power);
+        Vec3 d = safe(dir);
+        Vec3 side = side(d);
+        Vec3 centre = hand.add(d.scale(0.8));
+        VfxSpec.Builder b = VfxSpec.builder();
+        Vec3 from, to;
+        if (staff) {
+            float w = Math.max(0.6f, Math.min(4f, halfWidth * 1.2f));
+            List<Vec3> edge = crescentEdge(centre, d, w, 13);
+            b.ribbon(new VfxSpec.Ribbon(edge, 0.12f + 0.06f * p, 7, VfxRamp.AIR, 1.6f))
+                    .ribbon(new VfxSpec.Ribbon(crescentEdge(centre.subtract(d.scale(0.35)), d, w * 0.9f, 11), 0.05f, 5, VfxRamp.AIR, 0.8f));
+            from = edge.get(0);
+            to = edge.get(edge.size() - 1);
+            for (Vec3 tip : new Vec3[] {from, to}) {
+                b.emitter(VfxSpec.Emitter.cone(tip, d, 5f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.05f)
+                        .count(3 + Math.round(p * 2f)).speed(0.8f + 0.3f * p).scale(0.6f).lifetime(6));
+            }
+        } else {
+            from = centre.add(UP.scale(0.7)).subtract(side.scale(0.5)); // high-outside (the right hand's side)
+            to = centre.subtract(UP.scale(0.5)).add(side.scale(0.4));    // low-across
+            b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 0.08, 8), 0.09f + 0.05f * p, 6, VfxRamp.AIR, 1.6f))
+                    .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from.subtract(d.scale(0.3)), to.subtract(d.scale(0.3)), 0.06, 6),
+                            0.04f, 5, VfxRamp.AIR, 0.7f));
+        }
+        b.emitter(VfxSpec.Emitter.line(from, to).sprite(CRIT).count(4 + Math.round(p * 3f)).speed(0.08f).lifetime(5))
+                .emitter(VfxSpec.Emitter.cone(centre, d, 3f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.04f)
+                        .count(4 + Math.round(p * 3f)).speed(1.0f + 0.4f * p).scale(0.5f + 0.2f * p).lifetime(5));
+        return b.build();
+    }
+
+    /**
+     * A blade in flight, ANCHORED to the current (offsets from it): a thin razor crescent of air - a
+     * narrow bright crescent ribbon across the heading ({@code halfWidth} each side), the current's thin
+     * streak trail, and fine streaks shed off its two horns. Per tick: 1 each.
+     */
+    public static VfxSpec bladeFlight(float halfWidth, Vec3 heading, float power) {
+        float p = clamp(power);
+        Vec3 d = safe(heading);
+        float w = Math.max(0.3f, Math.min(4f, halfWidth));
+        List<Vec3> edge = crescentEdge(Vec3.ZERO, d, w, 9);
+        VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.12f + 0.1f * w, 0f, 0f)
+                .ribbon(new VfxSpec.Ribbon(edge, 0.07f + 0.04f * p, 4, VfxRamp.AIR, 1.5f));
+        for (Vec3 tip : new Vec3[] {edge.get(0), edge.get(edge.size() - 1)}) {
+            b.emitter(VfxSpec.Emitter.cone(tip, d, 4f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.03f)
+                    .count(1).speed(0.3f).scale(0.4f + 0.2f * p).lifetime(4));
+        }
+        return b.build();
+    }
+
+    /**
+     * Where a blade cuts a block, one-shot: a short bright slash across the cut, sparks off it and
+     * chips flung forward along {@code heading} (the cut block's own chips - wood, leaf bits - are sent
+     * with it by the current).
+     */
+    public static VfxSpec bladeCut(Vec3 at, Vec3 heading) {
+        Vec3 d = safe(heading);
+        Vec3 side = side(d);
+        Vec3 a = at.add(side.scale(0.5)).add(UP.scale(0.3));
+        Vec3 z = at.subtract(side.scale(0.5)).subtract(UP.scale(0.3));
+        return VfxSpec.builder()
+                .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(a, z, 0.05, 6), 0.07f, 5, VfxRamp.AIR, 1.5f))
+                .emitter(VfxSpec.Emitter.line(a, z).sprite(CRIT).count(5).speed(0.12f).lifetime(5))
+                .emitter(VfxSpec.Emitter.cone(at, d, 35f).sprite(DUST).ramp(VfxRamp.AIR_DUST).radius(0.3f)
+                        .count(8).speed(0.15f).scale(0.8f).lifetime(14))
+                .build();
+    }
+
     private static Vec3 flat(Vec3 v) {
         Vec3 h = new Vec3(v.x, 0, v.z);
         return h.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : h.normalize();

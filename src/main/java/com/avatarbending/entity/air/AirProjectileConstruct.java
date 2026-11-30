@@ -18,6 +18,8 @@ import com.avatarbending.registry.AirAbilityEntities;
 import com.avatarbending.sound.AirCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -35,6 +37,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -290,6 +293,9 @@ public class AirProjectileConstruct extends BendingConstruct {
         if (params.shape() == Shape.CRESCENT) {
             return AirVfx.swipeFlight(params.halfWidth(), params.direction(), params.power()); // the crescent blade itself
         }
+        if (params.shape() == Shape.BLADE) {
+            return AirVfx.bladeFlight(params.halfWidth(), params.direction(), params.power()); // a thin razor crescent
+        }
         if (params.shape() == Shape.BULLET) {
             return AirVfx.acuFlight(params.direction(), params.power()); // a thin fast bullet, a tight streak
         }
@@ -421,8 +427,8 @@ public class AirProjectileConstruct extends BendingConstruct {
     private boolean passThrough(ServerLevel level, ServerPlayer owner, BlockHitResult hit) {
         BlockPos pos = hit.getBlockPos();
         Direction face = hit.getDirection();
-        boolean opened = (params.cuts() && AirWorldEdit.cut(level, owner, pos, face, edits))
-                || (params.shears() && AirWorldEdit.shear(level, owner, pos, face, edits));
+        boolean opened = (params.cuts() && cutAndChip(level, owner, pos, face, true))
+                || (params.shears() && cutAndChip(level, owner, pos, face, false));
         if (opened && params.cuts() && params.halfWidth() >= 1f) {
             Vec3 side = new Vec3(-params.direction().z, 0, params.direction().x);
             if (side.lengthSqr() > 1e-6) {
@@ -430,12 +436,30 @@ public class AirProjectileConstruct extends BendingConstruct {
                 int reach = Math.round(params.halfWidth());
                 for (int k = 1; k <= reach; k++) {
                     // Whole-block offsets from the cut block's centre: volumetric, not a ray seed.
-                    AirWorldEdit.cut(level, owner, BlockPos.containing(Vec3.atCenterOf(pos).add(side.scale(k))), face, edits);
-                    AirWorldEdit.cut(level, owner, BlockPos.containing(Vec3.atCenterOf(pos).subtract(side.scale(k))), face, edits);
+                    cutAndChip(level, owner, BlockPos.containing(Vec3.atCenterOf(pos).add(side.scale(k))), face, true);
+                    cutAndChip(level, owner, BlockPos.containing(Vec3.atCenterOf(pos).subtract(side.scale(k))), face, true);
                 }
             }
         }
         return opened;
+    }
+
+    /**
+     * One cut ({@code cut}) or shear of the block in the way, through {@link AirWorldEdit}; when it
+     * goes, a cutting current shows the cut: its slash ({@link AirVfx#bladeCut}) and the block's own
+     * chips (wood chips, leaf bits) flung along the heading.
+     */
+    private boolean cutAndChip(ServerLevel level, ServerPlayer owner, BlockPos pos, Direction face, boolean cut) {
+        BlockState state = level.getBlockState(pos);
+        boolean done = cut ? AirWorldEdit.cut(level, owner, pos, face, edits) : AirWorldEdit.shear(level, owner, pos, face, edits);
+        if (done && params.cuts()) {
+            Vec3 at = Vec3.atCenterOf(pos);
+            Vec3 d = params.direction();
+            vfx().play(AirVfx.bladeCut(at, d));
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), at.x, at.y, at.z, 12,
+                    0.3 + Math.abs(d.x) * 0.2, 0.3, 0.3 + Math.abs(d.z) * 0.2, 0.15);
+        }
+        return done;
     }
 
     private void hitBlock(ServerLevel level, @Nullable ServerPlayer owner, BlockHitResult hit) {
