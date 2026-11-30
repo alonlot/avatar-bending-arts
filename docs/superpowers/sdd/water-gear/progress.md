@@ -18,6 +18,23 @@ tie, cord and white wave crest; the full skin is visibly plumper and darker than
 16 px it is clear in an item frame and in the hotbar. Not yet seen: a third-person hip carry (no
 custom model; it is a flat item).
 
+| 3b8847e | merge origin/dev (lane-water catalog adopted, 21 gear cues folded into ITEM_AND_CULTURE, flat layout) + Tasks 2-3 armor (wg-task-2-3: 1d28579, f657c35) | unit 1579/0, GameTests 636/636; RED: 5 armor breaks each failed its own test; texture --check fails on 2 red lines / 1 wolf eye. READY sent |
+| 065f1c9 | Task 4 bone spear + notched wolf shield (wg-task-4: ca15eaa) | unit 1582/0, GameTests 642/642; RED: handler removed -> 3 fail, guards removed -> 4 fail, notch widened -> unit fails |
+
+Judgement (armor, evidence/water-gear/water_armor.jpg, water_armor_side_worn.jpg): all five sets are
+distinct and recognisable on stands and worn: parka with fur hood ring and wave band; Southern
+warrior wolf face paint and white circles on gray bracers; wolf-head helmet with amber eyes and muzzle;
+Northern warrior dark hood and mask; Foggy Swamp leaf hat, wooden guards, wrappings. Weak points: the
+Northern warrior's three vertical red lines on white read a little like flag stripes; the leaf hat
+reads as a bush, not one giant leaf (vanilla armor shape limit; a custom armor model would fix it);
+the snout is flat paint. Open polish items, not blockers.
+
+Judgement (weapons, evidence/water-gear/weapons.jpg): the shield is a real 3D tall hexagon with a
+bone rim, both side notches visible, blue face with a white wolf mask and wave; back boards and straps
+show in first person; blocking pose works in both views. The spear reads as driftwood haft, blue/white
+binding, ivory leaf head, in hand and in frames. Weak point: the wolf crest is a stylised mask at
+~12 texels.
+
 ## Rulings
 - Ruling WG-S1: palette ids renamed to the ids 2D already plays on dev (impact_slap->impact,
   ice_creep->creeping_ice, ice_scrape_loop->sled, steam_hiss->steam, plant_rustle->plant) - cost if
@@ -42,6 +59,17 @@ custom model; it is a flat item).
 - Ruling WG-7: in-game evidence for items comes from the gearphoto tool (scenes are versioned
   next to the generators), not the ability recorder - cost if wrong: none (dev only, excluded
   from the jar with verification/**).
+
+- Ruling WG-8 (Task 4): the notch thrust fires from whichever hand is not raising the shield (B-1 "the
+  other hand") - cost if wrong: one line.
+- Ruling WG-9 (Task 4): the spear is 3D in hand (forge:separate_transforms, trident transforms) and
+  a flat icon elsewhere; Task 13 must NEVER write bone_spear*.json or wolf_shield*.json - cost if
+  wrong: the 3D models are overwritten by flat ones.
+- Ruling WG-10 (Task 4): item textures may be any square multiple of 16 (the shield atlas is 64x64)
+  - cost if wrong: one assert.
+- Ruling WG-11 (Tasks 2-3): the three Northern warrior forehead lines are vertical (columns 2/4/6);
+  --check uses colour classes because the sheets are shaded; icons live in icons/armor.py - cost if
+  wrong: repaint one pattern.
 
 ## Open findings
 - 2D-owned (lane-water): I1 `WaterCastGate` still decides "has a skin" by item id and
