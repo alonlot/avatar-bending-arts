@@ -941,5 +941,16 @@
   "message.avatarbending.earth.truthful": "steady",
   "message.avatarbending.earth.cavity": "Hollow ground %s blocks below (%s open cells)",
   "message.avatarbending.earth.no_cavity": "Solid earth below",
-  "message.avatarbending.earth.probe_blind": "Your feet feel nothing here"
+  "message.avatarbending.earth.probe_blind": "Your feet feel nothing here",
+  "ability.avatarbending.earth_armor": "Earth Armor",
+  "ability.avatarbending.earth_armor.desc": "Earth armor: tear rock out of the ground around you and clap it on as plates. Heavy fire resistance and defence, but shorter reach, slower attacks and slower steps, and every move is cramped. Cast again to shed it; the plates fall back as stone.",
+  "ability.avatarbending.earth_armor_earth_tunneling": "Earth Armor: Earth Tunneling",
+  "ability.avatarbending.earth_armor_earth_tunneling.desc": "Earth tunneling: dive into the ground and swim through it, out of sight. The tunnel stays dug. Look up to surface, sneak to stop. Obsidian and metal cannot be swum through.",
+  "ability.avatarbending.earth_armor_meteor_fall": "Earth Armor: Meteor Fall",
+  "ability.avatarbending.earth_armor_meteor_fall.desc": "Meteor fall: from a great height, plummet onto a target with massive force. No fall damage; everything close is struck and thrown, and the landing punches a crater.",
+  "hint.avatarbending.earth_armor": "wear the earth; shed it",
+  "hint.avatarbending.earth_armor_earth_tunneling": "swim through the ground",
+  "hint.avatarbending.earth_armor_meteor_fall": "drop from height with massive force",
+  "message.avatarbending.earth.meteor_too_low": "Too close to the ground for a meteor fall",
+  "message.avatarbending.earth.tunnel_no_earth": "There is no earth here to swim through"
 }

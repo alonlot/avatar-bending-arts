@@ -94,5 +94,7 @@ public final class EarthAbilities {
         RockColumn.register(registry, animations);
         // Plan 3B Task 10: Slab Shackles (#6) - rock cuffs / earth sinking (hold) / slab shackles (R).
         SlabShacklesBootstrap.register(registry, animations);
+        // Plan 3B Task 19: Earth Armor (#15) - earth armor (L), earth tunneling (R), meteor fall (shift).
+        EarthArmorBootstrap.register(registry, animations);
     }
 }
