@@ -48,22 +48,22 @@ public final class HealingVfx {
         double slide = 0.5 + 0.42 * Math.sin(age * 0.22);
         Vec3 ringAt = body.position().add(0, h * slide, 0);
         b.emitter(VfxSpec.Emitter.ring(ringAt, new Vec3(0, 1, 0), (float) r).ramp(VfxRamp.HEALING)
-                .count(spirit ? 8 : 6).lifetime(14).scale(0.8f).speed(0.01f).turbulence(0.01f).emissive(1f).build());
+                .count(spirit ? 3 : 2).lifetime(14).scale(0.45f).speed(0.01f).turbulence(0.01f).emissive(1f).build());
         b.emitter(VfxSpec.Emitter.sphere(body.position().add(0, h * 0.55, 0), (float) (r * 0.9))
-                .sprite(WaterVfx.SPRITE).ramp(VfxRamp.HEALING).count(2).lifetime(18).scale(0.7f).speed(0.02f)
+                .sprite(WaterVfx.SPRITE).ramp(VfxRamp.HEALING).count(1).lifetime(18).scale(0.5f).speed(0.02f)
                 .emissive(0f).build());
         if (hands != null) {
             for (Vec3 hand : hands) {
                 // The watery glove: a translucent ball of water on each palm, lit from inside.
                 b.emitter(VfxSpec.Emitter.sphere(hand, 0.14f).sprite(WaterVfx.SPRITE).ramp(VfxRamp.WATER)
-                        .count(8).lifetime(8).scale(1.4f).speed(0.008f).turbulence(0.01f).emissive(0f).build());
+                        .count(2).lifetime(8).scale(0.7f).speed(0.008f).turbulence(0.01f).emissive(0f).build());
                 b.emitter(VfxSpec.Emitter.sphere(hand, 0.12f).ramp(VfxRamp.HEALING)
-                        .count(3).lifetime(10).scale(0.75f).speed(0.01f).emissive(1f).build());
+                        .count(1).lifetime(10).scale(0.4f).speed(0.01f).emissive(1f).build());
             }
         }
         if (spirit) {
             b.emitter(VfxSpec.Emitter.sphere(body.position().add(0, h * 0.6, 0), (float) (r * 1.4)).ramp(VfxRamp.ICE)
-                    .count(3).lifetime(24).scale(0.5f).speed(0.03f).emissive(1f).build());
+                    .count(1).lifetime(24).scale(0.5f).speed(0.03f).emissive(1f).build());
         }
         // Slow circular passes along the limbs: a deep-blue water band and its silvery glow.
         b.ribbon(new VfxSpec.Ribbon(helix(body.position(), r * 0.95, h * 0.1, h * 0.95, age * 0.35, 1.6, 20),
@@ -82,7 +82,7 @@ public final class HealingVfx {
         b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 0.5 + wobble, 12), 0.18f, 6, VfxRamp.WATER, 0.9f));
         b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 0.52 + wobble, 12), 0.07f, 6, VfxRamp.HEALING, 1.1f));
         b.emitter(VfxSpec.Emitter.line(from, to).sprite(WaterVfx.SPRITE).ramp(VfxRamp.HEALING)
-                .count(5).lifetime(8).scale(0.7f).speed(0.01f).emissive(0f).build());
+                .count(2).lifetime(8).scale(0.55f).speed(0.01f).emissive(0f).build());
         return b.build();
     }
 

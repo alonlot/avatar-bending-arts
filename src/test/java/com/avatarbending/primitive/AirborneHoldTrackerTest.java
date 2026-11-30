@@ -39,6 +39,28 @@ class AirborneHoldTrackerTest {
     }
 
     @Test
+    void aCasterWhoComesBackDownBeforeTheHandOffLandsAtOnce() {
+        // e.g. an air walk that bumps into a mob: the server ends the jet, the clip must not keep stepping
+        AirborneHoldTracker t = armed();
+        assertEquals(NONE, t.tick(P, 0, false), "the take-off tick, still on the ground");
+        for (int tick = 1; tick < 12; tick++) assertEquals(NONE, t.tick(P, tick, true));
+        assertEquals(LAND, t.tick(P, 12, false));
+        assertNull(t.expectedClip(P), "done after landing");
+    }
+
+    @Test
+    void neitherTheTakeOffNorAnEarlyTouchdownInsideTheFirstTicksLands() {
+        AirborneHoldTracker t = armed();
+        for (int tick = 0; tick < AirborneHoldTracker.MIN_TICKS_BEFORE_EARLY_LANDING; tick++) {
+            assertEquals(NONE, t.tick(P, tick, tick % 2 == 0), "tick " + tick + ": ground contact at take-off is ignored");
+        }
+        AirborneHoldTracker never = armed();
+        for (int tick = 0; tick < 28; tick++) assertEquals(NONE, never.tick(P, tick, false), "never left the ground: no landing");
+        assertEquals(NONE, never.tick(P, 28, false));
+        assertNull(never.expectedClip(P), "and nothing chained: the release's own recovery plays");
+    }
+
+    @Test
     void theHoldLastsAsLongAsTheCasterIsAirborneThenLandsOnTouchdown() {
         AirborneHoldTracker t = armed();
         t.tick(P, 28, true);
