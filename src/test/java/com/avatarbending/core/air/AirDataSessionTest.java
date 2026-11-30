@@ -91,4 +91,29 @@ class AirDataSessionTest {
         reloaded.deserializeNBT(data.serializeNBT());
         assertTrue(reloaded.lastCueGameTime() < 0, "the cue stamp is per session");
     }
+
+    @Test
+    void theGliderSessionStartsClearIsNotSerializedAndResets() {
+        AirData data = new AirData();
+        long now = 10L;
+        assertEquals(0, data.hoverTicks());
+        assertTrue(now - data.glideStartGameTime() > GliderPhysics.LAUNCH_GRACE_TICKS, "no launch grace in a fresh session");
+        assertTrue(now - data.lastGlideGameTime() > 0, "no landing cover in a fresh session, no overflow");
+        data.setHoverTicks(-3);
+        assertEquals(0, data.hoverTicks(), "never negative");
+
+        data.setHoverTicks(30);
+        data.setGlideStartGameTime(500L);
+        data.setLastGlideGameTime(600L);
+        data.state().setGliding(true);
+        AirData reloaded = new AirData();
+        reloaded.deserializeNBT(data.serializeNBT());
+        assertEquals(0, reloaded.hoverTicks(), "the hover budget is per session");
+        assertTrue(reloaded.lastGlideGameTime() < 0, "the landing cover is per session");
+
+        data.resetGliderSession();
+        assertEquals(0, data.hoverTicks());
+        assertTrue(data.glideStartGameTime() < 0 && data.lastGlideGameTime() < 0);
+        assertTrue(data.state().isGliding(), "the reset leaves the persisted flag to the caller (GliderController)");
+    }
 }

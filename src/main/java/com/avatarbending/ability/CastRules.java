@@ -78,8 +78,8 @@ public final class CastRules {
         if (!waiveFamily && !state.hasLearned(ability.family())) return Refusal.NOT_LEARNED;
         if (!waiveFamily && !state.getEquipped().equals(ability.family())) return Refusal.NOT_EQUIPPED;
         if (!freeCasting && !state.cooldowns().isReady(ability.id())) return Refusal.ON_COOLDOWN;
-        if (ability.element() != state.getElement()) return Refusal.WRONG_ELEMENT;
-        if (!state.getTier().allows(ability.requiredTier())) return Refusal.TIER_TOO_LOW;
+        if (!state.bends(ability.element())) return Refusal.WRONG_ELEMENT;
+        if (!state.tierFor(ability.element()).allows(ability.requiredTier())) return Refusal.TIER_TOO_LOW;
         if (eclipseActive && ability.element() == Element.FIRE) return Refusal.ECLIPSE;
         return Refusal.NONE;
     }

@@ -2,7 +2,6 @@ package com.avatarbending.gametest.earth;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
-import com.avatarbending.ability.earth.EarthCharging;
 import com.avatarbending.ability.earth.RockColumn;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
@@ -316,7 +315,7 @@ public class RockColumnGameTests {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
         h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
-        EarthCharging charging = (EarthCharging) Abilities.REGISTRY.get("avatarbending:rock_column").orElseThrow();
+        RockColumn charging = (RockColumn) Abilities.REGISTRY.get("avatarbending:rock_column").orElseThrow();
         int before = EarthTestSupport.count(h, Blocks.DIRT, 4);
 
         for (int t = 1; t <= 60; t++) charging.chargingTick(caster, t);

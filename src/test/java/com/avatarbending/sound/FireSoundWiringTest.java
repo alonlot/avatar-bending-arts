@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Plan 1E Task 12: the 44 custom sounds are WIRED into the cue table (not merely present as files):
+ * Plan 1E Task 12: the 48 custom sounds (44 ability cues, 4 world cues) are WIRED into the cue table (not merely present as files):
  * each is the primary (first) layer of the cue for the beat it was generated for, every manifest cue is
  * reachable from an ability beat, every ability still has cues, and the seven loop cues have both a
  * start site and an owner that stops them. Pure source and table checks, no game.
@@ -86,6 +86,10 @@ class FireSoundWiringTest {
         WIRING.put("lightning_charge", "lightning.charge");
         WIRING.put("lightning_strike", "lightning.cast");
         WIRING.put("lightning_redirect", "lightning_redirect.cast");
+        WIRING.put("ran_shaw_roar", "ran_shaw.roar");
+        WIRING.put("ran_shaw_rainbow_fire", "ran_shaw.fire");
+        WIRING.put("awakening", "awakening");
+        WIRING.put("dancing_dragon_complete", "dancing_dragon.complete");
     }
 
     private static List<Ability> fireAbilities() {

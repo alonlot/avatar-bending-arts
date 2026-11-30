@@ -60,7 +60,7 @@ class WaterSoundAssetsTest {
 
     /** Ability cues that need a generated file of their own (the hero references play the hero's file). */
     static Set<String> generatedCues() {
-        Set<String> out = new TreeSet<>(WaterSoundCatalog.abilityCues());
+        Set<String> out = new TreeSet<>(WaterSoundCatalog.all()); // ability cues + the gear lane's item cues
         out.removeAll(WaterSoundCatalog.HERO_REFERENCES.keySet());
         return out;
     }
@@ -76,7 +76,7 @@ class WaterSoundAssetsTest {
             assertEquals("sounds/water/" + c.name() + ".ogg", c.file());
             assertEquals(WaterSoundCatalog.isLoop(c.cue()), c.loop(), c.cue() + ": loop flag must match the catalog");
         }
-        assertEquals(generatedCues(), cues, "the manifest must hold exactly the generated ability cues");
+        assertEquals(generatedCues(), cues, "the manifest must hold exactly the generated water cues");
         String raw = manifestRaw();
         assertFalse(raw.contains("xi-api-key"), "the manifest must not carry request headers");
         assertFalse(Pattern.compile("sk_[A-Za-z0-9]{16,}").matcher(raw).find(), "the manifest must not carry an API key");
@@ -102,7 +102,7 @@ class WaterSoundAssetsTest {
     @Test
     void soundsJsonListsEveryCueWithItsFileOrHeroAndASubtitle() throws IOException {
         JsonObject json = soundsJson();
-        for (String cue : WaterSoundCatalog.abilityCues()) {
+        for (String cue : WaterSoundCatalog.all()) {
             assertTrue(json.has(cue), "sounds.json has no event " + cue);
             JsonObject event = json.getAsJsonObject(cue);
             assertEquals("subtitles.avatarbending." + cue, event.get("subtitle").getAsString(), cue + ": subtitle key");
@@ -129,7 +129,7 @@ class WaterSoundAssetsTest {
     void everySubtitleIsInEnUsAsOneContiguousBlock() throws IOException {
         List<String> lines = Files.readAllLines(LANG, StandardCharsets.UTF_8);
         JsonObject lang = JsonParser.parseString(String.join("\n", lines)).getAsJsonObject();
-        for (String cue : WaterSoundCatalog.abilityCues()) {
+        for (String cue : WaterSoundCatalog.all()) {
             String key = "subtitles.avatarbending." + cue;
             assertTrue(lang.has(key) && !lang.get(key).getAsString().isBlank(), "en_us.json has no subtitle " + key);
         }

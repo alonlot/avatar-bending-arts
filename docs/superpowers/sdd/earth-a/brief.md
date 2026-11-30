@@ -28,10 +28,10 @@ and continue. Work until the family is done; do not stop at a plan.
   a look down and a look at a wall. Add a GameTest with the caster looking level (pitch ~3) for every input.
   The showcase now stages a bendable dirt/stone/gravel field in front of the caster (`ShowcaseStage.earthGround`).
 - **Charge feedback.** Holding the key must visibly do something in the world (ground trembling, dust rising,
-  cracks spreading, a slab starting to grind up). Use the new hook: implement `ability/earth/EarthCharging` on your
-  family ROOT class (`chargingTick(ServerPlayer, int ticksHeld)` runs every server tick while the hold lasts; a
-  hold always begins on the root id). Keep its particles in your `<Ability>Vfx` class. Loop sound: the family's
-  `loop` cue, sparingly (e.g. every 10-20 ticks), not every tick.
+  cracks spreading, a slab starting to grind up). Override `EarthAbility.chargingTick(ServerPlayer, int ticksHeld)`
+  on your family ROOT class (lane-earth's hook; `EarthChargeTicker` calls it every server tick while the hold lasts;
+  a hold always begins on the root id; see `EarthFists`/`EarthWall` for examples). Keep its particles in your
+  `<Ability>Vfx` class. Loop sound: the family's `loop` cue, sparingly (every 10-20 ticks), not every tick.
 - **Animation is Hung Gar, not a stiff arm.** The rejected clip held one straight arm forward with nearly straight
   legs. Required: rooted horse or bow stance with the BODY SUNK (key the `body` bone position down 2-4 px and keep
   it down), bent knees (legs keyed, feet planted, see the water rig's faked-knee rule), torso and head keyed,
@@ -39,7 +39,9 @@ and continue. Work until the family is done; do not stop at a plan.
   Tools: `build_scripts/anim_preview/` (`json_clips.py` loads clips the way playerAnimator does;
   `water_rig.py` solves readable poses into channels with planted feet; `render_pose_strip.py`/`water_preview.py`
   draw pose strips). Write a generator `build_scripts/earth/generate_<family>_clips.py` like
-  `generate_earth_fists_clips.py`, preview the strip, then record in game. The clip test
+  `generate_earth_fists_clips.py`, preview the strip, then record in game. Lesson from Earth Wall's recording:
+  the body sink alone does not read; the FEET must be visibly wide (horse stance ~2 shoulder widths: legs rolled
+  out on Z, knees out) in the caster close-up, not a narrow upright stand. The clip test
   (`EarthAnimationClipsTest`) must cover your clips.
 
 ## Recording (mandatory, per variant)
@@ -50,6 +52,9 @@ and continue. Work until the family is done; do not stop at a plan.
   and the show: does the rock really come out of the ground, is it heavy and readable, does dust/debris sell the
   impact, is the pose obviously Hung Gar (sunk stance, legs bent, head keyed)? Iterate (code, clip, VFX) and
   re-record until it is right. Never claim a visual you have not seen in an image.
+- The default camera is front-right of the caster; if it cannot frame your effect, also record with
+  `SHOWCASE_CAMERA="x,y,z,tx,ty,tz,fov"` (Earth Wall used `4.5,5.0,-4.0,-0.5,1.0,3.5,62`) and commit those
+  `_high` sheets too.
 - Inputs the recorder's single tap/full take cannot show (a second press, a sustained ride, a hammer equipped,
   a staircase or wall target, a gate): add a showcase profile (`ShowcaseRoster.PROFILES` - note `Map.of` holds
   at most 10 pairs; switch it to `Map.ofEntries` if needed - and a staging method in `ShowcaseStage`), append-only,

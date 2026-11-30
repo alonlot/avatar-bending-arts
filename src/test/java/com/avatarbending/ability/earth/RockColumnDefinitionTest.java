@@ -24,7 +24,8 @@ class RockColumnDefinitionTest {
         assertEquals(8f, root.chiCost());
         assertEquals(20, root.cooldownTicks());
         assertTrue(root.usesCharge(), "hold-L rut stream needs the charge");
-        assertTrue(root instanceof EarthCharging, "a hold must show feedback in the world (EarthCharging on the root)");
+        assertDoesNotThrow(() -> RockColumn.class.getDeclaredMethod("chargingTick",
+                net.minecraft.server.level.ServerPlayer.class, int.class), "a hold must show feedback in the world (chargingTick on the root)");
 
         Ability shift = Abilities.REGISTRY.get("avatarbending:rock_column_ground_shift").orElseThrow();
         assertEquals(AbilityVariant.MODIFIER, shift.variant());

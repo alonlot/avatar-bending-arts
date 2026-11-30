@@ -35,12 +35,26 @@ public final class ShowcaseRoster {
     public static final String PROFILE_DEFAULT = "default";
     /** A tall wall right in front of the caster (Jet Propulsion's wall run needs a wall to climb). */
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
+    /**
+     * Earth Wall's rock shield (lane-earth-a): the staging lifts the caster's shield out of the
+     * ground just as the take starts recording, so the take's press shows the second input - the
+     * hurl - after the lift (one take cannot press twice).
+     */
+    public static final String PROFILE_ROCK_SHIELD_RAISED = "rock_shield_raised";
+
+    /** A stone-brick wall five blocks ahead: rock shoes slide into it and cling (earth #9). */
+    public static final String PROFILE_SLIDE_TO_WALL = "slide_to_wall";
+    /** A wall right ahead under a stone ceiling, caster looking up: magnetization walks up it and onto the ceiling. */
+    public static final String PROFILE_WALL_AND_CEILING = "wall_and_ceiling";
 
     /** Earth ground deep enough for a full-height raise (Rock Column's 3-block column needs 4 below). */
     public static final String PROFILE_EARTH_DEEP = "earth_deep";
 
     private static final Map<String, String> PROFILES = Map.of(
             "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
+            "avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED,
+            "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
+            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
             "avatarbending:rock_column", PROFILE_EARTH_DEEP,
             "avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP);
 
@@ -59,7 +73,11 @@ public final class ShowcaseRoster {
     public record Take(String family, String abilityId, AbilityVariant variant, String holdKind,
                        int holdTicks, String profile, Element element) {
         /** {@code run/showcase/<familyDir>/<variantDir>/}. */
-        public String familyDir() { return AbilityRegistry.shortId(family); }
+        public String familyDir() {
+            // NPC/Avatar lane scenes (NpcScenes) record under run/showcase/scene_<name>/.
+            return profile.startsWith(NpcScenes.PREFIX) ? "scene_" + profile.substring(NpcScenes.PREFIX.length())
+                    : AbilityRegistry.shortId(family);
+        }
 
         public String variantDir() {
             return variant.name().toLowerCase(Locale.ROOT) + "_" + holdKind;
@@ -73,6 +91,14 @@ public final class ShowcaseRoster {
         String t = target == null ? "" : target.trim().toLowerCase(Locale.ROOT);
         List<Take> out = new ArrayList<>();
         if (t.isEmpty()) return out;
+        if (t.startsWith(NpcScenes.PREFIX) && !t.contains(",")) { // NPC/Avatar lane: a staged scene, recorded like one take
+            String scene = t.substring(NpcScenes.PREFIX.length());
+            if (NpcScenes.NAMES.contains(scene) && registry.get("avatarbending:fire_fists").isPresent()) {
+                out.add(new Take("avatarbending:fire_fists", "avatarbending:fire_fists", AbilityVariant.PRIMARY,
+                        "tap", TAP_TICKS, NpcScenes.PREFIX + scene, Element.FIRE));
+            }
+            return out;
+        }
         if (t.contains(",")) { // a comma list: each part in order, a take listed twice played once
             for (String part : t.split(",")) {
                 for (Take take : build(registry, part)) if (!out.contains(take)) out.add(take);

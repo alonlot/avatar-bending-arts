@@ -11,7 +11,11 @@ import com.avatarbending.core.water.LunarEclipseSchedule;
 import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.gametest.AbilityGameTestSupport;
 import com.avatarbending.server.AbilityCaster;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,6 +26,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Shared harness for every water GameTest (ruling R-D11). Casters are real {@link ServerPlayer}s
@@ -47,6 +52,8 @@ public final class WaterGameTestSupport {
     public static final String BATCH_FULL_MOON = "water_full_moon";
     public static final String BATCH_BLOOD_OFF = "water_bloodbending_off";
     public static final String BATCH_RAIN = "water_rain";
+    /** Plan 2B gear, items and culture (lane-water-gear): ordinary day, clear weather, set by each test. */
+    public static final String BATCH_GEAR = "water_gear";
     /** The review fix batch's tests (its own batch: "water" is at the ~40-test batch limit). */
     public static final String BATCH_HARDENING = "water_hardening";
 
@@ -151,6 +158,18 @@ public final class WaterGameTestSupport {
     public static ServerPlayer caster(GameTestHelper h, int x, int y, int z, float yaw, float pitch) {
         Abilities.bootstrap();
         ServerPlayer player = AbilityGameTestSupport.newNetworkedServerPlayer(h);
+        Vec3 abs = h.absoluteVec(new Vec3(x + 0.5, y, z + 0.5));
+        player.moveTo(abs.x, abs.y, abs.z, yaw, pitch);
+        return player;
+    }
+
+    /** Like {@link #caster} but with a chosen profile name, for tests that read a player's name (Plan 2B). */
+    public static ServerPlayer named(GameTestHelper h, String name, int x, int y, int z, float yaw, float pitch) {
+        Abilities.bootstrap();
+        var level = h.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), name));
+        AbilityGameTestSupport.containProjectilesOf(h, player);
+        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
         Vec3 abs = h.absoluteVec(new Vec3(x + 0.5, y, z + 0.5));
         player.moveTo(abs.x, abs.y, abs.z, yaw, pitch);
         return player;

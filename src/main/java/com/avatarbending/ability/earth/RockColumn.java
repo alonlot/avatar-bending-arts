@@ -51,7 +51,7 @@ import java.util.UUID;
  * level over open ground (the ray reaches no block), the column rises from the ground under the
  * aim {@link #LEVEL_REACH} blocks out. Hold: a running <b>stream of small ruts and protrusions</b>
  * racing along the ground toward the target (permanent bumps), with world feedback while held
- * ({@link EarthCharging}: the ground trembles and a crack line creeps toward the aim).
+ * ({@link #chargingTick}: the ground trembles and a crack line creeps toward the aim).
  *
  * <p>The column is seen rising: for {@link #RISE_TICKS} before it stands, rock constructs carrying
  * the very blocks that will form it push up out of the ground (anyone on top rides up with them);
@@ -66,7 +66,7 @@ import java.util.UUID;
  * advance, palm down, skimming ({@code rock_column_stream}, played through the extra binding
  * {@link #STREAM_BINDING} because one ability id carries one release clip).
  */
-public class RockColumn extends EarthAbility implements EarthCharging {
+public class RockColumn extends EarthAbility {
     public static final String WINDUP_CLIP = "avatarbending:rock_column_windup";
     public static final String CHARGE_LOOP_CLIP = "avatarbending:rock_column_charge_loop";
     public static final String RELEASE_CLIP = "avatarbending:rock_column_release";
