@@ -1943,5 +1943,304 @@
         "name": "avatarbending:air/yangchen_suffocation_release"
       }
     ]
+  },
+  "npc.air.elder.refuse": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/air_elder_refuse_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.air.elder.refuse"
+  },
+  "npc.air.elder.teach": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/air_elder_teach_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.air.elder.teach"
+  },
+  "npc.air.monk.attack": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/air_monk_attack_1"
+      },
+      {
+        "name": "avatarbending:npc/air_monk_attack_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.air.monk.attack"
+  },
+  "npc.air.monk.greet": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/air_monk_greet_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.air.monk.greet"
+  },
+  "npc.air.monk.spot": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/air_monk_spot_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.air.monk.spot"
+  },
+  "npc.avatar.state.shout": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/avatar_state_shout_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.avatar.state.shout"
+  },
+  "npc.earth.master.refuse": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/earth_master_refuse_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.earth.master.refuse"
+  },
+  "npc.earth.master.teach": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/earth_master_teach_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.earth.master.teach"
+  },
+  "npc.earth.soldier.attack": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/earth_soldier_attack_1"
+      },
+      {
+        "name": "avatarbending:npc/earth_soldier_attack_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.earth.soldier.attack"
+  },
+  "npc.earth.soldier.greet": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/earth_soldier_greet_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.earth.soldier.greet"
+  },
+  "npc.earth.soldier.hurt": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/earth_soldier_hurt_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.earth.soldier.hurt"
+  },
+  "npc.earth.soldier.spot": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/earth_soldier_spot_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.earth.soldier.spot"
+  },
+  "npc.fire.master.attack": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_attack_1"
+      },
+      {
+        "name": "avatarbending:npc/fire_master_attack_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.attack"
+  },
+  "npc.fire.master.greet": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_greet_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.greet"
+  },
+  "npc.fire.master.hurt": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_hurt_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.hurt"
+  },
+  "npc.fire.master.refuse": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_refuse_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.refuse"
+  },
+  "npc.fire.master.spot": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_spot_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.spot"
+  },
+  "npc.fire.master.teach": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_teach_1"
+      },
+      {
+        "name": "avatarbending:npc/fire_master_teach_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.teach"
+  },
+  "npc.fire.master.victory": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_master_victory_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.master.victory"
+  },
+  "npc.fire.sage.greet": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_sage_greet_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.sage.greet"
+  },
+  "npc.fire.sage.refuse": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_sage_refuse_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.sage.refuse"
+  },
+  "npc.fire.sage.teach": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_sage_teach_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.sage.teach"
+  },
+  "npc.fire.soldier.attack": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_soldier_attack_1"
+      },
+      {
+        "name": "avatarbending:npc/fire_soldier_attack_2"
+      },
+      {
+        "name": "avatarbending:npc/fire_soldier_attack_3"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.soldier.attack"
+  },
+  "npc.fire.soldier.flee": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_soldier_flee_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.soldier.flee"
+  },
+  "npc.fire.soldier.greet": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_soldier_greet_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.soldier.greet"
+  },
+  "npc.fire.soldier.hurt": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_soldier_hurt_1"
+      },
+      {
+        "name": "avatarbending:npc/fire_soldier_hurt_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.soldier.hurt"
+  },
+  "npc.fire.soldier.spot": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_soldier_spot_1"
+      },
+      {
+        "name": "avatarbending:npc/fire_soldier_spot_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.soldier.spot"
+  },
+  "npc.fire.soldier.victory": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/fire_soldier_victory_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.fire.soldier.victory"
+  },
+  "npc.water.master.refuse": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/water_master_refuse_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.water.master.refuse"
+  },
+  "npc.water.master.teach": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/water_master_teach_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.water.master.teach"
+  },
+  "npc.water.warrior.attack": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/water_warrior_attack_1"
+      },
+      {
+        "name": "avatarbending:npc/water_warrior_attack_2"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.water.warrior.attack"
+  },
+  "npc.water.warrior.greet": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/water_warrior_greet_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.water.warrior.greet"
+  },
+  "npc.water.warrior.hurt": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/water_warrior_hurt_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.water.warrior.hurt"
+  },
+  "npc.water.warrior.spot": {
+    "sounds": [
+      {
+        "name": "avatarbending:npc/water_warrior_spot_1"
+      }
+    ],
+    "subtitle": "subtitles.avatarbending.npc.water.warrior.spot"
   }
 }

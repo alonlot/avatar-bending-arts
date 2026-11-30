@@ -43,6 +43,8 @@ public final class AvatarState {
         s.avatar().setStateTicks(AvatarRules.AVATAR_STATE_TICKS);
         s.chi().setAbsolute(s.chi().getMax());
         player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.5f, 0.6f);
+        var shout = com.avatarbending.npc.NpcBarks.avatarStateShout();
+        if (shout != null) player.level().playSound(null, player.blockPosition(), shout, SoundSource.PLAYERS, 1.4f, 0.85f);
         player.level().playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.6f, 0.5f);
         if (player.serverLevel() != null) {
             player.serverLevel().sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1, player.getZ(),
