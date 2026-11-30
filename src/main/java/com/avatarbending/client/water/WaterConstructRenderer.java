@@ -120,7 +120,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                         WaterMeshes.rotated(WaterMeshes.crystal(seed + 1, 5, 0.9f, 0.3f, 0.3f, 0.3f), 0.8, 0.3, 0.2f),
                         WaterMeshes.rotated(WaterMeshes.crystal(seed + 2, 5, 0.9f, 0.3f, 0.3f, 0.3f), -0.9, -0.2, 0.2f)));
                 default -> WaterMeshes.merge(java.util.List.of( // a jagged slug / frozen bullet
-                        WaterMeshes.crystal(seed, 6, 1.5f, 1.2f, 0.55f, 0.5f),
+                        WaterMeshes.crystal(seed, 6, 1.5f, 1.2f, 0.7f, 0.62f),
                         WaterMeshes.rotated(WaterMeshes.crystal(seed + 1, 4, 0.7f, 0.2f, 0.18f, 0.18f), 2.4, 0.5, 0.25f),
                         WaterMeshes.rotated(WaterMeshes.crystal(seed + 2, 4, 0.6f, 0.2f, 0.16f, 0.16f), -2.5, -0.4, 0.25f)));
             };

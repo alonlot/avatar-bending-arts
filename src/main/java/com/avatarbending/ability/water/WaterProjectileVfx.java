@@ -43,7 +43,7 @@ public final class WaterProjectileVfx {
                             .count(n(1 + s)).speed(0.01f).scale(0.7f + 0.3f * s).lifetime(14).turbulence(0.05f))
                     // A thin, short cold streak (the body is the mesh, not this ribbon).
                     .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.05f + 0.05f * s), 6,
-                            VfxRamp.ICE, 0.8f))
+                            VfxRamp.ICE, 0.35f))
                     .build();
         }
         if (phase == WaterPhase.VAPOR) {
@@ -67,7 +67,7 @@ public final class WaterProjectileVfx {
                         .count(n(1 + s)).speed(0.06f).scale(0.35f).lifetime(16))
                 // A thin, short spray streak (the body is the mesh, not this ribbon).
                 .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.06f + 0.07f * s), 6,
-                        VfxRamp.WATER, 0.6f))
+                        VfxRamp.WATER, 0.3f))
                 .build();
     }
 

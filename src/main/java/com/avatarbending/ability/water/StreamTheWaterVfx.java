@@ -68,13 +68,13 @@ public final class StreamTheWaterVfx {
         return VfxSpec.builder()
                 // Droplets beading and shedding on the skin.
                 .emitter(drop(VfxSpec.Emitter.sphere(center, r * 1.08f), ramp)
-                        .count(n(2 + s)).speed(0.012f).scale(0.3f + 0.12f * s).lifetime(8).turbulence(0.06f))
+                        .count(n(2 + s)).speed(0.015f).scale(0.45f + 0.15f * s).lifetime(10).turbulence(0.06f))
                 // A few flung off round the swirl (the band's plane precesses).
                 .emitter(drop(VfxSpec.Emitter.ring(center, normal, r * 1.15f), ramp)
-                        .count(1).speed(0.035f).scale(0.3f).lifetime(10))
+                        .count(1).speed(0.04f).scale(0.45f).lifetime(12))
                 // Drips off the bottom.
                 .emitter(drop(VfxSpec.Emitter.cone(center.add(0, -r, 0), new Vec3(0, -1, 0), 25f), ramp)
-                        .count(1).speed(0.05f).scale(0.3f).lifetime(16))
+                        .count(1).speed(0.05f).scale(0.45f).lifetime(18))
                 .build();
     }
 

@@ -42,8 +42,8 @@ final class WaterBodyRenderer {
     private static final Vec3 LIGHT = new Vec3(0.35, 1.0, 0.3).normalize();
 
     /** Vanilla's biome-independent water blue (0x3F76E4), a touch brighter so the body reads at a glance. */
-    static final float[] WATER_RGB = {0.13f, 0.40f, 0.96f};
-    static final float[] ICE_RGB = {0.82f, 0.93f, 1.0f};
+    static final float[] WATER_RGB = {0.17f, 0.47f, 1.0f};
+    static final float[] ICE_RGB = {0.66f, 0.86f, 1.0f};
 
     /**
      * The shape of a liquid body in its heading frame (along, side, up), unit sphere scaled by
@@ -88,7 +88,9 @@ final class WaterBodyRenderer {
         TextureAtlasSprite water = sprite(WATER_STILL);
         float flowU = time * 0.012f, flowV = time * 0.02f;
 
-        VertexConsumer body = buffers.getBuffer(RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS));
+        // Not culled: the far wall of the globe is drawn too (sorted back to front), so the body
+        // has depth - denser through the middle, clear at the rim - instead of reading as a bubble.
+        VertexConsumer body = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
         int[] tri = mesh.tri();
         float[] uv = new float[6];
         for (int t = 0; t < tri.length; t += 3) {
@@ -112,7 +114,7 @@ final class WaterBodyRenderer {
         }
 
         // The glossy shell: additive fresnel rim + specular glint, a hair outside the body.
-        rimShell(buffers, m, nm, pos, normals, tri, centre, 1.025f, cam, 0.4f, 0.9f, 28f, false);
+        rimShell(buffers, m, nm, pos, normals, tri, centre, 1.025f, cam, 0.45f, 0.75f, 10f, false);
     }
 
     // ------------------------------------------------------------------ ice and snow
