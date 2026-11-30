@@ -41,6 +41,12 @@ owner's bar (AM-20..25).
 - Ruling: WW-6 the renderer finds Chromium through `CHROME_PATH`, the Windows path or
   `/opt/pw-browsers/chromium` (commit 3eb68e1, `render_textured.py`) - cost if wrong: none.
 
+- Ruling: WW-7 (coordinator ruling N-5) lane-npc-avatar registers every `scroll_<family>` item
+  (`registry/ElementScrolls`); this lane registers only `hama_scroll` and deletes its 12 water
+  scroll models/textures (add/add). Loot names the NPC lane's ids and leaves them out until they
+  exist (WW-4). `scroll_bloodbending` never appears in water loot (C-3); the coordinator was asked
+  to drop it or route it through P-7 - cost if wrong: a second, consequence-free bloodbending source.
+
 ## NPC spawn points (for lane-npc-avatar)
 Written by each settlement script to `docs/superpowers/sdd/water-world/npc_points.json`
 (template-local x, y, z, role, facing; AM-26). Filled in as the structures land.
