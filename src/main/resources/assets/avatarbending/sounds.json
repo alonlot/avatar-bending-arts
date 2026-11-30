@@ -1966,6 +1966,65 @@
       }
     ]
   },
+  "air.world_air_door_open": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_air_door_open"
+      }
+    ]
+  },
+  "air.world_airball_goal": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_airball_goal"
+      }
+    ]
+  },
+  "air.world_anointing_chimes": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_anointing_chimes"
+      }
+    ]
+  },
+  "air.world_chimes_ring": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_chimes_ring"
+      }
+    ]
+  },
+  "air.world_gate_panels_spin_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_gate_panels_spin_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.world_gates_awakening": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_gates_awakening"
+      }
+    ]
+  },
+  "air.world_wind_hallway_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_wind_hallway_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.world_zephyr_yard_hum": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_zephyr_yard_hum",
+        "stream": true
+      }
+    ]
+  },
   "air.spiritual_projection_loop": {
     "sounds": [
       {
