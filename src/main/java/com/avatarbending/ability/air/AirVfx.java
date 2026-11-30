@@ -135,6 +135,21 @@ public final class AirVfx {
         return puffLook(VfxSpec.builder(), at, dir, power).build();
     }
 
+    /**
+     * An Air Blast release (punch or kick), one-shot, cast-moment: the packet's breath leaving the
+     * fist or foot along {@code dir}, a tight twist of compressed air round it, and grit kicked up
+     * round the planted feet. The thundering gust ({@code heavy}) adds a short cone of wind - the
+     * whole front of the bender's body moves air.
+     */
+    public static VfxSpec blastRelease(Vec3 limb, Vec3 dir, Vec3 feet, float power, boolean heavy) {
+        float p = clamp(power);
+        VfxSpec.Builder b = puffLook(VfxSpec.builder(), limb, dir, Math.max(p, heavy ? 0.7f : 0.3f));
+        swirlRing(b, limb, heavy ? 0.45f : 0.25f, heavy ? 6 : 3, 8);
+        dustSwirl(b, feet, heavy ? 1.6f : 0.9f, heavy ? 14 : 6);
+        if (heavy) gustCone(b, limb, dir, 4f + 2f * p, 16f, p);
+        return b.build();
+    }
+
     /** A misfire (R-SPIRIT): a small dying puff. One-shot. */
     public static VfxSpec fizzle(Vec3 at) {
         return VfxSpec.builder()
@@ -260,6 +275,17 @@ public final class AirVfx {
                 .emitter(VfxSpec.Emitter.sphere(head, 0.5f).sprite(WISP).ramp(VfxRamp.AIR).count(10).speed(-0.02f)
                         .scale(0.5f).lifetime(16));
         return swirlRing(b, head, 0.45f, 6, 16).build();
+    }
+
+    /**
+     * The sustained push, ANCHORED to the bender and re-aimed with update(): the {@link #stream} of
+     * streaks and wisps from both palms, and grit dragged round the feet as the bender walks
+     * sideways round the target.
+     */
+    public static VfxSpec push(Vec3 dir, float range, float halfAngle) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (VfxSpec.Emitter e : stream(dir, range, halfAngle).emitters()) b.emitter(e);
+        return dustSwirl(b, new Vec3(0, 0.1, 0), 1.2f, 1).build();
     }
 
     /** Renews a long sustained effect before the client's 10-second idle expiry (VfxHandle contract). */

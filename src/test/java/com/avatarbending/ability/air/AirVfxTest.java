@@ -21,12 +21,15 @@ class AirVfxTest {
         return List.of(
                 AirVfx.puff(Vec3.ZERO, new Vec3(0, 0, 1), 1f), AirVfx.fizzle(Vec3.ZERO), AirVfx.impact(Vec3.ZERO, 1f),
                 AirVfx.gust(Vec3.ZERO, new Vec3(1, 0, 0), 8f, 30f, 1f), AirVfx.ring(Vec3.ZERO, 4f, 1f),
-                AirVfx.crescent(Vec3.ZERO, new Vec3(0, 0, 1), 1.5f, 1f), AirVfx.headSphere(new Vec3(0, 1.6, 0)));
+                AirVfx.crescent(Vec3.ZERO, new Vec3(0, 0, 1), 1.5f, 1f), AirVfx.headSphere(new Vec3(0, 1.6, 0)),
+                AirVfx.blastRelease(new Vec3(0, 1.3, 0.5), new Vec3(0, 0, 1), Vec3.ZERO, 0f, false),
+                AirVfx.blastRelease(new Vec3(0, 1.3, 0.5), new Vec3(0, 0, 1), Vec3.ZERO, 1f, true));
     }
 
     private static List<VfxSpec> sustained() {
         List<VfxSpec> out = new ArrayList<>(List.of(AirVfx.column(1.5f, 6f, 1f), AirVfx.shell(1.5f, 1f),
-                AirVfx.stream(new Vec3(0, 0, 1), 8f, 20f), AirVfx.funnel(new Vec3(1, 0, 0), 5f)));
+                AirVfx.stream(new Vec3(0, 0, 1), 8f, 20f), AirVfx.funnel(new Vec3(1, 0, 0), 5f),
+                AirVfx.push(new Vec3(0, 0, 1), 7f, 20f)));
         for (AirProjectileConstruct.Shape s : AirProjectileConstruct.Shape.values()) {
             out.add(AirVfx.flight(s, 1f, 2f, new Vec3(0, 0, 1)));
             out.add(AirVfx.flight(s, 0f, 0.2f, new Vec3(1, 0.5, 0)));
@@ -135,5 +138,23 @@ class AirVfxTest {
         assertTrue(mid[3] < 0.5f, "low alpha: moving air, not light");
         assertSame(VfxRamp.AIR, VfxRamp.byWireId(10), "wire id 10 (R4B-RAMP)");
         for (VfxRamp r : AIR_RAMPS) assertTrue(r.wireId() >= 8 && r.wireId() <= 15, "air ids 8-15 (drift E23)");
+    }
+
+    @Test
+    void anAirBlastReleaseKicksDustAtTheFeetAndTheGustAddsAWindCone() {
+        Vec3 fist = new Vec3(0.3, 1.3, 0.5);
+        Vec3 feet = new Vec3(0, 0.1, 0);
+        VfxSpec tap = AirVfx.blastRelease(fist, new Vec3(0, 0, 1), feet, 0f, false);
+        VfxSpec gust = AirVfx.blastRelease(fist, new Vec3(0, 0, 1), feet, 1f, true);
+        for (VfxSpec spec : List.of(tap, gust)) {
+            assertTrue(spec.emitters().stream().anyMatch(e -> AirVfx.DUST.equals(e.sprite()) && e.origin().y() < 0.5),
+                    "grit kicked up round the planted feet");
+            assertTrue(spec.emitters().stream().anyMatch(e -> AirVfx.SWIRL.equals(e.sprite()) && e.origin().distanceTo(fist) < 1e-6),
+                    "a twist of compressed air at the fist");
+            assertTrue(spec.emitters().stream().anyMatch(e -> AirVfx.STREAK.equals(e.sprite())), "streaks off the fist");
+        }
+        assertTrue(tap.ribbons().isEmpty(), "a tap is a packet, not a wall of wind");
+        assertFalse(gust.ribbons().isEmpty(), "the thundering gust moves a cone of air (bowed ribbons)");
+        assertTrue(gust.emitters().size() > tap.emitters().size());
     }
 }
