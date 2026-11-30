@@ -86,6 +86,7 @@ Coordinator/integrator: session_01RfGAouYW6XPdgB7P1aKzJR (merges READY branches 
 | Water abilities S3 | `lane-water-s3` | session_01RfGAovThPnKFNSWcmjJgMN | 2D Task 15 (healing, plantbending), Task 16 (bloodbending) |
 | Earth abilities A | `lane-earth-a` | session_01RfGAosTkYgHNCHpG1viZWx | 3B T6 column, T7 wall, T9 stomp, T12 wave |
 | Earth abilities B | `lane-earth-b` | session_01RfGAowZwiFfPx9FxypT8ds | 3B T8 gauntlet, T10 shackles, T11 mire, T15 sand spout |
+| Water abilities S2 | `lane-water-s2` | session_01RfGAoucCM4Eq7m5ibiUqma | 2D Task 10 (claws, breath), 11 (cloak, spear), 12 (prison, sled) |
 | Creatures | `lane-creatures` | session_01RfGAosw9p8N1fSM2bKUib8 | flying bison, winged lemur, badgermole, nation mounts, ambient fauna |
 
 Merged into dev so far (each verified on the merge with test + runGameTestServer): lane-earth M1-M4,
@@ -102,3 +103,11 @@ load (the container also runs client recordings) or on shared world state.
 - WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon - lane-water (fix f72a59e ships with Task 8)
 - EarthWorldEditGameTests.earthEditNeverDropsItems ("found 1"), earth journal-cap test - lane-earth
 - FireBreathingGameTests.theWallLightsALineOfFire... - lane-fire fixed (keyed to breath age), watch
+
+## Merge log 2026-11-30 19:40-20:08 (each verified on the merge result)
+- 19:55 lane-water-gear, lane-air (4A complete), lane-npc-avatar, lane-fire: unit green after two
+  integration fixes (water subtitles regrouped; ChargeUsageTest scoped FIRE+EARTH); GameTests one
+  rotating flake per run (see Known flaky).
+- 20:08 lane-earth-world (Plan 3C + badgermole cavern), lane-water-world (2C M1+M2), lane-npc-avatar
+  (footwork, radiant Avatar State, earth NPCs), lane-creatures (flying bison): unit green,
+  GameTests 799/799.

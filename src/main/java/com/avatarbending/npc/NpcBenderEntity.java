@@ -204,6 +204,15 @@ public class NpcBenderEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // A firebender bends loose flames off its body: burning from fire blocks and from being on fire
+        // does not hurt a Fire Nation bender. Bending damage (the mod's own damage types) still does,
+        // so player firebenders remain effective against them.
+        if (nation == NpcNation.FIRE_NATION && getRole().bends()
+                && (source.is(net.minecraft.world.damagesource.DamageTypes.IN_FIRE)
+                || source.is(net.minecraft.world.damagesource.DamageTypes.ON_FIRE))) {
+            clearFire();
+            return false;
+        }
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide && isAlive()) {
             staggerTicks = 8;

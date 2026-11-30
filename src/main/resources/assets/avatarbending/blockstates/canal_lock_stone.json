@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "avatarbending:block/canal_lock_stone"
+    },
+    "facing=east": {
+      "model": "avatarbending:block/canal_lock_stone",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "avatarbending:block/canal_lock_stone",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "avatarbending:block/canal_lock_stone",
+      "y": 270
+    }
+  }
+}
