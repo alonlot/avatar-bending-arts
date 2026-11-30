@@ -63,9 +63,10 @@ mod blocks render as missing.
 | 4 awakening stone | DONE |
 | 5 scrolls + loot tables | DONE |
 | 6 walled town | DONE 2 rounds, committed (112x48x112, evidence `walled_town_*.jpg`) |
-| 7 Omashu | builder agent rebuilding |
-| 8 Earth Rumble | builder agent rebuilding |
-| worldgen JSON + biome tags | after the templates settle (sizes change) |
+| 7 Omashu | DONE round 1, committed (122x111x124); polish round open |
+| 8 Earth Rumble | DONE 2 rounds, committed (100x75x100, start_height -55) |
+| worldgen JSON + biome tags | DONE for all four; structure-load GameTests for all four |
+| badgermole cavern (W-11) | DONE 2 rounds (63x45x35 + 3 maze layouts, start_height -30) |
 
 ## Verification (2026-11-30)
 
@@ -114,3 +115,32 @@ GameTests, READY TO MERGE.
   hidden by its gate and platform roofs from low angles (clear from above); wall buttresses are
   subtle in flat light. Gate x53..57 y1..7 z6..7 (70 blocks); awakening stone (44,1,46);
   chests (34,1,96) (70,2,44) (78,2,38) (31,4,48) (43,6,62); postern door (105,1,64).
+
+- Earth Rumble (round 2): reads as the show's arena: a huge earthen dome, the 25x25 ring a stage
+  seen from every seat, the host's booth with the emblem, chandeliers of froglight crystals.
+  Round 1 seating was a uniform grey field; round 2 has dark radial aisles, warm mud-brick rows and
+  dark-oak best seats. Still weak: the ring-side parapet is grey on grey; banners render as squares
+  in the viewer (unjudged); light levels unchecked in game. Chests (45,22,9) (55,22,9) (57,7,82)
+  (42,57,5); passage x47..53 y7..13 to z 99; shaft x/z 5..15; plaza y 55.
+- Omashu (round 1): from the bridge it reads as the show's city: green upturned-eave roofs piled
+  up a rock spire behind a sheer wall, the 9x9 emblem over gate 1, the palace pagoda as the crown.
+  Throne room is plain all-rock (as the spec says) and the arena is all earth with balconies.
+  Still weak: 8-high retaining walls show as grey bands from east/west; the west flank is mostly
+  chute; the south side is bare crag; no ponds (no turtle-duck markers yet). Gates
+  (60,25,27)-(64,33,28), (60,33,45)-(64,41,46), (60,57,77)-(64,65,78); palace doors
+  (57,57,83)-(58,59,84), (66,57,83)-(67,59,84); 10 chute pads (table in the Omashu report,
+  `generate_omashu.py` prints them); minecarts on S4 and S0; chests (70,57,89) (70,50,93)
+  (41,25,32) (46,41,53). Ruling W-13: 10 pads (a pad mid-leg) instead of the plan's 4-6, so each
+  lift is 8 cells / 4 rise, inside what `LAUNCH_SPEED` was tested for - cost if wrong: none.
+- Badgermole cavern (round 2): lightless maze of raw strata rock in three perfect-maze layouts
+  (seeds 11/23/37), an earthen den 15x15 at floor level that flares into a 17-high vault with
+  ledges and dripstone, a carved mural gallery (Oma and Shu, the badgermole lesson), a spiral shaft
+  to a weathered shrine with the emblem. Round 1 den was a low 7-high room; fixed. Still weak:
+  patchy grey/brown vault skin, dense crown dripstone, crude 3x7 mural glyphs.
+  Geometry for the future trial controller (ruling W-14, replaces Plan 3D's constants where they
+  differ): piece 63x45x35; controller (17,1,17) (chiseled stone bricks placeholder); pads
+  (22,1,17) (21,1,21) (17,1,22) (13,1,21) (12,1,17) (13,1,13) (17,1,12) (21,1,13); maze template
+  origin (1,2,1) (= controller + (-16,1,-16)); CHAMBER_HALF 7 at dy 1..6, CHAMBER_TOP 17 with a
+  flared vault above dy 6 (radius test, see `FLARE` in the script); dark threshold x 34 z 14..16;
+  mural gallery x 35..49; shaft x 50..54 z 13..17; surface y 29 (start_height -30); badgermole
+  markers (14,2,20) (20,2,14). Layout swapping (P-8) needs a controller block: not built here.

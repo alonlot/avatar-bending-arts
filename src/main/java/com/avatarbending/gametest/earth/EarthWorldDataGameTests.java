@@ -85,6 +85,13 @@ public class EarthWorldDataGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", batch = "earth_world_data")
+    public static void badgermoleCavernLoads(GameTestHelper helper) {
+        assertStructureLoads(helper, "earth_badgermole_cavern", "earth/badgermole_cavern",
+                "earth/badgermole_maze_a", "earth/badgermole_maze_b", "earth/badgermole_maze_c");
+        helper.succeed();
+    }
+
     /** Templates present and non-empty within the verified limits; structure, set and pool
      *  registered; biome tag non-empty. {@code name} is the shared worldgen id (earth_walled_town...). */
     static void assertStructureLoads(GameTestHelper helper, String name, String... templates) {
