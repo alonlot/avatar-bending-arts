@@ -61,6 +61,8 @@ public final class NpcDecision {
                 if (s.distance() <= row.maxRange()) score += 0.2;
             }
             case HEAL -> score += s.healthFraction() < 0.5f ? 1.0 : -1.0;
+            // Movement: only worth it to close a long gap or to break away when badly hurt.
+            case MOVEMENT -> score += s.distance() > 12 ? 0.3 : s.healthFraction() < 0.3f ? 0.1 : -1.2;
             default -> { }
         }
         score += 0.15 * o.tier().ordinal();

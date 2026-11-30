@@ -267,7 +267,8 @@ public class FireLoopGameTests {
     }
 
     // FireCues.playAttached plays the undelayed layers at once and the delayed ones later, all attached, and skips
-    // a delayed layer whose entity has been removed meanwhile. "awakening" has one layer now and two at +4 / +8.
+    // a delayed layer whose entity has been removed meanwhile. "eternal_flame.feed" has two layers now and one at
+    // +3 ("awakening", the old fixture, became a single generated cue in lane-fire).
     // Red if delayed layers are dropped or played positionally (attached count short), or played at a dead entity.
     @GameTest(template = "empty", batch = "fireloopsattached", timeoutTicks = 60)
     public static void aDelayedLayerIsAttachedTooUnlessItsEntityIsGoneByThen(GameTestHelper helper) {
@@ -276,15 +277,15 @@ public class FireLoopGameTests {
         Entity doomed = helper.spawn(EntityType.MARKER, new BlockPos(4, 1, 2));
         AtomicInteger aliveCount = watchEntitySounds(alive);
         AtomicInteger doomedCount = watchEntitySounds(doomed);
-        FireCues.playAttached(level, alive, "awakening");
-        FireCues.playAttached(level, doomed, "awakening");
-        helper.assertTrue(aliveCount.get() == 1 && doomedCount.get() == 1,
+        FireCues.playAttached(level, alive, "eternal_flame.feed");
+        FireCues.playAttached(level, doomed, "eternal_flame.feed");
+        helper.assertTrue(aliveCount.get() == 2 && doomedCount.get() == 2,
                 "only the undelayed layer sounds at once, got " + aliveCount.get() + " / " + doomedCount.get());
         doomed.discard();
         helper.runAfterDelay(14, () -> {
-            helper.assertTrue(aliveCount.get() == 3, "the two delayed layers must reach the live entity: expected 3, got " + aliveCount.get());
-            helper.assertTrue(doomedCount.get() == 1,
-                    "a delayed layer must not be played at an entity that is gone: expected 1, got " + doomedCount.get());
+            helper.assertTrue(aliveCount.get() == 3, "the delayed layer must reach the live entity: expected 3, got " + aliveCount.get());
+            helper.assertTrue(doomedCount.get() == 2,
+                    "a delayed layer must not be played at an entity that is gone: expected 2, got " + doomedCount.get());
             ATTACHED_PLAYS.remove(alive.getId());
             ATTACHED_PLAYS.remove(doomed.getId());
             helper.succeed();

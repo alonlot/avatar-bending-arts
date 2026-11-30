@@ -1,0 +1,10 @@
+{
+  "structures": [ { "structure": "avatarbending:earth_rumble", "weight": 1 } ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 64,
+    "separation": 24,
+    "salt": 741230303,
+    "exclusion_zone": { "other_set": "minecraft:villages", "chunk_count": 5 }
+  }
+}
