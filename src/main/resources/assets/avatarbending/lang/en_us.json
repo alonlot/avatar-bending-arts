@@ -240,5 +240,17 @@
   "death.attack.avatarbending.water_bending": "%1$s was struck down by %2$s's waterbending",
   "death.attack.avatarbending.water_bending.player": "%1$s was struck down by waterbending while fighting %2$s",
   "death.attack.avatarbending.water_bending.item": "%1$s was struck down by %2$s's waterbending using %3$s",
-  "entity.avatarbending.water_mass": "Water Mass"
+  "entity.avatarbending.water_mass": "Water Mass",
+  "item.avatarbending.si_wong_sandbender_helmet": "Si Wong Sandbender Head Wrap",
+  "item.avatarbending.si_wong_sandbender_chestplate": "Si Wong Sandbender Robe",
+  "item.avatarbending.si_wong_sandbender_leggings": "Si Wong Sandbender Trousers",
+  "item.avatarbending.si_wong_sandbender_boots": "Si Wong Sandbender Foot Wraps",
+  "item.avatarbending.war_hammer": "War Hammer",
+  "item.avatarbending.earth_kingdom_coin": "Earth Kingdom Coin",
+  "item.avatarbending.metal_cable_spool": "Spool of Metal Cable",
+  "item.avatarbending.meteorite_ingot": "Meteorite Ingot",
+  "tooltip.avatarbending.earth_kingdom_coin": "Copper coin with a square hole. Currency, and a metalbender's first lesson.",
+  "tooltip.avatarbending.metal_cable_spool": "Held by a metalbender: grapple to a block and skate along the line.",
+  "tooltip.avatarbending.meteorite_ingot": "Space metal. Easy to bend: a metalbender reforms it into a lockpick for iron doors.",
+  "message.avatarbending.lockpick_needs_metalbending": "Only a metalbender can reform the meteorite into a lockpick."
 }
