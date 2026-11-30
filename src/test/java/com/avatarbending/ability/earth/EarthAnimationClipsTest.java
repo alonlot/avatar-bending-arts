@@ -65,6 +65,8 @@ class EarthAnimationClipsTest {
                 put(clip, false);
             }
         });
+        // Earth Wave's ride and elevator poses: played by the client off the synced vehicle.
+        for (String pose : EarthWave.POSE_CLIPS) put(pose, true);
     }
 
     private static void put(String id, boolean loop) {
@@ -120,6 +122,9 @@ class EarthAnimationClipsTest {
                 "rock_gloves_ceiling_hang", "rock_gloves_wall_walk", "rock_gloves_ceiling_walk")), CLIPS.keySet().toString());
         assertTrue(CLIPS.keySet().containsAll(List.of("rock_column_windup", "rock_column_charge_loop",
                 "rock_column_release", "rock_column_ground_shift", "rock_column_stream")), "" + CLIPS.keySet());
+        assertTrue(CLIPS.keySet().containsAll(List.of("earth_wave_windup", "earth_wave_charge_loop", "earth_wave_release",
+                "earth_wave_ride", "earth_wave_outward_surge", "earth_wave_earth_elevator", "earth_wave_elevator_ride",
+                "earth_wave_stair_fold")), "Earth Wave's eight clips are bound or posed: " + CLIPS.keySet());
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.entity.earth.EarthWaveConstruct;
 import com.avatarbending.entity.earth.LargeEarthCoinEntity;
 import com.avatarbending.entity.earth.BadgermoleEntity;
 import net.minecraft.world.entity.EntityType;
@@ -30,6 +31,13 @@ public final class EarthEntities {
     public static final RegistryObject<EntityType<BadgermoleEntity>> BADGERMOLE = ENTITIES.register("badgermole",
             () -> EntityType.Builder.<BadgermoleEntity>of(BadgermoleEntity::new, MobCategory.CREATURE)
                     .sized(3.2f, 2.4f).clientTrackingRange(10).build("avatarbending:badgermole"));
+
+    /** Plan 3B Task 12: the ridden earth wave, the outward surge and the earth elevator (EarthWaveConstruct). */
+    public static final RegistryObject<EntityType<EarthWaveConstruct>> EARTH_WAVE =
+            ENTITIES.register("earth_wave", () -> EntityType.Builder
+                    .<EarthWaveConstruct>of(EarthWaveConstruct::new, MobCategory.MISC)
+                    .sized(1.4f, 0.8f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":earth_wave"));
 
     private EarthEntities() {}
 

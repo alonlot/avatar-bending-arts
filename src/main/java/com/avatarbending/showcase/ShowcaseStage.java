@@ -313,6 +313,10 @@ public final class ShowcaseStage {
             for (int x = 0; x <= 3; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 5, y0, 6, Blocks.STONE_BRICKS);
             return placed;
         }
+        if (ShowcaseRoster.PROFILE_STAIRCASE_AHEAD.equals(take.profile())) {
+            staircaseAhead(level, y0);
+            return placed;
+        }
         if (ShowcaseRoster.PROFILE_WALL_AND_CEILING.equals(take.profile())) {
             for (int x = 0; x <= 2; x++) {
                 pillar(level, p, CASTER_X + x, CASTER_Z + 1, y0, 4, Blocks.STONE_BRICKS);
@@ -342,6 +346,25 @@ public final class ShowcaseStage {
                     set(level, p.set(x, y, z), ((x + z + y) % 3 == 0 ? Blocks.DIRT : Blocks.STONE).defaultBlockState());
                 }
             }
+        }
+    }
+
+    /**
+     * Earth Wave's stair folding (lane-earth-a): a three-wide stone-brick staircase climbing away
+     * from the caster - four steps from two blocks ahead, solid underneath, a landing at the top - so
+     * the caster's level look rests on it and the shift press folds the flight flat.
+     */
+    private static void staircaseAhead(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        BlockState stair = Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.SOUTH);
+        for (int x = CASTER_X - 1; x <= CASTER_X + 1; x++) {
+            for (int i = 0; i < 4; i++) {
+                int z = CASTER_Z + 2 + i;
+                for (int y = 1; y <= i; y++) set(level, p.set(x, y0 + y, z), Blocks.STONE_BRICKS.defaultBlockState());
+                set(level, p.set(x, y0 + i + 1, z), stair);
+            }
+            pillar(level, p, x, CASTER_Z + 6, y0, 4, Blocks.STONE_BRICKS);
         }
     }
 }
