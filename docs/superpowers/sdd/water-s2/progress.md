@@ -7,11 +7,16 @@ Branch `lane-water-s2` from origin/lane-water 1755b7c. Split S2 of the water abi
 ## Status
 - Task 10 (#5 Ice Claws, #10 Ice Breath): done. Task 11 (#6 Water Cloak, #7 Ice Spear): done.
   Task 12 (#8 Ice Prison, #9 Ice Sled): done. All 18 ids implemented with every variant.
-- Verified on the merged tree (origin/lane-water 9717bf0 + origin/dev aa692d8 merged in):
-  `./gradlew test` 1994 tests, 0 failures, 0 skipped (after the ChargeUsageTest fix below).
-  `runGameTestServer`: 964 tests, 963 passed; all S2 tests green; ONE failure that is not water: earth
-  `BadgermoleGameTests.calmWearsOff` ("pacification is timed"), failed in all three post-merge runs (never before the dev merge), uses
-  game time only, no water code involved - reported, not hidden. Final run: see the READY message.
+- Verified at the tip after merging origin/dev d160cee (S3, world, earth-world in) and origin/lane-water 9717bf0:
+  `./gradlew test` 2032 tests, 0 failures, 0 skipped. `runGameTestServer` 1025 tests, 1021 passed,
+  every S2 test green (two runs, the same 4 failures both times, none in S2 code or batches):
+  BadgermoleGameTests.calmWearsOff (lane-earth-gear, on the integration known list),
+  WaterWorldEditGameTests.placedIceMeltsBackInAHotBiome (lane-water, on the known list),
+  CanalLockGameTests.canalLockFallsBackWhenBentAgain (water-world, arrived with this dev merge),
+  FireStreamGameTests.theTrackingMissileDoesNotLockAnInvisibleCreature (fire, arrived with this dev merge).
+  Before the latest dev merge (dev aa692d8): 963/964, only calmWearsOff.
+- S3's master families keep the base usesCharge default (every variant), unlike ruling T8-4; so
+  WaterChargeUsageTest pins only the Task 8 and 10-12 families.
 - New GameTests: 31 (13 claws/breath, 10 cloak/spear, 8 prison/sled) in batches water_claws_breath, water_s2_dry, water_cloak_spear, water_prison_sled
   (each with an @AfterBatch restore). New JUnit: ConeMathTest 4, CondensationRulesTest 5,
   WaterCloakRulesTest 6, IceSpearRulesTest 3, IcePrisonRulesTest 3, IceSledRulesTest 3,
