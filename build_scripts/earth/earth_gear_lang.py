@@ -74,6 +74,8 @@ GEAR = {
     'tooltip.avatarbending.meteorite_bracelet.trembling': 'The bracelet trembles. A latent metalbender is near.',
     'tooltip.avatarbending.meteorite_bracelet.still': 'The space metal lies still.',
     'message.avatarbending.lockpick_needs_metalbending': 'Only a metalbender can reform the meteorite into a lockpick.',
+    'entity.avatarbending.badgermole': 'Badgermole',
+    'item.avatarbending.badgermole_spawn_egg': 'Badgermole Spawn Egg',
 }
 
 

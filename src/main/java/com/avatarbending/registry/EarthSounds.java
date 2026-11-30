@@ -40,6 +40,12 @@ public final class EarthSounds {
     public static final RegistryObject<SoundEvent> LOCKPICK = get("earth.item.lockpick");
     public static final RegistryObject<SoundEvent> BRACELET_TREMBLE = get("earth.item.bracelet_tremble");
     public static final RegistryObject<SoundEvent> JENNAMITE_CREEP = get("earth.item.jennamite_creep");
+    public static final RegistryObject<SoundEvent> BADGERMOLE_AMBIENT = get("earth.badgermole.ambient");
+    public static final RegistryObject<SoundEvent> BADGERMOLE_HURT = get("earth.badgermole.hurt");
+    public static final RegistryObject<SoundEvent> BADGERMOLE_DEATH = get("earth.badgermole.death");
+    public static final RegistryObject<SoundEvent> BADGERMOLE_SNIFF = get("earth.badgermole.sniff");
+    public static final RegistryObject<SoundEvent> BADGERMOLE_PACIFIED = get("earth.badgermole.pacified");
+    public static final RegistryObject<SoundEvent> BADGERMOLE_STAMP = get("earth.badgermole.stamp");
 
     private EarthSounds() {}
 
