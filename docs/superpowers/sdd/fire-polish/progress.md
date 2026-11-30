@@ -59,3 +59,15 @@ Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-eng
 ## Evidence
 - No recorder branch yet (checked origin at start). Box-model sheets from render_clips.py are the
   interim check; they re-implement the loader's rig math, they are not the game's renderer.
+
+### Lightning (recorded in game, 2026-11-30 19:14; evidence/fire/lightning_*.jpg)
+Before: the windup is one arm swinging up and forward, the release is a small side step, the head
+never moves. After pass 1: the circular sweep (out, overhead, crossing down) and the point with the
+rear arm flung back both read, but the stance barely showed from the recorder camera and the head
+motion was invisible. So pass 2 raised every amplitude: stance roll to +-24..32 plus leg pitch in the
+lunge, torso yaw 45-50, head offsets 15-28. Pass 2 judgement: the inhale (head tipping back with the
+arms overhead) and the lunge, with one long line from the rear hand to the pointing hand reached 3 ticks
+after release, read at a glance; the recoil is visible. Still weak: the hold's horse stance is hard to see
+from the rear 3/4 camera, and the redirect stance moves only the head and torso while the crossed guard is
+held, as the test requires (the recording ends before the 2.5 s recovery). Lesson sent to all
+sub-agents: values that look right in render_clips.py read as about half as strong in game.
