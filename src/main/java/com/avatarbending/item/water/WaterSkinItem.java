@@ -1,9 +1,7 @@
 package com.avatarbending.item.water;
 
 import com.avatarbending.ability.water.WaterPlanHooks;
-import com.avatarbending.core.water.WaterSoundCatalog;
 import com.avatarbending.registry.WaterItems;
-import com.avatarbending.sound.water.WaterSoundPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -89,7 +87,7 @@ public class WaterSkinItem extends Item {
             // Ruling B-8: a water source stays (like a bottle). A cauldron gives up one level, like a bottle.
             if (cauldron) LayeredCauldronBlock.lowerFillLevel(state, level, pos);
             fill(stack, MAX_CHARGES);
-            WaterSoundPlayer.play(player, WaterSoundCatalog.WATER_SKIN_FILL);
+            GearSounds.play(player, GearSounds.WATER_SKIN_FILL);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
