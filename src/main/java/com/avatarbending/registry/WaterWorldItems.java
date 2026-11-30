@@ -29,4 +29,10 @@ public final class WaterWorldItems {
             () -> new BlockItem(WaterWorldBlocks.TOTEM_POLE.get(), new Item.Properties()));
     public static final RegistryObject<Item> MOON_GATE_ARC_ITEM = ITEMS.register("moon_gate_arc",
             () -> new BlockItem(WaterWorldBlocks.MOON_GATE_ARC.get(), new Item.Properties()));
+
+    // ---- Plan C, Task 6: the canal lock ----
+    public static final RegistryObject<Item> CANAL_LOCK_STONE_ITEM = ITEMS.register("canal_lock_stone",
+            () -> new BlockItem(WaterWorldBlocks.CANAL_LOCK_STONE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CANAL_LOCK_GATE_ITEM = ITEMS.register("canal_lock_gate",
+            () -> new BlockItem(WaterWorldBlocks.CANAL_LOCK_GATE.get(), new Item.Properties()));
 }

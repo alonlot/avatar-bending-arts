@@ -1,5 +1,6 @@
 package com.avatarbending.registry;
 
+import com.avatarbending.block.water.CanalLockStoneBlock;
 import com.avatarbending.block.water.MoonGateArcBlock;
 import com.avatarbending.block.water.TotemPoleBlock;
 import com.avatarbending.block.water.WaterFacingBlock;
@@ -49,4 +50,10 @@ public final class WaterWorldBlocks {
     public static final RegistryObject<Block> MOON_GATE_ARC = BLOCKS.register("moon_gate_arc",
             () -> new MoonGateArcBlock(BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(1.5f)
                     .noOcclusion().sound(SoundType.STONE)));
+
+    // ---- Plan C, Task 6: the canal lock (ruling C-16; fixtures, C-9) ----
+    public static final RegistryObject<Block> CANAL_LOCK_STONE = BLOCKS.register("canal_lock_stone",
+            () -> new CanalLockStoneBlock(fixture(MapColor.ICE, SoundType.GLASS)));
+    public static final RegistryObject<Block> CANAL_LOCK_GATE = BLOCKS.register("canal_lock_gate",
+            () -> new Block(fixture(MapColor.ICE, SoundType.GLASS)));
 }

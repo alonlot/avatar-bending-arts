@@ -245,5 +245,10 @@
   "block.avatarbending.carved_ice_moon": "Carved Ice (Moon Spirit)",
   "block.avatarbending.carved_ice_ancestor": "Carved Ice (Elder)",
   "block.avatarbending.totem_pole": "Totem Pole of Animal Spirits",
-  "block.avatarbending.moon_gate_arc": "Moon Gate Arc"
+  "block.avatarbending.moon_gate_arc": "Moon Gate Arc",
+  "block.avatarbending.canal_lock_stone": "Canal Lock Stone",
+  "block.avatarbending.canal_lock_gate": "Canal Lock Gate",
+  "message.avatarbending.lock_needs_waterbender": "The lock stone does not move. Only waterbending opens the canals of Agna Qel'a.",
+  "message.avatarbending.lock_refuses_bloodbender": "The water in the lock lies still. The city's canals will not open for a bloodbender.",
+  "message.avatarbending.lock_protected": "Something protects this place; the lock will not answer you here."
 }
