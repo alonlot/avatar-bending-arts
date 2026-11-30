@@ -258,3 +258,11 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   projectiles/items), judged by GameTests only.
 - Merged origin/dev (VFX toolkit 49d0da98: primitive/vfx mesh builders, VfxSpec Mesh/Shake/Decal parts,
   ConstructVfxRenderer, textured ribbons, bloom, wind/dust/mist particles). Next: AirLook layer on the toolkit.
+- 4B Task 18 Aircupressure (ff97b07) + Task 22 Air Blades (a5631de) DONE: acu burst 3/5 bullets from the strike,
+  pressure-point lock after 3 hits, catch swallows rival bullets/packets (refund); blades ADEPT, cut air_cuttable 1..5
+  in a line, staff crescent 3-wide rows; chips via vanilla block particles. JUnit 1995/0 on the tip.
+- GameTests on a5631de: all air pass; 3 failures not air-owned: ElementScrollGameTests.everyElementScrollTeachesIts
+  FamilyAtItsTier (lane-npc-avatar files the six R-BRACKET-TIER scrolls MASTER; air_blades is ADEPT) -> ruling asked
+  from the coordinator (my proposal: scroll tier >= family tier for the bracket list; filing them ADEPT instead breaks
+  the chest-table test); FlyingBisonGameTests.aDrivenBisonTakesOff... and BadgermoleGameTests.calmWearsOff (creature /
+  earth lanes, failed twice in a row on this tree).
