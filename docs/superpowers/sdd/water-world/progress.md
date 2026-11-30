@@ -74,6 +74,14 @@ Written by each settlement script to `docs/superpowers/sdd/water-world/npc_point
 - M2 (Tasks 3-7) in progress: Tasks 3-5 on lane-water-world, Tasks 6-7 on worktree branch ww-mech2.
 - M3 (structures) in progress: city on ww-city, other settlements on ww-villages (worktrees).
 
+## Structure review log (controller reads every contact sheet)
+- ww-villages pass 1 (17d048d): prison accepted (black keep, red bands, beam-hung cages, Hama cell).
+  Swamp accepted (stilt huts among mangroves, routed boardwalks to the fire-pit platform; weak: leaf
+  roofs read as bushes). Banyan: grove under one canopy, but flat table-top crown, identical
+  straight pillars, chamber reads as a brown cave -> pass 2. Raided: tents read as stepped mounds,
+  grey igloos, stray-block noise -> pass 2. Rebuilt: reads as a European castle (merlons, square
+  towers) -> redo in Water Tribe language, pass 2.
+
 ## RESUME POINT
 Agents running: Tasks 3-5 (main tree), Tasks 6-7 (ww-mech2), city (ww-city), villages
 (ww-villages). NEXT: when M2 lands, merge ww-mech2 and origin/dev, run test + runGameTestServer,
