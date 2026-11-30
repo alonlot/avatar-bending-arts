@@ -102,7 +102,13 @@ Size is the `EntityType` hitbox (width x height, blocks). Health in half-hearts.
   shoulder, eat.
 - **Sounds.** chitter (ambient), happy trill (fed, fetch delivered), screech (hurt), death.
 
-### 3.3 Badgermole (earth)
+### 3.3 Badgermole (earth) - SUPERSEDED
+
+Coordinator ruling (dev merge log, 2026-11-30 20:47): the earth-gear lane's
+`EarthEntities.BADGERMOLE` is the one badgermole; this lane does not build one. The design below
+was built once (branch `creatures-badgermole`, commit 06ef3d7: tunnelling mount, surface paving,
+debris clearing, `BadgermoleLessonEvent`, claw pick, 6 sounds) and removed again; it is kept here
+and in git history as a source for the earth lanes.
 
 - **Look.** Earth spec: enormous, blind, brown fur, one white stripe between two black ones down the
   back, white mask-like patches on the face, huge digging claws, no visible eyes. 2.4 x 1.8.
