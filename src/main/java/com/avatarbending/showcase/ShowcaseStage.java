@@ -103,6 +103,7 @@ public final class ShowcaseStage {
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         if (take.element() == Element.EARTH) earthGround(level, y0);
+        if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
@@ -113,6 +114,8 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placed); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placed); // NPC/Avatar lane
+        WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
+        if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
         return placed;
     }
 
@@ -131,7 +134,8 @@ public final class ShowcaseStage {
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
         // A killed dummy drops nothing: loot on the floor is clutter, and it would read as activity.
         rules.getRule(GameRules.RULE_DOMOBLOOT).set(false, level.getServer());
-        level.setDayTime(6000L);
+        // VFX work: AVATARBENDING_SHOWCASE_NIGHT=1 stages at midnight (to judge glow and dynamic light).
+        level.setDayTime("1".equals(System.getenv("AVATARBENDING_SHOWCASE_NIGHT")) ? 18000L : 6000L);
         level.setWeatherParameters(1_000_000, 0, false, false);
     }
 
@@ -185,6 +189,21 @@ public final class ShowcaseStage {
         // camera and the caster.
         for (int x = 0; x <= 2; x++) {
             pillar(level, p, CASTER_X + x, CASTER_Z + 1, y0, 5, Blocks.STONE_BRICKS);
+        }
+    }
+
+    /**
+     * Water lane: every water ability manipulates a source, so water takes get a 3x4 pool of water
+     * source blocks sunk into the floor just ahead of the caster on its left (+X, the camera's
+     * background side, clear of the line of fire at x = 0), within draw range and in plain sight.
+     */
+    private static void waterPool(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X + 1; x <= CASTER_X + 3; x++) {
+            for (int z = CASTER_Z - 1; z <= CASTER_Z + 2; z++) {
+                set(level, p.set(x, y0, z), Blocks.WATER.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+            }
         }
     }
 
@@ -408,5 +427,24 @@ public final class ShowcaseStage {
             return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
         }
         return placed;
+    }
+
+    /**
+     * Rock Column staging (lane-earth-a): a raise conserves material and keeps the column joined to
+     * the ground, so a 3-block column needs 4 bendable blocks below the surface. The superflat
+     * world has only two dirt layers and bedrock under the 2-deep earth field; this refills the
+     * field's columns down to the world floor (stone, the bedrock layer included) every take, which
+     * also restores the hidden voids a previous raise left underground.
+     */
+    private static void earthDeep(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int bottom = level.getMinBuildHeight();
+        for (int x = CASTER_X - 6; x <= CASTER_X + 6; x++) {
+            for (int z = CASTER_Z - 3; z <= CASTER_Z + 13; z++) {
+                for (int y = Math.max(bottom, y0 - 5); y <= y0 - 2; y++) {
+                    set(level, p.set(x, y, z), ((x + z + y) % 3 == 0 ? Blocks.DIRT : Blocks.STONE).defaultBlockState());
+                }
+            }
+        }
     }
 }

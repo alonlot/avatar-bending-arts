@@ -27,7 +27,11 @@ class WaterPurityTest {
     private static final List<String> PURE = List.of(
             "WaterPhase", "LunarCalendar", "LunarEclipseSchedule", "LunarWatch", "WaterIds",
             "WaterSourceRules", "WaterChiConditions", "WaterPassives", "WaterProgression",
-            "HeldWaterTracker", "PhaseChangeRules", "MeltTimer", "WaterEditRules", "WaterProfile", "MeltQueue");
+            "HeldWaterTracker", "PhaseChangeRules", "MeltTimer", "WaterEditRules", "WaterProfile", "MeltQueue",
+            "WaterProjectileRules", "WaterStreamRules", "WaterBulletRules", "HeldMassOrbit", "ShieldMath",
+            "WaterWhipRules",
+            // Plan 2B (drift D-16)
+            "SkiffRules");
 
     private static final List<byte[]> FORBIDDEN = List.of(
             "net/minecraft".getBytes(StandardCharsets.UTF_8),

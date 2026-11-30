@@ -43,6 +43,11 @@ public final class VfxConfig {
             .comment("Leave marks (scorch, frost) on blocks that bending hits. They fade on their own.")
             .define("decals", true);
 
+    private static final ForgeConfigSpec.BooleanValue DYNAMIC_LIGHTS = BUILDER
+            .comment("Let fire and lightning effects light up their surroundings (client-side light blocks",
+                      "near the effect while it lasts; off at Low quality).")
+            .define("dynamicLights", true);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private VfxConfig() {}
@@ -84,6 +89,15 @@ public final class VfxConfig {
     public static boolean cameraShake() {
         try {
             return CAMERA_SHAKE.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    /** Whether effects place client-side dynamic lights. True when the config has not loaded yet. */
+    public static boolean dynamicLights() {
+        try {
+            return DYNAMIC_LIGHTS.get();
         } catch (IllegalStateException notLoadedYet) {
             return true;
         }

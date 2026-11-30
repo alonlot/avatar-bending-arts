@@ -59,6 +59,12 @@ class EarthAnimationClipsTest {
         // Rock Gloves' sustained hanging / wall-walking poses: played by the client off the synced
         // grip, not by a cast binding, so they are listed here explicitly.
         for (String pose : RockGloves.POSE_CLIPS) put(pose, true);
+        // Charged release clips (a hold's own release, e.g. Rock Column's rut stream).
+        Abilities.ANIMATIONS.forEachChargedRelease((id, clip) -> {
+            if (id.startsWith(NS) && Abilities.REGISTRY.get(id).map(x -> x.element() == Element.EARTH).orElse(false)) {
+                put(clip, false);
+            }
+        });
     }
 
     private static void put(String id, boolean loop) {
@@ -112,6 +118,8 @@ class EarthAnimationClipsTest {
         assertTrue(CLIPS.keySet().containsAll(List.of("rock_gloves_windup", "rock_gloves_release",
                 "rock_gloves_rock_shoes", "rock_gloves_magnetization", "rock_gloves_wall_hang",
                 "rock_gloves_ceiling_hang", "rock_gloves_wall_walk", "rock_gloves_ceiling_walk")), CLIPS.keySet().toString());
+        assertTrue(CLIPS.keySet().containsAll(List.of("rock_column_windup", "rock_column_charge_loop",
+                "rock_column_release", "rock_column_ground_shift", "rock_column_stream")), "" + CLIPS.keySet());
     }
 
     @Test
