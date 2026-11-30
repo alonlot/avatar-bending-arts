@@ -5,18 +5,22 @@ https://claude.ai/code/session_01RfGAosTkYgHNCHpG1viZWx. Coordinator session_01R
 Scope: Plan 3B Task 6 Rock Column, Task 7 Earth Wall, Task 9 Earthquake Stomp, Task 12 Earth Wave, each with
 every variant and transformation of the earth spec. Implementer brief: `brief.md` (this folder).
 
-## Resume point
-- DONE: Earth Wall (on dev), Rock Column, Earth Wave (merged + origin/dev; on this tree unit 2005/0, GameTests all
-  passed except `calmwearsoff`, the creatures lane's, failing on dev).
-- Controller review of Earth Wave (earth_wave_full / _caster): a long churning grit cloud builds round the feet during
-  the hold after a knee lift and stamp; on release a crest of the floor's own blocks rises and carries the caster in
-  a readable surfer's lunge, bumps a dummy and breaks on the back wall with debris and a crack decal. Weak: the crest
-  is low (one block), the ground behind is untouched (plan ruling EV-2). Open (implementer): surge berm raised only
-  2 of 3 columns in the arena; nothing physical grinds up during the hold; tap ride loses its anticipation;
-  chute-pad GameTest deferred (EA-1).
-- Running: Earthquake Stomp in `/home/user/wt-earth-a-rc` (branch `earth-a-es`, sonnet implementer).
-- Next: merge Stomp; then one sonnet polish round: Earth Wall stance + camera shake; surge berm third column; Rock
-  Column ground-shift dust; taps' lost anticipation.
+## Resume point (PAUSED by coordinator, 2026-11-30 ~22:40)
+- DONE: Earth Wall (on dev), Rock Column (on dev 07b46e5c), Earth Wave (merged here, 8f84ba9c; NOT yet on dev).
+- lane-earth-a head 2d441216 = Earth Wave + origin/dev 90b72f99 (Slab Shackles). Unit 2064/0. GameTests 1058/1059:
+  `SlabShacklesGameTests.slabShacklesEarthSinkingForcesTheTargetDown` fails 2 of 2 runs ("nothing drops": an item
+  entity in its arena by tick 40). It passes on dev, so a lane-earth-a change causes it. Told the coordinator not to
+  merge 8f84ba9c until fixed. A diagnosis agent was stopped by the pause before a result (only temporary logging, discarded).
+- In flight when paused: Earthquake Stomp (sonnet implementer, stopped). Work saved on origin branch `earth-a-es`:
+  c1a27f00 feat (stomp, fissure, earth bomb, war hammer) + b542d882 WIP (clip/VFX iteration, untested). Its
+  report, tests and recordings were not delivered: status of its GameTests and evidence unknown.
+- Worktrees: `/home/user/wt-earth-a-rc` on earth-a-es; `/home/user/wt-earth-a-ew` on earth-a-fix (= 2d441216, clean).
+- EXACT NEXT STEP on RESUME: (1) sonnet agent in wt-earth-a-ew: root-cause the shackles "nothing drops" failure
+  (log ItemEntity spawns in that test; suspect our event handlers, e.g. EarthWaveEvents, or our constructs), fix,
+  GameTests green, merge to lane-earth-a, report READY TO MERGE; (2) sonnet agent in wt-earth-a-rc: finish
+  Earthquake Stomp from b542d882 (merge lane-earth-a first; tests, recordings incl. hammer profile, evidence,
+  ledger), then controller review; (3) polish round: Earth Wall stance + camera shake; surge berm third column;
+  Rock Column ground-shift dust; taps' anticipation. Gate/chute-pad GameTests wait for EA-1.
 
 ## Shared work done by the controller
 - 6e7e5b7 `ShowcaseStage.earthGround`: earth takes stage a bendable patchwork field (dirt, coarse dirt, stone,
