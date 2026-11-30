@@ -32,7 +32,9 @@ class ChargeUsageTest {
                 "avatarbending:jet_propulsion",    // JetPropulsionMath.flightTicks    // FireWhipCurve: reach
                 "avatarbending:lightning",
                 "avatarbending:stream_the_water", // WaterStreamRules.blocksToDraw: a held draw takes up to 3 blocks
-                "avatarbending:water_bullet"),    // WaterBulletRules.shotFor: hold L is the blast        // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
+                "avatarbending:water_bullet",     // WaterBulletRules.shotFor: hold L is the blast
+                "avatarbending:water_shield",     // ShieldMath: the hold is the disc's compression
+                "avatarbending:water_whip"),      // WaterWhipRules.reach: hold L is the longer, heavier whip        // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
                 declared);
     }
 }

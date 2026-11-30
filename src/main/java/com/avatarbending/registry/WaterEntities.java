@@ -32,5 +32,15 @@ public final class WaterEntities {
                             com.avatarbending.entity.water.WaterProjectileConstruct::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f).clientTrackingRange(4).updateInterval(1).build("water_projectile"));
 
+    /**
+     * {@code avatarbending:water_ward}: water's defensive masses (#4 shield disc and water sphere,
+     * #12 rings). Tracked 4 chunks, updated every tick (the disc follows the crosshair).
+     */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.WaterWardConstruct>> WATER_WARD =
+            ENTITIES.register("water_ward", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.WaterWardConstruct>of(
+                            com.avatarbending.entity.water.WaterWardConstruct::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f).clientTrackingRange(4).updateInterval(1).build("water_ward"));
+
     private WaterEntities() {}
 }
