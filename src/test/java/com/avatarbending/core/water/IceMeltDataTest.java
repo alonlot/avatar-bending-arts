@@ -23,4 +23,25 @@ class IceMeltDataTest {
         assertTrue(water.revertToWater());
         assertFalse(loaded.queue().pollDue(9000L, 10).get(0).revertToWater());
     }
+
+    /** Fix batch minor: the placed ice kind survives a restart, so only that exact block melts. */
+    @Test
+    void thePlacedIceKindIsSaved() {
+        IceMeltData data = new IceMeltData();
+        data.queue().schedule(7L, 100L, false, true);
+        data.queue().schedule(8L, 100L, true);
+        IceMeltData loaded = IceMeltData.load(data.save(new CompoundTag()));
+        for (MeltQueue.Entry e : loaded.queue().pollDue(100L, 10)) {
+            assertEquals(e.pos() == 7L, e.packed(), "entry " + e.pos());
+        }
+    }
+
+    @Test
+    void clearForgetsEverything() {
+        IceMeltData data = new IceMeltData();
+        data.queue().schedule(7L, 100L, false);
+        data.clear();
+        assertEquals(0, data.queue().size());
+        assertTrue(data.queue().pollDue(1000L, 10).isEmpty());
+    }
 }

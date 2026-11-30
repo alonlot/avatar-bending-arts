@@ -72,7 +72,7 @@ public class WaterWorldEditGameTests {
         ServerLevel level = h.getLevel();
         BlockEditBudget budget = WaterWorldEdit.budget(8);
 
-        h.assertTrue(WaterWorldEdit.drawSource(level, actor, abs(h, 3, 1, 3), budget), "draw must take the source");
+        h.assertTrue(WaterWorldEdit.drawSource(level, actor, abs(h, 3, 1, 3), Direction.UP, budget), "draw must take the source");
         h.assertTrue(h.getBlockState(new BlockPos(3, 1, 3)).isAir(), "the drawn source must be gone");
 
         BlockPos water = abs(h, 4, 1, 3);
@@ -153,9 +153,9 @@ public class WaterWorldEditGameTests {
         h.setBlock(7, 1, 3, ((CropBlock) Blocks.WHEAT).getStateForAge(2));
         BlockEditBudget budget = WaterWorldEdit.budget(8);
 
-        h.assertTrue(WaterWorldEdit.wither(level, actor, abs(h, 3, 1, 3), budget), "wither must act on ripe wheat");
-        h.assertTrue(WaterWorldEdit.wither(level, actor, abs(h, 5, 1, 3), budget), "wither must act on grass");
-        h.assertTrue(WaterWorldEdit.grow(level, actor, abs(h, 7, 1, 3), budget), "grow must act on young wheat");
+        h.assertTrue(WaterWorldEdit.wither(level, actor, abs(h, 3, 1, 3), Direction.UP, budget), "wither must act on ripe wheat");
+        h.assertTrue(WaterWorldEdit.wither(level, actor, abs(h, 5, 1, 3), Direction.UP, budget), "wither must act on grass");
+        h.assertTrue(WaterWorldEdit.grow(level, actor, abs(h, 7, 1, 3), Direction.UP, budget), "grow must act on young wheat");
 
         h.assertTrue(((CropBlock) Blocks.WHEAT).getAge(h.getBlockState(new BlockPos(3, 1, 3))) == 0, "drained wheat is age 0");
         h.assertTrue(h.getBlockState(new BlockPos(5, 1, 3)).is(Blocks.DEAD_BUSH), "drained grass is a dead bush");

@@ -59,4 +59,36 @@ class WaterVfxCodecTest {
         assertEquals(VfxRamp.ICE, WaterVfx.ramp(WaterPhase.ICE));
         assertEquals(VfxRamp.VAPOR, WaterVfx.ramp(WaterPhase.VAPOR));
     }
+
+    /** Fix batch minor: every radius is clamped to the engine's 0..1024 and made finite first. */
+    @Test
+    void radiiAreClampedAndFiniteSoNoBuilderThrows() {
+        double[] bad = {Double.NaN, -5, 1e9, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY};
+        for (double r : bad) {
+            VfxSpec[] specs = {
+                    WaterVfx.burst(Vec3.ZERO, WaterPhase.LIQUID, 8, r),
+                    WaterVfx.ring(Vec3.ZERO, r, WaterPhase.ICE),
+                    WaterVfx.glow(Vec3.ZERO, r),
+                    WaterVfx.cone(Vec3.ZERO, new Vec3(0, 0, 1), r, 20, WaterPhase.VAPOR),
+            };
+            for (VfxSpec s : specs) {
+                for (VfxSpec.Emitter e : s.emitters()) {
+                    assertTrue(Float.isFinite(e.radius()) && e.radius() >= 0f && e.radius() <= 1024f,
+                            "radius " + r + " must clamp, got " + e.radius());
+                    assertTrue(Double.isFinite(e.axis().length()), "axis must be finite for range " + r);
+                }
+                assertEquals(s, roundTrip(s));
+            }
+        }
+    }
+
+    /** Fix batch minor: the splash box is bounded (a huge radius would scan millions of blocks). */
+    @Test
+    void splashRadiusIsAtLeastOneAndBounded() {
+        assertEquals(1, WaterWorldEdit.splashRadius(0));
+        assertEquals(1, WaterWorldEdit.splashRadius(-7));
+        assertEquals(2, WaterWorldEdit.splashRadius(2));
+        assertEquals(WaterWorldEdit.MAX_SPLASH_RADIUS, WaterWorldEdit.splashRadius(Integer.MAX_VALUE));
+        assertTrue(WaterWorldEdit.MAX_SPLASH_RADIUS <= 8);
+    }
 }

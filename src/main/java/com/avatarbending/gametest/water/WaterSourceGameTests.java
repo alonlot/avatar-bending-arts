@@ -9,9 +9,14 @@ import com.avatarbending.core.water.WaterChiSampler;
 import com.avatarbending.core.water.WaterSourceRules;
 import com.avatarbending.core.water.WaterSourceRules.SourceKind;
 import com.avatarbending.core.water.WaterSourceScanner;
+import com.avatarbending.gametest.AbilityGameTestSupport;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -223,10 +228,53 @@ public class WaterSourceGameTests {
         helper.succeed();
     }
 
-    // Not covered here, deliberately: the RAIN branch of scan() (WaterSourceScanner.precipitationAt
-    // needs ServerLevel#canSeeSky, a sky-light test, and the headless GameTest level reports sky
-    // light 0 even 40 ticks after the blocks above were cleared, so it can never see the sky) and
-    // the WATER_SKIN branch (the avatarbending:water_skin item does not exist until Plan B).
+    // Not covered here: the WATER_SKIN branch with the real item (the avatarbending:water_skin item
+    // does not exist until Plan B); WaterHardeningGameTests covers it through the skin seam.
+
+    /**
+     * The RAIN branch of scan(). The plot sits under natural terrain (ruling R-INT-5), so the
+     * player is stood above the real surface for open sky; the same player inside the plot, in the
+     * same rain, sees no rain. The column's biome is pinned to plains (it precipitates) and put back.
+     */
+    @GameTest(template = "empty", batch = WaterGameTestSupport.BATCH_RAIN)
+    public static void rainUnderOpenSkyIsASourceAndUnderRockIsNot(GameTestHelper helper) {
+        WaterGameTestSupport.rainyDay(helper);
+        ServerLevel level = helper.getLevel();
+        int relY = AbilityGameTestSupport.relYAboveSurface(helper, 8, 6, 3);
+        BlockPos sky = helper.absolutePos(new BlockPos(8, relY, 6));
+        String original = level.getBiome(sky).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
+        fillBiome(helper, sky, "minecraft:plains");
+        try {
+            ServerPlayer open = WaterTestPlayers.detached(helper);
+            open.moveTo(sky.getX() + 0.5, sky.getY(), sky.getZ() + 0.5, 0f, 0f);
+            helper.assertTrue(level.isRaining(), "setup: it must be raining");
+            helper.assertTrue(level.canSeeSky(sky.above()), "setup: the spot above the surface must see the sky");
+            helper.assertTrue(WaterSourceScanner.precipitationAt(level, sky.above()) == Biome.Precipitation.RAIN,
+                    "plains rain must read as RAIN, got " + WaterSourceScanner.precipitationAt(level, sky.above()));
+            WaterSourceRules.SourceReport report = WaterSourceScanner.scan(open, WaterSourceScanner.DEFAULT_RADIUS);
+            helper.assertTrue(report.has(SourceKind.RAIN), "rain under open sky is a source, got " + report.kinds());
+
+            WaterTestPlayers.buildFloor(helper, Blocks.STONE);
+            ServerPlayer underground = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 8, 1, 6);
+            helper.assertFalse(WaterSourceScanner.scan(underground, WaterSourceScanner.DEFAULT_RADIUS).has(SourceKind.RAIN),
+                    "rain does not reach a bender under rock");
+        } finally {
+            fillBiome(helper, sky, original);
+        }
+        helper.succeed();
+    }
+
+    /** One 4x4x4 biome cell around {@code center} (vanilla /fillbiome). */
+    private static void fillBiome(GameTestHelper helper, BlockPos center, String biomeId) {
+        MinecraftServer server = helper.getLevel().getServer();
+        BlockPos a = center.offset(-2, -2, -2);
+        BlockPos b = center.offset(2, 4, 2);
+        int ok = server.getCommands().performPrefixedCommand(
+                server.createCommandSourceStack().withSuppressedOutput().withPermission(4),
+                "fillbiome " + a.getX() + " " + a.getY() + " " + a.getZ() + " "
+                        + b.getX() + " " + b.getY() + " " + b.getZ() + " " + biomeId);
+        helper.assertTrue(ok > 0, "setup: /fillbiome " + biomeId + " must succeed");
+    }
 
     @GameTest(template = "empty")
     public static void scanFindsFlowingWaterAsBulk(GameTestHelper helper) {

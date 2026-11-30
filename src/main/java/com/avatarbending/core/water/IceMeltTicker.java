@@ -5,8 +5,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.LogicalSide;
 import net.minecraftforge.fml.common.Mod;
@@ -16,7 +17,8 @@ import net.minecraftforge.fml.common.Mod;
  * {@link #PERIOD_TICKS} server ticks per dimension, at most {@link #MAX_PER_PASS} blocks a pass.
  * No block event is posted: melting is a natural process (vanilla ice melting posts none) that
  * undoes an edit which already passed the place event. Ice that is no longer there (mined,
- * replaced) is simply forgotten. Overdue entries (a restart or {@code /stop} passed their due
+ * replaced) is simply forgotten: a break or place event at the spot drops its entry, and a due
+ * entry melts only if the exact block it placed (ice or packed ice) is still there. Overdue entries (a restart or {@code /stop} passed their due
  * tick) melt on the first pass after load; entries in unloaded chunks wait
  * {@link #UNLOADED_RETRY_TICKS} and retry.
  */
@@ -41,12 +43,32 @@ public final class IceMeltTicker {
     static void melt(ServerLevel level, IceMeltData data, MeltQueue.Entry entry, long now) {
         BlockPos pos = BlockPos.of(entry.pos());
         if (!level.isLoaded(pos)) {
-            data.schedule(pos, now + UNLOADED_RETRY_TICKS, entry.revertToWater());
+            data.schedule(pos, now + UNLOADED_RETRY_TICKS, entry.revertToWater(), entry.packed());
             return;
         }
-        BlockState state = level.getBlockState(pos);
-        if (!state.is(Blocks.ICE) && !state.is(Blocks.PACKED_ICE)) return;
-        BlockState result = entry.revertToWater() ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
-        level.setBlock(pos, result, Block.UPDATE_ALL);
+        // Only the exact block the ticker placed melts; anything else there now (another ice block,
+        // a player's build after the bent ice was removed without an event) is left alone.
+        if (!level.getBlockState(pos).is(placedBlock(entry))) return;
+        boolean water = WaterEditRules.meltsBackToWater(entry.revertToWater(), level.dimensionType().ultraWarm());
+        level.setBlock(pos, water ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    static Block placedBlock(MeltQueue.Entry entry) {
+        return entry.packed() ? Blocks.PACKED_ICE : Blocks.ICE;
+    }
+
+    /**
+     * A player mining the bent ice, or placing a block where it was, takes the spot over: its melt
+     * is forgotten. LOWEST priority and not for cancelled events, so a vetoed break or place (the
+     * ice stays) keeps the melt. Bending's own edits post these events too, before they schedule.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBreak(BlockEvent.BreakEvent event) {
+        if (event.getLevel() instanceof ServerLevel level) IceMeltData.get(level).cancel(event.getPos());
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (event.getLevel() instanceof ServerLevel level) IceMeltData.get(level).cancel(event.getPos());
     }
 }
