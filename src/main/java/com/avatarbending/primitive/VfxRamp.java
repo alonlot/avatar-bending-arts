@@ -54,6 +54,12 @@ public enum VfxRamp {
     HEALING(19, com.avatarbending.primitive.water.WaterRamps.HEALING),
     BLOOD(20, com.avatarbending.primitive.water.WaterRamps.BLOOD),
 
+    // Earth (wire ids 4-7 are earth's): dust, debris and smoke tinted like the block. Stops in primitive/earth/EarthRamps.
+    EARTH_DIRT(4, com.avatarbending.primitive.earth.EarthRamps.DIRT),
+    EARTH_STONE(5, com.avatarbending.primitive.earth.EarthRamps.STONE),
+    EARTH_DARK(6, com.avatarbending.primitive.earth.EarthRamps.DARK),
+    EARTH_SAND(7, com.avatarbending.primitive.earth.EarthRamps.SAND),
+
     // Plan 4B air (ruling R4B-RAMP, drift E23). Wire ids 8-15 are reserved for air; earth takes 4-7.
     // Stop tables live in primitive/air/AirRamps.
     AIR(10, com.avatarbending.primitive.air.AirRamps.AIR),

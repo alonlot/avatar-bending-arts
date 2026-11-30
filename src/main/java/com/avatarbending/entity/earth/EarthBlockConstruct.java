@@ -1,5 +1,6 @@
 package com.avatarbending.entity.earth;
 
+import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.world.earth.EarthBindings;
@@ -70,6 +71,10 @@ public class EarthBlockConstruct extends BendingConstruct {
     /** Draw scale relative to the 0.98 box (compression chunks are small; a squeezed rock shrinks). */
     private static final EntityDataAccessor<Float> DATA_SCALE =
             SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.FLOAT);
+
+    /** Drawn as a stone hand (palm, four fingers, thumb, all of the carried block) instead of one cube. */
+    private static final EntityDataAccessor<Boolean> DATA_HAND =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BOOLEAN);
 
     private static final double FLY_GRAVITY = 0.02;
     private static final double FALL_GRAVITY = 0.08;
@@ -284,6 +289,16 @@ public class EarthBlockConstruct extends BendingConstruct {
         return this;
     }
 
+    /** Draws this construct as a stone hand, fingers along its travel (or {@code yaw} when still). */
+    public EarthBlockConstruct hand(float yaw) {
+        this.entityData.set(DATA_HAND, true);
+        setYRot(yaw);
+        this.yRotO = yaw;
+        return this;
+    }
+
+    public boolean isHand() { return this.entityData.get(DATA_HAND); }
+
     /** True while the rock is held and not yet released. */
     public boolean heldUnreleased() {
         return mode() == Mode.HELD && launchIn <= 0;
@@ -304,6 +319,9 @@ public class EarthBlockConstruct extends BendingConstruct {
     private void setMode(Mode mode) { this.entityData.set(DATA_MODE, (byte) mode.ordinal()); }
 
     public float renderScale() { return clampScale(this.entityData.get(DATA_SCALE)); }
+
+    /** Blocks-worth of rock this construct is (a full block 1; see EarthLookMath): sets how hard it thumps. */
+    public float mass() { return EarthLookMath.massOfScale(renderScale()); }
 
     private void setRenderScale(float s) { this.entityData.set(DATA_SCALE, clampScale(s)); }
 
@@ -405,7 +423,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         velocity = velocity.add(0, -gravity, 0);
         if (!hits) velocity = new Vec3(velocity.x * 0.9, velocity.y, velocity.z * 0.9);
         if (hits) {
-            EarthConstructVfx.trail(level, centre(), carried(), modeTicks);
+            EarthConstructVfx.trail(level, centre(), velocity, carried(), modeTicks, mass());
             AABB swept = getBoundingBox().expandTowards(velocity).inflate(0.15);
             DamageSource source = EarthDamage.projectile(level, this, owner());
             List<LivingEntity> struck = hitOnce(swept, damage, source);
@@ -482,7 +500,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         }
         Vec3 step = delta.scale(1.0 / convergeTicks--);
         setPos(getX() + step.x, getY() + step.y, getZ() + step.z);
-        if ((modeTicks & 1) == 0) EarthConstructVfx.trail((ServerLevel) level(), centre(), carried(), modeTicks);
+        if ((modeTicks & 1) == 0) EarthConstructVfx.trail((ServerLevel) level(), centre(), delta, carried(), modeTicks, mass());
     }
 
     private void applyImpact(LivingEntity target) {
@@ -500,7 +518,7 @@ public class EarthBlockConstruct extends BendingConstruct {
             }
         }
         ServerLevel level = (ServerLevel) level();
-        EarthConstructVfx.hitEntity(level, target.position().add(0, target.getBbHeight() / 2.0, 0), carried());
+        EarthConstructVfx.hitEntity(level, target.position().add(0, target.getBbHeight() / 2.0, 0), carried(), mass());
         EarthSoundCues.play(level, target.position(), EarthSoundCues.familyOf(abilityId), "impact", 0.9f, 1.0f);
     }
 
@@ -551,7 +569,7 @@ public class EarthBlockConstruct extends BendingConstruct {
             BlockPos target = landingCell(session, landing);
             if (target == null) return false;
             if (session.place(target, carried(), face) != EarthEditSession.Outcome.EDITED) return false;
-            EarthConstructVfx.landed(level, Vec3.atCenterOf(target), carried());
+            EarthConstructVfx.landed(level, Vec3.atCenterOf(target), carried(), mass());
             EarthSoundCues.play(level, Vec3.atCenterOf(target), EarthSoundCues.familyOf(abilityId), "impact", 0.8f, 0.9f);
             return true;
         }
@@ -626,7 +644,7 @@ public class EarthBlockConstruct extends BendingConstruct {
     public void crumble() {
         if (isRemoved()) return;
         if (level() instanceof ServerLevel level) {
-            EarthConstructVfx.shattered(level, centre(), carried());
+            EarthConstructVfx.shattered(level, centre(), carried(), mass());
         }
         discard();
     }
@@ -635,12 +653,12 @@ public class EarthBlockConstruct extends BendingConstruct {
     protected void onExpire() {
         if (!(level() instanceof ServerLevel level)) return;
         if (mode() == Mode.PLATFORM || mode() == Mode.CONVERGE || !resolves) {
-            EarthConstructVfx.shattered(level, centre(), carried());
+            EarthConstructVfx.shattered(level, centre(), carried(), mass());
             return;
         }
         BlockPos ground = EarthTargets.groundBelow(level, blockPosition(), 8);
         if (ground == null || !resolveAt(ground.above(), Direction.UP)) {
-            EarthConstructVfx.shattered(level, centre(), carried());
+            EarthConstructVfx.shattered(level, centre(), carried(), mass());
         }
     }
 
@@ -673,6 +691,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         this.entityData.define(DATA_STATE, Blocks.STONE.defaultBlockState());
         this.entityData.define(DATA_MODE, (byte) Mode.FALL.ordinal());
         this.entityData.define(DATA_SCALE, 1f);
+        this.entityData.define(DATA_HAND, false);
     }
 
     @Override
@@ -691,6 +710,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         resolves = tag.getBoolean("Resolves") && saved != Mode.CONVERGE;
         if (tag.contains("EarthAbility")) abilityId = tag.getString("EarthAbility");
         setRenderScale(tag.contains("Scale") ? tag.getFloat("Scale") : 1f);
+        this.entityData.set(DATA_HAND, tag.getBoolean("Hand"));
     }
 
     @Override
@@ -706,5 +726,6 @@ public class EarthBlockConstruct extends BendingConstruct {
         tag.putBoolean("Resolves", resolves);
         tag.putString("EarthAbility", abilityId);
         tag.putFloat("Scale", renderScale());
+        tag.putBoolean("Hand", isHand());
     }
 }
