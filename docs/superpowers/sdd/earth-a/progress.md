@@ -6,18 +6,15 @@ Scope: Plan 3B Task 6 Rock Column, Task 7 Earth Wall, Task 9 Earthquake Stomp, T
 every variant and transformation of the earth spec. Implementer brief: `brief.md` (this folder).
 
 ## Resume point
-- Earth Wall DONE and merged (3b95c74); origin/lane-earth (Earth Fists fix, T13, dev) merged fe5a257, EA-3 applied
-  (EarthCharging removed). Verified on fe5a257: unit 1766/0, GameTests 761/761. Reported READY TO MERGE.
-- Running: Rock Column in `/home/user/wt-earth-a-rc` (branch `earth-a-rc`, old base: convert EarthCharging to
-  `chargingTick` override at merge); Earth Wave in `/home/user/wt-earth-a-ew` (branch `earth-a-ew2`, from dc79158).
-- Next: merge Rock Column, then Earthquake Stomp in wt-earth-a-rc. Open from the Earth Wall review (controller read
-  earth_wall_full_high / _caster): the wall reads as real ground rising, dust and debris sell it; the pose has the
-  knee lift, crossed arms and bridge, but the feet stay narrow and nearly upright - a stance-width polish round is
-  owed (same lesson now in brief.md). Gate GameTest deferred (EA-1).
-
-- After merging origin/dev (VFX toolkit) 21:00: unit 1934/0; GameTests 2 failed, both creature-lane tests
-  already failing on dev (`calmwearsoff` "pacification is timed", `adrivenbisontakesoffclimbsthensinksandlands`
-  "jump climbs"); no earth test failed. Owed: Earth Wall polish (wider, lower stance; toolkit camera shake on the rise).
+- DONE: Earth Wall (on dev), Rock Column (fast-forward 5b140b88; implementer verified this exact tree: unit 1959/0,
+  GameTests 956/957, the one failure `calmwearsoff` is the creatures lane's, failing on dev).
+- Controller review of Rock Column (rock_column_tap_high / _caster): the column heaves up under dummy 1 and
+  launches it high, grit at the base, the column stays - reads as the show. Pose: deep lunge, sink and knee bend
+  read clearly; the rising uppercut fist is only partly visible. Open: ground-shift dust shove faint; chute-pad
+  GameTest deferred (EA-1).
+- Running: Earth Wave (`/home/user/wt-earth-a-ew`, branch `earth-a-ew2`, started before the sonnet rule).
+- Next: Earthquake Stomp in `/home/user/wt-earth-a-rc` with a sonnet implementer (owner rule: all coding by
+  sonnet sub-agents; this session plans, reviews, integrates); then Earth Wall polish (wider stance, camera shake).
 
 ## Shared work done by the controller
 - 6e7e5b7 `ShowcaseStage.earthGround`: earth takes stage a bendable patchwork field (dirt, coarse dirt, stone,
