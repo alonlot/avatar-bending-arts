@@ -138,6 +138,16 @@ public final class AbilityGameTestSupport {
                 fireball.discard();
             }
         }
+        // Air (4B drift E28): a separate, air-only loop. Never widen the fire loop above to every
+        // BendingConstruct - other lanes' tests place walls/masses near the footprint edge.
+        for (com.avatarbending.entity.air.AirProjectileConstruct current
+                : level.getEntities(EntityTypeTest.forClass(com.avatarbending.entity.air.AirProjectileConstruct.class), e -> true)) {
+            UUID owner = current.ownerId();
+            double[] box = owner == null ? null : FOOTPRINTS.get(owner);
+            if (box != null && isOutsideFootprint(current.getX(), current.getZ(), box)) {
+                current.discard();
+            }
+        }
     }
 
     private static boolean isOutsideFootprint(double x, double z, double[] box) {

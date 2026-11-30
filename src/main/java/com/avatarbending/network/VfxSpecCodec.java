@@ -1,7 +1,9 @@
 package com.avatarbending.network;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.EmitterShape;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.network.FriendlyByteBuf;
@@ -69,6 +71,34 @@ public final class VfxSpecCodec {
             writeVec3(buf, h.position());
             buf.writeFloat(h.intensity());
         }
+        buf.writeVarInt(spec.meshes().size());
+        for (VfxSpec.Mesh m : spec.meshes()) {
+            buf.writeVarInt(m.kind().wireId());
+            writeVec3(buf, m.origin());
+            writeVec3(buf, m.axis());
+            writeVec3(buf, m.side());
+            buf.writeFloat(m.radius());
+            buf.writeFloat(m.length());
+            buf.writeFloat(m.arcDegrees());
+            buf.writeFloat(m.spin());
+            buf.writeVarInt(m.lifetimeTicks());
+            buf.writeVarInt(m.ramp().wireId());
+            buf.writeFloat(m.intensity());
+        }
+        buf.writeVarInt(spec.shakes().size());
+        for (VfxSpec.Shake k : spec.shakes()) {
+            writeVec3(buf, k.position());
+            buf.writeFloat(k.strength());
+            buf.writeFloat(k.radius());
+        }
+        buf.writeVarInt(spec.decals().size());
+        for (VfxSpec.Decal d : spec.decals()) {
+            writeVec3(buf, d.position());
+            writeVec3(buf, d.normal());
+            buf.writeFloat(d.halfSize());
+            buf.writeVarInt(d.kind().wireId());
+            buf.writeVarInt(d.lifetimeTicks());
+        }
     }
 
     public static VfxSpec read(FriendlyByteBuf buf) {
@@ -113,7 +143,46 @@ public final class VfxSpecCodec {
             for (int i = 0; i < heatCount; i++) {
                 heat.add(new VfxSpec.HeatSource(readVec3(buf), readFinite(buf)));
             }
-            return new VfxSpec(emitters, ribbons, heat);
+
+            // VFX engine parts. A buffer that ends after the heat sources (an older writer) simply has none.
+            if (!buf.isReadable()) return new VfxSpec(emitters, ribbons, heat);
+            int meshCount = readCount(buf, VfxSpec.MAX_MESHES, "mesh");
+            List<VfxSpec.Mesh> meshes = new ArrayList<>(meshCount);
+            for (int i = 0; i < meshCount; i++) {
+                MeshKind kind = MeshKind.byWireId(buf.readVarInt());
+                if (kind == null) throw new DecoderException("unknown mesh kind id");
+                Vec3 origin = readVec3(buf);
+                Vec3 axis = readVec3(buf);
+                Vec3 side = readVec3(buf);
+                float radius = readFinite(buf);
+                float length = readFinite(buf);
+                float arc = readFinite(buf);
+                float spin = readFinite(buf);
+                int lifetime = clamp(buf.readVarInt(), 1, VfxSpec.MAX_LIFETIME_TICKS);
+                VfxRamp ramp = readRamp(buf);
+                float intensity = readFinite(buf);
+                meshes.add(new VfxSpec.Mesh(kind, origin, axis, side, radius, length, arc, spin, lifetime,
+                        ramp, intensity));
+            }
+
+            int shakeCount = readCount(buf, VfxSpec.MAX_SHAKES, "shake");
+            List<VfxSpec.Shake> shakes = new ArrayList<>(shakeCount);
+            for (int i = 0; i < shakeCount; i++) {
+                shakes.add(new VfxSpec.Shake(readVec3(buf), readFinite(buf), readFinite(buf)));
+            }
+
+            int decalCount = readCount(buf, VfxSpec.MAX_DECALS, "decal");
+            List<VfxSpec.Decal> decals = new ArrayList<>(decalCount);
+            for (int i = 0; i < decalCount; i++) {
+                Vec3 position = readVec3(buf);
+                Vec3 normal = readVec3(buf);
+                float halfSize = readFinite(buf);
+                DecalKind kind = DecalKind.byWireId(buf.readVarInt());
+                if (kind == null) throw new DecoderException("unknown decal kind id");
+                int lifetime = clamp(buf.readVarInt(), 1, VfxSpec.MAX_DECAL_TICKS);
+                decals.add(new VfxSpec.Decal(position, normal, halfSize, kind, lifetime));
+            }
+            return new VfxSpec(emitters, ribbons, heat, meshes, shakes, decals);
         } catch (IllegalArgumentException e) {
             // A value the part constructors reject (out-of-range radius, < 2 ribbon points ...).
             throw new DecoderException("malformed VfxSpec: " + e.getMessage(), e);

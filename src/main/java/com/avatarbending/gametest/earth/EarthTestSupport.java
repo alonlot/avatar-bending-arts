@@ -135,6 +135,30 @@ public final class EarthTestSupport {
         return h.getLevel().getEntitiesOfClass(ItemEntity.class, arena(h)).size();
     }
 
+    /** Ids of every item entity in the arena now; pass to {@link #newItemsNear} to ignore them. */
+    public static java.util.Set<UUID> itemIds(GameTestHelper h) {
+        java.util.Set<UUID> ids = new java.util.HashSet<>();
+        for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, arena(h))) ids.add(e.getUUID());
+        return ids;
+    }
+
+    /**
+     * Item entities NOT in {@code before} within 2 blocks of any of the relative {@code cells}: exactly the
+     * items this test's own edits could have dropped. Arena-wide counts also saw strays from neighbouring
+     * GameTest plots and from setup (flaky "found 1"); this keeps the zero-drop assertion just as strict for
+     * the edited cells and their dependents.
+     */
+    public static int newItemsNear(GameTestHelper h, java.util.Set<UUID> before, BlockPos... cells) {
+        int n = 0;
+        for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, arena(h))) {
+            if (before.contains(e.getUUID())) continue;
+            for (BlockPos rel : cells) {
+                if (new AABB(h.absolutePos(rel)).inflate(2.0).contains(e.position())) { n++; break; }
+            }
+        }
+        return n;
+    }
+
     public static <T extends Entity> List<T> entities(GameTestHelper h, Class<T> type) {
         return h.getLevel().getEntitiesOfClass(type, arena(h));
     }
