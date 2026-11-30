@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -25,12 +26,15 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * Sand Spout's R modifier - sand <b>compaction</b>. Looking down (pitch over {@link #FOOTING_PITCH}):
  * the 3x3 of sand underfoot packs into sandstone - firm footing. Otherwise a block of sand (the
  * aimed one, else the sand one or two blocks ahead of the feet: LB-2) is pulled out of the
- * ground, squeezed while it rises (drawn shrinking: loose sand spiralling in) into a hard
- * sandstone stone, and thrown on the clip's push beat. Sand only (sand to sandstone, red sand to red
+ * ground, carried up to chest height while it is squeezed (drawn shrinking, loose sand spiralling
+ * in: a HELD construct), cracks into hard sandstone on the clip's push beat and is thrown at the
+ * creature the bender looks at (else their aim). Sand only (sand to sandstone, red sand to red
  * sandstone, {@code EarthConversions.compress}); the stone lands and stays as a real block.
  *
  * <p>Animation ({@code sand_spout_compaction}): the sandbending spiral closing in, both hands
@@ -44,8 +48,8 @@ public class SandSpoutCompaction extends EarthAbility {
     static final double RANGE = 8.0;
     static final float DAMAGE = 6f;
     static final double SPEED = 1.8;
-    static final double LIFT_HEIGHT = 1.4;
-    static final float SQUEEZE_FROM = 1.5f;
+    static final float SQUEEZE_FROM = 1.35f;
+    static final float SQUEEZED = 0.75f;
     static final float FOOTING_PITCH = 60f;
 
     public SandSpoutCompaction() {
@@ -75,29 +79,40 @@ public class SandSpoutCompaction extends EarthAbility {
             BlockState stone = EarthStates.compressed(take.state());
             SandSpoutVfx.pulled(level, src.pos(), src.face(), take.state());
             EarthSoundCues.play(level, Vec3.atCenterOf(src.pos()), familyPath(), "windup", 0.9f, 1.2f);
+            Vec3 from = Vec3.atBottomCenterOf(src.pos());
             EarthBlockConstruct rock = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
-                            Vec3.atBottomCenterOf(src.pos()), stone, id(), 100)
+                            from, take.state(), id(), 100)
                     .damage(EarthRules.scaled(DAMAGE, release), 0.8 * release)
-                    .squeeze(SQUEEZE_FROM)
-                    .rise(LIFT_TICKS, SPEED, src.face(), LIFT_HEIGHT);
+                    .hold(from, SQUEEZE_FROM);
             if (take.phantom()) rock.phantom();
-            squeezeWhileRising(level, rock, take.state(), 0);
+            List<LivingEntity> seen = Targeting.cone(player, EarthCastContext.range(player, SandSpout.RANGE), Mire.CONE_DEGREES);
+            squeezeWhileRising(level, player, rock, from, take.state(), stone, seen.isEmpty() ? null : seen.get(0), 0);
         }
         EarthSoundCues.hero(level, player.position(), "sand_hiss", 0.8f, 1.3f);
     }
 
-    /** Loose sand spirals in on the rising stone every tick; on the push beat it cracks hard. */
-    private void squeezeWhileRising(ServerLevel level, EarthBlockConstruct rock, BlockState sand, int tick) {
+    /**
+     * The squeeze: the loose sand is carried up to chest height in front of the bender while it
+     * shrinks (drawn from {@link #SQUEEZE_FROM} down to {@link #SQUEEZED}) with sand spiralling in on
+     * it; on the push beat it cracks into stone (fuse) and is thrown at the creature looked at.
+     */
+    private void squeezeWhileRising(ServerLevel level, ServerPlayer player, EarthBlockConstruct rock, Vec3 from,
+                                    BlockState sand, BlockState stone, LivingEntity target, int tick) {
         EarthScheduler.schedule(level, 1, () -> {
             if (rock.isRemoved()) return;
             Vec3 c = rock.position().add(0, 0.5, 0);
-            if (tick + 1 < LIFT_TICKS) {
-                SandSpoutVfx.squeeze(level, c, sand, tick);
-                squeezeWhileRising(level, rock, sand, tick + 1);
-            } else {
-                SandSpoutVfx.compacted(level, c, rock.carried());
+            if (tick + 1 >= LIFT_TICKS) {
+                rock.fuse(stone).scaled(SQUEEZED).launchAfter(1, SPEED, 100).aimAt(target);
+                SandSpoutVfx.compacted(level, c, stone);
                 EarthSoundCues.play(level, c, familyPath(), "release", 1.0f, 1.25f);
+                return;
             }
+            double t = (tick + 1) / (double) LIFT_TICKS;
+            double e = 1.0 - (1.0 - t) * (1.0 - t);
+            Vec3 chest = player.position().add(EarthTargets.horizontalLook(player).scale(1.4)).add(0, 0.8, 0);
+            rock.hold(from.lerp(chest, e), (float) (SQUEEZE_FROM + (SQUEEZED - SQUEEZE_FROM) * e));
+            SandSpoutVfx.squeeze(level, c, sand, tick);
+            squeezeWhileRising(level, player, rock, from, sand, stone, target, tick + 1);
         });
     }
 

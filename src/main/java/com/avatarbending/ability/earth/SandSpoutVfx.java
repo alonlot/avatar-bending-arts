@@ -75,20 +75,30 @@ public final class SandSpoutVfx {
         EarthParticles.crumble(level, base.add(0, 0.4, 0), sand, 16);
     }
 
-    /** Hold feedback: sand lifting off the ground around the bender's feet in a climbing spiral. */
+    /**
+     * Hold feedback: sand streaming up off the ground round the bender in a climbing spiral - four
+     * streams, rising to above the head and pulling in tighter as the charge grows - plus a skirt of
+     * dust at the feet. Drawn every tick so the spiral reads as motion.
+     */
     static void chargeWhirl(ServerLevel level, Vec3 feet, BlockState sand, int heldTicks, float charge) {
         BlockParticleOption grain = new BlockParticleOption(ParticleTypes.BLOCK, sand);
-        double spin = heldTicks * 0.5;
-        double top = 0.3 + 1.8 * charge;
-        int streams = 3;
+        BlockParticleOption dust = new BlockParticleOption(ParticleTypes.FALLING_DUST, sand);
+        double spin = heldTicks * 0.45;
+        double top = 0.6 + 2.0 * charge;
+        double r = 1.5 - 0.6 * charge;
+        int streams = 4;
         for (int i = 0; i < streams; i++) {
             double a = spin + (Math.PI * 2.0 * i) / streams;
-            double y = top * ((heldTicks % 4) / 4.0);
-            double r = 1.3 - 0.4 * charge;
-            level.sendParticles(grain, feet.x + Math.cos(a) * r, feet.y + 0.1 + y, feet.z + Math.sin(a) * r,
-                    0, -Math.sin(a) * 0.3, 0.5, Math.cos(a) * 0.3, 0.3);
+            for (int k = 0; k < 3; k++) {
+                double y = top * ((heldTicks + k * 3) % 9) / 9.0;
+                double ak = a + y * 1.2;
+                double x = feet.x + Math.cos(ak) * r;
+                double z = feet.z + Math.sin(ak) * r;
+                level.sendParticles(grain, x, feet.y + 0.1 + y, z, 0, -Math.sin(ak) * 0.3, 0.45, Math.cos(ak) * 0.3, 0.35);
+                if (k == 0) level.sendParticles(dust, x, feet.y + 0.1 + y, z, 1, 0.05, 0.05, 0.05, 0.0);
+            }
         }
-        EarthParticles.dust(level, feet.add(0, 0.1, 0), sand, 2 + Math.round(4 * charge), 0.9);
+        EarthParticles.dust(level, feet.add(0, 0.1, 0), sand, 3 + Math.round(5 * charge), 1.0);
     }
 
     /** Compaction gathering: loose sand spiralling IN on the source and squeezing. */

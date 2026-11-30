@@ -160,7 +160,9 @@ public class SandSpoutGameTests {
 
         h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).isAir(), "the sand in front of the feet is pulled out");
         List<EarthBlockConstruct> rocks = EarthTestSupport.entities(h, EarthBlockConstruct.class);
-        h.assertTrue(rocks.size() == 1 && rocks.get(0).carried().is(Blocks.SANDSTONE), "compacted into sandstone");
+        h.assertTrue(rocks.size() == 1 && rocks.get(0).carried().is(Blocks.SAND), "the loose sand is held and squeezed");
+        h.runAtTickTime(13, () -> h.assertTrue(rocks.get(0).carried().is(Blocks.SANDSTONE),
+                "on the push beat it has been compacted into sandstone, is " + rocks.get(0).carried()));
         h.runAtTickTime(40, () -> {
             h.assertTrue(husk.getHealth() < start, "the compacted sand hits hard");
             h.assertTrue(husk.getLastDamageSource() != null
@@ -194,19 +196,19 @@ public class SandSpoutGameTests {
         h.succeed();
     }
 
-    /** LB-2: the hold shows the sand whirling up round the feet while it charges - only on sand. */
+    /** LB-2: the hold shows the sand whirling up round the feet while it charges (shared charge hook) - only on sand. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout")
     public static void sandSpoutHoldWhirlsTheSandWhileCharging(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
         ServerPlayer caster = sandbender(h, 8.5, 5, 4.5, 0f, 0f);
+        h.assertFalse(SandSpoutCharge.tick(caster, 1), "a tap shows no whirl");
+        h.assertTrue(SandSpoutCharge.tick(caster, 10), "ten ticks into the hold the sand whirls");
+        h.setBlock(8, 4, 4, Blocks.STONE);
+        h.assertFalse(SandSpoutCharge.tick(caster, 10), "on stone there is no sand to whirl");
         BenderState state = EarthTestSupport.state(caster);
         state.equip("avatarbending:sand_spout");
-        h.assertFalse(SandSpoutCharge.tick(caster, state), "no whirl without a hold");
-        int now = caster.server.getTickCount();
-        state.stampChargeStart("avatarbending:sand_spout", now - 10);
-        h.assertTrue(SandSpoutCharge.tick(caster, state), "ten ticks into the hold the sand whirls");
-        h.setBlock(8, 4, 4, Blocks.STONE);
-        h.assertFalse(SandSpoutCharge.tick(caster, state), "on stone there is no sand to whirl");
+        state.stampChargeStart("avatarbending:sand_spout", caster.server.getTickCount() - 10);
+        com.avatarbending.ability.earth.EarthChargeTicker.tick(caster); // the shared ticker reaches the hook without error
         h.succeed();
     }
 }

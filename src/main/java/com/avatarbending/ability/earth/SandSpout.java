@@ -94,6 +94,12 @@ public class SandSpout extends EarthAbility {
         EarthSoundCues.hero(level, player.position(), "sand_hiss", 1.0f, 1.0f);
     }
 
+    /** Hold feedback: sand whirls up round the feet while the charge builds (shared EarthChargeTicker hook). */
+    @Override
+    protected void chargingTick(ServerPlayer player, int ticksHeld) {
+        SandSpoutCharge.tick(player, ticksHeld);
+    }
+
     static boolean isSand(BlockState state) {
         return state.is(BlockTags.SAND);
     }

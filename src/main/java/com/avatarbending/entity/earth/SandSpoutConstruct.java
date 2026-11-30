@@ -169,7 +169,10 @@ public class SandSpoutConstruct extends BendingConstruct {
         Vec3 v = e.getDeltaMovement();
         double pullX = (getX() - e.getX()) * 0.15;
         double pullZ = (getZ() - e.getZ()) * 0.15;
-        e.setDeltaMovement(v.x * 0.4 + pullX, Math.max(v.y, LIFT_SPEED), v.z * 0.4 + pullZ);
+        // carried up the column, then held spinning just above its top (not shot out of it)
+        double top = getY() + height();
+        double vy = e.getY() < top - 0.3 ? Math.max(v.y, LIFT_SPEED) : Math.min(Math.max(v.y, -0.02), 0.06);
+        e.setDeltaMovement(v.x * 0.4 + pullX, vy, v.z * 0.4 + pullZ);
         e.hurtMarked = true;
         e.fallDistance = 0f;
         e.setYRot(e.getYRot() + SPIN);
