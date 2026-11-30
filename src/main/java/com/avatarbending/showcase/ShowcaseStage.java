@@ -165,7 +165,9 @@ public final class ShowcaseStage {
 
     private static void wallAhead(ServerLevel level, int y0) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int x = -2; x <= 2; x++) {
+        // Straight ahead and to the caster's left only: a wall on its right would stand between the
+        // camera and the caster.
+        for (int x = 0; x <= 2; x++) {
             pillar(level, p, CASTER_X + x, CASTER_Z + 1, y0, 5, Blocks.STONE_BRICKS);
         }
     }
