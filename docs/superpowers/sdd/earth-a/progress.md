@@ -6,10 +6,14 @@ Scope: Plan 3B Task 6 Rock Column, Task 7 Earth Wall, Task 9 Earthquake Stomp, T
 every variant and transformation of the earth spec. Implementer brief: `brief.md` (this folder).
 
 ## Resume point
-- Worktrees: `/home/user/wt-earth-a-rc` (branch `earth-a-rc`, Rock Column then Earthquake Stomp) and
-  `/home/user/wt-earth-a-ew` (branch `earth-a-ew`, Earth Wall then Earth Wave); one implementer each, merged
-  into lane-earth-a by the controller after review of tests and contact sheets.
-- Next: dispatch Rock Column + Earth Wall implementers.
+- Earth Wall DONE and merged (3b95c74); origin/lane-earth (Earth Fists fix, T13, dev) merged fe5a257, EA-3 applied
+  (EarthCharging removed). Verified on fe5a257: unit 1766/0, GameTests 761/761. Reported READY TO MERGE.
+- Running: Rock Column in `/home/user/wt-earth-a-rc` (branch `earth-a-rc`, old base: convert EarthCharging to
+  `chargingTick` override at merge); Earth Wave in `/home/user/wt-earth-a-ew` (branch `earth-a-ew2`, from dc79158).
+- Next: merge Rock Column, then Earthquake Stomp in wt-earth-a-rc. Open from the Earth Wall review (controller read
+  earth_wall_full_high / _caster): the wall reads as real ground rising, dust and debris sell it; the pose has the
+  knee lift, crossed arms and bridge, but the feet stay narrow and nearly upright - a stance-width polish round is
+  owed (same lesson now in brief.md). Gate GameTest deferred (EA-1).
 
 ## Shared work done by the controller
 - 6e7e5b7 `ShowcaseStage.earthGround`: earth takes stage a bendable patchwork field (dirt, coarse dirt, stone,
