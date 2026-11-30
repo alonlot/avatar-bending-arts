@@ -45,6 +45,12 @@ class EarthAnimationClipsTest {
      * ({@link #seismicSenseIsStillnessWithTheToeTapAsTheLegBeat}).
      */
     private static final String STILLNESS_PREFIX = "seismic_sense_";
+
+    /**
+     * The spec's other declared upright exception (earth spec #10): dust-stepping is "the elegant
+     * one: upright, chin level, an unhurried walking cadence", so its clips do not sink either.
+     */
+    private static final List<String> UPRIGHT_PREFIXES = List.of(DAI_LI_PREFIX, "dust_cloud_dust_stepping", "dust_cloud_step_");
     private static final List<String> STYLE_PARTS =
             List.of("head", "torso", "rightArm", "leftArm", "rightLeg", "leftLeg");
 
@@ -67,6 +73,8 @@ class EarthAnimationClipsTest {
         for (String pose : RockGloves.POSE_CLIPS) put(pose, true);
         // Seismic Sense's breathing stillness: held by the client while the sense is on.
         put(SeismicSenseToggle.STILL_CLIP, true);
+        // Dust-stepping's walk / float on air: played by the client off the synced status.
+        for (String pose : DustCloudDustStepping.POSE_CLIPS) put(pose, true);
     }
 
     private static void put(String id, boolean loop) {
@@ -118,6 +126,9 @@ class EarthAnimationClipsTest {
                 "rock_gloves_ceiling_hang", "rock_gloves_wall_walk", "rock_gloves_ceiling_walk")), CLIPS.keySet().toString());
         assertTrue(CLIPS.keySet().containsAll(List.of("seismic_sense_windup", "seismic_sense_release",
                 "seismic_sense_truth_seeing", "seismic_sense_cavity_probe", "seismic_sense_still")), CLIPS.keySet().toString());
+        assertTrue(CLIPS.keySet().containsAll(List.of("dust_cloud_windup", "dust_cloud_shimmy", "dust_cloud_storm",
+                "dust_cloud_step_windup", "dust_cloud_dust_stepping", "dust_cloud_step_walk", "dust_cloud_step_float")),
+                CLIPS.keySet().toString());
     }
 
     @Test
@@ -141,7 +152,7 @@ class EarthAnimationClipsTest {
             }
             JsonObject body = raw(path).getAsJsonObject("bones").getAsJsonObject("body");
             assertNotNull(body, path + " must move the body (stance drop)");
-            if (path.startsWith(DAI_LI_PREFIX)) continue; // upright Dai Li posture (spec exception)
+            if (UPRIGHT_PREFIXES.stream().anyMatch(path::startsWith)) continue; // upright (spec exceptions)
             if (path.startsWith(STILLNESS_PREFIX)) continue; // seismic stillness (spec exception)
             float lowest = 0f;
             for (Map.Entry<String, JsonElement> kf : body.getAsJsonObject("position").entrySet()) {
@@ -210,6 +221,25 @@ class EarthAnimationClipsTest {
             assertTrue(rot.has(beat), arm + " must be keyed at the push beat " + beat);
             assertEquals(-90f, rot.getAsJsonObject(beat).getAsJsonArray("vector").get(0).getAsFloat(), 1e-4f,
                     "a flat push of BOTH palms: " + arm + " level at the beat");
+        }
+    }
+
+    @Test
+    void theShimmyStampsOnTheServersDustBeatsAndTheClimbPlantsOnThePillars() throws IOException {
+        JsonObject shimmy = raw("dust_cloud_shimmy").getAsJsonObject("bones");
+        for (int i = 0; i < DustCloud.STAMP_TICKS.length; i++) {
+            String beat = String.valueOf(DustCloud.STAMP_TICKS[i] / 20f);
+            String leg = i % 2 == 0 ? "right_leg" : "left_leg";
+            assertTrue(shimmy.getAsJsonObject(leg).getAsJsonObject("rotation").has(beat),
+                    "stamp " + i + " must slam the " + leg + " down on the dust beat " + beat);
+            assertTrue(shimmy.getAsJsonObject("body").getAsJsonObject("position").has(beat),
+                    "and drop the body through it");
+        }
+        JsonObject climb = raw("dust_cloud_dust_stepping").getAsJsonObject("bones");
+        for (int n = 1; n <= com.avatarbending.core.earth.DustCloudRules.CLIMB_STRIDES; n++) {
+            String plant = String.valueOf(n * com.avatarbending.core.earth.DustCloudRules.CLIMB_STRIDE_TICKS / 20f);
+            assertTrue(climb.getAsJsonObject("left_leg").getAsJsonObject("rotation").has(plant),
+                    "a foot is planted on the pillar at " + plant);
         }
     }
 

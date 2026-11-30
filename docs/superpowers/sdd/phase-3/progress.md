@@ -206,3 +206,34 @@ stale run-gametest/world/serverconfig/avatarbending-water-server.toml holds enab
 
 ### Owner rule (2026-11-30 21:01): this session plans, briefs, reviews and integrates only; all coding by Sonnet
 sub-agents. Task 18 Metalbending started on Sonnet in /home/user/wt-t18 (base 502a6d23).
+### Task 14 — Dust Cloud (#10) — DONE (branch earth-t14; plus the Rock Gloves landing fix)
+L dust cloud (four alternating stamps, a cloud of the ground's own dust raised a step ahead, billows out, hangs 8 s,
+blinds everyone in it but its maker / seismic sense / sandbender goggles; creatures lose and cannot pick a target it
+hides), R summon the storm (timed status: grit band round the bender, 1.5 dmg + blindness flash to anything within
+2.5 every 0.5 s), shift dust-stepping (timed status: four climbing strides into the air, then walk on air; a thin
+pillar of the ground shoots up under each stride and one stands under the feet while still; sneak to sink).
+Clips: dust_cloud_windup 0.4, dust_cloud_shimmy 1.6 (stamps 0.25/0.55/0.85/1.15 s = server dust beats),
+dust_cloud_storm 1.8, dust_cloud_step_windup 0.4, dust_cloud_dust_stepping 2.0 (plants every 0.5 s = pillar beats),
+loops dust_cloud_step_walk 1.2 / dust_cloud_step_float 2.0 (ClientDustStepping). Unit 1767/0, GameTests 760/760.
+Ruling: L-E5 dust cloud body = vanilla coloured dust (DustParticleOptions) tinted with the ground block's map colour,
+  plus the block's own falling dust and crumbs (P-14 reading for the one ability whose subject IS dust) - cost if
+  wrong: swap DustCloudVfx.puffs for falling dust only.
+Ruling: L-E6 dust-stepping holds the bender by EarthGravity (grip NONE) while bendable ground lies within 24 below;
+  pillars (DustStepConstruct) are visual constructs that never become blocks, not colliders (a collider spawned a
+  round trip after the client moved drops the bender through it) - cost if wrong: a collider step instead.
+Ruling: L-E7 Si Wong goggles protect any wearer (a mob in the sandbender helmet too), players through
+  EarthArmorEffects.immuneToDustBlind - cost if wrong: one predicate line.
+Ruling: L-E8 dust comes from the bendable block underfoot or the nearest bendable ground within 2 (DustGround) - one
+  paving tile does not stop the ground shaking - cost if wrong: casts work beside a non-earth tile.
+Ruling: L-E9 a landing construct never resolves into a cell a living creature's box reaches into: it moves to the
+  nearest free supported cell within 2 beside it, else crumbles (fixes rock-glove hands entombing the target) - cost
+  if wrong: a rock may land a block off where it struck.
+Judgement (implementer, from the 4th recording, docs/superpowers/evidence/earth/dust_cloud_*.jpg): dust-stepping
+reads - the bender climbs four strides into the air with thin smooth-stone pillars shooting up under the feet, then
+stands on air on one thin pillar, upright, arms out. The shimmy reads as a low crouch with a stamping knee. The cloud
+is a dense grainy grey wall of dust that hangs the full 8 s, but it reads as a streaky pixel curtain rather than a
+soft billowing cloud, and on every take dust only ever appears AHEAD of the caster (the storm's ring shows only its
+forward arc beside the husk; nothing renders behind or beside the bender) - suspected particle culling against the
+caster's own view in the recorder, NOT verified. The storm's abrasion is visible (husk flashes red every 0.5 s);
+the swirl itself does not read. Rock Gloves re-recorded: both hands land on the floor beside the zombie, which
+stays free.

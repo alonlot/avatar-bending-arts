@@ -47,6 +47,8 @@ public final class ShowcaseRoster {
     public static final String PROFILE_SEISMIC_HOLLOW = "seismic_hollow";
     /** The plain stage with the caster on bendable stone (earth #12 truth-seeing reads dummy 1). */
     public static final String PROFILE_SEISMIC_PLAIN = "seismic_plain";
+    /** A husk standing just ahead-left of the caster: inside the dust cloud and the storm (earth #10). */
+    public static final String PROFILE_NEAR_DUMMY = "near_dummy";
 
     private static final Map<String, String> PROFILES = Map.of(
             "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
@@ -54,7 +56,9 @@ public final class ShowcaseRoster {
             "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
             "avatarbending:seismic_sense", PROFILE_SEISMIC_WALL,
             "avatarbending:seismic_sense_truth_seeing", PROFILE_SEISMIC_PLAIN,
-            "avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW);
+            "avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW,
+            "avatarbending:dust_cloud", PROFILE_NEAR_DUMMY,
+            "avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY);
 
     private ShowcaseRoster() {}
 

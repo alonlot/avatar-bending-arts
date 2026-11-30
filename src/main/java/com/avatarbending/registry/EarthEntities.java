@@ -1,6 +1,8 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.entity.earth.DustCloudConstruct;
+import com.avatarbending.entity.earth.DustStepConstruct;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.entity.earth.LargeEarthCoinEntity;
 import com.avatarbending.entity.earth.BadgermoleEntity;
@@ -30,6 +32,20 @@ public final class EarthEntities {
     public static final RegistryObject<EntityType<BadgermoleEntity>> BADGERMOLE = ENTITIES.register("badgermole",
             () -> EntityType.Builder.<BadgermoleEntity>of(BadgermoleEntity::new, MobCategory.CREATURE)
                     .sized(3.2f, 2.4f).clientTrackingRange(10).build("avatarbending:badgermole"));
+
+    /** Plan 3B Task 14: a raised dust cloud (drawn only by its dust particles). */
+    public static final RegistryObject<EntityType<DustCloudConstruct>> DUST_CLOUD =
+            ENTITIES.register("dust_cloud", () -> EntityType.Builder
+                    .<DustCloudConstruct>of(DustCloudConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(20)
+                    .build(AvatarBending.MODID + ":dust_cloud"));
+
+    /** Plan 3B Task 14: a thin dust-stepping pillar (drawn from its base up to the bender's foot). */
+    public static final RegistryObject<EntityType<DustStepConstruct>> DUST_STEP =
+            ENTITIES.register("dust_step", () -> EntityType.Builder
+                    .<DustStepConstruct>of(DustStepConstruct::new, MobCategory.MISC)
+                    .sized(0.3f, 0.3f).clientTrackingRange(8).updateInterval(20)
+                    .build(AvatarBending.MODID + ":dust_step"));
 
     private EarthEntities() {}
 
