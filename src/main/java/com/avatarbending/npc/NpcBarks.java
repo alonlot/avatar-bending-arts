@@ -14,7 +14,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * NPC voice barks (spec 1.4): one sound event {@code npc.<nation>.<voice>.<situation>} per voice
+ * NPC voice barks (spec 1.4). Fire Nation events are registered in {@code FireSounds.NPC_BARKS};
+ * the rest here until their element catalogs exist. One sound event {@code npc.<nation>.<voice>.<situation>} per voice
  * and situation, each listing every generated line variant in {@code sounds.json}. The line files
  * and the manifest that is their test oracle come from {@code build_scripts/npc/generate_npc_barks.py}.
  */
@@ -33,6 +34,9 @@ public final class NpcBarks {
 
     static {
         for (String key : NpcBarkCatalog.keys()) {
+            // Fire Nation voices live in the fire catalog (FireSounds.NPC_BARKS); the other nations'
+            // move into their element catalogs as those land.
+            if (key.startsWith("npc.fire.")) continue;
             EVENTS.put(key, SOUNDS.register(key, () ->
                     SoundEvent.createVariableRangeEvent(new ResourceLocation(AvatarBending.MODID, key))));
         }
@@ -69,7 +73,9 @@ public final class NpcBarks {
 
     @Nullable
     public static SoundEvent soundFor(NpcNation nation, NpcRole role, NpcRank rank, Situation situation) {
-        RegistryObject<SoundEvent> event = EVENTS.get(eventKey(nation, role, rank, situation));
+        String key = eventKey(nation, role, rank, situation);
+        RegistryObject<SoundEvent> event = key.startsWith("npc.fire.")
+                ? com.avatarbending.registry.FireSounds.NPC_BARKS.get(key) : EVENTS.get(key);
         return event != null && event.isPresent() ? event.get() : null;
     }
 }

@@ -49,6 +49,20 @@ public final class FireSounds {
         }
     }
 
+    // NPC / Avatar lane - append-only block (LANE_RULES sound ownership: voice cues go into the
+    // element's catalog). Fire Nation NPC voice barks, Fish Audio TTS, generated once; manifest and
+    // test oracle: build_scripts/npc/npc_barks_manifest.json (NpcBarkResourcesTest).
+    public static final java.util.Map<String, net.minecraftforge.registries.RegistryObject<SoundEvent>> NPC_BARKS =
+            new java.util.LinkedHashMap<>();
+
+    static {
+        for (String key : com.avatarbending.npc.NpcBarkCatalog.keys()) {
+            if (!key.startsWith("npc.fire.")) continue;
+            NPC_BARKS.put(key, SOUNDS.register(key, () -> SoundEvent.createVariableRangeEvent(
+                    new ResourceLocation(AvatarBending.MODID, key))));
+        }
+    }
+
     /** One appended line in {@code AvatarBending}'s constructor hooks this onto the mod event bus. */
     public static void register(IEventBus modBus) {
         SOUNDS.register(modBus);
