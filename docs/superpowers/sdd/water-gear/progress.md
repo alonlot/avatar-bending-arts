@@ -85,10 +85,9 @@ merge it, take ITS catalog classes and I7 test, drop ours (WG-S1, WG-3 supersede
 generated gear cues through ITEM_AND_CULTURE, keep the skin + hook, resend READY TO MERGE.
 
 ## RESUME POINT
-Drift check done (plan section "Drift amendments", D-1..D-21, committed). Shared helpers in
-WaterGameTestSupport (BATCH_GEAR, named). Implementer brief: water-gear/implementer-brief.md.
-Wave A dispatched (worktrees): wg-task-2-3 (armor + textures, display :96), wg-task-4 (spear +
-wolf shield, display :95). Planned waves: B = Task 5 + Task 6; C = Task 7 + Task 8 rest (foods,
-skiff); D = Task 9 + Task 10; E = Tasks 11+12 + Task 13. Merge each wave into lane-water-gear,
-full test + GameTest, push. Pending: merge origin/lane-water when its sound catalog is pushed
-(coordinator ruling), then READY TO MERGE.
+HEAD 09363c7 on lane-water-gear: skin, catalog merge, Tasks 2-4 done and green (unit 1582/0,
+GameTests 642/642). READY sent for 3b8847e (Tasks 2-4 + skin + catalog merge); Task 4 merged after.
+Wave B running in worktrees: wg-task-5 (village weapons, display :96), wg-task-6 (thrown weapons,
+display :95). Next waves: C = Task 7 + Task 8 rest (foods, skiff); D = Task 9 + Task 10;
+E = Tasks 11+12 + Task 13. Task 14 belongs to lane-water (not this lane). After each wave: merge,
+full test + GameTest, push, READY TO MERGE to the coordinator.
