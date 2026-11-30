@@ -284,8 +284,13 @@ public final class AbilityGameTestSupport {
      * headlessly (see the class Javadoc).
      */
     public static ServerPlayer newNetworkedServerPlayer(GameTestHelper helper) {
+        return newNetworkedServerPlayer(helper, "avatarbending-test");
+    }
+
+    /** As above with its own scoreboard name (teams key on the name, so distinct players need distinct names). */
+    public static ServerPlayer newNetworkedServerPlayer(GameTestHelper helper, String name) {
         var level = helper.getLevel();
-        var profile = new GameProfile(UUID.randomUUID(), "avatarbending-test");
+        var profile = new GameProfile(UUID.randomUUID(), name);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, profile);
         containProjectilesOf(helper, player);
         // The constructor wires itself onto both sides: it sets player.connection to itself

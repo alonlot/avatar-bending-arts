@@ -85,10 +85,10 @@ public class AirReviewFixGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void aPushRefusesTeammatesCreativeAndSpectatorsButMovesAFoe(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer bender = caster(helper, 3, 1, 3, 0f, 0f);
-        ServerPlayer mate = caster(helper, 5, 1, 3, 0f, 0f);
-        ServerPlayer creative = caster(helper, 7, 1, 3, 0f, 0f);
-        ServerPlayer foe = caster(helper, 9, 1, 3, 0f, 0f);
+        ServerPlayer bender = AirTestSupport.namedPlayer(helper, "airfix_bender", 3, 1, 3, 0f, 0f);
+        ServerPlayer mate = AirTestSupport.namedPlayer(helper, "airfix_mate", 5, 1, 3, 0f, 0f);
+        ServerPlayer creative = AirTestSupport.namedPlayer(helper, "airfix_creative", 7, 1, 3, 0f, 0f);
+        ServerPlayer foe = AirTestSupport.namedPlayer(helper, "airfix_foe", 9, 1, 3, 0f, 0f);
         creative.setGameMode(GameType.CREATIVE);
         PlayerTeam team = peaceTeam(helper, "airfix_m1", bender, mate);
         Vec3 shove = new Vec3(0, 0, 1);
@@ -109,10 +109,10 @@ public class AirReviewFixGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void yangchenWillNotSeizeATeammateOrACreativePlayer(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer bender = caster(helper, 3, 1, 3, 0f, 0f);
-        ServerPlayer mate = caster(helper, 5, 1, 3, 0f, 0f);
-        ServerPlayer creative = caster(helper, 7, 1, 3, 0f, 0f);
-        ServerPlayer foe = caster(helper, 9, 1, 3, 0f, 0f);
+        ServerPlayer bender = AirTestSupport.namedPlayer(helper, "airfix_bender", 3, 1, 3, 0f, 0f);
+        ServerPlayer mate = AirTestSupport.namedPlayer(helper, "airfix_mate", 5, 1, 3, 0f, 0f);
+        ServerPlayer creative = AirTestSupport.namedPlayer(helper, "airfix_creative", 7, 1, 3, 0f, 0f);
+        ServerPlayer foe = AirTestSupport.namedPlayer(helper, "airfix_foe", 9, 1, 3, 0f, 0f);
         creative.setGameMode(GameType.CREATIVE);
         PlayerTeam team = peaceTeam(helper, "airfix_m1y", bender, mate);
         boolean mateOk = YangchenSuffocation.mayDaze(bender, mate);
@@ -129,7 +129,7 @@ public class AirReviewFixGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void aShieldPushNeverShovesTheBendersOwnMount(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer bender = caster(helper, 3, 1, 3, 0f, 0f);
+        ServerPlayer bender = AirTestSupport.placedPlayer(helper, 3, 1, 3, 0f, 0f);
         LivingEntity pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(3, 1, 3));
         LivingEntity other = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 1, 3));
         bender.startRiding(pig, true);
@@ -210,8 +210,8 @@ public class AirReviewFixGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void aCreativeBulletPaysNoRefund(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer p = caster(helper, 7, 1, 1, 0f, 0f);
-        ServerPlayer rival = caster(helper, 7, 1, 12, 180f, 0f);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 7, 1, 1, 0f, 0f);
+        ServerPlayer rival = AirTestSupport.placedPlayer(helper, 7, 1, 12, 180f, 0f);
         rival.setGameMode(GameType.CREATIVE);
         AirProjectileConstruct bullet = rivalBullet(rival, p, 2.0);
         helper.assertFalse(bullet.paidChi(), "a creative thrower's bullet carries no chi");
