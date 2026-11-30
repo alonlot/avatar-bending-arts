@@ -59,5 +59,6 @@ public final class EarthAbilities {
                 RockGlovesMagnetization.CLIP, null));
         EarthStatuses.register(EarthStatus.ROCK_SHOES, new RockShoesBehaviour());
         EarthStatuses.register(EarthStatus.MAGNETIZATION, new MagnetizationBehaviour());
+        RockColumn.register(registry, animations);
     }
 }

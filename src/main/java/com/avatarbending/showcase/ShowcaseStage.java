@@ -103,6 +103,7 @@ public final class ShowcaseStage {
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         if (take.element() == Element.EARTH) earthGround(level, y0);
+        if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
@@ -341,5 +342,24 @@ public final class ShowcaseStage {
             return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
         }
         return placed;
+    }
+
+    /**
+     * Rock Column staging (lane-earth-a): a raise conserves material and keeps the column joined to
+     * the ground, so a 3-block column needs 4 bendable blocks below the surface. The superflat
+     * world has only two dirt layers and bedrock under the 2-deep earth field; this refills the
+     * field's columns down to the world floor (stone, the bedrock layer included) every take, which
+     * also restores the hidden voids a previous raise left underground.
+     */
+    private static void earthDeep(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int bottom = level.getMinBuildHeight();
+        for (int x = CASTER_X - 6; x <= CASTER_X + 6; x++) {
+            for (int z = CASTER_Z - 3; z <= CASTER_Z + 13; z++) {
+                for (int y = Math.max(bottom, y0 - 5); y <= y0 - 2; y++) {
+                    set(level, p.set(x, y, z), ((x + z + y) % 3 == 0 ? Blocks.DIRT : Blocks.STONE).defaultBlockState());
+                }
+            }
+        }
     }
 }
