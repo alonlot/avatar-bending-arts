@@ -66,8 +66,24 @@ public final class WaterConfig {
                 MAX_WATER_EDITS_PER_CAST.get());
     }
 
-    /** The loaded value, or the default when no server config is loaded (JUnit, early bootstrap). */
+    /**
+     * In-memory test override of {@code bloodbending.enabled}; null = use the config. GameTests set it
+     * instead of {@code BLOODBENDING_ENABLED.set(..)}, which writes the config file and can race the
+     * file watcher's reload with other batches. Never written to disk.
+     */
+    private static volatile Boolean bloodbendingOverride;
+
+    /** Sets (non-null) or clears (null) the in-memory override; returns the previous override. */
+    public static Boolean overrideBloodbendingEnabled(Boolean value) {
+        Boolean previous = bloodbendingOverride;
+        bloodbendingOverride = value;
+        return previous;
+    }
+
+    /** The override, else the loaded value, else the default when no server config is loaded. */
     public static boolean bloodbendingEnabled() {
+        Boolean override = bloodbendingOverride;
+        if (override != null) return override;
         try {
             return BLOODBENDING_ENABLED.get();
         } catch (IllegalStateException notLoaded) {

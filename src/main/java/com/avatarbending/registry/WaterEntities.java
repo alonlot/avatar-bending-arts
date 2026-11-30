@@ -49,6 +49,15 @@ public final class WaterEntities {
                     .<com.avatarbending.entity.water.BloodHoldConstruct>of(
                             com.avatarbending.entity.water.BloodHoldConstruct::new, MobCategory.MISC)
                     .sized(0.3f, 0.3f).clientTrackingRange(4).updateInterval(1).build("blood_hold"));
+    /**
+     * {@code avatarbending:water_projectile}: every thrown body of water or ice (#2 bullet, blast,
+     * ice slug, snowball; later darts, spears, discs). Tracked 4 chunks, updated every tick.
+     */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.WaterProjectileConstruct>> WATER_PROJECTILE =
+            ENTITIES.register("water_projectile", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.WaterProjectileConstruct>of(
+                            com.avatarbending.entity.water.WaterProjectileConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(4).updateInterval(1).build("water_projectile"));
 
     private WaterEntities() {}
 }

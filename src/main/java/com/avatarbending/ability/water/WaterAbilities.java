@@ -33,6 +33,8 @@ public final class WaterAbilities {
         out.addAll(Healing.variants());
         out.addAll(Plantbending.variants());
         out.addAll(Bloodbending.variants());
+        out.addAll(StreamTheWater.variants());
+        out.addAll(WaterBullet.variants());
         return out;
     }
 }

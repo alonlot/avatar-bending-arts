@@ -201,13 +201,13 @@ public class BloodbendingGameTests {
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.MASTER, "bloodbending");
         h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
-        boolean was = WaterConfig.BLOODBENDING_ENABLED.get();
+        // In-memory override only (never the config file, which a reload could race); always restored.
+        Boolean previous = WaterConfig.overrideBloodbendingEnabled(false);
         boolean accepted;
         try {
-            WaterConfig.BLOODBENDING_ENABLED.set(false);
             accepted = cast(caster, state, "bloodbending", 1f);
         } finally {
-            WaterConfig.BLOODBENDING_ENABLED.set(was);
+            WaterConfig.overrideBloodbendingEnabled(previous);
         }
         h.assertFalse(accepted, "bloodbending.enabled=false must refuse it even at a full moon (P-7)");
         h.assertTrue(inTest(h, BloodHoldConstruct.class).isEmpty(), "nothing was seized");
