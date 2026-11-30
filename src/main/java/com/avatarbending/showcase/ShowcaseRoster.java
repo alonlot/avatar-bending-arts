@@ -36,8 +36,27 @@ public final class ShowcaseRoster {
     /** A tall wall right in front of the caster (Jet Propulsion's wall run needs a wall to climb). */
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
 
+    /**
+     * The caster stands on a ledge {@code ShowcaseStage.LEDGE_HEIGHT} blocks up and walks off it after
+     * the release (air lane: Air Bomb's PRIMARY only detonates on a landing from height).
+     */
+    public static final String PROFILE_LEDGE = "ledge";
+
+    /**
+     * The caster walks {@link #CIRCLE_LAPS} Baguazhang circles while the bend key is held (air lane:
+     * Concussive Wake's charge is the laps walked), ending facing the dummies. Its long take is
+     * labelled {@code laps}; the variant's ordinary standing tap is kept for comparison.
+     */
+    public static final String PROFILE_CIRCLE = "circle_walk";
+    public static final int CIRCLE_LAPS = 3;
+    /** Client ticks of the circle-walk hold: three laps at walking speed (radius about 1.7 blocks). */
+    public static final int CIRCLE_HOLD_TICKS = 150;
+
     private static final Map<String, String> PROFILES = Map.of(
-            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD);
+            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
+            "avatarbending:air_bomb", PROFILE_LEDGE,
+            "avatarbending:concussive_wake", PROFILE_CIRCLE,
+            "avatarbending:concussive_wake_wide", PROFILE_CIRCLE);
 
     private ShowcaseRoster() {}
 
@@ -129,6 +148,13 @@ public final class ShowcaseRoster {
 
     private static void addVariant(Ability root, Ability ability, List<Take> out) {
         String profile = PROFILES.getOrDefault(ability.id(), PROFILE_DEFAULT);
+        if (PROFILE_CIRCLE.equals(profile)) { // the standing tap, then the walked laps
+            out.add(new Take(root.id(), ability.id(), ability.variant(), "tap", TAP_TICKS, PROFILE_DEFAULT,
+                    root.element()));
+            out.add(new Take(root.id(), ability.id(), ability.variant(), "laps", CIRCLE_HOLD_TICKS, PROFILE_CIRCLE,
+                    root.element()));
+            return;
+        }
         out.add(new Take(root.id(), ability.id(), ability.variant(), "tap", TAP_TICKS, profile,
                 root.element()));
         if (ability.usesCharge()) {

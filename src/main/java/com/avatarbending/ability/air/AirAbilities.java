@@ -19,6 +19,11 @@ public final class AirAbilities {
         AirBlast.register(registry, animations);
         AirBall.register(registry, animations);
         AirShield.register(registry, animations);
+        AirBomb.register(registry, animations);
+        BreathOfWind.register(registry, animations);
+        DirectedFunnel.register(registry, animations);
+        Tornado.register(registry, animations);
+        ConcussiveWake.register(registry, animations);
     }
 
     /**

@@ -63,6 +63,9 @@ public final class ShowcaseStage {
     /** Dummies, relative to the caster block: (lateral x, forward z). +x is the caster's left. */
     private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
 
+    /** Height of the {@link ShowcaseRoster#PROFILE_LEDGE} ledge the caster stands on (air lane). */
+    public static final int LEDGE_HEIGHT = 4;
+
     private static int floorY = Integer.MIN_VALUE;
 
     private ShowcaseStage() {}
@@ -98,6 +101,7 @@ public final class ShowcaseStage {
         // Creature takes (creatures lane): no dummies, the creature is the subject.
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
+        if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0);
         spawnDummies(level, y0);
         Placement placement = caster(player, take, y0);
         if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
@@ -176,6 +180,12 @@ public final class ShowcaseStage {
         }
     }
 
+    /** Air lane: a ledge under the caster's block and the one behind it; the caster walks off its front. */
+    private static void ledge(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int z = -1; z <= 0; z++) pillar(level, p, CASTER_X, CASTER_Z + z, y0, LEDGE_HEIGHT, Blocks.SMOOTH_SANDSTONE);
+    }
+
     private static void pillar(ServerLevel level, BlockPos.MutableBlockPos p, int x, int z, int y0,
                                int height, Block block) {
         for (int y = 1; y <= height; y++) set(level, p.set(x, y0 + y, z), block.defaultBlockState());
@@ -220,7 +230,9 @@ public final class ShowcaseStage {
         player.getInventory().clearContent();
         player.stopRiding();
         double x = CASTER_X + 0.5, y = y0 + 1, z = CASTER_Z + 0.5;
-        player.teleportTo(player.serverLevel(), x, y, z, 0f, CASTER_PITCH);
+        // The ledge lifts only the caster: the camera keeps framing the arena from the floor.
+        double standY = ShowcaseRoster.PROFILE_LEDGE.equals(take.profile()) ? y + LEDGE_HEIGHT : y;
+        player.teleportTo(player.serverLevel(), x, standY, z, 0f, CASTER_PITCH);
         player.setYHeadRot(0f);
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0f;

@@ -25,7 +25,11 @@ public final class AirConstructRenderers {
 
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(AirAbilityEntities.AIR_PROJECTILE.get(), NoopRenderer::new);
+        // ConstructVfxRenderer (vfx-engine) draws the volume meshes of effects anchored to the construct;
+        // with no meshes it draws nothing, like the old no-op renderer.
+        event.registerEntityRenderer(AirAbilityEntities.AIR_PROJECTILE.get(), com.avatarbending.client.ConstructVfxRenderer::new);
+        event.registerEntityRenderer(AirAbilityEntities.AIR_FUNNEL.get(), com.avatarbending.client.ConstructVfxRenderer::new);
+        event.registerEntityRenderer(AirAbilityEntities.AIR_VORTEX.get(), com.avatarbending.client.ConstructVfxRenderer::new);
     }
 
     /** Renders nothing: the wind is a VFX-seam effect anchored to the entity. */
