@@ -80,14 +80,19 @@ public class EarthGauntletEarthWriting extends EarthAbility {
             if (cells.isEmpty()) continue;
             EarthScheduler.schedule(level, FIRST_LETTER_TICK + TICKS_PER_LETTER * i, () -> {
                 if (player.isRemoved()) return;
+                List<BlockPos> raised = new ArrayList<>();
                 try (EarthEditSession s = EarthWorldEdit.begin(level, player, id, CAP)) {
                     for (BlockPos at : cells) {
                         BlockPos ground = EarthTargets.groundBelow(level, at.above(2), 4);
                         if (ground == null) continue;
                         BlockState rock = level.getBlockState(ground);
-                        if (s.raise(ground, Direction.UP, 1) > 0) EarthGauntletVfx.pebble(level, ground.above(), rock);
+                        if (s.raise(ground, Direction.UP, 1) > 0) {
+                            EarthGauntletVfx.pebble(level, ground.above(), rock);
+                            raised.add(ground.above());
+                        }
                     }
                 }
+                if (!raised.isEmpty()) EarthGauntletVfx.emit(player, id, EarthGauntletVfx.letterSpec(raised));
                 EarthSoundCues.play(level, Vec3.atCenterOf(cells.get(0)), familyPath(), "release", 0.45f, 1.35f);
             });
         }

@@ -1,6 +1,12 @@
 package com.avatarbending.ability.earth;
 
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.network.ServerVfxEmitter;
+import com.avatarbending.primitive.DecalKind;
+import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
 import com.avatarbending.world.earth.EarthParticles;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -108,5 +114,63 @@ final class EarthGauntletVfx {
     /** Nothing to bend: a little dust at the bender's feet. */
     static void fizzle(ServerLevel level, Vec3 at, BlockState ground) {
         EarthParticles.dust(level, at.add(0, 0.1, 0), ground, 5, 0.3);
+    }
+
+    // ------------------------------------------------------------------ VFX toolkit layer (engine sprites, shake, decals)
+
+    /** How long an etched crack mark or a punch crack stays on the stone, ticks. */
+    static final int MARK_TICKS = 1200;
+
+    /** Sends {@code spec} from {@code p}'s emitter (a later, non-cast-start effect when outside the cast). */
+    static void emit(ServerPlayer p, String abilityId, VfxSpec spec) {
+        new ServerVfxEmitter(p, new ResourceLocation(abilityId)).play(spec);
+    }
+
+    /** The punch lands: tumbling debris and settling dust from the body, a camera jolt; both gauntlets crack the ground. */
+    static VfxSpec impactSpec(Vec3 chest, Vec3 feet, boolean both) {
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(chest, 0.2f).sprite(VfxSprite.DEBRIS.id()).count(both ? 18 : 10)
+                        .speed(both ? 0.3f : 0.22f).scale(1.1f).lifetime(24).ramp(VfxRamp.SMOKE).emissive(0f))
+                .emitter(VfxSpec.Emitter.sphere(chest, 0.35f).sprite(VfxSprite.DUST.id()).count(both ? 12 : 7)
+                        .speed(0.05f).scale(1.3f).lifetime(32).ramp(VfxRamp.SMOKE).emissive(0f))
+                .shake(chest, both ? 0.4f : 0.2f, both ? 10f : 6f);
+        if (both) {
+            b.decal(feet.add(0, 0.02, 0), new Vec3(0, 1, 0), 1.1f, DecalKind.CRACK, MARK_TICKS)
+                    .emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), new Vec3(0, 1, 0), 1.0f)
+                            .sprite(VfxSprite.DUST.id()).count(12).speed(0.06f).scale(1.4f).lifetime(30)
+                            .ramp(VfxRamp.SMOKE).emissive(0f));
+        }
+        return b.build();
+    }
+
+    /** The rock climbs onto the fist(s) at the cast: dust and chips at the feet. */
+    static VfxSpec sheatheSpec(Vec3 feet) {
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), new Vec3(0, 1, 0), 0.8f).sprite(VfxSprite.DUST.id())
+                        .count(8).speed(0.04f).scale(1.1f).lifetime(24).ramp(VfxRamp.SMOKE).emissive(0f))
+                .build();
+    }
+
+    /** The etched mark: a crack decal laid on the carved face (a sigil), larger and darker for an armed glyph. */
+    static VfxSpec markSpec(BlockPos pos, Direction face, boolean glyph) {
+        Vec3 n = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
+        Vec3 at = Vec3.atCenterOf(pos).add(n.scale(0.505));
+        VfxSpec.Builder b = VfxSpec.builder().decal(at, n, glyph ? 0.5f : 0.38f, DecalKind.CRACK, MARK_TICKS)
+                .emitter(VfxSpec.Emitter.sphere(at, 0.2f).sprite(VfxSprite.DEBRIS.id()).count(glyph ? 8 : 5)
+                        .speed(0.08f).scale(0.7f).lifetime(16).ramp(VfxRamp.SMOKE).emissive(0f));
+        if (glyph) b.shake(at, 0.08f, 4f);
+        return b.build();
+    }
+
+    /** A letter of pebbles pops up: dust puffs off each raised pebble. */
+    static VfxSpec letterSpec(java.util.List<BlockPos> raised) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        int n = 0;
+        for (BlockPos p : raised) {
+            if (n++ >= 8) break;
+            b.emitter(VfxSpec.Emitter.sphere(Vec3.atCenterOf(p).add(0, 0.6, 0), 0.3f).sprite(VfxSprite.DUST.id())
+                    .count(3).speed(0.04f).scale(0.9f).lifetime(20).ramp(VfxRamp.SMOKE).emissive(0f));
+        }
+        return b.build();
     }
 }

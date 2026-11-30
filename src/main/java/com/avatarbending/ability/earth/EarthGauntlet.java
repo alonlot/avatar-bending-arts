@@ -114,6 +114,7 @@ public class EarthGauntlet extends EarthAbility {
             held = RockBindingConstruct.create(level, EarthEntities.ROCK_BINDING.get(), player, id(), player,
                     shape, rock, player.getY(), SHEATH_TICKS);
             EarthGauntletVfx.sheathe(level, player, rock, both);
+            ctx.vfx().play(EarthGauntletVfx.sheatheSpec(player.position()));
         }
         held.live(SHEATH_TICKS);
         EarthSoundCues.play(level, player.position(), familyPath(), "release", 0.8f, both ? 0.75f : 1.0f);
@@ -135,7 +136,9 @@ public class EarthGauntlet extends EarthAbility {
         Vec3 look = EarthTargets.horizontalLook(player);
         target.knockback(knock, -look.x, -look.z);
         target.hurtMarked = true;
-        EarthGauntletVfx.impact(level, target.position().add(0, target.getBbHeight() * 0.55, 0), target.position(), rock, both);
+        Vec3 chest = target.position().add(0, target.getBbHeight() * 0.55, 0);
+        EarthGauntletVfx.impact(level, chest, target.position(), rock, both);
+        EarthGauntletVfx.emit(player, id(), EarthGauntletVfx.impactSpec(chest, target.position(), both));
         EarthSoundCues.play(level, target.position(), familyPath(), "impact", 1.0f, both ? 0.7f : 0.95f);
     }
 

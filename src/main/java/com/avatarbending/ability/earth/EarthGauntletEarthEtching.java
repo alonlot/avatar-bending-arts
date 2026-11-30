@@ -81,6 +81,7 @@ public class EarthGauntletEarthEtching extends EarthAbility {
         if (!done) return;
         EarthScheduler.schedule(level, CARVE_TICKS, () -> {
             BlockState now = level.getBlockState(pos);
+            EarthGauntletVfx.emit(player, id(), EarthGauntletVfx.markSpec(pos, mark.face(), arming));
             if (arming) {
                 EarthGauntletVfx.armed(level, pos, now);
                 EarthSoundCues.play(level, Vec3.atCenterOf(pos), familyPath(), "impact", 0.8f, 1.5f);
