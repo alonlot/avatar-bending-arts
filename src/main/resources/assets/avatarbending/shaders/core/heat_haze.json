@@ -1,0 +1,47 @@
+{
+    "blend": {
+        "func": "add",
+        "srcrgb": "1",
+        "dstrgb": "0"
+    },
+    "vertex": "avatarbending:vfx_post",
+    "fragment": "avatarbending:heat_haze",
+    "attributes": [
+        "Position"
+    ],
+    "samplers": [
+        {
+            "name": "SceneSampler"
+        },
+        {
+            "name": "MaskSampler"
+        }
+    ],
+    "uniforms": [
+        {
+            "name": "Time",
+            "type": "float",
+            "count": 1,
+            "values": [
+                0.0
+            ]
+        },
+        {
+            "name": "Strength",
+            "type": "float",
+            "count": 1,
+            "values": [
+                0.0
+            ]
+        },
+        {
+            "name": "Aspect",
+            "type": "float",
+            "count": 2,
+            "values": [
+                1.0,
+                1.0
+            ]
+        }
+    ]
+}

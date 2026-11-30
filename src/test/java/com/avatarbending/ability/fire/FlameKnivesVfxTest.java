@@ -44,7 +44,7 @@ class FlameKnivesVfxTest {
                     FlameKnivesVfx.blowtorch(HAND, END, List.of(new Vec3(0, 65, 4)), ramp),
                     FlameKnivesVfx.touch(HAND, END, true, ramp));
             for (VfxSpec s : specs) {
-                s.emitters().forEach(e -> assertEquals(ramp, e.ramp()));
+                FireVfxAssert.followsRamp(s, ramp);
                 s.ribbons().forEach(r -> assertEquals(ramp, r.ramp()));
             }
         }
@@ -55,7 +55,7 @@ class FlameKnivesVfxTest {
         List<Vec3> many = new ArrayList<>();
         for (int i = 0; i < 40; i++) many.add(new Vec3(0, 65, 1 + i * 0.2));
         VfxSpec spec = FlameKnivesVfx.blowtorch(HAND, END, many, VfxRamp.FIRE);
-        long sparks = spec.emitters().stream().filter(e -> !VfxSpec.FLAME_EMBER.equals(e.sprite())).count();
+        long sparks = spec.emitters().stream().filter(e -> e.sprite().getPath().equals("lava")).count();
         assertEquals(FlameKnivesMath.BEAM_MAX_CUTS, sparks);
         assertTrue(spec.emitters().size() <= VfxSpec.MAX_EMITTERS);
     }

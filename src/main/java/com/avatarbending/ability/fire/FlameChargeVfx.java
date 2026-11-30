@@ -1,7 +1,9 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
@@ -36,6 +38,13 @@ public final class FlameChargeVfx {
         Vec3 back = unit(dir).scale(-1);
         Vec3 chest = feet.add(0, 0.9, 0);
         return VfxSpec.builder()
+                // VFX engine: a rocket burst out of the back, a blast ring at the feet and a jolt.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, chest.add(back.scale(0.2))).axis(back).length(2.6f).radius(0.8f)
+                        .lifetime(6).ramp(ramp).intensity(1.3f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, chest).radius(1.2f).lifetime(4).ramp(ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet.add(0, 0.05, 0)).axis(UP).radius(2.2f).length(0.6f)
+                        .lifetime(8).ramp(ramp))
+                .shake(chest, 0.2f, 10f)
                 .emitter(VfxSpec.Emitter.cone(chest.add(back.scale(0.3)), back, 22f)
                         .count(22)
                         .speed(0.28f)
@@ -58,6 +67,11 @@ public final class FlameChargeVfx {
         double length = from.distanceTo(to);
         Vec3 a = from.add(0, 0.9, 0), z = to.add(0, 0.9, 0);
         if (length > 1e-3) {
+            // The bender as a comet: a flame cone streaming back from the chest and a glow round it.
+            Vec3 backDir = a.subtract(z);
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, z).axis(backDir).length((float) Math.min(2.4, 0.8 + length))
+                    .radius(0.75f).lifetime(3).ramp(ramp).intensity(1.2f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, z).radius(0.45f).lifetime(3).ramp(ramp).intensity(0.8f));
             b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(a, z, 0.0, 3), 0.35f, 8, ramp, 1.6f));
             b.emitter(VfxSpec.Emitter.line(a, z)
                     .radius(0.25f)
@@ -73,7 +87,11 @@ public final class FlameChargeVfx {
 
     /** The burst where the dash ends (a wall, a creature, or the end of its run). */
     public static VfxSpec impact(Vec3 at, VfxRamp ramp) {
-        return VfxSpec.builder()
+        VfxSpec.Builder b = VfxSpec.builder();
+        FireLook.impact(b, at, ramp, 1f, true);
+        return b
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, at.add(0, -0.8, 0)).axis(UP).radius(3.0f).length(0.8f)
+                        .lifetime(9).ramp(ramp))
                 .emitter(VfxSpec.Emitter.sphere(at, 1.1f)
                         .count(28)
                         .speed(0.16f)
@@ -95,6 +113,11 @@ public final class FlameChargeVfx {
         Vec3 f = unit(forward);
         Vec3 at = chest.add(f.scale(0.5));
         return VfxSpec.builder()
+                // The recoiling blast thrown forward (it hurls the bender back): a jet, a flash, a jolt.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, at).axis(f).length(3.0f).radius(1.0f).lifetime(6).ramp(ramp)
+                        .intensity(1.3f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(1.3f).lifetime(4).ramp(ramp))
+                .shake(at, 0.22f, 10f)
                 .emitter(VfxSpec.Emitter.cone(at, f, 28f)
                         .count(24)
                         .speed(0.3f)
@@ -102,11 +125,13 @@ public final class FlameChargeVfx {
                         .lifetime(12)
                         .ramp(ramp))
                 .emitter(VfxSpec.Emitter.cone(at, f, 40f)
-                        .sprite(LARGE_SMOKE)
-                        .count(8)
+                        .sprite(VfxSprite.SMOKE.id())
+                        .count(6)
                         .speed(0.12f)
-                        .lifetime(20)
-                        .ramp(ramp))
+                        .scale(1.2f)
+                        .lifetime(28)
+                        .ramp(VfxRamp.SMOKE)
+                        .emissive(0f))
                 .heat(at, 0.7f)
                 .build();
     }
@@ -115,11 +140,12 @@ public final class FlameChargeVfx {
     public static VfxSpec fizzle(Vec3 at, VfxRamp ramp) {
         return VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.sphere(at, 0.3f)
-                        .sprite(LARGE_SMOKE)
+                        .sprite(VfxSprite.SMOKE.id())
                         .count(6)
                         .speed(0.03f)
-                        .lifetime(20)
-                        .ramp(ramp))
+                        .lifetime(26)
+                        .ramp(VfxRamp.SMOKE)
+                        .emissive(0f))
                 .build();
     }
 
