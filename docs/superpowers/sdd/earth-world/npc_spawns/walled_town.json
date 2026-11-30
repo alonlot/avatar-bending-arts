@@ -40,6 +40,15 @@
     {
       "role": "townsfolk",
       "pos": [
+        36,
+        1,
+        24
+      ],
+      "note": "stable hand, in front of the ostrich-horse stables"
+    },
+    {
+      "role": "townsfolk",
+      "pos": [
         30,
         1,
         21

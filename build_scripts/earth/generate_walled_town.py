@@ -566,8 +566,9 @@ def lower_ring(b):
     # north band (z 13..33), west and east of the market square
     for (xa, xb, salt) in ((13, 39, 100), (71, 98, 110)):
         row(b, xa, xb, 13, 5 if salt == 100 else 7, 'x', 'south', salt, lower_house)
-    for (xa, xb, salt) in ((13, 43, 120), (67, 98, 130)):
+    for (xa, xb, salt) in ((13, 24, 120), (67, 98, 130)):
         row(b, xa, xb, 25, 7, 'x', 'north', salt, lower_house, widths=(7, 5, 9, 5, 7))
+    stables(b)
     paint(b, 13, 20, 43, 23, LOWER_ST, 33)
     paint(b, 67, 20, 98, 23, LOWER_ST, 34)
     # west and east bands (x 13..26 / 85..98, z 36..87)
@@ -621,6 +622,62 @@ def lower_ring(b):
     npc('townsfolk', (91, 1, 70), 'east lane, lower ring')
     npc('farmer', (40, 1, 89), 'south lane, lower ring (toward the farms)')
     npc('townsfolk', (75, 1, 90), 'south lane, lower ring')
+
+
+STABLE_X0, STABLE_Z0 = 27, 25
+# Feet position (structure-local) at the centre of each ostrich-horse stall floor; the stall
+# floors are x sx..sx+2, z 26..29 at ground level (feet y=1), clear to y 4.
+STABLE_STALLS = [(STABLE_X0 + 2 + 4 * k, 1, STABLE_Z0 + 2) for k in range(4)]
+
+
+def stables(b):
+    """Ostrich-horse stables on the lane west of the market square (lower ring, beside the gate
+    plaza): a long open-fronted timber shed under a brown upturned-eave hip roof, four stalls
+    (3 wide x 4 deep floor) split by fence partitions, each with a fence gate onto the lane, a
+    hay bale and a water cauldron at the back. Clear height 4 inside for a tall mount."""
+    x0, z0 = STABLE_X0, STABLE_Z0         # open front at z0 faces the lane
+    x1, z1 = x0 + 16, z0 + 6
+    st = 'minecraft:spruce_fence'
+    fill_tex(b, x0, 0, z0, x1, 0, z1, [('minecraft:packed_mud', 2), ('minecraft:coarse_dirt', 1)],
+             salt=300)
+    air(b, x0 + 1, 1, z0, x1 - 1, 4, z1 - 1)
+    for x in range(x0, x1 + 1):            # back wall: mud brick on a cobble course, beam on top
+        for y in range(1, 6):
+            put(b, (x, y, z1), 'minecraft:cobblestone' if y == 1 else
+                'minecraft:stripped_spruce_log' if y == 5 else
+                tex([('minecraft:mud_bricks', 3), ('minecraft:packed_mud', 2)], x, y, z1, 301),
+                {'axis': 'x'} if y == 5 else None)
+    for z in range(z0 + 1, z1):            # end walls
+        for x in (x0, x1):
+            for y in range(1, 6):
+                put(b, (x, y, z), 'minecraft:cobblestone' if y == 1 else
+                    'minecraft:stripped_spruce_log' if y == 5 else
+                    tex([('minecraft:mud_bricks', 3), ('minecraft:packed_mud', 2)], x, y, z, 302),
+                    {'axis': 'z'} if y == 5 else None)
+    for x in range(x0, x1 + 1, 4):         # posts on the open front and at the back corners
+        for z in (z0, z1):
+            fill(b, x, 1, z, x, 5, z, 'minecraft:spruce_log', {'axis': 'y'})
+    fill(b, x0, 5, z0, x1, 5, z0, 'minecraft:stripped_spruce_log', {'axis': 'x'})
+    for x in range(x0 + 4, x1, 4):         # stall partitions
+        fill(b, x, 1, z0 + 1, x, 1, z1 - 1, st)
+    for k in range(4):
+        sx = x0 + 1 + 4 * k                # stall floor x sx..sx+2, z z0+1..z0+4
+        cx = sx + 1
+        put(b, (sx, 1, z0), st)
+        put(b, (sx + 2, 1, z0), st)
+        put(b, (cx, 1, z0), 'minecraft:spruce_fence_gate',
+            {'facing': 'north', 'in_wall': 'false', 'open': 'false', 'powered': 'false'})
+        put(b, (sx, 1, z1 - 1), 'minecraft:hay_block', {'axis': 'y'})
+        put(b, (sx + 2, 1, z1 - 1), 'minecraft:water_cauldron', {'level': '3'})
+        assert STABLE_STALLS[k] == (cx, 1, z0 + 2)
+    for x in range(x0 + 2, x1, 8):         # lanterns hang from the ridge beam line
+        put(b, (x, 5, z0 + 3), 'minecraft:stripped_spruce_log', {'axis': 'z'})
+        lantern(b, (x, 4, z0 + 3), hanging=True)
+    # a long stone water trough in front, on the lane
+    for x in range(x0 + 2, x0 + 7):
+        put(b, (x, 1, z0 - 2), 'minecraft:water_cauldron', {'level': '3'})
+    hip_roof(b, x0, z0, x1, z1, 6, 'brown', overhang=1)
+    npc('townsfolk', (x0 + 9, 1, z0 - 1), 'stable hand, in front of the ostrich-horse stables')
 
 
 def _near_door(b, x, z):
@@ -1071,9 +1128,10 @@ def compound(b, x0, z0, x1, z1, gate_x, Y, salt):
         put(b, (x, Y, pz), 'minecraft:moss_block')
         put(b, (x, Y, pz + 1), 'minecraft:moss_block')
     px = x0 + 2 if gate_x == x1 else x1 - 5
-    for x in range(px, px + 3):
-        put(b, (x, Y, pz), 'minecraft:water', {'level': '0'})
-        put(b, (x, Y - 1, pz), 'minecraft:clay')
+    for x in range(px, px + 4):           # 4 x 2 = 8 water cells (turtle ducks need >= 6)
+        for z in (pz, pz + 1):
+            put(b, (x, Y, z), 'minecraft:water', {'level': '0'})
+            put(b, (x, Y - 1, z), 'minecraft:clay')
     tx = x1 - 2 if gate_x == x1 else x0 + 2
     tree(b, tx, Y, pz + 1, salt, kind='minecraft:cherry_log', leaf='minecraft:cherry_leaves', h=3)
 
@@ -1262,6 +1320,8 @@ def main():
     write_structure('walled_town_academy', section(b, None, 28, 0, 35, 53, 12, 56),
                     out_dir=REVIEW, check_gates=False)
     write_structure('walled_town_upper', section(b, None, 37, 0, 52, 74, 25, 86),
+                    out_dir=REVIEW, check_gates=False)
+    write_structure('walled_town_stable', section(b, None, 25, 0, 21, 45, 14, 34),
                     out_dir=REVIEW, check_gates=False)
     write_structure('walled_town_street', section(b, None, 13, 0, 20, 66, 20, 34),
                     out_dir=REVIEW, check_gates=False)

@@ -10,8 +10,7 @@ standing on the block below). Positions are DERIVED from the blocks, so they fol
 - turtle_duck: one marker per pond (a connected body of >= 6 water cells), placed on the water
   surface cell nearest the pond's centre.
 - badgermole (tame): Earth Rumble ring centre, on the ring's top surface.
-- ostrich_horse: every block the generators tag as a stable stall floor (hay bale next to a
-  fence-gated stall) -- none exist yet; listed here when a structure gains stables.
+- ostrich_horse: one per stall in generate_walled_town.STABLE_STALLS (the lower-ring stable).
 """
 import json
 import os
@@ -52,7 +51,10 @@ def ponds(blocks, min_cells=6):
 
 
 def town(blocks):
-    out = []
+    sys.path.insert(0, HERE)
+    from generate_walled_town import STABLE_STALLS
+    out = [{'species': 'ostrich_horse', 'pos': list(p), 'count': 1, 'tame': True,
+            'note': 'stable stall (lower ring, north lane by the gate plaza)'} for p in STABLE_STALLS]
     for (x, y, z), n in ponds(blocks):
         out.append({'species': 'turtle_duck', 'pos': [x, y, z], 'count': 2 if n >= 12 else 1,
                     'tame': False, 'note': 'garden pond, %d water cells (swims on the surface)' % n})

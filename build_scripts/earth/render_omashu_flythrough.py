@@ -126,7 +126,9 @@ def main():
         groups = {}
         for row in STILLS:
             groups.setdefault(row[3] if len(row) > 3 else args.nbt, []).append(row)
-        for nbt, rows in groups.items():
+        base_port = args.port
+        for gi, (nbt, rows) in enumerate(groups.items()):
+            args.port = base_port + gi          # _run shuts its server down but keeps the socket
             if not os.path.exists(os.path.join(args.build, nbt)):
                 print('skipping stills of %s: not exported into %s' % (nbt, args.build))
                 continue
