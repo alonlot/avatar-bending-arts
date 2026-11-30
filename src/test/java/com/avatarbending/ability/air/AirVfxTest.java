@@ -23,7 +23,9 @@ class AirVfxTest {
                 AirVfx.gust(Vec3.ZERO, new Vec3(1, 0, 0), 8f, 30f, 1f), AirVfx.ring(Vec3.ZERO, 4f, 1f),
                 AirVfx.crescent(Vec3.ZERO, new Vec3(0, 0, 1), 1.5f, 1f), AirVfx.headSphere(new Vec3(0, 1.6, 0)),
                 AirVfx.blastRelease(new Vec3(0, 1.3, 0.5), new Vec3(0, 0, 1), Vec3.ZERO, 0f, false),
-                AirVfx.blastRelease(new Vec3(0, 1.3, 0.5), new Vec3(0, 0, 1), Vec3.ZERO, 1f, true));
+                AirVfx.blastRelease(new Vec3(0, 1.3, 0.5), new Vec3(0, 0, 1), Vec3.ZERO, 1f, true),
+                AirVfx.ballRelease(new Vec3(0, 1.3, 0.5), new Vec3(0, 0, 1), Vec3.ZERO, 0f, false),
+                AirVfx.ballRelease(new Vec3(0, 1.3, 0.5), new Vec3(0, 0, 1), Vec3.ZERO, 1f, true));
     }
 
     private static List<VfxSpec> sustained() {
@@ -156,5 +158,35 @@ class AirVfxTest {
         assertTrue(tap.ribbons().isEmpty(), "a tap is a packet, not a wall of wind");
         assertFalse(gust.ribbons().isEmpty(), "the thundering gust moves a cone of air (bowed ribbons)");
         assertTrue(gust.emitters().size() > tap.emitters().size());
+    }
+
+    @Test
+    void aFlyingAirBallIsASpinningSphereNotADisc() {
+        VfxSpec ball = AirVfx.flight(AirProjectileConstruct.Shape.BALL, 0.5f, 0.6f, new Vec3(0, 0, 1));
+        VfxSpec packet = AirVfx.flight(AirProjectileConstruct.Shape.PACKET, 0.5f, 0.2f, new Vec3(0, 0, 1));
+        java.util.Set<Double> ringHeights = new java.util.HashSet<>();
+        for (VfxSpec.Emitter e : ball.emitters()) if (AirVfx.SWIRL.equals(e.sprite())) ringHeights.add(e.origin().y);
+        assertTrue(ringHeights.size() >= 3, "swirl rings above, on and below the equator trace a sphere");
+        assertTrue(ball.emitters().stream().anyMatch(e -> AirVfx.WISP.equals(e.sprite()) && e.speed() < 0),
+                "wisps drawn in: compressed, spinning air");
+        assertTrue(ball.emitters().size() > packet.emitters().size());
+    }
+
+    @Test
+    void anAirBallReleaseRollsTheSphereAtThePalmAndKicksDustAtTheFeet() {
+        Vec3 palm = new Vec3(0.3, 1.3, 0.5);
+        VfxSpec thrown = AirVfx.ballRelease(palm, new Vec3(0, 0, 1), new Vec3(0, 0.1, 0), 1f, false);
+        VfxSpec carry = AirVfx.ballRelease(palm, new Vec3(0, 0, 1), new Vec3(0, 0.1, 0), 1f, true);
+        for (VfxSpec spec : List.of(thrown, carry)) {
+            assertTrue(spec.emitters().stream().anyMatch(e -> AirVfx.SWIRL.equals(e.sprite()) && e.origin().distanceTo(palm) < 1e-6),
+                    "the orbit of the rolled sphere at the palm");
+            assertTrue(spec.emitters().stream().anyMatch(e -> AirVfx.WISP.equals(e.sprite()) && e.speed() < 0),
+                    "air drawn in round the palm");
+            assertTrue(spec.emitters().stream().anyMatch(e -> AirVfx.DUST.equals(e.sprite()) && e.origin().y() < 0.5),
+                    "grit round the feet");
+        }
+        int thrownDust = thrown.emitters().stream().filter(e -> AirVfx.DUST.equals(e.sprite())).mapToInt(VfxSpec.Emitter::baseCount).sum();
+        int carryDust = carry.emitters().stream().filter(e -> AirVfx.DUST.equals(e.sprite())).mapToInt(VfxSpec.Emitter::baseCount).sum();
+        assertTrue(thrownDust > carryDust, "a thrown ball turns the whole body: more dust than a gentle levitation");
     }
 }

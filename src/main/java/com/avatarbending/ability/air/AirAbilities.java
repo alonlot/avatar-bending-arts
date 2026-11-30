@@ -17,6 +17,7 @@ public final class AirAbilities {
         CastGates.register(Element.AIR, new AirCastGuard()); // drift E7: channel re-press guard
         // One line per family, appended by Plan 4B Tasks 9-25, then AirFlight (Task 26).
         AirBlast.register(registry, animations);
+        AirBall.register(registry, animations);
     }
 
     /**

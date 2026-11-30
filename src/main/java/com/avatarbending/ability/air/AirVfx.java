@@ -110,6 +110,19 @@ public final class AirVfx {
         return b;
     }
 
+    /**
+     * A spinning sphere of air round {@code centre}: two more swirl rings above and below the equator
+     * (narrower, so the vortex arcs trace a ball, not a disc) and wisps drawn in toward the core, so
+     * the ball reads as compressed air that keeps spinning. Per tick when sustained.
+     */
+    public static VfxSpec.Builder sphereLook(VfxSpec.Builder b, float radius) {
+        float r = Math.max(0.3f, Math.min(3f, radius));
+        swirlRing(b, new Vec3(0, r * 0.55, 0), r * 0.8f, 1, 10);
+        swirlRing(b, new Vec3(0, -r * 0.55, 0), r * 0.8f, 1, 10);
+        return b.emitter(VfxSpec.Emitter.sphere(Vec3.ZERO, r).sprite(WISP).ramp(VfxRamp.AIR)
+                .count(1).speed(-0.04f).scale(0.6f + 0.3f * r).lifetime(8));
+    }
+
     /** Sandy grit spiralling outward from the feet. {@code count} per tick when sustained. */
     public static VfxSpec.Builder dustSwirl(VfxSpec.Builder b, Vec3 centre, float radius, int count) {
         float r = Math.max(0.1f, Math.min(8f, radius));
@@ -150,6 +163,26 @@ public final class AirVfx {
         return b.build();
     }
 
+    /**
+     * An Air Ball release, one-shot, cast-moment: the sphere the palms rolled - wisps drawn inward
+     * round the lead palm and a tight orbit of vortex arcs (the orbit that visibly tightened), the
+     * breath of the throw along {@code dir}, and grit flung round the feet as the whole body turns.
+     * A held ball is a bigger sphere and kicks up more dust; {@code carry} (levitation) floats the
+     * sphere up gently instead of throwing it - fewer streaks, no dust burst.
+     */
+    public static VfxSpec ballRelease(Vec3 palm, Vec3 dir, Vec3 feet, float power, boolean carry) {
+        float p = clamp(power);
+        float r = 0.35f + 0.3f * p;
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(palm, r + 0.25f).sprite(WISP).ramp(VfxRamp.AIR)
+                        .count(8 + Math.round(p * 6f)).speed(-0.05f).scale(0.7f + 0.4f * p).lifetime(10));
+        swirlRing(b, palm, r, 6 + Math.round(p * 4f), 10);
+        swirlRing(b, palm.add(0, r * 0.5, 0), r * 0.75f, 3, 10);
+        puffLook(b, palm, dir, carry ? 0.2f : Math.max(0.4f, p));
+        dustSwirl(b, feet, carry ? 0.8f : 1.1f + 0.6f * p, carry ? 4 : 8 + Math.round(p * 8f));
+        return b.build();
+    }
+
     /** A misfire (R-SPIRIT): a small dying puff. One-shot. */
     public static VfxSpec fizzle(Vec3 at) {
         return VfxSpec.builder()
@@ -182,6 +215,7 @@ public final class AirVfx {
             default -> { core = 0.35f + 0.15f * p; arcs = 1; }
         }
         swirlRing(b, Vec3.ZERO, core, arcs, 10);
+        if (shape == AirProjectileConstruct.Shape.BALL) sphereLook(b, core);
         return b.emitter(VfxSpec.Emitter.cone(Vec3.ZERO, d, 6f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
                         .radius(Math.max(0.1f, core * 0.6f)).count(shape == AirProjectileConstruct.Shape.BULLET ? 1 : 2)
                         .speed(0.25f + 0.15f * p).scale(0.6f + 0.4f * p).lifetime(6))

@@ -6,6 +6,7 @@ import com.avatarbending.ability.air.AirForce;
 import com.avatarbending.ability.air.AirVfx;
 import com.avatarbending.core.air.bending.AirDamage;
 import com.avatarbending.core.air.bending.AirLinks;
+import com.avatarbending.core.air.bending.ChannelLoop;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.AirWorldEdit;
@@ -13,12 +14,14 @@ import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.HitTracker;
 import com.avatarbending.primitive.ProjectileMath;
 import com.avatarbending.registry.AirAbilityEntities;
+import com.avatarbending.sound.AirCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -153,6 +156,12 @@ public class AirProjectileConstruct extends BendingConstruct {
     private double remaining;
     @Nullable private VfxHandle flight;
     @Nullable private UUID carried;
+    /** Whether the carried thing floated on its own before the ball took it (restored on release). */
+    private boolean carriedNoGravity;
+    /** The flight LOOP cue ({@link AirLinks#flightLoopCue}), its re-play period, and the ticks flown. */
+    @Nullable private String loopCue;
+    private int loopPeriod;
+    private int flown;
     private final HitTracker pushed = new HitTracker();
     private BlockEditBudget edits = new BlockEditBudget(0);
 
@@ -180,8 +189,22 @@ public class AirProjectileConstruct extends BendingConstruct {
 
     @Nullable public Params params() { return params; }
 
-    /** Air Ball's levitation: {@code entity} rides inside this current until it ends. */
-    public void carry(Entity entity) { this.carried = entity.getUUID(); }
+    /**
+     * Air Ball's levitation: {@code entity} rides inside this current until it ends. It floats while
+     * carried (no gravity between the ball's steps) and is synced to clients every tick, so a carried
+     * pie or creature is seen riding the sphere, not stuttering after it.
+     */
+    public void carry(Entity entity) {
+        this.carried = entity.getUUID();
+        this.carriedNoGravity = entity.isNoGravity();
+        entity.setNoGravity(true);
+        moveCarried();
+    }
+
+    /** The thing riding this current (Air Ball's levitation), if it is still in the level. */
+    @Nullable public Entity carriedEntity() {
+        return carried != null && level() instanceof ServerLevel l ? l.getEntity(carried) : null;
+    }
 
     /**
      * Sends this current a new way, on behalf of {@code newOwner} when given (swipe, shield, returning
@@ -224,6 +247,7 @@ public class AirProjectileConstruct extends BendingConstruct {
             return;
         }
         if (flight == null) flight = vfx().startAnchored(flightSpec());
+        humInFlight(level);
         ServerPlayer owner = owner();
 
         Vec3 from = position();
@@ -395,9 +419,21 @@ public class AirProjectileConstruct extends BendingConstruct {
         moveCarried();
     }
 
-    @Nullable
-    private Entity carriedEntity() {
-        return carried != null && level() instanceof ServerLevel l ? l.getEntity(carried) : null;
+    /**
+     * The flight LOOP cue (Air Ball's hum), attached to this current so it moves with it and the
+     * client ends it when the current is removed; re-played every {@link ChannelLoop#period} ticks
+     * because a server-sent sound cannot loop. Currents with no loop row of their own are silent here.
+     */
+    private void humInFlight(ServerLevel level) {
+        if (flown == 0) {
+            ResourceLocation id = abilityId();
+            loopCue = id == null ? null : AirLinks.flightLoopCue(id.toString()).orElse(null);
+            loopPeriod = loopCue == null ? 0 : ChannelLoop.period(loopCue);
+            if (loopCue != null) AirCues.playAttached(level, this, loopCue, SoundSource.PLAYERS);
+        } else if (loopCue != null && ChannelLoop.reEmitDue(flown, loopPeriod)) {
+            AirCues.playAttached(level, this, loopCue, SoundSource.PLAYERS);
+        }
+        flown++;
     }
 
     private void moveCarried() {
@@ -406,13 +442,16 @@ public class AirProjectileConstruct extends BendingConstruct {
         e.setPos(getX(), getY() - e.getBbHeight() * 0.5, getZ());
         e.setDeltaMovement(Vec3.ZERO);
         e.resetFallDistance();
+        e.hasImpulse = true; // position sent this tick even for slow-tracked items
         e.hurtMarked = true;
     }
 
     private void releaseCarried() {
         Entity e = carriedEntity();
         if (e != null && params != null) {
+            e.setNoGravity(carriedNoGravity);
             e.setDeltaMovement(params.direction().scale(params.speed() * 0.4));
+            e.hasImpulse = true;
             e.hurtMarked = true;
         }
         carried = null;
@@ -453,6 +492,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         tag.putBoolean("Cuts", params.cuts()); tag.putBoolean("Shears", params.shears()); tag.putBoolean("Gusts", params.gusts());
         tag.putBoolean("Deflects", params.deflects()); tag.putInt("OffBalance", params.offBalanceTicks());
         tag.putString("Hit", params.hit().name()); tag.putString("Shape", params.shape().name()); tag.putFloat("Power", params.power());
+        if (carried != null) { tag.putUUID("Carried", carried); tag.putBoolean("CarriedNoGravity", carriedNoGravity); }
     }
 
     @Override
@@ -475,6 +515,10 @@ public class AirProjectileConstruct extends BendingConstruct {
         }
         double left = tag.getDouble("Remaining");
         remaining = left > 0 && left <= params.range() ? left : params.range();
+        if (tag.hasUUID("Carried")) { // a reloaded levitation still lets go of its load (and its gravity)
+            carried = tag.getUUID("Carried");
+            carriedNoGravity = tag.getBoolean("CarriedNoGravity");
+        }
         edits = AirWorldEdit.budget(params.editBudget()); // a reloaded current gets its whole (capped) budget back
     }
 }
