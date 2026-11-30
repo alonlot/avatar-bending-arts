@@ -173,20 +173,19 @@ public class WaterCastPathGameTests {
         floor(h, Blocks.STONE);
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.MASTER, "bloodbending");
-        boolean was = WaterConfig.bloodbendingEnabled();
-        WaterConfig.BLOODBENDING_ENABLED.set(false);
+        // In-memory override only (never the config file, which a reload could race); always restored.
+        Boolean previous = WaterConfig.overrideBloodbendingEnabled(false);
         try {
             CastGates.Verdict v = CastGates.check(caster, state, BLOOD, 0f);
             h.assertFalse(v.allowed(), "the server flag must refuse bloodbending at full moon");
             h.assertTrue(WaterCastRules.DENY_BLOODBENDING_DISABLED.equals(v.denyKey()),
                     "reason must be bloodbending_disabled, got " + v.denyKey());
+            WaterConfig.overrideBloodbendingEnabled(true);
+            CastGates.Verdict on = CastGates.check(caster, state, BLOOD, 0f);
+            h.assertTrue(on.allowed(), "with the flag on, full moon allows bloodbending (got " + on.denyKey() + ")");
         } finally {
-            WaterConfig.BLOODBENDING_ENABLED.set(was);
+            WaterConfig.overrideBloodbendingEnabled(previous);
         }
-        WaterConfig.BLOODBENDING_ENABLED.set(true);
-        CastGates.Verdict on = CastGates.check(caster, state, BLOOD, 0f);
-        h.assertTrue(on.allowed(), "with the flag on, full moon allows bloodbending (got " + on.denyKey() + ")");
-        WaterConfig.BLOODBENDING_ENABLED.set(was);
         h.succeed();
     }
 
