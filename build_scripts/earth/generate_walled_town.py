@@ -182,11 +182,11 @@ def wall_side(kind):
             'minecraft:chiseled_stone_bricks')
         if t % 9 == 0:                                  # buttresses following the batter
             for y in range(1, 6):
-                put(w, (t, y, 1), tex(WALL_LOW, t, y, 1, 10))
+                put(w, (t, y, 1), 'minecraft:polished_andesite')
             for y in range(6, 11):
-                put(w, (t, y, 2), tex(WALL, t, y, 2, 11))
+                put(w, (t, y, 2), 'minecraft:polished_andesite')
             for y in range(11, WALL_H):
-                put(w, (t, y, 3), tex(WALL, t, y, 3, 12))
+                put(w, (t, y, 3), 'minecraft:polished_andesite')
             put(w, (t, 10, 2), 'minecraft:chiseled_stone_bricks')
             stair(w, (t, 6, 1), 'minecraft:stone_brick_stairs', FACING_IN)
             stair(w, (t, 11, 2), 'minecraft:stone_brick_stairs', FACING_IN)
@@ -510,7 +510,32 @@ def row(b, a0, a1, c0, depth, axis, door_side, salt, build, widths=(5, 7, 9, 7, 
         placed.append((a, w, r))
         a += w + gap
         k += 1
+    if a1 - a + 2 >= 3:          # what is left of the row becomes a kitchen garden
+        lo = a - 1 if placed else a
+        if axis == 'x':
+            veg_patch(b, lo, c0, a1, c0 + depth - 1, salt)
+        else:
+            veg_patch(b, c0, lo, c0 + depth - 1, a1, salt)
     return placed
+
+
+def veg_patch(b, x0, z0, x1, z1, salt):
+    """A kitchen garden filling the end of a row: crop beds on farmland with a hay bale and
+    a water barrel at the corner."""
+    crops = ['minecraft:carrots', 'minecraft:potatoes', 'minecraft:beetroots', 'minecraft:wheat']
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            if (x, 1, z) in b and b[(x, 1, z)][0] != 'minecraft:air':
+                continue
+            if (x + z) % 4 == 0:
+                put(b, (x, 0, z), 'minecraft:dirt_path')
+                continue
+            kind = crops[int(noise(x // 3, 0, z // 3, salt) * 4)]
+            put(b, (x, 0, z), 'minecraft:farmland', {'moisture': '7'})
+            put(b, (x, 1, z), kind, {'age': '3' if kind == 'minecraft:beetroots' else
+                                     str(4 + int(noise(x, 1, z, salt) * 4))})
+    put(b, (x0, 1, z0), 'minecraft:hay_block', {'axis': 'y'})
+    put(b, (x1, 1, z1), 'minecraft:cauldron')
 
 
 def clutter(b, x, z, salt, y=0):
@@ -702,6 +727,13 @@ def market(b):
         stall(b, 65, z0, 'west', k + 1, goods[(k + 1) % 4])
         k += 2
     cabbage_cart(b, 59, 18)
+    # the corners of the square beside the gatehouse: two more stalls and stacked goods
+    paint(b, 40, 17, 43, 23, [('minecraft:packed_mud', 2), ('minecraft:coarse_dirt', 1)], 42)
+    paint(b, 67, 17, 70, 23, [('minecraft:packed_mud', 2), ('minecraft:coarse_dirt', 1)], 43)
+    stall(b, 42, 18, 'east', 5, ['pots', 'cabbage', 'barrel'])
+    stall(b, 68, 18, 'west', 6, ['melon', 'hay', 'cabbage'])
+    for (x, z) in ((41, 22), (42, 23), (69, 22), (68, 23)):
+        clutter(b, x, z, 44)
     for (x, z) in ((51, 18), (59, 25), (51, 32), (59, 32)):
         lantern_post(b, x, 0, z)
     npc('merchant', (51, 1, 20), 'cabbage stall, market square')
