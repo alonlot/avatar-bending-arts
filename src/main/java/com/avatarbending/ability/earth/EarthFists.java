@@ -4,6 +4,7 @@ import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.EarthRules;
+import com.avatarbending.primitive.Targeting;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.world.earth.EarthCastContext;
@@ -17,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -79,6 +81,12 @@ public class EarthFists extends EarthAbility {
         return true;
     }
 
+    /** Compression shown during the hold: the chunks tear out, gather and are squeezed at the chest. */
+    @Override
+    protected void chargingTick(ServerPlayer player, int ticksHeld) {
+        EarthFistsHold.charging(player, ticksHeld);
+    }
+
     @Override
     protected void perform(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
@@ -90,7 +98,12 @@ public class EarthFists extends EarthAbility {
         }
         try (EarthEditSession session = EarthWorldEdit.begin(level, player, id(), MAX_CHUNKS + 1)) {
             if (EarthRules.held(ctx.charge())) {
-                compress(player, level, session, ctx.charge(), release);
+                EarthFistsHold.Gathered held = EarthFistsHold.claim(player);
+                if (held != null) {
+                    throwHeld(player, level, held, ctx.charge(), release);
+                } else {
+                    compress(player, level, session, ctx.charge(), release);
+                }
             } else {
                 levitateAndPunch(player, level, session, release);
             }
@@ -114,6 +127,7 @@ public class EarthFists extends EarthAbility {
         EarthBlockConstruct rock = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
                 Vec3.atBottomCenterOf(src.pos()), take.state(), id(), 100);
         rock.damage(EarthRules.scaled(PUNCH_DAMAGE, release), PUNCH_KNOCKBACK * release)
+                .aimAt(aimed(player))
                 .rise(LIFT_TICKS, PUNCH_SPEED, src.face(), LIFT_HEIGHT);
         if (take.phantom()) rock.phantom();
         punchAt(level, rock, LIFT_TICKS, 1.0f, false);
@@ -153,6 +167,26 @@ public class EarthFists extends EarthAbility {
         EarthFistsVfx.gather(level, heart, first);
         EarthSoundCues.play(level, heart, familyPath(), "loop", 1.0f, 0.8f);
         punchAt(level, rock, GATHER_TICKS, 0.7f, true);
+    }
+
+    /**
+     * The release of a real hold: the rock {@link EarthFistsHold} gathered and squeezed at the
+     * chest is punched away on the release clip's strike beat.
+     */
+    private void throwHeld(ServerPlayer player, ServerLevel level, EarthFistsHold.Gathered held, float charge,
+                           float release) {
+        float damage = EarthRules.compressedDamage(COMPRESSED_MIN, COMPRESSED_MAX, charge, held.taken(),
+                held.planned(), release);
+        held.rock().damage(damage, COMPRESSED_KNOCKBACK * release)
+                .aimAt(aimed(player))
+                .launchAfter(LIFT_TICKS, COMPRESSED_SPEED, 120);
+        EarthSoundCues.play(level, held.rock().position(), familyPath(), "windup", 0.7f, 0.7f);
+        punchAt(level, held.rock(), LIFT_TICKS, 0.7f, false);
+    }
+
+    /** The creature on the bender's look line, which the punched rock flies at (null: the look point). */
+    static LivingEntity aimed(ServerPlayer player) {
+        return Targeting.raycastEntity(player, 32.0, e -> e != player);
     }
 
     /** On the punch beat: the crack of the fist meeting the rock, and (compression) the fuse puff. */

@@ -7,6 +7,8 @@ import com.avatarbending.primitive.CastAnimationRules;
 import com.avatarbending.primitive.EmitterSampling;
 import com.avatarbending.primitive.VfxQuality;
 import com.avatarbending.vfx.FlameParticleOptions;
+import com.avatarbending.vfx.VfxParticleOptions;
+import com.avatarbending.vfx.VfxSprite;
 import com.avatarbending.vfx.VfxConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -110,6 +112,10 @@ public final class ClientVfxHandler {
         for (VfxSpec.HeatSource heat : spec.heatSources()) {
             AvatarPostChain.markHeatSource(heat.position(), heat.intensity());
         }
+        // VFX engine upgrade: volume meshes, camera shake and decals.
+        for (VfxSpec.Mesh mesh : spec.meshes()) MeshEffects.spawn(mesh);
+        for (VfxSpec.Shake shake : spec.shakes()) CameraShaker.impulse(shake);
+        for (VfxSpec.Decal decal : spec.decals()) DecalRenderer.add(decal);
     }
 
     /**
@@ -154,6 +160,11 @@ public final class ClientVfxHandler {
         // Plan D Task 5 engine touch: element sprites that honour a ramp (water_drop) register here.
         ParticleOptions rampSprite = RampSpriteFactories.create(e.sprite(), e.ramp(), e.scale(), e.lifetimeTicks());
         if (rampSprite != null) return rampSprite;
+        VfxSprite vfxSprite = VfxSprite.byId(e.sprite());
+        if (vfxSprite != null) {
+            return new VfxParticleOptions(vfxSprite, e.ramp(), e.scale(), e.lifetimeTicks(), e.turbulence(),
+                    e.emissive());
+        }
         if (VfxSpec.FLAME_EMBER.equals(e.sprite())) {
             return new FlameParticleOptions(e.ramp(), e.scale(), e.lifetimeTicks(), e.turbulence(),
                     e.emissive());

@@ -69,12 +69,12 @@ class FireWhipVfxTest {
     void everyPartHonoursTheRamp() {
         for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
             VfxSpec lash = FireWhipVfx.lash(ORIGIN, arcs(3), ramp, 0.5f, 0.3f);
-            lash.emitters().forEach(e -> assertEquals(ramp, e.ramp()));
+            FireVfxAssert.followsRamp(lash, ramp);
             lash.ribbons().forEach(r -> assertEquals(ramp, r.ramp()));
             VfxSpec cast = FireWhipVfx.cast(ORIGIN, new Vec3(0, 0, 1), ramp);
-            cast.emitters().forEach(e -> assertEquals(ramp, e.ramp()));
+            FireVfxAssert.followsRamp(cast, ramp);
             VfxSpec crack = FireWhipVfx.crack(List.of(new Vec3(0, 65, 8)), ramp, 0.5f);
-            crack.emitters().forEach(e -> assertEquals(ramp, e.ramp()));
+            FireVfxAssert.followsRamp(crack, ramp);
         }
     }
 
@@ -82,10 +82,12 @@ class FireWhipVfxTest {
     void theCrackBurstsAtEveryTipAndHasHeat() {
         List<Vec3> tips = List.of(new Vec3(0, 65, 8), new Vec3(2, 65, 7.5), new Vec3(-2, 65, 7.5));
         VfxSpec crack = FireWhipVfx.crack(tips, VfxRamp.FIRE, 0f);
-        assertEquals(tips.size(), crack.emitters().size());
+        List<VfxSpec.Emitter> flames = FireVfxAssert.flames(crack);
+        assertEquals(tips.size(), flames.size());
         for (int i = 0; i < tips.size(); i++) {
-            assertEquals(tips.get(i), crack.emitters().get(i).origin(), "a burst exactly at tip " + i);
+            assertEquals(tips.get(i), flames.get(i).origin(), "a burst exactly at tip " + i);
         }
+        assertEquals(tips.size(), crack.meshes().size(), "a flash at every tip");
         assertEquals(1, crack.heatSources().size());
         assertTrue(FireWhipVfx.crack(List.of(), VfxRamp.FIRE, 0f).emitters().isEmpty(), "no tips, no burst");
     }

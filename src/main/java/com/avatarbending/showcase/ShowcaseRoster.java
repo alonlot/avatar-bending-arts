@@ -36,8 +36,15 @@ public final class ShowcaseRoster {
     /** A tall wall right in front of the caster (Jet Propulsion's wall run needs a wall to climb). */
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
 
+    /** A stone-brick wall five blocks ahead: rock shoes slide into it and cling (earth #9). */
+    public static final String PROFILE_SLIDE_TO_WALL = "slide_to_wall";
+    /** A wall right ahead under a stone ceiling, caster looking up: magnetization walks up it and onto the ceiling. */
+    public static final String PROFILE_WALL_AND_CEILING = "wall_and_ceiling";
+
     private static final Map<String, String> PROFILES = Map.of(
-            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD);
+            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
+            "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
+            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING);
 
     private ShowcaseRoster() {}
 
@@ -80,6 +87,8 @@ public final class ShowcaseRoster {
             }
             return out;
         }
+        // Creature takes (creatures lane, append-only): creatures, creature:<species>[:<action>].
+        if (!t.contains(",") && CreatureTakes.isCreatureTarget(t)) return CreatureTakes.build(t);
         if (t.contains(",")) { // a comma list: each part in order, a take listed twice played once
             for (String part : t.split(",")) {
                 for (Take take : build(registry, part)) if (!out.contains(take)) out.add(take);
