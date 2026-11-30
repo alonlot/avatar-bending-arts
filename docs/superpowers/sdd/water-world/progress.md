@@ -150,6 +150,18 @@ neighbouring oasis's koi). Config only via `BloodbendingSwitch`. Verified: water
 runs and on a run with 30 dummy tests shifting every plot; the only failure in all runs is the earth
 lane's `BadgermoleGameTests.calmWearsOff`, which fails the same way on clean origin/dev. Unit 1956/0.
 
+## In-game check (recorder scenes, merged a0d19650)
+`showcase/WaterScenes` adds scene:water_healing, water_drill, water_rite, water_lock and
+water_view_<structure> for all six structures (driving the real trial code). Controller read the
+sheets (`evidence/water-world/ingame/`): the city in game matches its textured render (emblem wall,
+spike field, palace); the oasis reads well at night. Findings: (1) bay/canal water reaches the
+template edge and floods out on land -> containment fix (sonnet, lane-water-world); (2) trial and
+rite moments read weakly (thin lit-target ring, no awakening effect, static rite, small dark koi,
+subtle lock rise, dim hut) -> VFX polish (sonnet, worktree ww-vfx); (3) swamp skiffs and ice-dodging
+markers absent until Plan B lands; (4) on the flat recorder world the city's lowest two layers are
+cut (start_height -5 below y -64; worldgen in real terrain is tested OK); (5) the sheet header
+prints the default ability id for scenes.
+
 ## RESUME POINT
 Plan 2C COMPLETE (Tasks 1-16). Open items above stay for later: re-run generate_water_loot.py when the
 rest of Plan B lands; re-render structures with Plan B blocks; D's deferred counterCompletesArmedRite;
