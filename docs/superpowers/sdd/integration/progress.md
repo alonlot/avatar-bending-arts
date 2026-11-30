@@ -65,7 +65,7 @@ Verified on dev at 4f1636c: `./gradlew test` 1480 tests, 0 failures. `./gradlew 
   `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ./gradlew runClient`. Title screen
   verified by an x11grab frame. No OpenAL device (no sound). ffmpeg and Pillow are installed.
 
-## Lane roster (started 2026-11-30 18:17-18:24 UTC; owner approved "split freely, up to 85% of the weekly limit")
+## Lane roster (started 2026-11-30 18:17-18:24 UTC; owner approved "split freely, up to 80% of the weekly limit")
 
 Coordinator/integrator: session_01RfGAouYW6XPdgB7P1aKzJR (merges READY branches into `dev`).
 
@@ -85,4 +85,4 @@ Coordinator/integrator: session_01RfGAouYW6XPdgB7P1aKzJR (merges READY branches 
 | Fire polish | `lane-fire` | session_01RfGAotKXiTF8iZ6X5WRmap | Northern Shaolin animation pass, Ran/Shaw rite, sounds, flake fix |
 
 Budget rule: stop launching new sessions when any session's rate-limit status leaves "allowed"
-(the owner's cap is 85% of the weekly limit; the exact percentage is only visible on claude.ai).
+(the owner's cap is 80% of the weekly limit, changed from 85% on 2026-11-30; the exact percentage is only visible on claude.ai).
