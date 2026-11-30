@@ -41,10 +41,15 @@ public final class ShowcaseRoster {
     /** A wall right ahead under a stone ceiling, caster looking up: magnetization walks up it and onto the ceiling. */
     public static final String PROFILE_WALL_AND_CEILING = "wall_and_ceiling";
 
+    /** A husk standing just ahead-left of the caster: inside the dust cloud and the storm (earth #10). */
+    public static final String PROFILE_NEAR_DUMMY = "near_dummy";
+
     private static final Map<String, String> PROFILES = Map.of(
             "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
             "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
-            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING);
+            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
+            "avatarbending:dust_cloud", PROFILE_NEAR_DUMMY,
+            "avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY);
 
     private ShowcaseRoster() {}
 

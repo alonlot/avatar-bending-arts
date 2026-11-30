@@ -1,6 +1,8 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.entity.earth.DustCloudConstruct;
+import com.avatarbending.entity.earth.DustStepConstruct;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -24,6 +26,20 @@ public final class EarthEntities {
                     .<EarthBlockConstruct>of(EarthBlockConstruct::new, MobCategory.MISC)
                     .sized(0.98f, 0.98f).clientTrackingRange(8).updateInterval(1)
                     .build(AvatarBending.MODID + ":earth_block"));
+
+    /** Plan 3B Task 14: a raised dust cloud (drawn only by its dust particles). */
+    public static final RegistryObject<EntityType<DustCloudConstruct>> DUST_CLOUD =
+            ENTITIES.register("dust_cloud", () -> EntityType.Builder
+                    .<DustCloudConstruct>of(DustCloudConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(20)
+                    .build(AvatarBending.MODID + ":dust_cloud"));
+
+    /** Plan 3B Task 14: a thin dust-stepping pillar (drawn from its base up to the bender's foot). */
+    public static final RegistryObject<EntityType<DustStepConstruct>> DUST_STEP =
+            ENTITIES.register("dust_step", () -> EntityType.Builder
+                    .<DustStepConstruct>of(DustStepConstruct::new, MobCategory.MISC)
+                    .sized(0.3f, 0.3f).clientTrackingRange(8).updateInterval(20)
+                    .build(AvatarBending.MODID + ":dust_step"));
 
     private EarthEntities() {}
 }

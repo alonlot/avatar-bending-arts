@@ -37,6 +37,7 @@ public class RockGlovesRockShoes extends EarthAbility {
     protected void perform(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         EarthStatuses.clear(player, EarthStatus.MAGNETIZATION);
+        EarthStatuses.clear(player, EarthStatus.DUST_STEPPING);
         EarthStatuses.apply(player, EarthStatus.ROCK_SHOES,
                 EarthRules.scaledTicks(DURATION, EarthCastContext.release(player), MAX_DURATION), 1f);
         if (RockShoesBehaviour.ceilingAbove(player)) {

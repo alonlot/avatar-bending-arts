@@ -269,6 +269,21 @@ public final class ShowcaseStage {
             player.teleportTo(level, placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
             return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
         }
+        if (ShowcaseRoster.PROFILE_NEAR_DUMMY.equals(take.profile())) {
+            // Dust Cloud (Task 14): a still husk one block left of the caster's line, two ahead
+            // (the camera stands on the caster's right): inside the cloud and the storm's reach.
+            Mob husk = EntityType.HUSK.create(level);
+            if (husk != null) {
+                husk.moveTo(placed.x() + 1.0, y0 + 1, placed.z() + 2.0, 180f, 0f);
+                husk.setYHeadRot(180f);
+                husk.setYBodyRot(180f);
+                husk.setNoAi(true);
+                husk.setPersistenceRequired();
+                husk.setSilent(true);
+                for (EquipmentSlot slot : EquipmentSlot.values()) husk.setDropChance(slot, 0f);
+                level.addFreshEntity(husk);
+            }
+        }
         return placed;
     }
 }

@@ -18,5 +18,7 @@ public final class EarthRenderers {
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(EarthEntities.EARTH_BLOCK.get(), EarthBlockConstructRenderer::new);
+        event.registerEntityRenderer(EarthEntities.DUST_CLOUD.get(), DustCloudRenderer::new);
+        event.registerEntityRenderer(EarthEntities.DUST_STEP.get(), DustStepRenderer::new);
     }
 }
