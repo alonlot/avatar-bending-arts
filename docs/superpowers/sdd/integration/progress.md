@@ -94,3 +94,11 @@ Pending split: water S2 (2D 10 -> 11 -> 12) starts when lane-water pushes Task 8
 
 Budget rule: stop launching new sessions when any session's rate-limit status leaves "allowed"
 (the owner's cap is 80% of the weekly limit, changed from 85% on 2026-11-30; the exact percentage is only visible on claude.ai).
+
+## Known flaky GameTests (2026-11-30 19:50-20:00, suite ~690 tests; one different failure per run)
+Owners must make each deterministic (no weakening): timing assertions that depend on server tick
+load (the container also runs client recordings) or on shared world state.
+- FlameChargeGameTests.theDashKeepsPushingAlongTheLineFadingThenEnds ("elapsed 0/1") - lane-fire
+- WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon - lane-water (fix f72a59e ships with Task 8)
+- EarthWorldEditGameTests.earthEditNeverDropsItems ("found 1"), earth journal-cap test - lane-earth
+- FireBreathingGameTests.theWallLightsALineOfFire... - lane-fire fixed (keyed to breath age), watch
