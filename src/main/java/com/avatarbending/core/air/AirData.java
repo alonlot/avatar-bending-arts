@@ -61,6 +61,25 @@ public class AirData implements INBTSerializable<CompoundTag> {
     /** Food level when the current item use started, or -1 if none was recorded. */
     public int foodLevelAtUseStart() { return foodLevelAtUseStart; }
     public void setFoodLevelAtUseStart(int level) { foodLevelAtUseStart = level < 0 ? -1 : level; }
+    // --- Session only: never serialized (Task 11, glider staff) ---
+    private int hoverTicks;
+    private long glideStartGameTime = Long.MIN_VALUE / 4;
+    private long lastGlideGameTime = Long.MIN_VALUE / 4;
+
+    public int hoverTicks() { return hoverTicks; }
+    public void setHoverTicks(int ticks) { hoverTicks = Math.max(0, ticks); }
+    public long glideStartGameTime() { return glideStartGameTime; }
+    public void setGlideStartGameTime(long gameTime) { glideStartGameTime = gameTime; }
+    /** The last game tick a glide tick ran: the landing tick is still covered by the glide. */
+    public long lastGlideGameTime() { return lastGlideGameTime; }
+    public void setLastGlideGameTime(long gameTime) { lastGlideGameTime = gameTime; }
+
+    /** Forgets the glider session (hover budget, launch grace, landing cover). The flag is on AirState. */
+    public void resetGliderSession() {
+        hoverTicks = 0;
+        glideStartGameTime = Long.MIN_VALUE / 4;
+        lastGlideGameTime = Long.MIN_VALUE / 4;
+    }
 
     public static LazyOptional<AirData> of(Player player) {
         return player.getCapability(AirCapability.AIR);

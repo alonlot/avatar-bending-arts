@@ -7,6 +7,7 @@ import com.avatarbending.item.air.AirClothingItem;
 import com.avatarbending.item.air.AirLoreItem;
 import com.avatarbending.item.air.BisonWhistleItem;
 import com.avatarbending.item.air.FruitPieItem;
+import com.avatarbending.item.air.AirbenderStaffItem;
 import com.avatarbending.item.air.MetalFansItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArmorItem;
@@ -101,6 +102,12 @@ public final class AirItems {
     // --- Metal fans (Air spec line 389): a bending focus ---
     public static final RegistryObject<Item> METAL_FANS = ITEMS.register("metal_fans",
             () -> new MetalFansItem(new Item.Properties().stacksTo(1)));
+
+    // --- The glider staff (Air spec §3, Task 11) ---
+    public static final RegistryObject<Item> AIRBENDER_STAFF = ITEMS.register("airbender_staff",
+            () -> new AirbenderStaffItem(new Item.Properties(), AirbenderStaffItem.Variant.AIRBENDER_STAFF));
+    public static final RegistryObject<Item> MECHANIST_GLIDER = ITEMS.register("mechanist_glider",
+            () -> new AirbenderStaffItem(new Item.Properties(), AirbenderStaffItem.Variant.MECHANIST_GLIDER));
 
     private AirItems() {}
 }

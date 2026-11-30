@@ -24,7 +24,11 @@ public final class GliderPhysics {
     public static final double VERTICAL_EASE = 0.25;
     public static final double CALM_SINK = 0.12;
     public static final double UPDRAFT_SINK = 0.05;
-    /** Above vanilla's 0.03125 "floating" threshold, so a glider is never kicked for flying. */
+    /**
+     * A floor on the calm sink. NOTE (Task 11): this does NOT avoid vanilla's "kicked for floating"
+     * check, which zeroes its vertical residual before the 0.03125 test; GliderController resets the
+     * vanilla counter instead.
+     */
     public static final double MIN_SINK = 0.04;
     public static final double DIVE_SPEED_BONUS = 0.6;
     public static final double DIVE_SINK_BONUS = 0.25;

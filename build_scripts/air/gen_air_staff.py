@@ -293,10 +293,13 @@ def model(name, parent, extra=None):
         fh.write('\n')
 
 
-# Open gliders are held overhead in the hanging pose (Task 11), so third person scales them up.
-OPEN_DISPLAY = {'display': {
-    'thirdperson_righthand': {'rotation': [0, -90, 0], 'translation': [0, 8, 1], 'scale': [1.6, 1.6, 1.6]},
-    'thirdperson_lefthand': {'rotation': [0, 90, 0], 'translation': [0, 8, 1], 'scale': [1.6, 1.6, 1.6]}}}
+# Open gliders are held overhead in the hanging pose (Task 11): both arms straight up
+# (xRot = pi, roll 0.2 rad outward, client/air GliderPoseRenderer and the air_glider_glide clip).
+# Derived through ItemInHandLayer's hand transform so that the glider lies flat about 11 px above the
+# shoulders, centred over the head, staff pointing forward, the lift wings above the fists. The left
+# hand uses the same values: ItemTransform.apply mirrors them for the left hand itself.
+_OPEN_HELD = {'rotation': [0, -11.5, 180], 'translation': [-3.2, 4, -4.2], 'scale': [2.0, 2.0, 2.0]}
+OPEN_DISPLAY = {'display': {'thirdperson_righthand': _OPEN_HELD, 'thirdperson_lefthand': _OPEN_HELD}}
 
 
 def main():
