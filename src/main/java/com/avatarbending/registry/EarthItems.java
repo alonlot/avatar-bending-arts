@@ -59,7 +59,7 @@ public final class EarthItems {
         return registerArmor(id, material, type, rarity, null);
     }
 
-    /** {@code headgear}: the sculpted 3D helmet style (EarthArmorItem), or null for a flat one. */
+    /** {@code style}: the sculpted 3D model style of the piece (EarthArmorItem), or null for a flat one. */
     private static RegistryObject<Item> registerArmor(String id, EarthArmorMaterials material, ArmorItem.Type type,
                                                       Rarity rarity, @Nullable String headgear) {
         return ITEMS.register(id, () -> new EarthArmorItem(material, type, new Item.Properties().rarity(rarity), headgear));
@@ -118,8 +118,8 @@ public final class EarthItems {
 
     /** Si Wong sandbenders' head wrap with goggles: immune to sandstorm blindness
      *  ({@code EarthArmorEffects.immuneToDustBlind}); Plan 3B's Dust Cloud and Sand Spout read it. */
-    public static final RegistryObject<Item> SI_WONG_SANDBENDER_HELMET = registerArmor("si_wong_sandbender_helmet", EarthArmorMaterials.SI_WONG_SANDBENDER, ArmorItem.Type.HELMET, Rarity.UNCOMMON);
-    public static final RegistryObject<Item> SI_WONG_SANDBENDER_CHESTPLATE = registerArmor("si_wong_sandbender_chestplate", EarthArmorMaterials.SI_WONG_SANDBENDER, ArmorItem.Type.CHESTPLATE, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> SI_WONG_SANDBENDER_HELMET = registerArmor("si_wong_sandbender_helmet", EarthArmorMaterials.SI_WONG_SANDBENDER, ArmorItem.Type.HELMET, Rarity.UNCOMMON, "sandbender_hood");
+    public static final RegistryObject<Item> SI_WONG_SANDBENDER_CHESTPLATE = registerArmor("si_wong_sandbender_chestplate", EarthArmorMaterials.SI_WONG_SANDBENDER, ArmorItem.Type.CHESTPLATE, Rarity.UNCOMMON, "sandbender_robe");
     public static final RegistryObject<Item> SI_WONG_SANDBENDER_LEGGINGS = registerArmor("si_wong_sandbender_leggings", EarthArmorMaterials.SI_WONG_SANDBENDER, ArmorItem.Type.LEGGINGS, Rarity.UNCOMMON);
     public static final RegistryObject<Item> SI_WONG_SANDBENDER_BOOTS = registerArmor("si_wong_sandbender_boots", EarthArmorMaterials.SI_WONG_SANDBENDER, ArmorItem.Type.BOOTS, Rarity.UNCOMMON);
 

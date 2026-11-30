@@ -281,6 +281,25 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
   belt removed from the rumble pool -> `daiLiKitAndTheBeltAreLootableUntilTheirNpcsExist` red; restored.
 - Suites: unit green; GameTests 958/958.
 
+### M6a — armor polish: garment system + Si Wong (coordinator request 18:54) (2026-11-30)
+- Garment system: `EarthArmorItem.style()` works for any slot; `client.earth.EarthHeadgear` builds a
+  `HumanoidModel` per style whose boxes hang on any humanoid part (head/body/arms/legs, vanilla poses,
+  optional mirror) with a per-style texture size. Styles live in `build_scripts/earth/earth_garments.py`
+  (geometry + per-box painters), written to the same `headgear/earth_headgear.json`; chest/legs/boots
+  textures go to `textures/models/armor/garments/<style>_<material>.png`.
+- Si Wong: helmet `sandbender_hood` (face cloth layer, loose hood open at the face with a rolled rim,
+  rust-brown fringed tail down the back, leather goggle strap, two big brass-rimmed smoked lenses with
+  a glint and a bridge); chest `sandbender_robe` (folded robe with crossed collar, rust-brown wrapped
+  shawl over both shoulders, green sash, fringed robe skirt over the thighs, sleeves wrapped from the
+  elbow). Leggings and foot wraps stay on the vanilla model.
+- Iterations from close-ups (`make_armor_closeups.py`): elbow flares removed (read as mittens), the
+  shawl's front fringe removed (read as teeth under the chin), a rust second cloth added for value contrast.
+- Evidence `m6_si_wong_polish.jpg` (read: front, three-quarter, side, back). Judgement: now reads as a
+  hooded desert raider with big goggles at a glance, much stronger than M1's flat tan box. Weak: the
+  torso front is still plain apart from the collar and sash; the hood from the side is a tall block.
+- `EarthArmorGameTests.sculptedHelmetsHaveGeometryAndTexture` now counts 10 sculpted helmets plus garments.
+  Unit green; GameTests 958/958.
+
 ## RESUME POINT
 Next: the armor polish pass the coordinator asked for (18:54): Si Wong first (hooded head wrap silhouette
 with extra geometry, face cloth, BIG round dark goggles, darker sash, visible folds and fringes, higher
