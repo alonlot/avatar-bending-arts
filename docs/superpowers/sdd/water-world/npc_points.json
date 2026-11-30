@@ -1,0 +1,237 @@
+{
+  "southern_village_raided": [
+    {
+      "facing": "west",
+      "role": "child",
+      "x": 26,
+      "y": 4,
+      "z": 33
+    },
+    {
+      "facing": "east",
+      "role": "child",
+      "x": 28,
+      "y": 4,
+      "z": 28
+    },
+    {
+      "facing": "south",
+      "role": "child",
+      "x": 30,
+      "y": 4,
+      "z": 38
+    },
+    {
+      "facing": "north",
+      "role": "southern_elder",
+      "x": 24,
+      "y": 4,
+      "z": 36
+    },
+    {
+      "facing": "north",
+      "role": "villager",
+      "x": 30,
+      "y": 4,
+      "z": 6
+    },
+    {
+      "facing": "north",
+      "role": "villager",
+      "x": 30,
+      "y": 4,
+      "z": 13
+    },
+    {
+      "facing": "north",
+      "role": "villager",
+      "x": 32,
+      "y": 4,
+      "z": 46
+    },
+    {
+      "facing": "north",
+      "role": "villager",
+      "x": 35,
+      "y": 4,
+      "z": 35
+    },
+    {
+      "facing": "east",
+      "role": "villager",
+      "x": 38,
+      "y": 4,
+      "z": 29
+    },
+    {
+      "facing": "west",
+      "role": "villager",
+      "x": 42,
+      "y": 4,
+      "z": 31
+    },
+    {
+      "facing": "west",
+      "role": "warrior",
+      "x": 9,
+      "y": 4,
+      "z": 33
+    },
+    {
+      "facing": "east",
+      "role": "warrior",
+      "x": 44,
+      "y": 15,
+      "z": 9
+    },
+    {
+      "facing": "south",
+      "role": "warrior",
+      "x": 54,
+      "y": 4,
+      "z": 53
+    }
+  ],
+  "southern_village_rebuilt": [
+    {
+      "facing": "north",
+      "role": "child",
+      "x": 30,
+      "y": 4,
+      "z": 44
+    },
+    {
+      "facing": "north",
+      "role": "child",
+      "x": 31,
+      "y": 4,
+      "z": 45
+    },
+    {
+      "facing": "north",
+      "role": "southern_elder",
+      "x": 33,
+      "y": 4,
+      "z": 64
+    },
+    {
+      "facing": "north",
+      "role": "villager",
+      "x": 18,
+      "y": 4,
+      "z": 22
+    },
+    {
+      "facing": "east",
+      "role": "villager",
+      "x": 27,
+      "y": 4,
+      "z": 41
+    },
+    {
+      "facing": "west",
+      "role": "villager",
+      "x": 33,
+      "y": 4,
+      "z": 39
+    },
+    {
+      "facing": "north",
+      "role": "villager",
+      "x": 39,
+      "y": 4,
+      "z": 18
+    },
+    {
+      "facing": "north",
+      "role": "villager",
+      "x": 40,
+      "y": 4,
+      "z": 51
+    },
+    {
+      "facing": "north",
+      "role": "villager",
+      "x": 41,
+      "y": 4,
+      "z": 32
+    },
+    {
+      "facing": "east",
+      "role": "warrior",
+      "x": 6,
+      "y": 12,
+      "z": 35
+    },
+    {
+      "facing": "east",
+      "role": "warrior",
+      "x": 6,
+      "y": 12,
+      "z": 45
+    },
+    {
+      "facing": "east",
+      "role": "warrior",
+      "x": 10,
+      "y": 16,
+      "z": 9
+    },
+    {
+      "facing": "east",
+      "role": "warrior",
+      "x": 10,
+      "y": 16,
+      "z": 70
+    },
+    {
+      "facing": "south",
+      "role": "warrior",
+      "x": 11,
+      "y": 4,
+      "z": 58
+    },
+    {
+      "facing": "east",
+      "role": "warrior",
+      "x": 18,
+      "y": 4,
+      "z": 65
+    },
+    {
+      "facing": "east",
+      "role": "warrior",
+      "x": 53,
+      "y": 16,
+      "z": 9
+    },
+    {
+      "facing": "east",
+      "role": "warrior",
+      "x": 53,
+      "y": 16,
+      "z": 70
+    },
+    {
+      "facing": "east",
+      "role": "warrior",
+      "x": 57,
+      "y": 12,
+      "z": 35
+    },
+    {
+      "facing": "east",
+      "role": "warrior",
+      "x": 57,
+      "y": 12,
+      "z": 45
+    },
+    {
+      "facing": "south",
+      "role": "warrior",
+      "x": 68,
+      "y": 4,
+      "z": 69
+    }
+  ]
+}
