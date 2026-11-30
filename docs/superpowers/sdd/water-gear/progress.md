@@ -45,6 +45,18 @@ Judgement (village weapons, evidence/water-gear/village_weapons.jpg): five disti
 hook notch, toothed jaw blade, curved scimitar, toothed machete, blue-headed axe); flat sprites in hand.
 Weak: the jaw blade reads as a toothed bone blade more than a jaw; the club's hook is ~4 px.
 
+| 3e85919 | Task 8 foods + swamp skiff (wg-task-8: 12096ed) | branch: unit 1804/0, GameTests 816/816; RED: 6 breaks each failed its own test |
+| 16337b66 | Task 7 tangle mine + portable pump (wg-task-7: bb23da3) | unit 1804/0, GameTests 821/821; RED: 7 breaks each failed its own test |
+| b3735d16 | origin/dev merge | unit 1962/0; GameTests 953: earth BadgermoleGameTests.calmWearsOff fails twice (earth-gear batch isolation: a note block in a neighbour test re-pacifies), earthFists once; no 2B failure. READY sent |
+
+Judgement (provisions, evidence/water-gear/provisions.jpg): four foods distinct at 16 px (prunes on
+bone dish, loaf, noodle bowl with chopsticks, cookies); skiff clearly not vanilla: dark wet planks,
+moss, vine lashings, seen beside a vanilla raft. Weak: moss a little noisy; hull geometry is vanilla raft.
+Judgement (devices, evidence/water-gear/devices.jpg): mines float half-submerged with trailing kelp; the
+burst covers a mob in splash/kelp/green stink with no block damage; the pump clears a fire ring and
+leaves a fire 9 blocks away; pump model reads as stave tank, blue band, spout, bone lever. Weak: the
+16 px mine icon is busy; the 3D net reads a bit like a checker up close.
+
 ## Rulings
 - Ruling WG-S1: palette ids renamed to the ids 2D already plays on dev (impact_slap->impact,
   ice_creep->creeping_ice, ice_scrape_loop->sled, steam_hiss->steam, plant_rustle->plant) - cost if
@@ -88,7 +100,17 @@ Weak: the jaw blade reads as a toothed bone blade more than a jaw; the club's ho
   WaterMeleeItem, axe on WHALE_TOOTH tier, disarm cooldown only when something was hooked - cost
   if wrong: one icon / one base class / one argument.
 
+- Ruling WG-18..23 (Task 7): custom burst instead of Level.explode (no block damage, snare lands);
+  Slowness IV snare + zero horizontal motion; mine set on the water surface when aimed at water; 3D
+  mine everywhere but GUI slots (Task 13 must not write tangle_mine*.json); block art driver
+  generate_water_block_textures.py over blocks/*.py (Task 13 adds modules there, never writes
+  portable_water_pump*.json); pump FACING + barrel hitbox - cost if wrong: constants/one method.
+- Ruling WG-24..27 (Task 8): food chi for anyone who bends water (the Avatar too); warmth deadline in
+  persistent data root (ends on death); SwampSkiffRenderer with own texture on the raft geometry;
+  .tooltip lines for foods and skiff - cost if wrong: one line each.
+
 ## Open findings
+- Pump is not in the mineable/axe tag (shared tag file); Task 13 may add it with "replace": false.
 - Flaky (not 2B code, reported to coordinator 4bbacda): bloodbending-config GameTests failed once in 3
   runs (suspect WaterConfig set() vs Forge async config reload); FireBreathing sustained-effect once.
 - 2D-owned (lane-water): I1 `WaterCastGate` still decides "has a skin" by item id and
@@ -109,7 +131,7 @@ tests, asset scripts, fixes) goes to sub-agents with model "sonnet". Wave C agen
 finish as they are; every later implementer is sonnet.
 
 ## RESUME POINT
-HEAD 4bbacda (READY sent): skin, catalog, Tasks 2-6 done. Wave C running: wg-task-7 (tangle mine +
-pump, display :96), wg-task-8 (foods + skiff, display :95). Next: D = Task 9 + Task 10;
-E = Tasks 11+12 + Task 13 (Task 13 must not overwrite bone_spear*/wolf_shield*/boomerang.json or
-any icon module texture). Task 14 is lane-water's.
+HEAD b3735d16 (READY sent): skin, catalog, Tasks 2-8 done. Running: wg-task-9 (Spirit Oasis spring +
+vial, sonnet, display :95). Next (all sonnet): Task 10 (betrothal), Tasks 11+12 (ice dodging + mark),
+Task 13 (recipes, remaining art, asset completeness; must not overwrite the 3D models listed in
+WG-9/WG-21/WG-22 or any icon module texture). Task 14 is lane-water's.
