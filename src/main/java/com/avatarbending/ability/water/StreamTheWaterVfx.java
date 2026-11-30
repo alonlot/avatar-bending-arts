@@ -3,6 +3,7 @@ package com.avatarbending.ability.water;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.water.HeldMassOrbit;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.world.phys.Vec3;
 
@@ -10,7 +11,7 @@ import java.util.List;
 
 /**
  * Every look of #1 Stream the Water in one place (re-skinnable by the VFX engine lane), on
- * {@link WaterVfx}'s droplet sprite and phase ramps:
+ * {@link WaterLook}'s spray, mist, glints and textured ribbons:
  * <ul>
  *   <li>{@link #draw}: a dense continuous ribbon of droplets arcing from the source block up into
  *       the lead hand, with a lift splash where the water leaves the source;</li>
@@ -31,85 +32,79 @@ public final class StreamTheWaterVfx {
         Vec3 chord = hand.subtract(source);
         double lift = 0.5 + 0.15 * chord.length();
         List<Vec3> arc = VfxSpec.Ribbon.arc(source, hand, lift, STREAM_POINTS);
+        Vec3 surface = source.add(0, 0.5, 0);
         VfxSpec.Builder b = VfxSpec.builder()
-                .ribbon(new VfxSpec.Ribbon(arc, Math.min(16f, 0.3f + 0.15f * s), 18, VfxRamp.WATER, 1f))
+                // The stream itself: textured water with a foam edge and a bright core.
+                .ribbon(WaterLook.ribbon(arc, 0.6f + 0.2f * s, 22, WaterPhase.LIQUID, 1.15f))
                 // A second, thinner strand twisting around the first: the stream reads as a rope.
-                .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(source, hand, lift * 0.7, STREAM_POINTS),
-                        Math.min(16f, 0.15f + 0.08f * s), 14, VfxRamp.WATER, 0.7f))
-                .emitter(drop(VfxSpec.Emitter.sphere(source.add(0, 0.5, 0), 0.4f), VfxRamp.WATER)
-                        .count(n(14 + 6 * s)).speed(0.12f).scale(0.6f).lifetime(16));
+                .ribbon(WaterLook.ribbon(VfxSpec.Ribbon.arc(source, hand, lift * 0.7, STREAM_POINTS),
+                        0.32f + 0.1f * s, 18, WaterPhase.LIQUID, 0.95f))
+                // Where the water leaves the source: a ring on the surface, a crown of spray, mist.
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, surface.add(0, 0.04, 0)).axis(new Vec3(0, 1, 0))
+                        .radius(1.1f).length(0.5f).lifetime(10).ramp(VfxRamp.WATER))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.ring(surface, new Vec3(0, 1, 0), 0.4f))
+                        .count(n(14 + 6 * s)).speed(0.13f).lifetime(18))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(surface, new Vec3(0, 1, 0), 35f))
+                        .count(n(14 + 6 * s)).speed(0.26f).lifetime(22))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(surface.add(0, 0.2, 0), 0.4f), WaterLook.MIST_SCALE)
+                        .count(5).speed(0.03f).lifetime(24))
+                // And at the hand: the water gathers into the palm.
+                .emitter(WaterLook.spray(VfxSpec.Emitter.sphere(hand, 0.5f + 0.1f * s))
+                        .count(n(10 + 4 * s)).speed(-0.05f).lifetime(10));
         // Droplets sampled densely along the arc, segment by segment (a straight LINE would cut the curve).
         for (int i = 0; i + 1 < arc.size(); i++) {
-            b.emitter(drop(VfxSpec.Emitter.line(arc.get(i), arc.get(i + 1)).radius(0.08f * s), VfxRamp.WATER)
-                    .count(n(5 + 2 * s)).speed(0.015f).scale(0.6f + 0.2f * s).lifetime(14));
+            b.emitter(WaterLook.spray(VfxSpec.Emitter.line(arc.get(i), arc.get(i + 1)).radius(0.12f * s),
+                    VfxRamp.WATER, 1.9f).count(n(3 + s)).speed(0.015f).lifetime(14));
         }
         return b.build();
     }
 
     /**
      * The sustained look of the held mass, re-sent every 2 ticks, around the glossy body the
-     * renderer draws: droplets shedding off its skin, a few flung round with the swirl, drips off
-     * the bottom; ice is a glint of frost and cold mist.
+     * renderer draws: droplets shedding off its skin (big enough to see), a few flung round with the
+     * swirl, drips off the bottom and a breath of mist; ice is a glint of frost and cold mist.
      */
     public static VfxSpec heldMass(Vec3 center, float size, WaterPhase phase, int tick) {
         float s = clampSize(size);
         float r = (float) HeldMassOrbit.bodyRadius(s);
-        double a = tick * 0.21;
-        Vec3 normal = new Vec3(Math.sin(a) * 0.6, 1, Math.cos(a) * 0.6).normalize();
-        if (phase == WaterPhase.ICE) {
-            return VfxSpec.builder()
-                    .emitter(drop(VfxSpec.Emitter.sphere(center, r * 1.1f), VfxRamp.ICE)
-                            .count(n(1 + s)).speed(0f).scale(0.25f).lifetime(8).emissive(0.45f))
-                    .emitter(drop(VfxSpec.Emitter.sphere(center, r * 1.3f), VfxRamp.VAPOR)
-                            .count(1).speed(0.01f).scale(0.6f).lifetime(18).turbulence(0.04f))
-                    .build();
-        }
-        VfxRamp ramp = phase == WaterPhase.VAPOR ? VfxRamp.VAPOR : VfxRamp.WATER;
-        return VfxSpec.builder()
-                // Droplets beading and shedding on the skin.
-                .emitter(drop(VfxSpec.Emitter.sphere(center, r * 1.08f), ramp)
-                        .count(n(2 + s)).speed(0.015f).scale(0.45f + 0.15f * s).lifetime(10).turbulence(0.06f))
-                // A few flung off round the swirl (the band's plane precesses).
-                .emitter(drop(VfxSpec.Emitter.ring(center, normal, r * 1.15f), ramp)
-                        .count(1).speed(0.04f).scale(0.45f).lifetime(12))
-                // Drips off the bottom.
-                .emitter(drop(VfxSpec.Emitter.cone(center.add(0, -r, 0), new Vec3(0, -1, 0), 25f), ramp)
-                        .count(1).speed(0.05f).scale(0.45f).lifetime(18))
-                .build();
+        return WaterLook.shed(VfxSpec.builder(), center, r, phase, s, tick).build();
     }
 
-    /** R: the mass crystallises - a crackle of ice shards and a cold breath. */
+    /** R: the mass crystallises - a flash of cold, glints drawn in then thrown out, a cold breath. */
     public static VfxSpec freeze(Vec3 center, float size) {
         float s = clampSize(size);
         float r = 0.25f + 0.22f * s;
         return VfxSpec.builder()
-                .emitter(drop(VfxSpec.Emitter.sphere(center, r * 1.3f), VfxRamp.ICE)
-                        .count(n(18 + 8 * s)).speed(-0.03f).scale(0.4f).lifetime(14).emissive(0.4f))
-                .emitter(drop(VfxSpec.Emitter.sphere(center, r * 1.1f), VfxRamp.VAPOR)
-                        .count(n(8 + 4 * s)).speed(0.04f).scale(1f).lifetime(24).turbulence(0.05f))
-                .emitter(drop(VfxSpec.Emitter.ring(center, new Vec3(0, 1, 0), r * 1.5f), VfxRamp.ICE)
-                        .count(n(12 + 4 * s)).speed(0.08f).scale(0.3f).lifetime(12).emissive(0.3f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, center).radius(0.8f + 0.3f * s).lifetime(6).ramp(VfxRamp.ICE))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, center).axis(new Vec3(0, 1, 0)).radius(1.2f + 0.3f * s)
+                        .length(0.4f).lifetime(10).ramp(VfxRamp.ICE))
+                .emitter(WaterLook.glints(VfxSpec.Emitter.sphere(center, r * 1.5f), 1.5f)
+                        .count(n(14 + 6 * s)).speed(-0.04f).lifetime(12))
+                .emitter(WaterLook.glints(VfxSpec.Emitter.sphere(center, r * 0.6f), 1.6f)
+                        .count(n(10 + 4 * s)).speed(0.2f).lifetime(14))
+                .emitter(WaterLook.chips(VfxSpec.Emitter.sphere(center, r), WaterLook.CHIP_SCALE * 0.8f)
+                        .count(n(8 + 4 * s)).speed(0.12f).lifetime(20))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(center, r * 1.1f), WaterLook.MIST_SCALE)
+                        .count(n(7 + 3 * s)).speed(0.04f).lifetime(28))
                 .build();
     }
 
     /** Shift: the held water pours back down into {@code origin} (block centre). */
     public static VfxSpec giveBack(Vec3 from, Vec3 origin, WaterPhase phase, float size) {
         float s = clampSize(size);
-        VfxRamp ramp = phase == WaterPhase.ICE ? VfxRamp.ICE : VfxRamp.WATER;
+        WaterPhase p = phase == WaterPhase.ICE ? WaterPhase.ICE : WaterPhase.LIQUID;
         List<Vec3> arc = VfxSpec.Ribbon.arc(from, origin, 0.4 + 0.1 * from.distanceTo(origin), STREAM_POINTS);
         VfxSpec.Builder b = VfxSpec.builder()
-                .ribbon(new VfxSpec.Ribbon(arc, Math.min(16f, 0.25f + 0.1f * s), 16, ramp, 0.9f))
-                .emitter(drop(VfxSpec.Emitter.sphere(origin.add(0, 0.5, 0), 0.35f), ramp)
-                        .count(n(14 + 4 * s)).speed(0.1f).scale(0.6f).lifetime(16));
+                .ribbon(WaterLook.ribbon(arc, 0.5f + 0.15f * s, 18, p, 1.1f));
         for (int i = 0; i + 1 < arc.size(); i += 2) {
-            b.emitter(drop(VfxSpec.Emitter.line(arc.get(i), arc.get(i + 1)).radius(0.07f), ramp)
-                    .count(n(4 + s)).speed(0.02f).scale(0.55f).lifetime(12));
+            b.emitter(WaterLook.spray(VfxSpec.Emitter.line(arc.get(i), arc.get(i + 1)).radius(0.1f),
+                    WaterVfx.ramp(p), 1.8f).count(n(3 + s)).speed(0.02f).lifetime(12));
         }
+        // It lands in its block with a splash (a small one: not a hit).
+        Vec3 top = origin.add(0, 0.5, 0);
+        if (p == WaterPhase.ICE) WaterLook.frost(b, top, new Vec3(0, 1, 0), 0.5f);
+        else WaterLook.splash(b, top, new Vec3(0, 1, 0), 0.2f, false);
         return b.build();
-    }
-
-    private static VfxSpec.Emitter.Builder drop(VfxSpec.Emitter.Builder b, VfxRamp ramp) {
-        return b.sprite(WaterVfx.SPRITE).ramp(ramp).emissive(0f).turbulence(0.02f);
     }
 
     private static int n(float count) {
