@@ -2,6 +2,7 @@ package com.avatarbending.ability.earth;
 
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.ChargeClock;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.SlabShacklesRules;
 import com.avatarbending.entity.earth.RockBindingConstruct;
@@ -71,6 +72,14 @@ public class SlabShackles extends EarthAbility {
     @Override
     public boolean usesCharge() {
         return true;
+    }
+
+    /** LB-2: the ground visibly grips the aimed creature while the bender holds (every second tick). */
+    @Override
+    protected void chargingTick(ServerPlayer player, int ticksHeld) {
+        if (ticksHeld < 3 || (ticksHeld & 1) != 0) return;
+        float charge = Math.min(1f, ticksHeld / (float) ChargeClock.MAX_CHARGE_TICKS);
+        SlabShacklesVfx.holding(player, charge, ticksHeld);
     }
 
     @Override

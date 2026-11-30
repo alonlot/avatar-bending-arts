@@ -61,15 +61,19 @@ def sink_loop():
 
 
 def release():
-    """1.0 s: open hands at chest height -> the wrists clap shut into fists (0.15, the cuff snap) ->
+    """1.0 s: open hands at chest height, lead knee lifts (0.05) -> heel stamps and the wrists clap shut into fists (0.15, the cuff snap) ->
     tiny rebound -> the closed fists drive down to the knees as the stance sinks (0.5) -> hold -> recover."""
     open_ = horse(roll=36, spread=0.8, torso=(4, 0), head=(8, 0), sink=1.0, **arms(-78, 42, fwd=0.6))
+    # the lead knee lifts as the hands open; the heel stamps down on the clap (the cuffs answer the stamp)
+    lift = horse(roll=30, spread=0.6, torso=(2, 0), head=(6, 0), sink=0.4, right_leg=(-48, 8),
+                 **arms(-80, 46, fwd=0.6))
     clap = horse(roll=40, spread=0.9, torso=(6, 0), head=(6, 0), sink=1.5, **arms(-86, -8, inward=1.1, fwd=0.9))
     rebound = horse(roll=40, spread=0.9, torso=(5, 0), head=(7, 0), sink=1.4, **arms(-84, -4, inward=1.0, fwd=0.8))
     drive = horse(roll=46, spread=1.2, torso=(9, 0), head=(14, 0), sink=2.4, **arms(-30, -4, inward=0.9, down=0.6, fwd=0.6))
     settle = horse(roll=45, spread=1.2, torso=(8, 0), head=(12, 0), sink=2.2, **arms(-32, -3, inward=0.9, down=0.5, fwd=0.6))
     return clip("slab_shackles_release", 1.0, [
-        (0.0, open_, "easeInQuart"),
+        (0.0, open_, "easeOutCubic"),
+        (0.05, lift, "easeInQuart"),
         (0.15, clap, "easeOutSine"),
         (0.25, rebound, "easeInQuad"),
         (0.5, drive, "easeOutBack"),

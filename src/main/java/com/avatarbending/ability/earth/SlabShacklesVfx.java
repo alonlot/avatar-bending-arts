@@ -1,8 +1,5 @@
 package com.avatarbending.ability.earth;
 
-import com.avatarbending.AvatarBending;
-import com.avatarbending.core.BenderData;
-import com.avatarbending.core.ChargeClock;
 import com.avatarbending.core.earth.EarthRules;
 import com.avatarbending.core.earth.SlabShacklesRules;
 import com.avatarbending.world.earth.EarthParticles;
@@ -13,9 +10,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
 /**
  * Every particle Slab Shackles (#6) emits, in ONE class so a later VFX toolkit can re-skin the
@@ -30,30 +24,17 @@ import net.minecraftforge.fml.common.Mod;
  * as the body is forced down, and heaves up round it. Slab shackles: two slabs tear out beside the
  * target, then clap together over the arms with a burst of chips.
  */
-@Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class SlabShacklesVfx {
     private SlabShacklesVfx() {}
 
     // ------------------------------------------------------------------ the hold (charge feedback)
 
     /**
-     * LB-2: while the bender holds Slab Shackles (the server stamped the charge start), every second
-     * tick the ground answers: dust at the bender's feet with the downward press and, round the
-     * creature they aim at, a ring of cracking ground that tightens as the charge builds; past the
-     * hold threshold the ground under the target starts to loosen (grit spat upward).
+     * LB-2 hold feedback, called from {@code SlabShackles.chargingTick} (the shared
+     * {@code EarthChargeTicker}) every second tick of the hold: dust at the bender's feet with the
+     * downward press and, round the creature they aim at, a ring of cracking ground that tightens as
+     * the charge builds; past the hold threshold the ground under the target starts to loosen.
      */
-    @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        ChargeClock.Start start = BenderData.of(player).resolve()
-                .map(d -> d.state().chargeStart()).orElse(null);
-        if (start == null || !SlabShackles.ID.equals(start.abilityId())) return;
-        int held = player.server.getTickCount() - start.tick();
-        if (held < 3 || (held & 1) != 0) return;
-        float charge = Math.min(1f, held / (float) ChargeClock.MAX_CHARGE_TICKS);
-        holding(player, charge, held);
-    }
-
     static void holding(ServerPlayer player, float charge, int held) {
         ServerLevel level = player.serverLevel();
         BlockState ground = SlabShackles.groundState(player);
