@@ -78,6 +78,12 @@ public class Mire extends EarthAbility {
         return true;
     }
 
+    /** Hold feedback: the aimed ground churns while the charge builds (shared EarthChargeTicker hook). */
+    @Override
+    protected void chargingTick(ServerPlayer player, int ticksHeld) {
+        MireCharge.tick(player, ticksHeld);
+    }
+
     /** True while the bender is falling from a height: Mire becomes a soft landing. */
     static boolean falling(ServerPlayer player) {
         return !player.onGround() && player.fallDistance > SOFT_LANDING_FALL;

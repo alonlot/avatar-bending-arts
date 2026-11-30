@@ -197,19 +197,20 @@ public class MireGameTests {
         h.succeed();
     }
 
-    /** LB-2: a hold shows feedback while charging - the server-side churn runs on the stamped charge start. */
+    /** LB-2: a hold shows feedback while charging - the churn is drawn on the aimed ground through the shared charge hook. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire")
     public static void mireHoldShowsTheChurnWhileCharging(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = mireBender(h, 8.5, 5, 4.5, 0f, 22f);
+        h.assertFalse(MireCharge.tick(caster, 1), "a tap never shows the churn");
+        h.assertTrue(MireCharge.tick(caster, 10), "ten ticks into the hold the aimed ground churns");
+        caster.setOnGround(false);
+        caster.fallDistance = 6f;
+        h.assertFalse(MireCharge.tick(caster, 10), "falling, there is no patch to churn (the soft landing)");
         BenderState state = EarthTestSupport.state(caster);
         state.equip("avatarbending:mire");
-        h.assertFalse(MireCharge.tick(caster, state), "no churn without a hold");
-        int now = caster.server.getTickCount();
-        state.stampChargeStart("avatarbending:mire", now - 10);
-        h.assertTrue(MireCharge.tick(caster, state), "ten ticks into the hold the aimed ground churns");
-        state.stampChargeStart("avatarbending:earth_fists", now - 10);
-        h.assertFalse(MireCharge.tick(caster, state), "another family's hold is not Mire's");
+        state.stampChargeStart("avatarbending:mire", caster.server.getTickCount() - 10);
+        com.avatarbending.ability.earth.EarthChargeTicker.tick(caster); // the shared ticker reaches Mire's hook without error
         h.succeed();
     }
 }

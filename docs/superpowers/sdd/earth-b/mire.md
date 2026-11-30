@@ -120,3 +120,31 @@ Four recording rounds (default camera) plus one front-camera round (`SHOWCASE_CA
 ## Verification (final tree)
 `./gradlew test` 1594 tests, 0 failures (BUILD SUCCESSFUL); `./gradlew runGameTestServer`
 "All 667 required tests passed :)" (655 before + 12 Mire), no `failed!` lines (fire flake not seen).
+
+## Rework after the lane-earth-b merge (Earth Fists template 84c66f0) and the controller's pose review
+Controller review of round 4: arms hung near the hips, the body barely sank, the release snapped
+back at +0.9 s, the mudbending scoop was unclear. Changes:
+- Clips regenerated on the new template rig (`horse(knee=..., back=...)`: forward-angled splayed legs,
+  body drop): churn hold pitch -62 (hands forward over the ground), arms rolled out 22 (elbows out),
+  alternating forearm circles of +-20 deg pitch / +-16 deg roll plus a 1 px forward-back shoulder
+  shift, knees -20, body drop 5.5-6.1 px in the hold, head bowed 30. Release 1.5 s: palms slammed
+  flat at 0.25 s and held pressing down to 0.85 s, one slow last circle, slow rise to 1.5 s; thick
+  mud 1.5 s (pressed and held to 1.1 s); mudbending 1.5 s: deep crouch with both hands at the ground
+  (0.25 s, 11 px drop), two-hand lift to the chest (0.45), bow-stance push (0.6), held to 1.05.
+- Hold feedback now runs through the shared `EarthAbility.chargingTick` (EarthChargeTicker);
+  MireCharge is a plain helper (its own tick subscriber removed).
+- Mudbending uses the HELD construct: the bolus is carried from the hole to chest height over the
+  12-tick scoop (scale 0.5 -> 0.8) and launched on the push beat at the creature looked at (`aimAt`).
+Ruling: M-11 the clip test's release-length bound is widened from 0.8-1.2 s to 0.8-1.5 s so a release
+  can hold its follow-through before a slow recovery (controller review) - cost if wrong: none.
+Ruling: M-12 the churn test's "palms low" band moves to pitch -90..-30 (forward over the ground)
+  from -70..-10 - cost if wrong: none.
+
+Final recording (round 6, default + front camera; JPEGs replaced): front view - a deep A-frame
+horse with the body clearly dropped, both hands forward and low over the ground, the two arms at
+visibly different heights frame to frame through the hold; at release both palms press down and
+stay down (+0.3 to +0.93 s), a last slow circle (+1.15), upright by +1.57. Side view - bent-knee
+crouch, hands reaching forward, head bowed toward the patch. Mudbending - a deep crouch with both
+hands at the ground, the slurry bolus scooped up to the chest in front, a bow-stance push, the bolus
+hits the zombie (impact) and splats; blindness on the zombie. Gameplay sheets unchanged in substance
+(5x5 patch under both dummies, soft landing waist-deep, thick mud patch).

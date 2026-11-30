@@ -122,7 +122,7 @@ class EarthAnimationClipsTest {
         for (Map.Entry<String, JsonElement> kf : right.entrySet()) {
             float rp = kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(0).getAsFloat();
             float lp = left.getAsJsonObject(kf.getKey()).getAsJsonArray("vector").get(0).getAsFloat();
-            assertTrue(rp > -70f && rp < -10f && lp > -70f && lp < -10f, "palms stay low: " + kf.getKey());
+            assertTrue(rp > -90f && rp < -30f && lp > -90f && lp < -30f, "palms stay low and forward over the ground: " + kf.getKey());
             if (Math.abs(rp - lp) > 6f) opposed++;
         }
         assertTrue(opposed >= 4, "the arms must circle half a turn apart, opposed keys: " + opposed);
@@ -200,7 +200,8 @@ class EarthAnimationClipsTest {
                     }
                 }
             } else if (e.getKey().endsWith("_release") || e.getKey().endsWith("_smash")) {
-                assertTrue(length >= 0.8f && length <= 1.2f, e.getKey() + " release length " + length);
+                // up to 1.5 s: a release may hold its follow-through before a slow recovery (Mire)
+                assertTrue(length >= 0.8f && length <= 1.5f, e.getKey() + " release length " + length);
             }
         }
     }
