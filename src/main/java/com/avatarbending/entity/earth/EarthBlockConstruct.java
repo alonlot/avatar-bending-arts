@@ -203,6 +203,9 @@ public class EarthBlockConstruct extends BendingConstruct {
 
     public EarthBlockConstruct shield() { setMode(Mode.SHIELD); return this; }
 
+    /** Draws the rock at {@code scale} times its box (a rock shield slab); the box is unchanged. */
+    public EarthBlockConstruct drawScale(float scale) { setRenderScale(scale); return this; }
+
     /** Throws a held construct (rock shield retaliation) with fresh damage and lifetime. */
     public EarthBlockConstruct hurl(Vec3 v, float dmg, double knock, int lifeTicks) {
         damage(dmg, knock);

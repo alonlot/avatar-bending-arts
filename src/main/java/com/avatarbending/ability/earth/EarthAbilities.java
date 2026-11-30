@@ -33,6 +33,18 @@ public final class EarthAbilities {
                 EarthFists.RELEASE_CLIP, EarthFistsEarthSmash.SMASH_CLIP), EarthFists.STRIKE_SECONDS);
         animations.register(smash.id(), new AnimationClipSet(EarthFists.WINDUP_CLIP, null,
                 EarthFistsEarthSmash.SMASH_CLIP, null), EarthFistsEarthSmash.STRIKE_SECONDS);
+        EarthWall wall = new EarthWall();
+        EarthWallRockShield shield = new EarthWallRockShield();
+        EarthWallEarthShelter shelter = new EarthWallEarthShelter();
+        registry.register(wall);
+        registry.register(shield);
+        registry.register(shelter);
+        animations.register(wall.id(), new AnimationClipSet(EarthWall.WINDUP_CLIP, EarthWall.CHARGE_LOOP_CLIP,
+                EarthWall.RELEASE_CLIP, EarthWallRockShield.SHIELD_CLIP), EarthWall.STRIKE_SECONDS);
+        animations.register(shield.id(), new AnimationClipSet(EarthWall.WINDUP_CLIP, null,
+                EarthWallRockShield.SHIELD_CLIP, EarthWallRockShield.HURL_CLIP), EarthWallRockShield.STRIKE_SECONDS);
+        animations.register(shelter.id(), new AnimationClipSet(EarthWall.WINDUP_CLIP, null,
+                EarthWallEarthShelter.SHELTER_CLIP, null), EarthWallEarthShelter.STRIKE_SECONDS);
 
         // Rock Gloves (#9, Task 13): Dai Li clips; rock shoes and magnetization are timed statuses.
         RockGloves gloves = new RockGloves();

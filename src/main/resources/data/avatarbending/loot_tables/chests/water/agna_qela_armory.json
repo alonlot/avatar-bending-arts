@@ -45,6 +45,25 @@
           "weight": 7
         }
       ]
+    },
+    {
+      "rolls": {
+        "min": 1,
+        "max": 2
+      },
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:bone_spear",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:wolf_shield",
+          "weight": 1
+        }
+      ]
     }
   ]
 }

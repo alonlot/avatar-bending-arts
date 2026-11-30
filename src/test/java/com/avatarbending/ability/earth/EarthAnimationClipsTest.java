@@ -119,8 +119,12 @@ class EarthAnimationClipsTest {
         for (Ability a : Abilities.REGISTRY.forElement(Element.EARTH)) {
             assertTrue(Abilities.ANIMATIONS.get(a.id()).isPresent(), a.id() + " has no animation binding");
         }
+        List<String> clips = new ArrayList<>(CLIPS.keySet());
         assertEquals(List.of("earth_fists_windup", "earth_fists_charge_loop", "earth_fists_release", "earth_fists_smash"),
-                new ArrayList<>(CLIPS.keySet()).subList(0, 4));
+                clips.subList(0, 4));
+        assertTrue(clips.containsAll(List.of("earth_wall_windup", "earth_wall_charge_loop", "earth_wall_release",
+                "earth_wall_rock_shield", "earth_wall_rock_shield_hurl", "earth_wall_earth_shelter")),
+                "Earth Wall's six clips are bound: " + clips);
         assertTrue(CLIPS.keySet().containsAll(List.of("rock_gloves_windup", "rock_gloves_release",
                 "rock_gloves_rock_shoes", "rock_gloves_magnetization", "rock_gloves_wall_hang",
                 "rock_gloves_ceiling_hang", "rock_gloves_wall_walk", "rock_gloves_ceiling_walk")), CLIPS.keySet().toString());
