@@ -1,5 +1,6 @@
 package com.avatarbending.item.air;
 
+import com.avatarbending.core.air.WhistleRange;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -26,10 +27,17 @@ import java.util.UUID;
  * flying bison is Phase 5, so the keyed-bison field is reserved and unread.
  */
 public class BisonWhistleItem extends Item {
-    /** CONSTANT. DEVIATION: canon calls from "long distance"; capped for server cost. */
-    public static final double CALL_RANGE = 48.0;
+    /** See {@link WhistleRange#CALL_RANGE}. */
+    public static final double CALL_RANGE = WhistleRange.CALL_RANGE;
+    /** See {@link WhistleRange#MAX_CALL_RANGE}: the cap {@link #blow} clamps any range to. */
+    public static final double MAX_CALL_RANGE = WhistleRange.MAX_CALL_RANGE;
     public static final int COOLDOWN_TICKS = 40;
-    /** Stamped on every animal that heard the whistle (game time). */
+    /**
+     * Long, in the animal's Forge persistent data (saved with the entity): the game time it last
+     * heard the whistle. Written for every animal that reacts; nothing reads it yet. It is the hook
+     * for Phase 5's flying bison (R-BISON), which answers a whistle heard within a short window,
+     * and it is how the GameTests observe who heard.
+     */
     public static final String HEARD_KEY = "avatarbending:heard_bison_whistle";
     /** Reserved for Phase 5 Bonding Day: the UUID of the one bison this whistle is keyed to. */
     public static final String BONDED_BISON_TAG = "BondedBison";
@@ -51,9 +59,11 @@ public class BisonWhistleItem extends Item {
 
     /**
      * Blows the whistle. Public so Plan 4B's Breath of Wind (Air spec line 77, "amplify a
-     * whistle") can call it with a larger range. @return how many animals heard it.
+     * whistle") can call it with a larger range; the range is clamped to [0, MAX_CALL_RANGE].
+     * Stamps {@link #HEARD_KEY} on every animal that heard it. @return how many animals heard it.
      */
-    public static int blow(ServerPlayer player, double range) {
+    public static int blow(ServerPlayer player, double requestedRange) {
+        double range = WhistleRange.clamp(requestedRange);
         Level level = player.level();
         level.playSound(null, player.blockPosition(), SoundEvents.HORSE_BREATHE,
                 SoundSource.PLAYERS, 0.15f, 1.9f);
