@@ -314,7 +314,20 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
 - Not verified by ear: the container has no audio device. Checked by format, length and the oracle only.
 - Fail-first: an item OGG removed -> `EarthSoundAssetsTest` 2 reds; restored. Unit green; GameTests 1055/1055.
 
-## RESUME POINT
-Next: the armor polish pass the coordinator asked for (18:54): Si Wong first (hooded head wrap silhouette
-with extra geometry, face cloth, BIG round dark goggles, darker sash, visible folds and fringes, higher
-detail shading), then the same bar on the other ten sets; re-render with close-ups. Gear cues DONE (M7).
+## RESUME POINT (PAUSED by the owner via the coordinator, 2026-11-30 ~22:10)
+State: lane-earth-gear b41418b5 (+ this note) is pushed, reported READY, tests green (unit; GameTests 1055/1055).
+Coordinator merged up to 0246359a; b41418b5 (Task 5, Task 13 loot, Si Wong polish, 20 gear sounds) is pending its merge.
+Owner rule (21:01): this session only plans/reviews/integrates; all coding goes to sonnet sub-agents.
+In flight when paused (both stopped mid-task, saved UNVERIFIED as WIP branches, NOT merged here):
+ - `lane-earth-gear-wip-armor-polish` (ac6e35b2): armor polish of the ten non-Si-Wong sets (garments:
+   army cuirass/pauldrons/tassets/boots, Dai Li, Kyoshi, farmer, Metal Clan) + m6_* evidence sheets. Unknown
+   completeness; its tests were not run to the end. Next: review its diff and evidence sheets, have a sonnet
+   agent finish it (close-up renders per set, EarthArmorGameTests counts, both suites), merge, report READY.
+ - `lane-earth-gear-wip-trial-rewards` (abb8b500): `world.earth.BadgermoleTrialRewards.grant(ServerPlayer)`
+   (teach earth_armor + one coin purse, idempotent) + GameTests. Not run. API already announced to the
+   coordinator for lane-earth-world's controller `reward(...)`. Next: a sonnet agent runs both suites, proves
+   the purse test can fail, merge, send the coordinator the commit.
+Open question to the coordinator: the built maze (pitch 4) has 3-wide corridors; the badgermole is 3.2 wide
+(G-11). Fine if residents stay in the chamber; otherwise widen corridors or shrink the mole.
+After those two: Plan 3D is complete apart from items owned elsewhere (cavern/trial: lane-earth-world;
+seismic sense grant: lane-earth; neutral_jing_gate hero cue: lane-earth-world).
