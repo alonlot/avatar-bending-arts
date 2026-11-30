@@ -29,6 +29,10 @@ public final class CreatureItems {
     public static final RegistryObject<Item> FLYING_BISON_SPAWN_EGG = ITEMS.register("flying_bison_spawn_egg",
             () -> new ForgeSpawnEggItem(CreatureEntities.FLYING_BISON, 0xF2EDE4, 0x7B5233, new Item.Properties()));
 
+    // --- winged lemur (spec 3.2)
+    public static final RegistryObject<Item> WINGED_LEMUR_SPAWN_EGG = ITEMS.register("winged_lemur_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.WINGED_LEMUR, 0xF4F1EA, 0x1E1C1C, new Item.Properties()));
+
     public static final RegistryObject<CreativeModeTab> CREATURES_TAB = TABS.register("creatures",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avatarbending.creatures"))

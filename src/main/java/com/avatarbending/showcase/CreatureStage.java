@@ -2,6 +2,7 @@ package com.avatarbending.showcase;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.creatures.FlyingBisonEntity;
+import com.avatarbending.entity.creatures.WingedLemurEntity;
 import com.avatarbending.registry.CreatureEntities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,6 +67,7 @@ public final class CreatureStage {
 
         Mob subject = switch (spec.species()) {
             case "flying_bison" -> bison(level, player, spec, x, y, z);
+            case "winged_lemur" -> lemur(level, player, spec, x, y, z);
             default -> throw new IllegalArgumentException("no staging for " + spec.species());
         };
         AvatarBending.LOGGER.info("Showcase staged creature take {} ({}) at {},{},{}", take.label(),
@@ -153,6 +155,70 @@ public final class CreatureStage {
             default -> throw new IllegalArgumentException("no bison action " + spec.action());
         }
         return b;
+    }
+
+    // ------------------------------------------------------------------ winged lemur
+
+    private static WingedLemurEntity lemur(ServerLevel level, ServerPlayer player, CreatureTakes.Spec spec,
+                                           double x, double y, double z) {
+        WingedLemurEntity l = spawn(level, CreatureEntities.WINGED_LEMUR.get(), x, y, z, 0f);
+        l.setAge(0);
+        l.goalSelector.removeAllGoals(g -> true);
+        switch (spec.action()) {
+            case "idle" -> run(l, t -> {
+                if (t == 70) level.broadcastEntityEvent(l, WingedLemurEntity.EVENT_EAT);
+            });
+            case "move" -> {
+                // a six-block pillar: the lemur leaps off the top and glides down across the arena
+                int bx = net.minecraft.util.Mth.floor(x), bz = net.minecraft.util.Mth.floor(z) - 2;
+                for (int i = 0; i < 6; i++) {
+                    level.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx, (int) y + i, bz),
+                            net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
+                }
+                l.moveTo(bx + 0.5, y + 6, bz + 0.5, 0f, 0f);
+                run(l, t -> {
+                    if (t < 25) {
+                        l.setYRot(0f);
+                        l.setYBodyRot(0f);
+                        l.setYHeadRot(0f);
+                    }
+                    if (t == 25) l.leap(new Vec3(0, 0, 1), 0.3);
+                    if (t == 70) l.flap();
+                    if (l.onGround() && t > 40 && t < 130) {
+                        l.getMoveControl().setWantedPosition(x + 1.5, y, l.getZ() + 3, 1.0);
+                    }
+                });
+            }
+            case "fetch" -> {
+                player.setGameMode(GameType.CREATIVE);
+                player.teleportTo(level, x - 1.5, y, z - 1.0, 0f, 10f);
+                l.tame(player);
+                l.moveTo(x, y, z, 0f, 0f);
+                l.goalSelector.addGoal(3, newFetchGoal(l));
+                net.minecraft.world.entity.item.ItemEntity apple = new net.minecraft.world.entity.item.ItemEntity(
+                        level, x + 1.0, y, z + 7.0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE));
+                apple.setDeltaMovement(Vec3.ZERO);
+                apple.setPickUpDelay(400); // stays on the floor for the camera
+                level.addFreshEntity(apple);
+                run(l, t -> { });
+            }
+            case "shoulder" -> {
+                player.setGameMode(GameType.CREATIVE);
+                player.teleportTo(level, x, y, z, 0f, 0f);
+                l.tame(player);
+                l.moveTo(x + 1.0, y, z, 0f, 0f);
+                run(l, t -> {
+                    if (t >= 2 && t < 40 && !l.isRemoved() && player.onGround()) l.setEntityOnShoulder(player);
+                });
+            }
+            default -> throw new IllegalArgumentException("no lemur action " + spec.action());
+        }
+        return l;
+    }
+
+    /** The lemur's real fetch goal, re-added after the stage clears its goals. */
+    private static net.minecraft.world.entity.ai.goal.Goal newFetchGoal(WingedLemurEntity l) {
+        return WingedLemurEntity.fetchGoal(l);
     }
 
     @SubscribeEvent

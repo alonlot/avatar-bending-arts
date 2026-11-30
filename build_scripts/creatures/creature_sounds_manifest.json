@@ -152,6 +152,91 @@
         "actual_seconds": 2.0
       },
       "success": true
+    },
+    {
+      "name": "creature.winged_lemur.ambient",
+      "prompt": "A small big-eared lemur-like creature chittering: quick curious high-pitched chirps and clicks, playful and cute, like a lemur crossed with a bat. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.3,
+      "loop": false,
+      "file": "sounds/creatures/winged_lemur/ambient.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "bytes": 15959,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.28
+      },
+      "success": true
+    },
+    {
+      "name": "creature.winged_lemur.happy",
+      "prompt": "A small lemur-like creature's happy trill: a bright warbling rolling chirp that rises, delighted, affectionate. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/creatures/winged_lemur/happy.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "bytes": 15051,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true
+    },
+    {
+      "name": "creature.winged_lemur.hurt",
+      "prompt": "A small lemur-like creature's sharp startled screech: one short shrill squeal. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/creatures/winged_lemur/hurt.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "bytes": 10349,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true
+    },
+    {
+      "name": "creature.winged_lemur.death",
+      "prompt": "A small lemur-like creature's sad falling squeak that fades into a soft whimper. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/creatures/winged_lemur/death.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "bytes": 15574,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true
+    },
+    {
+      "name": "creature.winged_lemur.flap",
+      "prompt": "Two quick soft flaps of small furry membrane wings: a light leathery flutter and a puff of air, no feathers, no bird. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/creatures/winged_lemur/flap.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "bytes": 9882,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true
     }
   ],
   "runs": [
@@ -180,6 +265,29 @@
         "requests": 8,
         "retries_of_failures": 0,
         "credits": 77
+      }
+    },
+    {
+      "cues": [
+        "creature.winged_lemur.ambient"
+      ],
+      "stats": {
+        "requests": 1,
+        "retries_of_failures": 0,
+        "credits": 7
+      }
+    },
+    {
+      "cues": [
+        "creature.winged_lemur.happy",
+        "creature.winged_lemur.hurt",
+        "creature.winged_lemur.death",
+        "creature.winged_lemur.flap"
+      ],
+      "stats": {
+        "requests": 4,
+        "retries_of_failures": 0,
+        "credits": 18
       }
     }
   ]

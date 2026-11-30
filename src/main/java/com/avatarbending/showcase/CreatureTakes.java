@@ -68,6 +68,13 @@ public final class CreatureTakes {
                 seg(60, 190, 0.9f, -4f, "forward"),
                 seg(190, 240, 0.5f, 10f, "forward", "descend"),
                 seg(240, 300, 0f, 0f, "descend"))));
+
+        // ------------------------------------------------ winged lemur (spec 3.2): a small animal, framed close
+        add(new Spec("winged_lemur", "idle", 140, new double[]{1.5, 0.75, 1.9, 0.0, 0.3, 0.0, 36}, false, List.of()));
+        add(new Spec("winged_lemur", "move", 150, new double[]{7.5, 3.0, 5.0, 0.0, 2.6, 3.0, 50}, false, List.of()));
+        add(new Spec("winged_lemur", "fetch", 240, new double[]{5.0, 3.2, 3.5, 0.0, 0.2, 2.5, 50}, false, List.of()));
+        // the subject is the player: the lemur rides as shoulder data, not as an entity
+        add(new Spec("winged_lemur", "shoulder", 120, new double[]{-1.2, 1.9, 1.9, -0.3, 1.45, 0.0, 36}, false, List.of()));
     }
 
     private CreatureTakes() {}
