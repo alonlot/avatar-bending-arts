@@ -31,6 +31,28 @@ public final class EarthAbilities {
                 EarthFists.RELEASE_CLIP, EarthFistsEarthSmash.SMASH_CLIP), EarthFists.STRIKE_SECONDS);
         animations.register(smash.id(), new AnimationClipSet(EarthFists.WINDUP_CLIP, null,
                 EarthFistsEarthSmash.SMASH_CLIP, null), EarthFistsEarthSmash.STRIKE_SECONDS);
+        // Mire (#7): quicksand (+ soft landing; hold: wider), thick mud (R), mudbending (shift).
+        Mire mire = new Mire();
+        MireThickMud thickMud = new MireThickMud();
+        MireMudbending mudbending = new MireMudbending();
+        registry.register(mire);
+        registry.register(thickMud);
+        registry.register(mudbending);
+        animations.register(mire.id(), new AnimationClipSet(Mire.WINDUP_CLIP, Mire.CHURN_LOOP_CLIP,
+                Mire.RELEASE_CLIP, MireThickMud.CLIP), Mire.STRIKE_SECONDS);
+        animations.register(thickMud.id(), new AnimationClipSet(Mire.WINDUP_CLIP, null,
+                MireThickMud.CLIP, null), MireThickMud.STRIKE_SECONDS);
+        animations.register(mudbending.id(), new AnimationClipSet(Mire.WINDUP_CLIP, null,
+                MireMudbending.CLIP, null), MireMudbending.STRIKE_SECONDS);
+        // Sand Spout (#11): spout (hold: ridden spout), compaction (R). Not Hung Gar: circular sandbending clips.
+        SandSpout spout = new SandSpout();
+        SandSpoutCompaction compaction = new SandSpoutCompaction();
+        registry.register(spout);
+        registry.register(compaction);
+        animations.register(spout.id(), new AnimationClipSet(SandSpout.WINDUP_CLIP, SandSpout.LOOP_CLIP,
+                SandSpout.RELEASE_CLIP, SandSpoutCompaction.CLIP), SandSpout.STRIKE_SECONDS);
+        animations.register(compaction.id(), new AnimationClipSet(SandSpout.WINDUP_CLIP, null,
+                SandSpoutCompaction.CLIP, null), SandSpoutCompaction.STRIKE_SECONDS);
         EarthWall wall = new EarthWall();
         EarthWallRockShield shield = new EarthWallRockShield();
         EarthWallEarthShelter shelter = new EarthWallEarthShelter();
@@ -59,6 +81,7 @@ public final class EarthAbilities {
                 RockGlovesMagnetization.CLIP, null));
         EarthStatuses.register(EarthStatus.ROCK_SHOES, new RockShoesBehaviour());
         EarthStatuses.register(EarthStatus.MAGNETIZATION, new MagnetizationBehaviour());
+        RockColumn.register(registry, animations);
         // Plan 3B Task 10: Slab Shackles (#6) - rock cuffs / earth sinking (hold) / slab shackles (R).
         SlabShacklesBootstrap.register(registry, animations);
         // Plan 3B Task 8: Earth Gauntlet (#4) - gauntlet / both gauntlets (hold) / earth etching (R) / earth writing (shift).

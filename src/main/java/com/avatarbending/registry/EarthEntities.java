@@ -2,7 +2,9 @@ package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.entity.earth.SandSpoutConstruct;
 import com.avatarbending.entity.earth.LargeEarthCoinEntity;
+import com.avatarbending.entity.earth.LessonCoinEntity;
 import com.avatarbending.entity.earth.BadgermoleEntity;
 import com.avatarbending.entity.earth.RockBindingConstruct;
 import net.minecraft.world.entity.EntityType;
@@ -39,10 +41,22 @@ public final class EarthEntities {
                     .sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(1)
                     .build(AvatarBending.MODID + ":rock_binding"));
 
+    /** Plan 3B Sand Spout (#11): the whirling sand column, ridden or lifting (SandSpoutConstruct). */
+    public static final RegistryObject<EntityType<SandSpoutConstruct>> SAND_SPOUT =
+            ENTITIES.register("sand_spout", () -> EntityType.Builder
+                    .<SandSpoutConstruct>of(SandSpoutConstruct::new, MobCategory.MISC)
+                    .sized(0.9f, 0.9f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":sand_spout"));
+
     private EarthEntities() {}
 
     /** Plan 3D Task 7 (P-9): the large earth coin - wall section, tower piece, vehicle, thrown shot. */
     public static final RegistryObject<EntityType<LargeEarthCoinEntity>> LARGE_EARTH_COIN = ENTITIES.register("large_earth_coin",
             () -> EntityType.Builder.<LargeEarthCoinEntity>of(LargeEarthCoinEntity::new, MobCategory.MISC)
                     .sized(3.0f, 3.0f).clientTrackingRange(10).updateInterval(2).build("avatarbending:large_earth_coin"));
+
+    /** Plan 3D Task 10: a lesson coin of the metalbending coin lesson (bent remotely, never touched). */
+    public static final RegistryObject<EntityType<LessonCoinEntity>> LESSON_COIN = ENTITIES.register("lesson_coin",
+            () -> EntityType.Builder.<LessonCoinEntity>of(LessonCoinEntity::new, MobCategory.MISC)
+                    .sized(0.4f, 0.25f).clientTrackingRange(8).updateInterval(2).build("avatarbending:lesson_coin"));
 }

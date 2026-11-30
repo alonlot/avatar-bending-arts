@@ -103,14 +103,21 @@ public final class ShowcaseStage {
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         if (take.element() == Element.EARTH) earthGround(level, y0);
+        if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
+        if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
+        if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
         if (take.family().equals("avatarbending:earth_gauntlet")) earthGauntletStage(level, y0, take);
-        Placement placement = earthStage(player, take, y0, caster(player, take, y0));
+        Placement placed = earthStage(player, take, y0, caster(player, take, y0));
+        if (take.family().equals("avatarbending:mire") && take.abilityId().equals("avatarbending:mire")
+                && take.holdKind().equals("tap")) placed = dropFromHeight(player, placed);
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
-        if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
-        else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
-        return placement;
+        if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placed); // fire lane (Ran and Shaw)
+        else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placed); // NPC/Avatar lane
+        WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
+        if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
+        return placed;
     }
 
     /** Clears the arena (blocks and entities) after the last take, leaving the plain platform. */
@@ -128,7 +135,8 @@ public final class ShowcaseStage {
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
         // A killed dummy drops nothing: loot on the floor is clutter, and it would read as activity.
         rules.getRule(GameRules.RULE_DOMOBLOOT).set(false, level.getServer());
-        level.setDayTime(6000L);
+        // VFX work: AVATARBENDING_SHOWCASE_NIGHT=1 stages at midnight (to judge glow and dynamic light).
+        level.setDayTime("1".equals(System.getenv("AVATARBENDING_SHOWCASE_NIGHT")) ? 18000L : 6000L);
         level.setWeatherParameters(1_000_000, 0, false, false);
     }
 
@@ -182,6 +190,21 @@ public final class ShowcaseStage {
         // camera and the caster.
         for (int x = 0; x <= 2; x++) {
             pillar(level, p, CASTER_X + x, CASTER_Z + 1, y0, 5, Blocks.STONE_BRICKS);
+        }
+    }
+
+    /**
+     * Water lane: every water ability manipulates a source, so water takes get a 3x4 pool of water
+     * source blocks sunk into the floor just ahead of the caster on its left (+X, the camera's
+     * background side, clear of the line of fire at x = 0), within draw range and in plain sight.
+     */
+    private static void waterPool(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X + 1; x <= CASTER_X + 3; x++) {
+            for (int z = CASTER_Z - 1; z <= CASTER_Z + 2; z++) {
+                set(level, p.set(x, y0, z), Blocks.WATER.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+            }
         }
     }
 
@@ -288,6 +311,70 @@ public final class ShowcaseStage {
         return new Placement(x, y, z, 0f, CASTER_PITCH);
     }
 
+    // ---- per-family staging (append-only, keyed by family id; see the earth-b brief) ----
+
+    /**
+     * Mire (#7) mires soil and sand only: a grass-and-dirt patch (two deep) from just behind the
+     * caster to past the dummies, so quicksand, thick mud and the mud bolus have ground to work.
+     */
+    private static void soilPatch(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 4; x <= CASTER_X + 5; x++) {
+            for (int z = CASTER_Z - 2; z <= CASTER_Z + 12; z++) {
+                set(level, p.set(x, y0, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.DIRT.defaultBlockState());
+            }
+        }
+    }
+
+    /**
+     * Sand Spout (#11) bends sand only: a sand patch (two deep) from just behind the caster to past
+     * the dummies, so the spout can rise under a dummy, the ridden spout can travel and then slump
+     * at the patch's far edge, and compaction has sand to pull.
+     */
+    private static void sandPatch(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 4; x <= CASTER_X + 5; x++) {
+            for (int z = CASTER_Z - 2; z <= CASTER_Z + 12; z++) {
+                set(level, p.set(x, y0, z), Blocks.SAND.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.SANDSTONE.defaultBlockState());
+            }
+        }
+    }
+
+    /** Height (blocks) the Mire soft-landing take starts at, on a glass block removed under the caster. */
+    private static final int DROP_HEIGHT = 9;
+    /** Without lockstep (wall-clock capture) the perch goes this many ticks after staging instead. */
+    private static final int DROP_FALLBACK_TICKS = 30;
+
+    /**
+     * Mire's soft landing needs a FALLING caster (the roster has no such input): the L tap take
+     * stands the caster on one glass block {@link #DROP_HEIGHT} up and removes it on the first
+     * server tick of the capture (lockstep turns on at capture start), so the caster has fallen
+     * about 4 blocks (fall distance over Mire's 3) when the director's tap lands 12 ticks later.
+     */
+    private static Placement dropFromHeight(ServerPlayer player, Placement at) {
+        ServerLevel level = player.serverLevel();
+        BlockPos perch = BlockPos.containing(at.x(), at.y() + DROP_HEIGHT - 1, at.z());
+        level.setBlock(perch, Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
+        player.teleportTo(level, at.x(), perch.getY() + 1, at.z(), at.yaw(), at.pitch());
+        player.setDeltaMovement(Vec3.ZERO);
+        player.fallDistance = 0f;
+        removePerchAtCapture(level, perch, 0);
+        return new Placement(at.x(), perch.getY() + 1, at.z(), at.yaw(), at.pitch());
+    }
+
+    private static void removePerchAtCapture(ServerLevel level, BlockPos perch, int waited) {
+        com.avatarbending.world.earth.EarthScheduler.schedule(level, 1, () -> {
+            if (!Lockstep.isActive() && waited < DROP_FALLBACK_TICKS) {
+                removePerchAtCapture(level, perch, waited + 1);
+                return;
+            }
+            if (level.getBlockState(perch).is(Blocks.GLASS)) level.setBlock(perch, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            AvatarBending.LOGGER.info("Showcase: soft-landing perch removed after {} ticks (lockstep {})", waited, Lockstep.isActive());
+        });
+    }
+
     /**
      * Rock shield staging (lane-earth-a): the client records after a 20-tick settle and presses the
      * key 10 ticks later, so the shield is lifted (by the ability's own code, no cast) ~23 ticks
@@ -360,5 +447,24 @@ public final class ShowcaseStage {
             return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
         }
         return placed;
+    }
+
+    /**
+     * Rock Column staging (lane-earth-a): a raise conserves material and keeps the column joined to
+     * the ground, so a 3-block column needs 4 bendable blocks below the surface. The superflat
+     * world has only two dirt layers and bedrock under the 2-deep earth field; this refills the
+     * field's columns down to the world floor (stone, the bedrock layer included) every take, which
+     * also restores the hidden voids a previous raise left underground.
+     */
+    private static void earthDeep(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int bottom = level.getMinBuildHeight();
+        for (int x = CASTER_X - 6; x <= CASTER_X + 6; x++) {
+            for (int z = CASTER_Z - 3; z <= CASTER_Z + 13; z++) {
+                for (int y = Math.max(bottom, y0 - 5); y <= y0 - 2; y++) {
+                    set(level, p.set(x, y, z), ((x + z + y) % 3 == 0 ? Blocks.DIRT : Blocks.STONE).defaultBlockState());
+                }
+            }
+        }
     }
 }

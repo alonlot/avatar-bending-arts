@@ -59,6 +59,12 @@ class EarthAnimationClipsTest {
         // Rock Gloves' sustained hanging / wall-walking poses: played by the client off the synced
         // grip, not by a cast binding, so they are listed here explicitly.
         for (String pose : RockGloves.POSE_CLIPS) put(pose, true);
+        // Charged release clips (a hold's own release, e.g. Rock Column's rut stream).
+        Abilities.ANIMATIONS.forEachChargedRelease((id, clip) -> {
+            if (id.startsWith(NS) && Abilities.REGISTRY.get(id).map(x -> x.element() == Element.EARTH).orElse(false)) {
+                put(clip, false);
+            }
+        });
     }
 
     private static void put(String id, boolean loop) {
@@ -112,6 +118,8 @@ class EarthAnimationClipsTest {
         assertTrue(CLIPS.keySet().containsAll(List.of("rock_gloves_windup", "rock_gloves_release",
                 "rock_gloves_rock_shoes", "rock_gloves_magnetization", "rock_gloves_wall_hang",
                 "rock_gloves_ceiling_hang", "rock_gloves_wall_walk", "rock_gloves_ceiling_walk")), CLIPS.keySet().toString());
+        assertTrue(CLIPS.keySet().containsAll(List.of("rock_column_windup", "rock_column_charge_loop",
+                "rock_column_release", "rock_column_ground_shift", "rock_column_stream")), "" + CLIPS.keySet());
     }
 
     @Test
@@ -157,6 +165,35 @@ class EarthAnimationClipsTest {
     }
 
     @Test
+    void mireUsesItsChurnClipsAndEveryVariantHasItsOwnRelease() {
+        assertTrue(CLIPS.keySet().containsAll(List.of("mire_windup", "mire_churn_loop", "mire_release",
+                "mire_thick_mud", "mire_mudbending")), "Mire's five clips: " + CLIPS.keySet());
+        assertEquals(Boolean.TRUE, CLIPS.get("mire_churn_loop"), "the churn is the hold loop");
+        assertEquals("avatarbending:mire_thick_mud",
+                Abilities.ANIMATIONS.get("avatarbending:mire_thick_mud").orElseThrow().release());
+        assertEquals("avatarbending:mire_mudbending",
+                Abilities.ANIMATIONS.get("avatarbending:mire_mudbending").orElseThrow().release());
+        assertEquals(MireMudbending.LIFT_TICKS, Abilities.ANIMATIONS.strikeTicks("avatarbending:mire_mudbending"),
+                "the bolus leaves on the push beat");
+    }
+
+    /** Spec #7: wrists rolling in small ALTERNATING circles - the two arms move in opposition in the loop. */
+    @Test
+    void theMireChurnRollsTheTwoArmsInOpposition() throws IOException {
+        JsonObject bones = raw("mire_churn_loop").getAsJsonObject("bones");
+        JsonObject right = bones.getAsJsonObject("right_arm").getAsJsonObject("rotation");
+        JsonObject left = bones.getAsJsonObject("left_arm").getAsJsonObject("rotation");
+        int opposed = 0;
+        for (Map.Entry<String, JsonElement> kf : right.entrySet()) {
+            float rp = kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(0).getAsFloat();
+            float lp = left.getAsJsonObject(kf.getKey()).getAsJsonArray("vector").get(0).getAsFloat();
+            assertTrue(rp > -90f && rp < -30f && lp > -90f && lp < -30f, "palms stay low and forward over the ground: " + kf.getKey());
+            if (Math.abs(rp - lp) > 6f) opposed++;
+        }
+        assertTrue(opposed >= 4, "the arms must circle half a turn apart, opposed keys: " + opposed);
+    }
+
+    @Test
     void everyClipLoadsThroughPlayerAnimatorWithItsNameAndLoopFlag() throws IOException {
         for (Map.Entry<String, Boolean> e : CLIPS.entrySet()) {
             KeyframeAnimation anim = load(e.getKey());
@@ -182,6 +219,7 @@ class EarthAnimationClipsTest {
             for (Map.Entry<String, JsonElement> kf : body.getAsJsonObject("position").entrySet()) {
                 lowest = Math.min(lowest, kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(1).getAsFloat());
             }
+            if (path.startsWith("sand_spout_")) continue; // spec #11: deliberately NOT Hung Gar (see sandSpout... below)
             assertTrue(lowest <= -1.5f, path + ": a rooted horse stance drops the body at least 1.5 px, lowest " + lowest);
         }
     }
@@ -228,7 +266,8 @@ class EarthAnimationClipsTest {
                     }
                 }
             } else if (e.getKey().endsWith("_release") || e.getKey().endsWith("_smash")) {
-                assertTrue(length >= 0.8f && length <= 1.2f, e.getKey() + " release length " + length);
+                // up to 1.5 s: a release may hold its follow-through before a slow recovery (Mire)
+                assertTrue(length >= 0.8f && length <= 1.5f, e.getKey() + " release length " + length);
             }
         }
     }
@@ -264,5 +303,45 @@ class EarthAnimationClipsTest {
                 .getAsJsonObject("rotation");
         assertTrue(smashArm.has(String.valueOf(EarthFistsEarthSmash.STRIKE_SECONDS)),
                 "smash must key the right arm at its strike beat");
+    }
+
+    /**
+     * Earth spec #11: Sand Spout is "deliberately not Hung Gar" - weight high (the body never sinks,
+     * it rises onto the toes), and both arms describe long spirals (big swings of both shoulder
+     * pitch and roll through the loop).
+     */
+    @Test
+    void sandSpoutClipsKeepTheWeightHighAndSpiralTheArms() throws IOException {
+        assertTrue(CLIPS.keySet().containsAll(List.of("sand_spout_windup", "sand_spout_spiral_loop",
+                "sand_spout_release", "sand_spout_compaction")), "Sand Spout's four clips: " + CLIPS.keySet());
+        for (String path : CLIPS.keySet()) {
+            if (!path.startsWith("sand_spout_")) continue;
+            JsonObject body = raw(path).getAsJsonObject("bones").getAsJsonObject("body").getAsJsonObject("position");
+            float lowest = 0f;
+            float highest = 0f;
+            for (Map.Entry<String, JsonElement> kf : body.entrySet()) {
+                float y = kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(1).getAsFloat();
+                lowest = Math.min(lowest, y);
+                highest = Math.max(highest, y);
+            }
+            assertTrue(lowest >= -0.3f, path + ": weight high - the body never sinks into a stance, lowest " + lowest);
+            assertTrue(highest >= 0.5f, path + ": the body rises onto the toes, highest " + highest);
+        }
+        for (String arm : List.of("right_arm", "left_arm")) {
+            JsonObject rot = raw("sand_spout_spiral_loop").getAsJsonObject("bones").getAsJsonObject(arm)
+                    .getAsJsonObject("rotation");
+            float pMin = 999f, pMax = -999f, rMin = 999f, rMax = -999f;
+            for (Map.Entry<String, JsonElement> kf : rot.entrySet()) {
+                var v = kf.getValue().getAsJsonObject().getAsJsonArray("vector");
+                pMin = Math.min(pMin, v.get(0).getAsFloat());
+                pMax = Math.max(pMax, v.get(0).getAsFloat());
+                rMin = Math.min(rMin, Math.abs(v.get(2).getAsFloat()));
+                rMax = Math.max(rMax, Math.abs(v.get(2).getAsFloat()));
+            }
+            assertTrue(pMax - pMin >= 90f && rMax - rMin >= 50f,
+                    arm + " must describe a long spiral: pitch swing " + (pMax - pMin) + ", roll swing " + (rMax - rMin));
+        }
+        assertEquals(SandSpoutCompaction.LIFT_TICKS, Abilities.ANIMATIONS.strikeTicks("avatarbending:sand_spout_compaction"),
+                "the compacted stone leaves on the push beat");
     }
 }

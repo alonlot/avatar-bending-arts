@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "sandy=false": { "model": "avatarbending:block/quicksand_soil" },
+    "sandy=true": { "model": "avatarbending:block/quicksand_sand" }
+  }
+}

@@ -15,5 +15,11 @@ public final class WaterConstructRenderers {
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(WaterEntities.WATER_MASS.get(), WaterConstructRenderer::new);
+        event.registerEntityRenderer(WaterEntities.WATER_PROJECTILE.get(), WaterConstructRenderer::new);
+        event.registerEntityRenderer(WaterEntities.WATER_WARD.get(), WaterConstructRenderer::new);
+        event.registerEntityRenderer(WaterEntities.HEALING.get(), WaterConstructRenderer::new);
+        event.registerEntityRenderer(WaterEntities.VINE_BIND.get(), WaterConstructRenderer::new);
+        event.registerEntityRenderer(WaterEntities.HUU_VINE.get(), HuuVineRenderer::new);
+        event.registerEntityRenderer(WaterEntities.BLOOD_HOLD.get(), WaterConstructRenderer::new);
     }
 }

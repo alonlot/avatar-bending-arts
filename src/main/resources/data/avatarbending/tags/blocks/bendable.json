@@ -124,6 +124,8 @@
     "minecraft:lapis_block",
     "minecraft:redstone_block",
     "#forge:glass",
+    "avatarbending:quicksand",
+    "avatarbending:thick_mud",
     "avatarbending:jennamite_crystal",
     "avatarbending:earth_glyph"
   ]
