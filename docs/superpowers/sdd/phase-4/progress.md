@@ -132,3 +132,8 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   not owned by the player; m10 pre-meal food level via before=current-nutrition (entity-aware call); m11 GameTest
   zombie-health assertion cannot fail; m12 gift pickup listeners untested via real events. ALL to be fixed in one
   fix commit (queued after Task 10/12 free a Gradle slot).
+- 4A Task 10 DONE 09ceb70 (GliderPhysics, StaffFocus, AirFocusItem, AirFocus, MetalFansItem; gen_air_staff.py 5 textures
+  + 5 models; JUnit 10 new, 1510/0 in agent tree; GameTest AirFocusGameTests.fansInEitherHand... unrun, break-line:
+  AirFocus.kindFor offhand fallback). Art checked by eye (staff good; metal fans acceptable, could be sharper - polish
+  item). Rulings (impl): pixel art redrawn with outlines/ramps; lang after bison_whistle.lore; staff = handheld model.
+- Dispatched Task 11 (glider staff, real gliding, m1 clear on join/respawn/dimension change).
