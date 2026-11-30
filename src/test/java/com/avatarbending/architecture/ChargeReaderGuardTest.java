@@ -57,7 +57,11 @@ class ChargeReaderGuardTest {
             "com/avatarbending/ability/fire/Lightning",
             "com/avatarbending/ability/fire/MovementCast",
             // Base of every water ability; it overrides usesCharge() to true for all its subclasses.
-            "com/avatarbending/ability/water/WaterAbility");
+            "com/avatarbending/ability/water/WaterAbility",
+            // Plan 2D Tasks 15-16: water families (usesCharge() true through WaterAbility).
+            "com/avatarbending/ability/water/Healing",
+            "com/avatarbending/ability/water/Plantbending",
+            "com/avatarbending/ability/water/Bloodbending");
 
     @Test
     void exactlyTheKnownClassesReadTheCastCharge() throws IOException {

@@ -1,0 +1,127 @@
+package com.avatarbending.showcase;
+
+import com.avatarbending.config.WaterConfig;
+import com.avatarbending.core.water.LunarCalendar;
+import com.avatarbending.core.water.LunarEclipseSchedule;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * Showcase staging extras for the master-tier water families (Plan 2D Tasks 15-16), applied after
+ * the caster is staged. They only set the scene each technique needs to do anything at all; they
+ * never change the ability:
+ * <ul>
+ *   <li>healing: a pool at the caster's side (the source), the caster wounded, and a poisoned,
+ *       confused villager ally three blocks ahead in the line of sight (R and shift target it);</li>
+ *   <li>plantbending: a pool, a swamp thicket (grass, ferns, leaf bushes on moss) around the first
+ *       dummy (seize), plants around the caster's feet (drain) and a potion in hand (shift);</li>
+ *   <li>bloodbending: a full-moon night (its hard gate). The recorder's camera player gets night
+ *       vision so the night take is readable; the game itself is darker than the sheet.</li>
+ * </ul>
+ * Coordinates are relative to the caster block, +x the caster's left, +z ahead (as the stage).
+ */
+public final class WaterMasterStaging {
+    private WaterMasterStaging() {}
+
+    public static void apply(ServerPlayer player, ShowcaseRoster.Take take, int y0) {
+        String family = take.family();
+        ServerLevel level = player.serverLevel();
+        switch (family) {
+            case "avatarbending:healing" -> healing(level, player, y0);
+            case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
+            case "avatarbending:bloodbending" -> bloodbending(level, player);
+            default -> { }
+        }
+    }
+
+    private static BlockPos rel(int lateral, int y, int forward) {
+        return new BlockPos(ShowcaseStage.CASTER_X + lateral, y, ShowcaseStage.CASTER_Z + forward);
+    }
+
+    private static void set(ServerLevel level, BlockPos pos, BlockState state) {
+        level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+    }
+
+    /** A 2 x 3 pool sunk into the floor at the caster's left, rimmed so it cannot flow. */
+    private static void pool(ServerLevel level, int y0) {
+        for (int x = 2; x <= 3; x++) {
+            for (int z = -1; z <= 1; z++) set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
+        }
+    }
+
+    private static void healing(ServerLevel level, ServerPlayer player, int y0) {
+        pool(level, y0);
+        player.setHealth(6f);
+        Villager ally = EntityType.VILLAGER.create(level);
+        if (ally == null) return;
+        BlockPos at = rel(0, y0 + 1, 3);
+        ally.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
+        ally.setYHeadRot(180f);
+        ally.setYBodyRot(180f);
+        freeze(ally);
+        ally.setHealth(6f);
+        ally.addEffect(new MobEffectInstance(MobEffects.POISON, 1200, 0));
+        ally.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 1200, 0));
+        level.addFreshEntity(ally);
+    }
+
+    private static void plantbending(ServerLevel level, ServerPlayer player, ShowcaseRoster.Take take, int y0) {
+        pool(level, y0);
+        // The thicket around the first dummy (7 ahead): moss floor, grass, ferns, two leaf bushes.
+        for (int x = -3; x <= 3; x++) {
+            for (int z = 5; z <= 9; z++) {
+                if (x == 0 && z == 7) continue;
+                set(level, rel(x, y0, z), Blocks.MOSS_BLOCK.defaultBlockState());
+                int k = Math.floorMod(x * 7 + z * 3, 5);
+                BlockState plant = k == 0 ? Blocks.FERN.defaultBlockState()
+                        : k == 1 ? Blocks.GRASS.defaultBlockState()
+                        : k == 2 ? Blocks.AZALEA_LEAVES.defaultBlockState() : null;
+                if (plant != null && !(x == 0 && z >= 1 && z <= 7)) set(level, rel(x, y0 + 1, z), plant);
+            }
+        }
+        // Plants around the caster's feet for drain (within its 5 blocks, mostly ahead-left).
+        int[][] near = {{1, 1}, {2, 2}, {-1, 2}, {1, 3}, {3, 2}, {-2, 1}, {2, 4}};
+        for (int[] p : near) {
+            set(level, rel(p[0], y0, p[1]), Blocks.GRASS_BLOCK.defaultBlockState());
+            set(level, rel(p[0], y0 + 1, p[1]), (p[0] + p[1]) % 2 == 0 ? Blocks.FERN.defaultBlockState()
+                    : Blocks.OAK_LEAVES.defaultBlockState());
+        }
+        if (take.abilityId().endsWith("_liquids")) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.POTION));
+        }
+    }
+
+    private static void bloodbending(ServerLevel level, ServerPlayer player) {
+        level.setDayTime(fullMoonTime());
+        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 20 * 60, 0, false, false));
+    }
+
+    /** A full-moon midnight that is not a lunar eclipse. */
+    static long fullMoonTime() {
+        int period = WaterConfig.eclipsePeriod();
+        for (long day = 8; day < 10_000; day++) {
+            long t = day * 24000L + 18000L;
+            if (LunarCalendar.isFullMoonNight(t) && !LunarEclipseSchedule.isEclipse(t, period)) return t;
+        }
+        return 18000L;
+    }
+
+    private static void freeze(Mob mob) {
+        mob.setPersistenceRequired();
+        mob.setSilent(true);
+        mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+    }
+}

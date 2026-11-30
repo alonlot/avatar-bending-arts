@@ -1,0 +1,44 @@
+package com.avatarbending.core.water;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Spec 2.3 "Resistance": master-tier water players get a struggle-free window. */
+class BloodbendingRulesTest {
+    @Test
+    void onlyMasterWaterbendingPlayersResist() {
+        assertTrue(BloodbendingRules.resists(true, true, true));
+        assertFalse(BloodbendingRules.resists(true, true, false), "an Adept waterbender does not");
+        assertFalse(BloodbendingRules.resists(true, false, true), "a master of another element does not");
+        assertFalse(BloodbendingRules.resists(false, true, true), "mobs never do");
+    }
+
+    @Test
+    void resistanceCapsTheHoldToTheWindow() {
+        assertEquals(BloodbendingRules.BASE_HOLD_TICKS, BloodbendingRules.holdTicks(0f, false));
+        assertEquals(BloodbendingRules.BASE_HOLD_TICKS + BloodbendingRules.CHARGED_EXTRA_TICKS,
+                BloodbendingRules.holdTicks(1f, false));
+        assertEquals(BloodbendingRules.RESIST_WINDOW_TICKS, BloodbendingRules.holdTicks(1f, true));
+        assertEquals(BloodbendingRules.BASE_HOLD_TICKS, BloodbendingRules.holdTicks(Float.NaN, false));
+    }
+
+    @Test
+    void thePullIsCappedAndTheBodyNeverDrops() {
+        double[] far = BloodbendingRules.pull(100, -50, 0);
+        double len = Math.sqrt(far[0] * far[0] + far[1] * far[1] + far[2] * far[2]);
+        assertTrue(len <= BloodbendingRules.MAX_PULL + 0.05, "capped, was " + len);
+        assertTrue(far[1] > 0, "a held body hangs, it does not fall");
+        double[] near = BloodbendingRules.pull(1, 1, 0);
+        assertEquals(BloodbendingRules.PULL_GAIN, near[0], 1e-9);
+    }
+
+    @Test
+    void theMarionetteStrikesOnItsBeatAndTheBodyTwitches() {
+        assertFalse(BloodbendingRules.strikeDue(0));
+        assertTrue(BloodbendingRules.strikeDue(BloodbendingRules.STRIKE_INTERVAL_TICKS));
+        assertFalse(BloodbendingRules.strikeDue(BloodbendingRules.STRIKE_INTERVAL_TICKS + 1));
+        assertTrue(BloodbendingRules.twitchDue(BloodbendingRules.TWITCH_PERIOD_TICKS));
+        assertFalse(BloodbendingRules.twitchDue(0));
+    }
+}

@@ -97,7 +97,9 @@ public final class ShowcaseStage {
         buildArena(level, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         spawnDummies(level, y0);
-        return caster(player, take, y0);
+        Placement placed = caster(player, take, y0);
+        WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
+        return placed;
     }
 
     /** Clears the arena (blocks and entities) after the last take, leaving the plain platform. */

@@ -52,7 +52,8 @@ public enum VfxRamp {
     ICE(17, com.avatarbending.primitive.water.WaterRamps.ICE),
     VAPOR(18, com.avatarbending.primitive.water.WaterRamps.VAPOR),
     HEALING(19, com.avatarbending.primitive.water.WaterRamps.HEALING),
-    BLOOD(20, com.avatarbending.primitive.water.WaterRamps.BLOOD);
+    BLOOD(20, com.avatarbending.primitive.water.WaterRamps.BLOOD),
+    SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP);
 
     private final int wireId;
     private final ColorRamp ramp;
