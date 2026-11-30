@@ -36,6 +36,9 @@ public final class EarthSounds {
     /** Declared first: named handles (Plan 3D) read it during class initialisation. */
     private static final Map<String, RegistryObject<SoundEvent>> BY_NAME = registerAll();
 
+    // Named handles for Plan 3D's item, entity, lesson and gate moments (EarthSoundNames.MOMENTS).
+    public static final RegistryObject<SoundEvent> LOCKPICK = get("earth.item.lockpick");
+
     private EarthSounds() {}
 
     private static Map<String, RegistryObject<SoundEvent>> registerAll() {

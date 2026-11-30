@@ -1,0 +1,45 @@
+# Smoke scene for build_scripts/earth/gear_showcase.sh: vanilla items only.
+# Superflat: grass top at y=-61, so entities stand at y=-60. The player looks south (+z, yaw 0).
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd tp @p 0.5 -60 0.5 0 15
+
+# Armor stand in full iron with a diamond sword, facing the player.
+cmd summon armor_stand 0.5 -60 3.5 {NoGravity:1b,ShowArms:1b,Rotation:[180f,0f],ArmorItems:[{id:"minecraft:iron_boots",Count:1b},{id:"minecraft:iron_leggings",Count:1b},{id:"minecraft:iron_chestplate",Count:1b},{id:"minecraft:iron_helmet",Count:1b}],HandItems:[{id:"minecraft:diamond_sword",Count:1b},{}]}
+
+# Item frame with an apple on a stone block, to the left of the stand.
+cmd setblock 2 -59 5 minecraft:stone
+cmd summon item_frame 2 -59 4 {Facing:2b,Fixed:1b,Item:{id:"minecraft:apple",Count:1b}}
+
+# Hotbar contents.
+cmd clear @p
+cmd item replace entity @p hotbar.0 with minecraft:diamond_sword
+cmd item replace entity @p hotbar.1 with minecraft:iron_helmet
+cmd item replace entity @p hotbar.2 with minecraft:apple
+cmd item replace entity @p hotbar.3 with minecraft:shield
+cmd item replace entity @p armor.chest with minecraft:iron_chestplate
+slot 0
+wait 20
+
+camera first
+hidegui true
+fov 70
+shot stand_and_frame
+
+cmd tp @p 2.5 -60 2.8 0 5
+wait 20
+shot item_frame_closeup
+
+cmd tp @p 0.5 -60 0.5 0 15
+wait 20
+hidegui false
+shot hotbar_first_person_sword
+
+# Third person, front view: stand away from the props so the camera has room.
+cmd tp @p -4.5 -60 0.5 90 10
+camera third_front
+hidegui true
+wait 20
+shot third_person_front
+quit

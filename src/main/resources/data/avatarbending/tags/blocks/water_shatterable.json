@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "#forge:glass", "required": false},
+    {"id": "#forge:glass_panes", "required": false},
+    "minecraft:glass",
+    "minecraft:glass_pane",
+    "minecraft:tinted_glass",
+    "#minecraft:leaves",
+    "minecraft:ice",
+    "minecraft:frosted_ice"
+  ]
+}
