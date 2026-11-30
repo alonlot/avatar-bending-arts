@@ -21,8 +21,9 @@ class ChargeUsageTest {
         Abilities.bootstrap();
         Set<String> declared = new TreeSet<>();
         for (Ability a : Abilities.REGISTRY.all()) {
-            // Scoped to FIRE (4B drift E2): air pins its own set in ability/air/AirChargeUsageTest.
-            if (a.element() == Element.FIRE && a.usesCharge()) declared.add(a.id());
+            // Scoped to FIRE and EARTH (4B drift E2): air pins its own set in
+            // ability/air/AirChargeUsageTest; water declares usesCharge for every ability (R-INT-4).
+            if ((a.element() == Element.FIRE || a.element() == Element.EARTH) && a.usesCharge()) declared.add(a.id());
         }
         assertEquals(Set.of(
                 "avatarbending:earth_fists",   // EarthRules.held: hold = earth compression (chunks, damage)
