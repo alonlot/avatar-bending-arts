@@ -170,3 +170,7 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Ruling R-AIR-STRIKE (overrides plan R4B-STRIKE0): releases use a non-zero strike delay = the release clip's strike
   keyframe (water's precedent), so a tap still shows the anticipation and the effect lands on the strike - cost if
   wrong: casts feel ~0.2-0.4 s delayed; retune per ability.
+- SOUND: 47 air cues (44 ability beats + 3 glider) generated once with ElevenLabs via proxy, 394 credits total
+  (1 proof cue then a batch of 46; 0 retries; 47/47 within tolerance). Commit 699495a. Not listened to (no audio
+  device in the container); loudness checked with ffmpeg volumedetect (mean -8..-16 dB, peak 0 dB).
+- Dispatched 4B Task 2 (cast scaffolding + sound plumbing) and 4B Task 8 (Baguazhang clips) in parallel.
