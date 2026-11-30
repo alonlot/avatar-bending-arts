@@ -108,6 +108,9 @@ public class FireScrollGameTests {
         int scrolls = 0;
         for (Item item : ForgeRegistries.ITEMS.getValues()) {
             if (!(item instanceof ScrollItem scroll)) continue;
+            // Water/earth/air scrolls (NPC/Avatar lane, ruling N-5) have their own test:
+            // gametest.npc.ElementScrollGameTests. This test covers the fire scrolls.
+            if (com.avatarbending.registry.ElementScrolls.isElementScroll(item)) continue;
             scrolls++;
             String abilityId = scroll.abilityId();
             Optional<Ability> found = Abilities.REGISTRY.get(abilityId);

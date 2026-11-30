@@ -43,6 +43,7 @@ public class BenderData implements INBTSerializable<CompoundTag> {
         state.setTier(restored.getTier());
         state.setBlueFireEnabled(restored.isBlueFireEnabled());
         state.restoreLearned(restored.getLearned());
+        state.avatar().copyFrom(restored.avatar());
         state.restoreEquipped(restored.getEquipped());
         state.chi().setMax(restored.chi().getMax());
         state.chi().setAbsolute(restored.chi().get());
@@ -71,7 +72,35 @@ public class BenderData implements INBTSerializable<CompoundTag> {
             map.forEach((k, v) -> { if (v instanceof Number n) cooldowns.putInt(String.valueOf(k), n.intValue()); });
         }
         tag.put(BenderCodec.COOLDOWNS, cooldowns);
+        if (flat.get(BenderCodec.AVATAR) instanceof Map<?, ?> avatar) tag.put(BenderCodec.AVATAR, mapToTag(avatar));
         return tag;
+    }
+
+    /** NPC/Avatar lane: a nested map of strings, numbers, booleans and maps (the Avatar's data). */
+    private static CompoundTag mapToTag(Map<?, ?> map) {
+        CompoundTag tag = new CompoundTag();
+        map.forEach((k, v) -> {
+            String key = String.valueOf(k);
+            if (v instanceof Boolean b) tag.putBoolean(key, b);
+            else if (v instanceof Long l) tag.putLong(key, l);
+            else if (v instanceof Number n) tag.putInt(key, n.intValue());
+            else if (v instanceof Map<?, ?> m) tag.put(key, mapToTag(m));
+            else if (v != null) tag.putString(key, String.valueOf(v));
+        });
+        return tag;
+    }
+
+    private static Map<String, Object> tagToMap(CompoundTag tag) {
+        Map<String, Object> out = new HashMap<>();
+        for (String key : tag.getAllKeys()) {
+            var t = tag.get(key);
+            if (t instanceof CompoundTag c) out.put(key, tagToMap(c));
+            else if (t instanceof net.minecraft.nbt.ByteTag b) out.put(key, b.getAsByte() != 0);
+            else if (t instanceof net.minecraft.nbt.LongTag l) out.put(key, l.getAsLong());
+            else if (t instanceof net.minecraft.nbt.NumericTag n) out.put(key, n.getAsInt());
+            else if (t != null) out.put(key, t.getAsString());
+        }
+        return out;
     }
 
     /**
@@ -102,6 +131,7 @@ public class BenderData implements INBTSerializable<CompoundTag> {
             for (String key : cdTag.getAllKeys()) cooldowns.put(key, cdTag.getInt(key));
             flat.put(BenderCodec.COOLDOWNS, cooldowns);
         }
+        if (tag.contains(BenderCodec.AVATAR)) flat.put(BenderCodec.AVATAR, tagToMap(tag.getCompound(BenderCodec.AVATAR)));
         return flat;
     }
 }
