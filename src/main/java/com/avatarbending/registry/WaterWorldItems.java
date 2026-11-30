@@ -35,4 +35,10 @@ public final class WaterWorldItems {
             () -> new BlockItem(WaterWorldBlocks.TRAINING_TARGET.get(), new Item.Properties()));
     public static final RegistryObject<Item> MASTERS_LECTERN_ITEM = ITEMS.register("masters_lectern",
             () -> new BlockItem(WaterWorldBlocks.MASTERS_LECTERN.get(), new Item.Properties()));
+
+    // ---- Plan C, Task 4: the healing huts ----
+    public static final RegistryObject<Item> CHI_PATH_MANNEQUIN_ITEM = ITEMS.register("chi_path_mannequin",
+            () -> new BlockItem(WaterWorldBlocks.CHI_PATH_MANNEQUIN.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CHI_PATH_NODE_ITEM = ITEMS.register("chi_path_node",
+            () -> new BlockItem(WaterWorldBlocks.CHI_PATH_NODE.get(), new Item.Properties()));
 }

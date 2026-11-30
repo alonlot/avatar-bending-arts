@@ -1,5 +1,7 @@
 package com.avatarbending.registry;
 
+import com.avatarbending.block.water.ChiPathMannequinBlock;
+import com.avatarbending.block.water.ChiPathNodeBlock;
 import com.avatarbending.block.water.MastersLecternBlock;
 import com.avatarbending.block.water.MoonGateArcBlock;
 import com.avatarbending.block.water.TotemPoleBlock;
@@ -58,4 +60,11 @@ public final class WaterWorldBlocks {
                     .lightLevel(s -> s.getValue(TrainingTargetBlock.LIT) ? 7 : 0)));
     public static final RegistryObject<Block> MASTERS_LECTERN = BLOCKS.register("masters_lectern",
             () -> new MastersLecternBlock(fixture(MapColor.WOOD, SoundType.WOOD)));
+
+    // ---- Plan C, Task 4: the healing huts ----
+    public static final RegistryObject<Block> CHI_PATH_MANNEQUIN = BLOCKS.register("chi_path_mannequin",
+            () -> new ChiPathMannequinBlock(fixture(MapColor.SNOW, SoundType.BONE_BLOCK)));
+    public static final RegistryObject<Block> CHI_PATH_NODE = BLOCKS.register("chi_path_node",
+            () -> new ChiPathNodeBlock(fixture(MapColor.SNOW, SoundType.BONE_BLOCK)
+                    .lightLevel(s -> s.getValue(ChiPathNodeBlock.LIT) ? 10 : 3)));
 }

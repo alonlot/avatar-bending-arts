@@ -258,5 +258,19 @@
   "message.avatarbending.pakku_student_dialogue": "The master: \"Practise the scroll forms. When your control is sure, the healers' mannequins will test it.\"",
   "message.avatarbending.pakku_master_dialogue": "The master: \"You have mastered the forms. Do not ask me for the dark art. Bloodbending is outlawed, and no master of this tribe will teach it.\"",
   "message.avatarbending.pakku_refuses_bloodbender": "The master turns his back. \"You bend blood. Bloodbending is outlawed, and I will teach you nothing more.\"",
-  "message.avatarbending.pakku_other_element": "The master shakes his head. \"Another element answered you long ago. Water will not.\""
+  "message.avatarbending.pakku_other_element": "The master shakes his head. \"Another element answered you long ago. Water will not.\"",
+  "block.avatarbending.chi_path_mannequin": "Chi-Path Mannequin",
+  "block.avatarbending.chi_path_node": "Chi-Path Node",
+  "message.avatarbending.healer_begin": "The healer's voice: \"Draw the water along the carved path, in order. Never cross into a branch. Be quick; the water will not wait.\"",
+  "message.avatarbending.healer_success": "The water glows silver-blue along the whole path. You have learned Healing, and you are a master.",
+  "message.avatarbending.healer_failed_branch": "The water spills into a branch. The path goes dark. Try again.",
+  "message.avatarbending.healer_failed_order": "You skipped along the path. The water scatters. Try again.",
+  "message.avatarbending.healer_failed_timeout": "Too slow: the water has cooled. Try again.",
+  "message.avatarbending.healer_water_only": "Only a waterbender can guide water along a chi path.",
+  "message.avatarbending.healer_refuses_bloodbender": "The healers will not teach one who bends blood.",
+  "message.avatarbending.healer_already_taught": "You already know the healing arts.",
+  "message.avatarbending.healer_needs_adept": "Master the Novice forms before the healers will test you.",
+  "message.avatarbending.healer_in_progress": "Finish the path you have begun.",
+  "message.avatarbending.healer_figure_incomplete": "This mannequin's carved path is damaged.",
+  "message.avatarbending.node_idle": "Begin at the mannequin's head."
 }
