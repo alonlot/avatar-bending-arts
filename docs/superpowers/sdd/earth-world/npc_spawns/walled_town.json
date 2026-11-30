@@ -1,0 +1,356 @@
+{
+  "structure": "avatarbending:earth/walled_town",
+  "spawns": [
+    {
+      "role": "merchant",
+      "pos": [
+        51,
+        1,
+        20
+      ],
+      "note": "cabbage stall, market square"
+    },
+    {
+      "role": "merchant",
+      "pos": [
+        59,
+        1,
+        30
+      ],
+      "note": "market square, east stalls"
+    },
+    {
+      "role": "merchant",
+      "pos": [
+        46,
+        1,
+        25
+      ],
+      "note": "market square, west stalls"
+    },
+    {
+      "role": "townsfolk",
+      "pos": [
+        55,
+        1,
+        27
+      ],
+      "note": "main road through the market"
+    },
+    {
+      "role": "townsfolk",
+      "pos": [
+        36,
+        1,
+        24
+      ],
+      "note": "stable hand, in front of the ostrich-horse stables"
+    },
+    {
+      "role": "townsfolk",
+      "pos": [
+        30,
+        1,
+        21
+      ],
+      "note": "north lane, lower ring"
+    },
+    {
+      "role": "townsfolk",
+      "pos": [
+        80,
+        1,
+        22
+      ],
+      "note": "north lane, lower ring"
+    },
+    {
+      "role": "townsfolk",
+      "pos": [
+        20,
+        1,
+        60
+      ],
+      "note": "west lane, lower ring"
+    },
+    {
+      "role": "townsfolk",
+      "pos": [
+        91,
+        1,
+        70
+      ],
+      "note": "east lane, lower ring"
+    },
+    {
+      "role": "farmer",
+      "pos": [
+        39,
+        1,
+        89
+      ],
+      "note": "south lane, lower ring (toward the farms)"
+    },
+    {
+      "role": "townsfolk",
+      "pos": [
+        74,
+        1,
+        89
+      ],
+      "note": "south lane, lower ring"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        59,
+        2,
+        39
+      ],
+      "note": "militia hall porch"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        64,
+        2,
+        43
+      ],
+      "note": "inside the militia hall"
+    },
+    {
+      "role": "farmer",
+      "pos": [
+        78,
+        2,
+        36
+      ],
+      "note": "outside the granary door"
+    },
+    {
+      "role": "townsfolk",
+      "pos": [
+        55,
+        1,
+        44
+      ],
+      "note": "middle-ring avenue"
+    },
+    {
+      "role": "merchant",
+      "pos": [
+        54,
+        1,
+        52
+      ],
+      "note": "middle-ring stall by the terrace steps"
+    },
+    {
+      "role": "townsfolk",
+      "pos": [
+        37,
+        2,
+        69
+      ],
+      "note": "middle-ring west lane"
+    },
+    {
+      "role": "townsfolk",
+      "pos": [
+        73,
+        1,
+        74
+      ],
+      "note": "middle-ring east lane"
+    },
+    {
+      "role": "academy_master",
+      "pos": [
+        32,
+        4,
+        46
+      ],
+      "note": "on the master's platform, facing the courtyard"
+    },
+    {
+      "role": "student",
+      "pos": [
+        42,
+        1,
+        45
+      ],
+      "note": "training floor"
+    },
+    {
+      "role": "student",
+      "pos": [
+        46,
+        1,
+        47
+      ],
+      "note": "training floor"
+    },
+    {
+      "role": "student",
+      "pos": [
+        40,
+        1,
+        48
+      ],
+      "note": "training floor"
+    },
+    {
+      "role": "student",
+      "pos": [
+        47,
+        1,
+        44
+      ],
+      "note": "training floor"
+    },
+    {
+      "role": "noble",
+      "pos": [
+        55,
+        7,
+        75
+      ],
+      "note": "the governor's hall"
+    },
+    {
+      "role": "noble",
+      "pos": [
+        55,
+        5,
+        64
+      ],
+      "note": "upper-ring central walk"
+    },
+    {
+      "role": "noble",
+      "pos": [
+        42,
+        6,
+        66
+      ],
+      "note": "west compound garden"
+    },
+    {
+      "role": "monk",
+      "pos": [
+        67,
+        5,
+        74
+      ],
+      "note": "bamboo garden pavilion"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        20,
+        17,
+        7
+      ],
+      "note": "north wall walk, west of the gatehouse"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        92,
+        17,
+        7
+      ],
+      "note": "north wall walk, east of the gatehouse"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        104,
+        17,
+        50
+      ],
+      "note": "east wall walk"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        7,
+        17,
+        70
+      ],
+      "note": "west wall walk"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        60,
+        17,
+        104
+      ],
+      "note": "south wall walk"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        20,
+        12,
+        7
+      ],
+      "note": "sentry quarters inside the north wall (west room)"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        7,
+        22,
+        7
+      ],
+      "note": "north-west corner tower pavilion"
+    },
+    {
+      "role": "gate_earthbender",
+      "pos": [
+        55,
+        1,
+        19
+      ],
+      "note": "inside the main gate; opens it with Earth Wall"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        51,
+        1,
+        19
+      ],
+      "note": "main gate, inner side"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        58,
+        2,
+        18
+      ],
+      "note": "main gate, inner side"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        55,
+        25,
+        15
+      ],
+      "note": "gatehouse pavilion terrace"
+    },
+    {
+      "role": "guard",
+      "pos": [
+        46,
+        9,
+        9
+      ],
+      "note": "gatehouse barracks"
+    }
+  ]
+}

@@ -232,6 +232,9 @@ CAMERA_JS = """
     mat4.rotateX(m, m, pitch);
     mat4.rotateY(m, m, yaw);
     mat4.translate(m, m, [-pivot[0], -pivot[1], -pivot[2]]);
+    const g = window.__gl;                    // clear, or each frame is occluded by the last one's depth
+    g.clearColor(0.05, 0.05, 0.07, 1);
+    g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     window.__renderer.drawStructure(m);
     window.__gl.finish();
     const c = document.querySelector('canvas');
@@ -292,8 +295,11 @@ def _run(args, path, names):
     started = time.time()
     try:
         with sync_playwright() as pw:
+            # AVATAR_CHROME or the Linux cloud container's Chromium replaces the 'chrome' channel.
+            exe = os.environ.get('AVATAR_CHROME') or (
+                '/opt/pw-browsers/chromium' if os.path.isfile('/opt/pw-browsers/chromium') else None)
             browser = pw.chromium.launch(
-                channel='chrome',
+                **({'executable_path': exe} if exe else {'channel': 'chrome'}),
                 headless=True,
                 args=['--enable-unsafe-swiftshader',      # Chrome >=129 gates software WebGL
                       '--use-gl=angle',
