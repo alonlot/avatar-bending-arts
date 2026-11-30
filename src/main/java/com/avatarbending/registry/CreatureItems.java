@@ -55,15 +55,6 @@ public final class CreatureItems {
     public static final RegistryObject<Item> KOI_BUCKET = ITEMS.register("koi_bucket",
             () -> new net.minecraft.world.item.MobBucketItem(CreatureEntities.KOI, () -> net.minecraft.world.level.material.Fluids.WATER,
                     () -> net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)));
-    // --- badgermole (spec 3.3)
-    /** A badgermole's digging claw: the claw pick's ingredient. */
-    public static final RegistryObject<Item> BADGERMOLE_CLAW = ITEMS.register("badgermole_claw",
-            () -> new Item(new Item.Properties()));
-    /** A shovel-like tool that digs earth matter fast (iron tier). */
-    public static final RegistryObject<Item> BADGERMOLE_CLAW_PICK = ITEMS.register("badgermole_claw_pick",
-            () -> new com.avatarbending.item.creatures.BadgermoleClawPickItem(new Item.Properties()));
-    public static final RegistryObject<Item> BADGERMOLE_SPAWN_EGG = ITEMS.register("badgermole_spawn_egg",
-            () -> new ForgeSpawnEggItem(CreatureEntities.BADGERMOLE, 0x6E4A2C, 0xF0EADF, new Item.Properties()));
     // --- winged lemur (spec 3.2)
     public static final RegistryObject<Item> WINGED_LEMUR_SPAWN_EGG = ITEMS.register("winged_lemur_spawn_egg",
             () -> new ForgeSpawnEggItem(CreatureEntities.WINGED_LEMUR, 0xF4F1EA, 0x1E1C1C, new Item.Properties()));

@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/handheld",
-  "textures": {
-    "layer0": "avatarbending:item/badgermole_claw_pick"
-  }
-}

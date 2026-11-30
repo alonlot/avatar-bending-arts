@@ -1,7 +1,6 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
-import com.avatarbending.entity.creatures.BadgermoleEntity;
 import com.avatarbending.entity.creatures.FlyingBisonEntity;
 import com.avatarbending.entity.creatures.WingedLemurEntity;
 import net.minecraft.world.entity.EntityType;
@@ -62,13 +61,7 @@ public final class CreatureEntities {
             ENTITIES.register("koi", () -> EntityType.Builder
                     .<com.avatarbending.entity.creatures.KoiEntity>of(com.avatarbending.entity.creatures.KoiEntity::new, MobCategory.WATER_AMBIENT)
                     .sized(0.5f, 0.3f).clientTrackingRange(4).build("koi"));
-    /** Spec 3.3. Hitbox 2.4 x 1.8: the enormous blind tunneller. */
-    public static final RegistryObject<EntityType<BadgermoleEntity>> BADGERMOLE =
-            ENTITIES.register("badgermole", () -> EntityType.Builder
-                    .<BadgermoleEntity>of(BadgermoleEntity::new, MobCategory.CREATURE)
-                    .sized(2.4f, 1.8f)
-                    .clientTrackingRange(10)
-                    .build("badgermole"));
+
     /** Spec 3.2. Hitbox 0.5 x 0.6; a shoulder companion. */
     public static final RegistryObject<EntityType<WingedLemurEntity>> WINGED_LEMUR =
             ENTITIES.register("winged_lemur", () -> EntityType.Builder

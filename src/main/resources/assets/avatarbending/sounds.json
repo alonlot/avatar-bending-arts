@@ -2632,60 +2632,6 @@
       }
     ]
   },
-  "creature.badgermole.sniff": {
-    "subtitle": "subtitles.avatarbending.creature.badgermole.sniff",
-    "sounds": [
-      {
-        "name": "avatarbending:creatures/badgermole/sniff",
-        "volume": 1.0
-      }
-    ]
-  },
-  "creature.badgermole.growl": {
-    "subtitle": "subtitles.avatarbending.creature.badgermole.growl",
-    "sounds": [
-      {
-        "name": "avatarbending:creatures/badgermole/growl",
-        "volume": 1.0
-      }
-    ]
-  },
-  "creature.badgermole.dig": {
-    "subtitle": "subtitles.avatarbending.creature.badgermole.dig",
-    "sounds": [
-      {
-        "name": "avatarbending:creatures/badgermole/dig",
-        "volume": 1.0
-      }
-    ]
-  },
-  "creature.badgermole.hum": {
-    "subtitle": "subtitles.avatarbending.creature.badgermole.hum",
-    "sounds": [
-      {
-        "name": "avatarbending:creatures/badgermole/hum",
-        "volume": 1.0
-      }
-    ]
-  },
-  "creature.badgermole.hurt": {
-    "subtitle": "subtitles.avatarbending.creature.badgermole.hurt",
-    "sounds": [
-      {
-        "name": "avatarbending:creatures/badgermole/hurt",
-        "volume": 1.0
-      }
-    ]
-  },
-  "creature.badgermole.death": {
-    "subtitle": "subtitles.avatarbending.creature.badgermole.death",
-    "sounds": [
-      {
-        "name": "avatarbending:creatures/badgermole/death",
-        "volume": 1.0
-      }
-    ]
-  },
   "creature.winged_lemur.ambient": {
     "subtitle": "subtitles.avatarbending.creature.winged_lemur.ambient",
     "sounds": [

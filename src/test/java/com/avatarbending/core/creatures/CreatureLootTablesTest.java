@@ -59,17 +59,6 @@ class CreatureLootTablesTest {
     }
 
     @Test
-    void badgermoleDropsOneOrTwoClaws() throws IOException {
-        String json = Files.readString(LOOT.resolve("badgermole.json"), StandardCharsets.UTF_8);
-        var root = JsonParser.parseString(json).getAsJsonObject();
-        var entry = root.getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject();
-        assertEquals("avatarbending:badgermole_claw", entry.get("name").getAsString());
-        var count = entry.getAsJsonArray("functions").get(0).getAsJsonObject().getAsJsonObject("count");
-        assertEquals(1, count.get("min").getAsInt());
-        assertEquals(2, count.get("max").getAsInt());
-    }
-
-    @Test
     void theLemurTableIsEmptyButValid() throws IOException {
         String json = Files.readString(LOOT.resolve("winged_lemur.json"), StandardCharsets.UTF_8);
         var root = JsonParser.parseString(json).getAsJsonObject();
