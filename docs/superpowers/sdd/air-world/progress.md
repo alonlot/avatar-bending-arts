@@ -220,3 +220,8 @@ had no textures yet, so they are absent from these images).
   the log shows the water-server TOML watcher failing "Table [bloodbending] declared twice" while
   the test sets the flag, likely a write/re-read race; not investigated, no 4C file involved). Open: the manifest
   "every block id is registered" test (controller, after Tasks 5-9).
+- b0cd971 (lane after merging origin/lane-air, origin/dev, Tasks 2-5, Task 10 loot + painting +
+  worldgen GameTests): `./gradlew build` green; `runGameTestServer` "All 699 required tests passed".
+  WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon failed twice in implementer
+  C's worktree (water TOML watcher "Table [bloodbending] declared twice") but passed here; not this
+  lane's code; watch it.
