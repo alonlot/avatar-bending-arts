@@ -15,5 +15,6 @@ public final class WaterConstructRenderers {
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(WaterEntities.WATER_MASS.get(), WaterConstructRenderer::new);
+        event.registerEntityRenderer(WaterEntities.WATER_PROJECTILE.get(), WaterConstructRenderer::new);
     }
 }

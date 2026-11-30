@@ -170,6 +170,13 @@ public abstract class WaterConstruct extends BendingConstruct {
 
     protected void onPhaseChanged(WaterPhase from, WaterPhase to) {}
 
+    /**
+     * Whether the base streams {@link #vfxSpec()} as a world-space sustained effect every 2 ticks.
+     * A construct that runs its own effect (the water projectile's anchored flight trail, which
+     * must also show while ICE) returns false.
+     */
+    protected boolean usesConstructVfx() { return true; }
+
     /** Per-tick server logic; {@code owner} is null when the owner is offline. Not called once collapsed. */
     protected abstract void waterTick(@Nullable ServerPlayer owner);
 
@@ -200,7 +207,7 @@ public abstract class WaterConstruct extends BendingConstruct {
     }
 
     private void tickVfx() {
-        if (phase() == WaterPhase.ICE && rendersAsBlock()) {
+        if (!usesConstructVfx() || (phase() == WaterPhase.ICE && rendersAsBlock())) {
             stopVfx();
             return;
         }

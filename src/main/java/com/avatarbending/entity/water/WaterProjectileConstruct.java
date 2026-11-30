@@ -1,0 +1,448 @@
+package com.avatarbending.entity.water;
+
+import com.avatarbending.ability.VfxHandle;
+import com.avatarbending.ability.water.WaterCast;
+import com.avatarbending.ability.water.WaterProjectileVfx;
+import com.avatarbending.ability.water.WaterSoundCues;
+import com.avatarbending.ability.water.WaterWorldEdit;
+import com.avatarbending.core.water.PhaseChangeRules;
+import com.avatarbending.core.water.WaterAbilityIds;
+import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.core.water.WaterProjectileRules;
+import com.avatarbending.entity.BendingConstruct;
+import com.avatarbending.entity.fire.FireProjectileConstruct;
+import com.avatarbending.primitive.BlockEditBudget;
+import com.avatarbending.primitive.ProjectileMath;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.entity.PartEntity;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * A thrown body of water or ice - the base every water projectile builds on: #2's water bullet,
+ * water blast, ice slug and snowball now; #5's ice darts, #7's ice spear and discs later (add a
+ * {@link Kind}). Canon: <i>water bullet</i>, <i>water blast</i>, <i>snowball</i>, <i>ice
+ * projectiles</i>.
+ *
+ * <p><b>Use:</b> spawn it with {@link WaterConstruct#spawnFor} (pass {@link #LIFE_TICKS} as a
+ * backstop life; {@link #muzzle} gives the guarded spawn point) and then call
+ * {@link #launch(Kind, Vec3, float)} once. {@link #redirect} re-aims it (counter-phase).
+ *
+ * <p><b>Flight</b> (1D's projectile template {@code FireProjectileConstruct}, ruling R-PROJ):
+ * <ol>
+ *   <li><b>Swept collision, no tunnelling.</b> Each tick it sweeps the segment position ->
+ *       position + velocity: a block clip ({@code COLLIDER}, fluids ignored: it flies through
+ *       water) and an entity sweep whose candidates are intersected with the WHOLE segment
+ *       ({@link ProjectileMath#segmentBoxEntry}); the nearer of the two resolves.</li>
+ *   <li><b>Exact range.</b> It flies exactly its kind's range ({@link ProjectileMath#stepScale});
+ *       {@code launch} sets the life to {@link ProjectileMath#lifeTicksFor} (m3). Liquid arcs
+ *       under its own gravity; ice flies truer.</li>
+ *   <li><b>Who it can hit</b> (m2): living creatures only; never the owner, the owner's mount or
+ *       anyone sharing it, spectators, the dead, non-pickable entities or other constructs. A
+ *       multi-part creature (the Ender Dragon) is hit through the part in the path and counts
+ *       once ({@code damageOnce(parent, part, ...)}).</li>
+ *   <li><b>Entity hit</b>: water-bending damage (direct = this projectile, causing = the owner).
+ *       Every side effect - knockback, slowness, the snowball's chill, extinguishing - is gated on
+ *       the hit LANDING (M1): a refused hit does nothing. A blast also splashes the creatures
+ *       around its target (each gated the same way). An owner who is offline hurts nobody.</li>
+ *   <li><b>Block hit</b>: liquid splashes the world around the struck face
+ *       ({@link WaterWorldEdit#splash}: extinguish, hydrate, mud...); ice shatters brittle blocks
+ *       (the {@code avatarbending:water_shatterable} tag) and - slug, spear, a bullet frozen in
+ *       flight - leaves real ice seeded on the STRUCK FACE,
+ *       {@code hit.getBlockPos().relative(hit.getDirection())} (CONTROLLER_RULES 7), never inside
+ *       a creature; a snowball wets / lays snow there.</li>
+ * </ol>
+ * Its phase can change in flight (Phase Change): ice hits as ice, vapour puffs away.
+ *
+ * <p><b>Visuals and sound</b>: one anchored flight effect from {@link WaterProjectileVfx} (dense
+ * droplets or frost sparkle, restarted when the phase changes) and a one-shot splash / shatter on
+ * impact, all sent before the entity is discarded. Impact plays the casting family's
+ * {@code impact} beat ({@code WaterSoundCues.playFamily}) and, for ice, the shatter.
+ */
+public class WaterProjectileConstruct extends WaterConstruct {
+    /** Backstop life passed to {@code spawnFor}; {@link #launch} replaces it with the exact range life. */
+    public static final int LIFE_TICKS = 60;
+    /** 1D's muzzle offset: spawned this far ahead of the eye (blocks), then a little below it (the hands). */
+    public static final double MUZZLE_OFFSET = FireProjectileConstruct.MUZZLE_OFFSET;
+    public static final double MUZZLE_DROP = 0.2;
+    /** Spare ticks of life past the exact flight time. */
+    private static final int LIFE_MARGIN = 5;
+
+    /**
+     * What is thrown. Append new kinds at the end (saves store the NAME, so reordering is safe too).
+     *
+     * @param baseDamage the damage before the caster's power ({@code Power.damage(baseDamage())})
+     * @param speed      blocks per tick
+     * @param knockback  shove on a landed hit, scaled by size
+     * @param radius     hit radius added around a target's box, scaled by size
+     * @param range      blocks flown before it fizzles
+     * @param gravity    blocks/tick^2 of its own fall
+     * @param leavesIce  an ICE impact on a block leaves real ice on the struck face
+     * @param splashRadius liquid impact splash radius around the struck face (blocks)
+     */
+    public enum Kind {
+        BULLET(4f, 1.6, 0.4f, 0.35, 24, 0.03, true, 1),
+        BLAST(6f, 1.2, 1.2f, 0.9, 16, 0.02, true, 2),
+        ICE_SLUG(7f, 1.8, 0.5f, 0.35, 28, 0.012, true, 1),
+        SNOWBALL(1f, 1.5, 0.15f, 0.25, 20, 0.025, false, 1),
+        ICE_DART(3f, 2.0, 0.1f, 0.2, 24, 0.008, false, 1),
+        ICE_SPEAR(8f, 2.2, 0.3f, 0.3, 32, 0.006, true, 1),
+        ICE_DISC(5f, 1.8, 0.3f, 0.35, 24, 0.004, false, 1);
+
+        private final float baseDamage;
+        private final double speed;
+        private final float knockback;
+        private final double radius;
+        private final double range;
+        private final double gravity;
+        private final boolean leavesIce;
+        private final int splashRadius;
+
+        Kind(float baseDamage, double speed, float knockback, double radius, double range, double gravity,
+             boolean leavesIce, int splashRadius) {
+            this.baseDamage = baseDamage;
+            this.speed = speed;
+            this.knockback = knockback;
+            this.radius = radius;
+            this.range = range;
+            this.gravity = gravity;
+            this.leavesIce = leavesIce;
+            this.splashRadius = splashRadius;
+        }
+
+        public float baseDamage() { return baseDamage; }
+        public double speed() { return speed; }
+        public float knockback() { return knockback; }
+        public double radius() { return radius; }
+        public double range() { return range; }
+        public double gravity() { return gravity; }
+        public boolean leavesIce() { return leavesIce; }
+        public int splashRadius() { return splashRadius; }
+
+        static Kind byName(String name) {
+            for (Kind k : values()) if (k.name().equals(name)) return k;
+            return null;
+        }
+    }
+
+    @Nullable private Kind kind;
+    private Vec3 velocity = Vec3.ZERO;
+    private float damage;
+    /** Blocks of range still to fly (saved). */
+    private double remaining;
+    @Nullable private VfxHandle flight;
+
+    public WaterProjectileConstruct(EntityType<? extends WaterProjectileConstruct> type, Level level) {
+        super(type, level);
+    }
+
+    /**
+     * The guarded spawn point for a shot along {@code direction}: {@link #MUZZLE_OFFSET} ahead of the
+     * eye and {@link #MUZZLE_DROP} below it - or the eye itself when a block is in the way, so a
+     * bender pressed against a wall never spawns the shot on its far side (1D test 4f591eb).
+     */
+    public static Vec3 muzzle(ServerPlayer owner, Vec3 direction) {
+        Vec3 eye = owner.getEyePosition();
+        Vec3 ahead = eye.add(direction.normalize().scale(MUZZLE_OFFSET)).subtract(0, MUZZLE_DROP, 0);
+        return clearOf(owner, eye, ahead);
+    }
+
+    private static Vec3 clearOf(ServerPlayer owner, Vec3 eye, Vec3 point) {
+        BlockHitResult wall = owner.serverLevel().clip(new ClipContext(eye, point,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+        return wall.getType() == HitResult.Type.MISS ? point : eye;
+    }
+
+    /**
+     * Sends it on its way: kind, heading (normalised; a zero or non-finite heading becomes the
+     * owner's look, else +Z) and damage (non-finite or negative becomes 0). Sets the life to exactly
+     * the kind's range at its speed ({@link ProjectileMath#lifeTicksFor}) and re-applies the wall
+     * guard against the owner's eye, so a caller that picked its own spawn point cannot start it
+     * behind a wall either.
+     */
+    public void launch(Kind kind, Vec3 direction, float damage) {
+        this.kind = kind == null ? Kind.BULLET : kind;
+        this.damage = Float.isFinite(damage) ? Math.max(0f, damage) : 0f;
+        this.remaining = this.kind.range();
+        this.life = ProjectileMath.lifeTicksFor(this.kind.range(), this.kind.speed(), LIFE_MARGIN);
+        ServerPlayer owner = waterOwner();
+        if (owner != null && level() == owner.level()) {
+            Vec3 p = clearOf(owner, owner.getEyePosition(), position());
+            if (!p.equals(position())) setPos(p);
+        }
+        aim(direction);
+    }
+
+    /** Counter-phase (#13 R) sends a stolen projectile back where its new owner looks; the range restarts. */
+    public void redirect(Vec3 direction) {
+        if (kind == null) return;
+        remaining = kind.range();
+        life = Math.max(life, ProjectileMath.lifeTicksFor(kind.range(), kind.speed(), LIFE_MARGIN));
+        aim(direction);
+    }
+
+    private void aim(Vec3 direction) {
+        Vec3 d = direction;
+        if (d == null || !Double.isFinite(d.lengthSqr()) || d.lengthSqr() < 1e-12) {
+            ServerPlayer owner = waterOwner();
+            d = owner != null ? owner.getLookAngle() : new Vec3(0, 0, 1);
+        }
+        velocity = d.normalize().scale(kind.speed());
+        setDeltaMovement(velocity);
+        setRot((float) (Mth.atan2(velocity.x, velocity.z) * (180.0 / Math.PI)),
+                (float) (Mth.atan2(velocity.y, velocity.horizontalDistance()) * (180.0 / Math.PI)));
+    }
+
+    /** The kind, or null before {@link #launch}. */
+    @Nullable
+    public Kind kind() { return kind; }
+
+    /** Blocks per tick, this tick's heading (gravity bends it as it flies). */
+    public Vec3 velocity() { return velocity; }
+
+    /** Blocks still to fly. */
+    public double remainingRange() { return remaining; }
+
+    /** The damage a landed direct hit deals in the CURRENT phase (ice by D1 brittleness). */
+    public float hitDamage() {
+        return WaterProjectileRules.impactDamage(damage, phase() == WaterPhase.ICE, brittleness);
+    }
+
+    /** Ice slugs, spears and frozen bullets are drawn as small ice blocks; darts, discs and snowballs stay particles. */
+    @Override
+    public boolean rendersAsBlock() {
+        return kind != Kind.SNOWBALL && kind != Kind.ICE_DART && kind != Kind.ICE_DISC;
+    }
+
+    /** This projectile runs its own anchored flight effect (it must show while ICE too). */
+    @Override
+    protected boolean usesConstructVfx() { return false; }
+
+    @Override
+    protected void onPhaseChanged(WaterPhase from, WaterPhase to) {
+        stopFlight(); // restarted in the new phase's look on the next tick
+        if (to == WaterPhase.VAPOR) {
+            vfx().play(WaterProjectileVfx.fizzle(position(), WaterPhase.VAPOR, size()));
+            discard();
+        }
+    }
+
+    @Override
+    protected void waterTick(@Nullable ServerPlayer owner) {
+        ServerLevel level = (ServerLevel) level();
+        if (kind == null) {
+            discard(); // never launched, or an unreadable save
+            return;
+        }
+        if (ProjectileMath.isSpent(remaining)) {
+            onExpire();
+            discard();
+            return;
+        }
+        if (flight == null) flight = vfx().startAnchored(WaterProjectileVfx.flight(phase(), size()));
+
+        Vec3 from = position();
+        Vec3 step = velocity;
+        double scale = ProjectileMath.stepScale(remaining, step.length());
+        if (scale < 1.0) step = step.scale(scale);
+        Vec3 to = from.add(step);
+        double length = step.length();
+
+        BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, this));
+        double blockT = block.getType() == HitResult.Type.MISS ? ProjectileMath.MISS
+                : ProjectileMath.blockHitFraction(from.distanceTo(block.getLocation()), length);
+
+        double radius = WaterProjectileRules.hitRadius(kind.radius(), size());
+        LivingEntity target = null;
+        Entity struck = null;
+        double entityT = ProjectileMath.MISS;
+        for (Entity candidate : level.getEntities(this, new AABB(from, to).inflate(radius), this::canHit)) {
+            AABB box = candidate.getBoundingBox().inflate(radius);
+            double t = ProjectileMath.segmentBoxEntry(from.x, from.y, from.z, to.x, to.y, to.z,
+                    box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+            if (t >= 0 && (entityT < 0 || t < entityT)) {
+                entityT = t;
+                struck = candidate;
+                target = (LivingEntity) resolve(candidate);
+            }
+        }
+
+        if (target != null && ProjectileMath.entityIsNearer(entityT, blockT)) {
+            hitEntity(level, owner, target, struck);
+        } else if (blockT >= 0) {
+            hitBlock(level, owner, block);
+        } else if (level.hasChunkAt(BlockPos.containing(to)) && !level.isOutsideBuildHeight(BlockPos.containing(to))) {
+            setPos(to);
+            remaining -= length;
+            velocity = new Vec3(velocity.x, WaterProjectileRules.fall(velocity.y, kind.gravity()), velocity.z);
+            setDeltaMovement(velocity);
+        } else {
+            onExpire();
+            discard();
+        }
+    }
+
+    private static Entity resolve(Entity candidate) {
+        return candidate instanceof PartEntity<?> part ? part.getParent() : candidate;
+    }
+
+    /** 1D's rule (m2): living, alive, not a spectator, not a construct, pickable (or a part), not the owner or their ride. */
+    private boolean canHit(Entity candidate) {
+        Entity root = resolve(candidate);
+        if (!(root instanceof LivingEntity) || root instanceof BendingConstruct) return false;
+        if (!root.isAlive() || root.isSpectator() || isOwner(root)) return false;
+        if (!(candidate instanceof PartEntity<?>) && !candidate.isPickable()) return false;
+        ServerPlayer owner = waterOwner();
+        return owner == null || (root != owner.getRootVehicle() && !owner.isPassengerOfSameVehicle(root));
+    }
+
+    private void hitEntity(ServerLevel level, @Nullable ServerPlayer owner, LivingEntity target, Entity struck) {
+        Vec3 at = target.getBoundingBox().getCenter();
+        if (owner != null) {
+            float amount = hitDamage();
+            if (damageOnce(target, struck, amount, damageSource())) afterLandedHit(target, 1f);
+            if (kind == Kind.BLAST && phase() != WaterPhase.ICE) splashAround(level, target, amount);
+        }
+        conclude(level, at, velocity.reverse());
+    }
+
+    /** M1: everything here happens only because the hit landed. */
+    private void afterLandedHit(LivingEntity target, float strength) {
+        boolean ice = phase() == WaterPhase.ICE;
+        float kb = WaterProjectileRules.knockback(kind.knockback(), size()) * strength;
+        if (kb > 0f) target.knockback(kb, -velocity.x, -velocity.z);
+        if (kind == Kind.SNOWBALL) {
+            target.setTicksFrozen(WaterProjectileRules.snowballChill(target.getTicksFrozen(),
+                    target.getTicksRequiredToFreeze()));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0));
+        } else if (ice) {
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+        }
+        if (!ice) target.clearFire(); // water puts the fire out
+    }
+
+    /** The blast is wave-like: every other creature near the struck one is drenched and shoved too. */
+    private void splashAround(ServerLevel level, LivingEntity target, float impact) {
+        double reach = WaterProjectileRules.splashReach(size());
+        float splash = WaterProjectileRules.splashDamage(impact);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(reach),
+                e -> e != target && canHit(e))) {
+            if (damageOnce(e, splash, damageSource())) afterLandedHit(e, 0.8f);
+        }
+    }
+
+    private void hitBlock(ServerLevel level, @Nullable ServerPlayer owner, BlockHitResult hit) {
+        Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
+        if (owner != null) editWorld(level, owner, hit);
+        conclude(level, hit.getLocation(), normal);
+    }
+
+    private void editWorld(ServerLevel level, ServerPlayer owner, BlockHitResult hit) {
+        PhaseChangeRules.Freeze freeze = WaterCast.freezeOf(owner);
+        Direction face = hit.getDirection();
+        BlockPos struck = hit.getBlockPos();
+        // CONTROLLER_RULES 7: the seed is the air in front of the struck face, never containing(hit).
+        BlockPos seed = struck.relative(face);
+        if (phase() != WaterPhase.ICE) {
+            WaterWorldEdit.splash(level, owner, hit, kind.splashRadius(),
+                    WaterWorldEdit.budget(kind.splashRadius() > 1 ? 16 : 6), freeze);
+            return;
+        }
+        if (WaterWorldEdit.notifyTarget(level, struck, owner, WaterPhase.ICE)) return;
+        BlockEditBudget budget = WaterWorldEdit.budget(4);
+        WaterWorldEdit.shatterBrittle(level, owner, struck, budget);
+        if (kind == Kind.SNOWBALL) {
+            WaterWorldEdit.applyWater(level, owner, seed, face, budget, freeze);
+        } else if (kind.leavesIce() && !occupied(level, seed)) {
+            WaterWorldEdit.placeIce(level, owner, seed, face, budget, freeze, kind == Kind.ICE_SPEAR, WaterWorldEdit.NO_CAP);
+        }
+    }
+
+    /** Never entomb a creature (the caster pressed against the wall included) in the ice it leaves. */
+    private static boolean occupied(ServerLevel level, BlockPos pos) {
+        return !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), LivingEntity::isAlive).isEmpty();
+    }
+
+    /** Impact effects and sound, sent while the entity still has viewers, then gone. */
+    private void conclude(ServerLevel level, Vec3 at, Vec3 away) {
+        setPos(at);
+        stopFlight();
+        vfx().play(WaterProjectileVfx.impact(at, away, phase(), size()));
+        playImpact(level, at);
+        discard();
+    }
+
+    private void playImpact(ServerLevel level, Vec3 at) {
+        String family = familyRoot();
+        if (family != null) WaterSoundCues.playFamily(level, at, family, "impact", 0.9f);
+        else WaterSoundCues.play(level, at, WaterSoundCues.Cue.IMPACT, 0.9f);
+        if (phase() == WaterPhase.ICE) WaterSoundCues.play(level, at, WaterSoundCues.Cue.ICE_SHATTER, 0.9f);
+    }
+
+    /** The casting family's root ({@code water_bullet} for all three of #2's shots), or null. */
+    @Nullable
+    private String familyRoot() {
+        if (abilityId() == null) return null;
+        try {
+            return WaterAbilityIds.familyOf(abilityId().getPath()).root();
+        } catch (IllegalArgumentException notWater) {
+            return null;
+        }
+    }
+
+    @Override
+    protected void onExpire() {
+        stopFlight();
+        if (kind != null) vfx().play(WaterProjectileVfx.fizzle(position(), phase(), size()));
+    }
+
+    private void stopFlight() {
+        if (flight != null) {
+            flight.stop();
+            flight = null;
+        }
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        kind = Kind.byName(tag.getString("ProjKind"));
+        flight = null;
+        double vx = tag.getDouble("ProjVX"), vy = tag.getDouble("ProjVY"), vz = tag.getDouble("ProjVZ");
+        velocity = Double.isFinite(vx) && Double.isFinite(vy) && Double.isFinite(vz)
+                && new Vec3(vx, vy, vz).length() <= 8.0 ? new Vec3(vx, vy, vz) : Vec3.ZERO;
+        float d = tag.getFloat("ProjDamage");
+        damage = Float.isFinite(d) ? Math.max(0f, Math.min(1000f, d)) : 0f;
+        double left = tag.getDouble("ProjRemaining");
+        remaining = kind == null ? 0.0 : Double.isFinite(left) ? Math.max(0.0, Math.min(kind.range(), left)) : 0.0;
+        if (velocity.lengthSqr() < 1e-12) kind = null; // nothing to fly: discards on its next tick
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (kind == null) return;
+        tag.putString("ProjKind", kind.name());
+        tag.putDouble("ProjVX", velocity.x);
+        tag.putDouble("ProjVY", velocity.y);
+        tag.putDouble("ProjVZ", velocity.z);
+        tag.putFloat("ProjDamage", damage);
+        tag.putDouble("ProjRemaining", remaining);
+    }
+}
