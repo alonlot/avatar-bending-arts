@@ -39,8 +39,11 @@ public final class EarthConfig {
     public static final ForgeConfigSpec.IntValue JOURNAL_CAP_PER_PLAYER = BUILDER
             .comment("Journal entries kept per player. PERMANENT: oldest entries beyond this are forgotten"
                     + " (limits /bending earth undo depth). REVERTING: at this many live entries abilities"
-                    + " degrade to construct-only.")
-            .defineInRange("journalCapPerPlayer", DEFAULT_JOURNAL_CAP_PER_PLAYER, 16, MAX_JOURNAL_CAP_PER_PLAYER);
+                    + " degrade to construct-only (0: always construct-only).")
+            // Minimum 0, not 16: Forge's config watcher reloads this file on another thread after every
+            // set() and "corrects" an out-of-range value to the default, so a smaller legal value is the
+            // only way a small cap set at runtime (the journal-cap GameTests) is not silently undone.
+            .defineInRange("journalCapPerPlayer", DEFAULT_JOURNAL_CAP_PER_PLAYER, 0, MAX_JOURNAL_CAP_PER_PLAYER);
 
     public static final ForgeConfigSpec.IntValue SPRING_DAYS = BUILDER
             .comment("Spring = the first springDays of every yearDays in-game days (earthbenders gain power).")
