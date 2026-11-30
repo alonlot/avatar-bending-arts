@@ -96,3 +96,9 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   tryCatch distanceToSqr; IS_FREEZING branch / setTicksFrozen(0); agility removeModifier; onJump setDeltaMovement;
   reed streak set/reset; event.setCanceled after evade; zero-damage early return.
 - Worktree note: agent worktrees start at an old commit; briefs tell implementers to merge lane-air first.
+- Cleanup DONE (cherry-picked as below, orig 9ec6cd2): n1 equipment-change listener + no rewrite when unchanged; n2 pie
+  falls back to eating; n3 WhistleRange clamp (MAX 128, Ruling: own pick - cost: 4B whistle capped at 128); n4; n5
+  GameTest windOnlyCountsUnderOpenSky (batch air_weather + @AfterBatch restoreWeather); n6 altitude only if
+  openSky||!enclosed; n7 Infinity handling; n9 pieces read from AirItems source; m2/m3 LRU cache + leave/login clear; m6.
+  JUnit 1491/0 in the agent's tree. GameTests added/changed (unrun): dressingAppliesSpeedAtOnce..., aNonBenderCannotRaise
+  ThePieButSneakUseStillEatsIt, anAirbenderShortOfChiEatsThePieInstead, moon peach non-empty, windOnlyCountsUnderOpenSky.
