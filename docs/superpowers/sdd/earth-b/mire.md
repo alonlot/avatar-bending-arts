@@ -70,7 +70,7 @@ Ruling: M-10 the soft-landing pool is one block deep (normal patches two): a two
 ## Tests
 - JUnit `MireDefinitionTest` (3), `EarthAnimationClipsTest` (+2: Mire's clips/beat; the churn's arms
   move in opposition with palms low).
-- GameTests `MireGameTests` (12, batch `mire`): quicksand 3x3x2 + sandy look + permanence + no drops;
+- GameTests `MireGameTests` (11, batch `mire`): quicksand 3x3x2 + sandy look + permanence + no drops;
   hold 5x5x2; level aim at a creature; a husk sinks; soft landing (bender falling, pool under them,
   fall cancelled); quicksand catches a 7-block fall that dirt does not (real physics, control husk);
   thick mud top layer only, slow, has a floor; mudbending takes the ground, blinds + slows, splats,
@@ -119,7 +119,7 @@ Four recording rounds (default camera) plus one front-camera round (`SHOWCASE_CA
 
 ## Verification (final tree)
 `./gradlew test` 1594 tests, 0 failures (BUILD SUCCESSFUL); `./gradlew runGameTestServer`
-"All 667 required tests passed :)" (655 before + 12 Mire), no `failed!` lines (fire flake not seen).
+"All 667 required tests passed :)" (656 before + 11 Mire), no `failed!` lines (fire flake not seen).
 
 ## Rework after the lane-earth-b merge (Earth Fists template 84c66f0) and the controller's pose review
 Controller review of round 4: arms hung near the hips, the body barely sank, the release snapped
@@ -158,3 +158,13 @@ both dummies sink; mudbending shows the crouch, the scoop, the slurry bolus push
 a brown splat with blindness swirls. JPEGs replaced.
 GameTests made position-independent (LANE_RULES): every Mire test walls and roofs its arena in
 barrier above the ground and removes stray mobs; the fall test now drops six blocks.
+
+## Final verification (tree 70379dff, after merging lane-earth-b db107165)
+`./gradlew test`: 1974 tests, 0 failures. `./gradlew runGameTestServer` (854 tests): batches `mire` (11)
+and `sand_spout` (10) all pass; 3 failures, none in these families: `BadgermoleGameTests.calmWearsOff`
+("pacification is timed", known on dev), `SlabShacklesGameTests.slabShacklesEarthSinkingForcesTheTargetDown`
+("nothing drops", agent A's family, reproduced in two consecutive runs here), and
+`placedIceMeltsBackInAHotBiome` (water, "ice placed in air must melt back to air"). Earlier runs on this
+branch also saw `FlyingBisonGameTests.aDrivenBisonTakesOff...` and once
+`EarthConstructGameTests.earthConstructLandsAsARealBlock` ("landing must not drop anything") fail.
+None were edited.
