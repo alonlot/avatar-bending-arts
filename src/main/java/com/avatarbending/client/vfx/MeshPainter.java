@@ -53,8 +53,8 @@ final class MeshPainter {
                     oneShot ? 0.45 + 0.75 * Math.sqrt(life) : 1.0);
             case CONE -> cone(m, x, y, z, time, fade * k, view, pal, q);
             case SHELL -> shell(m, x, y, z, time, fade * k, view, pal, q);
-            case WALL -> wall(m, x, y, z, time, fade * k, seed, pal, q);
-            case RING -> ring(m, x, y, z, time, fade * k, pal, q,
+            case WALL -> wall(m, x, y, z, time, fade * k, seed, view, pal, q);
+            case RING -> ring(m, x, y, z, time, fade * k, seed, view, pal, q,
                     oneShot ? 0.15 + 0.85 * (1 - Math.pow(1 - Math.min(1f, life), 3)) : 1.0);
             case CRESCENT -> crescent(m, x, y, z, time, fade * k, pal, q);
             case BOLT -> bolt(m, x, y, z, time, fade * k, seed, view, pal, q);
@@ -188,7 +188,7 @@ final class MeshPainter {
     // ---------------------------------------------------------------- WALL
 
     private static void wall(VfxSpec.Mesh m, double x, double y, double z, double time, float a, long seed,
-                             VfxTextures.Palette pal, VfxQuality q) {
+                             View view, VfxTextures.Palette pal, VfxQuality q) {
         Vec3 normal = new Vec3(m.axis().x, 0, m.axis().z);
         if (normal.lengthSqr() < 1e-6) normal = new Vec3(0, 0, 1);
         normal = normal.normalize();
@@ -222,12 +222,45 @@ final class MeshPainter {
                 }
             }
         }
+        // Tongue cards along the wall's middle line: volume from every angle.
+        int tn = Math.max(3, (int) Math.ceil(half * 2.2));
+        double[] tb = new double[tn * 3];
+        double[] th = new double[tn];
+        for (int i = 0; i < tn; i++) {
+            double f = tn == 1 ? 0 : i / (double) (tn - 1) * 2 - 1;
+            tb[i * 3] = x + ax * half * f * 0.92;
+            tb[i * 3 + 1] = y;
+            tb[i * 3 + 2] = z + az * half * f * 0.92;
+            th[i] = m.length() * (1.0 - 0.6 * Math.pow(Math.abs(f), 3)) * 0.95;
+        }
+        tongues(tb, th, tn, Math.max(0.3, half / tn * 1.4), 0, 1, 0, time, seed, 0.9f * a, view, pal);
+    }
+
+    /**
+     * Camera-facing flame tongues standing on base points: a card turned about its own vertical
+     * axis to face the viewer, so a wall or ring keeps its volume seen edge on (VFX polish: the
+     * flat curtain layers alone read as stripes from the side).
+     */
+    private static void tongues(double[] base, double[] heights, int n, double halfWidth, double upX, double upY,
+                                double upZ, double time, long seed, float a, View view, VfxTextures.Palette pal) {
+        float[] hot = pal.hot(), body = pal.body();
+        MeshSink bodySink = VfxDrawQueue.sink(VfxTextures.TONGUE, Style.BODY);
+        MeshSink hotSink = VfxDrawQueue.sink(VfxTextures.TONGUE, Style.GLOW);
+        for (int i = 0; i < n; i++) {
+            double h = heights[i] * (0.85 + 0.3 * Flicker.flicker(time * 3.1 + i * 1.7, seed + i));
+            double sway = 0.12 * h * Flicker.noise(time * 2.0 + i, seed + 31 * i);
+            double bx = base[i * 3], by = base[i * 3 + 1], bz = base[i * 3 + 2];
+            double tx = bx + upX * h + sway, ty = by + upY * h, tz = bz + upZ * h + sway * 0.5;
+            Billboards.axial(bodySink, view, bx, by, bz, tx, ty, tz, halfWidth, body[0], body[1], body[2], a, 1f, 0.9f);
+            Billboards.axial(hotSink, view, bx, by, bz, bx + (tx - bx) * 0.6, by + (ty - by) * 0.6, bz + (tz - bz) * 0.6,
+                    halfWidth * 0.5, hot[0], hot[1], hot[2], 0.6f * a, 1f, 0.6f);
+        }
     }
 
     // ---------------------------------------------------------------- RING
 
-    private static void ring(VfxSpec.Mesh m, double x, double y, double z, double time, float a,
-                             VfxTextures.Palette pal, VfxQuality q, double grow) {
+    private static void ring(VfxSpec.Mesh m, double x, double y, double z, double time, float a, long seed,
+                             View view, VfxTextures.Palette pal, VfxQuality q, double grow) {
         Basis b = Basis.around(m.axis().x, m.axis().y, m.axis().z);
         double r = Math.max(0.2, m.radius() * grow);
         int n = q.scaleMeshDetail(Math.max(16, (int) Math.ceil(r * 7)), 12);
@@ -243,6 +276,12 @@ final class MeshPainter {
         for (int i = 0; i < n; i++) h[i] *= 0.55;
         CurtainMesh.build(VfxDrawQueue.sink(VfxTextures.CURTAIN_FLAME, Style.GLOW), inner, h, n, true,
                 b.wx, b.wy, b.wz, 0.3f, uPer * 1.5f, (float) (time * 1.4), 1f, 0.2f, 0, hot[0], hot[1], hot[2], 0.5f * a);
+        // Tongue cards round the circle (every other base point): volume from any angle.
+        int tn = Math.max(6, n / 2);
+        double[] tb = CurtainMesh.circle(x, y, z, b, r, tn, spin + 0.13);
+        double[] th = new double[tn];
+        java.util.Arrays.fill(th, m.length() * 1.05);
+        tongues(tb, th, tn, Math.max(0.25, Math.PI * r / tn * 0.9), b.wx, b.wy, b.wz, time, seed, 0.85f * a, view, pal);
         // The burning line on the ground under it.
         AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.SHOCKWAVE, Style.GLOW), x, y + 0.02, z, b, r - 0.3, r + 0.25, n,
                 3f, (float) (time * 0.1), 0.2f, 1f, rim[0], rim[1], rim[2], 0.4f * a);

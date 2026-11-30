@@ -2442,5 +2442,85 @@
         "name": "avatarbending:fire_shouts/fire_breathing_low"
       }
     ]
+  },
+  "earth.world.gate_open": {
+    "subtitle": "subtitles.avatarbending.earth.world.gate_open",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.world.gate_open"
+      }
+    ]
+  },
+  "earth.world.gate_close": {
+    "subtitle": "subtitles.avatarbending.earth.world.gate_close",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.world.gate_close"
+      }
+    ]
+  },
+  "earth.world.chute_launch": {
+    "subtitle": "subtitles.avatarbending.earth.world.chute_launch",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.world.chute_launch"
+      }
+    ]
+  },
+  "earth.world.awakening": {
+    "subtitle": "subtitles.avatarbending.earth.world.awakening",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.world.awakening"
+      }
+    ]
+  },
+  "earth.gate.torch_snuff": {
+    "subtitle": "subtitles.avatarbending.earth.gate.torch_snuff",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.gate.torch_snuff"
+      }
+    ]
+  },
+  "earth.gate.trial_begin": {
+    "subtitle": "subtitles.avatarbending.earth.gate.trial_begin",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.gate.trial_begin"
+      }
+    ]
+  },
+  "earth.gate.jing_full": {
+    "subtitle": "subtitles.avatarbending.earth.gate.jing_full",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.gate.jing_full"
+      }
+    ]
+  },
+  "earth.gate.match": {
+    "subtitle": "subtitles.avatarbending.earth.gate.match",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.gate.match"
+      }
+    ]
+  },
+  "earth.gate.trial_fail": {
+    "subtitle": "subtitles.avatarbending.earth.gate.trial_fail",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.gate.trial_fail"
+      }
+    ]
+  },
+  "earth.gate.trial_complete": {
+    "subtitle": "subtitles.avatarbending.earth.gate.trial_complete",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.gate.trial_complete"
+      }
+    ]
   }
 }

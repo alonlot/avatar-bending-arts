@@ -34,6 +34,9 @@ public final class WaterAbilities {
         out.addAll(WaterBullet.variants());
         out.addAll(WaterWhip.variants());
         out.addAll(WaterShield.variants());
+        out.addAll(Healing.variants());
+        out.addAll(Plantbending.variants());
+        out.addAll(Bloodbending.variants());
         return out;
     }
 }

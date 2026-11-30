@@ -28,7 +28,11 @@ class WaterChargeUsageTest {
                 "avatarbending:stream_the_water", // WaterStreamRules.blocksToDraw: a held draw takes up to 3 blocks
                 "avatarbending:water_bullet",     // WaterBulletRules.shotFor: hold L is the blast
                 "avatarbending:water_shield",    // ShieldMath: the hold is the disc's compression
-                "avatarbending:water_whip"),     // WaterWhipRules: hold L raises reach and damage
+                "avatarbending:water_whip",      // WaterWhipRules: hold L raises reach and damage
+                // Plan 2D Tasks 15-16 (lane-water-s3): every variant reads the hold.
+                "avatarbending:healing", "avatarbending:healing_ally", "avatarbending:healing_cleanse",
+                "avatarbending:plantbending", "avatarbending:plantbending_drain", "avatarbending:plantbending_liquids",
+                "avatarbending:bloodbending", "avatarbending:bloodbending_marionette"),
                 declared);
     }
 }

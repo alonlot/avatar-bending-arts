@@ -52,7 +52,7 @@ public final class FireballBarrageVfx {
         float p = clamp(power);
         return VfxSpec.builder()
                 // VFX engine: each dart is a small burning ball with a short flame tail.
-                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).radius(0.2f + p * 0.08f).lifetime(3).ramp(ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).radius(0.3f + p * 0.1f).lifetime(3).ramp(ramp).intensity(1.4f))
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
                         .radius(0.03f)
                         .count(1)
@@ -67,7 +67,7 @@ public final class FireballBarrageVfx {
                         .scale(0.5f + p * 0.4f)
                         .lifetime(EMBER_LIFE_TICKS)
                         .ramp(ramp))
-                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.1f + p * 0.1f, RIBBON_LIFE_TICKS,
+                .ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.28f + p * 0.14f, RIBBON_LIFE_TICKS,
                         ramp, 0.7f))
                 .heat(Vec3.ZERO, 0.12f + p * 0.2f)
                 .build();

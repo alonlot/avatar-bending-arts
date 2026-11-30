@@ -33,7 +33,7 @@ public final class FlameKnivesVfx {
     public static VfxSpec slash(List<Vec3> arc, VfxRamp ramp) {
         VfxSpec.Builder b = VfxSpec.builder();
         if (arc.size() >= 2) {
-            b.ribbon(new VfxSpec.Ribbon(arc, 0.32f, 7, ramp, 1.6f));
+            b.ribbon(new VfxSpec.Ribbon(arc, 0.45f, 11, ramp, 1.6f));
             // VFX engine: the knife-hand burns - a small hot orb at the leading hand - and the cut
             // throws sparks.
             b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, arc.get(arc.size() - 1)).radius(0.16f).lifetime(6).ramp(ramp));
@@ -43,10 +43,12 @@ public final class FlameKnivesVfx {
             Vec3 centre = start.add(end).scale(0.5);
             Vec3 bulge = mid.subtract(centre);
             if (normal.lengthSqr() > 1e-8 && bulge.lengthSqr() > 1e-6) {
-                double chord = start.distanceTo(end);
-                Vec3 c = mid.subtract(bulge.normalize().scale(Math.max(0.6, chord * 0.6)));
+                // Sized to read on screen (a knife-hand slash is small in the world): at least 1.3 blocks
+                // of radius, centred behind the stroke so its middle sits on the stroke.
+                double radius = Math.max(1.3, start.distanceTo(end) * 0.8);
+                Vec3 c = mid.subtract(bulge.normalize().scale(radius));
                 b.mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, c).axis(normal.normalize()).side(bulge)
-                        .radius((float) Math.min(4.0, mid.distanceTo(c) + 0.15)).length(0.5f).arc(110f).lifetime(6)
+                        .radius((float) Math.min(4.0, radius + 0.2)).length(0.8f).arc(100f).lifetime(12)
                         .ramp(ramp).intensity(1.3f));
             }
             b.emitter(VfxSpec.Emitter.line(arc.get(0), arc.get(arc.size() - 1)).radius(0.15f)
@@ -111,7 +113,8 @@ public final class FlameKnivesVfx {
     /** The heat-touch glow at {@code hand}, plus sparks at {@code block} when {@code changed}. */
     public static VfxSpec touch(Vec3 hand, Vec3 block, boolean changed, VfxRamp ramp) {
         VfxSpec.Builder b = VfxSpec.builder();
-        FireLook.windup(b, hand, ramp, 0.4f);
+        FireLook.windup(b, hand, ramp, 1f);
+        b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, hand).radius(0.6f).lifetime(4).ramp(ramp));
         b.emitter(VfxSpec.Emitter.point(hand)
                 .radius(0.06f).count(4).speed(0.01f).scale(0.7f).lifetime(10).ramp(ramp));
         b.heat(hand, 0.3f);

@@ -87,7 +87,7 @@ public final class NpcScenes {
                 // The face is filmed with a front camera instead of turning the player (the client keeps
                 // its own view rotation): SHOWCASE_CAMERA="1.4,1.9,4.2,0,1.55,0,46" (see progress.md).
                 // Settle (20 client ticks) then pre-roll: awaken a few ticks into capture.
-                AVATAR_STATE.add(new Pending(player, level.getGameTime() + 24));
+                AVATAR_STATE.add(new Pending(player, level.getGameTime() + 40)); // inside the capture, after the bend press
             }
             case "npc_teach" -> {
                 // A Fire Nation master faces a novice student and teaches a lesson for emeralds:
