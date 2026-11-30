@@ -109,6 +109,7 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
+        WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
         return placement;
     }
 
@@ -127,7 +128,8 @@ public final class ShowcaseStage {
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
         // A killed dummy drops nothing: loot on the floor is clutter, and it would read as activity.
         rules.getRule(GameRules.RULE_DOMOBLOOT).set(false, level.getServer());
-        level.setDayTime(6000L);
+        // VFX work: AVATARBENDING_SHOWCASE_NIGHT=1 stages at midnight (to judge glow and dynamic light).
+        level.setDayTime("1".equals(System.getenv("AVATARBENDING_SHOWCASE_NIGHT")) ? 18000L : 6000L);
         level.setWeatherParameters(1_000_000, 0, false, false);
     }
 

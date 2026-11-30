@@ -52,52 +52,86 @@ public final class ChargeEmberCue {
                         (held - windupTicks) / (float) AnimationBinding.TICKS_PER_SECOND)));
     }
 
-    /** VFX engine: the windup glow, one held orb per charging player, released when the charge ends. */
-    private static final Map<Integer, MeshEffects.Instance> GLOWS = new HashMap<>();
+    /** VFX engine: the windup meshes per charging player (an orb; lightning adds arcs), released when the charge ends. */
+    private static final Map<Integer, java.util.List<MeshEffects.Instance>> GLOWS = new HashMap<>();
     private static final java.util.Set<Integer> SEEN = new java.util.HashSet<>();
 
     private ChargeEmberCue() {}
 
     /**
-     * A small orb of fire gathering at the hand while a fire ability charges, growing with the
-     * charge (lightning gathers white-blue). Only fire abilities; other elements bring their own.
+     * The gathering at the hands while a fire ability charges, growing with the charge: an orb of
+     * fire at the leading hand (blue for a blue-fire Master, see {@link RemoteFireLook}). Lightning
+     * gathers differently - canon's slow circular motion with tension: a crackling arc between the
+     * two hands, a second arc swinging round the body, white-blue orbs at both hands and sparks
+     * spitting off them. Only fire abilities; other elements bring their own.
      */
-    private static void glow(AbstractClientPlayer player, String abilityId, int heldTicks, double[] at) {
+    private static void glow(ClientLevel level, AbstractClientPlayer player, String abilityId, int heldTicks,
+                             double[] right, double[] left) {
         var ability = Abilities.REGISTRY.get(abilityId);
         if (ability.isEmpty() || ability.get().element() != com.avatarbending.core.Element.FIRE) return;
         float f = Math.min(1f, heldTicks / (float) ChargeClock.MAX_CHARGE_TICKS);
-        VfxRamp ramp = abilityId.contains("lightning") ? VfxRamp.LIGHTNING : fireRampOf(player);
-        var mesh = com.avatarbending.ability.VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.ORB,
-                        new net.minecraft.world.phys.Vec3(at[0], at[1], at[2]))
-                .radius(0.06f + 0.16f * f).lifetime(4).ramp(ramp).intensity(0.7f + 0.5f * f).build();
-        MeshEffects.Instance held = GLOWS.get(player.getId());
-        if (held == null) {
-            held = MeshEffects.hold(mesh, com.avatarbending.primitive.SustainedEffects.NO_ANCHOR);
-            if (held == null) return;
-            GLOWS.put(player.getId(), held);
+        boolean lightning = abilityId.contains("lightning");
+        java.util.List<com.avatarbending.ability.VfxSpec.Mesh> want = new java.util.ArrayList<>();
+        if (!lightning) {
+            want.add(orb(right, 0.1f + 0.26f * f, fireRampOf(player), 0.8f + 0.6f * f));
         } else {
-            held.reconfigure(mesh);
+            want.add(orb(right, 0.07f + 0.1f * f, VfxRamp.LIGHTNING, 1f + f));
+            want.add(orb(left, 0.07f + 0.1f * f, VfxRamp.LIGHTNING, 1f + f));
+            net.minecraft.world.phys.Vec3 r = new net.minecraft.world.phys.Vec3(right[0], right[1], right[2]);
+            net.minecraft.world.phys.Vec3 l = new net.minecraft.world.phys.Vec3(left[0], left[1], left[2]);
+            want.add(arc(r, l, 0.03f + 0.05f * f));
+            // The swinging arc: from the right hand round the body, its far end circling with time.
+            double a = (player.tickCount % 40) / 40.0 * Math.PI * 2;
+            net.minecraft.world.phys.Vec3 swing = new net.minecraft.world.phys.Vec3(player.getX() + Math.cos(a) * 0.9,
+                    player.getY() + 0.9 + 0.4 * Math.sin(a * 2), player.getZ() + Math.sin(a) * 0.9);
+            want.add(arc(r, swing, 0.025f + 0.04f * f));
+            if (f > 0.15f && level.random.nextFloat() < 0.5f + f) {
+                double[] from = level.random.nextBoolean() ? right : left;
+                level.addParticle(new com.avatarbending.vfx.VfxParticleOptions(com.avatarbending.vfx.VfxSprite.SPARK,
+                                VfxRamp.LIGHTNING, 1f, 6, 0f, 1f), from[0], from[1], from[2],
+                        (level.random.nextDouble() - 0.5) * 0.3, level.random.nextDouble() * 0.15,
+                        (level.random.nextDouble() - 0.5) * 0.3);
+            }
+        }
+        java.util.List<MeshEffects.Instance> held = GLOWS.computeIfAbsent(player.getId(), k -> new java.util.ArrayList<>());
+        for (int i = 0; i < want.size(); i++) {
+            if (i < held.size()) {
+                held.get(i).reconfigure(want.get(i));
+            } else {
+                MeshEffects.Instance inst = MeshEffects.hold(want.get(i), com.avatarbending.primitive.SustainedEffects.NO_ANCHOR);
+                if (inst == null) break;
+                held.add(inst);
+            }
         }
         SEEN.add(player.getId());
     }
 
-    /**
-     * The local player's own fire colour (their synced state knows the blue-fire opt-in); other
-     * players' blue-fire flag is not synced to this client, so they gather orange until the cast's
-     * own (server-coloured) effects arrive.
-     */
-    private static VfxRamp fireRampOf(AbstractClientPlayer player) {
-        if (player != net.minecraft.client.Minecraft.getInstance().player) return VfxRamp.FIRE;
-        return com.avatarbending.core.BenderData.of(player).resolve()
-                .map(d -> com.avatarbending.core.fire.FirePassives.rampFor(d.state())).orElse(VfxRamp.FIRE);
+    private static com.avatarbending.ability.VfxSpec.Mesh orb(double[] at, float radius, VfxRamp ramp, float intensity) {
+        return com.avatarbending.ability.VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.ORB,
+                        new net.minecraft.world.phys.Vec3(at[0], at[1], at[2]))
+                .radius(radius).lifetime(4).ramp(ramp).intensity(Math.min(4f, intensity)).build();
     }
 
-    /** End of a client tick: glows whose charge ended this tick fade out. */
+    private static com.avatarbending.ability.VfxSpec.Mesh arc(net.minecraft.world.phys.Vec3 from,
+                                                             net.minecraft.world.phys.Vec3 to, float width) {
+        net.minecraft.world.phys.Vec3 d = to.subtract(from);
+        return com.avatarbending.ability.VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.BOLT, from)
+                .axis(d.lengthSqr() < 1e-6 ? new net.minecraft.world.phys.Vec3(1, 0, 0) : d)
+                .length((float) Math.max(0.05, d.length())).radius(width).lifetime(3).ramp(VfxRamp.LIGHTNING)
+                .intensity(1.5f).build();
+    }
+
+    /** The fire colour {@code player} burns with, as far as this client knows ({@link RemoteFireLook}). */
+    private static VfxRamp fireRampOf(AbstractClientPlayer player) {
+        return RemoteFireLook.rampOf(player);
+    }
+
+    /** End of a client tick: gatherings whose charge ended this tick fade out. */
     public static void endTick() {
         if (GLOWS.isEmpty()) return;
         GLOWS.entrySet().removeIf(e -> {
             if (SEEN.contains(e.getKey())) return false;
-            e.getValue().release();
+            for (MeshEffects.Instance i : e.getValue()) i.release();
             return true;
         });
         SEEN.clear();
@@ -119,8 +153,10 @@ public final class ChargeEmberCue {
         double rx = -fz, rz = fx;
         double[] fist = {player.getX() + fx * 0.5 + rx * 0.28, player.getY() + 1.1,
                 player.getZ() + fz * 0.5 + rz * 0.28};
+        double[] left = {player.getX() + fx * 0.45 - rx * 0.3, player.getY() + 1.05,
+                player.getZ() + fz * 0.45 - rz * 0.3};
         if (!Double.isFinite(fist[0]) || !Double.isFinite(fist[1]) || !Double.isFinite(fist[2])) return;
-        glow(player, abilityId, heldTicks, fist);
+        glow(level, player, abilityId, heldTicks, fist, left);
         int count = ChargeEmberRamp.count(heldTicks, ChargeClock.MAX_CHARGE_TICKS);
         if (count == 0 || pose == null) return;
 
