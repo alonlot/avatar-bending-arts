@@ -61,9 +61,22 @@ mod blocks render as missing.
 | 8 Earth Rumble | builder agent rebuilding |
 | worldgen JSON + biome tags | after the templates settle (sizes change) |
 
+## Verification (2026-11-30)
+
+- 28dac25 + 65fd7ff: `./gradlew test` 1493 tests, 0 failures. `runGameTestServer` 581/581 pass
+  (567 dev baseline + 5 gate + 2 chute + 5 awakening + 2 data).
+- Fail-first, one run with three mutations: gate opens only the hit block -> 3 gate tests red
+  (whole gate, flood cap, stays-open); chute pad without the earthbender check ->
+  `strikesAndNonEarthbendersDoNotLift` red; awakening `barefoot = true` -> `bootsPreventAwakening`
+  red. Restored, tree clean.
+- Shared-file touch: `FireScrollGameTests.everyScrollTeachesARegisteredFamilyRoot...` counted every
+  ScrollItem as fire (27 vs 13 after the earth scrolls); it now checks a scroll when its item is a
+  fire scroll or it teaches a fire ability (a mis-wired fire scroll is still counted).
+
 ## Ready for other lanes
 
-(filled in when pushed)
+Pushed and reported to the coordinator: `EarthBlocks.EARTHBENT_GATE`, `CHUTE_LIFT_PAD`,
+`EARTH_AWAKENING_STONE`, `EarthItems.SCROLL_*` / `SCROLLS`, the three chest loot tables.
 
 ## NPC spawn points (for the NPC lane)
 
