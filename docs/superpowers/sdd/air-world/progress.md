@@ -60,6 +60,15 @@ Conclusion: every 4C task can be built now. Merge-conflict surface with lane-air
 
 ## Rulings (lane)
 
+- Ruling R-AW-SOUNDSPLIT -> superseded by the coordinator's catalog rule: one air sound catalog,
+  lane-air's `build_scripts/air/generate_air_sounds.py`. The eight world cues this lane generated
+  (once, 8 requests, 0 retries) are folded into its WORLD_CUES as world_* names and marked success
+  in `air_sounds_manifest.json`; this lane's own script/manifest were removed (0bf12a5).
+- Ruling N-5 (coordinator): scroll items are registered by lane-npc-avatar; this lane registers no
+  scroll items; temple loot tables reference `avatarbending:scroll_<name>` ids.
+- Ruling R-AW-CLIENTSETUP: 4C client registrations live in `client/air/AirTempleClientSetup.java`,
+  never in lane-air's `AirClientSetup.java` (both lanes created that class; merge e9c9c44).
+
 - Ruling R-AW-ORDER: structures (Tasks 1, 11, 12) are built in parallel with the Java tasks 2-10,
   by the lane controller, because they are the visual centre of 4C and need render iterations;
   Java blocks they place are referenced by id, and R-MANIFEST's GameTest proves the ids register.
@@ -115,6 +124,10 @@ bison_keeper_stables, airball_players, glider_platform_watch, pilgrims_leaf_cour
 garden_monks, gatekeeper_torii, meditation_pinnacles; hanging — monk_elder_anointing,
 monk_librarian, monk_pai_sho, zephyr_yard_meditators, airball_players, echo_chamber_monk,
 statue_hall_keeper, gallery_monks, bridge_watch, sanctuary_guardian, meditation_circle.
+Creature markers (for lane-creatures, entity ids avatarbending:<species>) are in the same summit
+file under `creatures`: flying_bison_adult (1) and flying_bison_calf (3) on the stable floor,
+winged_lemur (4) on the orchard path, koi (6) water cells in the two koi ponds. The generator
+asserts each is open floor (or water two deep). Wire to CreatureSpawns once it is on dev.
 To spawn in a placed structure: world pos = structure piece origin + rotated template pos (the
 pieces use rigid projection; read the piece's rotation from its StructurePiece).
 

@@ -1335,6 +1335,35 @@ def npc_spawns(home):
     }
 
 
+def creature_spawns(b):
+    """Template-relative spawn markers for the CREATURES lane (flying bison, winged lemurs, koi;
+    entity ids avatarbending:<species>). Feet positions on open floor; koi positions are water
+    cells. Wired to its CreatureSpawns helper once that is on dev."""
+    p0, p2, p4 = BANDS[0], BANDS[2], BANDS[4]
+
+    def name(q):
+        return b.get(tuple(q), AIR)[0]
+
+    def open_floor(q):
+        return name(q) == 'minecraft:air' and name((q[0], q[1] + 1, q[2])) == 'minecraft:air' \
+            and name((q[0], q[1] - 1, q[2])) not in ('minecraft:air', 'minecraft:water')
+
+    lemurs = [q for q in ([x, p2[2] + 1, p2[0] + 2 - bend(x) + dz] for x in range(44, 80, 3) for dz in (0, 1))
+              if open_floor(q)]
+    koi = [q for q in ([x, p[2], p[0] + 4 - bend(x)] for p in (p0, p4) for x in range(46, 76, 4))
+           if name(q) == 'minecraft:water' and name((q[0], q[1] - 1, q[2])) == 'minecraft:water']
+    out = {
+        'flying_bison_adult': [[16, Wl + 1, 32]],                     # stables, by the trough
+        'flying_bison_calf': [[19, Wl + 1, 26], [21, Wl + 1, 33], [19, Wl + 1, 39]],
+        'winged_lemur': lemurs[::max(1, len(lemurs) // 4)][:4],       # on the orchard path
+        'koi': koi[::max(1, len(koi) // 6)][:6],                        # in the koi ponds
+    }
+    for k in ('flying_bison_adult', 'flying_bison_calf'):
+        assert all(open_floor(q) for q in out[k]), k
+    assert len(out['winged_lemur']) >= 2 and len(out['koi']) >= 4, out
+    return out
+
+
 # ---- assembly --------------------------------------------------------------------------------
 
 def free_above(b, x, y, z):
@@ -1391,6 +1420,7 @@ def main():
     b, h, home = build()
     if not args.no_walk:
         walk_checks(b, home)
+    b_layout = b
     b = {(x + PAD, y, z + PADN): v for (x, y, z), v in b.items()}
     write('summit_temple', b)
     spawns = {k: [[p[0] + PAD, p[1], p[2] + PADN] for p in v] for k, v in npc_spawns(home).items()}
@@ -1400,7 +1430,9 @@ def main():
     with open(out, 'w', encoding='utf-8', newline='\n') as fh:
         json.dump({'template': 'avatarbending:air/summit_temple', 'grade_y': GRADE,
                    'note': 'template-relative feet positions; see docs/superpowers/sdd/air-world/progress.md',
-                   'spawns': spawns}, fh, indent=2)
+                   'spawns': spawns,
+                   'creatures': {k: [[q[0] + PAD, q[1], q[2] + PADN] for q in v]
+                                 for k, v in creature_spawns(b_layout).items()}}, fh, indent=2)
         fh.write('\n')
     if args.previews:
         full = hull(b)
