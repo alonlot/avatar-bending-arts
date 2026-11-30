@@ -41,4 +41,8 @@ public final class WaterWorldItems {
             () -> new BlockItem(WaterWorldBlocks.CHI_PATH_MANNEQUIN.get(), new Item.Properties()));
     public static final RegistryObject<Item> CHI_PATH_NODE_ITEM = ITEMS.register("chi_path_node",
             () -> new BlockItem(WaterWorldBlocks.CHI_PATH_NODE.get(), new Item.Properties()));
+
+    // ---- Plan C, Task 5: the Spirit Oasis ----
+    public static final RegistryObject<Item> MOON_GATE_THRESHOLD_ITEM = ITEMS.register("moon_gate_threshold",
+            () -> new BlockItem(WaterWorldBlocks.MOON_GATE_THRESHOLD.get(), new Item.Properties()));
 }

@@ -272,5 +272,15 @@
   "message.avatarbending.healer_needs_adept": "Master the Novice forms before the healers will test you.",
   "message.avatarbending.healer_in_progress": "Finish the path you have begun.",
   "message.avatarbending.healer_figure_incomplete": "This mannequin's carved path is damaged.",
-  "message.avatarbending.node_idle": "Begin at the mannequin's head."
+  "message.avatarbending.node_idle": "Begin at the mannequin's head.",
+  "block.avatarbending.moon_gate_threshold": "Offering Stone of the Moon Gate",
+  "entity.avatarbending.spirit_koi": "Spirit Koi",
+  "message.avatarbending.offering_blessed": "Tui and La circle closer. The moon's blessing settles on you.",
+  "message.avatarbending.offering_not_full_moon": "The spirits accept offerings beneath a full moon.",
+  "message.avatarbending.offering_empty_hand": "Hold your offering -- food, or something you value -- beneath the gate.",
+  "message.avatarbending.rite_armed": "The master steps out beside the pond: \"The moon has shown you how water changes its state. You know Phase Change now. Before dawn, show me the counter: deflect my stream, freeze it, and ride it past me.\"",
+  "message.avatarbending.rite_needs_healing": "The master: \"First learn to heal, and master the forms. Then come back beneath a full moon.\"",
+  "message.avatarbending.rite_refuses_bloodbender": "The master will not complete the training of one who bends blood.",
+  "message.avatarbending.rite_complete": "Deflect, freeze, slide: three states of water in one breath. The master bows. The rite of the full moon is complete.",
+  "message.avatarbending.koi_harmed": "The moon goes dark for you. Your waterbending is gone until the next full moon."
 }

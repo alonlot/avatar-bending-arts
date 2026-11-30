@@ -4,6 +4,7 @@ import com.avatarbending.block.water.ChiPathMannequinBlock;
 import com.avatarbending.block.water.ChiPathNodeBlock;
 import com.avatarbending.block.water.MastersLecternBlock;
 import com.avatarbending.block.water.MoonGateArcBlock;
+import com.avatarbending.block.water.MoonGateThresholdBlock;
 import com.avatarbending.block.water.TotemPoleBlock;
 import com.avatarbending.block.water.TrainingTargetBlock;
 import com.avatarbending.block.water.WaterFacingBlock;
@@ -67,4 +68,8 @@ public final class WaterWorldBlocks {
     public static final RegistryObject<Block> CHI_PATH_NODE = BLOCKS.register("chi_path_node",
             () -> new ChiPathNodeBlock(fixture(MapColor.SNOW, SoundType.BONE_BLOCK)
                     .lightLevel(s -> s.getValue(ChiPathNodeBlock.LIT) ? 10 : 3)));
+
+    // ---- Plan C, Task 5: the Spirit Oasis ----
+    public static final RegistryObject<Block> MOON_GATE_THRESHOLD = BLOCKS.register("moon_gate_threshold",
+            () -> new MoonGateThresholdBlock(fixture(MapColor.QUARTZ, SoundType.STONE).noOcclusion()));
 }

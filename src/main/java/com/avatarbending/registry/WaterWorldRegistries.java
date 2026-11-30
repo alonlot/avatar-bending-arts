@@ -12,5 +12,6 @@ public final class WaterWorldRegistries {
     public static void bootstrap() {
         WaterWorldBlocks.bootstrap();
         WaterWorldItems.bootstrap();
+        WaterWorldEntities.bootstrap();
     }
 }
