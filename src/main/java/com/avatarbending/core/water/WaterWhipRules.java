@@ -1,0 +1,99 @@
+package com.avatarbending.core.water;
+
+/**
+ * #3 Water Whip, pure (spec section 2 row 3): how far and how hard the lash reaches, the curved
+ * line it draws, the partial ice whip's haul and the water kick's run along the ground. No
+ * Minecraft types.
+ *
+ * <p>The whip is not a beam: it trails the lead palm and bows out to the side the palm swept from,
+ * lifting a little through the middle, and the end cracks on the line of the aim
+ * ({@link #lateral}, {@link #lift}).
+ */
+public final class WaterWhipRules {
+    /** L tap reach and full-hold reach (hold L: "longer, heavier whip"). */
+    public static final double MIN_REACH = 6.0;
+    public static final double MAX_REACH = 10.0;
+    public static final float TAP_DAMAGE = 4f;
+    public static final float HOLD_EXTRA_DAMAGE = 3f;
+    /** What the body of the whip deals to anything else it sweeps through, as a share of the crack. */
+    public static final float BODY_SHARE = 0.5f;
+    /** How close the whip's body must pass to a creature's box to strike it (blocks). */
+    public static final double BODY_RADIUS = 0.45;
+
+    /** R: the partial ice whip reaches this far, and the frozen end is this share of its length. */
+    public static final double ICE_REACH = 12.0;
+    public static final float ICE_DAMAGE = 3f;
+    public static final double FROZEN_SHARE = 0.35;
+    /** Within this distance the haul stops (the target is already at the bender's feet). */
+    public static final double HAUL_SLACK = 1.5;
+
+    /** shift (D6): the low stream runs this far along the ground, sampled every {@link #KICK_STEP}. */
+    public static final double KICK_RANGE = 8.0;
+    public static final double KICK_STEP = 0.5;
+    public static final float KICK_DAMAGE = 4f;
+    /** Height of the arcing kick above the feet before the stream drops low. */
+    public static final double KICK_ARC_HEIGHT = 1.7;
+
+    /** Peak of sin(pi t)(1 - 0.35 t) on [0, 1] (at t = 0.4575), so the belly is exactly {@link #bow} wide. */
+    private static final double BELLY_PEAK = 0.8325;
+
+    /** Points along a drawn whip (the VFX ribbon and the body sweep share them). */
+    public static final int PATH_POINTS = 12;
+
+    private WaterWhipRules() {}
+
+    public static double reach(float charge) { return MIN_REACH + (MAX_REACH - MIN_REACH) * clamp01(charge); }
+
+    public static float crackDamage(float charge) { return TAP_DAMAGE + HOLD_EXTRA_DAMAGE * clamp01(charge); }
+
+    public static float bodyDamage(float charge) { return crackDamage(charge) * BODY_SHARE; }
+
+    public static double knockback(float charge) { return 0.4 + 0.4 * clamp01(charge); }
+
+    /** How far out the whip bows to the side, for a whip of {@code length} blocks (a sixth of it, at most 1.6). */
+    public static double bow(double length) {
+        return Math.max(0.0, Math.min(1.6, length / 6.0));
+    }
+
+    /**
+     * Sideways offset at {@code f} (0 = the palm, 1 = the tip) of a whip of {@code length}: zero at
+     * both ends, widest a little before the middle (the trailing belly of the sweep), never past
+     * {@link #bow}.
+     */
+    public static double lateral(double f, double length) {
+        double t = clamp01(f);
+        return bow(length) * Math.sin(Math.PI * t) * (1.0 - 0.35 * t) / BELLY_PEAK;
+    }
+
+    /** Upward offset at {@code f}: the whip lifts through the middle of its length (a fifth of the bow). */
+    public static double lift(double f, double length) {
+        double t = clamp01(f);
+        return 0.2 * bow(length) * Math.sin(Math.PI * t);
+    }
+
+    /** Share of the whip, from the palm, that stays liquid on the partial ice whip. */
+    public static boolean frozenAt(double f) { return clamp01(f) >= 1.0 - FROZEN_SHARE; }
+
+    /**
+     * The frozen end hauls the target in: the velocity (x, y, z) to give a target {@code dx, dy, dz}
+     * from the bender (target minus bender). Horizontal speed grows with the distance so a far
+     * target arrives about as fast as a near one, with a small lift so it clears the ground; zero
+     * inside {@link #HAUL_SLACK}.
+     */
+    public static double[] haul(double dx, double dy, double dz) {
+        double flat = Math.sqrt(dx * dx + dz * dz);
+        if (!(flat > HAUL_SLACK) || !Double.isFinite(flat)) return new double[] {0, 0, 0};
+        double speed = Math.max(0.45, Math.min(1.4, 0.25 + 0.11 * flat));
+        double lift = Math.max(0.2, Math.min(0.45, 0.2 + 0.02 * flat - 0.05 * Math.max(0, dy)));
+        return new double[] {-dx / flat * speed, lift, -dz / flat * speed};
+    }
+
+    /** Distances along the ground the water kick's stream checks, 1 block out to {@link #KICK_RANGE}. */
+    public static int kickSamples() { return (int) Math.floor((KICK_RANGE - 1.0) / KICK_STEP) + 1; }
+
+    public static double kickDistance(int sample) { return 1.0 + KICK_STEP * sample; }
+
+    private static double clamp01(double v) { return Double.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0; }
+
+    private static float clamp01(float v) { return Float.isFinite(v) ? Math.max(0f, Math.min(1f, v)) : 0f; }
+}
