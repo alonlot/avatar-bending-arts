@@ -6,6 +6,7 @@ import com.avatarbending.block.water.MastersLecternBlock;
 import com.avatarbending.block.water.CanalLockStoneBlock;
 import com.avatarbending.block.water.MoonGateArcBlock;
 import com.avatarbending.block.water.MoonGateThresholdBlock;
+import com.avatarbending.block.water.SwampElderSeatBlock;
 import com.avatarbending.block.water.TotemPoleBlock;
 import com.avatarbending.block.water.TrainingTargetBlock;
 import com.avatarbending.block.water.WaterFacingBlock;
@@ -79,4 +80,8 @@ public final class WaterWorldBlocks {
             () -> new CanalLockStoneBlock(fixture(MapColor.ICE, SoundType.GLASS)));
     public static final RegistryObject<Block> CANAL_LOCK_GATE = BLOCKS.register("canal_lock_gate",
             () -> new Block(fixture(MapColor.ICE, SoundType.GLASS)));
+
+    // ---- Plan C, Task 14: the Foggy Swamp elder (D4, D10, D11; fixture, C-9) ----
+    public static final RegistryObject<Block> SWAMP_ELDER_SEAT = BLOCKS.register("swamp_elder_seat",
+            () -> new SwampElderSeatBlock(fixture(MapColor.PLANT, SoundType.ROOTS)));
 }
