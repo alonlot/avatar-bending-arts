@@ -669,6 +669,84 @@ public final class AirVfx {
         return dustSwirl(b, feet, 1.4f + 0.4f * p, 10 + Math.round(p * 6f)).build();
     }
 
+    // ------------------------------------------------------------------ Aircupressure family (4B Task 18)
+    // Composed from the vocabulary only; the base looks above are not touched here. The smallest-scale
+    // looks of the roster: everything is thin, tight and fast.
+
+    /** A vanilla spark: a pressure point struck. */
+    public static final ResourceLocation CRIT = new ResourceLocation("minecraft", "crit");
+
+    /**
+     * Aircupressure's release, one-shot, cast-moment: no breath of the arm, no dust (the bender stands
+     * almost still) - only the two fingers' tight conical twirl (a small fast orbit of vortex arcs at
+     * the fingertips and a few wisps wound into it) and the flick's snap: a needle of streaks along
+     * {@code dir}. A full hold winds a little more air.
+     */
+    public static VfxSpec acuRelease(Vec3 fingers, Vec3 dir, float power) {
+        float p = clamp(power);
+        Vec3 d = safe(dir);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(fingers, 0.25f).sprite(WISP).ramp(VfxRamp.AIR)
+                        .count(3 + Math.round(p * 2f)).speed(-0.03f).scale(0.35f).lifetime(8))
+                .emitter(VfxSpec.Emitter.cone(fingers, d, 3f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.03f)
+                        .count(3 + Math.round(p * 2f)).speed(0.9f + 0.3f * p).scale(0.45f).lifetime(5));
+        return swirlRing(b, fingers, 0.2f, 4 + Math.round(p * 2f), 6).build();
+    }
+
+    /**
+     * An air bullet in flight, ANCHORED to the current: a thin fast bullet of compressed air - a narrow
+     * streak trail (the tight streak it draws), a needle of streaks along its {@code heading}, and a
+     * small bright wisp at its tip. Per tick: 1 each.
+     */
+    public static VfxSpec acuFlight(Vec3 heading, float power) {
+        float p = clamp(power);
+        Vec3 d = safe(heading);
+        return streakTrail(VfxSpec.builder(), 0.12f, 0f, 0f)
+                .emitter(VfxSpec.Emitter.cone(Vec3.ZERO, d, 2f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.02f)
+                        .count(1).speed(0.4f).scale(0.4f + 0.1f * p).lifetime(4))
+                .emitter(VfxSpec.Emitter.point(Vec3.ZERO).sprite(WISP).ramp(VfxRamp.AIR).radius(0.02f)
+                        .count(1).speed(0.0f).scale(0.3f).lifetime(3))
+                .build();
+    }
+
+    /**
+     * Where a bullet strikes, one-shot: a small burst at the point - a tight ring of wind and a few short
+     * streaks flung out from it, a spark of the struck point, and the bullet's air spilling on along
+     * {@code heading}.
+     */
+    public static VfxSpec acuImpact(Vec3 at, Vec3 heading) {
+        Vec3 d = safe(heading);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(at, 0.08f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(6).speed(0.22f).scale(0.45f).lifetime(5))
+                .emitter(VfxSpec.Emitter.cone(at, d, 25f).sprite(WISP).ramp(VfxRamp.AIR).radius(0.05f)
+                        .count(3).speed(0.06f).scale(0.5f).lifetime(8))
+                .emitter(VfxSpec.Emitter.sphere(at, 0.1f).sprite(CRIT).count(4).speed(0.15f).lifetime(6));
+        return swirlRing(b, at, 0.25f, 4, 6).build();
+    }
+
+    /**
+     * Aircupressure: Catch's release, one-shot, cast-moment: the open catching palm - wisps drawn into
+     * it from in front and a tight twist where the caught air is held.
+     */
+    public static VfxSpec acuPalm(Vec3 palm, Vec3 dir) {
+        Vec3 d = safe(dir);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(palm.add(d.scale(0.5)), 0.7f).sprite(WISP).ramp(VfxRamp.AIR)
+                        .count(8).speed(-0.06f).scale(0.6f).lifetime(10));
+        return swirlRing(b, palm, 0.3f, 5, 10).build();
+    }
+
+    /** A bullet caught, one-shot where it was: its air pulled apart toward the palm ({@code toPalm}) and a puff. */
+    public static VfxSpec acuCatch(Vec3 at, Vec3 toPalm) {
+        Vec3 d = safe(toPalm);
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.cone(at, d, 10f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.08f)
+                        .count(6).speed(0.35f).scale(0.6f).lifetime(6))
+                .emitter(VfxSpec.Emitter.sphere(at, 0.15f).sprite(POOF).count(1).speed(0.02f).lifetime(8))
+                .build();
+    }
+
     private static Vec3 flat(Vec3 v) {
         Vec3 h = new Vec3(v.x, 0, v.z);
         return h.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : h.normalize();

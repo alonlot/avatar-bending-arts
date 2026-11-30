@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.air.AirForce;
 import com.avatarbending.ability.air.AirVfx;
+import com.avatarbending.ability.air.Aircupressure;
 import com.avatarbending.core.air.bending.AirDamage;
 import com.avatarbending.core.air.bending.AirLinks;
 import com.avatarbending.core.air.bending.ChannelLoop;
@@ -268,6 +269,17 @@ public class AirProjectileConstruct extends BendingConstruct {
         if (flight != null && !flight.isStopped()) flight.update(flightSpec());
     }
 
+    /**
+     * Aircupressure's catch: the current is taken out of the air by a palm - its flight effect stops,
+     * anything it carried is let go, and it is removed without a fizzle (the catcher plays its own look).
+     */
+    public void swallow() {
+        if (isRemoved()) return;
+        releaseCarried();
+        if (flight != null) flight.stop();
+        discard();
+    }
+
     private void face(Vec3 d) {
         setDeltaMovement(d.scale(params.speed()));
         setRot((float) (Mth.atan2(d.x, d.z) * (180.0 / Math.PI)),
@@ -277,6 +289,9 @@ public class AirProjectileConstruct extends BendingConstruct {
     private com.avatarbending.ability.VfxSpec flightSpec() {
         if (params.shape() == Shape.CRESCENT) {
             return AirVfx.swipeFlight(params.halfWidth(), params.direction(), params.power()); // the crescent blade itself
+        }
+        if (params.shape() == Shape.BULLET) {
+            return AirVfx.acuFlight(params.direction(), params.power()); // a thin fast bullet, a tight streak
         }
         return AirVfx.flight(params.shape(), params.power(), params.halfWidth(), params.direction());
     }
@@ -382,6 +397,7 @@ public class AirProjectileConstruct extends BendingConstruct {
 
     private void strike(ServerLevel level, @Nullable ServerPlayer owner, LivingEntity target, Entity struck) {
         if (!pushed.tryHit(target.getUUID())) return;
+        if (params.shape() == Shape.BULLET) target.invulnerableTime = 0; // every bullet of a burst lands (Tagah)
         if (params.damage() > 0f && !damageOnce(target, struck, params.damage(), AirDamage.source(level, this, owner))) {
             return; // a refused hit neither knocks back nor staggers
         }
@@ -389,6 +405,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         if (params.offBalanceTicks() > 0) {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, params.offBalanceTicks(), 1, false, false));
         }
+        if (params.shape() == Shape.BULLET) Aircupressure.pressurePoint(target, level.getGameTime()); // Tagah's pressure points
     }
 
     private void pushLoose(@Nullable ServerPlayer owner, Entity e) {
@@ -509,7 +526,9 @@ public class AirProjectileConstruct extends BendingConstruct {
         releaseCarried();
         if (flight != null) flight.stop();
         // Burst on the near face, not inside the struck body (where the model hides it).
-        vfx().play(AirVfx.impact(at.subtract(params.direction().scale(0.5)), params.power()));
+        Vec3 face = at.subtract(params.direction().scale(0.5));
+        vfx().play(params.shape() == Shape.BULLET ? AirVfx.acuImpact(face, params.direction()) // a small burst at the point
+                : AirVfx.impact(face, params.power()));
         ResourceLocation id = abilityId();
         if (id != null) {
             String ability = id.toString();
