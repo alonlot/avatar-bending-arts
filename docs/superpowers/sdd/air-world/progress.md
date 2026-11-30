@@ -188,3 +188,12 @@ had no textures yet, so they are absent from these images).
 - 2026-11-30: Task 8 (master_seat[facing], AirTempleData invention memory, MasterSeatGameTests)
   done; `./gradlew build` green (1658 JUnit). runGameTestServer before the seat refactor: "All 708
   required tests passed" (airball 3, airdoor 6, airseat 4 + the Task 3-5 batches).
+- 2026-11-30: GameTest "break it" for Tasks 3-8 (one run, nine mutations on independent guards,
+  script `build/tmp_extract/break68.py`, not committed): exactly the 10 expected tests went red and
+  no other -- airbendingPushesTheBall (pushByAir without setDeltaMovement), enteringTheGoalScores...
+  (scored without onPoint), aBarredMasterFindsTheSanctuaryShut... (no mechanism check),
+  theDoorClosesItselfAgain (no close), theSeatRefusesTheBarred (no barred check in visit),
+  theInventionPath... (no hasLearned(air_scooter)), sandbagContactEndsTheObstacleRun (no onContact),
+  spiralGustPutsOutTheFire + straightGustDrivesTheFireIntoTheStraw (spiral inverted),
+  anyPanelContactEndsTheAttempt (strikeAll without onContact). Restored; final
+  `./gradlew runGameTestServer` on 7f53dac: "All 708 required tests passed".
