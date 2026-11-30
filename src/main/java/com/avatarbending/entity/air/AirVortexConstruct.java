@@ -81,7 +81,7 @@ public class AirVortexConstruct extends BendingConstruct {
         if (!(level() instanceof ServerLevel level)) return;
         if (vfx == null) {
             vfx = vfx().startAnchored(look());
-            vfx().play(AirAreaVfx.vortexBirth(position(), radius, power));
+            if (tickCount <= 2) vfx().play(AirAreaVfx.vortexBirth(position(), radius, power)); // not again on every reload
         }
         if (mode == Mode.TRAVELLING && speed > 0) travel(level);
         ServerPlayer owner = owner();
@@ -154,6 +154,7 @@ public class AirVortexConstruct extends BendingConstruct {
         tag.putFloat("Radius", radius);
         tag.putFloat("Height", height);
         tag.putFloat("Power", power);
+        tag.putInt("Edits", edits.spent()); // a chunk reload must not refill the budget
     }
 
     @Override
@@ -170,6 +171,7 @@ public class AirVortexConstruct extends BendingConstruct {
         radius = Math.max(0.5f, Math.min(MAX_RADIUS, tag.getFloat("Radius")));
         height = Math.max(1f, Math.min(MAX_HEIGHT, tag.getFloat("Height")));
         power = Float.isFinite(tag.getFloat("Power")) ? tag.getFloat("Power") : 0f;
+        for (int i = Math.min(tag.getInt("Edits"), EDIT_BUDGET); i > 0; i--) edits.take();
         vfx = null;
     }
 }

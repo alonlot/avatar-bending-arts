@@ -190,6 +190,7 @@ public final class AirBomb {
         private final VfxEmitter emitter;
         private float fall;
         private boolean leapt;
+        private boolean leapSkipped;
         private boolean dived;
         private boolean detonated;
 
@@ -208,8 +209,9 @@ public final class AirBomb {
 
         @Override
         public boolean tick(ServerPlayer p, int age) {
-            if (leapAge > 0 && !leapt) {
+            if (leapAge > 0 && !leapt && !leapSkipped) {
                 if (age < leapAge) return true; // crouching into the leap
+                if (!p.onGround()) { leapSkipped = true; return true; } // no leap off thin air: stay armed for a landing
                 Vec3 v = p.getDeltaMovement();
                 AirMotion.velocity(p, new Vec3(v.x, LEAP_SPEED, v.z));
                 p.setOnGround(false);

@@ -6,14 +6,35 @@ Coordinator: session_01RfGAouYW6XPdgB7P1aKzJR. Binding: `docs/superpowers/sdd/LA
 Owns: Air Bomb, Breath of Wind, Directed Funnel + AirFunnelConstruct, Tornado + AirVortexConstruct,
 Concussive Wake; LapCounter, WakePower.
 
-## Resume point
+## Resume point (PAUSED by coordinator 2026-11-30 ~22:10 UTC)
 
-- Merged origin/dev and origin/vfx-engine (toolkit usable per its progress.md) into the branch.
-- All five families coded (fee988b, fix 2edf9cd). JUnit 1956/0. runGameTestServer: all 24 new
-  GameTests pass; each was proven red by its named sabotage line (two sabotage runs, set 1 and set 2
-  in the session scratchpad `sabotage.py`). Remaining GameTest failures are not ours (see findings).
-- BLOCKED on a coordinator ruling: scroll tier vs R-BRACKET-TIER (finding F-1).
-- NEXT: record all five (in progress), judge, iterate looks; evidence JPEGs; READY per family.
+Done (pushed):
+- All five families implemented: fee988b, 2edf9cd, 82ab0b9; dev merged bdf70b44; look pass db8ca0e5.
+- JUnit 2011/0 at db8ca0e5. GameTests: all 24 air-area tests green, each proven red by its
+  sabotage line (scratchpad sabotage.py sets 1 and 2). Evidence JPEGs for all five families in
+  docs/superpowers/evidence/air/ (air_bomb*, breath_of_wind, directed_funnel*, tornado*, concussive_wake*).
+- Judgement (from the sheets): gameplay right in all five. Looks: Air Bomb and Breath of Wind
+  good; returning-wind cyclone good (caster visible); tornado funnel reads, core still a bit bright;
+  Concussive Wake body silhouette still faint (weakest look).
+- F-1 ruled by the coordinator: bracket scrolls filed ADEPT (npc-avatar 088d2232, now on dev).
+
+In flight when paused (committed as WIP, NOT verified: not compiled, no tests run):
+- Review-fix sub-agent was stopped mid-work. WIP commit holds its partial edits for review findings
+  (from an Opus review of bdf70b44): 1 funnel re-aims fireball power, 2 per-shot damage dedupe,
+  3 funnel wall clip, 4 no pearl/hook feeding and no trident re-own, 5 ride climbs only on a face,
+  6 shockwave leap only from the ground, 7 merge ignores spectators, 8 one funnel per bender anywhere,
+  9 oneFunnelAtATime asserts the recast, 10 vortex saves edit budget and plays birth once,
+  11 wake curtain timer, 12 wake body look. Which of these are complete is UNKNOWN.
+
+Exact next step on RESUME:
+1. `git diff db8ca0e5 HEAD` and review the WIP fixes item by item against the list above; finish
+   the missing ones through a sonnet sub-agent (owner rule), with red-then-green tests.
+2. Merge origin/dev (brings 088d2232 scroll ruling and lane-air 2f949192 with
+   docs/superpowers/sdd/phase-4/AIRLOOK.md); rebase the family looks onto AirVfx/AirLook public
+   methods where AIRLOOK provides them (column for tornado/funnel, shockRing/compressedRing for the
+   wake), keeping AirAreaVfx meshes only where nothing equivalent exists.
+3. ./gradlew test + runGameTestServer green (confirm everyElementScrollTeachesItsFamilyAtItsTier
+   passes); re-record changed families; update evidence; send READY TO MERGE lane-air-area <commit>.
 
 ## Families
 

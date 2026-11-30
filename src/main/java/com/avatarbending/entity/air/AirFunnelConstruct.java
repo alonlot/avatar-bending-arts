@@ -18,7 +18,13 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -70,6 +76,8 @@ public class AirFunnelConstruct extends BendingConstruct {
     }
 
     private static boolean feedable(Entity e) {
+        // An ender pearl would teleport its new owner and a fishing hook reels in its angler: neither is ammunition.
+        if (e instanceof ThrownEnderpearl || e instanceof FishingHook) return false;
         return e.isAlive() && !e.isSpectator()
                 && (e instanceof ItemEntity || e instanceof FallingBlockEntity || e instanceof Projectile
                     || e instanceof AirProjectileConstruct);
@@ -100,9 +108,10 @@ public class AirFunnelConstruct extends BendingConstruct {
             if (e instanceof Projectile || e instanceof AirProjectileConstruct) continue; // they hit on their own
             for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, e.getBoundingBox().inflate(0.3),
                     t -> t.isAlive() && !t.isSpectator() && !isOwner(t))) {
-                if (damageOnce(target, SHOT_DAMAGE, AirDamage.source(level, this, owner))) {
-                    AirForce.push(owner, target, AirForce.along(e.getDeltaMovement(), 0.6, 0.2), AirLinks.Hit.SPIRAL);
-                }
+                // Each shot strikes once (it is spent below), so no construct-lifetime dedupe: a later shot at the
+                // same target hurts again once vanilla's invulnerability frames allow, and always knocks back.
+                target.hurt(AirDamage.source(level, this, owner), SHOT_DAMAGE);
+                AirForce.push(owner, target, AirForce.along(e.getDeltaMovement(), 0.6, 0.2), AirLinks.Hit.SPIRAL);
                 shot.setValue(0); // spent on the first thing it struck
                 break;
             }
@@ -117,12 +126,23 @@ public class AirFunnelConstruct extends BendingConstruct {
     /** Fires {@code e} out of the muzzle along the barrel. */
     private void fire(Entity e, @Nullable ServerPlayer owner) {
         Vec3 m = muzzle();
+        // Never through a wall: a barrel blocked between intake and muzzle holds the thing at the intake.
+        if (level().clip(new ClipContext(intake(), m, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType()
+                != HitResult.Type.MISS) return;
         e.setPos(m.x, m.y - e.getBbHeight() / 2, m.z);
         if (e instanceof AirProjectileConstruct air) {
             air.redirect(axis, owner); // even the bender's own blast: the cannon aims it
         } else {
             AirMotion.velocity(e, axis.scale(Math.max(LAUNCH_SPEED, e.getDeltaMovement().length())));
-            if (e instanceof Projectile p && owner != null) p.setOwner(owner);
+            if (e instanceof AbstractHurtingProjectile h) {
+                // Its own acceleration would curve it back toward whoever shot it: re-aim that too.
+                double mag = Math.sqrt(h.xPower * h.xPower + h.yPower * h.yPower + h.zPower * h.zPower);
+                if (!(mag > 1e-6) || !Double.isFinite(mag)) mag = 0.1;
+                h.xPower = axis.x * mag;
+                h.yPower = axis.y * mag;
+                h.zPower = axis.z * mag;
+            }
+            if (e instanceof Projectile p && owner != null && !(e instanceof ThrownTrident)) p.setOwner(owner);
         }
         shots.put(e.getUUID(), SHOT_TICKS);
         vfx().play(AirAreaVfx.funnelShot(m, axis));
