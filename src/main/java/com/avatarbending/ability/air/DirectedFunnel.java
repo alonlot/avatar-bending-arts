@@ -113,7 +113,7 @@ public final class DirectedFunnel {
         @Override
         public boolean tick(ServerPlayer p, int age) {
             if (age < strikeAge) return true; // the race round the circle
-            if (vfx == null) vfx = cast.ctx().vfx().startAnchored(AirAreaVfx.vortex(radius, RETURN_HEIGHT, 0.6f));
+            if (vfx == null) vfx = cast.ctx().vfx().startAnchored(AirAreaVfx.cyclone(radius, RETURN_HEIGHT, 0.6f));
             Vec3 centre = p.getBoundingBox().getCenter();
             for (Entity e : AirForce.incomingNear(p.serverLevel(), centre, radius, p)) AirForce.returnToSender(p, e);
             if (age % 2 == 0) {
@@ -122,7 +122,7 @@ public final class DirectedFunnel {
                             0.25, radius * 0.7, 0.05, 0.02)), AirLinks.Hit.SPIRAL);
                 }
             }
-            AirVfx.keepAlive(vfx, AirAreaVfx.vortex(radius, RETURN_HEIGHT, 0.6f), age - strikeAge);
+            AirVfx.keepAlive(vfx, AirAreaVfx.cyclone(radius, RETURN_HEIGHT, 0.6f), age - strikeAge);
             return true;
         }
 
