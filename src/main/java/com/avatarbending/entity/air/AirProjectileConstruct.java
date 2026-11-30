@@ -591,6 +591,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         // Burst on the near face, not inside the struck body (where the model hides it).
         Vec3 face = at.subtract(params.direction().scale(0.5));
         vfx().play(params.shape() == Shape.BULLET ? AirVfx.acuImpact(face, params.direction()) // a small burst at the point
+                : params.shape() == Shape.BLADE ? AirVfx.bladeImpact(face, params.direction(), params.power()) // a sharp cut
                 : AirVfx.impact(face, params.power()));
         ResourceLocation id = abilityId();
         if (id != null) {
