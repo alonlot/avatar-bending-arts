@@ -185,3 +185,28 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   delayed to the strike (AirCast.strikeTicks for bodies); AirTuning.NON_OFFENSIVE (17 ids); cue lookup falls back to
   vanilla per beat; glider loop stop only to the glider.
 - Dispatched 4B Task 4 (force math + AirVfx vocabulary + air particles).
+- 4B Task 4 DONE 59f935a (PushMath, ConeSampler, AirForce (fireballs absorb(), other constructs untouched), AirVfx 7-look
+  vocabulary, AirRamps + VfxRamp AIR(10)/AIR_STREAK(11)/AIR_DUST(12) (8-15 reserved for air), own air particle set
+  wisp/streak/swirl/dust (gen_air_sprites.py; textures checked by eye, read as wind), AirProjectileConstruct skeleton,
+  air-only cull loop). JUnit 1670/0 in agent tree. Shared touches: VfxRamp, AvatarBending air block, AbilityGameTestSupport.
+- 4B Task 8 DONE 82b2078 (gen_air_clips.py on water_rig with planted-foot IK + toe-in/out + head; 65 clips; AirClips.
+  STRIKES values from keyframes; AirClipJsonTest 11 tests; 1662/0 in agent tree). Previews in box rig read as Bagua
+  circle walking. Weakest: tornado_release strike frame, projection seated legs, blades_release low chop,
+  spout_board_release -62 deg, circle-walk steps subtle (no knees). Ruling (impl): JSON body Y positive = turn right
+  (plan's -yaw note wrong); endTick = ceil(len*20)-1. Not yet seen in a game render.
+- Dispatched 4B Tasks 5+3 and 6+7 (two worktrees).
+- 4B Task 3 DONE 16c4d03 (primitive/AirWorldEdit: extinguish always; cut/shear/snow/cool-lava refused when mobGriefing
+  off; 64 edits/cast cap; AirTags.AIR_CUTTABLE + tag json; 7 GameTests). 4B Task 5 DONE 63b8aa5 (AirProjectileConstruct
+  shapes, AirAbilityEntities, client/air/AirConstructRenderers, AirVfx.flight(shape,power,halfWidth,heading) with
+  streaks/swirl/wisp core, deflect of fire/air constructs via AirForce, AirAbilityTestSupport, 9 GameTests).
+  JUnit 1688/0 in agent tree. Look not yet recorded.
+- Folded lane-air-world's 8 generated world cues into the air catalog (bc8860a), registered air.world_*.
+- Dispatched 4B Task 9 Air Blast (template family).
+- 4B Task 6 DONE 2be0eb7 (ChannelRules, FloatGrants, LapCounter, WakePower, HoverMath, ProjectionMath, ReleaseGuards,
+  ChannelLoop, AirMotion, AirFlight skeleton, AirChannel/AirChannels; ends on length/chi-out/re-press/fresh sneak/
+  unequip/death/logout/dimension/leaving air; loop cues replayed by AirChannels with stop packets; creative no drain).
+  4B Task 7 DONE 369751d (AirChiRegen via one AIR branch; BenderCapability.flatChiRegen; FirePassivesGameTests control
+  now pins the flat fallback directly).
+- Merged origin/dev (earth chi branch beside the air one). Verified: JUnit 1804/0; runGameTestServer "All 765 required
+  tests passed" (after fixing circlingDuringTheWakeHoldCountsLaps: needed a networked player).
+- 4B FOUNDATION COMPLETE (Tasks 1-8). Split proposal sent to the coordinator (see below).

@@ -1,7 +1,9 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
@@ -32,7 +34,7 @@ public final class FireBreathVfx {
     /** Vanilla smoke: occludes (unlike the additive embers); the client skips an unknown id. */
     public static final ResourceLocation LARGE_SMOKE = new ResourceLocation("minecraft", "large_smoke");
 
-    private static final int BODY_LIFE_TICKS = 10;
+    private static final int BODY_LIFE_TICKS = 7;
     private static final int CORE_LIFE_TICKS = 8;
     private static final int CAST_LIFE_TICKS = 10;
     private static final int SMOKE_LIFE_TICKS = 40;
@@ -46,10 +48,13 @@ public final class FireBreathVfx {
         if (mode == FireBreathMode.SMOKE) {
             return VfxSpec.builder()
                     .emitter(VfxSpec.Emitter.cone(mouth, look, 35f)
-                            .sprite(LARGE_SMOKE).count(10).speed(0.15f).lifetime(CAST_LIFE_TICKS))
+                            .sprite(VfxSprite.SMOKE.id()).count(10).speed(0.15f).scale(1.2f).lifetime(30)
+                            .ramp(VfxRamp.SMOKE).emissive(0f))
                     .build();
         }
         return VfxSpec.builder()
+                // The explosive exhale: a flash at the mouth.
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, mouth).radius(0.7f).lifetime(4).ramp(ramp))
                 .emitter(VfxSpec.Emitter.cone(mouth, look, 25f)
                         .count(mode == FireBreathMode.WALL ? 14 : 10)
                         .speed(0.35f)
@@ -84,7 +89,13 @@ public final class FireBreathVfx {
                 FireBreathGeometry.halfAngleDegrees(length, FireBreathCurve.MOUTH_RADIUS, endRadius)));
         float speed = (float) Math.max(0.05, r / BODY_LIFE_TICKS);
         boolean wall = mode == FireBreathMode.WALL;
+        double endNow = endRadius * (r / Math.max(r, length)) + FireBreathCurve.MOUTH_RADIUS;
         return VfxSpec.builder()
+                // The breath itself (VFX engine): a churning cone of flame from the mouth to the
+                // front, scrolling outward, drawn by the breath's renderer.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, mouth).axis(dir).length((float) r)
+                        .radius((float) Math.min(16.0, endNow)).lifetime(6).ramp(ramp)
+                        .intensity(1.0f + p * 0.3f))
                 // The body: embers fanning out to the cone's width.
                 .emitter(VfxSpec.Emitter.cone(mouth, dir, spread)
                         .count(5 + Math.round(p * 3f) + (wall ? 2 : 0))
@@ -99,6 +110,9 @@ public final class FireBreathVfx {
                         .scale(1.0f + p * 0.4f)
                         .lifetime(CORE_LIFE_TICKS)
                         .ramp(ramp))
+                // Smoke curling off the far end (last, after the flame emitters).
+                .emitter(VfxSpec.Emitter.cone(mouth.add(dir.scale(r * 0.8)), dir, 40f).sprite(VfxSprite.SMOKE.id())
+                        .count(1).speed(0.05f).scale(1.2f).lifetime(26).ramp(VfxRamp.SMOKE).emissive(0f))
                 .heat(mouth.add(dir.scale(r * 0.4)), 0.5f + p * 0.3f)
                 .build();
     }
@@ -108,7 +122,10 @@ public final class FireBreathVfx {
         float r = (float) Math.max(0.5, radius);
         return VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.sphere(centre, r * 0.6f)
-                        .sprite(LARGE_SMOKE).count(4).speed(0.01f).lifetime(SMOKE_LIFE_TICKS))
+                        .sprite(VfxSprite.SMOKE.id()).count(6).speed(0.01f).scale(2.6f).lifetime(SMOKE_LIFE_TICKS)
+                        .ramp(VfxRamp.SMOKE).emissive(0f))
+                .emitter(VfxSpec.Emitter.sphere(centre, r * 0.6f)
+                        .sprite(LARGE_SMOKE).count(1).speed(0.01f).lifetime(SMOKE_LIFE_TICKS))
                 .emitter(VfxSpec.Emitter.sphere(centre, r * 0.8f)
                         .count(3).speed(0.01f).scale(2.0f).lifetime(SMOKE_LIFE_TICKS).ramp(VfxRamp.SMOKE))
                 .build();
