@@ -322,9 +322,20 @@ public final class SpiritualAwarenessHandler {
         if (giverId == null || giverId.equals(picker.getUUID())) return;
         if (!(picker instanceof ServerPlayer receiver)) return;
         int units = valuableUnits(picked);
-        ServerPlayer giver = receiver.server.getPlayerList().getPlayer(giverId);
+        ServerPlayer giver = giverLookup.apply(receiver, giverId);
         if (giver != null) creditGift(giver, picked);
         recordReceived(receiver, units);
+    }
+
+    /**
+     * Finds the online giver. Production: the server's player list. GameTests swap it (and
+     * restore it in a finally) because test players are never added to the player list.
+     */
+    public static java.util.function.BiFunction<ServerPlayer, UUID, ServerPlayer> giverLookup =
+            defaultGiverLookup();
+
+    public static java.util.function.BiFunction<ServerPlayer, UUID, ServerPlayer> defaultGiverLookup() {
+        return (receiver, id) -> receiver.server.getPlayerList().getPlayer(id);
     }
 
     /** Removes toss stamps from every stack in the player's inventory. */

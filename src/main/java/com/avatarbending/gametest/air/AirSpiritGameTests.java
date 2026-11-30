@@ -329,9 +329,12 @@ public class AirSpiritGameTests {
         s.setAttachment(80f);
         s.setKillScore(50f);
         float afterOneGift = 80f - 10 * AttachmentModel.GIVE_RELIEF_PER_UNIT;
-
+        // Test players are not in the server's player list: let the handler find these two.
+        SpiritualAwarenessHandler.giverLookup = (receiver, id) ->
+                id.equals(bender.getUUID()) ? bender : id.equals(partner.getUUID()) ? partner : null;
+        try {
         for (int round = 0; round < 4; round++) {
-            ItemEntity there = toss(bender, new ItemStack(Items.DIAMOND, 10));
+            ItemEntity there = toss(bender, round == 0 ? new ItemStack(Items.DIAMOND, 10) : takeDiamonds(bender, 10));
             there.playerTouch(partner);
             helper.assertTrue(there.isRemoved(), "round " + round + ": the partner picks it all up");
             helper.assertTrue(Math.abs(s.getAttachment() - afterOneGift) < 1e-4f,
@@ -340,6 +343,9 @@ public class AirSpiritGameTests {
             ItemEntity back = toss(partner, takeDiamonds(partner, 10));
             back.playerTouch(bender);
             helper.assertTrue(back.isRemoved(), "round " + round + ": the airbender takes it back");
+        }
+        } finally {
+            SpiritualAwarenessHandler.giverLookup = SpiritualAwarenessHandler.defaultGiverLookup();
         }
         helper.assertTrue(Math.abs(s.getKillScore() - (50f - 10 * AttachmentModel.KILL_SCORE_GIVE_RELIEF_PER_UNIT)) < 1e-4f,
                 "the kill score is relieved once too (got " + s.getKillScore() + ")");

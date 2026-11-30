@@ -350,7 +350,9 @@ public class AirGliderGameTests {
         data.setHoverTicks(12);
         GliderController.applyFlightPhysics(bender, true);
 
-        MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(bender));
+        // Drive our listener directly: posting the real LoggedIn event also runs Forge's own
+        // network login handlers, which need a Netty channel the test connection does not have.
+        GliderController.onLoggedIn(new PlayerEvent.PlayerLoggedInEvent(bender));
 
         helper.assertFalse(data.state().isGliding(), "a player who logged out mid-glide does not log back in gliding");
         helper.assertTrue(data.hoverTicks() == 0, "hover budget reset");
