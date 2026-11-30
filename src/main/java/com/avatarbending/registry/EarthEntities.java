@@ -4,6 +4,8 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.entity.earth.LargeEarthCoinEntity;
 import com.avatarbending.entity.earth.BadgermoleEntity;
+import com.avatarbending.entity.earth.MetalWarFanEntity;
+import com.avatarbending.entity.earth.SurveyorsChainsEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -37,4 +39,13 @@ public final class EarthEntities {
     public static final RegistryObject<EntityType<LargeEarthCoinEntity>> LARGE_EARTH_COIN = ENTITIES.register("large_earth_coin",
             () -> EntityType.Builder.<LargeEarthCoinEntity>of(LargeEarthCoinEntity::new, MobCategory.MISC)
                     .sized(3.0f, 3.0f).clientTrackingRange(10).updateInterval(2).build("avatarbending:large_earth_coin"));
+
+    /** Plan 3D Task 5: Kyoshi's metal war fan in flight (thrown and returned). */
+    public static final RegistryObject<EntityType<MetalWarFanEntity>> METAL_WAR_FAN = ENTITIES.register("metal_war_fan",
+            () -> EntityType.Builder.<MetalWarFanEntity>of(MetalWarFanEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(4).updateInterval(2).build("avatarbending:metal_war_fan"));
+    /** Plan 3D Task 5: Dai Li surveyors' chains in flight. */
+    public static final RegistryObject<EntityType<SurveyorsChainsEntity>> SURVEYORS_CHAINS = ENTITIES.register("surveyors_chains",
+            () -> EntityType.Builder.<SurveyorsChainsEntity>of(SurveyorsChainsEntity::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(2).build("avatarbending:surveyors_chains"));
 }

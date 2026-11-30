@@ -8,6 +8,9 @@ import com.avatarbending.item.earth.HookSwordItem;
 import com.avatarbending.item.earth.LargeEarthCoinItem;
 import com.avatarbending.item.earth.MeteoriteBraceletItem;
 import com.avatarbending.item.earth.MeteoriteIngotItem;
+import com.avatarbending.item.earth.MetalWarFanItem;
+import com.avatarbending.item.earth.SurveyorsChainsItem;
+import com.avatarbending.item.earth.WristShieldItem;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
@@ -183,4 +186,17 @@ public final class EarthItems {
     /** Brown body with the cream of the back stripe and face mask. */
     public static final RegistryObject<Item> BADGERMOLE_SPAWN_EGG = ITEMS.register("badgermole_spawn_egg",
             () -> new ForgeSpawnEggItem(EarthEntities.BADGERMOLE, 0x6B4A2E, 0xEFE8D8, new Item.Properties()));
+
+    // ---------------------------------------------------------------------------------------
+    // Plan 3D Task 5 - thrown and defensive kit (earth spec 6)
+    // ---------------------------------------------------------------------------------------
+    /** Kyoshi's metal war fan: 5 melee damage (iron tier + 2), thrown and returned. */
+    public static final RegistryObject<Item> METAL_WAR_FAN = ITEMS.register("metal_war_fan",
+            () -> new MetalWarFanItem(Tiers.IRON, 2, -2.0f, new Item.Properties()));
+    /** Dai Li kit; looted until the Dai Li exist (P-4). */
+    public static final RegistryObject<Item> SURVEYORS_CHAINS = ITEMS.register("surveyors_chains",
+            () -> new SurveyorsChainsItem(new Item.Properties().stacksTo(4)));
+    /** Kyoshi Warrior retractable wrist shield: a real shield; two raised ones make a shield wall. */
+    public static final RegistryObject<Item> WRIST_SHIELD = ITEMS.register("wrist_shield",
+            () -> new WristShieldItem(new Item.Properties().durability(250)));
 }
