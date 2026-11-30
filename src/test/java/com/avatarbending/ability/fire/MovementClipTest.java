@@ -194,14 +194,15 @@ class MovementClipTest {
         assertTrue(at(JET_WINDUP, "right_arm", "rotation", 0.3)[0] < -30, "the arms rise before they sweep back");
         // ...then the launch stance: lead foot forward, rear leg back, low, torso pitched and twisted, arms back.
         double lead = at(JET_WINDUP, "left_leg", "rotation", end)[0], rear = at(JET_WINDUP, "right_leg", "rotation", end)[0];
-        assertTrue(lead <= -30 && rear >= 25, "a deep launch stance: lead " + lead + ", rear " + rear);
+        assertTrue(lead <= -38 && rear >= 32, "a deep launch stance (pitch about -40/+35): lead " + lead + ", rear " + rear);
+        assertTrue(Math.abs(at(JET_WINDUP, "left_leg", "rotation", end)[2]) >= 12, "the stance is rolled wide too");
         assertTrue(at(JET_WINDUP, "body", "position", end)[1] <= -1.5, "low: the body is dropped");
         double[] torso = at(JET_WINDUP, "torso", "rotation", end);
-        assertTrue(torso[0] >= 15 && Math.abs(torso[1]) >= 8, "the torso pitched into the launch and coiled");
+        assertTrue(torso[0] >= 10 && torso[0] <= 22 && Math.abs(torso[1]) >= 35, "the torso pitched 10-20 into the launch and coiled 35+");
         for (String arm : List.of("right_arm", "left_arm")) {
             assertTrue(at(JET_WINDUP, arm, "rotation", end)[0] >= 30, arm + " swept down and back (the jets gather)");
         }
-        assertTrue(at(JET_WINDUP, "head", "rotation", end)[0] < 0, "the chin up: eyes on the line of flight");
+        assertTrue(at(JET_WINDUP, "head", "rotation", end)[0] <= -15, "the chin up 15+: eyes on the line of flight");
 
         var loop = load(JET_LOOP);
         assertNotEquals(loop.get("right_arm").get("rotation").get(0.0)[0], loop.get("right_arm").get("rotation").get(0.6)[0], 0.0,
@@ -225,7 +226,9 @@ class MovementClipTest {
             assertTrue(at(clip, limb, "rotation", fly)[0] >= 20.0, limb + " angled BACK (positive pitch)");
         }
         assertTrue(at(clip, "head", "rotation", fly)[0] <= -20.0, "the head lifts against the lean: eyes on travel");
-        assertNotEquals(at(clip, "body", "rotation", 0.9)[2], at(clip, "body", "rotation", 1.4)[2], 0.0, "the flight banks");
+        assertTrue(at(clip, "body", "rotation", 0.9)[2] * at(clip, "body", "rotation", 1.4)[2] < 0
+                && Math.abs(at(clip, "body", "rotation", 0.9)[2]) >= 10, "the flight banks one way then the other");
+        assertTrue(Math.abs(at(clip, "torso", "rotation", 0.9)[1]) >= 20, "the torso counter-twists in the bank");
     }
 
     @Test
@@ -243,6 +246,7 @@ class MovementClipTest {
             if (count > 0) assertTrue(drive * previous < 0, "the legs trade at every burst (" + key + ")");
             assertEquals("easeOutExpo", ease(clip, "right_leg", key), "each step snaps (stamps) out of " + key);
             assertTrue(at(clip, "body", "rotation", key)[0] > 30.0, "body leaning into travel at " + key);
+            assertTrue(Math.abs(at(clip, "torso", "rotation", key)[1]) >= 20, "the torso twists with each step at " + key);
             for (String arm : List.of("right_arm", "left_arm")) {
                 assertTrue(at(clip, arm, "rotation", key)[0] > 20.0, arm + " angled BACK at " + key);
             }
@@ -267,6 +271,7 @@ class MovementClipTest {
             assertTrue(Math.abs(at(clip, "torso", "rotation", t)[0]) <= 8.0, "torso upright");
             double r = at(clip, "right_leg", "rotation", t)[0];
             if (t > 0.1) assertTrue(r * previous < 0, "the legs pump up the wall alternately at " + t);
+            assertTrue(Math.abs(at(clip, "torso", "rotation", t)[1]) >= 20, "the torso counter-twists with each stride at " + t);
             previous = r;
         }
         // The climb lasts WALL_RUN_TICKS; then the vault: knees tucked forward, arms come down out of FA-6.

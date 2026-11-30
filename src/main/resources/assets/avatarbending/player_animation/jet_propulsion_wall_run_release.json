@@ -9,9 +9,9 @@
           "rotation": {
             "0.0": {
               "vector": [
-                42,
+                45,
                 0,
-                16
+                18
               ],
               "easing": "easeOutExpo"
             },
@@ -74,49 +74,49 @@
           "position": {
             "0.0": {
               "vector": [
-                0.109,
+                1.06,
                 0,
-                -1.04
+                -3.078
               ],
               "easing": "easeOutExpo"
             },
             "0.1": {
               "vector": [
-                0.076,
+                0.468,
                 0,
-                0.868
+                2.113
               ],
               "easing": "easeInOutSine"
             },
             "0.3": {
               "vector": [
-                0.076,
+                0.468,
                 0,
-                -0.868
+                -2.113
               ],
               "easing": "easeInOutSine"
             },
             "0.5": {
               "vector": [
-                0.076,
+                0.468,
                 0,
-                0.868
+                2.113
               ],
               "easing": "easeInOutSine"
             },
             "0.7": {
               "vector": [
-                0.076,
+                0.468,
                 0,
-                -0.868
+                -2.113
               ],
               "easing": "easeOutCirc"
             },
             "0.8": {
               "vector": [
-                0.027,
+                0.302,
                 0,
-                0.523
+                1.71
               ],
               "easing": "easeInOutCubic"
             },
@@ -141,9 +141,9 @@
           "rotation": {
             "0.0": {
               "vector": [
-                42,
+                45,
                 0,
-                -16
+                -18
               ],
               "easing": "easeOutExpo"
             },
@@ -206,49 +206,49 @@
           "position": {
             "0.0": {
               "vector": [
-                -0.109,
+                -1.06,
                 0,
-                1.04
+                3.078
               ],
               "easing": "easeOutExpo"
             },
             "0.1": {
               "vector": [
-                -0.076,
+                -0.468,
                 0,
-                -0.868
+                -2.113
               ],
               "easing": "easeInOutSine"
             },
             "0.3": {
               "vector": [
-                -0.076,
+                -0.468,
                 0,
-                0.868
+                2.113
               ],
               "easing": "easeInOutSine"
             },
             "0.5": {
               "vector": [
-                -0.076,
+                -0.468,
                 0,
-                -0.868
+                -2.113
               ],
               "easing": "easeInOutSine"
             },
             "0.7": {
               "vector": [
-                -0.076,
+                -0.468,
                 0,
-                0.868
+                2.113
               ],
               "easing": "easeOutCirc"
             },
             "0.8": {
               "vector": [
-                -0.027,
+                -0.302,
                 0,
-                -0.523
+                -1.71
               ],
               "easing": "easeInOutCubic"
             },
@@ -273,8 +273,8 @@
           "rotation": {
             "0.0": {
               "vector": [
-                22,
-                -12,
+                18,
+                -38,
                 0
               ],
               "easing": "easeOutExpo"
@@ -282,7 +282,7 @@
             "0.1": {
               "vector": [
                 -4,
-                10,
+                25,
                 0
               ],
               "easing": "easeInOutSine"
@@ -290,7 +290,7 @@
             "0.3": {
               "vector": [
                 -4,
-                -10,
+                -25,
                 0
               ],
               "easing": "easeInOutSine"
@@ -298,7 +298,7 @@
             "0.5": {
               "vector": [
                 -4,
-                10,
+                25,
                 0
               ],
               "easing": "easeInOutSine"
@@ -306,15 +306,15 @@
             "0.7": {
               "vector": [
                 -4,
-                -10,
+                -25,
                 0
               ],
               "easing": "easeOutCirc"
             },
             "0.8": {
               "vector": [
-                14,
-                6,
+                16,
+                20,
                 0
               ],
               "easing": "easeInOutCubic"
@@ -340,49 +340,49 @@
           "rotation": {
             "0.0": {
               "vector": [
-                30,
+                36,
                 0,
-                12
+                15
               ],
               "easing": "easeOutExpo"
             },
             "0.1": {
               "vector": [
-                -48,
+                -58,
                 0,
-                2
+                3
               ],
               "easing": "easeInOutSine"
             },
             "0.3": {
               "vector": [
-                26,
+                32,
                 0,
-                2
+                3
               ],
               "easing": "easeInOutSine"
             },
             "0.5": {
               "vector": [
-                -48,
+                -58,
                 0,
-                2
+                3
               ],
               "easing": "easeInOutSine"
             },
             "0.7": {
               "vector": [
-                26,
+                32,
                 0,
-                2
+                3
               ],
               "easing": "easeOutCirc"
             },
             "0.8": {
               "vector": [
-                -44,
+                -55,
                 0,
-                4
+                5
               ],
               "easing": "easeInOutCubic"
             },
@@ -407,49 +407,49 @@
           "rotation": {
             "0.0": {
               "vector": [
-                -34,
+                -42,
                 0,
-                -10
+                -15
               ],
               "easing": "easeOutExpo"
             },
             "0.1": {
               "vector": [
-                26,
+                32,
                 0,
-                -2
+                -3
               ],
               "easing": "easeInOutSine"
             },
             "0.3": {
               "vector": [
-                -48,
+                -58,
                 0,
-                -2
+                -3
               ],
               "easing": "easeInOutSine"
             },
             "0.5": {
               "vector": [
-                26,
+                32,
                 0,
-                -2
+                -3
               ],
               "easing": "easeInOutSine"
             },
             "0.7": {
               "vector": [
-                -48,
+                -58,
                 0,
-                -2
+                -3
               ],
               "easing": "easeOutCirc"
             },
             "0.8": {
               "vector": [
-                -38,
+                -48,
                 0,
-                -4
+                -5
               ],
               "easing": "easeInOutCubic"
             },
@@ -474,47 +474,47 @@
           "rotation": {
             "0.0": {
               "vector": [
-                -12,
-                6,
+                -20,
+                16,
                 0
               ],
               "easing": "easeOutCirc"
             },
             "0.1": {
               "vector": [
-                -22,
-                0,
+                -30,
+                -12,
                 0
               ],
               "easing": "easeInOutSine"
             },
             "0.3": {
               "vector": [
-                -22,
-                0,
+                -30,
+                12,
                 0
               ],
               "easing": "easeInOutSine"
             },
             "0.5": {
               "vector": [
-                -22,
-                0,
+                -30,
+                -12,
                 0
               ],
               "easing": "easeInOutSine"
             },
             "0.7": {
               "vector": [
-                -22,
-                0,
+                -30,
+                12,
                 0
               ],
               "easing": "easeOutCirc"
             },
             "0.8": {
               "vector": [
-                -8,
+                -15,
                 0,
                 0
               ],
@@ -542,7 +542,7 @@
             "0.0": {
               "vector": [
                 0,
-                -1.835,
+                -2.623,
                 0
               ],
               "easing": "easeOutExpo"

@@ -9,50 +9,50 @@
           "rotation": {
             "0.0": {
               "vector": [
-                42,
+                45,
                 0,
-                16
+                18
               ],
               "easing": "easeInOutSine"
             },
             "0.6": {
               "vector": [
-                52,
+                55,
                 0,
-                20
+                22
               ],
               "easing": "easeInOutSine"
             },
             "1.2": {
               "vector": [
-                42,
+                45,
                 0,
-                16
+                18
               ]
             }
           },
           "position": {
             "0.0": {
               "vector": [
-                0.109,
+                1.06,
                 0,
-                -1.04
+                -3.078
               ],
               "easing": "easeInOutSine"
             },
             "0.6": {
               "vector": [
-                0.194,
+                1.403,
                 0,
-                -1.378
+                -3.473
               ],
               "easing": "easeInOutSine"
             },
             "1.2": {
               "vector": [
-                0.109,
+                1.06,
                 0,
-                -1.04
+                -3.078
               ]
             }
           }
@@ -61,50 +61,50 @@
           "rotation": {
             "0.0": {
               "vector": [
-                42,
+                45,
                 0,
-                -16
+                -18
               ],
               "easing": "easeInOutSine"
             },
             "0.6": {
               "vector": [
-                52,
+                55,
                 0,
-                -20
+                -22
               ],
               "easing": "easeInOutSine"
             },
             "1.2": {
               "vector": [
-                42,
+                45,
                 0,
-                -16
+                -18
               ]
             }
           },
           "position": {
             "0.0": {
               "vector": [
-                -0.109,
+                -1.06,
                 0,
-                1.04
+                3.078
               ],
               "easing": "easeInOutSine"
             },
             "0.6": {
               "vector": [
-                -0.194,
+                -1.403,
                 0,
-                1.378
+                3.473
               ],
               "easing": "easeInOutSine"
             },
             "1.2": {
               "vector": [
-                -0.109,
+                -1.06,
                 0,
-                1.04
+                3.078
               ]
             }
           }
@@ -113,24 +113,24 @@
           "rotation": {
             "0.0": {
               "vector": [
-                22,
-                -12,
+                18,
+                -38,
                 0
               ],
               "easing": "easeInOutSine"
             },
             "0.6": {
               "vector": [
-                26,
-                -16,
+                22,
+                -44,
                 0
               ],
               "easing": "easeInOutSine"
             },
             "1.2": {
               "vector": [
-                22,
-                -12,
+                18,
+                -38,
                 0
               ]
             }
@@ -140,25 +140,25 @@
           "rotation": {
             "0.0": {
               "vector": [
-                30,
+                36,
                 0,
-                12
+                15
               ],
               "easing": "easeInOutSine"
             },
             "0.6": {
               "vector": [
-                33,
+                39,
                 0,
-                12
+                15
               ],
               "easing": "easeInOutSine"
             },
             "1.2": {
               "vector": [
-                30,
+                36,
                 0,
-                12
+                15
               ]
             }
           }
@@ -167,25 +167,25 @@
           "rotation": {
             "0.0": {
               "vector": [
-                -34,
+                -42,
                 0,
-                -10
+                -15
               ],
               "easing": "easeInOutSine"
             },
             "0.6": {
               "vector": [
-                -37,
+                -45,
                 0,
-                -10
+                -15
               ],
               "easing": "easeInOutSine"
             },
             "1.2": {
               "vector": [
-                -34,
+                -42,
                 0,
-                -10
+                -15
               ]
             }
           }
@@ -194,24 +194,24 @@
           "rotation": {
             "0.0": {
               "vector": [
-                -12,
-                6,
+                -20,
+                16,
                 0
               ],
               "easing": "easeInOutSine"
             },
             "0.6": {
               "vector": [
-                -14,
-                2,
+                -24,
+                8,
                 0
               ],
               "easing": "easeInOutSine"
             },
             "1.2": {
               "vector": [
-                -12,
-                6,
+                -20,
+                16,
                 0
               ]
             }
@@ -222,7 +222,7 @@
             "0.0": {
               "vector": [
                 0,
-                -1.835,
+                -2.623,
                 0
               ],
               "easing": "easeInOutSine"
@@ -230,7 +230,7 @@
             "0.6": {
               "vector": [
                 0,
-                -2.156,
+                -2.992,
                 0
               ],
               "easing": "easeInOutSine"
@@ -238,7 +238,7 @@
             "1.2": {
               "vector": [
                 0,
-                -1.835,
+                -2.623,
                 0
               ]
             }

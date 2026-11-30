@@ -191,13 +191,13 @@ class FireBreathingClipTest {
         Clip windup = load(WINDUP);
         double[] torso = windup.last("torso", "rotation");
         assertTrue(torso[0] <= -10, "the chest arches back on the inhale, torso pitch " + torso[0]);
-        assertTrue(windup.last("head", "rotation")[0] <= -10, "the chin lifts");
+        assertTrue(windup.last("head", "rotation")[0] <= -20, "the chin lifts, big enough to read in game");
         double[] head = windup.last("head", "position");
         assertTrue(head[1] > 0 && head[2] > 0, "the head rises and draws back as the chest fills");
         for (String leg : List.of("right_leg", "left_leg")) {
             double[] l = windup.last(leg, "rotation");
             assertEquals(0.0, l[0], 3.0, leg + ": a horse stance, legs not stepped");
-            assertTrue(Math.abs(l[2]) >= 20, leg + ": wide horse stance roll " + l[2]);
+            assertTrue(Math.abs(l[2]) >= 30, leg + ": wide horse stance roll (30-35 to read in game) " + l[2]);
         }
         assertTrue(windup.last("body", "position")[1] < -0.5, "the stance sinks");
         assertTrue(windup.at("head", "rotation", 0.3)[0] > 0, "the chin drops before the breath (anticipation)");
@@ -214,13 +214,15 @@ class FireBreathingClipTest {
             assertTrue(Set.of("easeOutExpo", "easeOutCirc").contains(clip.track("torso", "rotation").get(0.0).easing),
                     name + ": an explosive snap ease");
             assertTrue(clip.at("torso", "rotation", SNAP)[0] >= clip.peak("torso") - 5, name + ": the peak is reached by the snap");
-            assertTrue(clip.at("torso", "rotation", SNAP)[0] >= 10, name + ": the torso drives forward");
-            assertTrue(Math.abs(clip.at("torso", "rotation", SNAP)[1]) >= 4, name + ": the torso twists into the lunge");
-            assertTrue(clip.at("head", "rotation", SNAP)[0] >= 8, name + ": the chin drives into the breath");
+            double pitch = clip.at("torso", "rotation", SNAP)[0];
+            assertTrue(pitch >= 10 && pitch <= 22, name + ": the torso drives 10-20 degrees into the breath, " + pitch);
+            assertTrue(Math.abs(clip.at("torso", "rotation", SNAP)[1]) >= 20, name + ": the torso twists into the lunge");
+            assertTrue(clip.at("head", "rotation", SNAP)[0] >= 15, name + ": the chin drives into the breath");
             double[] headPos = clip.at("head", "position", SNAP);
-            assertTrue(headPos[2] <= -1.5, name + ": the head is thrust forward, z " + headPos[2]);
-            assertTrue(clip.at("left_leg", "rotation", SNAP)[0] <= -15, name + ": bow stance, lead (left) leg forward");
-            assertTrue(clip.at("right_leg", "rotation", SNAP)[0] >= 15, name + ": bow stance, rear (right) leg back");
+            assertTrue(headPos[2] <= -3.0, name + ": the head is thrust forward, z " + headPos[2]);
+            assertTrue(clip.at("left_leg", "rotation", SNAP)[0] <= -25, name + ": bow stance, lead (left) leg forward");
+            assertTrue(clip.at("right_leg", "rotation", SNAP)[0] >= 20, name + ": bow stance, rear (right) leg back");
+            assertTrue(Math.abs(clip.at("left_leg", "rotation", SNAP)[2]) >= 10, name + ": the bow stance is rolled wide too");
             assertTrue(clip.at("body", "position", SNAP)[1] < -0.5, name + ": lowered into the lunge");
         }
     }
@@ -250,9 +252,23 @@ class FireBreathingClipTest {
     }
 
     @Test
+    void theConeAndTheWallAreBigEnoughToReadInGame() throws Exception {
+        // In-game recordings: box-renderer magnitudes read as mild. The full breaths (not the soft
+        // smoke puff) drive the head hard (pitch 25+, several px forward), twist 35+ and lunge deep.
+        for (String name : List.of(RELEASE, WALL)) {
+            Clip clip = load(name);
+            assertTrue(clip.at("head", "rotation", SNAP)[0] >= 25, name + ": head pitch 25+");
+            assertTrue(clip.at("head", "position", SNAP)[2] <= -4.5, name + ": the head drives several px forward");
+            assertTrue(Math.abs(clip.at("torso", "rotation", SNAP)[1]) >= 35, name + ": torso yaw 35-50 on the strike");
+            assertTrue(clip.at("left_leg", "rotation", SNAP)[0] <= -38, name + ": lead leg pitch about -40");
+            assertTrue(clip.at("right_leg", "rotation", SNAP)[0] >= 33, name + ": rear leg pitch about +35");
+        }
+    }
+
+    @Test
     void theWallBreathSweepsTheHeadAcrossItsWidth() throws Exception {
         Clip wall = load(WALL);
-        assertTrue(wall.at("head", "rotation", SNAP)[1] < 0 && wall.at("head", "rotation", 1.1)[1] > 0,
+        assertTrue(wall.at("head", "rotation", SNAP)[1] <= -15 && wall.at("head", "rotation", 1.1)[1] >= 15,
                 "the head (an offset on the look) sweeps from one side of the wall to the other");
     }
 
