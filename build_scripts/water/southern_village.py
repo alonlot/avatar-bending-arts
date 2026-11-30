@@ -1052,6 +1052,20 @@ def rebuilt():
     for i, (cx, cz, hx, hz, wh, door) in enumerate(houses):
         doors.append(dome_house(v, cx, cz, hx, hz, wh, 520 + i, door=door, loot=i in (2, 5),
                                 elder=(i == 7)))
+    # the old ways kept: two hide tents among the ice houses, racks and canoes by the water
+    doors.append(cone_tent(v, 25, 25, 3.2, 7, 2, 560, door='south', band='minecraft:blue_wool'))
+    doors.append(cone_tent(v, 37, 25, 2.8, 6, 1, 561, door='south', band='minecraft:light_blue_wool'))
+    drying_rack(v, 49, 42, 4, 'z', 562)
+    drying_rack(v, 13, 40, 4, 'z', 563)
+    for z in (24, 30, 50, 56):
+        canoe(v, v.shore(z) - 3, z, 5, 'x')
+    # paved streets of packed snow from both gates to the plaza
+    for z in range(39, 42):
+        for x in list(range(X0 + 3, 22)) + list(range(39, X1 - 2)):
+            cell = b.get((x, G, z))
+            above = b.get((x, F, z))
+            if cell and cell[0] == SNOW and (above is None or above[0] == K.AIR):
+                W.put(b, (x, G, z), 'minecraft:white_concrete' if z != 40 else 'minecraft:packed_ice')
     obstacle_course(v, 10, 59 - 0)
     sunken_pens(v, 37, 61 - 0, 2)
     W.npc_point(v.npcs, 33, F, 47, 'creature:polar_bear_dog', 'west')    # loose on the plaza

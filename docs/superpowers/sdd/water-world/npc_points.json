@@ -316,6 +316,13 @@
       "z": 22
     },
     {
+      "facing": "north",
+      "role": "villager",
+      "x": 25,
+      "y": 4,
+      "z": 29
+    },
+    {
       "facing": "east",
       "role": "villager",
       "x": 27,
