@@ -5,6 +5,14 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- STATUS (20:47): Fire Fists strike/launch timing + charged double-palm clip (a8b0923), Jet airborne
+  hold (e444e00), Ran and Shaw recorder scene + rite flame-check fix + dragon renderer (689cffa),
+  Flame Charge dash flake fix (770473e) merged; merged origin/dev (135 commits). JUnit 1816/1816;
+  GameTests: 801/801 twice; one earlier run had 1 failure:
+  FireBreathingGameTests.theSustainedEffectStopsWhenTheBreathExpiresOrItsOwnerLeaves "Index 0 out
+  of bounds for length 0" = breathsOf(...).get(0) right after an ACCEPTED cast found no construct.
+  Not diagnosed (not reproduced in 2 reruns). Waiting on the construct's age would not help: the
+  construct was missing outright. Suspect a spawn into a not-yet-loaded test plot chunk. Open.
 - STATUS (19:33): all 13 families merged (sub-agent branches + Lightning) and recorded in game;
   merged origin/dev 2383e40; JUnit 1633/1633, GameTests 645/645 (an earlier run: 631/631). The
   wall-fire test passed in both runs; two green runs do not prove the flake gone, keep watching.
@@ -107,13 +115,61 @@ head motion is visible on the big beats only. The rigid rig (no knees/elbows) ma
 look like A-frames; that is a rig limit, not fixable in clips.
 
 ## Open findings
-- Fire Fists: projectile leaves at release, fist extends 4-5 ticks later (designed strike time).
-  A faster strike (2 ticks) means STRIKE_SECONDS, the Java mirror and FireFists*Test together.
-- Fire Fists charged double-palm thrust: still one release clip for tap and full charge; picking a
-  clip by charge needs client work (AnimationClipSet has no charged-release slot).
-- Jet Propulsion: no airborne hold after the 2 s flight clip.
+- Fire Fists strike timing: FIXED. STRIKE_SECONDS is now 0.1 s (2 ticks, easeOutExpo) and the
+  server spawns the fireball on that same tick (FireFists.LAUNCH_DELAY_TICKS via
+  server/DelayedCasts; chi, cooldown and charge still settle in the cast tick). Recorder after
+  (fire_fists_primary_tap/full.jpg): fist fully extended about 2.3 ticks after release; the
+  fireball's flight glow first shows about 3 ticks after its server spawn (tap: spawn t15, glow
+  t18; full: spawn t49, glow t52), so in game the fist is now out slightly BEFORE the fireball is
+  visible and stays out while it appears. Remaining gap is the flight VFX's start latency
+  (NoopRenderer + anchored flight spec): a vfx-engine item, not the clip.
+- Fire Fists charged double-palm thrust: DONE. fire_fists_charged_release (generated, same seams),
+  picked by the SERVER: CUseAbilityPacket broadcasts the new AnimationPhase.CHARGED_RELEASE when
+  AnimationBinding.releasePhase(id, serverCharge) says so (threshold FireFistsCurve.FULL_CHARGE,
+  the charged blast sound's), so caster and bystanders play the same clip.
+- (resolved, e444e00) Jet Propulsion airborne hold: at release tick 28 the client chains a looping
+  `jet_propulsion_flight_hold` while the caster is airborne, then `jet_propulsion_flight_land` on
+  touchdown (primitive/AirborneHoldTracker, pure and unit tested; cap 200 ticks). Seen in game
+  (evidence/fire/jet_propulsion_primary_full.jpg): flight pose held t47-t107, clean landing t113.
+  Still open: Air Walk can also end its clip in the air (40-tick slow-fall tail); one more hold
+  registration would cover it.
 - Generator: should flag a chain's loop clip built without loop=True (two agents hit it).
 - Sub-agent poses between keys can dip a foot about 1-1.4 px below ground (Sun Warrior release
   start, Blazing release at 0.8 s); every key pose is grounded.
-- The dragons of the Ran and Shaw rite have NOT been seen rendered (the recorder covers
-  abilities only); the rite is proven by GameTests, not by an image.
+- (resolved) The Ran and Shaw rite now has a recorder scene: `scene:ran_shaw`
+  (showcase/FireScenes + one-line hooks in ShowcaseRoster, ShowcaseStage, ShowcaseDirector). Run it
+  with SHOWCASE_CAMERA="10,7,-12,0,2.5,0,70" for a wide view. See the judgement below.
+
+### Ran and Shaw rite, recorded (2026-11-30 19:55-20:05; evidence/fire/ran_shaw_rite*.jpg)
+Take 1 found a REAL BUG that the GameTests missed: the rite never started, because
+`Inventory.contains(ItemStack)` also compares NBT and a carried Eternal Flame always has a
+Temperature tag once it has ticked (GameTest players never tick). Fixed (check by item), and the
+GameTest flame now carries the tag. Take 2: the dragons flew the choreography, but the body followed
+52 ticks of path, so each was a 40-block ribbon. Fixed: body segments spaced by distance (26 x 0.45
+blocks). Take 3: a caterpillar look (body as thick as the head, eyes on every face). Fixed: a thinner
+tapering body, a 2x head with side eyes, brow ridges, swept horns, mane and whiskers.
+Judgement on take 4: two long serpentine Eastern dragons, red Ran and blue Shaw, rise, circle and
+weave around the offerer, then coil in close and wrap them in a spiral of many-coloured fire, then
+leave; reads as the rite. Weak: the box-built body shows dense scale noise up close; the coil during
+the breath bunches the body near the offerer; in the arena they rise through the floor (in the
+ruins they rise from the caves); no wing-like silhouette details beyond fins (true to the show).
+
+### Dragon polish (coordinator review: "bodies look like brick segments"), recorded 21:00-21:20
+The body is now ONE continuous tube mesh (10 sides, radial normals, parallel-transported frames so it
+does not twist) through the distance-spaced trail points, wrapped in a 64x32 texture of overlapping
+fish-scale plates with a gradient belly band underneath that flows along the body (1.4 blocks per
+repeat). The head uses small fish-scale plates; a mane fringe sweeps back behind the head; fins stand
+on the ridge. A soft glow (camera-facing additive sprites, the falloff baked into RGB because the
+additive type ignores alpha; both windings so culling cannot drop it): Ran warm orange, Shaw cyan.
+Judgement (evidence/fire/ran_shaw_rite*.jpg): reads as smooth, scaled, glowing serpent dragons;
+much better than the bricks. Still weak: the head is boxy next to the round body; the glow is
+modest in full daylight (vanilla has no bloom; the vfx-engine bloom can lift it when merged).
+### Air Walk hold (767b683, sub-agent)
+Hold + landing clips registered on the air-walk release (hand-off tick 40, cap 160), and an early
+touchdown before the hand-off now plays the landing at once. In game the take lands on the stage
+mobs at about tick 42, so the hold itself is pinned by tests only; the early landing is seen in game.
+
+### Re-recorded 2026-11-30 21:35 after merging dev (recorder camera rotation fix + vfx-engine looks)
+All 37 fire takes re-recorded; the caster close-up sheets in evidence/fire/ replaced. Spot check
+(lightning, blazing ring, fire breathing, fire fists, wide sheets): poses unchanged, effects now
+face the camera (bolt, cone, fireball read correctly).

@@ -3,14 +3,25 @@ package com.avatarbending.registry;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.water.WaterPlanHooks;
 import com.avatarbending.core.water.WaterChiSampler;
+import com.avatarbending.item.water.BattleClubItem;
 import com.avatarbending.item.water.BoneSpearItem;
+import com.avatarbending.item.water.BoomerangItem;
+import com.avatarbending.item.water.FlowerStarItem;
+import com.avatarbending.item.water.JawBladeItem;
+import com.avatarbending.item.water.SwampSkiffItem;
+import com.avatarbending.item.water.TangleMineItem;
 import com.avatarbending.item.water.WaterArmorItem;
 import com.avatarbending.item.water.WaterArmorSets;
+import com.avatarbending.item.water.WaterFoodItem;
 import com.avatarbending.item.water.WaterSkinItem;
 import com.avatarbending.item.water.WaterToolTiers;
 import com.avatarbending.item.water.WolfShieldItem;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SwordItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -83,6 +94,54 @@ public final class WaterItems {
             () -> new BoneSpearItem(WaterToolTiers.BONE, new Item.Properties()));
     public static final RegistryObject<Item> WOLF_SHIELD = ITEMS.register("wolf_shield",
             () -> new WolfShieldItem(new Item.Properties().durability(420)));
+
+    // ---- Plan B Task 6: thrown weapons (water spec 5) ----
+    public static final RegistryObject<Item> BOOMERANG = ITEMS.register("boomerang",
+            () -> new BoomerangItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> FLOWER_STAR = ITEMS.register("flower_star",
+            () -> new FlowerStarItem(new Item.Properties().stacksTo(16)));
+
+    // ---- Plan B Task 5: village weapons (water spec 5) ----
+    /** Polar bear femur, heavy ball head, and the hooking notch that disarms. */
+    public static final RegistryObject<Item> BATTLE_CLUB = ITEMS.register("battle_club",
+            () -> new BattleClubItem(WaterToolTiers.BONE, new Item.Properties()));
+    /** Arctic wolf jawbone and teeth: an intruder detector while held. */
+    public static final RegistryObject<Item> JAW_BLADE = ITEMS.register("jaw_blade",
+            () -> new JawBladeItem(WaterToolTiers.BONE, new Item.Properties()));
+    /** Made from the tooth of a whale dolphin. */
+    public static final RegistryObject<Item> WHALE_TOOTH_SCIMITAR = ITEMS.register("whale_tooth_scimitar",
+            () -> new SwordItem(WaterToolTiers.WHALE_TOOTH, 3, -2.4f, new Item.Properties()));
+    /** Machete with whale teeth set along the dull side of the blade. */
+    public static final RegistryObject<Item> WHALE_TOOTH_MACHETE = ITEMS.register("whale_tooth_machete",
+            () -> new SwordItem(WaterToolTiers.WHALE_TOOTH, 2, -2.2f, new Item.Properties()));
+    /** Blue-and-white blade, medium white handle. */
+    public static final RegistryObject<Item> WATER_TRIBE_AXE = ITEMS.register("water_tribe_axe",
+            () -> new AxeItem(WaterToolTiers.WHALE_TOOTH, 5.0f, -3.0f, new Item.Properties()));
+
+    // ---- Plan B Task 8: travel and provisions (water spec 5; the water skin is above, drift D-11) ----
+    // WaterFoodItem(properties, chi restored to a waterbender, ticks of warmth, returns a bowl)
+    /** The tribe's favorite. */
+    public static final RegistryObject<Item> SEA_PRUNES = ITEMS.register("sea_prunes",
+            () -> new WaterFoodItem(new Item.Properties().food(new FoodProperties.Builder()
+                    .nutrition(3).saturationMod(0.4f).build()), 8.0f, 600, false));
+    public static final RegistryObject<Item> SEAWEED_BREAD = ITEMS.register("seaweed_bread",
+            () -> new WaterFoodItem(new Item.Properties().food(new FoodProperties.Builder()
+                    .nutrition(5).saturationMod(0.6f).build()), 4.0f, 1200, false));
+    public static final RegistryObject<Item> SEAWEED_NOODLES = ITEMS.register("seaweed_noodles",
+            () -> new WaterFoodItem(new Item.Properties().stacksTo(1).food(new FoodProperties.Builder()
+                    .nutrition(6).saturationMod(0.7f).build()), 6.0f, 2400, true));
+    public static final RegistryObject<Item> SEAWEED_COOKIES = ITEMS.register("seaweed_cookies",
+            () -> new WaterFoodItem(new Item.Properties().food(new FoodProperties.Builder()
+                    .nutrition(2).saturationMod(0.1f).fast().build()), 3.0f, 300, false));
+    /** Foggy Swamp skiff: a flat raft hull a waterbender propels faster (ruling B-12). */
+    public static final RegistryObject<Item> SWAMP_SKIFF = ITEMS.register("swamp_skiff",
+            () -> new SwampSkiffItem(new Item.Properties().stacksTo(1)));
+
+    // ---- Plan B Task 7: Hakoda's tangle mine and the portable water pump (water spec 5) ----
+    public static final RegistryObject<Item> TANGLE_MINE = ITEMS.register("tangle_mine",
+            () -> new TangleMineItem(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> PORTABLE_WATER_PUMP = ITEMS.register("portable_water_pump",
+            () -> new BlockItem(WaterBlocks.PORTABLE_WATER_PUMP.get(), new Item.Properties()));
 
     private WaterItems() {}
 }

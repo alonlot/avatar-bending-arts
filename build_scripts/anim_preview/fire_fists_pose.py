@@ -22,7 +22,8 @@ from typing import NamedTuple
 WINDUP_SECONDS = 0.8
 RELEASE_SECONDS = 1.0
 CHARGE_LOOP_SECONDS = 1.5
-STRIKE_SECONDS = 0.2
+STRIKE_SECONDS = 0.1
+CHARGED_RELEASE_SECONDS = 1.2
 SHOULDER_RADIUS_PX = 5.0
 LEG_PX = 12.0
 
@@ -173,19 +174,27 @@ def _build_tracks():
             (1.5, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), LINEAR, LINEAR)]),
         "fire_fists_release": _build([
             (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), expo, expo),
-            (0.1, -75, 0, 32, -cr, 15, (20, 10, -22, -10), circ, circ),
-            (0.15, -86, 60, OFF_HAND_PULL_PITCH, -cr, 45, (33, 14, -38, -14), circ, circ),
+            (0.05, -78, 0, OFF_HAND_PULL_PITCH, -cr, 45, (30, 12, -34, -12), circ, circ),
             (STRIKE_SECONDS, -90, 90, 38, -cr, 42, bow, sine, sine),
-            (0.35, -88, 90, OFF_HAND_PULL_PITCH, -cr, 40, bow, EASE_IN_CUBIC, sine),
-            (0.45, -84, 0, 32, -cr, 32, bow, back, sine),
-            (0.6, cp, cr, cp, -cr, 8, bow, sine, sine),
+            (0.25, -88, 90, OFF_HAND_PULL_PITCH, -cr, 40, bow, EASE_IN_CUBIC, sine),
+            (0.35, -84, 0, 32, -cr, 32, bow, back, sine),
+            (0.5, cp, cr, cp, -cr, 8, bow, sine, sine),
             (RELEASE_SECONDS, 0, 0, 0, 0, 0, _horse(0), LINEAR, LINEAR)]),
+        "fire_fists_charged_release": _build([
+            (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), expo, expo),
+            (0.05, -72, 0, -72, 0, -6, _horse(34), circ, circ),
+            (STRIKE_SECONDS, -92, 0, -92, 0, 0, _horse(36), back, sine),
+            (0.2, -106, 0, -106, 0, 0, _horse(36), sine, sine),
+            (0.45, -94, 0, -94, 0, 0, _horse(35), back, sine),
+            (0.65, cp, cr, cp, -cr, -8, _horse(30), sine, sine),
+            (CHARGED_RELEASE_SECONDS, 0, 0, 0, 0, 0, _horse(0), LINEAR, LINEAR)]),
     }
 
 TRACKS = _build_tracks()
-CLIP_NAMES = ("fire_fists_windup", "fire_fists_release", "fire_fists_charge_loop")
+CLIP_NAMES = ("fire_fists_windup", "fire_fists_release", "fire_fists_charge_loop", "fire_fists_charged_release")
 CLIP_SECONDS = {"fire_fists_windup": WINDUP_SECONDS, "fire_fists_release": RELEASE_SECONDS,
-                "fire_fists_charge_loop": CHARGE_LOOP_SECONDS}
+                "fire_fists_charge_loop": CHARGE_LOOP_SECONDS,
+                "fire_fists_charged_release": CHARGED_RELEASE_SECONDS}
 
 
 def pose_at(clip, t):

@@ -143,15 +143,34 @@ public final class AirVfx {
                 .build();
     }
 
-    /** A travelling current's body, ANCHORED and sustained (offsets from the construct). */
-    public static VfxSpec flight(AirProjectileConstruct.Shape shape, float power, float halfWidth) {
+    /**
+     * A travelling current's body, ANCHORED and sustained (offsets from the construct): a visible,
+     * swirling packet of wind. The {@link #streakTrail} ribbon follows its real path and sheds curled
+     * wisps; a {@link #swirlRing} of vortex arcs wraps its core (sized by the shape - a pinpoint
+     * bullet is a tight twist, a ball or a wake a wide vortex); wind streaks are flung along
+     * {@code heading} slower than the current, so they lie along its line and fall behind it as
+     * speed lines. Anchored axes are not rotated with the entity: re-aim with {@code update} when the
+     * current is redirected.
+     */
+    public static VfxSpec flight(AirProjectileConstruct.Shape shape, float power, float halfWidth, Vec3 heading) {
         float p = clamp(power);
         float hw = Math.max(0f, Math.min(4f, halfWidth));
+        Vec3 d = safe(heading);
         VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.2f + hw + 0.2f * p, 0.1f + 0.5f * hw, p);
-        if (shape == AirProjectileConstruct.Shape.BALL || shape == AirProjectileConstruct.Shape.WAKE) {
-            swirlRing(b, Vec3.ZERO, Math.max(0.4f, hw), 1, 10);
+        float core;
+        int arcs;
+        switch (shape) {
+            case BULLET -> { core = 0.2f; arcs = 1; }
+            case BALL -> { core = Math.max(0.5f, hw); arcs = 2; }
+            case WAKE -> { core = Math.max(0.6f, hw); arcs = 2; }
+            case CRESCENT, BLADE -> { core = Math.max(0.3f, hw * 0.6f); arcs = 1; }
+            default -> { core = 0.35f + 0.15f * p; arcs = 1; }
         }
-        return b.build();
+        swirlRing(b, Vec3.ZERO, core, arcs, 10);
+        return b.emitter(VfxSpec.Emitter.cone(Vec3.ZERO, d, 6f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(Math.max(0.1f, core * 0.6f)).count(shape == AirProjectileConstruct.Shape.BULLET ? 1 : 2)
+                        .speed(0.25f + 0.15f * p).scale(0.6f + 0.4f * p).lifetime(6))
+                .build();
     }
 
     /** Where a current spends itself. One-shot. */

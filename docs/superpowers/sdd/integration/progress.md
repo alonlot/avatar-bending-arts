@@ -111,3 +111,28 @@ load (the container also runs client recordings) or on shared world state.
 - 20:08 lane-earth-world (Plan 3C + badgermole cavern), lane-water-world (2C M1+M2), lane-npc-avatar
   (footwork, radiant Avatar State, earth NPCs), lane-creatures (flying bison): unit green,
   GameTests 799/799.
+
+## 20:31 merge of lane-earth-gear 5e7a5a1 (M2): unit green; GameTests 2 CONSISTENT failures (2 runs)
+Both are position-sensitive tests exposed because ~30 new earth-gear GameTests shifted every plot's
+location in the (fixed-seed) world; neither touches earth code. Owners fix them to be independent
+of where the plot lands (clear the air volume they use, set the biome/water they need):
+- CreatureGameTests aDrivenBisonTakesOffClimbsThenSinksAndLands ("back on the ground") - lane-creatures
+- WaterWorldEditGameTests.placedIceMeltsBackInAHotBiome ("ice that froze a source must melt back") - lane-water
+
+## 20:47 merges: lane-air e7debcf (4B foundation), lane-earth b7aa6ca (Earth Fists fix, T13 + Rock Gloves),
+lane-earth-gear 185125f (badgermole; ruling reversed: lane-earth-gear's EarthEntities.BADGERMOLE is the one
+badgermole, lane-creatures does not build one), lane-water-gear 4bbacda (2B Tasks 4-6), vfx-engine 13a2677
+(construct geometry, textured ribbons, bloom, shake, decals, sheets, fire re-skin).
+Unit green; GameTests 2 known failures with owners: BadgermoleGameTests.calmWearsOff (lane-earth-gear),
+aDrivenBisonTakesOff... (lane-creatures). Air splits started: lane-air-mobility session_01RfGAosMNKLLtspTtRBNmSv,
+lane-air-area session_01RfGAowTYkC5nVWzgQnBeqE. VFX agent continues on `vfx-polish` (local).
+
+## 21:56 merges (dev fully green: unit + GameTests 1047/1047)
+lane-earth-gear 0246359a (calmWearsOff fix; its duplicate trial model removed per ruling), lane-water
+60421b9 (2D Tasks 8-9, body renderer, config/ice-melt fixes), lane-npc-avatar 088d2232 (Avatar State on
+the toolkit; scroll tiers = rosters; air bracket families ADEPT), lane-earth-a 07b46e5c (Rock Column),
+lane-earth-b e623691 (Slab Shackles), lane-fire 5a8436b4 (scaled dragons, re-recorded fire),
+lane-water-gear b3735d16 (2B Tasks 7-8), lane-water-s3 d1591497, vfx-polish 34fa34f.
+Integration fix: S3 ids joined WaterChargeUsageTest; S3's flag test moved to the in-memory override.
+Open: two parallel test overrides for bloodbending (BloodbendingSwitch, WaterConfig.override...) -> lane-water to unify.
+Local agent vfx-fixes (Sonnet): F-14 eyes layer under glow, F-15 self-anchored effects, knife slash.

@@ -52,7 +52,90 @@ public final class ChargeEmberCue {
                         (held - windupTicks) / (float) AnimationBinding.TICKS_PER_SECOND)));
     }
 
+    /** VFX engine: the windup meshes per charging player (an orb; lightning adds arcs), released when the charge ends. */
+    private static final Map<Integer, java.util.List<MeshEffects.Instance>> GLOWS = new HashMap<>();
+    private static final java.util.Set<Integer> SEEN = new java.util.HashSet<>();
+
     private ChargeEmberCue() {}
+
+    /**
+     * The gathering at the hands while a fire ability charges, growing with the charge: an orb of
+     * fire at the leading hand (blue for a blue-fire Master, see {@link RemoteFireLook}). Lightning
+     * gathers differently - canon's slow circular motion with tension: a crackling arc between the
+     * two hands, a second arc swinging round the body, white-blue orbs at both hands and sparks
+     * spitting off them. Only fire abilities; other elements bring their own.
+     */
+    private static void glow(ClientLevel level, AbstractClientPlayer player, String abilityId, int heldTicks,
+                             double[] right, double[] left) {
+        var ability = Abilities.REGISTRY.get(abilityId);
+        if (ability.isEmpty() || ability.get().element() != com.avatarbending.core.Element.FIRE) return;
+        float f = Math.min(1f, heldTicks / (float) ChargeClock.MAX_CHARGE_TICKS);
+        boolean lightning = abilityId.contains("lightning");
+        java.util.List<com.avatarbending.ability.VfxSpec.Mesh> want = new java.util.ArrayList<>();
+        if (!lightning) {
+            want.add(orb(right, 0.1f + 0.26f * f, fireRampOf(player), 0.8f + 0.6f * f));
+        } else {
+            want.add(orb(right, 0.07f + 0.1f * f, VfxRamp.LIGHTNING, 1f + f));
+            want.add(orb(left, 0.07f + 0.1f * f, VfxRamp.LIGHTNING, 1f + f));
+            net.minecraft.world.phys.Vec3 r = new net.minecraft.world.phys.Vec3(right[0], right[1], right[2]);
+            net.minecraft.world.phys.Vec3 l = new net.minecraft.world.phys.Vec3(left[0], left[1], left[2]);
+            want.add(arc(r, l, 0.03f + 0.05f * f));
+            // The swinging arc: from the right hand round the body, its far end circling with time.
+            double a = (player.tickCount % 40) / 40.0 * Math.PI * 2;
+            net.minecraft.world.phys.Vec3 swing = new net.minecraft.world.phys.Vec3(player.getX() + Math.cos(a) * 0.9,
+                    player.getY() + 0.9 + 0.4 * Math.sin(a * 2), player.getZ() + Math.sin(a) * 0.9);
+            want.add(arc(r, swing, 0.025f + 0.04f * f));
+            if (f > 0.15f && level.random.nextFloat() < 0.5f + f) {
+                double[] from = level.random.nextBoolean() ? right : left;
+                level.addParticle(new com.avatarbending.vfx.VfxParticleOptions(com.avatarbending.vfx.VfxSprite.SPARK,
+                                VfxRamp.LIGHTNING, 1f, 6, 0f, 1f), from[0], from[1], from[2],
+                        (level.random.nextDouble() - 0.5) * 0.3, level.random.nextDouble() * 0.15,
+                        (level.random.nextDouble() - 0.5) * 0.3);
+            }
+        }
+        java.util.List<MeshEffects.Instance> held = GLOWS.computeIfAbsent(player.getId(), k -> new java.util.ArrayList<>());
+        for (int i = 0; i < want.size(); i++) {
+            if (i < held.size()) {
+                held.get(i).reconfigure(want.get(i));
+            } else {
+                MeshEffects.Instance inst = MeshEffects.hold(want.get(i), com.avatarbending.primitive.SustainedEffects.NO_ANCHOR);
+                if (inst == null) break;
+                held.add(inst);
+            }
+        }
+        SEEN.add(player.getId());
+    }
+
+    private static com.avatarbending.ability.VfxSpec.Mesh orb(double[] at, float radius, VfxRamp ramp, float intensity) {
+        return com.avatarbending.ability.VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.ORB,
+                        new net.minecraft.world.phys.Vec3(at[0], at[1], at[2]))
+                .radius(radius).lifetime(4).ramp(ramp).intensity(Math.min(4f, intensity)).build();
+    }
+
+    private static com.avatarbending.ability.VfxSpec.Mesh arc(net.minecraft.world.phys.Vec3 from,
+                                                             net.minecraft.world.phys.Vec3 to, float width) {
+        net.minecraft.world.phys.Vec3 d = to.subtract(from);
+        return com.avatarbending.ability.VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.BOLT, from)
+                .axis(d.lengthSqr() < 1e-6 ? new net.minecraft.world.phys.Vec3(1, 0, 0) : d)
+                .length((float) Math.max(0.05, d.length())).radius(width).lifetime(3).ramp(VfxRamp.LIGHTNING)
+                .intensity(1.5f).build();
+    }
+
+    /** The fire colour {@code player} burns with, as far as this client knows ({@link RemoteFireLook}). */
+    private static VfxRamp fireRampOf(AbstractClientPlayer player) {
+        return RemoteFireLook.rampOf(player);
+    }
+
+    /** End of a client tick: gatherings whose charge ended this tick fade out. */
+    public static void endTick() {
+        if (GLOWS.isEmpty()) return;
+        GLOWS.entrySet().removeIf(e -> {
+            if (SEEN.contains(e.getKey())) return false;
+            for (MeshEffects.Instance i : e.getValue()) i.release();
+            return true;
+        });
+        SEEN.clear();
+    }
 
     /** Declares where {@code abilityId}'s right fist is while it is being held. */
     public static void registerHoldPose(ResourceLocation abilityId, IntFunction<FistAnchor.ArmPose> poseAtHeldTick) {
@@ -61,21 +144,29 @@ public final class ChargeEmberCue {
 
     /** One client tick of the cue for {@code player}, who has been charging for {@code heldTicks}. */
     public static void emit(ClientLevel level, AbstractClientPlayer player, String abilityId, int heldTicks) {
-        int count = ChargeEmberRamp.count(heldTicks, ChargeClock.MAX_CHARGE_TICKS);
-        if (count == 0) return;
         IntFunction<FistAnchor.ArmPose> pose = HOLD_POSES.get(new ResourceLocation(abilityId));
-        if (pose == null) return;
-
-        double[] fist = FistAnchor.rightFist(player.getX(), player.getY(), player.getZ(),
-                player.yBodyRot, pose.apply(heldTicks));
+        // The gathering sits at the right hand held in front of the body (a fixed body-relative
+        // point: robust for every hold pose). Recorder evidence showed the pose-derived fist landing
+        // on the floor ahead of the caster, so that anchor is no longer used for the cue.
+        double yaw = Math.toRadians(player.yBodyRot);
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        double rx = -fz, rz = fx;
+        double[] fist = {player.getX() + fx * 0.5 + rx * 0.28, player.getY() + 1.1,
+                player.getZ() + fz * 0.5 + rz * 0.28};
+        double[] left = {player.getX() + fx * 0.45 - rx * 0.3, player.getY() + 1.05,
+                player.getZ() + fz * 0.45 - rz * 0.3};
         if (!Double.isFinite(fist[0]) || !Double.isFinite(fist[1]) || !Double.isFinite(fist[2])) return;
+        glow(level, player, abilityId, heldTicks, fist, left);
+        int count = ChargeEmberRamp.count(heldTicks, ChargeClock.MAX_CHARGE_TICKS);
+        if (count == 0 || pose == null) return;
 
         int embers = VfxConfig.get().scaleParticles(count);
         float scale = ChargeEmberRamp.scale(heldTicks, ChargeClock.MAX_CHARGE_TICKS);
         RandomSource random = level.random;
         for (int i = 0; i < embers; i++) {
-            level.addParticle(new FlameParticleOptions(VfxRamp.FIRE, scale, EMBER_LIFETIME_TICKS,
-                    FlameParticleOptions.DEFAULT_TURBULENCE, 1f),
+            // Embers (tiny glowing flecks), not flame tongues: at this size a tongue reads as a line.
+            level.addParticle(new com.avatarbending.vfx.VfxParticleOptions(com.avatarbending.vfx.VfxSprite.EMBER,
+                    VfxRamp.FIRE, 0.8f + scale, EMBER_LIFETIME_TICKS, FlameParticleOptions.DEFAULT_TURBULENCE, 1f),
                     fist[0] + (random.nextDouble() - 0.5) * JITTER,
                     fist[1] + (random.nextDouble() - 0.5) * JITTER,
                     fist[2] + (random.nextDouble() - 0.5) * JITTER,

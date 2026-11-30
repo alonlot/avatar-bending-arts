@@ -27,8 +27,42 @@ class AirVfxTest {
     private static List<VfxSpec> sustained() {
         List<VfxSpec> out = new ArrayList<>(List.of(AirVfx.column(1.5f, 6f, 1f), AirVfx.shell(1.5f, 1f),
                 AirVfx.stream(new Vec3(0, 0, 1), 8f, 20f), AirVfx.funnel(new Vec3(1, 0, 0), 5f)));
-        for (AirProjectileConstruct.Shape s : AirProjectileConstruct.Shape.values()) out.add(AirVfx.flight(s, 1f, 2f));
+        for (AirProjectileConstruct.Shape s : AirProjectileConstruct.Shape.values()) {
+            out.add(AirVfx.flight(s, 1f, 2f, new Vec3(0, 0, 1)));
+            out.add(AirVfx.flight(s, 0f, 0.2f, new Vec3(1, 0.5, 0)));
+        }
         return out;
+    }
+
+    @Test
+    void everyTravellingCurrentIsAVisibleSwirlingPacketWithStreakTrails() {
+        // A flying air current must never be an invisible entity: a ribbon drawn along its real path,
+        // a vortex of swirl arcs wrapped round its core, and wind streaks lying along its heading.
+        Vec3 heading = new Vec3(1, 0, 1).normalize();
+        for (AirProjectileConstruct.Shape s : AirProjectileConstruct.Shape.values()) {
+            VfxSpec spec = AirVfx.flight(s, 0.5f, 0.3f, heading);
+            assertTrue(spec.hasAnchorTrail(), s + ": a streak ribbon follows the current's path");
+            boolean swirl = false, streak = false, wisp = false;
+            for (VfxSpec.Emitter e : spec.emitters()) {
+                if (AirVfx.SWIRL.equals(e.sprite())) swirl = true;
+                if (AirVfx.WISP.equals(e.sprite())) wisp = true;
+                if (AirVfx.STREAK.equals(e.sprite())) {
+                    streak = true;
+                    assertTrue(e.axis().normalize().dot(heading) > 0.99, s + ": streaks lie along the heading");
+                }
+            }
+            assertTrue(swirl, s + ": swirl arcs wrap the core");
+            assertTrue(streak, s + ": wind streaks");
+            assertTrue(wisp, s + ": curled wisps shed from the core");
+        }
+        double bullet = swirlRadius(AirVfx.flight(AirProjectileConstruct.Shape.BULLET, 0f, 0.1f, heading));
+        double ball = swirlRadius(AirVfx.flight(AirProjectileConstruct.Shape.BALL, 0f, 0.6f, heading));
+        assertTrue(ball > bullet, "a ball of air is a bigger vortex than a pressure-point bullet");
+    }
+
+    private static double swirlRadius(VfxSpec spec) {
+        for (VfxSpec.Emitter e : spec.emitters()) if (AirVfx.SWIRL.equals(e.sprite())) return e.radius();
+        return 0;
     }
 
     @Test

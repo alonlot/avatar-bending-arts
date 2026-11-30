@@ -26,12 +26,24 @@ import org.joml.Matrix4f;
 public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
     private static final ResourceLocation RAN = new ResourceLocation(AvatarBending.MODID, "textures/entity/sun_dragon_ran.png");
     private static final ResourceLocation SHAW = new ResourceLocation(AvatarBending.MODID, "textures/entity/sun_dragon_shaw.png");
+    private static final ResourceLocation RAN_BODY = new ResourceLocation(AvatarBending.MODID, "textures/entity/sun_dragon_ran_body.png");
+    private static final ResourceLocation SHAW_BODY = new ResourceLocation(AvatarBending.MODID, "textures/entity/sun_dragon_shaw_body.png");
+    private static final ResourceLocation GLOW = new ResourceLocation(AvatarBending.MODID, "textures/entity/sun_dragon_glow.png");
+    /** Sides of the body tube: enough to read round at the distances the rite is seen from. */
+    static final int SIDES = 10;
+    /** Blocks of body per repeat of the body texture along its length. */
+    static final double TEXTURE_LENGTH = 1.4;
 
     static final int SEGMENTS = 26;
-    static final int TICKS_PER_SEGMENT = 2;
+    /** Body segment spacing along the head's path, in blocks: the body is about 9 blocks long whatever the speed. */
+    static final double SEGMENT_LENGTH = 0.45;
+    /** The head (and legs) are drawn this much larger than their box sizes (which are in blocks). */
+    static final float SCALE = 2.0f;
 
-    // texture quadrants (u0, v0) in [0,1]
-    private static final float[] SCALES = {0f, 0f}, BELLY = {0.5f, 0f}, FACE = {0f, 0.5f}, MANE = {0.5f, 0.5f};
+    // texture rectangles (u0, v0, u1, v1) in [0,1]: the four quadrants, and the eye pixel of the face
+    private static final float[] SCALES = {0f, 0f, 0.5f, 0.5f}, BELLY = {0.5f, 0f, 1f, 0.5f},
+            MANE = {0.5f, 0.5f, 1f, 1f}, EYE = {3f / 32, 22f / 32, 4f / 32, 23f / 32},
+            PUPIL = {2f / 32, 21f / 32, 3f / 32, 22f / 32};
 
     public SunDragonRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -46,7 +58,7 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
     /** Body half-width at segment i (0 = neck): thick behind the head, tapering to a thin tail. */
     static float halfWidth(int i) {
         float u = i / (float) (SEGMENTS - 1);
-        return 0.45f * (1f - 0.8f * u * u) + 0.03f;
+        return 0.3f * (1f - 0.85f * u * u) + 0.03f;
     }
 
     @Override
@@ -63,50 +75,219 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         pose.mulPose(Axis.XP.rotationDegrees(pitch));
+        pose.scale(SCALE, SCALE, SCALE);
         head(pose, vc, light, dragon.tickCount + partialTick);
         pose.popPose();
 
-        // the body along the trail
-        Vec3 prev = origin;
-        for (int i = 1; i <= SEGMENTS; i++) {
-            Vec3 a = dragon.trail(i * TICKS_PER_SEGMENT), b = dragon.trail(i * TICKS_PER_SEGMENT - 1);
-            Vec3 p = a.add(b.subtract(a).scale(partialTick));
-            Vec3 d = prev.subtract(p);
+        // The body: ONE continuous tube mesh through points spaced by DISTANCE along the head's path
+        // (boxes per segment read as bricks; spacing by ticks made a fast dragon a 40-block ribbon),
+        // wrapped in overlapping scale plates with the belly band underneath, radial normals so it shades
+        // round. Then fins along the ridge, two pairs of legs and a soft glow.
+        Vec3[] points = bodyPoints(dragon, origin, partialTick);
+        Vec3 headBack = origin.subtract(lookDir(yaw, pitch).scale(0.35));
+        points[0] = headBack;
+        VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(
+                dragon.variant() == SunDragonEntity.SHAW ? SHAW_BODY : RAN_BODY));
+        tube(pose, body, light, points, origin);
+        ridgeAndLegs(pose, vc, light, points, origin, dragon.tickCount + partialTick);
+        glow(pose, buffers, points, origin, dragon.variant() == SunDragonEntity.SHAW);
+        super.render(dragon, entityYaw, partialTick, pose, buffers, packedLight);
+    }
+
+    private static Vec3 lookDir(float yawDeg, float pitchDeg) {
+        float y = yawDeg * Mth.DEG_TO_RAD, p = pitchDeg * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(y) * Mth.cos(p), -Mth.sin(p), Mth.cos(y) * Mth.cos(p));
+    }
+
+    /** Ring frames along the body: side and up unit vectors perpendicular to the path at each point. */
+    private static Vec3[][] frames(Vec3[] pts) {
+        Vec3[][] out = new Vec3[pts.length][];
+        Vec3 prevUp = new Vec3(0, 1, 0);
+        for (int i = 0; i < pts.length; i++) {
+            Vec3 a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+            Vec3 t = a.subtract(b);
+            if (t.lengthSqr() < 1e-8) t = new Vec3(0, 0, 1);
+            t = t.normalize();
+            // parallel transport of the previous up keeps the scales from twisting round the body
+            Vec3 up = prevUp.subtract(t.scale(t.dot(prevUp)));
+            if (up.lengthSqr() < 1e-6) up = new Vec3(0, 1, 0).subtract(t.scale(t.y));
+            if (up.lengthSqr() < 1e-6) up = new Vec3(1, 0, 0);
+            up = up.normalize();
+            // keep the back (and so the fins and the belly band) roughly upward
+            Vec3 worldUp = new Vec3(0, 1, 0).subtract(t.scale(t.y));
+            if (worldUp.lengthSqr() > 1e-4) up = up.add(worldUp.normalize().subtract(up).scale(0.25)).normalize();
+            Vec3 side = t.cross(up).normalize();
+            out[i] = new Vec3[] {side, up, t};
+            prevUp = up;
+        }
+        return out;
+    }
+
+    private void tube(PoseStack pose, VertexConsumer vc, int light, Vec3[] pts, Vec3 origin) {
+        Matrix4f m = pose.last().pose();
+        Matrix3f n = pose.last().normal();
+        Vec3[][] f = frames(pts);
+        double along = 0;
+        double[] v = new double[pts.length];
+        for (int i = 1; i < pts.length; i++) {
+            along += pts[i].distanceTo(pts[i - 1]);
+            v[i] = along / TEXTURE_LENGTH;
+        }
+        for (int i = 0; i + 1 < pts.length; i++) {
+            float r0 = tubeRadius(i), r1 = tubeRadius(i + 1);
+            for (int k = 0; k < SIDES; k++) {
+                double a0 = 2 * Math.PI * k / SIDES, a1 = 2 * Math.PI * (k + 1) / SIDES;
+                // angle 0 = the side, PI/2 = the back, 3PI/2 = the belly (matches the body texture's x)
+                Vec3 d00 = ring(f[i], a0), d01 = ring(f[i], a1), d10 = ring(f[i + 1], a0), d11 = ring(f[i + 1], a1);
+                float u0 = (float) k / SIDES, u1 = (float) (k + 1) / SIDES;
+                tv(vc, m, n, light, pts[i].add(d00.scale(r0)).subtract(origin), u0, (float) v[i], d00);
+                tv(vc, m, n, light, pts[i + 1].add(d10.scale(r1)).subtract(origin), u0, (float) v[i + 1], d10);
+                tv(vc, m, n, light, pts[i + 1].add(d11.scale(r1)).subtract(origin), u1, (float) v[i + 1], d11);
+                tv(vc, m, n, light, pts[i].add(d01.scale(r0)).subtract(origin), u1, (float) v[i], d01);
+            }
+        }
+    }
+
+    /** Tube radius at ring i: the neck matches the head, swells a little, then tapers to a thin tail. */
+    static float tubeRadius(int i) {
+        float u = i / (float) SEGMENTS;
+        float swell = 1f + 0.25f * Mth.sin(Math.min(1f, u * 3f) * Mth.PI);
+        return (0.3f * (1f - 0.88f * u * u) + 0.025f) * swell;
+    }
+
+    private static Vec3 ring(Vec3[] frame, double a) {
+        return frame[0].scale(Math.cos(a)).add(frame[1].scale(Math.sin(a)));
+    }
+
+    private static void tv(VertexConsumer vc, Matrix4f m, Matrix3f n, int light, Vec3 p, float u, float v, Vec3 normal) {
+        vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(255, 255, 255, 255).uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
+                .normal(n, (float) normal.x, (float) normal.y, (float) normal.z).endVertex();
+    }
+
+    /** Fins along the back ridge, a mane fringe behind the head, and two pairs of clawed legs. */
+    private static void ridgeAndLegs(PoseStack pose, VertexConsumer vc, int light, Vec3[] pts, Vec3 origin, float t) {
+        Vec3[][] f = frames(pts);
+        for (int i = 1; i + 1 < pts.length; i++) {
+            Vec3 d = pts[i - 1].subtract(pts[i]);
             double len = d.length();
-            if (len < 1e-4) { prev = p; continue; }
+            if (len < 1e-4) continue;
             float segYaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
             float segPitch = (float) -(Math.asin(Mth.clamp(d.y / len, -1, 1)) * Mth.RAD_TO_DEG);
-            float w = halfWidth(i - 1);
+            float r = tubeRadius(i);
+            boolean mane = i <= 4;
+            if (!mane && i % 2 != 0) continue;
+            if (!mane && i >= SEGMENTS - 2 && !(i == 4 || i == 13)) continue;
             pose.pushPose();
-            pose.translate(p.x - origin.x, p.y - origin.y, p.z - origin.z);
+            Vec3 at = pts[i].subtract(origin);
+            pose.translate(at.x, at.y, at.z);
             pose.mulPose(Axis.YP.rotationDegrees(-segYaw));
             pose.mulPose(Axis.XP.rotationDegrees(segPitch));
-            // body segment reaching forward to the previous one (slight overlap)
-            box(pose, vc, light, -w, -w, 0, w, w, (float) len + 0.05f, SCALES, BELLY);
-            if (i % 2 == 0 && i < SEGMENTS - 2) {
-                // dorsal fin / mane tuft
-                box(pose, vc, light, -0.03f, w, 0.05f, 0.03f, w + 0.35f * w / 0.45f, (float) len * 0.7f, MANE, MANE);
+            if (mane) {
+                // a fringe of mane tufts swept back, longest just behind the head
+                for (int s = -1; s <= 1; s++) {
+                    pose.pushPose();
+                    pose.mulPose(Axis.ZP.rotationDegrees(s * 35f));
+                    pose.translate(0, r * 0.8f, 0);
+                    pose.mulPose(Axis.XP.rotationDegrees(-60f + 6f * Mth.sin(t * 0.25f + i + s)));
+                    float l = 0.55f - 0.08f * i;
+                    box(pose, vc, light, -0.05f, 0f, -l, 0.05f, 0.04f, 0f, MANE, MANE);
+                    pose.popPose();
+                }
+            } else if (i < SEGMENTS - 2) {
+                float h = 0.2f + r * 0.9f;
+                box(pose, vc, light, -0.015f, r * 0.85f, 0f, 0.015f, r * 0.85f + h, (float) len * 0.8f, MANE, MANE);
             }
             if (i == 4 || i == 13) {
-                // a pair of short legs
-                legs(pose, vc, light, w, dragon.tickCount + partialTick + i);
+                pose.pushPose();
+                pose.scale(1.4f, 1.4f, 1.4f);
+                legs(pose, vc, light, r / 1.4f, t + i);
+                pose.popPose();
             }
             pose.popPose();
-            prev = p;
         }
-        super.render(dragon, entityYaw, partialTick, pose, buffers, packedLight);
+    }
+
+    /**
+     * A soft glow along the body (vanilla has no bloom; camera-facing additive sprites, as the Avatar
+     * State glow does): the masters burn with their own fire, Ran warm orange, Shaw cyan.
+     */
+    private void glow(PoseStack pose, MultiBufferSource buffers, Vec3[] pts, Vec3 origin, boolean shaw) {
+        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(GLOW));
+        org.joml.Quaternionf cam = entityRenderDispatcher.cameraOrientation();
+        int r = shaw ? 80 : 255, g = shaw ? 170 : 120, b = shaw ? 255 : 40;
+        for (int i = 0; i < pts.length; i += 2) {
+            float size = tubeRadius(i) * 4.4f;
+            int a = (int) (230 * (1f - 0.5f * i / (float) pts.length));
+            Vec3 at = pts[i].subtract(origin);
+            pose.pushPose();
+            pose.translate(at.x, at.y, at.z);
+            pose.mulPose(cam);
+            Matrix4f m = pose.last().pose();
+            Matrix3f n = pose.last().normal();
+            // both windings: whichever way the culling faces, one of them is drawn
+            glowVert(vc, m, n, -size, -size, 0, 1, r, g, b, a);
+            glowVert(vc, m, n, size, -size, 1, 1, r, g, b, a);
+            glowVert(vc, m, n, size, size, 1, 0, r, g, b, a);
+            glowVert(vc, m, n, -size, size, 0, 0, r, g, b, a);
+            glowVert(vc, m, n, -size, size, 0, 0, r, g, b, a);
+            glowVert(vc, m, n, size, size, 1, 0, r, g, b, a);
+            glowVert(vc, m, n, size, -size, 1, 1, r, g, b, a);
+            glowVert(vc, m, n, -size, -size, 0, 1, r, g, b, a);
+            pose.popPose();
+        }
+    }
+
+    private static void glowVert(VertexConsumer vc, Matrix4f m, Matrix3f n, float x, float y, float u, float v,
+                                 int r, int g, int b, int a) {
+        // RenderType.eyes is additive: the colour (scaled by alpha) is what is added
+        float k = a / 255f;
+        vc.vertex(m, x, y, 0).color((int) (r * k), (int) (g * k), (int) (b * k), 255).uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 0, 1).endVertex();
+    }
+
+    /**
+     * {@code SEGMENTS + 1} points from the head back along its recent path, {@link #SEGMENT_LENGTH} apart
+     * (walking the client trail as a polyline); where the trail is too short the rest stack on its end.
+     */
+    static Vec3[] bodyPoints(SunDragonEntity dragon, Vec3 head, float partialTick) {
+        Vec3[] out = new Vec3[SEGMENTS + 1];
+        out[0] = head;
+        int n = 1;
+        Vec3 a = head;
+        double need = SEGMENT_LENGTH;
+        for (int k = 0; k < SunDragonEntity.TRAIL && n <= SEGMENTS; k++) {
+            Vec3 b = dragon.trail(k);
+            double seg = b.distanceTo(a);
+            while (seg >= need && n <= SEGMENTS) {
+                a = a.add(b.subtract(a).scale(need / seg));
+                out[n++] = a;
+                seg = b.distanceTo(a);
+                need = SEGMENT_LENGTH;
+            }
+            need -= seg;
+            a = b;
+        }
+        while (n <= SEGMENTS) out[n++] = a;
+        return out;
     }
 
     private static void head(PoseStack pose, VertexConsumer vc, int light, float t) {
         // skull and snout (forward = +Z)
-        box(pose, vc, light, -0.42f, -0.30f, -0.35f, 0.42f, 0.32f, 0.35f, FACE, SCALES);
-        box(pose, vc, light, -0.28f, -0.18f, 0.35f, 0.28f, 0.22f, 1.05f, FACE, SCALES);
+        box(pose, vc, light, -0.30f, -0.22f, -0.25f, 0.30f, 0.24f, 0.30f, SCALES, BELLY);
+        box(pose, vc, light, -0.20f, -0.14f, 0.30f, 0.20f, 0.16f, 0.85f, SCALES, BELLY);
+        // brow ridges and glowing eyes on the sides of the skull
+        for (int s = -1; s <= 1; s += 2) {
+            box(pose, vc, light, s > 0 ? 0.24f : -0.34f, 0.18f, 0.05f, s > 0 ? 0.34f : -0.24f, 0.26f, 0.32f, MANE, MANE);
+            box(pose, vc, light, s > 0 ? 0.29f : -0.32f, 0.04f, 0.10f, s > 0 ? 0.32f : -0.29f, 0.16f, 0.26f, EYE, EYE);
+            box(pose, vc, light, s > 0 ? 0.31f : -0.33f, 0.07f, 0.15f, s > 0 ? 0.33f : -0.31f, 0.13f, 0.20f, PUPIL, PUPIL);
+        }
         // jaw, opening and closing slowly
         float open = 8f + 10f * Mth.sin(t * 0.15f);
         pose.pushPose();
         pose.translate(0, -0.2f, 0.25f);
         pose.mulPose(Axis.XP.rotationDegrees(open));
-        box(pose, vc, light, -0.25f, -0.12f, 0f, 0.25f, 0.02f, 0.75f, BELLY, BELLY);
+        box(pose, vc, light, -0.18f, -0.10f, 0f, 0.18f, 0.02f, 0.62f, BELLY, BELLY);
         pose.popPose();
         // horns sweeping back
         for (int s = -1; s <= 1; s += 2) {
@@ -114,7 +295,7 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
             pose.translate(s * 0.25f, 0.3f, -0.2f);
             pose.mulPose(Axis.XP.rotationDegrees(-35f));
             pose.mulPose(Axis.ZP.rotationDegrees(s * -12f));
-            box(pose, vc, light, -0.05f, 0f, -0.9f, 0.05f, 0.1f, 0f, MANE, MANE);
+            box(pose, vc, light, -0.05f, 0f, -1.1f, 0.05f, 0.1f, 0f, MANE, MANE);
             pose.popPose();
             // whiskers trailing from the snout
             pose.pushPose();
@@ -164,7 +345,7 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
     private static void quad(VertexConsumer vc, Matrix4f m, Matrix3f n, int light, float[] uv, float nx, float ny, float nz,
                              float ax, float ay, float az, float bx, float by, float bz,
                              float cx, float cy, float cz, float dx, float dy, float dz) {
-        float u0 = uv[0], v0 = uv[1], u1 = u0 + 0.5f, v1 = v0 + 0.5f;
+        float u0 = uv[0], v0 = uv[1], u1 = uv[2], v1 = uv[3];
         vert(vc, m, n, light, ax, ay, az, u0, v1, nx, ny, nz);
         vert(vc, m, n, light, bx, by, bz, u0, v0, nx, ny, nz);
         vert(vc, m, n, light, cx, cy, cz, u1, v0, nx, ny, nz);

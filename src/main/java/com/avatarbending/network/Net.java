@@ -112,6 +112,17 @@ public final class Net {
                 com.avatarbending.avatar.CAvatarActionPacket::decode,
                 com.avatarbending.avatar.CAvatarActionPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        // Plan 3B Task 13 (earth) - appended. Pinned PLAY_TO_CLIENT: the handler reaches the
+        // client-only earth status poses.
+        CHANNEL.registerMessage(id++, com.avatarbending.network.earth.SEarthStatusPacket.class,
+                com.avatarbending.network.earth.SEarthStatusPacket::encode,
+                com.avatarbending.network.earth.SEarthStatusPacket::decode,
+                com.avatarbending.network.earth.SEarthStatusPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // VFX polish - appended: a player's public fire look (blue fire) for observers.
+        CHANNEL.registerMessage(id++, SFireLookPacket.class,
+                SFireLookPacket::encode, SFireLookPacket::decode, SFireLookPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {

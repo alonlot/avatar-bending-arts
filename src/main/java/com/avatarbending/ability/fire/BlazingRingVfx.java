@@ -1,7 +1,9 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -48,12 +50,31 @@ public final class BlazingRingVfx {
                     .lifetime(SWEEP_LIFE_TICKS)
                     .ramp(ramp));
         }
+        // VFX engine: the kick's ring as one expanding band of fire racing out along the ground,
+        // a flash at the kicking foot, sparks and smoke thrown outward, and a jolt.
+        spec.mesh(VfxSpec.Mesh.of(MeshKind.RING, low.subtract(0, 0.15, 0)).axis(UP)
+                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(2.0f).lifetime(14).ramp(ramp).intensity(1.8f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius((float) BlazingRingMath.SWEEP_RADIUS + 0.4f)
+                        .length(1.6f).lifetime(11).ramp(ramp).intensity(2f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low.add(0, 0.35, 0)).axis(UP)
+                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(0.5f).lifetime(8).ramp(ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, centre.add(0, 0.4, 0)).radius(1.1f).lifetime(4).ramp(ramp))
+                .emitter(VfxSpec.Emitter.ring(low, UP, 1.2f).sprite(VfxSprite.SPARK.id()).count(14).speed(0.4f)
+                        .lifetime(9).ramp(ramp))
+                .emitter(VfxSpec.Emitter.ring(low, UP, (float) BlazingRingMath.SWEEP_RADIUS - 0.5f)
+                        .sprite(VfxSprite.SMOKE.id()).count(6).speed(0.06f).scale(1.1f).lifetime(30)
+                        .ramp(VfxRamp.SMOKE).emissive(0f))
+                .shake(centre, 0.22f, 12f);
         spec.heat(centre.add(0, 0.5, 0), 0.6f);
         return spec.build();
     }
 
     public static VfxSpec conjure(Vec3 ringCentre, VfxRamp ramp) {
         return VfxSpec.builder()
+                // The circle bursts into being: a flash at its heart and a wave out to its rim.
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, ringCentre).radius(1.2f).lifetime(5).ramp(ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, ringCentre).axis(UP)
+                        .radius((float) BlazingRingMath.RING_RADIUS + 0.2f).length(0.6f).lifetime(8).ramp(ramp))
                 .emitter(VfxSpec.Emitter.ring(ringCentre, UP, (float) BlazingRingMath.RING_RADIUS)
                         .count(24)
                         .speed(0.06f)
@@ -72,9 +93,13 @@ public final class BlazingRingVfx {
 
     public static VfxSpec suspended(VfxRamp ramp) {
         return VfxSpec.builder()
-                // The flame band itself.
+                // The burning circle (VFX engine): a standing band of flame tongues, slowly turning,
+                // with a burning line on its underside, drawn by the ring's renderer.
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, Vec3.ZERO).axis(UP).radius((float) BlazingRingMath.RING_RADIUS)
+                        .length(1.1f).spin(0.12f).lifetime(8).ramp(ramp).intensity(1.1f))
+                // Loose flames along the band.
                 .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, UP, (float) BlazingRingMath.RING_RADIUS)
-                        .count(7)
+                        .count(3)
                         .speed(0f)
                         .scale(1.2f)
                         .lifetime(SUSTAINED_LIFE_TICKS)
@@ -87,8 +112,9 @@ public final class BlazingRingVfx {
                         .scale(0.7f)
                         .lifetime(SUSTAINED_LIFE_TICKS)
                         .ramp(ramp))
-                // Sparks lifting off the band.
+                // Embers lifting off the band.
                 .emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.2, 0), UP, (float) BlazingRingMath.RING_RADIUS)
+                        .sprite(VfxSprite.EMBER.id())
                         .count(1)
                         .speed(0.02f)
                         .scale(0.6f)
@@ -107,6 +133,9 @@ public final class BlazingRingVfx {
                         .scale(1.0f)
                         .lifetime(FIZZLE_LIFE_TICKS)
                         .ramp(ramp))
+                .emitter(VfxSpec.Emitter.ring(ringCentre, UP, (float) BlazingRingMath.RING_RADIUS)
+                        .sprite(VfxSprite.SMOKE.id()).count(6).speed(0.02f).lifetime(30)
+                        .ramp(VfxRamp.SMOKE).emissive(0f))
                 .heat(ringCentre, 0.3f)
                 .build();
     }

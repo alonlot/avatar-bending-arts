@@ -46,5 +46,181 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
   banded hammer in first person. Weak points: the head wrap is a flat box (no sculpted folds), the
   first-person hammer still fills the right edge of the view.
 
+### M2a — the eleven armor sets and sculpted headgear (2026-11-30)
+- All 39 pieces registered (`EarthArmorItem`), lang names, icons, worn sheets for 11 materials.
+- Sculpted helmets (D-8): `EarthArmorItem` names a headgear style; `client.earth.EarthHeadgear` builds a
+  `HumanoidModel` per style from `assets/avatarbending/headgear/earth_headgear.json` (written by
+  `generate_earth_armor_textures.py` together with the textures, so geometry and paint cannot drift).
+  Styles: `conical_helmet` (6 army sets), `dai_li_hat`, `kyoshi_headdress` (with the face paint), `straw_hat`.
+- Bug found by the render and fixed: Forge calls `initializeClient` from `Item`'s constructor, before
+  subclass fields are set, so the first build rendered the vanilla box with the 64x64 headgear texture.
+  The extension now reads the style lazily from the item.
+- Ruling G-5: the geometry JSON lives in `assets/avatarbending/headgear/`, not `geo/` (GeckoLib parses
+  every file in `geo/` as a model and crashes the resource reload) — cost if wrong: none.
+- Ruling G-6: bender sets roll the trousers to the knee (layer 2 rows 9-11 clear) so the bare calves and
+  feet show; the set has no boots by design (earth spec 5) — cost if wrong: art only.
+- Tests: `EarthArmorGameTests` (5, batch `earth_armor`): no bender boots, nonbender heavier, straw hat is
+  the farmer helmet, every piece has worn sheet + icon + model (39), every sculpted helmet (9) has
+  geometry and texture. GameTests 587/587.
+- Evidence: `m2_armor_sets.jpg`, `m2_armor_closeup_daili_kyoshi.jpg` (in game, read). Judgement: the
+  row of stands reads as Earth Kingdom troops at a glance: pointed conical helmets with a flared gold
+  rim and the emblem, beige / olive / yellow / leaf-green / mixed / deep-green lamellar by set, the
+  officer clearly yellow. The Dai Li read (black lacquered summer hat with red knob, near-black green
+  robe, mandarin square with the emblem, pale cuffs), the Kyoshi Warrior read (gold crest with a red
+  jewel, white face with the red of honour round eyes and lips, green kimono, gold shoulder plates,
+  red-corded obi), the straw hat is a wide woven cone. Weak points: the lamellar is busy at a
+  distance; the Metal Clan set is blocky; the overhead shot in the sheet is framed badly (shows ground).
+
+### M2b — Task 6 rest: bracelet, Dai Li kit, Pai Sho tile, Earth Rumble belt, jennamite (2026-11-30)
+- `METEORITE_BRACELET` (trembles near a latent metalbender, P-6: NBT flag, glint, tooltip, sound + sparks
+  every 40 ticks), `ROCK_GLOVES`, `ROCK_SHOES` (Dai Li kit; techniques are 3B's), `PAI_SHO_ROCK_TILE`,
+  `EARTH_RUMBLE_BELT` (trophy), `JENNAMITE_CRYSTAL` block + item (creeps 3 generations by random tick,
+  sneak-place = dormant building material, slows walkers, bendable, drops itself).
+- `EarthMetalItemGameTests` (6, batch `earth_metal_items`). GameTests 593/593.
+- Fail-first (one batched run, 4 breaks, exactly 4 reds): creep without retiring the parent ->
+  `jennamiteCreepsButOnlyThreeGenerations` (25 blocks); jennamite removed from bendable.json ->
+  `dormantJennamiteIsABendableBuildingMaterial`; latent ignoring tier -> `braceletStaysStillForTheIneligible`;
+  Dai Li headgear texture removed -> `sculptedHelmetsHaveGeometryAndTexture`. All restored.
+- Fix: commit 223bcfc broke `ItemEntityClientBoundaryTest` (EarthArmorItem overrode `initializeClient`,
+  naming `net/minecraftforge/client`); I had run only GameTests before that commit. Ruling G-7: items name
+  no client type; `client.earth.EarthHeadgear` attaches the extension at FMLClientSetupEvent by setting
+  Forge's own `Item.renderProperties` field (a Forge-added field, not obfuscated). Re-rendered: hats show.
+- Ruling G-8: `EarthTagDataTest.everyValueIsVanillaNamespacedOrForgeGlass` now also accepts
+  `avatarbending:<id>` when `<id>` is a literal `BLOCKS.register` in `EarthBlocks` (plan Task 6 adds
+  jennamite to the bendable tag); the typo guard the test exists for is kept — cost if wrong: one test line.
+- Evidence: `m2_kit_and_jennamite.jpg` (read). The kit reads in frames and hotbar (ring bracelet, stone fist,
+  stone clog, ivory tile with a green emblem, gold-and-red belt); jennamite reads as jade crystal shards.
+  Weak: icons are small in frames at this distance; the belt in first person is a flat sprite.
+
+### M2c — Task 7: the large earth coin (2026-11-30)
+- `LargeEarthCoinEntity` (wall section / tower piece / vehicle / thrown shot, P-9), `LargeEarthCoinItem`,
+  `EarthEntities.LARGE_EARTH_COIN`, `EarthItems.LARGE_EARTH_COIN`, `client.earth.LargeEarthCoinRenderer`
+  + `LargeEarthCoinClient` (own registration class, no shared client setup file).
+- Ruling G-9 (replaces plan Deviation 9): the coin's faces are alpha-cut textured quads over the
+  stepped-disc rim, so the face is round and carries the carved ring, the raised square boss and the
+  hole; the coin is stone (bent from rock), not bronze — cost if wrong: one texture.
+- Bug in the plan's code, found by its own GameTests: `Level.noCollision` counts any entity whose box
+  touches (1e-7 inflation), so a coin flush beside or on another was refused (wall and tower tests red).
+  Fixed with `LargeEarthCoinItem.fits` (box deflated by 1e-4).
+- Tests: `LargeEarthCoinGameTests` (5, batch `earth_large_coin`). Run: 597/598; the one red was
+  water's `bloodbendingServerFlagRefusesEvenAtFullMoon` right after "avatarbending-water-server.toml
+  changed" while the server ran 225 ticks behind: an open finding for lane-water (load flake?), not
+  touched here.
+- Evidence: `m2_large_earth_coin.jpg` (read): three upright stone coins stand as a wall with a Royal
+  Guard visible through a hole; four flat coins stack into a drum-like lookout tower. Weak: the rim
+  steps show at the silhouette; the tower reads as a barrel from the side.
+
+### M2 weapons — Plan 3D Task 4, the other nine melee weapons (2026-11-30)
+- `HAMMER_AND_CHAIN` (8 dmg, -3.4 speed, +2.0 reach), `METEOR_HAMMER` (5, -2.8, +2.5), `KAMA` (a real `HoeItem`: tills soil), `EARTH_ARMY_AXE` (`AxeItem`), `EARTH_ARMY_SPEAR` (+1.0 reach), `EARTH_ARMY_POLEARM` (+1.5), `EARTH_KINGDOM_DADAO` (7, -2.9), `HOOK_SWORD` (`HookSwordItem`), `KYOSHI_KATANA` (`SwordItem`); stats and ids exactly as the plan (fire owns `dadao` / `spear`). Reach is `forge:entity_reach` through `EarthMeleeWeaponItem`.
+- `core/earth/EarthEquipmentRules` with ALL of Task 3 Step 2's constants and methods (the armor work uses the rest) + `EarthEquipmentRulesTest` (5 JUnit). `world/earth/EarthWeaponEvents`: a hook sword in each hand adds a transient +1.5 `entity_reach` modifier each server tick, removed when either is put away.
+- Art (`generate_earth_weapon_textures.py`, war hammer untouched): nine 16x16 icons painted on an integer diagonal grid (t = x - y along, s = x + y across) so every shaft and edge is an unbroken staircase; 1px outline, light from the top left. Nine 3D hand models (`forge:separate_transforms`, flat icon in gui/fixed) built from one shared 32x32 parts atlas (`earth_weapon_parts.png`). Models are mirrored so edges and heads sit on -x like vanilla tools (forward in third person, toward the screen centre in first person); the third-person transform tilts each weapon up (15-40 degrees) with the translation solved so the fist stays on the grip the war hammer was fitted to; first-person scale 0.4 (0.32 for long weapons).
+- Ruling G-10 (numbered G-5 on the sub-agent branch): the hammer and chain and the meteor hammer are modelled as held mid-swing (rigid chain / S-curved rope ending in the hammer or weight), so they read as long in hand; a swinging chain needs a custom renderer — cost if wrong: a BEWLR later.
+- Tests: `EarthWeaponGameTests` (batch `earth_weapons`, 8): reach of every weapon applied to a real player as `EarthGearGameTests.wield` does; chained hammer heavier and slower than the meteor hammer which flies furthest; real tool classes; dadao vs katana; durability per blow; hook swords paired -> +1.5 via the real `updateHookSwordReach`, single -> none, applied once, removed when one is put away; a hook sword does not hook onto a katana or dadao; the kama tills dirt (not stone) through `useOn`. `./gradlew test` 1488 green; `runGameTestServer` 590/590 green.
+- Fail-first: `hookSwordReachBonus` returning 0 -> JUnit `hookSwordsExtendReachOnlyWhenPaired` red. One GameTest run with the reach modifier dropped from `EarthMeleeWeaponItem` + the kama registered as a `SwordItem` (+ the rules break) -> `longWeaponsCarryRealEntityReach`, `theChainedHammerOutweighs...`, `theWarHammerHits...` (earth_gear), `theKamaTillsSoil`, `earthArmyIssueUsesTheRealToolClasses`, `hookSwordsExtendReach...` red (6). Removal branch of `updateHookSwordReach` disabled alone -> exactly `hookSwordsExtendReachOnlyWhenHookedTogether` red ("putting one sword away ..."). Sources restored.
+- Open finding: `FlameChargeGameTests.theDashKeepsPushingAlongTheLineFadingThenEnds` ("the dash is running, elapsed 0": the construct never ticked in 4 ticks) failed in 2 of 6 full GameTest runs on identical Java, at load average 7-16 on this 4-core box; fire-lane code, untouched here. A second timing flake next to the known `theWallLightsALineOfFire`.
+- Evidence: `docs/superpowers/evidence/earth-gear/m2_weapons.jpg` (in game, read; cropped and tiled from the `build_scripts/earth/scenes/earth_gear_weapons.txt` shots). Judgement: in item frames all nine icons are told apart at a glance — leaf-bladed spear with green tassel, broad guandao blade, banded sledge on a chain with a hand ring, two iron weights on a rope, crescent-bit axe, sickle kama, broad clipped dadao with ring pommel, hook sword with its crook and crescent guard, slim katana with gold tsuba and green hilt. In hand every weapon sits with the fist on its grip (stands, the player in third person, first person), the long weapons read as long (the polearm and spear reach well above the player's head), the hook swords read unmistakably as a hooked pair, and the Kyoshi katana shows its pale-diamond green wrap. Weak points: the meteor hammer's weights are bevelled cubes, the hammer and chain is rigid (no swing), the katana is straight (a 22.5-degree element kink looked like a bent blade, so the sori was dropped for a kissaki), the dadao's ring pommel is square, and the spear and polearm icons share a palette and differ mainly by head shape.
+
+### M2d — Task 3: armor set effects (2026-11-30)
+- `EarthArmorEffects` filled in place: raised bender helmet (sneaking, any bender-style helmet) cuts
+  frontal fire to x0.4; Kyoshi Warrior (3+ pieces) takes x0.6 of a frontal melee blow and returns 40%
+  as thorns; `immuneToDustBlind` now by material (same result as M1). Officer aura, farmer disguise,
+  Dai Li stealth stay no-ops until EK NPCs exist (plan Deviation 4).
+- Sub-agent branch (Task 4, 8fd369f) merged: nine weapons, `EarthEquipmentRules` (+JUnit),
+  `EarthWeaponEvents`, 8 GameTests, `m2_weapons.jpg` (read and accepted: nine distinct silhouettes,
+  grips in the fist, Jet's paired hook swords).
+- Tests: `EarthArmorGameTests` +3 (helmet vs frontal fire, not from behind, Kyoshi counter; the Kyoshi
+  test needs `networked` players because a mob hit sends packets). Unit 1488 green; GameTests 609/609.
+- Fail-first: (a) removing `event.setAmount(...)` -> `raisedBenderHelmetBlocksFrontalFire` (10 vs 10) and
+  `kyoshiWarriorTurnsAFrontalBlowBack` (5 vs 5) red; coin driver check removed -> `aNonbenderCannotDriveTheCoin`
+  red; exactly 3 reds. (b) frontal check forced true -> exactly `raisedHelmetDoesNothingAgainstFireFromBehind` red (4.0 vs 10.0). All restored.
+
+### M3 badgermole — Plan 3D Task 8 (2026-11-30)
+- What: `EarthEntities.BADGERMOLE` (CREATURE, 2.0 x 1.5 box, never spawns naturally, no biome modifier), GeckoLib
+  `BadgermoleEntity` (80 hp, 7 dmg, 0.9 knockback resistance, step 1, persistent, not a mount: `canAddPassenger` false),
+  `VibrationSense` (pure, P-7 constants), `BadgermoleVibrationTargetGoal` (blind: samples players every 10 ticks, no
+  sight, walls ignored, sneaking/still silent, target forgotten after 40 silent ticks), `BadgermoleCircleGoal` /
+  `BadgermoleLeadGoal` (trial hooks for Tasks 9-11), `world.earth.BadgermoleMusic` (Forge `VanillaGameEvent`:
+  NOTE_BLOCK_PLAY / JUKEBOX_PLAY / INSTRUMENT_PLAY within 16 blocks calm it 6000 ticks; a calmed mole drops its target,
+  stops wandering and lies down), `world.earth.EarthEntityAttributes` (attributes + egg in the vanilla spawn-egg tab),
+  `BADGERMOLE_SPAWN_EGG` (0x6B4A2E / 0xEFE8D8), six `EarthSounds.BADGERMOLE_*` handles (names already in MOMENTS; no
+  sounds.json edit, G-4: the client logs "missing sound" until lane-earth generates the cues), lang via `earth_gear_lang.py`.
+- Client (G-7 boundary kept): `client/earth/BadgermoleModel`, `BadgermoleRenderer`, `EarthGearEntityRenderers`
+  (Dist.CLIENT, MOD bus). Calm state is a synced data flag so the calm animation plays client side; the attack
+  triggers the `stamp` animation through GeckoLib's triggerable-animation packet.
+- Assets: `build_scripts/earth/generate_badgermole_assets.py` writes geo (bones body, head, snout, 4 legs, 2 forepaw
+  bones with claws, tail; trunk = chest + shoulder hump + hind + rump + cut-out fur skirt + belly), 4 animations (idle
+  breathing + blind head sweep + snout sniffs; walk; stamp, play-once; calm, sphinx lie-down), a 256x128 texture with
+  auto-packed UVs (fur strands, darker belly/legs, white-between-black stripe from forehead over hump to tail, white
+  mask with a dark band where eyes would be, dark nose, pale claws), spawn egg model.
+- Fix vs the plan: the plan's target goal used `tickCount % SAMPLE_TICKS == 0`, but goal selection only runs on ticks
+  where `tickCount + id` is even, so a mole with an odd entity id would never sample. The goal keeps its own clock.
+- Tests: `VibrationSenseTest` (4), `BadgermoleAssetsTest` (5: entity anim names exist, anims move only real bones, nets
+  fit and only the skirt has holes, stripe pixels, pale claws + darker belly, no natural spawn data).
+  `BadgermoleGameTests` (16, batch `earth_badgermole`): direct sense tests (walker targeted, still/sneaking ignored,
+  walls do not hide, beyond 6 ignored, forgotten after 40 ticks), LIVE tests with real in-level players and the mole's
+  real AI (a pacing player is targeted and attacked; a sneaking pacer and a statue are left alone; a calmed mole never
+  attacks), music through the real vanilla paths (redstone-powered note block, jukebox block entity playing a disc,
+  goat horn `InstrumentItem#use`), radius 16 and non-music events, calm wears off, attributes/size/egg, not a mount +
+  no biome spawns it, calm and home survive a save.
+- Fail-first (restored after): JUnit: `sneaking ||` removed from `VibrationSense.perceives` -> `stillnessSneakingAndDistanceAreSilent` red.
+  GameTests, one batched run of 4 breaks, exactly 7 red and nothing else: handler body disabled ->
+  `aNoteBlockPlayedNearbyCalmsIt`, `aJukeboxPlayingADiscCalmsIt`, `aGoatHornSoundedNearbyCalmsIt`; `isShiftKeyDown()` ->
+  `false` in the entity -> `aStillOrSneakingPlayerIsNotFelt`, `liveASneakingPlayerAndAStillOneAreLeftAlone`; melee goal
+  removed -> `liveAnApproachingPlayerWhoMovesIsAttacked`; `canAddPassenger` true -> `itIsNoMountAndNeverSpawnsNaturally`.
+  (A first red run showed that test mounting a DETACHED player crashes the server on the next tick; it now uses a
+  networked player, so the red is the assertion, not a crash.)
+- Evidence: `docs/superpowers/evidence/earth-gear/m3_badgermole.jpg` (in game, read). Judgement: from the
+  three-quarter and front it reads as a badger-like giant mole: low broad brown body heaviest at a shoulder hump, a
+  wedge head tapering to a long blunt pale snout and dark nose, white cheek mask with a black band where the eyes
+  would be (no eyes), white forehead blaze, three big pale claws per forepaw. From above the one-white-between-two-black
+  stripe runs cleanly from forehead to tail. The calm pose (pacified) lies sphinx-like with claws flat in front; the
+  stamp rears up with the forepaws and claws raised, then slams. Next to the armor stand it is about chest high
+  standing and waist high lying, as the brief asked (2.8 long, 1.5 tall).
+- Weak points: from a pure side view the stripe is invisible (it sits on top) and the body reads as a generic brown
+  boxy mammal; the fur skirt's ragged hem is subtle at distance; canon badgermoles are bigger than this brief's size;
+  in the attack shots the third-person camera puts the player in front of the mole; no sounds until lane-earth
+  generates the six `earth.badgermole.*` cues; `/ride` (force) can still seat a player, only normal mounting is refused.
+
+
+### M3 integration (2026-11-30, lane session)
+- Ruling G-11: the badgermole is drawn at 1.6x (GeckoLib `withScale`) with a 3.2 x 2.4 hitbox: the
+  sub-agent's 2.0 x 1.5 mole stood chest-high to a soldier, and canon badgermoles are enormous. Cost if
+  wrong: one constant; Task 11's cavern passages must be at least 4 blocks wide and 3 high.
+- Re-rendered (`m3_badgermole.jpg` replaced, read): calm, it lies higher than a soldier's shoulder;
+  rearing for the stamp it dwarfs the player; the stripe, mask, pale snout and claws read at a glance.
+- Suites on the merged tree: unit green, GameTests 775/775. In the run before (same code but 2.0 x 1.5)
+  two reds were known flakes owned by other lanes (EarthWorldEditGameTests scheduled-tick drops,
+  WaterCastPathGameTests bloodbending flag), both listed in integration/progress.md.
+
+### M5a — Tasks 9 and 10: trial model, cavern geometry, the coin lesson (2026-11-30)
+- Task 9: `NeutralJingTrialModel` (pure state machine: 3600 still ticks + full Jing, then follow-and-match
+  5 of 8 pads; fail = attack / bending / forcing, 200-tick cooldown) and `BadgermoleCavernGeometry`.
+  Ruling G-12: cell pitch 5 (4-wide corridors; maze 41 x 41; chamber 19 x 19; pads on a radius-6 ring,
+  >= 4 apart) because the giant badgermole is 3.2 wide; new JUnit `corridorsAreWideEnoughForTheGiantBadgermole`.
+  JUnit all green. Fail-first: stillness never broken -> `movingRestartsTheWaitButIsNotAFailure` red.
+- Task 10: `CoinLessonModel` (+JUnit), `LessonCoinEntity` (`EarthEntities.LESSON_COIN`, drawn by
+  `ThrownItemRenderer` as the coin item), `CoinPurseItem` (`EarthItems.COIN_PURSE`), `world.earth.CoinLesson`;
+  sound handles COIN_LIFT / COIN_DROP / COIN_MASTERED and `METAL_GROAN_PING = hero("metal_groan_ping")`
+  (lane-earth's cue, only referenced). Purse icon by `generate_coin_purse_texture.py`.
+- GameTests `CoinLessonGameTests` (4, batch `earth_coin_lesson`) green; the run's only red was the known
+  water flake. Fail-first: eligibility check removed -> `onlyALatentMetalbenderMayBegin` red; touch distance
+  disabled -> `touchingACoinBreaksTheHold` red; exactly 2 reds; restored.
+- Evidence: `m5_coin_lesson.jpg` (read): the green purse with the gold emblem in a frame and the hotbar,
+  three copper lesson coins held in the air in front of the player. Weak: the coins are flat item
+  billboards, not 3D discs.
+
 ## RESUME POINT
-M1 committed and pushed. Next: M2 = Task 1 remainder (sound layers + sounds.json), Task 2 (other ten armor sets + sculpted helmets), Task 3 (set effects), Task 4 (other nine weapons with 3D models).
+Reported READY: M1 3b1b9a7, M2 5e7a5a1, M3 185125f. Since then on the branch (not yet reported):
+Task 9 + 10 (8c43768), creative tabs (35f1a5d, Task 13 half), armor icon evidence (46c3f3d), dev merged.
+Waiting on:
+ - Coordinator ruling (asked 2026-11-30 ~20:40): (1) badgermole ownership vs lane-creatures (proposal:
+   they adopt this lane's entity); (2) Tasks 11-12 (trial controller, pads, darkness, layout swaps, trial
+   service) vs lane-earth-world, which owns the cavern by ruling W-11 and already has trial cues
+   (earth.gate.*), a pad block and BadgermoleTrialActor/BadgermoleLessonEvent on its branch. Do not
+   build Tasks 11-12 until the ruling; if assigned here, build on earth-world's cavern template (its
+   layout replaces BadgermoleCavernGeometry's constants, which then must be re-derived from the template).
+ - Task 5 sub-agent (war fans, surveyors' chains, wrist shields) in a worktree: merge its branch, check
+   its evidence, run both suites.
+Then: Task 13 loot appender (needs Task 5 ids; classify earth_scrolls_* as scroll-only, skip), gear cues
+(20: earth.item.*, earth.lesson.*, earth.badgermole.*) into lane-earth's generator/manifest/sounds.json
+once lane-earth-world's W-15 cue commit is on dev (same files), report READY.

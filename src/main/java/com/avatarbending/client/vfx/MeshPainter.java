@@ -1,0 +1,390 @@
+package com.avatarbending.client.vfx;
+
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.VfxQuality;
+import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.primitive.vfx.AnnulusMesh;
+import com.avatarbending.primitive.vfx.Basis;
+import com.avatarbending.primitive.vfx.Billboards;
+import com.avatarbending.primitive.vfx.BoltPaths;
+import com.avatarbending.primitive.vfx.ConeMesh;
+import com.avatarbending.primitive.vfx.CrescentMesh;
+import com.avatarbending.primitive.vfx.CurtainMesh;
+import com.avatarbending.primitive.vfx.Flicker;
+import com.avatarbending.primitive.vfx.MeshSink;
+import com.avatarbending.primitive.vfx.ShellMesh;
+import com.avatarbending.primitive.vfx.StripMesh;
+import com.avatarbending.primitive.vfx.Surface;
+import com.avatarbending.primitive.vfx.View;
+import com.avatarbending.client.vfx.VfxDrawQueue.Style;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * Turns one {@link VfxSpec.Mesh} into layered, textured geometry for this frame: the look of each
+ * {@link com.avatarbending.primitive.MeshKind}. All shapes come from the pure builders in
+ * {@code primitive.vfx}; this class only chooses layers, textures, colours (the ramp's
+ * {@link VfxTextures.Palette}) and motion (scroll, spin, flicker). Element neutral: a water or air
+ * ramp gets the same shapes in its own colours.
+ *
+ * <p>Layering rule of thumb for the show's look: a soft additive halo (GLOW), a cel-shaped BODY
+ * that keeps its silhouette in daylight, and a small white-hot core (GLOW, hot band).
+ */
+final class MeshPainter {
+
+    private static final Surface SURFACE = new Surface();
+
+    private MeshPainter() {}
+
+    /**
+     * @param x,y,z  world position of the mesh origin this frame
+     * @param time   seconds, smooth (client ticks + partial tick, over 20)
+     * @param life   0..1 through a one-shot's life; for a sustained mesh, its fade-in/out phase
+     * @param fade   overall alpha (fade in/out), 0..1
+     */
+    static void paint(VfxSpec.Mesh m, double x, double y, double z, double time, float life, float fade,
+                      long seed, View view, VfxQuality q, boolean oneShot) {
+        if (fade <= 0.003f) return;
+        VfxTextures.Palette pal = VfxTextures.palette(m.ramp());
+        float k = Math.min(2f, m.intensity());
+        switch (m.kind()) {
+            case ORB -> orb(m, x, y, z, time, fade * k, seed, view, pal, q,
+                    oneShot ? 0.45 + 0.75 * Math.sqrt(life) : 1.0);
+            case CONE -> cone(m, x, y, z, time, fade * k, view, pal, q);
+            case SHELL -> shell(m, x, y, z, time, fade * k, view, pal, q);
+            case WALL -> wall(m, x, y, z, time, fade * k, seed, view, pal, q);
+            case RING -> ring(m, x, y, z, time, fade * k, seed, view, pal, q,
+                    oneShot ? 0.15 + 0.85 * (1 - Math.pow(1 - Math.min(1f, life), 3)) : 1.0);
+            case CRESCENT -> crescent(m, x, y, z, time, fade * k, pal, q);
+            case BOLT -> bolt(m, x, y, z, time, fade * k, seed, view, pal, q);
+            case SHOCKWAVE -> shockwave(m, x, y, z, life, fade * k, pal, q);
+            case FLASH -> flash(m, x, y, z, life, fade * k, seed, view, pal);
+        }
+    }
+
+    /** Rough radius of the space a mesh occupies, for culling. */
+    static double extent(VfxSpec.Mesh m) {
+        return switch (m.kind()) {
+            case CONE, BOLT -> m.length() + m.radius();
+            case WALL -> Math.max(m.radius(), m.length());
+            case ORB -> m.radius() * 2.5 + m.length();
+            default -> m.radius() + m.length() + 0.5;
+        };
+    }
+
+    // ---------------------------------------------------------------- ORB
+
+    private static void orb(VfxSpec.Mesh m, double x, double y, double z, double time, float a, long seed,
+                            View view, VfxTextures.Palette pal, VfxQuality q, double swell) {
+        double r = m.radius() * swell;
+        double flick = 1.0 + 0.09 * Flicker.flicker(time * 7.0, seed);
+        float[] hot = pal.hot(), body = pal.body(), rim = pal.rim();
+        // Halo: a wide soft light around the ball.
+        Billboards.quad(VfxDrawQueue.sink(VfxTextures.GLOW, Style.GLOW), view, x, y, z, r * 2.4 * flick, 0,
+                0, 0, 1, 1, rim[0], rim[1], rim[2], 0.3f * a);
+        // Comet tail streaming back against the travel direction.
+        if (m.length() > 0.05 && m.axis().lengthSqr() > 1e-6) {
+            Vec3 dir = m.axis().normalize();
+            int n = 7;
+            double[] pts = new double[n * 3];
+            double[] hw = new double[n];
+            float[] al = new float[n];
+            for (int i = 0; i < n; i++) {
+                double f = i / (double) (n - 1);
+                double wob = 0.12 * r * Math.sin(time * 9 + f * 5 + seed % 7);
+                pts[i * 3] = x - dir.x * m.length() * f + wob * dir.z;
+                pts[i * 3 + 1] = y - dir.y * m.length() * f + wob * 0.5;
+                pts[i * 3 + 2] = z - dir.z * m.length() * f - wob * dir.x;
+                hw[i] = r * 1.05 * Math.pow(1 - f, 0.8);
+                al[i] = (float) (1 - f * f);
+            }
+            float scroll = (float) (time * 2.8);
+            StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.BODY), view, pts, hw, al, n, scroll, 0.6f,
+                    body[0], body[1], body[2], 0.9f * a);
+            for (int i = 0; i < n; i++) hw[i] *= 0.45;
+            StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.GLOW), view, pts, hw, al, n, scroll * 1.3f, 0.6f,
+                    hot[0], hot[1], hot[2], 0.8f * a);
+        }
+        // Body: two counter-rotating flame-ringed discs.
+        Billboards.quad(VfxDrawQueue.sink(VfxTextures.ORB_BODY, Style.BODY), view, x, y, z, r * 1.3 * flick,
+                time * 2.6 + seed, 0, 0, 1, 1, body[0], body[1], body[2], 0.95f * a);
+        Billboards.quad(VfxDrawQueue.sink(VfxTextures.ORB_BODY, Style.BODY), view, x, y, z, r * 0.85 * flick,
+                -time * 3.3 + seed * 0.37, 0, 0, 1, 1, hot[0], hot[1], hot[2], 0.85f * a);
+        // A churning noise shell gives the ball volume from every angle (High and up).
+        if (q.ordinal() >= VfxQuality.HIGH.ordinal()) {
+            SURFACE.color(rim[0], rim[1], rim[2], 0.5f * a).fresnel(0.9f, 0.0f, 1.2f)
+                    .uv(2f, 1f, (float) (time * 0.21), (float) (-time * 0.9));
+            ShellMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.SOFT), view, x, y, z,
+                    Basis.around(0, 1, 0).rotated(time * 0.7), r * 0.95 * flick, Math.PI, 1.0,
+                    q.scaleMeshDetail(6, 4), q.scaleMeshDetail(10, 6), 0, SURFACE);
+        }
+        // White-hot heart.
+        Billboards.quad(VfxDrawQueue.sink(VfxTextures.GLOW, Style.GLOW), view, x, y, z, r * 0.45, 0,
+                0, 0, 1, 1, 1f, 0.97f, 0.9f, 0.55f * a);
+        Billboards.quad(VfxDrawQueue.sink(VfxTextures.GLOW, Style.GLOW_ONLY), view, x, y, z, r * 1.8, 0,
+                0, 0, 1, 1, hot[0], hot[1], hot[2], 0.8f * a);
+    }
+
+    // ---------------------------------------------------------------- CONE
+
+    private static void cone(VfxSpec.Mesh m, double x, double y, double z, double time, float a, View view,
+                             VfxTextures.Palette pal, VfxQuality q) {
+        double len = m.length();
+        if (len < 0.05) return;
+        Basis b = Basis.around(m.axis().x, m.axis().y, m.axis().z).rotated(time * 1.3);
+        int rings = q.scaleMeshDetail(Math.max(4, (int) Math.ceil(len * 1.5)), 3);
+        int segs = q.scaleMeshDetail(12, 8);
+        float[] hot = pal.hot(), body = pal.body(), rim = pal.rim();
+        float vRep = (float) Math.max(1.0, len / 2.0);
+        SURFACE.color(rim[0], rim[1], rim[2], 0.75f * a).fresnel(1f, 0.1f, 0.8f)
+                .uv(2f, vRep, (float) (time * 0.13), (float) (-time * 2.4));
+        ConeMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.SOFT), view, x, y, z, b, len,
+                0.1, m.radius() * 1.08, 0.55, rings, segs, 0.04, 0.3, 0.1, time, SURFACE);
+        SURFACE.color(body[0], body[1], body[2], 0.95f * a).fresnel(1f, 0.15f, 0.9f)
+                .uv(2f, vRep, (float) (-time * 0.17), (float) (-time * 3.1));
+        ConeMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.BODY), view, x, y, z, b.rotated(1.1), len * 0.95,
+                0.08, m.radius() * 0.85, 0.6, rings, segs, 0.04, 0.32, 0.08, time + 3, SURFACE);
+        SURFACE.color(hot[0], hot[1], hot[2], 0.55f * a).fresnel(1f, 0.0f, 1.0f)
+                .uv(1f, vRep, 0f, (float) (-time * 4.0));
+        ConeMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.GLOW), view, x, y, z, b.rotated(2.3), len * 0.7,
+                0.05, m.radius() * 0.4, 0.7, rings, Math.max(6, segs - 4), 0.03, 0.45, 0.05, time + 7, SURFACE);
+        Billboards.quad(VfxDrawQueue.sink(VfxTextures.GLOW, Style.GLOW), view, x, y, z, 0.35 + m.radius() * 0.15, 0,
+                0, 0, 1, 1, hot[0], hot[1], hot[2], 0.8f * a);
+    }
+
+    // ---------------------------------------------------------------- SHELL
+
+    private static void shell(VfxSpec.Mesh m, double x, double y, double z, double time, float a, View view,
+                              VfxTextures.Palette pal, VfxQuality q) {
+        double cap = Math.toRadians(Math.max(1f, Math.min(180f, m.arcDegrees())));
+        double spin = time * m.spin() * Math.PI * 2;
+        Basis b = Basis.around(m.axis().x, m.axis().y, m.axis().z).rotated(spin);
+        float[] hot = pal.hot(), body = pal.body(), rim = pal.rim();
+        int rings = q.scaleMeshDetail(cap > 2 ? 10 : 6, 4);
+        int segs = q.scaleMeshDetail(18, 10);
+        // Outer skin: glowing rim, see-through face (a shield you can see the caster behind).
+        SURFACE.color(body[0], body[1], body[2], 0.9f * a).fresnel(0.06f, 1f, 1.3f)
+                .uv(3f, 2f, (float) (time * 0.05), (float) (-time * 0.7));
+        ShellMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.BODY), view, x, y, z, b, m.radius(), cap, 1.0,
+                rings, segs, 0.2, SURFACE);
+        SURFACE.color(hot[0], hot[1], hot[2], 0.35f * a).fresnel(0.05f, 1f, 2.2f)
+                .uv(2f, 1.5f, (float) (-time * 0.08), (float) (-time * 1.1));
+        ShellMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.GLOW), view, x, y, z, b.rotated(0.7),
+                m.radius() * 0.97, cap, 1.0, rings, segs, 0.2, SURFACE);
+        if (cap < Math.PI - 0.01) {
+            // A dome/shield cap: a ring of licking flame along its edge.
+            double edgeR = m.radius() * Math.sin(cap);
+            double edgeH = m.radius() * Math.cos(cap);
+            int n = q.scaleMeshDetail(20, 10);
+            double[] pts = CurtainMesh.circle(x + b.wx * edgeH, y + b.wy * edgeH, z + b.wz * edgeH, b, edgeR, n, 0);
+            double[] h = new double[n];
+            for (int i = 0; i < n; i++) h[i] = m.radius() * (0.25 + 0.1 * Flicker.noise(time * 3 + i, 5));
+            CurtainMesh.build(VfxDrawQueue.sink(VfxTextures.CURTAIN_FLAME, Style.BODY), pts, h, n, true,
+                    b.wx, b.wy, b.wz, 0f, 0.8f, (float) (time * 1.6), 1f, 0f, 0, rim[0], rim[1], rim[2], 0.85f * a);
+        }
+    }
+
+    // ---------------------------------------------------------------- WALL
+
+    private static void wall(VfxSpec.Mesh m, double x, double y, double z, double time, float a, long seed,
+                             View view, VfxTextures.Palette pal, VfxQuality q) {
+        Vec3 normal = new Vec3(m.axis().x, 0, m.axis().z);
+        if (normal.lengthSqr() < 1e-6) normal = new Vec3(0, 0, 1);
+        normal = normal.normalize();
+        double ax = -normal.z, az = normal.x; // along the wall
+        double half = m.radius();
+        int n = Math.max(3, q.scaleMeshDetail((int) Math.ceil(half * 3), 3) + 1);
+        float[] hot = pal.hot(), body = pal.body(), rim = pal.rim();
+        for (int layer = 0; layer < 3; layer++) {
+            double depth = (layer - 1) * 0.4;
+            double[] pts = new double[n * 3];
+            double[] h = new double[n];
+            for (int i = 0; i < n; i++) {
+                double f = i / (double) (n - 1) * 2 - 1;
+                pts[i * 3] = x + ax * half * f + normal.x * depth;
+                pts[i * 3 + 1] = y;
+                pts[i * 3 + 2] = z + az * half * f + normal.z * depth;
+                double edge = 1.0 - Math.pow(Math.abs(f), 4);
+                h[i] = m.length() * edge * (0.78 + 0.22 * Flicker.flicker(time * 2.5 + i * 0.7 + layer * 3, seed + layer));
+            }
+            float vScroll = (float) (time * (0.9 + layer * 0.25));
+            float uOff = (float) (layer * 0.37 + Math.sin(time * 0.7 + layer) * 0.05);
+            switch (layer) {
+                case 0 -> CurtainMesh.build(VfxDrawQueue.sink(VfxTextures.CURTAIN_FLAME, Style.SOFT), pts, h, n, false,
+                        0, 1, 0, uOff, 0.45f, vScroll, 1f, 0.1f, 0.6, rim[0], rim[1], rim[2], 0.9f * a);
+                case 1 -> CurtainMesh.build(VfxDrawQueue.sink(VfxTextures.CURTAIN_FLAME, Style.BODY), pts, h, n, false,
+                        0, 1, 0, uOff, 0.5f, vScroll, 1f, 0.15f, 0.6, body[0], body[1], body[2], a);
+                default -> {
+                    for (int i = 0; i < n; i++) h[i] *= 0.55;
+                    CurtainMesh.build(VfxDrawQueue.sink(VfxTextures.CURTAIN_FLAME, Style.GLOW), pts, h, n, false,
+                            0, 1, 0, uOff, 0.6f, vScroll * 1.3f, 1f, 0.2f, 0.6, hot[0], hot[1], hot[2], 0.55f * a);
+                }
+            }
+        }
+        // Tongue cards along the wall's middle line: volume from every angle.
+        int tn = Math.max(3, (int) Math.ceil(half * 2.2));
+        double[] tb = new double[tn * 3];
+        double[] th = new double[tn];
+        for (int i = 0; i < tn; i++) {
+            double f = tn == 1 ? 0 : i / (double) (tn - 1) * 2 - 1;
+            tb[i * 3] = x + ax * half * f * 0.92;
+            tb[i * 3 + 1] = y;
+            tb[i * 3 + 2] = z + az * half * f * 0.92;
+            th[i] = m.length() * (1.0 - 0.6 * Math.pow(Math.abs(f), 3)) * 0.95;
+        }
+        tongues(tb, th, tn, Math.max(0.3, half / tn * 1.4), 0, 1, 0, time, seed, 0.9f * a, view, pal);
+    }
+
+    /**
+     * Camera-facing flame tongues standing on base points: a card turned about its own vertical
+     * axis to face the viewer, so a wall or ring keeps its volume seen edge on (VFX polish: the
+     * flat curtain layers alone read as stripes from the side).
+     */
+    private static void tongues(double[] base, double[] heights, int n, double halfWidth, double upX, double upY,
+                                double upZ, double time, long seed, float a, View view, VfxTextures.Palette pal) {
+        float[] hot = pal.hot(), body = pal.body();
+        MeshSink bodySink = VfxDrawQueue.sink(VfxTextures.TONGUE, Style.BODY);
+        MeshSink hotSink = VfxDrawQueue.sink(VfxTextures.TONGUE, Style.GLOW);
+        for (int i = 0; i < n; i++) {
+            double h = heights[i] * (0.85 + 0.3 * Flicker.flicker(time * 3.1 + i * 1.7, seed + i));
+            double sway = 0.12 * h * Flicker.noise(time * 2.0 + i, seed + 31 * i);
+            double bx = base[i * 3], by = base[i * 3 + 1], bz = base[i * 3 + 2];
+            double tx = bx + upX * h + sway, ty = by + upY * h, tz = bz + upZ * h + sway * 0.5;
+            Billboards.axial(bodySink, view, bx, by, bz, tx, ty, tz, halfWidth, body[0], body[1], body[2], a, 1f, 0.9f);
+            Billboards.axial(hotSink, view, bx, by, bz, bx + (tx - bx) * 0.6, by + (ty - by) * 0.6, bz + (tz - bz) * 0.6,
+                    halfWidth * 0.5, hot[0], hot[1], hot[2], 0.6f * a, 1f, 0.6f);
+        }
+    }
+
+    // ---------------------------------------------------------------- RING
+
+    private static void ring(VfxSpec.Mesh m, double x, double y, double z, double time, float a, long seed,
+                             View view, VfxTextures.Palette pal, VfxQuality q, double grow) {
+        Basis b = Basis.around(m.axis().x, m.axis().y, m.axis().z);
+        double r = Math.max(0.2, m.radius() * grow);
+        int n = q.scaleMeshDetail(Math.max(16, (int) Math.ceil(r * 7)), 12);
+        float[] hot = pal.hot(), body = pal.body(), rim = pal.rim();
+        double spin = time * m.spin() * Math.PI * 2;
+        double[] pts = CurtainMesh.circle(x, y, z, b, r, n, spin);
+        double[] h = new double[n];
+        for (int i = 0; i < n; i++) h[i] = m.length() * (0.8 + 0.2 * Flicker.flicker(time * 2.2 + i * 0.9, 77));
+        float uPer = (float) (1.0 / Math.max(0.5, r));
+        CurtainMesh.build(VfxDrawQueue.sink(VfxTextures.CURTAIN_FLAME, Style.BODY), pts, h, n, true,
+                b.wx, b.wy, b.wz, 0f, uPer * 1.2f, (float) (time * 1.0), 1f, 0.1f, 0, body[0], body[1], body[2], a);
+        double[] inner = CurtainMesh.circle(x, y, z, b, r * 0.97, n, spin + 0.2);
+        for (int i = 0; i < n; i++) h[i] *= 0.55;
+        CurtainMesh.build(VfxDrawQueue.sink(VfxTextures.CURTAIN_FLAME, Style.GLOW), inner, h, n, true,
+                b.wx, b.wy, b.wz, 0.3f, uPer * 1.5f, (float) (time * 1.4), 1f, 0.2f, 0, hot[0], hot[1], hot[2], 0.5f * a);
+        // Tongue cards round the circle (every other base point): volume from any angle.
+        int tn = Math.max(6, n / 2);
+        double[] tb = CurtainMesh.circle(x, y, z, b, r, tn, spin + 0.13);
+        double[] th = new double[tn];
+        java.util.Arrays.fill(th, m.length() * 1.05);
+        tongues(tb, th, tn, Math.max(0.25, Math.PI * r / tn * 0.9), b.wx, b.wy, b.wz, time, seed, 0.85f * a, view, pal);
+        // The burning line on the ground under it.
+        AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.SHOCKWAVE, Style.GLOW), x, y + 0.02, z, b, r - 0.3, r + 0.25, n,
+                3f, (float) (time * 0.1), 0.2f, 1f, rim[0], rim[1], rim[2], 0.4f * a);
+    }
+
+    // ---------------------------------------------------------------- CRESCENT
+
+    private static void crescent(VfxSpec.Mesh m, double x, double y, double z, double time, float a,
+                                 VfxTextures.Palette pal, VfxQuality q) {
+        Basis b = Basis.around(m.axis().x, m.axis().y, m.axis().z);
+        double angle = 0;
+        if (m.side().lengthSqr() > 1e-6) {
+            Vec3 s = m.side();
+            angle = Math.atan2(s.x * b.vx + s.y * b.vy + s.z * b.vz, s.x * b.ux + s.y * b.uy + s.z * b.uz);
+        }
+        angle += time * m.spin() * Math.PI * 2;
+        double arc = Math.toRadians(Math.max(10f, Math.min(359f, m.arcDegrees())));
+        int segs = q.scaleMeshDetail(16, 8);
+        float[] hot = pal.hot(), body = pal.body(), rim = pal.rim();
+        // Motion ghosts trail a spinning disc.
+        int ghosts = Math.abs(m.spin()) > 0.05f ? 2 : 0;
+        double dir = Math.signum(m.spin());
+        for (int g = ghosts; g >= 1; g--) {
+            CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.CRESCENT, Style.SOFT), x, y, z,
+                    b.rotated(angle - dir * 0.35 * g), m.radius(), m.length(), arc, 0.4, segs,
+                    rim[0], rim[1], rim[2], 0.45f * a / g);
+        }
+        CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.CRESCENT, Style.BODY), x, y, z, b.rotated(angle),
+                m.radius(), m.length(), arc, 0.35, segs, body[0], body[1], body[2], a);
+        CrescentMesh.build(VfxDrawQueue.sink(VfxTextures.CRESCENT, Style.GLOW), x, y, z, b.rotated(angle),
+                m.radius() * 1.02, m.length() * 0.4, arc * 0.9, 0.35, segs, hot[0], hot[1], hot[2], 0.6f * a);
+    }
+
+    // ---------------------------------------------------------------- BOLT
+
+    private static void bolt(VfxSpec.Mesh m, double x, double y, double z, double time, float a, long seed,
+                             View view, VfxTextures.Palette pal, VfxQuality q) {
+        if (m.length() < 0.05 || m.axis().lengthSqr() < 1e-9) return;
+        Vec3 d = m.axis().normalize().scale(m.length());
+        // A new shape every 2 ticks: the bolt crackles.
+        long crackle = seed * 31 + (long) Math.floor(time * 10.0);
+        int passes = q.ordinal() >= VfxQuality.HIGH.ordinal() ? 5 : 4;
+        List<BoltPaths.Channel> channels = BoltPaths.generate(x, y, z, x + d.x, y + d.y, z + d.z, crackle, passes,
+                0.32, q.ordinal() >= VfxQuality.MEDIUM.ordinal() ? 0.14 : 0.06);
+        paintChannels(channels, m.radius(), a, view, pal);
+        Billboards.quad(VfxDrawQueue.sink(VfxTextures.GLOW, Style.GLOW), view, x, y, z, m.radius() * 4, 0,
+                0, 0, 1, 1, pal.body()[0], pal.body()[1], pal.body()[2], 0.7f * a);
+    }
+
+    /** Draws jagged channels as electric strands: a wide coloured glow and a thin white core. */
+    static void paintChannels(List<BoltPaths.Channel> channels, double width, float a, View view, VfxTextures.Palette pal) {
+        float[] body = pal.rim();
+        MeshSink glow = VfxDrawQueue.sink(VfxTextures.STRIP_BOLT, Style.GLOW);
+        for (BoltPaths.Channel c : channels) {
+            int n = c.n();
+            double[] hw = new double[n];
+            float[] al = new float[n];
+            for (int i = 0; i < n; i++) {
+                double f = i / (double) (n - 1);
+                double taper = c.depth() == 0 ? 1.0 : (1.0 - f);
+                hw[i] = width * c.width() * 2.6 * (0.4 + 0.6 * taper);
+                al[i] = (float) (0.3 + 0.7 * taper);
+            }
+            StripMesh.build(glow, view, c.points(), hw, al, n, 0f, 0.5f, body[0], body[1], body[2], a);
+            for (int i = 0; i < n; i++) hw[i] *= 0.28;
+            StripMesh.build(glow, view, c.points(), hw, al, n, 0f, 0.5f, 1f, 1f, 1f, a);
+        }
+    }
+
+    // ---------------------------------------------------------------- SHOCKWAVE / FLASH
+
+    private static void shockwave(VfxSpec.Mesh m, double x, double y, double z, float life, float a,
+                                  VfxTextures.Palette pal, VfxQuality q) {
+        Basis b = Basis.around(m.axis().x, m.axis().y, m.axis().z);
+        double e = 1 - Math.pow(1 - Math.max(0, Math.min(1, life)), 3); // ease out
+        double outer = Math.max(0.05, m.radius() * e);
+        double band = Math.max(0.1, (m.length() > 0 ? m.length() : m.radius() * 0.3) * (1 - 0.5 * life));
+        double inner = Math.max(0, outer - band);
+        float fadeOut = (float) Math.pow(1 - life, 1.4);
+        float[] hot = pal.hot(), body = pal.body();
+        int segs = q.scaleMeshDetail(32, 16);
+        AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.SHOCKWAVE, Style.BODY), x, y, z, b, inner, outer, segs,
+                4f, 0f, 0.2f, 1f, body[0], body[1], body[2], a * fadeOut);
+        AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.SHOCKWAVE, Style.GLOW), x, y, z, b, inner + band * 0.5, outer,
+                segs, 4f, 0.5f, 0.0f, 1f, hot[0], hot[1], hot[2], a * fadeOut);
+    }
+
+    private static void flash(VfxSpec.Mesh m, double x, double y, double z, float life, float a, long seed,
+                              View view, VfxTextures.Palette pal) {
+        float f = Math.max(0, Math.min(1, life));
+        double r = m.radius() * (0.55 + 0.75 * Math.sqrt(f));
+        float fade = (1 - f) * (1 - f);
+        float[] hot = pal.hot(), body = pal.body();
+        Billboards.quad(VfxDrawQueue.sink(VfxTextures.GLOW, Style.GLOW), view, x, y, z, r * 1.7, 0, 0, 0, 1, 1,
+                body[0], body[1], body[2], 0.7f * a * fade);
+        Billboards.quad(VfxDrawQueue.sink(VfxTextures.FLASH, Style.GLOW), view, x, y, z, r, (seed % 628) / 100.0,
+                0, 0, 1, 1, hot[0], hot[1], hot[2], a * fade);
+        Billboards.quad(VfxDrawQueue.sink(VfxTextures.GLOW, Style.GLOW), view, x, y, z, r * 0.5, 0, 0, 0, 1, 1,
+                1f, 1f, 1f, a * fade);
+    }
+
+    /** True for ramps whose ribbons should be drawn as electric bolts instead of flame. */
+    static boolean isElectric(VfxRamp ramp) {
+        return ramp == VfxRamp.LIGHTNING;
+    }
+}

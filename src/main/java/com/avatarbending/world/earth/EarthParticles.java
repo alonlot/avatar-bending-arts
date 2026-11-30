@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
  * ({@link #MAX_RING_POINTS}), so a busy fight stays light.
  */
 public final class EarthParticles {
-    public static final int MAX_PER_CALL = 24;
+    public static final int MAX_PER_CALL = 40;
     public static final int MAX_RING_POINTS = 16;
 
     private EarthParticles() {}

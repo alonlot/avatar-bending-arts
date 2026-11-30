@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "avatarbending:water/banyan_grove_tree",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 48,
+    "separation": 18,
+    "salt": 820250904,
+    "exclusion_zone": {
+      "other_set": "avatarbending:water/foggy_swamp_village",
+      "chunk_count": 6
+    }
+  }
+}

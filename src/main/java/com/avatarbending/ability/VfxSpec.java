@@ -1,6 +1,8 @@
 package com.avatarbending.ability;
 
+import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.EmitterShape;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -19,7 +21,8 @@ import java.util.Objects;
  * this replaced Plan 1B's one-record-per-effect {@code FlameTrail}, which needed four edits per
  * new effect).
  *
- * <p>A spec is a composite of three kinds of part, each in its own list:
+ * <p>A spec is a composite of six kinds of part, each in its own list (meshes, shakes and decals
+ * were added by the VFX engine upgrade, see {@link Mesh}, {@link Shake}, {@link Decal}):
  * <ul>
  *   <li>{@link Emitter} - a burst of particles distributed over an {@link EmitterShape};</li>
  *   <li>{@link Ribbon} - a tapered, camera-facing spline mesh through its own control points
@@ -43,11 +46,18 @@ import java.util.Objects;
  * server-side too, so an ability that overflows one fails loudly at cast time in dev/GameTests
  * instead of disconnecting every viewer.
  */
-public record VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSource> heatSources) {
+public record VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSource> heatSources,
+                      List<Mesh> meshes, List<Shake> shakes, List<Decal> decals) {
 
     public static final int MAX_EMITTERS = 32;
     public static final int MAX_RIBBONS = 16;
     public static final int MAX_HEAT_SOURCES = 16;
+    /** Volume primitives per spec (VFX engine upgrade, ruling V-1). */
+    public static final int MAX_MESHES = 16;
+    public static final int MAX_SHAKES = 4;
+    public static final int MAX_DECALS = 16;
+    /** Decals may outlive one-shot effects: up to 60 seconds. */
+    public static final int MAX_DECAL_TICKS = 1200;
     public static final int MAX_RIBBON_POINTS = 64;
     /** Per-emitter base count cap (before the viewer's quality factor, which is at most 1.75x). */
     public static final int MAX_BASE_COUNT = 512;
@@ -64,12 +74,39 @@ public record VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSou
         emitters = List.copyOf(emitters);
         ribbons = List.copyOf(ribbons);
         heatSources = List.copyOf(heatSources);
+        meshes = List.copyOf(meshes);
+        shakes = List.copyOf(shakes);
+        decals = List.copyOf(decals);
         requireAtMost(emitters.size(), MAX_EMITTERS, "emitters");
         requireAtMost(ribbons.size(), MAX_RIBBONS, "ribbons");
         requireAtMost(heatSources.size(), MAX_HEAT_SOURCES, "heat sources");
+        requireAtMost(meshes.size(), MAX_MESHES, "meshes");
+        requireAtMost(shakes.size(), MAX_SHAKES, "shakes");
+        requireAtMost(decals.size(), MAX_DECALS, "decals");
+    }
+
+    /** The original three-part spec (emitters, ribbons, heat) with no meshes, shakes or decals. */
+    public VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSource> heatSources) {
+        this(emitters, ribbons, heatSources, List.of(), List.of(), List.of());
     }
 
     public static Builder builder() { return new Builder(); }
+
+    /** This spec with every part of {@code other} appended (caps still apply). */
+    public VfxSpec and(VfxSpec other) {
+        return new VfxSpec(concat(emitters, other.emitters), concat(ribbons, other.ribbons),
+                concat(heatSources, other.heatSources), concat(meshes, other.meshes), concat(shakes, other.shakes),
+                concat(decals, other.decals));
+    }
+
+    private static <T> List<T> concat(List<T> a, List<T> b) {
+        if (b.isEmpty()) return a;
+        if (a.isEmpty()) return b;
+        List<T> out = new ArrayList<>(a.size() + b.size());
+        out.addAll(a);
+        out.addAll(b);
+        return out;
+    }
 
     /** True if any ribbon is an anchor trail - such a spec is only valid for an ANCHORED
      *  sustained effect (see {@link Ribbon#anchorTrailTicks}). */
@@ -265,10 +302,103 @@ public record VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSou
         }
     }
 
+    /**
+     * A volume primitive (VFX engine upgrade, ruling V-1): real geometry - an orb, a cone, a shell,
+     * a wall, a ring, a crescent, a bolt, a shockwave, a flash. See {@link MeshKind} for how each
+     * kind reads the fields. The client draws it with textured, scrolling, view-shaded layers and
+     * feeds it to the bloom chain; the look per element comes from {@code ramp}.
+     *
+     * <p><b>One-shot:</b> lives {@code lifetimeTicks} ticks (most kinds fade in fast and out over
+     * the last third). <b>Sustained:</b> lives while the effect runs; {@code origin} is an offset
+     * from the anchor; on stop it fades out over {@code min(lifetimeTicks, 10)} ticks. An effect
+     * anchored to a construct is drawn by that construct's entity renderer.
+     *
+     * @param side      CRESCENT: the in-plane direction its middle points at (zero = automatic);
+     *                  other kinds ignore it
+     * @param spin      turns per second about {@code axis} (CRESCENT, SHELL, RING); 0 = still
+     * @param intensity brightness and bloom weight, 0..4 (1 = normal)
+     */
+    public record Mesh(MeshKind kind, Vec3 origin, Vec3 axis, Vec3 side, float radius, float length,
+                       float arcDegrees, float spin, int lifetimeTicks, VfxRamp ramp, float intensity) {
+        public Mesh {
+            Objects.requireNonNull(kind, "kind");
+            Objects.requireNonNull(ramp, "ramp");
+            requireFinite(origin, "mesh origin");
+            requireFinite(axis, "mesh axis");
+            requireFinite(side, "mesh side");
+            requireRange(radius, 0f, 64f, "mesh radius");
+            requireRange(length, 0f, 128f, "mesh length");
+            requireRange(arcDegrees, 0f, 360f, "mesh arc");
+            requireRange(spin, -16f, 16f, "mesh spin");
+            requireRange(lifetimeTicks, 1, MAX_LIFETIME_TICKS, "mesh lifetimeTicks");
+            requireRange(intensity, 0f, 4f, "mesh intensity");
+        }
+
+        public static Builder of(MeshKind kind, Vec3 origin) { return new Builder(kind, origin); }
+
+        public static final class Builder {
+            private final MeshKind kind;
+            private final Vec3 origin;
+            private Vec3 axis = new Vec3(0, 1, 0);
+            private Vec3 side = Vec3.ZERO;
+            private float radius = 0.5f, length, arc = 180f, spin, intensity = 1f;
+            private int lifetime = 10;
+            private VfxRamp ramp = VfxRamp.FIRE;
+
+            private Builder(MeshKind kind, Vec3 origin) { this.kind = kind; this.origin = origin; }
+
+            public Builder axis(Vec3 v) { axis = v; return this; }
+            public Builder side(Vec3 v) { side = v; return this; }
+            public Builder radius(float v) { radius = v; return this; }
+            public Builder length(float v) { length = v; return this; }
+            public Builder arc(float degrees) { arc = degrees; return this; }
+            public Builder spin(float turnsPerSecond) { spin = turnsPerSecond; return this; }
+            public Builder lifetime(int ticks) { lifetime = ticks; return this; }
+            public Builder ramp(VfxRamp v) { ramp = v; return this; }
+            public Builder intensity(float v) { intensity = v; return this; }
+
+            public Mesh build() {
+                return new Mesh(kind, origin, axis, side, radius, length, arc, spin, lifetime, ramp, intensity);
+            }
+        }
+    }
+
+    /**
+     * A camera shake impulse felt by viewers within {@code radius} blocks of {@code position}
+     * (quadratic falloff). {@code strength} 0..1: 0.15 a heavy cast, 0.4 a big impact, 0.8 an
+     * explosion. One-shot only: a sustained effect ignores it. Each viewer's own setting can turn
+     * shake off, and spectators never shake.
+     */
+    public record Shake(Vec3 position, float strength, float radius) {
+        public Shake {
+            requireFinite(position, "shake position");
+            requireRange(strength, 0f, 1f, "shake strength");
+            requireRange(radius, 0f, 64f, "shake radius");
+        }
+    }
+
+    /**
+     * A mark left on the block face at {@code position} whose outward normal is {@code normal}
+     * (snapped to the nearest axis by the client), {@code halfSize} blocks each way, fading out
+     * over the end of its {@code lifetimeTicks}. One-shot only. The client caps how many exist.
+     */
+    public record Decal(Vec3 position, Vec3 normal, float halfSize, DecalKind kind, int lifetimeTicks) {
+        public Decal {
+            requireFinite(position, "decal position");
+            requireFinite(normal, "decal normal");
+            Objects.requireNonNull(kind, "kind");
+            requireRange(halfSize, 0.05f, 4f, "decal halfSize");
+            requireRange(lifetimeTicks, 1, MAX_DECAL_TICKS, "decal lifetimeTicks");
+        }
+    }
+
     public static final class Builder {
         private final List<Emitter> emitters = new ArrayList<>();
         private final List<Ribbon> ribbons = new ArrayList<>();
         private final List<HeatSource> heat = new ArrayList<>();
+        private final List<Mesh> meshes = new ArrayList<>();
+        private final List<Shake> shakes = new ArrayList<>();
+        private final List<Decal> decals = new ArrayList<>();
 
         private Builder() {}
 
@@ -276,8 +406,18 @@ public record VfxSpec(List<Emitter> emitters, List<Ribbon> ribbons, List<HeatSou
         public Builder emitter(Emitter.Builder e) { return emitter(e.build()); }
         public Builder ribbon(Ribbon r) { ribbons.add(r); return this; }
         public Builder heat(Vec3 position, float intensity) { heat.add(new HeatSource(position, intensity)); return this; }
+        public Builder mesh(Mesh m) { meshes.add(m); return this; }
+        public Builder mesh(Mesh.Builder m) { return mesh(m.build()); }
+        public Builder shake(Vec3 position, float strength, float radius) {
+            shakes.add(new Shake(position, strength, radius));
+            return this;
+        }
+        public Builder decal(Vec3 position, Vec3 normal, float halfSize, DecalKind kind, int lifetimeTicks) {
+            decals.add(new Decal(position, normal, halfSize, kind, lifetimeTicks));
+            return this;
+        }
 
-        public VfxSpec build() { return new VfxSpec(emitters, ribbons, heat); }
+        public VfxSpec build() { return new VfxSpec(emitters, ribbons, heat, meshes, shakes, decals); }
     }
 
     private static void requireAtMost(int size, int max, String what) {

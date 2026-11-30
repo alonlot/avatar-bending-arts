@@ -8,6 +8,10 @@ import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.ability.earth.EarthWallRockShield;
+import com.avatarbending.network.AnimationSync;
+import com.avatarbending.primitive.AnimationPhase;
+import com.avatarbending.world.earth.EarthScheduler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -98,9 +102,16 @@ public final class ShowcaseStage {
         // Creature takes (creatures lane): no dummies, the creature is the subject.
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
+        if (take.element() == Element.EARTH) earthGround(level, y0);
+        if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
-        Placement placement = caster(player, take, y0);
-        if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
+        if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
+        Placement placement = earthStage(player, take, y0, caster(player, take, y0));
+        if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
+        if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
+        else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
+        WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
+        if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
         return placement;
     }
 
@@ -119,7 +130,8 @@ public final class ShowcaseStage {
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
         // A killed dummy drops nothing: loot on the floor is clutter, and it would read as activity.
         rules.getRule(GameRules.RULE_DOMOBLOOT).set(false, level.getServer());
-        level.setDayTime(6000L);
+        // VFX work: AVATARBENDING_SHOWCASE_NIGHT=1 stages at midnight (to judge glow and dynamic light).
+        level.setDayTime("1".equals(System.getenv("AVATARBENDING_SHOWCASE_NIGHT")) ? 18000L : 6000L);
         level.setWeatherParameters(1_000_000, 0, false, false);
     }
 
@@ -176,6 +188,21 @@ public final class ShowcaseStage {
         }
     }
 
+    /**
+     * Water lane: every water ability manipulates a source, so water takes get a 3x4 pool of water
+     * source blocks sunk into the floor just ahead of the caster on its left (+X, the camera's
+     * background side, clear of the line of fire at x = 0), within draw range and in plain sight.
+     */
+    private static void waterPool(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X + 1; x <= CASTER_X + 3; x++) {
+            for (int z = CASTER_Z - 1; z <= CASTER_Z + 2; z++) {
+                set(level, p.set(x, y0, z), Blocks.WATER.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+            }
+        }
+    }
+
     private static void pillar(ServerLevel level, BlockPos.MutableBlockPos p, int x, int z, int y0,
                                int height, Block block) {
         for (int y = 1; y <= height; y++) set(level, p.set(x, y0 + y, z), block.defaultBlockState());
@@ -210,6 +237,22 @@ public final class ShowcaseStage {
         }
     }
 
+    /**
+     * Slab Shackles (#6): the line-of-fire mark under the first dummy is concrete, which is not earth,
+     * so it becomes smooth stone (earth sinking digs straight down under the target); for the R take
+     * every dummy is already slowed (canon: the arm slabs only land on a rooted, downed or slowed
+     * target; the roster cannot chain two casts in one take).
+     */
+    private static void slabShacklesStage(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        set(level, new BlockPos(CASTER_X + DUMMIES[0][0], y0, CASTER_Z + DUMMIES[0][1]),
+                Blocks.SMOOTH_STONE.defaultBlockState());
+        if (take.variant() != com.avatarbending.ability.AbilityVariant.MODIFIER) return;
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
+            mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
+        }
+    }
+
     private static Placement caster(ServerPlayer player, ShowcaseRoster.Take take, int y0) {
         player.setGameMode(GameType.CREATIVE);
         player.getAbilities().flying = false;
@@ -231,6 +274,8 @@ public final class ShowcaseStage {
             BenderState state = data.state();
             state.forceElement(element);
             state.setTier(MasteryTier.MASTER);
+            // VFX engine work: AVATARBENDING_SHOWCASE_BLUE=1 records a fire Master's opt-in blue fire.
+            state.setBlueFireEnabled("1".equals(System.getenv("AVATARBENDING_SHOWCASE_BLUE")));
             state.restoreLearned(Set.of(root.id()));
             state.equip(root.id());
             state.clearChargeStart();
@@ -240,5 +285,98 @@ public final class ShowcaseStage {
         BenderCapability.sync(player);
         AvatarBending.LOGGER.info("Showcase staged {} ({}) at {},{},{}", take.label(), take.abilityId(), x, y, z);
         return new Placement(x, y, z, 0f, CASTER_PITCH);
+    }
+
+    /**
+     * Rock shield staging (lane-earth-a): the client records after a 20-tick settle and presses the
+     * key 10 ticks later, so the shield is lifted (by the ability's own code, no cast) ~23 ticks
+     * after staging: the take shows the slab tearing out of the ground and being caught, then the
+     * take's own press hurls it at the dummies.
+     */
+    private static void rockShieldRaised(ServerPlayer player, ServerLevel level) {
+        EarthScheduler.schedule(level, ROCK_SHIELD_LIFT_DELAY, () -> {
+            if (player.isRemoved() || player.serverLevel() != level) return;
+            String id = "avatarbending:earth_wall_rock_shield";
+            if (EarthWallRockShield.lift(player, level, id, 5.0) != null) {
+                AnimationSync.broadcastPhase(player, id, AnimationPhase.RELEASE); // the scoop-and-catch clip
+            }
+        });
+    }
+
+    private static final int ROCK_SHIELD_LIFT_DELAY = 23;
+
+    /**
+     * Earth staging (lane-earth-a): earthbending takes real blocks from the ground, so the field
+     * between the caster and the dummies is a patchwork of dirt, coarse dirt, gravel, stone and
+     * packed mud two blocks deep (all in {@code avatarbending:bendable}), and the concrete distance
+     * scale moves one column to the caster's right, flush with the floor, so the ground right in
+     * front of the feet is bendable when the caster looks level.
+     */
+    private static void earthGround(ServerLevel level, int y0) {
+        Block[] patch = {Blocks.DIRT, Blocks.COARSE_DIRT, Blocks.STONE, Blocks.GRAVEL, Blocks.DIRT,
+                Blocks.PACKED_MUD, Blocks.STONE, Blocks.COARSE_DIRT};
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 6; x <= CASTER_X + 6; x++) {
+            for (int z = CASTER_Z - 3; z <= CASTER_Z + 13; z++) {
+                int h = Math.floorMod(x * 7 + z * 13 + (x / 2) * 5 + (z / 3) * 3, patch.length);
+                set(level, p.set(x, y0, z), patch[h].defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), (h % 3 == 0 ? Blocks.DIRT : Blocks.STONE).defaultBlockState());
+            }
+        }
+        for (int d = 1; d <= 12; d++) {
+            Block mark = d % 5 == 0 ? Blocks.RED_CONCRETE : Blocks.YELLOW_CONCRETE;
+            set(level, p.set(CASTER_X - 2, y0, CASTER_Z + d), mark.defaultBlockState());
+        }
+    }
+
+    // --- earth staging (Plan 3B Task 13, appended) ---------------------------------------------
+
+    /** Caster pitch for {@link ShowcaseRoster#PROFILE_WALL_AND_CEILING}: looking up the wall (climbs). */
+    static final float LOOK_UP_PITCH = -35f;
+
+    /**
+     * Earth extras on top of the plain stage: every take starts with no earth status (a status from
+     * the previous take, e.g. rock shoes, must not carry over), and the Rock Gloves profiles build
+     * their stone (bendable stone bricks; a wall on the caster's left/ahead only, off the camera's
+     * sightline). Returns the caster's placement (re-aimed for the look-up profile).
+     */
+    private static Placement earthStage(ServerPlayer player, ShowcaseRoster.Take take, int y0, Placement placed) {
+        com.avatarbending.world.earth.EarthStatuses.clearAll(player);
+        ServerLevel level = player.serverLevel();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        if (ShowcaseRoster.PROFILE_SLIDE_TO_WALL.equals(take.profile())) {
+            for (int x = 0; x <= 3; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 5, y0, 6, Blocks.STONE_BRICKS);
+            return placed;
+        }
+        if (ShowcaseRoster.PROFILE_WALL_AND_CEILING.equals(take.profile())) {
+            for (int x = 0; x <= 2; x++) {
+                pillar(level, p, CASTER_X + x, CASTER_Z + 1, y0, 4, Blocks.STONE_BRICKS);
+                for (int z = CASTER_Z - 3; z <= CASTER_Z + 1; z++) {
+                    set(level, p.set(CASTER_X + x, y0 + 5, z), Blocks.STONE_BRICKS.defaultBlockState());
+                }
+            }
+            player.teleportTo(level, placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
+            return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
+        }
+        return placed;
+    }
+
+    /**
+     * Rock Column staging (lane-earth-a): a raise conserves material and keeps the column joined to
+     * the ground, so a 3-block column needs 4 bendable blocks below the surface. The superflat
+     * world has only two dirt layers and bedrock under the 2-deep earth field; this refills the
+     * field's columns down to the world floor (stone, the bedrock layer included) every take, which
+     * also restores the hidden voids a previous raise left underground.
+     */
+    private static void earthDeep(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int bottom = level.getMinBuildHeight();
+        for (int x = CASTER_X - 6; x <= CASTER_X + 6; x++) {
+            for (int z = CASTER_Z - 3; z <= CASTER_Z + 13; z++) {
+                for (int y = Math.max(bottom, y0 - 5); y <= y0 - 2; y++) {
+                    set(level, p.set(x, y, z), ((x + z + y) % 3 == 0 ? Blocks.DIRT : Blocks.STONE).defaultBlockState());
+                }
+            }
+        }
     }
 }

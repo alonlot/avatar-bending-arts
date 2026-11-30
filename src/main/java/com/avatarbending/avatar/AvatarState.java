@@ -51,11 +51,13 @@ public final class AvatarState {
                     60, 0.6, 1.0, 0.6, 0.25);
         }
         broadcast(player, s);
+        AvatarStateVfx.awaken(player);
         if (player.connection != null) BenderCapability.sync(player);
         return t;
     }
 
     private static void exit(ServerPlayer player, BenderState s) {
+        AvatarStateVfx.stop(player);
         s.avatar().setStateTicks(0);
         s.avatar().setStateReadyAt(player.level().getGameTime() + AvatarRules.DAY);
         s.chi().setAbsolute(0);
@@ -139,6 +141,7 @@ public final class AvatarState {
         BenderData.of(player).ifPresent(d -> {
             BenderState s = d.state();
             if (!s.avatar().inAvatarState()) return;
+            AvatarStateVfx.stop(player);
             s.avatar().setStateTicks(0);
             if (deathEndsCycle) {
                 s.avatar().setAvatar(false);
