@@ -27,6 +27,9 @@ Three recording rounds. Round 1 showed the Ice Breath cone, the steam screen and
 invisible (droplet sprite 0.22 x scale, VAPOR alpha <= 0.45) and the cloak arms as short hooks; fixed
 by enlarging every S2 particle, filling the breath cone at several speeds, ribbon streams for the
 breath and swirling ribbons in the clouds, three ice talons on each hand, longer cloak arms.
+Round 4 (after dev aaea13af, the recorder camera fix; the JPEGs are from this round): particles now
+face the camera and read as soft puffs. The breath tap shows white streams then an icy fog patch, the
+claws show a frost burst at the hands, the cloak arms carry visible blue water. Nothing got worse.
 Final judgement:
 - Ice Claws: L shows three white ice talons forming on each hand and a bold claw slash (the arena
   dummies stand ~8 blocks off, so the rake whiffs in the recording; the hit is GameTest-proven).
