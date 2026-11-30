@@ -6,15 +6,17 @@ Scope: Plan 3B Task 6 Rock Column, Task 7 Earth Wall, Task 9 Earthquake Stomp, T
 every variant and transformation of the earth spec. Implementer brief: `brief.md` (this folder).
 
 ## Resume point
-- DONE: Earth Wall (on dev), Rock Column (fast-forward 5b140b88; implementer verified this exact tree: unit 1959/0,
-  GameTests 956/957, the one failure `calmwearsoff` is the creatures lane's, failing on dev).
-- Controller review of Rock Column (rock_column_tap_high / _caster): the column heaves up under dummy 1 and
-  launches it high, grit at the base, the column stays - reads as the show. Pose: deep lunge, sink and knee bend
-  read clearly; the rising uppercut fist is only partly visible. Open: ground-shift dust shove faint; chute-pad
-  GameTest deferred (EA-1).
-- Running: Earth Wave (`/home/user/wt-earth-a-ew`, branch `earth-a-ew2`, started before the sonnet rule).
-- Next: Earthquake Stomp in `/home/user/wt-earth-a-rc` with a sonnet implementer (owner rule: all coding by
-  sonnet sub-agents; this session plans, reviews, integrates); then Earth Wall polish (wider stance, camera shake).
+- DONE: Earth Wall (on dev), Rock Column, Earth Wave (merged + origin/dev; on this tree unit 2005/0, GameTests all
+  passed except `calmwearsoff`, the creatures lane's, failing on dev).
+- Controller review of Earth Wave (earth_wave_full / _caster): a long churning grit cloud builds round the feet during
+  the hold after a knee lift and stamp; on release a crest of the floor's own blocks rises and carries the caster in
+  a readable surfer's lunge, bumps a dummy and breaks on the back wall with debris and a crack decal. Weak: the crest
+  is low (one block), the ground behind is untouched (plan ruling EV-2). Open (implementer): surge berm raised only
+  2 of 3 columns in the arena; nothing physical grinds up during the hold; tap ride loses its anticipation;
+  chute-pad GameTest deferred (EA-1).
+- Running: Earthquake Stomp in `/home/user/wt-earth-a-rc` (branch `earth-a-es`, sonnet implementer).
+- Next: merge Stomp; then one sonnet polish round: Earth Wall stance + camera shake; surge berm third column; Rock
+  Column ground-shift dust; taps' lost anticipation.
 
 ## Shared work done by the controller
 - 6e7e5b7 `ShowcaseStage.earthGround`: earth takes stage a bendable patchwork field (dirt, coarse dirt, stone,
