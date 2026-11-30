@@ -13,7 +13,8 @@ JUnit + GameTests. Next:
 2. Recorder evidence: done with `origin/recorder` merged. Scenes `scene:npc_fight` and
    `scene:avatar_state` (`showcase/NpcScenes.java`, small hooks in ShowcaseRoster/Stage/Director):
    `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:avatar_state`.
-3. Milestone E: water/earth/air NPC tactics rows, as each element lane merges abilities to dev.
+3. Milestone E: earth started (Earth Fists + Earth Smash rows, GameTest, recorder scene
+   `scene:npc_fight_earth`). Water and air: add rows as their abilities reach dev.
    Clips (`npc_<nation>_guard|hit|bark`), skins and roster entities already exist for all four.
 4. Settlement rows for water (2C), earth (3C), air (4C) structure ids in `SettlementPopulator.ROSTERS`.
 
@@ -48,8 +49,8 @@ JUnit + GameTests. Next:
   ElementScrollGameTests (2). Not verified: anything visual in game (F-2), barks (F-1).
 
 Latest (after merging dev b596b85; footwork, radiant Avatar State, teaching scene, fire barks in FireSounds,
-no generic bloodbending scroll): unit 1586 / 0 failures,
-GameTests 641 / 641.
+no generic bloodbending scroll, earth NPCs): unit 1586 / 0 failures,
+GameTests 672 / 672 (dev c6921f5 merged).
 
 ## Rulings
 
@@ -120,6 +121,11 @@ Recorder scenes: `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:a
   eyes; bloom sprites hidden inside the body by depth testing; sprites off to the side and stretched
   (camera-orientation billboard). Weakness: the player's head turns away from the camera during the
   take, so the face is seen at an angle; a true bloom pass from the vfx-engine lane would be better.
+- Earth NPC fight (`npc_fight_earth.jpg`; Earth Kingdom named master vs dummies, abilities from
+  lane-earth 3B on dev): it tears rock out of the arena floor and punches it at the dummies through
+  the real cast path and earth gate (hits at t10, t65, t124), rooted with short Hung Gar steps.
+  Weaknesses: thrown rocks are small at this camera distance; they stay on the arena as blocks
+  (earth lane behaviour).
 - Teaching (`npc_teach.jpg`): a Fire Nation master demonstrates Fire Fists into the sky through the
   real cast path and the novice learns it for 4 emeralds ("Learned Fire Fists"). Weakness: the
   lesson moment is short and there is no dedicated teaching gesture clip yet.

@@ -36,7 +36,7 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class NpcScenes {
     public static final String PREFIX = "scene:";
-    public static final Set<String> NAMES = Set.of("npc_fight", "avatar_state", "npc_teach");
+    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "avatar_state", "npc_teach");
     /** Ticks a scene records after the take's release (the recorder's default follow is for one cast). */
     public static final int SCENE_TICKS = 180;
 
@@ -52,8 +52,9 @@ public final class NpcScenes {
         String scene = take.profile().substring(PREFIX.length());
         var level = player.serverLevel();
         switch (scene) {
-            case "npc_fight" -> {
-                NpcBenderEntity npc = NpcEntities.FIRE_NATION_BENDER.get().create(level);
+            case "npc_fight", "npc_fight_earth" -> {
+                NpcBenderEntity npc = (scene.equals("npc_fight") ? NpcEntities.FIRE_NATION_BENDER
+                        : NpcEntities.EARTH_KINGDOM_BENDER).get().create(level);
                 if (npc == null) return;
                 npc.moveTo(at.x(), at.y(), at.z(), at.yaw(), 0f);
                 npc.setYHeadRot(at.yaw());
