@@ -39,7 +39,8 @@ import java.util.List;
  * <p>The client opens (or creates) the superflat creative world {@code gearphoto} and runs the scene
  * file line by line: {@code /command} runs on the integrated server as the player with op level 4;
  * {@code wait N} waits N client ticks; {@code shot NAME} saves {@code screenshots/NAME.png} under the
- * game directory; {@code hud on|off}; {@code view first|third|front}; {@code quit}. Lines starting
+ * game directory; {@code hud on|off}; {@code view first|third|front}; {@code use on|off} (hold the use key, e.g. to
+ * raise a shield); {@code quit}. Lines starting
  * with {@code #} are comments.
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
@@ -125,6 +126,11 @@ public final class GearPhoto {
                 case "front" -> CameraType.THIRD_PERSON_FRONT;
                 default -> CameraType.FIRST_PERSON;
             });
+        } else if (s.startsWith("use ")) {
+            // hold (or release) the use key, e.g. to raise a shield for a blocking-pose photo
+            boolean down = s.endsWith("on");
+            mc.options.keyUse.setDown(down);
+            if (down) net.minecraft.client.KeyMapping.click(mc.options.keyUse.getKey());
         } else if (s.equals("quit")) {
             quit(mc, null);
         } else {

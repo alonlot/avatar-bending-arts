@@ -21,6 +21,11 @@ public final class WaterClientSetup {
             // avatarbending:fill = charges / max; the model swaps to the plump full skin above 0.
             ItemProperties.register(WaterItems.WATER_SKIN.get(), new ResourceLocation(AvatarBending.MODID, "fill"),
                     (stack, level, entity, seed) -> WaterSkinItem.charges(stack) / (float) WaterSkinItem.MAX_CHARGES);
+            // Plan B Task 4: vanilla registers minecraft:blocking only for Items.SHIELD; the wolf
+            // shield's model swaps to wolf_shield_blocking while it is raised.
+            ItemProperties.register(WaterItems.WOLF_SHIELD.get(), new ResourceLocation("blocking"),
+                    (stack, level, entity, seed) ->
+                            entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0f : 0.0f);
         });
     }
 }

@@ -2,7 +2,10 @@ package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.water.WaterPlanHooks;
+import com.avatarbending.item.water.BoneSpearItem;
 import com.avatarbending.item.water.WaterSkinItem;
+import com.avatarbending.item.water.WaterToolTiers;
+import com.avatarbending.item.water.WolfShieldItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -21,6 +24,12 @@ public final class WaterItems {
         // Plan D's seam (ruling R-T1-2): install the real skin accessors once, when the registry loads.
         WaterPlanHooks.setSkin(WaterSkinItem.HOOK);
     }
+
+    // ---- Plan B Task 4: bone-headed spear and the notched wolf shield (water spec 4, 5) ----
+    public static final RegistryObject<Item> BONE_SPEAR = ITEMS.register("bone_spear",
+            () -> new BoneSpearItem(WaterToolTiers.BONE, new Item.Properties()));
+    public static final RegistryObject<Item> WOLF_SHIELD = ITEMS.register("wolf_shield",
+            () -> new WolfShieldItem(new Item.Properties().durability(420)));
 
     private WaterItems() {}
 }
