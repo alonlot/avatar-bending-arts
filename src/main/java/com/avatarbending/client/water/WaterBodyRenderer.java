@@ -35,6 +35,7 @@ final class WaterBodyRenderer {
     private static final ResourceLocation ICE = new ResourceLocation("minecraft", "block/ice");
     private static final ResourceLocation SNOW = new ResourceLocation("minecraft", "block/snow");
     private static final ResourceLocation WHITE = new ResourceLocation("minecraft", "block/white_concrete");
+    private static final ResourceLocation GLOW_TEX = new ResourceLocation("avatarbending", "textures/vfx/glow.png");
     /** Texture tiles per block on the liquid surface (2 = the water texture at twice block density). */
     private static final float WATER_TEX_DENSITY = 1.6f;
     private static final float ICE_TEX_DENSITY = 1.2f;
@@ -42,8 +43,10 @@ final class WaterBodyRenderer {
     private static final Vec3 LIGHT = new Vec3(0.35, 1.0, 0.3).normalize();
 
     /** Vanilla's biome-independent water blue (0x3F76E4), a touch brighter so the body reads at a glance. */
-    static final float[] WATER_RGB = {0.17f, 0.47f, 1.0f};
-    static final float[] ICE_RGB = {0.66f, 0.86f, 1.0f};
+    static final float[] WATER_RGB = {0.15f, 0.46f, 1.0f};
+    /** The pale sky blue a grazing surface mirrors. */
+    static final float[] SKY_RGB = {0.74f, 0.9f, 1.0f};
+    static final float[] ICE_RGB = {0.78f, 0.93f, 1.0f};
 
     /**
      * The shape of a liquid body in its heading frame (along, side, up), unit sphere scaled by
@@ -93,28 +96,74 @@ final class WaterBodyRenderer {
         VertexConsumer body = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
         int[] tri = mesh.tri();
         float[] uv = new float[6];
+        float[] col = new float[4];
         for (int t = 0; t < tri.length; t += 3) {
             planarUv(pos, tri[t], tri[t + 1], tri[t + 2], WATER_TEX_DENSITY, flowU, flowV, uv);
-            for (int k = 0; k < 3; k++) {
-                int i = tri[t + (k == 3 ? 2 : k)];
-                float fres = fresnel(pos, normals, i, cam);
-                float shade = 0.9f + 0.35f * fres;
-                float alpha = Math.min(1f, 0.8f + 0.2f * fres);
-                vertex(body, m, nm, pos, normals, i, WATER_RGB[0] * shade, WATER_RGB[1] * shade,
-                        Math.min(1f, WATER_RGB[2] * shade), alpha,
-                        water.getU(uv[k * 2] * 16), water.getV(uv[k * 2 + 1] * 16), light);
+            for (int k = 0; k < 4; k++) {
+                int kk = Math.min(k, 2); // QUADS mode: the triangle's last vertex repeated
+                int i = tri[t + kk];
+                liquidColor(pos, normals, i, cam, col);
+                vertex(body, m, nm, pos, normals, i, col[0], col[1], col[2], col[3],
+                        water.getU(uv[kk * 2] * 16), water.getV(uv[kk * 2 + 1] * 16), light);
             }
-            // QUADS mode: the triangle's last vertex repeated
-            int i = tri[t + 2];
-            float fres = fresnel(pos, normals, i, cam);
-            float shade = 0.9f + 0.35f * fres;
-            vertex(body, m, nm, pos, normals, i, WATER_RGB[0] * shade, WATER_RGB[1] * shade,
-                    Math.min(1f, WATER_RGB[2] * shade), Math.min(1f, 0.8f + 0.2f * fres),
-                    water.getU(uv[4] * 16), water.getV(uv[5] * 16), light);
         }
 
-        // The glossy shell: additive fresnel rim + specular glint, a hair outside the body.
-        rimShell(buffers, m, nm, pos, normals, tri, centre, 1.025f, cam, 0.45f, 0.75f, 10f, false);
+        // The glossy shell: additive fresnel rim + a tight specular glint, a hair outside the body.
+        rimShell(buffers, m, nm, pos, normals, tri, centre, 1.025f, cam, 0.5f, 1.5f, 38f, false);
+        // And the window-light highlight painted where the sky would mirror: reads at any distance.
+        highlight(buffers, m, nm, centre, radius * Math.max(shape.up(), shape.side()), cam, 1f);
+    }
+
+    /**
+     * One liquid vertex: the water blue lit by a sun-high light (darker underneath, brighter on top),
+     * pulled toward sky-pale at grazing angles (fresnel) and a touch more opaque there.
+     */
+    private static void liquidColor(float[] pos, float[] normals, int i, Vec3 cam, float[] out) {
+        float nx = normals[i * 3], ny = normals[i * 3 + 1], nz = normals[i * 3 + 2];
+        float ndl = (float) Math.max(0, nx * LIGHT.x + ny * LIGHT.y + nz * LIGHT.z);
+        float fres = fresnel(pos, normals, i, cam);
+        float shade = 0.7f + 0.5f * ndl + 0.2f * fres;
+        float skyMix = 0.55f * fres + 0.12f * ndl;
+        out[0] = Math.min(1f, (WATER_RGB[0] * shade) * (1 - skyMix) + SKY_RGB[0] * skyMix);
+        out[1] = Math.min(1f, (WATER_RGB[1] * shade) * (1 - skyMix) + SKY_RGB[1] * skyMix);
+        out[2] = Math.min(1f, (WATER_RGB[2] * shade) * (1 - skyMix) + SKY_RGB[2] * skyMix);
+        out[3] = Math.min(1f, 0.84f + 0.16f * fres);
+    }
+
+    /**
+     * A soft white hot-spot and a small hard one on the surface facing the light and the camera, as
+     * camera-facing additive quads: the specular the vertex shell is too coarse to carry at
+     * fighting distance.
+     */
+    private static void highlight(MultiBufferSource buffers, Matrix4f m, Matrix3f nm, Vec3 centre, double radius,
+                                  Vec3 cam, float strength) {
+        Vec3 toCam = cam.subtract(centre);
+        double d = toCam.length();
+        if (d < 1e-3) return;
+        toCam = toCam.scale(1 / d);
+        Vec3 n = toCam.scale(0.9).add(LIGHT.scale(0.75)).normalize();
+        Vec3 right = toCam.cross(new Vec3(0, 1, 0));
+        right = right.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : right.normalize();
+        Vec3 up = right.cross(toCam).normalize();
+        Vec3 at = centre.add(n.scale(radius * 0.93)).add(toCam.scale(0.01));
+        VertexConsumer glow = buffers.getBuffer(RenderType.eyes(GLOW_TEX));
+        quad(glow, m, nm, at, right, up, (float) radius * 0.55f, 0.5f * strength, toCam);
+        quad(glow, m, nm, at.add(right.scale(radius * 0.04)).add(up.scale(radius * 0.03)).add(toCam.scale(0.005)),
+                right, up, (float) radius * 0.2f, 1f * strength, toCam);
+        // A smaller echo on the opposite rim (the ground's bounce light).
+        Vec3 echo = centre.add(n.scale(-radius * 0.8)).add(toCam.scale(0.01));
+        quad(glow, m, nm, echo, right, up, (float) radius * 0.22f, 0.22f * strength, toCam);
+    }
+
+    private static void quad(VertexConsumer vc, Matrix4f m, Matrix3f nm, Vec3 at, Vec3 right, Vec3 up, float half,
+                             float a, Vec3 normal) {
+        float[][] c = {{-1, -1, 0, 1}, {1, -1, 1, 1}, {1, 1, 1, 0}, {-1, 1, 0, 0}};
+        for (float[] k : c) {
+            Vec3 p = at.add(right.scale(k[0] * half)).add(up.scale(k[1] * half));
+            vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(a, a, a, 1f).uv(k[2], k[3])
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0)
+                    .normal(nm, (float) normal.x, (float) normal.y, (float) normal.z).endVertex();
+        }
     }
 
     // ------------------------------------------------------------------ ice and snow
@@ -138,19 +187,69 @@ final class WaterBodyRenderer {
             faceNormal(pos, tri[t], tri[t + 1], tri[t + 2], fn);
             planarUv(pos, tri[t], tri[t + 1], tri[t + 2], ICE_TEX_DENSITY, 0f, 0f, uv);
             float fres = faceFresnel(pos, tri[t], fn, cam);
-            float shade = 0.9f + 0.25f * fres;
-            float alpha = Math.min(1f, 0.78f + 0.2f * fres);
+            float ndl = Math.max(0f, (float) (fn[0] * LIGHT.x + fn[1] * LIGHT.y + fn[2] * LIGHT.z));
+            // Every facet its own value (a hash of its index): the crystal reads cut, not smooth.
+            float facet = 0.84f + 0.32f * (((t * 2654435761L) >>> 7 & 255) / 255f);
+            float shade = (0.66f + 0.6f * ndl + 0.2f * fres) * facet;
+            float alpha = Math.min(1f, 0.88f + 0.12f * fres);
             for (int k = 0; k < 4; k++) {
                 int kk = Math.min(k, 2);
                 int i = tri[t + kk];
                 body.vertex(m, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
-                        .color(ICE_RGB[0] * shade, ICE_RGB[1] * shade, Math.min(1f, ICE_RGB[2] * shade), alpha)
+                        .color(Math.min(1f, ICE_RGB[0] * shade), Math.min(1f, ICE_RGB[1] * shade),
+                                Math.min(1f, ICE_RGB[2] * shade * 1.08f), alpha)
                         .uv(ice.getU(uv[kk * 2] * 16), ice.getV(uv[kk * 2 + 1] * 16))
                         .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
                         .normal(nm, fn[0], fn[1], fn[2]).endVertex();
             }
         }
-        rimShell(buffers, m, nm, pos, null, tri, centre, 1.0f, cam, 0.5f, 1.1f, 14f, true);
+        rimShell(buffers, m, nm, pos, null, tri, centre, 1.0f, cam, 0.7f, 2.2f, 22f, true);
+        glints(buffers, m, nm, pos, centre, scale, cam);
+    }
+
+    /**
+     * Star glints on the crystal's sharpest corners toward the light (the three best-placed vertices),
+     * twinkling out of step: the cold sparkle that makes ice read as ice at a distance (drawn as
+     * additive light; water itself gets no such glints).
+     */
+    private static void glints(MultiBufferSource buffers, Matrix4f m, Matrix3f nm, float[] pos, Vec3 centre,
+                               float scale, Vec3 cam) {
+        Vec3 toCam = cam.subtract(centre);
+        if (toCam.lengthSqr() < 1e-6) return;
+        toCam = toCam.normalize();
+        Vec3 right = toCam.cross(new Vec3(0, 1, 0));
+        right = right.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : right.normalize();
+        Vec3 up = right.cross(toCam).normalize();
+        Vec3 want = LIGHT.add(toCam).normalize();
+        int[] best = {-1, -1, -1};
+        double[] score = {-1e9, -1e9, -1e9};
+        for (int i = 0; i < pos.length / 3; i++) {
+            double sc = (pos[i * 3] - centre.x) * want.x + (pos[i * 3 + 1] - centre.y) * want.y
+                    + (pos[i * 3 + 2] - centre.z) * want.z;
+            for (int k = 0; k < 3; k++) {
+                if (sc > score[k]) {
+                    for (int j = 2; j > k; j--) {
+                        score[j] = score[j - 1];
+                        best[j] = best[j - 1];
+                    }
+                    score[k] = sc;
+                    best[k] = i;
+                    break;
+                }
+            }
+        }
+        var mc = Minecraft.getInstance();
+        double clock = mc.level == null ? 0 : mc.level.getGameTime() + mc.getFrameTime();
+        VertexConsumer glow = buffers.getBuffer(RenderType.eyes(GLOW_TEX));
+        for (int k = 0; k < 3; k++) {
+            if (best[k] < 0) continue;
+            int i = best[k];
+            float tw = (float) (0.55 + 0.45 * Math.sin(clock * 0.45 + k * 2.1 + i));
+            Vec3 at = new Vec3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).add(toCam.scale(0.02));
+            float half = Math.max(0.08f, scale * 0.34f) * (0.7f + 0.5f * tw);
+            quad(glow, m, nm, at, right, up, half, 0.9f * tw, toCam);
+            quad(glow, m, nm, at, right.add(up).normalize(), up.subtract(right).normalize(), half * 1.7f, 0.35f * tw, toCam);
+        }
     }
 
     /** A packed snow clump: a lumpy sphere of the snow texture. */

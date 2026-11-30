@@ -67,7 +67,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             } else if (phase == WaterPhase.ICE && entity.rendersAsBlock()) {
                 float r = (float) HeldMassOrbit.bodyRadius(entity.size());
                 WaterBodyRenderer.ice(pose, buffers, light, new Vec3(0, entity.size() * 0.5, 0),
-                        WaterMeshes.chunk(entity.getId(), 3), r * 1.1f, new Vec3(1, 0, 0), 0f, cam);
+                        WaterMeshes.chunk(entity.getId(), 6), r * 1.1f, new Vec3(1, 0, 0), 0f, cam);
             }
         }
         super.render(entity, yaw, partialTicks, pose, buffers, light);
@@ -89,7 +89,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             heading = next.subtract(at);
         }
         if (phase == WaterPhase.ICE) {
-            WaterBodyRenderer.ice(pose, buffers, light, centre, WaterMeshes.chunk(mass.getId(), 3), r * 1.15f,
+            WaterBodyRenderer.ice(pose, buffers, light, centre, WaterMeshes.chunk(mass.getId(), 6), r * 1.2f,
                     new Vec3(Math.cos(time * 0.02), 0, Math.sin(time * 0.02)), time * 0.015f, cam);
         } else {
             WaterBodyRenderer.liquid(pose, buffers, light, centre, r, heading, HELD, time, cam, mass.getId());
@@ -110,7 +110,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             return;
         }
         if (phase == WaterPhase.ICE) {
-            float s = 0.42f * size;
+            float s = 0.6f * size;
             WaterMeshes.Mesh mesh = switch (kind) {
                 case ICE_DART -> WaterMeshes.crystal(seed, 4, 1.6f, 0.9f, 0.16f, 0.16f);
                 case ICE_SPEAR -> WaterMeshes.crystal(seed, 6, 2.6f, 2.0f, 0.26f, 0.26f);
@@ -129,7 +129,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             return;
         }
         boolean blast = kind == Kind.BLAST;
-        WaterBodyRenderer.liquid(pose, buffers, light, c, (blast ? 0.32f : 0.36f) * size, heading,
+        WaterBodyRenderer.liquid(pose, buffers, light, c, (blast ? 0.36f : 0.42f) * size, heading,
                 blast ? BLAST : BULLET, time, cam, seed);
     }
 
