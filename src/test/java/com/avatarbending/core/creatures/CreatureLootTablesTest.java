@@ -51,4 +51,15 @@ class CreatureLootTablesTest {
         Matcher m = ITEM.matcher(json);
         while (m.find()) assertEquals("avatarbending:bison_fur", m.group(1));
     }
+
+    @Test
+    void badgermoleDropsOneOrTwoClaws() throws IOException {
+        String json = Files.readString(LOOT.resolve("badgermole.json"), StandardCharsets.UTF_8);
+        var root = JsonParser.parseString(json).getAsJsonObject();
+        var entry = root.getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject();
+        assertEquals("avatarbending:badgermole_claw", entry.get("name").getAsString());
+        var count = entry.getAsJsonArray("functions").get(0).getAsJsonObject().getAsJsonObject("count");
+        assertEquals(1, count.get("min").getAsInt());
+        assertEquals(2, count.get("max").getAsInt());
+    }
 }

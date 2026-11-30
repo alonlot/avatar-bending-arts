@@ -2,6 +2,7 @@ package com.avatarbending.client.creatures;
 
 import com.avatarbending.AvatarBending;
 
+import com.avatarbending.client.creatures.model.BadgermoleModelGeometry;
 import com.avatarbending.client.creatures.model.FlyingBisonModelGeometry;
 import com.avatarbending.entity.creatures.RiderInput;
 import com.avatarbending.registry.CreatureEntities;
@@ -27,6 +28,8 @@ import org.lwjgl.glfw.GLFW;
 public final class CreatureClient {
     public static final ModelLayerLocation FLYING_BISON =
             new ModelLayerLocation(ResourceLocation.tryBuild(AvatarBending.MODID, "flying_bison"), "main");
+    public static final ModelLayerLocation BADGERMOLE =
+            new ModelLayerLocation(ResourceLocation.tryBuild(AvatarBending.MODID, "badgermole"), "main");
 
     public static final ModelLayerLocation OSTRICH_HORSE = layer("ostrich_horse");
     public static final ModelLayerLocation POLAR_BEAR_DOG = layer("polar_bear_dog");
@@ -53,6 +56,7 @@ public final class CreatureClient {
         event.registerLayerDefinition(EEL_HOUND, com.avatarbending.client.creatures.model.EelHoundModelGeometry::createBodyLayer);
         event.registerLayerDefinition(TURTLE_DUCK, com.avatarbending.client.creatures.model.TurtleDuckModelGeometry::createBodyLayer);
         event.registerLayerDefinition(KOI, com.avatarbending.client.creatures.model.KoiModelGeometry::createBodyLayer);
+        event.registerLayerDefinition(BADGERMOLE, BadgermoleModelGeometry::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -87,6 +91,7 @@ public final class CreatureClient {
         event.registerEntityRenderer(CreatureEntities.TURTLE_DUCK.get(), ctx -> new SimpleCreatureRenderer<>(ctx,
                 new com.avatarbending.client.creatures.model.TurtleDuckModel(ctx.bakeLayer(TURTLE_DUCK)), "turtle_duck", 0.3f));
         event.registerEntityRenderer(CreatureEntities.KOI.get(), KoiRenderer::new);
+        event.registerEntityRenderer(CreatureEntities.BADGERMOLE.get(), BadgermoleRenderer::new);
     }
 
     @SubscribeEvent

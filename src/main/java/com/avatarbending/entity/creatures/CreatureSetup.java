@@ -18,6 +18,7 @@ public final class CreatureSetup {
         event.put(CreatureEntities.EEL_HOUND.get(), EelHoundEntity.createAttributes().build());
         event.put(CreatureEntities.TURTLE_DUCK.get(), TurtleDuckEntity.createAttributes().build());
         event.put(CreatureEntities.KOI.get(), KoiEntity.createAttributes().build());
+        event.put(CreatureEntities.BADGERMOLE.get(), BadgermoleEntity.createAttributes().build());
     }
 
     public static void spawnPlacements(SpawnPlacementRegisterEvent event) {
@@ -41,6 +42,9 @@ public final class CreatureSetup {
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(CreatureEntities.KOMODO_RHINO.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, KomodoRhinoEntity::checkSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(CreatureEntities.BADGERMOLE.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BadgermoleEntity::checkSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }

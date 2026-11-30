@@ -1,7 +1,17 @@
 package com.avatarbending.showcase;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.entity.creatures.BadgermoleEntity;
 import com.avatarbending.entity.creatures.FlyingBisonEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import com.avatarbending.registry.CreatureEntities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -81,6 +91,7 @@ public final class CreatureStage {
             case "eel_hound" -> eelHound(level, player, spec, x, y, z);
             case "turtle_duck" -> turtleDuck(level, spec, x, y, z);
             case "koi" -> koi(level, x, y, z);
+            case "badgermole" -> badgermole(level, player, spec, x, y, z);
             default -> throw new IllegalArgumentException("no staging for " + spec.species());
         };
         AvatarBending.LOGGER.info("Showcase staged creature take {} ({}) at {},{},{}", take.label(),
@@ -296,6 +307,63 @@ public final class CreatureStage {
         }
         run(first, t -> { });
         return first;
+    }
+
+    // ------------------------------------------------------------------ badgermole
+
+    private static BadgermoleEntity badgermole(ServerLevel level, ServerPlayer player, CreatureTakes.Spec spec,
+                                               double x, double y, double z) {
+        BadgermoleEntity b = spawn(level, CreatureEntities.BADGERMOLE.get(), x, y, z, 0f);
+        b.goalSelector.removeAllGoals(g -> true);
+        switch (spec.action()) {
+            case "idle" -> run(b, t -> { });
+            case "move" -> {
+                b.moveTo(x, y, z - 7, 0f, 0f);
+                run(b, t -> {
+                    if (t > 10) b.getMoveControl().setWantedPosition(x, y, z + 5, 1.0);
+                });
+            }
+            case "dig" -> {
+                // a stone wall across its path (one ore inside, which must stay standing)
+                BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+                int bx = (int) Math.floor(x), by = (int) Math.floor(y), bz = (int) Math.floor(z);
+                for (int dx = -3; dx <= 3; dx++) {
+                    for (int dy = 0; dy < 4; dy++) {
+                        for (int dz = 4; dz <= 9; dz++) {
+                            level.setBlock(p.set(bx + dx, by + dy, bz + dz), (dy == 3 ? Blocks.COBBLESTONE
+                                    : dz % 4 == 0 ? Blocks.ANDESITE : Blocks.STONE).defaultBlockState(), Block.UPDATE_CLIENTS);
+                        }
+                    }
+                }
+                level.setBlock(p.set(bx - 1, by + 2, bz + 6), Blocks.IRON_ORE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                b.tame(player);
+                b.setSaddled(true);
+                player.startRiding(b, true);
+                run(b, t -> { });
+            }
+            case "warn" -> {
+                Villager walker = spawn(level, EntityType.VILLAGER, x - 1.5, y, z + 11, 180f);
+                run(b, t -> {
+                    if (t % 10 == 0 && t < 100) {
+                        walker.getBrain().setMemory(MemoryModuleType.WALK_TARGET,
+                                new WalkTarget(new Vec3(x - 1.0, y, z + 3.2), 0.55f, 0));
+                    }
+                    if (t > 20) b.getLookControl().setLookAt(walker, 30f, 30f);
+                    if (t == 45 || t == 100) b.warn(walker);
+                });
+            }
+            case "tranquil" -> run(b, t -> {
+                if (t == 25) {
+                    BlockPos jb = BlockPos.containing(x + 2.5, y, z + 3.0);
+                    level.setBlock(jb, Blocks.JUKEBOX.defaultBlockState(), Block.UPDATE_ALL);
+                    if (level.getBlockEntity(jb) instanceof JukeboxBlockEntity box) {
+                        box.setItem(0, new ItemStack(Items.MUSIC_DISC_CAT));
+                    }
+                }
+            });
+            default -> throw new IllegalArgumentException("no badgermole action " + spec.action());
+        }
+        return b;
     }
 
     @SubscribeEvent

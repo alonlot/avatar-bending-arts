@@ -68,6 +68,16 @@ public final class CreatureTakes {
                 seg(60, 190, 0.9f, -4f, "forward"),
                 seg(190, 240, 0.5f, 10f, "forward", "descend"),
                 seg(240, 300, 0f, 0f, "descend"))));
+
+        // ------------------------------------------------ badgermole (spec 3.3)
+        double[] moleSide = {5.0, 2.6, 5.0, 0.0, 0.9, 0.5, 55};
+        double[] moleWide = {9.0, 3.5, 1.0, 0.0, 1.0, 1.0, 60};
+        add(new Spec("badgermole", "idle", 160, moleSide, false, List.of()));
+        add(new Spec("badgermole", "move", 140, moleWide, false, List.of()));
+        add(new Spec("badgermole", "dig", 200, new double[]{3.5, 4.5, -5.5, 0.0, 1.0, 4.0, 62}, true, List.of(
+                seg(15, 160, 0f, 8f, "forward"))));
+        add(new Spec("badgermole", "warn", 140, new double[]{8.0, 3.5, 4.0, 0.0, 1.2, 2.5, 58}, false, List.of()));
+        add(new Spec("badgermole", "tranquil", 180, moleSide, false, List.of()));
     }
 
     static {

@@ -117,6 +117,48 @@ def koi_bucket():
     for x in range(3, 13):
         px[x, 3] = (96, 98, 106, 255) if x in (3, 12) else px[x, 3]
     save("koi_bucket", img)
+def _claw_shape(px, ox, oy, scale=1.0):
+    """A curved ivory claw: a thick root at the bottom-left sweeping up into a point at the top-right."""
+    for k in range(int(13 * scale)):
+        t = k / (13 * scale)
+        cx = ox + 2 + 9 * scale * t
+        cy = oy + 13 * scale - 11 * scale * math.sin(t * math.pi / 2)
+        r = (2.6 * (1 - t) + 0.5) * scale
+        for y in range(16):
+            for x in range(16):
+                if (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r:
+                    light = 0.75 + 0.25 * t
+                    base = (236, 226, 198) if y + 0.5 < cy else (196, 180, 146)
+                    px[x, y] = tuple(int(v * light) for v in base) + (255,)
+
+
+def badgermole_claw():
+    """One huge digging claw with a tuft of brown fur at its root."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    _claw_shape(px, 0, 0)
+    for (x, y) in ((1, 12), (2, 13), (1, 14), (3, 14), (2, 15), (0, 13), (3, 12)):
+        px[x, y] = (110, 76, 48, 255)
+    save("badgermole_claw", outline(img, (84, 66, 46, 255)))
+
+
+def badgermole_claw_pick():
+    """A stick haft with three badgermole claws lashed at its head like a broad scoop."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for i in range(10):  # haft, bottom-left to the middle
+        x, y = 1 + i, 14 - i
+        px[x, y] = (122, 88, 52, 255)
+        if x + 1 < 16:
+            px[x + 1, y] = (92, 64, 36, 255)
+    for (dx, dy) in ((0, 0), (2, -1), (-1, 2)):
+        for k in range(6):
+            x, y = 9 + dx + k // 2, 6 + dy - k
+            if 0 <= x < 16 and 0 <= y < 16:
+                px[x, y] = (236, 226, 198, 255) if k > 1 else (200, 184, 150, 255)
+    for (x, y) in ((8, 7), (9, 7), (8, 8), (10, 8), (9, 9)):  # leather lashing
+        px[x, y] = (90, 52, 30, 255)
+    save("badgermole_claw_pick", outline(img, (60, 46, 34, 255)))
 
 
 if __name__ == "__main__":
@@ -124,3 +166,5 @@ if __name__ == "__main__":
     koi_bucket()
     polar_bear_dog_pelt()
     rhino_horn()
+    badgermole_claw()
+    badgermole_claw_pick()

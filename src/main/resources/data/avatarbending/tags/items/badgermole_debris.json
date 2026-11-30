@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cobblestone",
+    "minecraft:cobbled_deepslate",
+    "minecraft:gravel",
+    "minecraft:dirt",
+    "minecraft:coarse_dirt"
+  ]
+}
