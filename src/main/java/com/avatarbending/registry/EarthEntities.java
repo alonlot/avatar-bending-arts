@@ -26,10 +26,10 @@ public final class EarthEntities {
                     .<EarthBlockConstruct>of(EarthBlockConstruct::new, MobCategory.MISC)
                     .sized(0.98f, 0.98f).clientTrackingRange(8).updateInterval(1)
                     .build(AvatarBending.MODID + ":earth_block"));
-    /** interfaces.md: BADGERMOLE (P-7). About 2.5 blocks long and 1.5 tall; the box is the trunk. */
+    /** interfaces.md: BADGERMOLE (P-7). Giant: about 4 blocks long and 2.4 tall (ruling G-11); the box is the trunk. */
     public static final RegistryObject<EntityType<BadgermoleEntity>> BADGERMOLE = ENTITIES.register("badgermole",
             () -> EntityType.Builder.<BadgermoleEntity>of(BadgermoleEntity::new, MobCategory.CREATURE)
-                    .sized(2.0f, 1.5f).clientTrackingRange(10).build("avatarbending:badgermole"));
+                    .sized(3.2f, 2.4f).clientTrackingRange(10).build("avatarbending:badgermole"));
 
     private EarthEntities() {}
 

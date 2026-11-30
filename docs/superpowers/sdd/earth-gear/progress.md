@@ -182,5 +182,24 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
   generates the six `earth.badgermole.*` cues; `/ride` (force) can still seat a player, only normal mounting is refused.
 
 
+### M3 integration (2026-11-30, lane session)
+- Ruling G-11: the badgermole is drawn at 1.6x (GeckoLib `withScale`) with a 3.2 x 2.4 hitbox: the
+  sub-agent's 2.0 x 1.5 mole stood chest-high to a soldier, and canon badgermoles are enormous. Cost if
+  wrong: one constant; Task 11's cavern passages must be at least 4 blocks wide and 3 high.
+- Re-rendered (`m3_badgermole.jpg` replaced, read): calm, it lies higher than a soldier's shoulder;
+  rearing for the stamp it dwarfs the player; the stripe, mask, pale snout and claws read at a glance.
+- Suites on the merged tree: unit green, GameTests 775/775. In the run before (same code but 2.0 x 1.5)
+  two reds were known flakes owned by other lanes (EarthWorldEditGameTests scheduled-tick drops,
+  WaterCastPathGameTests bloodbending flag), both listed in integration/progress.md.
+
 ## RESUME POINT
-M1 merged-ready (READY sent 3b1b9a7). M2a armor art committed. A sub-agent builds Task 4 (nine weapons + EarthEquipmentRules + hook-sword reach) in a worktree. Next: merge its branch, then Task 3 set effects (raised helmet vs fire, Kyoshi counter) on top of its EarthEquipmentRules, fail-first proofs (incl. a missing headgear texture), push, READY. Then Task 5 (war fans, chains, wrist shields), Task 6 rest (bracelet, jennamite, Dai Li kit, tile, belt), Task 7 coin, Task 8 badgermole, Tasks 9-12 gates, Task 13 loot (after lane-earth-world), gear cues into lane-earth's catalog (G-4).
+M1 (3b1b9a7) and M2 (5e7a5a1) reported READY. M3 badgermole merged and scaled; reporting READY.
+Done: Tasks 2, 3, 4, 6, 7, 8 (+ M1 items). Not done, in order:
+ 1. Task 5: metal war fans (thrown + returned), surveyors' chains (thrown entity calling `SurveyorsChains.bind`),
+    retractable wrist shields + Kyoshi shield-wall formation (`WristShieldFormation`, rules already in
+    EarthEquipmentRules).
+ 2. Task 9 (NeutralJingTrialModel, pure TDD), Task 10 (coin lesson + LessonCoinEntity), Task 11 (badgermole
+    cavern structure: >=4-wide passages for the 3.2-wide mole, G-11), Task 12 (trial service, reward).
+ 3. Task 13 loot: after lane-earth-world lands `loot_tables/chests/earth_*.json` (D-10); creative tabs now.
+ 4. Gear cues into lane-earth's catalog (G-4): after merging lane-earth, check its manifest; the 2 gear hero
+    cues `badgermole_rumble`, `neutral_jing_gate` only if lane-earth has not made them.
