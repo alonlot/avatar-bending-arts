@@ -36,10 +36,11 @@ ANIM_DIR = os.path.join(ROOT, "docs", "superpowers", "evidence", "earth", "anim"
 SINK_LIMIT_PX = 2.6
 HUNG_GAR = {"base": -1, "torso": 0, "arms": 0, "head": -1}
 
-# Feet: ('g', right px, forward px). EA-6: wide deep stance, about 2.5 shoulder widths.
-L_FRONT, R_BACK = ("g", -3.0, 6.2), ("g", 4.0, -5.2)      # left-lead bow stance (the column, the press)
-R_FRONT, L_BACK = ("g", 3.2, 6.2), ("g", -4.0, -5.0)      # right-lead bow after the advancing step
-HORSE_R, HORSE_L = ("g", 5.6, 0.4), ("g", -5.6, 0.4)      # horse stance (ground shift)
+# Feet: ('g', right px, forward px). EA-6: wide deep stance; the feet stand about two shoulder widths apart
+# sideways (shoulder width ~6.8 px), so the stance reads wide from the front, not only sunk.
+L_FRONT, R_BACK = ("g", -5.8, 5.6), ("g", 6.2, -4.4)      # left-lead bow stance (the column, the press)
+R_FRONT, L_BACK = ("g", 5.8, 5.6), ("g", -6.2, -4.4)      # right-lead bow after the advancing step
+HORSE_R, HORSE_L = ("g", 7.0, 0.4), ("g", -7.0, 0.4)      # horse stance (ground shift)
 
 CLIPS = {}
 STRIKES = {}

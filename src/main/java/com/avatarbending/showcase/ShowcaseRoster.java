@@ -36,8 +36,13 @@ public final class ShowcaseRoster {
     /** A tall wall right in front of the caster (Jet Propulsion's wall run needs a wall to climb). */
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
 
+    /** Earth ground deep enough for a full-height raise (Rock Column's 3-block column needs 4 below). */
+    public static final String PROFILE_EARTH_DEEP = "earth_deep";
+
     private static final Map<String, String> PROFILES = Map.of(
-            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD);
+            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
+            "avatarbending:rock_column", PROFILE_EARTH_DEEP,
+            "avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP);
 
     private ShowcaseRoster() {}
 

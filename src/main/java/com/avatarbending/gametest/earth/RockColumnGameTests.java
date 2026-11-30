@@ -171,6 +171,27 @@ public class RockColumnGameTests {
         });
     }
 
+    /** A column of loose gravel over the raise's hidden void is packed where it would pour down. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 80)
+    public static void rockColumnOfLooseGravelStands(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
+        h.setBlock(8, 0, 10, Blocks.BEDROCK); // the segment is exactly four deep: the void opens under gravel
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+        h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
+
+        EarthTestSupport.cast(caster, "rock_column", 0f);
+
+        h.runAtTickTime(50, () -> {
+            for (int y = 4; y <= 7; y++) {
+                h.assertTrue(!EarthTestSupport.at(h, 8, y, 10).isAir(), "the gravel column must still stand at y=" + y);
+            }
+            h.assertTrue(EarthTestSupport.at(h, 8, 7, 10).is(Blocks.GRAVEL), "its top is the gravel that was the floor");
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 10).is(Blocks.STONE), "the block over the void is packed to stone");
+            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 80)
     public static void rockColumnRutStreamRacesForwardLookingLevel(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
