@@ -1,0 +1,73 @@
+# Rules for parallel lanes (read before any work)
+
+Several cloud sessions and agents work on this mod at the same time. The coordinator session
+(session_01RfGAouYW6XPdgB7P1aKzJR) is the integrator: it merges lane branches into `dev`.
+
+## Branches
+- Each lane works on its own branch created from `origin/dev` (e.g. `lane-water`). Never push to
+  `master` or `dev`. Push your branch after every milestone.
+- Merge `origin/dev` into your branch at the start of each work block and before you report
+  "ready to merge". Resolve conflicts on your branch, never on `dev`.
+- Report milestones and blockers to the coordinator with the `send_message` tool
+  (session_id `session_01RfGAouYW6XPdgB7P1aKzJR`): `READY TO MERGE <branch> <commit>: <what>`,
+  or `BLOCKED: <what>`. Keep messages short and factual.
+
+## Shared files (merge-friendly edits only)
+- `assets/avatarbending/lang/en_us.json`: add keys in your element's own contiguous block; never
+  reorder or reformat other keys. (The integrator merges this file key by key.)
+- `AvatarBending.java`: add registration lines only inside your element's block.
+- `network/Net.java`: append `registerMessage(id++, ...)` lines at the END only.
+- `ability/Abilities.java`: one bootstrap line per element.
+- `client/ConstructRenderers.java` and the VFX toolkit belong to the `vfx-engine` lane until it is
+  merged: register your renderers in a separate class for your element
+  (e.g. `client/water/WaterConstructRenderers.java`).
+- A registry class may only be registered ONCE (ruling P-32): extend the existing element registry
+  classes (`EarthItems`, `AirItems`, ...) in place.
+- If your element gets its own chi sampler, update `FirePassivesGameTests.otherElementsKeep...`
+  (its control element must be one that still uses the flat default).
+
+## Quality bar (HANDOFF section 1)
+- Every ability: gameplay + JUnit + GameTests + VFX + animation + sound, and it must LOOK like the
+  show. Variants and transformations are real (e.g. a water wall can be frozen into an ice wall).
+- Martial-arts style per element, obvious at a glance: fire Northern Shaolin (sharp, linear,
+  explosive), water Tai Chi (flowing, circular, push-pull), earth Hung Gar (rooted horse stance,
+  heavy stomps and strikes), air Baguazhang (circle walking, evasive spirals). Key the head and legs,
+  long anticipation and follow-through, 1-2.5 s signature moves, varied easing. Pose reference:
+  `docs/superpowers/specs/2026-10-02-animation-pose-reference.md`.
+
+## Evidence: watch every ability
+- The recorder lives on branch `recorder` (`build_scripts/showcase/run_showcase.sh <ability id>`,
+  see `docs/superpowers/sdd/recorder/progress.md`). Merge `origin/recorder` (or `origin/dev` once
+  it is merged) as soon as it exists.
+- For every ability task: record it, READ the contact sheet with your image tool, judge it honestly
+  against the element spec and the show, iterate until it is right. Commit the contact sheet as a
+  JPEG (quality ~80, width <= 1600 px) at `docs/superpowers/evidence/<element>/<ability>.jpg` and
+  put your one-paragraph judgement in the lane's progress.md. Never claim a visual result you have
+  not seen in an actual image.
+- New construct geometry, ribbons, bloom, decals, shake and particle sheets come from the
+  `vfx-engine` branch. Merge `origin/vfx-engine` when its progress.md says the toolkit is usable;
+  until then keep each ability's visuals in one place so they can be re-skinned.
+
+## Sound
+- ElevenLabs sound generation only, following `build_scripts/generate_fire_sounds.py`: each cue is
+  generated exactly once, raw files cached and reused, mono 44.1 kHz OGG, a manifest that is also
+  the test oracle. Credits are limited: never regenerate a cue that succeeded; run one cue first to
+  prove the pipeline before a batch.
+- The key comes only from env `ELEVENLABS_API_KEY`. In these cloud sessions the network proxy injects
+  the key header for api.elevenlabs.io: run with `ELEVENLABS_KEY_VIA_PROXY=1`. `/v1/user` answering
+  401 is expected. Fish Audio TTS (shouts, NPC barks): env `FISH_API_KEY`, same proxy rule for
+  api.fish.audio. Never print, log or commit a key.
+
+## Process
+- SDD as before: per-task briefs, reviews, and `docs/superpowers/sdd/<lane>/progress.md` with a
+  resume point, rulings ("Ruling: X - cost if wrong: Y") and open findings, committed often.
+- Use sub-agents inside your session for independent tasks (implementer, reviewer), but at most two
+  Gradle builds at once per container (a 4-core, ~15 GB machine; a client run counts as one).
+- `./gradlew test` and `./gradlew runGameTestServer` must be green before "ready to merge"
+  (known flake: `FireBreathingGameTests.theWallLightsALineOfFire...`, report it, do not hide it).
+  Never skip, disable or weaken a test to get green.
+- Headless client: `Xvfb :99 -screen 0 1280x720x24 &` then
+  `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ./gradlew runClient`.
+- Commit messages end with the two trailer lines the coordinator uses
+  (`Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and the `Claude-Session:` line of
+  YOUR session). No model names in code, comments or docs. All art and audio original.
