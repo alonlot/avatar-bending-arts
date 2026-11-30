@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "avatarbending:item/airbender_staff"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "avatarbending:open": 1
+      },
+      "model": "avatarbending:item/airbender_staff_open"
+    }
+  ]
+}
