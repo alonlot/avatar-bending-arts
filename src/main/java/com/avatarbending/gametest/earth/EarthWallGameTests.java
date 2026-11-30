@@ -2,7 +2,6 @@ package com.avatarbending.gametest.earth;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
-import com.avatarbending.ability.earth.EarthCharging;
 import com.avatarbending.ability.earth.EarthWall;
 import com.avatarbending.ability.earth.EarthWallEarthShelter;
 import com.avatarbending.ability.earth.EarthWallRockShield;
@@ -181,7 +180,7 @@ public class EarthWallGameTests {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 3f);
         EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_wall");
-        EarthCharging wall = (EarthCharging) Abilities.REGISTRY.get("avatarbending:earth_wall").orElseThrow();
+        EarthWall wall = (EarthWall) Abilities.REGISTRY.get("avatarbending:earth_wall").orElseThrow();
         int stone = total(h, Blocks.STONE);
 
         for (int t = 1; t <= 40; t++) wall.chargingTick(caster, t);

@@ -5,7 +5,11 @@ import com.avatarbending.core.Element;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.server.CastGates;
+import com.avatarbending.core.earth.EarthStatus;
 import com.avatarbending.world.earth.EarthCastGate;
+import com.avatarbending.world.earth.EarthStatuses;
+import com.avatarbending.world.earth.MagnetizationBehaviour;
+import com.avatarbending.world.earth.RockShoesBehaviour;
 
 /**
  * Registers every earth ability, its Hung Gar animation clips and earth's cast gate (merge safety: earth
@@ -39,5 +43,21 @@ public final class EarthAbilities {
                 EarthWallRockShield.SHIELD_CLIP, EarthWallRockShield.HURL_CLIP), EarthWallRockShield.STRIKE_SECONDS);
         animations.register(shelter.id(), new AnimationClipSet(EarthWall.WINDUP_CLIP, null,
                 EarthWallEarthShelter.SHELTER_CLIP, null), EarthWallEarthShelter.STRIKE_SECONDS);
+
+        // Rock Gloves (#9, Task 13): Dai Li clips; rock shoes and magnetization are timed statuses.
+        RockGloves gloves = new RockGloves();
+        RockGlovesRockShoes shoes = new RockGlovesRockShoes();
+        RockGlovesMagnetization magnetization = new RockGlovesMagnetization();
+        registry.register(gloves);
+        registry.register(shoes);
+        registry.register(magnetization);
+        animations.register(gloves.id(), new AnimationClipSet(RockGloves.WINDUP_CLIP, null,
+                RockGloves.RELEASE_CLIP, RockGlovesRockShoes.CLIP), RockGloves.STRIKE_SECONDS);
+        animations.register(shoes.id(), new AnimationClipSet(RockGloves.WINDUP_CLIP, null,
+                RockGlovesRockShoes.CLIP, null));
+        animations.register(magnetization.id(), new AnimationClipSet(RockGloves.WINDUP_CLIP, null,
+                RockGlovesMagnetization.CLIP, null));
+        EarthStatuses.register(EarthStatus.ROCK_SHOES, new RockShoesBehaviour());
+        EarthStatuses.register(EarthStatus.MAGNETIZATION, new MagnetizationBehaviour());
     }
 }

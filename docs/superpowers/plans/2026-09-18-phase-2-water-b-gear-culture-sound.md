@@ -94,6 +94,300 @@ only when the "All ... passed" line appears **and** every test name the task add
 the log (grep the log for the method names in lower case: Forge names tests
 `<classname>.<methodname>` in lower case).
 
+## Drift amendments (lane-water-gear, 2026-11-30) — AUTHORITATIVE over the task text
+
+Checked against `lane-water-gear` = origin/dev + Task 1 + the water skin (progress.md M1), every
+consumed symbol grepped in `src/` and every vanilla/Forge member checked with `javap` against
+`forge-1.20.1-47.4.23_mapped_official_1.20.1.jar`. Where this section and a task disagree, this
+section wins. Ledger: `docs/superpowers/sdd/water-gear/progress.md`; binding rules:
+`docs/superpowers/sdd/LANE_RULES.md`.
+
+### Environment (replaces the Windows items of Global Constraints, Standard commands and every task step)
+
+- Repo `/home/user/avatar-bending-arts`, branch `lane-water-gear` (never switch). Linux; no
+  `heavy.py`, no memory lock, no `C:\...` paths. At most two Gradle builds at once per container
+  (a headless client or `gear_photo.sh` counts as one).
+- Commands, from the repo root: UNIT `./gradlew test`; UNIT-ONE `./gradlew test --tests <FQCN>`;
+  GAMETEST `./gradlew runGameTestServer`; BUILD `./gradlew build`. The suite is now ~575 GameTests,
+  not "15 at the phase base"; grep the log for `<class>.<method>` in lower case as before.
+- Python is `python3` (3.13) with Pillow 13.0; ffmpeg is on PATH (`/usr/bin/ffmpeg`). Every
+  `python ...` in the tasks means `python3 ...`; JSON check: `python3 -c "import json;json.load(open(...))"`.
+  Scratch images (contact sheets) go to the session scratchpad, never `C:/Users/.../Temp`.
+- Headless client (log checks in Tasks 3, 12, 13): `Xvfb :99 -screen 0 1280x720x24 &` then
+  `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ./gradlew runClient`. Visual
+  evidence for gear: `build_scripts/water/gear_photo.sh <scene> <out>` (scenes in
+  `build_scripts/water/scenes/`), JPEG q~80, width <= 1600 at
+  `docs/superpowers/evidence/water-gear/<item>.jpg`, judgement in progress.md (lane practice, commit 6fe15db).
+- Commits: `git add` exact paths; message ends with the two trailers
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and
+  `Claude-Session: https://claude.ai/code/session_01RfGAovrohtKyiqfgr6M42A`. Every "Claude Opus 5"
+  trailer and the `git -c user.email=...` fallback in the tasks are void. No model names in code/docs.
+- Master tracking: the `git log 5727180..master` / `git merge master` rule is void. Per LANE_RULES:
+  `git fetch origin && git merge origin/dev` at the start of each work block and before reporting
+  `READY TO MERGE lane-water-gear <commit>` to the coordinator (send_message). Push after every milestone.
+  `./gradlew test` and `runGameTestServer` green first (known flake `FireBreathingGameTests.theWallLightsALineOfFire...`: report, never hide).
+- Merge safety (replaces the plan's list): `AvatarBending.java` untouched (WaterRegistries is
+  already hooked); registry classes are registered ONCE (ruling P-32): only add entries to
+  `WaterItems/WaterBlocks/WaterEntities/WaterBlockEntities/WaterSounds`, never a new
+  `DeferredRegister` class or a second `WaterRegistries` line; `en_us.json` keys only inside the water
+  block (D-6); `Net.java` append-only at the END of `register()` (D-12); `sounds.json` only through
+  `generate_water_sounds_json.py`. Spec/contract paths: `.superpowers/sdd/phase-2/*` is now
+  `docs/superpowers/sdd/phase-2/{architecture,progress}.md`.
+- Sound (LANE_RULES "Sound"): ElevenLabs only, each cue once, key only via env
+  (`ELEVENLABS_KEY_VIA_PROXY=1`), one cue first, manifest = test oracle. See D-15.
+
+### Amendments
+
+D-1 (Tasks 2-13, every GameTest) `WaterGameTestSupport` already exists (Plan 2D,
+`gametest/water/WaterGameTestSupport.java`). Task 2 Step 1 is DROPPED (do not create or replace it).
+Map the plan's calls:
+| plan call | use instead |
+|---|---|
+| `WaterGameTestSupport.floor(h, block)` | same (`:125`) |
+| `WaterGameTestSupport.WIDTH / DEPTH` | same (16 / 12) |
+| `WaterGameTestSupport.player(h, "name", x, y, z, yaw, pitch)` | `caster(h, x, y, z, yaw, pitch)` (`:149`; random UUID, profile name `avatarbending-test`) |
+| same, where the test reads the NAME (Task 10 `carvedBy`/`give` tests: `"wt-giver"`, `"wt-fallen"`) | `named(h, "name", x, y, z, yaw, pitch)` (addition below) |
+| `WaterGameTestSupport.bender(p).state()` | `BenderData.of(p).resolve().orElseThrow().state()` |
+| `bender(p).state().forceElement(Element.WATER)` (Tasks 6, 8) | `BenderState s = water(p, MasteryTier.NOVICE);` (`:166`; also `WaterTestPlayers.makeBender(p, Element.WATER, MasteryTier.NOVICE)`) |
+| `@GameTest(template = "empty")` | `@GameTest(template = TEMPLATE, batch = BATCH_GEAR)` with `import static com.avatarbending.gametest.water.WaterGameTestSupport.*;` (as `WaterSkinGameTests`) |
+Additions to `WaterGameTestSupport` (imports `com.mojang.authlib.GameProfile`,
+`net.minecraft.network.Connection`, `net.minecraft.network.protocol.PacketFlow`,
+`net.minecraft.server.network.ServerGamePacketListenerImpl`, `java.util.UUID`):
+```java
+    /** Plan 2B gear/culture tests: no time or weather change; <= 40 tests (AbilityGameTestSupport BATCHES note). */
+    public static final String BATCH_GEAR = "water_gear";
+
+    /** Like {@link #caster} but with a chosen profile name, for tests that read a player's name. */
+    public static ServerPlayer named(GameTestHelper h, String name, int x, int y, int z, float yaw, float pitch) {
+        var level = h.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), name));
+        AbilityGameTestSupport.containProjectilesOf(h, player);
+        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
+        Vec3 abs = h.absoluteVec(new Vec3(x + 0.5, y, z + 0.5));
+        player.moveTo(abs.x, abs.y, abs.z, yaw, pitch);
+        return player;
+    }
+```
+
+D-2 (all 2B GameTests) Batches (ruling R-D6 + `AbilityGameTestSupport` BATCHES note, `:66`): no
+water test may run in the default batch, and the existing `water` batch already holds ~36 tests,
+so every 2B test uses `batch = BATCH_GEAR` (~34 tests). 2B tests never move day time or weather
+(the one night check in D-5 uses `WaterTestPlayers.pinned`, which restores), so
+`WaterBatchHygiene` needs no new `@AfterBatch`. If `water_gear` passes 40 tests, add `water_gear_2`.
+
+D-3 (Task 2 Step 4) `registry/WaterArmorMaterials.java` does NOT exist (Plan A never made it): it
+is "Create", not "replace". Recommended (not required): take the equip sound as
+`Supplier<SoundEvent>` like `FireArmorMaterials` so a future JUnit test can load the enum without
+a vanilla bootstrap.
+
+D-4 (Task 2 Step 6) The loop `ITEMS.register(id, ...)` hides the 20 ids from
+`AbilityLangTest.noEntityOrItemKeyIsStale`, which finds registered names by regex
+`\bregister\w*\s*\(\s*"name"` over `registry/*.java` (`AbilityLangTest.java:107`): all 20 armor
+lang keys would fail as stale. Register one literal line per piece (the `FireItems.registerArmor`
+pattern). Replace Step 6's block with:
+```java
+    // ---- Plan B Task 2: the five Water Tribe armor sets (water spec section 4) ----
+    // One literal line per piece: AbilityLangTest scans registry/*.java for register*("name").
+    private static final Map<String, RegistryObject<Item>> ARMOR = new LinkedHashMap<>();
+
+    private static RegistryObject<Item> registerArmor(String id, WaterArmorMaterials m, ArmorItem.Type t) {
+        if (!id.equals(m.setName() + "_" + t.getName())) throw new IllegalStateException("armor id " + id);
+        RegistryObject<Item> item = ITEMS.register(id, () -> new WaterArmorItem(m, t, new Item.Properties()));
+        ARMOR.put(id, item);
+        return item;
+    }
+
+    static {
+        registerArmor("water_tribe_parka_helmet", WaterArmorMaterials.WATER_TRIBE_PARKA, ArmorItem.Type.HELMET);
+        registerArmor("water_tribe_parka_chestplate", WaterArmorMaterials.WATER_TRIBE_PARKA, ArmorItem.Type.CHESTPLATE);
+        registerArmor("water_tribe_parka_leggings", WaterArmorMaterials.WATER_TRIBE_PARKA, ArmorItem.Type.LEGGINGS);
+        registerArmor("water_tribe_parka_boots", WaterArmorMaterials.WATER_TRIBE_PARKA, ArmorItem.Type.BOOTS);
+        // ... the same four lines for southern_warrior / SOUTHERN_WARRIOR, wolf_armor / WOLF_ARMOR,
+        // northern_water_warrior / NORTHERN_WATER_WARRIOR, foggy_swamp / FOGGY_SWAMP (20 lines, literal ids)
+    }
+
+    public static final List<String> ARMOR_IDS = List.copyOf(ARMOR.keySet()); // keeps insertion order
+    public static RegistryObject<Item> armor(String id) { /* as in the plan */ }
+```
+(`ARMOR` must be declared above the static block and `ARMOR_IDS` below it: textual init order.)
+
+D-5 (Task 2) The plan never wires the Northern Water Warrior detector into Plan A's seam
+`WaterChiSampler.setNorthernWarriorSetCheck(Predicate<ServerPlayer>)` (`WaterChiSampler.java:32`;
+default `player -> false`). Add to the EXISTING `static {}` of `WaterItems` (`WaterItems.java:20`,
+next to `WaterPlanHooks.setSkin`, ruling WG-1 pattern):
+`WaterChiSampler.setNorthernWarriorSetCheck(WaterArmorSets::isNorthernWarriorFullSet);`
+and add to `WaterArmorGameTests`:
+```java
+    @GameTest(template = TEMPLATE, batch = BATCH_GEAR)
+    public static void northernWarriorFullSetFeedsTheNightChiBonus(GameTestHelper h) {
+        floor(h, Blocks.STONE);
+        ServerPlayer p = caster(h, 2, 1, 2, 0f, 0f);
+        p.setItemSlot(EquipmentSlot.HEAD, piece("northern_water_warrior_helmet"));
+        p.setItemSlot(EquipmentSlot.CHEST, piece("northern_water_warrior_chestplate"));
+        p.setItemSlot(EquipmentSlot.LEGS, piece("northern_water_warrior_leggings"));
+        p.setItemSlot(EquipmentSlot.FEET, piece("northern_water_warrior_boots"));
+        boolean[] bonus = new boolean[1];
+        WaterTestPlayers.pinned(h, ordinaryDayTime() + 17000L, false,   // 18000 = midnight, not a full moon
+                () -> bonus[0] = WaterChiSampler.inputsFor(p).northernWarriorArmorAtNight());
+        h.assertTrue(bonus[0], "the full Northern warrior set must feed WaterChiConditions' night bonus");
+        h.succeed();
+    }
+```
+RED: comment out the install line -> this test fails. Commit list gains `WaterItems.java` (already there).
+
+D-6 (Tasks 2, 4-12 lang steps) "append before the closing brace" violates LANE_RULES (keys in the
+element's own contiguous block). Add every key with
+`python3 build_scripts/water/lang_put.py 'key=value' ...` (inserts right after the water anchor
+`itemGroup.avatarbending.water_tribes`, never reorders other keys).
+
+D-7 (Tasks 8, 10 lang) Keys that `AbilityLangTest.noEntityOrItemKeyIsStale` rejects (an
+`item.avatarbending.<x>.<y>` key whose base `<x>` is not a registered name and whose suffix is not
+.lore/.desc/.description/.tooltip, `AbilityLangTest.java:53`):
+`item.avatarbending.betrothal.carver|heirloom|given` -> rename to
+`tooltip.avatarbending.betrothal.carver|heirloom|given` (keys and the three
+`Component.translatable` calls in `BetrothalItem.appendHoverText`).
+`item.avatarbending.water_skin.charges` -> dropped (exists as `item.avatarbending.water_skin.tooltip`,
+ruling WG-4; see D-11). `item.avatarbending.spirit_oasis_vial.tooltip` is fine.
+
+D-8 (Task 4 Step 7; Tasks 6-8, 12 add methods) `client/water/WaterClientSetup.java` exists with
+`clientSetup(FMLClientSetupEvent)` (`:19`) registering the skin's `avatarbending:fill` property.
+Do not add a second `onClientSetup`: put the wolf-shield `ItemProperties.register(...
+new ResourceLocation("blocking") ...)` call inside the existing `event.enqueueWork(() -> { ... })`.
+`registerRenderers` (Tasks 6/7/8) and `addLayers` (Task 12) are new methods on this class, as planned.
+
+D-9 (Task 5 tests) `jawBladeSensesAMovingIntruder` / `...SneakingIntruder` count every Mob within
+16 blocks, which reaches neighbouring test plots of the same batch (rows ~17 blocks apart, columns
+closer), where `WolfShieldGameTests`, `WaterWeaponGameTests` and `WaterDeviceGameTests` spawn zombies:
+flaky. Split the query: `public static int senseWithin(ServerPlayer holder, AABB area)` (the plan's
+`intruders` filter applied to `area`), production `sense(holder)` =
+`senseWithin(holder, holder.getBoundingBox().inflate(SENSE_RADIUS))`; the tests call
+`senseWithin(player, testBox(h))` where `testBox` is the AABB `WaterGameTestSupport.inTest` builds
+(add `public static AABB testBox(GameTestHelper h)` to the support class and use it in `inTest`).
+
+D-10 (Tasks 2-13) Plan A names: `WaterProfiles.get(ServerPlayer)` / `save(ServerPlayer, WaterProfile)`,
+`WaterProfile.get/setIceDodgingMark`, `get/setBetrothedTo(UUID)`, `is/setWaterSkinGranted` exist
+exactly as the plan spells them (`WaterProfile.java:55-68`, `WaterProfiles.java:25,30`): no
+rename. Note `setIceDodgingMark` already stores "" for anything but ""/brave/wise/trusted
+(`WaterProfile.MARKS`); `IceDodgingScoring.sanitizeMarkId` must keep the same set.
+`BenderData.of(Player)` returns `LazyOptional<BenderData>` (`.map(...).orElse(...)` and
+`.ifPresent` as written compile); `BenderState.getElement()`, `forceElement`, `chi()`,
+`ChiPool.spend/refund/get`, `Element.isBender()`, `BenderCapability.sync(ServerPlayer)` exist.
+Task 1 names used by Tasks 4-12 (`WaterSoundCatalog.*` item/culture constants,
+`WaterSoundPlayer.play(Entity,String)` and `play(Level,x,y,z,cue,vol,pitch)`,
+`WaterSounds.get(String)` -> `SoundEvent`) all exist.
+
+D-11 (Task 8) The water skin is DONE (M1). Drop: Step 7 (`WaterSkinItem` exists with the
+`WaterPlanHooks` HOOK, cauldron fill and tooltip/lore; do not replace it), the `WATER_SKIN` line in
+Step 10 (a second `ITEMS.register("water_skin")` crashes startup with a duplicate registration),
+the `water_skin` / `water_skin.charges` lang keys, the GameTests
+`waterSkinFillsFromAWaterSource` and `waterSkinConsumesAndRefusesOverdraw` (covered by
+`gametest/water/WaterSkinGameTests`), RED steps 1-2, and `WaterSkinItem.java` from the commit list.
+`WaterProvisionGameTests` keeps `seaweedNoodlesWarmAndRestoreChi` and `swampSkiffLaunchesOntoWater`.
+`WaterSkinItem.full()`, `charges`, `MAX_CHARGES` (consumed by Task 11) exist unchanged.
+
+D-12 (Task 12) LANE_RULES makes `network/Net.java` the one channel ("append `registerMessage` lines
+at the END only"; air did the same, `Net.java:86`). Drop `WaterNet.java` and its
+`FMLCommonSetupEvent` subscriber. Append at the END of `Net.register()`:
+```java
+        // Plan 2B (water gear) - appended block, keep contiguous for merges. Pinned PLAY_TO_CLIENT:
+        // the handler reaches client-only classes (IceDodgingMarkClient).
+        CHANNEL.registerMessage(id++, com.avatarbending.network.water.SIceDodgingMarkPacket.class,
+                com.avatarbending.network.water.SIceDodgingMarkPacket::encode,
+                com.avatarbending.network.water.SIceDodgingMarkPacket::decode,
+                com.avatarbending.network.water.SIceDodgingMarkPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+```
+In `IceDodgingMarks`: `Net.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), packetFor(player))`
+and `Net.sendToClient(viewer, packetFor(target))`. Commit list: `network/Net.java` instead of
+`network/water/WaterNet.java`; the Step 9 log check looks for `avatarbending:main`, not `avatarbending:water`.
+
+D-13 (Task 13 Step 3 and Task 3 icons) `build_scripts/water/generate_water_item_textures.py` now
+exists as a module driver (commit 81b29e2): it imports every `build_scripts/water/icons/*.py`, each
+exposing `ICONS = {texture_name: () -> 16x16 RGBA Image}` and optional `check(images)`, drawn with
+`pixelart.Icon` (shaded, 1 px outline); `icons/travel.py` already draws `water_skin` /
+`water_skin_full`. Do NOT overwrite the driver with the plan's script: verified in a scratch copy,
+the plan's script writes `models/item/water_skin.json` as a plain generated model (destroying the
+`avatarbending:fill` override to `water_skin_full`) and `textures/item/water_skin.png`. Instead:
+(a) port the plan's icon functions into modules, one per task (`icons/weapons.py` T4-5 incl.
+`wolf_shield_model`, `icons/thrown.py` T6, `icons/devices.py` T7, add foods + `swamp_skiff` to
+`icons/travel.py` T8, `icons/culture.py` T9-10), restyled with `pixelart.Icon`, keeping each canon
+detail as a `check()` assert; (b) block textures, item/block models and blockstates go in a new
+`build_scripts/water/generate_water_models.py` (the plan's `block_tex`/`block_models`/`FLAT_ITEMS`
+model writing), which must never write `water_skin*.json` or `wolf_shield*.json`; (c) the contact
+sheet is `python3 build_scripts/water/preview_icons.py <scratch>/sheet.jpg <names...>`, committed as
+evidence under `docs/superpowers/evidence/water-gear/`. Task 3's armor script may keep its 20 icons
+(names never collide) or move them to `icons/armor.py`; its 64x32 sheets and 20 models stay in
+`generate_water_armor_textures.py`. Expected-output strings in Tasks 3/13 change accordingly.
+
+D-14 (Task 13 Step 5) `WaterCreativeTab` already has exactly the planned `displayItems` lambda and
+`.icon(() -> WaterSkinItem.full())` (`WaterCreativeTab.java:25-26`): skip the step and drop the file
+from the commit list. `WaterAssetGameTests` may call `WaterSoundGameTests.readResource` (package-private
+static, `WaterSoundGameTests.java:68`; same package).
+
+D-15 (Task 14, replaced) LANE_RULES "Sound / Ownership" (`LANE_RULES.md:52`, newer than ruling P-9)
+gives every ABILITY cue, the eight hero cues included, to the ability lane (lane-water). 2B does
+not generate `water.release ... water.full_moon`, does not write `generate_water_sounds.py` (its
+`KEY_FILE = C:\...` design is void anyway) and does not add `heroCuesPlayTheirGeneratedFiles`.
+2B's Task 14 is: generate its own 21 item/culture cues (`WaterSoundCatalog.ITEM_AND_CULTURE`) once
+each with `build_scripts/water/generate_water_gear_sounds.py` (lane script, follows
+`generate_fire_sounds.py`): `ELEVENLABS_KEY_VIA_PROXY=1 python3 build_scripts/water/generate_water_gear_sounds.py <one cue>`
+first, then the rest; never re-request a cue whose OGG exists; files at `sounds/water/item/<x>.ogg`
+and `sounds/water/ice_dodging/<x>.ogg` (layout rule of `generate_water_sounds_json.py:237`);
+re-run `python3 build_scripts/water/generate_water_sounds_json.py`; manifest
+`build_scripts/water/water_gear_sounds_manifest.json` is the oracle of a new JUnit
+`WaterGearSoundAssetsTest` (every manifest cue has a non-empty mono OGG and a sounds.json entry
+pointing at it). Tell the coordinator the hero cues are lane-water's.
+
+D-16 (Tasks 8, 10, 11) Add `SkiffRules`, `BetrothalRules`, `IceDodgingScoring` to
+`WaterPurityTest.PURE` (`WaterPurityTest.java:27`): it checks an explicit list, so new pure
+classes are otherwise unguarded. (core/water already holds Minecraft-aware classes, so "Purity:
+classes under core/ import nothing from net.minecraft" in Global Constraints means "the listed pure ones".)
+
+D-17 (Tasks 3, 12, 13 Python) All three plan scripts were run unmodified under python3 3.13 +
+Pillow 13.0 with `-W error::DeprecationWarning` in a scratch tree: they work (`wrote 10 armor
+sheets, 20 icons and 20 item models`, `armor canon checks passed (5 sets)`, `wrote 3 ice-dodging
+mark textures`, `wrote 18 item icons, ...`). They use no removed API (`textsize`, `ANTIALIAS`,
+`getdata`): `Image.NEAREST`, `putpixel/getpixel`, `ImageDraw.Draw` primitives are fine. Do not
+introduce `Image.getdata()` (deprecated in 13, removed in 14: use `get_flattened_data()`).
+
+D-18 (vanilla/Forge API, all tasks; no change needed) Verified present with the plan's signatures
+in 47.4.23 official mappings: `ForgeHooks.onShieldBlock(LivingEntity,DamageSource,float)`,
+`ForgeHooks.onLivingDeath`, `ShieldBlockEvent.getDamageSource()`, `IForgeItem.canWalkOnPowderedSnow`,
+`PowderSnowBlock.canEntityWalkOnPowderSnow`, `ForgeMod.SWIM_SPEED`, `ArmorItem.Type.getName/getSlot`,
+`Item.BASE_ATTACK_DAMAGE_UUID/BASE_ATTACK_SPEED_UUID` (protected), `Item.getPlayerPOVHitResult`,
+`ItemStack.copyWithCount`, `LivingEntity.broadcastBreakEvent(InteractionHand)`, `removeAllEffects`,
+`ThrowableItemProjectile(EntityType,LivingEntity,Level)`, `ThrowableProjectile.getGravity()`,
+`DamageSources.thrown/mobAttack/playerAttack/generic/fellOutOfWorld`, `Boat.getDropItem/getPaddleSound/setVariant`,
+`Entity.onGround()` (method), `Level.explode(Entity,x,y,z,float,ExplosionInteraction)`,
+`FoodProperties.Builder.saturationMod/fast`, `DimensionDataStorage.computeIfAbsent(load,create,name)`,
+`BlockBehaviour.Properties.noLootTable/mapColor/lightLevel`, `GameTestHelper.spawn/spawnWithNoFreeWill/
+getEntities(type,pos,radius)/assertBlockPresent(Block,x,y,z)/runAtTickTime/succeedWhen/assertFalse`,
+`ThrownItemRenderer(ctx,float,boolean)`, `BoatRenderer(ctx,boolean)`, `EntityRenderersEvent.AddLayers.getSkins/getSkin`,
+`HumanoidModel.hat`, `LivingEntityRenderer.getOverlayCoords`, `FriendlyByteBuf.readUtf(int)/writeUtf(String,int)`,
+`PlayerEvent.StartTracking.getTarget()`, `ClientPlayerNetworkEvent.LoggingOut`, `ItemTags.SMALL_FLOWERS`.
+
+D-19 (Tasks 2, 8, 12, 13 commit lists) Adjust `git add`: Task 2 adds the MODIFIED
+`WaterGameTestSupport.java` (D-1); Task 8 drops `WaterSkinItem.java`; Task 12 swaps
+`network/water/WaterNet.java` for `network/Net.java`; Task 13 drops `WaterCreativeTab.java` and adds
+`build_scripts/water/icons/*.py`, `generate_water_models.py` and the evidence JPEG; `git add`
+directory paths (`textures/item`, `models/item`) must be checked with `git status --short` first.
+
+D-20 (all) No 2B id collides with anything on dev or the other water lanes (checked
+`origin/dev`, `origin/lane-water`, `origin/lane-water-world`): keep every id exactly as planned;
+lane-water-world (Plan 2C amendments AM-11/12) consumes `spirit_oasis_spring`,
+`ice_dodging_start|finish`, the armor ids and `betrothal_necklace` by name.
+
+D-21 (coordinator ruling 2026-11-30 18:39, supersedes D-15's catalog parts). All tasks: lane-water's
+catalog (WaterSoundCatalog/WaterSounds/WaterSoundPlayer on origin/lane-water) is the ONLY water
+catalog; lane-water-gear drops its Task 1 classes when it merges origin/lane-water. Gear code NEVER
+imports WaterSoundCatalog/WaterSoundPlayer: it plays item/culture cues through
+`item/water/GearSounds.play(entity, GearSounds.X)` / `play(level,x,y,z,cue,vol,pitch)` (resolve by
+id). Plan text such as `WaterSoundPlayer.play(player, WaterSoundCatalog.BOOMERANG_THROW)` becomes
+`GearSounds.play(player, GearSounds.BOOMERANG_THROW)`. Ability cues (water.<root>.<phase>, hero,
+palette) are not 2B's to play. Task 14 is not executed by this lane.
+
+Ruling: WG-D drift amendments above supersede the task text - cost if wrong: an implementer follows stale task code and hits a compile error
+
 ### Plan A names this plan consumes (read before Task 1)
 
 Plan A runs first and creates, per the architecture contract: `registry/WaterRegistries`

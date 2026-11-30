@@ -7,6 +7,7 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.world.earth.EarthCastBus;
 import com.avatarbending.world.earth.EarthCastContext;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Common definition for every earth ability and variant (ruling R-INPUT families): a variant
@@ -60,4 +61,13 @@ public abstract class EarthAbility implements ServerAbility {
 
     /** The technique itself. */
     protected abstract void perform(AbilityContext ctx);
+
+    /**
+     * The shared earth charge-feedback hook: called once per server tick while {@code player}
+     * holds this ability's key ({@link EarthChargeTicker} reads the charge start the server
+     * stamped), with the ticks held so far (1 on the first tick after the begin). Server-side
+     * feedback only: nothing may be spent here (chi, cooldown and jing belong to the cast at the
+     * release). Default: nothing.
+     */
+    protected void chargingTick(ServerPlayer player, int ticksHeld) {}
 }

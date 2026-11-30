@@ -36,7 +36,7 @@ import java.util.List;
  * the ground between the bender and the aim, across the line of sight (3 wide x 2 tall, three
  * blocks ahead; closer when the aim is closer). Hold: taller and wider ({@link EarthRules#wallWidth}
  * / {@link EarthRules#wallHeight}: 5 x 4 at a full hold, up to 7 x 5 at full Jing), and while the
- * key is held the ground along the wall line trembles and starts to grind up ({@link EarthCharging}).
+ * key is held the ground along the wall line trembles and starts to grind up ({@link EarthAbility#chargingTick}).
  * The wall is raised with {@link EarthEditSession#raise}: real blocks pushed up out of the ground,
  * conserving material, and it stays. Where the bendable ground is too shallow to push the full
  * height up, the rest is drawn out of a trench on the bender's side of the wall (still conserving).
@@ -47,7 +47,7 @@ import java.util.List;
  * low in front of the hips, both forearms rise to chest height, palms out, in a hard double bridge -
  * the "iron bridge" block. The wall comes up on that beat ({@link #STRIKE_TICKS} after the cast).
  */
-public class EarthWall extends EarthAbility implements EarthCharging {
+public class EarthWall extends EarthAbility {
     public static final String WINDUP_CLIP = "avatarbending:earth_wall_windup";
     public static final String CHARGE_LOOP_CLIP = "avatarbending:earth_wall_charge_loop";
     public static final String RELEASE_CLIP = "avatarbending:earth_wall_release";

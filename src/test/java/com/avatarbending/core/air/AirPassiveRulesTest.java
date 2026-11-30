@@ -52,6 +52,18 @@ class AirPassiveRulesTest {
     }
 
     @Test
+    void theCushionOnlyCatchesLandingsThatWouldHurt() {
+        assertTrue(AirCushion.wouldHurt(10f, 1f, 0), "a 10-block drop hurts");
+        assertFalse(AirCushion.wouldHurt(10f, 0f, 0), "multiplier 0 (a bed, sweet berries...) never hurts");
+        assertFalse(AirCushion.wouldHurt(3f, 1f, 0), "3 blocks deals ceil(0) = 0");
+        assertTrue(AirCushion.wouldHurt(3.1f, 1f, 0), "just over 3 blocks rounds up to 1");
+        assertFalse(AirCushion.wouldHurt(5f, 1f, 2), "Jump Boost II absorbs two more blocks");
+        assertTrue(AirCushion.wouldHurt(10f, 0.2f, 0), "a hay bale (0.2) still hurts a 10-block fall: ceil(1.4) = 2");
+        assertFalse(AirCushion.wouldHurt(Float.NaN, 1f, 0));
+        assertFalse(AirCushion.wouldHurt(10f, Float.NaN, 0));
+    }
+
+    @Test
     void theCushionIgnoresHops() {
         assertFalse(AirCushion.worthCatching(1.5f));
         assertTrue(AirCushion.worthCatching(AirCushion.CATCH_MIN_FALL));

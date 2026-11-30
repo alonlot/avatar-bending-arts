@@ -22,7 +22,9 @@ class EarthWallDefinitionTest {
         assertEquals(10f, root.chiCost());
         assertEquals(40, root.cooldownTicks());
         assertTrue(root.usesCharge(), "hold L: taller and wider");
-        assertInstanceOf(EarthCharging.class, root, "the hold shows the ground trembling along the wall line");
+        assertDoesNotThrow(() -> root.getClass().getDeclaredMethod("chargingTick",
+                net.minecraft.server.level.ServerPlayer.class, int.class),
+                "the hold shows the ground trembling along the wall line (overrides EarthAbility.chargingTick)");
 
         Ability shield = Abilities.REGISTRY.get("avatarbending:earth_wall_rock_shield").orElseThrow();
         assertEquals(AbilityVariant.MODIFIER, shield.variant());

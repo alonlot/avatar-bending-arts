@@ -5,21 +5,27 @@ import com.avatarbending.core.air.AirEncounters;
 import com.avatarbending.core.air.HeadStyle;
 import com.avatarbending.core.air.HypersensitivityHandler;
 import com.avatarbending.core.air.UnusedToAir;
+import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.gametest.AbilityGameTestSupport;
 import com.avatarbending.network.air.SAirCuePacket;
+import com.avatarbending.primitive.VfxRamp;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -34,6 +40,8 @@ import java.util.Optional;
 @GameTestHolder(AvatarBending.MODID)
 @PrefixGameTestTemplate(false)
 public class AirSensesGameTests {
+
+    private static final ResourceLocation FIRE_FISTS = new ResourceLocation(AbilityGameTestSupport.FIRE_FISTS_ID);
 
     private AirSensesGameTests() {}
 
@@ -195,6 +203,84 @@ public class AirSensesGameTests {
 
         helper.assertFalse(AirEncounters.onAirAbilityHit(bender, cow), "a cow is not fighting anyone");
         helper.assertFalse(cow.getPersistentData().contains(AirEncounters.FIRST_SEEN_KEY), "and no state is stamped on it");
+        helper.succeed();
+    }
+
+    /**
+     * Review fix M5: an arrow stuck in a block keeps its last step's motion; it must not cue.
+     * Break-line: detect's {@code !restingArrow(p)} filter.
+     */
+    @GameTest(template = "empty")
+    public static void anArrowStuckInTheGroundIsNoThreat(GameTestHelper helper) {
+        int y = openSkyY(helper);
+        ServerPlayer bender = AirTestSupport.placedPlayer(helper, 8, y, 9, 0f, 0f); // facing +Z
+        AirTestSupport.makeAirBender(bender);
+        Arrow stuck = arrow(helper, 8.5, y + 1, 4.5, new Vec3(0, 0, 0.6)); // behind, residual motion at us
+        ObfuscationReflectionHelper.setPrivateValue(AbstractArrow.class, stuck, true, "f_36703_");
+        helper.assertTrue(HypersensitivityHandler.restingArrow(stuck), "precondition: the arrow reads as stuck");
+        boolean cuedWhileStuck = HypersensitivityHandler.detect(bender).isPresent();
+        ObfuscationReflectionHelper.setPrivateValue(AbstractArrow.class, stuck, false, "f_36703_");
+        boolean cuedWhileFlying = HypersensitivityHandler.detect(bender).isPresent();
+        stuck.discard();
+        helper.assertFalse(cuedWhileStuck, "an arrow in the ground is no threat");
+        helper.assertTrue(cuedWhileFlying, "control: the same arrow in flight is sensed");
+        helper.succeed();
+    }
+
+    /**
+     * Review fix m9: someone else's bending construct flying at the airbender from behind is
+     * sensed; the airbender's own is not.
+     * Break-line: detect's BendingConstruct scan ({@code flying.addAll(...)}).
+     */
+    @GameTest(template = "empty")
+    public static void anotherBendersConstructFromBehindIsSensed(GameTestHelper helper) {
+        int y = openSkyY(helper);
+        ServerPlayer bender = AirTestSupport.placedPlayer(helper, 8, y, 9, 0f, 0f); // facing +Z
+        ServerPlayer foe = AirTestSupport.placedPlayer(helper, 8, y, 4, 0f, 0f);    // behind, facing us
+        AirTestSupport.makeAirBender(bender);
+        FireProjectileConstruct.Params params = new FireProjectileConstruct.Params(
+                new Vec3(0, 0, 1), 1.0, 18.0, 0.5f, 1f, 0, 0, 0, VfxRamp.BLUE_FIRE, 1f);
+
+        FireProjectileConstruct own = launchFrom(bender, 8, y, 4, helper, params);
+        bender.moveTo(helper.absoluteVec(new Vec3(8.5, y, 9.5)));
+        boolean ownSensed = HypersensitivityHandler.detect(bender).isPresent();
+        own.discard();
+
+        FireProjectileConstruct theirs = FireProjectileConstruct.launch(foe, FIRE_FISTS, params, 40);
+        Optional<HypersensitivityHandler.Cue> cue = HypersensitivityHandler.detect(bender);
+        theirs.discard();
+
+        helper.assertFalse(ownSensed, "one's own construct is no threat");
+        helper.assertTrue(cue.isPresent() && cue.get().projectile(), "a foe's fireball from behind is telegraphed");
+        helper.assertTrue(Math.abs(cue.get().relativeYaw()) > 150f, "from behind (got " + cue.get().relativeYaw() + ")");
+        helper.succeed();
+    }
+
+    /** Launches a construct owned by {@code owner} as if it stood at the given relative spot. */
+    private static FireProjectileConstruct launchFrom(ServerPlayer owner, double relX, double relY, double relZ,
+                                                      GameTestHelper helper, FireProjectileConstruct.Params params) {
+        owner.moveTo(helper.absoluteVec(new Vec3(relX + 0.5, relY, relZ + 0.5)));
+        return FireProjectileConstruct.launch(owner, FIRE_FISTS, params, 40);
+    }
+
+    /**
+     * Review fix m8: a brain mob (a hoglin) hunts from its ATTACK_TARGET memory; mis-tracking
+     * must clear it too.
+     * Break-line: misTrack's {@code eraseMemory(MemoryModuleType.ATTACK_TARGET)}.
+     */
+    @GameTest(template = "empty")
+    public static void aBrainMobForgetsItsAttackTargetWhenConfused(GameTestHelper helper) {
+        AirTestSupport.buildFloor(helper, Blocks.STONE);
+        ServerPlayer bender = AirTestSupport.placedPlayer(helper, 2, 1, 2, 0f, 0f);
+        AirTestSupport.makeAirBender(bender);
+        Hoglin hoglin = helper.spawnWithNoFreeWill(EntityType.HOGLIN, new BlockPos(6, 1, 6));
+        hoglin.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, bender);
+        helper.assertTrue(hoglin.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).isPresent(), "precondition");
+
+        helper.assertTrue(AirEncounters.onAirAbilityHit(bender, hoglin), "first encounter: mis-tracks");
+        helper.assertFalse(hoglin.getBrain().getMemory(MemoryModuleType.ATTACK_TARGET).isPresent(),
+                "the brain's attack target is forgotten");
+        hoglin.discard();
         helper.succeed();
     }
 

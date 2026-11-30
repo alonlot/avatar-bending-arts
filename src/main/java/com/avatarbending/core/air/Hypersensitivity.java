@@ -59,6 +59,16 @@ public final class Hypersensitivity {
         return vx * toX + vy * toY + vz * toZ > 0;
     }
 
+    /** Below this speed (blocks/tick) a thing is resting, not incoming. CONSTANT. */
+    public static final double MIN_THREAT_SPEED = 0.05;
+
+    /** A real incoming threat: moving at all (NaN never is) and moving toward the airbender. */
+    public static boolean incoming(double vx, double vy, double vz, double toX, double toY, double toZ) {
+        double speedSq = vx * vx + vy * vy + vz * vz;
+        if (!(speedSq >= MIN_THREAT_SPEED * MIN_THREAT_SPEED)) return false;
+        return approaching(vx, vy, vz, toX, toY, toZ);
+    }
+
     public static float intensity(float strength, double distance, double range) {
         if (!(range > 0) || !(distance >= 0) || distance >= range || !(strength > 0)) return 0f;
         float v = strength * (float) (1.0 - distance / range);
