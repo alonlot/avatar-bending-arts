@@ -107,7 +107,8 @@ public final class ShowcaseStage {
         spawnDummies(level, y0);
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
-        if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
+        if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
+        else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         return placement;
     }
 

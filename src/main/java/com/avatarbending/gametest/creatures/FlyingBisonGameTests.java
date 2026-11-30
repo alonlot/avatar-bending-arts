@@ -207,6 +207,10 @@ public class FlyingBisonGameTests {
     public static void aDrivenBisonTakesOffClimbsThenSinksAndLands(GameTestHelper helper) {
         int y = AbilityGameTestSupport.relYAboveSurface(helper, 8, 6, 1);
         for (int x = 3; x <= 13; x++) for (int z = 1; z <= 11; z++) helper.setBlock(new BlockPos(x, y - 1, z), Blocks.STONE);
+        // The surface is sampled at one column; a tree or overhang beside it (which plot lands where
+        // depends on how many tests run before this batch) would cap the climb. Clear the flight volume.
+        for (int x = 3; x <= 13; x++) for (int z = 1; z <= 11; z++) for (int dy = 0; dy <= 12; dy++)
+            helper.setBlock(new BlockPos(x, y + dy, z), Blocks.AIR);
         ServerPlayer owner = AirTestSupport.placedPlayer(helper, 8, y, 4, 0f, 0f);
         FlyingBisonEntity b = bison(helper, 8, y, 6, false);
         b.tryBond(owner);

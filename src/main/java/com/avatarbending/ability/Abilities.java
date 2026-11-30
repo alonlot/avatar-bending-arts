@@ -25,6 +25,11 @@ public final class Abilities {
                 "avatarbending:fire_fists_release",
                 null),
                 FireFistsAnimation.STRIKE_SECONDS);
+        // A full charge plays its own clip (the double-palm thrust), at the same threshold as the
+        // charged blast's sound; the server picks it from its authoritative charge.
+        ANIMATIONS.registerChargedRelease(FIRE_FISTS.id(),
+                "avatarbending:" + FireFistsAnimation.Clip.CHARGED_RELEASE.animationName(),
+                com.avatarbending.ability.fire.FireFistsCurve.FULL_CHARGE);
         FireAbilities.bootstrap(REGISTRY, ANIMATIONS); // ruling R-MS: all other fire abilities
         com.avatarbending.ability.water.WaterAbilities.registerAll(REGISTRY); // Phase 2 water
         com.avatarbending.ability.water.WaterAnimations.registerAll(ANIMATIONS); // water Tai Chi clips
