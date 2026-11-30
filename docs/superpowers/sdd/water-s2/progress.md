@@ -94,6 +94,9 @@ range; the plan never drew) - cost if wrong: a drawSource call per cast.
 - The gauntlet / sled are drawn by lane-water's faceted ice chunk; the cloak and clouds are particles and
   ribbons only (no body mesh), by design.
 
-## Resume point
-All three tasks done and pushed on lane-water-s2; READY sent to the coordinator. Next if asked: retune
-from coordinator feedback; lane-water's Task 9 whip/shield ids go into WaterChargeUsageTest on merge.
+## Resume point (PAUSED by the coordinator)
+Done: Tasks 10, 11, 12 complete; tip d855f48 pushed, READY sent (0aabfa0 code, d855f48 docs/evidence).
+In flight: nothing (no agents, no builds running, no uncommitted work).
+Next step on RESUME: merge origin/dev, re-run test + runGameTestServer, act on coordinator feedback;
+any further code goes to Sonnet sub-agents (owner rule). lane-water's whip/shield ids go into
+ability/water/WaterChargeUsageTest when that lane merges.
