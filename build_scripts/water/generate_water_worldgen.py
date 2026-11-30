@@ -44,13 +44,20 @@ def row(templates, biomes, start, spacing, separation, salt, heightmap='WORLD_SU
                 exclusion=exclusion)
 
 
-# name -> row. Tasks 12-15 add their rows here.
+# name -> row. Tasks 12-15 add their rows through worldgen_rows_villages.ROWS (below).
 STRUCTURES = {
     # Agna Qel'a: template y 5 (the bay's surface) sits at the surface; snowy coasts and plains.
     'agna_qela': row([('water/agna_qela', 1)],
                      ['minecraft:snowy_plains', 'minecraft:snowy_beach', 'minecraft:ice_spikes'],
                      start=-5, spacing=64, separation=24, salt=820250901),
 }
+
+# The Southern village (raided 3 : rebuilt 1 in one start pool), the Foggy Swamp village, the
+# banyan-grove tree and the Fire Nation prison (Tasks 12-15): rows kept in their own module.
+from worldgen_rows_villages import ROWS  # noqa: E402
+
+for _row in ROWS:
+    STRUCTURES[_row['name']] = row(**{k: v for k, v in _row.items() if k != 'name'})
 
 
 def write(rel, data):

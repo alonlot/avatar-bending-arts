@@ -22,6 +22,13 @@ Ruling: LB-2 lessons from the first Earth Fists recording apply to every family 
   few ticks; every clip keys legs, body position (sink) and head: no straight-legged "zombie arm" poses -
   cost if wrong: a re-record round.
 
+Ruling: LB-3 owner model split (LANE_RULES "Process", 21:00): the two running agents (started before the rule)
+  finish their assigned scope (A: Earth Gauntlet; B: Mire rework + Sand Spout, already started). Every NEW
+  sub-agent (fixes, re-dispatch, follow-ups) runs with model "sonnet"; this session only plans, reviews,
+  integrates - cost if wrong: two families coded by the older agents.
+Ruling: LB-4 every sheet recorded before dev aaea13af (camera fix) is re-recorded before acceptance;
+  Slab Shackles' evidence is re-recorded at the end of agent A's run - cost if wrong: none.
+
 ## Families
 | Task | Family | Agent | State |
 |---|---|---|---|

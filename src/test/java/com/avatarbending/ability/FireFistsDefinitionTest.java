@@ -2,6 +2,7 @@ package com.avatarbending.ability;
 
 import com.avatarbending.ability.fire.FireFistsAnimation;
 import com.avatarbending.ability.fire.FireFistsCurve;
+import com.avatarbending.ability.fire.FireFists;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.primitive.FistAnchor;
@@ -31,10 +32,20 @@ class FireFistsDefinitionTest {
     @Test
     void fireFistsRegistersItsStrikeBeatWithItsClips() {
         Abilities.bootstrap();
-        assertEquals(4, Abilities.ANIMATIONS.strikeTicks("avatarbending:fire_fists"),
-                "the flame must leave the fist on the release clip's full-extension keyframe "
-                        + "(FireFistsAnimation.STRIKE_SECONDS = 0.2 s = 4 ticks), not on packet "
-                        + "arrival (plan amendment B / ruling P14)");
+        assertEquals(2, Abilities.ANIMATIONS.strikeTicks("avatarbending:fire_fists"),
+                "the release clip's full-extension keyframe is 2 ticks in (FireFistsAnimation.STRIKE_SECONDS = 0.1 s)");
+    }
+
+    @Test
+    void theFireballSpawnsOnTheTickTheFistLands() {
+        // In-game review: with the fireball spawned at the cast and the fist landing 4 ticks later,
+        // the fireball visibly led the punch. The release clip starts on the phase packet sent in the
+        // cast tick, so the spawn waits exactly the strike beat and the two arrive together.
+        assertEquals(Math.round(FireFistsAnimation.STRIKE_SECONDS * 20f), FireFists.LAUNCH_DELAY_TICKS,
+                "the server's spawn delay IS the clip's strike time");
+        assertEquals(2, FireFists.LAUNCH_DELAY_TICKS, "an explosive 2-tick strike, not a visible lag");
+        assertTrue(FireFists.LAUNCH_DELAY_TICKS <= com.avatarbending.server.DelayedCasts.MAX_DELAY_TICKS,
+                "the delay queue must not clamp it");
     }
 
     @Test
@@ -45,13 +56,46 @@ class FireFistsDefinitionTest {
                 FireFistsAnimation.releasePoseAt(FireFistsAnimation.STRIKE_SECONDS);
         assertEquals(-90f, strike.rightArmPitch(), 1.0e-4f, "full extension is pitch -90");
         assertEquals(90f, strike.rightArmRoll(), 1.0e-4f, "the corkscrew is complete at the strike");
+        assertFistInFront(strike, "tap");
 
-        // ...and at that pose the fist must actually be out in front, not still at the hip.
+        // ...and the charged blast's palms land on the same beat (the same spawn delay serves both).
+        FireFistsAnimation.Pose palms =
+                FireFistsAnimation.chargedReleasePoseAt(FireFistsAnimation.STRIKE_SECONDS);
+        assertTrue(palms.rightArmPitch() <= -88f, "charged: the palms are out on the strike beat");
+        assertFistInFront(palms, "charged");
+    }
+
+    private static void assertFistInFront(FireFistsAnimation.Pose p, String what) {
         double[] fist = FistAnchor.rightFist(0, 0, 0, 0f, new FistAnchor.ArmPose(
-                strike.rightArmPitch(), 0f, strike.rightArmRoll(),
-                strike.rightShoulderX(), strike.rightShoulderZ(), strike.bodyHeight()));
-        assertTrue(fist[2] > 0.4, "facing +Z, the fist at the strike beat must be well in front "
+                p.rightArmPitch(), 0f, p.rightArmRoll(),
+                p.rightShoulderX(), p.rightShoulderZ(), p.bodyHeight()));
+        assertTrue(fist[2] > 0.4, what + ": facing +Z, the fist at the strike beat must be well in front "
                 + "of the body, was z=" + fist[2]);
+    }
+
+    @Test
+    void aFullChargePlaysTheDoublePalmThrustAndAnythingLessTheCorkscrewPunch() {
+        Abilities.bootstrap();
+        String id = "avatarbending:fire_fists";
+        // The server picks the phase from ITS charge (CUseAbilityPacket.release) and broadcasts it to
+        // the caster and every bystander; the threshold is the charged blast sound's.
+        assertEquals(com.avatarbending.primitive.AnimationPhase.RELEASE, Abilities.ANIMATIONS.releasePhase(id, 0f), "a tap");
+        assertEquals(com.avatarbending.primitive.AnimationPhase.RELEASE, Abilities.ANIMATIONS.releasePhase(id, 0.5f), "half");
+        assertEquals(com.avatarbending.primitive.AnimationPhase.RELEASE,
+                Abilities.ANIMATIONS.releasePhase(id, Math.nextDown(FireFistsCurve.FULL_CHARGE)), "just short");
+        assertEquals(com.avatarbending.primitive.AnimationPhase.CHARGED_RELEASE,
+                Abilities.ANIMATIONS.releasePhase(id, FireFistsCurve.FULL_CHARGE), "the threshold");
+        assertEquals(com.avatarbending.primitive.AnimationPhase.CHARGED_RELEASE, Abilities.ANIMATIONS.releasePhase(id, 1f), "full");
+        assertEquals(com.avatarbending.primitive.AnimationPhase.RELEASE, Abilities.ANIMATIONS.releasePhase(id, Float.NaN), "NaN");
+        for (float c : new float[] {0f, 0.3f, 0.89f, 0.9f, 1f}) {
+            assertEquals(FireFistsCurve.isFullyCharged(c),
+                    Abilities.ANIMATIONS.releasePhase(id, c) == com.avatarbending.primitive.AnimationPhase.CHARGED_RELEASE,
+                    "the clip and the charged blast sound agree at charge " + c);
+        }
+        assertEquals("avatarbending:fire_fists_charged_release",
+                Abilities.ANIMATIONS.clipFor(id, com.avatarbending.primitive.AnimationPhase.CHARGED_RELEASE).orElseThrow());
+        assertEquals("avatarbending:fire_fists_release",
+                Abilities.ANIMATIONS.clipFor(id, com.avatarbending.primitive.AnimationPhase.RELEASE).orElseThrow());
     }
 
     /** Task 12: the charged double-palm blast sound plays only for a (nearly) full hold; a tap, half a hold and junk do not. */

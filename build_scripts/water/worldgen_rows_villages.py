@@ -10,9 +10,11 @@ with the structure name under 'name' so the integrator can merge them into the c
 
 Every 'exclusion' is (other structure set path WITHOUT the 'avatarbending:' prefix, chunk count),
 exactly as the generator expects (it prefixes NS). Deviations from the plan's rows:
-- southern_village: start -4 (was -1). Both variants now share one datum: y 0..2 below grade,
+- southern_village: start -3 (was -1). Both variants now share one datum: y 0..2 below grade,
   y 3 the ground block replacing the natural top block, feet at y 4 (sub-level pens and the lane's
-  two-deep water need the depth).
+  two-deep water need the depth). Vanilla's JigsawPlacement puts template y = -start_height on the
+  natural top block (piece minY = first free height + start_height - 1), so y 3 needs -3; -4 sank
+  the village one block (WaterWorldgenGameTests.waterStructuresAssembleThroughJigsaw).
 - fire_nation_prison: exclusion from avatarbending:caldera_town, 4 chunks (AM-19).
 - Template sizes changed (AM-20..25); the Task 16 Expected list must use the sizes in SIZES.
 
@@ -23,7 +25,7 @@ ROWS = [
     dict(name='southern_village',
          templates=[('water/southern_village_raided', 3), ('water/southern_village_rebuilt', 1)],
          biomes=['minecraft:snowy_plains', 'minecraft:snowy_beach', 'minecraft:snowy_taiga'],
-         heightmap='WORLD_SURFACE_WG', start=-4, terrain='beard_thin',
+         heightmap='WORLD_SURFACE_WG', start=-3, terrain='beard_thin',
          spacing=34, separation=12, salt=820250902, exclusion=('water/agna_qela', 10)),
     dict(name='foggy_swamp_village',
          templates=[('water/foggy_swamp_village', 1)],

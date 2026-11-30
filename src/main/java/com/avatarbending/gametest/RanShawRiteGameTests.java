@@ -45,7 +45,13 @@ public class RanShawRiteGameTests {
         ServerPlayer player = newNetworkedServerPlayer(helper);
         BlockPos abs = helper.absolutePos(ALTAR);
         player.moveTo(abs.getX() + 0.5, abs.getY() + 1, abs.getZ() + 0.5, 0f, 0f);
-        if (withFlame) player.getInventory().add(new ItemStack(FireItems.ETERNAL_FLAME.get()));
+        if (withFlame) {
+            // A carried flame always has its Temperature tag once it has ticked; a test player never
+            // ticks, so set it here, or a tag-sensitive inventory check would pass only in tests.
+            ItemStack flame = new ItemStack(FireItems.ETERNAL_FLAME.get());
+            com.avatarbending.item.EternalFlameItem.setTemperature(flame, 0.5f);
+            player.getInventory().add(flame);
+        }
         return player;
     }
 

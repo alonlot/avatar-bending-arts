@@ -125,7 +125,13 @@ public final class RanShawRite {
 
     /** A burning Eternal Flame anywhere in the inventory (a dead flame is removed by the item itself). */
     static boolean holdsFlame(Player player) {
-        return player.getInventory().contains(new ItemStack(FireItems.ETERNAL_FLAME.get()));
+        // By item, never Inventory.contains(ItemStack): that also compares NBT, and a carried flame
+        // always has a Temperature tag once it has ticked (found by the recorder, not the GameTests).
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (inv.getItem(i).is(FireItems.ETERNAL_FLAME.get())) return true;
+        }
+        return false;
     }
 
     private static void place(Rite rite, int t) {

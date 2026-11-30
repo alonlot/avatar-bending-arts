@@ -19,6 +19,9 @@ public final class NpcAnimations {
     /** The lane-owned combat-idle loop in the nation's style. */
     public static String guardClip(NpcNation nation) { return "avatarbending:npc_" + nation.key() + "_guard"; }
 
+    /** The lane-owned teaching gesture in the nation's style (presents the technique, then demonstrates). */
+    public static String teachClip(NpcNation nation) { return "avatarbending:npc_" + nation.key() + "_teach"; }
+
     /** The lane-owned shout gesture in the nation's style. */
     public static String barkClip(NpcNation nation) { return "avatarbending:npc_" + nation.key() + "_bark"; }
 }
