@@ -77,4 +77,12 @@ class AirBlastDefinitionTest {
         assertTrue(charging <= AirBlast.MAX_HOLD_STEP + 1e-9, "one tick never adds more than the step cap");
         assertTrue(AirBlast.holdImpulse(0.0, 0.5f) < still, "a light push holds less");
     }
+
+    @Test
+    void theSustainedPushReachesABodyNineBlocksOut() {
+        // The cone is measured from the eye (1.62 up) to the body's centre (about 1 up): a target
+        // standing 9 blocks ahead is ~9.03 blocks away. At 7 the push stopped short of a target at 7.
+        double eyeToCentre = Math.sqrt(9.0 * 9.0 + 0.62 * 0.62);
+        assertTrue(AirBlast.PUSH_RANGE >= eyeToCentre, "push range " + AirBlast.PUSH_RANGE);
+    }
 }

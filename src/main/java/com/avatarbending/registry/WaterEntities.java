@@ -1,6 +1,8 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.entity.water.BoomerangEntity;
+import com.avatarbending.entity.water.FlowerStarEntity;
 import com.avatarbending.entity.water.WaterMassConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -21,6 +23,45 @@ public final class WaterEntities {
             ENTITIES.register("water_mass", () -> EntityType.Builder
                     .<WaterMassConstruct>of(WaterMassConstruct::new, MobCategory.MISC)
                     .sized(0.8f, 0.8f).clientTrackingRange(4).updateInterval(1).build("water_mass"));
+
+    // ---- Plan B Task 6: thrown weapons. updateInterval(1): the boomerang turns every tick and the
+    // client must see it; the flower star flies straight like a snowball. Tracking range in chunks.
+    public static final RegistryObject<EntityType<BoomerangEntity>> BOOMERANG = ENTITIES.register("boomerang",
+            () -> EntityType.Builder.<BoomerangEntity>of(BoomerangEntity::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).clientTrackingRange(6).updateInterval(1)
+                    .build("avatarbending:boomerang"));
+    public static final RegistryObject<EntityType<FlowerStarEntity>> FLOWER_STAR = ENTITIES.register("flower_star",
+            () -> EntityType.Builder.<FlowerStarEntity>of(FlowerStarEntity::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(10)
+                    .build("avatarbending:flower_star"));
+
+    /** #14 Healing's channel: the glow and heal pulses on a body (Plan 2D Task 15). */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.HealingConstruct>> HEALING =
+            ENTITIES.register("healing_water", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.HealingConstruct>of(
+                            com.avatarbending.entity.water.HealingConstruct::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(2).build("healing_water"));
+
+    /** #15 Plantbending seize: the vines holding a target (Plan 2D Task 15). */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.VineBindConstruct>> VINE_BIND =
+            ENTITIES.register("vine_bind", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.VineBindConstruct>of(
+                            com.avatarbending.entity.water.VineBindConstruct::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(2).build("vine_bind"));
+
+    /** #15 Plantbending hold L: Huu's vine construct (ruling P-8, iron-golem body). */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.HuuVineGolem>> HUU_VINE =
+            ENTITIES.register("huu_vine", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.HuuVineGolem>of(
+                            com.avatarbending.entity.water.HuuVineGolem::new, MobCategory.MISC)
+                    .sized(1.4f, 2.7f).clientTrackingRange(10).build("huu_vine"));
+
+    /** #16 Bloodbending: the grip on one body (Plan 2D Task 16). */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.BloodHoldConstruct>> BLOOD_HOLD =
+            ENTITIES.register("blood_hold", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.BloodHoldConstruct>of(
+                            com.avatarbending.entity.water.BloodHoldConstruct::new, MobCategory.MISC)
+                    .sized(0.3f, 0.3f).clientTrackingRange(4).updateInterval(1).build("blood_hold"));
 
     private WaterEntities() {}
 }

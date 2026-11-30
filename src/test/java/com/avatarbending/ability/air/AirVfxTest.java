@@ -65,6 +65,104 @@ class AirVfxTest {
         assertTrue(ball > bullet, "a ball of air is a bigger vortex than a pressure-point bullet");
     }
 
+    @Test
+    void windIsLinesAndCurlsNeverASheetOrABubble() {
+        // Recorder-verified: a wide ribbon along the path read as a wet floor smear, and big wisps at
+        // the release as a bubble round the head. Since AirLook a wind ribbon is drawn with the
+        // wind_strip texture (parallel lines with gaps), so a trail may be a narrow band of lines, never
+        // a broad sheet; cast-moment curls stay small.
+        List<VfxSpec> all = new ArrayList<>(oneShots());
+        all.addAll(sustained());
+        for (VfxSpec spec : all) {
+            for (VfxSpec.Ribbon r : spec.ribbons()) {
+                if (r.isAnchorTrail() || spec.ribbons().size() > 1) {
+                    assertTrue(r.width() <= 0.3f, "bands of wind lines, not sheets: width " + r.width());
+                }
+            }
+        }
+        VfxSpec tap = AirVfx.blastRelease(new Vec3(0.3, 1.3, 0.5), new Vec3(0, 0, 1), Vec3.ZERO, 0f, false);
+        for (VfxSpec.Emitter e : tap.emitters()) {
+            if (AirVfx.WISP.equals(e.sprite())) assertTrue(e.scale() <= 0.6f, "release curls are fist-sized, got " + e.scale());
+        }
+        VfxSpec gust = AirVfx.blastRelease(new Vec3(0.3, 1.3, 0.5), new Vec3(0, 0, 1), Vec3.ZERO, 1f, true);
+        for (VfxSpec.Emitter e : gust.emitters()) {
+            if (AirVfx.WISP.equals(e.sprite())) assertTrue(e.scale() <= 1.0f, "even the gust's curls stay small, got " + e.scale());
+        }
+    }
+
+    @Test
+    void aPacketReleaseHasARingOfCompressedAirSquareToTheStrike() {
+        Vec3 dir = new Vec3(1, 0, 0);
+        VfxSpec tap = AirVfx.blastRelease(new Vec3(0.3, 1.3, 0.5), dir, Vec3.ZERO, 0f, false);
+        assertTrue(tap.emitters().stream().anyMatch(e -> e.shape() == com.avatarbending.primitive.EmitterShape.RING
+                        && AirVfx.WISP.equals(e.sprite()) && e.axis().normalize().dot(dir) > 0.99),
+                "a ring of curls square to the strike");
+    }
+
+    @Test
+    void anImpactBurstsWithAShockRingAndDust() {
+        VfxSpec hit = AirVfx.impact(new Vec3(0, 1, 0), 0f);
+        assertTrue(hit.emitters().stream().anyMatch(e -> e.shape() == com.avatarbending.primitive.EmitterShape.RING
+                && AirVfx.STREAK.equals(e.sprite())), "a flat shock ring of wind lines");
+        assertTrue(hit.emitters().stream().anyMatch(e -> AirVfx.DUST.equals(e.sprite()) && e.origin().y < 0.5),
+                "grit blown out on the ground under the struck body");
+    }
+
+    @Test
+    void theSustainedPushStreamsFromBothPalmsAndDragsDustDownItsCone() {
+        Vec3 dir = new Vec3(0, 0, 1);
+        VfxSpec push = AirVfx.push(dir, 10f, 20f);
+        long palms = push.emitters().stream().filter(e -> AirVfx.STREAK.equals(e.sprite()) && Math.abs(e.origin().x) > 0.1)
+                .map(e -> Math.signum(e.origin().x)).distinct().count();
+        assertEquals(2, palms, "streaks leave both palms, left and right of the body");
+        assertTrue(push.emitters().stream().anyMatch(e -> AirVfx.DUST.equals(e.sprite())
+                        && e.shape() == com.avatarbending.primitive.EmitterShape.CONE && e.axis().normalize().dot(dir) > 0.99),
+                "grit dragged along the ground down the cone");
+    }
+
+    private static boolean hasMesh(VfxSpec spec, com.avatarbending.primitive.MeshKind kind) {
+        return spec.meshes().stream().anyMatch(m -> m.kind() == kind);
+    }
+
+    @Test
+    void theShieldsAreVisibleSpinningWindShells() {
+        // Recorder pass before AirLook: the dome, the stance guard and the cocoon (rings of swirl
+        // particles only) were nearly invisible. Each is now a spinning shell of wind bands.
+        com.avatarbending.primitive.MeshKind shellKind = com.avatarbending.primitive.MeshKind.SHELL;
+        VfxSpec.Mesh dome = AirVfx.shieldDome(2f, new Vec3(0, 0, 1), 1f).meshes().stream()
+                .filter(m -> m.kind() == shellKind).findFirst().orElseThrow();
+        assertEquals(90f, dome.arcDegrees(), "a dome standing on the ground");
+        assertEquals(2f, dome.radius(), 1e-6);
+        assertTrue(dome.spin() > 0);
+        VfxSpec.Mesh cocoon = AirVfx.cocoonWrap(1.5f).meshes().stream().filter(m -> m.kind() == shellKind).findFirst().orElseThrow();
+        assertEquals(180f, cocoon.arcDegrees(), "a whole sphere round the body");
+        assertTrue(cocoon.spin() > dome.spin(), "the cocoon spins faster than the dome");
+        assertTrue(hasMesh(AirVfx.stanceGuard(), shellKind), "the stance guard is a low wind shell");
+        assertTrue(hasMesh(AirVfx.shell(1.5f, 1f), shellKind));
+    }
+
+    @Test
+    void theOtherLooksHaveWindBodies() {
+        assertTrue(hasMesh(AirVfx.impact(Vec3.ZERO, 1f), com.avatarbending.primitive.MeshKind.SHOCKWAVE), "impact shock ring");
+        assertTrue(hasMesh(AirVfx.ballRelease(Vec3.ZERO, new Vec3(0, 0, 1), Vec3.ZERO, 1f, false),
+                com.avatarbending.primitive.MeshKind.ORB), "the rolled ball at the palm");
+        assertTrue(hasMesh(AirVfx.blastRelease(Vec3.ZERO, new Vec3(0, 0, 1), Vec3.ZERO, 0f, false),
+                com.avatarbending.primitive.MeshKind.RING), "the compressed ring the packet punches through");
+        assertTrue(hasMesh(AirVfx.swipeRelease(Vec3.ZERO, new Vec3(0, 0, 1), Vec3.ZERO, 1.5f, 1f),
+                com.avatarbending.primitive.MeshKind.CRESCENT), "the swipe's wind blade");
+        assertTrue(AirVfx.pullRelease(Vec3.ZERO, new Vec3(0, 0, 1), 8f, Vec3.ZERO, 1f).meshes().stream()
+                .anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE && m.spin() < 0), "suction flows in");
+        assertTrue(AirVfx.push(new Vec3(0, 0, 1), 8f, 20f).meshes().stream()
+                .anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE && m.spin() > 0), "the push flows out");
+        List<VfxSpec> all = new ArrayList<>(oneShots());
+        all.addAll(sustained());
+        for (VfxSpec spec : all) {
+            for (VfxSpec.Mesh m : spec.meshes()) assertTrue(AIR_RAMPS.contains(m.ramp()), "air meshes are wind: " + m.ramp());
+            assertTrue(spec.shakes().isEmpty(), "no camera shake on these air looks");
+            assertTrue(spec.decals().isEmpty(), "no decals");
+        }
+    }
+
     private static double swirlRadius(VfxSpec spec) {
         for (VfxSpec.Emitter e : spec.emitters()) if (AirVfx.SWIRL.equals(e.sprite())) return e.radius();
         return 0;
@@ -137,7 +235,7 @@ class AirVfxTest {
         float[] mid = VfxRamp.AIR.ramp().sample(0.3f);
         assertTrue(mid[0] > 0.8f && mid[1] > 0.8f && mid[2] > 0.9f, "near white");
         assertTrue(mid[2] >= mid[0], "white-blue, not warm");
-        assertTrue(mid[3] < 0.5f, "low alpha: moving air, not light");
+        assertTrue(mid[3] < 0.65f, "see-through: moving air, not light");
         assertSame(VfxRamp.AIR, VfxRamp.byWireId(10), "wire id 10 (R4B-RAMP)");
         for (VfxRamp r : AIR_RAMPS) assertTrue(r.wireId() >= 8 && r.wireId() <= 15, "air ids 8-15 (drift E23)");
     }

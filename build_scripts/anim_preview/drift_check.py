@@ -26,7 +26,7 @@ GRID_PER_SECOND = 80
 JAVA_DIR = os.path.join(json_clips.ROOT, "src", "main", "java", "com", "avatarbending")
 JAVA_CONSTANTS = {
     os.path.join(JAVA_DIR, "ability", "fire", "FireFistsAnimation.java"): (
-        "WINDUP_SECONDS", "RELEASE_SECONDS", "CHARGE_LOOP_SECONDS", "STRIKE_SECONDS", "SHOULDER_RADIUS_PX",
+        "WINDUP_SECONDS", "RELEASE_SECONDS", "CHARGE_LOOP_SECONDS", "CHARGED_RELEASE_SECONDS", "STRIKE_SECONDS", "SHOULDER_RADIUS_PX",
         "LEG_PX", "CHAMBER_PITCH", "CHAMBER_ROLL", "OFF_HAND_PULL_PITCH", "HORSE_ROLL_DEG", "BOW_REAR_PITCH_DEG",
         "HORSE_BREATH_ROLL_DEG", "BOW_LEAD_PITCH_DEG", "BOW_ROLL_DEG", "WOUND_YAW"),
     os.path.join(JAVA_DIR, "primitive", "FistAnchor.java"): (

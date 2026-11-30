@@ -240,4 +240,31 @@ public class AvatarGameTests {
         }
         helper.succeed();
     }
+
+    /** Spec 2.1: world-lane markers are placed with the piece's origin and rotation (the same transform as its blocks). */
+    @GameTest(template = "empty", batch = BATCH)
+    public static void settlementMarkersArePlacedWithThePiecesRotation(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        var t = new com.avatarbending.npc.SettlementMarkers.Template("avatarbending:test/marker_probe", NpcNation.EARTH_KINGDOM,
+                java.util.List.of(new com.avatarbending.npc.SettlementMarkers.Point("guard", 2, 0, 0, "north",
+                        NpcRank.SOLDIER, NpcRole.WARRIOR, "")));
+        var origin = helper.absolutePos(new net.minecraft.core.BlockPos(6, 1, 4));
+        var placed = SettlementPopulator.placeMarkers(helper.getLevel(), origin,
+                net.minecraft.world.level.block.Rotation.CLOCKWISE_90, t);
+        helper.assertTrue(placed.size() == 1, "expected one NPC");
+        NpcBenderEntity npc = placed.get(0);
+        // Clockwise 90: template (x, y, z) -> (-z, y, x); facing north -> east.
+        var expected = origin.offset(0, 0, 2);
+        helper.assertTrue(npc.blockPosition().equals(expected), "placed at " + npc.blockPosition() + ", expected " + expected);
+        helper.assertTrue(net.minecraft.core.Direction.fromYRot(npc.getYRot()) == net.minecraft.core.Direction.EAST,
+                "facing " + net.minecraft.core.Direction.fromYRot(npc.getYRot()));
+        helper.assertTrue(npc.isPersistenceRequired() && npc.hasRestriction(), "a settlement NPC must stay at its post");
+        // The real marker files from the world lanes are loaded.
+        for (String template : java.util.List.of("avatarbending:earth/walled_town", "avatarbending:water/agna_qela")) {
+            var m = com.avatarbending.npc.SettlementMarkers.forTemplate(template);
+            helper.assertTrue(m.isPresent() && !m.get().points().isEmpty(), "no markers loaded for " + template);
+        }
+        npc.discard();
+        helper.succeed();
+    }
 }

@@ -82,4 +82,15 @@ class NpcDecisionTest {
                                 + NpcSkins.textureName(n, r, k, s) + ".png").isFile(),
                                 NpcSkins.textureName(n, r, k, s));
     }
+
+    @Test
+    void everyNationHasItsGuardHitBarkAndTeachClips() {
+        for (NpcNation n : NpcNation.values()) {
+            for (String clip : new String[]{NpcAnimations.guardClip(n), NpcAnimations.hitClip(n),
+                    NpcAnimations.barkClip(n), NpcAnimations.teachClip(n)}) {
+                String file = "src/main/resources/assets/avatarbending/player_animation/" + clip.substring(clip.indexOf(':') + 1) + ".json";
+                assertTrue(new java.io.File(file).isFile(), "missing clip " + file);
+            }
+        }
+    }
 }

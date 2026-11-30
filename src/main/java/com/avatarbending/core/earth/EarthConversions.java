@@ -28,6 +28,7 @@ public final class EarthConversions {
             "minecraft:gravel", "minecraft:stone",
             "minecraft:cobblestone", "minecraft:stone",
             "minecraft:stone", "minecraft:deepslate",
+            "minecraft:smooth_stone", "minecraft:deepslate",
             "minecraft:cobbled_deepslate", "minecraft:deepslate",
             "minecraft:sand", "minecraft:sandstone",
             "minecraft:red_sand", "minecraft:red_sandstone",

@@ -15,9 +15,11 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * Plan 4B: renderers for air's constructs, in air's own class (LANE_RULES: client.ConstructRenderers
- * belongs to the vfx-engine lane). Every air construct renders NOTHING as an entity - its look (the
- * swirling wind packet, its streak ribbon and vortex arcs) arrives through the VfxSpec seam from
- * {@code ability.air.AirVfx}, anchored to the entity. One line per type.
+ * belongs to the vfx-engine lane). A travelling current draws its own body ({@link AirCurrentRenderer}:
+ * AirLook's wind ball or wind blade on the VFX toolkit - it must read even when it lives three ticks);
+ * the particles it sheds arrive through the VfxSpec seam from
+ * {@code ability.air.AirVfx}, anchored to the entity. {@link NoopRenderer} is for constructs whose
+ * whole look is a VFX-seam effect. One line per type.
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class AirConstructRenderers {
@@ -28,7 +30,7 @@ public final class AirConstructRenderers {
         event.registerEntityRenderer(AirAbilityEntities.AIR_SCOOTER.get(), com.avatarbending.client.ConstructVfxRenderer::new); // air mobility: draws its anchored meshes
         event.registerEntityRenderer(AirAbilityEntities.CLOUD_PLATFORM.get(), com.avatarbending.client.ConstructVfxRenderer::new); // air mobility: draws its anchored meshes
         event.registerEntityRenderer(AirAbilityEntities.SPIRIT_PROJECTION.get(), SpiritProjectionRenderer::new); // air mobility
-        event.registerEntityRenderer(AirAbilityEntities.AIR_PROJECTILE.get(), NoopRenderer::new);
+        event.registerEntityRenderer(AirAbilityEntities.AIR_PROJECTILE.get(), AirCurrentRenderer::new);
     }
 
     /** Renders nothing: the wind is a VFX-seam effect anchored to the entity. */
