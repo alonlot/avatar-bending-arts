@@ -16,7 +16,14 @@ JUnit + GameTests. Next:
 3. Milestone E: earth started (Earth Fists + Earth Smash rows, GameTest, recorder scene
    `scene:npc_fight_earth`). Water and air: add rows as their abilities reach dev.
    Clips (`npc_<nation>_guard|hit|bark`), skins and roster entities already exist for all four.
-4. Settlement rows for water (2C), earth (3C), air (4C) structure ids in `SettlementPopulator.ROSTERS`.
+4. Settlements: DONE for earth and water via the world lanes' markers. `build_scripts/npc/build_settlement_markers.py`
+   converts earth-world `npc_spawns/*.json` and water-world `npc_points.json` into
+   `data/avatarbending/npc_settlements/*.json` (role -> rank/role table in the script); SettlementPopulator
+   places them per jigsaw piece with its origin and rotation (GameTest
+   `settlementMarkersArePlacedWithThePiecesRotation`). Re-run the script when a world lane adds markers.
+   Air: `air_npc_spawns/*.json` is still only on lane-air-world; map it when it reaches dev.
+   Canon characters named by markers (chief_arnook, pakku, princess_yue) become ORIGINAL NPCs
+   (Chief of the Northern Tribe, Master Sedna, an unnamed noble). Caldera Town keeps its roster row.
 
 ## What exists (code map)
 
@@ -50,7 +57,7 @@ JUnit + GameTests. Next:
 
 Latest (after merging dev b596b85; footwork, radiant Avatar State, teaching scene, fire barks in FireSounds,
 no generic bloodbending scroll, earth NPCs): unit 1586 / 0 failures,
-GameTests 672 / 672 (dev c6921f5 merged).
+GameTests 800 / 800 (dev merged 2026-11-30 20:10, settlement markers).
 
 ## Rulings
 
@@ -90,6 +97,10 @@ GameTests 672 / 672 (dev c6921f5 merged).
   read as flat caps (the hat layer cannot overhang); faces share one template.
 - F-6: Lion Turtle renders as the vanilla turtle model at 8x with the vanilla texture referenced at runtime; it needs its own model. Spawns at
   weight 1 in deep ocean with a 512-block uniqueness check.
+- F-11: Civilian roles (merchant, farmer, townsfolk, child, noble, ...) wear the nation's soldier/
+  warrior skins: no civilian skins yet. They do not bend or fight.
+- F-12: Flake seen once (1 of 2 runs): `LightningGameTests.aFullChargeHitsMuchHarderThanATap` (full 0.0).
+  Passed on the rerun (800/800). Fire lane code.
 - F-10: Flake seen once (1 of 2 runs, after merging dev 187073b): `eartheditrevertingjournalcapdegrades`
   (earth lane); passed on the rerun. Not this lane's code.
 - F-9: Known flake seen once (1 of 2 runs): `WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon`
