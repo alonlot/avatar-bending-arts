@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "avatarbending:block/air_door_lock",
+    "side": "avatarbending:block/air_door_side",
+    "top": "avatarbending:block/air_door_side"
+  }
+}

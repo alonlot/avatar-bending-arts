@@ -44,6 +44,17 @@ the task and listed below.
 | 5 | plan puts `AirBlockEntities.BLOCK_ENTITIES.register(modBus)` "after the existing `ModParticles` line" | LANE_RULES: registration lines only inside the element's block; added once (P-32) at the end of the Plan 4A air block in `AvatarBending` (after `AirItems.ITEMS.register`) |
 | 5 | `BenderState.chi().spend(float)` returns boolean, `MasteryTier.allows` exists; `ClientBoundaryTest` scans `registry` and `entity` (top-level), not `block/air/entity` | none: `AirBlockEntities`, `SpinningBoard` and `GatePanelBlockEntity` reference no client type; client classes live in `client/air` (`AirClientSetup` MOD-bus, Dist.CLIENT, its own class) |
 | 5 | `AirGatesGameTests` | `batch = "airgates"` |
+| 6 | plan registers the airball BER/entity renderer in `client/air/AirClientSetup` | coordinator ruling R-AW-CLIENTSETUP: appended to `client/air/AirTempleClientSetup` instead; lane-air's `AirClientSetup` untouched |
+| 6 | no `AirEntities` class on the lane (creatures are a separate lane) | created `registry/AirEntities` holding only `airball` (not a creature); registered once in the air block of `AvatarBending` after `AirBlockEntities`. If the CREATURES lane also wants an `AirEntities`, it must extend this one (P-32) |
+| 6 | `AirItems` ends with lane-air's staff/glider items + private constructor | `AIRBALL` appended at the end of the class (after the constructor, a `// ==== Plan 4C ====` section) |
+| 6 | sound | TempleSfx vanilla fallbacks only; no sounds.json entries (coordinator note 2) |
+| 6 | `AirballGameTests` | `batch = "airball"` |
+| 7 | none in the touched APIs (`ChiPool.spend/refund`, `BlockStateProperties.OPEN/HORIZONTAL_FACING`, `BaseEntityBlock.createTickerHelper`) | `AirDoorGameTests` gets `batch = "airdoor"`; ids/properties as the plan: `air_door[facing,open]`, `air_door_lock[facing,master_only]`, `air_door_bellows[facing]` |
+| 8 | `MasterSeatBlock.teach` sends `message.avatarbending.tier_too_low` on TIER_TOO_LOW; on dev that key is the scroll's "You are not skilled enough to read this" | uses the cast refusal keys `message.avatarbending.cast.tier_too_low.{adept,master}` with the ability name |
+| 8 | `Ability`, `AbilityRegistry.get(String) : Optional<Ability>`, `BenderState.learn/hasLearned/restoreLearned` exist as the plan assumes; no scroll item is referenced (coordinator note 3: the seat teaches by ability id only) | none |
+| 8 | `ElementScrolls.SCROLL_AIR_SCOOTER` (lane-npc-avatar) declares air_scooter as MASTER, while R-BRACKET-TIER asks 4B to declare the six bracket techniques ADEPT | flagged, not changed: if 4B registers air_scooter as MASTER, the seat refuses an Adept with "needs Master mastery" until anointing (fail-safe) |
+| 8 | `MasterSeatGameTests` | `batch = "airseat"` |
+| 8 | plan's break-it #2 (delete the barred check in `use`) could never go red: the test right-clicks the seat, which reads the real registry, where 4B's ids are not registered, so nothing is taught either way | the right-click body moved into `MasterSeatBlock.visit(ServerPlayer, BlockPos, lookup)` (behaviour unchanged, `use` calls it with `Abilities.REGISTRY::get`); `theSeatRefusesTheBarred` also asserts `visit(..., LOOKUP)` teaches nothing (test strengthened, not weakened) |
 
 ## What 4C needs from 4A Tasks 8-12 (lane-air)
 
@@ -225,3 +236,20 @@ had no textures yet, so they are absent from these images).
   WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon failed twice in implementer
   C's worktree (water TOML watcher "Table [bloodbending] declared twice") but passed here; not this
   lane's code; watch it.
+- 2026-11-30: merged lane-air-world e9c9c44 into the implementer branch. Task 6 (airball entity,
+  airball_goal[facing] + BER, AirEntities, AirItems.AIRBALL, AirballGameTests) done; `./gradlew
+  build` green (1658 JUnit, 0 failures). GameTests at the end of Task 8.
+- 2026-11-30: Task 7 (air_door / air_door_lock + AirDoorLockBlockEntity / air_door_bellows,
+  AirDoorGameTests) done; `./gradlew build` green. GameTests at the end of Task 8.
+- 2026-11-30: Task 8 (master_seat[facing], AirTempleData invention memory, MasterSeatGameTests)
+  done; `./gradlew build` green (1658 JUnit). runGameTestServer before the seat refactor: "All 708
+  required tests passed" (airball 3, airdoor 6, airseat 4 + the Task 3-5 batches).
+- 2026-11-30: GameTest "break it" for Tasks 3-8 (one run, nine mutations on independent guards,
+  script `build/tmp_extract/break68.py`, not committed): exactly the 10 expected tests went red and
+  no other -- airbendingPushesTheBall (pushByAir without setDeltaMovement), enteringTheGoalScores...
+  (scored without onPoint), aBarredMasterFindsTheSanctuaryShut... (no mechanism check),
+  theDoorClosesItselfAgain (no close), theSeatRefusesTheBarred (no barred check in visit),
+  theInventionPath... (no hasLearned(air_scooter)), sandbagContactEndsTheObstacleRun (no onContact),
+  spiralGustPutsOutTheFire + straightGustDrivesTheFireIntoTheStraw (spiral inverted),
+  anyPanelContactEndsTheAttempt (strikeAll without onContact). Restored; final
+  `./gradlew runGameTestServer` on 7f53dac: "All 708 required tests passed".

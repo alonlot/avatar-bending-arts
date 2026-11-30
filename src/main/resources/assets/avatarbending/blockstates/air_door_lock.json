@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,master_only=false": {
+      "model": "avatarbending:block/air_door_lock"
+    },
+    "facing=south,master_only=false": {
+      "model": "avatarbending:block/air_door_lock",
+      "y": 180
+    },
+    "facing=west,master_only=false": {
+      "model": "avatarbending:block/air_door_lock",
+      "y": 270
+    },
+    "facing=east,master_only=false": {
+      "model": "avatarbending:block/air_door_lock",
+      "y": 90
+    },
+    "facing=north,master_only=true": {
+      "model": "avatarbending:block/air_door_lock"
+    },
+    "facing=south,master_only=true": {
+      "model": "avatarbending:block/air_door_lock",
+      "y": 180
+    },
+    "facing=west,master_only=true": {
+      "model": "avatarbending:block/air_door_lock",
+      "y": 270
+    },
+    "facing=east,master_only=true": {
+      "model": "avatarbending:block/air_door_lock",
+      "y": 90
+    }
+  }
+}

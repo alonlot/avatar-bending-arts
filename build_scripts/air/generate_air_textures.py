@@ -305,6 +305,90 @@ def gate_panel_post():
     return img
 
 
+@texture('item/airball')
+def airball():
+    """Hollow wood with slotted sides (spec 7)."""
+    img = Image.new('RGBA', (16, 16), CLEAR)
+    d = ImageDraw.Draw(img)
+    d.ellipse([1, 1, 14, 14], fill=WOOD, outline=WOOD_DARK)
+    for x in (4, 7, 10):
+        d.line([(x, 3), (x + 1, 12)], fill=(40, 26, 14, 255), width=1)  # the slots
+    d.arc([1, 1, 14, 14], 200, 300, fill=(190, 150, 100, 255))
+    return img
+
+
+@texture('block/airball_goal_board')
+def airball_goal_board():
+    """A wooden square with an embedded circle (spec 8)."""
+    img = Image.new('RGBA', (16, 16), WOOD)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 15, 15], outline=WOOD_DARK)
+    d.ellipse([3, 3, 12, 12], fill=CLEAR, outline=ORANGE)
+    return img
+
+
+@texture('block/airball_goal_post')
+def airball_goal_post():
+    img = Image.new('RGBA', (16, 16), BROWN)
+    ImageDraw.Draw(img).line([(7, 0), (7, 15)], fill=BROWN_DARK)
+    return img
+
+
+@texture('block/air_door')
+def air_door():
+    """Large thick dark wood with iron-less joinery and a carved swirl band."""
+    img = Image.new('RGBA', (16, 16), (70, 48, 30, 255))
+    d = ImageDraw.Draw(img)
+    for x in (0, 5, 10, 15):
+        d.line([(x, 0), (x, 15)], fill=(52, 34, 20, 255))
+    d.line([(0, 7), (15, 7)], fill=ORANGE_DARK)
+    return img
+
+
+@texture('block/air_door_lock')
+def air_door_lock():
+    """The ring of horn-like pipes (spec 5): eight bell mouths around a hub."""
+    img = Image.new('RGBA', (16, 16), (70, 48, 30, 255))
+    d = ImageDraw.Draw(img)
+    for k in range(8):
+        a = k * math.pi / 4
+        x, y = 8 + 5 * math.cos(a), 8 + 5 * math.sin(a)
+        d.ellipse([x - 1.5, y - 1.5, x + 1.5, y + 1.5], fill=(196, 160, 84, 255), outline=(30, 20, 12, 255))
+    d.ellipse([6, 6, 9, 9], fill=(30, 20, 12, 255))
+    return img
+
+
+@texture('block/air_door_bellows')
+def air_door_bellows():
+    img = Image.new('RGBA', (16, 16), (132, 92, 58, 255))
+    d = ImageDraw.Draw(img)
+    for y in range(2, 14, 3):
+        d.line([(2, y), (13, y)], fill=(96, 64, 38, 255))  # leather folds
+    d.rectangle([6, 13, 9, 15], fill=(196, 160, 84, 255))    # nozzle
+    return img
+
+
+@texture('block/air_door_side')
+def air_door_side():
+    return Image.new('RGBA', (16, 16), (52, 34, 20, 255))
+
+
+@texture('block/master_seat_top')
+def master_seat_top():
+    img = woven(ORANGE, ORANGE_DARK)
+    insignia(ImageDraw.Draw(img), 8, 8, 6, YELLOW)
+    return img
+
+
+@texture('block/master_seat_side')
+def master_seat_side():
+    img = Image.new('RGBA', (16, 16), BROWN)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 15, 5], fill=ORANGE)
+    d.line([(0, 6), (15, 6)], fill=YELLOW)
+    return img
+
+
 def main():
     for rel, fn in TEXTURES:
         path = os.path.join(ASSETS, rel + '.png')
