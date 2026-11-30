@@ -335,6 +335,8 @@ public class WaterCastPathGameTests {
         Probe counter = new Probe("phase_change_counter", AbilityVariant.MODIFIER);
         com.avatarbending.server.CastGates.Gate gate = new com.avatarbending.ability.water.WaterCastGate();
         h.assertFalse(gate.permitsUnlearned(caster, state, counter), "inert hook: rite not armed");
+        // Restore whatever rite was installed (the real one from the world lane), never null it.
+        WaterPlanHooks.Rite previousRite = WaterPlanHooks.rite();
         WaterPlanHooks.setRite(new WaterPlanHooks.Rite() {
             @Override public boolean isRiteArmed(net.minecraft.server.level.ServerLevel l, ServerPlayer p) { return true; }
             @Override public void completeCounter(net.minecraft.server.level.ServerLevel l, ServerPlayer p) {}
@@ -343,7 +345,7 @@ public class WaterCastPathGameTests {
             h.assertTrue(gate.permitsUnlearned(caster, state, counter), "armed rite permits the counter unlearned");
             h.assertFalse(gate.permitsUnlearned(caster, state, STREAM), "but nothing else");
         } finally {
-            WaterPlanHooks.setRite(null);
+            WaterPlanHooks.setRite(previousRite);
         }
         h.succeed();
     }
