@@ -253,6 +253,9 @@ public class FlyingBisonGameTests {
     public static void aCalledBisonFliesToItsCaller(GameTestHelper helper) {
         int y = AbilityGameTestSupport.relYAboveSurface(helper, 8, 6, 1);
         for (int x = 0; x <= 15; x++) for (int z = 0; z <= 11; z++) helper.setBlock(new BlockPos(x, y - 1, z), Blocks.STONE);
+        // The bison flies the whole plot: clear the air volume so terrain above a moved plot cannot block it.
+        for (int x = 0; x <= 15; x++) for (int z = 0; z <= 11; z++) for (int dy = 0; dy <= 16; dy++)
+            helper.setBlock(new BlockPos(x, y + dy, z), Blocks.AIR);
         ServerPlayer player = AirTestSupport.placedPlayer(helper, 1, y, 1, 0f, 0f);
         FlyingBisonEntity b = helper.spawn(CreatureEntities.FLYING_BISON.get(), new BlockPos(14, y + 10, 10));
         b.tryBond(player);

@@ -62,7 +62,7 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
 | T20 eel hound | done | water mount on `FlightModel` with buoyant params; surface leap, dive, rider air topped up; amphibious AI |
 | T21 mount sounds/tests/takes | done | 17 cues (128 credits, 0 retries); 7 mount GameTests + 3 eel GameTests; takes idle, move, ride (+ charge; eel swim/ride in a pool stage) |
 | T23 turtle duck | done | ducklings ride the swimming mother (max 3), buoyant, bread/seed breeding, feathers; 4 cues (16 credits) |
-| T24 koi | done | 4 patterns (red_white, gold, ocean, moon), schooling, bucket keeps the pattern, circling anchor (NBT `AnchorX/Y/Z`, `Radius`; `KoiEntity.setCirclingAnchor`, `isCircling`), drops nothing; 4 pond GameTests |
+| T24 koi | done | 4 patterns (red_white, gold, black_white, white_crown), ordinary koi only, schooling, bucket keeps the pattern, circling anchor (NBT `AnchorX/Y/Z`, `Radius`; `KoiEntity.setCirclingAnchor`, `isCircling`), drops nothing; 4 pond GameTests |
 
 ## Evidence judgements
 - **Flying bison** (`evidence/creatures/flying_bison_*.jpg`, 3rd recording). First recording was a
@@ -128,3 +128,22 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
 - Lemur: vanilla ticks every-tick goals on odd ticks without `canContinueToUse`; the fetch goal
   now guards for a finished delivery (crashed the recorder once). The fetch GameTest passed before
   the fix only by tick parity; no test forces that parity.
+
+## CreatureSpawns API
+Other lanes spawn creatures through `com.avatarbending.entity.creatures.CreatureSpawns` (works in a
+`WorldGenRegion` during structure placement and at runtime):
+
+```java
+static List<Mob> spawn(ServerLevelAccessor level, BlockPos pos, ResourceLocation entityId, int count, CompoundTag options)
+static List<Mob> spawnFromJson(ServerLevelAccessor level, BlockPos pos, JsonObject marker) // {"id": "...", "count": n, ...options}
+static Set<ResourceLocation> species()   // every entity type in CreatureEntities; unknown ids -> empty list + warning
+```
+
+Option keys (all optional; JSON accepts snake_case or CamelCase): `Babies` (int, how many of the
+count are young), `Saddled` (bool, saddled but wild: mounts, bison, eel hound), `Persistent` (bool,
+default true), `Radius` (int, default 2), `KoiPattern` (`red_white`, `gold`, `black_white`,
+`white_crown`), `Circle` (bool) + `CircleRadius` (double, default 2.5) for koi.
+
+`CreatureSettlements.SETTLEMENTS` (structure id -> entries) populates settlements when a player first
+comes within 48 blocks (own saved data); caldera town has three komodo rhinos (one saddled). Other
+lanes append rows. GameTest seam: `CreatureSettlements.populate(level, startKey, box, structureId)`.

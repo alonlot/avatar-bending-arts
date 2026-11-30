@@ -63,14 +63,14 @@ public class PondFaunaGameTests {
     public static void aBucketKeepsTheKoisPattern(GameTestHelper helper) {
         pond(helper);
         KoiEntity koi = helper.spawnWithNoFreeWill(CreatureEntities.KOI.get(), new BlockPos(8, 1, 6));
-        koi.setPattern(KoiEntity.Pattern.MOON);
+        koi.setPattern(KoiEntity.Pattern.WHITE_CROWN);
         ItemStack bucket = koi.getBucketItemStack();
         helper.assertTrue(bucket.is(CreatureItems.KOI_BUCKET.get()), "a koi bucket");
         koi.saveToBucketTag(bucket);
         KoiEntity released = helper.spawnWithNoFreeWill(CreatureEntities.KOI.get(), new BlockPos(4, 1, 6));
         CompoundTag tag = bucket.getOrCreateTag();
         released.loadFromBucketTag(tag);
-        helper.assertTrue(released.pattern() == KoiEntity.Pattern.MOON, "the moon pattern survives the bucket");
+        helper.assertTrue(released.pattern() == KoiEntity.Pattern.WHITE_CROWN, "the white crown pattern survives the bucket");
         helper.succeed();
     }
 

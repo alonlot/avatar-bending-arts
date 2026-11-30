@@ -29,12 +29,15 @@ import java.util.EnumSet;
 /**
  * Koi (creatures spec 3.10): temple-pond fish. Four patterns ({@link Pattern}); schools; caught in
  * a bucket ({@code koi_bucket}); drop nothing (ruling C-8). An optional CIRCLING ANCHOR makes a koi
- * swim a fixed circle around a point; the water world lane uses it for the Spirit Oasis pair
- * ({@link Pattern#MOON} and {@link Pattern#OCEAN}) and can read {@link #isCircling()}.
+ * swim a fixed circle around a point; other lanes can read {@link #isCircling()}.
  */
 public class KoiEntity extends AbstractSchoolingFish {
     public enum Pattern {
-        RED_WHITE, GOLD, OCEAN, MOON;
+        RED_WHITE, GOLD,
+        /** Black with white markings. */
+        BLACK_WHITE,
+        /** White with a black crown mark. */
+        WHITE_CROWN;
 
         public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
 
@@ -107,8 +110,8 @@ public class KoiEntity extends AbstractSchoolingFish {
                                         @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
         SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, data, tag);
         if (reason != MobSpawnType.BUCKET) {
-            int r = random.nextInt(10); // red-and-white and gold are common, ocean and moon rare
-            setPattern(r < 5 ? Pattern.RED_WHITE : r < 8 ? Pattern.GOLD : r < 9 ? Pattern.OCEAN : Pattern.MOON);
+            int r = random.nextInt(10); // red-and-white and gold are common, the other two rare
+            setPattern(r < 5 ? Pattern.RED_WHITE : r < 8 ? Pattern.GOLD : r < 9 ? Pattern.BLACK_WHITE : Pattern.WHITE_CROWN);
         }
         return out;
     }

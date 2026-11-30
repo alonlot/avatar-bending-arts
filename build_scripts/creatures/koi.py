@@ -2,7 +2,7 @@
 
 Run: python3 build_scripts/creatures/koi.py
 A long-bodied carp with a flowing forked tail, pectoral fins and two barbels. Patterns:
-red_white, gold, ocean (black with white markings) and moon (white with a black forehead mark).
+red_white, gold, black_white (black with white markings) and white_crown (white with a black crown mark).
 Original design.
 """
 
@@ -35,8 +35,8 @@ M.box("tail_fin", (0, -2.5, 0), (0, 5, 4), tag="tailfin")
 PATTERNS = {
     "red_white": dict(base=hexc("f6f2ea"), patch=hexc("d8401e"), patch2=None),
     "gold": dict(base=hexc("f0b43a"), patch=hexc("f8d878"), patch2=None),
-    "ocean": dict(base=hexc("1c1c22"), patch=hexc("f2f0ea"), patch2=None),
-    "moon": dict(base=hexc("f8f6f0"), patch=None, patch2=hexc("141418")),
+    "black_white": dict(base=hexc("1c1c22"), patch=hexc("f2f0ea"), patch2=None),
+    "white_crown": dict(base=hexc("f8f6f0"), patch=None, patch2=hexc("141418")),
 }
 
 
@@ -50,11 +50,11 @@ def make_painter(name):
             blob = smooth_noise3((p[0] * 0.8, p[1] * 0.8, p[2]), 1.8, seed=sum(map(ord, name)) % 97)
             if pat["patch"] is not None and blob > 0.55:
                 c = pat["patch"]
-            # the moon koi: one round black mark on the forehead
+            # the white crown koi: one round black mark on the forehead
             if pat["patch2"] is not None and tag == "head" and n[1] < -0.5 and (p[0] ** 2 + (p[2] + 4.0) ** 2) < 1.2:
                 c = pat["patch2"]
-            if name == "ocean" and tag == "head" and n[1] < -0.5 and (p[0] ** 2 + (p[2] + 4.0) ** 2) < 1.2:
-                c = hexc("f2f0ea")  # the ocean koi's white forehead mark
+            if name == "black_white" and tag == "head" and n[1] < -0.5 and (p[0] ** 2 + (p[2] + 4.0) ** 2) < 1.2:
+                c = hexc("f2f0ea")  # the black-white koi's white forehead mark
             if n[1] > 0.5:
                 c = mix(c, hexc("fffaf2"), 0.5)
             # scale shimmer
@@ -65,7 +65,7 @@ def make_painter(name):
             return c + (255,)
         if tag in ("fin", "tailfin"):
             fc = mix(pat["base"], hexc("ffffff"), 0.35)
-            if name == "ocean":
+            if name == "black_white":
                 fc = hexc("3a3a44")
             # translucent-looking rays, ragged trailing edge
             if tag == "tailfin" and t > 0.85 and (int(s * 8) % 2 == 0):
