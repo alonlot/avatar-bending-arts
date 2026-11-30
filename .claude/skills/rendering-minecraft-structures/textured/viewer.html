@@ -132,7 +132,7 @@ async function main() {
 
   const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true })
   if (!gl) fail('no webgl context')
-  const renderer = new StructureRenderer(gl, structure, resources)
+  const renderer = new StructureRenderer(gl, structure, resources, {useInvisibleBlockBuffer: false})  // the debug mesh of empty cells exhausts the heap on large templates
 
   // Frame the whole build unless a distance was asked for. 0.85 rather than 1.5: at 1.5 a 26-wide
   // build sat in the middle of the canvas surrounded by empty space, which wastes exactly the

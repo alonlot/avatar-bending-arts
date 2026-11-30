@@ -232,6 +232,9 @@ CAMERA_JS = """
     mat4.rotateX(m, m, pitch);
     mat4.rotateY(m, m, yaw);
     mat4.translate(m, m, [-pivot[0], -pivot[1], -pivot[2]]);
+    const g = window.__gl;                    // clear, or each frame is occluded by the last one's depth
+    g.clearColor(0.05, 0.05, 0.07, 1);
+    g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
     window.__renderer.drawStructure(m);
     window.__gl.finish();
     const c = document.querySelector('canvas');

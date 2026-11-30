@@ -74,6 +74,8 @@ def rumble(blocks):
 def omashu(blocks):
     out = []
     for (x, y, z), n in ponds(blocks):
+        if y < 24:                 # the gorge-floor stream (GRADE = 24), not a pond
+            continue
         out.append({'species': 'turtle_duck', 'pos': [x, y, z], 'count': 2 if n >= 12 else 1,
                     'tame': False, 'note': 'palace/garden pond, %d water cells' % n})
     return out
