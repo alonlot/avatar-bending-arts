@@ -29,6 +29,13 @@ Per-task drift (anchors in `AvatarBending.java`, `Net.java`, `en_us.json`, `Scro
 `BenderState.learn`, `MasteryTier`, `AbilityGameTestSupport`) is scanned by each implementer before
 the task and listed below.
 
+### Per-task drift
+
+| Task | Drift | Amendment |
+|---|---|---|
+| 2 | none: `core.MasteryTier {NOVICE, ADEPT, MASTER}` exists as the plan assumes; `ClientBoundaryTest` scans `core` (so `core/air/temple` is guarded) | none |
+| 2 | plan says "5 classes, 30 tests"; the plan's own test code has 31 (TrialAttemptTest has 11) | none (count only) |
+
 ## What 4C needs from 4A Tasks 8-12 (lane-air)
 
 | 4A task | 4C use | Hard dependency? |
@@ -57,3 +64,6 @@ Conclusion: every 4C task can be built now. Merge-conflict surface with lane-air
 
 - 2026-11-30: branch created and pushed; drift check done (above). Next: Task 1 air_nbt + summit
   structure (controller); Java Tasks 2-5 (implementer agent).
+- 2026-11-30: Task 2 (pure rules, `core/air/temple`) done on the implementer branch: 31 JUnit
+  green; all six "break it" guards proved red (applied together, exactly the six named tests
+  failed) then restored green; `./gradlew build` green (1511 JUnit, 0 failures).
