@@ -1,0 +1,64 @@
+package com.avatarbending.entity.earth;
+
+import com.avatarbending.world.earth.EarthParticles;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Every server-side particle an {@link EarthBlockConstruct} emits, in one place so a later VFX
+ * toolkit can re-skin the construct without touching its behaviour. P-14: only the carried
+ * block's own vanilla crumbs and falling dust. The look aimed for is heavy: grit sloughing off a
+ * lifted rock, a dust trail behind a thrown one, chips and a dust ring where it strikes.
+ */
+public final class EarthConstructVfx {
+    private EarthConstructVfx() {}
+
+    /** While a rock is being lifted: grit falls off its underside every other tick. */
+    public static void rising(ServerLevel level, Vec3 bottom, BlockState state, int tick) {
+        if ((tick & 1) == 0) EarthParticles.dust(level, bottom, state, 3, 0.25);
+        if (tick % 3 == 0) EarthParticles.crumble(level, bottom, state, 2);
+    }
+
+    /** In flight: a thin dust trail every tick, a crumb every third tick. */
+    public static void trail(ServerLevel level, Vec3 centre, BlockState state, int tick) {
+        EarthParticles.dust(level, centre, state, 2, 0.12);
+        if (tick % 3 == 0) EarthParticles.chips(level, centre, state, 1, 0.02);
+    }
+
+    /** A rock striking a creature: chips thrown off and a puff of dust. */
+    public static void hitEntity(ServerLevel level, Vec3 at, BlockState state) {
+        EarthParticles.chips(level, at, state, 14, 0.25);
+        EarthParticles.dust(level, at, state, 6, 0.3);
+    }
+
+    /** A rock settling into the ground as a real block: grit and a low dust ring. */
+    public static void landed(ServerLevel level, Vec3 blockCentre, BlockState state) {
+        EarthParticles.chips(level, blockCentre, state, 10, 0.18);
+        EarthParticles.ring(level, blockCentre.subtract(0, 0.45, 0), state, 0.9, 8);
+    }
+
+    /** A rock shattering (struck, smashed, phantom landing, expiry): it bursts into its own grit. */
+    public static void shattered(ServerLevel level, Vec3 centre, BlockState state) {
+        EarthParticles.chips(level, centre, state, 18, 0.22);
+        EarthParticles.dust(level, centre, state, 8, 0.35);
+    }
+
+    /** A projectile stopped by a rock shield. */
+    public static void blocked(ServerLevel level, Vec3 at, BlockState state) {
+        EarthParticles.chips(level, at, state, 6, 0.15);
+    }
+
+    /** A small chunk arriving in a compression gather. */
+    public static void merged(ServerLevel level, Vec3 at, BlockState state) {
+        EarthParticles.chips(level, at, state, 5, 0.1);
+        EarthParticles.dust(level, at, state, 2, 0.1);
+    }
+
+    /** Earth bomb detonation on the ground. */
+    public static void blast(ServerLevel level, Vec3 centre, BlockState ground, float radius) {
+        EarthParticles.dust(level, centre, ground, 24, radius / 2.0);
+        EarthParticles.ring(level, centre.subtract(0, 0.4, 0), ground, Math.max(1.0, radius * 0.7), 12);
+        EarthParticles.chips(level, centre, ground, 20, 0.35);
+    }
+}
