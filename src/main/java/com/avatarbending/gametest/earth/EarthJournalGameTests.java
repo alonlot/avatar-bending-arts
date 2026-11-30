@@ -31,7 +31,10 @@ public class EarthJournalGameTests {
     private EarthJournalGameTests() {}
 
     private static boolean noItemsDropped(GameTestHelper helper) {
-        AABB area = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(20);
+        // Only around the blocks these tests edit (rel x 0..6, z 0..4): a 20-block radius reached
+        // into neighbouring plots, whose tests may legitimately drop items (it failed once all four
+        // element suites ran together).
+        AABB area = new AABB(helper.absolutePos(BlockPos.ZERO), helper.absolutePos(new BlockPos(6, 3, 4))).inflate(2);
         return helper.getLevel().getEntitiesOfClass(ItemEntity.class, area).isEmpty();
     }
 

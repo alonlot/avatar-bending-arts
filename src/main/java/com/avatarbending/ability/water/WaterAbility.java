@@ -55,6 +55,13 @@ public abstract class WaterAbility implements ServerAbility {
     @Override public float chiCost() { return spec.chiCost(); }
     @Override public int cooldownTicks() { return spec.cooldownTicks(); }
 
+    /**
+     * Water reads the held charge ({@link #held}, {@link WaterCast#power}): without this the caster
+     * zeroes every water cast's charge (master's R-CHARGE rule) and "hold L" could never fire. A
+     * family whose every variant ignores the charge may override this back to false.
+     */
+    @Override public boolean usesCharge() { return true; }
+
     @Override
     public final void execute(AbilityContext ctx) {
         WaterCast.Power power = WaterCast.power(ctx, this);

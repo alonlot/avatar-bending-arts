@@ -84,7 +84,7 @@ public class WaterPassiveGameTests {
         float alone = WaterPassiveHandler.applyConsumeBonus(nonBender, new ItemStack(Items.BREAD));
 
         helper.assertTrue(bread == 1f && bender.getHealth() == 11f,
-                "a water bender eating bread must get the +1 healer's-touch bonus, got " + bread);
+                "a water bender eating bread must get the +1 healer's-touch bonus, got " + bread + diag(bender));
         helper.assertTrue(stone == 0f, "a non-food item must give no bonus");
         helper.assertTrue(alone == 0f && nonBender.getHealth() == 10f,
                 "a non-bender with no water bender nearby must get no bonus");
@@ -295,6 +295,15 @@ public class WaterPassiveGameTests {
                 "a water bender eating gets +1 per meal with or without candidates, got "
                         + alone + " and " + inList);
         helper.succeed();
+    }
+
+    /** Failure context: the world state the water passives read. */
+    private static String diag(ServerPlayer p) {
+        var level = p.serverLevel();
+        return " [dayTime=" + level.getDayTime() + " gameTime=" + level.getGameTime()
+                + " negated=" + com.avatarbending.core.water.WaterChiSampler.negatedNow(p)
+                + " waterBender=" + com.avatarbending.core.water.LunarEvents.isWaterBender(p)
+                + " health=" + p.getHealth() + "/" + p.getMaxHealth() + " inCombat=" + WaterPassiveHandler.inCombat(p) + "]";
     }
 
     // ------------------------------------------------------------------ eclipse / stripped gating

@@ -130,9 +130,13 @@ class AbilityLangTest {
         List<String> stale = new ArrayList<>();
         for (String key : langKeys) {
             for (String prefix : new String[] {"entity.avatarbending.", "item.avatarbending."}) {
-                if (key.startsWith(prefix) && !registered.contains(baseName(key.substring(prefix.length())))) {
-                    stale.add(key);
-                }
+                if (!key.startsWith(prefix)) continue;
+                String base = baseName(key.substring(prefix.length()));
+                // A sub-key may be shared by a family of colour/variant items (sand_vial.lore serves
+                // sand_vial_red, sand_vial_blue, ...): live when some registered name is base_<variant>.
+                boolean family = !key.substring(prefix.length()).equals(base)
+                        && registered.stream().anyMatch(r -> r.startsWith(base + "_"));
+                if (!registered.contains(base) && !family) stale.add(key);
             }
         }
         return stale;
@@ -248,9 +252,11 @@ class AbilityLangTest {
         List<String> keys = List.of("entity.avatarbending.fire_projectile", "entity.avatarbending.ghost",
                 "item.avatarbending.prayer_beads", "item.avatarbending.prayer_beads.lore",
                 "item.avatarbending.prayer_beads.tooltip", "item.avatarbending.phantom.lore",
-                "item.avatarbending.phantom", "ability.avatarbending.whatever");
+                "item.avatarbending.phantom", "ability.avatarbending.whatever",
+                "item.avatarbending.prayer.lore", "item.avatarbending.prayer");
+        // prayer.lore is live (shared by the prayer_beads family); the bare item key prayer is not.
         assertEquals(List.of("entity.avatarbending.ghost", "item.avatarbending.phantom.lore",
-                "item.avatarbending.phantom"), staleEntityOrItemKeys(keys, registered));
+                "item.avatarbending.phantom", "item.avatarbending.prayer"), staleEntityOrItemKeys(keys, registered));
     }
 
     // ------------------------------------------------------------------ damage messages and UI strings

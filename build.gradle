@@ -103,6 +103,8 @@ minecraft {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             property 'forge.enabledGameTestNamespaces', mod_id
+            // Own directory: a fresh, seeded world every run (see the runGameTestServer doFirst below).
+            workingDirectory project.file('run-gametest')
         }
 
         data {
@@ -474,4 +476,27 @@ tasks.withType(JavaCompile).configureEach {
 // explicitly order the run tasks after the patch task too.
 tasks.matching { it.name == 'runClient' || it.name == 'runServer' || it.name == 'runGameTestServer' }.configureEach {
     dependsOn patchPlayerAnimMixinCompat
+}
+
+// GameTests run in one shared world. A persistent world leaked state between runs (the clock left
+// on an eclipse night, structures placed by the worldgen tests) and a random seed put the plots
+// (near y=-60, under natural terrain) next to different aquifers and caves on every run, where
+// natural mob spawns wandered into tests. Every run therefore starts from a deleted world with a
+// fixed seed and no natural spawning. Terrain stays "normal": the fire worldgen tests sample the
+// real generator.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst {
+        def dir = project.file('run-gametest')
+        project.delete(new File(dir, 'world'))
+        dir.mkdirs()
+        new File(dir, 'server.properties').text = [
+                'level-name=world',
+                'level-seed=avatarbending-gametest',
+                'level-type=minecraft\\:normal',
+                'spawn-animals=false',
+                'spawn-monsters=false',
+                'spawn-npcs=false',
+                'online-mode=false',
+        ].join('\n') + '\n'
+    }
 }

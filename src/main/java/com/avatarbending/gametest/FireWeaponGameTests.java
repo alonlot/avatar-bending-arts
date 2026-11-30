@@ -669,8 +669,9 @@ public class FireWeaponGameTests {
             helper.assertBlockState(targetPos, st -> st.is(Blocks.TARGET) && st.getValue(BlockStateProperties.POWER) == 0,
                     () -> "the target block was triggered or changed by a stiletto");
             helper.assertBlock(coverPos, b -> b == Blocks.DIRT, "the neighbouring block must be untouched");
-            helper.assertTrue(itemEntitiesOf(helper, item(helper, "stiletto")) == 1,
-                    "the knife that hit a block returns exactly one item");
+            int returned = itemEntitiesOf(helper, item(helper, "stiletto"));
+            helper.assertTrue(returned == 1,
+                    "the knife that hit a block returns exactly one item, found " + returned);
             helper.succeed();
         });
     }

@@ -72,10 +72,13 @@ public class WaterCastPathGameTests {
         h.assertTrue(ok.allowed(), "a pool within reach must allow Stream the Water");
         h.assertTrue(ok.costMultiplier() > 0f, "cost multiplier must be positive");
 
-        ServerPlayer far = caster(h, 14, 30, 10, 0f, 0f);   // high in the air, no water within 8
+        // Well above the real terrain surface (the plot is underground, with aquifers within 8 of y+30).
+        ServerPlayer far = caster(h, 14, com.avatarbending.gametest.AbilityGameTestSupport.relYAboveSurface(h, 14, 10, 12),
+                10, 0f, 0f);
         BenderState s2 = water(far, MasteryTier.NOVICE, "stream_the_water");
         CastGates.Verdict none = CastGates.check(far, s2, STREAM, 0f);
-        h.assertFalse(none.allowed(), "no water in range must refuse");
+        h.assertFalse(none.allowed(), "no water in range must refuse; scan saw "
+                + com.avatarbending.core.water.WaterSourceScanner.scan(far, 8).kinds() + " at " + far.blockPosition());
         h.assertTrue(WaterCastRules.DENY_NO_SOURCE.equals(none.denyKey()), "reason must be no_source, got " + none.denyKey());
         h.succeed();
     }

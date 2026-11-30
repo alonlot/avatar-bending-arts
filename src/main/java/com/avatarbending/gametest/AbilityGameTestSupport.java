@@ -72,6 +72,19 @@ public final class AbilityGameTestSupport {
 
     /** Must be large enough for every test's footprint (see the generator script). */
     public static final int WIDTH = 16;
+
+    /**
+     * A relative Y that is {@code clearance} blocks above the real terrain surface over (relX, relZ).
+     * The GameTest plots sit near y=-60 under the natural terrain (about 120 blocks of rock and
+     * water above them), so a test that needs open sky, or "nothing within N blocks", must go
+     * above the surface rather than merely high inside the plot.
+     */
+    public static int relYAboveSurface(GameTestHelper helper, int relX, int relZ, int clearance) {
+        BlockPos column = helper.absolutePos(new BlockPos(relX, 0, relZ));
+        int surface = helper.getLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
+                column.getX(), column.getZ());
+        return surface - helper.absolutePos(BlockPos.ZERO).getY() + clearance;
+    }
     public static final int DEPTH = 12;
 
     public static final String FIRE_FISTS_ID = "avatarbending:fire_fists";

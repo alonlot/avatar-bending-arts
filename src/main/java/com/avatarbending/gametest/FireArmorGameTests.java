@@ -101,17 +101,19 @@ public class FireArmorGameTests {
         helper.succeed();
     }
 
-    // (a) nothing else is registered: exactly 22 ArmorItems carry our namespace, 4 per set + 2 regalia
+    // (a) nothing else is registered: exactly 22 fire ArmorItems (FireArmorMaterials) carry our
+    // namespace, 4 per set + 2 regalia. Other elements' clothing (air robes, ...) is not counted.
     @GameTest(template = "empty", batch = "firearmor")
     public static void exactlyTwentyTwoArmorItemsCarryOurNamespace(GameTestHelper helper) {
         List<String> ours = new ArrayList<>();
         for (var entry : ForgeRegistries.ITEMS.getEntries()) {
             if (AvatarBending.MODID.equals(entry.getKey().location().getNamespace())
-                    && entry.getValue() instanceof ArmorItem) {
+                    && entry.getValue() instanceof ArmorItem armor
+                    && armor.getMaterial() instanceof com.avatarbending.registry.FireArmorMaterials) {
                 ours.add(entry.getKey().location().toString());
             }
         }
-        helper.assertTrue(ours.size() == 22, "expected exactly 22 avatarbending ArmorItems, found "
+        helper.assertTrue(ours.size() == 22, "expected exactly 22 avatarbending fire ArmorItems, found "
                 + ours.size() + ": " + ours);
         helper.succeed();
     }

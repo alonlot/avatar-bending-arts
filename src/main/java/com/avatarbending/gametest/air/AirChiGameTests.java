@@ -29,13 +29,18 @@ public class AirChiGameTests {
                 for (int z = 4; z <= 6; z++)
                     if (!(x == 10 && z == 5 && y <= 2)) helper.setBlock(x, y, z, Blocks.STONE);
 
-        ServerPlayer open = AirTestSupport.placedPlayer(helper, 3, 1, 5, 0f, 0f);
+        // The plot is underground (near y=-60 under natural terrain), so the open-sky player stands
+        // above the real surface; the sealed one is in the stone box in the plot.
+        ServerPlayer open = AirTestSupport.placedPlayer(helper, 3,
+                com.avatarbending.gametest.AbilityGameTestSupport.relYAboveSurface(helper, 3, 5, 2), 5, 0f, 0f);
         ServerPlayer sealed = AirTestSupport.placedPlayer(helper, 10, 1, 5, 0f, 0f);
 
         helper.succeedWhen(() -> {
             AirChiConditions.Inputs openIn = AirChiSampler.sample(open);
             AirChiConditions.Inputs sealedIn = AirChiSampler.sample(sealed);
-            helper.assertTrue(openIn.openSky(), "precondition: the test lane must see the sky");
+            helper.assertTrue(openIn.openSky(), "precondition: the test lane must see the sky; eye "
+                    + open.getEyePosition() + " heightmap " + open.level().getHeight(
+                    net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, open.getBlockX(), open.getBlockZ()));
             helper.assertFalse(sealedIn.openSky(), "the stone roof hides the sky");
             helper.assertTrue(sealedIn.enclosed(), "no sky light reaches the sealed player");
             float o = AirChiSampler.multiplier(open);
