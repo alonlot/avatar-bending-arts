@@ -294,3 +294,10 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   BadgermoleGameTests.calmWearsOff (earth lane).
 - Coordinator ruling: six bracket-technique scrolls filed ADEPT by lane-npc-avatar 088d2232 (ElementScrollTiersTest pins tiers to the roster); keeping them out of ADEPT chest tables is a loot-generator matter (4C / npc lane).
 - 4B review (lane-air families) DONE: Critical none; 6 Major (PvP/creative gate on pushes + suffocation; acu i-frame reset; catch chi farm; deflect destroys Lightning; Avatar State cooldown/drain; levitation gravity leak) + 7 Minor - see REVIEW_4B_lane-air.md. Fix agent (sonnet) dispatched with visual polish (suffocation ribbon direction, swipe forks, blades impact).
+- Review fixes DONE 8429b361 (AirForce.mayAffect PvP/team/creative/own-mount gate in push + Yangchen seize; bullet
+  damage type air_bending_bullet tagged bypasses_cooldown, no i-frame write; catch refund capped + paidChi; only plain
+  fireballs absorbed (Lightning, discs, darts never); Avatar State keeps quarter cooldown + no drain; tryCarry/remove
+  release gravity; liftable (no vehicles/passengers); per-bender strike cap 32 refused at the gate; trident owner
+  kept; push credits the bender; server-stop channel/grant cleanup; AirGuard forget on logout/death; 17 GameTests +
+  3 JUnit) + polish 43834bb7 (suffocation ribbon head->palm, swipe forks removed, AirVfx.bladeImpact).
+  GameTests: 4 new ones fail on missing test-player connections (test setup) -> sent back to the sonnet agent.
