@@ -137,3 +137,11 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   AirFocus.kindFor offhand fallback). Art checked by eye (staff good; metal fans acceptable, could be sharper - polish
   item). Rulings (impl): pixel art redrawn with outlines/ramps; lang after bison_whistle.lore; staff = handheld model.
 - Dispatched Task 11 (glider staff, real gliding, m1 clear on join/respawn/dimension change).
+- Coordinator merged lane-air 31f3c07 into dev (unit green, GameTests 593/593).
+- 4A Task 12 DONE 371da85 (gen_air_tattoo.py -> arrow_tattoo_{wide,slim}.png, AirAppearanceLayer, AirHeadStyleHooks,
+  AirClientSetup.addLayers, command/air/AirCommand under the merged /bending root; JUnit 10 new, 1532/0 in agent tree;
+  GameTests AirAppearanceGameTests x4 unrun). Art checked in an orthographic preview: arrow spine->crown->forehead point,
+  arms and legs on the outer faces; reads as the show. Rulings (impl): limb arrows on outer faces with wrapping heads;
+  layer copies parent part visibility; pure parse seams; 0.02 inflation + entityCutoutNoCull (possible z-fight far off).
+  Break-lines: setHeadStyle empty guard; appearance isTattooed->false; literal "air" rename; tiers bounds / reply.
+- Dispatched the batch-3 fix commit (worktree).
