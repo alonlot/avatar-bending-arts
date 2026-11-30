@@ -301,3 +301,10 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   kept; push credits the bender; server-stop channel/grant cleanup; AirGuard forget on logout/death; 17 GameTests +
   3 JUnit) + polish 43834bb7 (suffocation ribbon head->palm, swipe forks removed, AirVfx.bladeImpact).
   GameTests: 4 new ones fail on missing test-player connections (test setup) -> sent back to the sonnet agent.
+- 3D gear models DONE b6651244 (forge:separate_transforms: 3D in hand, flat GUI icon; staff, open glider, mechanist
+  glider (+open), metal fans; GliderFoldHold client landing fold 4 ticks; AirGearModelsTest; ShowcaseDirector selects
+  slot 0 at the start of gear takes). Evidence replaced: glider_staff.jpg, air_gear_items.jpg. MY JUDGEMENT: staff now a
+  long pale staff with a folded orange/red wing bundle and brass caps (was a fire-like blob); fans a pair of open
+  red-rimmed war fans; open glider reads as Aang's glider (swept orange wings, tail wings, pale shaft, brass fittings)
+  from below and behind. Polish: during the 4-tick landing fold the open wings render at the feet; first-person and
+  left-hand transforms unseen; mechanist glider not recorded in hand.
