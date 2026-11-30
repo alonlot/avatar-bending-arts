@@ -10,6 +10,9 @@ import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.entity.fire.LightningBoltConstruct;
 import com.avatarbending.primitive.Targeting;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -63,10 +66,14 @@ public class WaterWardConstruct extends WaterConstruct {
     private static final int MAX_REMEMBERED = 256;
     private static final int LOOP_PERIOD_TICKS = 40;
 
-    private Kind kind = Kind.DISC;
+    private static final EntityDataAccessor<Integer> DATA_KIND =
+            SynchedEntityData.defineId(WaterWardConstruct.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_RINGS =
+            SynchedEntityData.defineId(WaterWardConstruct.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_RAZOR =
+            SynchedEntityData.defineId(WaterWardConstruct.class, EntityDataSerializers.BOOLEAN);
+
     private float compression = 1f;
-    private int rings = 1;
-    private boolean razor;
     private boolean pinwheel;
     private int deflected;
     private int slowed;
@@ -78,28 +85,54 @@ public class WaterWardConstruct extends WaterConstruct {
         super(type, level);
     }
 
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_KIND, Kind.DISC.ordinal());
+        this.entityData.define(DATA_RINGS, 1);
+        this.entityData.define(DATA_RAZOR, false);
+    }
+
     /** Shape, compression (a disc's hold; clamped 0..1) and ring count (1..3, rings only). */
     public void setup(Kind kind, float compression, int rings) {
-        this.kind = kind == null ? Kind.DISC : kind;
+        this.entityData.set(DATA_KIND, (kind == null ? Kind.DISC : kind).ordinal());
         this.compression = Float.isFinite(compression) ? Math.max(0f, Math.min(1f, compression)) : 0f;
-        this.rings = Math.max(1, Math.min(3, rings));
+        this.entityData.set(DATA_RINGS, Math.max(1, Math.min(3, rings)));
         ServerPlayer owner = waterOwner();
         if (owner != null && owner.level() == level()) follow(owner);
     }
 
-    public void sharpen() { razor = true; }
+    public void sharpen() { this.entityData.set(DATA_RAZOR, true); }
     public void spin() { pinwheel = true; }
-    public Kind kind() { return kind; }
+    public Kind kind() {
+        Kind[] all = Kind.values();
+        return all[Math.max(0, Math.min(all.length - 1, this.entityData.get(DATA_KIND)))];
+    }
     public float compression() { return compression; }
-    public int rings() { return rings; }
-    public boolean isRazor() { return razor; }
+    public int rings() { return this.entityData.get(DATA_RINGS); }
+    public boolean isRazor() { return this.entityData.get(DATA_RAZOR); }
+
+    /**
+     * #12 "a firing platform": spends one ring as a shot's water; the last ring ends the ward.
+     * Returns false when there is no ring to spend.
+     */
+    public boolean spendRing() {
+        if (kind() != Kind.RINGS || rings() <= 0) return false;
+        int left = rings() - 1;
+        if (left <= 0) {
+            discard();
+        } else {
+            this.entityData.set(DATA_RINGS, left);
+        }
+        return true;
+    }
     public boolean isPinwheel() { return pinwheel; }
     /** Projectiles turned back, swallowed or absorbed (each one opened the push-and-pull window). */
     public int deflectedCount() { return deflected; }
     /** Projectiles that got through (slowed where they could be). */
     public int slowedCount() { return slowed; }
     /** Whether this ward turns attacks back (spec #4: a disc only when compressed). */
-    public boolean blocks() { return kind != Kind.DISC || ShieldMath.deflects(compression); }
+    public boolean blocks() { return kind() != Kind.DISC || ShieldMath.deflects(compression); }
 
     /** The water is held while it stands (Conductivity, spec 2.1). */
     @Override public boolean holdsWater() { return true; }
@@ -108,15 +141,15 @@ public class WaterWardConstruct extends WaterConstruct {
     @Override public boolean rendersAsBlock() { return false; }
 
     public double radius() {
-        return switch (kind) {
+        return switch (kind()) {
             case DISC -> ShieldMath.discRadius(compression, size());
             case SPHERE -> ShieldMath.SPHERE_RADIUS;
-            case RINGS -> ShieldMath.ringsRadius(rings);
+            case RINGS -> ShieldMath.ringsRadius(rings());
         };
     }
 
     private Vec3 centerFor(ServerPlayer owner) {
-        return switch (kind) {
+        return switch (kind()) {
             case DISC -> owner.getEyePosition().add(owner.getLookAngle().scale(ShieldMath.DISC_DISTANCE));
             case SPHERE -> owner.position().add(0, 1.0, 0);
             case RINGS -> owner.position().add(0, 1.1, 0);
@@ -139,7 +172,7 @@ public class WaterWardConstruct extends WaterConstruct {
         ServerLevel level = (ServerLevel) level();
         follow(owner);
         intercept(level, owner);
-        if ((razor || pinwheel) && tickCount % 10 == 0) sweep(level, owner);
+        if ((isRazor() || pinwheel) && tickCount % 10 == 0) sweep(level, owner);
         if (tickCount % LOOP_PERIOD_TICKS == 1) {
             String family = familyRoot();
             if (family != null) WaterSoundCues.playFamily(level, position(), family, "loop", 0.35f);
@@ -254,7 +287,7 @@ public class WaterWardConstruct extends WaterConstruct {
     private Vec3 faceNormal(Vec3 center, double r, Vec3 at, Vec3 v) {
         if (v == null || !Double.isFinite(v.lengthSqr()) || v.lengthSqr() < 1e-12) return null;
         Vec3 to = at.add(v);
-        if (kind == Kind.DISC) {
+        if (kind() == Kind.DISC) {
             if (!ShieldMath.approaches(v.x, v.y, v.z, normal.x, normal.y, normal.z)) return null;
             return ShieldMath.segmentCrossesDisc(at.x, at.y, at.z, to.x, to.y, to.z, center.x, center.y, center.z,
                     normal.x, normal.y, normal.z, r) ? normal : null;
@@ -276,7 +309,7 @@ public class WaterWardConstruct extends WaterConstruct {
         for (LivingEntity e : Targeting.sphere(level, center, radius() + 0.8, owner)) {
             if (isOwnedBy(e)) continue;
             if (owner.isPassengerOfSameVehicle(e) || e == owner.getRootVehicle()) continue;
-            if (razor) e.hurt(damageSource(), iceDamage(RAZOR_DAMAGE));
+            if (isRazor()) e.hurt(damageSource(), iceDamage(RAZOR_DAMAGE));
             if (pinwheel) e.knockback(0.6, center.x - e.getX(), center.z - e.getZ());
         }
     }
@@ -285,10 +318,10 @@ public class WaterWardConstruct extends WaterConstruct {
 
     @Override
     protected VfxSpec vfxSpec() {
-        return switch (kind) {
+        return switch (kind()) {
             case DISC -> WaterWardVfx.disc(position(), normal, radius(), compression, phase(), tickCount);
             case SPHERE -> WaterWardVfx.sphere(position(), radius(), phase(), tickCount);
-            case RINGS -> WaterWardVfx.rings(position(), radius(), rings, razor, phase(), tickCount);
+            case RINGS -> WaterWardVfx.rings(position(), radius(), rings(), isRazor(), phase(), tickCount);
         };
     }
 
@@ -316,11 +349,11 @@ public class WaterWardConstruct extends WaterConstruct {
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         Kind[] all = Kind.values();
-        kind = all[Math.max(0, Math.min(all.length - 1, tag.getInt("Kind")))];
+        this.entityData.set(DATA_KIND, Math.max(0, Math.min(all.length - 1, tag.getInt("Kind"))));
         float c = tag.getFloat("Compression");
         compression = Float.isFinite(c) ? Math.max(0f, Math.min(1f, c)) : 0f;
-        rings = Math.max(1, Math.min(3, tag.getInt("Rings")));
-        razor = tag.getBoolean("Razor");
+        this.entityData.set(DATA_RINGS, Math.max(1, Math.min(3, tag.getInt("Rings"))));
+        this.entityData.set(DATA_RAZOR, tag.getBoolean("Razor"));
         pinwheel = tag.getBoolean("Pinwheel");
         handled.clear();
     }
@@ -328,10 +361,10 @@ public class WaterWardConstruct extends WaterConstruct {
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("Kind", kind.ordinal());
+        tag.putInt("Kind", kind().ordinal());
         tag.putFloat("Compression", compression);
-        tag.putInt("Rings", rings);
-        tag.putBoolean("Razor", razor);
+        tag.putInt("Rings", rings());
+        tag.putBoolean("Razor", isRazor());
         tag.putBoolean("Pinwheel", pinwheel);
     }
 }

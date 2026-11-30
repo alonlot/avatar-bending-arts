@@ -81,7 +81,17 @@ final class WaterBodyRenderer {
             pos[i * 3 + 1] = (float) (centre.y + r * (frame[0].y * along + frame[1].y * side + frame[2].y * up));
             pos[i * 3 + 2] = (float) (centre.z + r * (frame[0].z * along + frame[1].z * side + frame[2].z * up));
         }
-        float[] normals = vertexNormals(pos, mesh.tri());
+        drawLiquid(pose, buffers, light, pos, mesh.tri(), centre, time, cam, 0.8f);
+    }
+
+    /**
+     * The shared liquid look: translucent animated water texture on {@code tri} over {@code pos}
+     * (both faces, so the body has depth) with the additive gloss shell on top; {@code baseAlpha}
+     * is the opacity of a face seen head-on (0.8 for a glob, lower for a column you can see into).
+     */
+    private static void drawLiquid(PoseStack pose, MultiBufferSource buffers, int light, float[] pos, int[] tri,
+                                   Vec3 centre, float time, Vec3 cam, float baseAlpha) {
+        float[] normals = vertexNormals(pos, tri);
         PoseStack.Pose last = pose.last();
         Matrix4f m = last.pose();
         Matrix3f nm = last.normal();
@@ -91,7 +101,6 @@ final class WaterBodyRenderer {
         // Not culled: the far wall of the globe is drawn too (sorted back to front), so the body
         // has depth - denser through the middle, clear at the rim - instead of reading as a bubble.
         VertexConsumer body = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
-        int[] tri = mesh.tri();
         float[] uv = new float[6];
         for (int t = 0; t < tri.length; t += 3) {
             planarUv(pos, tri[t], tri[t + 1], tri[t + 2], WATER_TEX_DENSITY, flowU, flowV, uv);
@@ -99,7 +108,7 @@ final class WaterBodyRenderer {
                 int i = tri[t + (k == 3 ? 2 : k)];
                 float fres = fresnel(pos, normals, i, cam);
                 float shade = 0.9f + 0.35f * fres;
-                float alpha = Math.min(1f, 0.8f + 0.2f * fres);
+                float alpha = Math.min(1f, baseAlpha + (1f - baseAlpha) * fres);
                 vertex(body, m, nm, pos, normals, i, WATER_RGB[0] * shade, WATER_RGB[1] * shade,
                         Math.min(1f, WATER_RGB[2] * shade), alpha,
                         water.getU(uv[k * 2] * 16), water.getV(uv[k * 2 + 1] * 16), light);
@@ -109,7 +118,7 @@ final class WaterBodyRenderer {
             float fres = fresnel(pos, normals, i, cam);
             float shade = 0.9f + 0.35f * fres;
             vertex(body, m, nm, pos, normals, i, WATER_RGB[0] * shade, WATER_RGB[1] * shade,
-                    Math.min(1f, WATER_RGB[2] * shade), Math.min(1f, 0.8f + 0.2f * fres),
+                    Math.min(1f, WATER_RGB[2] * shade), Math.min(1f, baseAlpha + (1f - baseAlpha) * fres),
                     water.getU(uv[4] * 16), water.getV(uv[5] * 16), light);
         }
 
@@ -125,13 +134,17 @@ final class WaterBodyRenderer {
      */
     static void ice(PoseStack pose, MultiBufferSource buffers, int light, Vec3 centre, WaterMeshes.Mesh mesh,
                     float scale, Vec3 heading, float spin, Vec3 cam) {
-        float[] pos = place(mesh, centre, scale, heading, spin);
+        drawIce(pose, buffers, light, place(mesh, centre, scale, heading, spin), mesh.tri(), centre, cam);
+    }
+
+    /** The shared ice look: flat-shaded translucent ice facets with an additive facet glint. */
+    private static void drawIce(PoseStack pose, MultiBufferSource buffers, int light, float[] pos, int[] tri,
+                                Vec3 centre, Vec3 cam) {
         PoseStack.Pose last = pose.last();
         Matrix4f m = last.pose();
         Matrix3f nm = last.normal();
         TextureAtlasSprite ice = sprite(ICE);
         VertexConsumer body = buffers.getBuffer(RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS));
-        int[] tri = mesh.tri();
         float[] uv = new float[6];
         float[] fn = new float[3];
         for (int t = 0; t < tri.length; t += 3) {
@@ -180,6 +193,275 @@ final class WaterBodyRenderer {
                         snow.getU(uv[kk * 2] * 16), snow.getV(uv[kk * 2 + 1] * 16), light);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ spout, maelstrom, rings, rain
+
+    private static final java.util.Map<Long, int[]> GRIDS = new java.util.HashMap<>();
+
+    /**
+     * Triangles over a {@code rows x cols} vertex grid (vertex = row * cols + col), wrapping round
+     * the columns (a tube's rim) and, with {@code wrapRows}, round the rows too (a ring). {@code both}
+     * adds the reverse winding so a culled (ice) pass shows either side.
+     */
+    static int[] grid(int rows, int cols, boolean wrapRows, boolean both) {
+        long key = ((long) rows << 40) | ((long) cols << 8) | (wrapRows ? 2 : 0) | (both ? 1 : 0);
+        return GRIDS.computeIfAbsent(key, k -> {
+            int rr = wrapRows ? rows : rows - 1;
+            int[] t = new int[rr * cols * 6 * (both ? 2 : 1)];
+            int n = 0;
+            for (int r = 0; r < rr; r++) {
+                int r1 = (r + 1) % rows;
+                for (int c = 0; c < cols; c++) {
+                    int c1 = (c + 1) % cols;
+                    int a = r * cols + c, b = r * cols + c1, d = r1 * cols + c, e = r1 * cols + c1;
+                    t[n++] = a; t[n++] = b; t[n++] = e;
+                    t[n++] = a; t[n++] = e; t[n++] = d;
+                    if (both) {
+                        t[n++] = a; t[n++] = e; t[n++] = b;
+                        t[n++] = a; t[n++] = d; t[n++] = e;
+                    }
+                }
+            }
+            return t;
+        });
+    }
+
+    /**
+     * The spout: a translucent column of twisting, fluted water from the base (the render origin) up
+     * {@code height} blocks, its axis wandering in a slow coil, with two strands of water wound up it
+     * like snakes and round the bender's lower body ({@code height} + 1). The flutes screw up the
+     * column and a swell runs up it, so it reads as water rising and turning, not a rod.
+     */
+    static void column(PoseStack pose, MultiBufferSource buffers, int light, float height, float time, Vec3 cam,
+                       long seed) {
+        float h = Math.max(0.6f, height);
+        float phase = (seed % 1000) * 0.37f;
+        int rows = Math.max(8, Math.min(64, Math.round(h * 5f) + 2));
+        int cols = 20;
+        float[] pos = new float[rows * cols * 3];
+        for (int i = 0; i < rows; i++) {
+            double f = (double) i / (rows - 1);
+            double wander = 0.10 * (1 - 0.6 * f);
+            double cx = wander * Math.cos(time * 0.22 + phase - f * 4.5);
+            double cz = wander * Math.sin(time * 0.22 + phase - f * 4.5);
+            double radius = com.avatarbending.core.water.SpoutMath.pillarRadius(f) * (1 + 0.05 * Math.sin(f * 16 - time * 0.7));
+            for (int j = 0; j < cols; j++) {
+                double a = 2 * Math.PI * j / cols;
+                double r = radius * (1 + 0.20 * Math.cos(3 * a - f * 6.5 + time * 0.30 + phase));
+                int o = (i * cols + j) * 3;
+                pos[o] = (float) (cx + r * Math.cos(a));
+                pos[o + 1] = (float) (f * h);
+                pos[o + 2] = (float) (cz + r * Math.sin(a));
+            }
+        }
+        Vec3 mid = new Vec3(0, h * 0.5, 0);
+        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.5f);
+
+        // The coil: two strands of water winding up the pillar and round the bender's legs.
+        double total = h + 1.0;
+        int steps = Math.max(16, Math.min(110, (int) Math.round(total * 8)));
+        double turns = Math.max(1.5, total / 1.25);
+        for (int k = 0; k < 2; k++) {
+            double[][] c = new double[steps][3];
+            double[] radii = new double[steps];
+            for (int i = 0; i < steps; i++) {
+                double f = (double) i / (steps - 1);
+                double y = f * total;
+                double a = time * 0.3 + phase + f * turns * 2 * Math.PI + k * Math.PI;
+                double rr = com.avatarbending.core.water.SpoutMath.pillarRadius(Math.min(1.0, y / h)) + 0.12 + 0.05 * f;
+                c[i][0] = rr * Math.cos(a);
+                c[i][1] = y;
+                c[i][2] = rr * Math.sin(a);
+                radii[i] = 0.17 * Math.min(1.0, Math.min(f * 7, (1 - f) * 7)) + 0.02;
+            }
+            float[] tube = tube(c, radii, 8);
+            drawLiquid(pose, buffers, light, tube, grid(steps, 8, false, false), new Vec3(0, total * 0.5, 0), time, cam, 0.72f);
+        }
+    }
+
+    /**
+     * The maelstrom: a whirlpool funnel dipping from the water's surface (the render origin sits in
+     * the block it turns on) to its eye, its wall twisting faster toward the eye, three crests of
+     * foam winding in. {@code radius} is the rim's reach.
+     */
+    static void funnel(PoseStack pose, MultiBufferSource buffers, int light, float radius, float time, Vec3 cam,
+                       long seed) {
+        float phase = (seed % 1000) * 0.37f;
+        int rows = 16, cols = 30;
+        float[] pos = new float[rows * cols * 3];
+        double top = 0.42;
+        for (int i = 0; i < rows; i++) {
+            double f = (double) i / (rows - 1);
+            double base = radius * Math.pow(1 - f, 1.7) + 0.35;
+            double y = top - 2.6 * Math.pow(f, 1.3);
+            for (int j = 0; j < cols; j++) {
+                double a = 2 * Math.PI * j / cols + time * (0.18 + 0.5 * f) + f * 6.0 + phase;
+                double r = base * (1 + 0.07 * Math.sin(5 * a - time * 0.3));
+                int o = (i * cols + j) * 3;
+                pos[o] = (float) (r * Math.cos(a));
+                pos[o + 1] = (float) (y + 0.05 * Math.sin(3 * a + time * 0.4) * (1 - f));
+                pos[o + 2] = (float) (r * Math.sin(a));
+            }
+        }
+        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), new Vec3(0, top - 1.0, 0), time, cam, 0.42f);
+        for (int k = 0; k < 3; k++) {
+            int steps = 36;
+            double[][] c = new double[steps][3];
+            double[] radii = new double[steps];
+            for (int i = 0; i < steps; i++) {
+                double f = (double) i / (steps - 1);
+                double a = time * (0.3 + 0.5 * f) + phase + f * 2.3 * Math.PI + k * 2.0944;
+                double rr = radius * 0.92 * Math.pow(1 - f, 1.7) + 0.45;
+                c[i][0] = rr * Math.cos(a);
+                c[i][1] = top + 0.06 - 2.55 * Math.pow(f, 1.3);
+                c[i][2] = rr * Math.sin(a);
+                radii[i] = 0.16 * Math.min(1.0, Math.min(f * 6 + 0.25, (1 - f) * 6)) + 0.02;
+            }
+            drawLiquid(pose, buffers, light, tube(c, radii, 6), grid(steps, 6, false, false),
+                    new Vec3(0, top - 1.0, 0), time, cam, 0.7f);
+        }
+    }
+
+    /**
+     * One ring of water round the body: a closed tube of radius {@code radius} about the vertical
+     * axis (tilted a little by {@code tiltX} / {@code tiltZ}) at {@code centre}, thicker in a head
+     * that orbits it ({@code head} radians) so the water visibly circulates, with a slow ripple
+     * running round it. {@code razor}: a thin ice blade with teeth, drawn as ice.
+     */
+    static void ring(PoseStack pose, MultiBufferSource buffers, int light, Vec3 centre, float radius, float tiltX,
+                     float tiltZ, double head, boolean razor, float time, Vec3 cam) {
+        Vec3 n = new Vec3(tiltX, 1, tiltZ).normalize();
+        Vec3[] f = frame(n); // {n, side, up}: side and up span the ring's plane
+        Vec3 u = f[1], v = f[2];
+        int segs = razor ? 56 : 44;
+        int sides = razor ? 4 : 8;
+        float[] pos = new float[segs * sides * 3];
+        for (int j = 0; j < segs; j++) {
+            double a = 2 * Math.PI * j / segs;
+            double bulge = Math.pow(Math.max(0, Math.cos(a - head)), 6);
+            double t = razor ? 0.15 * (1 + 0.9 * Math.pow(Math.max(0, Math.sin(14 * a)), 2))
+                    : 0.085 * (1 + 0.75 * bulge + 0.14 * Math.sin(5 * a - time * 0.4));
+            for (int k = 0; k < sides; k++) {
+                double d, h;
+                if (razor) {
+                    double[][] dia = {{1.0, 0.0}, {0.0, 0.2}, {-0.55, 0.0}, {0.0, -0.2}};
+                    d = dia[k][0] * t;
+                    h = dia[k][1] * t * 0.9;
+                } else {
+                    double phi = 2 * Math.PI * k / sides;
+                    d = Math.cos(phi) * t;
+                    h = Math.sin(phi) * t * 0.9;
+                }
+                double rr = radius + d;
+                double cx = Math.cos(a), cz = Math.sin(a);
+                int o = (j * sides + k) * 3;
+                pos[o] = (float) (centre.x + (u.x * cx + v.x * cz) * rr + n.x * h);
+                pos[o + 1] = (float) (centre.y + (u.y * cx + v.y * cz) * rr + n.y * h);
+                pos[o + 2] = (float) (centre.z + (u.z * cx + v.z * cz) * rr + n.z * h);
+            }
+        }
+        if (razor) {
+            drawIce(pose, buffers, light, pos, grid(segs, sides, true, true), centre, cam);
+        } else {
+            drawLiquid(pose, buffers, light, pos, grid(segs, sides, true, false), centre, time, cam, 0.62f);
+        }
+    }
+
+    /**
+     * Suspended rain: {@code count} hanging droplets filling a disc of {@code radius} round the
+     * origin from {@code below} to {@code above} (blocks, relative to the origin). {@code age} ticks
+     * since the cast: for the first {@code settle} ticks the drops still fall and slow to a stop, then
+     * they hang, shivering slightly, each glinting on its own beat.
+     */
+    static void droplets(PoseStack pose, MultiBufferSource buffers, int light, float radius, float below,
+                         float above, int count, float age, float settle, float time, Vec3 cam, long seed) {
+        TextureAtlasSprite white = sprite(WHITE);
+        float u = white.getU(8), vv = white.getV(8);
+        VertexConsumer body = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
+        VertexConsumer glow = buffers.getBuffer(RenderType.eyes(InventoryMenu.BLOCK_ATLAS));
+        PoseStack.Pose last = pose.last();
+        Matrix4f m = last.pose();
+        Matrix3f nm = last.normal();
+        java.util.Random rnd = new java.util.Random(seed * 31 + 7);
+        float s = settle <= 0 ? 1f : Math.max(0f, Math.min(1f, age / settle));
+        float fall = (1 - s) * (1 - s) * 1.6f;
+        double[] ca = new double[6], sa = new double[6];
+        for (int k = 0; k < 6; k++) {
+            ca[k] = Math.cos(Math.PI * 2 * k / 6);
+            sa[k] = Math.sin(Math.PI * 2 * k / 6);
+        }
+        for (int i = 0; i < count; i++) {
+            double ang = rnd.nextDouble() * Math.PI * 2;
+            double rad = radius * Math.sqrt(rnd.nextDouble());
+            double y0 = below + (above - below) * rnd.nextDouble();
+            float size = 0.7f + 0.6f * rnd.nextFloat();
+            float tw = rnd.nextFloat() * 6.28f;
+            double x = rad * Math.cos(ang), z = rad * Math.sin(ang);
+            double y = y0 + fall * (0.6 + 0.8 * ((i * 37) % 10) / 10.0) + 0.025 * Math.sin(time * 0.15 + tw) * s;
+            float top = 0.17f * size, bot = 0.11f * size, eq = 0.045f * size;
+            float glint = (float) Math.max(0, Math.sin(time * 0.12 + tw)) * s;
+            for (int k = 0; k < 6; k++) {
+                int k1 = (k + 1) % 6;
+                float ax = (float) (x + ca[k] * eq), az = (float) (z + sa[k] * eq);
+                float bx = (float) (x + ca[k1] * eq), bz = (float) (z + sa[k1] * eq);
+                float yy = (float) y;
+                quad(body, m, nm, u, vv, light, 0.72f, 0.88f, 1f, 0.62f,
+                        (float) x, yy + top, (float) z, ax, yy, az, bx, yy, bz, bx, yy, bz);
+                quad(body, m, nm, u, vv, light, 0.72f, 0.88f, 1f, 0.62f,
+                        (float) x, yy - bot, (float) z, bx, yy, bz, ax, yy, az, ax, yy, az);
+                if (glint > 0.02f) {
+                    quad(glow, m, nm, u, vv, 0xF000F0, 0.55f * glint, 0.8f * glint, 1f * glint, 1f,
+                            (float) x, yy + top * 1.02f, (float) z, ax, yy, az, bx, yy, bz, bx, yy, bz);
+                }
+            }
+        }
+    }
+
+    private static void quad(VertexConsumer vc, Matrix4f m, Matrix3f nm, float u, float v, int light, float r, float g,
+                             float b, float a, float x0, float y0, float z0, float x1, float y1, float z1, float x2,
+                             float y2, float z2, float x3, float y3, float z3) {
+        float[][] p = {{x0, y0, z0}, {x1, y1, z1}, {x2, y2, z2}, {x3, y3, z3}};
+        float ux = x1 - x0, uy = y1 - y0, uz = z1 - z0, wx = x2 - x0, wy = y2 - y0, wz = z2 - z0;
+        float nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+        float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (l < 1e-9f) { nx = 0; ny = 1; nz = 0; } else { nx /= l; ny /= l; nz /= l; }
+        for (float[] q : p) {
+            vc.vertex(m, q[0], q[1], q[2]).color(r, g, b, a).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
+                    .uv2(light).normal(nm, nx, ny, nz).endVertex();
+        }
+    }
+
+    /**
+     * A tube of circular cross-section ({@code sides} vertices) of per-point {@code radii} along the
+     * polyline {@code c}; the vertex grid is (point * sides + side), ready for {@link #grid}.
+     */
+    static float[] tube(double[][] c, double[] radii, int sides) {
+        int n = c.length;
+        float[] out = new float[n * sides * 3];
+        for (int i = 0; i < n; i++) {
+            double[] a = c[Math.max(0, i - 1)], b = c[Math.min(n - 1, i + 1)];
+            double tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2];
+            double tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
+            if (tl < 1e-9) { tx = 0; ty = 1; tz = 0; tl = 1; }
+            tx /= tl; ty /= tl; tz /= tl;
+            double rx = Math.abs(ty) > 0.9 ? 1 : 0, ry = Math.abs(ty) > 0.9 ? 0 : 1;
+            // side = t x ref, up = side x t
+            double sx = ty * 0 - tz * ry, sy = tz * rx - tx * 0, sz = tx * ry - ty * rx;
+            double sl = Math.sqrt(sx * sx + sy * sy + sz * sz);
+            if (sl < 1e-9) { sx = 1; sy = 0; sz = 0; sl = 1; }
+            sx /= sl; sy /= sl; sz /= sl;
+            double vx = sy * tz - sz * ty, vy = sz * tx - sx * tz, vz = sx * ty - sy * tx;
+            for (int k = 0; k < sides; k++) {
+                double phi = 2 * Math.PI * k / sides;
+                double cs = Math.cos(phi) * radii[i], sn = Math.sin(phi) * radii[i];
+                int o = (i * sides + k) * 3;
+                out[o] = (float) (c[i][0] + sx * cs + vx * sn);
+                out[o + 1] = (float) (c[i][1] + sy * cs + vy * sn);
+                out[o + 2] = (float) (c[i][2] + sz * cs + vz * sn);
+            }
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ shared

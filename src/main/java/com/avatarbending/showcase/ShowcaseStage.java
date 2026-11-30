@@ -97,6 +97,7 @@ public final class ShowcaseStage {
         ServerLevel level = player.serverLevel();
         int y0 = floorY(level);
         environment(level);
+        if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
         clearEntities(level, y0);
         buildArena(level, y0);
         // Creature takes (creatures lane): no dummies, the creature is the subject.
@@ -129,6 +130,12 @@ public final class ShowcaseStage {
         rules.getRule(GameRules.RULE_DOMOBLOOT).set(false, level.getServer());
         level.setDayTime(6000L);
         level.setWeatherParameters(1_000_000, 0, false, false);
+    }
+
+    /** Real rain (the stage is a plains superflat under open sky): the weather cycle is off, so it stays. */
+    private static void rain(ServerLevel level) {
+        level.setWeatherParameters(0, 1_000_000, true, false);
+        level.setRainLevel(1f);
     }
 
     private static AABB arenaBox(int y0) {

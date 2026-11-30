@@ -40,6 +40,10 @@ public final class WaterCastGate implements CastGates.Gate {
                 WaterConfig.bloodbendingEnabled(), LunarCalendar.isFullMoonNight(dayTime),
                 WaterChiConditions.costMultiplier(chi), WaterCast.pushPullOpen(player)));
         if (!d.allowed()) return deny(player, d.denyKey());
+        if (water instanceof WaterSpout spout) {
+            String refusal = spout.refusal(player, charge); // too little water, no block to bore, no open water
+            if (refusal != null) return deny(player, refusal);
+        }
         if (d.consumeSkinCharge() && willSpend(player, state, ability, charge, d.costMultiplier())
                 && !WaterSources.consumeSkinCharge(player)) {
             // The scan saw a charged skin but the charge cannot be taken: refuse before any chi is spent.

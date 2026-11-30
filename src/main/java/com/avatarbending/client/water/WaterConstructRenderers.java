@@ -17,5 +17,7 @@ public final class WaterConstructRenderers {
         event.registerEntityRenderer(WaterEntities.WATER_MASS.get(), WaterConstructRenderer::new);
         event.registerEntityRenderer(WaterEntities.WATER_PROJECTILE.get(), WaterConstructRenderer::new);
         event.registerEntityRenderer(WaterEntities.WATER_WARD.get(), WaterConstructRenderer::new);
+        event.registerEntityRenderer(WaterEntities.WATER_SPOUT.get(), WaterConstructRenderer::new);
+        event.registerEntityRenderer(WaterEntities.SUSPENDED_RAIN.get(), WaterConstructRenderer::new);
     }
 }

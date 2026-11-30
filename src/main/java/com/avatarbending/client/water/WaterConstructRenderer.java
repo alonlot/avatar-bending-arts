@@ -2,10 +2,13 @@ package com.avatarbending.client.water;
 
 import com.avatarbending.core.water.HeldMassOrbit;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.entity.water.SuspendedRainConstruct;
 import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterMassConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct.Kind;
+import com.avatarbending.entity.water.WaterSpoutConstruct;
+import com.avatarbending.entity.water.WaterWardConstruct;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -30,6 +33,14 @@ import net.minecraft.world.phys.Vec3;
  *       along its motion - a bullet is a teardrop slug of water, a blast a broad, wavy body; ice
  *       kinds are crystals (slug: a jagged shard, dart: thin, spear: long, disc: flat and spinning);
  *       a snowball is a packed snow clump.</li>
+ *   <li><b>Spout</b> ({@link WaterSpoutConstruct}): a twisting, fluted, translucent column of water
+ *       with two strands wound up it round the bender's legs ({@link WaterBodyRenderer#column}); the
+ *       maelstrom is a whirlpool funnel with crests of foam ({@link WaterBodyRenderer#funnel}).</li>
+ *   <li><b>Rings</b> ({@link WaterWardConstruct} of kind RINGS): one to three closed tubes of
+ *       water at waist, chest and overhead, each with a head of water circling it; razor rings are
+ *       thin toothed ice blades.</li>
+ *   <li><b>Suspended rain</b> ({@link SuspendedRainConstruct}): a field of hanging droplets that
+ *       finish falling and then glint where they hang.</li>
  *   <li>Any other water construct in ICE (with {@code rendersAsBlock}) is a faceted ice chunk sized
  *       by {@code size()}; liquid / vapor ones stay particles (their own renderers may add more).</li>
  * </ul>
@@ -50,7 +61,9 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
     @Override
     public boolean shouldRender(T entity, Frustum frustum, double x, double y, double z) {
         // The held mass is drawn at the holder's hand, which can sit just outside its own box.
-        return entity instanceof WaterMassConstruct || super.shouldRender(entity, frustum, x, y, z);
+        // Also the big ones: a tall spout, a wide maelstrom and the rain field reach far outside their small box.
+        return entity instanceof WaterMassConstruct || entity instanceof WaterSpoutConstruct
+                || entity instanceof SuspendedRainConstruct || super.shouldRender(entity, frustum, x, y, z);
     }
 
     @Override
@@ -64,6 +77,18 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 renderHeld(mass, phase, partialTicks, time, origin, cam, pose, buffers, light);
             } else if (entity instanceof WaterProjectileConstruct shot) {
                 renderShot(shot, phase, partialTicks, time, cam, pose, buffers, light);
+            } else if (entity instanceof WaterSpoutConstruct spout) {
+                if (spout.kind() == WaterSpoutConstruct.Kind.SPOUT) {
+                    WaterBodyRenderer.column(pose, buffers, light, spout.columnHeight(), time, cam, spout.getId());
+                } else {
+                    WaterBodyRenderer.funnel(pose, buffers, light, (float) WaterSpoutConstruct.MAELSTROM_RADIUS * 0.9f,
+                            time, cam, spout.getId());
+                }
+            } else if (entity instanceof WaterWardConstruct ward) {
+                if (ward.kind() == WaterWardConstruct.Kind.RINGS) renderRings(ward, time, cam, pose, buffers, light);
+            } else if (entity instanceof SuspendedRainConstruct) {
+                WaterBodyRenderer.droplets(pose, buffers, light, (float) SuspendedRainConstruct.RADIUS, -2.2f, 5.5f, 200,
+                        entity.tickCount + partialTicks, SuspendedRainConstruct.SETTLE_TICKS, time, cam, entity.getId());
             } else if (phase == WaterPhase.ICE && entity.rendersAsBlock()) {
                 float r = (float) HeldMassOrbit.bodyRadius(entity.size());
                 WaterBodyRenderer.ice(pose, buffers, light, new Vec3(0, entity.size() * 0.5, 0),
@@ -71,6 +96,20 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             }
         }
         super.render(entity, yaw, partialTicks, pose, buffers, light);
+    }
+
+    /** One to three rings at waist, chest and overhead (heights relative to the ward, which rides the bender's hips + 1.1). */
+    private void renderRings(WaterWardConstruct ward, float time, Vec3 cam, PoseStack pose, MultiBufferSource buffers,
+                             int light) {
+        double[] heights = {-0.4, 0.25, 0.95};
+        float r = (float) ward.radius();
+        for (int i = 0; i < Math.max(1, Math.min(3, ward.rings())); i++) {
+            float tiltX = 0.10f * (float) Math.sin(time * 0.09 + i * 2.1);
+            float tiltZ = 0.10f * (float) Math.cos(time * 0.11 + i * 1.3);
+            double head = time * (i % 2 == 0 ? 0.16 : -0.19) + i * 2.0;
+            WaterBodyRenderer.ring(pose, buffers, light, new Vec3(0, heights[i], 0), r, tiltX, tiltZ, head,
+                    ward.isRazor(), time, cam);
+        }
     }
 
     private void renderHeld(WaterMassConstruct mass, WaterPhase phase, float partial, float time, Vec3 origin,

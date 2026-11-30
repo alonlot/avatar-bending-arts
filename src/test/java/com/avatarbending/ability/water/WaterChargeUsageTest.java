@@ -27,7 +27,9 @@ class WaterChargeUsageTest {
         assertEquals(Set.of(
                 "avatarbending:stream_the_water", // WaterStreamRules.blocksToDraw: a held draw takes up to 3 blocks
                 "avatarbending:water_bullet",     // WaterBulletRules.shotFor: hold L is the blast
+                "avatarbending:water_rings",     // hold L: one, two or three rings
                 "avatarbending:water_shield",    // ShieldMath: the hold is the disc's compression
+                "avatarbending:water_spout",     // SpoutMath.height: the hold asks for more height (capped by water)
                 "avatarbending:water_whip"),     // WaterWhipRules: hold L raises reach and damage
                 declared);
     }
