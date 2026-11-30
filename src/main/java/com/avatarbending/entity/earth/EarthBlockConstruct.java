@@ -1,0 +1,559 @@
+package com.avatarbending.entity.earth;
+
+import com.avatarbending.entity.BendingConstruct;
+import com.avatarbending.primitive.Targeting;
+import com.avatarbending.world.earth.EarthBindings;
+import com.avatarbending.world.earth.EarthDamage;
+import com.avatarbending.world.earth.EarthEditSession;
+import com.avatarbending.world.earth.EarthPulseKind;
+import com.avatarbending.world.earth.EarthPulses;
+import com.avatarbending.world.earth.EarthSoundCues;
+import com.avatarbending.world.earth.EarthTargets;
+import com.avatarbending.world.earth.EarthWorldEdit;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * The earth construct (earth spec 2.1 Construct tier; master spec 5.2 {@code BendingConstruct}):
+ * a real server entity carrying a real {@link BlockState}, drawn with that block's own model on
+ * the client (P-15). Rocks in flight, levitated shields, detachable stone hands, earth bombs,
+ * dust-stepping platforms and the small chunks of a compression gather are all this one class in
+ * different {@link Mode}s.
+ *
+ * <p>No world writes while it exists; when it lands it <b>resolves into a real block</b> through
+ * {@link EarthWorldEdit} (journalled, vetoable, capped). A {@link #phantom()} construct - made
+ * when the rock could not be taken from the ground (caps, {@code constructs_only}) or when the
+ * technique consumes it (ironshard, mud bolus, dust steps, compression chunks) - never becomes a
+ * block. Breaking a construct deletes it; nothing ever drops (earth spec 2.2). Every particle it
+ * emits is in {@link EarthConstructVfx}.
+ */
+public class EarthBlockConstruct extends BendingConstruct {
+
+    public enum Mode { RISE, FLY, FALL, SHIELD, ATTACHED, BOMB, PLATFORM, CONVERGE }
+
+    public enum Impact { DAMAGE, GRAB, MUD_BLIND }
+
+    private static final EntityDataAccessor<BlockState> DATA_STATE =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BLOCK_STATE);
+    private static final EntityDataAccessor<Byte> DATA_MODE =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BYTE);
+    /** Draw scale relative to the 0.98 box (compression chunks are small; a squeezed rock shrinks). */
+    private static final EntityDataAccessor<Float> DATA_SCALE =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.FLOAT);
+
+    private static final double FLY_GRAVITY = 0.02;
+    private static final double FALL_GRAVITY = 0.08;
+    static final double SHIELD_DISTANCE = 1.8;
+    /** Blocks a rising rock climbs per tick of its rise, on average (eased out). */
+    static final double RISE_PER_TICK = 0.25;
+    private static final double MAX_RISE = 4.0;
+    private static final float MIN_SCALE = 0.2f;
+    private static final float MAX_SCALE = 1.6f;
+
+    private Vec3 velocity = Vec3.ZERO;
+    private double launchSpeed = 1.5;
+    private float damage;
+    private double knockback;
+    private boolean resolves = true;
+    private Impact impact = Impact.DAMAGE;
+    private int grabTicks;
+    private String abilityId = "avatarbending:earth_fists";
+    private int riseTicks;
+    private int riseTotal;
+    private double riseHeight;
+    private Vec3 riseDir = new Vec3(0, 1, 0);
+    private float squeezeFrom;
+    @Nullable private UUID attachedTo;
+    @Nullable private Vec3 bombTarget;
+    private boolean bombArmed;
+    private float bombRadius;
+    @Nullable private Vec3 convergeTarget;
+    private int convergeTicks;
+    private int modeTicks;
+
+    public EarthBlockConstruct(EntityType<? extends EarthBlockConstruct> type, Level level) {
+        super(type, level);
+    }
+
+    /** Spawns a construct carrying {@code state}; it falls unless a mode setter is called. */
+    public static EarthBlockConstruct create(ServerLevel level, EntityType<EarthBlockConstruct> type,
+                                             ServerPlayer owner, Vec3 pos, BlockState state,
+                                             String abilityId, int lifeTicks) {
+        return BendingConstruct.spawn(level, type, owner, new ResourceLocation(abilityId), pos, lifeTicks, c -> {
+            c.setCarried(state);
+            c.abilityId = abilityId;
+            c.setMode(Mode.FALL);
+        });
+    }
+
+    // ---------------------------------------------------------------- configuration
+
+    public EarthBlockConstruct damage(float amount, double knock) {
+        this.damage = Math.max(0f, amount);
+        this.knockback = Math.max(0.0, knock);
+        return this;
+    }
+
+    public EarthBlockConstruct phantom() { this.resolves = false; return this; }
+
+    public EarthBlockConstruct grab(int ticks) {
+        this.impact = Impact.GRAB;
+        this.grabTicks = Math.max(1, Math.min(ticks, 200));
+        return this;
+    }
+
+    public EarthBlockConstruct mud() { this.impact = Impact.MUD_BLIND; return this; }
+
+    /** Lifts straight up for {@code ticks}, then launches at the owner's aim (speed 0: drops instead). */
+    public EarthBlockConstruct rise(int ticks, double speed) {
+        return rise(ticks, speed, Direction.UP);
+    }
+
+    /**
+     * Lifts out along {@code out} (UP from the ground, the face normal from a wall) for
+     * {@code ticks} - fast at first, slowing as it is caught (ease-out) - then launches at the
+     * owner's aim with {@code speed}; with speed 0 it drops.
+     */
+    public EarthBlockConstruct rise(int ticks, double speed, Direction out) {
+        return rise(ticks, speed, out, RISE_PER_TICK * Math.max(1, ticks));
+    }
+
+    /** {@link #rise(int, double, Direction)} over an explicit distance in blocks (0..4). */
+    public EarthBlockConstruct rise(int ticks, double speed, Direction out, double height) {
+        this.riseTicks = Math.max(1, ticks);
+        this.riseTotal = this.riseTicks;
+        this.riseHeight = Double.isFinite(height) ? Math.max(0.0, Math.min(height, MAX_RISE)) : 0.0;
+        this.launchSpeed = speed;
+        this.riseDir = Vec3.atLowerCornerOf(out.getNormal());
+        this.modeTicks = 0;
+        setMode(Mode.RISE);
+        return this;
+    }
+
+    /** While rising, the drawn rock shrinks from {@code fromScale} to full size (compression). */
+    public EarthBlockConstruct squeeze(float fromScale) {
+        this.squeezeFrom = clampScale(fromScale);
+        setRenderScale(this.squeezeFrom);
+        return this;
+    }
+
+    public EarthBlockConstruct fly(Vec3 v) {
+        this.velocity = v;
+        this.modeTicks = 0;
+        setMode(Mode.FLY);
+        return this;
+    }
+
+    public EarthBlockConstruct fall() {
+        this.velocity = new Vec3(0, Math.min(0, velocity.y), 0);
+        setMode(Mode.FALL);
+        return this;
+    }
+
+    public EarthBlockConstruct shield() { setMode(Mode.SHIELD); return this; }
+
+    /** Throws a held construct (rock shield retaliation) with fresh damage and lifetime. */
+    public EarthBlockConstruct hurl(Vec3 v, float dmg, double knock, int lifeTicks) {
+        damage(dmg, knock);
+        this.life = lifeTicks;
+        return fly(v);
+    }
+
+    public EarthBlockConstruct bomb(Vec3 target, float radius) {
+        this.bombTarget = target;
+        this.bombRadius = radius;
+        setMode(Mode.BOMB);
+        return this;
+    }
+
+    /** A collidable step that never becomes a block (dust-stepping). */
+    public EarthBlockConstruct platform() {
+        this.resolves = false;
+        setMode(Mode.PLATFORM);
+        return this;
+    }
+
+    /**
+     * A small chunk drawn at {@code scale} that glides into {@code target} over {@code ticks} and
+     * merges there (compression's gather): never hits, never becomes a block.
+     */
+    public EarthBlockConstruct converge(Vec3 target, int ticks, float scale) {
+        this.resolves = false;
+        this.convergeTarget = target;
+        this.convergeTicks = Math.max(1, ticks);
+        setRenderScale(scale);
+        setMode(Mode.CONVERGE);
+        return this;
+    }
+
+    // ---------------------------------------------------------------- accessors
+
+    public BlockState carried() { return this.entityData.get(DATA_STATE); }
+
+    private void setCarried(BlockState state) { this.entityData.set(DATA_STATE, state); }
+
+    public Mode mode() {
+        Mode[] all = Mode.values();
+        int i = this.entityData.get(DATA_MODE);
+        return all[Math.max(0, Math.min(i, all.length - 1))];
+    }
+
+    private void setMode(Mode mode) { this.entityData.set(DATA_MODE, (byte) mode.ordinal()); }
+
+    public float renderScale() { return clampScale(this.entityData.get(DATA_SCALE)); }
+
+    private void setRenderScale(float s) { this.entityData.set(DATA_SCALE, clampScale(s)); }
+
+    private static float clampScale(float s) {
+        return Float.isFinite(s) ? Math.max(MIN_SCALE, Math.min(s, MAX_SCALE)) : 1f;
+    }
+
+    public boolean resolves() { return resolves; }
+
+    public float damageAmount() { return damage; }
+
+    /** The casting ability id as a String (the base's {@code abilityId()} returns a ResourceLocation). */
+    public String earthAbilityId() { return abilityId; }
+
+    @Override
+    @Nullable
+    public ServerPlayer owner() {
+        return super.owner();
+    }
+
+    public boolean ownedBy(ServerPlayer p) {
+        return isOwner(p);
+    }
+
+    private Vec3 centre() {
+        return position().add(0, getBbHeight() / 2.0, 0);
+    }
+
+    // ---------------------------------------------------------------- behaviour
+
+    @Override
+    protected void constructTick() {
+        modeTicks++;
+        switch (mode()) {
+            case RISE -> tickRise();
+            case FLY -> tickFlight(FLY_GRAVITY, true);
+            case FALL -> tickFlight(FALL_GRAVITY, false);
+            case SHIELD -> tickShield();
+            case ATTACHED -> tickAttached();
+            case BOMB -> tickBomb();
+            case CONVERGE -> tickConverge();
+            case PLATFORM -> { }
+        }
+    }
+
+    private void tickRise() {
+        int done = riseTotal - riseTicks;
+        double h = riseHeight;
+        double step = h * (easeOut((done + 1) / (double) riseTotal) - easeOut(done / (double) riseTotal));
+        setPos(getX() + riseDir.x * step, getY() + riseDir.y * step, getZ() + riseDir.z * step);
+        if (squeezeFrom > 0f) {
+            float t = (float) easeOut((done + 1) / (double) riseTotal);
+            setRenderScale(squeezeFrom + (1f - squeezeFrom) * t);
+        }
+        EarthConstructVfx.rising((ServerLevel) level(), position(), carried(), done);
+        if (--riseTicks > 0) return;
+        ServerPlayer owner = owner();
+        if (owner == null || launchSpeed <= 0) {
+            fall();
+            return;
+        }
+        Vec3 aim = Targeting.lookPoint(owner, 32.0);
+        Vec3 dir = aim.subtract(centre());
+        if (dir.lengthSqr() < 1.0E-4) dir = owner.getLookAngle();
+        fly(dir.normalize().scale(launchSpeed));
+    }
+
+    private static double easeOut(double t) {
+        double c = Math.max(0.0, Math.min(1.0, t));
+        return 1.0 - (1.0 - c) * (1.0 - c);
+    }
+
+    private void tickFlight(double gravity, boolean hits) {
+        ServerLevel level = (ServerLevel) level();
+        velocity = velocity.add(0, -gravity, 0);
+        if (!hits) velocity = new Vec3(velocity.x * 0.9, velocity.y, velocity.z * 0.9);
+        if (hits) {
+            EarthConstructVfx.trail(level, centre(), carried(), modeTicks);
+            AABB swept = getBoundingBox().expandTowards(velocity).inflate(0.15);
+            DamageSource source = EarthDamage.projectile(level, this, owner());
+            List<LivingEntity> struck = hitOnce(swept, damage, source);
+            if (!struck.isEmpty()) {
+                for (LivingEntity t : struck) applyImpact(t);
+                afterEntityHit(struck.get(0));
+                return;
+            }
+        }
+        Vec3 from = centre();
+        BlockHitResult hit = level.clip(new ClipContext(from, from.add(velocity),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        if (hit.getType() == HitResult.Type.BLOCK) {
+            land(hit.getBlockPos().relative(hit.getDirection()), hit.getDirection(), hit.getBlockPos());
+            return;
+        }
+        setPos(getX() + velocity.x, getY() + velocity.y, getZ() + velocity.z);
+        if (getY() < level.getMinBuildHeight()) discard();
+    }
+
+    private void tickShield() {
+        ServerPlayer owner = owner();
+        if (owner == null) {
+            fall();
+            return;
+        }
+        Vec3 spot = owner.getEyePosition().add(owner.getLookAngle().scale(SHIELD_DISTANCE))
+                .subtract(0, getBbHeight() / 2.0, 0);
+        setPos(spot.x, spot.y, spot.z);
+        for (Projectile p : level().getEntitiesOfClass(Projectile.class, getBoundingBox().inflate(0.4),
+                pr -> pr.getOwner() != owner)) {
+            EarthConstructVfx.blocked((ServerLevel) level(), p.position(), carried());
+            p.discard();
+        }
+    }
+
+    private void tickAttached() {
+        Entity t = attachedTo == null ? null : ((ServerLevel) level()).getEntity(attachedTo);
+        if (!(t instanceof LivingEntity living) || !living.isAlive() || --grabTicks <= 0
+                || !EarthBindings.isBound(living)) {
+            fall();
+            return;
+        }
+        setPos(living.getX(), living.getY(), living.getZ());
+    }
+
+    private void tickBomb() {
+        if (bombTarget == null) {
+            fall();
+            return;
+        }
+        Vec3 above = bombTarget.add(0, 4.0, 0);
+        Vec3 delta = above.subtract(position());
+        if (delta.length() < 0.8) {
+            bombArmed = true;
+            fly(new Vec3(0, -1.6, 0));
+            return;
+        }
+        Vec3 step = delta.normalize().scale(0.8);
+        setPos(getX() + step.x, getY() + step.y, getZ() + step.z);
+    }
+
+    private void tickConverge() {
+        if (convergeTarget == null) {
+            crumble();
+            return;
+        }
+        Vec3 here = centre();
+        Vec3 delta = convergeTarget.subtract(here);
+        if (convergeTicks <= 1 || delta.lengthSqr() < 0.01) {
+            EarthConstructVfx.merged((ServerLevel) level(), convergeTarget, carried());
+            discard();
+            return;
+        }
+        Vec3 step = delta.scale(1.0 / convergeTicks--);
+        setPos(getX() + step.x, getY() + step.y, getZ() + step.z);
+        if ((modeTicks & 1) == 0) EarthConstructVfx.trail((ServerLevel) level(), centre(), carried(), modeTicks);
+    }
+
+    private void applyImpact(LivingEntity target) {
+        switch (impact) {
+            case DAMAGE -> {
+                if (knockback > 0 && velocity.lengthSqr() > 1.0E-6) {
+                    Vec3 push = velocity.normalize();
+                    target.knockback(knockback, -push.x, -push.z);
+                }
+            }
+            case GRAB -> EarthBindings.bind(target, EarthBindings.Kind.GLOVE_GRAB, grabTicks, owner());
+            case MUD_BLIND -> {
+                target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 80, 0));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
+            }
+        }
+        ServerLevel level = (ServerLevel) level();
+        EarthConstructVfx.hitEntity(level, target.position().add(0, target.getBbHeight() / 2.0, 0), carried());
+        EarthSoundCues.play(level, target.position(), EarthSoundCues.familyOf(abilityId), "impact", 0.9f, 1.0f);
+    }
+
+    private void afterEntityHit(LivingEntity first) {
+        if (impact == Impact.GRAB) {
+            attachedTo = first.getUUID();
+            setMode(Mode.ATTACHED);
+            return;
+        }
+        if (bombArmed) {
+            BlockPos ground = EarthTargets.groundUnder(first, 4);
+            if (ground != null) {
+                land(ground.above(), Direction.UP, ground);
+                return;
+            }
+        }
+        if (resolves) fall(); else crumble();
+    }
+
+    private void land(BlockPos landing, Direction face, BlockPos struck) {
+        ServerLevel level = (ServerLevel) level();
+        ServerPlayer owner = owner();
+        if (owner != null && EarthPulses.deliver(level, struck, owner, EarthPulseKind.STRIKE)) {
+            crumble();
+            return;
+        }
+        BlockPos target = landing;
+        if (bombArmed) target = detonate(level, owner, struck);
+        if (resolveAt(target, face)) discard(); else crumble();
+    }
+
+    /** Places the carried block at (or just above) {@code landing}; false when it must crumble instead. */
+    private boolean resolveAt(BlockPos landing, Direction face) {
+        ServerLevel level = (ServerLevel) level();
+        ServerPlayer owner = owner();
+        if (!resolves || owner == null) return false;
+        try (EarthEditSession session = EarthWorldEdit.begin(level, owner, abilityId, 2)) {
+            BlockPos target = session.isPlaceable(landing) ? landing : landing.above();
+            if (session.place(target, carried(), face) != EarthEditSession.Outcome.EDITED) return false;
+            EarthConstructVfx.landed(level, Vec3.atCenterOf(target), carried());
+            EarthSoundCues.play(level, Vec3.atCenterOf(target), EarthSoundCues.familyOf(abilityId), "impact", 0.8f, 0.9f);
+            return true;
+        }
+    }
+
+    /** Earth bomb impact: area knockdown and a 3x3 crater; returns where the bomb block settles. */
+    private BlockPos detonate(ServerLevel level, @Nullable ServerPlayer owner, BlockPos struck) {
+        Vec3 centre = Vec3.atCenterOf(struck.above());
+        DamageSource source = EarthDamage.source(level, this, owner);
+        for (LivingEntity t : Targeting.sphere(level, centre, bombRadius, owner)) {
+            t.hurt(source, damage);
+            Vec3 away = t.position().subtract(centre);
+            Vec3 dir = away.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : away.normalize();
+            t.setDeltaMovement(t.getDeltaMovement().add(dir.x * 0.8, 0.5, dir.z * 0.8));
+            t.hurtMarked = true;
+        }
+        EarthConstructVfx.blast(level, centre, level.getBlockState(struck), bombRadius);
+        EarthSoundCues.hero(level, centre, "earthquake_thud", 1.0f, 1.0f);
+        bombArmed = false;
+        if (owner == null) return struck.above();
+        try (EarthEditSession s = EarthWorldEdit.begin(level, owner, abilityId, 9)) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) s.remove(struck.offset(dx, 0, dz), Direction.UP);
+            }
+        }
+        return level.getBlockState(struck).isAir() ? struck : struck.above();
+    }
+
+    /** Breaks apart: grit of its own block, deleted, never dropped. */
+    public void crumble() {
+        if (isRemoved()) return;
+        if (level() instanceof ServerLevel level) {
+            EarthConstructVfx.shattered(level, centre(), carried());
+        }
+        discard();
+    }
+
+    @Override
+    protected void onExpire() {
+        if (!(level() instanceof ServerLevel level)) return;
+        if (mode() == Mode.PLATFORM || mode() == Mode.CONVERGE || !resolves) {
+            EarthConstructVfx.shattered(level, centre(), carried());
+            return;
+        }
+        BlockPos ground = EarthTargets.groundBelow(level, blockPosition(), 8);
+        if (ground == null || !resolveAt(ground.above(), Direction.UP)) {
+            EarthConstructVfx.shattered(level, centre(), carried());
+        }
+    }
+
+    /** Any player's blow (the owner's included) breaks the rock: it is deleted, never dropped. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (level().isClientSide || isRemoved()) return false;
+        if (source.getEntity() instanceof Player) {
+            crumble();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean isPickable() { return !isRemoved(); }
+
+    /** A player's melee swing reaches {@link #hurt} only for an attackable entity. */
+    @Override
+    public boolean isAttackable() { return true; }
+
+    @Override
+    public boolean canBeCollidedWith() { return mode() == Mode.PLATFORM; }
+
+    // ---------------------------------------------------------------- sync + save
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_STATE, Blocks.STONE.defaultBlockState());
+        this.entityData.define(DATA_MODE, (byte) Mode.FALL.ordinal());
+        this.entityData.define(DATA_SCALE, 1f);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("Carried")) {
+            setCarried(NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag.getCompound("Carried")));
+        }
+        Mode[] all = Mode.values();
+        Mode saved = all[Math.max(0, Math.min(tag.getByte("Mode"), all.length - 1))];
+        // Held modes need a live owner or target a reload cannot restore: they fall instead.
+        setMode(saved == Mode.FLY || saved == Mode.PLATFORM ? saved : Mode.FALL);
+        velocity = new Vec3(tag.getDouble("VX"), tag.getDouble("VY"), tag.getDouble("VZ"));
+        damage = tag.getFloat("Damage");
+        knockback = tag.getDouble("Knockback");
+        resolves = tag.getBoolean("Resolves") && saved != Mode.CONVERGE;
+        if (tag.contains("EarthAbility")) abilityId = tag.getString("EarthAbility");
+        setRenderScale(tag.contains("Scale") ? tag.getFloat("Scale") : 1f);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.put("Carried", NbtUtils.writeBlockState(carried()));
+        tag.putByte("Mode", (byte) mode().ordinal());
+        tag.putDouble("VX", velocity.x);
+        tag.putDouble("VY", velocity.y);
+        tag.putDouble("VZ", velocity.z);
+        tag.putFloat("Damage", damage);
+        tag.putDouble("Knockback", knockback);
+        tag.putBoolean("Resolves", resolves);
+        tag.putString("EarthAbility", abilityId);
+        tag.putFloat("Scale", renderScale());
+    }
+}

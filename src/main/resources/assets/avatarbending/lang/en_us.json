@@ -240,5 +240,12 @@
   "death.attack.avatarbending.water_bending": "%1$s was struck down by %2$s's waterbending",
   "death.attack.avatarbending.water_bending.player": "%1$s was struck down by waterbending while fighting %2$s",
   "death.attack.avatarbending.water_bending.item": "%1$s was struck down by %2$s's waterbending using %3$s",
-  "entity.avatarbending.water_mass": "Water Mass"
+  "entity.avatarbending.water_mass": "Water Mass",
+  "entity.avatarbending.earth_block": "Earthbent Rock",
+  "death.attack.avatarbending.earth_bending": "%1$s was crushed by %2$s's earthbending",
+  "death.attack.avatarbending.earth_bending.item": "%1$s was crushed by %2$s's earthbending using %3$s",
+  "death.attack.avatarbending.earth_bending.player": "%1$s was crushed by earthbending while fighting %2$s",
+  "death.attack.avatarbending.earth_bending_projectile": "%1$s was struck down by %2$s's hurled rock",
+  "death.attack.avatarbending.earth_bending_projectile.item": "%1$s was struck down by %2$s's hurled rock using %3$s",
+  "death.attack.avatarbending.earth_bending_projectile.player": "%1$s was struck down by a hurled rock while fighting %2$s"
 }
