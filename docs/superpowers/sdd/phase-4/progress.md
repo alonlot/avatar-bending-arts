@@ -78,3 +78,10 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - REMAINING 4A: Task 8 (body passives, plan lines 4799-5401), Task 9 (hypersensitivity, 5402-6131; Net id 9 SAirCuePacket), Task 10 (glider physics/focus/metal fans, 6132-6751), Task 11 (glider staff, 6752-7553; must clear persisted gliding on join/respawn per review m1), Task 12 (tattoos/head styles/commands, 7554-8088; R-HEAD no scalp). Then Plan 4C (executed after 4A), then 4B.
 - NEXT STEPS ON RESUME: (1) fix the one failing GameTest (see above) with a sonnet implementer (opus if it fails twice); fold in the batch-2 minors n1-n7,n9 and batch-1 m2/m3/m6 as one cleanup commit; (2) dispatch Task 8 sonnet implementer using the same prompt shape (amendments: Sonnet trailer, net id 9 next, AirItems append above `private AirItems() {}`, lang after not_enough_chi, AirTestSupport delegates to AbilityGameTestSupport); (3) review Tasks 7-9 as batch 3; (4) Tasks 10-12 + batch 4 review; (5) final single runGameTestServer + sabotage pass using the break-lines listed per task above; (6) whole-4A opus review; then 4C.
 - Prompt tips that worked: tell implementers to use Write (not Bash heredocs) for large Java; to run `test --tests` for red/green and one `build` before commit; do NOT run runGameTestServer/runClient (controller does); give break-line per GameTest.
+
+## SESSION 3 (2026-11-30, cloud lane `lane-air`, branch from origin/dev 7b27c76)
+- Lane rules: docs/superpowers/sdd/LANE_RULES.md. Coordinator: session_01RfGAouYW6XPdgB7P1aKzJR.
+- Baseline on lane-air: `./gradlew test` 1480 tests, 0 failures. Sealed-room GameTest already fixed on dev (R-INT-5).
+- Dispatched in parallel (worktrees): cleanup commit (n1-n7, n9, m2, m3, m6); 4A Task 8 (body passives);
+  read-only 4B Task 0 drift check (report in session scratchpad, to be folded into this ledger).
+- Recorder (`origin/recorder`) and `origin/vfx-engine` do not exist yet: evidence pending.
