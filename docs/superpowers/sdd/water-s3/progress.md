@@ -156,6 +156,14 @@ integration fixes there: my 8 ids joined lane-water's WaterChargeUsageTest, and 
 test uses `WaterConfig.overrideBloodbendingEnabled`. Branch `lane-water-s3-merge-wip` is obsolete.
 After merging that dev into this branch (with the pose rework): unit green, GameTests All 1047 passed.
 
-## RESUME POINT
-Tasks 15 and 16 complete, bloodbending pose rework done; reported READY TO MERGE and free for
-more water tasks. Polish candidates: F2 (liquids mass look, now lane-water's), F3 (golem crack overlay).
+## RESUME POINT (PAUSED by the coordinator, owner order, 2026-11-30 ~22:10)
+- Done: Plan 2D Tasks 15+16 and the bloodbending pose rework; lane-water-s3 c4305421 reported READY
+  TO MERGE (unit green, GameTests 1047/1047); the coordinator merged it into dev locally.
+- In flight: nothing. No agents, no builds running. Branch lane-water-s3-merge-wip is obsolete.
+- Queued but NOT started (ignored until RESUME): the water review pass - branch lane-water-review
+  from origin/dev once the coordinator confirms dev is pushed; record every water family/variant;
+  write docs/superpowers/sdd/water-review/review.md (family, variant, verdict, what is wrong, owner);
+  fix animation/timing via sonnet sub-agents only (no WaterLook/WaterConstructRenderer edits); VFX
+  findings to the coordinator and lane-water; evidence under docs/superpowers/evidence/water/review/.
+- Exact next step on RESUME: wait for the coordinator's "dev pushed" confirmation, then
+  `git fetch origin && git checkout -b lane-water-review origin/dev`.
