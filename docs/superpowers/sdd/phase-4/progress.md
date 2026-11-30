@@ -237,3 +237,16 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   unrun. Rulings (impl): crescent has its own flight look AirVfx.swipeFlight via AirProjectileConstruct.flightSpec;
   gather includes small creatures (beyond spec "loose items").
 - Dispatched Tasks 18 (Aircupressure) + 22 (Air Blades).
+- VFX FIX DONE 82676b4 (recorder-driven, 5 passes): root cause of vertical streaks = RECORDER bug (ShowcaseCamera set
+  angles via ComputeCameraAngles -> Camera.setAnglesInternal, rotation quaternion not updated; fixed by also calling
+  Camera.setRotation) - reported to the coordinator for all lanes. New client/air/AirCurrentRenderer (current body:
+  swirl head, compressed ring, corkscrew strands, wind lines), client/air/AirChargeCue (windup vortex at the hands),
+  synced look data on AirProjectileConstruct, thin path line instead of a glossy sheet, impact shock ring + dust, push
+  streams + PUSH_RANGE 10 (Ruling: spec gives none - cost: one constant), AirRamps alpha up, AirCast hand/fist/foot
+  anchors moved forward (shared by all families). Merged with Ball/Shield/Swipe/Pull (resolved AirVfx flight +
+  AirProjectileConstruct carry/sync). Verified: JUnit green, runGameTestServer "All 797 required tests passed".
+- EVIDENCE air_blast (docs/superpowers/evidence/air/air_blast.jpg, iteration 5). My judgement from primary_full
+  contact: windup shows wind curling at the hands; the lunge punch releases visible streak lines toward the zombie;
+  impact shows a starburst of curls and lines and the zombie is thrown; reads as airbending now, but still SUBTLE at
+  contact-sheet scale (small packet at 7 blocks, faint kick, modest impact). Polish item for the final pass: larger
+  impact burst, softer higher-res streak frames.
