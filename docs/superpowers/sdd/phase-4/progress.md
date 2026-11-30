@@ -176,3 +176,12 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Dispatched 4B Task 2 (cast scaffolding + sound plumbing) and 4B Task 8 (Baguazhang clips) in parallel.
 - Coordinator notes: BisonWhistleItem.use stays stable (lane-creatures adds a bonded-bison call); after lane-earth's
   merge FirePassivesGameTests.otherElementsKeep... uses AIR as control -> 4B Task 7 must give it a new control.
+- 4B Task 2 DONE d0290c1 (AirTechnique usesCharge/markAttacked/creative guard/misfire/strike; AirCast; AirAbilities
+  bootstrap (no families) + AIR CastGates gate AirCastGuard (hook AirChannels.releaseGuarded for Task 6); AirLinks with
+  4C-SEAMs templeBlock/templeEntity/scooterActive/ringChimesNear; AirDamage + damage_type air_bending; AirCueTable (47
+  rows) + registry AirSounds + sounds.json air block + AirCues; glider cues wired; ChargeUsageTest/LightningDefinition
+  Test scoped to FIRE; ChargeReaderGuardTest allows AirTechnique/AirCast). JUnit 1651/0 in agent tree. GameTests
+  AirTechniqueGameTests x3 unrun. Rulings (impl): placeholder strikes (Task 8 owns values); server effects not yet
+  delayed to the strike (AirCast.strikeTicks for bodies); AirTuning.NON_OFFENSIVE (17 ids); cue lookup falls back to
+  vanilla per beat; glider loop stop only to the glider.
+- Dispatched 4B Task 4 (force math + AirVfx vocabulary + air particles).
