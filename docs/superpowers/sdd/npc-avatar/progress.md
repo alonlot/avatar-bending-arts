@@ -97,6 +97,10 @@ GameTests 800 / 800 (dev merged 2026-11-30 20:10, settlement markers).
   read as flat caps (the hat layer cannot overhang); faces share one template.
 - F-6: Lion Turtle renders as the vanilla turtle model at 8x with the vanilla texture referenced at runtime; it needs its own model. Spawns at
   weight 1 in deep ocean with a 512-block uniqueness check.
+- F-13: After merging dev 118c129: `placedIceMeltsBackInAHotBiome` (water) and
+  `aDrivenBisonTakesOffClimbsThenSinksAndLands` (creatures) fail on this branch AND on a clean
+  origin/dev worktree (same two, every run); dev documents them as position-sensitive tests exposed by
+  the earth-gear merge. Not this lane's code; 798/800 otherwise green.
 - F-11: Civilian roles (merchant, farmer, townsfolk, child, noble, ...) wear the nation's soldier/
   warrior skins: no civilian skins yet. They do not bend or fight.
 - F-12: Flake seen once (1 of 2 runs): `LightningGameTests.aFullChargeHitsMuchHarderThanATap` (full 0.0).
