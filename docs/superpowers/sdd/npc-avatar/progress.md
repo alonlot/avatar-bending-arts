@@ -16,7 +16,14 @@ JUnit + GameTests. Next:
 3. Milestone E: earth started (Earth Fists + Earth Smash rows, GameTest, recorder scene
    `scene:npc_fight_earth`). Water and air: add rows as their abilities reach dev.
    Clips (`npc_<nation>_guard|hit|bark`), skins and roster entities already exist for all four.
-4. Settlement rows for water (2C), earth (3C), air (4C) structure ids in `SettlementPopulator.ROSTERS`.
+4. Settlements: DONE for earth and water via the world lanes' markers. `build_scripts/npc/build_settlement_markers.py`
+   converts earth-world `npc_spawns/*.json` and water-world `npc_points.json` into
+   `data/avatarbending/npc_settlements/*.json` (role -> rank/role table in the script); SettlementPopulator
+   places them per jigsaw piece with its origin and rotation (GameTest
+   `settlementMarkersArePlacedWithThePiecesRotation`). Re-run the script when a world lane adds markers.
+   Air: `air_npc_spawns/*.json` is still only on lane-air-world; map it when it reaches dev.
+   Canon characters named by markers (chief_arnook, pakku, princess_yue) become ORIGINAL NPCs
+   (Chief of the Northern Tribe, Master Sedna, an unnamed noble). Caldera Town keeps its roster row.
 
 ## What exists (code map)
 
@@ -50,7 +57,7 @@ JUnit + GameTests. Next:
 
 Latest (after merging dev b596b85; footwork, radiant Avatar State, teaching scene, fire barks in FireSounds,
 no generic bloodbending scroll, earth NPCs): unit 1586 / 0 failures,
-GameTests 672 / 672 (dev c6921f5 merged).
+GameTests 800 / 800 (dev merged 2026-11-30 20:10, settlement markers).
 
 ## Rulings
 
@@ -90,6 +97,14 @@ GameTests 672 / 672 (dev c6921f5 merged).
   read as flat caps (the hat layer cannot overhang); faces share one template.
 - F-6: Lion Turtle renders as the vanilla turtle model at 8x with the vanilla texture referenced at runtime; it needs its own model. Spawns at
   weight 1 in deep ocean with a 512-block uniqueness check.
+- F-13: After merging dev 118c129: `placedIceMeltsBackInAHotBiome` (water) and
+  `aDrivenBisonTakesOffClimbsThenSinksAndLands` (creatures) fail on this branch AND on a clean
+  origin/dev worktree (same two, every run); dev documents them as position-sensitive tests exposed by
+  the earth-gear merge. Not this lane's code; 798/800 otherwise green.
+- F-11: Civilian roles (merchant, farmer, townsfolk, child, noble, ...) wear the nation's soldier/
+  warrior skins: no civilian skins yet. They do not bend or fight.
+- F-12: Flake seen once (1 of 2 runs): `LightningGameTests.aFullChargeHitsMuchHarderThanATap` (full 0.0).
+  Passed on the rerun (800/800). Fire lane code.
 - F-10: Flake seen once (1 of 2 runs, after merging dev 187073b): `eartheditrevertingjournalcapdegrades`
   (earth lane); passed on the rerun. Not this lane's code.
 - F-9: Known flake seen once (1 of 2 runs): `WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon`
@@ -115,7 +130,11 @@ Recorder scenes: `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:a
   Rejected earlier takes: (1) static master that never moved; (2) footwork walked it into its own
   fire wall and the step-out rule ran it off-camera while burning. Remaining weakness: fire lingers on
   the arena floor for the whole take (fire lane's wall behaviour, not NPC code).
-- Avatar State (`avatar_state.jpg`, `avatar_state_closeup.jpg`): RADIANT now. Blazing white light at
+- Avatar State, front camera (`avatar_state.jpg`, `avatar_state_closeup.jpg`; recorded with
+  `SHOWCASE_CAMERA="1.4,1.9,4.2,0,1.55,0,46" build_scripts/showcase/run_showcase.sh scene:avatar_state`):
+  facing the camera, the eyes and face blaze white, the body glows and light spills onto the floor
+  around the feet for the whole take. This closes the "head turned away" weakness. Previous judgement:
+  RADIANT now. Blazing white light at
   the eyes/face (two eye flares that merge at range), a blue-white glow over the whole body with a
   bright rim, a soft halo, light motes spiralling up and a wind ring at the feet. Done with fake bloom
   (camera-facing additive sprites placed in front of the body) because vanilla has no bloom.
@@ -128,9 +147,12 @@ Recorder scenes: `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:a
   the real cast path and earth gate (hits at t10, t65, t124), rooted with short Hung Gar steps.
   Weaknesses: thrown rocks are small at this camera distance; they stay on the arena as blocks
   (earth lane behaviour).
-- Teaching (`npc_teach.jpg`): a Fire Nation master demonstrates Fire Fists into the sky through the
-  real cast path and the novice learns it for 4 emeralds ("Learned Fire Fists"). Weakness: the
-  lesson moment is short and there is no dedicated teaching gesture clip yet.
+- Teaching (`npc_teach.jpg`): the novice (holding 4 emeralds) gets the lesson at t29 ("Learned Fire
+  Fists"); the master faces the student and performs the new teaching gesture (`npc_fire_teach`:
+  fist-in-palm salute, offered palm, chamber; t36-46), then turns a quarter away and demonstrates
+  through the real cast path (flame burst at t65-75). Rejected take: the lesson landed before the
+  recorder's bend-key press, so the student punched the master off-screen with the fresh lesson.
+  Weakness: the demonstration flame is small (it strikes the pillar beside the master).
 - Skins (`skins_contact.jpg`): every skin reads as its nation and role at a glance. Weaknesses in F-4.
 - Clips (stick-figure preview, not committed): fire bow stance, water rounded arms, earth horse stance,
   air circle step; hit clip sign error found and fixed.

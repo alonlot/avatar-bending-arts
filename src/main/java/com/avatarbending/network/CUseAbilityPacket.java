@@ -86,7 +86,14 @@ public record CUseAbilityPacket(String abilityId, float charge) {
                 player.getName().getString(), abilityId, fired, charge, clientCharge, emittedVfx);
 
         AnimationPhase phase = CastAnimationRules.phaseAfterRelease(fired, emittedVfx);
-        if (phase != null) AnimationSync.broadcastPhase(player, chargeId, phase);
+        // A charged cast of an ability with its own charged clip (Fire Fists' double-palm thrust)
+        // broadcasts CHARGED_RELEASE instead: only the server knows the authoritative charge, and
+        // this one packet reaches the caster and every bystander alike.
+        // The clip is resolved by the CAST id when that variant has its own binding (its own release
+        // clip), else by the family root; the charge stays measured against the root (chargeId).
+        String animationId = Abilities.ANIMATIONS.animationIdFor(abilityId, chargeId);
+        if (phase == AnimationPhase.RELEASE) phase = Abilities.ANIMATIONS.releasePhase(animationId, charge);
+        if (phase != null) AnimationSync.broadcastPhase(player, animationId, phase);
         return new Release(fired, charge, result);
     }
 }

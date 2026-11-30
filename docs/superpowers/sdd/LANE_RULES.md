@@ -68,6 +68,11 @@ Several cloud sessions and agents work on this mod at the same time. The coordin
   api.fish.audio. Never print, log or commit a key.
 
 ## Process
+- Model split (owner rule, 2026-11-30 21:00 UTC): the lane session itself (Opus) only PLANS,
+  writes briefs, REVIEWS diffs and contact sheets, and integrates. All CODING (implementation, test
+  writing, asset scripts, fixes) is done by sub-agents started with the Agent tool and `model: "sonnet"`.
+  Reviews of a sub-agent's work may use an Opus sub-agent or the session itself. Do not code directly
+  in the lane session except for trivial one-line merge fixes.
 - SDD as before: per-task briefs, reviews, and `docs/superpowers/sdd/<lane>/progress.md` with a
   resume point, rulings ("Ruling: X - cost if wrong: Y") and open findings, committed often.
 - Use sub-agents inside your session for independent tasks (implementer, reviewer), but at most two
@@ -75,6 +80,13 @@ Several cloud sessions and agents work on this mod at the same time. The coordin
 - `./gradlew test` and `./gradlew runGameTestServer` must be green before "ready to merge"
   (known flake: `FireBreathingGameTests.theWallLightsALineOfFire...`, report it, do not hide it).
   Never skip, disable or weaken a test to get green.
+- GameTest plots move whenever any lane adds tests (they sit under natural terrain near y=-60).
+  A test must not depend on where its plot lands: never leave a test cell open to the terrain
+  above it (falling gravel/sand, water), clear and build the volume a test flies or moves in, set
+  the biome/weather it needs, and change config only through in-memory overrides (never `.set()`
+  on a ForgeConfigSpec value: the file watcher reloads it and races other tests).
+- Recordings made before dev aaea13af (recorder camera rotation fix) show particle billboards
+  turned toward the player's view, not the camera: re-record particle looks before judging them.
 - Headless client: `Xvfb :99 -screen 0 1280x720x24 &` then
   `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ./gradlew runClient`.
 - Commit messages end with the two trailer lines the coordinator uses

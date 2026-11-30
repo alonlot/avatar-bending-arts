@@ -8,6 +8,10 @@ import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.ability.earth.EarthWallRockShield;
+import com.avatarbending.network.AnimationSync;
+import com.avatarbending.primitive.AnimationPhase;
+import com.avatarbending.world.earth.EarthScheduler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -100,9 +104,13 @@ public final class ShowcaseStage {
         // Air gear takes (append-only): no dummies, the gear is the subject.
         if (GearTakes.isGearTake(take)) return GearStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
+        if (take.element() == Element.EARTH) earthGround(level, y0);
         spawnDummies(level, y0);
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
-        if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
+        if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
+        if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
+        else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
+        WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
         return placement;
     }
 
@@ -121,7 +129,8 @@ public final class ShowcaseStage {
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
         // A killed dummy drops nothing: loot on the floor is clutter, and it would read as activity.
         rules.getRule(GameRules.RULE_DOMOBLOOT).set(false, level.getServer());
-        level.setDayTime(6000L);
+        // VFX work: AVATARBENDING_SHOWCASE_NIGHT=1 stages at midnight (to judge glow and dynamic light).
+        level.setDayTime("1".equals(System.getenv("AVATARBENDING_SHOWCASE_NIGHT")) ? 18000L : 6000L);
         level.setWeatherParameters(1_000_000, 0, false, false);
     }
 
@@ -244,6 +253,48 @@ public final class ShowcaseStage {
         BenderCapability.sync(player);
         AvatarBending.LOGGER.info("Showcase staged {} ({}) at {},{},{}", take.label(), take.abilityId(), x, y, z);
         return new Placement(x, y, z, 0f, CASTER_PITCH);
+    }
+
+    /**
+     * Rock shield staging (lane-earth-a): the client records after a 20-tick settle and presses the
+     * key 10 ticks later, so the shield is lifted (by the ability's own code, no cast) ~23 ticks
+     * after staging: the take shows the slab tearing out of the ground and being caught, then the
+     * take's own press hurls it at the dummies.
+     */
+    private static void rockShieldRaised(ServerPlayer player, ServerLevel level) {
+        EarthScheduler.schedule(level, ROCK_SHIELD_LIFT_DELAY, () -> {
+            if (player.isRemoved() || player.serverLevel() != level) return;
+            String id = "avatarbending:earth_wall_rock_shield";
+            if (EarthWallRockShield.lift(player, level, id, 5.0) != null) {
+                AnimationSync.broadcastPhase(player, id, AnimationPhase.RELEASE); // the scoop-and-catch clip
+            }
+        });
+    }
+
+    private static final int ROCK_SHIELD_LIFT_DELAY = 23;
+
+    /**
+     * Earth staging (lane-earth-a): earthbending takes real blocks from the ground, so the field
+     * between the caster and the dummies is a patchwork of dirt, coarse dirt, gravel, stone and
+     * packed mud two blocks deep (all in {@code avatarbending:bendable}), and the concrete distance
+     * scale moves one column to the caster's right, flush with the floor, so the ground right in
+     * front of the feet is bendable when the caster looks level.
+     */
+    private static void earthGround(ServerLevel level, int y0) {
+        Block[] patch = {Blocks.DIRT, Blocks.COARSE_DIRT, Blocks.STONE, Blocks.GRAVEL, Blocks.DIRT,
+                Blocks.PACKED_MUD, Blocks.STONE, Blocks.COARSE_DIRT};
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 6; x <= CASTER_X + 6; x++) {
+            for (int z = CASTER_Z - 3; z <= CASTER_Z + 13; z++) {
+                int h = Math.floorMod(x * 7 + z * 13 + (x / 2) * 5 + (z / 3) * 3, patch.length);
+                set(level, p.set(x, y0, z), patch[h].defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), (h % 3 == 0 ? Blocks.DIRT : Blocks.STONE).defaultBlockState());
+            }
+        }
+        for (int d = 1; d <= 12; d++) {
+            Block mark = d % 5 == 0 ? Blocks.RED_CONCRETE : Blocks.YELLOW_CONCRETE;
+            set(level, p.set(CASTER_X - 2, y0, CASTER_Z + d), mark.defaultBlockState());
+        }
     }
 
     // --- earth staging (Plan 3B Task 13, appended) ---------------------------------------------

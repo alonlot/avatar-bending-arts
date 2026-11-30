@@ -23,6 +23,8 @@ public final class VfxTextures {
     public static final ResourceLocation CRESCENT = tex("crescent");
     public static final ResourceLocation CURTAIN_FLAME = tex("curtain_flame");
     public static final ResourceLocation SHOCKWAVE = tex("shockwave");
+    /** One flame tongue along U (base at u = 0): camera-facing cards for walls and rings. */
+    public static final ResourceLocation TONGUE = tex("tongue");
     public static final ResourceLocation DECAL_SCORCH = tex("decal_scorch");
     public static final ResourceLocation DECAL_SCORCH_GLOW = tex("decal_scorch_glow");
     public static final ResourceLocation DECAL_FROST = tex("decal_frost");
