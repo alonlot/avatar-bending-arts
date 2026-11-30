@@ -293,3 +293,4 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   GameTests.everyElementScrollTeachesItsFamilyAtItsTier (scroll tier ruling pending with the coordinator) and
   BadgermoleGameTests.calmWearsOff (earth lane).
 - Coordinator ruling: six bracket-technique scrolls filed ADEPT by lane-npc-avatar 088d2232 (ElementScrollTiersTest pins tiers to the roster); keeping them out of ADEPT chest tables is a loot-generator matter (4C / npc lane).
+- 4B review (lane-air families) DONE: Critical none; 6 Major (PvP/creative gate on pushes + suffocation; acu i-frame reset; catch chi farm; deflect destroys Lightning; Avatar State cooldown/drain; levitation gravity leak) + 7 Minor - see REVIEW_4B_lane-air.md. Fix agent (sonnet) dispatched with visual polish (suffocation ribbon direction, swipe forks, blades impact).
