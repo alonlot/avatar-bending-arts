@@ -59,6 +59,17 @@ class MovementClipTest {
         return out;
     }
 
+    private static String easingAt(String clip, String bone, String channel, double t) throws IOException {
+        var raw = animation(clip).getAsJsonObject("bones").getAsJsonObject(bone).getAsJsonObject(channel);
+        for (var e : raw.entrySet()) {
+            if (Math.abs(Double.parseDouble(e.getKey()) - t) < 1e-9) {
+                var k = e.getValue().getAsJsonObject();
+                return k.has("easing") ? k.get("easing").getAsString() : "linear";
+            }
+        }
+        return "<no key at " + t + ">";
+    }
+
     private static double length(String clip) throws IOException {
         return animation(clip).get("animation_length").getAsDouble();
     }
@@ -144,13 +155,36 @@ class MovementClipTest {
     void flameChargeCrouchesDeepWithTheArmsFlungBackAsTheSpecSaysNotForwardAsFA14Shows() throws IOException {
         // Fire spec ability 10: "Deep launch crouch, arms flung back". FA-14 (weak) has the arms
         // forward; the spec wins for the primary: arms back (positive pitch), only the CROUCH is from the still.
-        double[] arm = at(CHARGE_WINDUP, "right_arm", "rotation", 0.3);
-        assertTrue(arm[0] > 45.0, "arms flung back: pitch " + arm[0]);
-        assertTrue(at(CHARGE_WINDUP, "left_arm", "rotation", 0.3)[0] > 45.0);
-        assertTrue(at(CHARGE_WINDUP, "body", "position", 0.3)[1] <= -2.0, "a deep crouch: the body is dropped");
-        assertTrue(at(CHARGE_WINDUP, "torso", "rotation", 0.3)[0] > 15.0, "leaning into the crouch");
-        double[] legs = {at(CHARGE_WINDUP, "right_leg", "rotation", 0.3)[0], at(CHARGE_WINDUP, "left_leg", "rotation", 0.3)[0]};
-        assertTrue(Math.abs(legs[0]) >= 30 && Math.abs(legs[1]) >= 30, "a wide launch stance");
+        double end = length(CHARGE_WINDUP);
+        assertTrue(end >= 0.5, "long anticipation: the crouch is loaded, not snapped");
+        double[] arm = at(CHARGE_WINDUP, "right_arm", "rotation", end);
+        assertTrue(arm[0] > 60.0, "arms flung back: pitch " + arm[0]);
+        assertTrue(at(CHARGE_WINDUP, "left_arm", "rotation", end)[0] > 60.0);
+        assertTrue(at(CHARGE_WINDUP, "body", "position", end)[1] <= -3.5, "a deep crouch: the body is dropped");
+        assertTrue(at(CHARGE_WINDUP, "torso", "rotation", end)[0] > 25.0, "leaning into the crouch");
+        double[] legs = {at(CHARGE_WINDUP, "right_leg", "rotation", end)[0], at(CHARGE_WINDUP, "left_leg", "rotation", end)[0]};
+        assertTrue(legs[0] <= -45 && legs[1] >= 45, "a long, deep bow stance: lead leg forward, rear leg back");
+        assertTrue(at(CHARGE_WINDUP, "head", "rotation", end)[0] < 0, "chin up, eyes on the target over the low torso");
+        // the counter-move: the arms swing FORWARD first, then are whipped back
+        assertTrue(load(CHARGE_WINDUP).get("right_arm").get("rotation").values().stream().anyMatch(v -> v[0] <= -45.0),
+                "the arms swing forward before they are flung back");
+    }
+
+    @Test
+    void theChargeHoldsTheArrowForTheWholeDashThenLandsUprightBeforeRecovering() throws IOException {
+        double dashEnd = FlameChargeMath.DASH_TICKS / 20.0;
+        var body = load("flame_charge_release").get("body").get("rotation");
+        for (var e : body.entrySet()) {
+            if (e.getKey() > 0.0 && e.getKey() <= dashEnd + 1e-9) {
+                assertTrue(e.getValue()[0] >= 55.0, "still an arrow at " + e.getKey() + " (the dash lasts " + dashEnd + " s)");
+            }
+        }
+        assertNotNull(body.get(dashEnd), "a key marks the end of the server's dash");
+        double len = length("flame_charge_release");
+        assertTrue(body.entrySet().stream().anyMatch(e -> e.getKey() > dashEnd && e.getKey() < len && e.getValue()[0] == 0.0),
+                "it lands upright after the dash, before recovering");
+        assertEquals("easeOutExpo", easingAt("flame_charge_release", "body", "rotation", 0.0), "the launch is explosive");
+        assertTrue(at("flame_charge_recoil_release", "head", "rotation", 0.1)[0] > 0, "chin tucked behind the blast");
     }
 
     @Test

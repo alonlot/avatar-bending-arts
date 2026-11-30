@@ -28,6 +28,18 @@ class BlazingRingClipTest {
     private static final String WINDUP = "blazing_ring_windup";
     private static final String RELEASE = "blazing_ring_release";
     private static final String SUN_RELEASE = "blazing_ring_sun_warrior_release";
+    /** Copy of FireClipStyleTest.LOADER_EASES (other package): every name Easing.easeFromString maps. */
+    private static final java.util.Set<String> LOADER_EASES = loaderEases();
+
+    private static java.util.Set<String> loaderEases() {
+        java.util.Set<String> out = new java.util.HashSet<>(java.util.Set.of("linear", "step"));
+        for (String d : List.of("In", "Out", "InOut")) {
+            for (String f : List.of("Sine", "Quad", "Cubic", "Quart", "Quint", "Expo", "Circ", "Back", "Elastic", "Bounce")) {
+                out.add("ease" + d + f);
+            }
+        }
+        return java.util.Set.copyOf(out);
+    }
 
     private static JsonObject animation(String clip) throws IOException {
         try (InputStream in = BlazingRingClipTest.class.getResourceAsStream(
@@ -158,6 +170,83 @@ class BlazingRingClipTest {
         assertTrue(Math.abs(out[2]) >= 85.0, "...and flung out to its side (roll near 90)");
         double[] body = release.get("body").get("position").get(seconds(BlazingRing.SUN_STRIKE_SECONDS));
         assertTrue(body[1] < -2.0, "a low lunge: the body is dropped");
+        assertTrue(Math.abs(release.get("torso").get("rotation").get(seconds(BlazingRing.SUN_STRIKE_SECONDS))[1]) >= 15.0,
+                "the torso turns toward the horizontal arm");
+        assertEquals("easeOutExpo", easingAt(SUN_RELEASE, "right_leg", "rotation", 0.0), "the lunge snaps in");
+        assertTrue(length(SUN_RELEASE) > seconds(BlazingRing.SUN_STRIKE_SECONDS) + 0.6,
+                "the circle is held before recovering (long follow-through)");
+    }
+
+    private static String easingAt(String clip, String bone, String channel, double t) throws IOException {
+        var raw = animation(clip).getAsJsonObject("bones").getAsJsonObject(bone).getAsJsonObject(channel);
+        for (var e : raw.entrySet()) {
+            if (Math.abs(Double.parseDouble(e.getKey()) - t) < 1e-9) {
+                var k = e.getValue().getAsJsonObject();
+                return k.has("easing") ? k.get("easing").getAsString() : "linear";
+            }
+        }
+        return "<no key at " + t + ">";
+    }
+
+    @Test
+    void everyClipKeysTheHeadAndUsesOnlyEasesTheLoaderKnows() throws IOException {
+        for (String clip : List.of(WINDUP, RELEASE, SUN_RELEASE)) {
+            var head = load(clip).get("head");
+            assertNotNull(head, clip + " keys the head (an offset on the look direction)");
+            assertTrue(head.get("rotation").values().stream().anyMatch(v -> v[0] != 0 || v[1] != 0),
+                    clip + ": the head moves");
+            for (var bone : animation(clip).getAsJsonObject("bones").entrySet()) {
+                for (var ch : bone.getValue().getAsJsonObject().entrySet()) {
+                    for (var k : ch.getValue().getAsJsonObject().entrySet()) {
+                        var kf = k.getValue().getAsJsonObject();
+                        String e = kf.has("easing") ? kf.get("easing").getAsString() : "linear";
+                        assertTrue(LOADER_EASES.contains(e),
+                                clip + ": easing " + e + " is not one the loader knows");
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void theWindupCoilsIntoALowCrouchStanceSittingOnTheSupportingLeg() throws IOException {
+        var windup = load(WINDUP);
+        assertTrue(length(WINDUP) >= 0.8, "long anticipation: the coil is not a snap");
+        double[] sweep = windup.get("right_leg").get("rotation").lastEntry().getValue();
+        double[] support = windup.get("left_leg").get("rotation").lastEntry().getValue();
+        assertTrue(sweep[2] >= 40.0, "pu bu: the sweeping leg is stretched out to the side, roll " + sweep[2]);
+        assertTrue(support[0] <= -40.0, "the body sits on the supporting leg, pitch " + support[0]);
+        assertTrue(windup.get("body").get("position").lastEntry().getValue()[1] <= -3.5, "the body is dropped low");
+        assertTrue(windup.get("torso").get("rotation").lastEntry().getValue()[1] >= 30.0,
+                "the torso is coiled right-shoulder-back (JSON yaw +) before the sweep");
+        // the coil is anticipated by a small counter-twist the other way
+        assertTrue(windup.get("torso").get("rotation").values().stream().anyMatch(v -> v[1] < 0),
+                "a counter-twist before the coil");
+    }
+
+    @Test
+    void theSweepSnapsTheLegOutLowOnTheSupportingLegAndIsASignatureLengthMove() throws IOException {
+        var release = load(RELEASE);
+        double beat = seconds(BlazingRing.STRIKE_SECONDS);
+        double[] sweep = release.get("right_leg").get("rotation").get(beat);
+        assertTrue(sweep[2] >= 60.0, "the sweeping leg is fully out to the side at the beat, roll " + sweep[2]);
+        assertTrue(release.get("left_leg").get("rotation").get(beat)[0] <= -50.0, "deep on the supporting leg");
+        assertTrue(release.get("body").get("position").get(beat)[1] <= -5.0, "the body dropped onto the supporting leg");
+        double yaw = release.get("body").get("rotation").get(beat)[1];
+        assertTrue(yaw <= -90.0, "the spin is well under way at the beat (a FRONT sweep: JSON yaw -), was " + yaw);
+        assertTrue(release.get("body").get("rotation").values().stream().noneMatch(v -> v[1] > 0),
+                "one direction only, never unwinding");
+        double[] right = release.get("right_arm").get("rotation").get(beat);
+        double[] left = release.get("left_arm").get("rotation").get(beat);
+        assertTrue(right[2] >= 80.0 && left[2] <= -55.0, "the arms are flung wide for the spin");
+        assertTrue(release.get("torso").get("rotation").get(beat)[1] < 0, "the coiled torso unwinds into the sweep");
+        assertEquals("easeOutExpo", easingAt(RELEASE, "right_leg", "rotation", 0.0), "the kick snaps out");
+        double len = length(RELEASE);
+        assertTrue(len >= 1.0 && len <= 2.5, "a signature move with its follow-through: 1-2.5 s, was " + len);
+        // follow-through: it rises out of the sweep into a guard before recovering
+        var lead = release.get("left_arm").get("rotation");
+        assertTrue(lead.entrySet().stream().anyMatch(e -> e.getKey() > 0.6 && e.getKey() < len && e.getValue()[0] <= -70.0),
+                "the follow-through rises into a guard, the lead palm forward");
     }
 
     @Test
