@@ -119,6 +119,10 @@ public final class Net {
                 com.avatarbending.network.earth.SEarthStatusPacket::decode,
                 com.avatarbending.network.earth.SEarthStatusPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // VFX polish - appended: a player's public fire look (blue fire) for observers.
+        CHANNEL.registerMessage(id++, SFireLookPacket.class,
+                SFireLookPacket::encode, SFireLookPacket::decode, SFireLookPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {
