@@ -126,8 +126,17 @@ had no textures yet, so they are absent from these images).
   (AirWorldDataGameTests), AirPaintings (`avatarbending:flying_bison` variant used by 4 painting
   entities in the hanging template), loot tables (Task 10), final renders with temple-block
   textures.
-- Java Tasks 2-4 committed by the implementer in its worktree (bd79df6, 76678fc, 2e86a4a), Task 5
-  in progress; to be merged.
+- Java Tasks 2-4 committed by the implementer in its worktree (bd79df6, 76678fc, 2e86a4a), merged
+  into the lane (f73bd53). Task 5 in progress (implementer A, branch air-world-tasks-2-5).
+- Implementer C (parallel): Task 10 scrolls + loot, AirPaintings flying_bison, AirWorldDataGameTests
+  (templates load, structures/sets/pools registered, painting registered).
+- Sounds: 8 world cues generated once (Ruling R-AW-SOUNDSPLIT), committed, NOT wired yet (Task 13
+  wiring after Task 9's chimes/incense blocks exist).
+- Leaf courtyard rebuilt (statues read as beds -> rounded bison at 0.8 scale, terrace 54 x 22).
+- NEXT: A continues with Tasks 6, 7, 8; then Task 9 + Task 13 wiring (AirSounds/AirCueTable with
+  the 8 world cues + Tier-1/2 layers for 4B) + the manifest GameTest (every placed block id
+  registered) + a structure-placement GameTest (place both templates, check key blocks); then
+  final renders with block textures, runGameTestServer, READY TO MERGE.
 - 2026-11-30: Task 2 (pure rules, `core/air/temple`) done on the implementer branch: 31 JUnit
   green; all six "break it" guards proved red (applied together, exactly the six named tests
   failed) then restored green; `./gradlew build` green (1511 JUnit, 0 failures).

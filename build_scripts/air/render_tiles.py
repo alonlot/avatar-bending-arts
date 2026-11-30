@@ -16,6 +16,7 @@ import os
 import subprocess
 import sys
 
+import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -61,12 +62,11 @@ def main():
             print('missing tile render', path)
             continue
         im = Image.open(path).convert('RGBA')
-        px = im.load()
-        for yy in range(im.height):
-            for xx in range(im.width):
-                r, g, b_, _ = px[xx, yy]
-                if abs(r - BG[0]) <= 2 and abs(g - BG[1]) <= 2 and abs(b_ - BG[2]) <= 2:
-                    px[xx, yy] = (0, 0, 0, 0)
+        a = np.asarray(im).copy()
+        bg = (np.abs(a[..., 0].astype(int) - BG[0]) <= 2) & (np.abs(a[..., 1].astype(int) - BG[1]) <= 2) \
+            & (np.abs(a[..., 2].astype(int) - BG[2]) <= 2)
+        a[bg, 3] = 0
+        im = Image.fromarray(a, 'RGBA')
         out.alpha_composite(im)
     os.makedirs(args.out, exist_ok=True)
     dest = os.path.join(args.out, args.name + args.suffix + '.png')
