@@ -62,12 +62,14 @@ import java.util.function.Consumer;
  *
  * <p><b>Fire Fists and the strike delay (decision).</b> Fire Fists' {@code execute} emits no spec
  * from the player emitter, so {@code onCast} is never reached for it: its release clip comes from
- * the server's fallback RELEASE phase ({@code ClientAnimationHandler}) and plays at once, while the
- * fireball is already flying from the eye. The 0.2 s strike delay is deliberately NOT applied: the
- * projectile is a real server entity whose position is authoritative, so holding its visuals back
- * would desynchronise them from where it actually is (and from the damage). The punch and the
- * fireball therefore leave together, a few ticks before the clip's fist is fully extended. The
- * delay machinery stays for any bound ability that does emit a cast-time spec.
+ * the server's fallback RELEASE phase ({@code ClientAnimationHandler}; CHARGED_RELEASE for a full
+ * charge, which plays the double-palm thrust clip) and plays at once. The client strike delay is
+ * deliberately NOT applied: the projectile is a real server entity whose position is
+ * authoritative, so holding its visuals back would desynchronise them from where it actually is
+ * (and from the damage). Instead the SERVER waits: it spawns the fireball
+ * {@code FireFists.LAUNCH_DELAY_TICKS} (= the clip's 2-tick strike) after broadcasting the phase,
+ * so the fireball appears as the fist reaches full extension. The delay machinery here stays for
+ * any bound ability that does emit a cast-time spec.
  *
  * <p>Anything unknown degrades to today's behaviour: a caster that is not a loaded
  * {@code AbstractClientPlayer} (out of render distance, or a non-player emitter), an ability with

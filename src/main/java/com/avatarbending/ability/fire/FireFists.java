@@ -7,7 +7,9 @@ import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
+import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.core.sound.Beat;
 import com.avatarbending.sound.FireCues;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,8 +21,9 @@ import net.minecraft.server.level.ServerPlayer;
  *
  * <p><b>A real projectile (Plan 1D T1+FFP).</b> This used to resolve the hit the instant the key
  * was released (a raycast, "a laser"), which is neither intended nor canon. {@link #execute} now
- * only works out the charge curve ({@link FireFistsCurve}), spawns a
- * {@link FireProjectileConstruct} at the caster's eye flying along the look vector, and plays the
+ * only works out the charge curve ({@link FireFistsCurve}) and, {@link #LAUNCH_DELAY_TICKS} later
+ * (on the release clip's strike beat, via {@link DelayedCasts}), spawns a
+ * {@link FireProjectileConstruct} at the caster's eye flying along the look vector and plays the
  * launch sound. The fireball then flies on the server over several ticks, hits the first entity
  * in its path (fire damage + ignition) or the first block (ignites it, through
  * {@code FireWorldEdit}), and is destroyed; walls stop it by physically being in the way. A tap is
@@ -42,6 +45,15 @@ public class FireFists implements ServerAbility {
     /** Block cap for one cast (master spec 5.4): the charged 3x3x3 ignite volume, 27 positions. */
     private static final int IGNITE_BUDGET = 27;
 
+    /**
+     * Server ticks between the cast and the fireball's spawn: the release clip's strike keyframe
+     * ({@link FireFistsAnimation#STRIKE_SECONDS}, 2 ticks). The release clip starts on the phase
+     * packet broadcast in the cast tick, so delaying the spawn by the same beat makes the fireball
+     * appear as the fist reaches full extension instead of 4-5 ticks ahead of it (in-game review).
+     */
+    public static final int LAUNCH_DELAY_TICKS =
+            Math.round(FireFistsAnimation.STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
+
     @Override public String id() { return "avatarbending:fire_fists"; }
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.NOVICE; }
@@ -58,24 +70,33 @@ public class FireFists implements ServerAbility {
         // Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus.
         VfxRamp ramp = FirePassives.rampFor(ctx.state());
 
-        var params = new FireProjectileConstruct.Params(
-                player.getLookAngle(),
-                FireFistsCurve.speed(charge),
-                FireFistsCurve.RANGE,
-                FireFistsCurve.hitRadius(charge),
-                FireDamage.scale(player, ctx.state(), FireFistsCurve.damage(charge)),
-                FireFistsCurve.igniteSeconds(charge),
-                FireFistsCurve.blockIgniteRadius(charge),
-                IGNITE_BUDGET,
-                ramp,
-                charge);
-        FireProjectileConstruct.launch(player, ctx.abilityId(), params, FireFistsCurve.lifeTicks(charge));
-
-        // The jab and the fully charged double-palm blast are separate generated sounds (no pitch retune).
-        FireCues.playBeat(player.serverLevel(), player,
-                ctx.abilityId().toString(), FireFistsCurve.isFullyCharged(charge) ? Beat.CHARGED_CAST : Beat.CAST);
-        // Animation: the release clip comes from the server's fallback RELEASE phase (this cast emits
-        // no player-emitter spec; the fireball's effects use the construct emitter). The 1C strike
-        // delay does not apply to a projectile - see CastAnimations (ruling R29).
+        // Everything the cast decides is fixed NOW (charge, damage incl. the caster's bonuses, ramp);
+        // only the spawn waits for the strike beat.
+        float damage = FireDamage.scale(player, ctx.state(), FireFistsCurve.damage(charge));
+        var abilityId = ctx.abilityId();
+        var level = player.serverLevel();
+        DelayedCasts.schedule(player.server, LAUNCH_DELAY_TICKS, player, () -> {
+            // The caster may have died, left or changed dimension in the two ticks: no fireball then.
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            var params = new FireProjectileConstruct.Params(
+                    player.getLookAngle(),          // the aim at the moment the fist lands
+                    FireFistsCurve.speed(charge),
+                    FireFistsCurve.RANGE,
+                    FireFistsCurve.hitRadius(charge),
+                    damage,
+                    FireFistsCurve.igniteSeconds(charge),
+                    FireFistsCurve.blockIgniteRadius(charge),
+                    IGNITE_BUDGET,
+                    ramp,
+                    charge);
+            FireProjectileConstruct.launch(player, abilityId, params, FireFistsCurve.lifeTicks(charge));
+            // The jab and the fully charged double-palm blast are separate generated sounds, and
+            // they sound with the fireball, on the strike.
+            FireCues.playBeat(level, player,
+                    abilityId.toString(), FireFistsCurve.isFullyCharged(charge) ? Beat.CHARGED_CAST : Beat.CAST);
+        });
+        // Animation: the release clip comes from the server's fallback RELEASE / CHARGED_RELEASE
+        // phase, broadcast in THIS tick (this cast emits no player-emitter spec). The clip's fist
+        // lands LAUNCH_DELAY_TICKS later, the tick the fireball spawns, so the two arrive together.
     }
 }

@@ -1,0 +1,16 @@
+{
+ "template": "avatarbending:earth/badgermole_cavern",
+ "nation": "earth",
+ "points": [
+  {
+   "marker": "monk",
+   "x": 56,
+   "y": 30,
+   "z": 17,
+   "facing": "south",
+   "rank": "MASTER",
+   "role": "SAGE",
+   "name": ""
+  }
+ ]
+}

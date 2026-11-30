@@ -331,6 +331,8 @@ public class ChargeAuthorityGameTests {
      */
     private static float damageOf(GameTestHelper helper, ServerPlayer caster, Runnable cast) {
         cast.run();
+        // the fireball leaves on the release clip's strike beat; skip to it (FireFistsGameTests pins WHEN)
+        com.avatarbending.server.DelayedCasts.runAllPendingNow(caster);
         var shots = ProjectileGameTestSupport.projectilesOf(helper, caster);
         return shots.size() == 1 ? shots.get(0).params().damage() : 0f;
     }
