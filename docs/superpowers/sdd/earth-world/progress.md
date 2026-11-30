@@ -100,6 +100,7 @@ the world, add the structure piece's origin and apply its rotation. Roles: see `
 
 ## RESUME POINT
 
+Milestone 2 (60e1200, Omashu polish + dev with lane-earth 3B Tasks 3-5): test green, GameTests 688/688.
 Milestone 1 reported READY TO MERGE (2026-11-30): Tasks 1-8 + badgermole cavern, dev merged
 (2383e40). Verified: `./gradlew test` green (run 6); `runGameTestServer` 658/658 (run 7). Run 6
 had one water-lane failure, `WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon`,
