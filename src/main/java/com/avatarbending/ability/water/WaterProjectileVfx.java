@@ -33,12 +33,12 @@ public final class WaterProjectileVfx {
         VfxSpec.Builder b = WaterLook.flight(VfxSpec.builder(), phase, s);
         if (phase == WaterPhase.ICE) {
             // A cold streak behind the shard (the body is the mesh, not this ribbon).
-            return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.2f + 0.14f * s), 8,
+            return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.14f + 0.1f * s), 8,
                     VfxRamp.ICE, 1.1f)).build();
         }
         if (phase == WaterPhase.VAPOR) return b.build();
         // A thick tail of water behind the body, foam-edged and scrolling.
-        return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.3f + 0.22f * s), 8,
+        return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.2f + 0.13f * s), 8,
                 VfxRamp.WATER, 1f)).build();
     }
 
@@ -74,9 +74,9 @@ public final class WaterProjectileVfx {
                 .emitter(WaterLook.spray(VfxSpec.Emitter.cone(hands, d, 16f), ramp, WaterLook.SPRAY_SCALE)
                         .count(n(14 + 6 * s)).speed(0.45f).lifetime(12))
                 .emitter(WaterLook.mist(VfxSpec.Emitter.cone(hands, d, 25f), WaterLook.MIST_SCALE)
-                        .count(4).speed(0.14f).lifetime(16))
+                        .count(2).speed(0.14f).lifetime(10))
                 .ribbon(WaterLook.ribbon(VfxSpec.Ribbon.arc(hands, hands.add(d.scale(1.8)), 0.08, 5),
-                        0.45f + 0.25f * s, 6, p, 1.1f));
+                        0.3f + 0.15f * s, 6, p, 1.1f));
         return b.build();
     }
 

@@ -120,9 +120,9 @@ class WaterLookTest {
         assertFalse(spec.ribbons().isEmpty());
         for (VfxSpec.Ribbon r : spec.ribbons()) {
             assertEquals(VfxRamp.WATER, r.ramp());
-            assertTrue(r.width() >= 0.3f, "thick enough to see: " + r.width());
+            assertTrue(r.width() >= 0.15f, "thick enough to see: " + r.width());
         }
-        assertTrue(spec.ribbons().get(0).width() >= 0.6f);
+        assertTrue(spec.ribbons().get(0).width() >= 0.3f);
         assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == MeshKind.SHOCKWAVE), "a ring on the pool surface");
         assertTrue(has(spec, VfxSprite.SPRAY) && has(spec, VfxSprite.MIST));
         assertEquals(spec, roundTrip(spec));
@@ -145,7 +145,7 @@ class WaterLookTest {
         assertTrue(WaterProjectileVfx.impact(AT, UP, WaterPhase.LIQUID, 1f).shakes().isEmpty(), "a bullet does not shake");
         VfxSpec flight = WaterProjectileVfx.flight(WaterPhase.LIQUID, 1f);
         assertTrue(flight.ribbons().get(0).isAnchorTrail());
-        assertTrue(flight.ribbons().get(0).width() >= 0.4f, "a thick tail of water");
+        assertTrue(flight.ribbons().get(0).width() >= 0.25f, "a thick tail of water");
         assertEquals(VfxRamp.ICE, WaterProjectileVfx.flight(WaterPhase.ICE, 1f).ribbons().get(0).ramp());
     }
 
@@ -154,7 +154,7 @@ class WaterLookTest {
         List<Vec3> path = WaterWhipVfx.path(new Vec3(0, 65, 0), new Vec3(0, 65, 7), new Vec3(1, 0, 0));
         VfxSpec water = WaterWhipVfx.lash(path, false, 1f, true);
         assertEquals(VfxRamp.WATER, water.ribbons().get(0).ramp());
-        assertTrue(water.ribbons().get(0).width() >= 0.8f, "the lash reads at distance: " + water.ribbons().get(0).width());
+        assertTrue(water.ribbons().get(0).width() >= 0.35f, "the lash reads at distance: " + water.ribbons().get(0).width());
         assertTrue(water.meshes().stream().anyMatch(m -> m.kind() == MeshKind.SHOCKWAVE), "the crack ring");
         VfxSpec ice = WaterWhipVfx.lash(path, true, 1f, true);
         assertTrue(ice.ribbons().stream().anyMatch(r -> r.ramp() == VfxRamp.ICE));

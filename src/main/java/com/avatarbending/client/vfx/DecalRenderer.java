@@ -158,9 +158,10 @@ public final class DecalRenderer {
                 case FROST -> VfxTextures.DECAL_FROST;
                 case WET -> VfxTextures.DECAL_WET;
             };
-            // A wet patch darkens the block with a blue-grey; frost and scorch keep their own values.
-            float cr = l.kind == DecalKind.WET ? 0.2f : 1f, cg = l.kind == DecalKind.WET ? 0.3f : 1f,
-                    cb = l.kind == DecalKind.WET ? 0.45f : 1f;
+            // A wet patch darkens the block with a blue-grey, frost is an icy cyan (white vanishes on pale stone).
+            float cr = l.kind == DecalKind.WET ? 0.2f : l.kind == DecalKind.FROST ? 0.62f : 1f;
+            float cg = l.kind == DecalKind.WET ? 0.3f : l.kind == DecalKind.FROST ? 0.86f : 1f;
+            float cb = l.kind == DecalKind.WET ? 0.45f : 1f;
             MeshSink sink = VfxDrawQueue.sink(tex, Style.DECAL);
             float glow = l.kind == DecalKind.SCORCH ? DecalMath.glow(age) : 0f;
             MeshSink glowSink = glow > 0.01f ? VfxDrawQueue.sink(VfxTextures.DECAL_SCORCH_GLOW, Style.GLOW) : null;

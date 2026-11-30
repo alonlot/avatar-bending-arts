@@ -67,10 +67,10 @@ def strip_foam():
     v = (np.arange(h) + 0.5) / h
     vv = np.abs(v[:, None] - 0.5) * 2
     vv = np.tile(vv, (1, w))
-    n = va.periodic_noise(w, h, 24, 4, 311, octaves=3, persistence=0.55)
-    n2 = va.periodic_noise(w, h, 48, 8, 312, octaves=2)
+    n = va.periodic_noise(w, h, 32, 10, 311, octaves=3, persistence=0.55)
+    n2 = va.periodic_noise(w, h, 64, 20, 312, octaves=2)
     # Lacy band hugging the edge, broken up by noise; flecks scattered inside.
-    band = va.smoothstep(0.5, 0.78, vv) * va.smoothstep(1.02, 0.9, vv)
+    band = va.smoothstep(0.55, 0.8, vv) * va.smoothstep(1.02, 0.92, vv)
     lace = va.smoothstep(0.42, 0.6, 0.65 * n + 0.35 * n2)
     fleck = va.smoothstep(0.72, 0.8, n2) * va.smoothstep(0.9, 0.2, vv) * 0.7
     alpha = np.clip(band * lace + fleck, 0, 1)

@@ -37,7 +37,7 @@ public final class WaterLook {
     /** Spray droplet scale: the sprite is 0.14 x scale blocks. */
     public static final float SPRAY_SCALE = 2.5f;
     /** Mist puff scale: the sprite is 0.5 x scale blocks. */
-    public static final float MIST_SCALE = 2.4f;
+    public static final float MIST_SCALE = 1.6f;
     /** Ice chip scale: the sprite is 0.1 x scale blocks. */
     public static final float CHIP_SCALE = 2.6f;
     /** How long a wet mark stays on a block (ticks) and its frost counterpart. */
@@ -91,7 +91,7 @@ public final class WaterLook {
         float p = clamp(power);
         Vec3 n = unit(normal);
         Vec3 face = point.add(n.scale(0.06));
-        b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, face).axis(n).radius(1.3f + 1.4f * p).length(0.55f)
+        b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, face).axis(n).radius(1.0f + 1.1f * p).length(0.5f)
                         .lifetime(9).ramp(VfxRamp.WATER))
                 // The crown: spray thrown up and out of the face in a ring.
                 .emitter(spray(VfxSpec.Emitter.ring(face, n, 0.3f + 0.3f * p))
@@ -102,7 +102,7 @@ public final class WaterLook {
                 .emitter(spray(VfxSpec.Emitter.sphere(point, 0.12f + 0.12f * p), VfxRamp.WATER, SPRAY_SCALE * 1.2f)
                         .count(n(14 + 14 * p)).speed(0.2f + 0.08f * p).lifetime(20))
                 .emitter(mist(VfxSpec.Emitter.sphere(point, 0.3f + 0.2f * p), MIST_SCALE)
-                        .count(n(5 + 4 * p)).speed(0.03f).lifetime(24))
+                        .count(n(2 + 2 * p)).speed(0.03f).lifetime(20))
                 .decal(point, n, 0.5f + 0.5f * p, DecalKind.WET, WET_TICKS);
         if (heavy) b.shake(point, 0.16f + 0.2f * p, 12f + 10f * p);
         return b;
@@ -117,7 +117,7 @@ public final class WaterLook {
         float p = clamp(power);
         Vec3 n = unit(normal);
         Vec3 face = point.add(n.scale(0.06));
-        b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, point).radius(0.7f + 0.6f * p).lifetime(5).ramp(VfxRamp.ICE))
+        b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, point).radius(0.5f + 0.5f * p).lifetime(5).ramp(VfxRamp.ICE))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, face).axis(n).radius(1.0f + 1.0f * p).length(0.4f)
                         .lifetime(8).ramp(VfxRamp.ICE))
                 .emitter(chips(VfxSpec.Emitter.sphere(point, 0.1f + 0.1f * p), CHIP_SCALE)
@@ -127,7 +127,7 @@ public final class WaterLook {
                 .emitter(glints(VfxSpec.Emitter.sphere(point, 0.1f), 1.7f)
                         .count(n(12 + 10 * p)).speed(0.34f + 0.12f * p).lifetime(14))
                 .emitter(mist(VfxSpec.Emitter.sphere(point, 0.25f + 0.2f * p), MIST_SCALE * 1.2f)
-                        .count(n(6 + 5 * p)).speed(0.04f).lifetime(30))
+                        .count(n(3 + 3 * p)).speed(0.04f).lifetime(26))
                 .decal(point, n, 0.5f + 0.5f * p, DecalKind.FROST, FROST_TICKS);
         if (heavy) b.shake(point, 0.18f + 0.22f * p, 12f + 10f * p);
         return b;
@@ -156,7 +156,7 @@ public final class WaterLook {
                 .emitter(spray(VfxSpec.Emitter.cone(at, h, 32f), ramp, SPRAY_SCALE)
                         .count(n(12 + 8 * p)).speed(0.36f).lifetime(16));
         if (phase == WaterPhase.ICE) {
-            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.5f + 0.4f * p).lifetime(4).ramp(VfxRamp.ICE))
+            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.3f + 0.3f * p).lifetime(4).ramp(VfxRamp.ICE))
                     .emitter(glints(VfxSpec.Emitter.sphere(at, 0.15f), 1.5f).count(n(10 + 6 * p)).speed(0.3f)
                             .lifetime(12));
         }
@@ -167,8 +167,8 @@ public final class WaterLook {
 
     /**
      * The sustained look around a held body of water: droplets beading and shedding off its skin
-     * (big enough to see), a few flung round with the swirl, drips off the bottom and a breath of
-     * mist; ice is a sparkle of glints and cold mist instead.
+     * (big enough to see), a few flung round with the swirl, drips off the bottom and and nothing
+     * more (a haze of mist around a body reads as fog); ice is a sparkle of glints and cold mist instead.
      */
     public static VfxSpec.Builder shed(VfxSpec.Builder b, Vec3 center, float radius, WaterPhase phase, float size,
                                        int tick) {
@@ -178,18 +178,19 @@ public final class WaterLook {
         if (phase == WaterPhase.ICE) {
             return b.emitter(glints(VfxSpec.Emitter.sphere(center, radius * 1.05f), 1.3f)
                             .count(n(1 + s)).speed(0.01f).lifetime(8))
-                    .emitter(mist(VfxSpec.Emitter.sphere(center, radius * 1.2f), MIST_SCALE)
-                            .count(1).speed(0.012f).lifetime(20));
+                    .emitter(mist(VfxSpec.Emitter.sphere(center, radius * 1.2f), MIST_SCALE * 0.7f)
+                            .count(tick % 3 == 0 ? 1 : 0).speed(0.012f).lifetime(14));
         }
-        VfxRamp ramp = phase == WaterPhase.VAPOR ? VfxRamp.VAPOR : VfxRamp.WATER;
-        return b.emitter(spray(VfxSpec.Emitter.sphere(center, radius * 1.1f), ramp, SPRAY_SCALE)
-                        .count(n(2 + s)).speed(0.03f).lifetime(12))
-                .emitter(spray(VfxSpec.Emitter.ring(center, normal, radius * 1.15f), ramp, SPRAY_SCALE * 1.1f)
-                        .count(n(1 + s * 0.5f)).speed(0.07f).lifetime(14))
-                .emitter(spray(VfxSpec.Emitter.cone(center.add(0, -radius * 0.9, 0), new Vec3(0, -1, 0), 25f), ramp,
-                        SPRAY_SCALE).count(1).speed(0.04f).lifetime(18))
-                .emitter(mist(VfxSpec.Emitter.sphere(center, radius * 1.1f), MIST_SCALE * 0.9f)
-                        .count(1).speed(0.015f).lifetime(18));
+        if (phase == WaterPhase.VAPOR) {
+            return b.emitter(mist(VfxSpec.Emitter.sphere(center, radius * 1.1f), MIST_SCALE)
+                    .count(n(1 + s)).speed(0.015f).lifetime(18));
+        }
+        return b.emitter(spray(VfxSpec.Emitter.sphere(center, radius * 1.1f), VfxRamp.WATER, SPRAY_SCALE)
+                        .count(n(0.5f + 0.6f * s)).speed(0.03f).lifetime(10))
+                .emitter(spray(VfxSpec.Emitter.ring(center, normal, radius * 1.15f), VfxRamp.WATER, SPRAY_SCALE * 1.1f)
+                        .count(1).speed(0.07f).lifetime(12))
+                .emitter(spray(VfxSpec.Emitter.cone(center.add(0, -radius * 0.9, 0), new Vec3(0, -1, 0), 25f),
+                        VfxRamp.WATER, SPRAY_SCALE).count(1).speed(0.04f).lifetime(18));
     }
 
     /**
@@ -215,7 +216,7 @@ public final class WaterLook {
                 .emitter(spray(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.14f * s), VfxRamp.WATER, SPRAY_SCALE * 0.9f)
                         .count(n(7 + 3 * s)).speed(0.03f).lifetime(14))
                 .emitter(mist(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.22f * s), MIST_SCALE)
-                        .count(n(1 + s)).speed(0.012f).lifetime(14))
+                        .count(1).speed(0.012f).lifetime(10))
                 .emitter(spray(VfxSpec.Emitter.cone(new Vec3(0, -0.2 * s, 0), new Vec3(0, -1, 0), 35f), VfxRamp.WATER,
                         SPRAY_SCALE).count(n(1 + s)).speed(0.06f).lifetime(18));
     }

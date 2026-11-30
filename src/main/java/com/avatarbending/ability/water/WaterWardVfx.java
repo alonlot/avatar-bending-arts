@@ -53,7 +53,7 @@ public final class WaterWardVfx {
         for (int i = 0; i < bands; i++) {
             double wobble = (0.04 + 0.16 * loose) * radii[i];
             b.ribbon(new VfxSpec.Ribbon(loop(center, basis, radii[i], 20, age * (0.35 - 0.1 * i) + i, wobble, 3 + i),
-                    0.22f + 0.4f * c, 4, ramp, 0.85f + 0.3f * c));
+                    0.2f + 0.3f * c, 4, ramp, 0.85f + 0.3f * c));
         }
         // Two spokes spinning in the disc plane: the circular parry.
         for (int k = 0; k < 2; k++) {
@@ -86,12 +86,12 @@ public final class WaterWardVfx {
                 .count(n(3)).speed(0.03f).scale(px(0.5f)).lifetime(10));
         // The shell: an equator and three meridians of flowing water, their planes turning round the bender.
         b.ribbon(new VfxSpec.Ribbon(loop(center, basis(new Vec3(0, 1, 0)), r, 24, age * 0.2, 0.06 * r, 4),
-                0.4f, 4, ramp, 1f));
+                0.28f, 4, ramp, 1f));
         for (int k = 0; k < 3; k++) {
             double a = age * 0.12 + k * Math.PI / 3;
             Vec3 axis = new Vec3(Math.cos(a), 0.25, Math.sin(a)).normalize();
             b.ribbon(new VfxSpec.Ribbon(loop(center, basis(axis), r, 24, age * 0.25 + k, 0.05 * r, 3),
-                    0.32f, 4, ramp, 0.95f));
+                    0.22f, 4, ramp, 0.95f));
         }
         return b.build();
     }
@@ -108,7 +108,7 @@ public final class WaterWardVfx {
                     .count(n(razor ? 5 : 7)).speed(0f).scale(px(razor ? 0.35f : 0.6f)).lifetime(razor ? 5 : 7)
                     .emissive(razor ? 0.45f : 0f));
             b.ribbon(new VfxSpec.Ribbon(loop(center.add(0, heights[i], 0), basis(tilt.normalize()), r, 24,
-                    age * 0.3 + i, razor ? 0.0 : 0.05 * r, 4), razor ? 0.2f : 0.42f, 4, ramp, razor ? 1.5f : 1f));
+                    age * 0.3 + i, razor ? 0.0 : 0.05 * r, 4), razor ? 0.16f : 0.3f, 4, ramp, razor ? 1.5f : 1f));
         }
         return b.build();
     }
@@ -144,7 +144,7 @@ public final class WaterWardVfx {
         Vec3 n = unit(normal, new Vec3(0, 1, 0));
         VfxSpec.Builder b = VfxSpec.builder();
         // A splash off the face of the ward (no mark: it floats in the air).
-        b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, at.add(n.scale(0.05))).axis(n).radius(1.3f).length(0.5f)
+        b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, at.add(n.scale(0.05))).axis(n).radius(1.0f).length(0.45f)
                 .lifetime(8).ramp(WaterVfx.ramp(phase)));
         VfxRamp ramp = WaterVfx.ramp(phase);
         b.emitter(WaterLook.spray(VfxSpec.Emitter.cone(at, n, 50f), ramp, WaterLook.SPRAY_SCALE)
@@ -207,15 +207,15 @@ public final class WaterWardVfx {
         Vec3 mid = bottom.add(top).scale(0.5);
         Vec3 up = new Vec3(0, 1, 0);
         // Water sheeting up the wall, a ribbon of it, then the shatter-bright set.
-        b.ribbon(WaterLook.ribbon(VfxSpec.Ribbon.arc(bottom, top, 0.3, 6), 0.9f, 12, WaterPhase.ICE, 1.3f));
+        b.ribbon(WaterLook.ribbon(VfxSpec.Ribbon.arc(bottom, top, 0.3, 6), 0.5f, 12, WaterPhase.ICE, 1.3f));
         b.emitter(WaterLook.spray(VfxSpec.Emitter.line(bottom, new Vec3(bottom.x, top.y, bottom.z)).radius(0.6f))
                 .count(n(22)).speed(0.1f).lifetime(12));
         b.emitter(WaterLook.chips(VfxSpec.Emitter.cone(mid, f, 60f), WaterLook.CHIP_SCALE)
                 .count(n(22)).speed(0.25f).lifetime(20));
         b.emitter(WaterLook.glints(VfxSpec.Emitter.cone(mid, f, 70f), 1.6f).count(n(18)).speed(0.3f).lifetime(14));
-        b.emitter(WaterLook.mist(VfxSpec.Emitter.sphere(mid, 1.6f), WaterLook.MIST_SCALE * 1.3f)
-                .count(n(14)).speed(0.03f).lifetime(36));
-        b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, mid.add(f.scale(0.6))).radius(1.4f).lifetime(6).ramp(VfxRamp.ICE));
+        b.emitter(WaterLook.mist(VfxSpec.Emitter.sphere(mid, 1.6f), WaterLook.MIST_SCALE * 1.1f)
+                .count(n(7)).speed(0.03f).lifetime(30));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, mid.add(f.scale(0.6))).radius(1.0f).lifetime(6).ramp(VfxRamp.ICE));
         // The frost spreads over the floor in front of the wall and over its face.
         Vec3 floor = bottom.add(f.scale(1.1));
         WaterLook.frost(b, floor, up, 1.4f);

@@ -122,12 +122,12 @@ final class WaterBodyRenderer {
         float nx = normals[i * 3], ny = normals[i * 3 + 1], nz = normals[i * 3 + 2];
         float ndl = (float) Math.max(0, nx * LIGHT.x + ny * LIGHT.y + nz * LIGHT.z);
         float fres = fresnel(pos, normals, i, cam);
-        float shade = 0.7f + 0.5f * ndl + 0.2f * fres;
-        float skyMix = 0.55f * fres + 0.12f * ndl;
+        float shade = 0.95f + 0.4f * ndl;
+        float skyMix = 0.4f * fres + 0.1f * ndl;
         out[0] = Math.min(1f, (WATER_RGB[0] * shade) * (1 - skyMix) + SKY_RGB[0] * skyMix);
         out[1] = Math.min(1f, (WATER_RGB[1] * shade) * (1 - skyMix) + SKY_RGB[1] * skyMix);
         out[2] = Math.min(1f, (WATER_RGB[2] * shade) * (1 - skyMix) + SKY_RGB[2] * skyMix);
-        out[3] = Math.min(1f, 0.84f + 0.16f * fres);
+        out[3] = Math.min(1f, 0.9f + 0.1f * fres);
     }
 
     /**

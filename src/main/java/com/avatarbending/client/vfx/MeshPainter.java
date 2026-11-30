@@ -330,7 +330,7 @@ final class MeshPainter {
                     4f, 0f, 0.2f, 1f, Math.min(1f, body[0] * 1.3f), Math.min(1f, body[1] * 1.3f), Math.min(1f, body[2] * 1.2f),
                     Math.min(1f, a * fadeOut * 1.1f));
             AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.SHOCKWAVE, Style.LIQUID), x, y, z, b, inner + band * 0.45, outer,
-                    segs, 4f, 0.5f, 0.0f, 1f, 0.95f, 0.98f, 1f, Math.min(1f, a * fadeOut));
+                    segs, 4f, 0.5f, 0.0f, 1f, 0.95f, 0.98f, 1f, Math.min(1f, a * fadeOut * 0.55f));
             return;
         }
         AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.SHOCKWAVE, Style.BODY), x, y, z, b, inner, outer, segs,

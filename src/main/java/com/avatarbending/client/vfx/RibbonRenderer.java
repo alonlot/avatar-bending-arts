@@ -155,7 +155,7 @@ public final class RibbonRenderer {
         for (int i = 0; i < n; i++) {
             float t = i / (float) segments;
             double wave = 1.0 + 0.1 * Flicker.flicker(time * 4 + t * 5, trail.seed);
-            hw[i] = halfWidths[i] * 2.6 * wave;
+            hw[i] = halfWidths[i] * 2.0 * wave;
             // Full through the middle, thin at the very ends (the ramp's own alpha is for particles).
             alpha[i] = (float) Math.min(1.0, Math.sin(Math.PI * t + 1e-4) * 2.2);
         }
@@ -166,10 +166,10 @@ public final class RibbonRenderer {
         float[] core = ice ? new float[] {1f, 1f, 1f} : lift(pal.hot(), 1.25f);
         VfxDrawQueue.Style style = ice ? Style.BODY : Style.LIQUID;
         // Foam edge: wider than the body, scrolling faster.
-        for (int i = 0; i < n; i++) hw[i] *= 1.28;
+        for (int i = 0; i < n; i++) hw[i] *= 1.15;
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FOAM, ice ? Style.SOFT : Style.LIQUID), view, pts, hw, alpha, n,
-                scroll * 1.5f + 0.2f, 0.7f, 0.95f, 0.98f, 1f, Math.min(1f, a * (ice ? 0.9f : 1f)));
-        for (int i = 0; i < n; i++) hw[i] /= 1.28;
+                scroll * 1.5f + 0.2f, 0.7f, 0.95f, 0.98f, 1f, Math.min(1f, a * (ice ? 0.8f : 0.85f)));
+        for (int i = 0; i < n; i++) hw[i] /= 1.15;
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, style), view, pts, hw, alpha, n,
                 scroll, 0.5f, body[0], body[1], body[2], a);
         for (int i = 0; i < n; i++) hw[i] *= 0.42;

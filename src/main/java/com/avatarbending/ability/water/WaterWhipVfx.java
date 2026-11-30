@@ -74,10 +74,10 @@ public final class WaterWhipVfx {
         // The body as one continuous textured ribbon (liquid part), and the frozen end as a bright crisp one.
         int split = frozenTip ? firstFrozenPoint(path.size()) : path.size();
         if (split >= 2) {
-            b.ribbon(WaterLook.ribbon(path.subList(0, split), 0.7f + 0.35f * h, 14, WaterPhase.LIQUID, 1.2f));
+            b.ribbon(WaterLook.ribbon(path.subList(0, split), 0.3f + 0.14f * h, 14, WaterPhase.LIQUID, 1.2f));
         }
         if (frozenTip && path.size() - (split - 1) >= 2) {
-            b.ribbon(WaterLook.ribbon(path.subList(Math.max(0, split - 1), path.size()), 0.5f + 0.25f * h, 22,
+            b.ribbon(WaterLook.ribbon(path.subList(Math.max(0, split - 1), path.size()), 0.22f + 0.1f * h, 22,
                     WaterPhase.ICE, 1.4f));
         }
         Vec3 tip = path.get(path.size() - 1);
@@ -112,7 +112,7 @@ public final class WaterWhipVfx {
         float h = clampHeft(heft);
         List<Vec3> arc = VfxSpec.Ribbon.arc(foot, groundStart, WaterWhipRules.KICK_ARC_HEIGHT, 8);
         VfxSpec.Builder b = VfxSpec.builder()
-                .ribbon(WaterLook.ribbon(arc, 0.6f + 0.2f * h, 12, WaterPhase.LIQUID, 1.2f));
+                .ribbon(WaterLook.ribbon(arc, 0.32f + 0.1f * h, 12, WaterPhase.LIQUID, 1.2f));
         for (int i = 0; i < arc.size() - 1; i += 2) {
             b.emitter(WaterLook.spray(VfxSpec.Emitter.line(arc.get(i), arc.get(i + 1)).radius(0.1f), VfxRamp.WATER, 1.8f)
                     .count(n(3 + h)).speed(0.03f).lifetime(10));
@@ -123,7 +123,7 @@ public final class WaterWhipVfx {
         int pieces = Math.max(1, Math.min(10, (int) Math.ceil(len / 1.0)));
         List<Vec3> low = new ArrayList<>(pieces + 1);
         for (int i = 0; i <= pieces; i++) low.add(groundStart.add(run.scale(i / (double) pieces)));
-        b.ribbon(WaterLook.ribbon(low, 0.9f + 0.3f * h, 14, WaterPhase.LIQUID, 1.2f));
+        b.ribbon(WaterLook.ribbon(low, 0.65f + 0.2f * h, 14, WaterPhase.LIQUID, 1.2f));
         Vec3 dir = unit(run, new Vec3(0, 0, 1));
         for (int i = 0; i < pieces; i++) {
             b.emitter(WaterLook.spray(VfxSpec.Emitter.line(low.get(i), low.get(i + 1)).radius(0.2f), VfxRamp.WATER,

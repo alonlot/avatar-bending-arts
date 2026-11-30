@@ -35,13 +35,13 @@ public final class StreamTheWaterVfx {
         Vec3 surface = source.add(0, 0.5, 0);
         VfxSpec.Builder b = VfxSpec.builder()
                 // The stream itself: textured water with a foam edge and a bright core.
-                .ribbon(WaterLook.ribbon(arc, 0.6f + 0.2f * s, 22, WaterPhase.LIQUID, 1.15f))
+                .ribbon(WaterLook.ribbon(arc, 0.34f + 0.1f * s, 22, WaterPhase.LIQUID, 1.15f))
                 // A second, thinner strand twisting around the first: the stream reads as a rope.
                 .ribbon(WaterLook.ribbon(VfxSpec.Ribbon.arc(source, hand, lift * 0.7, STREAM_POINTS),
-                        0.32f + 0.1f * s, 18, WaterPhase.LIQUID, 0.95f))
+                        0.18f + 0.05f * s, 18, WaterPhase.LIQUID, 0.95f))
                 // Where the water leaves the source: a ring on the surface, a crown of spray, mist.
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, surface.add(0, 0.04, 0)).axis(new Vec3(0, 1, 0))
-                        .radius(1.1f).length(0.5f).lifetime(10).ramp(VfxRamp.WATER))
+                        .radius(0.9f).length(0.45f).lifetime(10).ramp(VfxRamp.WATER))
                 .emitter(WaterLook.spray(VfxSpec.Emitter.ring(surface, new Vec3(0, 1, 0), 0.4f))
                         .count(n(14 + 6 * s)).speed(0.13f).lifetime(18))
                 .emitter(WaterLook.spray(VfxSpec.Emitter.cone(surface, new Vec3(0, 1, 0), 35f))
@@ -75,7 +75,7 @@ public final class StreamTheWaterVfx {
         float s = clampSize(size);
         float r = 0.25f + 0.22f * s;
         return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, center).radius(0.8f + 0.3f * s).lifetime(6).ramp(VfxRamp.ICE))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, center).radius(0.55f + 0.2f * s).lifetime(6).ramp(VfxRamp.ICE))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, center).axis(new Vec3(0, 1, 0)).radius(1.2f + 0.3f * s)
                         .length(0.4f).lifetime(10).ramp(VfxRamp.ICE))
                 .emitter(WaterLook.glints(VfxSpec.Emitter.sphere(center, r * 1.5f), 1.5f)
@@ -95,7 +95,7 @@ public final class StreamTheWaterVfx {
         WaterPhase p = phase == WaterPhase.ICE ? WaterPhase.ICE : WaterPhase.LIQUID;
         List<Vec3> arc = VfxSpec.Ribbon.arc(from, origin, 0.4 + 0.1 * from.distanceTo(origin), STREAM_POINTS);
         VfxSpec.Builder b = VfxSpec.builder()
-                .ribbon(WaterLook.ribbon(arc, 0.5f + 0.15f * s, 18, p, 1.1f));
+                .ribbon(WaterLook.ribbon(arc, 0.3f + 0.1f * s, 18, p, 1.1f));
         for (int i = 0; i + 1 < arc.size(); i += 2) {
             b.emitter(WaterLook.spray(VfxSpec.Emitter.line(arc.get(i), arc.get(i + 1)).radius(0.1f),
                     WaterVfx.ramp(p), 1.8f).count(n(3 + s)).speed(0.02f).lifetime(12));
