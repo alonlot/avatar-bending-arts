@@ -48,6 +48,7 @@ class ChargeReaderGuardTest {
      * the already-effective charge and never reads it back.
      */
     private static final Set<String> EXPECTED_READERS = Set.of(
+            "com/avatarbending/ability/earth/EarthFists",
             "com/avatarbending/ability/fire/FireBreathing",
             "com/avatarbending/ability/fire/FireFists",
             "com/avatarbending/ability/fire/FireStream",

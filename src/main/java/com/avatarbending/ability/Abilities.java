@@ -28,6 +28,7 @@ public final class Abilities {
         FireAbilities.bootstrap(REGISTRY, ANIMATIONS); // ruling R-MS: all other fire abilities
         com.avatarbending.ability.water.WaterAbilities.registerAll(REGISTRY); // Phase 2 water
         com.avatarbending.ability.water.WaterAnimations.registerAll(ANIMATIONS); // water Tai Chi clips
+        com.avatarbending.ability.earth.EarthAbilities.bootstrap(REGISTRY, ANIMATIONS); // Phase 3 earth
         bootstrapped = true;
     }
 }

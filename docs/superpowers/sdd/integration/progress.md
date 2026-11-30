@@ -84,6 +84,8 @@ Coordinator/integrator: session_01RfGAouYW6XPdgB7P1aKzJR (merges READY branches 
 | NPC / Avatar / scrolls | `lane-npc-avatar` | session_01RfGAotPUqeNS1cNeZymVCa | NPC framework, nation NPCs, Avatar State, energybending, scrolls |
 | Fire polish | `lane-fire` | session_01RfGAotKXiTF8iZ6X5WRmap | Northern Shaolin animation pass, Ran/Shaw rite, sounds, flake fix |
 | Water abilities S3 | `lane-water-s3` | session_01RfGAovThPnKFNSWcmjJgMN | 2D Task 15 (healing, plantbending), Task 16 (bloodbending) |
+| Earth abilities A | `lane-earth-a` | session_01RfGAosTkYgHNCHpG1viZWx | 3B T6 column, T7 wall, T9 stomp, T12 wave |
+| Earth abilities B | `lane-earth-b` | session_01RfGAowZwiFfPx9FxypT8ds | 3B T8 gauntlet, T10 shackles, T11 mire, T15 sand spout |
 | Creatures | `lane-creatures` | session_01RfGAosw9p8N1fSM2bKUib8 | flying bison, winged lemur, badgermole, nation mounts, ambient fauna |
 
 Merged into dev so far (each verified on the merge with test + runGameTestServer): lane-earth M1-M4,
