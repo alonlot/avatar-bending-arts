@@ -39,6 +39,13 @@ class CreatureLootTablesTest {
     }
 
     @Test
+    void everyMountHasALootTableWithItsMaterial() throws IOException {
+        assertTrue(Files.readString(LOOT.resolve("polar_bear_dog.json")).contains("avatarbending:polar_bear_dog_pelt"));
+        assertTrue(Files.readString(LOOT.resolve("komodo_rhino.json")).contains("avatarbending:rhino_horn"));
+        assertTrue(Files.readString(LOOT.resolve("ostrich_horse.json")).contains("minecraft:feather"));
+    }
+
+    @Test
     void bisonDropsOnlyItsFur() throws IOException {
         String json = Files.readString(LOOT.resolve("flying_bison.json"), StandardCharsets.UTF_8);
         Matcher m = ITEM.matcher(json);

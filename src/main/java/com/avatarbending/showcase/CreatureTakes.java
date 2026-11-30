@@ -70,6 +70,34 @@ public final class CreatureTakes {
                 seg(240, 300, 0f, 0f, "descend"))));
     }
 
+    static {
+        // ------------------------------------------------ the nation mounts (spec 3.4, 3.5, 3.7)
+        double[] mountSide = {6.0, 3.2, 6.0, 0.0, 1.2, 0.0, 52};
+        double[] mountWide = {9.0, 7.5, 3.0, 0.0, 0.5, 3.0, 60};
+        double[] mountRide = {7.0, 3.5, -3.0, 0.0, 1.5, 2.0, 56};
+        for (String m : new String[]{"ostrich_horse", "polar_bear_dog", "komodo_rhino"}) {
+            add(new Spec(m, "idle", 140, mountSide, false, List.of()));
+            add(new Spec(m, "move", 120, mountWide, false, List.of()));
+            add(new Spec(m, "ride", 200, mountRide, true, List.of(
+                    seg(10, 120, 0.6f, 10f, "forward"),
+                    seg(120, 132, 0f, 10f, "forward", "jump"),
+                    seg(132, 180, -0.6f, 10f, "forward"))));
+        }
+        add(new Spec("komodo_rhino", "charge", 80, new double[]{9.0, 4.0, 8.0, 0.0, 1.0, 5.0, 58}, true, List.of(
+                seg(10, 70, 0f, 10f, "forward", "sprint"))));
+    }
+
+    static {
+        // ------------------------------------------------ eel hound (spec 3.6): the stage gets a pool
+        add(new Spec("eel_hound", "swim", 160, new double[]{7.0, 4.5, 4.0, 0.0, -0.5, 2.0, 56}, false, List.of()));
+        add(new Spec("eel_hound", "idle", 120, new double[]{5.5, 2.5, 4.5, 0.0, 0.6, 0.0, 52}, false, List.of()));
+        add(new Spec("eel_hound", "ride", 180, new double[]{7.0, 4.0, -2.0, 0.0, 0.5, 2.0, 58}, true, List.of(
+                seg(10, 80, 0.8f, 10f, "forward"),
+                seg(80, 84, 0f, 0f, "forward", "jump"),
+                seg(84, 130, -0.8f, 25f, "forward", "descend"),
+                seg(130, 175, 0f, -10f, "forward"))));
+    }
+
     private CreatureTakes() {}
 
     public static boolean isCreatureTarget(String target) {

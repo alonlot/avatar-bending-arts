@@ -481,6 +481,7 @@ public final class ShowcaseDirector {
         mc.options.keyLeft.setDown(false);
         mc.options.keyRight.setDown(false);
         mc.options.keyJump.setDown(false);
+        mc.options.keySprint.setDown(false);
         com.avatarbending.client.creatures.CreatureClient.MOUNT_DESCEND.setDown(false);
     }
 
@@ -511,6 +512,7 @@ public final class ShowcaseDirector {
         mc.options.keyLeft.setDown(keys.contains("left"));
         mc.options.keyRight.setDown(keys.contains("right"));
         mc.options.keyJump.setDown(keys.contains("jump"));
+        mc.options.keySprint.setDown(keys.contains("sprint"));
         com.avatarbending.client.creatures.CreatureClient.MOUNT_DESCEND.setDown(keys.contains("descend"));
         CreatureTakes.segmentAt(spec, t).ifPresent(g -> {
             mc.player.setYRot(mc.player.getYRot() + g.yawRate());

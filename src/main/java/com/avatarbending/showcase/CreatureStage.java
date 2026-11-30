@@ -66,6 +66,10 @@ public final class CreatureStage {
 
         Mob subject = switch (spec.species()) {
             case "flying_bison" -> bison(level, player, spec, x, y, z);
+            case "ostrich_horse" -> mount(level, player, spec, CreatureEntities.OSTRICH_HORSE.get(), x, y, z);
+            case "polar_bear_dog" -> mount(level, player, spec, CreatureEntities.POLAR_BEAR_DOG.get(), x, y, z);
+            case "komodo_rhino" -> mount(level, player, spec, CreatureEntities.KOMODO_RHINO.get(), x, y, z);
+            case "eel_hound" -> eelHound(level, player, spec, x, y, z);
             default -> throw new IllegalArgumentException("no staging for " + spec.species());
         };
         AvatarBending.LOGGER.info("Showcase staged creature take {} ({}) at {},{},{}", take.label(),
@@ -153,6 +157,93 @@ public final class CreatureStage {
             default -> throw new IllegalArgumentException("no bison action " + spec.action());
         }
         return b;
+    }
+
+    // ------------------------------------------------------------------ the nation mounts
+
+    private static <T extends com.avatarbending.entity.creatures.CreatureMount> T mount(ServerLevel level,
+            ServerPlayer player, CreatureTakes.Spec spec, EntityType<T> type, double x, double y, double z) {
+        T m = spawn(level, type, x, y, z, 0f);
+        m.setAge(0);
+        m.goalSelector.removeAllGoals(g -> true);
+        m.targetSelector.removeAllGoals(g -> true);
+        switch (spec.action()) {
+            case "idle" -> run(m, t -> {
+                if (t == 50) m.level().broadcastEntityEvent(m, com.avatarbending.entity.creatures.CreatureMount.EVENT_CALL);
+                if (t == 100) m.level().broadcastEntityEvent(m, com.avatarbending.entity.creatures.CreatureMount.EVENT_ATTACK);
+            });
+            case "move" -> {
+                m.moveTo(x, y, z - 7, 0f, 0f);
+                run(m, t -> {
+                    if (t > 10) m.getMoveControl().setWantedPosition(x, y, z + 8, 1.0);
+                });
+            }
+            case "ride", "charge" -> {
+                m.tameWithName(player);
+                m.equipSaddle(null);
+                player.startRiding(m, true);
+                if (spec.action().equals("charge")) {
+                    for (int i = 0; i < 3; i++) {
+                        net.minecraft.world.entity.monster.Husk target = spawn(level, EntityType.HUSK, x + (i - 1) * 1.2, y, z + 8 + i, 180f);
+                        target.setNoAi(true);
+                        target.setSilent(true);
+                    }
+                }
+                run(m, t -> { });
+            }
+            default -> throw new IllegalArgumentException("no mount action " + spec.action());
+        }
+        return m;
+    }
+
+    // ------------------------------------------------------------------ eel hound
+
+    /** A pool in the arena floor: x -7..7, z -12..16 around the stage spot, four blocks deep. */
+    private static void pool(ServerLevel level, double x, double y, double z) {
+        int y0 = (int) Math.floor(y) - 1;
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int dx = -7; dx <= 7; dx++) for (int dz = -12; dz <= 16; dz++) {
+            int bx = (int) Math.floor(x) + dx, bz = (int) Math.floor(z) + dz;
+            boolean rim = dx == -7 || dx == 7 || dz == -12 || dz == 16;
+            level.setBlock(p.set(bx, y0 - 4, bz), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState(), 2);
+            for (int dy = -3; dy <= 0; dy++) {
+                level.setBlock(p.set(bx, y0 + dy, bz), rim ? net.minecraft.world.level.block.Blocks.PRISMARINE_BRICKS.defaultBlockState()
+                        : net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    private static com.avatarbending.entity.creatures.EelHoundEntity eelHound(ServerLevel level, ServerPlayer player,
+            CreatureTakes.Spec spec, double x, double y, double z) {
+        pool(level, x, y, z);
+        var h = spawn(level, CreatureEntities.EEL_HOUND.get(), x, y - 1.6, z, 0f);
+        h.setAge(0);
+        switch (spec.action()) {
+            case "idle" -> {
+                h.goalSelector.removeAllGoals(g -> true);
+                h.moveTo(x + 9.5, y, z + 2, 270f, 0f); // resting on the floor beside the pool
+                run(h, t -> {
+                    if (t == 40) level.broadcastEntityEvent(h, com.avatarbending.entity.creatures.EelHoundEntity.EVENT_CALL);
+                });
+            }
+            case "swim" -> {
+                h.goalSelector.removeAllGoals(g -> true);
+                run(h, t -> {
+                    double a = t * 0.045;
+                    h.getMoveControl().setWantedPosition(x + Math.sin(a) * 4.5, y - 2.2 + Math.sin(a * 2) * 0.8,
+                            z + 2 - Math.cos(a) * 9, 1.6);
+                });
+            }
+            case "ride" -> {
+                h.goalSelector.removeAllGoals(g -> true);
+                h.tame(player);
+                h.setSaddled(true);
+                player.startRiding(h, true);
+                run(h, t -> { });
+            }
+            default -> throw new IllegalArgumentException("no eel hound action " + spec.action());
+        }
+        return h;
     }
 
     @SubscribeEvent

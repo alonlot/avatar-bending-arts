@@ -25,5 +25,29 @@ public final class CreatureEntities {
                     .clientTrackingRange(16)
                     .build("flying_bison"));
 
+    /** Spec 3.4: the Earth Kingdom's fast mount. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.creatures.OstrichHorseEntity>> OSTRICH_HORSE =
+            ENTITIES.register("ostrich_horse", () -> EntityType.Builder
+                    .<com.avatarbending.entity.creatures.OstrichHorseEntity>of(com.avatarbending.entity.creatures.OstrichHorseEntity::new, MobCategory.CREATURE)
+                    .sized(1.1f, 2.2f).clientTrackingRange(10).build("ostrich_horse"));
+
+    /** Spec 3.5: the Water Tribes' snow mount. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.creatures.PolarBearDogEntity>> POLAR_BEAR_DOG =
+            ENTITIES.register("polar_bear_dog", () -> EntityType.Builder
+                    .<com.avatarbending.entity.creatures.PolarBearDogEntity>of(com.avatarbending.entity.creatures.PolarBearDogEntity::new, MobCategory.CREATURE)
+                    .sized(1.5f, 1.7f).clientTrackingRange(10).build("polar_bear_dog"));
+
+    /** Spec 3.7: Fire Nation heavy cavalry, fire immune. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.creatures.KomodoRhinoEntity>> KOMODO_RHINO =
+            ENTITIES.register("komodo_rhino", () -> EntityType.Builder
+                    .<com.avatarbending.entity.creatures.KomodoRhinoEntity>of(com.avatarbending.entity.creatures.KomodoRhinoEntity::new, MobCategory.CREATURE)
+                    .sized(1.7f, 1.5f).fireImmune().clientTrackingRange(10).build("komodo_rhino"));
+
+    /** Spec 3.6: the Water Tribes' sea mount. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.creatures.EelHoundEntity>> EEL_HOUND =
+            ENTITIES.register("eel_hound", () -> EntityType.Builder
+                    .<com.avatarbending.entity.creatures.EelHoundEntity>of(com.avatarbending.entity.creatures.EelHoundEntity::new, MobCategory.WATER_CREATURE)
+                    .sized(1.3f, 0.9f).clientTrackingRange(10).build("eel_hound"));
+
     private CreatureEntities() {}
 }

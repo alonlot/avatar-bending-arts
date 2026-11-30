@@ -48,5 +48,56 @@ def bison_fur():
     save("bison_fur", out)
 
 
+def outline(img, colour):
+    px = img.load()
+    out = img.copy()
+    po = out.load()
+    for y in range(16):
+        for x in range(16):
+            if px[x, y][3] == 0 and any(0 <= x + a < 16 and 0 <= y + b < 16 and px[x + a, y + b][3] > 0
+                                        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                po[x, y] = colour
+    return out
+
+
+def polar_bear_dog_pelt():
+    """A folded white pelt with a blue-grey shadow fold and a ragged fur edge."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(3, 14):
+        for x in range(2, 14):
+            ragged = (y == 13 and x % 2 == 0) or (x == 2 and y % 3 == 0) or (x == 13 and y % 3 == 1)
+            if ragged:
+                continue
+            fold = abs((x - 2) - (y - 3)) <= 1
+            c = (248, 248, 244) if not fold else (204, 214, 222)
+            if (x * 5 + y * 3) % 7 == 0:
+                c = (232, 234, 236)
+            px[x, y] = c + (255,)
+    save("polar_bear_dog_pelt", outline(img, (116, 126, 138, 255)))
+
+
+def rhino_horn():
+    """A curved ivory horn, darkening to the base, with growth rings."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for i in range(12):
+        t = i / 11.0
+        cx = 4 + int(7 * t + 2 * math.sin(t * 2.4))
+        cy = 13 - int(10 * t)
+        r = max(0, int(2.8 * (1 - t) + 0.4))
+        for dx in range(-r, r + 1):
+            for dy in range(-1, 2):
+                x, y = cx + dx, cy + dy
+                if 0 <= x < 16 and 0 <= y < 16:
+                    base = (236, 224, 196) if t > 0.35 else (190, 170, 132)
+                    if i % 3 == 0:
+                        base = tuple(int(v * 0.88) for v in base)
+                    px[x, y] = base + (255,)
+    save("rhino_horn", outline(img, (92, 74, 56, 255)))
+
+
 if __name__ == "__main__":
     bison_fur()
+    polar_bear_dog_pelt()
+    rhino_horn()

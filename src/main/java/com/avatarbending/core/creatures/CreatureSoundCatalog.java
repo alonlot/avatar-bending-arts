@@ -22,9 +22,29 @@ public final class CreatureSoundCatalog {
             "creature.flying_bison.answer",
             "creature.flying_bison.bond");
 
+    public static final List<String> OSTRICH_HORSE = List.of(
+            "creature.ostrich_horse.ambient", "creature.ostrich_horse.hurt",
+            "creature.ostrich_horse.death", "creature.ostrich_horse.angry");
+    public static final List<String> POLAR_BEAR_DOG = List.of(
+            "creature.polar_bear_dog.ambient", "creature.polar_bear_dog.hurt",
+            "creature.polar_bear_dog.death", "creature.polar_bear_dog.angry");
+    public static final List<String> KOMODO_RHINO = List.of(
+            "creature.komodo_rhino.ambient", "creature.komodo_rhino.hurt",
+            "creature.komodo_rhino.death", "creature.komodo_rhino.angry", "creature.komodo_rhino.charge");
+
+    public static final List<String> EEL_HOUND = List.of(
+            "creature.eel_hound.ambient", "creature.eel_hound.hurt",
+            "creature.eel_hound.death", "creature.eel_hound.leap");
+
     /** Every cue, in registration order. */
     public static List<String> all() {
-        return FLYING_BISON;
+        java.util.List<String> out = new java.util.ArrayList<>();
+        out.addAll(FLYING_BISON);
+        out.addAll(OSTRICH_HORSE);
+        out.addAll(POLAR_BEAR_DOG);
+        out.addAll(KOMODO_RHINO);
+        out.addAll(EEL_HOUND);
+        return java.util.Collections.unmodifiableList(out);
     }
 
     /** {@code creature.flying_bison.ambient} -> {@code creatures/flying_bison/ambient}. */

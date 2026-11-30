@@ -29,6 +29,23 @@ public final class CreatureItems {
     public static final RegistryObject<Item> FLYING_BISON_SPAWN_EGG = ITEMS.register("flying_bison_spawn_egg",
             () -> new ForgeSpawnEggItem(CreatureEntities.FLYING_BISON, 0xF2EDE4, 0x7B5233, new Item.Properties()));
 
+    // --- the nation mounts (spec 3.4, 3.5, 3.7)
+    public static final RegistryObject<Item> OSTRICH_HORSE_SPAWN_EGG = ITEMS.register("ostrich_horse_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.OSTRICH_HORSE, 0xCAA06A, 0x2C221E, new Item.Properties()));
+    public static final RegistryObject<Item> POLAR_BEAR_DOG_SPAWN_EGG = ITEMS.register("polar_bear_dog_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.POLAR_BEAR_DOG, 0xF6F6F1, 0x2F5A8C, new Item.Properties()));
+    public static final RegistryObject<Item> KOMODO_RHINO_SPAWN_EGG = ITEMS.register("komodo_rhino_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.KOMODO_RHINO, 0x5F4744, 0xA8281F, new Item.Properties()));
+    /** A thick white pelt (crafts to white wool and leather). */
+    public static final RegistryObject<Item> POLAR_BEAR_DOG_PELT = ITEMS.register("polar_bear_dog_pelt",
+            () -> new Item(new Item.Properties()));
+    /** A komodo rhino's ivory horn (a Fire Nation weapon ingredient). */
+    public static final RegistryObject<Item> RHINO_HORN = ITEMS.register("rhino_horn",
+            () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> EEL_HOUND_SPAWN_EGG = ITEMS.register("eel_hound_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.EEL_HOUND, 0x2A476A, 0x3D8F9C, new Item.Properties()));
+
     public static final RegistryObject<CreativeModeTab> CREATURES_TAB = TABS.register("creatures",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avatarbending.creatures"))
