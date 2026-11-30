@@ -47,8 +47,8 @@ public final class AirAreaVfx {
         float p = clamp(power);
         Vec3 chest = new Vec3(0, 1.15, 0);
         VfxSpec.Builder b = VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, chest).radius(0.32f + 0.12f * p).arc(180f).spin(2.5f)
-                        .lifetime(10).ramp(VfxRamp.AIR).intensity(0.8f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, chest.add(0, -0.1, 0)).radius(0.2f + 0.08f * p).arc(180f).spin(3f)
+                        .lifetime(10).ramp(VfxRamp.AIR).intensity(0.5f))
                 .emitter(VfxSpec.Emitter.sphere(chest, 0.9f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
                         .count(2).speed(-0.05f).scale(0.6f).lifetime(10));
         return AirVfx.swirlRing(b, chest, 0.42f + 0.1f * p, 1, 10).build();
@@ -65,19 +65,22 @@ public final class AirAreaVfx {
         float r = Math.max(1f, Math.min(16f, radius));
         Vec3 ground = centre.add(0, 0.08, 0);
         VfxSpec.Builder b = VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, ground).axis(UP).radius(r).length(0.6f + 0.5f * p)
-                        .lifetime(12).ramp(VfxRamp.AIR).intensity(1.4f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, ground).axis(UP).radius(r).length(1.0f + 0.8f * p)
+                        .lifetime(14).ramp(VfxRamp.AIR).intensity(1.6f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, ground.add(0, 0.7, 0)).axis(UP).radius(r * 0.75f)
                         .length(0.35f + 0.3f * p).lifetime(9).ramp(VfxRamp.AIR_STREAK).intensity(1.1f))
+                // A faint, fast pressure front: seen for a few frames, never a glass bubble.
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, sphere ? centre.add(0, 1.0, 0) : ground)
-                        .radius(sphere ? r * 0.55f : r * 0.45f).arc(sphere ? 180f : 70f).spin(1.5f)
-                        .lifetime(sphere ? 9 : 7).ramp(VfxRamp.AIR).intensity(0.9f))
+                        .radius(sphere ? r * 0.4f : r * 0.35f).arc(sphere ? 180f : 70f).spin(2.5f)
+                        .lifetime(5).ramp(VfxRamp.AIR_STREAK).intensity(0.22f))
                 .emitter(VfxSpec.Emitter.ring(ground.add(0, 0.3, 0), UP, 0.6f).sprite(AirVfx.STREAK)
                         .ramp(VfxRamp.AIR_STREAK).count(30 + Math.round(20 * p)).speed(0.35f + 0.05f * r)
                         .scale(1.3f + 0.5f * p).lifetime(12))
-                .emitter(VfxSpec.Emitter.ring(ground.add(0, 0.1, 0), UP, 0.8f).sprite(AirVfx.DUST)
-                        .ramp(VfxRamp.AIR_DUST).count(30 + Math.round(20 * p)).speed(0.25f + 0.04f * r)
-                        .scale(1.6f).lifetime(20))
+                .emitter(VfxSpec.Emitter.ring(ground.add(0, 0.15, 0), UP, 0.8f).sprite(AirVfx.DUST)
+                        .ramp(VfxRamp.AIR_DUST).count(60 + Math.round(40 * p)).speed(0.3f + 0.05f * r)
+                        .scale(3.0f).lifetime(24))
+                .emitter(VfxSpec.Emitter.ring(ground.add(0, 0.4, 0), UP, 1.2f).sprite(AirVfx.DUST)
+                        .ramp(VfxRamp.AIR_DUST).count(30).speed(0.12f).scale(4.0f).lifetime(30))
                 .emitter(VfxSpec.Emitter.sphere(centre.add(0, 0.8, 0), 0.6f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
                         .count(16 + Math.round(10 * p)).speed(0.18f + 0.03f * r).scale(1.4f).lifetime(14));
         b.shake(centre, 0.2f + 0.3f * p + (sphere ? 0.15f : 0f), 8f + r);

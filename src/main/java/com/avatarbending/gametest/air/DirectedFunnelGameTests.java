@@ -65,8 +65,9 @@ public class DirectedFunnelGameTests {
             ItemEntity coal = new ItemEntity(helper.getLevel(), in.x, in.y, in.z, new ItemStack(Items.COAL));
             coal.setDeltaMovement(Vec3.ZERO);
             helper.getLevel().addFreshEntity(coal);
-            helper.succeedWhen(() -> helper.assertTrue(funnel.isLiveShot(coal) && coal.getZ() > funnel.getZ(),
-                    "the coal cannon fires it out of the muzzle"));
+            helper.succeedWhen(() -> helper.assertTrue(funnel.isLiveShot(coal)
+                            && coal.getDeltaMovement().dot(funnel.axis()) > 1.0,
+                    "the coal cannon fires it out of the muzzle along the barrel, v " + coal.getDeltaMovement()));
         });
     }
 

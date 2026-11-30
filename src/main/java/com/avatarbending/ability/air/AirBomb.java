@@ -229,7 +229,8 @@ public final class AirBomb {
             if (fall >= MIN_FALL) {
                 float r = radiusFor(fall, power, bonus) * AirLinks.focus(p, AirLinks.FocusStat.RADIUS);
                 detonate(p, emitter, abilityId, r, Math.max(power, Math.min(1f, fall / 8f)), false);
-                AnimationSync.broadcastPhase(p, ID, AnimationPhase.RELEASE); // the landing fling, now
+                // The landing fling. One tick later: ending this channel broadcasts RECOVER, which would cut it.
+                AirStrikes.schedule(p, 1, () -> AnimationSync.broadcastPhase(p, ID, AnimationPhase.RELEASE));
                 detonated = true;
                 return false;
             }
