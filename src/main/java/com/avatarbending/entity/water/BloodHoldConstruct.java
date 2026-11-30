@@ -143,7 +143,7 @@ public class BloodHoldConstruct extends WaterConstruct {
         LivingEntity target = target();
         ServerPlayer owner = waterOwner();
         if (target == null || owner == null) return VfxSpec.builder().build();
-        return BloodbendingVfx.grip(MasterBody.hands(owner), target, age, BloodbendingRules.twitchDue(age));
+        return BloodbendingVfx.grip(MasterBody.raisedHands(owner), target, age, BloodbendingRules.twitchDue(age));
     }
 
     @Override

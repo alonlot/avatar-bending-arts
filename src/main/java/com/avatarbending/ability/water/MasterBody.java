@@ -36,6 +36,12 @@ public final class MasterBody {
         return new Vec3[] {at(body, w * 0.55, 0.62, w * 0.75), at(body, -w * 0.55, 0.62, w * 0.75)};
     }
 
+    /** Both clawed hands raised high in front (the bloodbender's grip pose): {left, right}. */
+    public static Vec3[] raisedHands(LivingEntity body) {
+        double w = body.getBbWidth();
+        return new Vec3[] {at(body, w * 0.6, 0.86, w * 1.0), at(body, -w * 0.6, 0.86, w * 1.0)};
+    }
+
     public static Vec3 between(Vec3[] hands) {
         return hands[0].add(hands[1]).scale(0.5);
     }

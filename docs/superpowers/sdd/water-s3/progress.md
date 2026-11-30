@@ -27,6 +27,9 @@ Scope: #14 Healing, #15 Plantbending (+ Huu's vine construct), #16 Bloodbending.
 - Tests: `ChargeUsageTest` (+8 ids), `ChargeReaderGuardTest` (+3 classes).
 
 ## Rulings
+- Ruling S3-10: world changes that the eye must see with the punch (drain, Huu's vine) wait for the
+  release clip's strike (`StrikeTimer`); body effects (heal pulse, bind, grip) start on the cast so
+  the cast path stays testable at once; their visuals wait for the strike - cost if wrong: <1 s.
 - Ruling S3-1: the plan's static `family()` clashes with `Ability.family()`; the factories are
   `variants()` - cost if wrong: a rename.
 - Ruling S3-2: Bloodbending costs 24 chi / 180 ticks (marionette 26 / 190), not the plan's 25/200
@@ -63,8 +66,44 @@ Scope: #14 Healing, #15 Plantbending (+ Huu's vine construct), #16 Bloodbending.
   `masterwaterbendersresistthehold failed!`, `amasterwaterbenderbreaksthegripafterthewindow failed!`
 
 ## Verification
-- `./gradlew test`: 1585 tests, 0 failures. `./gradlew runGameTestServer`: all 652 required passed.
+- Before the recorder fixes: test 1585/0, GameTests 652/652. After: test green, GameTests 653/653.
+
+## Recorder iterations
+Run 1 (sheets read): healing glow read white and thin; the ally was poisoned in every take, so it
+flashed red; plants withered 0.9 s before the drain streams; Huu's construct rose before its effect;
+the bloodbending victim kept rising out of frame (bug: the pull's upward floor replaced gravity every
+tick); after release every bender dropped to neutral while its channel still ran.
+Fixes: `StrikeTimer` (world changes land on the release clip's strike), constructs dark until the
+strike, `MasterPose` (the family's loop clip is held while a channel lasts, RECOVER at the end),
+hovering grip + regression GameTest (red-first: `theheldbodyhangsatthegripanddoesnotkeeprising
+failed! ... feet y -55.73 ... grip -57.76`), bluer water band + silvery glow for healing, staging
+without foreground leaf cubes. Run 2 + bloodbending run 3 (strings from the raised claws).
+
+## Judgement (evidence: docs/superpowers/evidence/water/healing_*, plantbending_*, bloodbending_*)
+- Healing: the windup bends over the pool; after the strike a deep-blue water band with a silvery
+  edge spirals along the body while the healer holds the palms-forward loop pose, then relaxes. R
+  sends an arcing blue stream onto the villager with a glow around it. Reads as healing. Weak: the
+  palm "glove" orbs are small; faint falling droplet streaks appear 2-5 blocks ahead of the healer
+  in the glove takes and I have not found their source (open finding F1).
+- Plantbending: seize - green vines leap from the thicket and coil the dummy for 2-5 s (readable,
+  partly hidden by the grass). Hold - Huu's moss golem heaves up with a green spiral and leaf
+  burst, walks to the dummy and throws it: the strongest take. Drain - the plants turn to dead
+  bushes as water arcs from each into the palms, on the same beat. Liquids - the water arcs out of
+  the bottle; the held mass it becomes is the Stream the Water construct (S1 Task 8 owns its look)
+  and today reads only as sparse falling droplets (finding F2).
+- Bloodbending: at a full-moon night (night vision on the camera only) taut red strings run from the
+  raised claws to the victim's head, shoulders and hips; the dummy is dragged in to 4 blocks and
+  hangs 1 block up for the whole hold while the bender keeps the rigid claw pose; the marionette
+  walks the dummy in stiff steps into the others and forces strikes. Weak: the victim's own limbs
+  cannot be posed (vanilla mob models), so "rigid twitching" is only yaw jerks.
+- Sound: not heard (no audio device); all beats go through `WaterSoundCues.playFamily`.
+
+## Open findings
+- F1 unexplained falling droplet streaks ahead of the healer during glove takes (cosmetic).
+- F2 plantbending_liquids depends on the held mass's look (Task 8, S1).
+- F3 Huu's vine golem uses the vanilla iron-golem crack overlay when damaged (vanilla texture over
+  the moss) - cosmetic.
 
 ## RESUME POINT
-Recording the three families with the showcase recorder; then read the sheets, iterate, commit the
-JPEGs to `docs/superpowers/evidence/water/`, merge origin/dev, report READY TO MERGE.
+Tasks 15 and 16 complete on this branch. Next: merge origin/dev, full test + runGameTestServer,
+report READY TO MERGE. Later polish candidates: F1-F3.
