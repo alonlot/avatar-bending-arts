@@ -260,13 +260,14 @@ public final class ShowcaseStage {
 
     /** Height (blocks) the Mire soft-landing take starts at, on a glass block removed under the caster. */
     private static final int DROP_HEIGHT = 9;
-    /** Ticks after staging when the glass goes: the director's 20 settle + 10 pre-roll, minus the 12 the fall needs to pass 3 blocks. */
-    private static final int DROP_AFTER_TICKS = 18;
+    /** Without lockstep (wall-clock capture) the perch goes this many ticks after staging instead. */
+    private static final int DROP_FALLBACK_TICKS = 30;
 
     /**
      * Mire's soft landing needs a FALLING caster (the roster has no such input): the L tap take
-     * stands the caster on one glass block {@link #DROP_HEIGHT} up and removes it so the caster is
-     * a few blocks into the fall when the director taps L.
+     * stands the caster on one glass block {@link #DROP_HEIGHT} up and removes it on the first
+     * server tick of the capture (lockstep turns on at capture start), so the caster has fallen
+     * about 4 blocks (fall distance over Mire's 3) when the director's tap lands 12 ticks later.
      */
     private static Placement dropFromHeight(ServerPlayer player, Placement at) {
         ServerLevel level = player.serverLevel();
@@ -275,11 +276,18 @@ public final class ShowcaseStage {
         player.teleportTo(level, at.x(), perch.getY() + 1, at.z(), at.yaw(), at.pitch());
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0f;
-        long due = level.getGameTime() + DROP_AFTER_TICKS;
-        com.avatarbending.world.earth.EarthScheduler.schedule(level, DROP_AFTER_TICKS, () -> {
-            if (level.getBlockState(perch).is(Blocks.GLASS)) level.setBlock(perch, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            AvatarBending.LOGGER.info("Showcase: soft-landing perch removed at {} (due {})", level.getGameTime(), due);
-        });
+        removePerchAtCapture(level, perch, 0);
         return new Placement(at.x(), perch.getY() + 1, at.z(), at.yaw(), at.pitch());
+    }
+
+    private static void removePerchAtCapture(ServerLevel level, BlockPos perch, int waited) {
+        com.avatarbending.world.earth.EarthScheduler.schedule(level, 1, () -> {
+            if (!Lockstep.isActive() && waited < DROP_FALLBACK_TICKS) {
+                removePerchAtCapture(level, perch, waited + 1);
+                return;
+            }
+            if (level.getBlockState(perch).is(Blocks.GLASS)) level.setBlock(perch, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            AvatarBending.LOGGER.info("Showcase: soft-landing perch removed after {} ticks (lockstep {})", waited, Lockstep.isActive());
+        });
     }
 }

@@ -68,7 +68,7 @@ def slurry(dark, mid, light, salt):
 
 
 def thick_mud():
-    dark, mid, gloss = (52, 44, 42), (74, 63, 58), (118, 104, 96)
+    dark, mid, gloss = (62, 46, 34), (92, 70, 52), (140, 118, 96)
     img = Image.new("RGBA", (N, N))
     for y in range(N):
         for x in range(N):

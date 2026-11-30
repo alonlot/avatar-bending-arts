@@ -4,7 +4,7 @@ import com.avatarbending.world.earth.EarthParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.Blocks;
+import com.avatarbending.registry.EarthBlocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,8 +24,9 @@ import net.minecraft.world.phys.Vec3;
 public final class MireVfx {
     private MireVfx() {}
 
+    /** The wet stuff itself: Mire's own brown slurry (vanilla mud reads near-black at range). */
     static BlockState mud() {
-        return Blocks.MUD.defaultBlockState();
+        return EarthBlocks.QUICKSAND.get().defaultBlockState();
     }
 
     /**
@@ -60,16 +61,18 @@ public final class MireVfx {
 
     /** Hold-L churn: a ring of grit swirling inward over the aimed patch, tighter as the charge grows, plus the bender's palms over the ground. */
     static void chargeChurn(ServerLevel level, Vec3 patchTop, Vec3 feet, BlockState ground, int heldTicks, float charge) {
-        double radius = 2.6 - 1.4 * charge;
+        double radius = 2.8 - 1.6 * charge;
         double spin = heldTicks * 0.45;
-        int points = 4;
+        int points = 6;
         for (int i = 0; i < points; i++) {
             double a = spin + (Math.PI * 2.0 * i) / points;
             Vec3 p = patchTop.add(Math.cos(a) * radius, 0.05, Math.sin(a) * radius);
-            EarthParticles.chips(level, p, ground, 2, 0.06);
+            EarthParticles.chips(level, p, i % 2 == 0 ? ground : mud(), 3, 0.07);
         }
-        EarthParticles.dust(level, patchTop, mud(), 1 + Math.round(3 * charge), 0.4 + charge);
-        if ((heldTicks & 3) == 0) EarthParticles.chips(level, patchTop, mud(), 2 + Math.round(5 * charge), 0.08 + 0.1 * charge);
+        // the centre heaves: wet clods thrown up, more and higher as the charge grows
+        EarthParticles.chips(level, patchTop, mud(), 3 + Math.round(9 * charge), 0.08 + 0.14 * charge);
+        EarthParticles.crumble(level, patchTop, ground, 2 + Math.round(6 * charge));
+        if ((heldTicks & 3) == 0) EarthParticles.ring(level, patchTop, mud(), radius * 0.6, 8);
         if ((heldTicks & 7) == 0) EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 0.8, 6);
     }
 

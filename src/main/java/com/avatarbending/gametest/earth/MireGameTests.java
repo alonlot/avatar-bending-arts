@@ -115,6 +115,8 @@ public class MireGameTests {
         h.assertTrue(h.getLevel().getBlockState(landing).is(EarthBlocks.QUICKSAND.get()),
                 "falling, the bender turns the ground beneath them to quicksand");
         h.assertTrue(EarthTestSupport.count(h, EarthBlocks.QUICKSAND.get(), 4) == 9, "a 3x3 landing pool under the bender");
+        h.assertTrue(EarthTestSupport.count(h, EarthBlocks.QUICKSAND.get(), 3) == 0,
+                "one block deep: it catches the bender, it does not bury them");
         EarthBlocks.QUICKSAND.get().entityInside(h.getLevel().getBlockState(landing), h.getLevel(), landing, caster);
         h.assertTrue(caster.fallDistance == 0f, "landing in the quicksand cancels the fall");
         h.succeed();
@@ -164,11 +166,11 @@ public class MireGameTests {
 
         h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).isAir(), "the bolus is gathered from the ground");
         List<EarthBlockConstruct> bolus = EarthTestSupport.entities(h, EarthBlockConstruct.class);
-        h.assertTrue(bolus.size() == 1 && bolus.get(0).carried().is(Blocks.MUD), "one bolus of mud");
+        h.assertTrue(bolus.size() == 1 && bolus.get(0).carried().is(EarthBlocks.QUICKSAND.get()), "one bolus of churned slurry");
         h.runAtTickTime(40, () -> {
             h.assertTrue(husk.hasEffect(MobEffects.BLINDNESS), "the mud bolus blinds");
             h.assertTrue(husk.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "and slows");
-            h.assertTrue(countIn(h, Blocks.MUD, 4, 7) == 0, "the bolus splatters: it never becomes a mud block");
+            h.assertTrue(countIn(h, EarthBlocks.QUICKSAND.get(), 4, 7) == 0, "the bolus splatters: it never becomes a block");
             h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "the bolus is gone");
             h.succeed();
         });

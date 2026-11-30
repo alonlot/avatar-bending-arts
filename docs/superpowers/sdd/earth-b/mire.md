@@ -9,10 +9,10 @@ with a wet, churning quality; legs rooted (Hung Gar family).
 | Input | Id | What it does |
 |---|---|---|
 | L tap | `avatarbending:mire` | aimed soil/sand patch 3x3, two deep, becomes quicksand (permanent world edit through EarthEditSession) |
-| L while falling | `avatarbending:mire` | not on ground and fall distance > 3: the ground below (up to 24 down) becomes a 3x3 quicksand pool - the soft landing |
+| L while falling | `avatarbending:mire` | not on ground and fall distance > 3: the ground below (up to 24 down) becomes a 3x3 quicksand pool ONE block deep - the soft landing (sinking into it cancels the fall; the bender ends waist-deep) |
 | L hold (charge >= 0.35) | `avatarbending:mire` | 5x5 patch two deep; the aimed ground churns visibly while held (MireCharge) |
 | R | `avatarbending:mire_thick_mud` | top layer of the aimed 3x3 becomes thick mud (speed x0.35, jump x0.5, keeps its floor) |
-| shift | `avatarbending:mire_mudbending` | a soil/sand block is taken out of the ground, lifted as a mud bolus, pushed at the aim on the clip's beat; blinds + slows on hit, always splats (never a block) |
+| shift | `avatarbending:mire_mudbending` | a soil/sand block is taken out of the ground, lifted as a bolus of Mire's brown slurry (the quicksand state), pushed at the aim on the clip's beat; blinds + slows on hit, always splats (never a block) |
 
 Blocks: `avatarbending:quicksand` (property `sandy`: pale grainy slurry from sand, brown slurry from
 soil; no collision; anything inside is stuck at x0.3 and sinks; being inside cancels a fall) and
@@ -61,6 +61,12 @@ Ruling: M-8 showcase staging (ShowcaseStage, keyed by family id): a grass-over-d
   5x5 patch under the dummy. The 3x3 ground patch is covered by GameTests only - cost if wrong: one
   more take.
 
+Ruling: M-9 the mud bolus carries Mire's slurry (quicksand, soil or sand look) rather than vanilla mud,
+  and MireVfx's wet particles use it too: vanilla mud reads near-black at showcase range (round 1) - cost
+  if wrong: a state swap.
+Ruling: M-10 the soft-landing pool is one block deep (normal patches two): a two-deep pool swallowed
+  the landing bender whole in the recording - cost if wrong: one constant.
+
 ## Tests
 - JUnit `MireDefinitionTest` (3), `EarthAnimationClipsTest` (+2: Mire's clips/beat; the churn's arms
   move in opposition with palms low).
@@ -82,3 +88,35 @@ Ruling: M-8 showcase staging (ShowcaseStage, keyed by family id): a grass-over-d
   (quicksand given a full collision box). The explicit `resetFallDistance()` removal alone did NOT
   turn `mireSoftLandingForAFallingBender` red: vanilla `Entity.makeStuckInBlock` also resets the fall
   distance, so the soft landing is guarded by the stuck call and by the physics test above.
+
+## Recording judgement (SHOWCASE_DISPLAY=:98, 2026-11-30; evidence `docs/superpowers/evidence/earth/mire_*.jpg`)
+Four recording rounds (default camera) plus one front-camera round (`SHOWCASE_CAMERA=2.2,1.5,4.2,0,0.95,0,48`,
+`*_caster_front.jpg`) to judge the legs, which the default side camera hides.
+- Round 1 findings: the hold churn was barely visible (a few specks); the mud bolus was a near-black
+  vanilla-mud cube that read as stone; the soft-landing perch was removed by a fixed delay that fired
+  before the capture, so the take recorded an ordinary tap (the caster had already landed); thick mud
+  read almost black.
+- Fixes: denser charge churn (six circling streams, heaving centre, inner ring); bolus and all wet
+  particles use Mire's own brown slurry; thick mud texture lightened to a wet brown; the perch now drops
+  on the first tick of the capture (lockstep turning on); the landing pool is ONE block deep (round 3
+  showed a two-deep pool swallowing the bender completely, which is not a soft landing).
+- Final takes, what the images show: primary_full - during the 36-tick hold brown clods visibly swirl
+  and tighten around the zombie; on release a 5x5 churned brown patch opens under both the zombie and
+  the husk and both sink, the zombie to the chest by +2 s. primary_tap (soft landing) - the caster falls
+  from 9 blocks, a 3x3 quicksand pool opens under them mid-fall, they drop in and stand waist-deep. modifier_tap
+  (thick mud) - a 3x3 dark-brown mud patch slaps up under the zombie with clods; the zombie stands on it
+  (no sinking). shift_tap (mudbending) - a hole opens in the grass in front of the caster, a brown
+  slurry block rises to chest height, is pushed on the clip's beat, strikes the zombie (impact frame),
+  bursts into brown splats; blindness swirls appear on the zombie, which is knocked back about 3 blocks.
+- Pose: front view shows a wide A-frame horse stance held through windup, churn and release (legs keyed
+  and rooted), head bowed to the ground, hands low in front; consecutive frames show the two arms at
+  different heights (the alternating circle); the release spreads the arms wider and sinks. Mudbending
+  shows the scoop, then a bow-stance two-handed push. From the side camera the hunched torso and low
+  hands read; the leg spread does not (camera limitation, not the clip).
+- Still weak: the wrist circles are small at this camera distance (they read as a gentle alternating bob,
+  not a clear circle); the bolus knockback (vanilla's 0.4 from the hurt call) is stronger than a mud
+  splat implies; the hold churn is drawn on the ground at the aim only, not at the bender's hands.
+
+## Verification (final tree)
+`./gradlew test` 1594 tests, 0 failures (BUILD SUCCESSFUL); `./gradlew runGameTestServer`
+"All 667 required tests passed :)" (655 before + 12 Mire), no `failed!` lines (fire flake not seen).

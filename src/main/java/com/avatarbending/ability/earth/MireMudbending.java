@@ -18,7 +18,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -69,7 +68,7 @@ public class MireMudbending extends EarthAbility {
             MireVfx.gatherBolus(level, src.pos(), src.face(), was);
             EarthSoundCues.play(level, Vec3.atCenterOf(src.pos()), familyPath(), "windup", 0.9f, 1.1f);
             EarthBlockConstruct bolus = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
-                            Vec3.atBottomCenterOf(src.pos()), Blocks.MUD.defaultBlockState(), id(), LIFE)
+                            Vec3.atBottomCenterOf(src.pos()), Mire.quicksandFor(was), id(), LIFE)
                     .damage(DAMAGE * EarthCastContext.release(player), 0.2)
                     .mud().phantom()
                     .rise(LIFT_TICKS, SPEED, src.face(), LIFT_HEIGHT);

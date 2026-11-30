@@ -31,7 +31,7 @@ import java.util.List;
  * (3x3, two deep) turns to quicksand that swallows whoever stands on it; hold: a wider 5x5 patch
  * (a full-Jing release widens either by one ring). Cast while falling from a height (not on the
  * ground, fall distance over {@link #SOFT_LANDING_FALL}) and the ground beneath the bender turns
- * to quicksand instead - "also a soft landing for yourself from a height": sinking into it
+ * to a one-deep quicksand pool instead - "also a soft landing for yourself from a height": sinking into it
  * cancels the fall. Only soil and sand can be mired ({@code EarthStates.mireable}); stone is left
  * alone. The patch is a real, permanent world edit (journalled, vetoable, capped) and stays
  * bendable. Canon: Toph and Katara pushing the drill slurry back; Toph in the swamp with Korra.
@@ -59,6 +59,8 @@ public class Mire extends EarthAbility {
     static final int CAP = 100;
     static final int DEPTH = 2;
     static final float SOFT_LANDING_FALL = 3f;
+    /** The landing pool is one block deep: it catches the bender to the waist, it does not bury them. */
+    static final int SOFT_LANDING_DEPTH = 1;
     static final int SOFT_LANDING_REACH = 24;
     static final double CONE_DEGREES = 10.0;
     static final double AHEAD = 5.0;
@@ -99,7 +101,7 @@ public class Mire extends EarthAbility {
         int converted = 0;
         BlockState shown = null;
         try (EarthEditSession s = EarthWorldEdit.begin(level, player, id(), CAP)) {
-            for (int depth = 0; depth < DEPTH; depth++) {
+            for (int depth = 0; depth < (softLanding ? SOFT_LANDING_DEPTH : DEPTH); depth++) {
                 for (int dx = -r; dx <= r; dx++) {
                     for (int dz = -r; dz <= r; dz++) {
                         BlockPos p = centre.offset(dx, -depth, dz);
