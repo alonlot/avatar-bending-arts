@@ -324,6 +324,15 @@ final class MeshPainter {
         float fadeOut = (float) Math.pow(1 - life, 1.4);
         float[] hot = pal.hot(), body = pal.body();
         int segs = q.scaleMeshDetail(32, 16);
+        if (isLiquid(m.ramp())) {
+            // A splash ring: a blue band with a foam crest, covering the ground, not glowing.
+            AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.SHOCKWAVE, Style.LIQUID), x, y, z, b, inner, outer, segs,
+                    4f, 0f, 0.2f, 1f, Math.min(1f, body[0] * 1.3f), Math.min(1f, body[1] * 1.3f), Math.min(1f, body[2] * 1.2f),
+                    Math.min(1f, a * fadeOut * 1.1f));
+            AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.SHOCKWAVE, Style.LIQUID), x, y, z, b, inner + band * 0.45, outer,
+                    segs, 4f, 0.5f, 0.0f, 1f, 0.95f, 0.98f, 1f, Math.min(1f, a * fadeOut));
+            return;
+        }
         AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.SHOCKWAVE, Style.BODY), x, y, z, b, inner, outer, segs,
                 4f, 0f, 0.2f, 1f, body[0], body[1], body[2], a * fadeOut);
         AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.SHOCKWAVE, Style.GLOW), x, y, z, b, inner + band * 0.5, outer,
@@ -342,6 +351,11 @@ final class MeshPainter {
                 0, 0, 1, 1, hot[0], hot[1], hot[2], a * fade);
         Billboards.quad(VfxDrawQueue.sink(VfxTextures.GLOW, Style.GLOW), view, x, y, z, r * 0.5, 0, 0, 0, 1, 1,
                 1f, 1f, 1f, a * fade);
+    }
+
+    /** True for the water family's liquid ramps: drawn with the water look (never bloomed). */
+    static boolean isLiquid(VfxRamp ramp) {
+        return ramp == VfxRamp.WATER || ramp == VfxRamp.HEALING || ramp == VfxRamp.BLOOD;
     }
 
     /** True for ramps whose ribbons should be drawn as electric bolts instead of flame. */

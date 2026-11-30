@@ -49,6 +49,8 @@ public final class VfxDrawQueue {
         BODY(0.55f, 1.0f, 0.4f, true, false),
         /** Softer body for smoke-like or wide layers. */
         SOFT(0.25f, 0.6f, 0.25f, true, false),
+        /** Water: covers what is behind it, keeps its own colour (no white-hot band) and never blooms. */
+        LIQUID(0.92f, 0.0f, 0.0f, true, false),
         /** Pure light: additive, blooms fully. */
         GLOW(0.0f, 1.0f, 0.55f, true, false),
         /** Only into the bloom buffer (extra halo around a hot core); invisible without bloom. */
@@ -268,7 +270,7 @@ public final class VfxDrawQueue {
             if (vanilla.COLOR_MODULATOR != null) vanilla.COLOR_MODULATOR.set(1f, 1f, 1f, 1f);
             vanilla.apply();
             RenderSystem.enableBlend();
-            if (style == Style.DECAL) {
+            if (style == Style.DECAL || style == Style.LIQUID) {
                 RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             } else {
                 RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);

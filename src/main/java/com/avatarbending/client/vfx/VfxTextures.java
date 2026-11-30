@@ -26,6 +26,9 @@ public final class VfxTextures {
     public static final ResourceLocation DECAL_SCORCH = tex("decal_scorch");
     public static final ResourceLocation DECAL_SCORCH_GLOW = tex("decal_scorch_glow");
     public static final ResourceLocation DECAL_FROST = tex("decal_frost");
+    public static final ResourceLocation DECAL_WET = tex("decal_wet");
+    public static final ResourceLocation STRIP_WATER = tex("strip_water");
+    public static final ResourceLocation STRIP_FOAM = tex("strip_foam");
 
     /** hot, body, rim: rgb triples per ramp. */
     public record Palette(float[] hot, float[] body, float[] rim) {}

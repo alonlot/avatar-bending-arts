@@ -155,8 +155,12 @@ public final class DecalRenderer {
             if (alpha <= 0.003f) continue;
             ResourceLocation tex = switch (l.kind) {
                 case SCORCH, CRACK -> VfxTextures.DECAL_SCORCH;
-                case FROST, WET -> VfxTextures.DECAL_FROST;
+                case FROST -> VfxTextures.DECAL_FROST;
+                case WET -> VfxTextures.DECAL_WET;
             };
+            // A wet patch darkens the block with a blue-grey; frost and scorch keep their own values.
+            float cr = l.kind == DecalKind.WET ? 0.2f : 1f, cg = l.kind == DecalKind.WET ? 0.3f : 1f,
+                    cb = l.kind == DecalKind.WET ? 0.45f : 1f;
             MeshSink sink = VfxDrawQueue.sink(tex, Style.DECAL);
             float glow = l.kind == DecalKind.SCORCH ? DecalMath.glow(age) : 0f;
             MeshSink glowSink = glow > 0.01f ? VfxDrawQueue.sink(VfxTextures.DECAL_SCORCH_GLOW, Style.GLOW) : null;
@@ -164,7 +168,7 @@ public final class DecalRenderer {
             for (Piece p : l.pieces) {
                 for (int i = 0; i < 4; i++) {
                     sink.vertex(p.corners[i * 3], p.corners[i * 3 + 1], p.corners[i * 3 + 2],
-                            p.uvs[i * 2], p.uvs[i * 2 + 1], 1f, 1f, 1f, alpha);
+                            p.uvs[i * 2], p.uvs[i * 2 + 1], cr, cg, cb, alpha);
                 }
                 if (glowSink != null) {
                     for (int i = 0; i < 4; i++) {
