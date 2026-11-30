@@ -115,6 +115,15 @@ the world, add the structure piece's origin and apply its rotation. Roles: see `
 
 ## RESUME POINT
 
+Milestone 3 (9fd1ede + this note): cavern trial controller (bda3c98), world/trial sounds (08d8b75),
+conical Omashu (ee0e35f), dev merged (49d0da9 era). `./gradlew test` green. `runGameTestServer`
+833/835 in three runs: `WaterWorldEditGameTests.placedIceMeltsBackInAHotBiome` and
+`FlyingBisonGameTests.aDrivenBisonTakesOffClimbsThenSinksAndLands` fail on this branch; on a
+clean dev worktree the bison test (and BadgermoleGameTests.calmWearsOff) also fail and the ice test
+passed; with this lane's trial GameTests disabled the ice test still fails, so not the trial
+controller. Coordinator: both are being fixed by their owners. Open: wire lane-earth-gear's reward
+helper into the trial PASSED step when it lands; coordinate BadgermoleEntity as the beat-3 actor.
+
 Milestone 2 (60e1200, Omashu polish + dev with lane-earth 3B Tasks 3-5): test green, GameTests 688/688.
 Milestone 1 reported READY TO MERGE (2026-11-30): Tasks 1-8 + badgermole cavern, dev merged
 (2383e40). Verified: `./gradlew test` green (run 6); `runGameTestServer` 658/658 (run 7). Run 6
