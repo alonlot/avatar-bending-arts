@@ -250,5 +250,9 @@
   "block.avatarbending.canal_lock_gate": "Canal Lock Gate",
   "message.avatarbending.lock_needs_waterbender": "The lock stone does not move. Only waterbending opens the canals of Agna Qel'a.",
   "message.avatarbending.lock_refuses_bloodbender": "The water in the lock lies still. The city's canals will not open for a bloodbender.",
-  "message.avatarbending.lock_protected": "Something protects this place; the lock will not answer you here."
+  "message.avatarbending.lock_protected": "Something protects this place; the lock will not answer you here.",
+  "item.avatarbending.hama_scroll": "Hama's Scroll",
+  "item.avatarbending.hama_scroll.desc": "The forbidden art, written in a Fire Nation cell. Full moon only. Learning it is permanent, and it will be known.",
+  "message.avatarbending.hama_scroll_disabled": "The ink has faded past reading. (Bloodbending is disabled on this server.)",
+  "message.avatarbending.bloodbender_known": "%s has learned to bend blood. The Water Tribes will remember it."
 }

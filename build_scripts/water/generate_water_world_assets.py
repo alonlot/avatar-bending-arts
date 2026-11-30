@@ -165,13 +165,10 @@ def main():
     blockstate('canal_lock_gate', {'variants': {'': {'model': NS + 'block/canal_lock_gate'}}})
     item_model('canal_lock_gate', {'parent': NS + 'block/canal_lock_gate'})
 
-    # scrolls: twelve non-master roots plus Hama's scroll (ruling C-3)
-    scrolls = ['stream_the_water', 'water_bullet', 'water_whip', 'water_shield', 'ice_claws',
-               'water_cloak', 'ice_spear', 'ice_prison', 'ice_sled', 'ice_breath', 'water_spout',
-               'water_rings']
-    for name in ['scroll_' + s for s in scrolls] + ['hama_scroll']:
-        item_model(name, {'parent': 'minecraft:item/generated',
-                          'textures': {'layer0': NS + 'item/' + name}})
+    # Hama's scroll only (ruling C-3). Coordinator ruling N-5: the scroll_<family> items and their
+    # models belong to lane-npc-avatar's ElementScrolls.
+    item_model('hama_scroll', {'parent': 'minecraft:item/generated',
+                               'textures': {'layer0': NS + 'item/hama_scroll'}})
     print('wrote Plan C blockstates, models and block loot tables')
 
 
