@@ -236,7 +236,7 @@ def faces(c):
         # blind arch: 3 wide, centred on k == 3, recessed one cell (blue-ice back)
         if k in (2, 3, 4) and top - low >= 7:
             fx, fz = A.DIRS[d]
-            rows = top - low - 4
+            rows = top - low - 3
             for v in range(rows):
                 y = low + 2 + v
                 if k != 3 and v == rows - 1:
@@ -464,11 +464,11 @@ def curtain_wall(c):
             c.put((AXIS + u, 4 + v, FACE_Z), A.BLUE)
     # towers: two gate towers and two end bastions, with spires
     for tx in (38, 74):
-        A.tower(c.b, tx, BASE_Y, LOCK_STONE[2] + 1, 4, 47, 300 + tx, spire_h=12, base_course=A.PACKED)
+        A.tower(c.b, tx, BASE_Y, LOCK_STONE[2] + 1, 4, 47, 300 + tx, spire_h=17, base_course=A.PACKED)
         for dx, dz in A.disc(4):
             c.zone[(tx + dx, LOCK_STONE[2] + 1 + dz)] = 'wall'
     for tx in (wx0 + 3, wx1 - 3):
-        A.tower(c.b, tx, BASE_Y, LOCK_STONE[2], 3, 36, 310 + tx, spire_h=10)
+        A.tower(c.b, tx, BASE_Y, LOCK_STONE[2], 3, 36, 310 + tx, spire_h=13)
         for dx, dz in A.disc(3):
             c.zone[(tx + dx, LOCK_STONE[2] + dz)] = 'wall'
     return wx0, wx1
@@ -549,7 +549,7 @@ def stair_run(c, x0, x1, z_start, y_start, steps, cheeks=True, totems=False):
             else:
                 lo = BASE_Y
             for yy in range(lo, y):
-                c.put((x, yy, z), A.WHITE if cheek else A.PACKED)
+                c.put((x, yy, z), A.PACKED if not cheek or yy < y - 1 else A.WHITE)
             for yy in range(y + (2 if cheek else 1), y + 6):
                 if c.get((x, yy, z)) and c.get((x, yy, z)) not in (WATER,):
                     c.put((x, yy, z), AIR)
@@ -674,7 +674,7 @@ def buildings(c):
         if tier in (1, 2, 3) and fits(c, x, z, 2, tier, margin=0):
             y0 = c.top[(x, z)] + 1
             h = 14 + int(W.noise(x, 0, z, 77) * 10)
-            A.tower(c.b, x, y0, z, 2, h, 400 + n, door=door_dir(c, x, z, 2, tier), spire_h=8)
+            A.tower(c.b, x, y0, z, 2, h, 400 + n, door=door_dir(c, x, z, 2, tier), spire_h=11)
             occupy(c, x, z, 2)
             count['tower'] += 1
             n += 1
@@ -692,7 +692,7 @@ def buildings(c):
                 if r == 2:
                     if roll < 0.55:
                         h = 9 + int(W.noise(x, 4, z, 64) * 9)
-                        A.tower(c.b, x, y0, z, 2, h, 500 + n, door=d, spire_h=6)
+                        A.tower(c.b, x, y0, z, 2, h, 500 + n, door=d, spire_h=9)
                         count['tower'] += 1
                     else:
                         A.dome_house(c.b, x, y0, z, 2, 3, d, 500 + n, dome_h=3)
@@ -715,7 +715,7 @@ def buildings(c):
                         # a slender tower rising from the house's back
                         fx, fz = A.DIRS[A.OPPOSITE[d]]
                         tx, tz = x + fx * (r - 1), z + fz * (r - 1)
-                        A.tower(c.b, tx, y0, tz, 1, wall_h + dome_h + 6, 700 + n, spire_h=5,
+                        A.tower(c.b, tx, y0, tz, 1, wall_h + dome_h + 6, 700 + n, spire_h=6,
                                 balcony=False)
                         count['dome_tower'] += 1
                     count['dome'] += 1
@@ -762,7 +762,7 @@ def buildings(c):
         if fits(c, x, z, 1, tier, margin=1):
             h = 7 + int(W.noise(x, 12, z, 68) * 9)
             A.tower(c.b, x, c.top[(x, z)] + 1, z, 1, h, 900 + n, door=door_dir(c, x, z, 1, tier),
-                    spire_h=5, balcony=h > 11)
+                    spire_h=7, balcony=h > 11)
             occupy(c, x, z, 1)
             count['tower'] += 1
             n += 1
@@ -775,7 +775,7 @@ def bay(c):
     """The offshore spike field: blue-ice spikes leaning outward (south, and away from the gate
     lane), heights varied widely, clustered; an irregular ice-floe rim keeps the water in."""
     spikes = 0
-    for gz in range(101, 112, 3):
+    for gz in range(102, 111, 3):
         for gx in range(6, 108, 4):
             x = gx + int(W.noise(gx, 0, gz, 81) * 4) - 1
             z = gz + int(W.noise(gx, 1, gz, 82) * 3) - 1
@@ -791,7 +791,7 @@ def bay(c):
             for k in range(h):
                 rr = r0 * (1 - k / float(h)) ** 0.8
                 ox = x + lean_x * (k // 6)
-                oz = min(111, z + k // 3)
+                oz = min(111, z + k // 2)
                 cellsk = A.disc(rr) if rr >= 0.9 else [(0, 0)]
                 for dx, dz in cellsk:
                     p = (ox + dx, 4 + k, oz + dz)

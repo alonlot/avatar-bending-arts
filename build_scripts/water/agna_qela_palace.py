@@ -37,7 +37,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import water_nbt as W
 import agna_qela_style as A
 
-PALACE_SIZE = (57, 56, 44)
+PALACE_SIZE = (57, 60, 44)
 ARMORY_SIZE = (20, 16, 30)
 ADEPT_PALACE = 'avatarbending:chests/water/agna_qela_palace'
 ADEPT_ARMORY = 'avatarbending:chests/water/agna_qela_armory'
@@ -305,9 +305,9 @@ def pipes(b):
 def towers(b):
     x0, x1, z0, z1, _, _ = TIERS[0]
     for x, z in ((8, 8), (48, 8), (8, 29), (48, 29)):
-        A.tower(b, x, 11, z, 1, 14, 31 + x + z, spire_h=6)
+        A.tower(b, x, 11, z, 1, 14, 31 + x + z, spire_h=8)
     for x, z in ((16, 12), (40, 12), (16, 25), (40, 25)):
-        A.tower(b, x, 26, z, 1, 9, 47 + x + z, spire_h=5)
+        A.tower(b, x, 26, z, 1, 9, 47 + x + z, spire_h=7)
     # the crown: a drum with arched windows, a dome, a slender spire
     cx, cz = CX, 18
     for dx, dz in A.disc(4):
@@ -321,7 +321,7 @@ def towers(b):
         fx, fz = A.DIRS[d]
         A.cut_arch(b, (cx + fx * 4, 36, cz + fz * 4), d, 1, 3, fill=A.PANE)
     top = A.dome(b, cx, 40, cz, 4, 4, ribs=True, finial=False)
-    A.tower(b, cx, top + 1, cz, 1, 4, 99, spire_h=6, balcony=False)
+    A.tower(b, cx, top + 1, cz, 1, 4, 99, spire_h=9, balcony=False)
 
 
 def palace_piece():

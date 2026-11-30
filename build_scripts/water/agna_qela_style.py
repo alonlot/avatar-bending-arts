@@ -256,18 +256,13 @@ def tower(b, cx, y0, cz, r, h, salt, door=None, spire_h=None, base_course=PACKED
         for dx, dz in ring(r + 1):
             if (dx, dz) not in rg and (dx + dz) % 2 == 0:
                 W.put(b, (cx + dx, top, cz + dz), SNOW)
-    spire_h = spire_h or (r * 3 + 2)
-    rr0 = r + 0.3
+    spire_h = spire_h or (r * 4 + 3)
     for k in range(spire_h):
-        rr = rr0 * (1 - k / float(spire_h)) ** 1.15
-        if rr < 0.3:
-            rr = 0
-        for dx, dz in disc(max(rr, 0.01)) if rr > 0 else [(0, 0)]:
-            if math.sqrt(dx * dx + dz * dz) <= rr + 0.2 or (dx, dz) == (0, 0):
-                blk = PACKED
-                if k >= spire_h - 2:
-                    blk = TRIM
-                W.put(b, (cx + dx, top + k, cz + dz), blk)
+        rr = (r + 0.2) * (1 - k / float(spire_h)) ** 1.7
+        cells = [(dx, dz) for dx, dz in disc(max(rr, 0.01)) if math.sqrt(dx * dx + dz * dz) <= rr + 0.25] \
+            if rr >= 0.75 else [(0, 0)]
+        for dx, dz in cells:
+            W.put(b, (cx + dx, top + k, cz + dz), TRIM if k >= spire_h - 2 else PACKED)
     tip_y = top + spire_h
     W.put(b, (cx, tip_y, cz), tip, {'facing': 'up'} if tip == 'minecraft:end_rod' else None)
     return tip_y
