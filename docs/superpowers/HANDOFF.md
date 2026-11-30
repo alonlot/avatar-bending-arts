@@ -27,6 +27,7 @@ are local worktrees and do not exist elsewhere; map them to the branch of the sa
 
 | Branch | State | vs master |
 |---|---|---|
+| `dev` | **Integration of all branches below (2026-11-30); unit 1480 + GameTests 567 green. All new work branches off `dev`.** See `docs/superpowers/sdd/integration/progress.md` | ahead |
 | `master` | Phase 1 (engine + Fire) complete; chi bar, cooldown hints, creative free-bending | — |
 | `phase-2-water` | Plan 2A done; 2D Tasks 1–7 done; 2B, 2C, 2D 8–18 not started | 26 ahead, 151 behind |
 | `phase-3-earth` | Plan 3A done; 3B Tasks 1–2 done; 3B 3–20, 3C, 3D not started | 21 ahead, 151 behind |

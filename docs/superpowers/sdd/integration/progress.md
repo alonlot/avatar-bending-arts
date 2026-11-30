@@ -1,0 +1,66 @@
+# SDD ledger: integration (step 1 of HANDOFF section 4)
+
+Branch `dev`, created from master 54c675c on 2026-11-30 (cloud session, Linux container).
+All later work branches off `dev`. `master` moves only with the owner's approval.
+
+## Result (2026-11-30)
+
+| Commit | What |
+|---|---|
+| c9499e2 | Merge phase-3-earth (clean) |
+| 10bdcc2 | Merge phase-4-air (en_us.json union; AvatarBending registration block) |
+| 49be0ce | Merge phase-2-water (Abilities, CastRules, BenderCapability, AbilityCaster, en_us.json, CastRulesTest) |
+| 4f1636c | fix(integration): make dev green |
+
+Verified on dev at 4f1636c: `./gradlew test` 1480 tests, 0 failures. `./gradlew runGameTestServer`
+567 tests: green on 2 of 3 consecutive runs; run 3 had one known fire flake (below).
+
+## Rulings
+
+- R-INT-1 Merge base. Master carries Plan 1D through a rewritten history; the element branches carry
+  the older 1D snapshot 04408c3. A plain merge uses b140d36 as base and replays all of 1D as 27
+  add/add conflicts. All three merges were built with `git merge-tree --merge-base=04408c3` and
+  committed with both parents. Result matches the HANDOFF dry run. Cost if wrong: a fire file that an
+  element branch edited after 04408c3 AND master also changed would need a manual look; none showed.
+- R-INT-2 CastRules. Both sides had added `check(state, ability, boolean)` with different meanings
+  (eclipse vs family waiver). Master's eclipse/creative overloads stay; water's waiver is
+  `checkWaivingFamily(state, ability, waive)` plus a full five-argument `check`. Water's tests renamed.
+- R-INT-3 Gate denials are reported. `CastGates.Verdict` denials now return
+  `CastResult.gateDenied(ability, denyKey)` (new `Refusal.GATE_DENIED`, new `CastResult.gateKey`),
+  and `RefusalMessages` shows the gate's own lang key on the action bar. Creative skips chi and
+  cooldown only; gates (sources, eclipse, bound arms) still apply. `onCommit` runs after the spend.
+- R-INT-4 `WaterAbility.usesCharge()` is true for every water ability (master zeroes the charge of
+  abilities that do not opt in, so "hold L" would never fire). A family that ignores the charge may
+  override it to false.
+- R-INT-5 GameTest world. Plots sit near y=-60 UNDER natural terrain (this is why water's notes saw
+  "sky light 0": it was never a headless quirk). `runGameTestServer` now runs in `run-gametest/` with
+  the world deleted before each run, seed `avatarbending-gametest`, no natural spawns. Tests that need
+  open sky or empty space use `AbilityGameTestSupport.relYAboveSurface`.
+- R-INT-6 Batches that move the clock or weather must restore them (`WaterBatchHygiene` @AfterBatch).
+  Any new element batch that sets time/weather adds its own @AfterBatch.
+- R-INT-7 Two SERVER configs (earth, water) load fine in Forge 47: `ConfigTracker` keeps a Set per
+  type; only the per-mod config-screen map keeps one. No action.
+
+## Open items handed to the lanes
+
+- FIRE (flake): `FireBreathingGameTests.theWallLightsALineOfFireOnTheGroundAndTheConeDoesNot` failed
+  once in 3 runs: vanilla fire on stone ages and burns out at random before the check at
+  FRONT_TICKS+4. Fix in the fire lane (check earlier, or record the lit positions when placed).
+- FIRE (flake, seen before R-INT-5): stiletto tests `aStilettoHittingABlockNeverChangesBlocks`,
+  `aCreativeThrownStilettoReturnsNothing`. Not seen after R-INT-5; watch.
+- WATER: the RAIN-branch scan test was skipped because of "sky light 0"; with R-INT-5 it can be
+  written using `relYAboveSurface`. `WaterSourceScanner.precipitationAt` has a duplicated line.
+- WATER: the 9 Important review findings (phase-2 progress.md, "D Tasks 2-7 review") are still open.
+- EARTH: 3B Task 2 majors M1-M4 still open. EARTH chi still uses the flat default regen.
+- AIR: `AirChiGameTests.sealedRoomReducesAirChiButNeverNegatesIt` now passes (open player above the
+  surface). Air chi is still not wired into regen (4B Task 7).
+- ALL: a new element chi sampler must update `FirePassivesGameTests.otherElementsKeep...` (EARTH is
+  the control now).
+
+## Environment notes (cloud container)
+
+- Java 21 on PATH; Gradle provisions JDK 17 via foojay. Maven Central rate-limits (HTTP 429) on a
+  cold cache: use `--max-workers=1` for the first build, then 2.
+- The client runs headless: `Xvfb :99 -screen 0 1280x720x24`, then
+  `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ./gradlew runClient`. Title screen
+  verified by an x11grab frame. No OpenAL device (no sound). ffmpeg and Pillow are installed.
