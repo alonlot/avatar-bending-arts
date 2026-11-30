@@ -87,6 +87,32 @@ Conclusion: every 4C task can be built now. Merge-conflict surface with lane-air
   cliff face from the tier-B walkway to a one-wide duct into the sanctuary's west wall. The
   generator asserts the sanctuary is reachable with every door shut. The library's airbending
   door is bypassed through the anointing hall (its door is on the cliff-tunnel side).
+- Ruling N-5 (coordinator): scroll items for ALL elements are registered by lane-npc-avatar, not
+  by 4C. Task 10 here is only the two loot tables (`chests/summit_temple_novice`: the 5 Novice
+  scroll ids; `chests/hanging_temple_adept`: the 5 Adept ids; no Master id anywhere), written
+  against `avatarbending:scroll_<name>`. No scroll items, textures, models or lang. The loot
+  GameTest parses the JSON and checks the tier split by id; it does not require the items. Until
+  lane-npc-avatar lands, the server logs `Couldn't parse element loot_tables:avatarbending:chests/...`
+  for both tables at load and the temple chests are empty. Cost if wrong: if lane-npc-avatar
+  names the items differently, both tables (and the test's id lists) need a rename.
+- Ruling R-AW-PAINTSPOT: the flying_bison painting's texture lives in `generate_air_textures.py`
+  in one marked section after the helpers (not above `main()`), so it merges cleanly with the
+  temple-block textures of Tasks 5-9; the variant is not in `minecraft:placeable` (temple-only).
+  Cost if wrong: a tag file if players should hang it.
+- Ruling R-AW-BREAK-WORLDGEN: the worldgen GameTest's break-it removes the hanging STRUCTURE SET
+  (nothing references a set), not a template pool: a missing pool referenced by a structure makes
+  the whole datapack refuse to load and fails every GameTest. Cost if wrong: none (test-only).
+
+### Per-task drift (Task 10 / Task 12 Step 1 / AirWorldDataGameTests worktree)
+
+| Task | Drift | Amendment |
+|---|---|---|
+| 10 | Ruling N-5: scrolls belong to lane-npc-avatar | only the two loot tables; no items/textures/models/lang |
+| 10 | (moot under N-5, recorded for lane-npc-avatar) the plan's `airScroll("air_blast")` helper hides the item name from AbilityLangTest's `register\w*("name")` source scan, and `FireScrollGameTests.everyScrollTeaches...` counts EVERY registered `ScrollItem` as a fire scroll (16 air scrolls would turn it red; air abilities are not registered on this branch) | whoever registers air scrolls: spell names as `registerScroll("scroll_<x>", "<x>")` like FireItems, and scope that fire test to fire scrolls |
+| 10 | the plan's `bothTempleLootTablesLoad` (LootData keys) cannot pass while the items are unregistered | replaced by `templeLootIsTieredAndNoMasterScrollIsEverLooted` on the JSON (per N-5); the load check belongs with the items |
+| 11/12 | R-AW-ONEPIECE: one template/pool per temple | worldgen test checks `air/summit_temple`, `air/hanging_temple` pools, `{summit,hanging}_air_temple` structures and sets |
+| 12.1 | none: Forge 47 has `ForgeRegistries.PAINTING_VARIANTS`, `PaintingVariant(int,int)`; vanilla lang `painting.<ns>.<id>.title/.author` | `AirPaintings` registered once, right after the AirCapability line of the air block |
+| all | `StructureTemplateManager.get` of a missing template returned a present, 0x0x0 template in the break run | the template test's size check (not `isPresent`) is what goes red |
 
 ## NPC spawn points (for lane-npc-avatar)
 
@@ -137,3 +163,15 @@ had no textures yet, so they are absent from these images).
   runGameTestServer at the end of Task 5).
 - 2026-11-30: Task 4 (meditation_mat[zephyr], bagua_centre, straw_burner[lit], straw_bundle[burning],
   AirPracticeGameTests) done on the implementer branch; `./gradlew build` green.
+- 2026-11-30: Task 10 (loot tables only, Ruling N-5), Task 12 Step 1 (`AirPaintings` flying_bison
+  + generated 64x32 texture, judged from a 12x render: reads as a white six-legged sky bison with
+  horns, flat tail and brown arrow over cloud swirls in an orange frame; weak: the arrowhead is a
+  blob at 1x, the muzzle is a little pig-like), `AirWorldDataGameTests` (4 tests, batch
+  `airworlddata`: loot tier split, both templates load non-empty, structures/sets/pools registered,
+  painting registered 64x32). Break-it, all four applied in one run: exactly these four went red
+  (+ the expected `everyavatarbendingtemplateloadsandeverypoolelementresolves` from the renamed nbt)
+  then restored. `./gradlew build` green (1511 JUnit, 0 failures). Green run: 584 GameTests, 1
+  failure, `bloodbendingserverflagrefusesevenatfullmoon` (water; red in both runs in this worktree:
+  the log shows the water-server TOML watcher failing "Table [bloodbending] declared twice" while
+  the test sets the flag, likely a write/re-read race; not investigated, no 4C file involved). Open: the manifest
+  "every block id is registered" test (controller, after Tasks 5-9).
