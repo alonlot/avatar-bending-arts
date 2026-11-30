@@ -88,6 +88,17 @@ Weak: the jaw blade reads as a toothed bone blade more than a jaw; the club's ho
   WaterMeleeItem, axe on WHALE_TOOTH tier, disarm cooldown only when something was hooked - cost
   if wrong: one icon / one base class / one argument.
 
+- Ruling WG-18 (Task 9): grep of dev showed Plan 2C already owns `SpiritOasisGameTests` (the rite), the
+  `moon_gate_threshold` block and an oasis structure that places `avatarbending:spirit_oasis_spring` by
+  NAME (pending Plan B id, `water_nbt.pending_plan_b`); nothing 2C-side registers a spring block, vial or
+  claim data. So 2B registers `spirit_oasis_spring` (WaterBlocks/WaterItems) and `spirit_oasis_vial` with
+  exactly those ids, and the plan's test class is renamed `SpiritVialGameTests` (same simple name would
+  collide with 2C's) - cost if wrong: one class rename.
+- Ruling WG-19 (Task 9): the vial has no enchant glint (plan said isFoil); the purple glint turned the
+  silver-blue water violet in photos; EPIC rarity still marks it - cost if wrong: one method.
+- Ruling WG-20 (Task 9): spring is a non-full block (14/16 basin, noOcclusion, light 12, END_ROD/GLOW
+  sparkle in animateTick); 2C's structure places it as one block, any block-state-free placement works.
+
 ## Open findings
 - Flaky (not 2B code, reported to coordinator 4bbacda): bloodbending-config GameTests failed once in 3
   runs (suspect WaterConfig set() vs Forge async config reload); FireBreathing sustained-effect once.

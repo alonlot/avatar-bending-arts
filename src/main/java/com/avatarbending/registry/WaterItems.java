@@ -8,6 +8,7 @@ import com.avatarbending.item.water.BoneSpearItem;
 import com.avatarbending.item.water.BoomerangItem;
 import com.avatarbending.item.water.FlowerStarItem;
 import com.avatarbending.item.water.JawBladeItem;
+import com.avatarbending.item.water.SpiritOasisVialItem;
 import com.avatarbending.item.water.SwampSkiffItem;
 import com.avatarbending.item.water.WaterArmorItem;
 import com.avatarbending.item.water.WaterArmorSets;
@@ -134,6 +135,14 @@ public final class WaterItems {
     /** Foggy Swamp skiff: a flat raft hull a waterbender propels faster (ruling B-12). */
     public static final RegistryObject<Item> SWAMP_SKIFF = ITEMS.register("swamp_skiff",
             () -> new SwampSkiffItem(new Item.Properties().stacksTo(1)));
+
+    // ---- Plan B Task 9 ----
+    public static final RegistryObject<Item> SPIRIT_OASIS_SPRING = ITEMS.register("spirit_oasis_spring",
+            () -> new net.minecraft.world.item.BlockItem(WaterBlocks.SPIRIT_OASIS_SPRING.get(),
+                    new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final RegistryObject<Item> SPIRIT_OASIS_VIAL = ITEMS.register("spirit_oasis_vial",
+            () -> new SpiritOasisVialItem(new Item.Properties().stacksTo(1)
+                    .rarity(net.minecraft.world.item.Rarity.EPIC)));
 
     private WaterItems() {}
 }

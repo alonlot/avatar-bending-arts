@@ -1,14 +1,25 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.block.water.SpiritOasisSpringBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 /** Every Water Tribe block (Plans B and C add entries here, never to a shared registry class). */
 public final class WaterBlocks {
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, AvatarBending.MODID);
+
+    // ---- Plan B Task 9: placed by Plan C in the Spirit Oasis pond ----
+    public static final RegistryObject<Block> SPIRIT_OASIS_SPRING = BLOCKS.register("spirit_oasis_spring",
+            () -> new SpiritOasisSpringBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WATER).strength(-1.0f, 3600000.0f).noLootTable().noOcclusion()
+                    .lightLevel(state -> 12).sound(SoundType.AMETHYST)));
 
     private WaterBlocks() {}
 }
