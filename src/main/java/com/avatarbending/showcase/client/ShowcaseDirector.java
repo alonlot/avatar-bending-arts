@@ -516,6 +516,7 @@ public final class ShowcaseDirector {
         switch (spec.action()) {
             case "glider" -> {
                 // snap the wings open (sneak + use, one click), then launch (use, one click), then steer.
+                if (t <= 1) mc.player.getInventory().selected = 0; // the saved world remembers the last run's slot
                 mc.options.keyShift.setDown(t >= 0 && t < 8);
                 mc.options.keyUse.setDown(t == 3 || t == 14);
                 if (t < 16) { turnBy(mc, 0f, 0f, true); return; }
@@ -530,6 +531,7 @@ public final class ShowcaseDirector {
                 mc.player.yBodyRotO = mc.player.yRotO;
             }
             case "items" -> {
+                if (t <= 1) mc.player.getInventory().selected = 0; // the saved world remembers the last run's slot
                 if (t == 60) KeyMapping.click(mc.options.keyHotbarSlots[1].getKey()); // slot 2: the closed staff
                 mc.options.keyUse.setDown(t >= 105 && t < 145); // hold use: the closed staff spins
                 float yawRate = t < 100 ? 0.6f : 0f;
