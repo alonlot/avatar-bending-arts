@@ -32,6 +32,8 @@ public final class CreatureClient {
     public static final ModelLayerLocation POLAR_BEAR_DOG = layer("polar_bear_dog");
     public static final ModelLayerLocation KOMODO_RHINO = layer("komodo_rhino");
     public static final ModelLayerLocation EEL_HOUND = layer("eel_hound");
+    public static final ModelLayerLocation TURTLE_DUCK = layer("turtle_duck");
+    public static final ModelLayerLocation KOI = layer("koi");
 
     private static ModelLayerLocation layer(String name) {
         return new ModelLayerLocation(ResourceLocation.tryBuild(AvatarBending.MODID, name), "main");
@@ -49,6 +51,8 @@ public final class CreatureClient {
         event.registerLayerDefinition(POLAR_BEAR_DOG, com.avatarbending.client.creatures.model.PolarBearDogModelGeometry::createBodyLayer);
         event.registerLayerDefinition(KOMODO_RHINO, com.avatarbending.client.creatures.model.KomodoRhinoModelGeometry::createBodyLayer);
         event.registerLayerDefinition(EEL_HOUND, com.avatarbending.client.creatures.model.EelHoundModelGeometry::createBodyLayer);
+        event.registerLayerDefinition(TURTLE_DUCK, com.avatarbending.client.creatures.model.TurtleDuckModelGeometry::createBodyLayer);
+        event.registerLayerDefinition(KOI, com.avatarbending.client.creatures.model.KoiModelGeometry::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -80,6 +84,9 @@ public final class CreatureClient {
                 "komodo_rhino", 1.1f));
         event.registerEntityRenderer(CreatureEntities.EEL_HOUND.get(), ctx -> new SimpleCreatureRenderer<>(ctx,
                 new com.avatarbending.client.creatures.model.EelHoundModel(ctx.bakeLayer(EEL_HOUND)), "eel_hound", 0.9f));
+        event.registerEntityRenderer(CreatureEntities.TURTLE_DUCK.get(), ctx -> new SimpleCreatureRenderer<>(ctx,
+                new com.avatarbending.client.creatures.model.TurtleDuckModel(ctx.bakeLayer(TURTLE_DUCK)), "turtle_duck", 0.3f));
+        event.registerEntityRenderer(CreatureEntities.KOI.get(), KoiRenderer::new);
     }
 
     @SubscribeEvent

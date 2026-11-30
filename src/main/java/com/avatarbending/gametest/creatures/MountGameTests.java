@@ -99,6 +99,36 @@ public class MountGameTests {
         helper.succeed();
     }
 
+    /**
+     * The charge builds from a sprinting rider while the rhino MOVES. On a server a player-steered
+     * mount is moved by its rider's packets (its velocity stays zero), so the test moves it the same
+     * way: a small step every tick, as a vehicle-move packet would.
+     */
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 80)
+    public static void aSprintingRiderBuildsTheChargeAsTheRhinoMoves(GameTestHelper helper) {
+        AirTestSupport.buildFloor(helper, Blocks.STONE);
+        ServerPlayer rider = AirTestSupport.placedPlayer(helper, 2, 1, 1, 0f, 0f);
+        KomodoRhinoEntity rhino = helper.spawnWithNoFreeWill(CreatureEntities.KOMODO_RHINO.get(), new BlockPos(8, 1, 1));
+        rhino.tameWithName(rider);
+        rhino.equipSaddle(null);
+        rider.startRiding(rhino, true);
+        rider.setSprinting(true);
+        double z0 = rhino.getZ();
+        // keep moving through the check: stopping resets the charge, as it should
+        for (int i = 1; i <= KomodoRhinoEntity.CHARGE_TICKS + 12; i++) {
+            int step = i;
+            helper.runAfterDelay(i, () -> rhino.setPos(rhino.getX(), rhino.getY(), z0 + 0.25 * step));
+        }
+        helper.runAfterDelay(KomodoRhinoEntity.CHARGE_TICKS + 6, () -> {
+            helper.assertTrue(rhino.chargeTicks() >= KomodoRhinoEntity.CHARGE_TICKS,
+                    "a sprinting, moving rhino is charged (" + rhino.chargeTicks() + " ticks; saddled=" + rhino.isSaddled()
+                            + " controller=" + rhino.getControllingPassenger() + " sprinting=" + rider.isSprinting()
+                            + " moved=" + (rhino.getZ() - z0) + ")");
+            rhino.ejectPassengers();
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", batch = BATCH)
     public static void aKomodoRhinoIsFireImmuneAndBreedsTrue(GameTestHelper helper) {
         AirTestSupport.buildFloor(helper, Blocks.MAGMA_BLOCK);

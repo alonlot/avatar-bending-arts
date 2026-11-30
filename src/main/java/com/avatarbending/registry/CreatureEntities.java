@@ -49,5 +49,17 @@ public final class CreatureEntities {
                     .<com.avatarbending.entity.creatures.EelHoundEntity>of(com.avatarbending.entity.creatures.EelHoundEntity::new, MobCategory.WATER_CREATURE)
                     .sized(1.3f, 0.9f).clientTrackingRange(10).build("eel_hound"));
 
+    /** Spec 3.9: pond bird of every nation. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.creatures.TurtleDuckEntity>> TURTLE_DUCK =
+            ENTITIES.register("turtle_duck", () -> EntityType.Builder
+                    .<com.avatarbending.entity.creatures.TurtleDuckEntity>of(com.avatarbending.entity.creatures.TurtleDuckEntity::new, MobCategory.CREATURE)
+                    .sized(0.5f, 0.55f).clientTrackingRange(8).build("turtle_duck"));
+
+    /** Spec 3.10: temple-pond fish. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.creatures.KoiEntity>> KOI =
+            ENTITIES.register("koi", () -> EntityType.Builder
+                    .<com.avatarbending.entity.creatures.KoiEntity>of(com.avatarbending.entity.creatures.KoiEntity::new, MobCategory.WATER_AMBIENT)
+                    .sized(0.5f, 0.3f).clientTrackingRange(4).build("koi"));
+
     private CreatureEntities() {}
 }

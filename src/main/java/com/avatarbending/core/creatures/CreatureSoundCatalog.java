@@ -36,6 +36,10 @@ public final class CreatureSoundCatalog {
             "creature.eel_hound.ambient", "creature.eel_hound.hurt",
             "creature.eel_hound.death", "creature.eel_hound.leap");
 
+    public static final List<String> TURTLE_DUCK = List.of(
+            "creature.turtle_duck.ambient", "creature.turtle_duck.peep",
+            "creature.turtle_duck.hurt", "creature.turtle_duck.death");
+
     /** Every cue, in registration order. */
     public static List<String> all() {
         java.util.List<String> out = new java.util.ArrayList<>();
@@ -44,6 +48,7 @@ public final class CreatureSoundCatalog {
         out.addAll(POLAR_BEAR_DOG);
         out.addAll(KOMODO_RHINO);
         out.addAll(EEL_HOUND);
+        out.addAll(TURTLE_DUCK);
         return java.util.Collections.unmodifiableList(out);
     }
 

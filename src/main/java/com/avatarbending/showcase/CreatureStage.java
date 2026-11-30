@@ -48,6 +48,15 @@ public final class CreatureStage {
                 e -> e.getType().getDescriptionId().startsWith("entity.avatarbending.") && e instanceof Mob)) {
             old.discard();
         }
+        // an earlier eel hound take's pool reaches one block below what the arena reset restores
+        net.minecraft.core.BlockPos.MutableBlockPos q = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int dx = -8; dx <= 8; dx++) for (int dz = -13; dz <= 17; dz++) {
+            player.serverLevel().setBlock(q.set(ShowcaseStage.CASTER_X + dx, y0 - 2, ShowcaseStage.CASTER_Z + dz),
+                    net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2);
+            // (an early version of the pool dug through the bedrock; restore it)
+            player.serverLevel().setBlock(q.set(ShowcaseStage.CASTER_X + dx, y0 - 3, ShowcaseStage.CASTER_Z + dz),
+                    net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState(), 2);
+        }
         CreatureTakes.Spec spec = CreatureTakes.spec(take).orElseThrow(
                 () -> new IllegalArgumentException("no creature take " + take.profile()));
         ServerLevel level = player.serverLevel();
@@ -70,6 +79,8 @@ public final class CreatureStage {
             case "polar_bear_dog" -> mount(level, player, spec, CreatureEntities.POLAR_BEAR_DOG.get(), x, y, z);
             case "komodo_rhino" -> mount(level, player, spec, CreatureEntities.KOMODO_RHINO.get(), x, y, z);
             case "eel_hound" -> eelHound(level, player, spec, x, y, z);
+            case "turtle_duck" -> turtleDuck(level, spec, x, y, z);
+            case "koi" -> koi(level, x, y, z);
             default -> throw new IllegalArgumentException("no staging for " + spec.species());
         };
         AvatarBending.LOGGER.info("Showcase staged creature take {} ({}) at {},{},{}", take.label(),
@@ -184,7 +195,7 @@ public final class CreatureStage {
                 player.startRiding(m, true);
                 if (spec.action().equals("charge")) {
                     for (int i = 0; i < 3; i++) {
-                        net.minecraft.world.entity.monster.Husk target = spawn(level, EntityType.HUSK, x + (i - 1) * 1.2, y, z + 8 + i, 180f);
+                        net.minecraft.world.entity.monster.Husk target = spawn(level, EntityType.HUSK, x + (i - 1) * 1.2, y, z + 11 + i * 0.6, 180f);
                         target.setNoAi(true);
                         target.setSilent(true);
                     }
@@ -198,15 +209,15 @@ public final class CreatureStage {
 
     // ------------------------------------------------------------------ eel hound
 
-    /** A pool in the arena floor: x -7..7, z -12..16 around the stage spot, four blocks deep. */
+    /** A pool in the arena floor: x -7..7, z -12..16 around the stage spot, three blocks deep, over the bedrock. */
     private static void pool(ServerLevel level, double x, double y, double z) {
         int y0 = (int) Math.floor(y) - 1;
         net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
         for (int dx = -7; dx <= 7; dx++) for (int dz = -12; dz <= 16; dz++) {
             int bx = (int) Math.floor(x) + dx, bz = (int) Math.floor(z) + dz;
             boolean rim = dx == -7 || dx == 7 || dz == -12 || dz == 16;
-            level.setBlock(p.set(bx, y0 - 4, bz), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState(), 2);
-            for (int dy = -3; dy <= 0; dy++) {
+            // the superflat world's bedrock is 3 blocks under the floor: never dig through it
+            for (int dy = -2; dy <= 0; dy++) {
                 level.setBlock(p.set(bx, y0 + dy, bz), rim ? net.minecraft.world.level.block.Blocks.PRISMARINE_BRICKS.defaultBlockState()
                         : net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
             }
@@ -216,7 +227,7 @@ public final class CreatureStage {
     private static com.avatarbending.entity.creatures.EelHoundEntity eelHound(ServerLevel level, ServerPlayer player,
             CreatureTakes.Spec spec, double x, double y, double z) {
         pool(level, x, y, z);
-        var h = spawn(level, CreatureEntities.EEL_HOUND.get(), x, y - 1.6, z, 0f);
+        var h = spawn(level, CreatureEntities.EEL_HOUND.get(), x, y - 1.4, z, 0f);
         h.setAge(0);
         switch (spec.action()) {
             case "idle" -> {
@@ -230,7 +241,7 @@ public final class CreatureStage {
                 h.goalSelector.removeAllGoals(g -> true);
                 run(h, t -> {
                     double a = t * 0.045;
-                    h.getMoveControl().setWantedPosition(x + Math.sin(a) * 4.5, y - 2.2 + Math.sin(a * 2) * 0.8,
+                    h.getMoveControl().setWantedPosition(x + Math.sin(a) * 4.5, y - 1.8 + Math.sin(a * 2) * 0.5,
                             z + 2 - Math.cos(a) * 9, 1.6);
                 });
             }
@@ -244,6 +255,47 @@ public final class CreatureStage {
             default -> throw new IllegalArgumentException("no eel hound action " + spec.action());
         }
         return h;
+    }
+
+    // ------------------------------------------------------------------ pond fauna
+
+    private static com.avatarbending.entity.creatures.TurtleDuckEntity turtleDuck(ServerLevel level, CreatureTakes.Spec spec,
+                                                                                double x, double y, double z) {
+        if (spec.action().equals("idle")) {
+            var d = spawn(level, CreatureEntities.TURTLE_DUCK.get(), x, y, z, 30f);
+            d.setAge(0);
+            d.goalSelector.removeAllGoals(g -> true);
+            run(d, t -> {
+                if (t == 60) level.broadcastEntityEvent(d, com.avatarbending.entity.creatures.TurtleDuckEntity.EVENT_DABBLE);
+            });
+            return d;
+        }
+        pool(level, x, y, z);
+        var mother = spawn(level, CreatureEntities.TURTLE_DUCK.get(), x, y - 0.6, z, 0f);
+        mother.setAge(0);
+        mother.goalSelector.removeAllGoals(g -> true);
+        for (int i = 0; i < 3; i++) {
+            var duckling = spawn(level, CreatureEntities.TURTLE_DUCK.get(), x + 0.6 * (i - 1), y - 0.6, z - 0.8, 0f);
+            duckling.setAge(-24000);
+            duckling.goalSelector.removeAllGoals(g -> true);
+        }
+        run(mother, t -> mother.getMoveControl().setWantedPosition(x + Math.sin(t * 0.03) * 2.5, y - 0.6,
+                z + 2 - Math.cos(t * 0.03) * 2.5, 0.8));
+        return mother;
+    }
+
+    private static com.avatarbending.entity.creatures.KoiEntity koi(ServerLevel level, double x, double y, double z) {
+        pool(level, x, y, z);
+        com.avatarbending.entity.creatures.KoiEntity first = null;
+        var patterns = com.avatarbending.entity.creatures.KoiEntity.Pattern.values();
+        for (int i = 0; i < patterns.length; i++) {
+            var k = spawn(level, CreatureEntities.KOI.get(), x + 0.8 * i - 1.2, y - 1.6, z + (i % 2), 0f);
+            k.setPattern(patterns[i]);
+            k.setCirclingAnchor(net.minecraft.core.BlockPos.containing(x, y - 2, z + 1), 1.4 + 0.5 * i);
+            if (first == null) first = k;
+        }
+        run(first, t -> { });
+        return first;
     }
 
     @SubscribeEvent

@@ -25,13 +25,14 @@ import java.util.List;
  * {@value #RAM_DAMAGE} damage and thrown back, then the charge cools down.
  */
 public class KomodoRhinoEntity extends CreatureMount {
-    public static final int CHARGE_TICKS = 30;
+    public static final int CHARGE_TICKS = 20;
     public static final float RAM_DAMAGE = 10f;
     public static final int RAM_COOLDOWN = 80;
     public static final double SPRINT_BONUS = 1.6;
 
     private int chargeTicks;
     private int ramCooldown;
+    private double lastX, lastZ;
 
     public KomodoRhinoEntity(EntityType<? extends KomodoRhinoEntity> type, Level level) {
         super(type, level, "komodo_rhino");
@@ -76,8 +77,13 @@ public class KomodoRhinoEntity extends CreatureMount {
         super.aiStep();
         if (level().isClientSide) return;
         if (ramCooldown > 0) ramCooldown--;
+        // a player-steered mount is moved by its rider's client: on the server its velocity is zero and
+        // xo is reset before this runs, so "moving" is read from where it was one tick ago
+        double dx = getX() - lastX, dz = getZ() - lastZ;
+        lastX = getX();
+        lastZ = getZ();
         boolean sprinting = getControllingPassenger() instanceof Player rider && rider.isSprinting()
-                && getDeltaMovement().horizontalDistanceSqr() > 1e-4;
+                && dx * dx + dz * dz > 0.01;
         if (sprinting) chargeTicks++;
         else if (getControllingPassenger() != null) chargeTicks = 0;
         if (chargeTicks >= CHARGE_TICKS && ramCooldown == 0) {
@@ -108,6 +114,7 @@ public class KomodoRhinoEntity extends CreatureMount {
         playSound(cue("charge"), 2.0f, 1.0f);
         ramCooldown = RAM_COOLDOWN;
         chargeTicks = 0;
+        com.avatarbending.AvatarBending.LOGGER.info("Komodo rhino {} rammed {}", getId(), target.getType().getDescriptionId());
         return target;
     }
 

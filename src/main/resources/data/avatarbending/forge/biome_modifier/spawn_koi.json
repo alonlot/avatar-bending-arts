@@ -1,0 +1,5 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["minecraft:river", "minecraft:cherry_grove", "minecraft:flower_forest"],
+  "spawners": {"type": "avatarbending:koi", "weight": 4, "minCount": 2, "maxCount": 4}
+}

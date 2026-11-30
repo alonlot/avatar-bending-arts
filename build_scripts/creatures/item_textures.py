@@ -97,7 +97,30 @@ def rhino_horn():
     save("rhino_horn", outline(img, (92, 74, 56, 255)))
 
 
+def koi_bucket():
+    """A vanilla-style iron bucket of water with a red-and-white koi in it (drawn from scratch)."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(4, 15):
+        half = 5 - (y - 4) // 4
+        for x in range(8 - half - 1, 8 + half + 1):
+            c = (168, 170, 176) if (x + y) % 5 else (140, 142, 150)
+            if x in (8 - half - 1, 8 + half):
+                c = (96, 98, 106)
+            px[x, y] = c + (255,)
+    for x in range(3, 13):
+        px[x, 4] = (60, 92, 190, 255) if 4 <= x <= 11 else px[x, 4]
+        px[x, 5] = (72, 108, 206, 255) if 4 <= x <= 11 else px[x, 5]
+    for x, y, c in ((5, 4, (246, 242, 234)), (6, 4, (216, 64, 30)), (7, 4, (246, 242, 234)), (8, 4, (216, 64, 30)),
+                    (9, 3, (246, 242, 234)), (10, 2, (216, 64, 30)), (10, 4, (246, 242, 234))):
+        px[x, y] = c + (255,)
+    for x in range(3, 13):
+        px[x, 3] = (96, 98, 106, 255) if x in (3, 12) else px[x, 3]
+    save("koi_bucket", img)
+
+
 if __name__ == "__main__":
     bison_fur()
+    koi_bucket()
     polar_bear_dog_pelt()
     rhino_horn()

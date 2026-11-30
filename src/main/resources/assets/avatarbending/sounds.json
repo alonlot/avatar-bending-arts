@@ -1671,5 +1671,41 @@
         "volume": 1.0
       }
     ]
+  },
+  "creature.turtle_duck.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.turtle_duck.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/turtle_duck/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.turtle_duck.peep": {
+    "subtitle": "subtitles.avatarbending.creature.turtle_duck.peep",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/turtle_duck/peep",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.turtle_duck.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.turtle_duck.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/turtle_duck/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.turtle_duck.death": {
+    "subtitle": "subtitles.avatarbending.creature.turtle_duck.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/turtle_duck/death",
+        "volume": 1.0
+      }
+    ]
   }
 }

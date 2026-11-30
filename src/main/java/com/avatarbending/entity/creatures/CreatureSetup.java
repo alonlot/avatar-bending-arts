@@ -16,6 +16,8 @@ public final class CreatureSetup {
         event.put(CreatureEntities.POLAR_BEAR_DOG.get(), PolarBearDogEntity.createAttributes().build());
         event.put(CreatureEntities.KOMODO_RHINO.get(), KomodoRhinoEntity.createAttributes().build());
         event.put(CreatureEntities.EEL_HOUND.get(), EelHoundEntity.createAttributes().build());
+        event.put(CreatureEntities.TURTLE_DUCK.get(), TurtleDuckEntity.createAttributes().build());
+        event.put(CreatureEntities.KOI.get(), KoiEntity.createAttributes().build());
     }
 
     public static void spawnPlacements(SpawnPlacementRegisterEvent event) {
@@ -30,6 +32,12 @@ public final class CreatureSetup {
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(CreatureEntities.EEL_HOUND.get(), SpawnPlacements.Type.IN_WATER,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, EelHoundEntity::checkSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(CreatureEntities.TURTLE_DUCK.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, TurtleDuckEntity::checkSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(CreatureEntities.KOI.get(), SpawnPlacements.Type.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, net.minecraft.world.entity.animal.WaterAnimal::checkSurfaceWaterAnimalSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(CreatureEntities.KOMODO_RHINO.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, KomodoRhinoEntity::checkSpawnRules,

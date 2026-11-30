@@ -107,6 +107,11 @@ CUES = {
     "creature.eel_hound.leap": cue(
         "A large sleek sea animal bursting out of the water in a leap: a rushing splash, spray and a "
         "slap of water as it dives back in.", 1.5),
+    # ---------------------------------------------------------------- turtle duck (spec 3.9)
+    "creature.turtle_duck.ambient": cue("A small duck's soft content quack-quack, gentle and round.", 0.9),
+    "creature.turtle_duck.peep": cue("A tiny duckling's high soft peeping, two or three peeps.", 0.8),
+    "creature.turtle_duck.hurt": cue("A small duck's startled squawk.", 0.5),
+    "creature.turtle_duck.death": cue("A small duck's weak falling quack.", 0.8),
 }
 
 

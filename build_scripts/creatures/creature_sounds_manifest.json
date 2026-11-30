@@ -441,6 +441,74 @@
         "actual_seconds": 1.48
       },
       "success": true
+    },
+    {
+      "name": "creature.turtle_duck.ambient",
+      "prompt": "A small duck's soft content quack-quack, gentle and round. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.9,
+      "loop": false,
+      "file": "sounds/creatures/turtle_duck/ambient.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "bytes": 13052,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.88
+      },
+      "success": true
+    },
+    {
+      "name": "creature.turtle_duck.peep",
+      "prompt": "A tiny duckling's high soft peeping, two or three peeps. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/creatures/turtle_duck/peep.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "bytes": 13225,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true
+    },
+    {
+      "name": "creature.turtle_duck.hurt",
+      "prompt": "A small duck's startled squawk. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.5,
+      "loop": false,
+      "file": "sounds/creatures/turtle_duck/hurt.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "bytes": 9493,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.48
+      },
+      "success": true
+    },
+    {
+      "name": "creature.turtle_duck.death",
+      "prompt": "A small duck's weak falling quack. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/creatures/turtle_duck/death.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "bytes": 12023,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true
     }
   ],
   "runs": [
@@ -504,6 +572,19 @@
         "requests": 4,
         "retries_of_failures": 0,
         "credits": 30
+      }
+    },
+    {
+      "cues": [
+        "creature.turtle_duck.ambient",
+        "creature.turtle_duck.peep",
+        "creature.turtle_duck.hurt",
+        "creature.turtle_duck.death"
+      ],
+      "stats": {
+        "requests": 4,
+        "retries_of_failures": 0,
+        "credits": 16
       }
     }
   ]

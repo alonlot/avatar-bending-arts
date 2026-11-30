@@ -83,7 +83,7 @@ public final class CreatureTakes {
                     seg(120, 132, 0f, 10f, "forward", "jump"),
                     seg(132, 180, -0.6f, 10f, "forward"))));
         }
-        add(new Spec("komodo_rhino", "charge", 80, new double[]{9.0, 4.0, 8.0, 0.0, 1.0, 5.0, 58}, true, List.of(
+        add(new Spec("komodo_rhino", "charge", 80, new double[]{7.0, 9.0, 13.0, 0.0, 0.0, 9.0, 62}, true, List.of(
                 seg(10, 70, 0f, 10f, "forward", "sprint"))));
     }
 
@@ -91,11 +91,20 @@ public final class CreatureTakes {
         // ------------------------------------------------ eel hound (spec 3.6): the stage gets a pool
         add(new Spec("eel_hound", "swim", 160, new double[]{7.0, 4.5, 4.0, 0.0, -0.5, 2.0, 56}, false, List.of()));
         add(new Spec("eel_hound", "idle", 120, new double[]{5.5, 2.5, 4.5, 0.0, 0.6, 0.0, 52}, false, List.of()));
-        add(new Spec("eel_hound", "ride", 180, new double[]{7.0, 4.0, -2.0, 0.0, 0.5, 2.0, 58}, true, List.of(
-                seg(10, 80, 0.8f, 10f, "forward"),
-                seg(80, 84, 0f, 0f, "forward", "jump"),
-                seg(84, 130, -0.8f, 25f, "forward", "descend"),
-                seg(130, 175, 0f, -10f, "forward"))));
+        add(new Spec("eel_hound", "ride", 150, new double[]{8.0, 5.0, 2.0, 0.0, 0.0, 4.0, 60}, true, List.of(
+                seg(10, 30, 0f, 0f, "forward"),
+                seg(30, 34, 0f, 0f, "forward", "jump"),
+                seg(34, 60, 0f, 0f),
+                seg(60, 90, 6f, 0f, "forward"),
+                seg(90, 112, 0f, 20f, "forward", "descend"),
+                seg(112, 140, 0f, -15f, "forward"))));
+    }
+
+    static {
+        // ------------------------------------------------ pond fauna (spec 3.9, 3.10): the stage gets a pool
+        add(new Spec("turtle_duck", "swim", 160, new double[]{4.0, 2.4, 3.0, 0.0, -0.6, 0.5, 50}, false, List.of()));
+        add(new Spec("turtle_duck", "idle", 120, new double[]{2.6, 1.2, 2.2, 0.0, 0.3, 0.0, 48}, false, List.of()));
+        add(new Spec("koi", "swim", 160, new double[]{3.0, 3.5, 2.0, 0.0, -1.8, 0.5, 50}, false, List.of()));
     }
 
     private CreatureTakes() {}

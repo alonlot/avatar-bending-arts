@@ -510,5 +510,14 @@
   "subtitles.avatarbending.creature.eel_hound.ambient": "Eel hound whistles",
   "subtitles.avatarbending.creature.eel_hound.hurt": "Eel hound hurts",
   "subtitles.avatarbending.creature.eel_hound.death": "Eel hound dies",
-  "subtitles.avatarbending.creature.eel_hound.leap": "Eel hound leaps"
+  "subtitles.avatarbending.creature.eel_hound.leap": "Eel hound leaps",
+  "entity.avatarbending.turtle_duck": "Turtle Duck",
+  "entity.avatarbending.koi": "Koi",
+  "item.avatarbending.turtle_duck_spawn_egg": "Turtle Duck Spawn Egg",
+  "item.avatarbending.koi_spawn_egg": "Koi Spawn Egg",
+  "item.avatarbending.koi_bucket": "Bucket of Koi",
+  "subtitles.avatarbending.creature.turtle_duck.ambient": "Turtle duck quacks",
+  "subtitles.avatarbending.creature.turtle_duck.peep": "Turtle duckling peeps",
+  "subtitles.avatarbending.creature.turtle_duck.hurt": "Turtle duck hurts",
+  "subtitles.avatarbending.creature.turtle_duck.death": "Turtle duck dies"
 }
