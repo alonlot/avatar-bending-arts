@@ -53,6 +53,12 @@ class FireClipStyleTest {
             if (!id.startsWith("avatarbending:")) return;
             collect(set, names);
         });
+        // The airborne holds the client chains after a release (Jet Propulsion's flight) are fire clips too.
+        Abilities.ANIMATIONS.forEachAirborneHold(hold -> {
+            names.add(hold.holdClip().substring(hold.holdClip().indexOf(':') + 1));
+            names.add(hold.landClip().substring(hold.landClip().indexOf(':') + 1));
+        });
+        Abilities.ANIMATIONS.forEachChargedRelease((id, clip) -> names.add(clip.substring(clip.indexOf(':') + 1)));
         names.removeIf(n -> !isFire(n));
         return names;
     }

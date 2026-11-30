@@ -98,6 +98,11 @@
               }
             }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:water_skin",
+          "weight": 1
         }
       ]
     }

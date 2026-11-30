@@ -84,6 +84,8 @@ class MovementClipTest {
         var l = new java.util.ArrayList<String>(List.of(CHARGE_WINDUP, JET_WINDUP, JET_LOOP));
         l.addAll(CHARGE_RELEASES);
         l.addAll(JET_RELEASES);
+        l.add(JET_HOLD);
+        l.add(JET_LAND);
         return l;
     }
 
@@ -113,7 +115,7 @@ class MovementClipTest {
         assertStartsWhereEnds(JET_LOOP, JET_LOOP);
         assertTrue(animation(JET_LOOP).get("loop").getAsBoolean(), "the hold clip loops");
         for (String clip : all()) {
-            if (!clip.equals(JET_LOOP)) assertFalse(animation(clip).get("loop").getAsBoolean(), clip + " must not loop");
+            if (!clip.equals(JET_LOOP) && !clip.equals(JET_HOLD)) assertFalse(animation(clip).get("loop").getAsBoolean(), clip + " must not loop");
         }
     }
 
@@ -254,15 +256,107 @@ class MovementClipTest {
         for (String leg : List.of("right_leg", "left_leg")) {
             assertEquals(0.0, at(clip, leg, "rotation", 0.15)[0], 8.0, leg + ": the legs snap straight and together");
         }
-        double fly = 0.45;
-        assertTrue(at(clip, "body", "rotation", fly)[0] > 45.0, "body leaning into travel: " + at(clip, "body", "rotation", fly)[0]);
-        for (String limb : List.of("right_arm", "left_arm", "right_leg", "left_leg")) {
-            assertTrue(at(clip, limb, "rotation", fly)[0] >= 20.0, limb + " angled BACK (positive pitch)");
+        assertFlightPose(clip, 0.45);
+        assertTrue(Math.abs(at(clip, "body", "rotation", 0.9)[2]) >= 5, "a thruster sway: the body banks");
+        assertTrue(Math.abs(at(clip, "torso", "rotation", 0.9)[1]) >= 10, "the torso counter-twists in the sway");
+        assertFlightPose(clip, JetPropulsion.FLIGHT_HOLD_HANDOFF_TICKS / 20.0);
+    }
+
+    /**
+     * The airborne flight pose (coordinator review of the in-game take): body leaning into travel, both
+     * fists driven back and down as thrusters, legs trailing TOGETHER (not splayed), head up toward travel.
+     */
+    private static void assertFlightPose(String clip, double t) throws IOException {
+        assertTrue(at(clip, "body", "rotation", t)[0] > 45.0, clip + " @" + t + ": body leaning into travel");
+        for (String arm : List.of("right_arm", "left_arm")) {
+            double pitch = at(clip, arm, "rotation", t)[0];
+            assertTrue(pitch >= 20.0 && pitch <= 45.0, clip + " @" + t + " " + arm + ": fist driven back and down, pitch " + pitch);
         }
-        assertTrue(at(clip, "head", "rotation", fly)[0] <= -20.0, "the head lifts against the lean: eyes on travel");
-        assertTrue(at(clip, "body", "rotation", 0.9)[2] * at(clip, "body", "rotation", 1.4)[2] < 0
-                && Math.abs(at(clip, "body", "rotation", 0.9)[2]) >= 10, "the flight banks one way then the other");
-        assertTrue(Math.abs(at(clip, "torso", "rotation", 0.9)[1]) >= 20, "the torso counter-twists in the bank");
+        double r = at(clip, "right_leg", "rotation", t)[0], l = at(clip, "left_leg", "rotation", t)[0];
+        assertTrue(r >= 5 && l >= 5, clip + " @" + t + ": legs trail back");
+        assertEquals(r, l, 5.0, clip + " @" + t + ": legs together, not splayed");
+        assertTrue(Math.abs(at(clip, "right_leg", "rotation", t)[2]) <= 5 && Math.abs(at(clip, "left_leg", "rotation", t)[2]) <= 5,
+                clip + " @" + t + ": legs not rolled apart");
+        assertTrue(at(clip, "head", "rotation", t)[0] <= -30.0, clip + " @" + t + ": head up toward travel");
+    }
+
+    private static final String JET_HOLD = "jet_propulsion_flight_hold";
+    private static final String JET_LAND = "jet_propulsion_flight_land";
+
+    @Test
+    void theFlightHoldIsRegisteredForTheFlightReleaseAndBoundedByTheLongestFlight() {
+        com.avatarbending.ability.Abilities.bootstrap();
+        var hold = com.avatarbending.ability.Abilities.ANIMATIONS.airborneHoldFor(JetPropulsion.RELEASE_CLIP).orElseThrow();
+        assertEquals(JetPropulsion.FLIGHT_HOLD_CLIP, hold.holdClip());
+        assertEquals(JetPropulsion.FLIGHT_LAND_CLIP, hold.landClip());
+        assertEquals(JetPropulsion.FLIGHT_HOLD_HANDOFF_TICKS, hold.handoffTick());
+        assertTrue(hold.handoffTick() < Math.round(JetPropulsionMath.FLIGHT_MAX_TICKS), "the hand-off is inside the release clip");
+        assertEquals(JetPropulsionMath.FLIGHT_MAX_TICKS + JetPropulsionMath.MAX_SLOW_FALL_TICKS, hold.maxHoldTicks(),
+                "the hold may last the longest thrust plus the longest slow fall");
+        for (String other : List.of(JetPropulsion.AIR_WALK_RELEASE_CLIP, JetPropulsion.WALL_RUN_RELEASE_CLIP)) {
+            assertTrue(com.avatarbending.ability.Abilities.ANIMATIONS.airborneHoldFor(other).isEmpty(), other + " has no hold");
+        }
+    }
+
+    @Test
+    void theFlightHoldStartsOnTheReleasePoseAtTheHandOffLoopsSeamlesslyAndSways() throws IOException {
+        double handoff = JetPropulsion.FLIGHT_HOLD_HANDOFF_TICKS / 20.0;
+        var release = load("jet_propulsion_release");
+        var hold = load(JET_HOLD);
+        assertTrue(animation(JET_HOLD).get("loop").getAsBoolean(), "the airborne hold loops");
+        assertEquals(release.keySet(), hold.keySet(), "the hold keys the same bones as the release");
+        for (var bone : release.entrySet()) {
+            for (var channel : bone.getValue().entrySet()) {
+                double[] atHandoff = channel.getValue().get(handoff);
+                assertNotNull(atHandoff, "the release keys " + bone.getKey() + "." + channel.getKey() + " at the hand-off");
+                var h = hold.get(bone.getKey()).get(channel.getKey());
+                assertNotNull(h, "the hold keys " + bone.getKey() + "." + channel.getKey());
+                assertArrayEquals(atHandoff, h.firstEntry().getValue(), 1e-9,
+                        "hold frame 0 == release @" + handoff + " for " + bone.getKey() + "." + channel.getKey());
+            }
+        }
+        assertStartsWhereEnds(JET_HOLD, JET_HOLD);
+        assertEquals(length(JET_HOLD), hold.get("torso").get("rotation").lastKey(), 1e-9, "the loop's last key is its length");
+        // Every hold key is the flight pose (body leaning, fists back and down, legs together, head up).
+        for (double t : hold.get("body").get("rotation").keySet()) assertFlightPose(JET_HOLD, t);
+        // The gentle thruster sway: the body banks one way then the other, the torso counter-twists.
+        var roll = hold.get("body").get("rotation");
+        assertTrue(roll.values().stream().anyMatch(v -> v[2] >= 5) && roll.values().stream().anyMatch(v -> v[2] <= -5),
+                "the body banks both ways");
+        for (double[] v : roll.values()) assertTrue(Math.abs(v[2]) <= 15, "gentle: bank " + v[2]);
+        var torso = hold.get("torso").get("rotation");
+        assertTrue(torso.values().stream().anyMatch(v -> v[1] >= 10) && torso.values().stream().anyMatch(v -> v[1] <= -10),
+                "the torso counter-twists both ways");
+    }
+
+    @Test
+    void theLandingStartsOnTheHoldPoseTouchesDownLowThenEndsNeutralOnTheGround() throws IOException {
+        assertStartsWhereEnds(JET_HOLD, JET_LAND);
+        assertFalse(animation(JET_LAND).get("loop").getAsBoolean(), "the landing is a one-shot");
+        double length = length(JET_LAND);
+        assertTrue(length >= 0.5 && length <= 1.0, "a short, clean landing: " + length);
+        for (var bone : load(JET_LAND).entrySet()) {
+            for (var channel : bone.getValue().entrySet()) {
+                var last = channel.getValue().lastEntry();
+                assertEquals(length, last.getKey(), 1e-9, bone.getKey() + "." + channel.getKey() + " ends at the clip's end");
+                assertArrayEquals(new double[] {0, 0, 0}, last.getValue(), 0.0, bone.getKey() + "." + channel.getKey() + " ends neutral");
+            }
+        }
+        double touch = 0.15; // upright in 3 ticks: the touchdown
+        assertEquals(0.0, at(JET_LAND, "body", "rotation", touch)[0], 0.0, "upright on touchdown");
+        assertTrue(at(JET_LAND, "body", "position", touch)[1] <= -1.5, "landing low");
+        double lead = at(JET_LAND, "left_leg", "rotation", touch)[0], rear = at(JET_LAND, "right_leg", "rotation", touch)[0];
+        assertTrue(lead <= -30 && rear >= 25, "a landing stance: lead " + lead + ", rear " + rear);
+        for (double t : load(JET_LAND).get("body").get("position").keySet()) {
+            if (t == 0.0) continue; // still airborne on the hold pose
+            double drop = -at(JET_LAND, "body", "position", t)[1];
+            double low = Math.min(lift(at(JET_LAND, "right_leg", "rotation", t)), lift(at(JET_LAND, "left_leg", "rotation", t))) - drop;
+            assertEquals(0.0, low, 0.5, "the lower sole is on the ground at " + t);
+        }
+    }
+
+    private static double lift(double[] rot) {
+        return 12.0 * (1.0 - Math.cos(Math.toRadians(rot[0])) * Math.cos(Math.toRadians(rot[2])));
     }
 
     @Test

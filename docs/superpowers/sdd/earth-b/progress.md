@@ -22,14 +22,31 @@ Ruling: LB-2 lessons from the first Earth Fists recording apply to every family 
   few ticks; every clip keys legs, body position (sink) and head: no straight-legged "zombie arm" poses -
   cost if wrong: a re-record round.
 
+Ruling: LB-3 owner model split (LANE_RULES "Process", 21:00): the two running agents (started before the rule)
+  finish their assigned scope (A: Earth Gauntlet; B: Mire rework + Sand Spout, already started). Every NEW
+  sub-agent (fixes, re-dispatch, follow-ups) runs with model "sonnet"; this session only plans, reviews,
+  integrates - cost if wrong: two families coded by the older agents.
+Ruling: LB-4 every sheet recorded before dev aaea13af (camera fix) is re-recorded before acceptance;
+  Slab Shackles' evidence is re-recorded at the end of agent A's run - cost if wrong: none.
+
 ## Families
 | Task | Family | Agent | State |
 |---|---|---|---|
-| 10 | slab_shackles | A | dispatched |
+| 10 | slab_shackles | A | merged e36a8b0, accepted (controller read primary_full_caster + closeup_shackles) |
 | 8 | earth_gauntlet | A | queued |
-| 11 | mire | B | dispatched |
+| 11 | mire | B | first cut e55c6ed; pose sent back (arms at hips, no sink, no follow-through); rework c5b5075 to review |
 | 15 | sand_spout | B | queued |
 
 ## RESUME POINT
+2026-11-30 21:15: Slab Shackles merged (e36a8b0) and reported. A on Earth Gauntlet, B on Mire rework then Sand Spout.
 2026-11-30: branch created and pushed; worktrees and agents being set up. If agents are gone: check
 branches earth-b-a / earth-b-b for commits, merge finished families into lane-earth-b, re-dispatch the rest.
+
+## Verification log
+- 2026-11-30 21:00 lane-earth-b e36a8b0 (dev 49d0da9 + Slab Shackles): unit 1935/0. GameTests twice: 3 failed
+  both times, none earth-b: `BadgermoleGameTests.calmWearsOff`, `FlyingBisonGameTests.aDrivenBisonTakesOff...`,
+  `EarthbentGateGameTests.gateStaysOpenWhileSomethingStandsInIt` (block at the gate cell is minecraft:water).
+  Plain origin/dev 49d0da9 in a scratch worktree: calmWearsOff + bison fail there too (dev is red); the gate test
+  passes on dev. Suspected cause (not proven): GameTest plots sit under natural terrain (R-INT-5); the added
+  Slab Shackles tests shift the plot layout and the gate plot meets aquifer water through the open gate cell.
+  Reported to the coordinator; owner lane-earth-world. Not hidden, not weakened.

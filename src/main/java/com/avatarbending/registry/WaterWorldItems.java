@@ -61,4 +61,8 @@ public final class WaterWorldItems {
     public static final RegistryObject<Item> HAMA_SCROLL = ITEMS.register("hama_scroll",
             () -> new WaterScrollItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC),
                     WaterScrollCatalog.BLOODBENDING));
+
+    // ---- Plan C, Task 14: the Foggy Swamp elder ----
+    public static final RegistryObject<Item> SWAMP_ELDER_SEAT_ITEM = ITEMS.register("swamp_elder_seat",
+            () -> new BlockItem(WaterWorldBlocks.SWAMP_ELDER_SEAT.get(), new Item.Properties()));
 }

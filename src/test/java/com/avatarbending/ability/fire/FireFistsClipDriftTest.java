@@ -45,11 +45,7 @@ class FireFistsClipDriftTest {
     }
 
     private static float seconds(Clip clip) {
-        return switch (clip) {
-            case WINDUP -> FireFistsAnimation.WINDUP_SECONDS;
-            case RELEASE -> FireFistsAnimation.RELEASE_SECONDS;
-            case CHARGE_LOOP -> FireFistsAnimation.CHARGE_LOOP_SECONDS;
-        };
+        return FireFistsAnimation.seconds(clip);
     }
 
     @Test
@@ -60,6 +56,11 @@ class FireFistsClipDriftTest {
     @Test
     void releasePlaysExactlyLikeTheJava() throws IOException {
         assertClipMatches(Clip.RELEASE);
+    }
+
+    @Test
+    void chargedReleasePlaysExactlyLikeTheJava() throws IOException {
+        assertClipMatches(Clip.CHARGED_RELEASE);
     }
 
     @Test
@@ -153,5 +154,9 @@ class FireFistsClipDriftTest {
         assertEquals("avatarbending:" + Clip.CHARGE_LOOP.animationName(), clips.loop());
         assertEquals("avatarbending:" + Clip.RELEASE.animationName(), clips.release());
         assertNull(clips.modifier(), "Fire Fists has no modifier clip yet");
+        assertEquals("avatarbending:" + Clip.CHARGED_RELEASE.animationName(),
+                Abilities.ANIMATIONS.clipFor(Abilities.FIRE_FISTS.id(),
+                        com.avatarbending.primitive.AnimationPhase.CHARGED_RELEASE).orElseThrow(),
+                "a full charge plays the double-palm thrust");
     }
 }
