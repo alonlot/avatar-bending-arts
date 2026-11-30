@@ -202,3 +202,11 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   JUnit 1688/0 in agent tree. Look not yet recorded.
 - Folded lane-air-world's 8 generated world cues into the air catalog (bc8860a), registered air.world_*.
 - Dispatched 4B Task 9 Air Blast (template family).
+- 4B Task 6 DONE 2be0eb7 (ChannelRules, FloatGrants, LapCounter, WakePower, HoverMath, ProjectionMath, ReleaseGuards,
+  ChannelLoop, AirMotion, AirFlight skeleton, AirChannel/AirChannels; ends on length/chi-out/re-press/fresh sneak/
+  unequip/death/logout/dimension/leaving air; loop cues replayed by AirChannels with stop packets; creative no drain).
+  4B Task 7 DONE 369751d (AirChiRegen via one AIR branch; BenderCapability.flatChiRegen; FirePassivesGameTests control
+  now pins the flat fallback directly).
+- Merged origin/dev (earth chi branch beside the air one). Verified: JUnit 1804/0; runGameTestServer "All 765 required
+  tests passed" (after fixing circlingDuringTheWakeHoldCountsLaps: needed a networked player).
+- 4B FOUNDATION COMPLETE (Tasks 1-8). Split proposal sent to the coordinator (see below).
