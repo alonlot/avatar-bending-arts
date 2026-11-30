@@ -282,5 +282,14 @@
   "message.avatarbending.rite_needs_healing": "The master: \"First learn to heal, and master the forms. Then come back beneath a full moon.\"",
   "message.avatarbending.rite_refuses_bloodbender": "The master will not complete the training of one who bends blood.",
   "message.avatarbending.rite_complete": "Deflect, freeze, slide: three states of water in one breath. The master bows. The rite of the full moon is complete.",
-  "message.avatarbending.koi_harmed": "The moon goes dark for you. Your waterbending is gone until the next full moon."
+  "message.avatarbending.koi_harmed": "The moon goes dark for you. Your waterbending is gone until the next full moon.",
+  "block.avatarbending.canal_lock_stone": "Canal Lock Stone",
+  "block.avatarbending.canal_lock_gate": "Canal Lock Gate",
+  "message.avatarbending.lock_needs_waterbender": "The lock stone does not move. Only waterbending opens the canals of Agna Qel'a.",
+  "message.avatarbending.lock_refuses_bloodbender": "The water in the lock lies still. The city's canals will not open for a bloodbender.",
+  "message.avatarbending.lock_protected": "Something protects this place; the lock will not answer you here.",
+  "item.avatarbending.hama_scroll": "Hama's Scroll",
+  "item.avatarbending.hama_scroll.desc": "The forbidden art, written in a Fire Nation cell. Full moon only. Learning it is permanent, and it will be known.",
+  "message.avatarbending.hama_scroll_disabled": "The ink has faded past reading. (Bloodbending is disabled on this server.)",
+  "message.avatarbending.bloodbender_known": "%s has learned to bend blood. The Water Tribes will remember it."
 }

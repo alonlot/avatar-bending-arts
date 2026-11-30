@@ -3,6 +3,7 @@ package com.avatarbending.registry;
 import com.avatarbending.block.water.ChiPathMannequinBlock;
 import com.avatarbending.block.water.ChiPathNodeBlock;
 import com.avatarbending.block.water.MastersLecternBlock;
+import com.avatarbending.block.water.CanalLockStoneBlock;
 import com.avatarbending.block.water.MoonGateArcBlock;
 import com.avatarbending.block.water.MoonGateThresholdBlock;
 import com.avatarbending.block.water.TotemPoleBlock;
@@ -72,4 +73,10 @@ public final class WaterWorldBlocks {
     // ---- Plan C, Task 5: the Spirit Oasis ----
     public static final RegistryObject<Block> MOON_GATE_THRESHOLD = BLOCKS.register("moon_gate_threshold",
             () -> new MoonGateThresholdBlock(fixture(MapColor.QUARTZ, SoundType.STONE).noOcclusion()));
+
+    // ---- Plan C, Task 6: the canal lock (ruling C-16; fixtures, C-9) ----
+    public static final RegistryObject<Block> CANAL_LOCK_STONE = BLOCKS.register("canal_lock_stone",
+            () -> new CanalLockStoneBlock(fixture(MapColor.ICE, SoundType.GLASS)));
+    public static final RegistryObject<Block> CANAL_LOCK_GATE = BLOCKS.register("canal_lock_gate",
+            () -> new Block(fixture(MapColor.ICE, SoundType.GLASS)));
 }

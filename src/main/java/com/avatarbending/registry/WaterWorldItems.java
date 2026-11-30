@@ -1,7 +1,10 @@
 package com.avatarbending.registry;
 
+import com.avatarbending.core.water.WaterScrollCatalog;
+import com.avatarbending.item.water.WaterScrollItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.minecraftforge.registries.RegistryObject;
 
 import static com.avatarbending.registry.WaterItems.ITEMS;
@@ -45,4 +48,17 @@ public final class WaterWorldItems {
     // ---- Plan C, Task 5: the Spirit Oasis ----
     public static final RegistryObject<Item> MOON_GATE_THRESHOLD_ITEM = ITEMS.register("moon_gate_threshold",
             () -> new BlockItem(WaterWorldBlocks.MOON_GATE_THRESHOLD.get(), new Item.Properties()));
+
+    // ---- Plan C, Task 6: the canal lock ----
+    public static final RegistryObject<Item> CANAL_LOCK_STONE_ITEM = ITEMS.register("canal_lock_stone",
+            () -> new BlockItem(WaterWorldBlocks.CANAL_LOCK_STONE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CANAL_LOCK_GATE_ITEM = ITEMS.register("canal_lock_gate",
+            () -> new BlockItem(WaterWorldBlocks.CANAL_LOCK_GATE.get(), new Item.Properties()));
+
+    // ---- Plan C, Task 7: Hama's scroll (rulings C-3, P-7; AM-8) ----
+    // Coordinator ruling N-5: the scroll_<family> items are lane-npc-avatar's (ElementScrolls).
+    /** Hama's scroll: the only bloodbending scroll (C-3), only in the Fire Nation prison (P-7). */
+    public static final RegistryObject<Item> HAMA_SCROLL = ITEMS.register("hama_scroll",
+            () -> new WaterScrollItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC),
+                    WaterScrollCatalog.BLOODBENDING));
 }

@@ -35,12 +35,7 @@ MOSS = (84, 110, 50, 255)
 ROOT_BROWN = (92, 66, 40, 255)
 PARCHMENT = (226, 210, 170, 255)
 ROD = (110, 80, 50, 255)
-TIER_BAND = {'novice': (60, 110, 190, 255), 'adept': (90, 60, 170, 255),
-             'hama': (120, 20, 30, 255)}
-
-NOVICE = ['stream_the_water', 'water_bullet', 'water_whip', 'water_shield', 'ice_claws']
-ADEPT = ['water_cloak', 'ice_spear', 'ice_prison', 'ice_sled', 'ice_breath', 'water_spout',
-         'water_rings']
+TIER_BAND = {'hama': (120, 20, 30, 255)}
 
 
 def base(color, salt, spread=10, size=16):
@@ -424,10 +419,8 @@ def main():
     img = base(ROOT_BROWN, 93)
     ImageDraw.Draw(img).line([2, 12, 13, 12], fill=MOSS)
     save(img, BLOCK, 'water_swamp_elder_seat_front')
-    for n in NOVICE:
-        scroll('scroll_' + n, 'novice')
-    for n in ADEPT:
-        scroll('scroll_' + n, 'adept')
+    # Coordinator ruling N-5: the scroll_<family> items (and their art) belong to lane-npc-avatar's
+    # ElementScrolls; Plan C keeps only Hama's scroll.
     scroll('hama_scroll', 'hama')
     koi('water_spirit_koi_tui', (236, 236, 230, 255), (20, 20, 24, 255))
     koi('water_spirit_koi_la', (24, 24, 28, 255), (236, 236, 230, 255))
