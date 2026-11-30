@@ -220,3 +220,8 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   pushes no dummy. -> VFX fix agent dispatched (iterates with the recorder, Air Blast as test bed).
 - Split proposal sent with the READY: lane-air keeps 10,11,12,13,18,22,25 + 27/28; air-mobility 14,19,20,24,26;
   air-area 15,16,17,21,23.
+- 4B Task 10 Air Ball DONE bd97ea3 (ball / held heavy ball / levitate carrying pie, small creature or item; sphere flight
+  look; flight loop cue via AirLinks.flightLoopCue; AirProjectileConstruct carry/sync; 5 GameTests unrun; JUnit 1825/0).
+  Air Ball release beat uses the vanilla stand-in (no RELEASE row) - consider mapping air_windup_gather/air_blast_release.
+  Evidence pending (after the VFX fix).
+- Dispatched 4B Task 11 Air Shield + AirGuard.
