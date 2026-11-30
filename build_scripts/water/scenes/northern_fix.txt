@@ -1,0 +1,17 @@
+# Northern Water Warrior helmet after the coordinator's review: worn by the player, front view.
+/time set 6000
+/fill 30 -61 30 40 -61 40 minecraft:snow_block
+/kill @e[type=!player]
+/item replace entity @s armor.head with avatarbending:northern_water_warrior_helmet
+/item replace entity @s armor.chest with avatarbending:northern_water_warrior_chestplate
+/item replace entity @s armor.legs with avatarbending:northern_water_warrior_leggings
+/item replace entity @s armor.feet with avatarbending:northern_water_warrior_boots
+/tp @s 35 -60 35 180 0
+hud off
+view front
+wait 200
+shot northern_front
+/tp @s 35 -60 35 180 -20
+wait 40
+shot northern_front_up
+quit
