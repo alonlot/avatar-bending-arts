@@ -625,5 +625,13 @@
   "subtitles.avatarbending.earth.gate.jing_full": "The earth is still",
   "subtitles.avatarbending.earth.gate.match": "A tremor answers",
   "subtitles.avatarbending.earth.gate.trial_fail": "The tunnels shift",
-  "subtitles.avatarbending.earth.gate.trial_complete": "The badgermoles accept you"
+  "subtitles.avatarbending.earth.gate.trial_complete": "The badgermoles accept you",
+  "block.avatarbending.badgermole_trial_controller": "Badgermole Trial Stone",
+  "message.avatarbending.badgermole.torch": "The torch gutters out in the dark",
+  "message.avatarbending.badgermole.begin": "Something enormous is listening. Be still.",
+  "message.avatarbending.badgermole.listening": "Wait and listen... %s%%",
+  "message.avatarbending.badgermole.jing_full": "The badgermoles accept your stillness. Feel where they stamp, then follow.",
+  "message.avatarbending.badgermole.again": "The tremors fade. Feel them again.",
+  "message.avatarbending.badgermole.failed": "The earth shudders. Somewhere in the dark, the tunnels shift.",
+  "message.avatarbending.badgermole.passed": "You learned from the first earthbenders. You are an earthbending master."
 }

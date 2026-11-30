@@ -30,6 +30,7 @@ public class AvatarBending {
         com.avatarbending.registry.EarthItems.ITEMS.register(modBus);
         com.avatarbending.registry.EarthEntities.ENTITIES.register(modBus);
         com.avatarbending.registry.EarthSounds.SOUNDS.register(modBus);
+        com.avatarbending.registry.EarthBlockEntities.BLOCK_ENTITIES.register(modBus);
         // Plan 4A (air) hooks - keep contiguous for merges.
         modBus.addListener(com.avatarbending.core.air.AirCapability::registerCapabilities);
         com.avatarbending.registry.AirBlocks.BLOCKS.register(modBus);
