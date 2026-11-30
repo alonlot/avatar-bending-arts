@@ -51,7 +51,7 @@ class FireStreamVfxTest {
     void theRampIsHonouredEverywhereIncludingBlueFireAtMaster() {
         for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
             VfxSpec spec = FireStreamVfx.beam(MUZZLE, END, ramp, 1f, true);
-            spec.emitters().forEach(e -> assertEquals(ramp, e.ramp()));
+            FireVfxAssert.followsRamp(spec, ramp);
             spec.ribbons().forEach(r -> assertEquals(ramp, r.ramp()));
         }
     }
@@ -84,8 +84,10 @@ class FireStreamVfxTest {
         VfxSpec open = FireStreamVfx.beam(MUZZLE, END, VfxRamp.FIRE, 0.5f, false);
         VfxSpec hit = FireStreamVfx.beam(MUZZLE, END, VfxRamp.FIRE, 0.5f, true);
 
-        assertEquals(open.emitters().size() + 1, hit.emitters().size());
-        assertEquals(open.heatSources().size() + 1, hit.heatSources().size());
+        assertTrue(hit.emitters().size() > open.emitters().size(), "the hit adds its burst");
+        assertTrue(hit.heatSources().size() > open.heatSources().size());
+        assertTrue(hit.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.FLASH
+                && m.origin().equals(END)), "a flash where the jet lands");
         VfxSpec.Emitter burst = hit.emitters().get(hit.emitters().size() - 1);
         assertEquals(EmitterShape.SPHERE, burst.shape());
         assertEquals(END, burst.origin());

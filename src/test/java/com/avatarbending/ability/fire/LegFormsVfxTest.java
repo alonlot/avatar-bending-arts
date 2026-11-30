@@ -38,7 +38,7 @@ class LegFormsVfxTest {
     void theRampIsHonouredByEveryPartOfEveryEffect() {
         for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
             for (VfxSpec s : all(ramp)) {
-                s.emitters().forEach(e -> assertEquals(ramp, e.ramp()));
+                FireVfxAssert.followsRamp(s, ramp);
                 s.ribbons().forEach(r -> assertEquals(ramp, r.ramp()));
             }
         }
