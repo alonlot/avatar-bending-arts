@@ -231,6 +231,7 @@ Open findings (honest):
 
 ## RESUME POINT
 
+- 2026-11-30: `templeChestsRollRegisteredScrollsOfTheirTierOnly` (AirWorldDataGameTests) rolls both temple chest tables 200x each from the server's LootDataManager; break-it (`scroll_tornado` added to hanging_temple_adept.json) went red ("rolled Master scroll avatarbending:scroll_tornado", 848 run, 4 failed: the two known bison tests, the older tier-split test, the new one); restored, green (848 run, 2 failed: only the known non-air `adrivenbisontakesoff...`, `acalledbisonflies...`).
 - 2026-11-30: branch created and pushed; drift check done (above).
 - fde07de: Task 1 tooling (air_nbt.py, tiled renderer), Task 11 and Task 12 structures (v1),
   worldgen JSON, NPC spawn points. NOT yet done for 11/12: the manifest/worldgen GameTest
