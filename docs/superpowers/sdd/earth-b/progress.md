@@ -33,11 +33,12 @@ Ruling: LB-4 every sheet recorded before dev aaea13af (camera fix) is re-recorde
 | Task | Family | Agent | State |
 |---|---|---|---|
 | 10 | slab_shackles | A | merged e36a8b0, accepted (controller read primary_full_caster + closeup_shackles) |
-| 8 | earth_gauntlet | A | queued |
-| 11 | mire | B | first cut e55c6ed; pose sent back (arms at hips, no sink, no follow-through); rework c5b5075 to review |
-| 15 | sand_spout | B | queued |
+| 8 | earth_gauntlet | A | in progress |
+| 11 | mire | B | merged a994a2e7, ACCEPTED (controller read mire_primary_full_caster_front after camera fix: deep horse, dropped body, alternating low arms, held press) |
+| 15 | sand_spout | B | merged a994a2e7; tap ACCEPTED; ridden spout NOT accepted (column under the rider reads as 1-2 flying blocks, ribbons whitish) - sonnet fix agent in wt-earth-b-b |
 
 ## RESUME POINT
+2026-11-30 21:55: Mire accepted + merged; Sand Spout merged, ridden-spout look being fixed (sonnet agent, wt-earth-b-b); agent A: fix shackles sinking GameTest, finish Earth Gauntlet. Not READY until our GameTest is green.
 2026-11-30 21:15: Slab Shackles merged (e36a8b0) and reported. A on Earth Gauntlet, B on Mire rework then Sand Spout.
 2026-11-30: branch created and pushed; worktrees and agents being set up. If agents are gone: check
 branches earth-b-a / earth-b-b for commits, merge finished families into lane-earth-b, re-dispatch the rest.
@@ -50,3 +51,7 @@ branches earth-b-a / earth-b-b for commits, merge finished families into lane-ea
   passes on dev. Suspected cause (not proven): GameTest plots sit under natural terrain (R-INT-5); the added
   Slab Shackles tests shift the plot layout and the gate plot meets aquifer water through the open gate cell.
   Reported to the coordinator; owner lane-earth-world. Not hidden, not weakened.
+- 2026-11-30 21:52 lane-earth-b a994a2e7 (+ Mire, Sand Spout): unit 1974/0. GameTests: 3 failed:
+  `calmWearsOff` (badgermole, red on dev), `placedIceMeltsBackInAHotBiome` (water lane), and OURS
+  `SlabShacklesGameTests.slabShacklesEarthSinkingForcesTheTargetDown` ("nothing drops"; agent B saw it twice too):
+  suspected position dependence, sent to agent A to make position-independent. Bison and gate tests passed this run.
