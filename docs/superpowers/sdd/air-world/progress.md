@@ -324,3 +324,6 @@ Open findings (honest):
   batches pass; 2 required failures, both creatures-lane bison tests from dev.
 - RESUME: if resumed, see "Open findings". Next candidate work: in-client screenshots of a placed
   temple (recorder on dev), Hanging sanctuary enlargement, a sloped back for the hanging cliff.
+- Owner rule (coordinator, dev aa692d85, LANE_RULES "Process"): any further 4C work is coded by
+  Agent-tool sub-agents with model "sonnet"; this session only plans, briefs, reviews renders/diffs
+  and integrates. Plan 4C was reported READY TO MERGE (015a492) before the rule arrived.
