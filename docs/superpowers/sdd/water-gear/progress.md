@@ -49,5 +49,12 @@ custom model; it is a flat item).
   makes `consumeSkinCharge` return false after chi was spent (the free-cast bug is real until 2D's
   fix batch checks `WaterPlanHooks.skin().charges(stack) > 0`).
 
+## Coordinator ruling (2026-11-30 18:39)
+lane-water's catalog (WaterSoundCatalog/WaterSounds/WaterSoundPlayer, manifest
+build_scripts/water_sounds_manifest.json, ITEM_AND_CULTURE extension point) is the single water
+catalog; 2B Tasks 1 and 14 and the I7 test belong to lane-water. When origin/lane-water is pushed:
+merge it, take ITS catalog classes and I7 test, drop ours (WG-S1, WG-3 superseded), register the 21
+generated gear cues through ITEM_AND_CULTURE, keep the skin + hook, resend READY TO MERGE.
+
 ## RESUME POINT
 Next: drift check of the whole plan against dev (amend the plan, record rulings), then Tasks 2-14.
