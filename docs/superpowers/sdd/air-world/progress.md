@@ -49,6 +49,7 @@ the task and listed below.
 | 6 | `AirItems` ends with lane-air's staff/glider items + private constructor | `AIRBALL` appended at the end of the class (after the constructor, a `// ==== Plan 4C ====` section) |
 | 6 | sound | TempleSfx vanilla fallbacks only; no sounds.json entries (coordinator note 2) |
 | 6 | `AirballGameTests` | `batch = "airball"` |
+| 7 | none in the touched APIs (`ChiPool.spend/refund`, `BlockStateProperties.OPEN/HORIZONTAL_FACING`, `BaseEntityBlock.createTickerHelper`) | `AirDoorGameTests` gets `batch = "airdoor"`; ids/properties as the plan: `air_door[facing,open]`, `air_door_lock[facing,master_only]`, `air_door_bellows[facing]` |
 
 ## What 4C needs from 4A Tasks 8-12 (lane-air)
 
@@ -177,3 +178,5 @@ had no textures yet, so they are absent from these images).
 - 2026-11-30: merged lane-air-world e9c9c44 into the implementer branch. Task 6 (airball entity,
   airball_goal[facing] + BER, AirEntities, AirItems.AIRBALL, AirballGameTests) done; `./gradlew
   build` green (1658 JUnit, 0 failures). GameTests at the end of Task 8.
+- 2026-11-30: Task 7 (air_door / air_door_lock + AirDoorLockBlockEntity / air_door_bellows,
+  AirDoorGameTests) done; `./gradlew build` green. GameTests at the end of Task 8.

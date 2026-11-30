@@ -261,6 +261,45 @@ def airball_goal_post():
     return img
 
 
+@texture('block/air_door')
+def air_door():
+    """Large thick dark wood with iron-less joinery and a carved swirl band."""
+    img = Image.new('RGBA', (16, 16), (70, 48, 30, 255))
+    d = ImageDraw.Draw(img)
+    for x in (0, 5, 10, 15):
+        d.line([(x, 0), (x, 15)], fill=(52, 34, 20, 255))
+    d.line([(0, 7), (15, 7)], fill=ORANGE_DARK)
+    return img
+
+
+@texture('block/air_door_lock')
+def air_door_lock():
+    """The ring of horn-like pipes (spec 5): eight bell mouths around a hub."""
+    img = Image.new('RGBA', (16, 16), (70, 48, 30, 255))
+    d = ImageDraw.Draw(img)
+    for k in range(8):
+        a = k * math.pi / 4
+        x, y = 8 + 5 * math.cos(a), 8 + 5 * math.sin(a)
+        d.ellipse([x - 1.5, y - 1.5, x + 1.5, y + 1.5], fill=(196, 160, 84, 255), outline=(30, 20, 12, 255))
+    d.ellipse([6, 6, 9, 9], fill=(30, 20, 12, 255))
+    return img
+
+
+@texture('block/air_door_bellows')
+def air_door_bellows():
+    img = Image.new('RGBA', (16, 16), (132, 92, 58, 255))
+    d = ImageDraw.Draw(img)
+    for y in range(2, 14, 3):
+        d.line([(2, y), (13, y)], fill=(96, 64, 38, 255))  # leather folds
+    d.rectangle([6, 13, 9, 15], fill=(196, 160, 84, 255))    # nozzle
+    return img
+
+
+@texture('block/air_door_side')
+def air_door_side():
+    return Image.new('RGBA', (16, 16), (52, 34, 20, 255))
+
+
 def main():
     for rel, fn in TEXTURES:
         path = os.path.join(ASSETS, rel + '.png')

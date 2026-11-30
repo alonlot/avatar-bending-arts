@@ -2,6 +2,9 @@ package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.block.air.AirAmbienceBlock;
+import com.avatarbending.block.air.AirDoorBellowsBlock;
+import com.avatarbending.block.air.AirDoorBlock;
+import com.avatarbending.block.air.AirDoorLockBlock;
 import com.avatarbending.block.air.AirballGoalBlock;
 import com.avatarbending.block.air.BaguaCentreBlock;
 import com.avatarbending.block.air.GatePanelBlock;
@@ -74,4 +77,14 @@ public final class AirBlocks {
     public static final RegistryObject<Block> AIRBALL_GOAL = templeBlock("airball_goal",
             () -> new AirballGoalBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
                     .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<Block> AIR_DOOR = templeBlock("air_door",
+            () -> new AirDoorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(-1.0f, 3600000.0f).sound(SoundType.WOOD).noLootTable()
+                    .noOcclusion())); // an open (invisible) cell must not cull its neighbours' faces
+    public static final RegistryObject<Block> AIR_DOOR_LOCK = templeBlock("air_door_lock",
+            () -> new AirDoorLockBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(-1.0f, 3600000.0f).sound(SoundType.WOOD).noLootTable()));
+    public static final RegistryObject<Block> AIR_DOOR_BELLOWS = templeBlock("air_door_bellows",
+            () -> new AirDoorBellowsBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN)
+                    .strength(-1.0f, 3600000.0f).sound(SoundType.WOOL).noLootTable()));
 }
