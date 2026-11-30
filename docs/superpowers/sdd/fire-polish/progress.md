@@ -71,3 +71,45 @@ after release, read at a glance; the recoil is visible. Still weak: the hold's h
 from the rear 3/4 camera, and the redirect stance moves only the head and torso while the crossed guard is
 held, as the test requires (the recording ends before the 2.5 s recovery). Lesson sent to all
 sub-agents: values that look right in render_clips.py read as about half as strong in game.
+
+### All 13 families, recorded in game (2026-11-30 19:10-19:35; evidence/fire/<family>_<take>.jpg)
+Before (old clips, all 37 takes recorded on origin/recorder, sheets kept in the session scratchpad):
+small arm-only gestures, legs nearly still, head never moving; nothing read as a stance at a glance.
+After (generated clips, pass 2 sizes), caster close-up sheets, my judgement per family:
+- Fire Fists: horse-stance chamber in the hold, then a deep bow stance with a full straight punch
+  and a visible hip turn; recovery clean. The punch lands 5 ticks after release (STRIKE 0.2 s + about 1
+  tick of packet delay) while the fireball leaves at release: the projectile visibly leads the
+  fist. Open finding, not lockstep latency.
+- Fire Stream: Iroh's lunge with the lead palm out, held pressure through the stream; good.
+- Fireball Barrage: alternating jabs out of a bow stance with the torso whipping; reads as rapid
+  jabs. It can look busy at 3 ticks per jab.
+- Flame Knives: deep lunge with a straight knife hand; short and sharp. Good.
+- Fire Blade: deep lunge, both arms up for the crescent, then the stop; good.
+- Fire Whip: wound back in a bow stance through the hold, then the lash; good, though the arc reads
+  better in video than in the sheet.
+- Flame Shield: crossed forearms and a forward lean in the windup and hold read; after release the
+  caster stands neutral while the shield burns, which is correct for the ability but plain.
+- Blazing Ring (signature): low sweeping stance, arms out, the spin visible across frames; strong.
+- Leg Forms: a big airborne flip arc, then a lunge landing; strong.
+- Flame Charge: arrow-straight dash, lunge landing on impact; strong.
+- Fire Breathing (signature): the head tips back on the inhale, then a deep lunge with the head
+  driving forward on the exhale, arms quiet (zero-arm rule kept); strong.
+- Jet Propulsion (signature): a deep coiled launch stance, then a horizontal flight with arms and
+  legs angled back; strong. Weak: after the 2 s flight clip the caster is upright, then splayed,
+  while still airborne (t83-t101).
+- Lightning (signature): see above; strong after pass 2.
+Overall: Northern Shaolin reads at a glance now (deep stances, snapping strikes, torso twist); the
+head motion is visible on the big beats only. The rigid rig (no knees/elbows) makes deep stances
+look like A-frames; that is a rig limit, not fixable in clips.
+
+## Open findings
+- Fire Fists: projectile leaves at release, fist extends 4-5 ticks later (designed strike time).
+  A faster strike (2 ticks) means STRIKE_SECONDS, the Java mirror and FireFists*Test together.
+- Fire Fists charged double-palm thrust: still one release clip for tap and full charge; picking a
+  clip by charge needs client work (AnimationClipSet has no charged-release slot).
+- Jet Propulsion: no airborne hold after the 2 s flight clip.
+- Generator: should flag a chain's loop clip built without loop=True (two agents hit it).
+- Sub-agent poses between keys can dip a foot about 1-1.4 px below ground (Sun Warrior release
+  start, Blazing release at 0.8 s); every key pose is grounded.
+- The dragons of the Ran and Shaw rite have NOT been seen rendered (the recorder covers
+  abilities only); the rite is proven by GameTests, not by an image.
