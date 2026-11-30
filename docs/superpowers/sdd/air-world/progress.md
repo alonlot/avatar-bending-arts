@@ -328,3 +328,12 @@ Open findings (honest):
 - Owner rule (coordinator, dev aa692d85, LANE_RULES "Process"): any further 4C work is coded by
   Agent-tool sub-agents with model "sonnet"; this session only plans, briefs, reviews renders/diffs
   and integrates. Plan 4C was reported READY TO MERGE (015a492) before the rule arrived.
+- 2026-11-30 PAUSE (coordinator, owner order). State at pause:
+  - Plan 4C merged into dev by the coordinator (015a492). Later lane commits: dc9eb264 (chest-roll
+    GameTest, READY sent), bde534e3 (merge origin/dev, clean). Lane branch clean and pushed.
+  - Decor pass on the Hanging Temple (banners, wind chimes, prayer flags, lanterns; coordinator's
+    polish idea) was stopped mid-task. Its unreviewed work is a WIP commit c7444ebf on branch
+    `air-world-decor` (pushed). On RESUME: review its renders, re-run the generator checks (nothing
+    visible from above, rooms under the ridge, walk check, support for chimes/lanterns), build and
+    runGameTestServer, then merge into lane-air-world and send READY.
+  - Open findings unchanged (see "Final state and judgement").
