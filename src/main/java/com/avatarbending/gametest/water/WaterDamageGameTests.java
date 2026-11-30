@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -52,15 +51,17 @@ public class WaterDamageGameTests {
     }
 
     /**
-     * Plan B's WaterSounds is not on this branch (ruling R-T1-2), so {@code avatarbending:water.release}
-     * is unregistered and the cue must fall back to its vanilla event. The hero-cue test
-     * (every hero cue resolves to an {@code avatarbending:} event) is Plan B's acceptance test.
+     * Plan 2B registers every water cue (docs/superpowers/sdd/water-gear/sound-ids.md), so each cue
+     * Plan D plays must resolve to its own {@code avatarbending:} event, never the vanilla fallback
+     * (finding I7: the old "unregistered falls back" test could only pass while 2B was absent).
      */
     @GameTest(template = TEMPLATE, batch = BATCH)
-    public static void unregisteredCueFallsBackToVanilla(GameTestHelper h) {
-        h.assertTrue(WaterSoundCues.resolve(WaterSoundCues.Cue.RELEASE) == SoundEvents.PLAYER_SPLASH,
-                "an unregistered avatarbending:water.release must resolve to the vanilla fallback, got "
-                        + WaterSoundCues.resolve(WaterSoundCues.Cue.RELEASE).getLocation());
+    public static void everyWaterSoundCueResolvesToAModEvent(GameTestHelper h) {
+        for (WaterSoundCues.Cue cue : WaterSoundCues.Cue.values()) {
+            net.minecraft.sounds.SoundEvent event = WaterSoundCues.resolve(cue);
+            h.assertTrue(cue.id().equals(event.getLocation()),
+                    cue + " must resolve to " + cue.id() + ", got " + event.getLocation());
+        }
         h.succeed();
     }
 }

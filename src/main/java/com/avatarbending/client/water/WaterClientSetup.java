@@ -1,0 +1,26 @@
+package com.avatarbending.client.water;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.item.water.WaterSkinItem;
+import com.avatarbending.registry.WaterItems;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+
+/** Client-only setup for Plan 2B's Water Tribe gear: item model properties (and later renderers). */
+@Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class WaterClientSetup {
+    private WaterClientSetup() {}
+
+    @SubscribeEvent
+    public static void clientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            // avatarbending:fill = charges / max; the model swaps to the plump full skin above 0.
+            ItemProperties.register(WaterItems.WATER_SKIN.get(), new ResourceLocation(AvatarBending.MODID, "fill"),
+                    (stack, level, entity, seed) -> WaterSkinItem.charges(stack) / (float) WaterSkinItem.MAX_CHARGES);
+        });
+    }
+}
