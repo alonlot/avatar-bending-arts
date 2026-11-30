@@ -254,3 +254,7 @@ head are readable (punch extension, lunge, crouch). Windup, release and impact a
 on the right frames. The camera does not move in grounded takes and follows smoothly when the
 caster flies or climbs. No frames are missing under lockstep: every tick has exactly 3 frames except
 the first (meta check). Timing: tick labels advance 1/3 per frame and 60 fps playback is real time.
+
+## Air gear takes (append-only)
+
+`air_gear` (or `air_glider`, `air_tattoo`, `air_items`, `air_gear:<action>`): the airbender with tattoos and the shaved head; glider staff flight from a raised platform (sneak+use snaps the wings open, use launches, look turns steer), tattoo turntables (body, head), fans and closed staff in hand. Pure roster `showcase/GearTakes`, server `GearStage`, client driving in `ShowcaseDirector.driveGear`. Output `run/showcase/gear_air/primary_<action>/`.
