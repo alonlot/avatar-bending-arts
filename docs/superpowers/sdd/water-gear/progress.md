@@ -158,7 +158,21 @@ This session only plans, briefs, reviews diffs/contact sheets and integrates. AL
 tests, asset scripts, fixes) goes to sub-agents with model "sonnet". Wave C agents (started before)
 finish as they are; every later implementer is sonnet.
 
-## RESUME POINT
-HEAD 4909178d: skin, catalog, Tasks 2-9 done. Running (sonnet): wg-task-10 (betrothal, display :96),
-wg-task-11-12 (ice dodging + forehead mark, display :95). Next: Task 13 (sonnet) after both merge;
-then final READY. Task 14 is lane-water's.
+## RESUME POINT (PAUSED by the coordinator / owner order, 2026-11-30 ~22:15)
+Do nothing until the coordinator says RESUME.
+- Done on lane-water-gear (HEAD after this commit; last code merge 3b1875a5): water skin + real
+  WaterPlanHooks.skin(); catalog merged into lane-water's (21 gear cues in ITEM_AND_CULTURE);
+  Tasks 2-10 merged. Last full run at 3b1875a5: unit 1965/0, GameTests 963 with only the earth
+  calmWearsOff failure (earth-gear batch isolation, reported). Last READY sent: b3735d16 (Tasks 2-8);
+  Tasks 9-10 merged after it, NOT yet reported READY.
+- In flight when paused: Tasks 11+12 (ice dodging + forehead mark), sonnet implementer STOPPED
+  mid-work. Its uncommitted tree was saved as WIP commit 5c73a9d7 on branch wg-task-11-12 (pushed to
+  origin). UNTESTED, never built by me, no evidence images, no report.
+- Exact next step on RESUME: (1) `git fetch origin && git merge origin/dev` on lane-water-gear;
+  (2) start a sonnet implementer on branch wg-task-11-12 (from origin/wg-task-11-12, then merge
+  lane-water-gear) to finish Tasks 11+12 per implementer-brief.md: review the WIP diff first, finish,
+  test (unit + GameTests), RED proofs, evidence (marker block, three marks on the player), report;
+  (3) merge it, full tests, push, READY TO MERGE covering Tasks 9-12; (4) sonnet implementer for
+  Task 13 (recipes, remaining art, asset-completeness test; must not overwrite 3D models of WG-9,
+  WG-21, WG-22, betrothal_*.json or icon-module textures); (5) optional polish: worn betrothal
+  necklace layer, wave motif. Task 14 is lane-water's.
