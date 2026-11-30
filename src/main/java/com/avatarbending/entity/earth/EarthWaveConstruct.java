@@ -76,6 +76,8 @@ public class EarthWaveConstruct extends BendingConstruct {
     static final int SURGE_BERM = 2;
     static final double SURGE_KNOCKBACK = 1.2;
     static final int LOOP_EVERY = 12;
+    /** Ticks between two camera rumbles while riding or climbing. */
+    static final int RUMBLE_EVERY = 6;
     /** How fast the drawn crest follows a step up or down (blocks per tick). */
     private static final double CLIMB_PER_TICK = 0.34;
     private static final double DROP_PER_TICK = 0.5;
@@ -243,6 +245,7 @@ public class EarthWaveConstruct extends BendingConstruct {
         this.entityData.set(DATA_SPEED, (float) speed);
         if (!advance(level, speed, true, rider)) return;
         EarthWaveVfx.crest(level, position(), heading, carried(), trail(), crestScale(), speed, ridden);
+        if (ridden % RUMBLE_EVERY == 1) EarthWaveVfx.rumble(vfx(), position(), speed);
         if (ridden == 1 || ridden % LOOP_EVERY == 0) {
             EarthSoundCues.play(level, position(), "earth_wave", "loop", 0.8f, EarthWaveRules.loopPitch(speed));
         }
@@ -274,6 +277,7 @@ public class EarthWaveConstruct extends BendingConstruct {
             hit.setDeltaMovement(hit.getDeltaMovement().add(heading.scale(SURGE_KNOCKBACK)).add(0, 0.4, 0));
             hit.hurtMarked = true;
             EarthWaveVfx.impact(level, hit.position().add(0, 0.8, 0), carried());
+            EarthWaveVfx.slam(vfx(), hit.position(), 0.4f, null);
             EarthSoundCues.play(level, hit.position(), "earth_wave", "impact", 1.0f, 1.0f);
         }
         if (travelled >= surgeLength) berm(level, surgeEnd);
@@ -287,6 +291,7 @@ public class EarthWaveConstruct extends BendingConstruct {
         ridden++;
         BlockPos faceCell = BlockPos.containing(getX() + face.getStepX(), getY() + crestTop() - 0.5, getZ() + face.getStepZ());
         EarthWaveVfx.grind(level, faceCell, face, level.getBlockState(faceCell), carried(), getY() + crestTop(), ridden);
+        if (ridden % RUMBLE_EVERY == 1) EarthWaveVfx.grindRumble(vfx(), position());
         if (ridden == 1 || ridden % 6 == 0) {
             EarthSoundCues.play(level, position(), "earth_wave", "loop", 0.9f, 0.85f + 0.35f * (float) (risen / Math.max(1, liftTotal)));
         }
@@ -360,6 +365,7 @@ public class EarthWaveConstruct extends BendingConstruct {
     private void crash(ServerLevel level, @Nullable ServerPlayer rider, boolean againstWall) {
         Vec3 front = position().add(heading.scale(0.8)).add(0, 0.5, 0);
         EarthWaveVfx.impact(level, front, carried());
+        if (againstWall) EarthWaveVfx.slam(vfx(), front, 0.5f, lastGround);
         EarthSoundCues.play(level, front, "earth_wave", "impact", 1.0f, againstWall ? 0.8f : 1.0f);
         if (againstWall) EarthSoundCues.hero(level, front, "earthquake_thud", 0.6f, 1.3f);
         ejectPassengers();
@@ -416,6 +422,7 @@ public class EarthWaveConstruct extends BendingConstruct {
         }
         Vec3 c = Vec3.atBottomCenterOf(centre);
         EarthWaveVfx.impact(level, c.add(0, 1.0, 0), carried());
+        EarthWaveVfx.slam(vfx(), c, raised > 0 ? 1f : 0.5f, raised > 0 ? centre.below().relative(Direction.getNearest(-heading.x, 0, -heading.z)) : null);
         EarthSoundCues.play(level, c, "earth_wave", "impact", 1.0f, raised > 0 ? 0.75f : 1.1f);
         if (raised > 0) EarthSoundCues.hero(level, c, "earthquake_thud", 0.7f, 1.2f);
         discard();

@@ -11,7 +11,9 @@ import com.avatarbending.world.earth.EarthScheduler;
 import com.avatarbending.world.earth.EarthSoundCues;
 import com.avatarbending.world.earth.EarthTargets;
 import com.avatarbending.world.earth.EarthWaveVfx;
+import com.avatarbending.network.ServerVfxEmitter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
@@ -53,6 +55,8 @@ public class EarthWave extends EarthAbility {
     /** Ticks into a hold at which the lip starts building in front. */
     static final int LIP_FROM = 10;
     static final int LOOP_SOUND_EVERY = 16;
+    /** Ticks between two camera rumbles while the wave gathers. */
+    static final int RUMBLE_EVERY = 8;
 
     public EarthWave() {
         super("earth_wave", "earth_wave", AbilityVariant.PRIMARY, MasteryTier.ADEPT, 16f, 80);
@@ -125,6 +129,10 @@ public class EarthWave extends EarthAbility {
         BlockState state = level.getBlockState(ground);
         EarthWaveVfx.swell(level, Vec3.atBottomCenterOf(ground.above()), EarthTargets.horizontalLook(player), state,
                 ticksHeld, charge, LIP_FROM);
+        if (ticksHeld >= LIP_FROM && ticksHeld % RUMBLE_EVERY == 0) {
+            EarthWaveVfx.rumble(new ServerVfxEmitter(player, new ResourceLocation(id())), player.position(),
+                    0.1 * charge);
+        }
         if (ticksHeld == LIP_FROM || (ticksHeld > LIP_FROM && ticksHeld % LOOP_SOUND_EVERY == 0)) {
             EarthSoundCues.play(level, player.position(), familyPath(), "loop", 0.4f + 0.4f * charge, 0.7f + 0.2f * charge);
         }

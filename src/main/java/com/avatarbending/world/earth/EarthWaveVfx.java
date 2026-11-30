@@ -1,5 +1,8 @@
 package com.avatarbending.world.earth;
 
+import com.avatarbending.ability.VfxEmitter;
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.DecalKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -23,6 +26,11 @@ import java.util.List;
  * The outward surge is a wider, angrier crest that ends in a berm thrown up in a debris fan. The
  * elevator grinds chips and dust off the face it slides up; stair folding sends a cascade of grit
  * and dust down the folded flight.
+ *
+ * <p>VFX toolkit (merged from dev): a low camera rumble for anyone near a riding wave and a
+ * climbing elevator, a heavy jolt and a crack decal where the surge or a crest breaks against
+ * earth. Rock stays block models and vanilla block dust (P-14/P-15); only shake and cracks come
+ * from the toolkit, and only from here.
  */
 public final class EarthWaveVfx {
     /** Most directional crumbs one call throws (each is one particle packet). */
@@ -40,15 +48,26 @@ public final class EarthWaveVfx {
     public static void swell(ServerLevel level, Vec3 feet, Vec3 look, BlockState ground, int ticksHeld, float charge,
                              int lipFrom) {
         if (ground.isAir()) return;
-        double radius = 0.6 + 0.9 * charge;
-        if ((ticksHeld & 1) == 0) EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, radius, 6 + (int) (8 * charge));
-        EarthParticles.dust(level, feet.add(0, 0.15, 0), ground, 3 + (int) (6 * charge), 0.5 + 0.4 * charge);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground),
-                feet.x, feet.y + 0.05, feet.z, 4 + (int) (6 * charge), radius * 0.6, 0.02, radius * 0.6, 0.06);
+        RandomSource r = level.random;
+        double radius = 0.7 + 1.1 * charge;
+        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, ground);
+        // grit hopping up out of a ring that widens with the hold (directed: they arc up and fall back)
+        int hops = 4 + (int) (6 * charge);
+        for (int i = 0; i < hops; i++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            double d = radius * (0.6 + 0.4 * r.nextDouble());
+            level.sendParticles(crumb, feet.x + Math.cos(a) * d, feet.y + 0.05, feet.z + Math.sin(a) * d, 0,
+                    Math.cos(a) * 0.15, 0.7 + 0.5 * charge, Math.sin(a) * 0.15, 1.0);
+        }
+        if ((ticksHeld & 1) == 0) EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, radius, 8 + (int) (8 * charge));
+        EarthParticles.dust(level, feet.add(0, 0.25, 0), ground, 6 + (int) (10 * charge), 0.5 + 0.5 * charge);
+        level.sendParticles(crumb, feet.x, feet.y + 0.05, feet.z, 8 + (int) (10 * charge), radius * 0.6, 0.02,
+                radius * 0.6, 0.08);
         if (ticksHeld >= lipFrom) {
-            Vec3 lip = feet.add(look.scale(0.9)).add(0, 0.1, 0);
-            throwUp(level, lip, ground, 2 + (int) (4 * charge), 0.8 + 0.6 * charge);
-            EarthParticles.chips(level, lip, ground, 3, 0.12);
+            Vec3 lip = feet.add(look.scale(1.0)).add(0, 0.1, 0);
+            throwUp(level, lip, ground, 4 + (int) (6 * charge), 1.0 + 0.6 * charge);
+            EarthParticles.chips(level, lip, ground, 6, 0.15);
+            EarthParticles.dust(level, lip.add(0, 0.3, 0), ground, 4, 0.4);
         }
     }
 
@@ -234,6 +253,33 @@ public final class EarthWaveVfx {
     /** The whole flight settled: a long dust fall along every folded step. */
     public static void folded(ServerLevel level, List<BlockPos> steps, BlockState was) {
         for (BlockPos p : steps) EarthParticles.dust(level, Vec3.atCenterOf(p).add(0, 0.1, 0), was, 4, 0.6);
+    }
+
+    // ------------------------------------------------------------------ VFX toolkit: shake and cracks
+
+    /** The ride's rumble: a low, wide camera tremor around the crest (sent every few ticks). */
+    public static void rumble(VfxEmitter emitter, Vec3 at, double speed) {
+        float strength = (float) Math.max(0.04, Math.min(0.14, 0.04 + speed * 0.22));
+        emitter.play(VfxSpec.builder().shake(at, strength, 7f).build());
+    }
+
+    /** The elevator grinding up a face: a fine tremor for whoever is near. */
+    public static void grindRumble(VfxEmitter emitter, Vec3 at) {
+        emitter.play(VfxSpec.builder().shake(at, 0.07f, 5f).build());
+    }
+
+    /**
+     * Rock slamming into earth (the surge's berm, a creature it throws, a crest breaking on a
+     * wall): a camera jolt scaled by {@code power} (0..1) and, when {@code ground} is given, a crack
+     * spreading on the ground's top face.
+     */
+    public static void slam(VfxEmitter emitter, Vec3 at, float power, BlockPos ground) {
+        float p = Math.max(0f, Math.min(1f, power));
+        VfxSpec.Builder b = VfxSpec.builder().shake(at, 0.15f + 0.3f * p, 9f + 9f * p);
+        if (ground != null) {
+            b.decal(Vec3.atCenterOf(ground).add(0, 0.5, 0), new Vec3(0, 1, 0), 0.7f + 0.8f * p, DecalKind.CRACK, 400);
+        }
+        emitter.play(b.build());
     }
 
     // ------------------------------------------------------------------ primitives
