@@ -236,7 +236,8 @@ public final class ShowcaseDirector {
                 // NPC/Avatar lane scenes run a fixed length: an NPC fight is quiet between casts.
                 if (take.profile().startsWith(com.avatarbending.showcase.NpcScenes.PREFIX)) {
                     if (since >= com.avatarbending.showcase.NpcScenes.SCENE_TICKS) endTake(take);
-                } else if ((since >= MIN_FOLLOW && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
+                } else if ((since >= Math.max(MIN_FOLLOW, com.avatarbending.showcase.ShowcaseMotion.minFollow(take.abilityId(), take.holdKind()))
+                        && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
             }
             default -> { }
         }
@@ -517,6 +518,14 @@ public final class ShowcaseDirector {
             mc.player.setXRot(g.pitch());
         });
     }
+
+    /** The take being recorded, or null (air mobility: {@link ShowcaseMotionDriver}). */
+    public static ShowcaseRoster.Take currentTake() {
+        return state == State.IDLE || index >= roster.size() ? null : roster.get(index);
+    }
+
+    /** Client ticks since the bend key was released in the current take, or -1 outside FOLLOW. */
+    public static long ticksSinceRelease() { return state == State.FOLLOW ? ticks - releaseTick : -1; }
 
     static void log(String msg, Object... args) { AvatarBending.LOGGER.info("[showcase] " + msg, args); }
 }

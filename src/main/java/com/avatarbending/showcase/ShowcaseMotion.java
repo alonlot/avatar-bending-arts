@@ -1,0 +1,119 @@
+package com.avatarbending.showcase;
+
+import java.util.Map;
+
+/**
+ * Scripted movement for the ability recorder's MOBILITY takes (Plan 4B air mobility: Wind Run, Air
+ * Scooter, Air Spout). A movement technique does nothing visible unless the caster moves while it
+ * runs, so after the release the client driver ({@code client.ShowcaseMotionDriver}) holds the walk
+ * and sprint keys, turns the caster on a circle (Baguazhang circle walking; it also keeps the
+ * performance in the locked camera's frame and clear of the dummies), aims at a dummy and presses
+ * the bend key again where a technique has a recast (Wind Run's cannonball). Pure: no Minecraft
+ * types, unit-tested. Every other take has {@link Input#NONE} and keeps the director's defaults.
+ */
+public final class ShowcaseMotion {
+    /** Staging profiles of the mobility takes ({@code ShowcaseMobilityStage}). */
+    public static final String PROFILE_WATER_AHEAD = "water_ahead";
+    public static final String PROFILE_CLOSE_DUMMY = "close_dummy";
+    public static final String PROFILE_TIMBER_AHEAD = "timber_ahead";
+    /** The water run turns this far right (yaw) at the release, so it runs the length of the pool. */
+    public static final float WATER_RUN_YAW = 20f;
+
+    /**
+     * One client tick of scripted input.
+     *
+     * @param forward    hold the walk-forward key
+     * @param sprint     hold the sprint key
+     * @param yawDelta   degrees to add to the caster's yaw this tick (negative turns left)
+     * @param setYaw     an absolute yaw to set this tick, or NaN
+     * @param aim        face the nearest dummy this tick
+     * @param bend       hold the bend key this tick (a recast)
+     */
+    public record Input(boolean forward, boolean sprint, float yawDelta, float setYaw, boolean aim, boolean bend) {
+        public static final Input NONE = new Input(false, false, 0f, Float.NaN, false, false);
+
+        public boolean any() { return forward || sprint || yawDelta != 0f || !Float.isNaN(setYaw) || aim || bend; }
+    }
+
+    /** A scripted take: inputs by ticks since the release, and how long to keep recording at least. */
+    private interface Script {
+        Input at(long since, boolean full);
+
+        default int minFollow(boolean full) { return 0; }
+    }
+
+    /** Running on a circle to the left (radius ~5 blocks at wind-run speed). */
+    private static final float CIRCLE_LEFT = -6f;
+
+    private static Input move(boolean sprint, float yaw) { return new Input(true, sprint, yaw, Float.NaN, false, false); }
+
+    private static final Map<String, Script> SCRIPTS = Map.of(
+            "avatarbending:wind_run", new Script() {
+                @Override public Input at(long t, boolean full) {
+                    if (!full) return t >= 2 && t <= 58 ? move(true, CIRCLE_LEFT) : Input.NONE;
+                    if (t >= 2 && t <= 24) return move(true, CIRCLE_LEFT);
+                    if (t >= 25 && t <= 40) return new Input(true, true, 0f, Float.NaN, true, t >= 28 && t <= 29);
+                    return Input.NONE;
+                }
+                @Override public int minFollow(boolean full) { return full ? 70 : 66; }
+            },
+            "avatarbending:wind_run_wall", new Script() {
+                @Override public Input at(long t, boolean full) { return t >= 1 && t <= 45 ? move(false, 0f) : Input.NONE; }
+                @Override public int minFollow(boolean full) { return 60; }
+            },
+            "avatarbending:wind_run_water", new Script() {
+                @Override public Input at(long t, boolean full) {
+                    if (t == 1) return new Input(true, true, 0f, WATER_RUN_YAW, false, false);
+                    return t >= 2 && t <= 40 ? move(true, 0f) : Input.NONE;
+                }
+                @Override public int minFollow(boolean full) { return 56; }
+            },
+            "avatarbending:air_scooter", new Script() {
+                // The held scooter levitates in place (spec): it must stand still to show it.
+                @Override public Input at(long t, boolean full) { return !full && t >= 3 && t <= 90 ? move(false, -5f) : Input.NONE; }
+                @Override public int minFollow(boolean full) { return full ? 120 : 100; }
+            },
+            "avatarbending:air_scooter_passenger", new Script() {
+                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 70 ? move(false, -5f) : Input.NONE; }
+                @Override public int minFollow(boolean full) { return 90; }
+            },
+            "avatarbending:air_scooter_wheel", new Script() {
+                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 50 ? move(false, 0f) : Input.NONE; }
+                @Override public int minFollow(boolean full) { return 80; }
+            },
+            "avatarbending:air_spout", new Script() {
+                @Override public Input at(long t, boolean full) { return Input.NONE; }
+                @Override public int minFollow(boolean full) { return 110; }
+            },
+            "avatarbending:air_spout_levitation", new Script() {
+                // The board flies where the bender looks: turn on a circle.
+                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 90 ? new Input(false, false, -5f, Float.NaN, false, false) : Input.NONE; }
+                @Override public int minFollow(boolean full) { return 100; }
+            },
+            "avatarbending:air_spout_cloud", new Script() {
+                @Override public Input at(long t, boolean full) { return Input.NONE; }
+                @Override public int minFollow(boolean full) { return 80; }
+            },
+            "avatarbending:spiritual_projection", new Script() {
+                @Override public Input at(long t, boolean full) { return Input.NONE; }
+                @Override public int minFollow(boolean full) { return 140; }
+            });
+
+    private ShowcaseMotion() {}
+
+    /** The scripted input of {@code abilityId}'s take ({@code tap}/{@code full}) at {@code since} ticks after the release. */
+    public static Input at(String abilityId, String holdKind, long since) {
+        Script s = SCRIPTS.get(abilityId);
+        if (s == null || since < 0) return Input.NONE;
+        return s.at(since, "full".equals(holdKind));
+    }
+
+    /** Ticks to keep recording after the release at least (0 = the director's default). */
+    public static int minFollow(String abilityId, String holdKind) {
+        Script s = SCRIPTS.get(abilityId);
+        return s == null ? 0 : s.minFollow("full".equals(holdKind));
+    }
+
+    /** True when the take has a script. */
+    public static boolean scripted(String abilityId) { return SCRIPTS.containsKey(abilityId); }
+}

@@ -25,6 +25,7 @@ public final class AirConstructRenderers {
 
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(AirAbilityEntities.AIR_SCOOTER.get(), NoopRenderer::new); // air mobility
         event.registerEntityRenderer(AirAbilityEntities.AIR_PROJECTILE.get(), NoopRenderer::new);
     }
 

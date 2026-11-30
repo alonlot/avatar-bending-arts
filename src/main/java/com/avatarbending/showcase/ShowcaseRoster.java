@@ -37,7 +37,12 @@ public final class ShowcaseRoster {
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
 
     private static final Map<String, String> PROFILES = Map.of(
-            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD);
+            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
+            // Air mobility (ShowcaseMobilityStage, ShowcaseMotion).
+            "avatarbending:wind_run_wall", PROFILE_WALL_AHEAD,
+            "avatarbending:wind_run_water", ShowcaseMotion.PROFILE_WATER_AHEAD,
+            "avatarbending:air_scooter_passenger", ShowcaseMotion.PROFILE_CLOSE_DUMMY,
+            "avatarbending:air_scooter_wheel", ShowcaseMotion.PROFILE_TIMBER_AHEAD);
 
     private ShowcaseRoster() {}
 

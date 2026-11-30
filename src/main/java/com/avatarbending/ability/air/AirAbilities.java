@@ -19,6 +19,8 @@ public final class AirAbilities {
         AirBlast.register(registry, animations);
         AirBall.register(registry, animations);
         AirShield.register(registry, animations);
+        WindRun.register(registry, animations);
+        AirScooter.register(registry, animations);
     }
 
     /**

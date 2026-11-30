@@ -2,6 +2,7 @@ package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.air.AirProjectileConstruct;
+import com.avatarbending.entity.air.AirScooterConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -17,6 +18,13 @@ import net.minecraftforge.registries.RegistryObject;
 public final class AirAbilityEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, AvatarBending.MODID);
+
+    /** {@code avatarbending:air_scooter}: the air scooter's ridable ball (a client-steered vehicle, never saved). */
+    public static final RegistryObject<EntityType<AirScooterConstruct>> AIR_SCOOTER =
+            ENTITY_TYPES.register("air_scooter", () ->
+                    EntityType.Builder.<AirScooterConstruct>of(AirScooterConstruct::new, MobCategory.MISC)
+                            .sized(0.9f, 0.8f).fireImmune().clientTrackingRange(8).updateInterval(1)
+                            .build("air_scooter"));
 
     /** {@code avatarbending:air_projectile}: every travelling air current. Tracked 4 chunks, updated every tick (fast mover). */
     public static final RegistryObject<EntityType<AirProjectileConstruct>> AIR_PROJECTILE =
