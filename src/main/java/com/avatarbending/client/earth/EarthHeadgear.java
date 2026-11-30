@@ -1,0 +1,119 @@
+package com.avatarbending.client.earth;
+
+import com.avatarbending.AvatarBending;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+
+/**
+ * Sculpted Earth Kingdom headgear as armor models (earth spec 5). The boxes and their UVs come
+ * from {@code assets/avatarbending/headgear/earth_headgear.json}, written by
+ * build_scripts/earth/generate_earth_armor_textures.py together with the textures, so geometry
+ * and paint can never drift apart. Each style becomes a {@link LayerDefinition} whose head part
+ * holds the boxes; vanilla's armor layer copies the wearer's pose onto it, so the hat follows the
+ * head.
+ */
+@Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class EarthHeadgear {
+    public static final String GEO = "/assets/avatarbending/headgear/earth_headgear.json"; // not geo/: GeckoLib parses that folder
+
+    private static final Map<String, HumanoidModel<LivingEntity>> MODELS = new ConcurrentHashMap<>();
+
+    private EarthHeadgear() {}
+
+    public static ModelLayerLocation layer(String style) {
+        return new ModelLayerLocation(new ResourceLocation(AvatarBending.MODID, "earth_headgear_" + style), "main");
+    }
+
+    /** Parses the generated geometry: style -> JSON box list. */
+    public static Map<String, JsonArray> styles() {
+        try (InputStream in = EarthHeadgear.class.getResourceAsStream(GEO)) {
+            if (in == null) throw new IllegalStateException("missing " + GEO);
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            Map<String, JsonArray> out = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("styles").entrySet()) {
+                out.put(e.getKey(), e.getValue().getAsJsonArray());
+            }
+            return out;
+        } catch (IOException e) {
+            throw new IllegalStateException("cannot read " + GEO, e);
+        }
+    }
+
+    public static LayerDefinition definition(JsonArray boxes) {
+        MeshDefinition mesh = HumanoidModel.createMesh(CubeDeformation.NONE, 0.0f);
+        PartDefinition root = mesh.getRoot();
+        CubeListBuilder head = CubeListBuilder.create();
+        for (JsonElement el : boxes) {
+            JsonObject box = el.getAsJsonObject();
+            JsonArray uv = box.getAsJsonArray("uv");
+            JsonArray origin = box.getAsJsonArray("origin");
+            JsonArray size = box.getAsJsonArray("size");
+            head.texOffs(uv.get(0).getAsInt(), uv.get(1).getAsInt())
+                    .addBox(origin.get(0).getAsFloat(), origin.get(1).getAsFloat(), origin.get(2).getAsFloat(),
+                            size.get(0).getAsFloat(), size.get(1).getAsFloat(), size.get(2).getAsFloat(),
+                            new CubeDeformation(box.get("inflate").getAsFloat()));
+        }
+        root.addOrReplaceChild("head", head, PartPose.ZERO);
+        root.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    @SubscribeEvent
+    public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        for (Map.Entry<String, JsonArray> e : styles().entrySet()) {
+            JsonArray boxes = e.getValue();
+            event.registerLayerDefinition(layer(e.getKey()), () -> definition(boxes));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onReload(EntityRenderersEvent.AddLayers event) {
+        MODELS.clear(); // baked parts belong to the previous EntityModelSet
+    }
+
+    public static HumanoidModel<LivingEntity> model(String style) {
+        return MODELS.computeIfAbsent(style, s ->
+                new HumanoidModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(layer(s))));
+    }
+
+    /** {@code style} is read at render time (it may be null: a flat piece keeps the vanilla model). */
+    public static IClientItemExtensions extensions(Supplier<String> style) {
+        return new IClientItemExtensions() {
+            @Override
+            public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot,
+                                                         HumanoidModel<?> original) {
+                String s = style.get();
+                return slot == EquipmentSlot.HEAD && s != null ? model(s) : original;
+            }
+        };
+    }
+}

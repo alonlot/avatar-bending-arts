@@ -46,5 +46,30 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
   banded hammer in first person. Weak points: the head wrap is a flat box (no sculpted folds), the
   first-person hammer still fills the right edge of the view.
 
+### M2a — the eleven armor sets and sculpted headgear (2026-11-30)
+- All 39 pieces registered (`EarthArmorItem`), lang names, icons, worn sheets for 11 materials.
+- Sculpted helmets (D-8): `EarthArmorItem` names a headgear style; `client.earth.EarthHeadgear` builds a
+  `HumanoidModel` per style from `assets/avatarbending/headgear/earth_headgear.json` (written by
+  `generate_earth_armor_textures.py` together with the textures, so geometry and paint cannot drift).
+  Styles: `conical_helmet` (6 army sets), `dai_li_hat`, `kyoshi_headdress` (with the face paint), `straw_hat`.
+- Bug found by the render and fixed: Forge calls `initializeClient` from `Item`'s constructor, before
+  subclass fields are set, so the first build rendered the vanilla box with the 64x64 headgear texture.
+  The extension now reads the style lazily from the item.
+- Ruling G-5: the geometry JSON lives in `assets/avatarbending/headgear/`, not `geo/` (GeckoLib parses
+  every file in `geo/` as a model and crashes the resource reload) — cost if wrong: none.
+- Ruling G-6: bender sets roll the trousers to the knee (layer 2 rows 9-11 clear) so the bare calves and
+  feet show; the set has no boots by design (earth spec 5) — cost if wrong: art only.
+- Tests: `EarthArmorGameTests` (5, batch `earth_armor`): no bender boots, nonbender heavier, straw hat is
+  the farmer helmet, every piece has worn sheet + icon + model (39), every sculpted helmet (9) has
+  geometry and texture. GameTests 587/587.
+- Evidence: `m2_armor_sets.jpg`, `m2_armor_closeup_daili_kyoshi.jpg` (in game, read). Judgement: the
+  row of stands reads as Earth Kingdom troops at a glance: pointed conical helmets with a flared gold
+  rim and the emblem, beige / olive / yellow / leaf-green / mixed / deep-green lamellar by set, the
+  officer clearly yellow. The Dai Li read (black lacquered summer hat with red knob, near-black green
+  robe, mandarin square with the emblem, pale cuffs), the Kyoshi Warrior read (gold crest with a red
+  jewel, white face with the red of honour round eyes and lips, green kimono, gold shoulder plates,
+  red-corded obi), the straw hat is a wide woven cone. Weak points: the lamellar is busy at a
+  distance; the Metal Clan set is blocky; the overhead shot in the sheet is framed badly (shows ground).
+
 ## RESUME POINT
-M1 committed and pushed. Next: M2 = Task 1 remainder (sound layers + sounds.json), Task 2 (other ten armor sets + sculpted helmets), Task 3 (set effects), Task 4 (other nine weapons with 3D models).
+M1 merged-ready (READY sent 3b1b9a7). M2a armor art committed. A sub-agent builds Task 4 (nine weapons + EarthEquipmentRules + hook-sword reach) in a worktree. Next: merge its branch, then Task 3 set effects (raised helmet vs fire, Kyoshi counter) on top of its EarthEquipmentRules, fail-first proofs (incl. a missing headgear texture), push, READY. Then Task 5 (war fans, chains, wrist shields), Task 6 rest (bracelet, jennamite, Dai Li kit, tile, belt), Task 7 coin, Task 8 badgermole, Tasks 9-12 gates, Task 13 loot (after lane-earth-world), gear cues into lane-earth's catalog (G-4).

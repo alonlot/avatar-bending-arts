@@ -1,0 +1,125 @@
+package com.avatarbending.gametest.earth;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.item.earth.EarthArmorItem;
+import com.avatarbending.registry.EarthArmorMaterials;
+import com.avatarbending.registry.EarthItems;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+
+/** Earth spec 5: the eleven armor materials, 39 pieces, and their worn and sculpted art. */
+@GameTestHolder(AvatarBending.MODID)
+@PrefixGameTestTemplate(false)
+public class EarthArmorGameTests {
+    private EarthArmorGameTests() {}
+
+    private static boolean registered(String id) {
+        return ForgeRegistries.ITEMS.containsKey(new ResourceLocation(AvatarBending.MODID, id));
+    }
+
+    private static boolean resource(String path) {
+        try (InputStream in = EarthArmorGameTests.class.getResourceAsStream(path)) {
+            return in != null;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @GameTest(template = "empty", batch = "earth_armor")
+    public static void benderSetHasNoBootsByDesign(GameTestHelper helper) {
+        helper.assertTrue(registered("earth_army_bender_helmet"), "bender helmet missing");
+        helper.assertTrue(registered("earth_army_bender_chestplate"), "bender chestplate missing");
+        helper.assertTrue(registered("earth_army_bender_leggings"), "bender leggings missing");
+        helper.assertFalse(registered("earth_army_bender_boots"),
+                "earth spec 5: the bender set's boots slot is empty by design (bare feet)");
+        helper.assertTrue(registered("earth_army_nonbender_boots"), "earth spec 5: the nonbender set wears boots");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "earth_armor")
+    public static void nonbenderIsMoreHeavilyProtectedThanBender(GameTestHelper helper) {
+        int bender = 0, nonbender = 0;
+        for (ArmorItem.Type type : ArmorItem.Type.values()) {
+            bender += EarthArmorMaterials.EARTH_ARMY_BENDER.getDefenseForType(type);
+            nonbender += EarthArmorMaterials.EARTH_ARMY_NONBENDER.getDefenseForType(type);
+        }
+        helper.assertTrue(nonbender > bender, "spec 5: the nonbender set is more heavily protected ("
+                + nonbender + " vs " + bender + ")");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "earth_armor")
+    public static void conicalStrawHatIsTheFarmerHelmet(GameTestHelper helper) {
+        Item hat = EarthItems.CONICAL_STRAW_HAT.get();
+        helper.assertTrue(hat instanceof ArmorItem armor
+                        && armor.getMaterial() == EarthArmorMaterials.EARTH_FARMER
+                        && armor.getType() == ArmorItem.Type.HELMET,
+                "the conical straw hat must be the farmer set's helmet");
+        helper.succeed();
+    }
+
+    /** Every earth armor piece has its worn sheet and icon on the classpath, and every material
+     *  name carries the namespace (a bare name renders vanilla's purple missing texture). */
+    @GameTest(template = "empty", batch = "earth_armor")
+    public static void everyPieceHasItsWornTextureAndIcon(GameTestHelper helper) {
+        int pieces = 0;
+        for (var entry : ForgeRegistries.ITEMS.getEntries()) {
+            if (!(entry.getValue() instanceof EarthArmorItem armor)) continue;
+            pieces++;
+            String name = armor.getMaterial().getName();
+            helper.assertTrue(name.startsWith(AvatarBending.MODID + ":"), "material name without namespace: " + name);
+            String material = name.substring(name.indexOf(':') + 1);
+            int layer = armor.getType() == ArmorItem.Type.LEGGINGS ? 2 : 1;
+            String sheet = "/assets/avatarbending/textures/models/armor/" + material + "_layer_" + layer + ".png";
+            helper.assertTrue(resource(sheet), "missing worn sheet " + sheet);
+            String id = entry.getKey().location().getPath();
+            helper.assertTrue(resource("/assets/avatarbending/textures/item/" + id + ".png"), "missing icon for " + id);
+            helper.assertTrue(resource("/assets/avatarbending/models/item/" + id + ".json"), "missing item model for " + id);
+        }
+        helper.assertTrue(pieces == 39, "earth spec 5: 39 armor pieces, found " + pieces);
+        helper.succeed();
+    }
+
+    /** The sculpted helmets: the style exists in the generated geometry, and the item points the
+     *  armor layer at a headgear texture that exists. */
+    @GameTest(template = "empty", batch = "earth_armor")
+    public static void sculptedHelmetsHaveGeometryAndTexture(GameTestHelper helper) {
+        JsonObject styles;
+        try (InputStream in = EarthArmorGameTests.class.getResourceAsStream("/assets/avatarbending/headgear/earth_headgear.json")) {
+            helper.assertTrue(in != null, "headgear geometry JSON missing");
+            styles = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject()
+                    .getAsJsonObject("styles");
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        int sculpted = 0;
+        for (var entry : ForgeRegistries.ITEMS.getEntries()) {
+            if (!(entry.getValue() instanceof EarthArmorItem armor) || armor.headgear() == null) continue;
+            sculpted++;
+            helper.assertTrue(styles.has(armor.headgear()), "no geometry for style " + armor.headgear());
+            String tex = armor.getArmorTexture(new ItemStack(armor), null, EquipmentSlot.HEAD, null);
+            ResourceLocation loc = new ResourceLocation(tex);
+            helper.assertTrue(resource("/assets/" + loc.getNamespace() + "/" + loc.getPath()), "missing headgear texture " + tex);
+        }
+        // six conical army helmets, the Dai Li hat, the Kyoshi headdress, the straw hat
+        helper.assertTrue(sculpted == 9, "expected 9 sculpted helmets, found " + sculpted);
+        helper.assertTrue(((EarthArmorItem) EarthItems.DAI_LI_HELMET.get()).headgear().equals("dai_li_hat"), "Dai Li hat style");
+        helper.assertTrue(((EarthArmorItem) EarthItems.SI_WONG_SANDBENDER_HELMET.get()).headgear() == null,
+                "the sandbender wrap is a flat-textured head piece");
+        helper.succeed();
+    }
+}
