@@ -36,6 +36,8 @@ public final class CreatureClient {
     public static final ModelLayerLocation EEL_HOUND = layer("eel_hound");
     public static final ModelLayerLocation TURTLE_DUCK = layer("turtle_duck");
     public static final ModelLayerLocation KOI = layer("koi");
+    public static final ModelLayerLocation ARMADILLO_LION = layer("armadillo_lion");
+    public static final ModelLayerLocation CAT_OWL = layer("cat_owl");
 
     private static ModelLayerLocation layer(String name) {
         return new ModelLayerLocation(ResourceLocation.tryBuild(AvatarBending.MODID, name), "main");
@@ -58,6 +60,8 @@ public final class CreatureClient {
         event.registerLayerDefinition(TURTLE_DUCK, com.avatarbending.client.creatures.model.TurtleDuckModelGeometry::createBodyLayer);
         event.registerLayerDefinition(KOI, com.avatarbending.client.creatures.model.KoiModelGeometry::createBodyLayer);
         event.registerLayerDefinition(WINGED_LEMUR, WingedLemurModelGeometry::createBodyLayer);
+        event.registerLayerDefinition(ARMADILLO_LION, com.avatarbending.client.creatures.model.ArmadilloLionModelGeometry::createBodyLayer);
+        event.registerLayerDefinition(CAT_OWL, com.avatarbending.client.creatures.model.CatOwlModelGeometry::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -93,6 +97,9 @@ public final class CreatureClient {
                 new com.avatarbending.client.creatures.model.TurtleDuckModel(ctx.bakeLayer(TURTLE_DUCK)), "turtle_duck", 0.3f));
         event.registerEntityRenderer(CreatureEntities.KOI.get(), KoiRenderer::new);
         event.registerEntityRenderer(CreatureEntities.WINGED_LEMUR.get(), WingedLemurRenderer::new);
+        event.registerEntityRenderer(CreatureEntities.ARMADILLO_LION.get(), ctx -> new SimpleCreatureRenderer<>(ctx,
+                new com.avatarbending.client.creatures.model.ArmadilloLionModel(ctx.bakeLayer(ARMADILLO_LION)), "armadillo_lion", 0.9f));
+        event.registerEntityRenderer(CreatureEntities.CAT_OWL.get(), CatOwlRenderer::new);
     }
 
     /** The winged lemur on a player's shoulder, on both player skins (spec 3.2). */

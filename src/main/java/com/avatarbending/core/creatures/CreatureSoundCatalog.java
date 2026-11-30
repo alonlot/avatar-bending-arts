@@ -47,9 +47,23 @@ public final class CreatureSoundCatalog {
             "creature.winged_lemur.death",
             "creature.winged_lemur.flap");
 
-    /** Every species' cues, in registration order. */
+    public static final List<String> ARMADILLO_LION = List.of(
+            "creature.armadillo_lion.roar",
+            "creature.armadillo_lion.growl",
+            "creature.armadillo_lion.roll",
+            "creature.armadillo_lion.hurt",
+            "creature.armadillo_lion.death");
+
+    public static final List<String> CAT_OWL = List.of(
+            "creature.cat_owl.hoot",
+            "creature.cat_owl.screech",
+            "creature.cat_owl.flap",
+            "creature.cat_owl.hurt",
+            "creature.cat_owl.death");
+
+    /** Every species' cue list, in registration order. */
     private static final List<List<String>> SPECIES = List.of(FLYING_BISON, OSTRICH_HORSE, POLAR_BEAR_DOG,
-            KOMODO_RHINO, EEL_HOUND, TURTLE_DUCK, WINGED_LEMUR);
+            KOMODO_RHINO, EEL_HOUND, TURTLE_DUCK, WINGED_LEMUR, ARMADILLO_LION, CAT_OWL);
 
     /** Every cue, in registration order. */
     public static List<String> all() {

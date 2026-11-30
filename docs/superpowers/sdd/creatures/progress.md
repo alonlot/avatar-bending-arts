@@ -63,6 +63,9 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
 | T21 mount sounds/tests/takes | done | 17 cues (128 credits, 0 retries); 7 mount GameTests + 3 eel GameTests; takes idle, move, ride (+ charge; eel swim/ride in a pool stage) |
 | T23 turtle duck | done | ducklings ride the swimming mother (max 3), buoyant, bread/seed breeding, feathers; 4 cues (16 credits) |
 | T24 koi | done | 4 patterns (red_white, gold, black_white, white_crown), ordinary koi only, schooling, bucket keeps the pattern, circling anchor (NBT `AnchorX/Y/Z`, `Radius`; `KoiEntity.setCirclingAnchor`, `isCircling`), drops nothing; 4 pond GameTests |
+| Armadillo lion (branch `creatures-wild`) | done | `ArmadilloLionEntity` (Animal, CREATURE): by day it stalks survival players (a crouching one only within 6 blocks) and sheep/pigs/chickens/rabbits within 16 blocks, crouched low (stalk walk); 3.5-12 blocks off and in sight it roars (30 ticks), curls (10 ticks), then rolls as an armoured ball at 0.55 blocks/tick, homing gently: a hit deals 7 and a 1.2 knockback along the roll; the roll ends on a hit, a wall or after 50 ticks, it uncurls (12 ticks) and stalks again with a 160-tick roll cooldown, biting (6) when close. Curled = a synced flag + a transient +16 armor modifier (4 -> 20); the model hides the lion and shows a separate plated ball that spins. Whatever hurts it becomes its prey, day or night. Pure rules `ArmadilloLionRules`. 40 health. Drops 1-2 `armadillo_lion_plate` (16x16 from `item_textures.py`) and 0-2 leather. Spawns: desert, windswept gravelly hills, stony peaks (weight 2, solitary). 5 sounds. |
+| Cat owl (branch `creatures-wild`) | done | `CatOwlEntity` (Animal + FlyingAnimal, AMBIENT): parrot-style `FlyingMoveControl` + `FlyingPathNavigation`. Night = day time 13000..23000 (`CatOwlRules`). By day it flies to the nearest leaf/log top and sleeps there (synced flag, eyelids bone), or on open ground after 200 ticks of not finding a perch; a blow wakes it for 200 ticks. At night it flies perch to perch (another tree, landing exactly on the top block; else a random spot in the air), rests 40-160 ticks between flights, hoots, and hunts rabbits, chickens and silverfish within 16 blocks (night only; a pounce of 4, which kills a rabbit or a chicken; 100-tick cooldown). Passive to players. Modelled at twice its size (2 texels per unit for the face) and scaled 0.5 by `CatOwlRenderer`. Drops 0-2 feathers. Spawns: taiga, old growth spruce taiga, dark forest, birch forest (on the tree tops: MOTION_BLOCKING heightmap). 5 sounds. |
+| Wild creatures: tests, sounds, takes | done | 11 JUnit (`WildCreatureRulesTest`) + 1 loot JUnit; 5 GameTests (`WildCreatureGameTests`), each time-setting or player-adding test in a batch of its own (`creatures_wild_lion_roll`, `_lion_sneak`, `_owl_cycle`, `_owl_hunt`; the day time is level-wide and the lion sees into neighbouring plots) and they put the clock back. 10 sounds, 77 credits (one cue first, then nine), 0 retries; checked for format and level only (nobody has listened). Takes `creature:armadillo_lion:{idle,roar_roll,move}`, `creature:cat_owl:{perch,sleep,fly}` (owl takes staged on a spruce log + leaf post; the fly take at day time 13000, a second post 8 blocks off). |
 
 ## Evidence judgements
 - **Flying bison** (`evidence/creatures/flying_bison_*.jpg`, 3rd recording). First recording was a
@@ -121,6 +124,35 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
 - **Turtle duck and koi**: the first swim take had the family submerged (staging aimed under the
   waterline and nothing made them float); with buoyancy added, the re-recording shows the mother
   floating with three ducklings riding her shell, turning in the pool (`turtle_duck_swim.jpg`). Koi: the four patterns circle their anchors and read from above, dimmed by the water.
+
+- **Armadillo lion** (`evidence/creatures/armadillo_lion_*.jpg`, 4th recording). First cut in the
+  preview was a table on stilts with a flat mane wall; rebuilt with a deep chest, haunches, a mane of
+  five stacked layers round a broad face, and five arched plate bands (crown, shoulder steps, flank
+  skirts) from behind the shoulders to the rump, ending in a stubby ringed tail. Recording 1 had the
+  camera behind the arena wall and the husk flung over it (knockback plus an extra lift); recording 2
+  showed the lion stuck in its tucked pose after the roll (a one-shot keyframe animation holds its
+  last frame while its state runs: the curl state is now stopped when the phase changes), and the
+  first tuck threw the legs out sideways (legs hang from the base, not the body; the tuck now only
+  lifts and folds them). Now: from the side and three-quarter it reads as a show-style armadillo
+  lion (big brown mane, sandy lion body, brown-grey bands over the back), and the attack reads in
+  order: head up and jaw wide (roar), head tucked, a rolling plated ball raising dust, the husk hit
+  and thrown, the lion unrolling, stalking low and biting (`armadillo_lion_roar_roll.jpg`); the move
+  take shows the walk turning into the crouched stalk with the head down (`armadillo_lion_move.jpg`).
+  Weaknesses: the ball is a stacked-slab barrel with a ringed hub, more wheel than curled animal; the
+  face is cute rather than fierce (a block muzzle, small eyes, a grey brow plate that reads as a
+  visor); the curl-to-ball swap is a cut, not a morph; the roar has no breath/dust effect.
+- **Cat owl** (`evidence/creatures/cat_owl_*.jpg`, 3rd recording of the fly take). At 1 texel per
+  unit the eyes were two texels and read as black bars, so the owl is modelled at twice its size and
+  rendered at half. Now: front-on it reads as a cat owl (tabby-barred grey-brown, pointed ears with
+  black tufts, big yellow slit-pupil eyes in a pale facial disc, pink nose, whiskers, barred chest,
+  ringed cat tail hanging below the perch); the perch take shows the owl's head swivelling to look
+  straight backward one way, then the other (`cat_owl_perch.jpg`); asleep the lids close and the
+  head sinks (`cat_owl_sleep.jpg`); at dusk it takes off with spread barred wings, crosses to the
+  second post, lands on it, sits, and flies back (`cat_owl_fly.jpg`). The first fly recording hovered
+  over the far post forever (re-aiming the move control every tick keeps it in no-gravity; it now
+  drops onto the perch once right over it). Weaknesses: the body is a box from the front (the round
+  owl silhouette is lost behind the cat face); the flying owl is small in the wide shot and the dusk
+  frames are dark; the pounce animation is defined but no take shows a hunt.
 
 ## Open findings
 - Every creature's body made of stacked slabs reads as stepped from the side (bison, badgermole).
