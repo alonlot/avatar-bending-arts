@@ -108,9 +108,15 @@ public class FireScrollGameTests {
         int scrolls = 0;
         for (Item item : ForgeRegistries.ITEMS.getValues()) {
             if (!(item instanceof ScrollItem scroll)) continue;
-            scrolls++;
             String abilityId = scroll.abilityId();
             Optional<Ability> found = Abilities.REGISTRY.get(abilityId);
+            // Other elements register their own ScrollItems (earth: 14, Plan 3C). A scroll is in
+            // this fire check when its item is one of SCROLLS or it teaches a fire ability, so a
+            // fire scroll wired to the wrong id is still counted and reported.
+            String itemPath = ForgeRegistries.ITEMS.getKey(item).getPath();
+            boolean fireScroll = itemPath.startsWith("scroll_") && SCROLLS.containsKey(itemPath.substring(7));
+            if (!fireScroll && (found.isEmpty() || found.get().element() != Element.FIRE)) continue;
+            scrolls++;
             if (found.isEmpty()) { problems.add(ForgeRegistries.ITEMS.getKey(item) + " teaches unregistered " + abilityId); continue; }
             Ability a = found.get();
             if (a.element() != Element.FIRE || a.variant() != AbilityVariant.PRIMARY || !a.family().equals(abilityId))
