@@ -130,7 +130,7 @@ public final class IceSpear extends WaterAbility {
 
     private static void spike(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
-        int height = IceSpearRules.spikeHeight(ctx.charge());
+        int height = IceSpearRules.spikeHeight(charge(ctx));
         LivingEntity target = Targeting.raycastEntity(player, IceSpearRules.SPIKE_RANGE);
         BlockPos at;
         if (target != null) {

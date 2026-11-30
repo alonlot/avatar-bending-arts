@@ -18,7 +18,7 @@ public final class IceSledRules {
     public static final int MAX_STEPS = 5;
     /** Hooks: every second block up a sheer face, at most this many. */
     public static final int MAX_HOOKS = 6;
-    public static final double RAMP_REACH = 8;
+    public static final double RAMP_REACH = 12;
     public static final int MIST_STEP_TICKS = 160;
     /** Each mist step's ice lasts this long, then melts away. */
     public static final int MIST_ICE_TICKS = 40;

@@ -28,10 +28,10 @@ public final class IceBreathVfx {
         // Particles slow by friction 0.92 a tick, so a speed s carries about 12.5 s blocks: three
         // speeds fill the cone near, middle and far at once.
         VfxSpec.Builder b = VfxSpec.builder();
-        float[] speeds = {0.14f, 0.28f, 0.44f};
+        float[] speeds = {0.07f, 0.15f, 0.26f, 0.4f};
         for (float sp : speeds) {
             b.emitter(drop(VfxSpec.Emitter.cone(mouth, d, half * 0.6f), VfxRamp.ICE)
-                    .count(40).speed(sp * k).scale(3.2f).lifetime(22).turbulence(0.03f));
+                    .count(36).speed(sp * k).scale(3.2f).lifetime(22).turbulence(0.03f));
             b.emitter(drop(VfxSpec.Emitter.cone(mouth, d, half), VfxRamp.VAPOR)
                     .count(48).speed(sp * k).scale(5.0f).lifetime(28).turbulence(0.05f));
         }
