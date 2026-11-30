@@ -134,3 +134,24 @@ owner's direction: **NPC benders, the Avatar / Avatar State, energybending**.
 - Tests: `./gradlew test` (JUnit), `./gradlew runGameTestServer` (GameTests, `avatarbending`
   namespace). Existing previews: `build_scripts/anim_preview/` (Fire Fists wireframe only),
   `build_scripts/render_flythrough.py` (structures only).
+
+## 6. How to watch an ability (the recorder, branch `recorder`)
+
+Every ability change is judged by watching it. Headless, in this container or any Linux box with
+Xvfb, ffmpeg and Pillow:
+
+```bash
+build_scripts/showcase/run_showcase.sh avatarbending:fire_fists      # one family, every variant
+build_scripts/showcase/run_showcase.sh fire_stream,lightning         # a list
+build_scripts/showcase/run_showcase.sh fire                          # an element (37 takes, ~9 min)
+# shared container: prefix SHOWCASE_GRADLE_LOCK=<the gradle lock file>
+```
+
+It opens (or creates) the superflat world `showcase` in `run-showcase/`, stages a fixed arena per
+take (dummies, landmarks, noon), performs each variant through the real key path (tap, and a full
+charge where the ability charges), records 1280x720 frames in lockstep (60 fps = true game speed),
+quits, and builds media under `run/showcase/<family>/<variant>_<tap|full>/`:
+`contact.png` (what happened where), `contact_caster.png` (the caster's pose, close up), an MP4, and
+`run/showcase/<family>/index.png` (all variants side by side). Read the two contact sheets with the
+image tool and attach them to the task as evidence. In a dev client: `/bending showcase <target>`
+in a superflat world. Details, rulings and limits: `docs/superpowers/sdd/recorder/progress.md`.
