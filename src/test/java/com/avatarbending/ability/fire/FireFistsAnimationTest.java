@@ -24,11 +24,11 @@ class FireFistsAnimationTest {
         for (float c : channels(start)) assertEquals(0f, c, 0.01f, "the windup starts from the vanilla pose");
 
         FireFistsAnimation.Pose end = FireFistsAnimation.windupPoseAt(FireFistsAnimation.WINDUP_SECONDS);
-        assertEquals(22f, end.rightArmPitch(), 0.01f, "striking fist drawn back to the waist, elbow behind the body");
+        assertEquals(30f, end.rightArmPitch(), 0.01f, "striking fist drawn back to the waist, elbow behind the body");
         assertEquals(5f, end.rightArmRoll(), 0.01f, "slightly outward, clear of the thigh");
-        assertEquals(22f, end.leftArmPitch(), 0.01f, "the off-hand chambers too (charged: both fists at the waist)");
+        assertEquals(30f, end.leftArmPitch(), 0.01f, "the off-hand chambers too (charged: both fists at the waist)");
         assertEquals(-5f, end.leftArmRoll(), 0.01f);
-        assertEquals(-15f, end.torsoYaw(), 0.01f, "hips wind back before the punch");
+        assertEquals(-20f, end.torsoYaw(), 0.01f, "hips wind back before the punch");
     }
 
     @Test
@@ -38,10 +38,10 @@ class FireFistsAnimationTest {
         assertTrue(gather.rightArmPitch() <= -35f && gather.leftArmPitch() <= -35f,
                 "first both fists press forward and down in front of the belly");
         assertTrue(gather.rightArmRoll() < 0f && gather.leftArmRoll() > 0f, "crossing inward");
-        // then the snap back to the waist: easeOutExpo, more than 90% of the way after 2 of 5 ticks
-        assertEquals(Ease.EASE_OUT_EXPO, keyAt(Clip.WINDUP, Channel.RIGHT_ARM_PITCH, 0.3f).ease());
+        // then the snap back to the waist: easeOutBack, past the chamber after 2 of 5 ticks (overshoot)
+        assertEquals(Ease.EASE_OUT_BACK, keyAt(Clip.WINDUP, Channel.RIGHT_ARM_PITCH, 0.3f).ease());
         float snapped = FireFistsAnimation.windupPoseAt(0.4f).rightArmPitch();
-        assertTrue(snapped >= 26f - 0.1f * 66f, "the chamber snap is explosive, at 0.4 s pitch " + snapped);
+        assertTrue(snapped >= 34f, "the chamber snap is explosive and overshoots the chamber, at 0.4 s pitch " + snapped);
     }
 
     @Test
@@ -56,7 +56,7 @@ class FireFistsAnimationTest {
 
     @Test
     void hipRotationPeaksOneTickBeforeTheArmExtends() {
-        assertEquals(30f, FireFistsAnimation.releasePoseAt(0.15f).torsoYaw(), 0.01f, "hip fully rotated at 0.15 s");
+        assertEquals(45f, FireFistsAnimation.releasePoseAt(0.15f).torsoYaw(), 0.01f, "hip fully rotated at 0.15 s");
         float bestT = -1f;
         float best = -Float.MAX_VALUE;
         for (int tick = 0; tick <= 20; tick++) {
@@ -66,8 +66,8 @@ class FireFistsAnimationTest {
         assertEquals(0.15f, bestT, 1e-6f, "the hip leads: its peak is one tick before the arm's 0.2 s extension");
         assertTrue(FireFistsAnimation.releasePoseAt(0.15f).rightArmPitch() > -90f + 1f,
                 "the arm is still extending when the hip peaks");
-        assertTrue(best - FireFistsAnimation.releasePoseAt(0f).torsoYaw() >= 40f,
-                "a 45 deg hip turn from wound back to into the punch (pose doc 2.3 item 3)");
+        assertTrue(best - FireFistsAnimation.releasePoseAt(0f).torsoYaw() >= 60f,
+                "a 65 deg hip turn from wound back to into the punch (pose doc 2.3 item 3)");
     }
 
     @Test
@@ -76,12 +76,12 @@ class FireFistsAnimationTest {
         assertTrue(FireFistsAnimation.releasePoseAt(0.45f).rightArmPitch() < -80f, "untwisted at full reach");
         assertEquals(0f, FireFistsAnimation.releasePoseAt(0.45f).rightArmRoll(), 0.01f, "untwisted at full reach");
 
-        // the snap-back: easeOutExpo from 0.45 s, back at the chamber at 0.6 s
-        assertEquals(Ease.EASE_OUT_EXPO, keyAt(Clip.RELEASE, Channel.RIGHT_ARM_PITCH, 0.45f).ease());
+        // the snap-back: easeOutBack (overshooting the chamber) from 0.45 s, back at the chamber at 0.6 s
+        assertEquals(Ease.EASE_OUT_BACK, keyAt(Clip.RELEASE, Channel.RIGHT_ARM_PITCH, 0.45f).ease());
         assertTrue(FireFistsAnimation.releasePoseAt(0.5f).rightArmPitch() > 0f,
                 "one tick after the snap starts the fist is already past hanging: " + FireFistsAnimation.releasePoseAt(0.5f).rightArmPitch());
         FireFistsAnimation.Pose home = FireFistsAnimation.releasePoseAt(0.6f);
-        assertEquals(20f, home.rightArmPitch(), 0.01f, "the fist is back at the waist");
+        assertEquals(30f, home.rightArmPitch(), 0.01f, "the fist is back at the waist");
         assertEquals(5f, home.rightArmRoll(), 0.01f);
 
         // long follow-through: the stance is held to 0.6 s, the clip ends at the vanilla pose
@@ -95,10 +95,10 @@ class FireFistsAnimationTest {
     void offHandStaysChamberedAtTheRibsAndPullsBackAsThePunchGoesOut() {
         for (float t = 0f; t <= 0.6f + 1e-6f; t += 0.05f) {
             FireFistsAnimation.Pose p = FireFistsAnimation.releasePoseAt(t);
-            assertTrue(p.leftArmPitch() >= 20f && p.leftArmPitch() <= 30f, "t=" + t + " chambered, got " + p.leftArmPitch());
+            assertTrue(p.leftArmPitch() >= 28f && p.leftArmPitch() <= 40f, "t=" + t + " chambered, got " + p.leftArmPitch());
             assertEquals(-5f, p.leftArmRoll(), 0.01f, "t=" + t);
         }
-        assertEquals(30f, FireFistsAnimation.releasePoseAt(FireFistsAnimation.STRIKE_SECONDS).leftArmPitch(), 0.01f,
+        assertEquals(38f, FireFistsAnimation.releasePoseAt(FireFistsAnimation.STRIKE_SECONDS).leftArmPitch(), 0.01f,
                 "the counter-pull peaks on the strike");
         assertTrue(FireFistsAnimation.releasePoseAt(FireFistsAnimation.STRIKE_SECONDS).leftArmPitch()
                 > FireFistsAnimation.releasePoseAt(0f).leftArmPitch() + 5f, "the off-hand pulls back against the punch");
@@ -126,8 +126,8 @@ class FireFistsAnimationTest {
     @Test
     void releaseStrikeIsAnExplosiveEaseOutExpoOutOfTheChamber() {
         assertEquals(Ease.EASE_OUT_EXPO, keyAt(Clip.RELEASE, Channel.RIGHT_ARM_PITCH, 0f).ease());
-        // 22 -> -75 over 0.0..0.1 with EASE_OUT_EXPO: 1 - 2^-5 = 96.9% of the way after ONE tick.
-        assertEquals(22f - 97f * (1f - (float) Math.pow(2, -5)), FireFistsAnimation.releasePoseAt(0.05f).rightArmPitch(), 0.01f);
+        // 30 -> -75 over 0.0..0.1 with EASE_OUT_EXPO: 1 - 2^-5 = 96.9% of the way after ONE tick.
+        assertEquals(30f - 105f * (1f - (float) Math.pow(2, -5)), FireFistsAnimation.releasePoseAt(0.05f).rightArmPitch(), 0.01f);
         assertEquals(-75f, FireFistsAnimation.releasePoseAt(0.1f).rightArmPitch(), 0.01f);
         assertEquals(-86f, FireFistsAnimation.releasePoseAt(0.15f).rightArmPitch(), 0.01f);
     }
@@ -198,7 +198,7 @@ class FireFistsAnimationTest {
     }
 
     private static void assertChambered(float pitch, float roll, boolean right, String what) {
-        assertTrue(pitch >= 10f && pitch <= 30f, what + ": elbow back, fist at the hip (pitch +10..+30), got " + pitch);
+        assertTrue(pitch >= 20f && pitch <= 42f, what + ": elbow back, fist at the hip (pitch +20..+42, a full chamber), got " + pitch);
         float outward = right ? roll : -roll;
         assertTrue(outward > 0f && outward <= 10f, what + ": slightly outward roll, got " + roll);
     }
@@ -275,7 +275,7 @@ class FireFistsAnimationTest {
     @Test
     void offHandChambersToTheRibsDuringTheWindup() {
         assertEquals(0f, FireFistsAnimation.windupPoseAt(0f).leftArmPitch(), 0.01f, "starts hanging");
-        assertEquals(22f, FireFistsAnimation.windupPoseAt(FireFistsAnimation.WINDUP_SECONDS).leftArmPitch(), 0.01f,
+        assertEquals(30f, FireFistsAnimation.windupPoseAt(FireFistsAnimation.WINDUP_SECONDS).leftArmPitch(), 0.01f,
                 "ends chambered at the ribs/waist, where the release holds it");
     }
 
@@ -316,9 +316,9 @@ class FireFistsAnimationTest {
     }
 
     private static void assertBowStance(FireFistsAnimation.Pose p, String when) {
-        assertTrue(p.leftLegPitch() <= -28f, when + ": lead (left) leg well forward, got " + p.leftLegPitch());
-        assertTrue(p.rightLegPitch() >= 28f, when + ": rear (right) leg well back, got " + p.rightLegPitch());
-        assertTrue(p.rightLegRoll() > 0f && p.rightLegRoll() <= 12f, when + ": a little width, got " + p.rightLegRoll());
+        assertTrue(p.leftLegPitch() <= -35f, when + ": lead (left) leg well forward, got " + p.leftLegPitch());
+        assertTrue(p.rightLegPitch() >= 30f, when + ": rear (right) leg well back, got " + p.rightLegPitch());
+        assertTrue(p.rightLegRoll() >= 12f && p.rightLegRoll() <= 18f, when + ": roll for width, got " + p.rightLegRoll());
         assertEquals(-p.rightLegRoll(), p.leftLegRoll(), 0.01f, when + ": symmetric width");
         assertTrue(p.bodyHeight() < -1.5f, when + ": body sinks into the stance, got " + p.bodyHeight());
     }

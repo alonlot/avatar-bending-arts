@@ -34,7 +34,7 @@ CLIP_DIR = os.path.join(ROOT, "src", "main", "resources", "assets", "avatarbendi
 KNOWN_BONES = ("right_arm", "left_arm", "torso", "right_leg", "left_leg", "head", "body")
 EASES = (mirror.LINEAR, mirror.EASE_IN_QUAD, mirror.EASE_OUT_QUAD, mirror.EASE_IN_OUT_QUAD,
          mirror.EASE_IN_OUT_SINE, mirror.EASE_IN_CUBIC, mirror.EASE_OUT_CUBIC, mirror.EASE_OUT_CIRC,
-         mirror.EASE_OUT_EXPO)
+         mirror.EASE_OUT_EXPO, mirror.EASE_OUT_BACK)
 
 # Vanilla (classic) part defaults, model px. Arms: AnimationBuilder defaults, FistAnchor javap.
 ARM_DEFAULT_PIVOT = {"right_arm": (-5.0, 2.0, 0.0), "left_arm": (5.0, 2.0, 0.0)}

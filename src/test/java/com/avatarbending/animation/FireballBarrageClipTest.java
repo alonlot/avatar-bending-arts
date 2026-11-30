@@ -195,13 +195,26 @@ class FireballBarrageClipTest {
         assertTrue(vector(keyAt(bones(WINDUP).getAsJsonObject("left_leg").getAsJsonObject("rotation"), false))[0] <= -20,
                 "a low bow stance, left leg leading");
         // every jab snaps out and the other fist snaps home on the same beat: easeOutExpo on the key before
-        assertEquals("easeOutExpo", easingAtTick(RELEASE, "right_arm", 0), "jab 0 is explosive");
+        // Sized for the game camera (the coordinator's in-game recording: renderer-sized poses read
+        // mild): overshoot eases on the arms, the torso whipping 35+ deg and leaning 10+, a 15+ deg
+        // chin tuck, a full bow stance (lead -40, rear +35, roll 15) on every jab.
+        assertEquals("easeOutBack", easingAtTick(RELEASE, "right_arm", 0), "jab 0 snaps out, overshooting");
+        assertEquals("easeOutExpo", easingAtTick(RELEASE, "torso", 0), "the torso whips");
         for (int j = 0; j < shape.jabs(); j++) {
             int t = FireballBarrageCurve.jabTick(shape, j) + ARM_LAG_TICKS;
-            assertEquals("easeOutExpo", easingAtTick(RELEASE, "right_arm", t), "jab " + j + " snaps back sharply");
+            assertEquals("easeOutBack", easingAtTick(RELEASE, "right_arm", t), "jab " + j + " snaps back, overshooting");
+            assertEquals("easeOutExpo", easingAtTick(RELEASE, "torso", t), "jab " + j + ": the torso whips back");
             double[] off = rotationAtTick(RELEASE, j % 2 == 0 ? "left_arm" : "right_arm", t);
-            assertTrue(off[0] >= 15, "jab " + j + ": the other fist is back at the ribs, pitch " + off[0]);
-            assertTrue(rotationAtTick(RELEASE, "head", t)[0] > 0, "jab " + j + ": chin tucked behind the fist");
+            assertTrue(off[0] >= 30, "jab " + j + ": the other fist is fully chambered at the ribs, pitch " + off[0]);
+            double[] head = rotationAtTick(RELEASE, "head", t);
+            assertTrue(head[0] >= 15, "jab " + j + ": chin tucked behind the fist, pitch " + head[0]);
+            assertTrue(Math.abs(head[1]) >= 10, "jab " + j + ": the head turns toward the jabbing hand, yaw " + head[1]);
+            double[] torso = rotationAtTick(RELEASE, "torso", t);
+            assertTrue(Math.abs(torso[1]) >= 35 && torso[0] >= 10, "jab " + j + ": torso yaw 35+ and lean 10+, got "
+                    + torso[1] + "/" + torso[0]);
+            double[] rl = rotationAtTick(RELEASE, "right_leg", t), ll = rotationAtTick(RELEASE, "left_leg", t);
+            assertTrue(Math.min(rl[0], ll[0]) <= -40 && Math.max(rl[0], ll[0]) >= 35, "jab " + j + ": a full bow stance");
+            assertTrue(rl[2] >= 12 && ll[2] <= -12, "jab " + j + ": with roll for width");
         }
         // stepping forward: the lead leg switches (left, then right, then left again)
         int jab1 = FireballBarrageCurve.jabTick(shape, 1) + ARM_LAG_TICKS;

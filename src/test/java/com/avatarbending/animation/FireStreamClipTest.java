@@ -237,10 +237,21 @@ class FireStreamClipTest {
         assertTrue(release.bones.get("right_leg").get("rotation").get(0.1).v[0] < windup.last("right_leg", "rotation")[0],
                 "the lunge drives deeper");
         assertTrue(release.bones.get("body").get("position").get(0.1).v[1] < windup.last("body", "position")[1], "and lower");
-        // "Steady forward pressure": the line is held (within 10 deg of horizontal) to 0.5 s.
+        // Sized for the game camera: a full bow stance, a big hip turn and lean, a hard chin tuck
+        // that snaps back with the recoil.
+        double[] lead = release.bones.get("right_leg").get("rotation").get(0.1).v;
+        double[] back = release.bones.get("left_leg").get("rotation").get(0.1).v;
+        assertTrue(lead[0] <= -40 && back[0] >= 35, "bow stance: lead -40, rear +35, got " + lead[0] + "/" + back[0]);
+        assertTrue(lead[2] >= 12 && back[2] <= -12, "plus roll for width");
+        double[] torso = release.bones.get("torso").get("rotation").get(0.1).v;
+        assertTrue(torso[1] <= -35 && torso[0] >= 15, "the torso turns 35+ and leans 15+ into the thrust: " + torso[0] + "/" + torso[1]);
+        double chin = release.bones.get("head").get("rotation").get(0.1).v[0];
+        assertTrue(chin >= 15, "chin tucked into the thrust, pitch " + chin);
+        assertTrue(chin - release.bones.get("head").get("rotation").get(0.2).v[0] >= 15, "the head snaps back on the recoil");
+        // "Steady forward pressure": the line is held (the recoil kicks it up by at most 15 deg) to 0.5 s.
         for (double t : List.of(0.1, 0.2, 0.5)) {
             double pitch = release.bones.get("right_arm").get("rotation").get(t).v[0];
-            assertEquals(-95.0, pitch, 6.0, "the line is held at t=" + t);
+            assertEquals(-97.0, pitch, 8.0, "the line is held at t=" + t);
         }
         assertTrue(release.length >= 1.0, "a long follow-through after the pressure");
     }

@@ -228,55 +228,67 @@ public final class FireFistsAnimation {
     }
 
     /**
-     * The body drop that keeps the lower sole on the ground: a rigid 12 px leg at pitch p, roll r
-     * lifts its sole {@code 12 (1 - cos p cos r)} px, so the body is lowered by that much (the
-     * generator's {@code rig.ground_drop}; the stances here are symmetric, so both soles lift alike).
+     * The sole lift of one rigid 12 px leg at pitch p, roll r: {@code 12 (1 - cos p cos r)} px. The
+     * body is lowered by the SMALLER of the two legs' lifts so the planted sole stays on the ground
+     * (the generator's {@code rig.ground_drop}); see {@link #groundDrop(float, float, float, float)}.
      */
-    public static float groundDrop(float legPitchDegrees, float legRollDegrees) {
+    public static float soleLift(float legPitchDegrees, float legRollDegrees) {
         double down = Math.cos(Math.toRadians(legPitchDegrees)) * Math.cos(Math.toRadians(legRollDegrees));
-        return (float) (-LEG_PX * (1.0 - down));
+        return (float) (LEG_PX * (1.0 - down));
     }
 
-    // Chamber (P22): fist drawn back to the waist, elbow behind the body, rigid-arm approximation.
-    private static final float CHAMBER_PITCH = 22f;
-    private static final float CHAMBER_ROLL = 5f;          // outward: right +, left -
-    // The off-hand pulls back at the ribs (counter to the punch) while the strike goes out.
-    private static final float OFF_HAND_PULL_PITCH = 28f;
+    /** Body height (negative px) that keeps the lower sole on the ground, from both legs. */
+    public static float groundDrop(float rightPitch, float rightRoll, float leftPitch, float leftRoll) {
+        return -Math.min(soleLift(rightPitch, rightRoll), soleLift(leftPitch, leftRoll));
+    }
 
-    // Stances (Northern Shaolin, pose doc 2.3 item 1): the deep horse stance of the windup end and
-    // the charge loop (legs splayed by roll, breathing wider), and the left-lead bow stance the
-    // release pivots into (lead leg forward, rear leg back, a little roll for width). The body
-    // drop is derived from the legs (groundDrop), exactly as the clip generator derives it.
+    // Sized for the game camera: the coordinator's in-game recording showed that poses which look
+    // fine in the box renderer read MILD from the recorder's rear 3/4 view, so every number is big.
+    // Chamber (P22): fist drawn back to the waist, elbow well behind the body (a full chamber).
+    private static final float CHAMBER_PITCH = 30f;
+    private static final float CHAMBER_ROLL = 5f;          // outward: right +, left -
+    // The off-hand rips back at the ribs (counter to the punch) while the strike goes out.
+    private static final float OFF_HAND_PULL_PITCH = 36f;
+
+    // Stances: the deep horse stance of the windup end and the charge loop (legs splayed by roll,
+    // breathing wider), and the left-lead bow stance the release pivots into (lead leg well
+    // forward, rear leg back, both with roll for width). The body drop is derived from the legs
+    // (groundDrop), exactly as the clip generator derives it.
     private static final float HORSE_ROLL_DEG = 32f;
     private static final float HORSE_BREATH_ROLL_DEG = 35f;
-    private static final float BOW_PITCH_DEG = 32f;
-    private static final float BOW_ROLL_DEG = 8f;
+    private static final float BOW_REAR_PITCH_DEG = 35f;
+    private static final float BOW_LEAD_PITCH_DEG = -40f;
+    private static final float BOW_ROLL_DEG = 15f;
     // Hips wound back in the chamber (torsoYaw negative = right shoulder drawn back).
-    private static final float WOUND_YAW = -15f;
+    private static final float WOUND_YAW = -20f;
 
     private static final Map<Clip, Map<Channel, BoneTrack>> TRACKS = new EnumMap<>(Clip.class);
 
     /**
      * One keyframe of the whole mirrored pose, as the generator writes it: every bone is keyed at
      * every key time; {@code upper} is the ease of both arms, the torso and the arm pivots (one
-     * ease per key in the family module), {@code lower} that of the legs and the body. The legs are
-     * symmetric: right = (legPitch, 0, legRoll), left = (-legPitch, 0, -legRoll), so a positive
-     * legPitch is the left-lead bow stance and legPitch 0 a horse stance.
+     * ease per key in the family module), {@code lower} that of the legs and the body. Legs:
+     * right = (rlPitch, 0, rlRoll), left = (llPitch, 0, llRoll).
      */
     private record Key(float t, float raPitch, float raRoll, float laPitch, float laRoll, float torsoYaw,
-                       float legPitch, float legRoll, Ease upper, Ease lower) {}
+                       float rlPitch, float rlRoll, float llPitch, float llRoll, Ease upper, Ease lower) {}
 
     private static Key key(float t, float raPitch, float raRoll, float laPitch, float laRoll, float torsoYaw,
-                           float legPitch, float legRoll, Ease upper, Ease lower) {
-        return new Key(t, raPitch, raRoll, laPitch, laRoll, torsoYaw, legPitch, legRoll, upper, lower);
+                           float[] legs, Ease upper, Ease lower) {
+        return new Key(t, raPitch, raRoll, laPitch, laRoll, torsoYaw, legs[0], legs[1], legs[2], legs[3], upper, lower);
     }
+
+    /** {rightPitch, rightRoll, leftPitch, leftRoll}. */
+    private static float[] legs(float rp, float rr, float lp, float lr) { return new float[] {rp, rr, lp, lr}; }
+
+    private static float[] horse(float roll) { return legs(0f, roll, 0f, -roll); }
 
     private static void build(Clip clip, Key... keys) {
         Map<Channel, List<BoneKeyframe>> m = new EnumMap<>(Channel.class);
         for (Channel c : Channel.values()) m.put(c, new ArrayList<>());
         for (Key k : keys) {
             float[] s = shoulderOffset(k.torsoYaw());
-            float drop = groundDrop(k.legPitch(), k.legRoll());
+            float drop = groundDrop(k.rlPitch(), k.rlRoll(), k.llPitch(), k.llRoll());
             add(m, Channel.RIGHT_ARM_PITCH, k.t(), k.raPitch(), k.upper());
             add(m, Channel.RIGHT_ARM_ROLL, k.t(), k.raRoll(), k.upper());
             add(m, Channel.LEFT_ARM_PITCH, k.t(), k.laPitch(), k.upper());
@@ -286,10 +298,10 @@ public final class FireFistsAnimation {
             add(m, Channel.RIGHT_SHOULDER_Z, k.t(), s[1], k.upper());
             add(m, Channel.LEFT_SHOULDER_X, k.t(), -s[0], k.upper());
             add(m, Channel.LEFT_SHOULDER_Z, k.t(), -s[1], k.upper());
-            add(m, Channel.RIGHT_LEG_PITCH, k.t(), k.legPitch(), k.lower());
-            add(m, Channel.RIGHT_LEG_ROLL, k.t(), k.legRoll(), k.lower());
-            add(m, Channel.LEFT_LEG_PITCH, k.t(), -k.legPitch(), k.lower());
-            add(m, Channel.LEFT_LEG_ROLL, k.t(), -k.legRoll(), k.lower());
+            add(m, Channel.RIGHT_LEG_PITCH, k.t(), k.rlPitch(), k.lower());
+            add(m, Channel.RIGHT_LEG_ROLL, k.t(), k.rlRoll(), k.lower());
+            add(m, Channel.LEFT_LEG_PITCH, k.t(), k.llPitch(), k.lower());
+            add(m, Channel.LEFT_LEG_ROLL, k.t(), k.llRoll(), k.lower());
             add(m, Channel.BODY_HEIGHT, k.t(), drop, k.lower());
         }
         Map<Channel, BoneTrack> tracks = new EnumMap<>(Channel.class);
@@ -306,36 +318,38 @@ public final class FireFistsAnimation {
         // ease, like playerAnimator). Source of truth for every number below:
         // build_scripts/fire_anim/families/fire_fists.py (torsoYaw here = -its torso JSON yaw).
         final Ease sine = Ease.EASE_IN_OUT_SINE, expo = Ease.EASE_OUT_EXPO, circ = Ease.EASE_OUT_CIRC;
+        final Ease back = Ease.EASE_OUT_BACK;
         final float cp = CHAMBER_PITCH, cr = CHAMBER_ROLL;
+        final float[] bow = legs(BOW_REAR_PITCH_DEG, BOW_ROLL_DEG, BOW_LEAD_PITCH_DEG, -BOW_ROLL_DEG);
 
         // --- windup: gather (fists press down across the belly), then both fists rip back to the
-        // waist in a deep horse stance with the hips wound back; long anticipation ---
+        // waist (easeOutBack: they overshoot the chamber) in a deep horse stance with the hips
+        // wound back; long anticipation ---
         build(Clip.WINDUP,
-                key(0.0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, sine, sine),
-                key(0.3f, -40f, -15f, -40f, 15f, 0f, 0f, 16f, expo, Ease.EASE_OUT_CUBIC),
-                key(0.55f, 26f, 6f, 26f, -6f, WOUND_YAW, 0f, 33f, sine, sine),
-                key(0.8f, cp, cr, cp, -cr, WOUND_YAW, 0f, HORSE_ROLL_DEG, Ease.LINEAR, Ease.LINEAR));
+                key(0.0f, 0f, 0f, 0f, 0f, 0f, horse(0f), sine, sine),
+                key(0.3f, -45f, -18f, -45f, 18f, 0f, horse(18f), back, Ease.EASE_OUT_CUBIC),
+                key(0.55f, 34f, 6f, 34f, -6f, WOUND_YAW - 2f, horse(34f), sine, sine),
+                key(0.8f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), Ease.LINEAR, Ease.LINEAR));
 
         // --- charge loop: the horse stance breathes (wider, deeper, elbows back, hips wind further) ---
         build(Clip.CHARGE_LOOP,
-                key(0.0f, cp, cr, cp, -cr, WOUND_YAW, 0f, HORSE_ROLL_DEG, sine, sine),
-                key(0.75f, 26f, cr, 26f, -cr, WOUND_YAW - 2f, 0f, HORSE_BREATH_ROLL_DEG, sine, sine),
-                key(1.5f, cp, cr, cp, -cr, WOUND_YAW, 0f, HORSE_ROLL_DEG, Ease.LINEAR, Ease.LINEAR));
+                key(0.0f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), sine, sine),
+                key(0.75f, 35f, cr, 35f, -cr, WOUND_YAW - 4f, horse(HORSE_BREATH_ROLL_DEG), sine, sine),
+                key(1.5f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), Ease.LINEAR, Ease.LINEAR));
 
         // --- release: horse -> left-lead bow stance, the hip peaks at 0.15 s (one tick before the
         // arm), the straight corkscrew lands on STRIKE_SECONDS, untwist at full reach, a sharp
-        // easeOutExpo snap-back to the chamber at 0.6 s, then a long settle to neutral ---
+        // easeOutBack snap-back to the chamber at 0.6 s, then a long settle to neutral ---
         // The roll (corkscrew) turns only while the pitch is within 15 deg of -90 (P21).
         build(Clip.RELEASE,
-                key(0.0f, cp, cr, cp, -cr, WOUND_YAW, 0f, HORSE_ROLL_DEG, expo, expo),
-                key(0.1f, -75f, 0f, 26f, -cr, 10f, 18f, 6f, circ, circ),
-                key(0.15f, -86f, 60f, OFF_HAND_PULL_PITCH, -cr, 30f, 30f, BOW_ROLL_DEG, circ, circ),
-                key(STRIKE_SECONDS, -90f, 90f, 30f, -cr, 28f, BOW_PITCH_DEG, BOW_ROLL_DEG, sine, sine),
-                key(0.35f, -88f, 90f, OFF_HAND_PULL_PITCH, -cr, 26f, BOW_PITCH_DEG, BOW_ROLL_DEG,
-                        Ease.EASE_IN_CUBIC, sine),
-                key(0.45f, -84f, 0f, 26f, -cr, 20f, BOW_PITCH_DEG, BOW_ROLL_DEG, expo, sine),
-                key(0.6f, 20f, cr, cp, -cr, 5f, BOW_PITCH_DEG, BOW_ROLL_DEG, sine, sine),
-                key(RELEASE_SECONDS, 0f, 0f, 0f, 0f, 0f, 0f, 0f, Ease.LINEAR, Ease.LINEAR));
+                key(0.0f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), expo, expo),
+                key(0.1f, -75f, 0f, 32f, -cr, 15f, legs(20f, 10f, -22f, -10f), circ, circ),
+                key(0.15f, -86f, 60f, OFF_HAND_PULL_PITCH, -cr, 45f, legs(33f, 14f, -38f, -14f), circ, circ),
+                key(STRIKE_SECONDS, -90f, 90f, 38f, -cr, 42f, bow, sine, sine),
+                key(0.35f, -88f, 90f, OFF_HAND_PULL_PITCH, -cr, 40f, bow, Ease.EASE_IN_CUBIC, sine),
+                key(0.45f, -84f, 0f, 32f, -cr, 32f, bow, back, sine),
+                key(0.6f, cp, cr, cp, -cr, 8f, bow, sine, sine),
+                key(RELEASE_SECONDS, 0f, 0f, 0f, 0f, 0f, horse(0f), Ease.LINEAR, Ease.LINEAR));
     }
 
     /** The authored track for one channel of one clip (every clip keys every channel from t=0). */

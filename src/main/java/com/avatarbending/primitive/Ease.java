@@ -53,6 +53,15 @@ public enum Ease {
     EASE_OUT_EXPO {
         @Override public float apply(float t) { return t == 1f ? 1f : (float) (1.0 - Math.pow(2.0, -10f * t)); }
         @Override public String jsonName() { return "easeOutExpo"; }
+    },
+    /** Overshoots the target by about 10% before settling (arms only: never legs or body). */
+    EASE_OUT_BACK {
+        // Easing.outBack: 1 + c3 (x-1)^3 + c1 (x-1)^2 with c1 = 1.70158f, c3 = c1 + 1, widened to double.
+        @Override public float apply(float t) {
+            double c1 = 1.70158f, c3 = 2.70158f;
+            return (float) (1.0 + c3 * Math.pow(t - 1f, 3.0) + c1 * Math.pow(t - 1f, 2.0));
+        }
+        @Override public String jsonName() { return "easeOutBack"; }
     };
 
     /** @param t progress between the two keyframes, clamped to [0,1] by the caller */

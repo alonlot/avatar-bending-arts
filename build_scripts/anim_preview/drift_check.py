@@ -27,8 +27,8 @@ JAVA_DIR = os.path.join(json_clips.ROOT, "src", "main", "java", "com", "avatarbe
 JAVA_CONSTANTS = {
     os.path.join(JAVA_DIR, "ability", "fire", "FireFistsAnimation.java"): (
         "WINDUP_SECONDS", "RELEASE_SECONDS", "CHARGE_LOOP_SECONDS", "STRIKE_SECONDS", "SHOULDER_RADIUS_PX",
-        "LEG_PX", "CHAMBER_PITCH", "CHAMBER_ROLL", "OFF_HAND_PULL_PITCH", "HORSE_ROLL_DEG",
-        "HORSE_BREATH_ROLL_DEG", "BOW_PITCH_DEG", "BOW_ROLL_DEG", "WOUND_YAW"),
+        "LEG_PX", "CHAMBER_PITCH", "CHAMBER_ROLL", "OFF_HAND_PULL_PITCH", "HORSE_ROLL_DEG", "BOW_REAR_PITCH_DEG",
+        "HORSE_BREATH_ROLL_DEG", "BOW_LEAD_PITCH_DEG", "BOW_ROLL_DEG", "WOUND_YAW"),
     os.path.join(JAVA_DIR, "primitive", "FistAnchor.java"): (
         "RIGHT_ARM_PIVOT_X_PX", "RIGHT_ARM_PIVOT_Y_PX", "RIGHT_ARM_PIVOT_Z_PX", "FIST_DOWN_ARM_PX",
         "MODEL_SCALE", "MODEL_ROOT_HEIGHT_BLOCKS", "PX_PER_BLOCK"),

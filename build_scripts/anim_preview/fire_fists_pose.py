@@ -26,14 +26,15 @@ STRIKE_SECONDS = 0.2
 SHOULDER_RADIUS_PX = 5.0
 LEG_PX = 12.0
 
-CHAMBER_PITCH = 22.0
+CHAMBER_PITCH = 30.0
 CHAMBER_ROLL = 5.0
-OFF_HAND_PULL_PITCH = 28.0
+OFF_HAND_PULL_PITCH = 36.0
 HORSE_ROLL_DEG = 32.0
 HORSE_BREATH_ROLL_DEG = 35.0
-BOW_PITCH_DEG = 32.0
-BOW_ROLL_DEG = 8.0
-WOUND_YAW = -15.0
+BOW_REAR_PITCH_DEG = 35.0
+BOW_LEAD_PITCH_DEG = -40.0
+BOW_ROLL_DEG = 15.0
+WOUND_YAW = -20.0
 
 # --- mirrors FistAnchor.java ---
 RIGHT_ARM_PIVOT_X_PX = -5.0
@@ -53,6 +54,7 @@ EASE_IN_CUBIC = "easeInCubic"
 EASE_OUT_CUBIC = "easeOutCubic"
 EASE_OUT_CIRC = "easeOutCirc"
 EASE_OUT_EXPO = "easeOutExpo"
+EASE_OUT_BACK = "easeOutBack"
 
 
 def ease(name, t):
@@ -75,6 +77,8 @@ def ease(name, t):
         return math.sqrt(max(0.0, 1.0 - (t - 1.0) ** 2))
     if name == EASE_OUT_EXPO:
         return 1.0 if t == 1.0 else 1.0 - 2.0 ** (-10.0 * t)
+    if name == EASE_OUT_BACK:
+        return 1.0 + 2.701580047607422 * (t - 1.0) ** 3 + 1.7015800476074219 * (t - 1.0) ** 2
     raise ValueError("unknown ease: %r" % (name,))
 
 
@@ -103,9 +107,14 @@ def shoulder_offset(torso_yaw_deg):
             SHOULDER_RADIUS_PX * math.sin(theta))
 
 
-def ground_drop(leg_pitch, leg_roll):
-    """Mirrors FireFistsAnimation.groundDrop: body drop (negative px) for a symmetric stance."""
-    return -LEG_PX * (1.0 - math.cos(math.radians(leg_pitch)) * math.cos(math.radians(leg_roll)))
+def sole_lift(leg_pitch, leg_roll):
+    """Mirrors FireFistsAnimation.soleLift: px a rigid 12 px leg lifts its sole."""
+    return LEG_PX * (1.0 - math.cos(math.radians(leg_pitch)) * math.cos(math.radians(leg_roll)))
+
+
+def ground_drop(rp, rr, lp, lr):
+    """Mirrors FireFistsAnimation.groundDrop: body drop (negative px), the planted sole on the ground."""
+    return -min(sole_lift(rp, rr), sole_lift(lp, lr))
 
 
 class Pose(NamedTuple):
@@ -128,45 +137,50 @@ class Pose(NamedTuple):
 
 def _build(keys):
     """Mirrors FireFistsAnimation.build: one row per keyframe, upper ease (arms, torso, shoulders)
-    and lower ease (legs, body); legs symmetric right = (p, r), left = (-p, -r)."""
+    and lower ease (legs, body); legs = (right pitch, right roll, left pitch, left roll)."""
     c = {f: [] for f in Pose._fields}
-    for (t, ra_p, ra_r, la_p, la_r, yaw, leg_p, leg_r, up, lo) in keys:
+    for (t, ra_p, ra_r, la_p, la_r, yaw, legs, up, lo) in keys:
+        rp, rr, lp, lr = legs
         sx, sz = shoulder_offset(yaw)
         for f, v, e in (("right_arm_pitch", ra_p, up), ("right_arm_roll", ra_r, up),
                         ("left_arm_pitch", la_p, up), ("left_arm_roll", la_r, up), ("torso_yaw", yaw, up),
                         ("right_shoulder_x", sx, up), ("right_shoulder_z", sz, up),
                         ("left_shoulder_x", -sx, up), ("left_shoulder_z", -sz, up),
-                        ("right_leg_pitch", leg_p, lo), ("right_leg_roll", leg_r, lo),
-                        ("left_leg_pitch", -leg_p, lo), ("left_leg_roll", -leg_r, lo),
-                        ("body_height", ground_drop(leg_p, leg_r), lo)):
+                        ("right_leg_pitch", rp, lo), ("right_leg_roll", rr, lo),
+                        ("left_leg_pitch", lp, lo), ("left_leg_roll", lr, lo),
+                        ("body_height", ground_drop(rp, rr, lp, lr), lo)):
             c[f].append((t, v, e))
     return c
 
 
+def _horse(roll):
+    return (0, roll, 0, -roll)
+
+
 def _build_tracks():
-    sine, expo, circ = EASE_IN_OUT_SINE, EASE_OUT_EXPO, EASE_OUT_CIRC
+    sine, expo, circ, back = EASE_IN_OUT_SINE, EASE_OUT_EXPO, EASE_OUT_CIRC, EASE_OUT_BACK
     cp, cr = CHAMBER_PITCH, CHAMBER_ROLL
+    bow = (BOW_REAR_PITCH_DEG, BOW_ROLL_DEG, BOW_LEAD_PITCH_DEG, -BOW_ROLL_DEG)
     return {
         "fire_fists_windup": _build([
-            (0.0, 0, 0, 0, 0, 0, 0, 0, sine, sine),
-            (0.3, -40, -15, -40, 15, 0, 0, 16, expo, EASE_OUT_CUBIC),
-            (0.55, 26, 6, 26, -6, WOUND_YAW, 0, 33, sine, sine),
-            (0.8, cp, cr, cp, -cr, WOUND_YAW, 0, HORSE_ROLL_DEG, LINEAR, LINEAR)]),
+            (0.0, 0, 0, 0, 0, 0, _horse(0), sine, sine),
+            (0.3, -45, -18, -45, 18, 0, _horse(18), back, EASE_OUT_CUBIC),
+            (0.55, 34, 6, 34, -6, WOUND_YAW - 2, _horse(34), sine, sine),
+            (0.8, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), LINEAR, LINEAR)]),
         "fire_fists_charge_loop": _build([
-            (0.0, cp, cr, cp, -cr, WOUND_YAW, 0, HORSE_ROLL_DEG, sine, sine),
-            (0.75, 26, cr, 26, -cr, WOUND_YAW - 2, 0, HORSE_BREATH_ROLL_DEG, sine, sine),
-            (1.5, cp, cr, cp, -cr, WOUND_YAW, 0, HORSE_ROLL_DEG, LINEAR, LINEAR)]),
+            (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), sine, sine),
+            (0.75, 35, cr, 35, -cr, WOUND_YAW - 4, _horse(HORSE_BREATH_ROLL_DEG), sine, sine),
+            (1.5, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), LINEAR, LINEAR)]),
         "fire_fists_release": _build([
-            (0.0, cp, cr, cp, -cr, WOUND_YAW, 0, HORSE_ROLL_DEG, expo, expo),
-            (0.1, -75, 0, 26, -cr, 10, 18, 6, circ, circ),
-            (0.15, -86, 60, OFF_HAND_PULL_PITCH, -cr, 30, 30, BOW_ROLL_DEG, circ, circ),
-            (STRIKE_SECONDS, -90, 90, 30, -cr, 28, BOW_PITCH_DEG, BOW_ROLL_DEG, sine, sine),
-            (0.35, -88, 90, OFF_HAND_PULL_PITCH, -cr, 26, BOW_PITCH_DEG, BOW_ROLL_DEG, EASE_IN_CUBIC, sine),
-            (0.45, -84, 0, 26, -cr, 20, BOW_PITCH_DEG, BOW_ROLL_DEG, expo, sine),
-            (0.6, 20, cr, cp, -cr, 5, BOW_PITCH_DEG, BOW_ROLL_DEG, sine, sine),
-            (RELEASE_SECONDS, 0, 0, 0, 0, 0, 0, 0, LINEAR, LINEAR)]),
+            (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), expo, expo),
+            (0.1, -75, 0, 32, -cr, 15, (20, 10, -22, -10), circ, circ),
+            (0.15, -86, 60, OFF_HAND_PULL_PITCH, -cr, 45, (33, 14, -38, -14), circ, circ),
+            (STRIKE_SECONDS, -90, 90, 38, -cr, 42, bow, sine, sine),
+            (0.35, -88, 90, OFF_HAND_PULL_PITCH, -cr, 40, bow, EASE_IN_CUBIC, sine),
+            (0.45, -84, 0, 32, -cr, 32, bow, back, sine),
+            (0.6, cp, cr, cp, -cr, 8, bow, sine, sine),
+            (RELEASE_SECONDS, 0, 0, 0, 0, 0, _horse(0), LINEAR, LINEAR)]),
     }
-
 
 TRACKS = _build_tracks()
 CLIP_NAMES = ("fire_fists_windup", "fire_fists_release", "fire_fists_charge_loop")

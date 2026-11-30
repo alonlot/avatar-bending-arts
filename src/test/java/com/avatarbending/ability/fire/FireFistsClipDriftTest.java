@@ -122,7 +122,7 @@ class FireFistsClipDriftTest {
         Vec3f sentinel = new Vec3f(9f, 9f, 9f);
         Vec3f head = player.get3DTransform("head", TransformType.ROTATION, delta, sentinel);
         for (float c : new float[] {head.getX().floatValue(), head.getY().floatValue(), head.getZ().floatValue()}) {
-            assertTrue(Math.abs(c) <= Math.toRadians(15), at + " head offset must stay small, got " + c + " rad");
+            assertTrue(Math.abs(c) <= Math.toRadians(25), at + " head offset must stay an offset (<= 25 deg), got " + c + " rad");
         }
     }
 
