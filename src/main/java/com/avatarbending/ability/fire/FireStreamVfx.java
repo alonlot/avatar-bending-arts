@@ -1,6 +1,7 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.world.phys.Vec3;
 
@@ -41,10 +42,15 @@ public final class FireStreamVfx {
         double length = axis.length();
         Vec3 dir = length > 1e-6 ? axis.scale(1.0 / length) : new Vec3(0, 0, 1);
         // Path density follows the path length; capped well under VfxSpec.MAX_BASE_COUNT.
-        int lineCount = Math.min(300, Math.max(4, Math.round((float) length
+        int lineCount = Math.min(120, Math.max(4, Math.round((float) length
                 * (LINE_PER_BLOCK + LINE_PER_BLOCK_CHARGED * c))));
 
         VfxSpec.Builder b = VfxSpec.builder()
+                // VFX engine: the jet as a volume - a churning cone of flame from the palm to the end of
+                // the path, scrolling outward, wider and hotter when charged - and a flash at the palm.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, muzzle).axis(dir).length((float) Math.max(0.1, Math.min(120.0, length)))
+                        .radius(0.45f + c * 0.55f).lifetime(LINE_LIFE_TICKS).ramp(ramp).intensity(1.0f + c * 0.4f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, muzzle).radius(0.6f + c * 0.5f).lifetime(4).ramp(ramp))
                 // The body of the jet: embers scattered along the whole path, wider when charged.
                 .emitter(VfxSpec.Emitter.line(muzzle, end)
                         .radius(0.1f + c * 0.3f)
@@ -65,6 +71,7 @@ public final class FireStreamVfx {
                         0.3f + c * 0.45f, RIBBON_LIFE_TICKS, ramp, 0.9f + c * 0.3f))
                 .heat(muzzle, 0.4f + c * 0.4f);
         if (impact) {
+            FireLook.impact(b, end, ramp, 0.3f + c * 0.5f, c > 0.6f);
             b.emitter(VfxSpec.Emitter.sphere(end, 0.15f)
                             .count(8 + Math.round(c * 10f))
                             .speed(0.05f)

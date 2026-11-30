@@ -15,7 +15,7 @@ class MovementVfxTest {
     private static final Vec3 DOWN = new Vec3(0, -1, 0);
 
     private static void assertBlueEverywhere(VfxSpec spec) {
-        spec.emitters().forEach(e -> assertEquals(VfxRamp.BLUE_FIRE, e.ramp()));
+        FireVfxAssert.followsRamp(spec, VfxRamp.BLUE_FIRE);
         spec.ribbons().forEach(r -> assertEquals(VfxRamp.BLUE_FIRE, r.ramp()));
     }
 

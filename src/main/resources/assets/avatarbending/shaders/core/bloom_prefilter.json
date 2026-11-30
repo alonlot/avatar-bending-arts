@@ -1,0 +1,44 @@
+{
+    "blend": {
+        "func": "add",
+        "srcrgb": "1",
+        "dstrgb": "0"
+    },
+    "vertex": "avatarbending:vfx_post",
+    "fragment": "avatarbending:bloom_prefilter",
+    "attributes": [
+        "Position"
+    ],
+    "samplers": [
+        {
+            "name": "DiffuseSampler"
+        }
+    ],
+    "uniforms": [
+        {
+            "name": "InTexel",
+            "type": "float",
+            "count": 2,
+            "values": [
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "name": "Threshold",
+            "type": "float",
+            "count": 1,
+            "values": [
+                0.1
+            ]
+        },
+        {
+            "name": "Knee",
+            "type": "float",
+            "count": 1,
+            "values": [
+                0.1
+            ]
+        }
+    ]
+}
