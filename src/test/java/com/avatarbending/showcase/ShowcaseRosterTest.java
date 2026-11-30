@@ -1,0 +1,87 @@
+package com.avatarbending.showcase;
+
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.Ability;
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.Element;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ShowcaseRosterTest {
+
+    @BeforeAll
+    static void boot() {
+        Abilities.bootstrap();
+    }
+
+    @Test
+    void aChargedFamilyRootGetsATapAndAFullHold() {
+        List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, "fire_fists");
+        assertEquals(2, takes.size(), takes.toString());
+        assertEquals("tap", takes.get(0).holdKind());
+        assertEquals(ShowcaseRoster.TAP_TICKS, takes.get(0).holdTicks());
+        assertEquals("full", takes.get(1).holdKind());
+        assertTrue(ShowcaseRoster.FULL_TICKS > com.avatarbending.core.ChargeClock.MAX_CHARGE_TICKS);
+        assertEquals("fire_fists", takes.get(0).familyDir());
+        assertEquals("primary_tap", takes.get(0).variantDir());
+        assertEquals(Element.FIRE, takes.get(0).element());
+    }
+
+    @Test
+    void aFamilyListsEveryVariantItHasAndNoOther() {
+        for (Ability root : Abilities.REGISTRY.familyRoots(Element.FIRE)) {
+            List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, root.id());
+            Set<String> ids = new HashSet<>();
+            for (ShowcaseRoster.Take t : takes) {
+                ids.add(t.abilityId());
+                assertEquals(root.id(), t.family());
+                assertEquals(t.abilityId(), Abilities.REGISTRY.resolve(root.id(), t.variant()),
+                        "the variant key held at release must resolve to the take's ability");
+                Ability a = Abilities.REGISTRY.get(t.abilityId()).orElseThrow();
+                if (t.holdKind().equals("full")) assertTrue(a.usesCharge(), t.toString());
+            }
+            for (AbilityVariant v : AbilityVariant.values()) {
+                String id = Abilities.REGISTRY.resolve(root.id(), v);
+                if (v == AbilityVariant.PRIMARY || !id.equals(root.id())) {
+                    assertTrue(ids.contains(id), root.id() + " is missing its " + v + " take");
+                }
+            }
+        }
+    }
+
+    @Test
+    void aVariantIdRecordsOnlyThatVariant() {
+        List<ShowcaseRoster.Take> takes =
+                ShowcaseRoster.build(Abilities.REGISTRY, "avatarbending:jet_propulsion_wall_run");
+        assertFalse(takes.isEmpty());
+        for (ShowcaseRoster.Take t : takes) {
+            assertEquals("avatarbending:jet_propulsion_wall_run", t.abilityId());
+            assertEquals(AbilityVariant.SHIFT, t.variant());
+            assertEquals(ShowcaseRoster.PROFILE_WALL_AHEAD, t.profile());
+        }
+    }
+
+    @Test
+    void elementAllAndCommaListsCoverTheSameTakesWithoutDuplicates() {
+        List<ShowcaseRoster.Take> fire = ShowcaseRoster.build(Abilities.REGISTRY, "fire");
+        List<ShowcaseRoster.Take> all = ShowcaseRoster.build(Abilities.REGISTRY, "all");
+        assertTrue(all.containsAll(fire));
+        assertEquals(fire.size(), new HashSet<>(fire).size());
+        List<ShowcaseRoster.Take> list = ShowcaseRoster.build(Abilities.REGISTRY, "fire_fists, fire_stream,fire_fists");
+        assertEquals(ShowcaseRoster.build(Abilities.REGISTRY, "fire_fists").size()
+                + ShowcaseRoster.build(Abilities.REGISTRY, "fire_stream").size(), list.size());
+    }
+
+    @Test
+    void unknownTargetsAreEmpty() {
+        assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "no_such_ability").isEmpty());
+        assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "").isEmpty());
+        assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, null).isEmpty());
+    }
+}

@@ -1,0 +1,64 @@
+# Plan 3D milestone 1: the four items Plan 3B consumes, in game.
+# Superflat: entities stand at y=-60. The player looks south (+z, yaw 0).
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd tp @p 0.5 -60 0.5 0 10
+
+# Sandbender (full Si Wong set) holding the war hammer; a plain stand holding hammer + spool;
+# the back view of a sandbender to show the wrap tail and goggle strap.
+cmd summon armor_stand -1.5 -60 3.5 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[180f,0f],Pose:{RightArm:[-20f,0f,0f]},ArmorItems:[{id:"avatarbending:si_wong_sandbender_boots",Count:1b},{id:"avatarbending:si_wong_sandbender_leggings",Count:1b},{id:"avatarbending:si_wong_sandbender_chestplate",Count:1b},{id:"avatarbending:si_wong_sandbender_helmet",Count:1b}],HandItems:[{id:"avatarbending:war_hammer",Count:1b},{id:"avatarbending:metal_cable_spool",Count:1b}]}
+cmd summon armor_stand 1.5 -60 3.5 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[0f,0f],ArmorItems:[{id:"avatarbending:si_wong_sandbender_boots",Count:1b},{id:"avatarbending:si_wong_sandbender_leggings",Count:1b},{id:"avatarbending:si_wong_sandbender_chestplate",Count:1b},{id:"avatarbending:si_wong_sandbender_helmet",Count:1b}],HandItems:[{id:"avatarbending:war_hammer",Count:1b},{}]}
+
+# Item frames with the four icons on a stone wall to the right.
+cmd fill 4 -60 5 7 -59 5 minecraft:stone
+cmd summon item_frame 4 -60 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:war_hammer",Count:1b}}
+cmd summon item_frame 5 -60 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:metal_cable_spool",Count:1b}}
+cmd summon item_frame 6 -60 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:meteorite_ingot",Count:1b}}
+cmd summon item_frame 7 -60 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:earth_kingdom_coin",Count:1b}}
+cmd summon item_frame 4 -59 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:si_wong_sandbender_helmet",Count:1b}}
+cmd summon item_frame 5 -59 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:si_wong_sandbender_chestplate",Count:1b}}
+cmd summon item_frame 6 -59 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:si_wong_sandbender_leggings",Count:1b}}
+cmd summon item_frame 7 -59 4 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:si_wong_sandbender_boots",Count:1b}}
+
+cmd clear @p
+cmd item replace entity @p hotbar.0 with avatarbending:war_hammer
+cmd item replace entity @p hotbar.1 with avatarbending:si_wong_sandbender_helmet
+cmd item replace entity @p hotbar.2 with avatarbending:metal_cable_spool
+cmd item replace entity @p hotbar.3 with avatarbending:meteorite_ingot
+cmd item replace entity @p hotbar.4 with avatarbending:earth_kingdom_coin
+cmd item replace entity @p hotbar.5 with avatarbending:si_wong_sandbender_chestplate
+cmd item replace entity @p hotbar.6 with avatarbending:si_wong_sandbender_leggings
+cmd item replace entity @p hotbar.7 with avatarbending:si_wong_sandbender_boots
+slot 0
+wait 20
+camera first
+fov 70
+
+hidegui true
+shot stands_front
+cmd tp @p 0 -60 2.2 0 20
+wait 20
+shot stands_close
+cmd tp @p 5.5 -60 2.2 0 10
+wait 20
+shot item_frames
+cmd tp @p 0.5 -60 0.5 0 10
+wait 20
+hidegui false
+shot hotbar_first_person_hammer
+
+# Third person views of the player wearing the set with the hammer.
+cmd item replace entity @p armor.head with avatarbending:si_wong_sandbender_helmet
+cmd item replace entity @p armor.chest with avatarbending:si_wong_sandbender_chestplate
+cmd item replace entity @p armor.legs with avatarbending:si_wong_sandbender_leggings
+cmd item replace entity @p armor.feet with avatarbending:si_wong_sandbender_boots
+cmd tp @p -6.5 -60 0.5 90 5
+hidegui true
+camera third_front
+wait 20
+shot player_front
+camera third_back
+wait 20
+shot player_back
+quit
