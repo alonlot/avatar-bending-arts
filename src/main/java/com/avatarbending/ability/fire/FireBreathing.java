@@ -12,6 +12,7 @@ import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.sound.FireCues;
+import com.avatarbending.sound.FireShouts;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -103,6 +104,7 @@ public class FireBreathing implements ServerAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         FireCues.play(level, player, "fire_breathing.cast");
+        FireShouts.play(level, player, ID); // the kiai on the signature move
     }
 
     /**

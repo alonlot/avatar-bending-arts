@@ -472,7 +472,7 @@ public class FireBreathingGameTests {
     }
 
     // ------------------------------------------------------------------
-    // R: the wall lights a line of fire on the ground along its length (a cone does not). On the stone
+    // R: the wall lights a line of fire on the ground along its length (a cone does not). On the
     // floor the wall's points fall at 1.5, 3.0 and 4.5 blocks from the mouth: blocks z=4, 5 and 7 of its
     // column. The cone's lane stays dark.
     // Red if the line loop is dropped or limited to the wrong mode (the wall lane is dark / the cone
@@ -480,7 +480,12 @@ public class FireBreathingGameTests {
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theWallLightsALineOfFireOnTheGroundAndTheConeDoesNot(GameTestHelper helper) {
-        buildFloor(helper, Blocks.STONE);
+        // NETHERRACK, not stone: vanilla fire on a non-flammable, non-infiniburn floor ages on random
+        // scheduled ticks and is removed once age > 3, so on stone a lit cell could vanish before the
+        // check (the old flake). Fire on an infiniburn floor never burns out, so every cell the wall
+        // lights is still there at the check, and anything the cone wrongly lit would be too: the
+        // check is deterministic and no weaker in either direction.
+        buildFloor(helper, Blocks.NETHERRACK);
         ServerPlayer wallCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         ServerPlayer coneCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
 

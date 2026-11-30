@@ -11,6 +11,7 @@ import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.sound.FireCues;
+import com.avatarbending.sound.FireShouts;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -149,6 +150,7 @@ public class JetPropulsion implements ServerAbility {
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
         ctx.vfx().play(JetPropulsionVfx.liftoff(player.position(), ramp));
         FireCues.play(level, player, "jet_propulsion.cast");
+        FireShouts.play(level, player, ID); // the kiai on the signature move
     }
 
     // ---- helpers shared by the three members (package-private: the variants are in their own files) ----
