@@ -47,5 +47,20 @@ public final class EarthAbilities {
                 RockGlovesMagnetization.CLIP, null));
         EarthStatuses.register(EarthStatus.ROCK_SHOES, new RockShoesBehaviour());
         EarthStatuses.register(EarthStatus.MAGNETIZATION, new MagnetizationBehaviour());
+
+        // Seismic Sense (#12, Task 16): stillness clips; the sense is the SEISMIC_SENSE status.
+        SeismicSenseToggle sense = new SeismicSenseToggle();
+        SeismicSenseTruthSeeing truth = new SeismicSenseTruthSeeing();
+        SeismicSenseCavityProbe probe = new SeismicSenseCavityProbe();
+        registry.register(sense);
+        registry.register(truth);
+        registry.register(probe);
+        animations.register(sense.id(), new AnimationClipSet(SeismicSenseToggle.WINDUP_CLIP, null,
+                SeismicSenseToggle.RELEASE_CLIP, SeismicSenseTruthSeeing.CLIP));
+        animations.register(truth.id(), new AnimationClipSet(SeismicSenseToggle.WINDUP_CLIP, null,
+                SeismicSenseTruthSeeing.CLIP, null));
+        animations.register(probe.id(), new AnimationClipSet(SeismicSenseToggle.WINDUP_CLIP, null,
+                SeismicSenseCavityProbe.CLIP, null));
+        EarthStatuses.register(EarthStatus.SEISMIC_SENSE, new com.avatarbending.world.earth.SeismicSenseBehaviour());
     }
 }
