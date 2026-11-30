@@ -5,13 +5,19 @@ import com.avatarbending.ability.water.StreamTheWaterVfx;
 import com.avatarbending.ability.water.WaterCast;
 import com.avatarbending.ability.water.WaterSoundCues;
 import com.avatarbending.ability.water.WaterWorldEdit;
+import com.avatarbending.core.water.HeldMassOrbit;
 import com.avatarbending.core.water.WaterPhase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -26,6 +32,9 @@ import java.util.List;
  * where it hangs, wetting the block below (hydrate / extinguish / mud via WaterWorldEdit).
  */
 public class WaterMassConstruct extends WaterConstruct {
+    /** The holder's entity id, synced so the client can hang the body on the holder's interpolated hand. */
+    private static final EntityDataAccessor<Integer> DATA_HOLDER =
+            SynchedEntityData.defineId(WaterMassConstruct.class, EntityDataSerializers.INT);
     public static final int LIFE_TICKS = 1200;
     public static final int MAX_VOLUME = 8;
     /** The held mass's sloshing loop is re-played this often (spec 7: "the heavy sloshing weight of a held mass"). */
@@ -39,6 +48,26 @@ public class WaterMassConstruct extends WaterConstruct {
 
     public WaterMassConstruct(EntityType<? extends WaterMassConstruct> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_HOLDER, -1);
+    }
+
+    /** The holder's entity id as the client knows it, or -1. */
+    public int holderId() { return this.entityData.get(DATA_HOLDER); }
+
+    /**
+     * Where the mass's ENTITY position goes (its centre minus half its size, the convention the
+     * VFX centre uses) for a holder at {@code feet} looking along {@code yawDegrees}, at
+     * {@code ticks} of age: {@link HeldMassOrbit}, beside the lead hand at chest height.
+     */
+    public static Vec3 hoverPosition(LivingEntity holder, Vec3 feet, double yawDegrees, double ticks, float size) {
+        double[] c = HeldMassOrbit.centre(yawDegrees, holder.getMainArm() != HumanoidArm.LEFT, ticks,
+                HeldMassOrbit.bodyRadius(size));
+        return new Vec3(feet.x + c[0], feet.y + c[1] - size * 0.5, feet.z + c[2]);
     }
 
     public void setVolume(int blocks) {
@@ -67,10 +96,8 @@ public class WaterMassConstruct extends WaterConstruct {
             collapse();
             return;
         }
-        double t = tickCount * 0.25;
-        Vec3 hand = owner.getEyePosition().add(owner.getLookAngle().scale(1.6))
-                .add(Math.cos(t) * 0.35, -0.35 + Math.sin(t * 0.5) * 0.12, Math.sin(t) * 0.35);
-        setPos(hand.x, hand.y - size() * 0.5, hand.z);
+        if (holderId() != owner.getId()) this.entityData.set(DATA_HOLDER, owner.getId());
+        setPos(hoverPosition(owner, owner.position(), owner.getYRot(), tickCount, size()));
         if (tickCount % LOOP_PERIOD_TICKS == 1 && phase() != WaterPhase.ICE && level() instanceof ServerLevel server) {
             WaterSoundCues.playFamily(server, position(), FAMILY, "loop", 0.35f);
         }

@@ -42,8 +42,9 @@ import java.util.UUID;
  *   <li><b>Held water</b>: constructs where {@link #holdsWater()} is true keep Plan A's
  *       {@link HeldWaterTracker} (the Conductivity passive) in step with their phase.</li>
  *   <li><b>Sustained VFX</b>: LIQUID and VAPOR stream {@code water_drop} particles through the
- *       construct emitter every 2 ticks; ICE stops the stream and the client draws the vanilla
- *       ice block model (master 5.4 construct tier; ruling R-D7).</li>
+ *       construct emitter every 2 ticks; ICE stops the stream. The client draws the body itself
+ *       ({@code client/water/WaterConstructRenderer}): a glossy wobbling water body, or a
+ *       faceted translucent ice mesh sized by {@link #size()} (master 5.4 construct tier).</li>
  * </ul>
  */
 public abstract class WaterConstruct extends BendingConstruct {
@@ -163,7 +164,7 @@ public abstract class WaterConstruct extends BendingConstruct {
     public boolean holdsWater() { return false; }
 
     /**
-     * Whether the ICE phase is drawn as the vanilla ice block model (master 5.4 construct tier).
+     * Whether the ICE phase is drawn as a solid faceted ice mesh (master 5.4 construct tier).
      * Diffuse ice - frozen rain, ice-spear tendril tips - stays particles instead.
      */
     public boolean rendersAsBlock() { return true; }
@@ -180,7 +181,7 @@ public abstract class WaterConstruct extends BendingConstruct {
     /** Per-tick server logic; {@code owner} is null when the owner is offline. Not called once collapsed. */
     protected abstract void waterTick(@Nullable ServerPlayer owner);
 
-    /** The sustained effect for LIQUID / VAPOR phases; ICE renders as a block model instead. */
+    /** The sustained effect for LIQUID / VAPOR phases; ICE renders as an ice mesh instead. */
     protected VfxSpec vfxSpec() {
         return WaterVfx.burst(position().add(0, size() * 0.5, 0), phase(), (int) (6 + 6 * size()), 0.3 * size());
     }
