@@ -1,0 +1,52 @@
+package com.avatarbending.registry;
+
+import com.avatarbending.block.water.MoonGateArcBlock;
+import com.avatarbending.block.water.TotemPoleBlock;
+import com.avatarbending.block.water.WaterFacingBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraftforge.registries.RegistryObject;
+
+import static com.avatarbending.registry.WaterBlocks.BLOCKS;
+
+/**
+ * Plan C's (the water world's) blocks, registered on {@link WaterBlocks#BLOCKS} so the one
+ * DeferredRegister is still registered once (P-32) while Plan B appends to {@code WaterBlocks}
+ * in its own lane (ruling WW-2). Loaded by {@link WaterWorldRegistries#bootstrap()}.
+ */
+public final class WaterWorldBlocks {
+
+    private WaterWorldBlocks() {}
+
+    /** Touching this loads the class, which adds every entry below to the DeferredRegister. */
+    static void bootstrap() {}
+
+    // ---- Plan C, Task 2: the decorative family (water spec section 3) ----
+    private static BlockBehaviour.Properties carvedIce() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.ICE).strength(0.5f).friction(0.98f)
+                .sound(SoundType.GLASS);
+    }
+
+    /** Structure fixtures (ruling C-9): unbreakable, no drops, immovable -- a broken trial block
+     *  would soft-lock its trial. Creative mode still removes them. */
+    public static BlockBehaviour.Properties fixture(MapColor color, SoundType sound) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(-1.0f, 3600000.0f).noLootTable()
+                .pushReaction(PushReaction.BLOCK).sound(sound);
+    }
+
+    public static final RegistryObject<Block> CARVED_ICE_WAVE =
+            BLOCKS.register("carved_ice_wave", () -> new WaterFacingBlock(carvedIce()));
+    public static final RegistryObject<Block> CARVED_ICE_MOON =
+            BLOCKS.register("carved_ice_moon", () -> new WaterFacingBlock(carvedIce()));
+    public static final RegistryObject<Block> CARVED_ICE_ANCESTOR =
+            BLOCKS.register("carved_ice_ancestor", () -> new WaterFacingBlock(carvedIce()));
+    public static final RegistryObject<Block> TOTEM_POLE = BLOCKS.register("totem_pole",
+            () -> new TotemPoleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f)
+                    .sound(SoundType.WOOD)));
+    public static final RegistryObject<Block> MOON_GATE_ARC = BLOCKS.register("moon_gate_arc",
+            () -> new MoonGateArcBlock(BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(1.5f)
+                    .noOcclusion().sound(SoundType.STONE)));
+}

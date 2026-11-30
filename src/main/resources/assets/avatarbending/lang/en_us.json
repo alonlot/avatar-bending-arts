@@ -240,5 +240,10 @@
   "death.attack.avatarbending.water_bending": "%1$s was struck down by %2$s's waterbending",
   "death.attack.avatarbending.water_bending.player": "%1$s was struck down by waterbending while fighting %2$s",
   "death.attack.avatarbending.water_bending.item": "%1$s was struck down by %2$s's waterbending using %3$s",
-  "entity.avatarbending.water_mass": "Water Mass"
+  "entity.avatarbending.water_mass": "Water Mass",
+  "block.avatarbending.carved_ice_wave": "Carved Ice (Family Wave)",
+  "block.avatarbending.carved_ice_moon": "Carved Ice (Moon Spirit)",
+  "block.avatarbending.carved_ice_ancestor": "Carved Ice (Elder)",
+  "block.avatarbending.totem_pole": "Totem Pole of Animal Spirits",
+  "block.avatarbending.moon_gate_arc": "Moon Gate Arc"
 }

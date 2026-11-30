@@ -1,0 +1,32 @@
+package com.avatarbending.registry;
+
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.registries.RegistryObject;
+
+import static com.avatarbending.registry.WaterItems.ITEMS;
+
+/**
+ * Plan C's (the water world's) items, registered on {@link WaterItems#ITEMS} (ruling WW-2), so
+ * {@code WaterCreativeTab} lists them automatically. Every name is a literal in its own
+ * {@code ITEMS.register("...")} call (AbilityLangTest reads the registry sources for them).
+ */
+public final class WaterWorldItems {
+
+    private WaterWorldItems() {}
+
+    /** Touching this loads the class, which adds every entry below to the DeferredRegister. */
+    static void bootstrap() {}
+
+    // ---- Plan C, Task 2: block items for the decorative family (later tasks add their own) ----
+    public static final RegistryObject<Item> CARVED_ICE_WAVE_ITEM = ITEMS.register("carved_ice_wave",
+            () -> new BlockItem(WaterWorldBlocks.CARVED_ICE_WAVE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CARVED_ICE_MOON_ITEM = ITEMS.register("carved_ice_moon",
+            () -> new BlockItem(WaterWorldBlocks.CARVED_ICE_MOON.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CARVED_ICE_ANCESTOR_ITEM = ITEMS.register("carved_ice_ancestor",
+            () -> new BlockItem(WaterWorldBlocks.CARVED_ICE_ANCESTOR.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TOTEM_POLE_ITEM = ITEMS.register("totem_pole",
+            () -> new BlockItem(WaterWorldBlocks.TOTEM_POLE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> MOON_GATE_ARC_ITEM = ITEMS.register("moon_gate_arc",
+            () -> new BlockItem(WaterWorldBlocks.MOON_GATE_ARC.get(), new Item.Properties()));
+}
