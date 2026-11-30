@@ -270,3 +270,18 @@ def clip_foliage(b, size):
     for p in out:
         del b[p]
     return len(out)
+
+
+def assert_npc_points(b, npcs, label):
+    """Every NPC / creature point is a real foot cell: standable below, room for a body."""
+    bad = []
+    for p in npcs:
+        x, y, z = p['x'], p['y'], p['z']
+        below = b.get((x, y - 1, z))
+        here = b.get((x, y, z))
+        head = b.get((x, y + 1, z))
+        if not (below and standable(below[0]) and passable(here[0] if here else None)
+                and passable(head[0] if head else None)):
+            bad.append((p['role'], (x, y, z), below and below[0], here and here[0]))
+    if bad:
+        raise AssertionError('%s: %d NPC points not standable, e.g. %s' % (label, len(bad), bad[:4]))

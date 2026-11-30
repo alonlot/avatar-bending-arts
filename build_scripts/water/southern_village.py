@@ -726,7 +726,11 @@ def raided():
     W.npc_point(v.npcs, 30, F, 38, 'child', 'south')
     W.npc_point(v.npcs, 28, F, 28, 'child', 'east')
     W.npc_point(v.npcs, 9, F, 33, 'warrior', 'west')
-    W.npc_point(v.npcs, v.dock_x, F, v.start_z - 3, 'warrior', 'south')
+    # creature points (lane-creatures): polar bear dogs lying by the tent doors
+    for i, d in enumerate(doors[1:]):
+        if i % 3 == 0 and len([p for p in v.npcs if p['role'].startswith('creature:')]) < 4:
+            W.npc_point(v.npcs, d[0], d[1], d[2] + (1 if d[2] < 60 else -1), 'creature:polar_bear_dog', 'south')
+    W.npc_point(v.npcs, v.dock_x, F, v.start_z - 4 if (v.start_z - 4) % 4 != 1 else v.start_z - 5, 'warrior', 'south')
     return v, doors
 
 
@@ -1024,6 +1028,8 @@ def sunken_pens(v, x0, z0, n):
         W.put(b, (px + 3, G, z0 + 8), 'minecraft:spruce_planks')
         W.put(b, (px + 1, 1, z0 + 1), 'minecraft:cauldron')
         W.put(b, (px + 5, 1, z0 + 1), 'minecraft:hay_block', {'axis': 'y'})
+        W.npc_point(v.npcs, px + 3, 1, z0 + 4, 'creature:polar_bear_dog', 'south')
+        W.npc_point(v.npcs, px + 2, 1, z0 + 6, 'creature:polar_bear_dog', 'east')
 
 
 def rebuilt():
@@ -1048,6 +1054,7 @@ def rebuilt():
                                 elder=(i == 7)))
     obstacle_course(v, 10, 59 - 0)
     sunken_pens(v, 37, 61 - 0, 2)
+    W.npc_point(v.npcs, 33, F, 47, 'creature:polar_bear_dog', 'west')    # loose on the plaza
     ice_dodging_lane(v)
     # the street from the sea gate to the dock landing
     for z in range(37, 44):
@@ -1062,7 +1069,7 @@ def rebuilt():
     for i, d in enumerate(doors):
         if i % 2 == 0:
             W.npc_point(v.npcs, d[0], d[1], d[2], 'villager', 'north')
-    W.npc_point(v.npcs, v.dock_x, F, v.start_z - 3, 'warrior', 'south')
+    W.npc_point(v.npcs, v.dock_x, F, v.start_z - 4 if (v.start_z - 4) % 4 != 1 else v.start_z - 5, 'warrior', 'south')
     return v, doors
 
 
@@ -1087,6 +1094,7 @@ def check(v, name, doors):
     starts = sum(1 for val in b.values() if val[0] == 'avatarbending:ice_dodging_start')
     finishes = sum(1 for val in b.values() if val[0] == 'avatarbending:ice_dodging_finish')
     assert starts == 3 and finishes == 3, (starts, finishes)
+    K.assert_npc_points(b, v.npcs, name)
     chests = K.chest_ids(b)
     assert chests and all(t == LOOT for _, t in chests), chests
     sx, sy, sz = v.size

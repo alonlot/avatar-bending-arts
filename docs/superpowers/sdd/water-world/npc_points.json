@@ -1,4 +1,20 @@
 {
+  "banyan_grove_tree": [
+    {
+      "facing": "south",
+      "role": "swamp_elder",
+      "x": 49,
+      "y": 1,
+      "z": 45
+    },
+    {
+      "facing": "north",
+      "role": "swamp_villager",
+      "x": 48,
+      "y": 1,
+      "z": 61
+    }
+  ],
   "foggy_swamp_village": [
     {
       "facing": "south",
@@ -136,6 +152,34 @@
       "z": 38
     },
     {
+      "facing": "south",
+      "role": "creature:polar_bear_dog",
+      "x": 15,
+      "y": 4,
+      "z": 25
+    },
+    {
+      "facing": "south",
+      "role": "creature:polar_bear_dog",
+      "x": 18,
+      "y": 4,
+      "z": 51
+    },
+    {
+      "facing": "south",
+      "role": "creature:polar_bear_dog",
+      "x": 25,
+      "y": 4,
+      "z": 19
+    },
+    {
+      "facing": "south",
+      "role": "creature:polar_bear_dog",
+      "x": 35,
+      "y": 4,
+      "z": 36
+    },
+    {
       "facing": "north",
       "role": "southern_elder",
       "x": 24,
@@ -203,7 +247,7 @@
       "role": "warrior",
       "x": 54,
       "y": 4,
-      "z": 53
+      "z": 52
     }
   ],
   "southern_village_rebuilt": [
@@ -220,6 +264,41 @@
       "x": 31,
       "y": 4,
       "z": 45
+    },
+    {
+      "facing": "west",
+      "role": "creature:polar_bear_dog",
+      "x": 33,
+      "y": 4,
+      "z": 47
+    },
+    {
+      "facing": "east",
+      "role": "creature:polar_bear_dog",
+      "x": 39,
+      "y": 1,
+      "z": 67
+    },
+    {
+      "facing": "south",
+      "role": "creature:polar_bear_dog",
+      "x": 40,
+      "y": 1,
+      "z": 65
+    },
+    {
+      "facing": "east",
+      "role": "creature:polar_bear_dog",
+      "x": 47,
+      "y": 1,
+      "z": 67
+    },
+    {
+      "facing": "south",
+      "role": "creature:polar_bear_dog",
+      "x": 48,
+      "y": 1,
+      "z": 65
     },
     {
       "facing": "north",
@@ -345,7 +424,7 @@
       "role": "warrior",
       "x": 68,
       "y": 4,
-      "z": 69
+      "z": 68
     }
   ]
 }

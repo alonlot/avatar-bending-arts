@@ -582,6 +582,7 @@ def check(s, lands):
     assert not any(v[0] == 'minecraft:water' for v in b.values()), 'the swamp brings its own water'
     K.assert_ladders_backed(b, 'foggy_swamp_village')
     K.assert_hangers_supported(b, 'foggy_swamp_village')
+    K.assert_npc_points(b, [p for p in s.npcs if p['role'] != 'skiff_poler' and p['y'] > 1], 'foggy_swamp_village')
     chests = K.chest_ids(b)
     assert len(chests) >= 2 and all(t == LOOT for _, t in chests), chests
     # every door reaches the central platform on foot (AM-19)
