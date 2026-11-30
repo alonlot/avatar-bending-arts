@@ -2,7 +2,6 @@ package com.avatarbending.ability.earth;
 
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
-import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.PebbleFont;
 import com.avatarbending.primitive.Targeting;
@@ -37,7 +36,7 @@ import java.util.List;
 public class EarthGauntletEarthWriting extends EarthAbility {
     public static final String WRITING_CLIP = "avatarbending:earth_gauntlet_writing";
     static final double RANGE = 12.0;
-    static final int LEVEL_DISTANCE = 5;
+    static final int LEVEL_DISTANCE = 3;
     static final int CAP = 400;
     /** The first letter rises on this tick, each next one {@link #TICKS_PER_LETTER} later. */
     static final int FIRST_LETTER_TICK = 4;
@@ -56,7 +55,6 @@ public class EarthGauntletEarthWriting extends EarthAbility {
     protected void perform(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        ctx.vfx().play(VfxSpec.builder().build()); // Ruling LB-A3: viewers play this variant's clip
         String text = PebbleFont.sanitize(message(player), PebbleFont.MAX_CHARS);
         BlockPos anchor = anchor(player, level);
         if (text.isBlank() || anchor == null) {

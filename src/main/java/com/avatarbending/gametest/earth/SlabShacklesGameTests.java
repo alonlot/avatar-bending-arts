@@ -27,6 +27,21 @@ public class SlabShacklesGameTests {
 
     private SlabShacklesGameTests() {}
 
+    /**
+     * Position independence (LANE_RULES "Process"): stone floor up to y 4 and a stone roof at the top of
+     * the plot, so no pit or hole this test digs is open to whatever terrain (sand, gravel, water) the
+     * plot happens to sit under.
+     */
+    private static void arena(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
+            for (int z = 0; z < EarthTestSupport.SIZE_Z; z++) {
+                h.setBlock(x, EarthTestSupport.SIZE_Y - 1, z, Blocks.STONE);
+            }
+        }
+    }
+
+
     private static List<RockBindingConstruct> bindings(GameTestHelper h, RockBindingConstruct.Shape shape) {
         return EarthTestSupport.entities(h, RockBindingConstruct.class).stream()
                 .filter(c -> c.shape() == shape).toList();
@@ -34,7 +49,7 @@ public class SlabShacklesGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 40)
     public static void slabShacklesRockCuffsRootTheTarget(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
@@ -57,7 +72,7 @@ public class SlabShacklesGameTests {
     /** Earth is the forgiving art: a target a little off the crosshair is still found. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles")
     public static void slabShacklesAimIsForgiving(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(9, 5, 11));
@@ -70,7 +85,7 @@ public class SlabShacklesGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 80)
     public static void slabShacklesEarthSinkingForcesTheTargetDown(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
@@ -99,7 +114,7 @@ public class SlabShacklesGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 40)
     public static void slabShacklesAHalfHoldClosesOnlyToTheWaist(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
@@ -116,7 +131,7 @@ public class SlabShacklesGameTests {
     /** Ground that cannot be dug (here: a cobweb-free plank floor under the husk) still grips: the hold cuffs instead. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 30)
     public static void slabShacklesSinkingOnUndiggableGroundStillCuffs(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h);
         h.setBlock(8, 4, 9, Blocks.OAK_PLANKS);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
@@ -132,7 +147,7 @@ public class SlabShacklesGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles")
     public static void slabShacklesRefusedOnAFreeTarget(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
@@ -148,7 +163,7 @@ public class SlabShacklesGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 40)
     public static void slabShacklesCloseOnACuffedTargetAndSettleBack(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
@@ -175,7 +190,7 @@ public class SlabShacklesGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles")
     public static void slabShacklesCloseOnASlowedTarget(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
@@ -189,7 +204,7 @@ public class SlabShacklesGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 30)
     public static void slabShacklesConstructsBreakWhenTheBindingBreaks(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
@@ -207,7 +222,7 @@ public class SlabShacklesGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles")
     public static void slabShacklesCancelTheWearersAttacks(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
         LivingEntity shackled = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 8));
         LivingEntity free = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(12, 5, 8));

@@ -105,7 +105,8 @@ public class EarthGauntlet extends EarthAbility {
         ServerLevel level = player.serverLevel();
         boolean both = EarthRules.held(ctx.charge());
         float release = EarthCastContext.release(player);
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ARMOUR_TICKS, both ? 1 : 0));
+        // Ambient, no swirl: the rock on the fists is the visible armour.
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ARMOUR_TICKS, both ? 1 : 0, true, false, true));
         BlockState rock = SlabShackles.groundState(player);
         RockBindingConstruct.Shape shape = both ? RockBindingConstruct.Shape.GAUNTLETS : RockBindingConstruct.Shape.GAUNTLET;
         RockBindingConstruct held = HELD.remove(player.getUUID());

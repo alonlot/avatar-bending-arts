@@ -2,7 +2,6 @@ package com.avatarbending.ability.earth;
 
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
-import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.registry.EarthBlocks;
@@ -54,8 +53,6 @@ public class EarthGauntletEarthEtching extends EarthAbility {
     protected void perform(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        // Ruling LB-A3: an empty cast-start spec so viewers play this variant's own clip.
-        ctx.vfx().play(VfxSpec.builder().build());
         Mark mark = find(player, level);
         if (mark == null) {
             EarthGauntletVfx.fizzle(level, player.position(), SlabShackles.groundState(player));

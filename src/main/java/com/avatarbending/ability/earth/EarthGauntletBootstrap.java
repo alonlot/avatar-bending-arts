@@ -6,8 +6,8 @@ import com.avatarbending.primitive.AnimationClipSet;
 
 /**
  * Earth Gauntlet's registrations (one hook line in {@link EarthAbilities#bootstrap}): the root, its
- * R and shift variants, and their Hung Gar clips. Each variant registers its own release clip,
- * which it plays through an empty cast-start spec (Ruling LB-A3).
+ * R and shift variants, and their Hung Gar clips. Each variant registers its own release clip (the
+ * engine plays a variant's own binding: AnimationBinding.animationIdFor).
  */
 final class EarthGauntletBootstrap {
     private EarthGauntletBootstrap() {}
