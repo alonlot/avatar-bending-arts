@@ -1,0 +1,10 @@
+{
+  "structures": [ { "structure": "avatarbending:earth_walled_town", "weight": 1 } ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 34,
+    "separation": 12,
+    "salt": 741230301,
+    "exclusion_zone": { "other_set": "minecraft:villages", "chunk_count": 5 }
+  }
+}

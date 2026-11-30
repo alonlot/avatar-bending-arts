@@ -1,5 +1,6 @@
 package com.avatarbending.ability;
 
+import com.avatarbending.core.Element;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -20,7 +21,9 @@ class ChargeUsageTest {
         Abilities.bootstrap();
         Set<String> declared = new TreeSet<>();
         for (Ability a : Abilities.REGISTRY.all()) {
-            if (a.usesCharge()) declared.add(a.id());
+            // Scoped to FIRE and EARTH (4B drift E2): air pins its own set in
+            // ability/air/AirChargeUsageTest; water declares usesCharge for every ability (R-INT-4).
+            if ((a.element() == Element.FIRE || a.element() == Element.EARTH) && a.usesCharge()) declared.add(a.id());
         }
         assertEquals(Set.of(
                 "avatarbending:earth_fists",   // EarthRules.held: hold = earth compression (chunks, damage)
@@ -30,9 +33,7 @@ class ChargeUsageTest {
                 "avatarbending:fire_whip",
                 "avatarbending:flame_shield",           // FlameShieldMath.deflectLifeTicks
                 "avatarbending:jet_propulsion",    // JetPropulsionMath.flightTicks    // FireWhipCurve: reach
-                "avatarbending:lightning",
-                "avatarbending:stream_the_water", // WaterStreamRules.blocksToDraw: a held draw takes up to 3 blocks
-                "avatarbending:water_bullet"),    // WaterBulletRules.shotFor: hold L is the blast        // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
+                "avatarbending:lightning"),        // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
                 declared);
     }
 }

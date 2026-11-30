@@ -5,6 +5,10 @@ import com.avatarbending.core.BenderState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -16,7 +20,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
-import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -44,22 +48,36 @@ public final class AirPassivesHandler {
             event.setCanceled(true); // at any chi
             return;
         }
-        if (entity.level().isClientSide || !AirCushion.worthCatching(event.getDistance())) return;
+        if (entity.level().isClientSide
+                || !AirCushion.wouldHurt(event.getDistance(), event.getDamageMultiplier(), jumpBoostLevels(entity))) return;
         for (ServerPlayer catcher : entity.level().getEntitiesOfClass(ServerPlayer.class,
                 entity.getBoundingBox().inflate(AirCushion.CATCH_RADIUS))) {
-            if (tryCatch(catcher, entity, event.getDistance())) {
+            if (tryCatch(catcher, entity, event.getDistance(), event.getDamageMultiplier())) {
                 event.setCanceled(true);
                 return;
             }
         }
     }
 
-    /** One airbender tries to cushion one faller. Public seam for GameTests. */
+    /** One airbender tries to cushion one faller at the vanilla damage multiplier 1. */
     public static boolean tryCatch(ServerPlayer catcher, LivingEntity falling, float distance) {
-        if (catcher == falling || !AirCushion.worthCatching(distance)) return false;
+        return tryCatch(catcher, falling, distance, 1f);
+    }
+
+    /**
+     * One airbender tries to cushion one faller. Public seam for GameTests. A landing that would
+     * deal no damage anyway (multiplier 0, Jump Boost, a short drop) is not caught and costs no chi.
+     */
+    public static boolean tryCatch(ServerPlayer catcher, LivingEntity falling, float distance, float damageMultiplier) {
+        if (catcher == falling || !AirCushion.wouldHurt(distance, damageMultiplier, jumpBoostLevels(falling))) return false;
         if (catcher.distanceToSqr(falling) > AirCushion.CATCH_RADIUS * AirCushion.CATCH_RADIUS) return false;
         Optional<BenderState> bender = AirBenders.airBenderState(catcher);
         return bender.isPresent() && bender.get().chi().spend(AirCushion.CATCH_CHI_COST);
+    }
+
+    private static int jumpBoostLevels(LivingEntity entity) {
+        MobEffectInstance jump = entity.getEffect(MobEffects.JUMP);
+        return jump == null ? 0 : jump.getAmplifier() + 1;
     }
 
     // ------------------------------------------------------------------ tick: heat + agility
@@ -105,7 +123,11 @@ public final class AirPassivesHandler {
 
     // ------------------------------------------------------------------ incoming blows
 
-    @SubscribeEvent
+    /**
+     * LOW priority (and cancelled events are not received): another mod's veto, or a shield or
+     * invulnerability handled at normal priority, wins before an evasion is rolled or counted.
+     */
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void onAttacked(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !AirBenders.isAirBender(player)) return;
         DamageSource source = event.getSource();
@@ -118,7 +140,7 @@ public final class AirPassivesHandler {
         if (event.getAmount() <= 0f) return;
         // Agility and reed act only against a living attacker (not fire, lava, fall, /kill).
         if (!(source.getEntity() instanceof LivingEntity attacker) || attacker == player) return;
-        boolean melee = source.getDirectEntity() == attacker && !source.is(DamageTypeTags.IS_PROJECTILE);
+        boolean melee = isMelee(source);
         AirData.of(player).ifPresent(data -> {
             Evasion.Outcome outcome = evade(player, data, melee, player.level().getGameTime(),
                     player.getRandom().nextFloat(), player.getRandom().nextFloat());
@@ -138,15 +160,14 @@ public final class AirPassivesHandler {
     }
 
     /**
-     * The airbender swings: reed streak resets, the fight continues. The attack stamp that makes
-     * the airbender non-passive is set by {@link SpiritualAwarenessHandler#onAttackEntity}.
+     * A real melee blow: a vanilla player/mob attack type delivered by the attacker's own body.
+     * Explosions, thorns, sonic booms, bending damage types and projectiles are not swings, even
+     * when their direct and causing entity are the same creature.
      */
-    @SubscribeEvent
-    public static void onBenderAttacks(AttackEntityEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        AirData.of(player).ifPresent(data -> {
-            data.setReedStreak(0);
-            data.markCombat(player.level().getGameTime());
-        });
+    public static boolean isMelee(DamageSource source) {
+        Entity attacker = source.getEntity();
+        if (attacker == null || source.getDirectEntity() != attacker) return false;
+        return source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK)
+                || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO);
     }
 }
