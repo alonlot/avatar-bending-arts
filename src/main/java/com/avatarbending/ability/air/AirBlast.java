@@ -50,7 +50,7 @@ public final class AirBlast {
     /** CONSTANT: block edits per cast (R-WORLD caps). */
     static final int EDIT_BUDGET = 6;
     /** CONSTANT: the sustained push's reach and cone. */
-    static final float PUSH_RANGE = 7f;
+    static final float PUSH_RANGE = 10f; // reach measured from the eye to a body's centre: 10 holds a target 9 blocks out
     static final float PUSH_HALF_ANGLE = 20f;
     /** CONSTANT: the push holds a target back at this speed (blocks/tick) along the look, never faster. */
     static final double HOLD_SPEED = 0.35;

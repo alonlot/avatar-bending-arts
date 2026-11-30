@@ -55,14 +55,18 @@ public final class AirCast {
         return h.lengthSqr() < 1e-6 ? Vec3.directionFromRotation(0f, player().getYRot()) : h.normalize();
     }
 
-    /** The striking hand: half a block ahead of the eye, a little below it. */
-    public Vec3 hand() { return eye().add(look().scale(0.5)).add(0, -0.35, 0); }
+    /**
+     * The striking hand at the strike keyframe: the release clips lunge and extend the arm, so it is
+     * most of a block ahead of the eye and a little below it (recorder-verified: at half a block the
+     * release puff sat on the bender's head).
+     */
+    public Vec3 hand() { return eye().add(look().scale(0.95)).add(0, -0.32, 0); }
 
     /**
      * The punching (right) fist at full extension: the release clips punch with the right arm, so a
      * current leaves a little right of the eye line, not out of the bender's face.
      */
-    public Vec3 fist() { return hand().add(right().scale(0.3)); }
+    public Vec3 fist() { return hand().add(right().scale(0.25)); }
 
     /** The bender's right, level with the ground (from the look; the body yaw when looking straight up/down). */
     public Vec3 right() {
@@ -73,8 +77,8 @@ public final class AirCast {
     /** Where the feet meet the ground (dust kicked up on a release). */
     public Vec3 feet() { return player().position().add(0, 0.1, 0); }
 
-    /** The kicking foot: half a block ahead at knee height. */
-    public Vec3 foot() { return player().position().add(horizontalLook().scale(0.6)).add(0, 0.5, 0); }
+    /** The kicking foot at the strike: the front snap kick ends most of a block ahead at hip height (recorder-verified). */
+    public Vec3 foot() { return player().position().add(horizontalLook().scale(0.8)).add(0, 0.85, 0); }
 
     /** The mouth (Breath of Wind). */
     public Vec3 mouth() { return eye().add(look().scale(0.3)).add(0, -0.1, 0); }

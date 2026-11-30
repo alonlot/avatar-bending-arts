@@ -18,6 +18,9 @@ import com.avatarbending.sound.AirCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -151,6 +154,13 @@ public class AirProjectileConstruct extends BendingConstruct {
     }
 
     private static final int LIFE_MARGIN = 5;
+    /** The look the client body renderer needs (shape, power, half-width); the rest stays on the server. */
+    private static final EntityDataAccessor<Byte> DATA_SHAPE =
+            SynchedEntityData.defineId(AirProjectileConstruct.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Float> DATA_POWER =
+            SynchedEntityData.defineId(AirProjectileConstruct.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_HALF_WIDTH =
+            SynchedEntityData.defineId(AirProjectileConstruct.class, EntityDataSerializers.FLOAT);
 
     @Nullable private Params params;
     private double remaining;
@@ -183,11 +193,44 @@ public class AirProjectileConstruct extends BendingConstruct {
             e.params = params;
             e.remaining = params.range();
             e.edits = AirWorldEdit.budget(params.editBudget());
+            e.syncLook();
             e.face(params.direction());
         });
     }
 
     @Nullable public Params params() { return params; }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DATA_SHAPE, (byte) Shape.PACKET.ordinal());
+        entityData.define(DATA_POWER, 0f);
+        entityData.define(DATA_HALF_WIDTH, 0f);
+    }
+
+    private void syncLook() {
+        if (params == null) return;
+        entityData.set(DATA_SHAPE, (byte) params.shape().ordinal());
+        entityData.set(DATA_POWER, params.power());
+        entityData.set(DATA_HALF_WIDTH, params.halfWidth());
+    }
+
+    /** Client and server: the current's silhouette, for its body renderer. */
+    public Shape lookShape() {
+        int i = entityData.get(DATA_SHAPE);
+        Shape[] all = Shape.values();
+        return i >= 0 && i < all.length ? all[i] : Shape.PACKET;
+    }
+
+    /** Client and server: the current's power 0..1, for its body renderer. */
+    public float lookPower() { return entityData.get(DATA_POWER); }
+
+    /** Client and server: the current's half-width in blocks, for its body renderer. */
+    public float lookHalfWidth() { return entityData.get(DATA_HALF_WIDTH); }
+
+    /** The trailing wisps and streaks are drawn up to a few blocks behind the body: do not cull them with it. */
+    @Override
+    public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(3.0); }
 
     /**
      * Air Ball's levitation: {@code entity} rides inside this current until it ends. It floats while
@@ -465,7 +508,8 @@ public class AirProjectileConstruct extends BendingConstruct {
         setPos(at);
         releaseCarried();
         if (flight != null) flight.stop();
-        vfx().play(AirVfx.impact(at, params.power()));
+        // Burst on the near face, not inside the struck body (where the model hides it).
+        vfx().play(AirVfx.impact(at.subtract(params.direction().scale(0.5)), params.power()));
         ResourceLocation id = abilityId();
         if (id != null) {
             String ability = id.toString();
@@ -522,6 +566,7 @@ public class AirProjectileConstruct extends BendingConstruct {
             carried = tag.getUUID("Carried");
             carriedNoGravity = tag.getBoolean("CarriedNoGravity");
         }
+        syncLook();
         edits = AirWorldEdit.budget(params.editBudget()); // a reloaded current gets its whole (capped) budget back
     }
 }

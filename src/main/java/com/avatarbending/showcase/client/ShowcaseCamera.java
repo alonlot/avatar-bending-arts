@@ -13,6 +13,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Locale;
 
 /**
@@ -43,6 +44,7 @@ public final class ShowcaseCamera {
     private static Vec3 anchor = Vec3.ZERO;
     private static float anchorYaw;
     private static Method setPosition;
+    private static Method setRotation;
     /** The camera of the last rendered frame (render thread), for projecting the caster's box. */
     private static Vec3 lastEye = Vec3.ZERO;
     private static float lastYaw, lastPitch;
@@ -116,6 +118,7 @@ public final class ShowcaseCamera {
         float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90.0);
         float pitch = (float) (-Math.toDegrees(Math.atan2(d.y, horiz)));
         setCameraPosition(event.getCamera(), eyePos);
+        setCameraRotation(event.getCamera(), yaw, pitch);
         lastEye = eyePos;
         lastYaw = yaw;
         lastPitch = pitch;
@@ -176,6 +179,34 @@ public final class ShowcaseCamera {
             setPosition.invoke(camera, pos);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Could not move the showcase camera", e);
+        }
+    }
+
+    /**
+     * {@code Camera.setRotation(float, float)} is protected: found once by signature (the only
+     * protected void (float, float) method). Forge applies the event's yaw/pitch with
+     * {@code setAnglesInternal}, which sets only the angle fields, not the rotation quaternion nor
+     * the left/up/forward vectors - so without this every particle billboard (and anything else
+     * reading {@code camera.rotation()}) faces the PLAYER's view, not the recording camera's, and
+     * is seen edge-on or skewed in the recording.
+     */
+    private static void setCameraRotation(Camera camera, float yaw, float pitch) {
+        try {
+            if (setRotation == null) {
+                for (Method m : Camera.class.getDeclaredMethods()) {
+                    Class<?>[] params = m.getParameterTypes();
+                    if (m.getReturnType() == void.class && params.length == 2 && params[0] == float.class
+                            && params[1] == float.class && Modifier.isProtected(m.getModifiers())) {
+                        m.setAccessible(true);
+                        setRotation = m;
+                        break;
+                    }
+                }
+                if (setRotation == null) throw new IllegalStateException("Camera has no setRotation(float, float)");
+            }
+            setRotation.invoke(camera, yaw, pitch);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not turn the showcase camera", e);
         }
     }
 }
