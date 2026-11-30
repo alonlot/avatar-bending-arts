@@ -12,6 +12,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.item.ItemStack;
@@ -80,20 +81,46 @@ public class AirItemsGameTests {
         helper.succeed();
     }
 
+    /** Batch-2 review n2: a sneaking non-bender eats the pie instead of being refused. */
     @GameTest(template = "empty")
-    public static void aNonBenderCannotRaiseThePie(GameTestHelper helper) {
+    public static void aNonBenderCannotRaiseThePieButSneakUseStillEatsIt(GameTestHelper helper) {
         ServerPlayer player = AirTestSupport.networkedPlayer(helper);
         AirTestSupport.makeNonBender(player);
+        player.getFoodData().setFoodLevel(10); // hungry, so the pie is edible
         ItemStack pies = new ItemStack(AirItems.FRUIT_PIE_RED.get(), 2);
         player.setItemInHand(InteractionHand.MAIN_HAND, pies);
         player.setShiftKeyDown(true);
 
         boolean raised = ((FruitPieItem) pies.getItem()).raise(player, pies);
-
         helper.assertFalse(raised, "a non-bender can bake the pie but not raise the filling");
-        helper.assertTrue(pies.getCount() == 2, "nothing is consumed");
+        helper.assertTrue(pies.getCount() == 2, "a refused raise consumes nothing");
+
+        InteractionResult result = pies.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult();
+
+        helper.assertTrue(result.consumesAction(), "sneak-use falls back to eating (got " + result + ")");
+        helper.assertTrue(player.isUsingItem() && player.getUseItem() == pies, "the player starts eating the pie");
         helper.assertFalse(player.getInventory().contains(new ItemStack(AirItems.RAISED_FRUIT_PIE_RED.get())),
                 "no raised pie appears");
+        helper.succeed();
+    }
+
+    /** Batch-2 review n2: an airbender short of chi eats the pie too, and keeps the chi. */
+    @GameTest(template = "empty")
+    public static void anAirbenderShortOfChiEatsThePieInstead(GameTestHelper helper) {
+        ServerPlayer player = AirTestSupport.networkedPlayer(helper);
+        BenderState bender = AirTestSupport.makeAirBender(player);
+        bender.chi().spend(bender.chi().get() - AirFoods.RAISE_CHI_COST / 2f);
+        float chiBefore = bender.chi().get();
+        player.getFoodData().setFoodLevel(10);
+        ItemStack pies = new ItemStack(AirItems.FRUIT_PIE_PURPLE.get(), 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, pies);
+        player.setShiftKeyDown(true);
+
+        InteractionResult result = pies.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND).getResult();
+
+        helper.assertTrue(result.consumesAction() && player.isUsingItem(), "the pie is eaten (got " + result + ")");
+        helper.assertTrue(pies.getCount() == 2, "nothing is raised");
+        helper.assertTrue(bender.chi().get() == chiBefore, "no chi is spent");
         helper.succeed();
     }
 
@@ -118,6 +145,7 @@ public class AirItemsGameTests {
 
         helper.assertTrue(matureDrops.stream().anyMatch(s -> s.is(AirItems.MOON_PEACH.get())),
                 "a mature crop drops moon peaches");
+        helper.assertFalse(youngDrops.isEmpty(), "a young crop still drops its pit");
         helper.assertTrue(youngDrops.stream().allMatch(s -> s.is(AirItems.MOON_PEACH_PIT.get())),
                 "a young crop drops only its pit");
         helper.succeed();
