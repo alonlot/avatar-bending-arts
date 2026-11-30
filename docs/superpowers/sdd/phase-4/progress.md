@@ -90,3 +90,9 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   READY TO MERGE with a proposed split of the 17 families over 2-3 sessions.
 - Coordinator sound ruling: lane-air owns the air sound catalog (build_scripts/air/generate_air_sounds.py, manifest
   build_scripts/air/air_sounds_manifest.json, pushed b17716c); lane-air-world appends only WORLD_CUES.
+- 4A Task 8 DONE 553599d (AgilityModel, ReedInTheWind, Evasion, AirCushion, AirPassivesHandler, AirData combat session
+  fields; JUnit 1489/0; 8 GameTests AirPassivesGameTests unrun). Ruling (impl): onAttacked ignores damage <= 0 (fire breath
+  posts zero-damage LivingAttackEvent as a permission probe) - cost if wrong: none. Break-lines: fall-cancel chi guard;
+  tryCatch distanceToSqr; IS_FREEZING branch / setTicksFrozen(0); agility removeModifier; onJump setDeltaMovement;
+  reed streak set/reset; event.setCanceled after evade; zero-damage early return.
+- Worktree note: agent worktrees start at an old commit; briefs tell implementers to merge lane-air first.
