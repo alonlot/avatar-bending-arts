@@ -70,7 +70,7 @@ mod blocks render as missing.
 | 4 awakening stone | DONE |
 | 5 scrolls + loot tables | DONE |
 | 6 walled town | DONE 2 rounds, committed (112x48x112, evidence `walled_town_*.jpg`) |
-| 7 Omashu | DONE 2 rounds, committed (122x111x124) |
+| 7 Omashu | DONE 3 rounds, committed (122x118x124, conical, GRADE 24) |
 | 8 Earth Rumble | DONE 2 rounds, committed (100x75x100, start_height -55) |
 | worldgen JSON + biome tags | DONE for all four; structure-load GameTests for all four |
 | badgermole cavern (W-11) | DONE 2 rounds (63x45x35 + 3 maze layouts, start_height -30) |
@@ -121,3 +121,14 @@ them; (4) world/block/ambient sound cues via lane-earth's catalog (coordinator r
   palace pond (67..71, 56, 72..74) with a footbridge. Still weak: the lowest ring sits behind the
   9-high city wall, so from outside the base reads as a long plain wall; the south back is mostly
   cliff; plaza roofs are dense close up.
+- Omashu (round 3, coordinator note "plateau with a tower"): rebuilt as 7 rings stepping in steadily
+  to the summit palace; city wall lowered to 5 so the first ring shows above it; 86 houses, 73
+  pavilions, a 16-pad chute with one leg per ring zig-zagging down the west flank. From the bridge
+  it now reads as a cone of green roofs crowned by the palace pagoda (controller review of
+  `omashu_bridge_approach.jpg`). Still weak: the straight avenue needs deep north rings, so from
+  east/west the profile is a long north slope with a near-sheer ~35-block back (a wedge, not a
+  symmetric cone); the top two rings carry few houses. Positions: gates (60,25,21)-(64,33,22),
+  (60,39,45)-(64,47,46), (60,74,87)-(64,82,88); palace doors (59,74,93)-(60,76,94),
+  (64,74,93)-(65,76,94); chests (68,74,99) (68,67,101) (40,25,29) (45,39,45); minecarts on
+  S_top (51,73,86) and S_bottom (25,24,46); pond (66..71, 73, 84..85). The pad table is printed by
+  `generate_omashu.py`.
