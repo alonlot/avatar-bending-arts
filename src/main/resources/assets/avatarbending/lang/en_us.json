@@ -777,6 +777,10 @@
   "npc.avatarbending.line.water_warrior_greet_1": "Welcome to the tribe.",
   "npc.avatarbending.line.water_warrior_hurt_1": "Ngh!",
   "npc.avatarbending.line.water_warrior_spot_1": "Stay back!",
+  "npc.avatarbending.name.master_dao_shen": "Master Dao Shen",
+  "npc.avatarbending.name.mountain_king": "The Mountain King",
+  "npc.avatarbending.name.tribe_chief": "Chief of the Northern Tribe",
+  "npc.avatarbending.name.master_sedna": "Master Sedna",
   "entity.avatarbending.badgermole": "Badgermole",
   "item.avatarbending.badgermole_spawn_egg": "Badgermole Spawn Egg"
 }

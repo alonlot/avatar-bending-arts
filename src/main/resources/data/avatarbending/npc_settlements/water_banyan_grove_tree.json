@@ -1,0 +1,26 @@
+{
+ "template": "avatarbending:water/banyan_grove_tree",
+ "nation": "water",
+ "points": [
+  {
+   "marker": "swamp_elder",
+   "x": 49,
+   "y": 1,
+   "z": 45,
+   "facing": "south",
+   "rank": "MASTER",
+   "role": "SAGE",
+   "name": ""
+  },
+  {
+   "marker": "swamp_villager",
+   "x": 48,
+   "y": 1,
+   "z": 61,
+   "facing": "north",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  }
+ ]
+}
