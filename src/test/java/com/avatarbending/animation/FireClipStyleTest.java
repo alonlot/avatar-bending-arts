@@ -58,6 +58,7 @@ class FireClipStyleTest {
             names.add(hold.holdClip().substring(hold.holdClip().indexOf(':') + 1));
             names.add(hold.landClip().substring(hold.landClip().indexOf(':') + 1));
         });
+        Abilities.ANIMATIONS.forEachChargedRelease((id, clip) -> names.add(clip.substring(clip.indexOf(':') + 1)));
         names.removeIf(n -> !isFire(n));
         return names;
     }

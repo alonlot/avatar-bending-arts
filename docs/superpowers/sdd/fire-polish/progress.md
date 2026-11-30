@@ -107,10 +107,18 @@ head motion is visible on the big beats only. The rigid rig (no knees/elbows) ma
 look like A-frames; that is a rig limit, not fixable in clips.
 
 ## Open findings
-- Fire Fists: projectile leaves at release, fist extends 4-5 ticks later (designed strike time).
-  A faster strike (2 ticks) means STRIKE_SECONDS, the Java mirror and FireFists*Test together.
-- Fire Fists charged double-palm thrust: still one release clip for tap and full charge; picking a
-  clip by charge needs client work (AnimationClipSet has no charged-release slot).
+- Fire Fists strike timing: FIXED. STRIKE_SECONDS is now 0.1 s (2 ticks, easeOutExpo) and the
+  server spawns the fireball on that same tick (FireFists.LAUNCH_DELAY_TICKS via
+  server/DelayedCasts; chi, cooldown and charge still settle in the cast tick). Recorder after
+  (fire_fists_primary_tap/full.jpg): fist fully extended about 2.3 ticks after release; the
+  fireball's flight glow first shows about 3 ticks after its server spawn (tap: spawn t15, glow
+  t18; full: spawn t49, glow t52), so in game the fist is now out slightly BEFORE the fireball is
+  visible and stays out while it appears. Remaining gap is the flight VFX's start latency
+  (NoopRenderer + anchored flight spec): a vfx-engine item, not the clip.
+- Fire Fists charged double-palm thrust: DONE. fire_fists_charged_release (generated, same seams),
+  picked by the SERVER: CUseAbilityPacket broadcasts the new AnimationPhase.CHARGED_RELEASE when
+  AnimationBinding.releasePhase(id, serverCharge) says so (threshold FireFistsCurve.FULL_CHARGE,
+  the charged blast sound's), so caster and bystanders play the same clip.
 - (resolved, e444e00) Jet Propulsion airborne hold: at release tick 28 the client chains a looping
   `jet_propulsion_flight_hold` while the caster is airborne, then `jet_propulsion_flight_land` on
   touchdown (primitive/AirborneHoldTracker, pure and unit tested; cap 200 ticks). Seen in game
