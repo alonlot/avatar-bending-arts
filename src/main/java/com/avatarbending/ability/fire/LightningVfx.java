@@ -1,7 +1,9 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -46,6 +48,9 @@ public final class LightningVfx {
     private static final int SPARK_LIFE_TICKS = 6;
     private static final int TRAIL_TICKS = 4;
 
+    /** Longest stretch of the flying bolt drawn behind its tip, blocks. */
+    public static final float BOLT_TRAIL = 14f;
+
     private LightningVfx() {}
 
     public static VfxSpec cast(Vec3 hand, Vec3 forward, float power) {
@@ -64,7 +69,12 @@ public final class LightningVfx {
                         .scale(0.7f)
                         .lifetime(SPARK_LIFE_TICKS)
                         .ramp(VfxRamp.LIGHTNING))
-                .heat(hand, 0.8f);
+                .heat(hand, 0.8f)
+                // VFX engine: the snap - a flash at the two fingers and a branching bolt leaping out.
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, hand).radius(1.1f + p * 0.6f).lifetime(4).ramp(VfxRamp.LIGHTNING))
+                .mesh(VfxSpec.Mesh.of(MeshKind.BOLT, hand).axis(dir).length(3.0f).radius(0.08f + p * 0.05f)
+                        .lifetime(5).ramp(VfxRamp.LIGHTNING).intensity(1.5f))
+                .shake(hand, 0.12f + p * 0.1f, 8f);
         spec.ribbon(new VfxSpec.Ribbon(toPoints(LightningBoltPath.stroke(vec(hand), vec(hand.add(dir.scale(2.2))),
                 6, 0.25, LightningBoltPath.seedFor(hand.x, hand.y, hand.z))),
                 0.22f, 5, VfxRamp.LIGHTNING, 2.5f));
@@ -74,6 +84,10 @@ public final class LightningVfx {
     public static VfxSpec flight(float power) {
         float p = clamp(power);
         return VfxSpec.builder()
+                // VFX engine: the bolt itself, jagged and branching, re-shaped every two ticks, from
+                // the tip back toward where it was loosed (the client clamps it to the path flown).
+                .mesh(VfxSpec.Mesh.of(MeshKind.BOLT, Vec3.ZERO).length(BOLT_TRAIL).radius(0.1f + p * 0.06f)
+                        .lifetime(4).ramp(VfxRamp.LIGHTNING).intensity(1.6f))
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
                         .radius(0.04f)
                         .count(2)
@@ -110,8 +124,20 @@ public final class LightningVfx {
             spec.ribbon(new VfxSpec.Ribbon(toPoints(LightningBoltPath.stroke(start, end, 4, 0.5, seed + 1 + fork)),
                     0.18f, STROKE_LIFE_TICKS - 2, VfxRamp.LIGHTNING, 2.2f));
         }
+        // VFX engine: a crackling branched stroke from the sky, a blinding flash, a ground ring and a jolt.
+        spec.mesh(VfxSpec.Mesh.of(MeshKind.BOLT, new Vec3(sky[0], sky[1], sky[2]))
+                        .axis(point.subtract(sky[0], sky[1], sky[2])).length((float) SKY_HEIGHT + 1f)
+                        .radius(0.22f + p * 0.12f).lifetime(STROKE_LIFE_TICKS).ramp(VfxRamp.LIGHTNING).intensity(2f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, point).radius(2.4f + p * 1.6f).lifetime(5).ramp(VfxRamp.LIGHTNING))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, point.add(0, 0.1, 0)).axis(new Vec3(0, 1, 0))
+                        .radius(3.0f + p * 2f).length(0.6f).lifetime(8).ramp(VfxRamp.LIGHTNING))
+                .emitter(VfxSpec.Emitter.sphere(point, 0.2f).sprite(VfxSprite.SPARK.id()).count(16 + Math.round(p * 10f))
+                        .speed(0.45f).lifetime(10).ramp(VfxRamp.LIGHTNING))
+                .emitter(VfxSpec.Emitter.sphere(point, 0.4f).sprite(VfxSprite.SMOKE.id()).count(4).speed(0.04f)
+                        .scale(1.4f).lifetime(34).ramp(VfxRamp.SMOKE).emissive(0f))
+                .shake(point, 0.45f + p * 0.3f, 28f);
         spec.emitter(VfxSpec.Emitter.sphere(point, 0.2f)
-                        .count(16 + Math.round(p * 16f))
+                        .count(10 + Math.round(p * 10f))
                         .speed(0.2f)
                         .scale(1.0f + p * 0.5f)
                         .lifetime(10)
@@ -144,6 +170,9 @@ public final class LightningVfx {
     public static VfxSpec stance() {
         Vec3 torso = new Vec3(0, 1.0, 0);
         return VfxSpec.builder()
+                // A charge held in the body, ready to be guided through: a small crackling orb.
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, torso).radius(0.18f).lifetime(6).ramp(VfxRamp.LIGHTNING)
+                        .intensity(0.8f))
                 .emitter(VfxSpec.Emitter.ring(torso, new Vec3(0, 1, 0), 0.8f)
                         .count(4)
                         .speed(0.03f)
@@ -184,6 +213,8 @@ public final class LightningVfx {
     /** The flash when a strike is turned away: a burst at the bender's chest. */
     public static VfxSpec absorb(Vec3 center) {
         return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, center).radius(2.0f).lifetime(5).ramp(VfxRamp.LIGHTNING))
+                .shake(center, 0.3f, 12f)
                 .emitter(VfxSpec.Emitter.sphere(center, 0.3f)
                         .count(24)
                         .speed(0.25f)

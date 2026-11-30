@@ -94,6 +94,8 @@ public final class ShowcaseRoster {
             }
             return out;
         }
+        // Creature takes (creatures lane, append-only): creatures, creature:<species>[:<action>].
+        if (!t.contains(",") && CreatureTakes.isCreatureTarget(t)) return CreatureTakes.build(t);
         if (t.contains(",")) { // a comma list: each part in order, a take listed twice played once
             for (String part : t.split(",")) {
                 for (Take take : build(registry, part)) if (!out.contains(take)) out.add(take);

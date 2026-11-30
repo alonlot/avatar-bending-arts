@@ -1,7 +1,9 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
@@ -32,6 +34,15 @@ public final class JetPropulsionVfx {
     /** The takeoff at {@code feet}. */
     public static VfxSpec liftoff(Vec3 feet, VfxRamp ramp) {
         return VfxSpec.builder()
+                // VFX engine: two jets roaring down from the feet, a blast ring on the ground, a jolt.
+                .mesh(jet(feet.add(0.16, 0.15, 0), DOWN, 2.2f, 0.45f, 6, ramp))
+                .mesh(jet(feet.add(-0.16, 0.15, 0), DOWN, 2.2f, 0.45f, 6, ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet.add(0, 0.05, 0)).axis(UP).radius(2.6f).length(0.7f)
+                        .lifetime(9).ramp(ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, feet.add(0, 0.2, 0)).radius(1.2f).lifetime(4).ramp(ramp))
+                .emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), UP, 1.4f).sprite(VfxSprite.SMOKE.id())
+                        .count(8).speed(0.08f).scale(1.2f).lifetime(32).ramp(VfxRamp.SMOKE).emissive(0f))
+                .shake(feet, 0.18f, 10f)
                 .emitter(VfxSpec.Emitter.cone(feet.add(0, 0.2, 0), DOWN, 22f)
                         .count(26)
                         .speed(0.3f)
@@ -53,8 +64,11 @@ public final class JetPropulsionVfx {
         double len = travel.length();
         Vec3 axis = (Double.isFinite(len) && len > 1e-6) ? travel.scale(-1.0 / len) : DOWN;
         return VfxSpec.builder()
+                // Two short-lived flame jets from the feet, opposite the travel (re-sent every 2 ticks).
+                .mesh(jet(at.add(0.16, 0.25, 0), axis, 1.7f, 0.38f, 3, ramp))
+                .mesh(jet(at.add(-0.16, 0.25, 0), axis, 1.7f, 0.38f, 3, ramp))
                 .emitter(VfxSpec.Emitter.cone(at.add(0, 0.3, 0), axis, 18f)
-                        .count(7)
+                        .count(4)
                         .speed(0.2f)
                         .scale(1.0f)
                         .lifetime(10)
@@ -66,6 +80,10 @@ public final class JetPropulsionVfx {
     /** A jet step under the foot at {@code feet}. */
     public static VfxSpec step(Vec3 feet, VfxRamp ramp) {
         return VfxSpec.builder()
+                // A burst under the foot to stand on: a jet, a flash and a puff ring.
+                .mesh(jet(feet.add(0, 0.1, 0), DOWN, 1.2f, 0.4f, 4, ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet).axis(UP).radius(1.2f).length(0.4f).lifetime(6)
+                        .ramp(ramp))
                 .emitter(VfxSpec.Emitter.cone(feet.add(0, 0.1, 0), DOWN, 32f)
                         .radius(0.15f)
                         .count(12)
@@ -81,6 +99,7 @@ public final class JetPropulsionVfx {
     public static VfxSpec wallBurst(Vec3 feet, double wallDx, double wallDz, VfxRamp ramp) {
         Vec3 axis = new Vec3(-0.4 * wallDx, -1.0, -0.4 * wallDz);
         return VfxSpec.builder()
+                .mesh(jet(feet.add(0, 0.2, 0), axis, 1.5f, 0.45f, 4, ramp))
                 .emitter(VfxSpec.Emitter.cone(feet.add(0, 0.2, 0), axis, 24f)
                         .count(14)
                         .speed(0.22f)
@@ -95,11 +114,18 @@ public final class JetPropulsionVfx {
     public static VfxSpec fizzle(Vec3 at, VfxRamp ramp) {
         return VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.sphere(at, 0.3f)
-                        .sprite(LARGE_SMOKE)
+                        .sprite(VfxSprite.SMOKE.id())
                         .count(6)
                         .speed(0.03f)
-                        .lifetime(20)
-                        .ramp(ramp))
+                        .lifetime(26)
+                        .ramp(VfxRamp.SMOKE)
+                        .emissive(0f))
                 .build();
+    }
+
+    /** A flame jet: a cone mesh from {@code at} along {@code dir}. */
+    private static VfxSpec.Mesh jet(Vec3 at, Vec3 dir, float length, float radius, int life, VfxRamp ramp) {
+        return VfxSpec.Mesh.of(MeshKind.CONE, at).axis(dir).length(length).radius(radius).lifetime(life).ramp(ramp)
+                .intensity(1.2f).build();
     }
 }
