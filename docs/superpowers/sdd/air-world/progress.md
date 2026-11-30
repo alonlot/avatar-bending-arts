@@ -197,6 +197,38 @@ had no textures yet, so they are absent from these images).
   (asserted: 0 built blocks visible from straight above). Weak: the halls read as flat trays from
   below; more inverted-pagoda detail would help.
 
+## Final state and judgement (2026-11-30)
+
+Plan 4C status: Tasks 1-12 done (11/12 as one template each, R-AW-ONEPIECE). Tasks 13/14 are
+replaced by the coordinator's catalog rule: the 8 world cues were generated once, live in lane-air's
+catalog, and temple moments and ambience play them (TempleSfx; vanilla fallback when a cue does not
+resolve). Scroll items are not ours (N-5); temple loot tables reference their ids.
+
+Final renders (every temple block textured): `docs/superpowers/evidence/air-world/*_final_*`.
+Judgement:
+- Summit: reads as an Air Temple on a mountain peak: the round white towers with orange pilasters,
+  flared blue spires with gold trim and lapis bands around the taller sanctuary, orange hall roofs,
+  the training plateau (Bagua ring and trigrams, straw ring, pole field, obstacle course, gate
+  arches), stables and glider deck, five rounded bison on the leaf terrace, the garden switchbacks
+  down to the sky-blue torii. The gate panels and airball goal board are drawn by BERs, which the
+  offline renderer cannot show (placement is proven by GameTests).
+- Hanging: from below the halls hang under the shelf as tiered inverted pagodas with plain green
+  spires pointing down; the mushroom rock and one-wide bridge read; from above only meadow and the
+  Meditation Circle (asserted). Hall of Statues: three 15-tall pale nun statues on 5-block daises.
+
+Open findings (honest):
+- Hanging Temple back face is a flat rock wall ~90 tall; fine against a mountain, stark on open
+  ground. Its sanctuary is small (R7, 14 tall) and the 12 statues crowd the wall; the summit
+  sanctuary is the full version.
+- Not seen in a game client: placement on real terrain (beard_thin, sinking), lighting, BER boards,
+  sounds. The placement GameTests prove the templates place and key blocks/chests/paintings exist.
+- Temple chests generate empty until lane-npc-avatar registers the `scroll_<name>` items.
+- Air scooter tier: lane-npc-avatar's scroll declares MASTER; R-BRACKET-TIER needs ADEPT (fail-safe).
+- Creatures lane: `adrivenbisontakesoffclimbsthensinksandlands`, `acalledbisonfliestoitscaller`
+  fail in this lane's GameTest runs after merging dev (see below for dev itself).
+- Water `bloodbendingServerFlagRefusesEvenAtFullMoon`, fire `LightningGameTests.aFullChargeHits...`
+  failed once each in implementer runs, passed in later runs: flakes outside this lane.
+
 ## RESUME POINT
 
 - 2026-11-30: branch created and pushed; drift check done (above).
@@ -288,3 +320,7 @@ had no textures yet, so they are absent from these images).
   failed" = LightningGameTests.aFullChargeHitsMuchHarderThanATap ("full 0.0"). Each passed in the
   other run and in the break run; neither touches air-world code. Reported as flakes (new since the
   lane-air merge), not hidden; open finding for the coordinator.
+- dfd9fd9: Bagua lap float-rounding fix. `./gradlew build` green; runGameTestServer: all air
+  batches pass; 2 required failures, both creatures-lane bison tests from dev.
+- RESUME: if resumed, see "Open findings". Next candidate work: in-client screenshots of a placed
+  temple (recorder on dev), Hanging sanctuary enlargement, a sloped back for the hanging cliff.
