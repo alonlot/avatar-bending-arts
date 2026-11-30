@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "min": 1,
+        "max": 2
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:scroll_earth_fists",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:scroll_rock_column",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:scroll_earth_wall",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:scroll_earth_gauntlet",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:scroll_earthquake_stomp",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

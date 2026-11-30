@@ -17,5 +17,8 @@ __pycache__/
 # Agent git worktrees (local working copies of other branches)
 .claude/worktrees/
 
+# NPC bark TTS raw cache (build_scripts/npc/generate_npc_barks.py)
+build_scripts/npc/raw_barks/
+
 # Earth world lane: work-in-progress renders (evidence JPEGs are committed one level up)
 docs/superpowers/evidence/earth-world/wip/

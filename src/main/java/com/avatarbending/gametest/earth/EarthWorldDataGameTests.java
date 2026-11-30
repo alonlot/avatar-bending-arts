@@ -3,7 +3,7 @@ package com.avatarbending.gametest.earth;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.core.earth.EarthScrollFamilies;
 import com.avatarbending.item.ScrollItem;
-import com.avatarbending.registry.EarthItems;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.Vec3i;
@@ -40,14 +40,15 @@ public class EarthWorldDataGameTests {
 
     private EarthWorldDataGameTests() {}
 
+    /** The loot tables name scroll_<family> ids; the items are ElementScrolls' (coordinator ruling). */
     @GameTest(template = "empty", batch = "earth_world_data")
     public static void everyScrollTeachesItsFamily(GameTestHelper helper) {
-        helper.assertTrue(EarthItems.SCROLLS.size() == 14, "expected 14 earth scrolls, got " + EarthItems.SCROLLS.size());
-        for (Map.Entry<String, RegistryObject<Item>> e : EarthItems.SCROLLS.entrySet()) {
-            Item item = e.getValue().get();
-            helper.assertTrue(item instanceof ScrollItem, e.getKey() + " is not a ScrollItem");
-            helper.assertTrue(((ScrollItem) item).abilityId().equals(EarthScrollFamilies.abilityId(e.getKey())),
-                    "scroll_" + e.getKey() + " teaches " + ((ScrollItem) item).abilityId());
+        for (String family : EarthScrollFamilies.all()) {
+            ResourceLocation id = new ResourceLocation(AvatarBending.MODID, EarthScrollFamilies.itemPath(family));
+            Item item = ForgeRegistries.ITEMS.getValue(id);
+            helper.assertTrue(item instanceof ScrollItem, id + " is not a registered ScrollItem");
+            helper.assertTrue(((ScrollItem) item).abilityId().equals(EarthScrollFamilies.abilityId(family)),
+                    id + " teaches " + ((ScrollItem) item).abilityId());
         }
         helper.succeed();
     }
