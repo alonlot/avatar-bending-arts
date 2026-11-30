@@ -62,12 +62,16 @@ public final class WaterChiSampler {
     }
 
     public static WaterChiConditions.Inputs inputsFor(ServerPlayer player) {
+        return inputsFor(player, WaterSourceScanner.cached(player));
+    }
+
+    /** As {@link #inputsFor(ServerPlayer)} with a source report the caller already has (one scan per cast). */
+    public static WaterChiConditions.Inputs inputsFor(ServerPlayer player, WaterSourceRules.SourceReport sources) {
         ServerLevel level = player.serverLevel();
         BlockPos pos = player.blockPosition();
         long dayTime = lunarDayTime(level);
         Holder<Biome> biome = level.getBiome(pos);
         Biome.Precipitation weather = WaterSourceScanner.precipitationAt(level, pos.above());
-        WaterSourceRules.SourceReport sources = WaterSourceScanner.cached(player);
         WaterProfile profile = WaterProfiles.get(player);
         boolean inOrAdjacent = inOrAdjacentWater(player);
 

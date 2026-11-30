@@ -1,6 +1,7 @@
 package com.avatarbending.gametest.water;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.core.water.IceMeltData;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -25,8 +26,25 @@ public final class WaterBatchHygiene {
         level.setThunderLevel(0f);
     }
 
+    /**
+     * Batches that place bent ice also leave melt entries in the level's shared queue; a later
+     * batch's plot can sit on the same blocks, so the queue is emptied with the batch.
+     */
+    private static void forgetMelts(ServerLevel level) {
+        IceMeltData.get(level).clear();
+    }
+
     @AfterBatch(batch = WaterGameTestSupport.BATCH)
-    public static void afterWater(ServerLevel level) { restore(level); }
+    public static void afterWater(ServerLevel level) {
+        restore(level);
+        forgetMelts(level);
+    }
+
+    @AfterBatch(batch = WaterGameTestSupport.BATCH_HARDENING)
+    public static void afterHardening(ServerLevel level) {
+        restore(level);
+        forgetMelts(level);
+    }
 
     @AfterBatch(batch = WaterGameTestSupport.BATCH_ECLIPSE)
     public static void afterEclipse(ServerLevel level) { restore(level); }

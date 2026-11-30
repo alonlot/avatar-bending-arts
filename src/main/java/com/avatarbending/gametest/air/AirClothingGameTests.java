@@ -12,6 +12,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -53,6 +54,36 @@ public class AirClothingGameTests {
         AirClothingHandler.refresh(bender);
         helper.assertTrue(bender.getAttribute(Attributes.MOVEMENT_SPEED)
                 .getModifier(AirClothingHandler.SPEED_MODIFIER_ID) == null, "taking the clothes off removes it");
+        helper.succeed();
+    }
+
+    /**
+     * Batch-2 review n1: putting the garb on takes effect at once through the equipment-change
+     * event, and the once-a-second refresh leaves an unchanged modifier alone.
+     */
+    @GameTest(template = "empty")
+    public static void dressingAppliesSpeedAtOnceAndAnUnchangedBonusIsNotRewritten(GameTestHelper helper) {
+        ServerPlayer bender = AirTestSupport.networkedPlayer(helper);
+        AirTestSupport.makeAirBender(bender);
+        wearYoungGarb(bender);
+        ItemStack boots = bender.getItemBySlot(EquipmentSlot.FEET);
+
+        MinecraftForge.EVENT_BUS.post(new LivingEquipmentChangeEvent(bender, EquipmentSlot.FEET, ItemStack.EMPTY, boots));
+
+        var speed = bender.getAttribute(Attributes.MOVEMENT_SPEED);
+        var applied = speed.getModifier(AirClothingHandler.SPEED_MODIFIER_ID);
+        helper.assertTrue(applied != null && Math.abs(applied.getAmount() - 0.10) < 1e-6,
+                "the equipment-change event applies the garb's speed without waiting for the tick");
+
+        helper.assertFalse(AirClothingHandler.refresh(bender), "nothing changed, so nothing is written");
+        helper.assertTrue(speed.getModifier(AirClothingHandler.SPEED_MODIFIER_ID) == applied,
+                "the very same modifier stays in place");
+
+        bender.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+        MinecraftForge.EVENT_BUS.post(new LivingEquipmentChangeEvent(bender, EquipmentSlot.FEET, boots, ItemStack.EMPTY));
+        var partial = speed.getModifier(AirClothingHandler.SPEED_MODIFIER_ID);
+        helper.assertTrue(partial != null && partial.getAmount() < applied.getAmount(),
+                "taking the boots off lowers the bonus at once");
         helper.succeed();
     }
 

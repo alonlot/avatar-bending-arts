@@ -6,7 +6,9 @@ import com.avatarbending.core.water.WaterDamage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -16,6 +18,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import static com.avatarbending.gametest.water.WaterGameTestSupport.*;
@@ -52,15 +55,26 @@ public class WaterDamageGameTests {
     }
 
     /**
-     * Plan B's WaterSounds is not on this branch (ruling R-T1-2), so {@code avatarbending:water.release}
-     * is unregistered and the cue must fall back to its vanilla event. The hero-cue test
-     * (every hero cue resolves to an {@code avatarbending:} event) is Plan B's acceptance test.
+     * The vanilla fallback of {@link WaterSoundCues#resolve}. Fix batch I7: this must keep passing
+     * once Plan B registers the real water sounds, so the fallback is proven on an id that can
+     * never be registered, and every real cue is checked against the registry as it is: a
+     * registered cue resolves to its own event, an unregistered one to its vanilla fallback.
      */
     @GameTest(template = TEMPLATE, batch = BATCH)
     public static void unregisteredCueFallsBackToVanilla(GameTestHelper h) {
-        h.assertTrue(WaterSoundCues.resolve(WaterSoundCues.Cue.RELEASE) == SoundEvents.PLAYER_SPLASH,
-                "an unregistered avatarbending:water.release must resolve to the vanilla fallback, got "
-                        + WaterSoundCues.resolve(WaterSoundCues.Cue.RELEASE).getLocation());
+        ResourceLocation probe = new ResourceLocation(AvatarBending.MODID, "water.never_registered_fallback_probe");
+        h.assertFalse(ForgeRegistries.SOUND_EVENTS.containsKey(probe), "setup: the probe id must be unregistered");
+        h.assertTrue(WaterSoundCues.resolve(probe, SoundEvents.PLAYER_SPLASH) == SoundEvents.PLAYER_SPLASH,
+                "an unregistered water cue must resolve to its vanilla fallback");
+
+        for (WaterSoundCues.Cue cue : WaterSoundCues.Cue.values()) {
+            SoundEvent got = WaterSoundCues.resolve(cue);
+            SoundEvent expected = ForgeRegistries.SOUND_EVENTS.containsKey(cue.id())
+                    ? ForgeRegistries.SOUND_EVENTS.getValue(cue.id())
+                    : WaterSoundCues.fallbackOf(cue);
+            h.assertTrue(got == expected, cue.id() + " must resolve to " + expected.getLocation()
+                    + " (registered: " + ForgeRegistries.SOUND_EVENTS.containsKey(cue.id()) + "), got " + got.getLocation());
+        }
         h.succeed();
     }
 }
