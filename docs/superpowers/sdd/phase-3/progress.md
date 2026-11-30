@@ -242,3 +242,18 @@ stays free.
 `world/earth/EarthLook` (documented usage javadoc): tearOut, trail, impact, stomp, cloud, cloudBody, billow, swirl, all sent as one VfxSpec (SPlayVfxPacket, caster -1, NEAR 64) with the block's dust colour via four new earth ramps (VfxRamp EARTH_DIRT/STONE/DARK/SAND, wire ids 4-7, nearest-colour match of the block's map colour). Pure maths: core/earth/EarthLookMath (shake by mass/radius, grains). Rock Gloves hands are drawn as palm+4 fingers+thumb of the block's own model (DATA_HAND). Earth smash no longer broadcasts its own RELEASE (animationIdFor resolves its clip; test added).
 Judgement (3 recordings, sheets read): Earth Fists - dust no longer thin: ring, plume and brown smoke clouds read on the pale floor, camera shake not visible in stills; strong improvement, maybe slightly heavy. Dust Cloud - now soft lobed billowing puffs (not a grainy curtain), hangs ~8 s; still dense/opaque and swallows the frame from the caster side; the storm's swirl ring was not isolated in the stills (not claimed). Rock Gloves - dust restrained and hands visible in flight/grip only briefly; the hand shape is NOT clearly legible as a hand at recorder distance (a flat slab with finger bumps at best): unresolved, needs a close-up take or the hands held longer before launch.
 Base facts: unit 1 pre-existing failure (AbilityLangTest stale key scroll_bloodbending), GameTests base 962/963 (calmwearsoff); after: unit 2003 passed + the same 1, GameTests 961/963 (calmwearsoff, acalledbisonfliestoitscaller - bison distance test, unrelated).
+
+### Integration 2026-11-30 ~22:00 (controller)
+- Dust Cloud (T14) merged 0a60670a; Rock Gloves entomb fix 1cff3b6 verified on camera (hands land beside the zombie).
+- EarthLook pass merged (71cf9763): world/earth/EarthLook (tearOut, trail, impact, stomp, cloud, swirl), earth ramps in
+  primitive/VfxRamp ids 4-7, Rock Gloves hand-shaped render (DATA_HAND), smash release-clip workaround removed.
+  Judgement (controller, from the new sheets): Dust Cloud now reads as a soft billowing brown cloud (accepted). Earth
+  Fists is now OVERDONE: brown puffs swallow the caster and the rock through charge and release; halve the amount,
+  smaller and shorter-lived, kept off the caster. Rock Gloves hands still do not read as hands at recorder distance.
+- Merge error found and fixed: a key-union resolution of en_us.json resurrected item.avatarbending.scroll_bloodbending,
+  which lane-npc-avatar had deleted (AbilityLangTest red). Rule for future JSON resolutions: take dev's file and add
+  only keys this lane created; never union keys dev deleted.
+- origin/dev merged again d09beffb (lane-earth-a Rock Column, lane-earth-b Slab Shackles, badgermole trial with
+  BadgermoleLessonEvent, water/fire/npc work). ShowcaseRoster.PROFILES converted to Map.ofEntries (11 profiles).
+- Running: T18 Metalbending (wt-t18, base 502a6d23), T19 Earth Armor + BadgermoleLessonEvent listener (wt-t19, base
+  d09beffb; its step-0 run verifies this merge). Next: Earth Fists dust tuning + Rock Gloves hand close-up, then T20.
