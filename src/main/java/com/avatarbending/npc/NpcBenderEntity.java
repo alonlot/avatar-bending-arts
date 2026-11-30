@@ -63,6 +63,9 @@ public class NpcBenderEntity extends PathfinderMob {
     /** Ticks left in which a hit cancels the current windup (spec 1.4). */
     private int staggerTicks;
     @Nullable private NpcCasterProxy proxy;
+    /** A teaching demonstration waiting for the gesture to finish (spec 4). */
+    private String demoAbility = "";
+    private int demoTicks;
     @Nullable private NpcBendGoal bendGoal;
 
     public NpcBenderEntity(EntityType<? extends NpcBenderEntity> type, Level level, NpcNation nation) {
@@ -194,13 +197,29 @@ public class NpcBenderEntity extends PathfinderMob {
             if (s.getElement() == Element.FIRE) FireChiSampler.tick(proxy(), s.chi(), 10);
             else s.chi().tick(0.25f * 10, 1f);
         }
-        if (proxy != null && tickCount % 5 == 0) proxy.syncFromBody(); // constructs follow the body
+        if (proxy != null) { // movement constructs push the proxy; the body follows, then the proxy follows the body
+            proxy.pushIntoBody();
+            proxy.syncFromBody();
+        }
+        if (demoTicks > 0 && --demoTicks == 0 && !demoAbility.isEmpty()) {
+            Abilities.REGISTRY.get(demoAbility).ifPresent(a -> NpcTeaching.demonstrate(this, a));
+            demoAbility = "";
+        }
         if (barkCooldown > 0) barkCooldown--;
         if (staggerTicks > 0) staggerTicks--;
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // A firebender bends loose flames off its body: burning from fire blocks and from being on fire
+        // does not hurt a Fire Nation bender. Bending damage (the mod's own damage types) still does,
+        // so player firebenders remain effective against them.
+        if (nation == NpcNation.FIRE_NATION && getRole().bends()
+                && (source.is(net.minecraft.world.damagesource.DamageTypes.IN_FIRE)
+                || source.is(net.minecraft.world.damagesource.DamageTypes.ON_FIRE))) {
+            clearFire();
+            return false;
+        }
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide && isAlive()) {
             staggerTicks = 8;
@@ -212,6 +231,12 @@ public class NpcBenderEntity extends PathfinderMob {
     }
 
     public boolean isStaggered() { return staggerTicks > 0; }
+
+    /** Casts {@code abilityId} as a teaching demonstration after {@code ticks} (the gesture first). */
+    public void scheduleDemonstration(String abilityId, int ticks) {
+        demoAbility = abilityId;
+        demoTicks = Math.max(1, ticks);
+    }
 
     @Override
     public void remove(RemovalReason reason) {

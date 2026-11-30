@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "avatarbending:item/water_skin"
+  },
+  "overrides": [
+    { "predicate": { "avatarbending:fill": 0.01 }, "model": "avatarbending:item/water_skin_full" }
+  ]
+}

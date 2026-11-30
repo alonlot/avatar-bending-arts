@@ -1,5 +1,20 @@
 {
   "textures": [
-    "avatarbending:flame_sheet"
+    "avatarbending:flame_00",
+    "avatarbending:flame_01",
+    "avatarbending:flame_02",
+    "avatarbending:flame_03",
+    "avatarbending:flame_04",
+    "avatarbending:flame_05",
+    "avatarbending:flame_06",
+    "avatarbending:flame_07",
+    "avatarbending:flame_08",
+    "avatarbending:flame_09",
+    "avatarbending:flame_10",
+    "avatarbending:flame_11",
+    "avatarbending:flame_12",
+    "avatarbending:flame_13",
+    "avatarbending:flame_14",
+    "avatarbending:flame_15"
   ]
 }

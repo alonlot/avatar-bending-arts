@@ -34,6 +34,15 @@ public final class VfxConfig {
             .comment("Show the chi bar above the hunger/armor row (benders only).")
             .define("showChiBar", true);
 
+    private static final ForgeConfigSpec.BooleanValue CAMERA_SHAKE = BUILDER
+            .comment("Shake the camera on heavy casts and impacts near you (never for far casts or",
+                      "while spectating).")
+            .define("cameraShake", true);
+
+    private static final ForgeConfigSpec.BooleanValue DECALS = BUILDER
+            .comment("Leave marks (scorch, frost) on blocks that bending hits. They fade on their own.")
+            .define("decals", true);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private VfxConfig() {}
@@ -69,6 +78,29 @@ public final class VfxConfig {
         } catch (IllegalStateException notLoadedYet) {
             return true;
         }
+    }
+
+    /** Whether camera shake is on. True when the config has not loaded yet. */
+    public static boolean cameraShake() {
+        try {
+            return CAMERA_SHAKE.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    /** Whether impact decals are drawn. True when the config has not loaded yet. */
+    public static boolean decals() {
+        try {
+            return DECALS.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    /** Whether the bloom/glow chain may run: the tier has bloom levels and no shaderpack loader is present. */
+    public static boolean glowShouldRun() {
+        return get().bloomLevels() > 0 && !isShaderModPresent();
     }
 
     /** True if a shaderpack loader is present. The post-chain must stand down when this is true,

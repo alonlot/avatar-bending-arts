@@ -5,6 +5,10 @@ Mirrors, constant for constant:
   - com.avatarbending.primitive.FistAnchor             (arm pivot, arm length, model scale, transform chain)
   - com.avatarbending.primitive.BoneTrack / Ease        (sampling: the LEAVING keyframe's ease shapes a segment)
 
+The clips themselves are generated from build_scripts/fire_anim/families/fire_fists.py (Northern
+Shaolin pass). Like the Java mirror, this models the 14 channels that place the fist and the stance;
+the head (an offset on the look) and the torso's lean are cosmetic and are not mirrored.
+
 Master spec section 11: "the constants live at the top of both files." This module is NOT trusted:
 drift_check.py compares it against the committed JSON clips over a dense time grid and against the
 Java source text, and the preview refuses to render if either disagrees.
@@ -15,19 +19,23 @@ import math
 from typing import NamedTuple
 
 # --- mirrors FireFistsAnimation.java (public + private static final float) ---
-WINDUP_SECONDS = 0.5
-RELEASE_SECONDS = 0.7
-CHARGE_LOOP_SECONDS = 1.0
-STRIKE_SECONDS = 0.2
+WINDUP_SECONDS = 0.8
+RELEASE_SECONDS = 1.0
+CHARGE_LOOP_SECONDS = 1.5
+STRIKE_SECONDS = 0.1
+CHARGED_RELEASE_SECONDS = 1.2
 SHOULDER_RADIUS_PX = 5.0
+LEG_PX = 12.0
 
-CHAMBER_PITCH = 20.0
+CHAMBER_PITCH = 30.0
 CHAMBER_ROLL = 5.0
-RECOVER_PITCH = 10.0
-STANCE_LEG_DEG = 24.0
-STANCE_DROP_PX = -1.0
-HORSE_BREATH_LEG_DEG = 26.0
-HORSE_BREATH_DROP_PX = -1.2
+OFF_HAND_PULL_PITCH = 36.0
+HORSE_ROLL_DEG = 32.0
+HORSE_BREATH_ROLL_DEG = 35.0
+BOW_REAR_PITCH_DEG = 35.0
+BOW_LEAD_PITCH_DEG = -40.0
+BOW_ROLL_DEG = 15.0
+WOUND_YAW = -20.0
 
 # --- mirrors FistAnchor.java ---
 RIGHT_ARM_PIVOT_X_PX = -5.0
@@ -42,6 +50,12 @@ LINEAR = "linear"
 EASE_IN_QUAD = "easeInQuad"
 EASE_OUT_QUAD = "easeOutQuad"
 EASE_IN_OUT_QUAD = "easeInOutQuad"
+EASE_IN_OUT_SINE = "easeInOutSine"
+EASE_IN_CUBIC = "easeInCubic"
+EASE_OUT_CUBIC = "easeOutCubic"
+EASE_OUT_CIRC = "easeOutCirc"
+EASE_OUT_EXPO = "easeOutExpo"
+EASE_OUT_BACK = "easeOutBack"
 
 
 def ease(name, t):
@@ -54,6 +68,18 @@ def ease(name, t):
         return 1.0 - (1.0 - t) * (1.0 - t)
     if name == EASE_IN_OUT_QUAD:
         return 2.0 * t * t if t < 0.5 else 1.0 - ((-2.0 * t + 2.0) ** 2) / 2.0
+    if name == EASE_IN_OUT_SINE:
+        return -(math.cos(math.pi * t) - 1.0) / 2.0
+    if name == EASE_IN_CUBIC:
+        return t * t * t
+    if name == EASE_OUT_CUBIC:
+        return 1.0 - (1.0 - t) ** 3
+    if name == EASE_OUT_CIRC:
+        return math.sqrt(max(0.0, 1.0 - (t - 1.0) ** 2))
+    if name == EASE_OUT_EXPO:
+        return 1.0 if t == 1.0 else 1.0 - 2.0 ** (-10.0 * t)
+    if name == EASE_OUT_BACK:
+        return 1.0 + 2.701580047607422 * (t - 1.0) ** 3 + 1.7015800476074219 * (t - 1.0) ** 2
     raise ValueError("unknown ease: %r" % (name,))
 
 
@@ -82,12 +108,14 @@ def shoulder_offset(torso_yaw_deg):
             SHOULDER_RADIUS_PX * math.sin(theta))
 
 
-def _mapped(template, f):
-    return [(t, f(v), e) for (t, v, e) in template]
+def sole_lift(leg_pitch, leg_roll):
+    """Mirrors FireFistsAnimation.soleLift: px a rigid 12 px leg lifts its sole."""
+    return LEG_PX * (1.0 - math.cos(math.radians(leg_pitch)) * math.cos(math.radians(leg_roll)))
 
 
-def _flat(template, v):
-    return _mapped(template, lambda _x: v)
+def ground_drop(rp, rr, lp, lr):
+    """Mirrors FireFistsAnimation.groundDrop: body drop (negative px), the planted sole on the ground."""
+    return -min(sole_lift(rp, rr), sole_lift(lp, lr))
 
 
 class Pose(NamedTuple):
@@ -108,77 +136,65 @@ class Pose(NamedTuple):
     left_shoulder_z: float
 
 
-def _put_torso(clip, torso_yaw):
-    clip["torso_yaw"] = torso_yaw
-    clip["right_shoulder_x"] = _mapped(torso_yaw, lambda y: shoulder_offset(y)[0])
-    clip["right_shoulder_z"] = _mapped(torso_yaw, lambda y: shoulder_offset(y)[1])
-    clip["left_shoulder_x"] = _mapped(torso_yaw, lambda y: -shoulder_offset(y)[0])
-    clip["left_shoulder_z"] = _mapped(torso_yaw, lambda y: -shoulder_offset(y)[1])
+def _build(keys):
+    """Mirrors FireFistsAnimation.build: one row per keyframe, upper ease (arms, torso, shoulders)
+    and lower ease (legs, body); legs = (right pitch, right roll, left pitch, left roll)."""
+    c = {f: [] for f in Pose._fields}
+    for (t, ra_p, ra_r, la_p, la_r, yaw, legs, up, lo) in keys:
+        rp, rr, lp, lr = legs
+        sx, sz = shoulder_offset(yaw)
+        for f, v, e in (("right_arm_pitch", ra_p, up), ("right_arm_roll", ra_r, up),
+                        ("left_arm_pitch", la_p, up), ("left_arm_roll", la_r, up), ("torso_yaw", yaw, up),
+                        ("right_shoulder_x", sx, up), ("right_shoulder_z", sz, up),
+                        ("left_shoulder_x", -sx, up), ("left_shoulder_z", -sz, up),
+                        ("right_leg_pitch", rp, lo), ("right_leg_roll", rr, lo),
+                        ("left_leg_pitch", lp, lo), ("left_leg_roll", lr, lo),
+                        ("body_height", ground_drop(rp, rr, lp, lr), lo)):
+            c[f].append((t, v, e))
+    return c
+
+
+def _horse(roll):
+    return (0, roll, 0, -roll)
 
 
 def _build_tracks():
-    tracks = {}
-
-    # --- windup ---
-    w = {}
-    w["right_arm_pitch"] = [(0.0, 0.0, EASE_OUT_QUAD), (0.3, CHAMBER_PITCH + 5.0, EASE_IN_OUT_QUAD),
-                            (0.5, CHAMBER_PITCH, LINEAR)]
-    w["right_arm_roll"] = [(0.0, 0.0, EASE_OUT_QUAD), (0.3, CHAMBER_ROLL, EASE_IN_OUT_QUAD),
-                           (0.5, CHAMBER_ROLL, LINEAR)]
-    w["left_arm_pitch"] = [(0.0, 0.0, EASE_OUT_QUAD), (0.3, CHAMBER_PITCH, LINEAR), (0.5, CHAMBER_PITCH, LINEAR)]
-    w["left_arm_roll"] = _mapped(w["left_arm_pitch"], lambda v: 0.0 if v == 0 else -CHAMBER_ROLL)
-    _put_torso(w, [(0.0, 0.0, EASE_IN_OUT_QUAD), (0.5, -15.0, LINEAR)])
-    w["right_leg_pitch"] = [(0.0, 0.0, EASE_OUT_QUAD), (0.3, STANCE_LEG_DEG, LINEAR), (0.5, STANCE_LEG_DEG, LINEAR)]
-    w["right_leg_roll"] = _flat(w["right_leg_pitch"], 0.0)
-    w["left_leg_pitch"] = _mapped(w["right_leg_pitch"], lambda v: -v)
-    w["left_leg_roll"] = _flat(w["left_leg_pitch"], 0.0)
-    w["body_height"] = [(0.0, 0.0, EASE_OUT_QUAD), (0.3, STANCE_DROP_PX, LINEAR), (0.5, STANCE_DROP_PX, LINEAR)]
-    tracks["fire_fists_windup"] = w
-
-    # --- release ---
-    r = {}
-    r["right_arm_pitch"] = [(0.0, CHAMBER_PITCH, EASE_OUT_QUAD), (0.1, -75.0, EASE_OUT_QUAD),
-                            (STRIKE_SECONDS, -90.0, EASE_IN_QUAD), (0.35, -85.0, LINEAR),
-                            (0.45, -82.0, EASE_IN_OUT_QUAD), (0.7, RECOVER_PITCH, LINEAR)]
-    r["right_arm_roll"] = [(0.0, CHAMBER_ROLL, EASE_OUT_QUAD), (0.1, 0.0, EASE_OUT_QUAD),
-                           (STRIKE_SECONDS, 90.0, EASE_IN_QUAD), (0.35, 90.0, LINEAR),
-                           (0.45, 0.0, EASE_IN_OUT_QUAD), (0.7, 0.0, LINEAR)]
-    r["left_arm_pitch"] = [(0.0, CHAMBER_PITCH, LINEAR), (0.7, CHAMBER_PITCH, LINEAR)]
-    r["left_arm_roll"] = _flat(r["left_arm_pitch"], -CHAMBER_ROLL)
-    _put_torso(r, [(0.0, -15.0, EASE_OUT_QUAD), (0.15, 20.0, EASE_IN_OUT_QUAD), (0.7, 0.0, LINEAR)])
-    r["right_leg_pitch"] = [(0.0, STANCE_LEG_DEG, LINEAR), (0.35, STANCE_LEG_DEG, EASE_IN_OUT_QUAD),
-                            (0.7, 0.0, LINEAR)]
-    r["right_leg_roll"] = _flat(r["right_leg_pitch"], 0.0)
-    r["left_leg_pitch"] = _mapped(r["right_leg_pitch"], lambda v: -v)
-    r["left_leg_roll"] = _flat(r["left_leg_pitch"], 0.0)
-    r["body_height"] = [(0.0, STANCE_DROP_PX, LINEAR), (0.35, STANCE_DROP_PX, EASE_IN_OUT_QUAD), (0.7, 0.0, LINEAR)]
-    tracks["fire_fists_release"] = r
-
-    # --- charge loop ---
-    c = {}
-    arm = [(0.0, CHAMBER_PITCH - 2.0, EASE_IN_OUT_QUAD), (0.5, CHAMBER_PITCH + 4.0, EASE_IN_OUT_QUAD),
-           (1.0, CHAMBER_PITCH - 2.0, LINEAR)]
-    c["right_arm_pitch"] = arm
-    c["right_arm_roll"] = _flat(arm, CHAMBER_ROLL)
-    c["left_arm_pitch"] = arm
-    c["left_arm_roll"] = _flat(arm, -CHAMBER_ROLL)
-    _put_torso(c, [(0.0, 0.0, LINEAR), (1.0, 0.0, LINEAR)])
-    horse = [(0.0, STANCE_LEG_DEG, EASE_IN_OUT_QUAD), (0.5, HORSE_BREATH_LEG_DEG, EASE_IN_OUT_QUAD),
-             (1.0, STANCE_LEG_DEG, LINEAR)]
-    c["right_leg_roll"] = horse
-    c["right_leg_pitch"] = _flat(horse, 0.0)
-    c["left_leg_roll"] = _mapped(horse, lambda v: -v)
-    c["left_leg_pitch"] = _flat(horse, 0.0)
-    c["body_height"] = [(0.0, STANCE_DROP_PX, EASE_IN_OUT_QUAD), (0.5, HORSE_BREATH_DROP_PX, EASE_IN_OUT_QUAD),
-                        (1.0, STANCE_DROP_PX, LINEAR)]
-    tracks["fire_fists_charge_loop"] = c
-    return tracks
-
+    sine, expo, circ, back = EASE_IN_OUT_SINE, EASE_OUT_EXPO, EASE_OUT_CIRC, EASE_OUT_BACK
+    cp, cr = CHAMBER_PITCH, CHAMBER_ROLL
+    bow = (BOW_REAR_PITCH_DEG, BOW_ROLL_DEG, BOW_LEAD_PITCH_DEG, -BOW_ROLL_DEG)
+    return {
+        "fire_fists_windup": _build([
+            (0.0, 0, 0, 0, 0, 0, _horse(0), sine, sine),
+            (0.3, -45, -18, -45, 18, 0, _horse(18), back, EASE_OUT_CUBIC),
+            (0.55, 34, 6, 34, -6, WOUND_YAW - 2, _horse(34), sine, sine),
+            (0.8, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), LINEAR, LINEAR)]),
+        "fire_fists_charge_loop": _build([
+            (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), sine, sine),
+            (0.75, 35, cr, 35, -cr, WOUND_YAW - 4, _horse(HORSE_BREATH_ROLL_DEG), sine, sine),
+            (1.5, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), LINEAR, LINEAR)]),
+        "fire_fists_release": _build([
+            (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), expo, expo),
+            (0.05, -78, 0, OFF_HAND_PULL_PITCH, -cr, 45, (30, 12, -34, -12), circ, circ),
+            (STRIKE_SECONDS, -90, 90, 38, -cr, 42, bow, sine, sine),
+            (0.25, -88, 90, OFF_HAND_PULL_PITCH, -cr, 40, bow, EASE_IN_CUBIC, sine),
+            (0.35, -84, 0, 32, -cr, 32, bow, back, sine),
+            (0.5, cp, cr, cp, -cr, 8, bow, sine, sine),
+            (RELEASE_SECONDS, 0, 0, 0, 0, 0, _horse(0), LINEAR, LINEAR)]),
+        "fire_fists_charged_release": _build([
+            (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), expo, expo),
+            (0.05, -72, 0, -72, 0, -6, _horse(34), circ, circ),
+            (STRIKE_SECONDS, -92, 0, -92, 0, 0, _horse(36), back, sine),
+            (0.2, -106, 0, -106, 0, 0, _horse(36), sine, sine),
+            (0.45, -94, 0, -94, 0, 0, _horse(35), back, sine),
+            (0.65, cp, cr, cp, -cr, -8, _horse(30), sine, sine),
+            (CHARGED_RELEASE_SECONDS, 0, 0, 0, 0, 0, _horse(0), LINEAR, LINEAR)]),
+    }
 
 TRACKS = _build_tracks()
-CLIP_NAMES = ("fire_fists_windup", "fire_fists_release", "fire_fists_charge_loop")
+CLIP_NAMES = ("fire_fists_windup", "fire_fists_release", "fire_fists_charge_loop", "fire_fists_charged_release")
 CLIP_SECONDS = {"fire_fists_windup": WINDUP_SECONDS, "fire_fists_release": RELEASE_SECONDS,
-                "fire_fists_charge_loop": CHARGE_LOOP_SECONDS}
+                "fire_fists_charge_loop": CHARGE_LOOP_SECONDS,
+                "fire_fists_charged_release": CHARGED_RELEASE_SECONDS}
 
 
 def pose_at(clip, t):
@@ -196,7 +212,6 @@ def release_pose_at(t):
 
 def charge_loop_pose_at(t):
     return pose_at("fire_fists_charge_loop", math.fmod(t, CHARGE_LOOP_SECONDS))
-
 
 # --- mirrors FistAnchor.rightFistLocalOffset ---
 class ArmPose(NamedTuple):

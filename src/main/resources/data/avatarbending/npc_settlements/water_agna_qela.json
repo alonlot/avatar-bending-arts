@@ -1,0 +1,306 @@
+{
+ "template": "avatarbending:water/agna_qela",
+ "nation": "water",
+ "points": [
+  {
+   "marker": "armory_warrior",
+   "x": 18,
+   "y": 26,
+   "z": 23,
+   "facing": "north",
+   "rank": "VETERAN",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "canoe_bender",
+   "x": 22,
+   "y": 8,
+   "z": 78,
+   "facing": "east",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "canoe_bender",
+   "x": 56,
+   "y": 8,
+   "z": 80,
+   "facing": "west",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "canoe_bender",
+   "x": 56,
+   "y": 24,
+   "z": 62,
+   "facing": "west",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "canoe_bender",
+   "x": 70,
+   "y": 24,
+   "z": 66,
+   "facing": "west",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "canoe_bender",
+   "x": 90,
+   "y": 8,
+   "z": 80,
+   "facing": "west",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "chief_arnook",
+   "x": 56,
+   "y": 43,
+   "z": 34,
+   "facing": "south",
+   "rank": "MASTER",
+   "role": "SAGE",
+   "name": "npc.avatarbending.name.tribe_chief"
+  },
+  {
+   "marker": "guard",
+   "x": 18,
+   "y": 34,
+   "z": 93,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 30,
+   "y": 34,
+   "z": 93,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 48,
+   "y": 34,
+   "z": 58,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 48,
+   "y": 49,
+   "z": 93,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 50,
+   "y": 10,
+   "z": 86,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 52,
+   "y": 6,
+   "z": 92,
+   "facing": "east",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 62,
+   "y": 10,
+   "z": 86,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 64,
+   "y": 34,
+   "z": 58,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 64,
+   "y": 49,
+   "z": 93,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 82,
+   "y": 34,
+   "z": 93,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 93,
+   "y": 34,
+   "z": 93,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "healer",
+   "x": 89,
+   "y": 26,
+   "z": 8,
+   "facing": "north",
+   "rank": "MASTER",
+   "role": "HEALER",
+   "name": ""
+  },
+  {
+   "marker": "healer",
+   "x": 99,
+   "y": 26,
+   "z": 8,
+   "facing": "north",
+   "rank": "MASTER",
+   "role": "HEALER",
+   "name": ""
+  },
+  {
+   "marker": "pakku",
+   "x": 93,
+   "y": 26,
+   "z": 20,
+   "facing": "south",
+   "rank": "NAMED_MASTER",
+   "role": "WARRIOR",
+   "name": "npc.avatarbending.name.master_sedna"
+  },
+  {
+   "marker": "princess_yue",
+   "x": 58,
+   "y": 34,
+   "z": 14,
+   "facing": "north",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "princess_yue",
+   "x": 58,
+   "y": 42,
+   "z": 42,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "villager",
+   "x": 13,
+   "y": 10,
+   "z": 87,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "villager",
+   "x": 23,
+   "y": 26,
+   "z": 64,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "villager",
+   "x": 38,
+   "y": 26,
+   "z": 68,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "villager",
+   "x": 75,
+   "y": 26,
+   "z": 68,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "villager",
+   "x": 90,
+   "y": 26,
+   "z": 63,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "villager",
+   "x": 99,
+   "y": 10,
+   "z": 87,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "villager",
+   "x": 99,
+   "y": 26,
+   "z": 60,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+package com.avatarbending.ability.air;
+
+import com.avatarbending.core.air.bending.FloatGrants;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeMod;
+
+import java.util.UUID;
+
+/**
+ * Moving the bender's own body (Plan 4B). Everything here is TRANSIENT (attribute modifiers are never
+ * saved; mayfly is reverted on end/logout) so a crash cannot leave a player floating.
+ * <ul>
+ *   <li>Hover/rise: {@code forge:entity_gravity} x factor (synced, read by LivingEntity.travel - verified).</li>
+ *   <li>Speed / stride: movement-speed and {@code forge:step_height_addition} modifiers.</li>
+ *   <li>Float exemption: {@link FloatGrants} (ruling R4B-FLOAT).</li>
+ *   <li>Velocity: set and {@code hurtMarked} so the owning client applies it.</li>
+ * </ul>
+ * The modifier UUIDs are this class's own (drift E35): never the clothing's, the body passives'
+ * ({@code AirPassivesHandler}) nor the glider's, so ending a channel cannot strip theirs.
+ */
+public final class AirMotion {
+    public static final UUID GRAVITY_ID = UUID.fromString("5b8f6a0e-3f0e-4a8e-9d4c-4b4241495201");
+    public static final UUID SPEED_ID = UUID.fromString("5b8f6a0e-3f0e-4a8e-9d4c-4b4241495202");
+    public static final UUID STEP_ID = UUID.fromString("5b8f6a0e-3f0e-4a8e-9d4c-4b4241495203");
+
+    private static final FloatGrants GRANTS = new FloatGrants();
+
+    private AirMotion() {}
+
+    /** factor 1 = normal gravity, 0 = weightless, negative = rises. */
+    public static void gravity(LivingEntity e, double factor) {
+        set(e, ForgeMod.ENTITY_GRAVITY.get(), GRAVITY_ID, "Airbending lift", factor - 1.0,
+                AttributeModifier.Operation.MULTIPLY_TOTAL, factor == 1.0);
+    }
+
+    public static void clearGravity(LivingEntity e) { gravity(e, 1.0); }
+
+    /** +{@code bonus} x movement speed (MULTIPLY_TOTAL), e.g. 1.0 = double speed. */
+    public static void speed(LivingEntity e, double bonus) {
+        set(e, Attributes.MOVEMENT_SPEED, SPEED_ID, "Airbending speed", bonus, AttributeModifier.Operation.MULTIPLY_TOTAL, bonus == 0.0);
+    }
+
+    /** +{@code blocks} of step height ("smooth stride"). */
+    public static void step(LivingEntity e, double blocks) {
+        set(e, ForgeMod.STEP_HEIGHT_ADDITION.get(), STEP_ID, "Airbending stride", blocks, AttributeModifier.Operation.ADDITION, blocks == 0.0);
+    }
+
+    public static void clearSpeedAndStep(LivingEntity e) {
+        speed(e, 0.0);
+        step(e, 0.0);
+    }
+
+    /** The modifier's amount for GameTests (0 when absent). */
+    public static double modifierAmount(LivingEntity e, Attribute attribute, UUID id) {
+        AttributeInstance a = e.getAttribute(attribute);
+        AttributeModifier m = a == null ? null : a.getModifier(id);
+        return m == null ? 0.0 : m.getAmount();
+    }
+
+    public static void velocity(Entity e, Vec3 v) {
+        e.setDeltaMovement(v);
+        e.hasImpulse = true;
+        e.hurtMarked = true;
+    }
+
+    public static void grantFloat(ServerPlayer p, FloatGrants.Reason reason) {
+        if (p.isCreative() || p.isSpectator()) return;
+        if (GRANTS.grant(p.getUUID(), reason, p.getAbilities().mayfly)) {
+            p.getAbilities().mayfly = true;
+            p.onUpdateAbilities();
+        }
+    }
+
+    public static void revokeFloat(ServerPlayer p, FloatGrants.Reason reason) {
+        if (GRANTS.revoke(p.getUUID(), reason)) turnOff(p);
+    }
+
+    public static boolean hasFloat(ServerPlayer p, FloatGrants.Reason reason) { return GRANTS.has(p.getUUID(), reason); }
+
+    public static boolean hasAnyFloat(ServerPlayer p) { return GRANTS.any(p.getUUID()); }
+
+    /** Logout / death / element change: every air motion effect off. */
+    public static void forget(ServerPlayer p) {
+        if (GRANTS.clear(p.getUUID())) turnOff(p);
+        clearGravity(p);
+        clearSpeedAndStep(p);
+    }
+
+    private static void turnOff(ServerPlayer p) {
+        if (p.isCreative() || p.isSpectator()) return;
+        p.getAbilities().mayfly = false;
+        p.getAbilities().flying = false;
+        p.onUpdateAbilities();
+    }
+
+    private static void set(LivingEntity e, Attribute attribute, UUID id, String name, double amount,
+                            AttributeModifier.Operation op, boolean remove) {
+        AttributeInstance a = e.getAttribute(attribute);
+        if (a == null) return;
+        a.removeModifier(id);
+        if (!remove) a.addTransientModifier(new AttributeModifier(id, name, amount, op));
+    }
+}

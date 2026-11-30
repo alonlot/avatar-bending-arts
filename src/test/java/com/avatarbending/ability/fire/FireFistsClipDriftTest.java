@@ -22,6 +22,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * ({@code AnimationSerializing -> AnimationJson -> GeckoLibSerializer}) and played by its OWN
  * {@code KeyframeAnimationPlayer}, must match {@link FireFistsAnimation} on every channel at a dense
  * time grid (every quarter tick). Any drift in a JSON number, sign, ease or keyframe time fails here.
+ * Scope (Northern Shaolin pass): the mirror models every channel that places the fist or the stance
+ * (arms incl. yaw 0, torso yaw and roll, legs incl. yaw 0, shoulders, body); the cosmetic head offset
+ * and torso lean are only checked to be keyed and small here and are pinned from JSON by
+ * {@code FireFistsClipTest}.
  * The game is the ground truth; the Java (and Task 7's mirror of it) must show what the game plays.
  */
 class FireFistsClipDriftTest {
@@ -41,11 +45,7 @@ class FireFistsClipDriftTest {
     }
 
     private static float seconds(Clip clip) {
-        return switch (clip) {
-            case WINDUP -> FireFistsAnimation.WINDUP_SECONDS;
-            case RELEASE -> FireFistsAnimation.RELEASE_SECONDS;
-            case CHARGE_LOOP -> FireFistsAnimation.CHARGE_LOOP_SECONDS;
-        };
+        return FireFistsAnimation.seconds(clip);
     }
 
     @Test
@@ -56,6 +56,11 @@ class FireFistsClipDriftTest {
     @Test
     void releasePlaysExactlyLikeTheJava() throws IOException {
         assertClipMatches(Clip.RELEASE);
+    }
+
+    @Test
+    void chargedReleasePlaysExactlyLikeTheJava() throws IOException {
+        assertClipMatches(Clip.CHARGED_RELEASE);
     }
 
     @Test
@@ -96,8 +101,13 @@ class FireFistsClipDriftTest {
         // which is 0 here) - this asserts both.
         assertPos(player, delta, "rightArm", -5f + p.rightShoulderX(), 2f, p.rightShoulderZ(), at);
         assertPos(player, delta, "leftArm", 5f + p.leftShoulderX(), 2f, p.leftShoulderZ(), at);
-        // torsoYaw is "positive = into the punch"; the model's body.yRot is its negative.
-        assertRot(player, delta, "torso", 0f, -p.torsoYaw(), 0f, at);
+        // torsoYaw is "positive = into the punch"; the model's body.yRot is its negative. The
+        // torso's pitch (a forward lean) is keyed but cosmetic - it does not carry the arm pivots in
+        // the vanilla model - so the mirror does not model it; FireFistsClipTest pins it from JSON.
+        Vec3f torso = player.get3DTransform("torso", TransformType.ROTATION, delta, new Vec3f(9f, 9f, 9f));
+        assertEquals(Math.toRadians(-p.torsoYaw()), torso.getY().floatValue(), ROT_TOLERANCE, at + " torso yaw");
+        assertEquals(0f, torso.getZ().floatValue(), ROT_TOLERANCE, at + " torso roll");
+        assertNotEquals(9f, torso.getX().floatValue(), at + " torso pitch must be keyed");
         assertRot(player, delta, "rightLeg", p.rightLegPitch(), 0f, p.rightLegRoll(), at);
         assertRot(player, delta, "leftLeg", p.leftLegPitch(), 0f, p.leftLegRoll(), at);
 
@@ -106,12 +116,15 @@ class FireFistsClipDriftTest {
         assertEquals(p.bodyHeight() / 16f, body.getY().floatValue(), POS_TOLERANCE, at + " body y (blocks)");
         assertEquals(0f, body.getZ().floatValue(), POS_TOLERANCE, at + " body z");
 
-        // The head is never keyed: the vanilla look rotation must pass through untouched.
-        Vec3f look = new Vec3f(0.3f, -0.7f, 0.1f);
-        Vec3f head = player.get3DTransform("head", TransformType.ROTATION, delta, look);
-        assertEquals(0.3f, head.getX().floatValue(), 0f, at + " head pitch must not be animated");
-        assertEquals(-0.7f, head.getY().floatValue(), 0f, at + " head yaw must not be animated");
-        assertEquals(0.1f, head.getZ().floatValue(), 0f, at + " head roll must not be animated");
+        // The head IS keyed (an offset AdditiveHeadModifier adds to the look direction); it does not
+        // move the fist, so the mirror does not model it and FireFistsClipTest pins it from JSON.
+        // Here: it is keyed on every frame (a missing key would hand back the sentinel), and only
+        // as a small offset, never a pose that could fight the player's mouse look.
+        Vec3f sentinel = new Vec3f(9f, 9f, 9f);
+        Vec3f head = player.get3DTransform("head", TransformType.ROTATION, delta, sentinel);
+        for (float c : new float[] {head.getX().floatValue(), head.getY().floatValue(), head.getZ().floatValue()}) {
+            assertTrue(Math.abs(c) <= Math.toRadians(25), at + " head offset must stay an offset (<= 25 deg), got " + c + " rad");
+        }
     }
 
     private static void assertRot(KeyframeAnimationPlayer player, float delta, String part,
@@ -141,5 +154,9 @@ class FireFistsClipDriftTest {
         assertEquals("avatarbending:" + Clip.CHARGE_LOOP.animationName(), clips.loop());
         assertEquals("avatarbending:" + Clip.RELEASE.animationName(), clips.release());
         assertNull(clips.modifier(), "Fire Fists has no modifier clip yet");
+        assertEquals("avatarbending:" + Clip.CHARGED_RELEASE.animationName(),
+                Abilities.ANIMATIONS.clipFor(Abilities.FIRE_FISTS.id(),
+                        com.avatarbending.primitive.AnimationPhase.CHARGED_RELEASE).orElseThrow(),
+                "a full charge plays the double-palm thrust");
     }
 }

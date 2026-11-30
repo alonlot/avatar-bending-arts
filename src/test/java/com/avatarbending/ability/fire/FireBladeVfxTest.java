@@ -47,10 +47,10 @@ class FireBladeVfxTest {
         VfxSpec blue = FireBladeVfx.slash(EYE, FORWARD, VfxRamp.BLUE_FIRE);
         assertFalse(blue.emitters().isEmpty());
         assertFalse(blue.heatSources().isEmpty());
-        blue.emitters().forEach(e -> assertEquals(VfxRamp.BLUE_FIRE, e.ramp()));
+        FireVfxAssert.followsRamp(blue, VfxRamp.BLUE_FIRE);
         blue.ribbons().forEach(r -> assertEquals(VfxRamp.BLUE_FIRE, r.ramp()));
         VfxSpec orange = FireBladeVfx.slash(EYE, FORWARD, VfxRamp.FIRE);
-        orange.emitters().forEach(e -> assertEquals(VfxRamp.FIRE, e.ramp()));
+        FireVfxAssert.followsRamp(orange, VfxRamp.FIRE);
     }
 
     @Test
@@ -92,7 +92,7 @@ class FireBladeVfxTest {
     @Test
     void theDiscFlightHonoursTheRampAndPower() {
         VfxSpec blue = FireBladeVfx.discFlight(VfxRamp.BLUE_FIRE, 1f);
-        blue.emitters().forEach(e -> assertEquals(VfxRamp.BLUE_FIRE, e.ramp()));
+        FireVfxAssert.followsRamp(blue, VfxRamp.BLUE_FIRE);
         blue.ribbons().forEach(r -> assertEquals(VfxRamp.BLUE_FIRE, r.ramp()));
         VfxSpec weak = FireBladeVfx.discFlight(VfxRamp.FIRE, 0f);
         VfxSpec strong = FireBladeVfx.discFlight(VfxRamp.FIRE, 1f);

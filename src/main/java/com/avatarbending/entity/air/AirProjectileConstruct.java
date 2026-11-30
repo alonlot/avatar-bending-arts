@@ -1,0 +1,480 @@
+package com.avatarbending.entity.air;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.VfxHandle;
+import com.avatarbending.ability.air.AirForce;
+import com.avatarbending.ability.air.AirVfx;
+import com.avatarbending.core.air.bending.AirDamage;
+import com.avatarbending.core.air.bending.AirLinks;
+import com.avatarbending.entity.BendingConstruct;
+import com.avatarbending.entity.fire.FireProjectileConstruct;
+import com.avatarbending.primitive.AirWorldEdit;
+import com.avatarbending.primitive.BlockEditBudget;
+import com.avatarbending.primitive.HitTracker;
+import com.avatarbending.primitive.ProjectileMath;
+import com.avatarbending.registry.AirAbilityEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.entity.PartEntity;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Every travelling air current (Plan 4B Task 5, modelled on ruling R-PROJ's FireProjectileConstruct):
+ * Air Blast's packets, the kick and the heavy pulse, Aircupressure's bullets, Air Ball, Air Swipe's
+ * crescent, Air Blades, Concussive Wake. Configured once by {@link Params}, then flown server-side:
+ * <ol>
+ *   <li><b>Swept, no tunnelling</b> - a block clip and an entity sweep over the WHOLE step,
+ *       {@link ProjectileMath#segmentBoxEntry}; candidate boxes are inflated by hit radius plus the
+ *       current's half width/height, so a crescent or a body-shaped wake is wide. Approximation: the
+ *       width is applied on both horizontal axes, not rotated to the heading.</li>
+ *   <li><b>Living targets</b> - air damage ({@link AirDamage}, causing = the bender) and a push along
+ *       the heading through {@link AirForce#push} (temple hooks, knockback resistance, encounters); a
+ *       refused hit (PvP off, shield, claim) neither knocks back nor staggers. Non-piercing currents
+ *       are spent by the first; piercing ones strike each once.</li>
+ *   <li><b>Loose things</b> - items, vanilla projectiles, falling blocks are pushed. A DEFLECTING
+ *       current (the crescent) sends projectiles along its heading as the bender's, and, per drift
+ *       E21 via {@link AirForce#redirectAlong}: another bender's air current is turned, a fireball is
+ *       swallowed ({@code absorb}); every other element's construct is left alone.</li>
+ *   <li><b>Blocks</b> - a cutting current removes {@code air_cuttable} blocks and flies on (budget);
+ *       a shearing one shears plants it meets; otherwise the block stops it: the temple hook
+ *       ({@link AirLinks#templeBlock}), then gust edits (extinguish / snow) at the hit, all through
+ *       {@link AirWorldEdit} (mobGriefing, claims, spawn protection, caps).</li>
+ *   <li><b>Path effects</b> - shearing and gusting currents also act on non-colliding plants, fires
+ *       and snow layers they pass through, up to (never beyond) the block that stops them:
+ *       volumetric samples of the swept path.</li>
+ *   <li><b>Range</b> - exactly {@link Params#range()} (last step shortened), then a fizzle.</li>
+ * </ol>
+ * Visuals via the VfxSpec seam only ({@link AirVfx#flight}: a swirling packet of wind with streak
+ * trails, re-aimed on a redirect); all effects are sent before {@code discard()}.
+ */
+public class AirProjectileConstruct extends BendingConstruct {
+
+    /** The silhouettes of a travelling current: each has its own look ({@link AirVfx#flight}). */
+    public enum Shape { PACKET, BULLET, BALL, CRESCENT, BLADE, WAKE }
+
+    public record Params(Vec3 direction, double speed, double range, float hitRadius, float halfWidth,
+                         float halfHeight, float damage, float knockback, float lift, boolean pierce,
+                         int editBudget, boolean cuts, boolean shears, boolean gusts, boolean deflects,
+                         int offBalanceTicks, AirLinks.Hit hit, Shape shape, float power) {
+        public static final double MAX_SPEED = 6.0;
+        public static final double MAX_RANGE = 64.0;
+
+        public Params {
+            if (direction == null || !Double.isFinite(direction.x) || !Double.isFinite(direction.y)
+                    || !Double.isFinite(direction.z) || direction.lengthSqr() < 1e-12) {
+                throw new IllegalArgumentException("direction must be finite and non-zero: " + direction);
+            }
+            direction = direction.normalize();
+            if (!(speed > 0 && speed <= MAX_SPEED)) throw new IllegalArgumentException("speed " + speed);
+            if (!(range > 0 && range <= MAX_RANGE)) throw new IllegalArgumentException("range " + range);
+            if (!(hitRadius >= 0 && hitRadius <= 4)) throw new IllegalArgumentException("hitRadius " + hitRadius);
+            if (!(halfWidth >= 0 && halfWidth <= 4) || !(halfHeight >= 0 && halfHeight <= 4)) {
+                throw new IllegalArgumentException("size " + halfWidth + "x" + halfHeight);
+            }
+            if (!(damage >= 0 && Float.isFinite(damage))) throw new IllegalArgumentException("damage " + damage);
+            if (!(knockback >= 0 && knockback <= 6) || !(Math.abs(lift) <= 3)) throw new IllegalArgumentException("push");
+            if (editBudget < 0 || editBudget > AirWorldEdit.MAX_EDITS_PER_CAST) {
+                throw new IllegalArgumentException("editBudget " + editBudget);
+            }
+            if (offBalanceTicks < 0 || offBalanceTicks > 200) throw new IllegalArgumentException("offBalanceTicks");
+            if (hit == null || shape == null) throw new IllegalArgumentException("hit/shape");
+            power = Float.isNaN(power) ? 0f : Math.max(0f, Math.min(1f, power));
+        }
+
+        public Params withDirection(Vec3 d) {
+            return new Params(d, speed, range, hitRadius, halfWidth, halfHeight, damage, knockback, lift, pierce,
+                    editBudget, cuts, shears, gusts, deflects, offBalanceTicks, hit, shape, power);
+        }
+
+        public static Builder builder(Vec3 direction) { return new Builder(direction); }
+
+        /** Defaults: a small knockback packet - speed 1.5, range 16, radius 0.25, 0.2x0.2, no damage, GUST. */
+        public static final class Builder {
+            private final Vec3 direction;
+            private double speed = 1.5, range = 16;
+            private float hitRadius = 0.25f, halfWidth = 0.2f, halfHeight = 0.2f, damage = 0f, knockback = 0.6f,
+                    lift = 0.15f, power = 0f;
+            private boolean pierce, cuts, shears, gusts, deflects;
+            private int editBudget, offBalanceTicks;
+            private AirLinks.Hit hit = AirLinks.Hit.GUST;
+            private Shape shape = Shape.PACKET;
+
+            private Builder(Vec3 direction) { this.direction = direction; }
+
+            public Builder speed(double v) { speed = v; return this; }
+            public Builder range(double v) { range = v; return this; }
+            public Builder hitRadius(float v) { hitRadius = v; return this; }
+            public Builder size(float halfW, float halfH) { halfWidth = halfW; halfHeight = halfH; return this; }
+            public Builder damage(float v) { damage = v; return this; }
+            public Builder knockback(float strength, float up) { knockback = strength; lift = up; return this; }
+            public Builder pierce(boolean v) { pierce = v; return this; }
+            public Builder editBudget(int v) { editBudget = v; return this; }
+            public Builder cuts(boolean v) { cuts = v; return this; }
+            public Builder shears(boolean v) { shears = v; return this; }
+            public Builder gusts(boolean v) { gusts = v; return this; }
+            public Builder deflects(boolean v) { deflects = v; return this; }
+            public Builder offBalance(int ticks) { offBalanceTicks = ticks; return this; }
+            public Builder hit(AirLinks.Hit v) { hit = v; return this; }
+            public Builder shape(Shape v) { shape = v; return this; }
+            public Builder power(float v) { power = v; return this; }
+
+            public Params build() {
+                return new Params(direction, speed, range, hitRadius, halfWidth, halfHeight, damage, knockback, lift,
+                        pierce, editBudget, cuts, shears, gusts, deflects, offBalanceTicks, hit, shape, power);
+            }
+        }
+    }
+
+    private static final int LIFE_MARGIN = 5;
+
+    @Nullable private Params params;
+    private double remaining;
+    @Nullable private VfxHandle flight;
+    @Nullable private UUID carried;
+    private final HitTracker pushed = new HitTracker();
+    private BlockEditBudget edits = new BlockEditBudget(0);
+
+    public AirProjectileConstruct(EntityType<? extends AirProjectileConstruct> type, Level level) {
+        super(type, level);
+    }
+
+    /**
+     * Launches a current from {@code origin} (the fist, foot or mouth); from the eye if a block lies
+     * between the eye and the origin, so nothing is cast through a wall the bender is pressed against.
+     */
+    public static AirProjectileConstruct launch(ServerPlayer owner, ResourceLocation abilityId, Vec3 origin, Params params) {
+        ServerLevel level = owner.serverLevel();
+        Vec3 eye = owner.getEyePosition();
+        BlockHitResult wall = level.clip(new ClipContext(eye, origin, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+        Vec3 start = wall.getType() == HitResult.Type.MISS ? origin : eye;
+        int life = ProjectileMath.lifeTicksFor(params.range(), params.speed(), LIFE_MARGIN);
+        return BendingConstruct.spawn(level, AirAbilityEntities.AIR_PROJECTILE.get(), owner, abilityId, start, life, e -> {
+            e.params = params;
+            e.remaining = params.range();
+            e.edits = AirWorldEdit.budget(params.editBudget());
+            e.face(params.direction());
+        });
+    }
+
+    @Nullable public Params params() { return params; }
+
+    /** Air Ball's levitation: {@code entity} rides inside this current until it ends. */
+    public void carry(Entity entity) { this.carried = entity.getUUID(); }
+
+    /**
+     * Sends this current a new way, on behalf of {@code newOwner} when given (swipe, shield, returning
+     * wind). Its range and life restart; the flight effect is re-aimed.
+     */
+    public void redirect(Vec3 direction, @Nullable ServerPlayer newOwner) {
+        if (params == null || !(direction.lengthSqr() >= 1e-12) || !Double.isFinite(direction.lengthSqr())) return;
+        params = params.withDirection(direction);
+        remaining = params.range();
+        int life = ProjectileMath.lifeTicksFor(params.range(), params.speed(), LIFE_MARGIN);
+        if (newOwner != null) {
+            ResourceLocation id = abilityId() != null ? abilityId() : new ResourceLocation(AvatarBending.MODID, "air_blast");
+            configure(newOwner, id, life);
+        } else {
+            this.life = life;
+        }
+        face(params.direction());
+        if (flight != null && !flight.isStopped()) flight.update(flightSpec());
+    }
+
+    private void face(Vec3 d) {
+        setDeltaMovement(d.scale(params.speed()));
+        setRot((float) (Mth.atan2(d.x, d.z) * (180.0 / Math.PI)),
+                (float) (Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * (180.0 / Math.PI)));
+    }
+
+    private com.avatarbending.ability.VfxSpec flightSpec() {
+        return AirVfx.flight(params.shape(), params.power(), params.halfWidth(), params.direction());
+    }
+
+    @Override
+    protected void constructTick() {
+        if (params == null || !(level() instanceof ServerLevel level)) {
+            discard();
+            return;
+        }
+        if (ProjectileMath.isSpent(remaining)) {
+            onExpire();
+            discard();
+            return;
+        }
+        if (flight == null) flight = vfx().startAnchored(flightSpec());
+        ServerPlayer owner = owner();
+
+        Vec3 from = position();
+        Vec3 step = params.direction().scale(params.speed());
+        double scale = ProjectileMath.stepScale(remaining, step.length());
+        if (scale < 1.0) step = step.scale(scale);
+        Vec3 to = from.add(step);
+        double length = step.length();
+
+        BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        double blockT = block.getType() == HitResult.Type.MISS ? ProjectileMath.MISS
+                : ProjectileMath.blockHitFraction(from.distanceTo(block.getLocation()), length);
+
+        // Path effects up to the block in the way, never through it.
+        if (owner != null && (params.shears() || params.gusts())) {
+            sweepPath(level, owner, from, blockT >= 0 ? from.add(step.scale(blockT)) : to);
+        }
+
+        for (Touch t : sweepEntities(level, from, to)) {
+            if (blockT >= 0 && t.t() > blockT) break; // behind the wall
+            if (t.living() != null) {
+                strike(level, owner, t.living(), t.struck());
+                if (!params.pierce()) {
+                    conclude(level, t.living().getBoundingBox().getCenter());
+                    return;
+                }
+            } else {
+                pushLoose(owner, t.struck());
+            }
+        }
+
+        if (blockT >= 0) {
+            if (owner != null && passThrough(level, owner, block)) {
+                advance(from.add(step.scale(blockT)), length * blockT);
+                return;
+            }
+            hitBlock(level, owner, block);
+            return;
+        }
+        BlockPos toPos = BlockPos.containing(to);
+        if (level.hasChunkAt(toPos) && !level.isOutsideBuildHeight(toPos)) {
+            advance(to, length);
+        } else {
+            onExpire();
+            discard();
+        }
+    }
+
+    private record Touch(double t, Entity struck, @Nullable LivingEntity living) {}
+
+    private List<Touch> sweepEntities(ServerLevel level, Vec3 from, Vec3 to) {
+        double rx = params.hitRadius() + params.halfWidth();
+        double ry = params.hitRadius() + params.halfHeight();
+        AABB motion = new AABB(from, to).inflate(rx, ry, rx);
+        List<Touch> out = new ArrayList<>();
+        for (Entity candidate : level.getEntities(this, motion, this::canTouch)) {
+            AABB box = candidate.getBoundingBox().inflate(rx, ry, rx);
+            double t = ProjectileMath.segmentBoxEntry(from.x, from.y, from.z, to.x, to.y, to.z,
+                    box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+            if (t < 0) continue;
+            Entity root = candidate instanceof PartEntity<?> part ? part.getParent() : candidate;
+            out.add(new Touch(t, candidate, root instanceof LivingEntity l ? l : null));
+        }
+        out.sort(Comparator.comparingDouble(Touch::t));
+        return out;
+    }
+
+    /**
+     * Never the owner, the owner's vehicle family, the carried thing, the dead or spectators. Other
+     * constructs only for a deflecting current, and only the travelling ones it may turn (drift E21).
+     */
+    private boolean canTouch(Entity candidate) {
+        Entity root = candidate instanceof PartEntity<?> part ? part.getParent() : candidate;
+        if (!root.isAlive() || root.isSpectator() || isOwner(root)) return false;
+        if (root instanceof BendingConstruct) {
+            return params.deflects() && (root instanceof AirProjectileConstruct || root instanceof FireProjectileConstruct);
+        }
+        if (carried != null && carried.equals(root.getUUID())) return false;
+        if (root instanceof LivingEntity) {
+            if (!(candidate instanceof PartEntity<?>) && !candidate.isPickable()) return false;
+            ServerPlayer owner = owner();
+            return owner == null || (root != owner.getRootVehicle() && !owner.isPassengerOfSameVehicle(root));
+        }
+        return true; // items, projectiles, falling blocks: pushed, never struck
+    }
+
+    private void strike(ServerLevel level, @Nullable ServerPlayer owner, LivingEntity target, Entity struck) {
+        if (!pushed.tryHit(target.getUUID())) return;
+        if (params.damage() > 0f && !damageOnce(target, struck, params.damage(), AirDamage.source(level, this, owner))) {
+            return; // a refused hit neither knocks back nor staggers
+        }
+        AirForce.push(owner, target, AirForce.along(params.direction(), params.knockback(), params.lift()), params.hit());
+        if (params.offBalanceTicks() > 0) {
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, params.offBalanceTicks(), 1, false, false));
+        }
+    }
+
+    private void pushLoose(@Nullable ServerPlayer owner, Entity e) {
+        if (!pushed.tryHit(e.getUUID())) return;
+        if (params.deflects() && (e instanceof Projectile || e instanceof BendingConstruct)) {
+            AirForce.redirectAlong(owner, e, params.direction());
+            return;
+        }
+        AirForce.push(owner, e, AirForce.along(params.direction(), params.knockback() * 0.8, params.lift()), params.hit());
+    }
+
+    /** Cut (or shear) the block in the way and keep flying; a wide blade also cuts its neighbours. */
+    private boolean passThrough(ServerLevel level, ServerPlayer owner, BlockHitResult hit) {
+        BlockPos pos = hit.getBlockPos();
+        Direction face = hit.getDirection();
+        boolean opened = (params.cuts() && AirWorldEdit.cut(level, owner, pos, face, edits))
+                || (params.shears() && AirWorldEdit.shear(level, owner, pos, face, edits));
+        if (opened && params.cuts() && params.halfWidth() >= 1f) {
+            Vec3 side = new Vec3(-params.direction().z, 0, params.direction().x);
+            if (side.lengthSqr() > 1e-6) {
+                side = side.normalize();
+                int reach = Math.round(params.halfWidth());
+                for (int k = 1; k <= reach; k++) {
+                    // Whole-block offsets from the cut block's centre: volumetric, not a ray seed.
+                    AirWorldEdit.cut(level, owner, BlockPos.containing(Vec3.atCenterOf(pos).add(side.scale(k))), face, edits);
+                    AirWorldEdit.cut(level, owner, BlockPos.containing(Vec3.atCenterOf(pos).subtract(side.scale(k))), face, edits);
+                }
+            }
+        }
+        return opened;
+    }
+
+    private void hitBlock(ServerLevel level, @Nullable ServerPlayer owner, BlockHitResult hit) {
+        BlockPos pos = hit.getBlockPos();
+        Direction face = hit.getDirection();
+        if (owner != null) {
+            AirLinks.templeBlock(level, pos, owner, params.power(), params.hit(), params.direction());
+            if (params.gusts()) {
+                AirWorldEdit.extinguish(level, owner, pos, face, edits);                // a campfire / candle hit
+                AirWorldEdit.extinguish(level, owner, pos.relative(face), face, edits); // fire on the face (hit-face seed)
+                AirWorldEdit.scatterSnow(level, owner, pos.relative(face), face, edits);
+            }
+        }
+        conclude(level, hit.getLocation());
+    }
+
+    /** Volumetric samples of the swept path (every half block, across the width and height). */
+    private void sweepPath(ServerLevel level, ServerPlayer owner, Vec3 from, Vec3 to) {
+        if (edits.exhausted()) return;
+        Vec3 d = to.subtract(from);
+        int samples = Math.max(1, (int) Math.ceil(d.length() / 0.5));
+        Vec3 side = new Vec3(-params.direction().z, 0, params.direction().x);
+        side = side.lengthSqr() < 1e-6 ? Vec3.ZERO : side.normalize();
+        int across = (int) Math.floor(params.halfWidth());
+        int up = (int) Math.floor(params.halfHeight());
+        for (int i = 1; i <= samples && !edits.exhausted(); i++) {
+            Vec3 p = from.add(d.scale(i / (double) samples));
+            for (int k = -across; k <= across; k++) {
+                for (int j = -up; j <= up; j++) {
+                    BlockPos pos = BlockPos.containing(p.add(side.scale(k)).add(0, j, 0)); // path sample, not a ray seed
+                    if (params.shears()) AirWorldEdit.shear(level, owner, pos, Direction.UP, edits);
+                    if (params.gusts()) {
+                        AirWorldEdit.extinguish(level, owner, pos, Direction.UP, edits);
+                        AirWorldEdit.scatterSnow(level, owner, pos, Direction.UP, edits);
+                    }
+                }
+            }
+        }
+    }
+
+    private void advance(Vec3 to, double travelled) {
+        setPos(to);
+        remaining -= travelled;
+        moveCarried();
+    }
+
+    @Nullable
+    private Entity carriedEntity() {
+        return carried != null && level() instanceof ServerLevel l ? l.getEntity(carried) : null;
+    }
+
+    private void moveCarried() {
+        Entity e = carriedEntity();
+        if (e == null) return;
+        e.setPos(getX(), getY() - e.getBbHeight() * 0.5, getZ());
+        e.setDeltaMovement(Vec3.ZERO);
+        e.resetFallDistance();
+        e.hurtMarked = true;
+    }
+
+    private void releaseCarried() {
+        Entity e = carriedEntity();
+        if (e != null && params != null) {
+            e.setDeltaMovement(params.direction().scale(params.speed() * 0.4));
+            e.hurtMarked = true;
+        }
+        carried = null;
+    }
+
+    /** Impact effects, stop the flight effect, release the carried thing, remove - effects first. */
+    private void conclude(ServerLevel level, Vec3 at) {
+        setPos(at);
+        releaseCarried();
+        if (flight != null) flight.stop();
+        vfx().play(AirVfx.impact(at, params.power()));
+        ResourceLocation id = abilityId();
+        if (id != null) {
+            String ability = id.toString();
+            AirLinks.playCue(level, at, ability, AirLinks.familyOf(ability), AirLinks.Phase.IMPACT);
+        }
+        discard();
+    }
+
+    @Override
+    protected void onExpire() {
+        if (params == null) return;
+        releaseCarried();
+        if (flight != null) flight.stop();
+        vfx().play(AirVfx.fizzle(position()));
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (params == null) return;
+        Vec3 d = params.direction();
+        tag.putDouble("DirX", d.x); tag.putDouble("DirY", d.y); tag.putDouble("DirZ", d.z);
+        tag.putDouble("Speed", params.speed()); tag.putDouble("Range", params.range()); tag.putDouble("Remaining", remaining);
+        tag.putFloat("HitRadius", params.hitRadius()); tag.putFloat("HalfWidth", params.halfWidth()); tag.putFloat("HalfHeight", params.halfHeight());
+        tag.putFloat("Damage", params.damage()); tag.putFloat("Knockback", params.knockback()); tag.putFloat("Lift", params.lift());
+        tag.putBoolean("Pierce", params.pierce()); tag.putInt("EditBudget", params.editBudget());
+        tag.putBoolean("Cuts", params.cuts()); tag.putBoolean("Shears", params.shears()); tag.putBoolean("Gusts", params.gusts());
+        tag.putBoolean("Deflects", params.deflects()); tag.putInt("OffBalance", params.offBalanceTicks());
+        tag.putString("Hit", params.hit().name()); tag.putString("Shape", params.shape().name()); tag.putFloat("Power", params.power());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        params = null;
+        flight = null;
+        carried = null;
+        if (!tag.contains("Speed", 99)) return;
+        try {
+            params = new Params(new Vec3(tag.getDouble("DirX"), tag.getDouble("DirY"), tag.getDouble("DirZ")),
+                    tag.getDouble("Speed"), tag.getDouble("Range"), tag.getFloat("HitRadius"), tag.getFloat("HalfWidth"),
+                    tag.getFloat("HalfHeight"), tag.getFloat("Damage"), tag.getFloat("Knockback"), tag.getFloat("Lift"),
+                    tag.getBoolean("Pierce"), tag.getInt("EditBudget"), tag.getBoolean("Cuts"), tag.getBoolean("Shears"),
+                    tag.getBoolean("Gusts"), tag.getBoolean("Deflects"), tag.getInt("OffBalance"),
+                    AirLinks.Hit.valueOf(tag.getString("Hit")), Shape.valueOf(tag.getString("Shape")), tag.getFloat("Power"));
+        } catch (IllegalArgumentException e) {
+            params = null; // corrupt save: discards itself on its first tick
+            return;
+        }
+        double left = tag.getDouble("Remaining");
+        remaining = left > 0 && left <= params.range() ? left : params.range();
+        edits = AirWorldEdit.budget(params.editBudget()); // a reloaded current gets its whole (capped) budget back
+    }
+}

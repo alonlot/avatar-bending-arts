@@ -22,6 +22,10 @@ public class ClientSetup {
     @SubscribeEvent
     public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.FLAME_EMBER.get(), FlameParticleProvider::new);
+        // VFX engine upgrade: smoke, embers, sparks, flash, spray, mist, dust, debris, wind.
+        for (com.avatarbending.vfx.VfxSprite sprite : com.avatarbending.vfx.VfxSprite.values()) {
+            event.registerSpriteSet(ModParticles.type(sprite), com.avatarbending.client.vfx.VfxParticle.Provider::new);
+        }
     }
 
     /** Plan 1E Task 10: the thrown stiletto is drawn as its own item sprite (it implements ItemSupplier). */

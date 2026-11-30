@@ -31,7 +31,12 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEXTURED = os.path.join(ROOT, '.claude', 'skills', 'rendering-minecraft-structures', 'textured')
-CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
+CHROME_CANDIDATES = [
+    os.environ.get('CHROME_PATH', ''),
+    r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+    '/opt/pw-browsers/chromium',  # cloud containers: Playwright's pre-installed Chromium
+]
+CHROME = next((c for c in CHROME_CANDIDATES if c and os.path.isfile(c)), '')
 # Headless Chrome on a GPU-less / sandboxed session: SwiftShader gives a working WebGL context.
 CHROME_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
 
@@ -91,7 +96,13 @@ def main():
         _wait_for_server(port, server)
         with sync_playwright() as pw:
             launch = dict(headless=True, args=CHROME_ARGS)
-            if os.path.isfile(CHROME):
+            # AVATAR_CHROME (or the Linux cloud container's /opt/pw-browsers/chromium) wins;
+            # then the Windows system Chrome; then Playwright's 'chrome' channel.
+            linux = '/opt/pw-browsers/chromium'
+            override = os.environ.get('AVATAR_CHROME') or (linux if os.path.isfile(linux) else None)
+            if override:
+                launch['executable_path'] = override
+            elif os.path.isfile(CHROME):
                 launch['executable_path'] = CHROME
             else:
                 launch['channel'] = 'chrome'

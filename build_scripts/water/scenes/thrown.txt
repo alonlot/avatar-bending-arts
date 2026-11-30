@@ -1,0 +1,94 @@
+# Thrown weapons (Plan 2B Task 6): Sokka's boomerang and Misu's flower stars in item frames, in
+# hand (first and third person), hovering in flight (spinning item model), a real boomerang throw
+# and a flower star shattering on stone.
+/time set 6000
+/gamerule sendCommandFeedback false
+/kill @e[type=!player]
+/fill -6 -61 -8 26 -61 8 minecraft:snow_block
+/fill -6 -60 -8 26 -50 8 minecraft:air
+/fill 0 -60 3 8 -57 3 minecraft:spruce_planks
+/summon item_frame 3 -58 2 {Facing:2b,Item:{id:"avatarbending:boomerang",Count:1b}}
+/summon item_frame 5 -58 2 {Facing:2b,Item:{id:"avatarbending:flower_star",Count:1b}}
+# in flight, frozen in place: the boomerang never turns home (FlightTicks far negative), the star has no motion
+/summon avatarbending:boomerang 2.5 -58.7 0.5 {FlightTicks:-100000,Motion:[0.0,0.0,0.0],Item:{id:"avatarbending:boomerang",Count:1b}}
+/summon avatarbending:flower_star 5.6 -58.7 0.5 {NoGravity:1b,Motion:[0.0,0.0,0.0],Item:{id:"avatarbending:flower_star",Count:1b}}
+/item replace entity @s weapon.mainhand with avatarbending:boomerang
+/item replace entity @s weapon.offhand with avatarbending:flower_star
+/tp @s 4 -60 -3 0 15
+hud off
+view first
+wait 200
+shot thrown_scene
+/tp @s 4 -59.4 0.4 0 10
+wait 40
+shot thrown_frames
+/tp @s 4.0 -59.2 -2.2 0 12
+wait 20
+shot thrown_flight_a
+wait 1
+shot thrown_flight_b
+wait 1
+shot thrown_flight_c
+/tp @s 5.6 -59.0 -0.6 0 30
+wait 10
+shot thrown_flight_star
+# the player holding both
+/tp @s 14 -60 0 90 0
+hud on
+wait 30
+shot thrown_fp_hold
+hud off
+view third
+wait 10
+shot thrown_tp_back
+view front
+wait 10
+shot thrown_tp_front
+view first
+hud on
+/item replace entity @s weapon.mainhand with avatarbending:flower_star
+/item replace entity @s weapon.offhand with air
+wait 20
+shot thrown_fp_star
+/item replace entity @s weapon.mainhand with avatarbending:boomerang
+hud off
+# a real throw: east along the snow, out and back
+view third
+/kill @e[type=avatarbending:boomerang]
+/tp @s 10 -60 0 -90 0
+wait 20
+use on
+wait 1
+use off
+wait 3
+shot thrown_throw_a
+wait 3
+shot thrown_throw_b
+wait 3
+shot thrown_throw_c
+wait 6
+shot thrown_throw_d
+wait 8
+shot thrown_throw_e
+wait 40
+# a flower star shattering on a stone wall (thrown by a waterbender)
+/bending awaken water
+/fill 18 -60 -3 18 -56 3 minecraft:stone
+/item replace entity @s weapon.mainhand with avatarbending:flower_star
+/tp @s 13 -60 0 -90 0
+view first
+hud off
+wait 20
+use on
+wait 1
+use off
+shot thrown_star_a
+wait 1
+shot thrown_star_b
+wait 1
+shot thrown_star_c
+wait 1
+shot thrown_star_d
+wait 2
+shot thrown_star_e
+quit

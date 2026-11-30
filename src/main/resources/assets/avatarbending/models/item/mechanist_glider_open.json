@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "avatarbending:item/mechanist_glider_open"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -11.5,
+        180
+      ],
+      "translation": [
+        -3.2,
+        4,
+        -4.2
+      ],
+      "scale": [
+        2.0,
+        2.0,
+        2.0
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        -11.5,
+        180
+      ],
+      "translation": [
+        -3.2,
+        4,
+        -4.2
+      ],
+      "scale": [
+        2.0,
+        2.0,
+        2.0
+      ]
+    }
+  }
+}

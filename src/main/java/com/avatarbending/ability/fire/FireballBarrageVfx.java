@@ -1,6 +1,7 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.world.phys.Vec3;
 
@@ -34,9 +35,11 @@ public final class FireballBarrageVfx {
     /** Sparks leaving the hand: a cone of {@code coneDegrees} half-angle about {@code forward}. */
     public static VfxSpec muzzle(Vec3 at, Vec3 forward, VfxRamp ramp, float coneDegrees) {
         float cone = Float.isNaN(coneDegrees) ? 10f : Math.max(1f, Math.min(60f, coneDegrees));
-        return VfxSpec.builder()
+        VfxSpec.Builder b = VfxSpec.builder();
+        FireLook.release(b, at, forward, ramp, 0.3f);
+        return b
                 .emitter(VfxSpec.Emitter.cone(at, forward, cone)
-                        .count(6)
+                        .count(4)
                         .speed(0.1f)
                         .scale(0.7f)
                         .lifetime(MUZZLE_LIFE_TICKS)
@@ -48,6 +51,8 @@ public final class FireballBarrageVfx {
     public static VfxSpec dartFlight(VfxRamp ramp, float power) {
         float p = clamp(power);
         return VfxSpec.builder()
+                // VFX engine: each dart is a small burning ball with a short flame tail.
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).radius(0.2f + p * 0.08f).lifetime(3).ramp(ramp))
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
                         .radius(0.03f)
                         .count(1)

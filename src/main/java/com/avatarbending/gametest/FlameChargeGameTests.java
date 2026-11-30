@@ -241,7 +241,7 @@ public class FlameChargeGameTests {
     // fading from full speed, and the dash ends by itself after its window.
     // Red if FlameChargeConstruct.constructTick stops pushing (the detached caster keeps the cast's
     // full 1.5, which differs from the faded expectation), the fade constant changes (mismatch with
-    // FlameChargeMath.horizontalScale), or the construct never ends (still present after OVER).
+    // FlameChargeMath.horizontalScale), or the construct never ends (it runs past DASH_TICKS, or the test times out).
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "flamecharge")
     public static void theDashKeepsPushingAlongTheLineFadingThenEnds(GameTestHelper helper) {
@@ -250,18 +250,33 @@ public class FlameChargeGameTests {
         helper.assertTrue(cast(caster, adept(), CHARGE, 0f), "setup: the dash must be accepted");
         FlameChargeConstruct dash = dashesOf(helper, caster).get(0);
 
-        helper.runAfterDelay(4, () -> {
-            int elapsed = dash.elapsedTicks();
-            helper.assertTrue(elapsed >= 2 && !dash.isRemoved(), "the dash is running, elapsed " + elapsed);
-            double expected = FlameChargeMath.DASH_SPEED * FlameChargeMath.horizontalScale(elapsed);
-            Vec3 v = caster.getDeltaMovement();
-            helper.assertTrue(near(v.z, expected) && near(v.x, 0.0),
-                    "at tick " + elapsed + " the dash must push at " + expected + " along +Z, got " + v);
-            helper.assertTrue(v.z < FlameChargeMath.DASH_SPEED, "and it fades");
-            helper.assertTrue(caster.hurtMarked, "every push is flagged for the client");
-        });
-        helper.runAfterDelay(OVER, () -> {
-            helper.assertTrue(dash.isRemoved() && dashesOf(helper, caster).isEmpty(),
+        // Keyed to the DASH'S OWN elapsed ticks, not the test's tick count: under server load a construct
+        // in a fresh test plot can start ticking a tick or two late, and a fixed delay then saw
+        // "elapsed 0" / "elapsed 1" (the flake on dev). Each check runs once, at the dash's own tick.
+        final int[] lastAlive = {-1};
+        final boolean[] midChecked = {false};
+        helper.onEachTick(() -> {
+            if (!dash.isRemoved()) {
+                int elapsed = dash.elapsedTicks();
+                lastAlive[0] = elapsed;
+                helper.assertTrue(elapsed <= FlameChargeMath.DASH_TICKS,
+                        "the dash must not run past its " + FlameChargeMath.DASH_TICKS + " ticks, elapsed " + elapsed);
+                if (!midChecked[0] && elapsed >= 2) {
+                    midChecked[0] = true;
+                    double expected = FlameChargeMath.DASH_SPEED * FlameChargeMath.horizontalScale(elapsed);
+                    Vec3 v = caster.getDeltaMovement();
+                    helper.assertTrue(near(v.z, expected) && near(v.x, 0.0),
+                            "at tick " + elapsed + " the dash must push at " + expected + " along +Z, got " + v);
+                    helper.assertTrue(v.z < FlameChargeMath.DASH_SPEED, "and it fades");
+                    helper.assertTrue(caster.hurtMarked, "every push is flagged for the client");
+                }
+                return;
+            }
+            helper.assertTrue(midChecked[0], "the dash ended before it was seen pushing mid-dash (last elapsed "
+                    + lastAlive[0] + ")");
+            helper.assertTrue(lastAlive[0] >= FlameChargeMath.DASH_TICKS - 1,
+                    "the dash must run its whole window by itself, it ended at elapsed " + lastAlive[0]);
+            helper.assertTrue(dashesOf(helper, caster).isEmpty(),
                     "the dash must end by itself after " + FlameChargeMath.DASH_TICKS + " ticks");
             helper.succeed();
         });

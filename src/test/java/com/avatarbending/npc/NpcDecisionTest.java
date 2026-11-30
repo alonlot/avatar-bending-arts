@@ -33,9 +33,15 @@ class NpcDecisionTest {
     }
 
     @Test
-    void neverPicksMovementOrReactionRows() {
-        var options = List.of(opt("jet_propulsion"), opt("lightning_redirect"), opt("flame_charge"));
-        assertNull(NpcDecision.choose(options, new NpcDecision.Situation(5, true, 1f, false, 1), 0.5f, new Random(3)));
+    void neverPicksReactionRowsAndMovesOnlyToCloseALongGap() {
+        assertNull(NpcDecision.choose(List.of(opt("lightning_redirect")),
+                new NpcDecision.Situation(5, true, 1f, false, 1), 0.5f, new Random(3)));
+        var options = List.of(opt("flame_charge"), opt("flame_knives"));
+        assertEquals("avatarbending:flame_knives", NpcDecision.choose(options,
+                new NpcDecision.Situation(2, true, 1f, false, 1), 0, new Random(1)).row().abilityId());
+        assertEquals("avatarbending:flame_charge", NpcDecision.choose(options,
+                new NpcDecision.Situation(14, true, 1f, false, 1), 0, new Random(1)).row().abilityId(),
+                "a far target with only melee options: charge in");
     }
 
     @Test
@@ -75,5 +81,16 @@ class NpcDecisionTest {
                         assertTrue(new java.io.File("src/main/resources/assets/avatarbending/textures/entity/npc/"
                                 + NpcSkins.textureName(n, r, k, s) + ".png").isFile(),
                                 NpcSkins.textureName(n, r, k, s));
+    }
+
+    @Test
+    void everyNationHasItsGuardHitBarkAndTeachClips() {
+        for (NpcNation n : NpcNation.values()) {
+            for (String clip : new String[]{NpcAnimations.guardClip(n), NpcAnimations.hitClip(n),
+                    NpcAnimations.barkClip(n), NpcAnimations.teachClip(n)}) {
+                String file = "src/main/resources/assets/avatarbending/player_animation/" + clip.substring(clip.indexOf(':') + 1) + ".json";
+                assertTrue(new java.io.File(file).isFile(), "missing clip " + file);
+            }
+        }
     }
 }

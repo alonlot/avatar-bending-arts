@@ -1,0 +1,75 @@
+package com.avatarbending.ability.fire;
+
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.DecalKind;
+import com.avatarbending.primitive.MeshKind;
+import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Fire's shared beats on the VFX engine: every family's impact, windup and release read the same. */
+class FireLookTest {
+
+    private static final Vec3 AT = new Vec3(3, 64, -2);
+
+    @Test
+    void anImpactHasAFlashABloomingBallSparksEmbersAndSmoke() {
+        VfxSpec spec = FireLook.impact(VfxSpec.builder(), AT, VfxRamp.FIRE, 0.5f, false).build();
+        assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == MeshKind.FLASH));
+        assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == MeshKind.ORB));
+        for (VfxSprite s : new VfxSprite[] {VfxSprite.SPARK, VfxSprite.EMBER, VfxSprite.SMOKE}) {
+            assertTrue(spec.emitters().stream().anyMatch(e -> e.sprite().equals(s.id())), "missing " + s);
+        }
+        assertFalse(spec.heatSources().isEmpty());
+        assertTrue(spec.shakes().isEmpty(), "a light hit does not shake the camera");
+        FireVfxAssert.followsRamp(spec, VfxRamp.FIRE);
+    }
+
+    @Test
+    void aHeavyImpactShakesHarderTheMoreItsPower() {
+        VfxSpec soft = FireLook.impact(VfxSpec.builder(), AT, VfxRamp.FIRE, 0f, true).build();
+        VfxSpec hard = FireLook.impact(VfxSpec.builder(), AT, VfxRamp.FIRE, 1f, true).build();
+        assertEquals(1, hard.shakes().size());
+        assertTrue(hard.shakes().get(0).strength() > soft.shakes().get(0).strength());
+        assertTrue(hard.shakes().get(0).radius() > soft.shakes().get(0).radius());
+    }
+
+    @Test
+    void aScorchLiesOnTheStruckFaceAndLastsLong() {
+        Vec3 wall = new Vec3(0, 0, -3);
+        VfxSpec spec = FireLook.scorch(VfxSpec.builder(), AT, wall, VfxRamp.BLUE_FIRE, 1f).build();
+        VfxSpec.Decal d = spec.decals().get(0);
+        assertEquals(DecalKind.SCORCH, d.kind());
+        assertEquals(new Vec3(0, 0, -1), d.normal(), "the normal is unit length");
+        assertEquals(FireLook.SCORCH_TICKS, d.lifetimeTicks());
+        assertEquals(MeshKind.SHOCKWAVE, spec.meshes().get(0).kind());
+        FireVfxAssert.followsRamp(spec, VfxRamp.BLUE_FIRE);
+    }
+
+    @Test
+    void theWindupGathersInwardAndGrowsWithPower() {
+        VfxSpec small = FireLook.windup(VfxSpec.builder(), AT, VfxRamp.FIRE, 0f).build();
+        VfxSpec big = FireLook.windup(VfxSpec.builder(), AT, VfxRamp.FIRE, 1f).build();
+        assertTrue(big.meshes().get(0).radius() > small.meshes().get(0).radius());
+        assertTrue(small.emitters().get(0).speed() < 0f, "embers are drawn IN to the hand");
+    }
+
+    @Test
+    void theReleaseThrowsFlameAlongItsDirection() {
+        Vec3 dir = new Vec3(1, 0, 0);
+        VfxSpec spec = FireLook.release(VfxSpec.builder(), AT, dir, VfxRamp.FIRE, 0.5f).build();
+        assertEquals(MeshKind.FLASH, spec.meshes().get(0).kind());
+        spec.emitters().forEach(e -> assertEquals(dir, e.axis()));
+    }
+
+    @Test
+    void powerIsClampedAndNaNIsZero() {
+        assertEquals(FireLook.impact(VfxSpec.builder(), AT, VfxRamp.FIRE, 1f, true).build(),
+                FireLook.impact(VfxSpec.builder(), AT, VfxRamp.FIRE, 5f, true).build());
+        assertEquals(FireLook.impact(VfxSpec.builder(), AT, VfxRamp.FIRE, 0f, true).build(),
+                FireLook.impact(VfxSpec.builder(), AT, VfxRamp.FIRE, Float.NaN, true).build());
+    }
+}

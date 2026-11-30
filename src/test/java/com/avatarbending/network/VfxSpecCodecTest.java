@@ -1,7 +1,9 @@
 package com.avatarbending.network;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.EmitterShape;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
@@ -45,6 +47,14 @@ class VfxSpecCodecTest {
                 .ribbon(new VfxSpec.Ribbon(whip, 0.4f, 12, VfxRamp.BLUE_FIRE, 1.3f))
                 .heat(new Vec3(5.5, 62, 8), 0.7f)
                 .heat(new Vec3(-1, 0, 1), 0.25f)
+                .mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, new Vec3(1, 2, 3)).axis(new Vec3(0, 1, 0))
+                        .side(new Vec3(1, 0, 0)).radius(1.5f).length(0.4f).arc(140f).spin(-2.5f).lifetime(17)
+                        .ramp(VfxRamp.BLUE_FIRE).intensity(1.75f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.BOLT, new Vec3(-4, 70, 2)).axis(new Vec3(0, -1, 0.2)).length(16f)
+                        .radius(0.3f).ramp(VfxRamp.LIGHTNING))
+                .shake(new Vec3(5, 64, 5), 0.4f, 12f)
+                .decal(new Vec3(5, 63, 5), new Vec3(0, 1, 0), 0.75f, DecalKind.SCORCH, 900)
+                .decal(new Vec3(6, 64, 5), new Vec3(-1, 0, 0), 0.3f, DecalKind.FROST, 40)
                 .build();
     }
 
@@ -85,6 +95,9 @@ class VfxSpecCodecTest {
         assertEquals(ra.ramp(), rb.ramp(), "ribbon ramp");
         assertEquals(ra.brightness(), rb.brightness(), "ribbon brightness");
         assertEquals(original.heatSources(), decoded.heatSources(), "heat sources");
+        assertEquals(original.meshes(), decoded.meshes(), "meshes");
+        assertEquals(original.shakes(), decoded.shakes(), "shakes");
+        assertEquals(original.decals(), decoded.decals(), "decals");
         assertEquals(original, decoded, "whole-record equality");
     }
 
@@ -125,6 +138,34 @@ class VfxSpecCodecTest {
         buf.writeVarInt(VfxSpec.MAX_RIBBON_POINTS + 1);
         DecoderException e = assertThrows(DecoderException.class, () -> VfxSpecCodec.read(buf));
         assertTrue(e.getMessage().contains("ribbon point"), e.getMessage());
+    }
+
+    @Test
+    void decodeRejectsAnOversizedMeshCountAndUnknownKinds() {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        buf.writeVarInt(0); // emitters
+        buf.writeVarInt(0); // ribbons
+        buf.writeVarInt(0); // heat
+        buf.writeVarInt(VfxSpec.MAX_MESHES + 1);
+        DecoderException e = assertThrows(DecoderException.class, () -> VfxSpecCodec.read(buf));
+        assertTrue(e.getMessage().contains("mesh"), e.getMessage());
+
+        FriendlyByteBuf bad = new FriendlyByteBuf(Unpooled.buffer());
+        bad.writeVarInt(0);
+        bad.writeVarInt(0);
+        bad.writeVarInt(0);
+        bad.writeVarInt(1);
+        bad.writeVarInt(999); // no such mesh kind
+        assertThrows(DecoderException.class, () -> VfxSpecCodec.read(bad));
+    }
+
+    @Test
+    void theOldThreePartConstructorMeansNoMeshesShakesOrDecals() {
+        VfxSpec spec = new VfxSpec(List.of(), List.of(), List.of());
+        assertTrue(spec.meshes().isEmpty() && spec.shakes().isEmpty() && spec.decals().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> VfxSpec.builder()
+                .decal(new Vec3(0, 0, 0), new Vec3(0, 1, 0), 0.5f, DecalKind.SCORCH, VfxSpec.MAX_DECAL_TICKS + 1));
+        assertThrows(IllegalArgumentException.class, () -> VfxSpec.builder().shake(new Vec3(0, 0, 0), 2f, 8f));
     }
 
     @Test

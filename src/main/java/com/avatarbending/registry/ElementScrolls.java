@@ -42,7 +42,6 @@ public final class ElementScrolls {
     public static final RegistryObject<Item> SCROLL_PHASE_CHANGE = registerScroll("scroll_phase_change", Element.WATER, MasteryTier.MASTER);
     public static final RegistryObject<Item> SCROLL_HEALING = registerScroll("scroll_healing", Element.WATER, MasteryTier.MASTER);
     public static final RegistryObject<Item> SCROLL_PLANTBENDING = registerScroll("scroll_plantbending", Element.WATER, MasteryTier.MASTER);
-    public static final RegistryObject<Item> SCROLL_BLOODBENDING = registerScroll("scroll_bloodbending", Element.WATER, MasteryTier.MASTER);
     public static final RegistryObject<Item> SCROLL_EARTH_FISTS = registerScroll("scroll_earth_fists", Element.EARTH, MasteryTier.NOVICE);
     public static final RegistryObject<Item> SCROLL_ROCK_COLUMN = registerScroll("scroll_rock_column", Element.EARTH, MasteryTier.NOVICE);
     public static final RegistryObject<Item> SCROLL_EARTH_WALL = registerScroll("scroll_earth_wall", Element.EARTH, MasteryTier.NOVICE);
