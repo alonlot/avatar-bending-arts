@@ -185,3 +185,13 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   delayed to the strike (AirCast.strikeTicks for bodies); AirTuning.NON_OFFENSIVE (17 ids); cue lookup falls back to
   vanilla per beat; glider loop stop only to the glider.
 - Dispatched 4B Task 4 (force math + AirVfx vocabulary + air particles).
+- 4B Task 4 DONE 59f935a (PushMath, ConeSampler, AirForce (fireballs absorb(), other constructs untouched), AirVfx 7-look
+  vocabulary, AirRamps + VfxRamp AIR(10)/AIR_STREAK(11)/AIR_DUST(12) (8-15 reserved for air), own air particle set
+  wisp/streak/swirl/dust (gen_air_sprites.py; textures checked by eye, read as wind), AirProjectileConstruct skeleton,
+  air-only cull loop). JUnit 1670/0 in agent tree. Shared touches: VfxRamp, AvatarBending air block, AbilityGameTestSupport.
+- 4B Task 8 DONE 82b2078 (gen_air_clips.py on water_rig with planted-foot IK + toe-in/out + head; 65 clips; AirClips.
+  STRIKES values from keyframes; AirClipJsonTest 11 tests; 1662/0 in agent tree). Previews in box rig read as Bagua
+  circle walking. Weakest: tornado_release strike frame, projection seated legs, blades_release low chop,
+  spout_board_release -62 deg, circle-walk steps subtle (no knees). Ruling (impl): JSON body Y positive = turn right
+  (plan's -yaw note wrong); endTick = ceil(len*20)-1. Not yet seen in a game render.
+- Dispatched 4B Tasks 5+3 and 6+7 (two worktrees).
