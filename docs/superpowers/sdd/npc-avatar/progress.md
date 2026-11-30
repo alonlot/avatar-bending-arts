@@ -126,7 +126,11 @@ Recorder scenes: `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:a
   Rejected earlier takes: (1) static master that never moved; (2) footwork walked it into its own
   fire wall and the step-out rule ran it off-camera while burning. Remaining weakness: fire lingers on
   the arena floor for the whole take (fire lane's wall behaviour, not NPC code).
-- Avatar State (`avatar_state.jpg`, `avatar_state_closeup.jpg`): RADIANT now. Blazing white light at
+- Avatar State, front camera (`avatar_state.jpg`, `avatar_state_closeup.jpg`; recorded with
+  `SHOWCASE_CAMERA="1.4,1.9,4.2,0,1.55,0,46" build_scripts/showcase/run_showcase.sh scene:avatar_state`):
+  facing the camera, the eyes and face blaze white, the body glows and light spills onto the floor
+  around the feet for the whole take. This closes the "head turned away" weakness. Previous judgement:
+  RADIANT now. Blazing white light at
   the eyes/face (two eye flares that merge at range), a blue-white glow over the whole body with a
   bright rim, a soft halo, light motes spiralling up and a wind ring at the feet. Done with fake bloom
   (camera-facing additive sprites placed in front of the body) because vanilla has no bloom.
@@ -139,9 +143,12 @@ Recorder scenes: `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:a
   the real cast path and earth gate (hits at t10, t65, t124), rooted with short Hung Gar steps.
   Weaknesses: thrown rocks are small at this camera distance; they stay on the arena as blocks
   (earth lane behaviour).
-- Teaching (`npc_teach.jpg`): a Fire Nation master demonstrates Fire Fists into the sky through the
-  real cast path and the novice learns it for 4 emeralds ("Learned Fire Fists"). Weakness: the
-  lesson moment is short and there is no dedicated teaching gesture clip yet.
+- Teaching (`npc_teach.jpg`): the novice (holding 4 emeralds) gets the lesson at t29 ("Learned Fire
+  Fists"); the master faces the student and performs the new teaching gesture (`npc_fire_teach`:
+  fist-in-palm salute, offered palm, chamber; t36-46), then turns a quarter away and demonstrates
+  through the real cast path (flame burst at t65-75). Rejected take: the lesson landed before the
+  recorder's bend-key press, so the student punched the master off-screen with the fresh lesson.
+  Weakness: the demonstration flame is small (it strikes the pillar beside the master).
 - Skins (`skins_contact.jpg`): every skin reads as its nation and role at a glance. Weaknesses in F-4.
 - Clips (stick-figure preview, not committed): fire bow stance, water rounded arms, earth horse stance,
   air circle step; hit clip sign error found and fixed.
