@@ -1,0 +1,186 @@
+{
+  "cues": [
+    {
+      "name": "creature.flying_bison.ambient",
+      "prompt": "A huge gentle flying bison's long low warm groan: a deep friendly rumbling moan, like a giant manatee crossed with a yak, slightly nasal, calm and content. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 2.5,
+      "loop": false,
+      "file": "sounds/creatures/flying_bison/ambient.ogg",
+      "attempts": 1,
+      "character_cost": "14",
+      "bytes": 25020,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.48
+      },
+      "success": true
+    },
+    {
+      "name": "creature.flying_bison.calf_ambient",
+      "prompt": "A baby flying bison's soft short grumbling bleat: a small fluffy young beast making a cute curious rumbling moo. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/creatures/flying_bison/calf_ambient.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "bytes": 15157,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true
+    },
+    {
+      "name": "creature.flying_bison.hurt",
+      "prompt": "A giant gentle beast's short pained bellow: a deep startled groan that cracks upward. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/creatures/flying_bison/hurt.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "bytes": 12998,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true
+    },
+    {
+      "name": "creature.flying_bison.death",
+      "prompt": "A huge gentle creature's long sorrowful dying moan, deep and slowly fading into a last breath. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 2.5,
+      "loop": false,
+      "file": "sounds/creatures/flying_bison/death.ogg",
+      "attempts": 1,
+      "character_cost": "14",
+      "bytes": 29039,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.48
+      },
+      "success": true
+    },
+    {
+      "name": "creature.flying_bison.takeoff",
+      "prompt": "A massive furry animal launching into the air: a heavy whoomph as a broad flat tail slaps down on the air, a strong gust of wind and a rustle of thick fur. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/creatures/flying_bison/takeoff.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "bytes": 17479,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true
+    },
+    {
+      "name": "creature.flying_bison.tail_beat",
+      "prompt": "One slow powerful downstroke of a huge flat furry tail through the air while flying: a deep soft whoosh of wind, no feathers, no flapping wings. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.6,
+      "loop": false,
+      "file": "sounds/creatures/flying_bison/tail_beat.ogg",
+      "attempts": 1,
+      "character_cost": "9",
+      "bytes": 15474,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.6
+      },
+      "success": true
+    },
+    {
+      "name": "creature.flying_bison.tail_slam",
+      "prompt": "A giant flat tail slamming down on the ground: a deep heavy thud and a burst of rushing wind spreading outward like a shockwave. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.3,
+      "loop": false,
+      "file": "sounds/creatures/flying_bison/tail_slam.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "bytes": 14947,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.28
+      },
+      "success": true
+    },
+    {
+      "name": "creature.flying_bison.answer",
+      "prompt": "A distant giant flying bison answering a call: a long low groan from far away across mountain valleys, soft and echoing. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 3.0,
+      "loop": false,
+      "file": "sounds/creatures/flying_bison/answer.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "bytes": 26985,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true
+    },
+    {
+      "name": "creature.flying_bison.bond",
+      "prompt": "A giant fluffy creature's happy contented rumble: a warm deep purring groan that rises at the end, affectionate. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/creatures/flying_bison/bond.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "bytes": 21426,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true
+    }
+  ],
+  "runs": [
+    {
+      "cues": [
+        "creature.flying_bison.ambient"
+      ],
+      "stats": {
+        "requests": 1,
+        "retries_of_failures": 0,
+        "credits": 14
+      }
+    },
+    {
+      "cues": [
+        "creature.flying_bison.calf_ambient",
+        "creature.flying_bison.hurt",
+        "creature.flying_bison.death",
+        "creature.flying_bison.takeoff",
+        "creature.flying_bison.tail_beat",
+        "creature.flying_bison.tail_slam",
+        "creature.flying_bison.answer",
+        "creature.flying_bison.bond"
+      ],
+      "stats": {
+        "requests": 8,
+        "retries_of_failures": 0,
+        "credits": 77
+      }
+    }
+  ]
+}

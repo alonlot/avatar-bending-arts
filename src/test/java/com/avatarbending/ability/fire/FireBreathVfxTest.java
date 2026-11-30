@@ -23,8 +23,14 @@ class FireBreathVfxTest {
         VfxSpec spec = FireBreathVfx.flame(FireBreathMode.CONE, MOUTH, FORWARD, 5.0, 5.0, 1.0, VfxRamp.FIRE, 0f);
         assertFalse(spec.hasAnchorTrail(), "the breath is not an entity trail");
         assertTrue(spec.ribbons().isEmpty(), "no ribbon: it would hang in the caster's own view");
-        assertEquals(2, spec.emitters().size());
-        for (VfxSpec.Emitter e : spec.emitters()) {
+        assertEquals(2, FireVfxAssert.flames(spec).size());
+        // VFX engine: the breath has a body - a cone mesh from the mouth along the aim, as long as the reach.
+        VfxSpec.Mesh cone = spec.meshes().get(0);
+        assertEquals(com.avatarbending.primitive.MeshKind.CONE, cone.kind());
+        assertEquals(0.0, cone.origin().distanceTo(MOUTH), 1e-12);
+        assertEquals(0.0, cone.axis().normalize().distanceTo(FORWARD), 1e-9);
+        assertEquals(5.0, cone.length(), 1e-6);
+        for (VfxSpec.Emitter e : FireVfxAssert.flames(spec)) {
             assertEquals(EmitterShape.CONE, e.shape());
             assertEquals(0.0, e.origin().distanceTo(MOUTH), 1e-12, "it leaves the mouth (an offset from the construct)");
             assertEquals(0.0, e.axis().distanceTo(FORWARD), 1e-12, "along the aim");
@@ -75,7 +81,7 @@ class FireBreathVfxTest {
     void everyFlamePartHonoursTheRamp() {
         for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
             VfxSpec spec = FireBreathVfx.flame(FireBreathMode.WALL, MOUTH, FORWARD, 6.0, 6.0, 2.5, ramp, 0.5f);
-            for (VfxSpec.Emitter e : spec.emitters()) assertEquals(ramp, e.ramp());
+            FireVfxAssert.followsRamp(spec, ramp);
         }
     }
 
@@ -88,7 +94,9 @@ class FireBreathVfxTest {
         assertFalse(flare.hasAnchorTrail());
 
         VfxSpec puff = FireBreathVfx.cast(FireBreathMode.SMOKE, new Vec3(4, 70, 4), FORWARD, VfxRamp.BLUE_FIRE);
-        assertEquals(FireBreathVfx.LARGE_SMOKE, puff.emitters().get(0).sprite(), "the smokescreen's cast is smoke, not fire");
+        assertEquals(com.avatarbending.vfx.VfxSprite.SMOKE.id(), puff.emitters().get(0).sprite(),
+                "the smokescreen's cast is smoke, not fire");
+        assertTrue(puff.meshes().isEmpty(), "no flash for smoke");
         assertTrue(puff.heatSources().isEmpty(), "smoke gives off no heat haze");
         assertTrue(totalCount(FireBreathVfx.cast(FireBreathMode.WALL, new Vec3(4, 70, 4), FORWARD, VfxRamp.FIRE))
                 > totalCount(flare), "the wall's burst is bigger");

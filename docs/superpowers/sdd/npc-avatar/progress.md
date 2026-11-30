@@ -13,7 +13,8 @@ JUnit + GameTests. Next:
 2. Recorder evidence: done with `origin/recorder` merged. Scenes `scene:npc_fight` and
    `scene:avatar_state` (`showcase/NpcScenes.java`, small hooks in ShowcaseRoster/Stage/Director):
    `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:avatar_state`.
-3. Milestone E: water/earth/air NPC tactics rows, as each element lane merges abilities to dev.
+3. Milestone E: earth started (Earth Fists + Earth Smash rows, GameTest, recorder scene
+   `scene:npc_fight_earth`). Water and air: add rows as their abilities reach dev.
    Clips (`npc_<nation>_guard|hit|bark`), skins and roster entities already exist for all four.
 4. Settlement rows for water (2C), earth (3C), air (4C) structure ids in `SettlementPopulator.ROSTERS`.
 
@@ -47,8 +48,9 @@ JUnit + GameTests. Next:
   required tests passed (latest run: 640), including NpcFireBenderGameTests (5), AvatarGameTests (7),
   ElementScrollGameTests (2). Not verified: anything visual in game (F-2), barks (F-1).
 
-Latest (after merging dev b596b85, movement + barks + scrolls restored): unit 1586 / 0 failures,
-GameTests 641 / 641.
+Latest (after merging dev b596b85; footwork, radiant Avatar State, teaching scene, fire barks in FireSounds,
+no generic bloodbending scroll, earth NPCs): unit 1586 / 0 failures,
+GameTests 672 / 672 (dev c6921f5 merged).
 
 ## Rulings
 
@@ -83,9 +85,7 @@ GameTests 641 / 641.
   and after (the wallet did not show a change at read time).
 - F-2: Partly closed by the recorder scenes (see Evidence). Still never watched: water/earth/air NPCs
   (no abilities yet), the guard/hit/bark clips in isolation, the Lion Turtle, energybending VFX.
-- F-3: playerAnimator rotates the torso without carrying the arms (arms are root parts); clips with a
-  torso yaw (fire guard 28 deg, air guard 34 deg) therefore twist the chest away from the arms. The
-  fire lane's clips solve this with shoulder position keys; the NPC clips do not yet.
+- F-3 (fixed): NPC clips now carry the arms with the torso yaw via shoulder position keys.
 - F-4: Skins: fire soldier masks read skull-like (canon-adjacent); earth helmets and the Dai Li hat
   read as flat caps (the hat layer cannot overhang); faces share one template.
 - F-6: Lion Turtle renders as the vanilla turtle model at 8x with the vanilla texture referenced at runtime; it needs its own model. Spawns at
@@ -94,7 +94,9 @@ GameTests 641 / 641.
   (earth lane); passed on the rerun. Not this lane's code.
 - F-9: Known flake seen once (1 of 2 runs): `WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon`
   flips a shared ForgeConfigSpec value; it passed on the rerun. Not this lane's code.
-- F-8: LANE_RULES (merged from dev) now says NPC voice cues go INTO each element's sound catalog,
+- F-8 (closed by coordinator ruling 19:50): voice barks stay in this lane's NpcBarks catalog with its
+  own TTS manifest; lane-fire's kiai shouts stay in fire's catalog; never generate a line twice.
+  Old note: LANE_RULES said NPC voice cues go INTO each element's sound catalog,
   not a second catalog. `NpcBarks` currently registers its own events (no audio exists yet). When
   the Fish Audio key works: register each nation's bark events in that element's catalog
   (fire: `FireSounds`; others after their ability lane's catalog lands) and keep `NpcBarks` only as
@@ -102,27 +104,33 @@ GameTests 641 / 641.
 
 ## Evidence judgements
 
-- NPC fight (`docs/superpowers/evidence/npc/npc_fight.jpg`, `npc_fight_caster.jpg`; 9 s, a Fire Nation
-  named master vs three armoured dummies): it fights through the real cast path and real fire VFX:
-  fingertip lightning from a bow stance kills the first dummy at t47, a fire-breathing wall erupts
-  ahead at t95, fire projectiles finish the rest by t150. The skin (red robe, gold flame crown) reads
-  well on the player model and the windup/charge/release clips visibly drive arms and legs.
-  Weaknesses: the NPC never moves (all targets stay inside its range bands), it ends up surrounded by
-  its own lingering fire (a step-out-of-fire rule was added; the last take does not show clearly
-  whether the NPC was inside the fire, so the fix is unverified), and the default camera sees it
-  from behind. The barks are silent (F-1).
-- Avatar State (`docs/superpowers/evidence/npc/avatar_state.jpg`; fire master Avatar with air opened,
-  facing the camera): after two fixes (silhouette aura pass, waist-centred scaling) the whole body
-  glows pale blue-white with a bright rim on shoulders and arms, the arrow tattoos glow, and light
-  motes spiral around it for the whole take. Honest verdict: clearly "glowing", not yet the show's
-  blinding white radiance. There is no bloom, the 2-px eyes are hard to see at this distance, and a
-  faint haze sits above the head (the hat layer). The first two takes were much weaker: flat white
-  tattoo lines seen from behind, and they were rejected.
+Recorder scenes: `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:avatar_state,scene:npc_teach`.
 
-- Skins (`docs/superpowers/evidence/npc/skins_contact.jpg`): every skin reads as its nation and role
-  at a glance (Fire red/black/gold with masks and flame crowns, Water blue with fur trim and wolf
-  tails, Earth green/tan lamellar and the Dai Li robe, Air orange/yellow robes with blue arrows).
-  Weaknesses in F-4. Flattened preview only; not seen on the 3D model.
-- Clips (stick-figure preview, not committed): fire bow stance with lead fist forward, water soft
-  rounded arms, earth wide horse stance with tiger claws, air circle step; barks read correctly.
-  The first hit clip flung the arms inward (sign error); fixed and re-checked.
+- NPC fight (`npc_fight.jpg`, `npc_fight_caster.jpg`; 9 s, Fire Nation named master vs three armoured
+  dummies), after the coordinator's review: the master now FIGHTS LIKE A FIREBENDER IN MOTION. It lays
+  a fire-breathing wall, kills a dummy with fingertip lightning (t75), steps in and out of range on
+  the attack line in guard stance between casts (Northern Shaolin footwork), then takes off on Jet
+  Propulsion (t124-134, high in the air) and lands among the dummies to finish them up close (t143+).
+  Not burning any more (fire NPCs shed fire-block burning; footwork never steps toward fire).
+  Rejected earlier takes: (1) static master that never moved; (2) footwork walked it into its own
+  fire wall and the step-out rule ran it off-camera while burning. Remaining weakness: fire lingers on
+  the arena floor for the whole take (fire lane's wall behaviour, not NPC code).
+- Avatar State (`avatar_state.jpg`, `avatar_state_closeup.jpg`): RADIANT now. Blazing white light at
+  the eyes/face (two eye flares that merge at range), a blue-white glow over the whole body with a
+  bright rim, a soft halo, light motes spiralling up and a wind ring at the feet. Done with fake bloom
+  (camera-facing additive sprites placed in front of the body) because vanilla has no bloom.
+  Rejected earlier takes: flat white tattoo lines seen from behind; a pale frosted shell with tiny
+  eyes; bloom sprites hidden inside the body by depth testing; sprites off to the side and stretched
+  (camera-orientation billboard). Weakness: the player's head turns away from the camera during the
+  take, so the face is seen at an angle; a true bloom pass from the vfx-engine lane would be better.
+- Earth NPC fight (`npc_fight_earth.jpg`; Earth Kingdom named master vs dummies, abilities from
+  lane-earth 3B on dev): it tears rock out of the arena floor and punches it at the dummies through
+  the real cast path and earth gate (hits at t10, t65, t124), rooted with short Hung Gar steps.
+  Weaknesses: thrown rocks are small at this camera distance; they stay on the arena as blocks
+  (earth lane behaviour).
+- Teaching (`npc_teach.jpg`): a Fire Nation master demonstrates Fire Fists into the sky through the
+  real cast path and the novice learns it for 4 emeralds ("Learned Fire Fists"). Weakness: the
+  lesson moment is short and there is no dedicated teaching gesture clip yet.
+- Skins (`skins_contact.jpg`): every skin reads as its nation and role at a glance. Weaknesses in F-4.
+- Clips (stick-figure preview, not committed): fire bow stance, water rounded arms, earth horse stance,
+  air circle step; hit clip sign error found and fixed.

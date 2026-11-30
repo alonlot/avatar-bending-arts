@@ -98,6 +98,14 @@ public final class AirCueTable {
             row("tornado_windup", WINDUP, "tornado", "tornado_ride", "tornado_merge"),
             row("wind_run_loop", LOOP, "wind_run", "wind_run_wall", "wind_run_water"),
             row("wind_run_start", RELEASE, "wind_run", "wind_run_wall", "wind_run_water"),
+            row("world_air_door_open", NAMED, "DOOR_OPEN"),
+            row("world_airball_goal", NAMED, "AIRBALL_GOAL"),
+            row("world_anointing_chimes", NAMED, "ANOINTING"),
+            row("world_chimes_ring", NAMED, "CHIMES"),
+            row("world_gate_panels_spin_loop", LOOP, "GATE_SPIN"),
+            row("world_gates_awakening", NAMED, "AWAKENING"),
+            row("world_wind_hallway_loop", LOOP, "WIND_HALLWAY"),
+            row("world_zephyr_yard_hum", LOOP, "ZEPHYR_HUM"),
             row("yangchen_suffocation_release", RELEASE, "yangchen_suffocation"));
 
     /**

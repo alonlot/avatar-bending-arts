@@ -15,6 +15,10 @@ every variant and transformation of the earth spec. Implementer brief: `brief.md
   knee lift, crossed arms and bridge, but the feet stay narrow and nearly upright - a stance-width polish round is
   owed (same lesson now in brief.md). Gate GameTest deferred (EA-1).
 
+- After merging origin/dev (VFX toolkit) 21:00: unit 1934/0; GameTests 2 failed, both creature-lane tests
+  already failing on dev (`calmwearsoff` "pacification is timed", `adrivenbisontakesoffclimbsthensinksandlands`
+  "jump climbs"); no earth test failed. Owed: Earth Wall polish (wider, lower stance; toolkit camera shake on the rise).
+
 ## Shared work done by the controller
 - 6e7e5b7 `ShowcaseStage.earthGround`: earth takes stage a bendable patchwork field (dirt, coarse dirt, stone,
   gravel, packed mud, two deep) from 3 behind to 13 ahead of the caster; the concrete distance marks move to

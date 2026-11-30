@@ -11,15 +11,15 @@
 **Spec:**
 - `docs/superpowers/specs/2026-09-17-water-tribes-design.md` — the authority for content (sections 2.2, 2.3, 3, 5, 6 are this plan's)
 - `docs/superpowers/specs/2026-09-17-avatar-bending-arts-design.md` — master (5.4 world edits, 8 progression, 10.1 sound, 11 verification are binding)
-- `.superpowers/sdd/phase-2/architecture.md` — the cross-plan contract (names fixed; this plan is "C — world")
-- `.superpowers/sdd/phase-2/progress.md` — rulings P-1..P-12 (binding)
+- `docs/superpowers/sdd/phase-2/architecture.md` — the cross-plan contract (names fixed; this plan is "C — world")
+- `docs/superpowers/sdd/water-world/progress.md` — rulings P-1..P-12 (binding)
 - `docs/superpowers/plans/2026-09-18-phase-2-water-a-foundation.md` and `...-b-gear-culture-sound.md` — the names this plan consumes (table below)
 
 ## Global Constraints
 
 - Minecraft **1.20.1**, Forge **47.4.23**, Java **17**. mod_id `avatarbending`, package `com.avatarbending`. Never change versions.
-- Work only in `C:\Users\alonl\avatar_wt\phase-2-water` (branch `phase-2-water`). Absolute paths. Plans A and B are executed on this branch before this plan; Plan D after it.
-- **Memory lock:** EVERY Gradle command is `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew <args> --console=plain`, run from the worktree root. Waiting for the lock is normal; never bypass it.
+- Work only in `/home/user/avatar-bending-arts` (branch `lane-water-world`, from `origin/dev`). Absolute paths. Plan A is on dev; Plan B (lane-water-gear) and Plan D (lane-water) run in parallel lanes (see Amendments).
+- **Memory lock:** EVERY Gradle command is `./gradlew <args> --console=plain`, run from the worktree root. Waiting for the lock is normal; never bypass it.
 - **No GUI, ever.** In-game verification = GameTests via `runGameTestServer`, plus log inspection. Structures are verified by the headless textured renderer (`build_scripts/render_textured.py`, system Chrome via Playwright — not desktop control).
 - **Purity:** classes under `core/`, `primitive/`, `ability/` import no `net.minecraft.*` / `net.minecraftforge.*`. `ClientBoundaryTest` must pass. This plan's pure classes live in `core/water/`.
 - **Server authority:** trials, offerings, trades and the lock run only on the server (`level.isClientSide` returns early in every `use()`).
@@ -31,7 +31,7 @@
 - **Structures are never committed unseen:** every structure task ends with textured renders (yaw/pitch in RADIANS) including `--cut z` and `--hide minecraft:water` for sealed/flooded builds, saved under `build/shots/water/`, which the reviewer must open; plus a block census; plus a GameTest that the template loads at its declared size.
 - **Sound** (master 10.1): this plan generates nothing. It plays vanilla events, or Plan B's `avatarbending:water.release|healing|full_moon` looked up by id with a vanilla fallback.
 - **Merge safety:** registrations go in `WaterBlocks` / `WaterItems` / `WaterEntities` (Plan A's classes, append-only) and in the new `WaterLootConditions`; the only shared-file edits are one line in `WaterRegistries.register`, one line in `build.gradle`'s `gameTestOnlyPatterns`, and appended keys in `en_us.json`. Never touch the mixin refmap properties, the playerAnimator patch/JarJar machinery, `CREDITS.txt`, or the SHA-256 pin.
-- **Git:** never commit `build/`, `.gradle/`, `run/`, `.superpowers/`. `git add` explicit paths only. Commit trailer `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>`; if git lacks an identity use `git -c user.email=david.bolotnikoff@gmail.com -c user.name=alonl commit ...`.
+- **Git:** never commit `build/`, `.gradle/`, `run/`, `.superpowers/`. `git add` explicit paths only. Commit trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; if git lacks an identity use `git commit ...`.
 - **No invented content:** every feature traces to the water spec; canon names go in Javadoc and `en_us.json`; deviations are labelled (D1-D12, and this plan's rulings C-1..C-19).
 
 ## Rulings made by this plan
@@ -55,6 +55,154 @@
 - Ruling C-17: the armory's "captured Fire Nation uniforms" are red-dyed leather on armor stands (1E's armor is not on this branch) — cost if wrong: swap item ids after the merge.
 - Ruling C-18: catgators are not built (no entity in any plan); their pens are — cost if wrong: empty pens.
 - Ruling C-19: the koi renderer registers in Plan C's own `client/water/WaterWorldClientSetup`, not in Plan B's `WaterClientSetup` — no edits to another plan's class — cost if wrong: two small client subscriber classes.
+
+## Amendments: lane-water-world drift check (2026-11-30). AUTHORITATIVE: they override the task text below
+
+The plan was written on 2026-09-18 for a Windows worktree on which Plans A and B ran first. It now
+runs on branch `lane-water-world` (from `origin/dev`), in parallel with the Plan B lane
+(`lane-water-gear`) and the Plan D lane (`lane-water`). A drift check of all 16 tasks against dev
+(7b27c76) produced the amendments below. Global text fixes are already applied in place: Gradle runs
+as `./gradlew ...` (no heavy.py; at most two Gradle builds per container), repo path
+`/home/user/avatar-bending-arts`, trailers `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+plus the session's `Claude-Session:` line, ledger `docs/superpowers/sdd/water-world/progress.md`
+(committed), and `export_assets.py --mod-namespace avatarbending`.
+
+### Harness and shared files
+- **AM-1** `gametest/water/WaterGameTestSupport` already exists on dev (owned by the Plan D lane). Plan C's
+  helpers (`ARENA`, `player`, `state`, `waterBender`, `markBloodbender`, `floor(h,int,int,Block)`,
+  `findAll`, `findOne`) go in a NEW class `gametest/water/WaterWorldTestSupport` (every Plan C
+  reference is already renamed in this file). Never edit `WaterGameTestSupport`.
+- **AM-2** Every Plan C GameTest class has its own named batch (`water_world_templates`, `water_world_decor`,
+  `water_world_drill`, `water_world_healing`, `water_world_moon`, `water_world_lock`,
+  `water_world_scrolls`, `water_world_gen`). No Plan C test runs in the default batch. Each batch
+  that sets day time or weather gets an `@AfterBatch` restore in a new Plan C class
+  `gametest/water/WaterWorldBatchHygiene` (not D's `WaterBatchHygiene`, R-INT-6).
+- **AM-3** GameTest plots are under natural terrain near y=-60 (R-INT-5). Freeze and snow checks use block
+  light only and hold there. A test that needs sky uses `AbilityGameTestSupport.relYAboveSurface`.
+  A test that needs `Structure.generate` uses a far chunk (`new ChunkPos(2000, 2000)`, as
+  `FireWorldGameTests`) so it does not generate next to other plots. The world is NOT flat.
+- **AM-4** `block/water/WaterBendingTarget` already exists (R-T1-2): Task 6 implements it and does not create
+  it. Task 6 also writes D's deferred acceptance test `waterBendingTargetIsNotifiedNotEdited`
+  (the placeholder at `WaterWorldEditGameTests.java:166` belongs to D; Plan C's version lives in
+  `CanalLockGameTests` and calls the target through `WaterWorldEdit` if that path exists on dev,
+  otherwise directly).
+- **AM-5** Registration: Plan C's blocks, items, entities and loot conditions live in Plan C holder classes
+  that register on the existing DeferredRegisters, so Plan B and Plan C never append to the same
+  class body: `registry/WaterWorldBlocks` (on `WaterBlocks.BLOCKS`), `registry/WaterWorldItems`
+  (on `WaterItems.ITEMS`), `registry/WaterWorldEntities` (on `WaterEntities.ENTITIES`) and
+  `registry/WaterLootConditions` (own DeferredRegister). Each holder has
+  `static void bootstrap() {}`; `WaterRegistries.register` gets ONE line
+  `WaterWorldRegistries.bootstrap();` as its first statement, which loads the holders. Every
+  `WaterBlocks.X` / `WaterItems.X` / `WaterEntities.X` the task code names for a Plan C object
+  becomes `WaterWorldBlocks.X` / `WaterWorldItems.X` / `WaterWorldEntities.X`. A registry class is
+  still registered once (P-32). Every `register("literal")` stays a literal (AbilityLangTest).
+- **AM-6** `en_us.json`: Plan C keys form ONE contiguous block placed right after the existing water block
+  (after `entity.avatarbending.water_mass`). Never reformat other keys. Task 7's 16
+  `ability.avatarbending.<root>` keys are DELETED (Plan D owns them; `AbilityLangTest` fails on
+  keys for unregistered abilities).
+- **AM-7** `build.gradle` gets one line in `gameTestOnlyPatterns`
+  (`'data/avatarbending/structures/water/pieces/**',`). Shared file: report it to the integrator.
+
+### Scrolls and loot
+- **AM-8** `WaterScrollItem extends Item` (not `ScrollItem`): `FireScrollGameTests` walks every
+  `ScrollItem` and asserts it is one of the 13 fire roots. It carries its own `abilityId()`/`root()`.
+- **AM-9** Scroll items are registered with literal names, like `FireItems.registerScroll`:
+  `waterScroll("scroll_stream_the_water", "stream_the_water", Rarity.UNCOMMON)`.
+- **AM-10** `WaterScrollCatalog` is derived from the pure `core/water/WaterAbilityIds.FAMILIES` (root and
+  tier) instead of re-typing tiers; its unit test asserts the 12 Novice/Adept roots and that
+  bloodbending is MASTER and taught only by `hama_scroll`.
+- **AM-11** Plan B is absent from dev. Loot tables that name an unknown item fail to parse as a whole in
+  1.20.1. `generate_water_loot.py` has a `PLAN_B_ITEMS` set and reads which of them exist from
+  `registry/*.java` (`register("<id>"` literal); entries for missing ids are left out and the
+  script prints them. When Plan B merges into dev, re-running the script restores them (no edit).
+  Templates may name Plan B ids now: an unknown block reads as air, an unknown entity is skipped, an
+  item frame with an unknown item is empty. The render export lists those ids as known-pending
+  (`PLAN_B_PENDING` in `water_nbt.py`), not as failures.
+- **AM-12** Task 12's Java must not reference `WaterBlocks.ICE_DODGING_START/FINISH`: it checks the
+  template palette by block id string (`template.save()` palette, as fire's `templateStates`).
+  The live marker count test is added when Plan B is on dev.
+- **AM-13** Sounds: Plan B's `water.release|healing|full_moon` are looked up by id with a vanilla fallback,
+  as planned. Reuse D's `ability/water/WaterSoundCues` if it exists on dev at implementation time.
+
+### The full-moon rite (Plan D ruling D-R2)
+- **AM-14** A real client cannot cast `phase_change_counter` before Phase Change is learned (only equipped,
+  learned families are sent). So an ARMED offering (full moon, healing learned, not a
+  bloodbender) TEACHES `phase_change` at once (MASTER) and arms the rite until dawn. Plan D's
+  counter, cast while the rite is armed, calls `completeCounter`, which completes the rite (chat
+  line + `water.full_moon` cue + lunar blessing refresh) and is idempotent for teaching. The tests
+  `completeCounterTeachesPhaseChangeOnlyWhenArmed` become `armedOfferingTeachesPhaseChange` and
+  `completeCounterCompletesOnlyWhenArmed`.
+- **AM-15** Task 5 installs the rite into D's seam: `WaterPlanHooks.setRite(...)` (or the setter the class on
+  dev actually has) from a `FMLCommonSetupEvent` listener in `WaterWorldEntityEvents`, mapping
+  `isRiteArmed` and `completeCounter` to `SpiritOasisRite`. No edit to `AvatarBending.java`.
+
+### Plan bugs fixed
+- **AM-16** Palace: the middle insignia carving sits in the waterfall column; move it out of the column.
+- **AM-17** Healing hut: the mannequin head is inside the roof layer; raise the roof (the hut is redesigned,
+  AM-20; the route shape and the 6-node/4-branch rule stay).
+- **AM-18** Spirit Oasis: its moon gate must open onto open ground (in the redesign it opens onto the
+  palace's rear terrace).
+- **AM-19** Swamp walkways start at each hut's door and route around huts; ladders always face a solid
+  backing block; prison cage chains hang from a real beam; prison structure set gets
+  `exclusion_zone {other_set: "avatarbending:caldera_town", chunk_count: 4}`.
+
+### Structures: the scale and style bar (owner's directive), replaces the geometry of Tasks 8-15
+The plan's geometry is box-on-grid with slab roofs, two tiers 5 blocks apart and a 3-block "cliff".
+That does not meet the bar: structures must be large, detailed, and recognisably Water Tribe in
+the show's style. Tasks 8-15 keep their mechanisms (lock, school targets, chi-path route, oasis gate
+and threshold, swamp elder seat, Hama's cell, every chest/loot id and every GameTest contract), and
+their GEOMETRY is replaced by the briefs below. Each structure is iterated against textured renders
+(whole build, cutaways, close-ups) until it reads as the show; JPEG evidence goes to
+`docs/superpowers/evidence/water-world/`.
+
+- **AM-20 Size limit (WW-S1).** A single-piece jigsaw places the template from the start chunk's corner, and
+  only chunks within 8 of the start get a reference. So each template must stay at or below
+  112 x 112 blocks horizontally (12-block beard margin); height is free (up to ~96). Agna Qel'a
+  uses the full 112 x 112 and rises to ~85 blocks.
+- **AM-21 Agna Qel'a (Task 8, 9, 10, 11 composed into one template, 112 x ~90 x 112).** Front (south) to
+  back (north):
+  the bay with an offshore field of blue-ice spikes leaning outward (z ~100-111); a great
+  curtain wall ~28 high, with buttress pillars, recessed tall arches, a crenellated walk and a large
+  carved Water Tribe emblem (crescent moon over three waves) in light-blue/blue ice on its outer
+  face, the main canal passing through a blue-ice water gate with the canal lock beside it;
+  inside, four or five stepped tiers each 7-9 blocks higher than the last, climbing north to the
+  palace. Every tier has canals (connected by waterfalls between tiers) bridged by packed-ice
+  arches. Buildings are varied in size and shape: domed ice houses (rounded snow/packed-ice
+  domes), tall slender towers with pointed spires, arched doorways and windows, light-blue
+  concrete painted trim bands, whale-bone (bone block) ribs inside every large span, one carved-ice
+  block per facade. The side edges are carved ice-cliff masses rising above the city. The palace
+  (Task 9) crowns the top tier: a stepped pyramid with a 45-55 wide base, 4-5 tiers, a wide
+  grand staircase flanked by totem poles, a moat pool with waterfalls fed from pipes, and the
+  interior hall (arch on four pillars, two cauldron sculptures, insignia, waterfall behind the
+  arch). The Spirit Oasis (Task 11) sits behind and below the palace in a cove at the foot of an
+  ice cliff with a waterfall, walled, green and warm, its moon gate opening onto the palace's rear
+  terrace. Pakku's school (Task 10) is an open courtyard on a middle tier with spectator steps,
+  ice walls, the target ring and a water channel. Healing huts (Task 10) are small domed ice
+  classrooms. The armory (Task 9) is on the warriors' training ground with a yard. Mechanism
+  pieces (canal_lock, pakku_school, healing_hut, spirit_oasis) are still also saved standalone
+  under `structures/water/pieces/` for GameTests.
+- **AM-22 Southern village (Task 12).** Raided (common, ~64 x 64): conical and A-frame sealskin hide tents
+  (white/brown wool and leather-coloured blocks over spruce/bamboo poles), a few snow igloos,
+  the elder's larger tent with the canon interior (pelts over bamboo floor, square fire pit with one
+  course of bricks, mats on four sides, a stew pot hung on a chain, headdresses/spears/skins on the
+  walls), drying racks, kayaks/canoes on the shore, a lookout tower, and the gapped snow wall; the
+  ice-dodging dock and lane on the shoreline. Rebuilt (rarer, ~80 x 80): a gated ice-and-snow
+  compound in the Northern manner but lower and squarer, with domes, watchtowers, an obstacle
+  course, sub-level pens, a central plaza and the dock.
+- **AM-23 Foggy Swamp village (Task 13, ~72 x 72).** Irregular huts of different sizes and heights
+  built around and between living mangrove trunks, on stripped-log and fence stilts in shallow
+  water; curving plank walkways without railings that connect every door; moss, hanging leaves and
+  mangrove-root roofs; a raised central platform with the communal fire pit; moored skiffs;
+  catgator pens (empty, C-18). Greens and browns, no ice.
+- **AM-24 Banyan-grove tree (Task 14, ~96 x 60 x 96).** One enormous tree made of many fused prop-root
+  trunks forming a grove, a broad canopy with layered leaves, hundreds of hanging aerial roots, the
+  hollow root chamber with the elder's seat. Not a lollipop.
+- **AM-25 Fire Nation prison (Task 15).** Size stays (a small ruin, P-7); fix AM-19.
+- **AM-26 NPC hooks.** Every settlement script records named NPC spawn points (Pakku in the school, the
+  healer in the huts, the chief in the palace, guards on the wall, villagers, the Southern elder,
+  the swamp elder, canoe-poling benders on the canals) in a `NPC_POINTS` table; the build writes
+  them to `docs/superpowers/sdd/water-world/npc_points.json` (template-local coordinates, role,
+  facing). Nothing is placed in the world for them (P-3); the NPC lane reads the file.
 
 ## Names this plan consumes (verify in Task 1, Step 1)
 
@@ -104,7 +252,7 @@
 | `client/water/SpiritKoiRenderer`, `WaterWorldClientSetup` | koi rendering (C-19) |
 | `item/water/WaterScrollItem` | scrolls and Hama's scroll |
 | `loot/water/BloodbendingEnabledCondition`, `registry/WaterLootConditions` | the P-7 loot gate |
-| `gametest/water/*GameTests`, `WaterGameTestSupport` | in-game verification |
+| `gametest/water/*GameTests`, `WaterWorldTestSupport` | in-game verification |
 | `src/test/java/com/avatarbending/core/water/*Test` | unit tests for the pure classes |
 
 ---
@@ -120,7 +268,7 @@ pipeline whose output a reviewer can see, and a GameTest volume big enough for t
 - Create: `build_scripts/water/water_nbt.py`, `build_scripts/water/test_water_nbt.py`, `build_scripts/water/gametest_arena.py`
 - Create (generated): `src/main/resources/data/avatarbending/structures/water/pieces/arena.nbt`
 - Modify: `build.gradle` (one line in `gameTestOnlyPatterns`)
-- Create: `src/main/java/com/avatarbending/gametest/water/WaterGameTestSupport.java`
+- Create: `src/main/java/com/avatarbending/gametest/water/WaterWorldTestSupport.java`
 - Create: `src/main/java/com/avatarbending/gametest/water/WaterStructureTemplateGameTests.java`
 
 **Interfaces:**
@@ -128,7 +276,7 @@ pipeline whose output a reviewer can see, and a GameTest volume big enough for t
 - Produces:
   - Python `water_nbt`: `ROOT`, `STRUCTURES`, `PIECES`; `write_nbt(path, root)`, `build_template(blocks, size, entities=None)`, `save(path, blocks, size, entities=None)`, `read_template(path)`, `census(blocks)`; `noise`, `tex`, `put`, `fill`, `fill_tex`, `hollow`, `stair`, `slab`, `facing`, `bone`, `leaves`, `log`, `light`, `water`, `chest`, `lantern`, `blit`, `shift_entities`; `auto_connect(b)`; `assert_no_melting(b, label)`, `assert_absent(b, label, substrings)`, `assert_at_least(b, label, block, n)`, `light_map(b, size)`, `assert_surfaces_lit(b, size, x0, z0, x1, z1, label, minimum=11, water_only=False)`, `print_census(b, label)`; `entity(x, y, z, nbt)`, `item_frame(x, y, z, direction, item_id, tag=None)`, `armor_stand(x, y, z, yaw, armor)`, `dyed(item_id, color)`.
   - GameTest template `avatarbending:water/pieces/arena` (24 x 12 x 24, empty).
-  - `WaterGameTestSupport.ARENA` (`"water/pieces/arena"`), `player(GameTestHelper)`, `state(ServerPlayer)`, `waterBender(GameTestHelper, MasteryTier, String... learnedIds)`, `markBloodbender(ServerPlayer)`, `floor(GameTestHelper, int, int, Block)`, `findAll(GameTestHelper, Predicate<BlockState>)`, `findOne(GameTestHelper, Predicate<BlockState>, String)`.
+  - `WaterWorldTestSupport.ARENA` (`"water/pieces/arena"`), `player(GameTestHelper)`, `state(ServerPlayer)`, `waterBender(GameTestHelper, MasteryTier, String... learnedIds)`, `markBloodbender(ServerPlayer)`, `floor(GameTestHelper, int, int, Block)`, `findAll(GameTestHelper, Predicate<BlockState>)`, `findOne(GameTestHelper, Predicate<BlockState>, String)`.
   - `WaterStructureTemplateGameTests.template(helper, path, x, y, z)`, `count(StructureTemplate, Block)`, `snowyPlains(helper)` — later tasks append test methods to this class.
 
 - [ ] **Step 1: Reconcile the names Plans A and B produced**
@@ -136,7 +284,7 @@ pipeline whose output a reviewer can see, and a GameTest volume big enough for t
 Run from the worktree root:
 
 ```bash
-cd C:/Users/alonl/avatar_wt/phase-2-water
+cd /home/user/avatar-bending-arts
 grep -n "isBloodbender\|setBloodbender\|EclipseStrippedUntilDay\|OasisBlessingUntil\|hasOasisBlessing\|isStripped" src/main/java/com/avatarbending/core/water/WaterProfile.java
 grep -n "public static .* get(\|public static void save(" src/main/java/com/avatarbending/core/water/WaterProfiles.java
 grep -n "public static .*inputsFor\|oasisBlessing\|eclipseStripped" src/main/java/com/avatarbending/core/water/WaterChiSampler.java src/main/java/com/avatarbending/core/water/WaterChiConditions.java
@@ -152,13 +300,13 @@ Expected: every name in the "Names this plan consumes" table is present exactly 
 the `register("...")` lists contain every Plan B id in that table. If any differs, substitute the
 real name everywhere it appears in this plan's code (Java, `generate_water_loot.py`, the structure
 scripts) before using it, and write one line per substitution in
-`.superpowers/sdd/phase-2/progress.md` (`Ruling: C-name <old> -> <new> — Plan A/B produced it —
+`docs/superpowers/sdd/water-world/progress.md` (`Ruling: C-name <old> -> <new> — Plan A/B produced it —
 none`). Do not rename anything in Plan A's or Plan B's files.
 
 - [ ] **Step 2: Check out the rendering tooling from Plan 1E's Task 1 commit (ruling C-2)**
 
 ```bash
-cd C:/Users/alonl/avatar_wt/phase-2-water
+cd /home/user/avatar-bending-arts
 git cat-file -t 54d9939                      # expect: commit (worktrees share one repository)
 git checkout 54d9939 -- .claude/skills/rendering-minecraft-structures .claude/launch.json build_scripts/render_textured.py
 git diff 5727180 54d9939 -- .gitignore | git apply
@@ -797,7 +945,7 @@ def gameTestOnlyPatterns = [
 
 - [ ] **Step 7: Write the shared GameTest support**
 
-Create `src/main/java/com/avatarbending/gametest/water/WaterGameTestSupport.java`:
+Create `src/main/java/com/avatarbending/gametest/water/WaterWorldTestSupport.java`:
 
 ```java
 package com.avatarbending.gametest.water;
@@ -829,12 +977,12 @@ import java.util.function.Predicate;
  * with a channel-less Connection, never placed through PlayerList -- so chat messages and
  * BenderCapability.sync queue harmlessly instead of NPEing (see that class's Javadoc).
  */
-public final class WaterGameTestSupport {
+public final class WaterWorldTestSupport {
 
     /** The water GameTests' empty volume: structures/water/pieces/arena.nbt, 24 x 12 x 24. */
     public static final String ARENA = "water/pieces/arena";
 
-    private WaterGameTestSupport() {}
+    private WaterWorldTestSupport() {}
 
     /** A player standing in the test's own volume, so anything that scans around it scans the test. */
     public static ServerPlayer player(GameTestHelper helper) {
@@ -953,7 +1101,7 @@ public class WaterStructureTemplateGameTests {
 
     // ------------------------------------------------------------------ Task 1
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void waterArenaTemplateLoads(GameTestHelper helper) {
         template(helper, "water/pieces/arena", 24, 12, 24);
         helper.succeed();
@@ -963,7 +1111,7 @@ public class WaterStructureTemplateGameTests {
 
 - [ ] **Step 9: Run the GameTests and prove the size check can fail**
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew runGameTestServer --console=plain`
+Run: `./gradlew runGameTestServer --console=plain`
 Expected: the log ends with `All <N> required tests passed :)` and the test list includes
 `waterarenatemplateloads`.
 
@@ -974,7 +1122,7 @@ Run again. Expected: `1 required tests failed :(` naming `waterarenatemplateload
 - [ ] **Step 10: Prove the headless textured renderer works in this worktree**
 
 ```bash
-python .claude/skills/rendering-minecraft-structures/textured/export_assets.py \
+python .claude/skills/rendering-minecraft-structures/textured/export_assets.py --mod-namespace avatarbending \
   src/main/resources/data/avatarbending/structures/water/pieces/arena.nbt \
   --jar ~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar \
   --mod src/main/resources/assets/avatarbending
@@ -991,11 +1139,11 @@ If Chrome is not found, install nothing: report it (the renders are a hard gate 
 git add .claude/skills/rendering-minecraft-structures .claude/launch.json build_scripts/render_textured.py .gitignore \
   build_scripts/water/water_nbt.py build_scripts/water/test_water_nbt.py build_scripts/water/gametest_arena.py \
   src/main/resources/data/avatarbending/structures/water/pieces/arena.nbt build.gradle \
-  src/main/java/com/avatarbending/gametest/water/WaterGameTestSupport.java \
+  src/main/java/com/avatarbending/gametest/water/WaterWorldTestSupport.java \
   src/main/java/com/avatarbending/gametest/water/WaterStructureTemplateGameTests.java
 git commit -m "chore(water-world): structure tooling, water NBT writer and GameTest arena
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -1061,7 +1209,7 @@ public class WaterDecorGameTests {
 
     private WaterDecorGameTests() {}
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void waterDecorBlocksDropThemselves(GameTestHelper helper) {
         List<RegistryObject<Block>> decor = List.of(WaterBlocks.CARVED_ICE_WAVE, WaterBlocks.CARVED_ICE_MOON,
                 WaterBlocks.CARVED_ICE_ANCESTOR, WaterBlocks.TOTEM_POLE, WaterBlocks.MOON_GATE_ARC);
@@ -1081,7 +1229,7 @@ public class WaterDecorGameTests {
 }
 ```
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew compileJava --console=plain`
+Run: `./gradlew compileJava --console=plain`
 Expected: FAIL — `cannot find symbol ... WaterBlocks.CARVED_ICE_WAVE`.
 
 - [ ] **Step 2: Write the three block classes**
@@ -1695,7 +1843,7 @@ Validate: `python -c "import json; json.load(open('src/main/resources/assets/ava
 
 - [ ] **Step 7: Run the GameTest, and prove it can fail**
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew runGameTestServer --console=plain`
+Run: `./gradlew runGameTestServer --console=plain`
 Expected: `All <N> required tests passed :)`, including `waterdecorblocksdropthemselves`.
 
 Break it: rename `src/main/resources/data/avatarbending/loot_tables/blocks/carved_ice_moon.json`
@@ -1704,7 +1852,7 @@ to `carved_ice_moon.json.off`. Run again. Expected: `waterdecorblocksdropthemsel
 
 - [ ] **Step 8: Build**
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew build --console=plain`
+Run: `./gradlew build --console=plain`
 Expected: `BUILD SUCCESSFUL` (unit tests, including `ClientBoundaryTest`, pass).
 
 - [ ] **Step 9: Commit**
@@ -1722,7 +1870,7 @@ git add src/main/java/com/avatarbending/block/water/WaterFacingBlock.java \
 git status --short   # nothing of Plan C's left unstaged; nothing of build/ or run/ staged
 git commit -m "feat(water-world): carved ice, totem poles, moon gate arcs and all Plan C block/item art
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -1744,7 +1892,7 @@ P-3/P-7: the master refuses a bloodbender. Ruling C-11: the scroll's 22 named fi
 - Test: `src/main/java/com/avatarbending/gametest/water/AwakeningTrialGameTests.java`
 
 **Interfaces:**
-- Consumes: `WaterFacingBlock`, `WaterBlocks.fixture(...)` (Task 2); `BenderState.awaken/setTier`, `BenderCapability.sync` (1A); `WaterProfiles.get(...).isBloodbender()` (A); `WaterGameTestSupport` (Task 1).
+- Consumes: `WaterFacingBlock`, `WaterBlocks.fixture(...)` (Task 2); `BenderState.awaken/setTier`, `BenderCapability.sync` (1A); `WaterProfiles.get(...).isBloodbender()` (A); `WaterWorldTestSupport` (Task 1).
 - Produces:
   - `WaterScrollForm.Posture` (8 values), `FIGURES` (`List<Posture>`, 22), `POSTURE_COUNT` (8), `FIGURE_COUNT` (22), `postureIndexOfFigure(int)`.
   - `PostureRhythm`: `BEAT_TICKS` (30), `Outcome {CONTINUE, PASSED, FAILED_WRONG_TARGET, FAILED_MISSED_BEAT}`, `onStrike(int posture)`, `onBeat()`, `expectedPosture()`, `figure()`, `struckThisBeat()`, `isOver()`.
@@ -1834,7 +1982,7 @@ class PostureRhythmTest {
 }
 ```
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew test --tests 'com.avatarbending.core.water.PostureRhythmTest' --console=plain`
+Run: `./gradlew test --tests 'com.avatarbending.core.water.PostureRhythmTest' --console=plain`
 Expected: FAIL — compilation, `cannot find symbol: class WaterScrollForm`.
 
 - [ ] **Step 2: Implement the scroll form and the beat engine (pure)**
@@ -2028,7 +2176,7 @@ public class AwakeningTrialGameTests {
 
     /** Floor, the lectern facing south, and eight targets (postures 0..7) in a row at z = 8. */
     static void buildCourtyard(GameTestHelper helper) {
-        WaterGameTestSupport.floor(helper, 24, 24, Blocks.PACKED_ICE);
+        WaterWorldTestSupport.floor(helper, 24, 24, Blocks.PACKED_ICE);
         helper.setBlock(LECTERN, WaterBlocks.MASTERS_LECTERN.get().defaultBlockState()
                 .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
         for (int posture = 0; posture < 8; posture++) {
@@ -2038,7 +2186,7 @@ public class AwakeningTrialGameTests {
     }
 
     static List<BlockPos> targets(GameTestHelper helper) {
-        return WaterGameTestSupport.findAll(helper, s -> s.getBlock() instanceof TrainingTargetBlock);
+        return WaterWorldTestSupport.findAll(helper, s -> s.getBlock() instanceof TrainingTargetBlock);
     }
 
     /** Strikes whichever target is lit, once per lighting, until the student is a waterbender. */
@@ -2054,10 +2202,10 @@ public class AwakeningTrialGameTests {
         });
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, timeoutTicks = DRILL_TIMEOUT, batch = "water_drill_pass")
+    @GameTest(template = WaterWorldTestSupport.ARENA, timeoutTicks = DRILL_TIMEOUT, batch = "water_drill_pass")
     public static void awakeningDrillAwakensANonBender(GameTestHelper helper) {
         buildCourtyard(helper);
-        ServerPlayer student = WaterGameTestSupport.player(helper);
+        ServerPlayer student = WaterWorldTestSupport.player(helper);
         List<BlockPos> targets = targets(helper);
         helper.assertTrue(targets.size() == 8, "the courtyard needs all eight posture targets");
         helper.useBlock(LECTERN, student);
@@ -2065,7 +2213,7 @@ public class AwakeningTrialGameTests {
                 "using the lectern as a non-bender must begin the drill");
         strikeEveryLitTarget(helper, student, targets);
         helper.succeedWhen(() -> {
-            BenderState state = WaterGameTestSupport.state(student);
+            BenderState state = WaterWorldTestSupport.state(student);
             helper.assertTrue(state.getElement() == Element.WATER, "the student must be awakened to water");
             helper.assertTrue(state.getTier() == MasteryTier.NOVICE, "an awakened student starts at Novice");
             helper.assertFalse(AwakeningDrill.isActive(helper.getLevel(), helper.absolutePos(LECTERN)),
@@ -2073,18 +2221,18 @@ public class AwakeningTrialGameTests {
         });
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, batch = "water_drill_wrong")
+    @GameTest(template = WaterWorldTestSupport.ARENA, batch = "water_drill_wrong")
     public static void awakeningDrillFailsOnTheWrongTarget(GameTestHelper helper) {
         buildCourtyard(helper);
-        ServerPlayer student = WaterGameTestSupport.player(helper);
+        ServerPlayer student = WaterWorldTestSupport.player(helper);
         helper.useBlock(LECTERN, student);
         // figure 1 is Beginning Posture (posture 0); strike the Ward-off target (posture 1) instead
-        BlockPos wrong = WaterGameTestSupport.findOne(helper, s -> s.getBlock() instanceof TrainingTargetBlock
+        BlockPos wrong = WaterWorldTestSupport.findOne(helper, s -> s.getBlock() instanceof TrainingTargetBlock
                 && s.getValue(TrainingTargetBlock.POSTURE) == 1, "posture-1 target");
         helper.useBlock(wrong, student);
         helper.assertFalse(AwakeningDrill.isActive(helper.getLevel(), helper.absolutePos(LECTERN)),
                 "a strike on the wrong posture must end the drill");
-        helper.assertTrue(WaterGameTestSupport.state(student).getElement() == Element.NONE,
+        helper.assertTrue(WaterWorldTestSupport.state(student).getElement() == Element.NONE,
                 "a failed drill must not awaken anyone");
         for (BlockPos t : targets(helper)) {
             helper.assertFalse(helper.getBlockState(t).getValue(TrainingTargetBlock.LIT), "a failed drill puts every target out");
@@ -2092,46 +2240,46 @@ public class AwakeningTrialGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, timeoutTicks = 200, batch = "water_drill_miss")
+    @GameTest(template = WaterWorldTestSupport.ARENA, timeoutTicks = 200, batch = "water_drill_miss")
     public static void awakeningDrillFailsOnAMissedBeat(GameTestHelper helper) {
         buildCourtyard(helper);
-        ServerPlayer student = WaterGameTestSupport.player(helper);
+        ServerPlayer student = WaterWorldTestSupport.player(helper);
         helper.useBlock(LECTERN, student);
         helper.runAfterDelay(PostureRhythm.BEAT_TICKS + 10, () -> {
             helper.assertFalse(AwakeningDrill.isActive(helper.getLevel(), helper.absolutePos(LECTERN)),
                     "a beat that passes unstruck must end the drill (the lectern's scheduled tick)");
-            helper.assertTrue(WaterGameTestSupport.state(student).getElement() == Element.NONE,
+            helper.assertTrue(WaterWorldTestSupport.state(student).getElement() == Element.NONE,
                     "a failed drill must not awaken anyone");
             helper.succeed();
         });
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void mastersLecternRefusesABloodbender(GameTestHelper helper) {
         buildCourtyard(helper);
-        ServerPlayer student = WaterGameTestSupport.player(helper);
-        WaterGameTestSupport.markBloodbender(student);
+        ServerPlayer student = WaterWorldTestSupport.player(helper);
+        WaterWorldTestSupport.markBloodbender(student);
         helper.useBlock(LECTERN, student);
         helper.assertFalse(AwakeningDrill.isActive(helper.getLevel(), helper.absolutePos(LECTERN)),
                 "the master must refuse a bloodbender (water spec 2.3, ruling P-3)");
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void mastersLecternDoesNotReawakenABender(GameTestHelper helper) {
         buildCourtyard(helper);
-        ServerPlayer firebender = WaterGameTestSupport.player(helper);
-        WaterGameTestSupport.state(firebender).forceElement(Element.FIRE);
+        ServerPlayer firebender = WaterWorldTestSupport.player(helper);
+        WaterWorldTestSupport.state(firebender).forceElement(Element.FIRE);
         helper.useBlock(LECTERN, firebender);
         helper.assertFalse(AwakeningDrill.isActive(helper.getLevel(), helper.absolutePos(LECTERN)),
                 "awakening is permanent; a bender of another element gets no drill");
-        helper.assertTrue(WaterGameTestSupport.state(firebender).getElement() == Element.FIRE, "still a firebender");
+        helper.assertTrue(WaterWorldTestSupport.state(firebender).getElement() == Element.FIRE, "still a firebender");
         helper.succeed();
     }
 }
 ```
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew compileJava --console=plain`
+Run: `./gradlew compileJava --console=plain`
 Expected: FAIL — `cannot find symbol: class TrainingTargetBlock` / `AwakeningDrill`.
 
 - [ ] **Step 5: Write the shared trial plumbing**
@@ -2536,7 +2684,7 @@ Validate the JSON as in Task 2 Step 6.
 
 - [ ] **Step 10: Run the GameTests; prove the beat can fail**
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew runGameTestServer --console=plain`
+Run: `./gradlew runGameTestServer --console=plain`
 Expected: `All <N> required tests passed :)`, including `awakeningdrillawakensanonbender`,
 `awakeningdrillfailsonthewrongtarget`, `awakeningdrillfailsonamissedbeat`,
 `masterslecternrefusesabloodbender`, `masterslecterndoesnotreawakenabender`.
@@ -2559,7 +2707,7 @@ git add src/main/java/com/avatarbending/core/water/WaterScrollForm.java src/main
   src/main/java/com/avatarbending/gametest/water/AwakeningTrialGameTests.java src/main/resources/assets/avatarbending/lang/en_us.json
 git commit -m "feat(water-world): Pakku's awakening drill on the scroll's 22 figures
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -2659,7 +2807,7 @@ class ChiPathRouteTest {
 }
 ```
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew test --tests 'com.avatarbending.core.water.ChiPathRouteTest' --console=plain`
+Run: `./gradlew test --tests 'com.avatarbending.core.water.ChiPathRouteTest' --console=plain`
 Expected: FAIL — `cannot find symbol: class ChiPathRoute`.
 
 - [ ] **Step 2: Implement it (pure)**
@@ -2801,7 +2949,7 @@ public class HealingHutTrialGameTests {
     private HealingHutTrialGameTests() {}
 
     static void buildFigure(GameTestHelper helper) {
-        WaterGameTestSupport.floor(helper, 24, 24, Blocks.PACKED_ICE);
+        WaterWorldTestSupport.floor(helper, 24, 24, Blocks.PACKED_ICE);
         helper.setBlock(HEAD, WaterBlocks.CHI_PATH_MANNEQUIN.get().defaultBlockState()
                 .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
         for (int step = 0; step < ROUTE.length; step++) {
@@ -2816,21 +2964,21 @@ public class HealingHutTrialGameTests {
 
     /** The route's nodes found in the structure, ordered by step. */
     static List<BlockPos> route(GameTestHelper helper) {
-        List<BlockPos> nodes = WaterGameTestSupport.findAll(helper, s -> s.getBlock() instanceof ChiPathNodeBlock
+        List<BlockPos> nodes = WaterWorldTestSupport.findAll(helper, s -> s.getBlock() instanceof ChiPathNodeBlock
                 && !s.getValue(ChiPathNodeBlock.BRANCH));
         nodes.sort(Comparator.comparingInt(p -> helper.getBlockState(p).getValue(ChiPathNodeBlock.STEP)));
         return nodes;
     }
 
     static List<BlockPos> branches(GameTestHelper helper) {
-        return WaterGameTestSupport.findAll(helper, s -> s.getBlock() instanceof ChiPathNodeBlock
+        return WaterWorldTestSupport.findAll(helper, s -> s.getBlock() instanceof ChiPathNodeBlock
                 && s.getValue(ChiPathNodeBlock.BRANCH));
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void healingTrialTeachesHealingWhenTracedInOrder(GameTestHelper helper) {
         buildFigure(helper);
-        ServerPlayer adept = WaterGameTestSupport.waterBender(helper, MasteryTier.ADEPT);
+        ServerPlayer adept = WaterWorldTestSupport.waterBender(helper, MasteryTier.ADEPT);
         helper.useBlock(HEAD, adept);
         helper.assertTrue(HealingHutTrial.isActive(adept), "an Adept using the mannequin must begin the trial");
         List<BlockPos> route = route(helper);
@@ -2840,21 +2988,21 @@ public class HealingHutTrialGameTests {
                     "a traced node glows (step " + i + ")");
         }
         helper.useBlock(route.get(route.size() - 1), adept);
-        BenderState state = WaterGameTestSupport.state(adept);
+        BenderState state = WaterWorldTestSupport.state(adept);
         helper.assertTrue(state.hasLearned(HealingHutTrial.HEALING_ID), "completing the path teaches Healing");
         helper.assertTrue(state.getTier() == MasteryTier.MASTER, "completing the path grants Master tier");
         helper.assertFalse(HealingHutTrial.isActive(adept), "the trial ends on success");
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void healingTrialFailsOnABranch(GameTestHelper helper) {
         buildFigure(helper);
-        ServerPlayer adept = WaterGameTestSupport.waterBender(helper, MasteryTier.ADEPT);
+        ServerPlayer adept = WaterWorldTestSupport.waterBender(helper, MasteryTier.ADEPT);
         helper.useBlock(HEAD, adept);
         helper.useBlock(route(helper).get(0), adept);
         helper.useBlock(branches(helper).get(0), adept);
-        BenderState state = WaterGameTestSupport.state(adept);
+        BenderState state = WaterWorldTestSupport.state(adept);
         helper.assertFalse(HealingHutTrial.isActive(adept), "crossing a branch ends the trial");
         helper.assertFalse(state.hasLearned(HealingHutTrial.HEALING_ID), "a failed trial teaches nothing");
         helper.assertTrue(state.getTier() == MasteryTier.ADEPT, "a failed trial grants nothing");
@@ -2864,21 +3012,21 @@ public class HealingHutTrialGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void healingTrialFailsOutOfOrder(GameTestHelper helper) {
         buildFigure(helper);
-        ServerPlayer adept = WaterGameTestSupport.waterBender(helper, MasteryTier.ADEPT);
+        ServerPlayer adept = WaterWorldTestSupport.waterBender(helper, MasteryTier.ADEPT);
         helper.useBlock(HEAD, adept);
         helper.useBlock(route(helper).get(2), adept);
         helper.assertFalse(HealingHutTrial.isActive(adept), "skipping ahead on the path ends the trial");
-        helper.assertFalse(WaterGameTestSupport.state(adept).hasLearned(HealingHutTrial.HEALING_ID), "nothing learned");
+        helper.assertFalse(WaterWorldTestSupport.state(adept).hasLearned(HealingHutTrial.HEALING_ID), "nothing learned");
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, timeoutTicks = ChiPathRoute.TIME_LIMIT_TICKS + 100)
+    @GameTest(template = WaterWorldTestSupport.ARENA, timeoutTicks = ChiPathRoute.TIME_LIMIT_TICKS + 100)
     public static void healingTrialFailsOnTimeout(GameTestHelper helper) {
         buildFigure(helper);
-        ServerPlayer adept = WaterGameTestSupport.waterBender(helper, MasteryTier.ADEPT);
+        ServerPlayer adept = WaterWorldTestSupport.waterBender(helper, MasteryTier.ADEPT);
         helper.useBlock(HEAD, adept);
         helper.useBlock(route(helper).get(0), adept);
         helper.runAfterDelay(ChiPathRoute.TIME_LIMIT_TICKS + 10, () -> {
@@ -2886,20 +3034,20 @@ public class HealingHutTrialGameTests {
                     "the mannequin's scheduled tick must end a trial whose time ran out");
             List<BlockPos> route = route(helper);
             for (BlockPos p : route) helper.useBlock(p, adept);
-            helper.assertFalse(WaterGameTestSupport.state(adept).hasLearned(HealingHutTrial.HEALING_ID),
+            helper.assertFalse(WaterWorldTestSupport.state(adept).hasLearned(HealingHutTrial.HEALING_ID),
                     "tracing after the timeout teaches nothing");
             helper.succeed();
         });
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void healingTrialNeedsAdept(GameTestHelper helper) {
         buildFigure(helper);
-        ServerPlayer novice = WaterGameTestSupport.waterBender(helper, MasteryTier.NOVICE);
+        ServerPlayer novice = WaterWorldTestSupport.waterBender(helper, MasteryTier.NOVICE);
         helper.useBlock(HEAD, novice);
         helper.assertFalse(HealingHutTrial.isActive(novice), "a Novice may not take the master trial (ruling P-6)");
-        ServerPlayer bloodbender = WaterGameTestSupport.waterBender(helper, MasteryTier.ADEPT);
-        WaterGameTestSupport.markBloodbender(bloodbender);
+        ServerPlayer bloodbender = WaterWorldTestSupport.waterBender(helper, MasteryTier.ADEPT);
+        WaterWorldTestSupport.markBloodbender(bloodbender);
         helper.useBlock(HEAD, bloodbender);
         helper.assertFalse(HealingHutTrial.isActive(bloodbender), "the healers refuse a bloodbender (P-3)");
         helper.succeed();
@@ -3267,7 +3415,7 @@ git add src/main/java/com/avatarbending/core/water/ChiPathRoute.java src/test/ja
   src/main/java/com/avatarbending/gametest/water/HealingHutTrialGameTests.java src/main/resources/assets/avatarbending/lang/en_us.json
 git commit -m "feat(water-world): healing-hut chi-path trial grants Master and Healing
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -3343,7 +3491,7 @@ class SpiritOasisRulesTest {
 }
 ```
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew test --tests 'com.avatarbending.core.water.SpiritOasisRulesTest' --console=plain`
+Run: `./gradlew test --tests 'com.avatarbending.core.water.SpiritOasisRulesTest' --console=plain`
 Expected: FAIL — `cannot find symbol: class SpiritOasisRules`.
 
 - [ ] **Step 2: Implement it (pure; LunarCalendar is Plan A's pure class)**
@@ -3453,17 +3601,17 @@ public class SpiritOasisGameTests {
     private SpiritOasisGameTests() {}
 
     private static ServerPlayer healerHolding(GameTestHelper helper, ItemStack offering) {
-        ServerPlayer player = WaterGameTestSupport.waterBender(helper, MasteryTier.MASTER, HealingHutTrial.HEALING_ID);
+        ServerPlayer player = WaterWorldTestSupport.waterBender(helper, MasteryTier.MASTER, HealingHutTrial.HEALING_ID);
         player.setItemInHand(InteractionHand.MAIN_HAND, offering);
         return player;
     }
 
     private static void placeThreshold(GameTestHelper helper) {
-        WaterGameTestSupport.floor(helper, 12, 12, Blocks.GRASS_BLOCK);
+        WaterWorldTestSupport.floor(helper, 12, 12, Blocks.GRASS_BLOCK);
         helper.setBlock(THRESHOLD, WaterBlocks.MOON_GATE_THRESHOLD.get());
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, batch = "water_moon_offering_full")
+    @GameTest(template = WaterWorldTestSupport.ARENA, batch = "water_moon_offering_full")
     public static void fullMoonOfferingBlessesAndArmsTheRite(GameTestHelper helper) {
         helper.setDayTime(FULL_MOON_NIGHT);
         placeThreshold(helper);
@@ -3481,7 +3629,7 @@ public class SpiritOasisGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, batch = "water_moon_offering_other_night")
+    @GameTest(template = WaterWorldTestSupport.ARENA, batch = "water_moon_offering_other_night")
     public static void offeringOnAnotherNightIsRefused(GameTestHelper helper) {
         helper.setDayTime(OTHER_NIGHT);
         placeThreshold(helper);
@@ -3495,7 +3643,7 @@ public class SpiritOasisGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, batch = "water_moon_offering_noon")
+    @GameTest(template = WaterWorldTestSupport.ARENA, batch = "water_moon_offering_noon")
     public static void offeringByDayIsRefused(GameTestHelper helper) {
         helper.setDayTime(FULL_MOON_NOON);
         placeThreshold(helper);
@@ -3506,28 +3654,28 @@ public class SpiritOasisGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, batch = "water_moon_rite_counter")
+    @GameTest(template = WaterWorldTestSupport.ARENA, batch = "water_moon_rite_counter")
     public static void completeCounterTeachesPhaseChangeOnlyWhenArmed(GameTestHelper helper) {
         helper.setDayTime(FULL_MOON_NIGHT);
         placeThreshold(helper);
         ServerPlayer player = healerHolding(helper, new ItemStack(Items.COOKED_COD));
         SpiritOasisRite.completeCounter(helper.getLevel(), player);
-        helper.assertFalse(WaterGameTestSupport.state(player).hasLearned(SpiritOasisRite.PHASE_CHANGE_ID),
+        helper.assertFalse(WaterWorldTestSupport.state(player).hasLearned(SpiritOasisRite.PHASE_CHANGE_ID),
                 "the counter teaches nothing unless the rite was armed by an offering");
         helper.useBlock(THRESHOLD, player);
         SpiritOasisRite.completeCounter(helper.getLevel(), player);
-        helper.assertTrue(WaterGameTestSupport.state(player).hasLearned(SpiritOasisRite.PHASE_CHANGE_ID),
+        helper.assertTrue(WaterWorldTestSupport.state(player).hasLearned(SpiritOasisRite.PHASE_CHANGE_ID),
                 "Pakku's counter during an armed rite teaches Phase Change");
         helper.assertFalse(SpiritOasisRite.isRiteArmed(helper.getLevel(), player), "the rite is spent");
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, batch = "water_moon_rite_bloodbender")
+    @GameTest(template = WaterWorldTestSupport.ARENA, batch = "water_moon_rite_bloodbender")
     public static void aBloodbendersOfferingNeverArmsTheRite(GameTestHelper helper) {
         helper.setDayTime(FULL_MOON_NIGHT);
         placeThreshold(helper);
         ServerPlayer player = healerHolding(helper, new ItemStack(Items.COOKED_COD));
-        WaterGameTestSupport.markBloodbender(player);
+        WaterWorldTestSupport.markBloodbender(player);
         helper.useBlock(THRESHOLD, player);
         helper.assertFalse(SpiritOasisRite.isRiteArmed(helper.getLevel(), player),
                 "the master never completes a bloodbender's training (spec 2.3, ruling P-6)");
@@ -3536,12 +3684,12 @@ public class SpiritOasisGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, batch = "water_moon_koi")
+    @GameTest(template = WaterWorldTestSupport.ARENA, batch = "water_moon_koi")
     public static void harmingAKoiStripsWaterbendingUntilTheNextFullMoon(GameTestHelper helper) {
         helper.setDayTime(OTHER_NIGHT);
-        WaterGameTestSupport.floor(helper, 12, 12, Blocks.STONE);
+        WaterWorldTestSupport.floor(helper, 12, 12, Blocks.STONE);
         SpiritKoi koi = helper.spawn(WaterEntities.SPIRIT_KOI.get(), new BlockPos(5, 1, 5));
-        ServerPlayer player = WaterGameTestSupport.waterBender(helper, MasteryTier.NOVICE);
+        ServerPlayer player = WaterWorldTestSupport.waterBender(helper, MasteryTier.NOVICE);
         boolean hurt = koi.hurt(helper.getLevel().damageSources().playerAttack(player), 4.0f);
         WaterProfile profile = WaterProfiles.get(player);
         long expected = LunarEclipseSchedule.nextFullMoonDay(OTHER_NIGHT);
@@ -3557,9 +3705,9 @@ public class SpiritOasisGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, timeoutTicks = 120)
+    @GameTest(template = WaterWorldTestSupport.ARENA, timeoutTicks = 120)
     public static void theKoiCircleThePond(GameTestHelper helper) {
-        WaterGameTestSupport.floor(helper, 16, 16, Blocks.STONE);
+        WaterWorldTestSupport.floor(helper, 16, 16, Blocks.STONE);
         SpiritKoi koi = helper.spawn(WaterEntities.SPIRIT_KOI.get(), new BlockPos(8, 1, 8));
         koi.setCircle(3.0f, 0f);
         helper.runAfterDelay(40, () -> {
@@ -4080,7 +4228,7 @@ git add src/main/java/com/avatarbending/core/water/SpiritOasisRules.java src/tes
   src/main/java/com/avatarbending/gametest/water/SpiritOasisGameTests.java src/main/resources/assets/avatarbending/lang/en_us.json
 git commit -m "feat(water-world): Spirit Oasis offering, lunar blessing, rite arming and the koi eclipse
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -4190,7 +4338,7 @@ class CanalLockCycleTest {
 }
 ```
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew test --tests 'com.avatarbending.core.water.CanalLockCycleTest' --console=plain`
+Run: `./gradlew test --tests 'com.avatarbending.core.water.CanalLockCycleTest' --console=plain`
 Expected: FAIL — `cannot find symbol: class CanalLockCycle`.
 
 - [ ] **Step 2: Implement the geometry and the cycle (pure)**
@@ -4408,17 +4556,17 @@ public class CanalLockGameTests {
         }
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, timeoutTicks = CYCLE_TICKS)
+    @GameTest(template = WaterWorldTestSupport.ARENA, timeoutTicks = CYCLE_TICKS)
     public static void canalLockRisesWhenWaterIsBentAtIt(GameTestHelper helper) {
         buildChamber(helper);
-        bend(helper, STONE, WaterGameTestSupport.waterBender(helper, MasteryTier.NOVICE));
+        bend(helper, STONE, WaterWorldTestSupport.waterBender(helper, MasteryTier.NOVICE));
         helper.succeedWhen(() -> assertHigh(helper, STONE, FACING));
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, timeoutTicks = 2 * CYCLE_TICKS)
+    @GameTest(template = WaterWorldTestSupport.ARENA, timeoutTicks = 2 * CYCLE_TICKS)
     public static void canalLockFallsBackWhenBentAgain(GameTestHelper helper) {
         buildChamber(helper);
-        ServerPlayer bender = WaterGameTestSupport.waterBender(helper, MasteryTier.NOVICE);
+        ServerPlayer bender = WaterWorldTestSupport.waterBender(helper, MasteryTier.NOVICE);
         bend(helper, STONE, bender);
         helper.runAfterDelay(CYCLE_TICKS - 20, () -> {
             assertHigh(helper, STONE, FACING);
@@ -4439,11 +4587,11 @@ public class CanalLockGameTests {
         });
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, timeoutTicks = CYCLE_TICKS)
+    @GameTest(template = WaterWorldTestSupport.ARENA, timeoutTicks = CYCLE_TICKS)
     public static void canalLockRefusesABloodbender(GameTestHelper helper) {
         buildChamber(helper);
-        ServerPlayer bloodbender = WaterGameTestSupport.waterBender(helper, MasteryTier.MASTER);
-        WaterGameTestSupport.markBloodbender(bloodbender);
+        ServerPlayer bloodbender = WaterWorldTestSupport.waterBender(helper, MasteryTier.MASTER);
+        WaterWorldTestSupport.markBloodbender(bloodbender);
         bend(helper, STONE, bloodbender);
         helper.runAfterDelay(CYCLE_TICKS - 20, () -> {
             helper.assertTrue(helper.getBlockState(STONE).getValue(CanalLockStoneBlock.STAGE) == CanalLockStoneBlock.Stage.LOW,
@@ -4456,11 +4604,11 @@ public class CanalLockGameTests {
         });
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, timeoutTicks = CYCLE_TICKS)
+    @GameTest(template = WaterWorldTestSupport.ARENA, timeoutTicks = CYCLE_TICKS)
     public static void canalLockIgnoresANonWaterbender(GameTestHelper helper) {
         buildChamber(helper);
-        ServerPlayer firebender = WaterGameTestSupport.player(helper);
-        WaterGameTestSupport.state(firebender).forceElement(Element.FIRE);
+        ServerPlayer firebender = WaterWorldTestSupport.player(helper);
+        WaterWorldTestSupport.state(firebender).forceElement(Element.FIRE);
         bend(helper, STONE, firebender);
         helper.runAfterDelay(CYCLE_TICKS - 20, () -> {
             helper.assertTrue(helper.getBlockState(STONE).getValue(CanalLockStoneBlock.STAGE) == CanalLockStoneBlock.Stage.LOW,
@@ -4696,7 +4844,7 @@ git add src/main/java/com/avatarbending/block/water/WaterBendingTarget.java \
   src/main/java/com/avatarbending/gametest/water/CanalLockGameTests.java src/main/resources/assets/avatarbending/lang/en_us.json
 git commit -m "feat(water-world): the bending-only canal lock and the WaterBendingTarget seam
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -4776,7 +4924,7 @@ class WaterScrollCatalogTest {
 }
 ```
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew test --tests 'com.avatarbending.core.water.WaterScrollCatalogTest' --console=plain`
+Run: `./gradlew test --tests 'com.avatarbending.core.water.WaterScrollCatalogTest' --console=plain`
 Expected: FAIL — `cannot find symbol: class WaterScrollCatalog`.
 
 - [ ] **Step 2: Implement it (pure)**
@@ -4919,61 +5067,61 @@ public class WaterScrollLootGameTests {
         return scroll.isEmpty();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void noviceWaterScrollTeachesItsRoot(GameTestHelper helper) {
-        ServerPlayer novice = WaterGameTestSupport.waterBender(helper, MasteryTier.NOVICE);
+        ServerPlayer novice = WaterWorldTestSupport.waterBender(helper, MasteryTier.NOVICE);
         boolean consumed = use(helper, novice, new ItemStack(WaterItems.SCROLL_WATER_WHIP.get()));
-        helper.assertTrue(WaterGameTestSupport.state(novice).hasLearned("avatarbending:water_whip"), "Water Whip learned");
+        helper.assertTrue(WaterWorldTestSupport.state(novice).hasLearned("avatarbending:water_whip"), "Water Whip learned");
         helper.assertTrue(consumed, "a scroll that teaches is consumed");
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void adeptWaterScrollRefusesANovice(GameTestHelper helper) {
-        ServerPlayer novice = WaterGameTestSupport.waterBender(helper, MasteryTier.NOVICE);
+        ServerPlayer novice = WaterWorldTestSupport.waterBender(helper, MasteryTier.NOVICE);
         boolean consumed = use(helper, novice, new ItemStack(WaterItems.SCROLL_ICE_SPEAR.get()));
-        helper.assertFalse(WaterGameTestSupport.state(novice).hasLearned("avatarbending:ice_spear"), "tier gate");
+        helper.assertFalse(WaterWorldTestSupport.state(novice).hasLearned("avatarbending:ice_spear"), "tier gate");
         helper.assertFalse(consumed, "a refused scroll is kept");
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void waterScrollRefusesAFirebender(GameTestHelper helper) {
-        ServerPlayer firebender = WaterGameTestSupport.player(helper);
-        WaterGameTestSupport.state(firebender).forceElement(com.avatarbending.core.Element.FIRE);
+        ServerPlayer firebender = WaterWorldTestSupport.player(helper);
+        WaterWorldTestSupport.state(firebender).forceElement(com.avatarbending.core.Element.FIRE);
         boolean consumed = use(helper, firebender, new ItemStack(WaterItems.SCROLL_STREAM_THE_WATER.get()));
         helper.assertFalse(consumed, "a water scroll is not for another element");
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, batch = "water_config_on_hama")
+    @GameTest(template = WaterWorldTestSupport.ARENA, batch = "water_config_on_hama")
     public static void hamaScrollTeachesBloodbendingAndMarksTheBender(GameTestHelper helper) {
-        ServerPlayer master = WaterGameTestSupport.waterBender(helper, MasteryTier.MASTER);
+        ServerPlayer master = WaterWorldTestSupport.waterBender(helper, MasteryTier.MASTER);
         boolean consumed = use(helper, master, new ItemStack(WaterItems.HAMA_SCROLL.get()));
-        helper.assertTrue(WaterGameTestSupport.state(master).hasLearned("avatarbending:bloodbending"),
+        helper.assertTrue(WaterWorldTestSupport.state(master).hasLearned("avatarbending:bloodbending"),
                 "Hama's scroll teaches bloodbending");
         helper.assertTrue(WaterProfiles.get(master).isBloodbender(), "learning it is permanent: the profile is marked");
         helper.assertTrue(consumed, "the scroll is consumed");
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void hamaScrollRefusesBelowMaster(GameTestHelper helper) {
-        ServerPlayer adept = WaterGameTestSupport.waterBender(helper, MasteryTier.ADEPT);
+        ServerPlayer adept = WaterWorldTestSupport.waterBender(helper, MasteryTier.ADEPT);
         boolean consumed = use(helper, adept, new ItemStack(WaterItems.HAMA_SCROLL.get()));
-        helper.assertFalse(WaterGameTestSupport.state(adept).hasLearned("avatarbending:bloodbending"), "MASTER only (P-7)");
+        helper.assertFalse(WaterWorldTestSupport.state(adept).hasLearned("avatarbending:bloodbending"), "MASTER only (P-7)");
         helper.assertFalse(WaterProfiles.get(adept).isBloodbender(), "no consequence without learning");
         helper.assertFalse(consumed, "a refused scroll is kept");
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, batch = "water_config_off_scroll")
+    @GameTest(template = WaterWorldTestSupport.ARENA, batch = "water_config_off_scroll")
     public static void hamaScrollRefusesWhenBloodbendingIsDisabled(GameTestHelper helper) {
         WaterConfig.BLOODBENDING_ENABLED.set(false);
         try {
-            ServerPlayer master = WaterGameTestSupport.waterBender(helper, MasteryTier.MASTER);
+            ServerPlayer master = WaterWorldTestSupport.waterBender(helper, MasteryTier.MASTER);
             boolean consumed = use(helper, master, new ItemStack(WaterItems.HAMA_SCROLL.get()));
-            helper.assertFalse(WaterGameTestSupport.state(master).hasLearned("avatarbending:bloodbending"),
+            helper.assertFalse(WaterWorldTestSupport.state(master).hasLearned("avatarbending:bloodbending"),
                     "with bloodbending.enabled=false the scroll refuses (P-7)");
             helper.assertFalse(WaterProfiles.get(master).isBloodbender(), "and marks no one");
             helper.assertFalse(consumed, "and is kept");
@@ -4983,7 +5131,7 @@ public class WaterScrollLootGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void everyWaterLootTableParses(GameTestHelper helper) {
         var keys = helper.getLevel().getServer().getLootData().getKeys(LootDataType.TABLE);
         for (String name : TABLES) {
@@ -4993,7 +5141,7 @@ public class WaterScrollLootGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, batch = "water_config_on_prison")
+    @GameTest(template = WaterWorldTestSupport.ARENA, batch = "water_config_on_prison")
     public static void prisonChestYieldsHamasScrollWhileEnabled(GameTestHelper helper) {
         for (int i = 0; i < 20; i++) {
             boolean found = roll(helper, "fire_nation_prison").stream().anyMatch(s -> s.is(WaterItems.HAMA_SCROLL.get()));
@@ -5002,7 +5150,7 @@ public class WaterScrollLootGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, batch = "water_config_off_loot")
+    @GameTest(template = WaterWorldTestSupport.ARENA, batch = "water_config_off_loot")
     public static void prisonChestNeverYieldsHamasScrollWhenDisabled(GameTestHelper helper) {
         WaterConfig.BLOODBENDING_ENABLED.set(false);
         try {
@@ -5016,7 +5164,7 @@ public class WaterScrollLootGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, batch = "water_config_on_loot_sites")
+    @GameTest(template = WaterWorldTestSupport.ARENA, batch = "water_config_on_loot_sites")
     public static void scrollsAppearOnlyAtTheirSites(GameTestHelper helper) {
         for (String name : TABLES) {
             for (int i = 0; i < 100; i++) {
@@ -5439,7 +5587,7 @@ Break it a third time: in `generate_water_loot.py` change `item('bone_spear', 3)
 
 - [ ] **Step 10: Build and commit**
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew build --console=plain` → `BUILD SUCCESSFUL`.
+Run: `./gradlew build --console=plain` → `BUILD SUCCESSFUL`.
 
 ```bash
 git add src/main/java/com/avatarbending/core/water/WaterScrollCatalog.java src/test/java/com/avatarbending/core/water/WaterScrollCatalogTest.java \
@@ -5451,7 +5599,7 @@ git add src/main/java/com/avatarbending/core/water/WaterScrollCatalog.java src/t
   src/main/java/com/avatarbending/gametest/water/WaterScrollLootGameTests.java src/main/resources/assets/avatarbending/lang/en_us.json
 git commit -m "feat(water-world): water scrolls, Hama's scroll, the bloodbending loot gate and chest tables
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -5506,7 +5654,7 @@ and append inside the class:
 ```java
     // ------------------------------------------------------------------ Task 8: Agna Qel'a core + canal lock
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void agnaQelaTemplateLoads(GameTestHelper helper) {
         StructureTemplate city = template(helper, "water/agna_qela", 96, 40, 112);
         helper.assertTrue(count(city, WaterBlocks.CANAL_LOCK_STONE.get()) == 1, "the city has its canal lock");
@@ -5515,7 +5663,7 @@ and append inside the class:
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void canalLockPieceTemplateLoads(GameTestHelper helper) {
         StructureTemplate lock = template(helper, "water/pieces/canal_lock", 15, 9, 6);
         helper.assertTrue(count(lock, WaterBlocks.CANAL_LOCK_GATE.get()) == 9, "the upper gate starts shut (3x3)");
@@ -5525,9 +5673,9 @@ and append inside the class:
     /** The real lock piece rises, and its risen surface stays liquid under snowy-plains rules. */
     @GameTest(template = "water/pieces/canal_lock", timeoutTicks = 200)
     public static void canalLockRisesInTheRealTemplate(GameTestHelper helper) {
-        BlockPos stone = WaterGameTestSupport.findOne(helper, s -> s.is(WaterBlocks.CANAL_LOCK_STONE.get()), "lock stone");
+        BlockPos stone = WaterWorldTestSupport.findOne(helper, s -> s.is(WaterBlocks.CANAL_LOCK_STONE.get()), "lock stone");
         Direction facing = helper.getBlockState(stone).getValue(HorizontalDirectionalBlock.FACING);
-        ServerPlayer bender = WaterGameTestSupport.waterBender(helper, MasteryTier.NOVICE);
+        ServerPlayer bender = WaterWorldTestSupport.waterBender(helper, MasteryTier.NOVICE);
         ((WaterBendingTarget) helper.getBlockState(stone).getBlock())
                 .onWaterBending(helper.getLevel(), helper.absolutePos(stone), bender, WaterPhase.LIQUID);
         Biome snowy = snowyPlains(helper);
@@ -6083,7 +6231,7 @@ Expected: `wrote worldgen JSON for agna_qela`, and the four files listed above e
 
 ```bash
 S=src/main/resources/data/avatarbending/structures/water
-python .claude/skills/rendering-minecraft-structures/textured/export_assets.py $S/agna_qela.nbt $S/pieces/canal_lock.nbt \
+python .claude/skills/rendering-minecraft-structures/textured/export_assets.py --mod-namespace avatarbending $S/agna_qela.nbt $S/pieces/canal_lock.nbt \
   --jar ~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar --mod src/main/resources/assets/avatarbending
 python build_scripts/render_textured.py agna_qela.nbt --out build/shots/water --yaw 0.7 --pitch 0.6 --suffix _t08_overview
 python build_scripts/render_textured.py agna_qela.nbt --out build/shots/water --yaw 0.7 --pitch 0.5 --cut z --hide minecraft:water --suffix _t08_cutz_nowater
@@ -6128,7 +6276,7 @@ git add build_scripts/water/canal_lock.py build_scripts/water/agna_qela.py build
   src/main/java/com/avatarbending/gametest/water/WaterStructureTemplateGameTests.java
 git commit -m "feat(water-world): Agna Qel'a city core, the canal lock piece and jigsaw placement
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -6165,7 +6313,7 @@ Append inside `WaterStructureTemplateGameTests` (no new imports):
 ```java
     // ------------------------------------------------------------------ Task 9: palace + armory
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void palaceAndArmoryTemplatesLoad(GameTestHelper helper) {
         StructureTemplate palace = template(helper, "water/pieces/agna_qela_palace", 27, 26, 33);
         helper.assertTrue(count(palace, WaterBlocks.TOTEM_POLE.get()) >= 12, "the grand staircase is flanked by totem poles");
@@ -6401,7 +6549,7 @@ Expected: `wrote ...\agna_qela.nbt  size=(96, 40, 112)` with more cells and `ent
 
 ```bash
 S=src/main/resources/data/avatarbending/structures/water
-python .claude/skills/rendering-minecraft-structures/textured/export_assets.py $S/agna_qela.nbt $S/pieces/agna_qela_palace.nbt $S/pieces/agna_qela_armory.nbt \
+python .claude/skills/rendering-minecraft-structures/textured/export_assets.py --mod-namespace avatarbending $S/agna_qela.nbt $S/pieces/agna_qela_palace.nbt $S/pieces/agna_qela_armory.nbt \
   --jar ~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar --mod src/main/resources/assets/avatarbending
 python build_scripts/render_textured.py agna_qela_palace.nbt --out build/shots/water --yaw 0.4 --pitch 0.35 --suffix _t09_front
 python build_scripts/render_textured.py agna_qela_palace.nbt --out build/shots/water --cut z --hide minecraft:water --suffix _t09_cutz_nowater
@@ -6439,7 +6587,7 @@ git add build_scripts/water/agna_qela_palace.py build_scripts/water/agna_qela.py
   src/main/java/com/avatarbending/gametest/water/WaterStructureTemplateGameTests.java
 git commit -m "feat(water-world): the Royal Palace and the armory of Agna Qel'a
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -6485,7 +6633,7 @@ Append inside the class:
 ```java
     // ------------------------------------------------------------------ Task 10: school + healing hut
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void schoolAndHutTemplatesLoad(GameTestHelper helper) {
         StructureTemplate school = template(helper, "water/pieces/pakku_school", 25, 8, 25);
         helper.assertTrue(count(school, WaterBlocks.TRAINING_TARGET.get()) == 8, "one target per scroll posture");
@@ -6499,24 +6647,24 @@ Append inside the class:
     @GameTest(template = "water/pieces/pakku_school", timeoutTicks = AwakeningTrialGameTests.DRILL_TIMEOUT,
             batch = "water_drill_school")
     public static void awakeningDrillPassesInThePakkuSchoolTemplate(GameTestHelper helper) {
-        BlockPos lectern = WaterGameTestSupport.findOne(helper, s -> s.is(WaterBlocks.MASTERS_LECTERN.get()), "lectern");
-        List<BlockPos> targets = WaterGameTestSupport.findAll(helper, s -> s.getBlock() instanceof TrainingTargetBlock);
-        ServerPlayer student = WaterGameTestSupport.player(helper);
+        BlockPos lectern = WaterWorldTestSupport.findOne(helper, s -> s.is(WaterBlocks.MASTERS_LECTERN.get()), "lectern");
+        List<BlockPos> targets = WaterWorldTestSupport.findAll(helper, s -> s.getBlock() instanceof TrainingTargetBlock);
+        ServerPlayer student = WaterWorldTestSupport.player(helper);
         helper.useBlock(lectern, student);
         helper.assertTrue(AwakeningDrill.isActive(helper.getLevel(), helper.absolutePos(lectern)),
                 "the school's lectern must find all eight of the courtyard's targets");
         AwakeningTrialGameTests.strikeEveryLitTarget(helper, student, targets);
-        helper.succeedWhen(() -> helper.assertTrue(WaterGameTestSupport.state(student).getElement() == Element.WATER,
+        helper.succeedWhen(() -> helper.assertTrue(WaterWorldTestSupport.state(student).getElement() == Element.WATER,
                 "the drill in the real courtyard awakens water"));
     }
 
     @GameTest(template = "water/pieces/healing_hut")
     public static void healingTrialPassesInTheHutTemplate(GameTestHelper helper) {
-        BlockPos head = WaterGameTestSupport.findOne(helper, s -> s.is(WaterBlocks.CHI_PATH_MANNEQUIN.get()), "mannequin");
-        ServerPlayer adept = WaterGameTestSupport.waterBender(helper, MasteryTier.ADEPT);
+        BlockPos head = WaterWorldTestSupport.findOne(helper, s -> s.is(WaterBlocks.CHI_PATH_MANNEQUIN.get()), "mannequin");
+        ServerPlayer adept = WaterWorldTestSupport.waterBender(helper, MasteryTier.ADEPT);
         helper.useBlock(head, adept);
         for (BlockPos node : HealingHutTrialGameTests.route(helper)) helper.useBlock(node, adept);
-        BenderState state = WaterGameTestSupport.state(adept);
+        BenderState state = WaterWorldTestSupport.state(adept);
         helper.assertTrue(state.hasLearned(HealingHutTrial.HEALING_ID) && state.getTier() == MasteryTier.MASTER,
                 "the hut's carved figure is a well-formed route that teaches Healing");
         helper.succeed();
@@ -6682,7 +6830,7 @@ Run `python build_scripts/water/agna_qela.py` (asserts still pass).
 
 ```bash
 S=src/main/resources/data/avatarbending/structures/water
-python .claude/skills/rendering-minecraft-structures/textured/export_assets.py $S/agna_qela.nbt $S/pieces/pakku_school.nbt $S/pieces/healing_hut.nbt \
+python .claude/skills/rendering-minecraft-structures/textured/export_assets.py --mod-namespace avatarbending $S/agna_qela.nbt $S/pieces/pakku_school.nbt $S/pieces/healing_hut.nbt \
   --jar ~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar --mod src/main/resources/assets/avatarbending
 python build_scripts/render_textured.py pakku_school.nbt --out build/shots/water --yaw 0.7 --pitch 0.8 --suffix _t10_courtyard
 python build_scripts/render_textured.py healing_hut.nbt --out build/shots/water --cut z --dist 22 --suffix _t10_cutz
@@ -6725,7 +6873,7 @@ git add build_scripts/water/agna_qela_school.py build_scripts/water/agna_qela.py
   src/main/java/com/avatarbending/gametest/water/WaterStructureTemplateGameTests.java
 git commit -m "feat(water-world): Pakku's school and the healing huts, trials verified in-template
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -6776,7 +6924,7 @@ Append inside the class:
 ```java
     // ------------------------------------------------------------------ Task 11: the Spirit Oasis
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void spiritOasisTemplateLoads(GameTestHelper helper) {
         StructureTemplate oasis = template(helper, "water/pieces/spirit_oasis", 27, 16, 27);
         helper.assertTrue(count(oasis, WaterBlocks.MOON_GATE_THRESHOLD.get()) == 1, "the offering stone beneath the gate");
@@ -6819,7 +6967,7 @@ Append inside the class:
 
     @GameTest(template = "water/pieces/spirit_oasis")
     public static void spiritOasisTemplateSpawnsTuiAndLa(GameTestHelper helper) {
-        BlockPos threshold = helper.absolutePos(WaterGameTestSupport.findOne(helper,
+        BlockPos threshold = helper.absolutePos(WaterWorldTestSupport.findOne(helper,
                 s -> s.is(WaterBlocks.MOON_GATE_THRESHOLD.get()), "threshold"));
         List<SpiritKoi> koi = helper.getLevel().getEntitiesOfClass(SpiritKoi.class, new AABB(threshold).inflate(30));
         helper.assertTrue(koi.size() == 2, "Tui and La both swim in the pond, found " + koi.size());
@@ -7034,7 +7182,7 @@ Run `python build_scripts/water/agna_qela.py`. Expected: `entities=10` (8 armory
 
 ```bash
 S=src/main/resources/data/avatarbending/structures/water
-python .claude/skills/rendering-minecraft-structures/textured/export_assets.py $S/agna_qela.nbt $S/pieces/spirit_oasis.nbt \
+python .claude/skills/rendering-minecraft-structures/textured/export_assets.py --mod-namespace avatarbending $S/agna_qela.nbt $S/pieces/spirit_oasis.nbt \
   --jar ~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar --mod src/main/resources/assets/avatarbending
 python build_scripts/render_textured.py spirit_oasis.nbt --out build/shots/water --yaw 0.7 --pitch 0.55 --suffix _t11_walls
 python build_scripts/render_textured.py spirit_oasis.nbt --out build/shots/water --cut z --suffix _t11_cutz
@@ -7074,7 +7222,7 @@ git add build_scripts/water/spirit_oasis.py build_scripts/water/agna_qela.py \
   src/main/java/com/avatarbending/gametest/water/WaterStructureTemplateGameTests.java
 git commit -m "feat(water-world): the Spirit Oasis garden, lit so it never freezes, with Tui and La
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -7117,7 +7265,7 @@ Append inside `WaterStructureTemplateGameTests` (no new imports):
 ```java
     // ------------------------------------------------------------------ Task 12: the Southern village
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void southernVillageTemplatesLoad(GameTestHelper helper) {
         for (String variant : List.of("southern_village_raided", "southern_village_rebuilt")) {
             StructureTemplate village = template(helper, "water/" + variant, 41,
@@ -7402,7 +7550,7 @@ Run: `python build_scripts/water/generate_water_worldgen.py` →
 
 ```bash
 S=src/main/resources/data/avatarbending/structures/water
-python .claude/skills/rendering-minecraft-structures/textured/export_assets.py $S/southern_village_raided.nbt $S/southern_village_rebuilt.nbt \
+python .claude/skills/rendering-minecraft-structures/textured/export_assets.py --mod-namespace avatarbending $S/southern_village_raided.nbt $S/southern_village_rebuilt.nbt \
   --jar ~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar --mod src/main/resources/assets/avatarbending
 python build_scripts/render_textured.py southern_village_raided.nbt --out build/shots/water --suffix _t12_overview
 python build_scripts/render_textured.py southern_village_raided.nbt --out build/shots/water --maxy 4 --suffix _t12_interiors
@@ -7436,7 +7584,7 @@ git add build_scripts/water/southern_village.py build_scripts/water/generate_wat
   src/main/java/com/avatarbending/gametest/water/WaterStructureTemplateGameTests.java
 git commit -m "feat(water-world): the Southern Water Tribe village, raided and rebuilt, with the ice-dodging lane
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -7473,7 +7621,7 @@ Append inside `WaterStructureTemplateGameTests` (no new imports):
 ```java
     // ------------------------------------------------------------------ Task 13: the Foggy Swamp village
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void foggySwampVillageTemplateLoads(GameTestHelper helper) {
         StructureTemplate village = template(helper, "water/foggy_swamp_village", 45, 14, 45);
         for (Block frozen : List.of(Blocks.ICE, Blocks.PACKED_ICE, Blocks.BLUE_ICE, Blocks.SNOW, Blocks.SNOW_BLOCK)) {
@@ -7657,7 +7805,7 @@ Run the generator: `wrote worldgen JSON for agna_qela, southern_village, foggy_s
 
 ```bash
 S=src/main/resources/data/avatarbending/structures/water
-python .claude/skills/rendering-minecraft-structures/textured/export_assets.py $S/foggy_swamp_village.nbt \
+python .claude/skills/rendering-minecraft-structures/textured/export_assets.py --mod-namespace avatarbending $S/foggy_swamp_village.nbt \
   --jar ~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar --mod src/main/resources/assets/avatarbending
 python build_scripts/render_textured.py foggy_swamp_village.nbt --out build/shots/water --suffix _t13_overview
 python build_scripts/render_textured.py foggy_swamp_village.nbt --out build/shots/water --yaw 0.7 --pitch 0.25 --suffix _t13_stilts
@@ -7688,7 +7836,7 @@ git add build_scripts/water/foggy_swamp_village.py build_scripts/water/generate_
   src/main/java/com/avatarbending/gametest/water/WaterStructureTemplateGameTests.java
 git commit -m "feat(water-world): the Foggy Swamp stilt village
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -7751,7 +7899,7 @@ class SwampElderRulesTest {
 }
 ```
 
-Run: `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew test --tests 'com.avatarbending.core.water.SwampElderRulesTest' --console=plain`
+Run: `./gradlew test --tests 'com.avatarbending.core.water.SwampElderRulesTest' --console=plain`
 → FAIL (`cannot find symbol: class SwampElderRules`).
 
 - [ ] **Step 2: Implement it (pure)**
@@ -7823,48 +7971,48 @@ public class SwampElderGameTests {
 
     private static ServerPlayer customer(GameTestHelper helper, int emeralds, String... learned) {
         helper.setBlock(SEAT, WaterBlocks.SWAMP_ELDER_SEAT.get());
-        ServerPlayer player = WaterGameTestSupport.waterBender(helper, MasteryTier.MASTER, learned);
+        ServerPlayer player = WaterWorldTestSupport.waterBender(helper, MasteryTier.MASTER, learned);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD, emeralds));
         return player;
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void swampElderSellsPlantbendingAfterPhaseChange(GameTestHelper helper) {
         ServerPlayer player = customer(helper, 20, SwampElderSeatBlock.PHASE_CHANGE_ID);
         helper.useBlock(SEAT, player);
-        helper.assertTrue(WaterGameTestSupport.state(player).hasLearned(SwampElderSeatBlock.PLANTBENDING_ID),
+        helper.assertTrue(WaterWorldTestSupport.state(player).hasLearned(SwampElderSeatBlock.PLANTBENDING_ID),
                 "the elder teaches plantbending (D4, D11)");
         helper.assertTrue(player.getMainHandItem().getCount() == 20 - SwampElderRules.PRICE_EMERALDS,
                 "exactly sixteen emeralds are taken");
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void swampElderRefusesBeforeTheRite(GameTestHelper helper) {
         ServerPlayer player = customer(helper, 64);
         helper.useBlock(SEAT, player);
-        helper.assertFalse(WaterGameTestSupport.state(player).hasLearned(SwampElderSeatBlock.PLANTBENDING_ID),
+        helper.assertFalse(WaterWorldTestSupport.state(player).hasLearned(SwampElderSeatBlock.PLANTBENDING_ID),
                 "plantbending becomes purchasable only after Phase Change (P-6)");
         helper.assertTrue(player.getMainHandItem().getCount() == 64, "no emeralds are taken");
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void swampElderWantsTheFullPrice(GameTestHelper helper) {
         ServerPlayer player = customer(helper, SwampElderRules.PRICE_EMERALDS - 1, SwampElderSeatBlock.PHASE_CHANGE_ID);
         helper.useBlock(SEAT, player);
-        helper.assertFalse(WaterGameTestSupport.state(player).hasLearned(SwampElderSeatBlock.PLANTBENDING_ID),
+        helper.assertFalse(WaterWorldTestSupport.state(player).hasLearned(SwampElderSeatBlock.PLANTBENDING_ID),
                 "fifteen emeralds are not enough");
         helper.assertTrue(player.getMainHandItem().getCount() == SwampElderRules.PRICE_EMERALDS - 1, "nothing taken");
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void swampElderRefusesABloodbender(GameTestHelper helper) {
         ServerPlayer player = customer(helper, 20, SwampElderSeatBlock.PHASE_CHANGE_ID);
-        WaterGameTestSupport.markBloodbender(player);
+        WaterWorldTestSupport.markBloodbender(player);
         helper.useBlock(SEAT, player);
-        helper.assertFalse(WaterGameTestSupport.state(player).hasLearned(SwampElderSeatBlock.PLANTBENDING_ID),
+        helper.assertFalse(WaterWorldTestSupport.state(player).hasLearned(SwampElderSeatBlock.PLANTBENDING_ID),
                 "ruling C-8: the swamp tribe refuses a bloodbender");
         helper.succeed();
     }
@@ -7996,7 +8144,7 @@ Append inside `WaterStructureTemplateGameTests` (no new imports):
 ```java
     // ------------------------------------------------------------------ Task 14: the banyan-grove tree
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void banyanGroveTreeTemplateLoads(GameTestHelper helper) {
         StructureTemplate tree = template(helper, "water/banyan_grove_tree", 41, 30, 41);
         helper.assertTrue(count(tree, WaterBlocks.SWAMP_ELDER_SEAT.get()) == 1, "the elder sits in the root chamber");
@@ -8134,7 +8282,7 @@ Run the generator (four structures listed).
 
 ```bash
 S=src/main/resources/data/avatarbending/structures/water
-python .claude/skills/rendering-minecraft-structures/textured/export_assets.py $S/banyan_grove_tree.nbt \
+python .claude/skills/rendering-minecraft-structures/textured/export_assets.py --mod-namespace avatarbending $S/banyan_grove_tree.nbt \
   --jar ~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar --mod src/main/resources/assets/avatarbending
 python build_scripts/render_textured.py banyan_grove_tree.nbt --out build/shots/water --suffix _t14_overview
 python build_scripts/render_textured.py banyan_grove_tree.nbt --out build/shots/water --pitch 0.15 --suffix _t14_roots
@@ -8168,7 +8316,7 @@ git add src/main/java/com/avatarbending/core/water/SwampElderRules.java src/test
   src/main/java/com/avatarbending/gametest/water/WaterStructureTemplateGameTests.java src/main/resources/assets/avatarbending/lang/en_us.json
 git commit -m "feat(water-world): the banyan-grove tree and the Foggy Swamp elder who sells Plantbending
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -8205,7 +8353,7 @@ Append inside `WaterStructureTemplateGameTests` (no new imports):
 ```java
     // ------------------------------------------------------------------ Task 15: the prison ruin
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void fireNationPrisonTemplateLoads(GameTestHelper helper) {
         StructureTemplate prison = template(helper, "water/fire_nation_prison", 27, 14, 21);
         helper.assertTrue(count(prison, Blocks.WATER) == 0 && count(prison, Blocks.ICE) == 0,
@@ -8367,7 +8515,7 @@ Run the generator: all five structures listed.
 
 ```bash
 S=src/main/resources/data/avatarbending/structures/water
-python .claude/skills/rendering-minecraft-structures/textured/export_assets.py $S/fire_nation_prison.nbt \
+python .claude/skills/rendering-minecraft-structures/textured/export_assets.py --mod-namespace avatarbending $S/fire_nation_prison.nbt \
   --jar ~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar --mod src/main/resources/assets/avatarbending
 python build_scripts/render_textured.py fire_nation_prison.nbt --out build/shots/water --suffix _t15_overview
 python build_scripts/render_textured.py fire_nation_prison.nbt --out build/shots/water --cut z --suffix _t15_cutz
@@ -8396,7 +8544,7 @@ git add build_scripts/water/fire_nation_prison.py build_scripts/water/generate_w
   src/main/java/com/avatarbending/gametest/water/WaterStructureTemplateGameTests.java
 git commit -m "feat(water-world): the Fire Nation waterbender prison ruin and Hama's cell
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---
@@ -8413,7 +8561,7 @@ Then the whole suite, the build, the renders and the log get one final pass.
 
 **Files:**
 - Test: `src/main/java/com/avatarbending/gametest/water/WaterWorldgenGameTests.java`
-- Modify: `.superpowers/sdd/phase-2/progress.md` (ledger lines; never committed)
+- Modify: `docs/superpowers/sdd/water-world/progress.md` (ledger lines; never committed)
 
 **Interfaces:**
 - Consumes: every template and worldgen file from Tasks 7-15; Task 7's loot tables.
@@ -8482,7 +8630,7 @@ public class WaterWorldgenGameTests {
         return new ResourceLocation(AvatarBending.MODID, path);
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void waterWorldgenRegistriesParse(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
         for (Expected e : STRUCTURES) {
@@ -8500,7 +8648,7 @@ public class WaterWorldgenGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA, timeoutTicks = 400)
+    @GameTest(template = WaterWorldTestSupport.ARENA, timeoutTicks = 400)
     public static void waterStructuresAssembleThroughJigsaw(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var generator = level.getChunkSource().getGenerator();
@@ -8535,7 +8683,7 @@ public class WaterWorldgenGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = WaterGameTestSupport.ARENA)
+    @GameTest(template = WaterWorldTestSupport.ARENA)
     public static void everyWaterChestNamesALoadedLootTable(GameTestHelper helper) {
         var keys = helper.getLevel().getServer().getLootData().getKeys(LootDataType.TABLE);
         for (String path : TEMPLATES) {
@@ -8558,8 +8706,8 @@ public class WaterWorldgenGameTests {
 - [ ] **Step 2: Run everything**
 
 ```bash
-python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew build --console=plain
-python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew runGameTestServer --console=plain
+./gradlew build --console=plain
+./gradlew runGameTestServer --console=plain
 ```
 
 Expected: `BUILD SUCCESSFUL` (all unit tests, `ClientBoundaryTest` included), then
@@ -8594,7 +8742,7 @@ failures loudly; silent degradation is how a feature ships inert).
 
 ```bash
 S=src/main/resources/data/avatarbending/structures/water
-python .claude/skills/rendering-minecraft-structures/textured/export_assets.py $S/*.nbt $S/pieces/*.nbt \
+python .claude/skills/rendering-minecraft-structures/textured/export_assets.py --mod-namespace avatarbending $S/*.nbt $S/pieces/*.nbt \
   --jar ~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar --mod src/main/resources/assets/avatarbending
 for n in agna_qela southern_village_raided southern_village_rebuilt foggy_swamp_village banyan_grove_tree fire_nation_prison; do
   python build_scripts/render_textured.py $n.nbt --out build/shots/water --suffix _final
@@ -8613,7 +8761,7 @@ reviewer opens each one. The export must report zero missing blockstates — Pla
 
 - [ ] **Step 6: Ledger**
 
-Append to `.superpowers/sdd/phase-2/progress.md` (not committed): one line per Task 1 name
+Append to `docs/superpowers/sdd/water-world/progress.md` (not committed): one line per Task 1 name
 substitution (if any), and:
 
 ```
@@ -8629,7 +8777,7 @@ git add src/main/java/com/avatarbending/gametest/water/WaterWorldgenGameTests.ja
 git status --short    # expect: nothing else of Plan C's unstaged; nothing from build/, run/, .superpowers/
 git commit -m "test(water-world): water worldgen assembles through jigsaw; chests name loaded tables
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 ---

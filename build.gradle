@@ -441,6 +441,7 @@ def gameTestOnlyPatterns = [
         'com/avatarbending/gametest/**',
         'com/avatarbending/verification/**',
         'data/avatarbending/structures/empty.nbt',
+        'data/avatarbending/structures/water/pieces/**',
         // The ability recorder (/bending showcase, runShowcase): dev tooling, ruling R-REC-1.
         'com/avatarbending/showcase/**',
 ]

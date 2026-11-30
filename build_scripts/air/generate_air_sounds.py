@@ -224,6 +224,32 @@ ABILITY_CUES = {
 # Temple chimes, bison, wind, gates, airball. Names: world_<thing>_<beat>. Use style=WORLD_STYLE
 # or STYLE as fits.
 WORLD_CUES = {
+    # lane-air-world (Plan 4C): generated once before this catalog existed; marked success in the
+    # manifest, so they are never requested again. Prompts are recorded exactly as sent.
+    "world_zephyr_yard_hum": cue(["ZEPHYR_HUM"], "ambient loop (spec 5 Zephyr Yard)",
+        "A constant droning low-pitched hum of mountain wind passing over wooden vanes and carved panels in an open courtyard, steady and meditative, soft breathy air on top, seamless loop. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        6.0, loop=True, style=""),
+    "world_wind_hallway_loop": cue(["WIND_HALLWAY"], "ambient loop (spec 5 wind hallways)",
+        "Wind channelled through a long tall open stone corridor, a gentle continuous rush with a hollow resonant tone, distant gusts rising and falling, seamless loop. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        6.0, loop=True, style=""),
+    "world_chimes_ring": cue(["CHIMES"], "chimes rung by a breeze",
+        "A breeze rings a small set of hollow bamboo and thin brass wind chimes, delicate airy clinks and soft tones that fade into the wind. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        3.0, loop=False, style=""),
+    "world_anointing_chimes": cue(["ANOINTING"], "end of the master gate (spec 4 stage 3)",
+        "A rolling gust of incense smoke sweeps through a temple hall and rings many wind chimes one after another, building into a bright shimmering cascade of chimes, then settling into a soft sacred stillness. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        5.0, loop=False, style=""),
+    "world_gates_awakening": cue(["AWAKENING"], "awakening at the airbending gates",
+        "A soft rush of wind spirals upward around a person, a rising airy whoosh that swirls and lifts, ending in one clear bright exhaled breath of release, a moment of awakening. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        3.5, loop=False, style=""),
+    "world_gate_panels_spin_loop": cue(["GATE_SPIN"], "the airbending gates spinning",
+        "Heavy flat wooden panels spinning fast on creaking wooden hubs, rhythmic overlapping swish swish of air cut by the turning boards, a soft wooden knock now and then. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        3.0, loop=True, style=""),
+    "world_air_door_open": cue(["DOOR_OPEN"], "airbending door: pipes then the door",
+        "Air blown hard through a ring of horn-like wooden pipes set in a thick temple door, a low hollow organ-like moan rising in pitch, then heavy gears clunk and the great wooden door rumbles slowly open. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        4.0, loop=False, style=""),
+    "world_airball_goal": cue(["AIRBALL_GOAL"], "airball scores",
+        "A light hollow wooden ball thunks into a wooden goal ring that spins with a fast rattling whirr and slows down. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+        2.0, loop=False, style=""),
 }
 
 CUES = {**ABILITY_CUES, **WORLD_CUES}

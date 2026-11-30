@@ -168,4 +168,24 @@ public class NpcFireBenderGameTests {
                     "jet propulsion did not move the NPC");
         });
     }
+
+    /** Milestone E: an Earth Kingdom NPC fights through the real cast path with the earth abilities on dev. */
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 400)
+    public static void earthNpcFightsATargetWithEarthFists(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        NpcBenderEntity npc = com.avatarbending.registry.NpcEntities.EARTH_KINGDOM_BENDER.get().create(helper.getLevel());
+        npc.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5)));
+        npc.configure(NpcRank.SOLDIER, NpcRole.WARRIOR);
+        helper.getLevel().addFreshEntity(npc);
+        helper.assertTrue(npc.state().hasLearned(P + "earth_fists"), "earth soldier did not learn Earth Fists");
+        Pig pig = spawnTarget(helper, 2, 9);
+        npc.setTarget(pig);
+        float startHealth = pig.getHealth();
+        helper.onEachTick(() -> { if (npc.getTarget() != pig && pig.isAlive()) npc.setTarget(pig); });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(npc.castLog().entries().stream().anyMatch(NpcCastLog.Entry::fired),
+                    "no earth cast fired: " + npc.castLog().entries());
+            helper.assertTrue(pig.getHealth() < startHealth || !pig.isAlive(), "target not hurt yet");
+        });
+    }
 }

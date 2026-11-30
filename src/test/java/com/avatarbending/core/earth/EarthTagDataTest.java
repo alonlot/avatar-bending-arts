@@ -87,12 +87,25 @@ class EarthTagDataTest {
 
     @Test
     void everyValueIsVanillaNamespacedOrForgeGlass() throws IOException {
+        Set<String> earthBlocks = earthBlockIds();
         for (String file : FILES) {
             for (String v : values(file)) {
-                // the only non-vanilla reference is Forge's own glass tag (P-30)
-                assertTrue(v.startsWith("minecraft:") || v.startsWith("#minecraft:") || v.equals("#forge:glass"),
+                // the non-vanilla references are Forge's own glass tag (P-30) and this mod's own
+                // earth blocks (Plan 3D: jennamite), each of which must really be registered in
+                // EarthBlocks: a typo'd id would empty the whole tag in 1.20.1
+                boolean ours = v.startsWith("avatarbending:") && earthBlocks.contains(v.substring("avatarbending:".length()));
+                assertTrue(v.startsWith("minecraft:") || v.startsWith("#minecraft:") || v.equals("#forge:glass") || ours,
                         file + ": " + v);
             }
         }
+    }
+
+    /** Ids registered by a literal {@code BLOCKS.register("id"} call in EarthBlocks. */
+    private static Set<String> earthBlockIds() throws IOException {
+        String code = Files.readString(Paths.get("src/main/java/com/avatarbending/registry/EarthBlocks.java"));
+        Set<String> ids = new HashSet<>();
+        Matcher m = Pattern.compile("BLOCKS\\.register\\(\\s*\"([a-z0-9_]+)\"").matcher(code);
+        while (m.find()) ids.add(m.group(1));
+        return ids;
     }
 }
