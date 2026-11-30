@@ -8,7 +8,16 @@ Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-eng
 - Foundation committed: clip generator `build_scripts/fire_anim/` (rig.py, build_fire_clips.py,
   render_clips.py box-model contact sheets, gradle_slot.sh lock), `AdditiveHeadModifier`,
   `FireClipStyleTest` (style oracle), Lightning family redone (LightningClipTest updated).
-- Next: 12 remaining families via sub-agents; sounds; rite; flake.
+- Sounds committed (69b8a1e): 4 ElevenLabs world cues (ran_shaw_roar, ran_shaw_rainbow_fire,
+  awakening, dancing_dragon_complete; 70 credits, each once, manifest merged: 48 cues / 443 credits
+  total); `awakening` and `dancing_dragon.complete` play them instead of layered vanilla. 4 Fish Audio
+  kiai shouts (one per signature move, one voice), `FireShouts` on the VOICE channel.
+- Flake fixed: the wall-fire GameTest uses a netherrack floor (fire there never burns out).
+- Ran and Shaw rite written: `DragonOfferingAltarBlock` (placed by generate_sun_warrior_ruins.py at
+  the bridge centre), `RanShawRite` + `RanShawChoreography`, `SunDragonEntity` + `SunDragonRenderer`
+  (box-built serpent, client trail), RanShawRiteGameTests, RanShawChoreographyTest, altar template test.
+- Animation families: 4 sub-agents in worktrees (fists/stream/barrage; knives/blade/whip/shield;
+  ring/legs/charge; breathing/jet). Merge their commits, then full test + GameTests + evidence.
 
 ## Rulings
 - Ruling: head keys are an OFFSET added to the look direction (`AdditiveHeadModifier`, first
@@ -24,6 +33,20 @@ Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-eng
   them to easeOutCubic): an overshoot would push a sole through the ground between keys.
 - Ruling (Lightning): the release now POINTS the lead arm down the bolt's line (the lane brief's
   "finger-point") in FA-7's side lunge, instead of FA-7's arm raised straight up.
+
+- Ruling (rite): the offering is judged when the breath begins (tick 200): blessed if the offerer
+  still carries a burning Eternal Flame within 4 blocks of the altar. Blessed: the flame is consumed,
+  Fire Resistance 5 min, Regeneration II 30 s, a persistent `avatarbending:ran_shaw_blessed` mark
+  (no ability unlock: canon's reward is understanding, and Master tier already comes from the
+  Dancing Dragon). Rejected: set on fire 4 s. Cost if wrong: a balance tweak in RanShawRite only.
+- Ruling (rite): dragons are scripted entities (no AI, never saved); a restart mid-rite ends it with
+  no outcome and the flame kept. Cost if wrong: a player loses nothing.
+- Ruling (shouts): Fish Audio balance is small and shared (coordinator), so 4 shouts in ONE generic
+  voice (a public model with a generic name, not a character or celebrity clone). Players mute them
+  with the vanilla Voice/Speech slider. The first request failed 401 "Token expired" before the new
+  key reached the proxy; it cost nothing and is not in the manifest.
+- Ruling (sound test): `ran_shaw_rainbow_fire` is 4.0 s; FireSoundAssetsTest allows 4.1 s for the
+  `ran_shaw_*` world cues only (still far from needing streaming).
 
 ## Evidence
 - No recorder branch yet (checked origin at start). Box-model sheets from render_clips.py are the
