@@ -3,6 +3,7 @@ package com.avatarbending.showcase.client;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.client.KeyBinds;
+import com.avatarbending.showcase.CreatureTakes;
 import com.avatarbending.showcase.Lockstep;
 import com.avatarbending.showcase.ShowcaseNet;
 import com.avatarbending.showcase.ShowcaseRoster;
@@ -139,6 +140,10 @@ public final class ShowcaseDirector {
         }
         stagedAt = new Vec3(m.x(), m.y(), m.z());
         ShowcaseCamera.lock(stagedAt, m.yaw());
+        // Creature takes (creatures lane): the take's own framing; the subject is found while settling.
+        creatureSpec = CreatureTakes.spec(roster.get(index)).orElse(null);
+        if (creatureSpec != null) ShowcaseCamera.frame(creatureSpec.camera());
+        else ShowcaseCamera.defaultFraming();
         counter = 0;
         state = State.SETTLE;
     }
@@ -179,10 +184,17 @@ public final class ShowcaseDirector {
                 if (++counter > STAGE_TIMEOUT) takeFailed("no reply to the stage request");
             }
             case SETTLE -> {
-                if (++counter >= SETTLE_TICKS) beginCapture(take);
+                if (++counter >= SETTLE_TICKS) {
+                    if (creatureSpec != null) ShowcaseCamera.setSubject(findSubject(mc, creatureSpec));
+                    beginCapture(take);
+                }
             }
             case PREROLL -> {
-                if (ticks >= PREROLL_TICKS) {
+                if (creatureSpec != null && ticks >= PREROLL_TICKS) {
+                    windupTick = ticks;
+                    holdLeft = take.holdTicks();
+                    state = State.HOLD;
+                } else if (ticks >= PREROLL_TICKS) {
                     variantKey = switch (take.variant()) {
                         case MODIFIER -> KeyBinds.MODIFIER;
                         case SHIFT -> mc.options.keyShift;
@@ -196,7 +208,14 @@ public final class ShowcaseDirector {
                 }
             }
             case HOLD -> {
-                if (--holdLeft <= 0) {
+                if (creatureSpec != null) {
+                    driveCreature(mc, creatureSpec, take.holdTicks() - holdLeft);
+                    if (--holdLeft <= 0) {
+                        releaseKeys();
+                        releaseTick = ticks;
+                        state = State.FOLLOW;
+                    }
+                } else if (--holdLeft <= 0) {
                     KeyBinds.BEND.setDown(false);
                     releaseTick = ticks;
                     quiet = 0;
@@ -205,6 +224,10 @@ public final class ShowcaseDirector {
             }
             case FOLLOW -> {
                 long since = ticks - releaseTick;
+                if (creatureSpec != null) {
+                    if (since >= CreatureTakes.TAIL) endTake(take);
+                    return;
+                }
                 if (since == 3 && variantKey != null) {
                     variantKey.setDown(false);
                     variantKey = null;
@@ -406,6 +429,8 @@ public final class ShowcaseDirector {
         releaseKeys();
         LockstepTimer.install().release();
         ShowcaseCamera.unlock();
+        ShowcaseCamera.defaultFraming();
+        creatureSpec = null;
         recorder = null;
         state = State.IDLE;
         if (savedCamera != null) {
@@ -447,6 +472,47 @@ public final class ShowcaseDirector {
         KeyBinds.MODIFIER.setDown(false);
         mc.options.keyShift.setDown(false);
         variantKey = null;
+        // creature takes (creatures lane)
+        mc.options.keyUp.setDown(false);
+        mc.options.keyDown.setDown(false);
+        mc.options.keyLeft.setDown(false);
+        mc.options.keyRight.setDown(false);
+        mc.options.keyJump.setDown(false);
+        com.avatarbending.client.creatures.CreatureClient.MOUNT_DESCEND.setDown(false);
+    }
+
+    // ---- creature takes (creatures lane, append-only) ----------------------------------------
+    private static CreatureTakes.Spec creatureSpec;
+
+    /** The staged creature: the mob of the take's species nearest the staged spot. */
+    private static Entity findSubject(Minecraft mc, CreatureTakes.Spec spec) {
+        String id = "entity.avatarbending." + spec.species();
+        Entity best = null;
+        double bestD = Double.MAX_VALUE;
+        AABB box = new AABB(stagedAt, stagedAt).inflate(16, 8, 16);
+        for (Entity e : mc.level.getEntities((Entity) null, box, e -> e instanceof Mob)) {
+            if (!e.getType().getDescriptionId().equals(id)) continue;
+            double d = e.distanceToSqr(stagedAt);
+            if (d < bestD) { bestD = d; best = e; }
+        }
+        if (best == null) log("no {} found near the stage; the camera follows the player", spec.species());
+        return best;
+    }
+
+    /** A ridden take: hold the script's keys and turn the rider like a mouse would. */
+    private static void driveCreature(Minecraft mc, CreatureTakes.Spec spec, int t) {
+        if (!spec.ridden()) return;
+        var keys = CreatureTakes.keysAt(spec, t);
+        mc.options.keyUp.setDown(keys.contains("forward"));
+        mc.options.keyDown.setDown(keys.contains("back"));
+        mc.options.keyLeft.setDown(keys.contains("left"));
+        mc.options.keyRight.setDown(keys.contains("right"));
+        mc.options.keyJump.setDown(keys.contains("jump"));
+        com.avatarbending.client.creatures.CreatureClient.MOUNT_DESCEND.setDown(keys.contains("descend"));
+        CreatureTakes.segmentAt(spec, t).ifPresent(g -> {
+            mc.player.setYRot(mc.player.getYRot() + g.yawRate());
+            mc.player.setXRot(g.pitch());
+        });
     }
 
     static void log(String msg, Object... args) { AvatarBending.LOGGER.info("[showcase] " + msg, args); }

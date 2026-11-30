@@ -1,0 +1,126 @@
+package com.avatarbending.showcase;
+
+import com.avatarbending.ability.AbilityVariant;
+import com.avatarbending.core.Element;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Creature takes for the recorder (creatures lane, an append-only extension of
+ * {@link ShowcaseRoster}). Pure: no Minecraft types.
+ *
+ * <p>A creature take stages one creature on the arena and records it doing one thing: standing
+ * ({@code idle}), walking across the frame ({@code move}), flying a circuit ({@code fly}), being
+ * ridden by the recorder's player through the real key mappings ({@code ride}), or a special
+ * ({@code attack}, {@code calf}, ...). The camera frames the creature, not the player: the director
+ * makes it the camera's subject.
+ *
+ * <p>Targets: {@code creatures} (every take), {@code creature:<species>} (all its takes),
+ * {@code creature:<species>:<action>} (one take). As a {@link ShowcaseRoster.Take}: family
+ * {@code avatarbending:creature_<species>}, hold kind = the action, hold ticks = the take's length,
+ * profile {@code creature:<species>:<action>}. Output lands in
+ * {@code run/showcase/creature_<species>/primary_<action>/}.
+ */
+public final class CreatureTakes {
+    public static final String PREFIX = "creature";
+
+    /** One input segment of a ridden take: keys held and the rider's yaw turn rate (deg/tick). */
+    public record Segment(int from, int to, Set<String> keys, float yawRate, float pitch) {}
+
+    /**
+     * One take's definition.
+     *
+     * @param ticks   length of the performance (the director then records {@link #TAIL} more ticks)
+     * @param camera  rx, uy, fz, lookRx, lookUy, lookFz, vfov in the subject's staged frame
+     * @param ridden  true: the player rides the creature and the director plays {@code script}
+     */
+    public record Spec(String species, String action, int ticks, double[] camera, boolean ridden,
+                       List<Segment> script) {}
+
+    /** Ticks recorded after the performance ends. */
+    public static final int TAIL = 20;
+
+    private static final Map<String, Spec> SPECS = new LinkedHashMap<>();
+
+    private static void add(Spec s) { SPECS.put(s.species() + ":" + s.action(), s); }
+
+    private static Segment seg(int from, int to, float yawRate, float pitch, String... keys) {
+        return new Segment(from, to, Set.of(keys), yawRate, pitch);
+    }
+
+    static {
+        // ------------------------------------------------ flying bison (spec 3.1)
+        double[] bisonSide = {11.0, 3.6, 2.0, 0.0, 1.5, 0.0, 52};
+        double[] bisonWide = {17.0, 6.0, 4.0, 0.0, 3.0, 4.0, 60};
+        add(new Spec("flying_bison", "idle", 160, bisonSide, false, List.of()));
+        add(new Spec("flying_bison", "calf", 140, new double[]{8.0, 2.6, 1.0, 0.0, 1.0, 0.0, 50}, false, List.of()));
+        add(new Spec("flying_bison", "move", 140, bisonWide, false, List.of()));
+        add(new Spec("flying_bison", "fly", 320, bisonWide, false, List.of()));
+        add(new Spec("flying_bison", "attack", 90, bisonSide, false, List.of()));
+        add(new Spec("flying_bison", "ride", 300, new double[]{12.0, 5.0, -6.0, 0.0, 2.0, 2.0, 58}, true, List.of(
+                seg(15, 60, 0f, -20f, "forward", "jump"),
+                seg(60, 190, 0.9f, -4f, "forward"),
+                seg(190, 240, 0.5f, 10f, "forward", "descend"),
+                seg(240, 300, 0f, 0f, "descend"))));
+    }
+
+    private CreatureTakes() {}
+
+    public static boolean isCreatureTarget(String target) {
+        String t = target.trim().toLowerCase(Locale.ROOT);
+        return t.equals("creatures") || t.startsWith(PREFIX + ":");
+    }
+
+    public static boolean isCreatureTake(ShowcaseRoster.Take take) {
+        return take.profile() != null && take.profile().startsWith(PREFIX + ":");
+    }
+
+    /** The definition behind a creature take. */
+    public static Optional<Spec> spec(ShowcaseRoster.Take take) {
+        if (!isCreatureTake(take)) return Optional.empty();
+        return Optional.ofNullable(SPECS.get(take.profile().substring(PREFIX.length() + 1)));
+    }
+
+    /** Every species with takes, in order. */
+    public static List<String> species() {
+        List<String> out = new ArrayList<>();
+        for (Spec s : SPECS.values()) if (!out.contains(s.species())) out.add(s.species());
+        return out;
+    }
+
+    public static List<ShowcaseRoster.Take> build(String target) {
+        String t = target.trim().toLowerCase(Locale.ROOT);
+        List<ShowcaseRoster.Take> out = new ArrayList<>();
+        for (Spec s : SPECS.values()) {
+            boolean match = t.equals("creatures")
+                    || t.equals(PREFIX + ":" + s.species())
+                    || t.equals(PREFIX + ":" + s.species() + ":" + s.action());
+            if (match) out.add(take(s));
+        }
+        return out;
+    }
+
+    static ShowcaseRoster.Take take(Spec s) {
+        String family = "avatarbending:creature_" + s.species();
+        return new ShowcaseRoster.Take(family, family + "_" + s.action(), AbilityVariant.PRIMARY, s.action(),
+                s.ticks(), PREFIX + ":" + s.species() + ":" + s.action(), Element.NONE);
+    }
+
+    /** The keys held at tick {@code t} of a ridden take's performance. */
+    public static Set<String> keysAt(Spec s, int t) {
+        for (Segment g : s.script()) if (t >= g.from() && t < g.to()) return g.keys();
+        return Set.of();
+    }
+
+    /** The active script segment at tick {@code t}, if any. */
+    public static Optional<Segment> segmentAt(Spec s, int t) {
+        for (Segment g : s.script()) if (t >= g.from() && t < g.to()) return Optional.of(g);
+        return Optional.empty();
+    }
+}
