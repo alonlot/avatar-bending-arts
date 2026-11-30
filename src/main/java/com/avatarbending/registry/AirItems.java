@@ -7,6 +7,7 @@ import com.avatarbending.item.air.AirClothingItem;
 import com.avatarbending.item.air.AirLoreItem;
 import com.avatarbending.item.air.BisonWhistleItem;
 import com.avatarbending.item.air.FruitPieItem;
+import com.avatarbending.item.air.MetalFansItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
@@ -96,6 +97,10 @@ public final class AirItems {
             registerGarment("pilgrim_wrap", ArmorItem.Type.CHESTPLATE, AirClothing.Garment.PILGRIM_WRAP);
     public static final RegistryObject<Item> PILGRIM_LEGGINGS =
             registerGarment("pilgrim_leggings", ArmorItem.Type.LEGGINGS, AirClothing.Garment.PILGRIM_WRAP);
+
+    // --- Metal fans (Air spec line 389): a bending focus ---
+    public static final RegistryObject<Item> METAL_FANS = ITEMS.register("metal_fans",
+            () -> new MetalFansItem(new Item.Properties().stacksTo(1)));
 
     private AirItems() {}
 }
