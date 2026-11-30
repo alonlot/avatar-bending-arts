@@ -413,6 +413,7 @@ def gameTestOnlyPatterns = [
         'com/avatarbending/gametest/**',
         'com/avatarbending/verification/**',
         'data/avatarbending/structures/empty.nbt',
+        'data/avatarbending/structures/water/pieces/**',
 ]
 
 // Example for how to get properties into the manifest for reading at runtime.
