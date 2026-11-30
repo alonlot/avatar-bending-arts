@@ -115,6 +115,12 @@ the world, add the structure piece's origin and apply its rotation. Roles: see `
 
 ## RESUME POINT
 
+PAUSED by the coordinator (owner order), 2026-11-30 21:10. Tree clean at the pause; no agents or
+builds running. On RESUME: (1) wire lane-earth-gear's reward helper into the trial PASSED step;
+(2) check its BadgermoleEntity implements BadgermoleTrialActor and test beat 3 with it;
+(3) wire creature markers when lane-creatures publishes CreatureSpawns; all coding via sonnet
+sub-agents (LANE_RULES "Process").
+
 Milestone 3 (9fd1ede + this note): cavern trial controller (bda3c98), world/trial sounds (08d8b75),
 conical Omashu (ee0e35f), dev merged (49d0da9 era). `./gradlew test` green. `runGameTestServer`
 833/835 in three runs: `WaterWorldEditGameTests.placedIceMeltsBackInAHotBiome` and
