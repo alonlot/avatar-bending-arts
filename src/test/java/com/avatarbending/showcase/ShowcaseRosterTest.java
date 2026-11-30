@@ -84,4 +84,39 @@ class ShowcaseRosterTest {
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "").isEmpty());
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, null).isEmpty());
     }
+
+    /** Water lane scenes (WaterScenes): each name is one staged take recorded under scene_<name>/. */
+    @Test
+    void everyWaterSceneIsOneStagedTakeWithAFiniteCamera() {
+        Set<String> expected = Set.of("water_healing", "water_drill", "water_rite", "water_lock",
+                "water_view_agna_qela", "water_view_southern_village_raided", "water_view_southern_village_rebuilt",
+                "water_view_foggy_swamp_village", "water_view_banyan_grove_tree", "water_view_fire_nation_prison");
+        assertEquals(expected, WaterScenes.NAMES);
+        for (String name : expected) {
+            List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, "scene:" + name);
+            assertEquals(1, takes.size(), name);
+            ShowcaseRoster.Take take = takes.get(0);
+            assertEquals("scene:" + name, take.profile());
+            assertEquals("scene_" + name, take.familyDir());
+            assertTrue(WaterScenes.owns(take.profile()), name);
+            assertFalse(FireScenes.owns(take.profile()), name);
+            double[] cam = WaterScenes.camera(take);
+            assertEquals(7, cam.length);
+            for (double c : cam) assertTrue(Double.isFinite(c), name);
+            assertTrue(cam[6] > 20 && cam[6] < 100, "vertical fov of " + name);
+            assertTrue(WaterScenes.sceneTicks(take) > 0 && WaterScenes.settleTicks(take) >= 20, name);
+            assertTrue(WaterScenes.renderDistance(take) >= 6, name);
+        }
+        assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "scene:water_nope").isEmpty());
+        assertEquals(2, ShowcaseRoster.build(Abilities.REGISTRY, "scene:water_healing,scene:water_lock").size());
+    }
+
+    @Test
+    void waterViewsAndTrialsNeedTheRenderDistanceTheirBuildNeeds() {
+        ShowcaseRoster.Take city = ShowcaseRoster.build(Abilities.REGISTRY, "scene:water_view_agna_qela").get(0);
+        ShowcaseRoster.Take hut = ShowcaseRoster.build(Abilities.REGISTRY, "scene:water_healing").get(0);
+        assertTrue(WaterScenes.renderDistance(city) >= 12, "a 112-block city is 7 chunks wide and viewed from afar");
+        assertTrue(WaterScenes.settleTicks(city) > WaterScenes.settleTicks(hut), "big builds settle longer");
+        assertEquals(0, WaterScenes.renderDistance(ShowcaseRoster.build(Abilities.REGISTRY, "fire_fists").get(0)));
+    }
 }

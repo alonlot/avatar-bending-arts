@@ -53,7 +53,7 @@ import java.util.Locale;
 public final class ShowcaseDirector {
     private enum State { IDLE, REQUEST, WAIT_STAGE, SETTLE, PREROLL, HOLD, FOLLOW }
 
-    private static final int STAGE_TIMEOUT = 200;
+    private static final int STAGE_TIMEOUT = 2400; // water lane: placing a 112x92x112 template takes the server a while
     private static final int SETTLE_TICKS = 20;
     private static final int PREROLL_TICKS = 10;
     private static final int MIN_FOLLOW = 40;
@@ -143,7 +143,10 @@ public final class ShowcaseDirector {
         // Creature takes (creatures lane): the take's own framing; the subject is found while settling.
         creatureSpec = CreatureTakes.spec(roster.get(index)).orElse(null);
         if (creatureSpec != null) ShowcaseCamera.frame(creatureSpec.camera());
-        else ShowcaseCamera.defaultFraming();
+        else if (com.avatarbending.showcase.WaterScenes.owns(roster.get(index).profile())) { // water lane
+            ShowcaseCamera.frame(com.avatarbending.showcase.WaterScenes.camera(roster.get(index)));
+        } else ShowcaseCamera.defaultFraming();
+        WaterSceneClient.renderDistance(com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index))); // water lane
         counter = 0;
         state = State.SETTLE;
     }
@@ -184,7 +187,7 @@ public final class ShowcaseDirector {
                 if (++counter > STAGE_TIMEOUT) takeFailed("no reply to the stage request");
             }
             case SETTLE -> {
-                if (++counter >= SETTLE_TICKS) {
+                if (++counter >= Math.max(SETTLE_TICKS, com.avatarbending.showcase.WaterScenes.settleTicks(take))) { // water lane: big builds settle longer
                     if (creatureSpec != null) ShowcaseCamera.setSubject(findSubject(mc, creatureSpec));
                     beginCapture(take);
                 }
@@ -235,7 +238,9 @@ public final class ShowcaseDirector {
                 quiet = busy(mc) ? 0 : quiet + 1;
                 // NPC/Avatar lane scenes run a fixed length: an NPC fight is quiet between casts.
                 if (take.profile().startsWith(com.avatarbending.showcase.NpcScenes.PREFIX)) {
-                    int length = com.avatarbending.showcase.FireScenes.owns(take.profile()) // fire lane: the whole rite
+                    int length = com.avatarbending.showcase.WaterScenes.owns(take.profile()) // water lane: the scene's own length
+                            ? com.avatarbending.showcase.WaterScenes.sceneTicks(take)
+                            : com.avatarbending.showcase.FireScenes.owns(take.profile()) // fire lane: the whole rite
                             ? com.avatarbending.showcase.FireScenes.SCENE_TICKS : com.avatarbending.showcase.NpcScenes.SCENE_TICKS;
                     if (since >= length) endTake(take);
                 } else if ((since >= MIN_FOLLOW && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
