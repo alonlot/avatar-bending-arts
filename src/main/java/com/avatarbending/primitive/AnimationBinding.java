@@ -102,6 +102,16 @@ public class AnimationBinding {
         chargedByAbility.forEach((id, c) -> action.accept(id, c.clip()));
     }
 
+    /**
+     * The id whose clips a cast's server-sent phase must resolve: the cast id itself when it has its
+     * own binding (a MODIFIER/SHIFT variant registered with its own release clip), else the family
+     * root the charge was measured against. Before this, the no-VFX release fallback always used the
+     * root, so a variant cast played the ROOT's release clip (found by lane-earth on Earth Fists).
+     */
+    public String animationIdFor(String castId, String familyRootId) {
+        return castId != null && byAbility.containsKey(castId) ? castId : familyRootId;
+    }
+
     public Optional<AnimationClipSet> get(String abilityId) {
         return Optional.ofNullable(byAbility.get(abilityId));
     }

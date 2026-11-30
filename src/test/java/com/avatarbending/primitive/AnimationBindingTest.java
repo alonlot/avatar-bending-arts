@@ -211,4 +211,23 @@ class AnimationBindingTest {
         binding.clear();
         assertEquals(AnimationPhase.RELEASE, binding.releasePhase(FIRE_FISTS, 1f), "clear forgets it");
     }
+
+    // A MODIFIER/SHIFT variant cast that sends no VFX gets the server's fallback RELEASE; the phase must
+    // resolve the VARIANT's own clip when it has a binding (lane-earth: Earth Fists' variant played the
+    // root's release), and the family root's when the variant has none.
+    @Test
+    void theFallbackReleaseResolvesTheVariantsOwnBindingAndOnlyFallsBackToTheRoot() {
+        binding.register("avatarbending:root_x", new AnimationClipSet(
+                "avatarbending:root_windup", null, "avatarbending:root_release", null));
+        binding.register("avatarbending:root_x_wall", new AnimationClipSet(
+                "avatarbending:root_windup", null, "avatarbending:wall_release", null));
+        String id = binding.animationIdFor("avatarbending:root_x_wall", "avatarbending:root_x");
+        assertEquals("avatarbending:root_x_wall", id, "a bound variant resolves its own clips");
+        assertEquals("avatarbending:wall_release", binding.clipFor(id, AnimationPhase.RELEASE).orElseThrow());
+        assertEquals("avatarbending:root_x",
+                binding.animationIdFor("avatarbending:root_x_unbound", "avatarbending:root_x"),
+                "a variant with no binding of its own falls back to the family root");
+        assertEquals("avatarbending:root_x", binding.animationIdFor("avatarbending:root_x", "avatarbending:root_x"));
+        assertEquals("avatarbending:root_x", binding.animationIdFor(null, "avatarbending:root_x"));
+    }
 }
