@@ -28,15 +28,22 @@ public class SlabShacklesGameTests {
     private SlabShacklesGameTests() {}
 
     /**
-     * Position independence (LANE_RULES "Process"): stone floor up to y 4 and a stone roof at the top of
-     * the plot, so no pit or hole this test digs is open to whatever terrain (sand, gravel, water) the
-     * plot happens to sit under.
+     * Position independence (LANE_RULES "Process"): the test builds and seals its own volume - a
+     * solid stone floor (y 0 - 4), stone walls round the plot's edge (y 5 - 12) and a stone roof
+     * (y 13) - so no pit, hole or pebble this test makes is open to whatever terrain (sand, gravel,
+     * water) the plot happens to sit beside or under. Everything the test uses is inside x/z 1 - 14.
      */
     private static void arena(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
-        for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
-            for (int z = 0; z < EarthTestSupport.SIZE_Z; z++) {
-                h.setBlock(x, EarthTestSupport.SIZE_Y - 1, z, Blocks.STONE);
+        int maxX = EarthTestSupport.SIZE_X - 1;
+        int maxZ = EarthTestSupport.SIZE_Z - 1;
+        int roof = EarthTestSupport.SIZE_Y - 1;
+        for (int x = 0; x <= maxX; x++) {
+            for (int z = 0; z <= maxZ; z++) {
+                h.setBlock(x, roof, z, Blocks.STONE);
+                if (x == 0 || z == 0 || x == maxX || z == maxZ) {
+                    for (int y = 5; y < roof; y++) h.setBlock(x, y, z, Blocks.STONE);
+                }
             }
         }
     }
