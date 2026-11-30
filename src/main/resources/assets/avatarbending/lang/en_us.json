@@ -237,6 +237,7 @@
   "death.attack.avatarbending.air_bending.player": "%1$s was struck down by airbending while fighting %2$s",
   "death.attack.avatarbending.air_bending.item": "%1$s was struck down by %2$s's airbending using %3$s",
   "message.avatarbending.air.misfire": "Your airbending falters",
+  "entity.avatarbending.air_projectile": "Air Current",
   "itemGroup.avatarbending.water_tribes": "Water Tribes",
   "message.avatarbending.water.full_moon": "The full moon rises. Your waterbending swells with it.",
   "message.avatarbending.water.eclipse_start": "The moon is gone. Your waterbending leaves you.",
