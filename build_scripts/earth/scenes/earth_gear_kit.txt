@@ -1,0 +1,42 @@
+# Plan 3D Task 6: metal, money, Dai Li kit, trophies and jennamite, in game.
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd fill -2 -60 6 8 -58 6 minecraft:smooth_stone
+cmd summon item_frame -1 -59 5 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:meteorite_bracelet",Count:1b}}
+cmd summon item_frame 0 -59 5 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:meteorite_ingot",Count:1b}}
+cmd summon item_frame 1 -59 5 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:rock_gloves",Count:1b}}
+cmd summon item_frame 2 -59 5 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:rock_shoes",Count:1b}}
+cmd summon item_frame 3 -59 5 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:pai_sho_rock_tile",Count:1b}}
+cmd summon item_frame 4 -59 5 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:earth_rumble_belt",Count:1b}}
+cmd summon item_frame 5 -59 5 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:earth_kingdom_coin",Count:1b}}
+cmd summon item_frame 6 -59 5 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:metal_cable_spool",Count:1b}}
+# a jennamite outcrop creeping over a stone ledge
+cmd fill -6 -60 3 -4 -60 5 minecraft:stone
+cmd setblock -5 -59 4 avatarbending:jennamite_crystal[growth=3]
+cmd setblock -4 -59 4 avatarbending:jennamite_crystal[growth=3]
+cmd setblock -5 -58 4 avatarbending:jennamite_crystal[growth=3]
+cmd setblock -6 -59 5 avatarbending:jennamite_crystal[growth=3]
+cmd setblock -5 -59 5 avatarbending:jennamite_crystal[growth=3]
+cmd clear @p
+cmd item replace entity @p hotbar.0 with avatarbending:meteorite_bracelet
+cmd item replace entity @p hotbar.1 with avatarbending:rock_gloves
+cmd item replace entity @p hotbar.2 with avatarbending:rock_shoes
+cmd item replace entity @p hotbar.3 with avatarbending:pai_sho_rock_tile
+cmd item replace entity @p hotbar.4 with avatarbending:earth_rumble_belt
+cmd item replace entity @p hotbar.5 with avatarbending:jennamite_crystal
+slot 4
+camera first
+fov 70
+hidegui true
+cmd tp @p 2.5 -59.2 2.2 0 5
+wait 30
+shot kit_frames
+cmd tp @p -1.5 -60 -0.5 35 12
+wait 20
+shot jennamite_outcrop
+hidegui false
+cmd tp @p 2.5 -59.2 1.2 0 5
+wait 20
+shot hotbar_kit
+quit

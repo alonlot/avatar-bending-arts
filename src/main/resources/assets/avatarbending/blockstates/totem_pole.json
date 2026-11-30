@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "section=base,facing=north": {
+      "model": "avatarbending:block/totem_pole_base"
+    },
+    "section=base,facing=east": {
+      "model": "avatarbending:block/totem_pole_base",
+      "y": 90
+    },
+    "section=base,facing=south": {
+      "model": "avatarbending:block/totem_pole_base",
+      "y": 180
+    },
+    "section=base,facing=west": {
+      "model": "avatarbending:block/totem_pole_base",
+      "y": 270
+    },
+    "section=middle,facing=north": {
+      "model": "avatarbending:block/totem_pole_middle"
+    },
+    "section=middle,facing=east": {
+      "model": "avatarbending:block/totem_pole_middle",
+      "y": 90
+    },
+    "section=middle,facing=south": {
+      "model": "avatarbending:block/totem_pole_middle",
+      "y": 180
+    },
+    "section=middle,facing=west": {
+      "model": "avatarbending:block/totem_pole_middle",
+      "y": 270
+    },
+    "section=top,facing=north": {
+      "model": "avatarbending:block/totem_pole_top"
+    },
+    "section=top,facing=east": {
+      "model": "avatarbending:block/totem_pole_top",
+      "y": 90
+    },
+    "section=top,facing=south": {
+      "model": "avatarbending:block/totem_pole_top",
+      "y": 180
+    },
+    "section=top,facing=west": {
+      "model": "avatarbending:block/totem_pole_top",
+      "y": 270
+    }
+  }
+}

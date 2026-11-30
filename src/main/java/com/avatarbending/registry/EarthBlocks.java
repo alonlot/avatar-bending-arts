@@ -5,6 +5,7 @@ import com.avatarbending.block.earth.BadgermoleTrialControllerBlock;
 import com.avatarbending.block.earth.ChuteLiftPadBlock;
 import com.avatarbending.block.earth.EarthAwakeningStoneBlock;
 import com.avatarbending.block.earth.EarthbentGateBlock;
+import com.avatarbending.block.earth.JennamiteCrystalBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -66,4 +67,9 @@ public final class EarthBlocks {
                     .pushReaction(PushReaction.BLOCK)));
 
     private EarthBlocks() {}
+
+    // Plan 3D Task 6 — jennamite, the creeping crystal (earth spec 6): a trap and a building material
+    public static final RegistryObject<Block> JENNAMITE_CRYSTAL = BLOCKS.register("jennamite_crystal",
+            () -> new JennamiteCrystalBlock(Block.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN)
+                    .strength(1.5f, 3.0f).sound(SoundType.AMETHYST).randomTicks()));
 }

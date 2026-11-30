@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "corner=upper_left,facing=north": {
+      "model": "avatarbending:block/moon_gate_arc_upper_left"
+    },
+    "corner=upper_left,facing=east": {
+      "model": "avatarbending:block/moon_gate_arc_upper_left",
+      "y": 90
+    },
+    "corner=upper_left,facing=south": {
+      "model": "avatarbending:block/moon_gate_arc_upper_left",
+      "y": 180
+    },
+    "corner=upper_left,facing=west": {
+      "model": "avatarbending:block/moon_gate_arc_upper_left",
+      "y": 270
+    },
+    "corner=upper_right,facing=north": {
+      "model": "avatarbending:block/moon_gate_arc_upper_right"
+    },
+    "corner=upper_right,facing=east": {
+      "model": "avatarbending:block/moon_gate_arc_upper_right",
+      "y": 90
+    },
+    "corner=upper_right,facing=south": {
+      "model": "avatarbending:block/moon_gate_arc_upper_right",
+      "y": 180
+    },
+    "corner=upper_right,facing=west": {
+      "model": "avatarbending:block/moon_gate_arc_upper_right",
+      "y": 270
+    },
+    "corner=lower_left,facing=north": {
+      "model": "avatarbending:block/moon_gate_arc_lower_left"
+    },
+    "corner=lower_left,facing=east": {
+      "model": "avatarbending:block/moon_gate_arc_lower_left",
+      "y": 90
+    },
+    "corner=lower_left,facing=south": {
+      "model": "avatarbending:block/moon_gate_arc_lower_left",
+      "y": 180
+    },
+    "corner=lower_left,facing=west": {
+      "model": "avatarbending:block/moon_gate_arc_lower_left",
+      "y": 270
+    },
+    "corner=lower_right,facing=north": {
+      "model": "avatarbending:block/moon_gate_arc_lower_right"
+    },
+    "corner=lower_right,facing=east": {
+      "model": "avatarbending:block/moon_gate_arc_lower_right",
+      "y": 90
+    },
+    "corner=lower_right,facing=south": {
+      "model": "avatarbending:block/moon_gate_arc_lower_right",
+      "y": 180
+    },
+    "corner=lower_right,facing=west": {
+      "model": "avatarbending:block/moon_gate_arc_lower_right",
+      "y": 270
+    }
+  }
+}

@@ -43,6 +43,7 @@ public class AvatarBending {
         com.avatarbending.npc.NpcBarks.register(modBus);
         com.avatarbending.registry.AvatarItems.register(modBus);
         com.avatarbending.registry.ElementScrolls.register(modBus);
+        com.avatarbending.registry.CreatureRegistries.register(modBus); // creatures lane (wildlife, mounts)
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

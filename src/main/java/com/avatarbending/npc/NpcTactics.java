@@ -98,5 +98,11 @@ public final class NpcTactics {
         row("jet_propulsion_wall_run", Role.MOVEMENT, 0, 30, 6, 0f);
         row("lightning", Role.RANGED, 8, 30, 40, 1f);
         row("lightning_redirect", Role.REACTION, 0, 30, 4, 0f);
+
+        // --- Earth (Hung Gar), as lane-earth merges abilities into dev ----------------------------
+        // Earth Fists: a held cast gathers rock around the bender and punches it at the aim, which an
+        // NPC aiming at its target can use (a tap needs the aim on the ground).
+        row("earth_fists", Role.RANGED, 2, 14, 16, 0.7f);
+        row("earth_fists_earth_smash", Role.STRIKE, 0, 4, 14, 0f);
     }
 }
