@@ -1,6 +1,7 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.item.earth.CoinPurseItem;
 import com.avatarbending.item.earth.EarthArmorItem;
 import com.avatarbending.item.earth.EarthKitItem;
 import com.avatarbending.item.earth.EarthMeleeWeaponItem;
@@ -174,6 +175,9 @@ public final class EarthItems {
     /** Plan 3D Task 7 (P-9): the large earth coin - placed as a wall, stacked as a tower, ridden, hurled. */
     public static final RegistryObject<Item> LARGE_EARTH_COIN = ITEMS.register("large_earth_coin",
             () -> new LargeEarthCoinItem(new Item.Properties().stacksTo(4)));
+    /** Plan 3D Task 10: the purse of coins, the master's metalbending lesson kit (P-6). */
+    public static final RegistryObject<Item> COIN_PURSE = ITEMS.register("coin_purse",
+            () -> new CoinPurseItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> JENNAMITE_CRYSTAL = ITEMS.register("jennamite_crystal",
             () -> new BlockItem(EarthBlocks.JENNAMITE_CRYSTAL.get(), new Item.Properties()));
 

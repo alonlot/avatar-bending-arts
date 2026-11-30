@@ -192,6 +192,23 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
   two reds were known flakes owned by other lanes (EarthWorldEditGameTests scheduled-tick drops,
   WaterCastPathGameTests bloodbending flag), both listed in integration/progress.md.
 
+### M5a — Tasks 9 and 10: trial model, cavern geometry, the coin lesson (2026-11-30)
+- Task 9: `NeutralJingTrialModel` (pure state machine: 3600 still ticks + full Jing, then follow-and-match
+  5 of 8 pads; fail = attack / bending / forcing, 200-tick cooldown) and `BadgermoleCavernGeometry`.
+  Ruling G-12: cell pitch 5 (4-wide corridors; maze 41 x 41; chamber 19 x 19; pads on a radius-6 ring,
+  >= 4 apart) because the giant badgermole is 3.2 wide; new JUnit `corridorsAreWideEnoughForTheGiantBadgermole`.
+  JUnit all green. Fail-first: stillness never broken -> `movingRestartsTheWaitButIsNotAFailure` red.
+- Task 10: `CoinLessonModel` (+JUnit), `LessonCoinEntity` (`EarthEntities.LESSON_COIN`, drawn by
+  `ThrownItemRenderer` as the coin item), `CoinPurseItem` (`EarthItems.COIN_PURSE`), `world.earth.CoinLesson`;
+  sound handles COIN_LIFT / COIN_DROP / COIN_MASTERED and `METAL_GROAN_PING = hero("metal_groan_ping")`
+  (lane-earth's cue, only referenced). Purse icon by `generate_coin_purse_texture.py`.
+- GameTests `CoinLessonGameTests` (4, batch `earth_coin_lesson`) green; the run's only red was the known
+  water flake. Fail-first: eligibility check removed -> `onlyALatentMetalbenderMayBegin` red; touch distance
+  disabled -> `touchingACoinBreaksTheHold` red; exactly 2 reds; restored.
+- Evidence: `m5_coin_lesson.jpg` (read): the green purse with the gold emblem in a frame and the hotbar,
+  three copper lesson coins held in the air in front of the player. Weak: the coins are flat item
+  billboards, not 3D discs.
+
 ## RESUME POINT
 M1 (3b1b9a7) and M2 (5e7a5a1) reported READY. M3 badgermole merged and scaled; reporting READY.
 Done: Tasks 2, 3, 4, 6, 7, 8 (+ M1 items). Not done, in order:
