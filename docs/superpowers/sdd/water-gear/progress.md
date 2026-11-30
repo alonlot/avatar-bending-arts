@@ -103,6 +103,11 @@ catalog; 2B Tasks 1 and 14 and the I7 test belong to lane-water. When origin/lan
 merge it, take ITS catalog classes and I7 test, drop ours (WG-S1, WG-3 superseded), register the 21
 generated gear cues through ITEM_AND_CULTURE, keep the skin + hook, resend READY TO MERGE.
 
+## Owner rule (2026-11-30 21:01, LANE_RULES "Process", dev aa692d85)
+This session only plans, briefs, reviews diffs/contact sheets and integrates. ALL coding (code,
+tests, asset scripts, fixes) goes to sub-agents with model "sonnet". Wave C agents (started before)
+finish as they are; every later implementer is sonnet.
+
 ## RESUME POINT
 HEAD 4bbacda (READY sent): skin, catalog, Tasks 2-6 done. Wave C running: wg-task-7 (tangle mine +
 pump, display :96), wg-task-8 (foods + skiff, display :95). Next: D = Task 9 + Task 10;
