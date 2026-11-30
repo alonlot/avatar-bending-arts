@@ -698,6 +698,15 @@ def avenue(b):
                 else 'minecraft:smooth_stone')
 
 
+def carved_emblem(b, cx, cy, cz, radius):
+    """The Earth Kingdom emblem carved on a vertical face at z=cz: a pale smooth panel, the
+    square-circle-square in dark deepslate tiles, a polished deepslate centre."""
+    for u in range(-radius, radius + 1):
+        for v in range(-radius, radius + 1):
+            put(b, (cx + u, cy + v, cz), 'minecraft:smooth_stone')
+    emblem(b, cx, cy, cz, 'x', radius, 'minecraft:deepslate_tiles', 'minecraft:polished_deepslate')
+
+
 def gate_slab(b, z0, y_floor):
     """5 wide x 9 tall x 2 thick earthbent gate (90 blocks, under the flood cap 96)."""
     fill(b, AV_X0, y_floor + 1, z0, AV_X1, y_floor + 9, z0 + 1, GATE, {'open': 'false'})
@@ -725,8 +734,7 @@ def gatehouse1(b):
                 else 'minecraft:polished_andesite')
     for x in range(AV_X0 - 1, AV_X1 + 2):
         put(b, (x, GRADE + 10, z0), 'minecraft:polished_andesite')
-    emblem(b, 62, GRADE + 14, z0, 'x', 4, 'minecraft:chiseled_stone_bricks',
-           'minecraft:polished_deepslate')
+    carved_emblem(b, 62, GRADE + 14, z0, 4)
     # pilasters and arrow slits
     for x in (x0 + 1, x0 + 4, x1 - 4, x1 - 1):
         for y in range(GRADE + 11, GRADE + H):
@@ -772,8 +780,7 @@ def gatehouse2(b):
         for x in range(AV_X0, AV_X1 + 1):
             fill(b, x, fy + 10, z, x, ceil, z, 'minecraft:stone_bricks')
     GATES.append(gate_slab(b, z0, fy))
-    emblem(b, 62, fy + 14, z0, 'x', 3, 'minecraft:chiseled_stone_bricks',
-           'minecraft:polished_deepslate')
+    carved_emblem(b, 62, fy + 14, z0, 3)
     for y in range(fy + 1, fy + 11):
         for x in (AV_X0 - 1, AV_X1 + 1):
             put(b, (x, y, z0), 'minecraft:polished_andesite' if y % 3 else
@@ -1047,8 +1054,7 @@ def palace(b):
         for x in (AV_X0 - 1, AV_X1 + 1):
             put(b, (x, y, z0), 'minecraft:chiseled_stone_bricks' if y % 3 == 0
                 else 'minecraft:polished_andesite')
-    emblem(b, 62, f + 14, z0, 'x', 3, 'minecraft:chiseled_stone_bricks',
-           'minecraft:polished_deepslate')
+    carved_emblem(b, 62, f + 14, z0, 3)
     # entrance hall (z0+2..z0+5) | dividing wall (2 thick) with two earthbent doors | throne room
     dz = z0 + 6
     fill_tex(b, x0 + 2, f + 1, dz, x1 - 2, wall_top - 2, dz + 1, PALACE_WALL, salt=61)

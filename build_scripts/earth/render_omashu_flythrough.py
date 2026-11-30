@@ -40,12 +40,12 @@ STILLS = [
     ('city_northeast', (135.0, 85.0, 0.0), (62.0, 46.0, 68.0)),
     ('city_west', (-20.0, 80.0, 95.0), (60.0, 44.0, 70.0)),
     ('silhouette_far', (150.0, 27.0, -110.0), (62.0, 58.0, 67.0)),
-    ('chute_leg', (14.0, 62.0, 64.0), (40.0, 42.0, 84.0)),
+    ('chute_leg', (4.0, 66.0, 112.0), (38.0, 42.0, 84.0)),
     ('plaza', (62.5, GRADE + 5, 34.5), (62.5, GRADE + 22, 62.0)),
     ('city_south_east', (130.0, 70.0, 140.0), (62.0, 48.0, 72.0)),
     # build/earth_review/omashu_palace_cut.nbt: x 49..62, y 39..78, z 74..98 of the template
-    ('palace_cut', (40.0, 30.0, 4.0), (8.0, 17.0, 13.0), 'omashu_palace_cut.nbt'),
-    ('palace_cut_arena', (34.0, 14.0, 22.0), (8.0, 6.0, 12.0), 'omashu_palace_cut.nbt'),
+    ('palace_cut', (52.0, 22.0, 12.5), (6.0, 19.0, 12.5), 'omashu_palace_cut.nbt'),
+    ('palace_cut_throne', (24.0, 22.0, 13.0), (12.0, 19.0, 19.5), 'omashu_palace_cut.nbt'),
     # build/earth_review/omashu_chute_west.nbt: x 22..51, y 22..60, z 70..97
     ('chute_cut', (-12.0, 40.0, -6.0), (14.0, 18.0, 14.0), 'omashu_chute_west.nbt'),
 ]
