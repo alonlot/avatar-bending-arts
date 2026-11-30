@@ -8,21 +8,28 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.DoubleUnaryOperator;
 
 /**
  * Fire Fists' pose data (Fire spec, ability 1): "Bow stance, hip rotation drives a straight
  * corkscrew punch, off-hand chambered at the ribs, sharp snap-back. Charged: both fists chamber
  * at the waist in a deep horse stance." Northern Shaolin (master spec 7.1): whole-body rotation
- * driving the arm, explosive linear attack. The double-palm thrust of a fully charged release is
- * deferred to Plan 1D with the rest of Fire Fists' charge scaling.
+ * driving the arm, explosive linear attack. The Northern Shaolin pass reads it as the classic
+ * horse-to-bow punch: the windup and the charge loop hold the deep horse stance with both fists at
+ * the waist, the release pivots into a left-lead bow stance behind the straight corkscrew punch.
+ * The double-palm thrust of a fully charged release is still not animated: Fire Fists has ONE
+ * release clip for a tap and a full charge, and the client cannot yet pick a clip by charge.
  *
- * <p>Pure Java, no Minecraft or playerAnimator types. Written twice on purpose: here, and as the
- * three GeckoLib-format clips playerAnimator loads from
- * {@code assets/avatarbending/player_animation/fire_fists_{windup,release,charge_loop}.json}
- * (and mirrored by Task 7's Python preview). {@code FireFistsClipDriftTest} loads the JSON through
- * playerAnimator's own parser and player and fails if any number, sign, ease or time disagrees
- * with this class. JSON cannot carry comments; this javadoc is the reference for the conversion.
+ * <p>Pure Java, no Minecraft or playerAnimator types. The source of truth is the generator module
+ * {@code build_scripts/fire_anim/families/fire_fists.py}, which writes the three GeckoLib-format
+ * clips playerAnimator loads from
+ * {@code assets/avatarbending/player_animation/fire_fists_{windup,release,charge_loop}.json}; this
+ * class mirrors the channels that place the fist ({@code FistAnchor}, the charge embers) and the
+ * stance, and so does {@code build_scripts/anim_preview/fire_fists_pose.py}. {@code
+ * FireFistsClipDriftTest} loads the JSON through playerAnimator's own parser and player and fails
+ * if any mirrored number, sign, ease or time disagrees with this class. The cosmetic channels the
+ * mirror does NOT model - the head (an additive offset on the look direction) and the torso's
+ * pitch (lean) - do not move the fist; {@code FireFistsClipTest} pins them from the JSON. JSON
+ * cannot carry comments; this javadoc is the reference for the conversion.
  *
  * <h2>Units and signs (every channel)</h2>
  * Rotation channels are degrees in the <b>vanilla {@code ModelPart} convention</b>, i.e. exactly
@@ -43,8 +50,8 @@ import java.util.function.DoubleUnaryOperator;
  *       through the whole release (tested).</li>
  *   <li><b>Chamber</b> ("off-hand chambered at the ribs", "both fists chamber at the waist"): the
  *       vanilla arm is rigid, so a chamber is approximated as the fist drawn back to the hip with the
- *       elbow behind the body: pitch <b>+20</b> (the charge loop breathes 18..24) and a <b>5 deg
- *       outward roll</b> so the fist clears the thigh. A forward pitch (the plan's -25..-40) puts the
+ *       elbow behind the body: pitch <b>+22</b> (the charge loop breathes 22..26, the off-hand pulls
+ *       back to 28..30 as the punch goes out) and a <b>5 deg outward roll</b> so the fist clears the thigh. A forward pitch (the plan's -25..-40) puts the
  *       fist in front of the belly, which reads as a reach, not a chamber (ruling P22).</li>
  *   <li><b>torsoYaw</b>: <b>positive = right shoulder rotated forward, into the right-hand
  *       punch; negative = wound back</b>. The model's {@code body.yRot} is the NEGATIVE of this
@@ -54,8 +61,9 @@ import java.util.function.DoubleUnaryOperator;
  *       vanilla positions (right (-5, 2, 0), left (5, 2, 0); model space: -X = the player's right,
  *       -Z = forward, +Z = back), so the hip rotation carries the arms. Vanilla's own
  *       shoulder-on-torso formula with {@code theta = body.yRot = -torsoYaw}: see
- *       {@link #shoulderOffset(float)}. Keyed at the torso's keyframe times with the torso's eases,
- *       so between keys they follow the formula only approximately (within 0.3 px, tested). The
+ *       {@link #shoulderOffset(float)}. Keyed at the torso's keyframe times; the generator puts them
+ *       on the arm bones with the arms' ease, which this clip set always gives the torso too, so
+ *       between keys they follow the formula only approximately (within 0.3 px, tested). The
  *       arms' yRot is deliberately NOT turned with the torso: under ZYX with a 90 deg roll that
  *       would tilt the fist (ruling P21).</li>
  *   <li><b>bodyHeight</b>: pixels (1/16 block) of whole-player vertical offset via the {@code body}
@@ -67,9 +75,10 @@ import java.util.function.DoubleUnaryOperator;
  * JSON vector share keyframe times and eases, so <b>up to each clip's last keyframe</b> the pose
  * here is what the game renders. <b>After the last keyframe it is not</b>: a non-looping clip holds
  * that pose for one tick (to {@code endTick}) and then fades to the vanilla pose by
- * {@code endTick + 3}, while {@link BoneTrack} holds forever. The {@code head} is never keyed, so
- * looking always works. Unlisted components of a keyed bone (arm/leg yaw, torso pitch/roll, arm
- * position Y, body x/z) are keyed 0.
+ * {@code endTick + 3}, while {@link BoneTrack} holds forever. The {@code head} IS keyed (chin tucks
+ * into the strike), but as an offset added to the look direction by {@code AdditiveHeadModifier},
+ * so looking always works. Unlisted components of a keyed bone (arm/leg yaw, torso roll, arm
+ * position Y, body x/z) are keyed 0; the torso's pitch (lean) is keyed but not mirrored here.
  *
  * <h2>Verified against the shipped playerAnimator jar (javap -c -p, 1.0.2-rc1+1.20, patched)</h2>
  * <ul>
@@ -121,26 +130,31 @@ import java.util.function.DoubleUnaryOperator;
 public final class FireFistsAnimation {
     private FireFistsAnimation() {}
 
-    public static final float WINDUP_SECONDS = 0.5f;
-    public static final float RELEASE_SECONDS = 0.7f;
-    public static final float CHARGE_LOOP_SECONDS = 1.0f;
+    public static final float WINDUP_SECONDS = 0.8f;
+    public static final float RELEASE_SECONDS = 1.0f;
+    public static final float CHARGE_LOOP_SECONDS = 1.5f;
+    /** The fully charged double-palm thrust (spec: "Charged: ... then a double-palm thrust"). */
+    public static final float CHARGED_RELEASE_SECONDS = 1.2f;
 
     /**
-     * Seconds into the RELEASE clip at which the blow lands: the full-extension keyframe, where
-     * the arm reaches pitch -90 and the corkscrew roll completes. Plan amendment B / ruling P14
-     * delays the cast's {@code VfxSpec} on the CLIENT by exactly this much (4 ticks), and
-     * {@code FistAnchor} is evaluated against {@code releasePoseAt(STRIKE_SECONDS)}, so the flame
-     * leaves the fist on the beat the punch lands instead of on packet arrival. Whole ticks: the
-     * clip loader truncates keyframe times to ticks, so an off-tick value here would silently
-     * disagree with the JSON.
+     * Seconds into the RELEASE clip (and the CHARGED_RELEASE clip) at which the blow lands: the
+     * full-extension keyframe, where the arm reaches pitch -90 and the corkscrew roll completes.
+     * Two ticks: an explosive snap (easeOutExpo out of the chamber). The SERVER spawns the fireball
+     * exactly this many ticks after the cast ({@code FireFists.LAUNCH_DELAY_TICKS}), and the release
+     * clip starts on the phase packet broadcast in the cast tick, so the fireball appears as the
+     * fist reaches full extension (in-game review: with the spawn at the cast and the strike at 4
+     * ticks the fireball visibly led the fist). {@code FistAnchor} at {@code releasePoseAt(
+     * STRIKE_SECONDS)} puts the fist in front of the body. Whole ticks: the clip loader truncates
+     * keyframe times to ticks, so an off-tick value here would silently disagree with the JSON.
      */
-    public static final float STRIKE_SECONDS = 0.2f;
+    public static final float STRIKE_SECONDS = 0.1f;
 
     /** The three clips, in the order of the JSON files' animation names. */
     public enum Clip {
         WINDUP("fire_fists_windup"),
         RELEASE("fire_fists_release"),
-        CHARGE_LOOP("fire_fists_charge_loop");
+        CHARGE_LOOP("fire_fists_charge_loop"),
+        CHARGED_RELEASE("fire_fists_charged_release");
 
         private final String animationName;
 
@@ -179,9 +193,9 @@ public final class FireFistsAnimation {
      * brief's, in its order; the stance components (P5) and the fix-round channels (P21/P22)
      * follow, appended so earlier indices never move.
      *
-     * @param rightArmPitch  degrees, 0 = hanging, negative = raised forward, +20 = chambered at the hip
+     * @param rightArmPitch  degrees, 0 = hanging, negative = raised forward, +22 = chambered at the waist
      * @param rightArmRoll   degrees, positive = outward; 90 at pitch -90 = the corkscrew twist
-     * @param leftArmPitch   degrees, 0 = hanging, negative = raised forward, +20 = chambered
+     * @param leftArmPitch   degrees, 0 = hanging, negative = raised forward, +22 = chambered
      * @param torsoYaw       degrees, negative = wound back, positive = rotated into the punch
      * @param rightLegPitch  degrees, negative = forward, positive = back (rear leg of the bow stance)
      * @param rightLegRoll   degrees, positive = splayed outward
@@ -202,6 +216,9 @@ public final class FireFistsAnimation {
     /** Distance from the torso's yaw axis to each arm pivot in the vanilla model, in pixels. */
     public static final float SHOULDER_RADIUS_PX = 5f;
 
+    /** Vanilla leg length, hip pivot to sole, in pixels (no knee). */
+    public static final float LEG_PX = 12f;
+
     /**
      * Where the torso's yaw carries the RIGHT arm pivot, as {@code {dx, dz}} pixels added to its
      * vanilla position (-5, 2, 0). Vanilla's formula ({@code HumanoidModel.setupAttackAnimation}:
@@ -215,152 +232,141 @@ public final class FireFistsAnimation {
                 (float) (SHOULDER_RADIUS_PX * Math.sin(theta))};
     }
 
-    // Chamber (P22): fist drawn back to the hip, elbow behind the body, rigid-arm approximation.
-    private static final float CHAMBER_PITCH = 20f;
-    private static final float CHAMBER_ROLL = 5f;          // outward: right +, left -
-    // Snap-back end (P22): past hanging and back toward the chamber, so the retraction reads as the
-    // fist returning to the hip; it stops 10 deg short of the chamber so the post-clip fade to the
-    // vanilla pose (about 0) is a small settle, not a second forward swing.
-    private static final float RECOVER_PITCH = 10f;
+    /**
+     * The sole lift of one rigid 12 px leg at pitch p, roll r: {@code 12 (1 - cos p cos r)} px. The
+     * body is lowered by the SMALLER of the two legs' lifts so the planted sole stays on the ground
+     * (the generator's {@code rig.ground_drop}); see {@link #groundDrop(float, float, float, float)}.
+     */
+    public static float soleLift(float legPitchDegrees, float legRollDegrees) {
+        double down = Math.cos(Math.toRadians(legPitchDegrees)) * Math.cos(Math.toRadians(legRollDegrees));
+        return (float) (LEG_PX * (1.0 - down));
+    }
 
-    // Stance numbers. Rationale: vanilla legs are 12 px with no knee, so "deep" can only come from
-    // spreading the legs and dropping the body by exactly the sole lift 12*(1-cos a):
-    //   24 deg -> 1.04 px, 26 deg -> 1.21 px. Bow and horse stance both use 24 deg with a 1.0 px drop;
-    // the horse stance "breathes" to 26 deg / 1.2 px. Wider legs would need a larger drop than a
-    // clean pixel count and start to read as a split rather than a stance.
-    private static final float STANCE_LEG_DEG = 24f;
-    private static final float STANCE_DROP_PX = -1.0f;
-    private static final float HORSE_BREATH_LEG_DEG = 26f;
-    private static final float HORSE_BREATH_DROP_PX = -1.2f;
+    /** Body height (negative px) that keeps the lower sole on the ground, from both legs. */
+    public static float groundDrop(float rightPitch, float rightRoll, float leftPitch, float leftRoll) {
+        return -Math.min(soleLift(rightPitch, rightRoll), soleLift(leftPitch, leftRoll));
+    }
+
+    // Sized for the game camera: the coordinator's in-game recording showed that poses which look
+    // fine in the box renderer read MILD from the recorder's rear 3/4 view, so every number is big.
+    // Chamber (P22): fist drawn back to the waist, elbow well behind the body (a full chamber).
+    private static final float CHAMBER_PITCH = 30f;
+    private static final float CHAMBER_ROLL = 5f;          // outward: right +, left -
+    // The off-hand rips back at the ribs (counter to the punch) while the strike goes out.
+    private static final float OFF_HAND_PULL_PITCH = 36f;
+
+    // Stances: the deep horse stance of the windup end and the charge loop (legs splayed by roll,
+    // breathing wider), and the left-lead bow stance the release pivots into (lead leg well
+    // forward, rear leg back, both with roll for width). The body drop is derived from the legs
+    // (groundDrop), exactly as the clip generator derives it.
+    private static final float HORSE_ROLL_DEG = 32f;
+    private static final float HORSE_BREATH_ROLL_DEG = 35f;
+    private static final float BOW_REAR_PITCH_DEG = 35f;
+    private static final float BOW_LEAD_PITCH_DEG = -40f;
+    private static final float BOW_ROLL_DEG = 15f;
+    // Hips wound back in the chamber (torsoYaw negative = right shoulder drawn back).
+    private static final float WOUND_YAW = -20f;
 
     private static final Map<Clip, Map<Channel, BoneTrack>> TRACKS = new EnumMap<>(Clip.class);
 
-    private static BoneKeyframe k(float t, float v, Ease ease) { return new BoneKeyframe(t, v, ease); }
+    /**
+     * One keyframe of the whole mirrored pose, as the generator writes it: every bone is keyed at
+     * every key time; {@code upper} is the ease of both arms, the torso and the arm pivots (one
+     * ease per key in the family module), {@code lower} that of the legs and the body. Legs:
+     * right = (rlPitch, 0, rlRoll), left = (llPitch, 0, llRoll).
+     */
+    private record Key(float t, float raPitch, float raRoll, float laPitch, float laRoll, float torsoYaw,
+                       float rlPitch, float rlRoll, float llPitch, float llRoll, Ease upper, Ease lower) {}
 
-    /** A track with {@code template}'s keyframe times and eases, every value mapped by {@code f}. */
-    private static BoneTrack mapped(BoneTrack template, DoubleUnaryOperator f) {
-        List<BoneKeyframe> out = new ArrayList<>();
-        for (BoneKeyframe key : template.keyframes()) {
-            out.add(k(key.timeSeconds(), (float) f.applyAsDouble(key.valueDegrees()), key.ease()));
+    private static Key key(float t, float raPitch, float raRoll, float laPitch, float laRoll, float torsoYaw,
+                           float[] legs, Ease upper, Ease lower) {
+        return new Key(t, raPitch, raRoll, laPitch, laRoll, torsoYaw, legs[0], legs[1], legs[2], legs[3], upper, lower);
+    }
+
+    /** {rightPitch, rightRoll, leftPitch, leftRoll}. */
+    private static float[] legs(float rp, float rr, float lp, float lr) { return new float[] {rp, rr, lp, lr}; }
+
+    private static float[] horse(float roll) { return legs(0f, roll, 0f, -roll); }
+
+    private static void build(Clip clip, Key... keys) {
+        Map<Channel, List<BoneKeyframe>> m = new EnumMap<>(Channel.class);
+        for (Channel c : Channel.values()) m.put(c, new ArrayList<>());
+        for (Key k : keys) {
+            float[] s = shoulderOffset(k.torsoYaw());
+            float drop = groundDrop(k.rlPitch(), k.rlRoll(), k.llPitch(), k.llRoll());
+            add(m, Channel.RIGHT_ARM_PITCH, k.t(), k.raPitch(), k.upper());
+            add(m, Channel.RIGHT_ARM_ROLL, k.t(), k.raRoll(), k.upper());
+            add(m, Channel.LEFT_ARM_PITCH, k.t(), k.laPitch(), k.upper());
+            add(m, Channel.LEFT_ARM_ROLL, k.t(), k.laRoll(), k.upper());
+            add(m, Channel.TORSO_YAW, k.t(), k.torsoYaw(), k.upper());
+            add(m, Channel.RIGHT_SHOULDER_X, k.t(), s[0], k.upper());
+            add(m, Channel.RIGHT_SHOULDER_Z, k.t(), s[1], k.upper());
+            add(m, Channel.LEFT_SHOULDER_X, k.t(), -s[0], k.upper());
+            add(m, Channel.LEFT_SHOULDER_Z, k.t(), -s[1], k.upper());
+            add(m, Channel.RIGHT_LEG_PITCH, k.t(), k.rlPitch(), k.lower());
+            add(m, Channel.RIGHT_LEG_ROLL, k.t(), k.rlRoll(), k.lower());
+            add(m, Channel.LEFT_LEG_PITCH, k.t(), k.llPitch(), k.lower());
+            add(m, Channel.LEFT_LEG_ROLL, k.t(), k.llRoll(), k.lower());
+            add(m, Channel.BODY_HEIGHT, k.t(), drop, k.lower());
         }
-        return new BoneTrack(out.toArray(new BoneKeyframe[0]));
+        Map<Channel, BoneTrack> tracks = new EnumMap<>(Channel.class);
+        m.forEach((c, list) -> tracks.put(c, new BoneTrack(list.toArray(new BoneKeyframe[0]))));
+        TRACKS.put(clip, tracks);
     }
 
-    /** A held value keyed at exactly the times (and with the eases) of its JSON vector partner. */
-    private static BoneTrack flat(BoneTrack partner, float v) {
-        return mapped(partner, x -> v);
-    }
-
-    /** Torso yaw plus the four shoulder channels it drives (P21), keyed at the torso's keys. */
-    private static void putTorso(Map<Channel, BoneTrack> clip, BoneTrack torsoYaw) {
-        clip.put(Channel.TORSO_YAW, torsoYaw);
-        clip.put(Channel.RIGHT_SHOULDER_X, mapped(torsoYaw, y -> shoulderOffset((float) y)[0]));
-        clip.put(Channel.RIGHT_SHOULDER_Z, mapped(torsoYaw, y -> shoulderOffset((float) y)[1]));
-        clip.put(Channel.LEFT_SHOULDER_X, mapped(torsoYaw, y -> -shoulderOffset((float) y)[0]));
-        clip.put(Channel.LEFT_SHOULDER_Z, mapped(torsoYaw, y -> -shoulderOffset((float) y)[1]));
+    private static void add(Map<Channel, List<BoneKeyframe>> m, Channel c, float t, float v, Ease e) {
+        m.get(c).add(new BoneKeyframe(t, v, e));
     }
 
     static {
         // Eases sit on the keyframe that STARTS the motion they shape (P20: segment A->B uses A's
-        // ease, like playerAnimator). The JSON puts the same "easing" on the same keyframe, and one
-        // "easing" covers a whole [x, y, z] vector, so vector partners share times and eases.
+        // ease, like playerAnimator). Source of truth for every number below:
+        // build_scripts/fire_anim/families/fire_fists.py (torsoYaw here = -its torso JSON yaw).
+        final Ease sine = Ease.EASE_IN_OUT_SINE, expo = Ease.EASE_OUT_EXPO, circ = Ease.EASE_OUT_CIRC;
+        final Ease back = Ease.EASE_OUT_BACK;
+        final float cp = CHAMBER_PITCH, cr = CHAMBER_ROLL;
+        final float[] bow = legs(BOW_REAR_PITCH_DEG, BOW_ROLL_DEG, BOW_LEAD_PITCH_DEG, -BOW_ROLL_DEG);
 
-        // --- windup: both fists chamber at the hip, hips wind back, step into a left-lead bow stance ---
-        Map<Channel, BoneTrack> windup = new EnumMap<>(Channel.class);
-        windup.put(Channel.RIGHT_ARM_PITCH, new BoneTrack(
-                k(0.0f, 0f, Ease.EASE_OUT_QUAD),
-                k(0.3f, CHAMBER_PITCH + 5f, Ease.EASE_IN_OUT_QUAD),   // draw back past the chamber, settle
-                k(0.5f, CHAMBER_PITCH, Ease.LINEAR)));
-        windup.put(Channel.RIGHT_ARM_ROLL, new BoneTrack(
-                k(0.0f, 0f, Ease.EASE_OUT_QUAD),
-                k(0.3f, CHAMBER_ROLL, Ease.EASE_IN_OUT_QUAD),
-                k(0.5f, CHAMBER_ROLL, Ease.LINEAR)));
-        windup.put(Channel.LEFT_ARM_PITCH, new BoneTrack(
-                k(0.0f, 0f, Ease.EASE_OUT_QUAD),
-                k(0.3f, CHAMBER_PITCH, Ease.LINEAR),
-                k(0.5f, CHAMBER_PITCH, Ease.LINEAR)));
-        windup.put(Channel.LEFT_ARM_ROLL, mapped(windup.get(Channel.LEFT_ARM_PITCH),
-                v -> v == 0 ? 0f : -CHAMBER_ROLL));
-        putTorso(windup, new BoneTrack(
-                k(0.0f, 0f, Ease.EASE_IN_OUT_QUAD),
-                k(0.5f, -15f, Ease.LINEAR)));
-        windup.put(Channel.RIGHT_LEG_PITCH, new BoneTrack(
-                k(0.0f, 0f, Ease.EASE_OUT_QUAD),
-                k(0.3f, STANCE_LEG_DEG, Ease.LINEAR),
-                k(0.5f, STANCE_LEG_DEG, Ease.LINEAR)));
-        windup.put(Channel.RIGHT_LEG_ROLL, flat(windup.get(Channel.RIGHT_LEG_PITCH), 0f));
-        windup.put(Channel.LEFT_LEG_PITCH, mapped(windup.get(Channel.RIGHT_LEG_PITCH), v -> -v));
-        windup.put(Channel.LEFT_LEG_ROLL, flat(windup.get(Channel.LEFT_LEG_PITCH), 0f));
-        windup.put(Channel.BODY_HEIGHT, new BoneTrack(
-                k(0.0f, 0f, Ease.EASE_OUT_QUAD),
-                k(0.3f, STANCE_DROP_PX, Ease.LINEAR),
-                k(0.5f, STANCE_DROP_PX, Ease.LINEAR)));
-        TRACKS.put(Clip.WINDUP, windup);
+        // --- windup: gather (fists press down across the belly), then both fists rip back to the
+        // waist (easeOutBack: they overshoot the chamber) in a deep horse stance with the hips
+        // wound back; long anticipation ---
+        build(Clip.WINDUP,
+                key(0.0f, 0f, 0f, 0f, 0f, 0f, horse(0f), sine, sine),
+                key(0.3f, -45f, -18f, -45f, 18f, 0f, horse(18f), back, Ease.EASE_OUT_CUBIC),
+                key(0.55f, 34f, 6f, 34f, -6f, WOUND_YAW - 2f, horse(34f), sine, sine),
+                key(0.8f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), Ease.LINEAR, Ease.LINEAR));
 
-        // --- release: straight corkscrew punch, held beat at full extension, snap-back (= recover) ---
+        // --- charge loop: the horse stance breathes (wider, deeper, elbows back, hips wind further) ---
+        build(Clip.CHARGE_LOOP,
+                key(0.0f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), sine, sine),
+                key(0.75f, 35f, cr, 35f, -cr, WOUND_YAW - 4f, horse(HORSE_BREATH_ROLL_DEG), sine, sine),
+                key(1.5f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), Ease.LINEAR, Ease.LINEAR));
+
+        // --- release: horse -> left-lead bow stance, the hip peaks at 0.05 s (one tick before the
+        // arm), the straight corkscrew lands on STRIKE_SECONDS, untwist at full reach, a sharp
+        // easeOutBack snap-back to the chamber at 0.5 s, then a long settle to neutral ---
         // The roll (corkscrew) turns only while the pitch is within 15 deg of -90 (P21).
-        Map<Channel, BoneTrack> release = new EnumMap<>(Channel.class);
-        release.put(Channel.RIGHT_ARM_PITCH, new BoneTrack(
-                k(0.0f, CHAMBER_PITCH, Ease.EASE_OUT_QUAD),   // explosive out of the chamber
-                k(0.1f, -75f, Ease.EASE_OUT_QUAD),            // ease-out INTO full extension
-                k(STRIKE_SECONDS, -90f, Ease.EASE_IN_QUAD),   // held beat: the strike
-                k(0.35f, -85f, Ease.LINEAR),                  // untwist before dropping below -75
-                k(0.45f, -82f, Ease.EASE_IN_OUT_QUAD),        // sharp snap-back toward the chamber
-                k(0.7f, RECOVER_PITCH, Ease.LINEAR)));
-        release.put(Channel.RIGHT_ARM_ROLL, new BoneTrack(
-                k(0.0f, CHAMBER_ROLL, Ease.EASE_OUT_QUAD),
-                k(0.1f, 0f, Ease.EASE_OUT_QUAD),
-                k(STRIKE_SECONDS, 90f, Ease.EASE_IN_QUAD),
-                k(0.35f, 90f, Ease.LINEAR),
-                k(0.45f, 0f, Ease.EASE_IN_OUT_QUAD),
-                k(0.7f, 0f, Ease.LINEAR)));
-        release.put(Channel.LEFT_ARM_PITCH, new BoneTrack(
-                k(0.0f, CHAMBER_PITCH, Ease.LINEAR),
-                k(0.7f, CHAMBER_PITCH, Ease.LINEAR)));
-        release.put(Channel.LEFT_ARM_ROLL, flat(release.get(Channel.LEFT_ARM_PITCH), -CHAMBER_ROLL));
-        putTorso(release, new BoneTrack(
-                k(0.0f, -15f, Ease.EASE_OUT_QUAD),
-                k(0.15f, 20f, Ease.EASE_IN_OUT_QUAD),         // hip leads the arm by one tick (P23)
-                k(0.7f, 0f, Ease.LINEAR)));
-        release.put(Channel.RIGHT_LEG_PITCH, new BoneTrack(
-                k(0.0f, STANCE_LEG_DEG, Ease.LINEAR),
-                k(0.35f, STANCE_LEG_DEG, Ease.EASE_IN_OUT_QUAD),
-                k(0.7f, 0f, Ease.LINEAR)));
-        release.put(Channel.RIGHT_LEG_ROLL, flat(release.get(Channel.RIGHT_LEG_PITCH), 0f));
-        release.put(Channel.LEFT_LEG_PITCH, mapped(release.get(Channel.RIGHT_LEG_PITCH), v -> -v));
-        release.put(Channel.LEFT_LEG_ROLL, flat(release.get(Channel.LEFT_LEG_PITCH), 0f));
-        release.put(Channel.BODY_HEIGHT, new BoneTrack(
-                k(0.0f, STANCE_DROP_PX, Ease.LINEAR),
-                k(0.35f, STANCE_DROP_PX, Ease.EASE_IN_OUT_QUAD),
-                k(0.7f, 0f, Ease.LINEAR)));
-        TRACKS.put(Clip.RELEASE, release);
+        build(Clip.RELEASE,
+                key(0.0f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), expo, expo),
+                key(0.05f, -78f, 0f, OFF_HAND_PULL_PITCH, -cr, 45f, legs(30f, 12f, -34f, -12f), circ, circ),
+                key(STRIKE_SECONDS, -90f, 90f, 38f, -cr, 42f, bow, sine, sine),
+                key(0.25f, -88f, 90f, OFF_HAND_PULL_PITCH, -cr, 40f, bow, Ease.EASE_IN_CUBIC, sine),
+                key(0.35f, -84f, 0f, 32f, -cr, 32f, bow, back, sine),
+                key(0.5f, cp, cr, cp, -cr, 8f, bow, sine, sine),
+                key(RELEASE_SECONDS, 0f, 0f, 0f, 0f, 0f, horse(0f), Ease.LINEAR, Ease.LINEAR));
 
-        // --- charge loop: deep horse stance, both fists chambered at the waist, subtle breathing ---
-        Map<Channel, BoneTrack> charge = new EnumMap<>(Channel.class);
-        BoneTrack chargeArmPitch = new BoneTrack(
-                k(0.0f, CHAMBER_PITCH - 2f, Ease.EASE_IN_OUT_QUAD),
-                k(0.5f, CHAMBER_PITCH + 4f, Ease.EASE_IN_OUT_QUAD),   // elbows draw back on the in-breath
-                k(1.0f, CHAMBER_PITCH - 2f, Ease.LINEAR));
-        charge.put(Channel.RIGHT_ARM_PITCH, chargeArmPitch);
-        charge.put(Channel.RIGHT_ARM_ROLL, flat(chargeArmPitch, CHAMBER_ROLL));
-        charge.put(Channel.LEFT_ARM_PITCH, chargeArmPitch);
-        charge.put(Channel.LEFT_ARM_ROLL, flat(chargeArmPitch, -CHAMBER_ROLL));
-        putTorso(charge, new BoneTrack(
-                k(0.0f, 0f, Ease.LINEAR),
-                k(1.0f, 0f, Ease.LINEAR)));
-        BoneTrack horseRightRoll = new BoneTrack(
-                k(0.0f, STANCE_LEG_DEG, Ease.EASE_IN_OUT_QUAD),
-                k(0.5f, HORSE_BREATH_LEG_DEG, Ease.EASE_IN_OUT_QUAD),
-                k(1.0f, STANCE_LEG_DEG, Ease.LINEAR));
-        charge.put(Channel.RIGHT_LEG_ROLL, horseRightRoll);
-        charge.put(Channel.RIGHT_LEG_PITCH, flat(horseRightRoll, 0f));
-        charge.put(Channel.LEFT_LEG_ROLL, mapped(horseRightRoll, v -> -v));
-        charge.put(Channel.LEFT_LEG_PITCH, flat(horseRightRoll, 0f));
-        charge.put(Channel.BODY_HEIGHT, new BoneTrack(
-                k(0.0f, STANCE_DROP_PX, Ease.EASE_IN_OUT_QUAD),
-                k(0.5f, HORSE_BREATH_DROP_PX, Ease.EASE_IN_OUT_QUAD),
-                k(1.0f, STANCE_DROP_PX, Ease.LINEAR)));
-        TRACKS.put(Clip.CHARGE_LOOP, charge);
+        // --- charged release (a full charge, picked by the server's CHARGED_RELEASE phase): from the
+        // same horse-stance chamber the hips snap square and BOTH palms drive straight out on the
+        // same 2-tick strike, the stance sinks deeper; the blast kicks both arms up, the push is
+        // held, both fists rip back to the waist (overshooting), then a long settle ---
+        build(Clip.CHARGED_RELEASE,
+                key(0.0f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), expo, expo),
+                key(0.05f, -72f, 0f, -72f, 0f, -6f, horse(34f), circ, circ),
+                key(STRIKE_SECONDS, -92f, 0f, -92f, 0f, 0f, horse(36f), back, sine),
+                key(0.2f, -106f, 0f, -106f, 0f, 0f, horse(36f), sine, sine),
+                key(0.45f, -94f, 0f, -94f, 0f, 0f, horse(35f), back, sine),
+                key(0.65f, cp, cr, cp, -cr, -8f, horse(30f), sine, sine),
+                key(CHARGED_RELEASE_SECONDS, 0f, 0f, 0f, 0f, 0f, horse(0f), Ease.LINEAR, Ease.LINEAR));
     }
 
     /** The authored track for one channel of one clip (every clip keys every channel from t=0). */
@@ -394,6 +400,20 @@ public final class FireFistsAnimation {
 
     public static Pose releasePoseAt(float t) {
         return poseAt(Clip.RELEASE, t);
+    }
+
+    public static Pose chargedReleasePoseAt(float t) {
+        return poseAt(Clip.CHARGED_RELEASE, t);
+    }
+
+    /** The clip's length in seconds. */
+    public static float seconds(Clip clip) {
+        return switch (clip) {
+            case WINDUP -> WINDUP_SECONDS;
+            case RELEASE -> RELEASE_SECONDS;
+            case CHARGE_LOOP -> CHARGE_LOOP_SECONDS;
+            case CHARGED_RELEASE -> CHARGED_RELEASE_SECONDS;
+        };
     }
 
     /** Wraps {@code t} into one loop period; the 1.0 s keyframe equals the 0 s one, so it is seamless. */

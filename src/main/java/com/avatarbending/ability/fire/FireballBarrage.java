@@ -59,7 +59,9 @@ import net.minecraft.world.phys.Vec3;
  * low bow stance; FA-1 = Fire Fists release row, section 5.2 row 1): the windup is that chamber;
  * the release is five alternating straight jabs (right, left, right, left, right), one per dart,
  * the torso snapping into each and the legs swapping lead on every other jab to read as "stepping
- * forward". Where a pose is a guess it is the description's, not the image's.
+ * forward". Where a pose is a guess it is the description's, not the image's. The clips are generated
+ * by {@code build_scripts/fire_anim/families/fireball_barrage.py} (Northern Shaolin pass: easeOutExpo
+ * snaps, the torso whipping +-26 deg into each jab, the head keyed).
  */
 public class FireballBarrage implements ServerAbility {
 

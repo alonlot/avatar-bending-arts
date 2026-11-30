@@ -68,6 +68,11 @@ Several cloud sessions and agents work on this mod at the same time. The coordin
   api.fish.audio. Never print, log or commit a key.
 
 ## Process
+- Model split (owner rule, 2026-11-30 21:00 UTC): the lane session itself (Opus) only PLANS,
+  writes briefs, REVIEWS diffs and contact sheets, and integrates. All CODING (implementation, test
+  writing, asset scripts, fixes) is done by sub-agents started with the Agent tool and `model: "sonnet"`.
+  Reviews of a sub-agent's work may use an Opus sub-agent or the session itself. Do not code directly
+  in the lane session except for trivial one-line merge fixes.
 - SDD as before: per-task briefs, reviews, and `docs/superpowers/sdd/<lane>/progress.md` with a
   resume point, rulings ("Ruling: X - cost if wrong: Y") and open findings, committed often.
 - Use sub-agents inside your session for independent tasks (implementer, reviewer), but at most two

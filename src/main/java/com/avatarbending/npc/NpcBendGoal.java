@@ -35,6 +35,9 @@ public class NpcBendGoal extends Goal {
     private int nextDecision;
     @Nullable private NpcDecision.Option pending;
     private int windupLeft;
+    /** Footwork state: which way the NPC is stepping and for how long (spec 1.3, coordinator review). */
+    private int footTicks;
+    private float footSide = 1f;
 
     public NpcBendGoal(NpcBenderEntity npc) {
         this.npc = npc;
@@ -96,7 +99,10 @@ public class NpcBendGoal extends Goal {
             stepOutOfFire(target);
             return;
         }
-        if (--nextDecision > 0) return;
+        if (--nextDecision > 0) {
+            footwork(target);
+            return;
+        }
         nextDecision = DECISION_PERIOD + npc.getRandom().nextInt(4);
         if (npc.isStaggered()) return;
 
@@ -185,6 +191,53 @@ public class NpcBendGoal extends Goal {
     private void approach(LivingEntity target, double stopAt) {
         if (npc.distanceTo(target) > stopAt) npc.getNavigation().moveTo(target, 1.0);
         else npc.getNavigation().stop();
+    }
+
+    /**
+     * Movement between casts in the nation's martial-arts style, only while no path is being followed:
+     * fire (Northern Shaolin) darts in and out along the line of attack; water (Tai Chi) drifts in a
+     * slow arc; earth (Hung Gar) stays rooted and advances one heavy step at a time; air
+     * (Baguazhang) circle-walks the target, changing direction now and then.
+     */
+    void footwork(LivingEntity target) {
+        if (!npc.getNavigation().isDone() || npc.isStaggered()) return;
+        double d = npc.distanceTo(target);
+        if (--footTicks <= 0) {
+            footSide = npc.getRandom().nextBoolean() ? 1f : -1f;
+            footTicks = switch (npc.nation()) {
+                case FIRE_NATION -> 8 + npc.getRandom().nextInt(6);
+                case WATER_TRIBE -> 40 + npc.getRandom().nextInt(20);
+                case EARTH_KINGDOM -> 30 + npc.getRandom().nextInt(20);
+                case AIR_NOMADS -> 50 + npc.getRandom().nextInt(30);
+            };
+        }
+        float keep = d < 3 ? -0.5f : d > 14 ? 0.5f : 0f; // stay out of melee unless built for it
+        float forward;
+        float side;
+        switch (npc.nation()) {
+            case FIRE_NATION -> { forward = footSide * 0.7f + keep; side = 0.15f * footSide; }
+            case WATER_TRIBE -> { forward = keep * 0.5f; side = 0.35f * footSide; }
+            case EARTH_KINGDOM -> { forward = footTicks % 30 < 5 ? 0.55f + keep : keep * 0.4f; side = 0f; }
+            default -> { forward = keep; side = 0.75f * footSide; }
+        }
+        // Never step into fire (its own fire wall included): turn the step around instead.
+        Vec3 toTarget = target.position().subtract(npc.position()).normalize();
+        Vec3 sideways = new Vec3(-toTarget.z, 0, toTarget.x);
+        Vec3 step = toTarget.scale(forward).add(sideways.scale(side));
+        if (step.lengthSqr() > 1.0E-4 && fireNear(npc.position().add(step.normalize().scale(1.5)))) {
+            forward = -forward;
+            side = -side;
+            footSide = -footSide;
+        }
+        npc.getMoveControl().strafe(forward, side);
+    }
+
+    private boolean fireNear(Vec3 at) {
+        var p = net.minecraft.core.BlockPos.containing(at);
+        for (var q : new net.minecraft.core.BlockPos[]{p, p.below(), p.above()}) {
+            if (npc.level().getBlockState(q).is(net.minecraft.tags.BlockTags.FIRE)) return true;
+        }
+        return false;
     }
 
     private boolean standingInFire() {

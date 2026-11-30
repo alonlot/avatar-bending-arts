@@ -2,6 +2,7 @@ package com.avatarbending.client.anim;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
+import com.avatarbending.primitive.AirborneHoldTracker;
 import com.avatarbending.primitive.AnimationChaining;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.primitive.ChargeTracker;
@@ -38,6 +39,8 @@ public final class PlayerAnimDriver {
     private static final ChargeTracker CHARGING = new ChargeTracker();
     /** Which casters' release clips started a tick or two ago (final-review C1). Client thread only. */
     private static final ReleaseDedupe RELEASES = new ReleaseDedupe();
+    /** Who is holding (or about to hold) an airborne pose after a flight release. Client thread only. */
+    private static final AirborneHoldTracker AIRBORNE = new AirborneHoldTracker();
 
     private PlayerAnimDriver() {}
 
@@ -95,6 +98,9 @@ public final class PlayerAnimDriver {
         layer.replaceAnimationWithFade(
                 AbstractFadeModifier.standardFadeIn(FADE_TICKS, dev.kosmx.playerAnim.core.util.Ease.LINEAR),
                 newClipPlayer(clip, armsOnly));
+        // A flight release arms its airborne hold; any other clip (except that hold) disarms it.
+        AIRBORNE.clipStarted(player.getId(), clipId.toString(),
+                Abilities.ANIMATIONS.airborneHoldFor(clipId.toString()).orElse(null));
         return clip.getLength();
     }
 
@@ -104,6 +110,7 @@ public final class PlayerAnimDriver {
      * pose, and an empty ModifierLayer passes every part through.
      */
     public static void recoverToNeutral(AbstractClientPlayer player) {
+        AIRBORNE.stop(player.getId());
         ModifierLayer<IAnimation> layer = layerFor(player);
         if (layer == null) return;
         layer.replaceAnimationWithFade(
@@ -145,6 +152,7 @@ public final class PlayerAnimDriver {
     public static void clearCharging() {
         CHARGING.clear();
         RELEASES.reset();
+        AIRBORNE.clear();
     }
 
     /** The release-clip start dedupe used by {@link CastAnimations}. */
@@ -188,5 +196,32 @@ public final class PlayerAnimDriver {
             loop.ifPresent(clip -> play(player, new ResourceLocation(clip), true));
         }
         CHARGING.prune(loaded);
+        tickAirborneHolds(players);
+        AIRBORNE.prune(loaded);
+    }
+
+    /**
+     * The airborne hold ({@link com.avatarbending.primitive.AirborneHold}): once a flight release has
+     * played to its hand-off tick with the caster still in the air, loop the flight pose; when they
+     * touch down (or enter a liquid, or the hold's safety bound runs out), play the landing clip.
+     * Every rendered player gets it, so bystanders see the same flight as the caster.
+     */
+    static void tickAirborneHolds(Iterable<AbstractClientPlayer> players) {
+        for (AbstractClientPlayer player : players) {
+            int id = player.getId();
+            String expected = AIRBORNE.expectedClip(id);
+            if (expected == null) continue;
+            KeyframeAnimationPlayer current = currentClip(player);
+            KeyframeAnimation expectedClip = PlayerAnimationRegistry.getAnimation(new ResourceLocation(expected));
+            int clipTick = current != null && current.isActive() && expectedClip != null
+                    && current.getData() == expectedClip ? Math.max(0, current.getCurrentTick()) : -1;
+            boolean airborne = !player.onGround() && !player.isInWater() && !player.isInLava() && !player.isPassenger();
+            var hold = AIRBORNE.holdOf(id);
+            switch (AIRBORNE.tick(id, clipTick, airborne)) {
+                case START_HOLD -> play(player, new ResourceLocation(hold.holdClip()), true);
+                case LAND -> play(player, new ResourceLocation(hold.landClip()), true);
+                case NONE -> { }
+            }
+        }
     }
 }

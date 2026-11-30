@@ -1,6 +1,7 @@
 package com.avatarbending.client.vfx;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.primitive.ColorRamp;
 import com.avatarbending.primitive.PositionHistory;
 import com.avatarbending.primitive.RibbonShading;
@@ -52,6 +53,10 @@ public class RibbonTrail {
     float maxWidth;
     float brightness;
     ColorRamp ramp;
+    /** The ramp's identity: picks the ribbon's texture and style (flame, bolt, water...). */
+    VfxRamp rampKind = VfxRamp.FIRE;
+    /** Per-ribbon random phase for texture scroll and bolt crackle, so two ribbons never move in lockstep. */
+    final long seed = java.util.concurrent.ThreadLocalRandom.current().nextLong();
 
     // --- life ---
     int age = 0;
@@ -115,6 +120,7 @@ public class RibbonTrail {
         this.maxWidth = spec.width();
         this.brightness = spec.brightness();
         this.ramp = spec.ramp().ramp();
+        this.rampKind = spec.ramp();
         this.trailTicks = spec.anchorTrailTicks();
 
         if (spec.isAnchorTrail() && anchor != null && history != null) {

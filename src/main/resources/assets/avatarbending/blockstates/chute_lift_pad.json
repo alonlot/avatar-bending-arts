@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "avatarbending:block/chute_lift_pad" },
+    "facing=east": { "model": "avatarbending:block/chute_lift_pad", "y": 90 },
+    "facing=south": { "model": "avatarbending:block/chute_lift_pad", "y": 180 },
+    "facing=west": { "model": "avatarbending:block/chute_lift_pad", "y": 270 }
+  }
+}

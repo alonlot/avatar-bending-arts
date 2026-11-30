@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "avatarbending:block/water_canal_lock_stone_front",
+    "side": "avatarbending:block/water_canal_lock_stone_side",
+    "top": "avatarbending:block/water_canal_lock_stone_side"
+  }
+}

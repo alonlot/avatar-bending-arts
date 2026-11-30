@@ -20,15 +20,15 @@ import sys
 import fire_fists_pose as mirror
 import json_clips
 
-TOL = 1e-4          # degrees / px: JSON stores shoulder offsets to 6 decimals
+TOL = 1e-3          # degrees / px: the clip generator (fire_anim/rig.py) rounds JSON values to 3 decimals
 GRID_PER_SECOND = 80
 
 JAVA_DIR = os.path.join(json_clips.ROOT, "src", "main", "java", "com", "avatarbending")
 JAVA_CONSTANTS = {
     os.path.join(JAVA_DIR, "ability", "fire", "FireFistsAnimation.java"): (
-        "WINDUP_SECONDS", "RELEASE_SECONDS", "CHARGE_LOOP_SECONDS", "STRIKE_SECONDS", "SHOULDER_RADIUS_PX",
-        "CHAMBER_PITCH", "CHAMBER_ROLL", "RECOVER_PITCH", "STANCE_LEG_DEG", "STANCE_DROP_PX",
-        "HORSE_BREATH_LEG_DEG", "HORSE_BREATH_DROP_PX"),
+        "WINDUP_SECONDS", "RELEASE_SECONDS", "CHARGE_LOOP_SECONDS", "CHARGED_RELEASE_SECONDS", "STRIKE_SECONDS", "SHOULDER_RADIUS_PX",
+        "LEG_PX", "CHAMBER_PITCH", "CHAMBER_ROLL", "OFF_HAND_PULL_PITCH", "HORSE_ROLL_DEG", "BOW_REAR_PITCH_DEG",
+        "HORSE_BREATH_ROLL_DEG", "BOW_LEAD_PITCH_DEG", "BOW_ROLL_DEG", "WOUND_YAW"),
     os.path.join(JAVA_DIR, "primitive", "FistAnchor.java"): (
         "RIGHT_ARM_PIVOT_X_PX", "RIGHT_ARM_PIVOT_Y_PX", "RIGHT_ARM_PIVOT_Z_PX", "FIST_DOWN_ARM_PX",
         "MODEL_SCALE", "MODEL_ROOT_HEIGHT_BLOCKS", "PX_PER_BLOCK"),

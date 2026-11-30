@@ -1,0 +1,54 @@
+# Bone-headed spear and wolf armor shield (Plan 2B Task 4): item frames, armor stands holding
+# both, the player holding both in first and third person, normal and blocking.
+/time set 6000
+/gamerule sendCommandFeedback false
+/kill @e[type=!player]
+/fill -6 -61 -8 16 -61 8 minecraft:snow_block
+/fill -6 -60 -8 16 -50 8 minecraft:air
+/fill 0 -60 3 8 -57 3 minecraft:spruce_planks
+/summon item_frame 3 -58 2 {Facing:2b,Item:{id:"avatarbending:bone_spear",Count:1b}}
+/summon item_frame 5 -58 2 {Facing:2b,Item:{id:"avatarbending:wolf_shield",Count:1b}}
+/summon armor_stand 1 -60 1 {ShowArms:1b,Rotation:[180f],HandItems:[{id:"avatarbending:bone_spear",Count:1b},{id:"avatarbending:wolf_shield",Count:1b}],ArmorItems:[{},{},{id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:2844016}}},{}]}
+/summon armor_stand 7 -60 1 {ShowArms:1b,Rotation:[230f],HandItems:[{id:"avatarbending:bone_spear",Count:1b},{id:"avatarbending:wolf_shield",Count:1b}],ArmorItems:[{},{},{id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:2844016}}},{}]}
+/item replace entity @s weapon.mainhand with avatarbending:bone_spear
+/item replace entity @s weapon.offhand with avatarbending:wolf_shield
+/tp @s 4 -60 -3 0 10
+hud off
+view first
+wait 200
+shot weapons_scene
+/tp @s 4 -59.4 0.2 0 10
+wait 40
+shot weapons_frames
+/tp @s 1.5 -59.6 -1.2 0 15
+wait 30
+shot weapons_stand_front
+/tp @s 5.8 -59.6 -0.4 -40 15
+wait 30
+shot weapons_stand_side
+# the player, first person: normal, then the shield raised
+/tp @s 12 -60 0 90 0
+hud on
+wait 30
+shot weapons_fp_hold
+use on
+wait 15
+shot weapons_fp_block
+use off
+hud off
+wait 10
+view third
+wait 10
+shot weapons_tp_back
+view front
+wait 10
+shot weapons_tp_front
+use on
+wait 15
+shot weapons_tp_front_block
+view third
+wait 10
+shot weapons_tp_back_block
+use off
+view first
+quit

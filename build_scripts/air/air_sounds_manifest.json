@@ -1,4 +1,1354 @@
 {
-  "cues": [],
-  "runs": []
+  "cues": [
+    {
+      "name": "air_ball_flight_loop",
+      "abilities": [
+        "air_ball",
+        "air_ball_levitate"
+      ],
+      "beat": "ball flight loop",
+      "prompt": "A spinning ball of wind flying through the air, a fast whirring rotating hum with a soft doppler whistle, seamless loop. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 2.0,
+      "loop": true,
+      "file": "sounds/air/air_ball_flight_loop.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": true,
+      "bytes": 26051,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.25
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_ball_form",
+      "abilities": [
+        "air_ball",
+        "air_ball_levitate"
+      ],
+      "beat": "windup: ball of air spun between hands",
+      "prompt": "A small tight vortex of air spun between two hands, a whirring rotating whoosh rising in speed, hollow and round. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/air/air_ball_form.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 14071,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_ball_impact",
+      "abilities": [
+        "air_ball"
+      ],
+      "beat": "impact: ball bursts",
+      "prompt": "A spinning ball of air bursting on impact, a round soft pop and a spiralling burst of wind scattering outward. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/air/air_ball_impact.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 12389,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_blades_impact",
+      "abilities": [
+        "air_blades",
+        "air_blades_staff"
+      ],
+      "beat": "impact: blade cuts",
+      "prompt": "A blade of wind cutting cleanly through wood and leaves, a crisp slicing crack with a rustle. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.7,
+      "loop": false,
+      "file": "sounds/air/air_blades_impact.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 10753,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.68
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_blades_release",
+      "abilities": [
+        "air_blades",
+        "air_blades_staff"
+      ],
+      "beat": "release: blade of air",
+      "prompt": "A razor-thin blade of air sliced down from a knife hand, a very sharp high slicing swish like a sword cutting the wind. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/air/air_blades_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11930,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_blast_kick_release",
+      "abilities": [
+        "air_blast_kick"
+      ],
+      "beat": "release: snap kick gust",
+      "prompt": "A fast swishing snap kick that launches a tight gust of air, a quick whip of cloth then a short rushing whoosh. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/air/air_blast_kick_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 10607,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_blast_push_start",
+      "abilities": [
+        "air_blast_push"
+      ],
+      "beat": "start: sustained push",
+      "prompt": "A gust of air swelling from two pushing palms into a heavy continuous rushing wind, building quickly. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/air/air_blast_push_start.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 15198,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_blast_release",
+      "abilities": [
+        "air_blast",
+        "air_blast_kick"
+      ],
+      "beat": "release: palm strike gust",
+      "prompt": "A sharp punchy whump of a compressed packet of air thrust from a palm strike, a crisp snap then a fast rushing whoosh. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.9,
+      "loop": false,
+      "file": "sounds/air/air_blast_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 11710,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.88
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_bomb_explosion_release",
+      "abilities": [
+        "air_bomb_explosion"
+      ],
+      "beat": "release: explosion of air",
+      "prompt": "A huge spherical explosion of pure wind, a massive deep whump and a roaring outward blast of air that rolls away, no fire, no debris. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 2.5,
+      "loop": false,
+      "file": "sounds/air/air_bomb_explosion_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "14",
+      "loop_flag_sent": false,
+      "bytes": 24911,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_bomb_impact",
+      "abilities": [
+        "air_bomb",
+        "air_bomb_shockwave"
+      ],
+      "beat": "impact: ring of air slams out",
+      "prompt": "A heavy boom of air slammed into the ground and bursting out in a ring, a deep thump and a wide rushing blast of wind with dust. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/air/air_bomb_impact.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 14448,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_bomb_windup",
+      "abilities": [
+        "air_bomb",
+        "air_bomb_shockwave",
+        "air_bomb_explosion"
+      ],
+      "beat": "windup",
+      "prompt": "Air drawn in from all sides toward a crouching body, a deep rising inhale of wind tightening into silence. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/air/air_bomb_windup.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 15770,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_channel_loop",
+      "abilities": [
+        "air_blast_push",
+        "breath_of_wind",
+        "air_shield"
+      ],
+      "beat": "sustained wind loop",
+      "prompt": "A steady strong rushing wind pushed from open palms, smooth constant airflow with a soft whistle on top, seamless loop. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/air/air_channel_loop.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 33373,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_impact_gust",
+      "abilities": [
+        "air_blast",
+        "air_ball",
+        "air_pull",
+        "air_swipe",
+        "breath_of_wind"
+      ],
+      "beat": "impact: gust hits a body",
+      "prompt": "A blunt soft thump of compressed air hitting a person and bursting outward into a short whooshing gust, cloth flapping once. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/air/air_impact_gust.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11098,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_pull_gather_release",
+      "abilities": [
+        "air_pull_gather"
+      ],
+      "beat": "release: both arms gather many objects",
+      "prompt": "A wide inward swirl of wind dragging many small things together, a broad sucking rush with light clattering. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.3,
+      "loop": false,
+      "file": "sounds/air/air_pull_gather_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 16833,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.28
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_pull_release",
+      "abilities": [
+        "air_pull",
+        "air_pull_augment",
+        "air_pull_gather"
+      ],
+      "beat": "release: suction",
+      "prompt": "A reverse whoosh of air sucked inward toward an open palm, a hollow inhaling rush ending in a soft pop. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.9,
+      "loop": false,
+      "file": "sounds/air/air_pull_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 11866,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.88
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_scooter_loop",
+      "abilities": [
+        "air_scooter",
+        "air_scooter_passenger",
+        "air_scooter_wheel"
+      ],
+      "beat": "ride loop",
+      "prompt": "A smooth fast spinning ball of air carrying a rider, a steady whirring hum with gentle wind rush, seamless loop. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 2.5,
+      "loop": true,
+      "file": "sounds/air/air_scooter_loop.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "14",
+      "loop_flag_sent": true,
+      "bytes": 30022,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.61
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_scooter_start",
+      "abilities": [
+        "air_scooter",
+        "air_scooter_passenger",
+        "air_scooter_wheel"
+      ],
+      "beat": "start",
+      "prompt": "A ball of air spun up under a jumping rider, a quick rising whirr that settles into a smooth spinning hum. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/air/air_scooter_start.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 15317,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_shield_cocoon_release",
+      "abilities": [
+        "air_shield_cocoon"
+      ],
+      "beat": "release: cocoon wraps and flings",
+      "prompt": "A body spinning inside a tightening sphere of wind, a rising whirling roar that snaps into a sudden outward blast of air. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/air/air_shield_cocoon_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 22690,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_shield_deflect",
+      "abilities": [
+        "air_shield",
+        "air_shield_cocoon"
+      ],
+      "beat": "impact: projectile deflected",
+      "prompt": "An object caught and flung aside by a spinning wall of wind, a soft thud swallowed by a quick swirling whoosh. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/air/air_shield_deflect.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11394,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_shield_raise",
+      "abilities": [
+        "air_shield"
+      ],
+      "beat": "release: forearm sweep raises the shell",
+      "prompt": "A swirling dome of wind raised by a sweeping arm, a rising circular whoosh that settles into a humming wall of moving air. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/air/air_shield_raise.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 15479,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_shield_stance_release",
+      "abilities": [
+        "air_shield_stance"
+      ],
+      "beat": "release: stunning stance double palm",
+      "prompt": "A deep low concussive pulse of air pushed from a rooted double palm strike, a dull heavy thump with a short rolling wind tail. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/air/air_shield_stance_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 11253,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_spout_cloud_release",
+      "abilities": [
+        "air_spout_cloud"
+      ],
+      "beat": "release: cloud gathered",
+      "prompt": "Soft misty air gathered and packed into a cloud, a gentle billowing hush with a low airy swell. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/air/air_spout_cloud_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 18691,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_spout_loop",
+      "abilities": [
+        "air_spout",
+        "air_spout_levitation"
+      ],
+      "beat": "hover loop",
+      "prompt": "A tall spinning column of air holding a person aloft, a steady deep swirling rush with a soft whistle, seamless loop. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/air/air_spout_loop.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 33922,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_spout_start",
+      "abilities": [
+        "air_spout",
+        "air_spout_levitation"
+      ],
+      "beat": "start: column lifts",
+      "prompt": "A spiralling column of wind erupting upward under a person, a rising whooshing roar lifting into the sky. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/air/air_spout_start.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 16813,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_swipe_redirect_release",
+      "abilities": [
+        "air_swipe_redirect"
+      ],
+      "beat": "release: catch and redirect",
+      "prompt": "Something caught in a swirl of wind and whipped back the other way, a curving whoosh that turns around and accelerates. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/air/air_swipe_redirect_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 12993,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_swipe_release",
+      "abilities": [
+        "air_swipe"
+      ],
+      "beat": "release: crescent slice of air",
+      "prompt": "A long sweeping crescent of cutting wind thrown by a turning arm, a sharp slicing swish that whistles past, leaves rustling. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/air/air_swipe_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 14123,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "air_windup_gather",
+      "abilities": [
+        "air_blast",
+        "air_ball",
+        "air_swipe",
+        "air_pull",
+        "air_bomb",
+        "air_blades"
+      ],
+      "beat": "windup: circular palm gathers air",
+      "prompt": "A soft rising swirl of air drawn in by a circling palm, a breathy inhale of wind that tightens and lifts in pitch, light and quick. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/air/air_windup_gather.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 14320,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "aircupressure_impact",
+      "abilities": [
+        "aircupressure",
+        "aircupressure_catch"
+      ],
+      "beat": "impact: pressure point",
+      "prompt": "A precise tiny puff of air striking a pressure point, a muffled soft knock and a short breathy hiss. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/air/aircupressure_impact.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 9516,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "aircupressure_release",
+      "abilities": [
+        "aircupressure"
+      ],
+      "beat": "release: flicked bullet of air",
+      "prompt": "A tiny dense bullet of air flicked from two fingers, a thin high whistling zip and a small sharp tap. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.7,
+      "loop": false,
+      "file": "sounds/air/aircupressure_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 10881,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.68
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "breath_of_wind_amplify_release",
+      "abilities": [
+        "breath_of_wind_amplify"
+      ],
+      "beat": "release: amplified whistle",
+      "prompt": "A breath of air amplifying a high clear whistle tone so it carries far over mountains, airy and resonant. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/air/breath_of_wind_amplify_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 17909,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "breath_of_wind_release",
+      "abilities": [
+        "breath_of_wind"
+      ],
+      "beat": "release: powerful exhaled gale",
+      "prompt": "A powerful gale blown from a person's lungs, a huge long exhale turning into a howling rushing wind that blasts forward. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.8,
+      "loop": false,
+      "file": "sounds/air/breath_of_wind_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "10",
+      "loop_flag_sent": false,
+      "bytes": 20453,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.76
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "breath_of_wind_twisting_release",
+      "abilities": [
+        "breath_of_wind_twisting"
+      ],
+      "beat": "release: twisting rings",
+      "prompt": "A spiralling twisting wind breathed out in rings, a whirling corkscrew of air whooshing forward in pulses. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.6,
+      "loop": false,
+      "file": "sounds/air/breath_of_wind_twisting_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "9",
+      "loop_flag_sent": false,
+      "bytes": 16141,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "concussive_wake_pulse",
+      "abilities": [
+        "concussive_wake",
+        "concussive_wake_wide"
+      ],
+      "beat": "lap pulse",
+      "prompt": "A soft whoosh of wind gathering with each step of a fast circle walk, a building swirling pulse. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/air/concussive_wake_pulse.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 10956,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "concussive_wake_release",
+      "abilities": [
+        "concussive_wake",
+        "concussive_wake_wide"
+      ],
+      "beat": "release: wake",
+      "prompt": "A wall of churning wind driven forward from a double palm thrust, a deep heavy rushing boom that rolls away along the ground. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/air/concussive_wake_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 19568,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "directed_funnel_loop",
+      "abilities": [
+        "directed_funnel",
+        "directed_funnel_aim"
+      ],
+      "beat": "funnel loop",
+      "prompt": "A narrow horizontal funnel of spinning wind, a tight steady whirling roar like a small sideways tornado, seamless loop. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/air/directed_funnel_loop.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 27886,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "directed_funnel_returning_release",
+      "abilities": [
+        "directed_funnel_returning"
+      ],
+      "beat": "release: returning wind",
+      "prompt": "A ring of wind racing around in a circle and slamming back inward, a circling whoosh rising to a sudden collapsing gust. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/air/directed_funnel_returning_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 21212,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "glider_flight_loop",
+      "abilities": [
+        "glider"
+      ],
+      "beat": "gliding loop",
+      "prompt": "Steady wind rushing past a person gliding through the sky on fabric wings, cloth fluttering lightly, seamless loop. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/air/glider_flight_loop.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 32890,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "glider_snap_close",
+      "abilities": [
+        "glider"
+      ],
+      "beat": "glider wings fold",
+      "prompt": "Wooden glider wings folding shut, a fabric rustle and a soft wooden clack. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.7,
+      "loop": false,
+      "file": "sounds/air/glider_snap_close.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 10582,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.68
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "glider_snap_open",
+      "abilities": [
+        "glider"
+      ],
+      "beat": "glider wings snap open",
+      "prompt": "Wooden glider wings snapping open with a crisp fabric flap and a wooden click. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.7,
+      "loop": false,
+      "file": "sounds/air/glider_snap_open.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 10484,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.68
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "spiritual_projection_loop",
+      "abilities": [
+        "spiritual_projection",
+        "spiritual_projection_seek"
+      ],
+      "beat": "projection loop",
+      "prompt": "A calm airy ethereal hum with faint shimmering tones and soft wind, otherworldly and peaceful, seamless loop. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/air/spiritual_projection_loop.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 33895,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "spiritual_projection_release",
+      "abilities": [
+        "spiritual_projection",
+        "spiritual_projection_seek"
+      ],
+      "beat": "release: spirit leaves the body",
+      "prompt": "An ethereal soft chime-like shimmer and a gentle breathy whoosh of a spirit rising out of a meditating body, calm and mystical. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/air/spiritual_projection_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 25056,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "tornado_loop",
+      "abilities": [
+        "tornado",
+        "tornado_ride",
+        "tornado_merge"
+      ],
+      "beat": "vortex loop",
+      "prompt": "A roaring tornado of pure wind, a deep powerful spiralling howl with swirling gusts, no debris, seamless loop. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/air/tornado_loop.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 32294,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "tornado_merge_release",
+      "abilities": [
+        "tornado_merge"
+      ],
+      "beat": "release: hurricane",
+      "prompt": "Two tornadoes merging into a huge hurricane of wind, an enormous rising spiralling roar that swells and booms. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 2.5,
+      "loop": false,
+      "file": "sounds/air/tornado_merge_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "14",
+      "loop_flag_sent": false,
+      "bytes": 25697,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.48
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "tornado_windup",
+      "abilities": [
+        "tornado",
+        "tornado_ride",
+        "tornado_merge"
+      ],
+      "beat": "windup: spinning kick",
+      "prompt": "A fast spinning roundhouse kick whipping the air into a vortex, a rising whirling swoosh spiralling up. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/air/tornado_windup.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 13196,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "wind_run_loop",
+      "abilities": [
+        "wind_run",
+        "wind_run_wall",
+        "wind_run_water"
+      ],
+      "beat": "running wind loop",
+      "prompt": "Rushing wind around a very fast runner, steady streaming air with light rhythmic foot patters, seamless loop. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 2.5,
+      "loop": true,
+      "file": "sounds/air/wind_run_loop.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "14",
+      "loop_flag_sent": true,
+      "bytes": 31286,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.61
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "wind_run_start",
+      "abilities": [
+        "wind_run",
+        "wind_run_wall",
+        "wind_run_water"
+      ],
+      "beat": "start: burst of speed",
+      "prompt": "A sudden whoosh of a person bursting into a superhuman sprint on a cushion of air, a fast rising rush. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/air/wind_run_start.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 10002,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "world_air_door_open",
+      "abilities": [
+        "DOOR_OPEN"
+      ],
+      "beat": "airbending door: pipes then the door",
+      "prompt": "Air blown hard through a ring of horn-like wooden pipes set in a thick temple door, a low hollow organ-like moan rising in pitch, then heavy gears clunk and the great wooden door rumbles slowly open. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 4.0,
+      "loop": false,
+      "file": "sounds/air/world_air_door_open.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 4.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_airball_goal",
+      "abilities": [
+        "AIRBALL_GOAL"
+      ],
+      "beat": "airball scores",
+      "prompt": "A light hollow wooden ball thunks into a wooden goal ring that spins with a fast rattling whirr and slows down. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/air/world_airball_goal.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_anointing_chimes",
+      "abilities": [
+        "ANOINTING"
+      ],
+      "beat": "end of the master gate (spec 4 stage 3)",
+      "prompt": "A rolling gust of incense smoke sweeps through a temple hall and rings many wind chimes one after another, building into a bright shimmering cascade of chimes, then settling into a soft sacred stillness. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 5.0,
+      "loop": false,
+      "file": "sounds/air/world_anointing_chimes.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 5.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_chimes_ring",
+      "abilities": [
+        "CHIMES"
+      ],
+      "beat": "chimes rung by a breeze",
+      "prompt": "A breeze rings a small set of hollow bamboo and thin brass wind chimes, delicate airy clinks and soft tones that fade into the wind. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 3.0,
+      "loop": false,
+      "file": "sounds/air/world_chimes_ring.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_gate_panels_spin_loop",
+      "abilities": [
+        "GATE_SPIN"
+      ],
+      "beat": "the airbending gates spinning",
+      "prompt": "Heavy flat wooden panels spinning fast on creaking wooden hubs, rhythmic overlapping swish swish of air cut by the turning boards, a soft wooden knock now and then. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/air/world_gate_panels_spin_loop.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_gates_awakening",
+      "abilities": [
+        "AWAKENING"
+      ],
+      "beat": "awakening at the airbending gates",
+      "prompt": "A soft rush of wind spirals upward around a person, a rising airy whoosh that swirls and lifts, ending in one clear bright exhaled breath of release, a moment of awakening. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 3.5,
+      "loop": false,
+      "file": "sounds/air/world_gates_awakening.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.48
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_wind_hallway_loop",
+      "abilities": [
+        "WIND_HALLWAY"
+      ],
+      "beat": "ambient loop (spec 5 wind hallways)",
+      "prompt": "Wind channelled through a long tall open stone corridor, a gentle continuous rush with a hollow resonant tone, distant gusts rising and falling, seamless loop. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 6.0,
+      "loop": true,
+      "file": "sounds/air/world_wind_hallway_loop.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 6.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "world_zephyr_yard_hum",
+      "abilities": [
+        "ZEPHYR_HUM"
+      ],
+      "beat": "ambient loop (spec 5 Zephyr Yard)",
+      "prompt": "A constant droning low-pitched hum of mountain wind passing over wooden vanes and carved panels in an open courtyard, steady and meditative, soft breathy air on top, seamless loop. Avatar: The Last Airbender Air Nomad temple atmosphere: organic, breathy, natural wind made by mouth and air, peaceful, no voice, no music.",
+      "duration": 6.0,
+      "loop": true,
+      "file": "sounds/air/world_zephyr_yard_hum.ogg",
+      "section": "world",
+      "success": true,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 6.0
+      },
+      "check": "ok",
+      "note": "generated once by lane-air-world before the shared catalog existed; folded in, never re-requested"
+    },
+    {
+      "name": "yangchen_suffocation_release",
+      "abilities": [
+        "yangchen_suffocation"
+      ],
+      "beat": "release: air drawn from a head",
+      "prompt": "Air being drawn away from around someone's head, a hollow muffled vacuum hush and a fading wheeze of wind, eerie and quiet. Avatar: The Last Airbender airbending sound effect: clean rushing wind shaped by a martial arts movement, airy and light, no fire, no water splash, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/air/yangchen_suffocation_release.ogg",
+      "section": "ability",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 21513,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    }
+  ],
+  "runs": [
+    {
+      "requests": 1,
+      "retries_of_failures": 0,
+      "credits": 5
+    },
+    {
+      "requests": 46,
+      "retries_of_failures": 0,
+      "credits": 389
+    }
+  ]
 }

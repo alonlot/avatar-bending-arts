@@ -24,6 +24,31 @@ public final class NpcCasterProxy extends FakePlayer {
 
     public NpcBenderEntity body() { return body; }
 
+    private net.minecraft.world.phys.Vec3 pushedPos = net.minecraft.world.phys.Vec3.ZERO;
+
+    /**
+     * Copies what an ability or a movement construct did to the proxy back onto the body (the
+     * coordinator's review of ruling N-2): a velocity it set (abilities flag it with
+     * {@code hurtMarked}, as for a player), a teleport, fall distance it reset, and effects it added
+     * (Jet Propulsion's Slow Falling). Called right after a cast and every body tick, before the
+     * next {@link #syncFromBody}.
+     */
+    public void pushIntoBody() {
+        if (hurtMarked) {
+            body.setDeltaMovement(getDeltaMovement());
+            body.hurtMarked = true;
+            hurtMarked = false;
+        }
+        if (position().distanceToSqr(pushedPos) > 1.0E-6) {
+            body.teleportTo(getX(), getY(), getZ());
+        }
+        if (fallDistance < body.fallDistance) body.fallDistance = fallDistance;
+        if (!getActiveEffects().isEmpty()) {
+            for (var effect : getActiveEffects()) body.addEffect(new net.minecraft.world.effect.MobEffectInstance(effect));
+            removeAllEffects();
+        }
+    }
+
     /** Copies the body's pose and gear so the ability sees the NPC's eyes, aim and hands. */
     public void syncFromBody() {
         if (getId() != body.getId()) setId(body.getId());
@@ -35,6 +60,9 @@ public final class NpcCasterProxy extends FakePlayer {
         yHeadRotO = body.yHeadRotO;
         setOnGround(body.onGround());
         setDeltaMovement(body.getDeltaMovement());
+        fallDistance = body.fallDistance;
+        hurtMarked = false;
+        pushedPos = position();
         setShiftKeyDown(false);
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             setItemSlot(slot, body.getItemBySlot(slot).copy());
