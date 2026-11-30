@@ -38,5 +38,8 @@ public final class WaterClientSetup {
         event.registerEntityRenderer(WaterEntities.FLOWER_STAR.get(), ctx -> new SpinningThrownRenderer<>(ctx, 0.7f, 55f, 25f));
         // Plan B Task 8: the swamp skiff, raft hull with its own swamp-wood texture.
         event.registerEntityRenderer(WaterEntities.SWAMP_SKIFF.get(), SwampSkiffRenderer::new);
+
+        // Plan B Task 7: the tangle mine bobs on the water as its 3D item model (TangleMineRenderer).
+        event.registerEntityRenderer(WaterEntities.TANGLE_MINE.get(), TangleMineRenderer::new);
     }
 }

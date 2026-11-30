@@ -9,6 +9,7 @@ import com.avatarbending.item.water.BoomerangItem;
 import com.avatarbending.item.water.FlowerStarItem;
 import com.avatarbending.item.water.JawBladeItem;
 import com.avatarbending.item.water.SwampSkiffItem;
+import com.avatarbending.item.water.TangleMineItem;
 import com.avatarbending.item.water.WaterArmorItem;
 import com.avatarbending.item.water.WaterArmorSets;
 import com.avatarbending.item.water.WaterFoodItem;
@@ -18,6 +19,7 @@ import com.avatarbending.item.water.WolfShieldItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SwordItem;
 import net.minecraftforge.registries.DeferredRegister;
@@ -134,6 +136,12 @@ public final class WaterItems {
     /** Foggy Swamp skiff: a flat raft hull a waterbender propels faster (ruling B-12). */
     public static final RegistryObject<Item> SWAMP_SKIFF = ITEMS.register("swamp_skiff",
             () -> new SwampSkiffItem(new Item.Properties().stacksTo(1)));
+
+    // ---- Plan B Task 7: Hakoda's tangle mine and the portable water pump (water spec 5) ----
+    public static final RegistryObject<Item> TANGLE_MINE = ITEMS.register("tangle_mine",
+            () -> new TangleMineItem(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> PORTABLE_WATER_PUMP = ITEMS.register("portable_water_pump",
+            () -> new BlockItem(WaterBlocks.PORTABLE_WATER_PUMP.get(), new Item.Properties()));
 
     private WaterItems() {}
 }
