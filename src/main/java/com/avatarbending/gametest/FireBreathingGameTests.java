@@ -480,22 +480,29 @@ public class FireBreathingGameTests {
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theWallLightsALineOfFireOnTheGroundAndTheConeDoesNot(GameTestHelper helper) {
-        // NETHERRACK, not stone: vanilla fire on a non-flammable, non-infiniburn floor ages on random
-        // scheduled ticks and is removed once age > 3, so on stone a lit cell could vanish before the
-        // check (the old flake). Fire on an infiniburn floor never burns out, so every cell the wall
-        // lights is still there at the check, and anything the cone wrongly lit would be too: the
-        // check is deterministic and no weaker in either direction.
-        buildFloor(helper, Blocks.NETHERRACK);
+        buildFloor(helper, Blocks.STONE);
         ServerPlayer wallCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         ServerPlayer coneCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
 
         helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
         helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
 
-        helper.runAfterDelay(FireBreathCurve.FRONT_TICKS + 4, () -> {
+        // The check is keyed to the BREATHS' OWN AGE, not to the test's tick count: a construct spawned in a
+        // freshly loaded test plot can start ticking a few ticks late, and a fixed delay then checked before
+        // the wall had lit its line (the old flake; vanilla burnout cannot be it: fire's first scheduled
+        // tick is 30+ ticks away). Once both breaths are past the front (FRONT_TICKS, when the line is
+        // lit) by three ticks, the same assertions run exactly once.
+        final int checkAge = FireBreathCurve.FRONT_TICKS + 3;
+        final boolean[] checked = {false};
+        helper.onEachTick(() -> {
+            if (checked[0]) return;
+            List<FireBreathConstruct> wall = breathsOf(helper, wallCaster), cone = breathsOf(helper, coneCaster);
+            if (wall.size() != 1 || cone.size() != 1
+                    || wall.get(0).age() < checkAge || cone.get(0).age() < checkAge) return;
+            checked[0] = true;
             for (int z : new int[] {4, 5, 7}) {
                 helper.assertTrue(helper.getBlockState(new BlockPos(2, 1, z)).is(Blocks.FIRE),
-                        "the wall must light the ground at z=" + z);
+                        "the wall must light the ground at z=" + z + " (wall age " + wall.get(0).age() + ")");
             }
             helper.assertFalse(fireInColumns(helper, 7, 9), "a cone over open ground lights nothing");
             helper.succeed();

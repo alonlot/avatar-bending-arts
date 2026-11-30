@@ -12,7 +12,15 @@ Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-eng
   awakening, dancing_dragon_complete; 70 credits, each once, manifest merged: 48 cues / 443 credits
   total); `awakening` and `dancing_dragon.complete` play them instead of layered vanilla. 4 Fish Audio
   kiai shouts (one per signature move, one voice), `FireShouts` on the VOICE channel.
-- Flake fixed: the wall-fire GameTest uses a netherrack floor (fire there never burns out).
+- Flake: the netherrack-floor fix (69b8a1e) was WRONG: the test still failed on netherrack, and
+  vanilla burnout cannot explain a miss 7 ticks after the cast (fire's first scheduled tick is 30+
+  ticks away). Now the check is keyed to the breaths' own age (both >= FRONT_TICKS + 3) instead of
+  the test tick count, stone floor restored; the failure message now prints the wall's age so a
+  recurrence is diagnosable. Hypothesis (unproven): a construct in a fresh test plot starts ticking
+  late. Verify by repeated GameTest runs.
+- Rite GameTests (4) and the altar template test PASSED in the first full GameTest run (19:01).
+  FireLoopGameTests' delayed-layer test used `awakening` (3 layers) as its fixture; moved to
+  `eternal_flame.feed` (2 + 1 delayed), same proof.
 - Ran and Shaw rite written: `DragonOfferingAltarBlock` (placed by generate_sun_warrior_ruins.py at
   the bridge centre), `RanShawRite` + `RanShawChoreography`, `SunDragonEntity` + `SunDragonRenderer`
   (box-built serpent, client trail), RanShawRiteGameTests, RanShawChoreographyTest, altar template test.
