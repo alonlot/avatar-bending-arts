@@ -4,7 +4,7 @@
     "pos": [
       61,
       25,
-      28
+      24
     ],
     "note": "bridge end, before gate 1"
   },
@@ -13,7 +13,7 @@
     "pos": [
       63,
       25,
-      28
+      24
     ],
     "note": "bridge end, before gate 1"
   },
@@ -22,7 +22,7 @@
     "pos": [
       62,
       25,
-      38
+      33
     ],
     "note": "gate plaza, opens gate 1"
   },
@@ -31,7 +31,7 @@
     "pos": [
       60,
       25,
-      39
+      35
     ],
     "note": "gate plaza"
   },
@@ -40,7 +40,7 @@
     "pos": [
       55,
       25,
-      38
+      34
     ],
     "note": "plaza stall"
   },
@@ -49,16 +49,16 @@
     "pos": [
       69,
       25,
-      38
+      34
     ],
     "note": "plaza stall"
   },
   {
     "role": "townsfolk",
     "pos": [
-      58,
+      59,
       25,
-      41
+      36
     ],
     "note": "cabbage cart"
   },
@@ -66,26 +66,35 @@
     "role": "gate_earthbender",
     "pos": [
       61,
-      37,
-      57
+      41,
+      55
     ],
     "note": "behind gate 2, T2 landing"
   },
   {
     "role": "guard",
     "pos": [
-      61,
-      49,
-      72
+      63,
+      41,
+      55
+    ],
+    "note": "behind gate 2, T2 landing"
+  },
+  {
+    "role": "guard",
+    "pos": [
+      60,
+      57,
+      75
     ],
     "note": "palace forecourt, gate 3"
   },
   {
     "role": "guard",
     "pos": [
-      63,
-      49,
-      72
+      64,
+      57,
+      75
     ],
     "note": "palace forecourt, gate 3"
   },
@@ -93,8 +102,8 @@
     "role": "king",
     "pos": [
       62,
-      49,
-      81
+      57,
+      90
     ],
     "note": "throne room, before the dais"
   },
@@ -102,8 +111,8 @@
     "role": "noble",
     "pos": [
       58,
-      49,
-      78
+      57,
+      88
     ],
     "note": "throne room"
   },
@@ -111,26 +120,53 @@
     "role": "noble",
     "pos": [
       66,
-      49,
-      78
+      57,
+      88
     ],
     "note": "throne room"
   },
   {
     "role": "guard",
     "pos": [
+      60,
       57,
-      49,
-      83
+      80
     ],
-    "note": "throne room, by the west door"
+    "note": "entrance hall"
+  },
+  {
+    "role": "rumble_fighter",
+    "pos": [
+      62,
+      43,
+      86
+    ],
+    "note": "arena pit floor"
+  },
+  {
+    "role": "rumble_spectator",
+    "pos": [
+      55,
+      50,
+      86
+    ],
+    "note": "arena west balcony"
+  },
+  {
+    "role": "rumble_spectator",
+    "pos": [
+      69,
+      50,
+      86
+    ],
+    "note": "arena east balcony"
   },
   {
     "role": "chute_operator",
     "pos": [
       50,
-      49,
-      73
+      57,
+      77
     ],
     "note": "S4 loading platform"
   },
@@ -139,60 +175,69 @@
     "pos": [
       31,
       25,
-      50
+      51
     ],
     "note": "S0 loading point"
   },
   {
     "role": "townsfolk",
     "pos": [
-      38,
+      33,
       25,
-      38
+      42
     ],
     "note": "street before a house on T0"
   },
   {
     "role": "merchant",
     "pos": [
-      82,
+      79,
       25,
-      36
+      31
     ],
-    "note": "street before a shop on T0"
+    "note": "street before a pottery on T0"
   },
   {
     "role": "townsfolk",
     "pos": [
       92,
       25,
-      74
+      50
+    ],
+    "note": "street before a hall on T0"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      91,
+      25,
+      95
     ],
     "note": "street before a house on T0"
   },
   {
     "role": "townsfolk",
     "pos": [
-      87,
+      44,
       25,
       37
     ],
-    "note": "street before a house on T0"
+    "note": "street before a tower on T0"
   },
   {
-    "role": "townsfolk",
+    "role": "merchant",
     "pos": [
-      38,
-      31,
-      54
+      79,
+      25,
+      37
     ],
-    "note": "street before a house on T1"
+    "note": "street before a shop on T0"
   },
   {
     "role": "townsfolk",
     "pos": [
-      53,
-      31,
+      39,
+      33,
       44
     ],
     "note": "street before a house on T1"
@@ -200,64 +245,64 @@
   {
     "role": "townsfolk",
     "pos": [
-      87,
-      31,
-      49
+      72,
+      33,
+      43
     ],
     "note": "street before a house on T1"
   },
   {
     "role": "townsfolk",
     "pos": [
-      39,
-      31,
-      96
+      86,
+      33,
+      87
     ],
-    "note": "street before a house on T1"
+    "note": "street before a tower on T1"
   },
   {
     "role": "townsfolk",
     "pos": [
       44,
-      37,
-      55
+      33,
+      48
     ],
-    "note": "street before a tower on T2"
+    "note": "street before a house on T1"
   },
   {
     "role": "townsfolk",
     "pos": [
-      76,
-      37,
-      52
+      86,
+      33,
+      51
     ],
-    "note": "street before a house on T2"
-  },
-  {
-    "role": "townsfolk",
-    "pos": [
-      45,
-      37,
-      96
-    ],
-    "note": "street before a house on T2"
-  },
-  {
-    "role": "townsfolk",
-    "pos": [
-      50,
-      43,
-      63
-    ],
-    "note": "street before a house on T3"
+    "note": "street before a house on T1"
   },
   {
     "role": "townsfolk",
     "pos": [
       73,
-      43,
-      96
+      41,
+      53
     ],
-    "note": "street before a house on T3"
+    "note": "street before a house on T2"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      78,
+      41,
+      97
+    ],
+    "note": "street before a house on T2"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      53,
+      41,
+      58
+    ],
+    "note": "street before a house on T2"
   }
 ]

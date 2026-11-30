@@ -9,6 +9,114 @@
     "note": "the host's booth, at the parapet over the ring"
   },
   {
+    "role": "rumble_fighter",
+    "pos": [
+      44,
+      8,
+      50
+    ],
+    "note": "in the ring, west mark"
+  },
+  {
+    "role": "rumble_fighter",
+    "pos": [
+      56,
+      8,
+      50
+    ],
+    "note": "in the ring, east mark"
+  },
+  {
+    "role": "rumble_fighter",
+    "pos": [
+      55,
+      7,
+      82
+    ],
+    "note": "the fighters' alcove off the passage"
+  },
+  {
+    "role": "guard",
+    "pos": [
+      19,
+      17,
+      13
+    ],
+    "note": "at the foot of the stair shaft"
+  },
+  {
+    "role": "rumble_spectator",
+    "pos": [
+      77,
+      12,
+      60
+    ],
+    "note": "on the seats, row 4"
+  },
+  {
+    "role": "rumble_spectator",
+    "pos": [
+      69,
+      14,
+      80
+    ],
+    "note": "on the seats, row 6"
+  },
+  {
+    "role": "rumble_spectator",
+    "pos": [
+      41,
+      11,
+      75
+    ],
+    "note": "on the seats, row 3"
+  },
+  {
+    "role": "rumble_spectator",
+    "pos": [
+      16,
+      16,
+      71
+    ],
+    "note": "on the seats, row 8"
+  },
+  {
+    "role": "rumble_spectator",
+    "pos": [
+      21,
+      13,
+      42
+    ],
+    "note": "on the seats, row 5"
+  },
+  {
+    "role": "rumble_spectator",
+    "pos": [
+      24,
+      15,
+      20
+    ],
+    "note": "on the seats, row 7"
+  },
+  {
+    "role": "rumble_spectator",
+    "pos": [
+      58,
+      12,
+      23
+    ],
+    "note": "on the seats, row 4"
+  },
+  {
+    "role": "rumble_spectator",
+    "pos": [
+      84,
+      17,
+      22
+    ],
+    "note": "on the seats, row 9"
+  },
+  {
     "role": "merchant",
     "pos": [
       24,
@@ -22,7 +130,7 @@
     "pos": [
       46,
       56,
-      15
+      18
     ],
     "note": "the cloth merchant's front"
   },
@@ -40,7 +148,7 @@
     "pos": [
       24,
       56,
-      64
+      62
     ],
     "note": "teahouse front"
   },
@@ -164,11 +272,11 @@
   {
     "role": "noble",
     "pos": [
-      77,
+      79,
       58,
-      41
+      37
     ],
-    "note": "on the main hall steps"
+    "note": "on the main hall podium"
   },
   {
     "role": "noble",
@@ -191,11 +299,11 @@
   {
     "role": "guard",
     "pos": [
-      70,
+      73,
       56,
       41
     ],
-    "note": "estate forecourt"
+    "note": "estate forecourt, behind the spirit screen"
   },
   {
     "role": "rumble_spectator",

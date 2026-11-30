@@ -5,8 +5,8 @@ Arena"), with its Gaoling marketplace and a walled noble estate on the surface a
     python build_scripts/earth/generate_earth_rumble.py --review   # + review sections
 
 Writes src/main/resources/data/avatarbending/structures/earth/earth_rumble.nbt (one rigid
-jigsaw start piece, 96 x H x 96) and docs/superpowers/sdd/earth-world/npc_spawns/earth_rumble.json.
-With --review it also writes cut-away review sections under build/earth_review/.
+jigsaw start piece, 100 x 75 x 100) and docs/superpowers/sdd/earth-world/npc_spawns/earth_rumble.json.
+With --review [dir] it also writes cut-away review sections (default build/earth_review/).
 
 Canon carried into blocks (wiki *Earth Rumble*, *Gaoling*, *Beifong estate*):
   * an enormous cavern hollowed out of deepslate and tuff -- a rounded-square bowl under a high
@@ -28,8 +28,9 @@ Canon carried into blocks (wiki *Earth Rumble*, *Gaoling*, *Beifong estate*):
   * a back passage large enough for a badgermole, under the south tiers, out to the template
     edge -- how the ring gets cleared between bouts.
 
-Vertical layout: local y = GROUND is the marketplace ground layer; the structure JSON sets
-start_height -GROUND so that layer sits on the surface. Everything below is the cavern. Cells the
+Vertical layout: local y = GROUND (55) is the marketplace ground layer; the structure JSON sets
+start_height -GROUND (-55) so that layer sits on the surface. The cavern floor is y 6, the dome
+peaks at y 50, the tallest roofs reach y 74. Everything below is the cavern. Cells the
 script does not list keep the terrain (natural rock between the dome shell and the plaza).
 Coordinates: x east, z south.
 """
@@ -1312,9 +1313,9 @@ def marketplace(b):
     # townsfolk and merchants
     for (role, x, z, note) in (
             ('merchant', 24, 2 + 13, 'north row grocer, at the counter'),
-            ('merchant', 46, 15, "the cloth merchant's front"),
+            ('merchant', 46, 18, "the cloth merchant's front"),
             ('merchant', 14, 24, 'west row grocer'),
-            ('merchant', 24, 64, 'teahouse front'),
+            ('merchant', 24, 62, 'teahouse front'),
             ('merchant', 25, 30, 'vegetable stall'),
             ('merchant', 47, 51, 'pottery stall'),
             ('merchant', 32, 35, 'the cabbage cart'),
@@ -1531,10 +1532,10 @@ def estate(b):
         put(b, (x, G + 2, z), 'minecraft:mossy_cobblestone_slab', {'type': 'bottom', 'waterlogged': 'false'})
     for (x, z) in ((75, 37), (75, 45), (69, 23), (69, 60), (79, 64), (87, 64)):
         lamp_post(b, x, z)
-    npc('noble', 77, G + 3, 41, 'on the main hall steps')
+    npc('noble', 79, G + 3, 37, 'on the main hall podium')
     npc('noble', 71, G + 2, 68, 'in the garden pavilion')
     npc('townsfolk', 82, G + 1, 64, 'estate garden path')
-    npc('guard', 70, G + 1, 41, 'estate forecourt')
+    npc('guard', 73, G + 1, 41, 'estate forecourt, behind the spirit screen')
 
 
 # --- the pavilion over the shaft ------------------------------------------------------------------
@@ -1626,6 +1627,7 @@ def build():
     wall_crystals(b, void)
     stalactites(b, void)
     concourse_details(b, void)
+    cavern_npcs(b)
     marketplace(b)
     estate(b)
     shaft = {}
@@ -1654,6 +1656,27 @@ def concourse_details(b, void):
         put(b, (x, CONC + 1, z), 'minecraft:stone_brick_wall')
         put(b, (x, CONC + 2, z), 'minecraft:stone_brick_wall')
         lantern(b, (x, CONC + 3, z))
+
+
+def cavern_npcs(b):
+    npc('rumble_fighter', C - 6, FLOOR + 2, C, 'in the ring, west mark')
+    npc('rumble_fighter', C + 6, FLOOR + 2, C, 'in the ring, east mark')
+    npc('rumble_fighter', C + PASS_W + 2, FLOOR + 1, C + 32, "the fighters' alcove off the passage")
+    npc('guard', 17 + SHAFT_OFF, CONC + 1, 11 + SHAFT_OFF, 'at the foot of the stair shaft')
+    # spectators on seats round the bowl (rows 3-9, clear of the broken front rows)
+    for i, (a, t) in enumerate(((0.35, 4), (1.0, 6), (1.9, 3), (2.6, 8), (3.4, 5), (4.0, 7),
+                                (5.0, 4), (5.6, 9))):
+        ca, sa = math.cos(a), math.sin(a)
+        s = (TIER0 + 2 * t + 0.25) / norm(ca, sa)
+        x, z = int(round(C + ca * s)), int(round(C + sa * s))
+        for _ in range(4):
+            g, kind = column_ground(x, z)
+            if kind == 'tier' and is_air(b, (x, g + 1, z)) and is_air(b, (x, g + 2, z)) \
+                    and not is_air(b, (x, g, z)):
+                npc('rumble_spectator', x, g + 1, z, 'on the seats, row %d' % (int(
+                    (norm(x - C, z - C) - TIER0) // 2)))
+                break
+            x += 1
 
 
 def write_npcs():
