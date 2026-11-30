@@ -202,86 +202,86 @@
     "pos": [
       92,
       25,
-      50
+      49
     ],
     "note": "street before a hall on T0"
   },
   {
     "role": "townsfolk",
     "pos": [
-      91,
+      92,
       25,
-      95
+      87
     ],
     "note": "street before a house on T0"
   },
   {
     "role": "townsfolk",
     "pos": [
-      44,
+      38,
       25,
       37
     ],
-    "note": "street before a tower on T0"
+    "note": "street before a house on T0"
   },
   {
-    "role": "merchant",
+    "role": "townsfolk",
     "pos": [
-      79,
+      72,
       25,
       37
     ],
-    "note": "street before a shop on T0"
+    "note": "street before a house on T0"
   },
   {
     "role": "townsfolk",
     "pos": [
       39,
       33,
-      44
+      45
     ],
     "note": "street before a house on T1"
   },
   {
     "role": "townsfolk",
     "pos": [
-      72,
+      66,
       33,
-      43
+      42
     ],
     "note": "street before a house on T1"
   },
   {
     "role": "townsfolk",
     "pos": [
-      86,
+      88,
       33,
-      87
+      50
+    ],
+    "note": "street before a house on T1"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      83,
+      33,
+      98
     ],
     "note": "street before a tower on T1"
   },
   {
     "role": "townsfolk",
     "pos": [
-      44,
-      33,
-      48
-    ],
-    "note": "street before a house on T1"
-  },
-  {
-    "role": "townsfolk",
-    "pos": [
-      86,
-      33,
-      51
-    ],
-    "note": "street before a house on T1"
-  },
-  {
-    "role": "townsfolk",
-    "pos": [
       73,
+      33,
+      47
+    ],
+    "note": "street before a house on T1"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      76,
       41,
       53
     ],
@@ -290,16 +290,16 @@
   {
     "role": "townsfolk",
     "pos": [
-      78,
+      80,
       41,
-      97
+      91
     ],
-    "note": "street before a house on T2"
+    "note": "street before a tower on T2"
   },
   {
     "role": "townsfolk",
     "pos": [
-      53,
+      47,
       41,
       58
     ],

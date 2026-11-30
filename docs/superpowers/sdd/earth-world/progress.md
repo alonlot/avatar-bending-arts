@@ -52,11 +52,11 @@ mod blocks render as missing.
 | Task | State |
 |---|---|
 | 1 tooling, `earth_nbt.py` | DONE (extracted from the plan; render scripts patched, W-2) |
-| 2 earthbent gate | code + 5 GameTests; gate tests green in run 1 |
-| 3 chute lift pad + tracker | code + 2 GameTests; run 1 red for W-5 only, fixed, re-running |
-| 4 awakening stone | code + JUnit + 5 GameTests, running |
-| 5 scrolls + loot tables | code + JUnit + data GameTests, running |
-| 6 walled town | builder agent rebuilding (Ba Sing Se style, academy training ground) |
+| 2 earthbent gate | DONE |
+| 3 chute lift pad + tracker | DONE |
+| 4 awakening stone | DONE |
+| 5 scrolls + loot tables | DONE |
+| 6 walled town | DONE 2 rounds, committed (112x48x112, evidence `walled_town_*.jpg`) |
 | 7 Omashu | builder agent rebuilding |
 | 8 Earth Rumble | builder agent rebuilding |
 | worldgen JSON + biome tags | after the templates settle (sizes change) |
@@ -93,7 +93,18 @@ the world, add the structure piece's origin and apply its rotation. Roles: see `
 
 ## RESUME POINT
 
-Tasks 2-5 code written; `./gradlew test` + `runGameTestServer` running. Three builder agents
-running (town, Omashu, Earth Rumble). Next: commit Tasks 2-5 when green, push, tell the
-coordinator the gate / chute pad / awakening stone / scrolls are ready; then worldgen JSON per
-structure as each agent reports.
+Tasks 1-6 done and pushed; dev merged (d4db69e, 640/640 GameTests). Omashu and Earth Rumble
+builder agents still running. Uncommitted: three structure-load GameTests in
+EarthWorldDataGameTests (run them once Omashu/Rumble sizes are final; MAX_VERTICAL is 96).
+Next: review Omashu + Rumble evidence, set Rumble `start_height` from its plaza y, run test +
+GameTests, READY TO MERGE.
+
+- Walled town (round 2, controller review of `walled_town_overview_*`, `_gatehouse`, `_street`,
+  `_academy`): reads as a walled Earth Kingdom town. The three-tier green pagoda gatehouse with the
+  9x9 emblem and green/gold hangings carries the Ba Sing Se read; the rings separate by roof colour
+  (dark lower, green middle, gold upper on a raised terrace). Round 1 roofs had notched corners that
+  read as crenellations; round 2 roofs are smooth stair slopes with lifted corners. Still weak:
+  small 3-wide pyramid upper storeys look a little like towers; the academy courtyard is partly
+  hidden by its gate and platform roofs from low angles (clear from above); wall buttresses are
+  subtle in flat light. Gate x53..57 y1..7 z6..7 (70 blocks); awakening stone (44,1,46);
+  chests (34,1,96) (70,2,44) (78,2,38) (31,4,48) (43,6,62); postern door (105,1,64).

@@ -519,16 +519,15 @@ def _rect(x0, z0, x1, z1):
     return [(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)]
 
 
-def _fits(k, x0, z0, x1, z1, outward, perch=0.5):
+def _fits(k, x0, z0, x1, z1, outward, mode):
+    """Can a house stand on terrace k over x0..x1/z0..z1? `outward` is the side away from its
+    door. mode 'back': that side is against the next terrace's retaining wall; 'perch': that side
+    stands on the terrace's outer edge; 'free': anywhere with a street before the door."""
     for (x, z) in _rect(x0, z0, x1, z1):
         if lv(x, z) != k or (x, z) in RES:
             return False
     for (x, z) in _rect(x0 - 1, z0 - 1, x1 + 1, z1 + 1):
         if (x, z) in OCC:
-            return False
-    # never directly against a higher terrace: a street of one at least
-    for (x, z) in _rect(x0 - 1, z0 - 1, x1 + 1, z1 + 1):
-        if lv(x, z) > k:
             return False
     if outward in ('north', 'south'):
         zo = z0 - 1 if outward == 'north' else z1 + 1
@@ -540,10 +539,16 @@ def _fits(k, x0, z0, x1, z1, outward, perch=0.5):
         xi = x1 + 1 if outward == 'west' else x0 - 1
         out_cells = [(xo, z) for z in range(z0, z1 + 1)]
         in_cells = [(xi, z) for z in range(z0, z1 + 1)]
-    perched = sum(1 for c in out_cells if lv(*c) < k) / float(len(out_cells))
-    if perched < perch:
-        return False
-    # the street side: the door cell (middle) must open on a free street cell of this terrace
+    back = set(out_cells) if mode == 'back' else set()
+    for (x, z) in _rect(x0 - 1, z0 - 1, x1 + 1, z1 + 1):
+        if lv(x, z) > k and (x, z) not in back:
+            return False
+    if mode == 'back':
+        if sum(1 for c in out_cells if lv(*c) > k) < 0.6 * len(out_cells):
+            return False
+    elif mode == 'perch':
+        if sum(1 for c in out_cells if lv(*c) < k) < 0.5 * len(out_cells):
+            return False
     mid = in_cells[len(in_cells) // 2]
     if lv(*mid) != k or mid in OCC:
         return False
@@ -562,29 +567,34 @@ def _rects(x, z, outward, dd, ll):
 
 
 def pack_ring(b, k, salt):
-    """Fill terrace k: rows of houses perched on its outer edge (doors on the street behind),
-    then a second pass for the wider corners where a house need not stand on the edge."""
-    sizes_long = [7, 5, 9, 6, 8, 5, 7, 11, 6, 4, 8]
+    """Fill terrace k. First a row of houses with their backs to the next terrace's retaining
+    wall (their facades and roofs then hide that wall, so the city reads as buildings stacked on
+    buildings), doors on the street in front; then a row perched on the outer edge where the
+    terrace is wide enough; then whatever still fits."""
+    sizes_long = [7, 5, 9, 6, 8, 5, 7, 11, 6, 4, 8, 10]
     placed = 0
     cells = sorted((p for p, kk in LV.items() if kk == k),
                    key=lambda p: math.atan2(p[1] - SZ, p[0] - SX))
-    for perch, inset in ((0.5, 0), (0.0, 1), (0.0, 2)):
+    for mode in ('back', 'perch', 'free'):
         for (x, z) in cells:
             for outward in ('north', 'south', 'west', 'east'):
                 dx, dz = DIRS[outward]
-                if lv(x - dx * inset + dx, z - dz * inset + dz) >= k and inset == 0:
-                    continue                  # not an outer-edge cell for this direction
-                n = noise(x, k, z, salt + inset)
-                depth = 7 if (k == 0 and n > 0.75 and outward != 'north') else 5
+                nb = lv(x + dx, z + dz)
+                if mode == 'back' and nb <= k:
+                    continue
+                if mode == 'perch' and nb >= k:
+                    continue
+                n = noise(x, k, z, salt + len(mode))
+                depths = (7, 6, 5, 4) if mode == 'back' else (5, 4, 3)
                 ln = sizes_long[int(n * 97) % len(sizes_long)]
                 done = False
-                for dd in (depth, 5, 3):
-                    for ll in (ln, 7, 5, 4):
+                for dd in depths:
+                    for ll in (ln, 8, 6, 5, 4):
                         if dd == 3 and ll > 5:
                             continue
                         for r in _rects(x, z, outward, dd, ll):
-                            if _fits(k, *r, outward, perch):
-                                _place(b, k, r, outward, n, salt)
+                            if _fits(k, *r, outward, mode):
+                                _place(b, k, r, outward, n, salt, mode)
                                 placed += 1
                                 done = True
                                 break
@@ -595,22 +605,22 @@ def pack_ring(b, k, salt):
     return placed
 
 
-def _place(b, k, r, outward, n, salt):
+def _place(b, k, r, outward, n, salt, mode='perch'):
     x0, z0, x1, z1 = r
     fy = surf(k)
     w, d = x1 - x0 + 1, z1 - z0 + 1
     style = ['grey', 'pale', 'grey', 'smooth', 'tan', 'grey', 'pale'][int(n * 1000) % 7]
     storeys = 1
     m = noise(x0, k, z0, salt + 1)
-    if m > 0.35 - 0.08 * k:
+    if m > (0.2 if mode == 'back' else 0.5) - 0.06 * k:
         storeys = 2
-    if m > 0.85 - 0.06 * k and min(w, d) >= 5:
+    if m > 0.86 - 0.05 * k and min(w, d) >= 5:
         storeys = 3
     if min(w, d) <= 3:
         storeys = 1
     mat = CU_W if noise(x1, k, z1, salt + 2) < 0.12 else CU
     s = salt + x0 * 7 + z0
-    if k == 0 and outward == 'north' and 36 <= x0 <= 88:
+    if k == 0 and outward == 'north' and 36 <= x0 <= 88 and mode == 'perch':
         # the gate plaza: workshops and shopfronts face the street behind the wall
         if (x0 // 6) % 2 == 0:
             pottery(b, x0, z0, x1, z1, fy, outward, s)

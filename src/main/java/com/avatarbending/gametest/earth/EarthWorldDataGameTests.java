@@ -62,6 +62,27 @@ public class EarthWorldDataGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", batch = "earth_world_data")
+    public static void walledTownLoads(GameTestHelper helper) {
+        assertStructureLoads(helper, "earth_walled_town", "earth/walled_town", "earth/town_farm");
+        helper.assertTrue(helper.getLevel().registryAccess().registryOrThrow(Registries.TEMPLATE_POOL)
+                        .containsKey(new ResourceLocation(AvatarBending.MODID, "earth_town_farm")),
+                "worldgen/template_pool earth_town_farm missing");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "earth_world_data")
+    public static void omashuLoads(GameTestHelper helper) {
+        assertStructureLoads(helper, "earth_omashu", "earth/omashu");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "earth_world_data")
+    public static void earthRumbleLoads(GameTestHelper helper) {
+        assertStructureLoads(helper, "earth_rumble", "earth/earth_rumble");
+        helper.succeed();
+    }
+
     /** Templates present and non-empty within the verified limits; structure, set and pool
      *  registered; biome tag non-empty. {@code name} is the shared worldgen id (earth_walled_town...). */
     static void assertStructureLoads(GameTestHelper helper, String name, String... templates) {
