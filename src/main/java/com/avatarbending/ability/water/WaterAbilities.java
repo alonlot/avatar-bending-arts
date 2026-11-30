@@ -32,6 +32,10 @@ public final class WaterAbilities {
         // One line per family is appended by Tasks 8-16, in contract order.
         out.addAll(StreamTheWater.variants());
         out.addAll(WaterBullet.variants());
+        out.addAll(IceClaws.variants());
+        out.addAll(IceBreath.variants());
+        out.addAll(WaterCloak.variants());
+        out.addAll(IceSpear.variants());
         return out;
     }
 }

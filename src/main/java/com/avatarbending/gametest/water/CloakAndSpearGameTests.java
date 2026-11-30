@@ -1,0 +1,237 @@
+package com.avatarbending.gametest.water;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.core.BenderState;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.water.HeldWaterTracker;
+import com.avatarbending.core.water.IceMeltData;
+import com.avatarbending.core.water.IceSpearRules;
+import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.entity.water.WaterCloakConstruct;
+import com.avatarbending.entity.water.WaterProjectileConstruct;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+
+import static com.avatarbending.gametest.water.WaterGameTestSupport.*;
+
+/**
+ * #6 Water Cloak and #7 Ice Spear (Plan D Task 11), every cast through {@code AbilityCaster.tryCast}:
+ * the cloak draws real water, grabs a hostile (water rope) and bats an arrow back; octopus form
+ * strikes three creatures with independent tendrils; shift freezes the live cloak's tips (it stops
+ * conducting); no source refuses. Ice Spear: the spear leaves packed ice on the struck face, the
+ * five-disc fan, the iceberg spike from the water beneath the target (and nothing over dry ground),
+ * the anchor foothold. Own batch with its own restore (R-INT-6).
+ */
+@GameTestHolder(AvatarBending.MODID)
+@PrefixGameTestTemplate(false)
+public class CloakAndSpearGameTests {
+    public static final String BATCH_CLOAK_SPEAR = "water_cloak_spear";
+
+    private CloakAndSpearGameTests() {}
+
+    @AfterBatch(batch = BATCH_CLOAK_SPEAR)
+    public static void afterBatch(ServerLevel level) {
+        level.setDayTime(ordinaryDayTime());
+        level.setWeatherParameters(6000, 0, false, false);
+        level.setRainLevel(0f);
+        level.setThunderLevel(0f);
+        IceMeltData.get(level).clear();
+    }
+
+    // ------------------------------------------------------------------ #6 Water Cloak
+
+    @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
+    public static void cloakDrawsRealWaterAndGrabsANearbyHostile(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 10, 1, 11, 2);
+        ServerPlayer caster = caster(h, 7, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "water_cloak");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(7, 1, 5));
+        float before = zombie.getHealth();
+        h.assertTrue(cast(caster, state, "water_cloak", 0f), "the cloak must be accepted");
+        int left = countBlocks(h, Blocks.WATER, new BlockPos(10, 1, 1), new BlockPos(11, 2, 2));
+        h.assertTrue(left == 2, "the cloak draws two real source blocks, " + left + " of 4 left");
+        List<WaterCloakConstruct> cloaks = inTest(h, WaterCloakConstruct.class);
+        h.assertTrue(cloaks.size() == 1 && !cloaks.get(0).isOctopus() && cloaks.get(0).tendrilCount() == 2,
+                "one cloak with two tentacle arms");
+        h.assertTrue(HeldWaterTracker.holdsLiquid(caster.getUUID()), "a liquid cloak is held water");
+        h.succeedWhen(() -> {
+            h.assertTrue(cloaks.get(0).strikeCount() >= 1, "a tentacle must reach the zombie");
+            h.assertTrue(zombie.getHealth() < before, "and hurt it");
+            h.assertTrue(zombie.getUUID().equals(cloaks.get(0).grabbedId()), "and grab it (water rope)");
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
+    public static void cloakBatsAnIncomingArrowBack(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 10, 1, 11, 2);
+        ServerPlayer caster = caster(h, 7, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "water_cloak");
+        h.assertTrue(cast(caster, state, "water_cloak", 0f), "the cloak must be accepted");
+        Arrow arrow = EntityType.ARROW.create(h.getLevel());
+        h.assertTrue(arrow != null, "setup: arrow");
+        Vec3 start = h.absoluteVec(new Vec3(7.5, 2.0, 5.2));
+        arrow.moveTo(start.x, start.y, start.z, 0f, 0f);
+        arrow.setNoGravity(true);
+        arrow.setDeltaMovement(0, 0, -0.5);
+        h.getLevel().addFreshEntity(arrow);
+        h.succeedWhen(() -> h.assertTrue(arrow.getDeltaMovement().z > 0,
+                "a tentacle must bat the arrow back, its z velocity is " + arrow.getDeltaMovement().z));
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
+    public static void octopusFormStrikesSeveralTargetsIndependently(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 11, 1, 12, 2);
+        ServerPlayer caster = caster(h, 6, 1, 3, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "water_cloak");
+        Zombie left = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(9, 1, 5));
+        Zombie right = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(3, 1, 5));
+        Zombie front = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 1, 6));
+        float l0 = left.getHealth(), r0 = right.getHealth(), f0 = front.getHealth();
+        h.assertTrue(cast(caster, state, "water_cloak_octopus", 0f), "R must be accepted");
+        WaterCloakConstruct cloak = inTest(h, WaterCloakConstruct.class).get(0);
+        h.assertTrue(cloak.isOctopus() && cloak.tendrilCount() == 6, "octopus form: six tendrils");
+        h.succeedWhen(() -> {
+            h.assertTrue(left.getHealth() < l0, "the left zombie must be struck");
+            h.assertTrue(right.getHealth() < r0, "the right zombie must be struck by another tendril");
+            h.assertTrue(front.getHealth() < f0, "the front zombie must be struck by a third");
+            h.assertTrue(cloak.grabbedId() == null, "octopus tendrils strike and let go");
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
+    public static void iceSpearTipsFreezeTheLiveCloak(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 10, 1, 11, 2);
+        ServerPlayer caster = caster(h, 7, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "water_cloak");
+        h.assertTrue(cast(caster, state, "water_cloak", 0f), "cloak first");
+        WaterCloakConstruct cloak = inTest(h, WaterCloakConstruct.class).get(0);
+        h.assertTrue(cast(caster, state, "water_cloak_ice_spears", 0f), "shift must be accepted");
+        h.assertTrue(inTest(h, WaterCloakConstruct.class).size() == 1, "the same cloak, not a new one");
+        h.assertTrue(cloak.phase() == WaterPhase.ICE, "the tendril tips must freeze into ice spears");
+        h.assertFalse(HeldWaterTracker.holdsLiquid(caster.getUUID()), "frozen, it no longer conducts");
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
+    public static void noWaterNoCloak(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        ServerPlayer caster = caster(h, 7, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "water_cloak");
+        h.assertFalse(cast(caster, state, "water_cloak", 0f), "the cloak is refused with no source");
+        h.assertTrue(inTest(h, WaterCloakConstruct.class).isEmpty(), "and nothing forms");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ #7 Ice Spear
+
+    @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
+    public static void iceSpearHitsAndDiscsFan(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 4, 4, 5, 5);
+        ServerPlayer spearman = caster(h, 2, 1, 1, 0f, 0f);
+        ServerPlayer discer = caster(h, 8, 1, 1, 0f, 0f);
+        BenderState s1 = water(spearman, MasteryTier.ADEPT, "ice_spear");
+        BenderState s2 = water(discer, MasteryTier.ADEPT, "ice_spear");
+        Zombie a = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 9));
+        Zombie b = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(8, 1, 8));
+        float a0 = a.getHealth(), b0 = b.getHealth();
+        h.assertTrue(cast(spearman, s1, "ice_spear", 0f), "L must be accepted");
+        List<WaterProjectileConstruct> spears = inTest(h, WaterProjectileConstruct.class);
+        h.assertTrue(spears.size() == 1 && spears.get(0).kind() == WaterProjectileConstruct.Kind.ICE_SPEAR,
+                "one ice spear flies");
+        h.assertTrue(cast(discer, s2, "ice_spear_discs", 0f), "R must be accepted");
+        long discs = inTest(h, WaterProjectileConstruct.class).stream()
+                .filter(p -> p.kind() == WaterProjectileConstruct.Kind.ICE_DISC).count();
+        h.assertTrue(discs == IceSpearRules.DISC_COUNT, "a fan of five discs, got " + discs);
+        h.succeedWhen(() -> {
+            h.assertTrue(a.getHealth() < a0, "the ice spear must hit");
+            h.assertTrue(b.getHealth() < b0, "the centre ice disc must hit");
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
+    public static void theSpearLeavesPackedIceOnTheStruckFace(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 6, 1, 7, 2);
+        for (int x = 0; x <= 4; x++) for (int y = 1; y <= 4; y++) h.setBlock(x, y, 9, Blocks.STONE);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_spear");
+        h.assertTrue(cast(caster, state, "ice_spear", 0f), "L must be accepted");
+        h.succeedWhen(() -> h.assertTrue(countBlocks(h, Blocks.PACKED_ICE, new BlockPos(1, 1, 8), new BlockPos(3, 3, 8)) >= 1,
+                "the spear must leave packed ice in front of the wall"));
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
+    public static void icebergSpikeEruptsFromTheWaterBeneathTheTarget(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 1, 7, 3, 9);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_spear");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
+        float before = zombie.getHealth();
+        h.assertTrue(cast(caster, state, "ice_spear", 1f), "hold L must be accepted");
+        for (BlockPos p : new BlockPos[] {new BlockPos(1, 1, 8), new BlockPos(3, 1, 8), new BlockPos(2, 1, 7), new BlockPos(2, 1, 9)}) {
+            h.assertTrue(h.getBlockState(p).is(Blocks.PACKED_ICE), "an iceberg spike must rise from the water at " + p);
+            h.assertTrue(h.getBlockState(p.above(2)).is(Blocks.PACKED_ICE), "a full hold raises three-block spikes at " + p);
+        }
+        h.assertTrue(h.getBlockState(new BlockPos(2, 1, 8)).is(Blocks.WATER), "never inside the target itself");
+        h.assertTrue(zombie.getHealth() < before && zombie.getDeltaMovement().y > 0.3,
+                "the target is struck and thrown up, vy " + zombie.getDeltaMovement().y);
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
+    public static void noIcebergRisesFromDryGround(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 6, 1, 7, 2);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_spear");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
+        float before = zombie.getHealth();
+        h.assertTrue(cast(caster, state, "ice_spear", 1f), "hold L is accepted (a source is in range)");
+        h.assertTrue(countBlocks(h, Blocks.PACKED_ICE, new BlockPos(0, 1, 6), new BlockPos(4, 4, 10)) == 0,
+                "the spike comes from water beneath: nothing rises from stone");
+        h.assertTrue(zombie.getHealth() == before, "and nothing strikes");
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_CLOAK_SPEAR)
+    public static void anchorPlantsAFootholdInTheWall(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 6, 1, 7, 2);
+        for (int x = 1; x <= 3; x++) for (int y = 1; y <= 4; y++) h.setBlock(x, y, 5, Blocks.STONE);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_spear");
+        h.assertTrue(cast(caster, state, "ice_spear_anchor", 0f), "shift must be accepted");
+        h.assertTrue(h.getBlockState(new BlockPos(2, 2, 4)).is(Blocks.PACKED_ICE),
+                "the anchor must be planted on the near face of the wall at eye height");
+        h.succeed();
+    }
+}

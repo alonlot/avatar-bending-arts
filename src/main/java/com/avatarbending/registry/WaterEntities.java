@@ -32,5 +32,26 @@ public final class WaterEntities {
                             com.avatarbending.entity.water.WaterProjectileConstruct::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f).clientTrackingRange(4).updateInterval(1).build("water_projectile"));
 
+    /** {@code avatarbending:vapor_cloud}: #10's freezing mist and steam screen (particles only). */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.VaporCloudConstruct>> VAPOR_CLOUD =
+            ENTITIES.register("vapor_cloud", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.VaporCloudConstruct>of(
+                            com.avatarbending.entity.water.VaporCloudConstruct::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f).clientTrackingRange(4).updateInterval(4).build("vapor_cloud"));
+
+    /** {@code avatarbending:ice_gauntlet}: #5 shift's ice sheath riding the lead hand. Updated every tick. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.IceGauntletConstruct>> ICE_GAUNTLET =
+            ENTITIES.register("ice_gauntlet", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.IceGauntletConstruct>of(
+                            com.avatarbending.entity.water.IceGauntletConstruct::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(1).build("ice_gauntlet"));
+
+    /** {@code avatarbending:water_cloak}: #6's cloak and octopus tendrils riding the bender's back. Updated every tick. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.WaterCloakConstruct>> WATER_CLOAK =
+            ENTITIES.register("water_cloak", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.WaterCloakConstruct>of(
+                            com.avatarbending.entity.water.WaterCloakConstruct::new, MobCategory.MISC)
+                    .sized(0.6f, 0.6f).clientTrackingRange(4).updateInterval(1).build("water_cloak"));
+
     private WaterEntities() {}
 }

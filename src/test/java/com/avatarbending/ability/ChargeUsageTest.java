@@ -28,6 +28,8 @@ class ChargeUsageTest {
                 "avatarbending:fire_fists",    // FireFistsCurve: speed, size, damage, ignite
                 "avatarbending:fire_stream",   // FireStreamCurve: reach, width, damage, targets
                 "avatarbending:fire_whip",
+                "avatarbending:ice_breath",    // CondensationRules: hold L is the freezing mist
+                "avatarbending:ice_spear",     // IceSpearRules.spikeHeight: hold L is the iceberg spike
                 "avatarbending:flame_shield",           // FlameShieldMath.deflectLifeTicks
                 "avatarbending:jet_propulsion",    // JetPropulsionMath.flightTicks    // FireWhipCurve: reach
                 "avatarbending:lightning",
