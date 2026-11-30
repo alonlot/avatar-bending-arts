@@ -61,9 +61,9 @@ public final class SettlementPopulator {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
         if (level.getGameTime() % 40 != 7) return;
         var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        for (var entry : ROSTERS.entrySet()) {
-            Structure structure = registry.get(entry.getKey());
-            if (structure == null) continue;
+        for (var entry : registry.entrySet()) {
+            if (!entry.getKey().location().getNamespace().equals(AvatarBending.MODID)) continue;
+            Structure structure = entry.getValue();
             for (ServerPlayer player : level.players()) {
                 StructureStart start = level.structureManager().getStructureWithPieceAt(player.blockPosition(), structure);
                 if (!start.isValid()) start = nearbyStart(level, structure, player.blockPosition());
@@ -71,7 +71,10 @@ public final class SettlementPopulator {
                 Data data = Data.get(level);
                 long key = start.getChunkPos().toLong();
                 if (data.populated.contains(key)) continue;
-                populate(level, start.getBoundingBox(), entry.getValue());
+                // Marker files (the world lanes' documented spawn points) first; else a roster row.
+                int placed = populateFromMarkers(level, start);
+                Roster roster = ROSTERS.get(entry.getKey().location());
+                if (placed == 0 && roster != null) populate(level, start.getBoundingBox(), roster);
                 data.populated.add(key);
                 data.setDirty();
             }
@@ -85,6 +88,55 @@ public final class SettlementPopulator {
             if (s.isValid()) return s;
         }
         return null;
+    }
+
+    private static final java.util.regex.Pattern TEMPLATE = java.util.regex.Pattern.compile("Left\\[([a-z0-9_.:/-]+)\\]");
+
+    /** Places every marked NPC of every jigsaw piece of {@code start}; returns how many. */
+    public static int populateFromMarkers(ServerLevel level, StructureStart start) {
+        int placed = 0;
+        for (var piece : start.getPieces()) {
+            if (!(piece instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pool)) continue;
+            var m = TEMPLATE.matcher(String.valueOf(pool.getElement()));
+            if (!m.find()) continue;
+            var markers = SettlementMarkers.forTemplate(m.group(1));
+            if (markers.isEmpty()) continue;
+            placed += placeMarkers(level, pool.getPosition(), pool.getRotation(), markers.get()).size();
+        }
+        return placed;
+    }
+
+    /**
+     * Spawns the template's marked NPCs for a piece placed at {@code origin} with {@code rotation}
+     * (the same transform the template's blocks get). Each NPC stays near its post.
+     */
+    public static List<NpcBenderEntity> placeMarkers(ServerLevel level, BlockPos origin,
+                                                     net.minecraft.world.level.block.Rotation rotation,
+                                                     SettlementMarkers.Template t) {
+        List<NpcBenderEntity> out = new ArrayList<>();
+        var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().setRotation(rotation);
+        EntityType<NpcBenderEntity> type = NpcEntities.TYPES.get(t.nation()).get();
+        for (SettlementMarkers.Point p : t.points()) {
+            BlockPos at = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate
+                    .calculateRelativePosition(settings, new BlockPos(p.x(), p.y(), p.z())).offset(origin);
+            net.minecraft.core.Direction facing = rotation.rotate(net.minecraft.core.Direction.byName(p.facing()) == null
+                    ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.byName(p.facing()));
+            NpcBenderEntity npc = type.create(level);
+            if (npc == null) continue;
+            npc.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, facing.toYRot(), 0f);
+            npc.setYHeadRot(facing.toYRot());
+            npc.setYBodyRot(facing.toYRot());
+            npc.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null, null);
+            npc.configure(p.rank(), p.role());
+            npc.setSkin(level.random.nextInt(2));
+            npc.setMasterName(p.name());
+            if (!p.name().isEmpty()) npc.setCustomName(net.minecraft.network.chat.Component.translatable(p.name()));
+            npc.setPersistenceRequired();
+            npc.restrictTo(at, p.role().aggressive() ? 16 : 6); // stays near its post
+            level.addFreshEntity(npc);
+            out.add(npc);
+        }
+        return out;
     }
 
     /** Spawns the roster on walkable surface inside {@code box}. Returns what it spawned (for tests). */

@@ -13,8 +13,8 @@ hard-coded coordinate; the coordinates below are for reference and renders.
 | water/pieces/pakku_school | 19 x 13 x 28 | lectern (8,1,4) facing south; 8 targets y 2, ring r 5 around (8,15), postures 0..7 |
 | water/pieces/healing_hut | 9 x 15 x 10 | head mannequin (4,5,1) facing south; ROUTE (4,4)(4,3)(4,2)(5,2)(6,2)(6,1), BRANCHES (3,4)(5,4)(3,2)(5,1) on z=1; dome from y 7 |
 | water/pieces/spirit_oasis | 49 x 40 x 17 | threshold (24,3,15); pond/koi centre (24,9), koi spawn (24.5,1.2,9.5) r 3; moon gate z 16 centre x 24 y 6, 4 arcs facing south; no ice/snow; >= 400 checkable column tops lit >= 11 |
-| water/southern_village_raided | 64 x 24 x 64 | start_height -4; 2 chests `chests/water/southern_village`; 3 ice_dodging_start + 3 ice_dodging_finish (Plan B ids, by string) |
-| water/southern_village_rebuilt | 80 x 28 x 80 | start_height -4; same chest and marker counts |
+| water/southern_village_raided | 64 x 24 x 64 | start_height -3 (y 3 replaces the natural top block); 2 chests `chests/water/southern_village`; 3 ice_dodging_start + 3 ice_dodging_finish (Plan B ids, by string) |
+| water/southern_village_rebuilt | 80 x 28 x 80 | start_height -3; same chest and marker counts |
 | water/foggy_swamp_village | 72 x 30 x 72 | chests `chests/water/foggy_swamp`; no block id containing "ice" or "snow"; no water blocks (swamp provides its own); 4 swamp_skiff entities |
 | water/banyan_grove_tree | 96 x 52 x 96 | exactly 1 swamp_elder_seat at (48,1,44) facing south; no chest |
 | water/fire_nation_prison | 27 x 14 x 21 | exactly 1 chest `chests/water/fire_nation_prison` at (23,5,10); no water/ice/snow/cauldron; structure set exclusion_zone caldera_town, 4 chunks |

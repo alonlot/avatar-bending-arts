@@ -1,0 +1,346 @@
+{
+ "template": "avatarbending:earth/omashu",
+ "nation": "earth",
+ "points": [
+  {
+   "marker": "guard",
+   "x": 61,
+   "y": 25,
+   "z": 24,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 63,
+   "y": 25,
+   "z": 24,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "gate_earthbender",
+   "x": 62,
+   "y": 25,
+   "z": 33,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 60,
+   "y": 25,
+   "z": 35,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "merchant",
+   "x": 55,
+   "y": 25,
+   "z": 34,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "merchant",
+   "x": 69,
+   "y": 25,
+   "z": 34,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 59,
+   "y": 25,
+   "z": 36,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "gate_earthbender",
+   "x": 61,
+   "y": 41,
+   "z": 55,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 63,
+   "y": 41,
+   "z": 55,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 60,
+   "y": 57,
+   "z": 75,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 64,
+   "y": 57,
+   "z": 75,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "king",
+   "x": 62,
+   "y": 57,
+   "z": 90,
+   "facing": "south",
+   "rank": "MASTER",
+   "role": "SAGE",
+   "name": "npc.avatarbending.name.mountain_king"
+  },
+  {
+   "marker": "noble",
+   "x": 58,
+   "y": 57,
+   "z": 88,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "noble",
+   "x": 66,
+   "y": 57,
+   "z": 88,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "guard",
+   "x": 60,
+   "y": 57,
+   "z": 80,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "rumble_fighter",
+   "x": 62,
+   "y": 43,
+   "z": 86,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "rumble_spectator",
+   "x": 55,
+   "y": 50,
+   "z": 86,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "rumble_spectator",
+   "x": 69,
+   "y": 50,
+   "z": 86,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "chute_operator",
+   "x": 50,
+   "y": 57,
+   "z": 77,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "chute_operator",
+   "x": 31,
+   "y": 25,
+   "z": 51,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 33,
+   "y": 25,
+   "z": 42,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "merchant",
+   "x": 76,
+   "y": 25,
+   "z": 30,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 92,
+   "y": 25,
+   "z": 49,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 92,
+   "y": 25,
+   "z": 79,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 33,
+   "y": 25,
+   "z": 40,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 66,
+   "y": 25,
+   "z": 38,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 88,
+   "y": 25,
+   "z": 35,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 38,
+   "y": 33,
+   "z": 50,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 50,
+   "y": 33,
+   "z": 43,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 83,
+   "y": 33,
+   "z": 45,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 86,
+   "y": 33,
+   "z": 77,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 73,
+   "y": 33,
+   "z": 48,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 39,
+   "y": 41,
+   "z": 54,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "townsfolk",
+   "x": 76,
+   "y": 41,
+   "z": 53,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  }
+ ]
+}
