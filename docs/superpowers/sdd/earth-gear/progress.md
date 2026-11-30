@@ -266,18 +266,23 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
   harness); no sounds until lane-earth's catalog has the five cues; Kyoshi fans open wider in the show than these 144 degrees.
 
 
+### M5b — coordinator rulings applied, Task 13 loot, Task 5 merged (2026-11-30)
+- Rulings received late (queued 18:25-20:41): cavern structure + trial controller + BadgermoleLessonEvent /
+  BadgermoleTrialActor belong to lane-earth-world; seismic sense from the lesson to lane-earth; the
+  badgermole STAYS here (stop reversed at 20:32). Done: BadgermoleEntity implements BadgermoleTrialActor
+  (cherry-picked earth-world's 339262d); `calmWearsOff` made deterministic (music tests in single-test batches);
+  reported 0246359a. Task 9's pure model is offered to earth-world's controller; this lane builds no controller.
+- Task 5 sub-branch merged (`m4_thrown_kit.jpg` read: gold Kyoshi fan, green-gold wrist shield, Dai Li
+  chains; weak: the chains read as a rigid staff with weights). Its ruling renumbered G-13.
+- Task 13 loot: `append_equipment_loot.py` appends one equipment pool to `earth_town_novice`,
+  `earth_omashu_adept`, `earth_rumble_adept` as TEXT before the closing bracket (earth-world's hand-written
+  formatting untouched; result parsed and checked); idempotent. Ruling G-14: `earth_scrolls_*` are scroll-only
+  catalog tables, skipped. `EarthLootPoolsTest` (JUnit 3) + `EarthLootGameTests` (tables load). Fail-first:
+  belt removed from the rumble pool -> `daiLiKitAndTheBeltAreLootableUntilTheirNpcsExist` red; restored.
+- Suites: unit green; GameTests 958/958.
+
 ## RESUME POINT
-Reported READY: M1 3b1b9a7, M2 5e7a5a1, M3 185125f. Since then on the branch (not yet reported):
-Task 9 + 10 (8c43768), creative tabs (35f1a5d, Task 13 half), armor icon evidence (46c3f3d), dev merged.
-Waiting on:
- - Coordinator ruling (asked 2026-11-30 ~20:40): (1) badgermole ownership vs lane-creatures (proposal:
-   they adopt this lane's entity); (2) Tasks 11-12 (trial controller, pads, darkness, layout swaps, trial
-   service) vs lane-earth-world, which owns the cavern by ruling W-11 and already has trial cues
-   (earth.gate.*), a pad block and BadgermoleTrialActor/BadgermoleLessonEvent on its branch. Do not
-   build Tasks 11-12 until the ruling; if assigned here, build on earth-world's cavern template (its
-   layout replaces BadgermoleCavernGeometry's constants, which then must be re-derived from the template).
- - Task 5 sub-agent (war fans, surveyors' chains, wrist shields) in a worktree: merge its branch, check
-   its evidence, run both suites.
-Then: Task 13 loot appender (needs Task 5 ids; classify earth_scrolls_* as scroll-only, skip), gear cues
-(20: earth.item.*, earth.lesson.*, earth.badgermole.*) into lane-earth's generator/manifest/sounds.json
-once lane-earth-world's W-15 cue commit is on dev (same files), report READY.
+Next: the armor polish pass the coordinator asked for (18:54): Si Wong first (hooded head wrap silhouette
+with extra geometry, face cloth, BIG round dark goggles, darker sash, visible folds and fringes, higher
+detail shading), then the same bar on the other ten sets; re-render with close-ups. Then the gear sound
+cues (item/lesson/badgermole/kit) into lane-earth's catalog once earth-world's W-15 cue commit is on dev.
