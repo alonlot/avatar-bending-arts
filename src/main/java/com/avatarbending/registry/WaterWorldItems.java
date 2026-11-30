@@ -29,4 +29,10 @@ public final class WaterWorldItems {
             () -> new BlockItem(WaterWorldBlocks.TOTEM_POLE.get(), new Item.Properties()));
     public static final RegistryObject<Item> MOON_GATE_ARC_ITEM = ITEMS.register("moon_gate_arc",
             () -> new BlockItem(WaterWorldBlocks.MOON_GATE_ARC.get(), new Item.Properties()));
+
+    // ---- Plan C, Task 3: Pakku's school ----
+    public static final RegistryObject<Item> TRAINING_TARGET_ITEM = ITEMS.register("training_target",
+            () -> new BlockItem(WaterWorldBlocks.TRAINING_TARGET.get(), new Item.Properties()));
+    public static final RegistryObject<Item> MASTERS_LECTERN_ITEM = ITEMS.register("masters_lectern",
+            () -> new BlockItem(WaterWorldBlocks.MASTERS_LECTERN.get(), new Item.Properties()));
 }

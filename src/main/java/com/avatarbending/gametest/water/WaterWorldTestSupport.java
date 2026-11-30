@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -61,9 +62,17 @@ public final class WaterWorldTestSupport {
         WaterProfiles.save(player, profile);
     }
 
+    /**
+     * A floor at relative y = 0. The test's own structure block sits in that layer (relative
+     * 0,0,0) and is kept: overwriting it loses the test's bounds, and then
+     * {@code forEveryBlockInStructure} (so {@link #findAll}) fails with a null AABB.
+     */
     public static void floor(GameTestHelper helper, int width, int depth, Block block) {
         for (int x = 0; x < width; x++) {
-            for (int z = 0; z < depth; z++) helper.setBlock(x, 0, z, block);
+            for (int z = 0; z < depth; z++) {
+                if (helper.getBlockState(new BlockPos(x, 0, z)).is(Blocks.STRUCTURE_BLOCK)) continue;
+                helper.setBlock(x, 0, z, block);
+            }
         }
     }
 

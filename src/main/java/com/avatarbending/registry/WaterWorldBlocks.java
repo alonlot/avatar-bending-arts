@@ -1,7 +1,9 @@
 package com.avatarbending.registry;
 
+import com.avatarbending.block.water.MastersLecternBlock;
 import com.avatarbending.block.water.MoonGateArcBlock;
 import com.avatarbending.block.water.TotemPoleBlock;
+import com.avatarbending.block.water.TrainingTargetBlock;
 import com.avatarbending.block.water.WaterFacingBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -49,4 +51,11 @@ public final class WaterWorldBlocks {
     public static final RegistryObject<Block> MOON_GATE_ARC = BLOCKS.register("moon_gate_arc",
             () -> new MoonGateArcBlock(BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(1.5f)
                     .noOcclusion().sound(SoundType.STONE)));
+
+    // ---- Plan C, Task 3: Pakku's school (ruling C-9: trial blocks are fixtures) ----
+    public static final RegistryObject<Block> TRAINING_TARGET = BLOCKS.register("training_target",
+            () -> new TrainingTargetBlock(fixture(MapColor.WOOD, SoundType.WOOD)
+                    .lightLevel(s -> s.getValue(TrainingTargetBlock.LIT) ? 7 : 0)));
+    public static final RegistryObject<Block> MASTERS_LECTERN = BLOCKS.register("masters_lectern",
+            () -> new MastersLecternBlock(fixture(MapColor.WOOD, SoundType.WOOD)));
 }

@@ -245,5 +245,18 @@
   "block.avatarbending.carved_ice_moon": "Carved Ice (Moon Spirit)",
   "block.avatarbending.carved_ice_ancestor": "Carved Ice (Elder)",
   "block.avatarbending.totem_pole": "Totem Pole of Animal Spirits",
-  "block.avatarbending.moon_gate_arc": "Moon Gate Arc"
+  "block.avatarbending.moon_gate_arc": "Moon Gate Arc",
+  "block.avatarbending.training_target": "Training Target",
+  "block.avatarbending.masters_lectern": "Master's Lectern",
+  "message.avatarbending.drill_begins": "The master raises the scroll. \"This school once taught its daughters only to heal, never to fight. A girl from the South changed that. Strike each target as it lights, and follow the form.\"",
+  "message.avatarbending.drill_busy": "Another student is at the targets. Wait your turn.",
+  "message.avatarbending.drill_courtyard_incomplete": "The master frowns: the courtyard is missing some of its eight targets.",
+  "message.avatarbending.drill_wrong_target": "Wrong posture. The water falls. Return to the lectern to begin again.",
+  "message.avatarbending.drill_missed_beat": "You lost the rhythm of the form. Return to the lectern to begin again.",
+  "message.avatarbending.target_idle": "The target is still. The master's lectern begins the drill.",
+  "message.avatarbending.awakened_water": "The water rises with your hands. You are a waterbender.",
+  "message.avatarbending.pakku_student_dialogue": "The master: \"Practise the scroll forms. When your control is sure, the healers' mannequins will test it.\"",
+  "message.avatarbending.pakku_master_dialogue": "The master: \"You have mastered the forms. Do not ask me for the dark art. Bloodbending is outlawed, and no master of this tribe will teach it.\"",
+  "message.avatarbending.pakku_refuses_bloodbender": "The master turns his back. \"You bend blood. Bloodbending is outlawed, and I will teach you nothing more.\"",
+  "message.avatarbending.pakku_other_element": "The master shakes his head. \"Another element answered you long ago. Water will not.\""
 }
