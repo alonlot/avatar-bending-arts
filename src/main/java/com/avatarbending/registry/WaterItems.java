@@ -8,11 +8,14 @@ import com.avatarbending.item.water.BoneSpearItem;
 import com.avatarbending.item.water.BoomerangItem;
 import com.avatarbending.item.water.FlowerStarItem;
 import com.avatarbending.item.water.JawBladeItem;
+import com.avatarbending.item.water.SwampSkiffItem;
 import com.avatarbending.item.water.WaterArmorItem;
 import com.avatarbending.item.water.WaterArmorSets;
+import com.avatarbending.item.water.WaterFoodItem;
 import com.avatarbending.item.water.WaterSkinItem;
 import com.avatarbending.item.water.WaterToolTiers;
 import com.avatarbending.item.water.WolfShieldItem;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.Item;
@@ -112,6 +115,25 @@ public final class WaterItems {
     /** Blue-and-white blade, medium white handle. */
     public static final RegistryObject<Item> WATER_TRIBE_AXE = ITEMS.register("water_tribe_axe",
             () -> new AxeItem(WaterToolTiers.WHALE_TOOTH, 5.0f, -3.0f, new Item.Properties()));
+
+    // ---- Plan B Task 8: travel and provisions (water spec 5; the water skin is above, drift D-11) ----
+    // WaterFoodItem(properties, chi restored to a waterbender, ticks of warmth, returns a bowl)
+    /** The tribe's favorite. */
+    public static final RegistryObject<Item> SEA_PRUNES = ITEMS.register("sea_prunes",
+            () -> new WaterFoodItem(new Item.Properties().food(new FoodProperties.Builder()
+                    .nutrition(3).saturationMod(0.4f).build()), 8.0f, 600, false));
+    public static final RegistryObject<Item> SEAWEED_BREAD = ITEMS.register("seaweed_bread",
+            () -> new WaterFoodItem(new Item.Properties().food(new FoodProperties.Builder()
+                    .nutrition(5).saturationMod(0.6f).build()), 4.0f, 1200, false));
+    public static final RegistryObject<Item> SEAWEED_NOODLES = ITEMS.register("seaweed_noodles",
+            () -> new WaterFoodItem(new Item.Properties().stacksTo(1).food(new FoodProperties.Builder()
+                    .nutrition(6).saturationMod(0.7f).build()), 6.0f, 2400, true));
+    public static final RegistryObject<Item> SEAWEED_COOKIES = ITEMS.register("seaweed_cookies",
+            () -> new WaterFoodItem(new Item.Properties().food(new FoodProperties.Builder()
+                    .nutrition(2).saturationMod(0.1f).fast().build()), 3.0f, 300, false));
+    /** Foggy Swamp skiff: a flat raft hull a waterbender propels faster (ruling B-12). */
+    public static final RegistryObject<Item> SWAMP_SKIFF = ITEMS.register("swamp_skiff",
+            () -> new SwampSkiffItem(new Item.Properties().stacksTo(1)));
 
     private WaterItems() {}
 }

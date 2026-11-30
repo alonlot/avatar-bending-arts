@@ -36,5 +36,7 @@ public final class WaterClientSetup {
         // Plan B Task 6: thrown weapons fly as their own 3D item model, spinning (SpinningThrownRenderer).
         event.registerEntityRenderer(WaterEntities.BOOMERANG.get(), ctx -> new SpinningThrownRenderer<>(ctx, 1.0f, 40f, 25f));
         event.registerEntityRenderer(WaterEntities.FLOWER_STAR.get(), ctx -> new SpinningThrownRenderer<>(ctx, 0.7f, 55f, 25f));
+        // Plan B Task 8: the swamp skiff, raft hull with its own swamp-wood texture.
+        event.registerEntityRenderer(WaterEntities.SWAMP_SKIFF.get(), SwampSkiffRenderer::new);
     }
 }
