@@ -6,6 +6,7 @@ import com.avatarbending.core.water.WaterDamage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import static com.avatarbending.gametest.water.WaterGameTestSupport.*;
 
@@ -52,15 +54,18 @@ public class WaterDamageGameTests {
     }
 
     /**
-     * Plan B's WaterSounds is not on this branch (ruling R-T1-2), so {@code avatarbending:water.release}
-     * is unregistered and the cue must fall back to its vanilla event. The hero-cue test
-     * (every hero cue resolves to an {@code avatarbending:} event) is Plan B's acceptance test.
+     * The fallback seam: a cue id that is truly unregistered resolves to the vanilla event it names.
+     * (Since Plan B registers every {@code WaterSoundCues.Cue} id, the enum itself can no longer reach the
+     * fallback; {@code WaterSoundGameTests.everyWaterSoundCueResolvesToAModEvent} checks that side.)
      */
     @GameTest(template = TEMPLATE, batch = BATCH)
     public static void unregisteredCueFallsBackToVanilla(GameTestHelper h) {
-        h.assertTrue(WaterSoundCues.resolve(WaterSoundCues.Cue.RELEASE) == SoundEvents.PLAYER_SPLASH,
-                "an unregistered avatarbending:water.release must resolve to the vanilla fallback, got "
-                        + WaterSoundCues.resolve(WaterSoundCues.Cue.RELEASE).getLocation());
+        ResourceLocation unregistered = new ResourceLocation(AvatarBending.MODID, "water.never_registered_test_cue");
+        h.assertFalse(ForgeRegistries.SOUND_EVENTS.containsKey(unregistered),
+                unregistered + " must stay unregistered for this test to mean anything");
+        h.assertTrue(WaterSoundCues.resolveOr(unregistered, SoundEvents.PLAYER_SPLASH) == SoundEvents.PLAYER_SPLASH,
+                "an unregistered cue id must resolve to the vanilla fallback, got "
+                        + WaterSoundCues.resolveOr(unregistered, SoundEvents.PLAYER_SPLASH).getLocation());
         h.succeed();
     }
 }
