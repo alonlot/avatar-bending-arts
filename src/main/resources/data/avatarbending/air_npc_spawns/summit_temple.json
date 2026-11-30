@@ -1,0 +1,168 @@
+{
+  "template": "avatarbending:air/summit_temple",
+  "grade_y": 12,
+  "note": "template-relative feet positions; see docs/superpowers/sdd/air-world/progress.md",
+  "spawns": {
+    "monk_elder_sanctuary": [
+      [
+        74,
+        61,
+        63
+      ]
+    ],
+    "monk_cloister_cells": [
+      [
+        54,
+        61,
+        66
+      ],
+      [
+        58,
+        61,
+        66
+      ],
+      [
+        62,
+        61,
+        66
+      ],
+      [
+        50,
+        61,
+        73
+      ]
+    ],
+    "monk_wind_hallway": [
+      [
+        54,
+        61,
+        81
+      ],
+      [
+        94,
+        61,
+        81
+      ]
+    ],
+    "monk_plaza": [
+      [
+        74,
+        61,
+        87
+      ]
+    ],
+    "avatar_quarters_keeper": [
+      [
+        91,
+        61,
+        73
+      ]
+    ],
+    "trainer_gates": [
+      [
+        109,
+        45,
+        56
+      ]
+    ],
+    "trainer_pole_field": [
+      [
+        125,
+        45,
+        63
+      ]
+    ],
+    "trainer_bagua": [
+      [
+        118,
+        45,
+        88
+      ]
+    ],
+    "trainer_obstacle": [
+      [
+        114,
+        45,
+        102
+      ]
+    ],
+    "trainer_straw": [
+      [
+        122,
+        45,
+        112
+      ]
+    ],
+    "monk_meditation_terrace": [
+      [
+        118,
+        46,
+        42
+      ]
+    ],
+    "bison_keeper_stables": [
+      [
+        29,
+        39,
+        58
+      ]
+    ],
+    "airball_players": [
+      [
+        31,
+        39,
+        92
+      ],
+      [
+        25,
+        39,
+        98
+      ]
+    ],
+    "glider_platform_watch": [
+      [
+        25,
+        39,
+        40
+      ]
+    ],
+    "pilgrims_leaf_courtyard": [
+      [
+        74,
+        54,
+        106
+      ]
+    ],
+    "garden_monks": [
+      [
+        64,
+        48,
+        115
+      ],
+      [
+        84,
+        36,
+        127
+      ]
+    ],
+    "gatekeeper_torii": [
+      [
+        72,
+        24,
+        143
+      ]
+    ],
+    "meditation_pinnacles": [
+      [
+        52,
+        61,
+        21
+      ],
+      [
+        96,
+        61,
+        16
+      ]
+    ]
+  }
+}

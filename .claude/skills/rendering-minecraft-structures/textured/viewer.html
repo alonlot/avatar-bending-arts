@@ -30,6 +30,9 @@ const view = {
   dist:  num('dist', 0),          // 0 = fit the whole build
   hide:  (q.get('hide') || '').split(',').filter(Boolean),
   maxY:  q.has('maxy') ? parseInt(q.get('maxy')) : null,
+  // centre=x,y,z: look at this point (structure-local) instead of the structure's middle. Lets a
+  // driver render a big build as small cropped tiles under one shared camera (render_tiles.py).
+  centre: q.has('centre') ? q.get('centre').split(',').map(parseFloat) : null,
   cut:   q.get('cut') || '',      // 'x' or 'z': drop the near half to see inside
   w:     num('w', 1280),
   h:     num('h', 800),
@@ -94,6 +97,7 @@ async function main() {
   // Parent chains have to be flattened before anything can be drawn.
   // Anything the renderer asks for and does not get comes out as a magenta cube, which is easy to
   // see and impossible to diagnose from the picture. Record the misses instead of squinting.
+  const NON_OPAQUE = /air|glass|pane|leaves|slab|stairs|fence|wall|door|lantern|chain|carpet|candle|water|lava|snow$|vine|ladder|campfire|cauldron|rod|lily|fern|azalea|crop|farmland|bars|torch|sign|banner|button|plate|trapdoor|flower|grass$|bamboo$|jigsaw|chest|bed|bell|pot|ice|slime|honey|spawner|barrier|path|avatarbending:/
   const missing = { definitions: new Set(), models: new Set(), textures: new Set() }
   window.__missing = missing
 
@@ -118,7 +122,12 @@ async function main() {
     },
     getTextureAtlas() { return atlas.getTextureAtlas() },
     getPixelSize() { return atlas.getPixelSize ? atlas.getPixelSize() : 1 / 16 },
-    getBlockFlags(id) { return { opaque: false } },
+    // Full opaque cubes cull their neighbours' faces. Without this every face of every cell is
+    // meshed, and a 40k-cell build crashes headless SwiftShader (seen on the summit temple).
+    getBlockFlags(id) {
+      const k = id.toString()
+      return { opaque: !NON_OPAQUE.test(k) }
+    },
     getBlockProperties() { return null },
     getDefaultBlockProperties() { return null },
   }
@@ -142,7 +151,7 @@ async function main() {
   mat4.translate(m, m, [0, 0, -dist])
   mat4.rotateX(m, m, view.pitch)
   mat4.rotateY(m, m, view.yaw)
-  mat4.translate(m, m, [-sx / 2, -sy / 2, -sz / 2])
+  mat4.translate(m, m, view.centre ? view.centre.map(v => -v) : [-sx / 2, -sy / 2, -sz / 2])
 
   gl.viewport(0, 0, canvas.width, canvas.height)
   // A dark ground, not the default white. Half of what these renders are for is judging whether a
