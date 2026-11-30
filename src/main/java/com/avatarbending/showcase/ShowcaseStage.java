@@ -95,9 +95,13 @@ public final class ShowcaseStage {
         environment(level);
         clearEntities(level, y0);
         buildArena(level, y0);
+        // Creature takes (creatures lane): no dummies, the creature is the subject.
+        if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         spawnDummies(level, y0);
-        return caster(player, take, y0);
+        Placement placement = caster(player, take, y0);
+        if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
+        return placement;
     }
 
     /** Clears the arena (blocks and entities) after the last take, leaving the plain platform. */

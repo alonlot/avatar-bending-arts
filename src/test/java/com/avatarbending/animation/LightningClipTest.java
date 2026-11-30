@@ -32,8 +32,8 @@ class LightningClipTest {
     private static final String REDIRECT = "lightning_redirect_release";
     private static final List<String> ALL = List.of(WINDUP, LOOP, RELEASE, REDIRECT);
     private static final List<String> BONES =
-            List.of("right_arm", "left_arm", "torso", "right_leg", "left_leg", "body");
-    private static final Set<String> KNOWN_EASES = Set.of("easeOutQuad", "easeInQuad", "easeInOutQuad", "linear");
+            List.of("right_arm", "left_arm", "torso", "right_leg", "left_leg", "head", "body");
+    private static final Set<String> KNOWN_EASES = FireClipStyleTest.LOADER_EASES;
     private static final double EPS = 1e-6;
 
     private record Key(double[] v, String easing) {}
@@ -92,7 +92,7 @@ class LightningClipTest {
     void theHoldLoopsSeamlesslyOnItsOwnLength() throws Exception {
         Clip loop = load(LOOP);
         assertTrue(loop.loop, "the charge hold must loop");
-        assertEquals(1.0, loop.length, EPS);
+        assertEquals(2.0, loop.length, EPS, "a slow breathing hold, two seconds a cycle");
         for (String bone : BONES) {
             for (String channel : loop.bones.get(bone).keySet()) {
                 assertArrayEquals(loop.first(bone, channel), loop.last(bone, channel), EPS,
@@ -123,7 +123,7 @@ class LightningClipTest {
     void everyChannelIsKeyedFromTimeZeroOnWholeTicksWithEasesTheLoaderKnowsAndOnlyRotationAndPosition() throws Exception {
         for (String name : ALL) {
             Clip clip = load(name);
-            assertEquals(Set.copyOf(BONES), clip.bones.keySet(), name + " keys exactly the six rig bones (never the head)");
+            assertEquals(Set.copyOf(BONES), clip.bones.keySet(), name + " keys the six rig bones and the head");
             for (String bone : BONES) {
                 for (var channel : clip.bones.get(bone).entrySet()) {
                     assertTrue(Set.of("rotation", "position").contains(channel.getKey()),
@@ -155,29 +155,34 @@ class LightningClipTest {
     }
 
     @Test
-    void theWindupSweepsTheLeadArmInASlowCircleOutThenUpThenToTheFront() throws Exception {
+    void theWindupIsACircularBreathBothArmsOutThenOverheadThenDownAcrossTheBodyThenThePoint() throws Exception {
         Clip windup = load(WINDUP);
-        var arm = windup.track("right_arm", "rotation");
-        assertTrue(windup.length >= 0.8, "slow: the canon motion is not a snap");
-        double[] out = arm.get(0.3).v, up = arm.get(0.6).v, front = arm.lastEntry().getValue().v;
-        assertTrue(out[2] >= 60, "first the arm swings out to the side (roll), was " + out[2]);
-        assertTrue(up[0] <= -130, "then it rises overhead (pitch), was " + up[0]);
-        assertEquals(-90.0, front[0], 15.0, "and ends in front at shoulder height");
+        assertTrue(windup.length >= 1.4, "slow: the canon motion is a long circular breath, not a snap");
+        var right = windup.track("right_arm", "rotation");
+        var left = windup.track("left_arm", "rotation");
+        assertTrue(right.get(0.3).v[2] >= 60 && left.get(0.3).v[2] <= -60, "first both arms open out to the sides");
+        assertTrue(right.get(0.65).v[0] <= -150 && left.get(0.65).v[0] <= -150, "then the circle rises overhead");
+        assertTrue(right.get(1.05).v[2] < 0 && left.get(1.05).v[2] > 0, "then both arms come down crossing the body");
+        assertTrue(windup.at("head", "rotation", 0.65)[0] < 0, "the chin lifts with the inhale");
+        assertTrue(windup.at("head", "rotation", 1.05)[0] > 0, "and drops with the exhale");
+        assertEquals(-90.0, right.lastEntry().getValue().v[0], 15.0, "and the lead arm ends in front at shoulder height");
     }
 
     @Test
-    void theReleaseIsAzulasSideLungeOneArmStraightUpTheOtherSweptAcrossTheBody() throws Exception {
+    void theReleaseSnapsIntoASideLungeWithTheLeadArmPointingDownTheBoltsLineThenRecoils() throws Exception {
         Clip release = load(RELEASE);
         double peak = 0.15; // the snap into the lunge takes 3 ticks: explosive, as Northern Shaolin is
-        double[] up = release.at("right_arm", "rotation", peak);
-        assertTrue(up[0] <= -150, "FA-7: one arm raised straight up (pitch <= -150), was " + up[0]);
-        double[] across = release.at("left_arm", "rotation", peak);
-        assertTrue(across[2] >= 20, "FA-7: the other arm swept across the body (inward roll), was " + across[2]);
-        assertTrue(across[0] > -70 && across[0] <= 0, "and low, not raised, pitch " + across[0]);
+        double[] lead = release.at("right_arm", "rotation", peak);
+        assertEquals(-95.0, lead[0], 10.0, "the lead arm points straight ahead at the target, was " + lead[0]);
+        double[] rear = release.at("left_arm", "rotation", peak);
+        assertTrue(rear[0] >= 20 && rear[2] <= -30, "the rear arm is flung back and out to make the line");
         double spread = Math.abs(release.at("right_leg", "rotation", peak)[2]) + Math.abs(release.at("left_leg", "rotation", peak)[2]);
         assertTrue(spread >= 50, "FA-7: a deep side lunge, the legs far apart, spread " + spread);
         assertTrue(Math.abs(release.at("torso", "rotation", peak)[1]) >= 15, "the torso turns into it");
         assertTrue(release.at("body", "position", peak)[1] <= -1.0, "and the body is lowered");
+        assertEquals("easeOutExpo", release.track("right_arm", "rotation").get(0.0).easing, "the snap is explosive");
+        assertTrue(release.at("right_arm", "rotation", 0.35)[0] < lead[0] - 10, "the bolt kicks the arm up (recoil)");
+        assertTrue(release.length >= 1.0 && release.length <= 2.5, "a signature move: 1-2.5 s with its follow-through");
     }
 
     @Test

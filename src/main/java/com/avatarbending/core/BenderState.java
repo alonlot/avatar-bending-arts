@@ -20,6 +20,26 @@ public class BenderState {
     private boolean blueFireEnabled;
 
     private final ChiPool chi = new ChiPool(DEFAULT_MAX_CHI);
+    private final AvatarData avatar = new AvatarData();
+
+    /** The Avatar's part of the state (NPC/Avatar spec 3); "not the Avatar" by default. */
+    public AvatarData avatar() { return avatar; }
+
+    /**
+     * Whether this bender may bend {@code e}: the birth element, or an element the Avatar has
+     * opened. The single rule {@code CastRules} and {@link #learn} use (NPC/Avatar ruling N-4).
+     */
+    public boolean bends(Element e) {
+        if (e == null || !e.isBender()) return false;
+        return e == element || (avatar.isAvatar() && avatar.extraElements().containsKey(e));
+    }
+
+    /** The mastery tier in {@code e}: the tier for the birth element, the Avatar's tier for an opened one. */
+    public MasteryTier tierFor(Element e) {
+        if (e == element) return tier;
+        MasteryTier t = avatar.isAvatar() ? avatar.extraElements().get(e) : null;
+        return t == null ? MasteryTier.NOVICE : t;
+    }
     private final CooldownTracker cooldowns = new CooldownTracker();
 
     public Element getElement() { return element; }
@@ -37,6 +57,7 @@ public class BenderState {
         element = newElement == null ? Element.NONE : newElement;
         if (element != Element.FIRE) blueFireEnabled = false; // the opt-in only means something to a firebender
         if (element == Element.NONE) {
+            avatar.setAvatar(false);
             learned.clear();
             equipped = "";
             tier = MasteryTier.NOVICE;
@@ -56,9 +77,9 @@ public class BenderState {
 
     public LearnResult learn(String abilityId, Element required, MasteryTier requiredTier) {
         if (element == Element.NONE) return LearnResult.NOT_A_BENDER;
-        if (element != required) return LearnResult.WRONG_ELEMENT;
+        if (!bends(required)) return LearnResult.WRONG_ELEMENT;
         if (learned.contains(abilityId)) return LearnResult.ALREADY_KNOWN;
-        if (!tier.allows(requiredTier)) return LearnResult.TIER_TOO_LOW;
+        if (!tierFor(required).allows(requiredTier)) return LearnResult.TIER_TOO_LOW;
         learned.add(abilityId);
         if (equipped.isEmpty()) equipped = abilityId;
         return LearnResult.LEARNED;
