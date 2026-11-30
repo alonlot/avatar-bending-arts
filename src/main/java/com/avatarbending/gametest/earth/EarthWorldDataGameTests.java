@@ -36,7 +36,8 @@ public class EarthWorldDataGameTests {
     /** A start piece is placed at its chunk's corner and may be rotated; ChunkGenerator.createReferences
      *  reaches 8 chunks, so no template may exceed 128 blocks across (see the plan's verified limits). */
     private static final int MAX_HORIZONTAL = 128;
-    private static final int MAX_VERTICAL = 96;
+    /** Ruling W-10: Omashu is a spire city (~111 high); 128 keeps a full template inside the 384-high world. */
+    private static final int MAX_VERTICAL = 128;
 
     private EarthWorldDataGameTests() {}
 

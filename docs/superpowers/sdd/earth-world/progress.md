@@ -44,6 +44,12 @@ terraced Omashu spire, huge Earth Rumble cavern), larger where the limits allow 
 Omashu and Earth Rumble <= 128 per axis). Template names, loot ids, gate rules (<= 96 per gate,
 `audit_gates`) and the block ids stay as the plan fixed them - cost if wrong: worldgen JSON
 `start_height` values must follow the new templates (checked by the data GameTests).
+Ruling: W-10 Template height cap in `EarthWorldDataGameTests` raised from the plan's 96 to 128:
+Omashu is a spire city about 111 high with `terrain_adaptation: none`; the world is 384 high, the
+horizontal 128 limit (createReferences) is the one that matters and is unchanged - cost if wrong: none.
+Ruling: W-11 The badgermole cavern moves from Plan 3D to this lane (coordinator ruling, 2026-11-30).
+Ruling: W-12 Earth scrolls come from lane-npc-avatar's `ElementScrolls` (coordinator ruling);
+`EarthItems.SCROLL_*` removed, loot tables already named the same ids.
 Ruling: W-9 Always pass `--mod-namespace avatarbending` to `export_assets.py` - cost if wrong:
 mod blocks render as missing.
 
