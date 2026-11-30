@@ -205,3 +205,53 @@ RESUME POINT: next is 2D Task 8 (Stream the Water, Water Bullet, WaterProjectile
 docs/superpowers/sdd/water/ability-preamble.md; families may be split across sessions by the
 coordinator (proposal: S1 Tasks 8, 9, 13, 14, 17, 18; S2 Tasks 10, 11, 12 after Task 8; S3 Tasks
 15, 16 from now).
+
+## 2D Task 8 (lane-water, 2026-11-30): #1 Stream the Water, #2 Water Bullet, WaterProjectileConstruct
+Commits 595aa5e (projectile construct, VFX, pure rules, shared touches), de558a5 (both families,
+registration, lang, GameTests). Ids: stream_the_water, stream_the_water_freeze, stream_the_water_return,
+water_bullet, water_bullet_frozen, water_bullet_snowball. Verified on de558a5: `test` 1535 tests 0 failures
+0 skipped; `runGameTestServer` "All 611 required tests passed" (14 new, batch `water_stream_bullet`, own
+@AfterBatch restore). New JUnit: WaterProjectileRulesTest 6, WaterStreamRulesTest 4, WaterBulletRulesTest 4.
+Red-first (mutation -> failing line, each restored): seed=struck -> frozenBulletLeavesIceOnTheNearFaceOfAWall
+"the ice slug must leave ice in front of the wall at z=6"; no drawSource -> streamDraws... "a tap must take
+exactly one real source block, left 4"; no putBack -> shiftReturns... "shift must put every drawn block back,
+pool has 1" and aFrozenBolusGoesBackAsIce "...as ice, got water[level=1]"; muzzle guard off ->
+aShotFromAgainstAWall... "the slug must start on the caster's side of the wall, at z 320.1"; shatter off ->
+anIceSlugShatters... "the glass shattered, got glass"; blast splash off -> holdLIsAWaveLikeBlast... "the wave
+drenches the creature beside it too"; held-ice rule off -> aHeldIceBolusIsThrownAsAnIceSlug + JUnit
+aHeldIceBolusIsAlwaysThrownAsIce.
+Ruling: T8-1 the plan's static `family()` collides with Ability.family() (instance); the factories are
+`StreamTheWater.variants()` / `WaterBullet.variants()` - cost if wrong: later tasks rename one call each.
+Ruling: T8-2 drawMass/fire keep the plan signatures and gain overloads taking the casting abilityId (projectile
+impact/release cues and VFX packets use the casting family) - cost if wrong: none.
+Ruling: T8-3 "hold L: higher chi drain" = CastRules' charge billing (x2 at full hold); no per-tick upkeep on the
+held mass - cost if wrong: add an upkeep in WaterMassConstruct.waterTick.
+Ruling: T8-4 only the L variants declare usesCharge (R/shift are presses); ChargeUsageTest pins the two ids;
+subclasses read charge through WaterAbility.charge(ctx) so ChargeReaderGuardTest still pins the base only.
+Ruling: T8-5 WaterConstruct gained `usesConstructVfx()` (default true); the projectile runs its own anchored
+flight effect (anchor-trail ribbon, frost sparkle while ICE). VFX helpers WaterProjectileVfx / StreamTheWaterVfx
+use the engine's VfxSpec builders with WaterVfx.SPRITE + phase ramps (WaterVfx's "only class" note is no longer
+literal) - cost if wrong: move the builders into WaterVfx.
+Ruling: T8-6 WaterWorldEdit.placeIce also freezes FLOWING water (a returned bolus whose hole the pool ran into) -
+cost if wrong: one condition.
+Ruling: T8-7 shift returns the mass in its current phase (liquid -> sources, also into flowing water; ice ->
+melting ice; a cauldron level back into its cauldron); what cannot go back fills the skin; ice is never placed in
+a cell a living creature occupies - cost if wrong: small.
+Ruling: T8-8 R on a held mass caps its life at the owner's freeze lifetime (D1 short-lived) and an expiring ice
+bolus shatters without wetting; the held mass plays the family "loop" every 40 ticks - cost if wrong: none.
+Ruling: T8-9 Kind enum keeps the plan's seven kinds now (BULLET..ICE_DISC) with per-kind range, gravity,
+leavesIce, splashRadius; saves store the kind NAME; launch() sets life = ProjectileMath.lifeTicksFor(range, speed, 5)
+and re-applies the wall guard against the owner's eye - cost if wrong: later tasks tune constants.
+Ruling: T8-10 a gate-allowed draw that finds no visible block (skin, rain, condensation, or a source out of
+sight) still lifts one block's worth with no origin - cost if wrong: out-of-sight sources conjure 1 block.
+Shared-file edits: WaterAbilities.build +2 lines; WaterEntities +WATER_PROJECTILE; WaterConstructRenderers +1;
+en_us water block +21 keys (entity name, 6 ability names/descs, 9 hints); AbilityGameTestSupport.cullStrays
+widened to BendingConstruct (R-T1-6); ChargeUsageTest +2 ids; WaterPurityTest +3 pure classes.
+Flakes seen during the runs (not in the final run; none in Task 8 code paths): LightningGameTests
+aFullChargeHitsMuchHarderThanATap ("full 0.0", a FireProjectileConstruct, culled before this change too),
+FireBladeGameTests discSpendsChiAndKeepsItsOwnCooldown, and the bloodbending flag test (fixed by the
+controller's f72a59e).
+Unverified: nothing watched in game (no recorder run, no client); VFX, block-model ice slug, sounds and
+animation timing vs the projectile spawn (spawns at cast, the clip's strike is ~0.5 s later) are unseen.
+Owner/vehicle exclusion and multipart hits follow 1D's code but have no water GameTest (test casters are not in
+the level). Snowball impact on blocks and the blast's wider world splash are untested.
