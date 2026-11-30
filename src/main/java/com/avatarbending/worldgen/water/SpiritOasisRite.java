@@ -72,12 +72,15 @@ public final class SpiritOasisRite {
         level.sendParticles(ParticleTypes.GLOW, threshold.getX() + 0.5, threshold.getY() + 1.0,
                 threshold.getZ() + 0.5, 20, 0.4, 0.6, 0.4, 0.02);
         WaterTrials.play(level, threshold, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f);
+        WaterWorldVfx.offering(level, player, threshold);
         WaterTrials.say(player, "offering_blessed");
 
         switch (verdict(player, profile)) {
             case ARMED -> {
-                if (teachAndArm(level, player)) WaterTrials.say(player, "rite_armed");
-                else WaterTrials.say(player, "rite_needs_healing");
+                if (teachAndArm(level, player)) {
+                    WaterWorldVfx.riteArmed(level, player, threshold);
+                    WaterTrials.say(player, "rite_armed");
+                } else WaterTrials.say(player, "rite_needs_healing");
             }
             case BLOODBENDER -> WaterTrials.say(player, "rite_refuses_bloodbender");
             case NEEDS_HEALING -> WaterTrials.say(player, "rite_needs_healing");
@@ -151,6 +154,7 @@ public final class SpiritOasisRite {
         level.sendParticles(ParticleTypes.GLOW, player.getX(), player.getY() + 1.0, player.getZ(),
                 30, 0.6, 0.8, 0.6, 0.02);
         WaterTrials.play(level, player.blockPosition(), LunarEvents.fullMoonSound(), 1.0f);
+        WaterWorldVfx.riteCompleted(level, player);
         WaterTrials.say(player, "rite_complete");
     }
 
@@ -161,6 +165,7 @@ public final class SpiritOasisRite {
         WaterProfiles.save(player, profile);
         ARMED.remove(player.getUUID());
         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 200, 0));
+        WaterWorldVfx.eclipse(level, player);
         WaterTrials.play(level, player.blockPosition(), SoundEvents.ELDER_GUARDIAN_CURSE, 0.6f);
         WaterTrials.say(player, "koi_harmed");
     }

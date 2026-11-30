@@ -89,7 +89,7 @@ public final class AwakeningDrill {
         Session session = new Session(player.getUUID(), targets);
         SESSIONS.put(key, session);
         WaterTrials.say(player, "drill_begins");
-        lightOnly(level, session, session.rhythm.expectedPosture());
+        lightOnly(level, session, lectern, session.rhythm.expectedPosture());
         level.scheduleTick(lectern, level.getBlockState(lectern).getBlock(), PostureRhythm.BEAT_TICKS);
     }
 
@@ -100,7 +100,7 @@ public final class AwakeningDrill {
         if (session == null) return;
         PostureRhythm.Outcome outcome = session.rhythm.onBeat();
         if (outcome == PostureRhythm.Outcome.CONTINUE) {
-            lightOnly(level, session, session.rhythm.expectedPosture());
+            lightOnly(level, session, lectern, session.rhythm.expectedPosture());
             level.scheduleTick(lectern, level.getBlockState(lectern).getBlock(), PostureRhythm.BEAT_TICKS);
             return;
         }
@@ -123,7 +123,11 @@ public final class AwakeningDrill {
                 level.sendParticles(ParticleTypes.SPLASH, target.getX() + 0.5, target.getY() + 1.0,
                         target.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.1);
                 WaterTrials.play(level, target, SoundEvents.PLAYER_SPLASH, 1.2f);
+                WaterWorldVfx.targetStruck(level, player, target, entry.getKey().lectern());
                 return;
+            }
+            if (outcome == PostureRhythm.Outcome.PASSED) {
+                WaterWorldVfx.targetStruck(level, player, target, entry.getKey().lectern());
             }
             finish(level, entry.getKey(), session, outcome, player);
             return;
@@ -134,7 +138,7 @@ public final class AwakeningDrill {
     private static void finish(ServerLevel level, Key key, Session session, PostureRhythm.Outcome outcome,
                                ServerPlayer student) {
         SESSIONS.remove(key);
-        lightOnly(level, session, -1);
+        lightOnly(level, session, key.lectern(), -1);
         if (outcome == PostureRhythm.Outcome.PASSED) {
             awaken(level, key.lectern(), student);
             return;
@@ -155,17 +159,20 @@ public final class AwakeningDrill {
         level.sendParticles(ParticleTypes.SPLASH, lectern.getX() + 0.5, lectern.getY() + 1.2,
                 lectern.getZ() + 0.5, 40, 0.6, 0.4, 0.6, 0.2);
         WaterSoundCues.play(level, Vec3.atCenterOf(lectern), WaterSoundCues.Cue.RELEASE, 1.0f);
+        WaterWorldVfx.awakening(level, student);
         WaterTrials.say(student, "awakened_water");
     }
 
     /** Lights the target of {@code posture} and puts out all the others; -1 puts all out. */
-    private static void lightOnly(ServerLevel level, Session session, int posture) {
+    private static void lightOnly(ServerLevel level, Session session, BlockPos lectern, int posture) {
+        ServerPlayer student = level.getServer().getPlayerList().getPlayer(session.player);
         for (BlockPos pos : session.targets) {
             BlockState state = level.getBlockState(pos);
             if (!(state.getBlock() instanceof TrainingTargetBlock)) continue;
             boolean lit = state.getValue(TrainingTargetBlock.POSTURE) == posture;
             if (state.getValue(TrainingTargetBlock.LIT) != lit) {
                 level.setBlock(pos, state.setValue(TrainingTargetBlock.LIT, lit), 3);
+                if (lit) WaterWorldVfx.targetLit(level, student, pos, lectern, PostureRhythm.BEAT_TICKS);
             }
         }
     }
