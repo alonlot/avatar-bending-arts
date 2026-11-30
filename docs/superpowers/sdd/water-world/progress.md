@@ -1,0 +1,54 @@
+# SDD ledger: lane-water-world (Plan 2C, the water world)
+
+Branch `lane-water-world`, from `origin/dev` 7b27c76 (2026-11-30, cloud session, Linux container).
+Plan: `docs/superpowers/plans/2026-09-18-phase-2-water-c-world.md` (16 tasks). Its section
+"Amendments: lane-water-world drift check" (AM-1..AM-26) is authoritative over the task text.
+Parallel lanes: `lane-water` (Plan D abilities), `lane-water-gear` (Plan B gear/sound). Coordinator:
+session_01RfGAouYW6XPdgB7P1aKzJR.
+
+## Drift check and self-review (2026-11-30)
+Two read-only reviewers checked Tasks 1-8 and 9-16 against dev. Findings were folded into the plan as
+AM-1..AM-26 plus global text fixes (no heavy.py, Linux paths, trailers, ledger path,
+`--mod-namespace avatarbending`). Main findings: Plan C would have overwritten D's
+`WaterGameTestSupport` (AM-1); `WaterBendingTarget` exists (AM-4); `WaterScrollItem extends
+ScrollItem` breaks `FireScrollGameTests` (AM-8); 16 ability lang keys break `AbilityLangTest`
+(AM-6); Plan B is absent so loot tables naming B items would not parse (AM-11); the rite had no
+real-play path after D-R2 (AM-14) and was never installed into D's seam (AM-15); no batch names and
+no clock restore (AM-2); five geometry bugs (AM-16..19); and the structures were far below the
+owner's bar (AM-20..25).
+
+## Rulings
+- Ruling: WW-1 Plan C's test helpers live in a new `WaterWorldTestSupport`, not in D's
+  `WaterGameTestSupport` - D's lane edits that file now; one owner per file avoids conflicts -
+  cost if wrong: two small support classes.
+- Ruling: WW-2 Plan C registrations go in holder classes (`WaterWorldBlocks/Items/Entities`) on the
+  existing DeferredRegisters, loaded by one `WaterWorldRegistries.bootstrap()` line in
+  `WaterRegistries.register` - Plan B appends to `WaterBlocks/WaterItems` in parallel; this keeps
+  the two lanes' edits in different files and still registers each DeferredRegister once (P-32) -
+  cost if wrong: field names to move after integration.
+- Ruling: WW-3 an armed full-moon offering TEACHES phase_change at once; Plan D's counter only
+  completes the rite (AM-14) - a client cannot cast an unlearned family's counter (D-R2) - cost if
+  wrong: phase_change comes one step earlier than the spec's sequence.
+- Ruling: WW-4 loot tables leave out Plan B items until Plan B's ids exist in `registry/*.java`; the
+  generator detects them, so re-running it after B merges restores them (AM-11) - an unknown item id
+  drops the whole table in 1.20.1 - cost if wrong: thin loot until B lands and the script is re-run.
+- Ruling: WW-5 the structure geometry of Tasks 8-15 is replaced by the AM-20..25 briefs (mechanisms
+  and test contracts kept) - the planned geometry was boxes on grids, below the owner's bar -
+  cost if wrong: more build time; the GameTests are the safety net.
+- Ruling: WW-S1 each template stays <= 112 x 112 horizontally (single-piece jigsaw, start-chunk
+  corner, 8-chunk reference radius, 12-block beard) - cost if wrong: a city cut off at a chunk
+  edge; Task 16's generate test catches it.
+- Ruling: WW-6 the renderer finds Chromium through `CHROME_PATH`, the Windows path or
+  `/opt/pw-browsers/chromium` (commit 3eb68e1, `render_textured.py`) - cost if wrong: none.
+
+## NPC spawn points (for lane-npc-avatar)
+Written by each settlement script to `docs/superpowers/sdd/water-world/npc_points.json`
+(template-local x, y, z, role, facing; AM-26). Filled in as the structures land.
+
+## Open items
+- Plan B dependency: re-run `generate_water_loot.py` and re-render the structures with B blocks after
+  B merges into dev; add Task 12's live ice-dodging marker test.
+- `counterCompletesArmedRite` (D's deferred test) is written by whichever lane merges second.
+
+## RESUME POINT
+Drift check done, plan amended. NEXT: M1 = Tasks 1-2 (harness, NBT library, block family).
