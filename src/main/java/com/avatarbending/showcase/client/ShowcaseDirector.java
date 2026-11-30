@@ -13,6 +13,8 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -263,7 +265,8 @@ public final class ShowcaseDirector {
         if (!p.onGround()) return true;
         AABB box = new AABB(stagedAt, stagedAt).inflate(30, 4, 30).expandTowards(0, 30, 0);
         return !mc.level.getEntities((Entity) null, box,
-                e -> !(e instanceof Player) && !(e instanceof Mob) && e.isAlive()).isEmpty();
+                e -> !(e instanceof Player) && !(e instanceof Mob) && !(e instanceof ItemEntity)
+                        && !(e instanceof ExperienceOrb) && e.isAlive()).isEmpty();
     }
 
     private static boolean dummyHit(Minecraft mc) {

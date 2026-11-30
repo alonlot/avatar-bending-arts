@@ -39,7 +39,7 @@ import java.util.Set;
  * <p>Stage: a 40 x 40 smooth-stone platform centred on the world origin, flush with the flat
  * world's natural surface, with everything above it cleared (which reverts every world edit of the
  * previous take), a distance scale inlaid in the floor along the line of fire, a few landmark
- * pillars, noon, clear weather, no daylight/weather cycle, no mob spawning. Three armoured dummies
+ * pillars, noon, clear weather, no daylight/weather cycle, no mob spawning, no mob loot. Three armoured dummies
  * stand 7 to 10 blocks in front of the caster, mostly toward its left (away from the camera, so all
  * three stay in frame). The caster is awakened to the ability's element at
  * Master tier with only that family learned and equipped, in creative mode (free casting, no
@@ -113,6 +113,8 @@ public final class ShowcaseStage {
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, level.getServer());
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+        // A killed dummy drops nothing: loot on the floor is clutter, and it would read as activity.
+        rules.getRule(GameRules.RULE_DOMOBLOOT).set(false, level.getServer());
         level.setDayTime(6000L);
         level.setWeatherParameters(1_000_000, 0, false, false);
     }
