@@ -232,6 +232,35 @@ def gate_panel_post():
     return img
 
 
+@texture('item/airball')
+def airball():
+    """Hollow wood with slotted sides (spec 7)."""
+    img = Image.new('RGBA', (16, 16), CLEAR)
+    d = ImageDraw.Draw(img)
+    d.ellipse([1, 1, 14, 14], fill=WOOD, outline=WOOD_DARK)
+    for x in (4, 7, 10):
+        d.line([(x, 3), (x + 1, 12)], fill=(40, 26, 14, 255), width=1)  # the slots
+    d.arc([1, 1, 14, 14], 200, 300, fill=(190, 150, 100, 255))
+    return img
+
+
+@texture('block/airball_goal_board')
+def airball_goal_board():
+    """A wooden square with an embedded circle (spec 8)."""
+    img = Image.new('RGBA', (16, 16), WOOD)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 15, 15], outline=WOOD_DARK)
+    d.ellipse([3, 3, 12, 12], fill=CLEAR, outline=ORANGE)
+    return img
+
+
+@texture('block/airball_goal_post')
+def airball_goal_post():
+    img = Image.new('RGBA', (16, 16), BROWN)
+    ImageDraw.Draw(img).line([(7, 0), (7, 15)], fill=BROWN_DARK)
+    return img
+
+
 def main():
     for rel, fn in TEXTURES:
         path = os.path.join(ASSETS, rel + '.png')

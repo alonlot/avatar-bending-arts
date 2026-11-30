@@ -17,4 +17,7 @@ public final class AirBlockEntities {
                     () -> BlockEntityType.Builder.of(GatePanelBlockEntity::new, AirBlocks.GATE_PANEL.get()).build(null));
 
     private AirBlockEntities() {}
+    public static final RegistryObject<BlockEntityType<com.avatarbending.block.air.entity.AirballGoalBlockEntity>> AIRBALL_GOAL =
+            BLOCK_ENTITIES.register("airball_goal", () -> BlockEntityType.Builder.of(
+                    com.avatarbending.block.air.entity.AirballGoalBlockEntity::new, AirBlocks.AIRBALL_GOAL.get()).build(null));
 }

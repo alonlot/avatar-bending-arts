@@ -44,6 +44,11 @@ the task and listed below.
 | 5 | plan puts `AirBlockEntities.BLOCK_ENTITIES.register(modBus)` "after the existing `ModParticles` line" | LANE_RULES: registration lines only inside the element's block; added once (P-32) at the end of the Plan 4A air block in `AvatarBending` (after `AirItems.ITEMS.register`) |
 | 5 | `BenderState.chi().spend(float)` returns boolean, `MasteryTier.allows` exists; `ClientBoundaryTest` scans `registry` and `entity` (top-level), not `block/air/entity` | none: `AirBlockEntities`, `SpinningBoard` and `GatePanelBlockEntity` reference no client type; client classes live in `client/air` (`AirClientSetup` MOD-bus, Dist.CLIENT, its own class) |
 | 5 | `AirGatesGameTests` | `batch = "airgates"` |
+| 6 | plan registers the airball BER/entity renderer in `client/air/AirClientSetup` | coordinator ruling R-AW-CLIENTSETUP: appended to `client/air/AirTempleClientSetup` instead; lane-air's `AirClientSetup` untouched |
+| 6 | no `AirEntities` class on the lane (creatures are a separate lane) | created `registry/AirEntities` holding only `airball` (not a creature); registered once in the air block of `AvatarBending` after `AirBlockEntities`. If the CREATURES lane also wants an `AirEntities`, it must extend this one (P-32) |
+| 6 | `AirItems` ends with lane-air's staff/glider items + private constructor | `AIRBALL` appended at the end of the class (after the constructor, a `// ==== Plan 4C ====` section) |
+| 6 | sound | TempleSfx vanilla fallbacks only; no sounds.json entries (coordinator note 2) |
+| 6 | `AirballGameTests` | `batch = "airball"` |
 
 ## What 4C needs from 4A Tasks 8-12 (lane-air)
 
@@ -169,3 +174,6 @@ had no textures yet, so they are absent from these images).
   airpractice 6, airgates 5 ran; the known fire flake did not fire this run). GameTest "break it"
   steps of Tasks 3-5 not yet run. Not seen in game: the BER-drawn gate boards and block textures
   (no client run). Next: Tasks 6-10.
+- 2026-11-30: merged lane-air-world e9c9c44 into the implementer branch. Task 6 (airball entity,
+  airball_goal[facing] + BER, AirEntities, AirItems.AIRBALL, AirballGameTests) done; `./gradlew
+  build` green (1658 JUnit, 0 failures). GameTests at the end of Task 8.
