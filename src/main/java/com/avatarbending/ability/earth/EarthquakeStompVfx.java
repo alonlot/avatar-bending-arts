@@ -109,7 +109,7 @@ final class EarthquakeStompVfx {
                 .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.12, 0), new Vec3(0, 1, 0), 0.8f)
                         .sprite(VfxSprite.DUST.id()).count(26).speed((float) Math.min(0.5, 0.2 + radius * 0.03))
                         .lifetime(16).scale(2.4f).ramp(VfxRamp.SMOKE).turbulence(0.02f))
-                .decal(centre.add(0, 0.02, 0), new Vec3(0, 1, 0), hammer ? 1.5f : 1.2f, DecalKind.CRACK, 240);
+                .decal(centre.add(0, 0.02, 0), new Vec3(0, 1, 0), hammer ? 1.5f : 1.2f, DecalKind.CRACK, 120);
         emit(owner, abilityId, b.build());
     }
 
@@ -126,11 +126,11 @@ final class EarthquakeStompVfx {
      * One opened cell of the fissure: a plume where the seam opens, grit thrown to both sides, and
      * cracks of grit racing ahead of it along the line.
      */
-    static void fissureStep(ServerLevel level, Vec3 cellTop, Vec3 heading, BlockState state, boolean opened,
-                            int index) {
+    static void fissureStep(ServerLevel level, ServerPlayer owner, String abilityId, Vec3 cellTop, Vec3 heading,
+                            BlockState state, boolean opened, int index) {
         Vec3 side = new Vec3(-heading.z, 0, heading.x);
         EarthParticles.crumble(level, cellTop.add(0, 0.2, 0), state, opened ? 14 : 5);
-        EarthParticles.dust(level, cellTop.add(0, 0.15, 0), state, opened ? 8 : 3, 0.5);
+        EarthParticles.dust(level, cellTop.add(0, 0.15, 0), state, opened ? 10 : 3, 0.6);
         if (opened) {
             thrown(level, cellTop.add(side.scale(0.55)).add(0, 0.1, 0), side, state, 5, 0.3);
             thrown(level, cellTop.add(side.scale(-0.55)).add(0, 0.1, 0), side.scale(-1), state, 5, 0.3);
@@ -140,6 +140,19 @@ final class EarthquakeStompVfx {
             EarthParticles.chips(level, p, state, 3, 0.1);
             if (a == 3 || index % 2 == 0) EarthParticles.dust(level, p, state, 1, 0.12);
         }
+        if (!opened) return;
+        // VFX toolkit: a puff of dust out of the seam and dark cracks on the ground beside it
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(cellTop.add(0, 0.3, 0), 0.5f).sprite(VfxSprite.DUST.id())
+                        .count(5).speed(0.05f).lifetime(14).scale(1.7f).ramp(VfxRamp.SMOKE).turbulence(0.02f));
+        double jitter = (index % 3 - 1) * 0.15;
+        for (int sgn = -1; sgn <= 1; sgn += 2) {
+            Vec3 beside = cellTop.add(side.scale(sgn * (1.0 + jitter)));
+            BlockPos g = EarthTargets.groundBelow(level, BlockPos.containing(beside.x, cellTop.y + 0.5, beside.z), 2);
+            if (g == null || g.getY() + 1.0 < cellTop.y - 0.01 || g.getY() + 1.0 > cellTop.y + 0.01) continue;
+            b.decal(new Vec3(beside.x, g.getY() + 1.0, beside.z), new Vec3(0, 1, 0), 0.55f, DecalKind.CRACK, 240);
+        }
+        emit(owner, abilityId, b.build());
     }
 
     /** The stomp that opens a fissure: the heel strikes and a crack runs out of it before the seam follows. */
@@ -236,7 +249,7 @@ final class EarthquakeStompVfx {
                 .emitter(VfxSpec.Emitter.sphere(centre.add(0, 0.5, 0), 0.8f)
                         .sprite(VfxSprite.DEBRIS.id()).count(24).speed(0.34f).lifetime(26).scale(1.4f)
                         .ramp(VfxRamp.SMOKE))
-                .decal(centre.add(0, 0.02, 0), new Vec3(0, 1, 0), Math.min(4f, radius + 0.5f), DecalKind.CRACK, 360);
+                .decal(centre.add(0, 0.02, 0), new Vec3(0, 1, 0), Math.min(4f, radius + 0.5f), DecalKind.CRACK, 200);
         emit(owner, abilityId, b.build());
     }
 

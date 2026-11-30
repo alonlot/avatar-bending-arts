@@ -226,11 +226,11 @@ public final class ShowcaseStage {
     }
 
     /**
-     * Earthquake Stomp staging (lane-earth-a): two husks beside the caster, inside a plain stomp's radius,
-     * one to each side and a little ahead (clear of the line of the fissure and of the camera's view of the heel).
+     * Earthquake Stomp staging (lane-earth-a): two husks on the caster's left, inside a plain stomp's radius,
+     * clear of the fissure's line and of the front-right camera's view of the heel.
      */
     private static void spawnStompNeighbours(ServerLevel level, int y0) {
-        int[][] spots = {{-3, 3}, {3, 3}};
+        int[][] spots = {{3, 3}, {4, 1}};
         for (int[] spot : spots) {
             Mob mob = EntityType.HUSK.create(level);
             if (mob == null) continue;

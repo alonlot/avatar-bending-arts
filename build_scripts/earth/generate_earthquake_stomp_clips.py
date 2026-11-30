@@ -90,7 +90,8 @@ clip("earthquake_stomp_release", 1.2, [
     # the beat: the heel slams down, the body drops, both fists hit the hips at once
     (0.5, SLAM, "easeOutBack"),
     (0.6, SLAM.but(sink=2.9, lean=8, head=(20, 0, 0)), "easeInOutQuad"),
-    (0.8, READY.but(sink=2.6), "easeInOutCubic"),
+    # rooted: the wide stance holds before it lets go
+    (0.95, READY.but(sink=2.6), "easeInOutCubic"),
     (1.2, NEUTRAL, None)], strike=0.5)
 
 # ------------------------------------------------------------------ hold release: the stomp, then the long point

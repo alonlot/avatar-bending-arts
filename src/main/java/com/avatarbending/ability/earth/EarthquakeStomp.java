@@ -87,7 +87,7 @@ public class EarthquakeStomp extends EarthAbility {
     static final double FISSURE_RANGE = 20.0;
     static final int FISSURE_SLOW_TICKS = 70;
     static final int QUAKE_SLOW_TICKS = 60;
-    static final double QUAKE_JOLT = 0.42;
+    static final double QUAKE_JOLT = 0.5;
     /** The fissure opens one cell per tick, starting on the beat. */
     static final int CELL_TICKS = 1;
 
@@ -175,7 +175,9 @@ public class EarthquakeStomp extends EarthAbility {
                 Vec3 push = flat.lengthSqr() < 1.0E-4 ? Vec3.ZERO : flat.normalize().scale(0.16);
                 t.hurt(EarthDamage.source(player), damage);
                 t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, QUAKE_SLOW_TICKS, 2));
-                t.setDeltaMovement(t.getDeltaMovement().add(push.x, QUAKE_JOLT, push.z));
+                Vec3 v = t.getDeltaMovement();
+                // jolted up to a fixed hop (the blow's own knockback already lifted them a little)
+                t.setDeltaMovement(v.x + push.x, Math.max(v.y, QUAKE_JOLT), v.z + push.z);
                 t.hurtMarked = true;
                 EarthquakeStompVfx.thrown(level, t.position(), ground);
             }
@@ -250,7 +252,7 @@ public class EarthquakeStomp extends EarthAbility {
                 }
                 lastCell[0] = ground;
                 Vec3 top = new Vec3(ground.getX() + 0.5, ground.getY() + 1.0, ground.getZ() + 0.5);
-                EarthquakeStompVfx.fissureStep(level, top, forward, state, opened, index);
+                EarthquakeStompVfx.fissureStep(level, player, id(), top, forward, state, opened, index);
                 if (index % 2 == 1) {
                     EarthSoundCues.play(level, top, familyPath(), "impact", 0.55f, 0.75f + 0.02f * index);
                 }
