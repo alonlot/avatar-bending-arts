@@ -113,3 +113,10 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   Overrides R4B-PREREQ's "do not stub" - cost if wrong: Task 27 re-touches AirLinks only.
 - Ruling: R-SOUND-4B - 4B owns AirCueTable/AirCues/registry AirSounds/sounds.json air block (coordinator sound ruling);
   cues named <family>_<beat> in generate_air_sounds.py ABILITY_CUES - cost if wrong: none.
+- 4A Task 9 DONE 735736a (Hypersensitivity, UnusedToAir, HypersensitivityHandler, AirEncounters, SAirCuePacket appended
+  last in Net, primitive/air/AirRipple, HypersensitivityHud ripple arcs, AirClientSetup; JUnit 1511/0; 9 GameTests
+  AirSensesGameTests unrun). Rulings (impl): outdoor tests use relYAboveSurface; detect uses head yaw; HUD = gradient
+  quads via RenderType.gui (AirRipple unit-tested); overlay above CROSSHAIR; stillMisTracking half-open window. HUD look
+  unverified in a client. Break-lines: outsideView; strength SHAVED; indoors factor; approaching; decode clamps;
+  onChangeTarget setCanceled; stillMisTracking; inFirstEncounter; Enemy guard.
+- Dispatched: Task 10 (worktree), Task 12 (worktree), batch-3 review Tasks 7-9 + cleanup (read-only).
