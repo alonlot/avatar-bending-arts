@@ -115,3 +115,52 @@ Literal next steps, in order:
  3. Abilities 6+: up to 2 sonnet implementers in worktrees C:/Users/alonl/avatar_wt/3b-p1 / 3b-p2 (git worktree add C:/Users/alonl/avatar_wt/3b-pN -b 3b-task-M phase-3-earth), locks P3-p1/P3-p2, merge back one at a time. Tasks 6/7 chute/gate tests and Tasks 9/14/18 item uses are blocked on 3C/3D (plan marks them DEFERRED; items needed: WAR_HAMMER, SI_WONG_SANDBENDER_HELMET, METAL_CABLE_SPOOL, METEORITE_INGOT in EarthItems stub).
  4. Optional: merge 1D d7494c9 (batch names on 1D fire tests) if GameTests show random failures with ~130+ tests; the 71 fire tests still share the default batch.
  5. Before any merge to master: git log --oneline master for movement; also check phase-2-water's SERVER config registration vs earth's (EnumMap per ModConfig.Type in ModContainer).
+
+## LANE-EARTH (cloud session, 2026-11-30) — branch `lane-earth` from origin/dev 7b27c76
+Rules: docs/superpowers/sdd/LANE_RULES.md (binding). Windows paths and heavy.py in the hard rules above are superseded
+by the cloud container: plain `./gradlew`, at most 2 Gradle builds at once. Coordinator: session_01RfGAouYW6XPdgB7P1aKzJR.
+
+### 3B Task 2 fix round (review majors M1-M4) — DONE
+- Red first: 6 new GameTests in EarthWorldEditGameTests; run before the fix: 5 failed for the expected reasons
+  (dependents journalled: got 2 of 5; cane stalk survived its sand; a throwing listener escaped the session; raise
+  overshot the reverting live cap; air-into-air place reported EDITED). The 6th (vetoed vacated break / vetoed move /
+  break event sees the block) is new coverage that already passed. Plus: the veto test now asserts an empty journal.
+- Fix (EarthEditSession): one capture routine for place and break; deferred updates are replayed with Forge's snapshot
+  capture still on, so every dependent that breaks (torch, tall-grass halves, signs) is captured, journalled with its
+  block-entity NBT and rolled back; a canSurvive sweep around each changed cell takes scheduled-tick dependents (sugar
+  cane, cactus, kelp, bamboo) in the same call without drops (cap 64 per write); every edit runs in `transact`, which
+  rolls back on veto OR RuntimeException (logged, reported VETOED) and journals on success; reverting cap counts the
+  writes of the edit (liveEntries + writes > cap); place of an identical state is REFUSED; canBend/isPlaceable refuse
+  unloaded cells. EditDropSuppression gained `linger(level, ticks, positions)` (4-tick window after each edit).
+- Verified: GameTests 573/573 (was 567 + 6 new); unit 1480/0.
+Ruling: L-E1 gravity blocks (sand, gravel) over a taken cell still fall as vanilla falling blocks; they are not
+  journalled, and undo skips a cell that no longer holds the edit's state (3A stale skip) — cost if wrong: an undo
+  leaves fallen sand where the taken block was.
+Ruling: L-E2 the sweep never touches a block with a block entity (hard rule 7); a BE dependent broken by vanilla's own
+  shape update is still captured and journalled with its NBT — cost if wrong: none known.
+Ruling: L-E3 no mayInteract GameTest: spawn protection / world border are global server state shared by parallel
+  GameTests — cost if wrong: a regression in the mayInteract gate is caught only in play.
+
+### 3B Tasks 3-5 — DONE (implementer report 2026-11-30; commits 972d4f4, ee9df6d, 19ec4d5, c2344ec)
+- Task 3: EarthDamage (earth_bending, earth_bending_projectile in minecraft:is_projectile), EarthBlockConstruct (+CONVERGE
+  mode, synced draw scale, lift along a face), EarthRenderers (block model), EarthParticles, EarthSoundCues,
+  EarthScheduler, EarthTargets, EarthBindings. Task 4: EarthAbility scaffold, EarthRules, EarthFists (L, hold =
+  compression of 2-4 chunks, R = earth smash), 4 Hung Gar clips (generator build_scripts/earth/generate_earth_fists_clips.py).
+  Task 5: EarthCastGate registered as the EARTH CastGates gate (negation, surveyors' chains, jing cost/release,
+  EarthCastBus in EarthAbility.execute finally); BenderCapability EARTH regen branch; FirePassivesGameTests control
+  element EARTH -> AIR.
+- Mutations shown red: 6 (T3 GameTests), 4 (T4 unit), 4 (T4 GameTests), 6 (T5 GameTests). Not shown red:
+  earthHookLeavesOtherElementsAlone (per-element gate makes the plan's mutation moot).
+Ruling: L-E4 GameTests never set() a ForgeConfigSpec value: the file watcher reloads it on another thread mid-test.
+  EarthConfig.overrideWorldEdits / overrideJournalCap are in-memory, server-thread test seams (f5cf103). Journal cap
+  minimum 0 (972d4f4) — cost if wrong: an admin can configure cap 0 (always construct-only in reverting mode).
+Ruling (implementer, adopted): cast hook = CastGates EARTH gate, not an AbilityCaster seam; gate denials (negated,
+  inhibited) apply in creative too; construct isAttackable; tracking range 8 chunks; compression 2-4 chunks.
+- After merging origin/dev (recorder, earth gear items, water/air work) 416e23c + f5cf103: unit 1589/0, GameTests 656/656.
+
+### Evidence — Earth Fists, first recording (run/showcase/earth_fists, 2026-11-30 19:20)
+Judgement: NOT acceptable yet. Tap (L): no rock at all (caster looks level; the source search finds nothing in front).
+Hold: the compressed rock tears out of the floor, tumbles, knocks the dummy back and lands as a real block — good —
+but nothing is visible during the 1.8 s charge (no converging chunks, no squeeze) and dust is barely visible. Animation:
+a straight zombie-like arm held forward for the whole charge, legs nearly straight; no rooted horse stance, no sink, no
+stomp: it does not read as Hung Gar. Smash: the stage has no incoming projectile, so nothing to judge. Fix round next.

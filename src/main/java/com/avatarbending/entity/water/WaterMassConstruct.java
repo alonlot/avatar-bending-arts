@@ -56,7 +56,8 @@ public class WaterMassConstruct extends WaterConstruct {
 
     @Override
     protected void waterTick(@Nullable ServerPlayer owner) {
-        if (owner == null) {
+        // An offline owner, or one in another dimension: the mass cannot follow the hand.
+        if (owner == null || owner.level() != level()) {
             collapse();
             return;
         }
@@ -69,11 +70,13 @@ public class WaterMassConstruct extends WaterConstruct {
     @Override
     protected void onExpire() {
         ServerPlayer owner = waterOwner();
-        if (owner != null && phase() == WaterPhase.LIQUID && level() instanceof ServerLevel server) {
-            BlockPos below = blockPosition().below();
-            WaterWorldEdit.applyWater(server, owner, below, Direction.UP, WaterWorldEdit.budget(1),
-                    WaterCast.freezeOf(owner));
-        }
+        if (owner == null || phase() != WaterPhase.LIQUID || !(level() instanceof ServerLevel server)) return;
+        // Fix batch I9: expiry can land on the very tick an eclipse or a koi strip starts (the
+        // life check runs before constructTick's collapse); negated water falls as nothing.
+        if (WaterCast.eclipseNow(server) || WaterCast.bendingNegated(owner)) return;
+        BlockPos below = blockPosition().below();
+        WaterWorldEdit.applyWater(server, owner, below, Direction.UP, WaterWorldEdit.budget(1),
+                WaterCast.freezeOf(owner));
     }
 
     @Override

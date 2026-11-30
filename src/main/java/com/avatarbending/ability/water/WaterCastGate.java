@@ -1,5 +1,6 @@
 package com.avatarbending.ability.water;
 
+import com.avatarbending.ability.CastRules;
 import com.avatarbending.ability.ServerAbility;
 import com.avatarbending.config.WaterConfig;
 import com.avatarbending.core.BenderState;
@@ -18,8 +19,8 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * Water's {@link CastGates.Gate}: gathers the world state and asks the pure
  * {@link WaterCastRules#decide} (spec 2.1, 2.3). A refusal shows its reason on the action bar and
- * spends nothing; an allowed cast gets the lunar / push-pull cost multiplier and, when a water
- * skin is the only source, consumes one charge after chi is spent.
+ * spends nothing; an allowed cast gets the lunar / push-pull cost multiplier and, when a charged
+ * water skin is the only source, takes one charge before the chi is spent (fix batch I1).
  */
 public final class WaterCastGate implements CastGates.Gate {
     public static final int SOURCE_SCAN_RADIUS = 8;
@@ -29,20 +30,39 @@ public final class WaterCastGate implements CastGates.Gate {
         if (!(ability instanceof WaterAbility water)) return CastGates.Verdict.ALLOW;
         ServerLevel level = player.serverLevel();
         long dayTime = WaterChiSampler.lunarDayTime(level);
-        WaterChiConditions.Inputs chi = WaterChiSampler.inputsFor(player);
+        // One scan per cast: the chi inputs reuse this report instead of the sampler's own cached scan.
         WaterSourceRules.SourceReport sources = WaterSourceScanner.scan(player, SOURCE_SCAN_RADIUS);
+        WaterChiConditions.Inputs chi = WaterChiSampler.inputsFor(player, sources);
         WaterCastRules.Decision d = WaterCastRules.decide(new WaterCastRules.Inputs(
                 water.name(), water.familyName(), WaterCast.eclipseNow(level),
                 chi.eclipseStripped(), ArmBinding.isBound(player), sources, chi.coldBiome(),
                 chi.raining() || chi.snowing(), WaterSources.holdingBendableLiquid(player),
                 WaterConfig.bloodbendingEnabled(), LunarCalendar.isFullMoonNight(dayTime),
                 WaterChiConditions.costMultiplier(chi), WaterCast.pushPullOpen(player)));
-        if (!d.allowed()) {
-            if (player.connection != null) player.displayClientMessage(Component.translatable(d.denyKey()), true);
-            return CastGates.Verdict.deny(d.denyKey());
+        if (!d.allowed()) return deny(player, d.denyKey());
+        if (d.consumeSkinCharge() && willSpend(player, state, ability, charge, d.costMultiplier())
+                && !WaterSources.consumeSkinCharge(player)) {
+            // The scan saw a charged skin but the charge cannot be taken: refuse before any chi is spent.
+            return deny(player, WaterCastRules.DENY_NO_SOURCE);
         }
-        Runnable commit = d.consumeSkinCharge() ? () -> WaterSources.consumeSkinCharge(player) : () -> {};
-        return new CastGates.Verdict(true, d.costMultiplier(), null, commit);
+        return new CastGates.Verdict(true, d.costMultiplier(), null, null);
+    }
+
+    private static CastGates.Verdict deny(ServerPlayer player, String key) {
+        if (player.connection != null) player.displayClientMessage(Component.translatable(key), true);
+        return CastGates.Verdict.deny(key);
+    }
+
+    /**
+     * Fix batch I1: the skin charge is taken here, before the spend, and only when the spend that
+     * follows in {@code AbilityCaster} will succeed (creative spends nothing; otherwise the pool
+     * must cover the same {@code chiCost * multiplier}). Nothing runs between this gate and that
+     * spend on the server thread, so a cast either takes both the charge and the chi or neither.
+     */
+    private static boolean willSpend(ServerPlayer player, BenderState state, ServerAbility ability, float charge,
+                                     float costMultiplier) {
+        if (player.getAbilities().instabuild) return true;
+        return state.chi().canSpend(CastRules.chiCost(ability, charge) * costMultiplier);
     }
 
     /**

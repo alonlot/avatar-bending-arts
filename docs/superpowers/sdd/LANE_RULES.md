@@ -23,6 +23,11 @@ Several cloud sessions and agents work on this mod at the same time. The coordin
   (e.g. `client/water/WaterConstructRenderers.java`).
 - A registry class may only be registered ONCE (ruling P-32): extend the existing element registry
   classes (`EarthItems`, `AirItems`, ...) in place.
+- Scroll items (ruling N-5): `lane-npc-avatar` registers the scroll items of EVERY element (one
+  scheme, used by the Avatar path). Element lanes never register `scroll_<family>` items; their loot
+  tables and teaching moments reference those ids.
+- The Avatar (merged from `lane-npc-avatar`): casts check `bends()` / `tierFor()` instead of a single
+  element; the Avatar State costs no chi and divides cooldowns by 4. Build on that, do not bypass it.
 - If your element gets its own chi sampler, update `FirePassivesGameTests.otherElementsKeep...`
   (its control element must be one that still uses the flat default).
 
@@ -49,6 +54,10 @@ Several cloud sessions and agents work on this mod at the same time. The coordin
   until then keep each ability's visuals in one place so they can be re-skinned.
 
 ## Sound
+- Ownership: each element's ABILITY lane owns that element's sound catalog (registry class,
+  sounds.json, generator script, manifest) and every ability cue. Gear, world and NPC lanes add only
+  their own item/block/world/voice cues INTO that catalog, after merging the ability lane's branch and
+  checking its manifest. Never create a second catalog; never request an id that the manifest has.
 - ElevenLabs sound generation only, following `build_scripts/generate_fire_sounds.py`: each cue is
   generated exactly once, raw files cached and reused, mono 44.1 kHz OGG, a manifest that is also
   the test oracle. Credits are limited: never regenerate a cue that succeeded; run one cue first to

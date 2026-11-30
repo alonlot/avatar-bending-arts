@@ -9,6 +9,8 @@ public final class AirChiConditions {
     /**
      * @param windLevel 0 calm, 1 rain, 2 thunder (DEVIATION: weather stands in for wind); the
      *                  sampler passes 0 when the sky is not open. Out-of-range values are clamped.
+     * Altitude only counts with open sky or when not fully enclosed (batch-2 review n6): a sealed
+     * room on a peak, or a dimension without sky light such as the Nether, gets no altitude bonus.
      */
     public record Inputs(boolean openSky, double blocksAboveSeaLevel, boolean autumn, int windLevel,
                          boolean enclosed, double blocksBelowSeaLevel) {}
@@ -32,20 +34,23 @@ public final class AirChiConditions {
     public static float multiplier(Inputs in) {
         float bonus = 0f;
         if (in.openSky()) bonus += OPEN_SKY_BONUS;
-        double above = finiteOrZero(in.blocksAboveSeaLevel());
-        if (above > 0) bonus += ALTITUDE_BONUS_MAX * (float) Math.min(1.0, above / ALTITUDE_FULL_AT);
+        double above = notNaN(in.blocksAboveSeaLevel());
+        if (above > 0 && (in.openSky() || !in.enclosed())) {
+            bonus += ALTITUDE_BONUS_MAX * (float) Math.min(1.0, above / ALTITUDE_FULL_AT);
+        }
         if (in.autumn()) bonus += AUTUMN_BONUS;
         int wind = Math.max(0, Math.min(2, in.windLevel()));
         bonus += wind == 2 ? THUNDER_WIND_BONUS : wind == 1 ? RAIN_WIND_BONUS : 0f;
 
         float factor = 1f;
         if (in.enclosed()) factor *= ENCLOSED_FACTOR;
-        if (!in.openSky() && finiteOrZero(in.blocksBelowSeaLevel()) >= DEEP_UNDERGROUND_AT) factor *= DEEP_FACTOR;
+        if (!in.openSky() && notNaN(in.blocksBelowSeaLevel()) >= DEEP_UNDERGROUND_AT) factor *= DEEP_FACTOR;
 
         return Math.max(FLOOR, Math.min(CEILING, (1f + bonus) * factor));
     }
 
-    private static double finiteOrZero(double v) {
-        return Double.isFinite(v) ? v : 0.0;
+    /** NaN counts as sea level; +/-Infinity keep their sign (the bonus saturates, depth is deep). */
+    private static double notNaN(double v) {
+        return Double.isNaN(v) ? 0.0 : v;
     }
 }
