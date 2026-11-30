@@ -35,6 +35,12 @@ public final class ShowcaseRoster {
     public static final String PROFILE_DEFAULT = "default";
     /** A tall wall right in front of the caster (Jet Propulsion's wall run needs a wall to climb). */
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
+    /**
+     * Earth Wall's rock shield (lane-earth-a): the staging lifts the caster's shield out of the
+     * ground just as the take starts recording, so the take's press shows the second input - the
+     * hurl - after the lift (one take cannot press twice).
+     */
+    public static final String PROFILE_ROCK_SHIELD_RAISED = "rock_shield_raised";
 
     /** A stone-brick wall five blocks ahead: rock shoes slide into it and cling (earth #9). */
     public static final String PROFILE_SLIDE_TO_WALL = "slide_to_wall";
@@ -43,6 +49,7 @@ public final class ShowcaseRoster {
 
     private static final Map<String, String> PROFILES = Map.of(
             "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
+            "avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED,
             "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
             "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING);
 
