@@ -1,0 +1,45 @@
+# SDD ledger: lane-earth-b (earth abilities split B)
+
+Branch `lane-earth-b` from origin/lane-earth 8bc99e9 (cloud session, Linux). Scope: Plan 3B Task 8 Earth
+Gauntlet, Task 10 Slab Shackles, Task 11 Mire, Task 15 Sand Spout, every variant and transformation the
+earth spec lists. Coordinator: session_01RfGAouYW6XPdgB7P1aKzJR. Binding: LANE_RULES.md,
+phase-3/ability-brief.md, phase-3/hard-rules.md (Windows paths / heavy.py superseded).
+
+## Process
+- Controller (this session) + two implementer agents in git worktrees, one Gradle process each
+  (container limit 2): agent A `/home/user/wt-earth-b-a` branch `earth-b-a`: Task 10 then Task 8 (the trap
+  glyph reuses the rock cuff); agent B `/home/user/wt-earth-b-b` branch `earth-b-b`: Task 11 then Task 15.
+  Recorder displays: A uses SHOWCASE_DISPLAY=:97, B uses :98.
+- Controller merges each finished family into lane-earth-b, runs test + runGameTestServer, merges
+  origin/dev, pushes, reports READY TO MERGE.
+
+## Rulings
+Ruling: LB-1 visuals stay in one `<Ability>Vfx` class per family (vfx-engine toolkit not yet declared usable
+  on 2026-11-30) - cost if wrong: re-skin later.
+Ruling: LB-2 lessons from the first Earth Fists recording apply to every family before it is recorded:
+  source search must work when the caster looks level (fall back to the ground in front / under the
+  caster); every hold must show visible charge feedback (rock/dust/sand gathering, squeeze) every tick or
+  few ticks; every clip keys legs, body position (sink) and head: no straight-legged "zombie arm" poses -
+  cost if wrong: a re-record round.
+
+## Families
+| Task | Family | Agent | State |
+|---|---|---|---|
+| 10 | slab_shackles | A | merged e36a8b0, accepted (controller read primary_full_caster + closeup_shackles) |
+| 8 | earth_gauntlet | A | queued |
+| 11 | mire | B | first cut e55c6ed; pose sent back (arms at hips, no sink, no follow-through); rework c5b5075 to review |
+| 15 | sand_spout | B | queued |
+
+## RESUME POINT
+2026-11-30 21:15: Slab Shackles merged (e36a8b0) and reported. A on Earth Gauntlet, B on Mire rework then Sand Spout.
+2026-11-30: branch created and pushed; worktrees and agents being set up. If agents are gone: check
+branches earth-b-a / earth-b-b for commits, merge finished families into lane-earth-b, re-dispatch the rest.
+
+## Verification log
+- 2026-11-30 21:00 lane-earth-b e36a8b0 (dev 49d0da9 + Slab Shackles): unit 1935/0. GameTests twice: 3 failed
+  both times, none earth-b: `BadgermoleGameTests.calmWearsOff`, `FlyingBisonGameTests.aDrivenBisonTakesOff...`,
+  `EarthbentGateGameTests.gateStaysOpenWhileSomethingStandsInIt` (block at the gate cell is minecraft:water).
+  Plain origin/dev 49d0da9 in a scratch worktree: calmWearsOff + bison fail there too (dev is red); the gate test
+  passes on dev. Suspected cause (not proven): GameTest plots sit under natural terrain (R-INT-5); the added
+  Slab Shackles tests shift the plot layout and the gate plot meets aquifer water through the open gate cell.
+  Reported to the coordinator; owner lane-earth-world. Not hidden, not weakened.

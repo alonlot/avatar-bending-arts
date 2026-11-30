@@ -105,11 +105,13 @@ public final class ShowcaseStage {
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
+        if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
+        if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
         return placement;
     }
 
@@ -186,6 +188,21 @@ public final class ShowcaseStage {
         }
     }
 
+    /**
+     * Water lane: every water ability manipulates a source, so water takes get a 3x4 pool of water
+     * source blocks sunk into the floor just ahead of the caster on its left (+X, the camera's
+     * background side, clear of the line of fire at x = 0), within draw range and in plain sight.
+     */
+    private static void waterPool(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X + 1; x <= CASTER_X + 3; x++) {
+            for (int z = CASTER_Z - 1; z <= CASTER_Z + 2; z++) {
+                set(level, p.set(x, y0, z), Blocks.WATER.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+            }
+        }
+    }
+
     private static void pillar(ServerLevel level, BlockPos.MutableBlockPos p, int x, int z, int y0,
                                int height, Block block) {
         for (int y = 1; y <= height; y++) set(level, p.set(x, y0 + y, z), block.defaultBlockState());
@@ -217,6 +234,22 @@ public final class ShowcaseStage {
             mob.setCustomName(net.minecraft.network.chat.Component.literal("dummy " + (i + 1)));
             mob.setCustomNameVisible(false);
             level.addFreshEntity(mob);
+        }
+    }
+
+    /**
+     * Slab Shackles (#6): the line-of-fire mark under the first dummy is concrete, which is not earth,
+     * so it becomes smooth stone (earth sinking digs straight down under the target); for the R take
+     * every dummy is already slowed (canon: the arm slabs only land on a rooted, downed or slowed
+     * target; the roster cannot chain two casts in one take).
+     */
+    private static void slabShacklesStage(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        set(level, new BlockPos(CASTER_X + DUMMIES[0][0], y0, CASTER_Z + DUMMIES[0][1]),
+                Blocks.SMOOTH_STONE.defaultBlockState());
+        if (take.variant() != com.avatarbending.ability.AbilityVariant.MODIFIER) return;
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
+            mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
         }
     }
 

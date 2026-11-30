@@ -4,7 +4,9 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.entity.earth.EarthWaveConstruct;
 import com.avatarbending.entity.earth.LargeEarthCoinEntity;
+import com.avatarbending.entity.earth.LessonCoinEntity;
 import com.avatarbending.entity.earth.BadgermoleEntity;
+import com.avatarbending.entity.earth.RockBindingConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -38,6 +40,12 @@ public final class EarthEntities {
                     .<EarthWaveConstruct>of(EarthWaveConstruct::new, MobCategory.MISC)
                     .sized(1.4f, 0.8f).clientTrackingRange(8).updateInterval(1)
                     .build(AvatarBending.MODID + ":earth_wave"));
+    /** Plan 3B Task 10: the rock of an earth binding - cuffs, the sinking collar, arm slabs (RockBindingConstruct). */
+    public static final RegistryObject<EntityType<RockBindingConstruct>> ROCK_BINDING =
+            ENTITIES.register("rock_binding", () -> EntityType.Builder
+                    .<RockBindingConstruct>of(RockBindingConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":rock_binding"));
 
     private EarthEntities() {}
 
@@ -45,4 +53,9 @@ public final class EarthEntities {
     public static final RegistryObject<EntityType<LargeEarthCoinEntity>> LARGE_EARTH_COIN = ENTITIES.register("large_earth_coin",
             () -> EntityType.Builder.<LargeEarthCoinEntity>of(LargeEarthCoinEntity::new, MobCategory.MISC)
                     .sized(3.0f, 3.0f).clientTrackingRange(10).updateInterval(2).build("avatarbending:large_earth_coin"));
+
+    /** Plan 3D Task 10: a lesson coin of the metalbending coin lesson (bent remotely, never touched). */
+    public static final RegistryObject<EntityType<LessonCoinEntity>> LESSON_COIN = ENTITIES.register("lesson_coin",
+            () -> EntityType.Builder.<LessonCoinEntity>of(LessonCoinEntity::new, MobCategory.MISC)
+                    .sized(0.4f, 0.25f).clientTrackingRange(8).updateInterval(2).build("avatarbending:lesson_coin"));
 }

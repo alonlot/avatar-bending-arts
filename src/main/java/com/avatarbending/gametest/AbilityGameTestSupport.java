@@ -4,7 +4,7 @@ import com.avatarbending.ability.Abilities;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
-import com.avatarbending.entity.fire.FireProjectileConstruct;
+import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.server.AbilityCaster;
 import com.avatarbending.server.DelayedCasts;
 import com.mojang.authlib.GameProfile;
@@ -130,12 +130,13 @@ public final class AbilityGameTestSupport {
     private static void cullStrays(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
         if (FOOTPRINTS.isEmpty()) return;
-        for (FireProjectileConstruct fireball
-                : level.getEntities(EntityTypeTest.forClass(FireProjectileConstruct.class), e -> true)) {
-            UUID owner = fireball.ownerId();
+        // R-T1-6: every construct (fire, water, ...), so a missed water projectile is contained too.
+        for (BendingConstruct construct
+                : level.getEntities(EntityTypeTest.forClass(BendingConstruct.class), e -> true)) {
+            UUID owner = construct.ownerId();
             double[] box = owner == null ? null : FOOTPRINTS.get(owner);
-            if (box != null && isOutsideFootprint(fireball.getX(), fireball.getZ(), box)) {
-                fireball.discard();
+            if (box != null && isOutsideFootprint(construct.getX(), construct.getZ(), box)) {
+                construct.discard();
             }
         }
         // Air (4B drift E28): a separate, air-only loop. Never widen the fire loop above to every
