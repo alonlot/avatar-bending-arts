@@ -267,3 +267,8 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   the chest-table test); FlyingBisonGameTests.aDrivenBisonTakesOff... and BadgermoleGameTests.calmWearsOff (creature /
   earth lanes, failed twice in a row on this tree).
 - Coordinator OWNER RULE (21:01, LANE_RULES Process on dev aa692d85): this session only plans, briefs, reviews and integrates; ALL coding goes to sub-agents with model sonnet. Running agents finish their tasks; new ones use sonnet.
+- 4B Task 25 Yangchen's suffocation DONE 56c8363 (MASTER STREAM channel; target picked at the strike; nausea/slowness/
+  weakness pulses, players also blindness to stop sprint; never any damage (definition test scans the source);
+  +15 attachment per cast; 8 GameTests unrun; JUnit 2002/0).
+- All lane-air families of the split are now implemented: 9,10,11,12,13,18,22,25. Remaining: evidence for acu/blades/
+  yangchen (after AirLook), Task 27 integration, Task 28 review, gear recording (dispatched, sonnet).
