@@ -89,6 +89,16 @@ Written by each settlement script to `docs/superpowers/sdd/water-world/npc_point
   chamber upper part still solid wood). Swamp: five huts got woven root cone roofs.
   Sizes: raided 64x24x64, rebuilt 80x28x80, swamp 72x30x72, banyan 96x52x96, prison 27x14x21;
   Southern start_height -4.
+- ww-city pass 1 (0ec176a): city 112x92x112 ACCEPTED as base - from the bay it reads as Agna
+  Qel'a: sheer white wall with buttresses, recessed arches, spired towers and a large carved
+  emblem over the blue-ice water gate; tiers curving up to a five-tier spired pyramid palace
+  with a 24-step grand stair and totems; jagged ice cliffs on the flanks. Weak: merlons on the
+  wall top, spike field a narrow fringe (bay 13 deep), thin canals, sparse middle tiers, speckly
+  snow caps. Palace accepted (weak: plain upper tiers, cauldrons read as lumps). School and huts
+  accepted. Canal lock piece = plan geometry. Spirit Oasis FAILS: small garden box under a flat
+  blue cliff slab -> pass 2 (sculpted cove, wide waterfall, dense garden, rock works, arched
+  bridge). The full city crashes the stock renderer (Chrome heap); the agent used a tiled
+  renderer (not committed).
 
 ## RESUME POINT
 Agents running: Tasks 3-5 (main tree), Tasks 6-7 (ww-mech2), city (ww-city), villages
