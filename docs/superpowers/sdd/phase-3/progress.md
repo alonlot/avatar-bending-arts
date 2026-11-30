@@ -187,3 +187,22 @@ the hands fly and clamp the zombie, but when the grip ends the two stone blocks 
 entomb it (suffocation): must land beside the target. The hands are small cubes, not hand-shaped (needs the VFX
 toolkit). Rock shoes: the slide-to-wall cling reads; ceiling hang only GameTest-verified.
 Verified after the merge (lane-earth): unit 1758/0, GameTests 750/750.
+
+### Tasks 16-17 — Seismic Sense — DONE b94b4f9b, a70d361d, 8330a8f0, 9296f635 (merged 502a6d23)
+L toggle (EarthStatus.SEISMIC_SENSE, scan every 10 ticks, fidelity from 3A), R truth-seeing (3 s held read, heart
+rate + "lying?"), shift cavity probe; SeismicOverlayRenderer (no depth test, felt creatures re-rendered in a flat
+colour through walls, amber rings, cavity/metal cubes), SeismicSoundDucker (0.25 volume, music not ducked); 5 clips.
+Worktree counts: unit 1791/0, GameTests 759/759.
+Judgement (controller, from seismic_sense_primary_tap.jpg): accepted. Two red hostiles and a green sheep read
+clearly through a 3-block wall, a blue cavity under the floor ahead, amber rings sweep from the feet, the caster stays
+still. Weak: the cavity-probe cells sit at the frame's bottom edge; the toe-tap was hard to see (lifted after the last
+recording, unrecorded); rings draw over the caster (HUD-like); the badgermole-lesson grant is not wired yet (waits for
+lane-earth-world's BadgermoleLessonEvent).
+Rulings adopted: no depth test via own render shard; silhouettes are the entity's own model in a flat-colour buffer;
+music/records are not ducked; R is a 3 s read started by one cast; cavity scan radius 8, depth 2-12; probe/sense do
+nothing on unbendable ground (showcase caster mark -> polished deepslate for seismic profiles).
+Water flake (water lane, reported): WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon fails while a
+stale run-gametest/world/serverconfig/avatarbending-water-server.toml holds enabled=false written by that test.
+
+### Owner rule (2026-11-30 21:01): this session plans, briefs, reviews and integrates only; all coding by Sonnet
+sub-agents. Task 18 Metalbending started on Sonnet in /home/user/wt-t18 (base 502a6d23).
