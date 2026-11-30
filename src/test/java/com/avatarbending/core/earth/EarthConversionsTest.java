@@ -15,6 +15,8 @@ class EarthConversionsTest {
         assertEquals(Optional.of("minecraft:stone"), EarthConversions.compress("minecraft:cobblestone"));
         assertEquals(Optional.of("minecraft:sandstone"), EarthConversions.compress("minecraft:sand"));
         assertEquals(Optional.of("minecraft:red_sandstone"), EarthConversions.compress("minecraft:red_sand"));
+        // Smooth stone is stone: squeezed, it goes dense and dark like stone does.
+        assertEquals(Optional.of("minecraft:deepslate"), EarthConversions.compress("minecraft:smooth_stone"));
     }
 
     @Test

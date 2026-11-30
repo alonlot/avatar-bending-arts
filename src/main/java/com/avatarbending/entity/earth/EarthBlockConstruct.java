@@ -58,7 +58,8 @@ import java.util.UUID;
  */
 public class EarthBlockConstruct extends BendingConstruct {
 
-    public enum Mode { RISE, FLY, FALL, SHIELD, ATTACHED, BOMB, PLATFORM, CONVERGE }
+    /** HELD (appended last: saved ordinals stay valid) is a rock held in front of the bender's chest. */
+    public enum Mode { RISE, FLY, FALL, SHIELD, ATTACHED, BOMB, PLATFORM, CONVERGE, HELD }
 
     public enum Impact { DAMAGE, GRAB, MUD_BLIND }
 
@@ -99,6 +100,13 @@ public class EarthBlockConstruct extends BendingConstruct {
     @Nullable private Vec3 convergeTarget;
     private int convergeTicks;
     private int modeTicks;
+    /** HELD: ticks since the holder last placed the rock; it drops when nobody holds it. */
+    private int heldStale;
+    /** HELD: ticks until a released rock is punched away (0 = not released yet). */
+    private int launchIn;
+    /** The creature the bender was looking at when the rock was punched: the launch aims at it. */
+    @Nullable private UUID aimTarget;
+    static final int HELD_DROP_TICKS = 5;
 
     public EarthBlockConstruct(EntityType<? extends EarthBlockConstruct> type, Level level) {
         super(type, level);
@@ -215,6 +223,55 @@ public class EarthBlockConstruct extends BendingConstruct {
         return this;
     }
 
+    /**
+     * Holds the rock with its bottom-centre at {@code bottom}, drawn at {@code scale} (compression:
+     * the rock is held at chest height and squeezed). The holder calls this every tick; a rock that
+     * is not held for {@link #HELD_DROP_TICKS} ticks (and was not released) drops.
+     */
+    public EarthBlockConstruct hold(Vec3 bottom, float scale) {
+        if (mode() != Mode.HELD) {
+            this.modeTicks = 0;
+            setMode(Mode.HELD);
+        }
+        this.heldStale = 0;
+        setPos(bottom.x, bottom.y, bottom.z);
+        setRenderScale(scale);
+        return this;
+    }
+
+    /** A held rock is punched away after {@code ticks} (the release clip's strike beat) at {@code speed}. */
+    public EarthBlockConstruct launchAfter(int ticks, double speed, int lifeTicks) {
+        this.launchIn = Math.max(1, ticks);
+        this.launchSpeed = speed;
+        this.life = Math.max(this.life, lifeTicks);
+        if (mode() != Mode.HELD) setMode(Mode.HELD);
+        this.heldStale = 0;
+        return this;
+    }
+
+    /** Aims the launch at {@code target} (when it is still alive then) instead of the owner's look point. */
+    public EarthBlockConstruct aimAt(@Nullable Entity target) {
+        this.aimTarget = target == null ? null : target.getUUID();
+        return this;
+    }
+
+    /** The squeezed chunks fuse: the rock becomes its denser block. */
+    public EarthBlockConstruct fuse(BlockState dense) {
+        setCarried(dense);
+        return this;
+    }
+
+    /** Draw scale (clamped 0.2..1.6). */
+    public EarthBlockConstruct scaled(float scale) {
+        setRenderScale(scale);
+        return this;
+    }
+
+    /** True while the rock is held and not yet released. */
+    public boolean heldUnreleased() {
+        return mode() == Mode.HELD && launchIn <= 0;
+    }
+
     // ---------------------------------------------------------------- accessors
 
     public BlockState carried() { return this.entityData.get(DATA_STATE); }
@@ -271,6 +328,7 @@ public class EarthBlockConstruct extends BendingConstruct {
             case ATTACHED -> tickAttached();
             case BOMB -> tickBomb();
             case CONVERGE -> tickConverge();
+            case HELD -> tickHeld();
             case PLATFORM -> { }
         }
     }
@@ -291,10 +349,33 @@ public class EarthBlockConstruct extends BendingConstruct {
             fall();
             return;
         }
-        Vec3 aim = Targeting.lookPoint(owner, 32.0);
+        launch(owner);
+    }
+
+    /** Flies at the aimed creature (if it is still alive) or the owner's look point. */
+    private void launch(ServerPlayer owner) {
+        Vec3 aim = null;
+        if (aimTarget != null && ((ServerLevel) level()).getEntity(aimTarget) instanceof LivingEntity t && t.isAlive()) {
+            aim = t.position().add(0, t.getBbHeight() * 0.55, 0);
+        }
+        if (aim == null) aim = Targeting.lookPoint(owner, 32.0);
         Vec3 dir = aim.subtract(centre());
         if (dir.lengthSqr() < 1.0E-4) dir = owner.getLookAngle();
         fly(dir.normalize().scale(launchSpeed));
+    }
+
+    private void tickHeld() {
+        if (launchIn > 0) {
+            if (--launchIn > 0) return;
+            ServerPlayer owner = owner();
+            if (owner == null || launchSpeed <= 0) {
+                fall();
+                return;
+            }
+            launch(owner);
+            return;
+        }
+        if (++heldStale > HELD_DROP_TICKS) fall();
     }
 
     private static double easeOut(double t) {
