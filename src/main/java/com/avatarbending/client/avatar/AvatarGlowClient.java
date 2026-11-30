@@ -130,23 +130,25 @@ public final class AvatarGlowClient {
             for (int id : GLOWING.keySet()) {
                 var entity = mc.level.getEntity(id);
                 if (entity == null) continue;
-                // A rising spiral of light around the body, plus motes drawn up off the ground.
-                double t = mc.level.getGameTime() * 0.45;
-                for (int i = 0; i < 3; i++) {
-                    double a = t + i * (Math.PI * 2 / 3);
-                    double h = ((mc.level.getGameTime() * 0.08 + i * 0.33) % 1.0) * 2.2;
-                    mc.level.addParticle(ParticleTypes.END_ROD, entity.getX() + Math.cos(a) * 0.85,
-                            entity.getY() + h, entity.getZ() + Math.sin(a) * 0.85,
-                            -Math.sin(a) * 0.04, 0.04, Math.cos(a) * 0.04);
-                }
-                // Wind: a ring of air swirling around the feet and lifting.
-                for (int i = 0; i < 2; i++) {
-                    double a = -t * 1.3 + i * Math.PI + mc.level.random.nextDouble() * 0.4;
+                // Light accents only: the Avatar State's main look is the VFX-toolkit meshes and bloom, so these
+                // vanilla particles stay sparse (one spiral mote per tick, a wind puff every 3rd, a ground mote every 2nd).
+                long time = mc.level.getGameTime();
+                double t = time * 0.45;
+                // A rising spiral of light around the body.
+                double sa = t;
+                double sh = ((time * 0.08) % 1.0) * 2.2;
+                mc.level.addParticle(ParticleTypes.END_ROD, entity.getX() + Math.cos(sa) * 0.85,
+                        entity.getY() + sh, entity.getZ() + Math.sin(sa) * 0.85,
+                        -Math.sin(sa) * 0.04, 0.04, Math.cos(sa) * 0.04);
+                // Wind: a puff of air swirling around the feet and lifting.
+                if (time % 3 == 0) {
+                    double a = -t * 1.3 + mc.level.random.nextDouble() * 0.4;
                     mc.level.addParticle(ParticleTypes.CLOUD, entity.getX() + Math.cos(a) * 1.5,
                             entity.getY() + 0.15 + mc.level.random.nextDouble() * 0.3, entity.getZ() + Math.sin(a) * 1.5,
-                            Math.sin(a) * 0.12, 0.03, -Math.cos(a) * 0.12);
+                            Math.sin(a) * 0.12, 0.01, -Math.cos(a) * 0.12);
                 }
-                for (int i = 0; i < 2; i++) {
+                // Motes drawn up off the ground.
+                if (time % 2 == 0) {
                     mc.level.addParticle(ParticleTypes.GLOW, entity.getX() + (mc.level.random.nextDouble() - 0.5) * 2.4,
                             entity.getY() + 0.1, entity.getZ() + (mc.level.random.nextDouble() - 0.5) * 2.4, 0, 0.12, 0);
                 }

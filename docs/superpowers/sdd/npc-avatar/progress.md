@@ -129,6 +129,21 @@ GameTests 800 / 800 (dev merged 2026-11-30 20:10, settlement markers).
 
 ## Evidence judgements
 
+Re-recorded after the recorder camera rotation fix (dev aaea13af; earlier sheets had particle
+billboards facing the wrong way):
+- Avatar State (`avatar_state.jpg`): with billboards facing correctly the client accent particles were
+  far too dense (blocky cloud puffs hid the body); a sonnet sub-agent cut them to light accents
+  (one cloud puff per 3 ticks, one spiral mote per tick, one glow mote per 2 ticks). Now the body,
+  the energy shell and the blazing eyes read clearly; a few motes still collect at the shell's upper
+  left (minor). Reviewed by the lane owner.
+- NPC fire fight (`npc_fight.jpg`): fire streams, fireballs, a fire wall and lightning (t143); the master
+  moves through the arena. Good.
+- Earth fight (`npc_fight_earth.jpg`): rocks lifted, thrown and shattering into dust; rooted master. Good.
+- Teaching (`npc_teach.jpg`): gesture, then the demonstration burst at t65. Good.
+
+Process: since 2026-11-30 21:01 (LANE_RULES, owner rule) all coding is delegated to sonnet sub-agents;
+the lane owner plans, briefs, reviews diffs and contact sheets, and integrates.
+
 Recorder scenes: `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:avatar_state,scene:npc_teach`.
 
 - NPC fight (`npc_fight.jpg`, `npc_fight_caster.jpg`; 9 s, Fire Nation named master vs three armoured
