@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:apple",
+    "minecraft:melon_slice",
+    "minecraft:sweet_berries",
+    "minecraft:glow_berries",
+    {"id": "avatarbending:fruit_pie_orange", "required": false},
+    {"id": "avatarbending:fruit_pie_purple", "required": false},
+    {"id": "avatarbending:fruit_pie_red", "required": false},
+    {"id": "avatarbending:fruit_pie_yellow", "required": false},
+    {"id": "avatarbending:raised_fruit_pie_orange", "required": false},
+    {"id": "avatarbending:raised_fruit_pie_purple", "required": false},
+    {"id": "avatarbending:raised_fruit_pie_red", "required": false},
+    {"id": "avatarbending:raised_fruit_pie_yellow", "required": false}
+  ]
+}

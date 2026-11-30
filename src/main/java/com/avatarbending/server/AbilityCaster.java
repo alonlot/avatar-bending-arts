@@ -73,8 +73,11 @@ public final class AbilityCaster {
         float cost = CastRules.chiCost(ability, charge) * verdict.costMultiplier();
         float have = state.chi().get();
         if (!freeCasting) {
-            if (!state.chi().spend(cost)) return CastResult.notEnoughChi(ability, cost, have);
-            state.cooldowns().set(ability.id(), ability.cooldownTicks());
+            // NPC/Avatar spec 3.2: in the Avatar State no chi is spent and cooldowns run at a quarter.
+            boolean avatarState = state.avatar().inAvatarState();
+            if (!avatarState && !state.chi().spend(cost)) return CastResult.notEnoughChi(ability, cost, have);
+            state.cooldowns().set(ability.id(), avatarState
+                    ? Math.max(1, ability.cooldownTicks() / 4) : ability.cooldownTicks());
         }
         verdict.onCommit().run();
         // The cast window (m1): specs the player's emitter sends while execute runs are the cast

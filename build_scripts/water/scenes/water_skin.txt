@@ -1,0 +1,22 @@
+# Water skin: empty and full in item frames, full skin in hand (first person) and on a stand.
+/time set 6000
+/fill -3 -61 -6 9 -61 8 minecraft:snow_block
+/fill 1 -60 3 7 -57 3 minecraft:spruce_planks
+/setblock 6 -61 0 minecraft:water_cauldron[level=3]
+/summon item_frame 3 -59 2 {Facing:2b,Item:{id:"avatarbending:water_skin",Count:1b}}
+/summon item_frame 5 -59 2 {Facing:2b,Item:{id:"avatarbending:water_skin",Count:1b,tag:{Charges:8}}}
+/summon armor_stand 2 -60 1 {ShowArms:1b,Rotation:[200f],HandItems:[{id:"avatarbending:water_skin",Count:1b,tag:{Charges:8}},{}],ArmorItems:[{},{},{id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:2844016}}},{}]}
+/item replace entity @s weapon.mainhand with avatarbending:water_skin{Charges:8}
+/tp @s 4 -60 -2 0 15
+hud off
+view first
+wait 200
+shot water_skin_scene
+/tp @s 3.5 -59.2 0.3 0 25
+wait 60
+shot water_skin_close
+hud on
+/item replace entity @s weapon.mainhand with avatarbending:water_skin{Charges:5}
+wait 40
+shot water_skin_hud
+quit

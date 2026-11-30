@@ -33,6 +33,18 @@ class LegFormsClipTest {
     private static final String DROPKICK = "leg_forms_dropkick_release";
     private static final String BOMB = "leg_forms_fire_bomb_release";
     private static final List<String> RELEASES = List.of(SOMERSAULT, SPIRAL, DROPKICK, BOMB);
+    /** Copy of FireClipStyleTest.LOADER_EASES (other package): every name Easing.easeFromString maps. */
+    private static final java.util.Set<String> LOADER_EASES = loaderEases();
+
+    private static java.util.Set<String> loaderEases() {
+        java.util.Set<String> out = new java.util.HashSet<>(java.util.Set.of("linear", "step"));
+        for (String d : List.of("In", "Out", "InOut")) {
+            for (String f : List.of("Sine", "Quad", "Cubic", "Quart", "Quint", "Expo", "Circ", "Back", "Elastic", "Bounce")) {
+                out.add("ease" + d + f);
+            }
+        }
+        return java.util.Set.copyOf(out);
+    }
 
     private static JsonObject animation(String clip) throws IOException {
         try (InputStream in = LegFormsClipTest.class.getResourceAsStream(
@@ -214,6 +226,87 @@ class LegFormsClipTest {
         assertTrue(bomb.get("body").get("position").get(bombBeat)[1] < -1.0, "the landing is low");
         assertTrue(bomb.get("right_arm").get("rotation").get(bombBeat)[2] >= 80.0);
         assertTrue(bomb.get("left_arm").get("rotation").get(bombBeat)[2] <= -80.0, "arms flung out wide, one each way");
+    }
+
+    private static String easingAt(String clip, String bone, String channel, double t) throws IOException {
+        var raw = animation(clip).getAsJsonObject("bones").getAsJsonObject(bone).getAsJsonObject(channel);
+        for (var e : raw.entrySet()) {
+            if (Math.abs(Double.parseDouble(e.getKey()) - t) < 1e-9) {
+                var k = e.getValue().getAsJsonObject();
+                return k.has("easing") ? k.get("easing").getAsString() : "linear";
+            }
+        }
+        return "<no key at " + t + ">";
+    }
+
+    @Test
+    void everyClipKeysAMovingHeadAndUsesOnlyEasesTheLoaderKnows() throws IOException {
+        for (String clip : List.of(WINDUP, SOMERSAULT, SPIRAL, DROPKICK, BOMB)) {
+            var head = load(clip).get("head");
+            assertNotNull(head, clip + " keys the head (an offset on the look direction)");
+            assertTrue(head.get("rotation").values().stream().anyMatch(v -> v[0] != 0 || v[1] != 0), clip + ": the head moves");
+            for (var bone : animation(clip).getAsJsonObject("bones").entrySet()) {
+                for (var ch : bone.getValue().getAsJsonObject().entrySet()) {
+                    for (var k : ch.getValue().getAsJsonObject().entrySet()) {
+                        var kf = k.getValue().getAsJsonObject();
+                        String e = kf.has("easing") ? kf.get("easing").getAsString() : "linear";
+                        assertTrue(LOADER_EASES.contains(e), clip + ": easing " + e + " is not one the loader knows");
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void theWindupSinksIntoABowStanceBeforeRisingIntoTheChamber() throws IOException {
+        var windup = load(WINDUP);
+        assertTrue(length(WINDUP) >= 0.6, "long anticipation before the kicks");
+        var right = windup.get("right_leg").get("rotation");
+        var left = windup.get("left_leg").get("rotation");
+        assertTrue(right.keySet().stream().anyMatch(t -> right.get(t)[0] <= -30.0 && left.get(t) != null && left.get(t)[0] >= 25.0),
+                "a deep bow stance (lead leg forward, rear leg back) loads the kick");
+        assertTrue(windup.get("body").get("position").values().stream().anyMatch(v -> v[1] <= -1.5), "the stance sinks");
+    }
+
+    @Test
+    void theSomersaultRisesOnAnArcAndLandsLow() throws IOException {
+        var flip = load(SOMERSAULT);
+        double beat = seconds(LegForms.STRIKE_SECONDS);
+        assertTrue(flip.get("body").get("position").get(beat)[1] >= 4.0, "rising arc: the body is lifted at the kick");
+        double apex = flip.get("body").get("position").values().stream().mapToDouble(v -> v[1]).max().orElseThrow();
+        assertTrue(apex >= 8.0, "the inverted body is lifted clear (the head stays over the ground), apex " + apex);
+        assertTrue(flip.get("body").get("rotation").get(beat)[0] <= -45.0, "the flip is under way at the kick");
+        assertEquals("easeOutExpo", easingAt(SOMERSAULT, "right_leg", "rotation", 0.0), "the kick snaps up");
+        assertTrue(length(SOMERSAULT) >= 1.0, "a long landing and recovery after the flip");
+    }
+
+    @Test
+    void theTornadoKickJumpsAndTheLegComesRoundAtTheBeat() throws IOException {
+        var spiral = load(SPIRAL);
+        double beat = seconds(LegForms.SPIRAL_STRIKE_SECONDS);
+        assertTrue(spiral.get("body").get("position").get(beat)[1] >= 4.0, "a JUMPING tornado kick: airborne at the beat");
+        assertTrue(Math.abs(spiral.get("body").get("rotation").get(beat)[1]) >= 150.0, "half way round at the beat");
+        assertTrue(spiral.get("torso").get("rotation").get(beat)[0] < 0, "FA-12: the torso leans back");
+        assertTrue(Math.abs(spiral.get("torso").get("rotation").get(beat)[1]) >= 35.0, "and twists hard into the kick");
+        assertTrue(spiral.get("right_leg").get("rotation").get(beat)[0] <= -90.0, "the kicking leg is level or higher");
+        assertEquals("easeOutExpo", easingAt(SPIRAL, "right_leg", "rotation", 0.0), "the kick snaps out");
+    }
+
+    @Test
+    void theDropkickIsAirborneAndTheBombStampsDownIntoAWideHorseStance() throws IOException {
+        var kick = load(DROPKICK);
+        double beat = seconds(LegFormsDropkick.STRIKE_SECONDS);
+        assertTrue(kick.get("body").get("position").get(beat)[1] >= 2.0, "the dropkick leaves the ground");
+        assertTrue(kick.get("head").get("rotation").get(beat)[0] >= 15.0, "chin tucked into the kick (15+ to read in game)");
+
+        var bomb = load(BOMB);
+        double bombBeat = seconds(LegFormsFireBomb.STRIKE_SECONDS);
+        double spread = bomb.get("right_leg").get("rotation").get(bombBeat)[2] - bomb.get("left_leg").get("rotation").get(bombBeat)[2];
+        assertTrue(spread >= 70.0, "a wide horse stance (legs rolled out), spread " + spread);
+        assertTrue(bomb.get("body").get("position").get(bombBeat)[1] <= -2.5, "the body slams low");
+        assertEquals("easeInQuart", easingAt(BOMB, "right_leg", "rotation", 0.0), "the stamp accelerates down");
+        assertTrue(easingAt(BOMB, "right_arm", "rotation", bombBeat).matches("easeOut(Elastic|Back)"),
+                "the flung arms recoil after the slam");
     }
 
     @Test

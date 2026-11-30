@@ -1,0 +1,79 @@
+[
+  {
+    "species": "ostrich_horse",
+    "pos": [
+      29,
+      1,
+      27
+    ],
+    "count": 1,
+    "tame": true,
+    "note": "stable stall (lower ring, north lane by the gate plaza)"
+  },
+  {
+    "species": "ostrich_horse",
+    "pos": [
+      33,
+      1,
+      27
+    ],
+    "count": 1,
+    "tame": true,
+    "note": "stable stall (lower ring, north lane by the gate plaza)"
+  },
+  {
+    "species": "ostrich_horse",
+    "pos": [
+      37,
+      1,
+      27
+    ],
+    "count": 1,
+    "tame": true,
+    "note": "stable stall (lower ring, north lane by the gate plaza)"
+  },
+  {
+    "species": "ostrich_horse",
+    "pos": [
+      41,
+      1,
+      27
+    ],
+    "count": 1,
+    "tame": true,
+    "note": "stable stall (lower ring, north lane by the gate plaza)"
+  },
+  {
+    "species": "turtle_duck",
+    "pos": [
+      43,
+      4,
+      67
+    ],
+    "count": 1,
+    "tame": false,
+    "note": "garden pond, 8 water cells (swims on the surface)"
+  },
+  {
+    "species": "turtle_duck",
+    "pos": [
+      43,
+      4,
+      77
+    ],
+    "count": 2,
+    "tame": false,
+    "note": "garden pond, 18 water cells (swims on the surface)"
+  },
+  {
+    "species": "turtle_duck",
+    "pos": [
+      67,
+      4,
+      67
+    ],
+    "count": 1,
+    "tame": false,
+    "note": "garden pond, 8 water cells (swims on the surface)"
+  }
+]
