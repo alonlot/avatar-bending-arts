@@ -99,6 +99,14 @@ GEAR = {
     'message.avatarbending.lockpick_needs_metalbending': 'Only a metalbender can reform the meteorite into a lockpick.',
     'entity.avatarbending.badgermole': 'Badgermole',
     'item.avatarbending.badgermole_spawn_egg': 'Badgermole Spawn Egg',
+    'item.avatarbending.metal_war_fan': 'Metal War Fan',
+    'item.avatarbending.surveyors_chains': "Surveyors' Chains",
+    'item.avatarbending.wrist_shield': 'Retractable Wrist Shield',
+    'entity.avatarbending.metal_war_fan': 'Metal War Fan',
+    'entity.avatarbending.surveyors_chains': "Surveyors' Chains",
+    'tooltip.avatarbending.metal_war_fan': 'Kyoshi\'s steel-edged fan. Right-click to throw it: it cuts and comes back to your hand.',
+    'tooltip.avatarbending.surveyors_chains': 'Dai Li weighted chains. Thrown, they bind and slow; a bound bender cannot earthbend for 5 seconds.',
+    'tooltip.avatarbending.wrist_shield': 'Raise to extend the plates. Two raised shields side by side form a wall that halves arrows for everyone behind it.',
 }
 
 
