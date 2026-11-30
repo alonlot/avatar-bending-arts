@@ -50,6 +50,13 @@ horizontal 128 limit (createReferences) is the one that matters and is unchanged
 Ruling: W-11 The badgermole cavern moves from Plan 3D to this lane (coordinator ruling, 2026-11-30).
 Ruling: W-12 Earth scrolls come from lane-npc-avatar's `ElementScrolls` (coordinator ruling);
 `EarthItems.SCROLL_*` removed, loot tables already named the same ids.
+Ruling: W-15 World sounds go into lane-earth's single catalog (coordinator rule): a new
+`EarthSoundNames.WORLD` list (4 `earth.world.*` cues + the 6 `earth.gate.*` trial cues, moved out of
+Plan 3D's MOMENTS because this lane owns the trial), generated once each through
+`generate_earth_sounds.py` (10 cues, 108 credits, one test cue first), `sounds.json` entries with
+subtitles, and `EarthSoundAssetsTest.requiredEvents` now includes WORLD. Gate open/close, chute
+launch and awakening play them through `EarthSounds.play` over one vanilla layer - cost if wrong:
+a merge conflict in lane-earth's catalog files (all edits are appends).
 Ruling: W-9 Always pass `--mod-namespace avatarbending` to `export_assets.py` - cost if wrong:
 mod blocks render as missing.
 
