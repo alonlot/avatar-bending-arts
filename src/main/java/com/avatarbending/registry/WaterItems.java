@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.water.WaterPlanHooks;
 import com.avatarbending.core.water.WaterChiSampler;
 import com.avatarbending.item.water.BattleClubItem;
+import com.avatarbending.item.water.BetrothalItem;
 import com.avatarbending.item.water.BoneSpearItem;
 import com.avatarbending.item.water.BoomerangItem;
 import com.avatarbending.item.water.FlowerStarItem;
@@ -151,6 +152,12 @@ public final class WaterItems {
     public static final RegistryObject<Item> SPIRIT_OASIS_VIAL = ITEMS.register("spirit_oasis_vial",
             () -> new SpiritOasisVialItem(new Item.Properties().stacksTo(1)
                     .rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    // ---- Plan B Task 10: betrothal (water spec 5, 6) ----
+    public static final RegistryObject<Item> BETROTHAL_NECKLACE = ITEMS.register("betrothal_necklace",
+            () -> new BetrothalItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> BETROTHAL_ARMBAND = ITEMS.register("betrothal_armband",
+            () -> new BetrothalItem(new Item.Properties().stacksTo(1)));
 
     private WaterItems() {}
 }

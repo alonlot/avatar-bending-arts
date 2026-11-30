@@ -1,0 +1,44 @@
+# Betrothal pendants (Plan 2B Task 10): the three carved motifs of the necklace and the armband in item
+# frames, both held in first and third person, and a necklace on an armor stand.
+/time set 6000
+/gamerule sendCommandFeedback false
+/kill @e[type=!player]
+/fill -6 -61 -6 14 -61 8 minecraft:snow_block
+/fill -6 -60 -6 14 -50 8 minecraft:air
+/fill 0 -60 3 11 -56 3 minecraft:spruce_planks
+/summon item_frame 1 -58 2 {Facing:2b,Item:{id:"avatarbending:betrothal_necklace",Count:1b,tag:{Carver:"Pakku",Motif:"tribe_insignia",Heirloom:1b}}}
+/summon item_frame 3 -58 2 {Facing:2b,Item:{id:"avatarbending:betrothal_necklace",Count:1b,tag:{Carver:"Pakku",Motif:"full_moon"}}}
+/summon item_frame 5 -58 2 {Facing:2b,Item:{id:"avatarbending:betrothal_necklace",Count:1b,tag:{Carver:"Pakku",Motif:"ocean_wave"}}}
+/summon item_frame 1 -60 2 {Facing:2b,Item:{id:"avatarbending:betrothal_armband",Count:1b,tag:{Carver:"Akuudan",Motif:"tribe_insignia"}}}
+/summon item_frame 3 -60 2 {Facing:2b,Item:{id:"avatarbending:betrothal_armband",Count:1b,tag:{Carver:"Akuudan",Motif:"full_moon"}}}
+/summon item_frame 5 -60 2 {Facing:2b,Item:{id:"avatarbending:betrothal_armband",Count:1b,tag:{Carver:"Akuudan",Motif:"ocean_wave"}}}
+/summon armor_stand 8 -60 1 {ShowArms:1b,Rotation:[170f],HandItems:[{id:"avatarbending:betrothal_necklace",Count:1b,tag:{Motif:"full_moon"}},{id:"avatarbending:betrothal_armband",Count:1b,tag:{Motif:"ocean_wave"}}],ArmorItems:[{},{id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:2844016}}},{},{}]}
+/item replace entity @s weapon.mainhand with avatarbending:betrothal_necklace{Carver:"Pakku",Motif:"ocean_wave",Heirloom:1b}
+/item replace entity @s weapon.offhand with avatarbending:betrothal_armband{Carver:"Akuudan",Motif:"full_moon"}
+/tp @s 3 -60 -2 0 5
+hud off
+view first
+wait 200
+shot betrothal_scene
+/tp @s 3 -59.4 0.4 0 10
+wait 40
+shot betrothal_frames
+/tp @s 7.6 -59.2 -0.2 0 15
+wait 20
+shot betrothal_stand
+hud on
+/tp @s 3 -60 -2 0 5
+wait 30
+shot betrothal_fp_hold
+/item replace entity @s weapon.mainhand with avatarbending:betrothal_necklace{Carver:"Kanna",Motif:"tribe_insignia"}
+wait 10
+shot betrothal_fp_insignia
+hud off
+view third
+wait 10
+shot betrothal_tp_back
+view front
+wait 10
+shot betrothal_tp_front
+view first
+quit
