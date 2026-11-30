@@ -8,6 +8,10 @@ import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.ability.earth.EarthWallRockShield;
+import com.avatarbending.network.AnimationSync;
+import com.avatarbending.primitive.AnimationPhase;
+import com.avatarbending.world.earth.EarthScheduler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -98,7 +102,9 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         if (take.element() == Element.EARTH) earthGround(level, y0);
         spawnDummies(level, y0);
-        return caster(player, take, y0);
+        Placement placed = caster(player, take, y0);
+        if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
+        return placed;
     }
 
     /** Clears the arena (blocks and entities) after the last take, leaving the plain platform. */
@@ -238,6 +244,24 @@ public final class ShowcaseStage {
         AvatarBending.LOGGER.info("Showcase staged {} ({}) at {},{},{}", take.label(), take.abilityId(), x, y, z);
         return new Placement(x, y, z, 0f, CASTER_PITCH);
     }
+
+    /**
+     * Rock shield staging (lane-earth-a): the client records after a 20-tick settle and presses the
+     * key 10 ticks later, so the shield is lifted (by the ability's own code, no cast) ~23 ticks
+     * after staging: the take shows the slab tearing out of the ground and being caught, then the
+     * take's own press hurls it at the dummies.
+     */
+    private static void rockShieldRaised(ServerPlayer player, ServerLevel level) {
+        EarthScheduler.schedule(level, ROCK_SHIELD_LIFT_DELAY, () -> {
+            if (player.isRemoved() || player.serverLevel() != level) return;
+            String id = "avatarbending:earth_wall_rock_shield";
+            if (EarthWallRockShield.lift(player, level, id, 5.0) != null) {
+                AnimationSync.broadcastPhase(player, id, AnimationPhase.RELEASE); // the scoop-and-catch clip
+            }
+        });
+    }
+
+    private static final int ROCK_SHIELD_LIFT_DELAY = 23;
 
     /**
      * Earth staging (lane-earth-a): earthbending takes real blocks from the ground, so the field
