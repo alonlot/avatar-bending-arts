@@ -58,6 +58,48 @@ public class AnimationBinding {
         return ticks == null ? 0 : ticks;
     }
 
+    private record ChargedRelease(String clip, float threshold) {}
+
+    private final Map<String, ChargedRelease> chargedByAbility = new LinkedHashMap<>();
+
+    /**
+     * Gives an already-registered ability a separate RELEASE clip for a charged cast (Fire Fists:
+     * the double-palm thrust of a full charge). The SERVER picks between the two with
+     * {@link #releasePhase} from its own authoritative charge and broadcasts the phase, so the
+     * caster and every bystander play the same clip.
+     *
+     * @param threshold the charge (0..1) at and above which the charged clip plays
+     */
+    public void registerChargedRelease(String abilityId, String clip, float threshold) {
+        Objects.requireNonNull(abilityId, "abilityId");
+        if (clip == null || clip.isBlank()) throw new IllegalArgumentException("charged release clip is required");
+        if (!(threshold > 0f && threshold <= 1f)) {
+            throw new IllegalArgumentException("threshold must be in (0, 1], was: " + threshold);
+        }
+        if (!byAbility.containsKey(abilityId)) {
+            throw new IllegalArgumentException("register the ability's clip set first: " + abilityId);
+        }
+        if (chargedByAbility.putIfAbsent(abilityId, new ChargedRelease(clip, threshold)) != null) {
+            throw new IllegalArgumentException("Duplicate charged release for: " + abilityId);
+        }
+    }
+
+    /**
+     * The release phase the server broadcasts for a fired cast of {@code abilityId} at
+     * {@code charge}: CHARGED_RELEASE when the ability has a charged clip and the charge reached its
+     * threshold, RELEASE otherwise (including a NaN charge).
+     */
+    public AnimationPhase releasePhase(String abilityId, float charge) {
+        ChargedRelease c = chargedByAbility.get(abilityId);
+        return c != null && charge >= c.threshold() ? AnimationPhase.CHARGED_RELEASE : AnimationPhase.RELEASE;
+    }
+
+    /** Read-only walk over every charged release clip (ability id, clip), in registration order. */
+    public void forEachChargedRelease(BiConsumer<String, String> action) {
+        Objects.requireNonNull(action, "action");
+        chargedByAbility.forEach((id, c) -> action.accept(id, c.clip()));
+    }
+
     public Optional<AnimationClipSet> get(String abilityId) {
         return Optional.ofNullable(byAbility.get(abilityId));
     }
@@ -71,6 +113,9 @@ public class AnimationBinding {
             case LOOP -> clips.loop();
             case RELEASE -> clips.release();
             case MODIFIER -> clips.modifier();
+            // an ability without a charged clip plays its ordinary release
+            case CHARGED_RELEASE -> chargedByAbility.containsKey(abilityId)
+                    ? chargedByAbility.get(abilityId).clip() : clips.release();
             case RECOVER -> null;
         };
         return Optional.ofNullable(clip);
@@ -88,5 +133,6 @@ public class AnimationBinding {
     public void clear() {
         byAbility.clear();
         strikeTicksByAbility.clear();
+        chargedByAbility.clear();
     }
 }

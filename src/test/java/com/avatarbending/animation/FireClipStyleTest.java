@@ -53,6 +53,7 @@ class FireClipStyleTest {
             if (!id.startsWith("avatarbending:")) return;
             collect(set, names);
         });
+        Abilities.ANIMATIONS.forEachChargedRelease((id, clip) -> names.add(clip.substring(clip.indexOf(':') + 1)));
         names.removeIf(n -> !isFire(n));
         return names;
     }

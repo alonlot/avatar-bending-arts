@@ -55,6 +55,8 @@ public final class ClipResolutionCheck {
             checkSlot(abilityId, "release", clips.release(), found, missing);
             checkSlot(abilityId, "modifier", clips.modifier(), found, missing);
         });
+        Abilities.ANIMATIONS.forEachChargedRelease((abilityId, clip) ->
+                checkSlot(abilityId, "charged release", clip, found, missing));
         if (bindings[0] == 0) {
             AvatarBending.LOGGER.error("Animation clip check: no ability animation bindings are registered "
                     + "(Abilities.bootstrap has not run?); nothing to verify");
