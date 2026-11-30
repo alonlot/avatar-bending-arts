@@ -26,7 +26,9 @@ class WaterChargeUsageTest {
         }
         assertEquals(Set.of(
                 "avatarbending:stream_the_water", // WaterStreamRules.blocksToDraw: a held draw takes up to 3 blocks
-                "avatarbending:water_bullet"),    // WaterBulletRules.shotFor: hold L is the blast
+                "avatarbending:water_bullet",     // WaterBulletRules.shotFor: hold L is the blast
+                "avatarbending:water_shield",    // ShieldMath: the hold is the disc's compression
+                "avatarbending:water_whip"),     // WaterWhipRules: hold L raises reach and damage
                 declared);
     }
 }
