@@ -3,14 +3,18 @@ package com.avatarbending.registry;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.water.WaterPlanHooks;
 import com.avatarbending.core.water.WaterChiSampler;
+import com.avatarbending.item.water.BattleClubItem;
 import com.avatarbending.item.water.BoneSpearItem;
+import com.avatarbending.item.water.JawBladeItem;
 import com.avatarbending.item.water.WaterArmorItem;
 import com.avatarbending.item.water.WaterArmorSets;
 import com.avatarbending.item.water.WaterSkinItem;
 import com.avatarbending.item.water.WaterToolTiers;
 import com.avatarbending.item.water.WolfShieldItem;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SwordItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -83,6 +87,23 @@ public final class WaterItems {
             () -> new BoneSpearItem(WaterToolTiers.BONE, new Item.Properties()));
     public static final RegistryObject<Item> WOLF_SHIELD = ITEMS.register("wolf_shield",
             () -> new WolfShieldItem(new Item.Properties().durability(420)));
+
+    // ---- Plan B Task 5: village weapons (water spec 5) ----
+    /** Polar bear femur, heavy ball head, and the hooking notch that disarms. */
+    public static final RegistryObject<Item> BATTLE_CLUB = ITEMS.register("battle_club",
+            () -> new BattleClubItem(WaterToolTiers.BONE, new Item.Properties()));
+    /** Arctic wolf jawbone and teeth: an intruder detector while held. */
+    public static final RegistryObject<Item> JAW_BLADE = ITEMS.register("jaw_blade",
+            () -> new JawBladeItem(WaterToolTiers.BONE, new Item.Properties()));
+    /** Made from the tooth of a whale dolphin. */
+    public static final RegistryObject<Item> WHALE_TOOTH_SCIMITAR = ITEMS.register("whale_tooth_scimitar",
+            () -> new SwordItem(WaterToolTiers.WHALE_TOOTH, 3, -2.4f, new Item.Properties()));
+    /** Machete with whale teeth set along the dull side of the blade. */
+    public static final RegistryObject<Item> WHALE_TOOTH_MACHETE = ITEMS.register("whale_tooth_machete",
+            () -> new SwordItem(WaterToolTiers.WHALE_TOOTH, 2, -2.2f, new Item.Properties()));
+    /** Blue-and-white blade, medium white handle. */
+    public static final RegistryObject<Item> WATER_TRIBE_AXE = ITEMS.register("water_tribe_axe",
+            () -> new AxeItem(WaterToolTiers.WHALE_TOOTH, 5.0f, -3.0f, new Item.Properties()));
 
     private WaterItems() {}
 }
