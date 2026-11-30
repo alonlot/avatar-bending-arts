@@ -99,6 +99,23 @@ class AirClipsTest {
         }
     }
 
+    @Test
+    void everyReleaseClipHasAStrikeOnAWholeTickBeforeItsFollowThrough() {
+        // R-AIR-STRIKE: the effect lands on the strike keyframe, never at 0 and never late in the clip.
+        Set<String> releases = new HashSet<>();
+        for (AirTuning.Entry e : AirTuning.ROSTER) releases.add(strip(AirClips.of(e.id()).release()));
+        assertEquals(releases, AirClips.STRIKES.keySet(), "exactly the release-slot clips carry a strike");
+        for (String clip : releases) {
+            float strike = AirClips.strikeSeconds(clip);
+            float length = AirClips.seconds(clip);
+            assertTrue(strike > 0f, clip + " strike must be > 0 (R-AIR-STRIKE)");
+            assertTrue(strike <= length * AirClips.STRIKE_MAX_FRACTION, clip + " strike " + strike + " of " + length);
+            assertEquals(Math.round(strike * 20f), strike * 20f, 1e-4f, clip + " strike is not a whole tick");
+        }
+        assertEquals(0.35f, AirClips.strikeSeconds("avatarbending:air_blast_kick_release"));
+        assertThrows(IllegalArgumentException.class, () -> AirClips.strikeSeconds("air_blast_windup"));
+    }
+
     private static String strip(String clip) {
         assertTrue(clip.startsWith("avatarbending:"), clip);
         return clip.substring("avatarbending:".length());

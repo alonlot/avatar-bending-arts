@@ -3,10 +3,14 @@ package com.avatarbending.core.air;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.BenderState;
+import com.avatarbending.core.sound.AirCueTable;
 import com.avatarbending.item.air.AirbenderStaffItem;
+import com.avatarbending.sound.AirCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundEvents;
@@ -88,7 +92,7 @@ public final class GliderController {
     public static void snap(ServerPlayer player, ItemStack stack) {
         boolean open = !AirbenderStaffItem.isOpen(stack);
         AirbenderStaffItem.setOpen(stack, open);
-        playSnap(player);
+        playSnap(player, open);
         AirData data = AirData.of(player).resolve().orElse(null);
         if (data == null) return;
         if (open) {
@@ -128,6 +132,7 @@ public final class GliderController {
         data.setGlideStartGameTime(now);
         data.setLastGlideGameTime(now);
         AirCapability.sync(player);
+        playFlightLoop(player);
     }
 
     /** Ends the glide (the wings stay as they are). No-op when not gliding. */
@@ -136,6 +141,7 @@ public final class GliderController {
         if (!data.state().isGliding()) return;
         data.state().setGliding(false);
         AirCapability.sync(player);
+        stopFlightLoop(player);
     }
 
     /** Touching down ends the glide and folds the wings: the model closes back into a staff. */
@@ -143,7 +149,7 @@ public final class GliderController {
         stopGliding(player, data);
         heldOpenGlider(player).ifPresent(stack -> {
             AirbenderStaffItem.setOpen(stack, false);
-            playSnap(player);
+            playSnap(player, false);
         });
     }
 
@@ -230,6 +236,8 @@ public final class GliderController {
             return;
         }
         data.setLastGlideGameTime(now);
+        long glided = now - data.glideStartGameTime();
+        if (glided > 0 && glided % FLIGHT_LOOP_PERIOD_TICKS == 0) playFlightLoop(player);
         player.resetFallDistance();
         resetFloatingKick(player);
         if (player.onGround()) return;       // launch grace: the burst lifts before the glide steers
@@ -341,9 +349,24 @@ public final class GliderController {
         return AirBenders.airBenderState(player).map(s -> s.chi().get() >= CATCH_MIN_CHI).orElse(false);
     }
 
-    private static void playSnap(ServerPlayer player) {
-        player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER,
-                SoundSource.PLAYERS, 0.8f, 1.7f);
+    /** The generated wing snap (ruling R-SOUND-4B), replacing 4A's leather stand-in. */
+    private static void playSnap(ServerPlayer player, boolean open) {
+        AirCues.play(player.level(), player.position(),
+                open ? AirCueTable.GLIDER_SNAP_OPEN : AirCueTable.GLIDER_SNAP_CLOSE, SoundSource.PLAYERS);
+    }
+
+    /** Length of the generated glider_flight_loop file (3.0 s): the loop is re-sent each period while gliding. */
+    static final int FLIGHT_LOOP_PERIOD_TICKS = 60;
+
+    private static void playFlightLoop(ServerPlayer player) {
+        AirCues.playAttached(player.level(), player, AirCueTable.GLIDER_FLIGHT_LOOP, SoundSource.PLAYERS);
+    }
+
+    /** Cuts the glider's own wind loop short for the glider on landing (others hear its tail, at most one period). */
+    private static void stopFlightLoop(ServerPlayer player) {
+        if (player.connection == null) return;
+        player.connection.send(new ClientboundStopSoundPacket(new ResourceLocation(AvatarBending.MODID,
+                AirCueTable.EVENT_PREFIX + AirCueTable.GLIDER_FLIGHT_LOOP), SoundSource.PLAYERS));
     }
 
     // ------------------------------------------------------------------ updrafts

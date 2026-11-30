@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static com.avatarbending.ability.AbilityVariant.MODIFIER;
 import static com.avatarbending.ability.AbilityVariant.PRIMARY;
@@ -94,6 +95,24 @@ public final class AirTuning {
             e("spiritual_projection_seek", "spiritual_projection", MODIFIER, ADEPT, 24f, 400, 0.2f, C, "Spiritual Projection: Seek", "spiritual projection (seeking a bond)"),
             // ---- Spec open item, ruled R-SUFFOCATE: Yangchen's non-lethal version only ----
             e("yangchen_suffocation", "yangchen_suffocation", PRIMARY, MASTER, 25f, 600, 0.4f, C, "Yangchen's Suffocation", "suffocation (Yangchen's non-lethal use)"));
+
+    /**
+     * Techniques that are NOT an attack (movement, defence, utility, the spirit): casting them keeps
+     * an airbender "passive" (4A AirCombat; Air spec lines 97/102). Every other row can harm or
+     * hinder a creature, so its cast calls {@code AirCombat.markAttacked} (via AirTechnique).
+     */
+    public static final Set<String> NON_OFFENSIVE = Set.of(
+            NS + "air_ball_levitate", NS + "air_shield", NS + "air_shield_cocoon", NS + "aircupressure_catch",
+            NS + "wind_run", NS + "wind_run_wall", NS + "wind_run_water", NS + "breath_of_wind_amplify",
+            NS + "air_scooter", NS + "air_scooter_passenger", NS + "air_scooter_wheel",
+            NS + "air_spout", NS + "air_spout_levitation", NS + "air_spout_cloud", NS + "tornado_ride",
+            NS + "spiritual_projection", NS + "spiritual_projection_seek");
+
+    /** True when casting {@code id} counts as attacking (ends the passive state). */
+    public static boolean offensive(String id) {
+        of(id);
+        return !NON_OFFENSIVE.contains(id);
+    }
 
     private static final Map<String, Entry> BY_ID = new LinkedHashMap<>();
     static {

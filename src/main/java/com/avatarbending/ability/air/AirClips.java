@@ -17,8 +17,10 @@ import java.util.Set;
  *
  * <p>Beats. {@code *_windup} is the anticipation (Baguazhang: the circling step, the coil, the
  * inhale) played on key-down; {@code *_loop} is the held charge; {@code *_release} starts on the
- * strike (strike seconds are 0, R4B-STRIKE0: the server spawns the current at release, so the
- * client must not show the blow later) and carries the follow-through back to neutral. Channel
+ * reach and lands its blow on the clip's <b>strike keyframe</b> ({@link #STRIKES}; ruling R-AIR-STRIKE,
+ * which overrides R4B-STRIKE0: the client queues the cast's VFX that many ticks, as water does, so
+ * even a tap shows the anticipation and the wind leaves the palm on the strike) and carries the
+ * follow-through back to neutral. Channel
  * releases loop for the channel's life ({@link #LOOPING}); every channel end broadcasts RECOVER.
  *
  * <p>Lengths ({@link #SECONDS}) are the LANE_RULES animation bar (drift P7): windups
@@ -125,6 +127,56 @@ public final class AirClips {
             Map.entry("air_glider_glide", 2.0f),         // 4A Task 11's shipped clip
             Map.entry("air_flight_hover", 2.4f));        // AA-9
 
+    /** CONSTANT: the latest a strike may sit in its release clip, as a fraction of the clip (the follow-through must dominate). */
+    public static final float STRIKE_MAX_FRACTION = 0.4f;
+
+    /**
+     * Seconds into each release-slot clip at which the blow lands (ruling R-AIR-STRIKE). Whole ticks.
+     * Channel releases (looping) strike almost at once: the channel itself is the effect. Keyed by
+     * clip name (no namespace) so variants sharing a clip share its strike; Task 8's generator must
+     * put the strike keyframe here.
+     */
+    public static final Map<String, Float> STRIKES = Map.ofEntries(
+            Map.entry("air_blast_release", 0.3f),
+            Map.entry("air_blast_kick_release", 0.35f),
+            Map.entry("air_blast_push_release", 0.3f),
+            Map.entry("air_ball_release", 0.4f),
+            Map.entry("air_ball_levitate_release", 0.45f),
+            Map.entry("air_shield_release", 0.35f),
+            Map.entry("air_shield_stance_release", 0.35f),
+            Map.entry("air_shield_cocoon_release", 0.6f),
+            Map.entry("air_swipe_release", 0.4f),
+            Map.entry("air_swipe_redirect_release", 0.4f),
+            Map.entry("air_pull_release", 0.35f),
+            Map.entry("air_pull_augment_release", 0.25f),
+            Map.entry("air_pull_gather_release", 0.45f),
+            Map.entry("air_wind_run_loop", 0.1f),          // wind run / water run channel start
+            Map.entry("air_wind_run_wall_release", 0.1f),
+            Map.entry("air_bomb_release", 0.45f),
+            Map.entry("air_bomb_shockwave_release", 0.6f),
+            Map.entry("air_bomb_explosion_release", 0.8f),  // drawn to the navel, held, then the expansion
+            Map.entry("air_breath_release", 0.4f),
+            Map.entry("air_breath_amplify_release", 0.3f),
+            Map.entry("air_breath_twisting_release", 0.5f),
+            Map.entry("air_funnel_release", 0.45f),
+            Map.entry("air_funnel_aim_release", 0.25f),
+            Map.entry("air_funnel_returning_release", 0.7f),
+            Map.entry("air_acu_release", 0.25f),
+            Map.entry("air_acu_catch_release", 0.3f),
+            Map.entry("air_scooter_loop", 0.15f),          // scooter / passenger channel start
+            Map.entry("air_scooter_wheel_release", 0.2f),
+            Map.entry("air_spout_loop", 0.2f),             // spout channel start
+            Map.entry("air_spout_board_release", 0.25f),
+            Map.entry("air_spout_cloud_release", 0.5f),
+            Map.entry("air_tornado_release", 0.55f),       // the roundhouse lands
+            Map.entry("air_tornado_ride_release", 0.2f),
+            Map.entry("air_blades_release", 0.25f),
+            Map.entry("air_blades_staff_release", 0.35f),
+            Map.entry("air_wake_release", 0.5f),
+            Map.entry("air_wake_wide_release", 0.5f),
+            Map.entry("air_projection_loop", 0.3f),        // the spirit leaves on the out-breath
+            Map.entry("air_suffocation_release", 0.4f));
+
     private static final String NS = "avatarbending:";
     private static final Map<String, AnimationClipSet> BY_ID = new LinkedHashMap<>();
 
@@ -201,6 +253,17 @@ public final class AirClips {
             out.add(s.release());
         }
         return out;
+    }
+
+    /**
+     * Strike keyframe of a release-slot clip, namespaced or not (ruling R-AIR-STRIKE). Throws for a
+     * clip no technique releases with.
+     */
+    public static float strikeSeconds(String clip) {
+        String name = clip.startsWith(NS) ? clip.substring(NS.length()) : clip;
+        Float s = STRIKES.get(name);
+        if (s == null) throw new IllegalArgumentException("no strike for air clip " + clip);
+        return s;
     }
 
     /** Authored length of a clip, namespaced ({@code avatarbending:air_blast_release}) or not. */

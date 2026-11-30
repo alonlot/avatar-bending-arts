@@ -1,5 +1,6 @@
 package com.avatarbending.ability;
 
+import com.avatarbending.core.Element;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -20,7 +21,8 @@ class ChargeUsageTest {
         Abilities.bootstrap();
         Set<String> declared = new TreeSet<>();
         for (Ability a : Abilities.REGISTRY.all()) {
-            if (a.usesCharge()) declared.add(a.id());
+            // Scoped to FIRE (4B drift E2): air pins its own set in ability/air/AirChargeUsageTest.
+            if (a.element() == Element.FIRE && a.usesCharge()) declared.add(a.id());
         }
         assertEquals(Set.of(
                 "avatarbending:fire_breathing", // FireBreathCurve: the cone's width ("hold: wider")

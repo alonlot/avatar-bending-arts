@@ -153,6 +153,20 @@ class AirTuningTest {
     }
 
     @Test
+    void attacksEndThePassiveStateButMovementAndDefenceDoNot() {
+        // 4A AirCombat.markAttacked is called for offensive casts only (an airbender who shields or runs stays a reed).
+        for (String id : AirTuning.NON_OFFENSIVE) AirTuning.of(id); // every listed id is a real row
+        for (String attack : List.of("air_blast", "air_blast_kick", "air_ball", "air_shield_stance", "air_swipe",
+                "air_swipe_redirect", "air_pull", "air_bomb", "breath_of_wind", "directed_funnel", "aircupressure",
+                "tornado", "air_blades", "concussive_wake", "yangchen_suffocation"))
+            assertTrue(AirTuning.offensive(AirTuning.NS + attack), attack);
+        for (String calm : List.of("wind_run", "air_shield", "air_scooter", "air_spout", "spiritual_projection",
+                "tornado_ride", "air_ball_levitate"))
+            assertFalse(AirTuning.offensive(AirTuning.NS + calm), calm);
+        assertThrows(IllegalArgumentException.class, () -> AirTuning.offensive("avatarbending:fire_fists"));
+    }
+
+    @Test
     void unknownIdsAreRejected() {
         assertThrows(IllegalArgumentException.class, () -> AirTuning.of("avatarbending:fire_fists"));
     }
