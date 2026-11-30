@@ -140,3 +140,27 @@ Ruling: L-E2 the sweep never touches a block with a block entity (hard rule 7); 
   shape update is still captured and journalled with its NBT — cost if wrong: none known.
 Ruling: L-E3 no mayInteract GameTest: spawn protection / world border are global server state shared by parallel
   GameTests — cost if wrong: a regression in the mayInteract gate is caught only in play.
+
+### 3B Tasks 3-5 — DONE (implementer report 2026-11-30; commits 972d4f4, ee9df6d, 19ec4d5, c2344ec)
+- Task 3: EarthDamage (earth_bending, earth_bending_projectile in minecraft:is_projectile), EarthBlockConstruct (+CONVERGE
+  mode, synced draw scale, lift along a face), EarthRenderers (block model), EarthParticles, EarthSoundCues,
+  EarthScheduler, EarthTargets, EarthBindings. Task 4: EarthAbility scaffold, EarthRules, EarthFists (L, hold =
+  compression of 2-4 chunks, R = earth smash), 4 Hung Gar clips (generator build_scripts/earth/generate_earth_fists_clips.py).
+  Task 5: EarthCastGate registered as the EARTH CastGates gate (negation, surveyors' chains, jing cost/release,
+  EarthCastBus in EarthAbility.execute finally); BenderCapability EARTH regen branch; FirePassivesGameTests control
+  element EARTH -> AIR.
+- Mutations shown red: 6 (T3 GameTests), 4 (T4 unit), 4 (T4 GameTests), 6 (T5 GameTests). Not shown red:
+  earthHookLeavesOtherElementsAlone (per-element gate makes the plan's mutation moot).
+Ruling: L-E4 GameTests never set() a ForgeConfigSpec value: the file watcher reloads it on another thread mid-test.
+  EarthConfig.overrideWorldEdits / overrideJournalCap are in-memory, server-thread test seams (f5cf103). Journal cap
+  minimum 0 (972d4f4) — cost if wrong: an admin can configure cap 0 (always construct-only in reverting mode).
+Ruling (implementer, adopted): cast hook = CastGates EARTH gate, not an AbilityCaster seam; gate denials (negated,
+  inhibited) apply in creative too; construct isAttackable; tracking range 8 chunks; compression 2-4 chunks.
+- After merging origin/dev (recorder, earth gear items, water/air work) 416e23c + f5cf103: unit 1589/0, GameTests 656/656.
+
+### Evidence — Earth Fists, first recording (run/showcase/earth_fists, 2026-11-30 19:20)
+Judgement: NOT acceptable yet. Tap (L): no rock at all (caster looks level; the source search finds nothing in front).
+Hold: the compressed rock tears out of the floor, tumbles, knocks the dummy back and lands as a real block — good —
+but nothing is visible during the 1.8 s charge (no converging chunks, no squeeze) and dust is barely visible. Animation:
+a straight zombie-like arm held forward for the whole charge, legs nearly straight; no rooted horse stance, no sink, no
+stomp: it does not read as Hung Gar. Smash: the stage has no incoming projectile, so nothing to judge. Fix round next.

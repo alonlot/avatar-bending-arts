@@ -39,6 +39,11 @@ public class AvatarBending {
         com.avatarbending.registry.AirAbilityEntities.register(modBus); // Plan 4B air constructs (R4B-ENTITIES)
         com.avatarbending.registry.WaterRegistries.register(modBus); // Phase 2 water registries
         com.avatarbending.config.WaterConfig.register();             // Phase 2 water server config
+        // NPC / Avatar lane - keep contiguous for merges.
+        com.avatarbending.registry.NpcEntities.register(modBus);
+        com.avatarbending.npc.NpcBarks.register(modBus);
+        com.avatarbending.registry.AvatarItems.register(modBus);
+        com.avatarbending.registry.ElementScrolls.register(modBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

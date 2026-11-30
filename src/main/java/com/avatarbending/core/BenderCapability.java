@@ -85,6 +85,9 @@ public class BenderCapability {
             } else if (state.getElement() == Element.AIR) {
                 // Plan 4B (R-CHIWIRE): air chi conditions x spiritual awareness x clothing.
                 com.avatarbending.core.air.bending.AirChiRegen.tickRegen(player, state.chi());
+            } else if (state.getElement() == Element.EARTH) {
+                // Phase 3 earth: ground contact, bare feet, spring, stone biome (tracked ground).
+                state.chi().tick(0.25f, com.avatarbending.world.earth.EarthChiSampler.regenMultiplier(player, state));
             } else {
                 flatChiRegen(state.chi()); // other elements' conditions arrive with their plans
             }

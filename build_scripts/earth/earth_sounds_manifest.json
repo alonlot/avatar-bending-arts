@@ -1,0 +1,1368 @@
+{
+  "cues": [
+    {
+      "name": "earth.earth_fists.windup",
+      "abilities": [
+        "earth_fists"
+      ],
+      "beat": "windup",
+      "prompt": "A chunk of rock tearing loose from the ground and lifting, low stone grinding and a crumble of gravel. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_fists.windup.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 16604,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_fists.release",
+      "abilities": [
+        "earth_fists"
+      ],
+      "beat": "release",
+      "prompt": "A rock punched hard through the air, a deep heavy whoosh of a flying boulder. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_fists.release.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 12243,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_fists.impact",
+      "abilities": [
+        "earth_fists"
+      ],
+      "beat": "impact",
+      "prompt": "A thrown rock smashing into a target and shattering, a dry hard crack with skittering pebbles. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_fists.impact.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 16988,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_fists.loop",
+      "abilities": [
+        "earth_fists"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "Several small stones grinding and compressing together into one dense rock, a tense creaking stone squeeze. Seamless loop. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.earth_fists.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 43471,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.rock_column.windup",
+      "abilities": [
+        "rock_column"
+      ],
+      "beat": "windup",
+      "prompt": "A deep rumble under the ground as rock gathers, building low tremor. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.rock_column.windup.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 12655,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.rock_column.release",
+      "abilities": [
+        "rock_column"
+      ],
+      "beat": "release",
+      "prompt": "A stone pillar erupting fast out of the ground, a violent grinding crack and burst of earth. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.rock_column.release.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 14397,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.rock_column.impact",
+      "abilities": [
+        "rock_column"
+      ],
+      "beat": "impact",
+      "prompt": "A stone column slamming into something from below, a heavy blunt thud and falling grit. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.rock_column.impact.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 13762,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.rock_column.loop",
+      "abilities": [
+        "rock_column"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "A running line of small rock spikes racing along the ground, rapid crunching grinds and rumble. Seamless loop. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.rock_column.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 33998,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_wall.windup",
+      "abilities": [
+        "earth_wall"
+      ],
+      "beat": "windup",
+      "prompt": "Ground shifting as a slab prepares to rise, a slow heavy stone grind. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_wall.windup.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 15855,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_wall.release",
+      "abilities": [
+        "earth_wall"
+      ],
+      "beat": "release",
+      "prompt": "A wide wall of earth thrusting up from the ground, a loud deep grinding roar ending in a solid thump. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.6,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_wall.release.ogg",
+      "attempts": 1,
+      "character_cost": "9",
+      "loop_flag_sent": false,
+      "bytes": 18099,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_wall.impact",
+      "abilities": [
+        "earth_wall"
+      ],
+      "beat": "impact",
+      "prompt": "Something hitting a thick stone wall, a heavy dull thud and a spray of dust. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_wall.impact.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 16343,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_wall.loop",
+      "abilities": [
+        "earth_wall"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "A large stone slab hovering and held in the air, a low steady grinding hum of rock. Seamless loop. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.earth_wall.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 28034,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_gauntlet.windup",
+      "abilities": [
+        "earth_gauntlet"
+      ],
+      "beat": "windup",
+      "prompt": "Gravel and rock fragments crawling up and clamping around a fist, crunching stone clicks. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_gauntlet.windup.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 16076,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_gauntlet.release",
+      "abilities": [
+        "earth_gauntlet"
+      ],
+      "beat": "release",
+      "prompt": "A short stone-gloved punch, a dense heavy whump. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_gauntlet.release.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 9013,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_gauntlet.impact",
+      "abilities": [
+        "earth_gauntlet"
+      ],
+      "beat": "impact",
+      "prompt": "A rock gauntlet punch landing on a body, a deep crunching thud. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_gauntlet.impact.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11810,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_gauntlet.loop",
+      "abilities": [
+        "earth_gauntlet"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "Fine stone scraping as a finger etches lines into rock, a thin steady grinding scratch. Seamless loop. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.earth_gauntlet.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 37619,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earthquake_stomp.windup",
+      "abilities": [
+        "earthquake_stomp"
+      ],
+      "beat": "windup",
+      "prompt": "A foot raised and the ground beginning to tremble, a deep building rumble. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.earthquake_stomp.windup.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 12651,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earthquake_stomp.release",
+      "abilities": [
+        "earthquake_stomp"
+      ],
+      "beat": "release",
+      "prompt": "A huge stomp into the ground, a massive sub-bass thud with a long rolling tail. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/earth/earth.earthquake_stomp.release.ogg",
+      "reused_existing_mp3": true,
+      "bytes": 18775,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earthquake_stomp.impact",
+      "abilities": [
+        "earthquake_stomp"
+      ],
+      "beat": "impact",
+      "prompt": "The ground cracking open in a long fissure, a dry tearing rock crack running away. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.6,
+      "loop": false,
+      "file": "sounds/earth/earth.earthquake_stomp.impact.ogg",
+      "attempts": 1,
+      "character_cost": "9",
+      "loop_flag_sent": false,
+      "bytes": 25326,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earthquake_stomp.loop",
+      "abilities": [
+        "earthquake_stomp"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "A sustained earthquake tremor, deep rolling rumble with rattling stones. Seamless loop. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.earthquake_stomp.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 27129,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.slab_shackles.windup",
+      "abilities": [
+        "slab_shackles"
+      ],
+      "beat": "windup",
+      "prompt": "Two stone slabs tearing out of the ground, a fast grinding scrape. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/earth/earth.slab_shackles.windup.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11747,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.slab_shackles.release",
+      "abilities": [
+        "slab_shackles"
+      ],
+      "beat": "release",
+      "prompt": "Stone cuffs snapping shut around ankles, a sharp clacking rock clap. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/earth/earth.slab_shackles.release.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 10471,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.slab_shackles.impact",
+      "abilities": [
+        "slab_shackles"
+      ],
+      "beat": "impact",
+      "prompt": "Two heavy stone slabs clapping together on a target, a hard double crack. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/earth/earth.slab_shackles.impact.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11155,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok",
+      "post_gain_db": 24
+    },
+    {
+      "name": "earth.slab_shackles.loop",
+      "abilities": [
+        "slab_shackles"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "A body slowly being pulled down into the ground, a low sucking grind of earth closing. Seamless loop. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.slab_shackles.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 29429,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.mire.windup",
+      "abilities": [
+        "mire"
+      ],
+      "beat": "windup",
+      "prompt": "Solid ground loosening into wet mud, a thick churning squelch. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.mire.windup.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 15615,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.mire.release",
+      "abilities": [
+        "mire"
+      ],
+      "beat": "release",
+      "prompt": "A patch of earth turning into quicksand, a deep wet gloop and bubbling slurp. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.mire.release.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 13551,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.mire.impact",
+      "abilities": [
+        "mire"
+      ],
+      "beat": "impact",
+      "prompt": "A heavy ball of mud splattering on a target, a thick wet splat. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/earth/earth.mire.impact.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11576,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.mire.loop",
+      "abilities": [
+        "mire"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "Thick mud churning and bubbling slowly, wet sucking squelches. Seamless loop. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.mire.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 34019,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_wave.windup",
+      "abilities": [
+        "earth_wave"
+      ],
+      "beat": "windup",
+      "prompt": "A swell of earth gathering under the feet, a rising heavy grind. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_wave.windup.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 14231,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_wave.release",
+      "abilities": [
+        "earth_wave"
+      ],
+      "beat": "release",
+      "prompt": "A wave of earth surging forward, a roaring rush of tumbling rock and soil. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.4,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_wave.release.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 16754,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.36
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_wave.impact",
+      "abilities": [
+        "earth_wave"
+      ],
+      "beat": "impact",
+      "prompt": "A wave of earth crashing into a target, a heavy collapsing rumble of rocks. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.4,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_wave.impact.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 17810,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.36
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_wave.loop",
+      "abilities": [
+        "earth_wave"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "Riding a rolling wave of earth, a continuous grinding rumble of rock and soil in motion. Seamless loop. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.earth_wave.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 34952,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.rock_gloves.windup",
+      "abilities": [
+        "rock_gloves"
+      ],
+      "beat": "windup",
+      "prompt": "Stone plates sliding over the hands, a quiet tight scrape of rock. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/earth/earth.rock_gloves.windup.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 13805,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.rock_gloves.release",
+      "abilities": [
+        "rock_gloves"
+      ],
+      "beat": "release",
+      "prompt": "Stone hands launched through the air, a fast whistling stony whoosh. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/earth/earth.rock_gloves.release.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 10930,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.rock_gloves.impact",
+      "abilities": [
+        "rock_gloves"
+      ],
+      "beat": "impact",
+      "prompt": "Stone hands clamping onto a target, a sharp gripping rock clack. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/earth/earth.rock_gloves.impact.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 10711,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.rock_gloves.loop",
+      "abilities": [
+        "rock_gloves"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "Feet sliding fast over stone, a smooth continuous scraping glide. Seamless loop. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.rock_gloves.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 38630,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.dust_cloud.windup",
+      "abilities": [
+        "dust_cloud"
+      ],
+      "beat": "windup",
+      "prompt": "Quick stamping feet shaking the ground, rattling dirt. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.dust_cloud.windup.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 14959,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.dust_cloud.release",
+      "abilities": [
+        "dust_cloud"
+      ],
+      "beat": "release",
+      "prompt": "A big billowing dust cloud bursting up, a dry whooshing puff of dirt and grit. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.dust_cloud.release.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 13088,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.dust_cloud.impact",
+      "abilities": [
+        "dust_cloud"
+      ],
+      "beat": "impact",
+      "prompt": "Abrasive grit swirling and scouring against armour, a hissing sandblast. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.dust_cloud.impact.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 16007,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.dust_cloud.loop",
+      "abilities": [
+        "dust_cloud"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "A swirling storm of dust and grit circling, a dry howling whir with pattering grains. Seamless loop. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.dust_cloud.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 32797,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.sand_spout.windup",
+      "abilities": [
+        "sand_spout"
+      ],
+      "beat": "windup",
+      "prompt": "Sand starting to swirl and rise, a dry rising hiss. Sandbending sound effect for a fantasy martial-arts game: dry fine desert sand, airy and hissing, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.sand_spout.windup.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 15307,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.sand_spout.release",
+      "abilities": [
+        "sand_spout"
+      ],
+      "beat": "release",
+      "prompt": "A whirling column of sand shooting up, a strong airy rushing hiss. Sandbending sound effect for a fantasy martial-arts game: dry fine desert sand, airy and hissing, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.sand_spout.release.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 13952,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.sand_spout.impact",
+      "abilities": [
+        "sand_spout"
+      ],
+      "beat": "impact",
+      "prompt": "A hard packed ball of sand striking, a dry thump bursting into grains. Sandbending sound effect for a fantasy martial-arts game: dry fine desert sand, airy and hissing, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.sand_spout.impact.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 15731,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.sand_spout.loop",
+      "abilities": [
+        "sand_spout"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "A spinning spout of sand, a continuous whirling hiss of streaming grains. Seamless loop. Sandbending sound effect for a fantasy martial-arts game: dry fine desert sand, airy and hissing, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.sand_spout.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 34971,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.seismic_sense.windup",
+      "abilities": [
+        "seismic_sense"
+      ],
+      "beat": "windup",
+      "prompt": "A bare foot tapping on stone, one soft low knock. Very soft and subtle, no voice, no music.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/earth/earth.seismic_sense.windup.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 8847,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.seismic_sense.release",
+      "abilities": [
+        "seismic_sense"
+      ],
+      "beat": "release",
+      "prompt": "A soft low pulse spreading through the ground, a deep muffled heartbeat-like thump. Very soft and subtle, no voice, no music.",
+      "duration": 1.4,
+      "loop": false,
+      "file": "sounds/earth/earth.seismic_sense.release.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 15562,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.36
+      },
+      "success": true,
+      "check": "ok",
+      "post_gain_db": 18
+    },
+    {
+      "name": "earth.seismic_sense.impact",
+      "abilities": [
+        "seismic_sense"
+      ],
+      "beat": "impact",
+      "prompt": "A faint deep ping returning from far underground, soft and short. Very soft and subtle, no voice, no music.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/earth/earth.seismic_sense.ping.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 8433,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": false,
+      "check": "generated output was silent (peak -57 dB); not regenerated; sounds.json maps this event to earth.seismic_sense.ping"
+    },
+    {
+      "name": "earth.seismic_sense.loop",
+      "abilities": [
+        "seismic_sense"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "A very quiet low drone of listening to the earth, distant breathing hum. Seamless loop. Very soft and subtle, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.seismic_sense.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 23574,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.metalbending.windup",
+      "abilities": [
+        "metalbending"
+      ],
+      "beat": "windup",
+      "prompt": "A slow squeeze on steel, a stressed structural metal creak and groan. Metalbending sound effect for a fantasy martial-arts game: stressed steel and iron, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.metalbending.windup.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 16767,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.metalbending.release",
+      "abilities": [
+        "metalbending"
+      ],
+      "beat": "release",
+      "prompt": "Metal hurled through the air, a bright tensile ping and ringing whoosh. Metalbending sound effect for a fantasy martial-arts game: stressed steel and iron, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.metalbending.release.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 12599,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.metalbending.impact",
+      "abilities": [
+        "metalbending"
+      ],
+      "beat": "impact",
+      "prompt": "Metal shards hitting a target, sharp clinking metallic impacts. Metalbending sound effect for a fantasy martial-arts game: stressed steel and iron, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.metalbending.impact.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 15167,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.metalbending.loop",
+      "abilities": [
+        "metalbending"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "A sheet of metal rippling and warping, a continuous bending steel groan. Seamless loop. Metalbending sound effect for a fantasy martial-arts game: stressed steel and iron, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.metalbending.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 28010,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_armor.windup",
+      "abilities": [
+        "earth_armor"
+      ],
+      "beat": "windup",
+      "prompt": "Pebbles and stones rising and gathering around a body, a rattling stony swirl. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_armor.windup.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 18344,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_armor.release",
+      "abilities": [
+        "earth_armor"
+      ],
+      "beat": "release",
+      "prompt": "Stone armour plates clapping onto a body, a heavy layered rock clank. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_armor.release.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 13767,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_armor.impact",
+      "abilities": [
+        "earth_armor"
+      ],
+      "beat": "impact",
+      "prompt": "A heavy body landing from height into rock, a crushing deep slam with shattering stone. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 1.6,
+      "loop": false,
+      "file": "sounds/earth/earth.earth_armor.impact.ogg",
+      "attempts": 1,
+      "character_cost": "9",
+      "loop_flag_sent": false,
+      "bytes": 17283,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.earth_armor.loop",
+      "abilities": [
+        "earth_armor"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "Swimming through solid ground, a muffled continuous rumble of parting earth. Seamless loop. Earthbending sound effect for a fantasy martial-arts game: heavy real stone and earth, deep and dry, no magic shimmer, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.earth_armor.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 25494,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.metalbending.cable_zip",
+      "abilities": [
+        "metalbending"
+      ],
+      "beat": "cable zip",
+      "prompt": "A steel cable shooting out and zipping fast along a line, a bright metallic zip. Metalbending sound effect for a fantasy martial-arts game: stressed steel and iron, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/earth/earth.metalbending.cable_zip.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 12140,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.metalbending.cable_crack",
+      "abilities": [
+        "metalbending"
+      ],
+      "beat": "cable whip crack",
+      "prompt": "A taut steel cable snapping tight like a whip, a sharp metallic crack. Metalbending sound effect for a fantasy martial-arts game: stressed steel and iron, no voice, no music.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/earth/earth.metalbending.cable_crack.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 9762,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.seismic_sense.ping",
+      "abilities": [
+        "seismic_sense"
+      ],
+      "beat": "per-entity ping",
+      "prompt": "One barely audible soft low tap, like a distant heartbeat through stone. Very soft and subtle, no voice, no music.",
+      "duration": 0.5,
+      "loop": false,
+      "file": "sounds/earth/earth.seismic_sense.ping.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 8060,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.48
+      },
+      "success": true,
+      "check": "ok",
+      "post_gain_db": 16
+    }
+  ],
+  "stats_last_run": {
+    "requests": 58,
+    "retries_of_failures": 0,
+    "credits": 474
+  },
+  "note": "credits = sum of character-cost response headers of the last run"
+}

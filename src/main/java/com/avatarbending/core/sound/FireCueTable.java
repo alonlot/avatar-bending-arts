@@ -336,14 +336,14 @@ public final class FireCueTable {
                 l(TRIDENT_RETURN, 0.4f, 1.0f, 2));
 
         // ===================================================================== WORLD / ITEMS
-        worldCue("awakening",                          // the awakening brazier: ignition, then a rising chime
-                l(FIRECHARGE, 1.0f, 0.7f),
-                l(BEACON_ACTIVATE, 0.5f, 1.1f, 4),
-                l(LEVELUP, 0.6f, 0.7f, 8));
+        worldCue("awakening",                          // the awakening brazier: ignition swelling into light
+                l(fx("awakening"), 1.0f, 1.0f));
         worldCue("dancing_dragon.complete",            // the Dancing Dragon performed: the pedestal rises
-                l(BEACON_ACTIVATE, 1.0f, 0.8f),
-                l(CONDUIT, 0.6f, 0.7f, 4),
-                l(FIRECHARGE, 0.6f, 0.6f, 8));
+                l(fx("dancing_dragon_complete"), 1.0f, 1.0f));
+        worldCue("ran_shaw.roar",                      // Ran and Shaw rise from their caves and roar
+                l(fx("ran_shaw_roar"), 1.0f, 1.0f));
+        worldCue("ran_shaw.fire",                      // the dragons' fire envelops the offerer
+                l(fx("ran_shaw_rainbow_fire"), 1.0f, 1.0f));
         worldCue("eternal_flame.feed",                 // feeding the Eternal Flame
                 l(FIRECHARGE, 0.6f, 1.6f),
                 l(FIRE_AMBIENT, 0.4f, 1.2f),
