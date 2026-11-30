@@ -1,0 +1,86 @@
+# Water Tribe foods and the swamp skiff (Plan 2B Task 8): foods and the skiff item in item frames,
+# foods in hand (first and third person), the skiff on water from front, side and above next to a
+# vanilla bamboo raft for comparison, and the player riding the skiff.
+/time set 6000
+/gamerule sendCommandFeedback false
+/kill @e[type=!player]
+/fill -6 -61 -8 30 -61 10 minecraft:snow_block
+/fill -6 -60 -8 30 -50 10 minecraft:air
+/fill 0 -60 3 11 -57 3 minecraft:spruce_planks
+/fill 14 -62 -6 28 -61 7 minecraft:water
+# invisible camera perches over the pool (the player would sink otherwise)
+/setblock 21 -56 -3 minecraft:barrier
+/setblock 21 -52 0 minecraft:barrier
+/setblock 18 -58 -3 minecraft:barrier
+/setblock 15 -58 0 minecraft:barrier
+# armor stands facing west hold the foods, so a camera looking south sees the held sprites side-on
+/summon armor_stand 2 -60 -1 {ShowArms:1b,NoBasePlate:1b,Rotation:[90f],HandItems:[{id:"avatarbending:sea_prunes",Count:1b},{id:"avatarbending:seaweed_noodles",Count:1b}],ArmorItems:[{},{},{id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:2844016}}},{}]}
+/summon armor_stand 5 -60 -1 {ShowArms:1b,NoBasePlate:1b,Rotation:[90f],HandItems:[{id:"avatarbending:seaweed_bread",Count:1b},{id:"avatarbending:seaweed_cookies",Count:1b}],ArmorItems:[{},{},{id:"minecraft:leather_chestplate",Count:1b,tag:{display:{color:2844016}}},{}]}
+/summon item_frame 2 -58 2 {Facing:2b,Item:{id:"avatarbending:sea_prunes",Count:1b}}
+/summon item_frame 4 -58 2 {Facing:2b,Item:{id:"avatarbending:seaweed_bread",Count:1b}}
+/summon item_frame 6 -58 2 {Facing:2b,Item:{id:"avatarbending:seaweed_noodles",Count:1b}}
+/summon item_frame 8 -58 2 {Facing:2b,Item:{id:"avatarbending:seaweed_cookies",Count:1b}}
+/summon item_frame 10 -58 2 {Facing:2b,Item:{id:"avatarbending:swamp_skiff",Count:1b}}
+/summon avatarbending:swamp_skiff 18.5 -60.2 0.5 {Rotation:[0f,0f]}
+/summon minecraft:boat 24.5 -60.2 0.5 {Type:"bamboo",Rotation:[0f,0f]}
+/item replace entity @s weapon.mainhand with avatarbending:sea_prunes
+/item replace entity @s weapon.offhand with avatarbending:seaweed_noodles
+/tp @s 6 -60 -3 0 10
+hud off
+view first
+wait 200
+shot provisions_frames_wide
+/tp @s 6 -59.4 0.4 0 10
+wait 40
+shot provisions_frames
+/tp @s 3.5 -59.6 -4.2 0 18
+wait 20
+shot provisions_stands_side
+# held foods
+/tp @s 5 -60 -4 180 0
+hud on
+wait 20
+shot provisions_fp_prunes_noodles
+/item replace entity @s weapon.mainhand with avatarbending:seaweed_bread
+/item replace entity @s weapon.offhand with avatarbending:seaweed_cookies
+wait 20
+shot provisions_fp_bread_cookies
+hud off
+/tp @s 5 -60 -4 140 0
+view front
+wait 10
+shot provisions_tp_bread_cookies
+/item replace entity @s weapon.mainhand with avatarbending:sea_prunes
+/item replace entity @s weapon.offhand with avatarbending:seaweed_noodles
+wait 10
+shot provisions_tp_prunes_noodles
+view first
+/item replace entity @s weapon.mainhand with avatarbending:swamp_skiff
+/item replace entity @s weapon.offhand with air
+hud on
+wait 10
+shot provisions_fp_skiff_item
+hud off
+# the skiff (x 18.5) beside a vanilla bamboo raft (x 24.5); looking south the skiff is on the right
+/tp @s 21.5 -60 -8 0 16
+wait 40
+shot provisions_skiff_front
+/tp @s 12 -60 0.5 -90 18
+wait 20
+shot provisions_skiff_side
+/tp @s 18.5 -57 -2.5 0 42
+wait 20
+shot provisions_skiff_close_bow
+/tp @s 15.5 -57 0.5 -90 38
+wait 20
+shot provisions_skiff_close_side
+/tp @s 21.5 -51 0.5 0 90
+wait 20
+shot provisions_skiff_above
+# riding it
+/tp @s 18.5 -59.5 0.5 -30 20
+/ride @s mount @e[type=avatarbending:swamp_skiff,limit=1]
+view third
+wait 30
+shot provisions_skiff_ride
+quit

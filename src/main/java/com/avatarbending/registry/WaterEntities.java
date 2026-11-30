@@ -3,6 +3,8 @@ package com.avatarbending.registry;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.water.BoomerangEntity;
 import com.avatarbending.entity.water.FlowerStarEntity;
+import com.avatarbending.entity.water.SwampSkiffEntity;
+import com.avatarbending.entity.water.TangleMineEntity;
 import com.avatarbending.entity.water.WaterMassConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -82,6 +84,18 @@ public final class WaterEntities {
                     .<com.avatarbending.entity.water.WaterWardConstruct>of(
                             com.avatarbending.entity.water.WaterWardConstruct::new, MobCategory.MISC)
                     .sized(1.0f, 1.0f).clientTrackingRange(4).updateInterval(1).build("water_ward"));
+
+    // ---- Plan B Task 8: the Foggy Swamp skiff (vanilla boat size and tracking range) ----
+    public static final RegistryObject<EntityType<SwampSkiffEntity>> SWAMP_SKIFF = ENTITIES.register("swamp_skiff",
+            () -> EntityType.Builder.<SwampSkiffEntity>of(SwampSkiffEntity::new, MobCategory.MISC)
+                    .sized(1.375f, 0.5625f).clientTrackingRange(10)
+                    .build("avatarbending:swamp_skiff"));
+
+    // ---- Plan B Task 7: Hakoda's tangle mine (floats; updated every 3 ticks, physics also runs client side)
+    public static final RegistryObject<EntityType<TangleMineEntity>> TANGLE_MINE = ENTITIES.register("tangle_mine",
+            () -> EntityType.Builder.<TangleMineEntity>of(TangleMineEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(6).updateInterval(3)
+                    .build("avatarbending:tangle_mine"));
 
     private WaterEntities() {}
 }
