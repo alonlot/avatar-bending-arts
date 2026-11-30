@@ -109,6 +109,7 @@ public final class ShowcaseStage {
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
+        if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
         return placement;
     }
 
@@ -182,6 +183,21 @@ public final class ShowcaseStage {
         // camera and the caster.
         for (int x = 0; x <= 2; x++) {
             pillar(level, p, CASTER_X + x, CASTER_Z + 1, y0, 5, Blocks.STONE_BRICKS);
+        }
+    }
+
+    /**
+     * Water lane: every water ability manipulates a source, so water takes get a 3x4 pool of water
+     * source blocks sunk into the floor just ahead of the caster on its left (+X, the camera's
+     * background side, clear of the line of fire at x = 0), within draw range and in plain sight.
+     */
+    private static void waterPool(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X + 1; x <= CASTER_X + 3; x++) {
+            for (int z = CASTER_Z - 1; z <= CASTER_Z + 2; z++) {
+                set(level, p.set(x, y0, z), Blocks.WATER.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+            }
         }
     }
 
