@@ -1,0 +1,456 @@
+package com.avatarbending.showcase.client;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.client.KeyBinds;
+import com.avatarbending.showcase.Lockstep;
+import com.avatarbending.showcase.ShowcaseNet;
+import com.avatarbending.showcase.ShowcaseRoster;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Client half of the ability recorder (dev tooling): plays a {@link ShowcaseRoster} through the
+ * real input path and records it. For each take: ask the server to stage it, let the world
+ * settle, start capture (and lockstep), wait a short pre-roll, then press the bend key exactly as a
+ * player does - {@code KeyBinds.BEND} held down for the take's hold time with the variant's key
+ * (the modifier key or sneak) held through the release - and keep recording until the effect is
+ * over. {@code KeyBinds} itself turns the key into the windup prediction, the begin-charge packet
+ * and the release packet, so animation, VFX and constructs are the real ones.
+ *
+ * <p>Output per take: {@code <out>/<family>/<variant>_<tap|full>/frame_NNNNN.png} and
+ * {@code meta.json}; per run: {@code <out>/_status.json}. {@code <out>} is
+ * {@code -Davatarbending.showcase.out} or {@code <game dir>/showcase}.
+ */
+@Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
+public final class ShowcaseDirector {
+    private enum State { IDLE, REQUEST, WAIT_STAGE, SETTLE, PREROLL, HOLD, FOLLOW }
+
+    private static final int STAGE_TIMEOUT = 200;
+    private static final int SETTLE_TICKS = 20;
+    private static final int PREROLL_TICKS = 10;
+    private static final int MIN_FOLLOW = 40;
+    private static final int QUIET_TAIL = 10;
+    private static final int MAX_FOLLOW = 160;
+
+    private static final boolean LOCKSTEP = !"false".equalsIgnoreCase(
+            System.getProperty("avatarbending.showcase.lockstep", "true"));
+    private static final int FRAMES_PER_TICK = Integer.getInteger("avatarbending.showcase.fpt", 3);
+
+    private static State state = State.IDLE;
+    private static String target;
+    private static List<ShowcaseRoster.Take> roster = List.of();
+    private static int index;
+    private static int counter;
+    /** Client ticks completed since capture of the current take began. */
+    private static long ticks;
+    private static int holdLeft;
+    private static long windupTick = -1, releaseTick = -1, impactTick = -1;
+    private static int quiet;
+    private static Vec3 stagedAt = Vec3.ZERO;
+    private static FrameRecorder recorder;
+    /** The frame drawn right after capture starts still used the wall-clock timer: not recorded. */
+    private static boolean skipFrame;
+    private static long takeWallStart;
+    private static KeyMapping variantKey;
+    private static final List<String> actionBar = new ArrayList<>();
+    private static final JsonArray results = new JsonArray();
+    private static boolean anyFailed;
+    private static boolean savedHideGui;
+    private static CameraType savedCamera;
+    private static Runnable onFinished;
+
+    private ShowcaseDirector() {}
+
+    public static boolean isRunning() { return state != State.IDLE; }
+
+    /** Where takes are written. */
+    static Path outRoot() {
+        String prop = System.getProperty("avatarbending.showcase.out");
+        if (prop != null && !prop.isBlank()) return Paths.get(prop);
+        return Minecraft.getInstance().gameDirectory.toPath().resolve("showcase");
+    }
+
+    /** Called when the run ends (unattended mode quits the game). */
+    static void onFinished(Runnable r) { onFinished = r; }
+
+    static boolean anyFailed() { return anyFailed; }
+
+    /** S2C {@code Start}: {@code /bending showcase <target>} accepted. */
+    public static void start(String newTarget) {
+        Minecraft mc = Minecraft.getInstance();
+        if (state != State.IDLE) {
+            AvatarBending.LOGGER.warn("[showcase] already running; ignoring {}", newTarget);
+            return;
+        }
+        roster = ShowcaseRoster.build(Abilities.REGISTRY, newTarget);
+        target = newTarget;
+        while (results.size() > 0) results.remove(0);
+        anyFailed = false;
+        if (roster.isEmpty()) {
+            fail("roster is empty for " + newTarget);
+            finishRun();
+            return;
+        }
+        LockstepTimer.install();
+        savedHideGui = mc.options.hideGui;
+        savedCamera = mc.options.getCameraType();
+        mc.options.hideGui = true;
+        mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        mc.options.pauseOnLostFocus = false;
+        index = 0;
+        state = State.REQUEST;
+        log("starting {} takes for {} (lockstep={}, frames/tick={}, camera {})", roster.size(), target,
+                LOCKSTEP, FRAMES_PER_TICK, ShowcaseCamera.describe());
+    }
+
+    /** S2C {@code Staged}. */
+    public static void staged(ShowcaseNet.Staged m) {
+        if (state != State.WAIT_STAGE || m.index() != index) return;
+        if (!m.ok()) {
+            takeFailed("staging failed: " + m.error());
+            return;
+        }
+        stagedAt = new Vec3(m.x(), m.y(), m.z());
+        ShowcaseCamera.lock(stagedAt, m.yaw());
+        counter = 0;
+        state = State.SETTLE;
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (state == State.IDLE) return;
+        try {
+            if (event.phase == TickEvent.Phase.START) tickStart();
+            else tickEnd();
+        } catch (Exception e) {
+            AvatarBending.LOGGER.error("[showcase] director failed", e);
+            takeFailed("director exception: " + e);
+        }
+    }
+
+    private static void tickStart() throws IOException {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) {
+            fail("left the world mid-run");
+            abortRun();
+            return;
+        }
+        if (mc.screen != null && state != State.REQUEST && state != State.WAIT_STAGE) {
+            log("closing unexpected screen {}", mc.screen.getClass().getSimpleName());
+            mc.setScreen(null);
+        }
+        ShowcaseRoster.Take take = roster.get(index);
+        switch (state) {
+            case REQUEST -> {
+                if (mc.screen != null) mc.setScreen(null);
+                releaseKeys();
+                ShowcaseNet.CHANNEL.sendToServer(new ShowcaseNet.Stage(index, target));
+                counter = 0;
+                state = State.WAIT_STAGE;
+            }
+            case WAIT_STAGE -> {
+                if (++counter > STAGE_TIMEOUT) takeFailed("no reply to the stage request");
+            }
+            case SETTLE -> {
+                if (++counter >= SETTLE_TICKS) beginCapture(take);
+            }
+            case PREROLL -> {
+                if (ticks >= PREROLL_TICKS) {
+                    variantKey = switch (take.variant()) {
+                        case MODIFIER -> KeyBinds.MODIFIER;
+                        case SHIFT -> mc.options.keyShift;
+                        case PRIMARY -> null;
+                    };
+                    if (variantKey != null) variantKey.setDown(true);
+                    KeyBinds.BEND.setDown(true);
+                    windupTick = ticks;
+                    holdLeft = take.holdTicks();
+                    state = State.HOLD;
+                }
+            }
+            case HOLD -> {
+                if (--holdLeft <= 0) {
+                    KeyBinds.BEND.setDown(false);
+                    releaseTick = ticks;
+                    quiet = 0;
+                    state = State.FOLLOW;
+                }
+            }
+            case FOLLOW -> {
+                long since = ticks - releaseTick;
+                if (since == 3 && variantKey != null) {
+                    variantKey.setDown(false);
+                    variantKey = null;
+                }
+                quiet = busy(mc) ? 0 : quiet + 1;
+                // NPC/Avatar lane scenes run a fixed length: an NPC fight is quiet between casts.
+                if (take.profile().startsWith(com.avatarbending.showcase.NpcScenes.PREFIX)) {
+                    if (since >= com.avatarbending.showcase.NpcScenes.SCENE_TICKS) endTake(take);
+                } else if ((since >= MIN_FOLLOW && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
+            }
+            default -> { }
+        }
+    }
+
+    private static void tickEnd() {
+        Minecraft mc = Minecraft.getInstance();
+        if (recorder != null) {
+            ticks++;
+            if (impactTick < 0 && mc.level != null && dummyHit(mc)) impactTick = ticks;
+        }
+        if (LockstepTimer.install().isScripted()) Lockstep.clientTicked();
+    }
+
+    /** Render thread, after the frame is complete. */
+    @SubscribeEvent
+    public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || recorder == null) return;
+        if (state != State.PREROLL && state != State.HOLD && state != State.FOLLOW) return;
+        if (skipFrame) {
+            skipFrame = false;
+            return;
+        }
+        recorder.capture(ticks, event.renderTickTime);
+    }
+
+    @SubscribeEvent
+    public static void onActionBar(ClientChatReceivedEvent.System event) {
+        if (recorder != null && event.isOverlay()) {
+            actionBar.add("t" + ticks + ": " + event.getMessage().getString());
+        }
+    }
+
+    private static void beginCapture(ShowcaseRoster.Take take) throws IOException {
+        Path dir = outRoot().resolve(take.familyDir()).resolve(take.variantDir());
+        recorder = new FrameRecorder(dir);
+        skipFrame = true;
+        ticks = 0;
+        windupTick = releaseTick = impactTick = -1;
+        actionBar.clear();
+        takeWallStart = System.currentTimeMillis();
+        if (LOCKSTEP && Minecraft.getInstance().hasSingleplayerServer()) {
+            LockstepTimer.install().script(FRAMES_PER_TICK);
+        }
+        state = State.PREROLL;
+        log("take {}/{}: {} -> {}", index + 1, roster.size(), take.label(), dir);
+    }
+
+    /** Something besides the caster and the dummies is still in the arena, or the caster is airborne. */
+    private static boolean busy(Minecraft mc) {
+        Player p = mc.player;
+        if (!p.onGround()) return true;
+        AABB box = new AABB(stagedAt, stagedAt).inflate(30, 4, 30).expandTowards(0, 30, 0);
+        return !mc.level.getEntities((Entity) null, box,
+                e -> !(e instanceof Player) && !(e instanceof Mob) && !(e instanceof ItemEntity)
+                        && !(e instanceof ExperienceOrb) && e.isAlive()).isEmpty();
+    }
+
+    private static boolean dummyHit(Minecraft mc) {
+        AABB box = new AABB(stagedAt, stagedAt).inflate(30, 6, 30);
+        for (Entity e : mc.level.getEntities((Entity) null, box, e -> e instanceof Mob)) {
+            LivingEntity mob = (LivingEntity) e;
+            if (mob.hurtTime > 0 || mob.isOnFire() || mob.isDeadOrDying()) return true;
+        }
+        return false;
+    }
+
+    private static void endTake(ShowcaseRoster.Take take) throws IOException {
+        releaseKeys();
+        LockstepTimer timer = LockstepTimer.install();
+        boolean scripted = timer.isScripted();
+        int fpt = scripted ? timer.framesPerTick() : 0;
+        int clientTimeouts = timer.clientTimeouts();
+        timer.release();
+        FrameRecorder rec = recorder;
+        recorder = null;
+        state = State.REQUEST; // provisional; next() decides
+        long wallMs = System.currentTimeMillis() - takeWallStart;
+        rec.flush();
+        int frames = rec.frames().size();
+        double wallFps = frames / Math.max(0.001, wallMs / 1000.0);
+        double gameSeconds = ticks / 20.0;
+        double gameFps = frames / Math.max(0.001, gameSeconds);
+
+        JsonObject meta = new JsonObject();
+        meta.addProperty("ability", take.abilityId());
+        meta.addProperty("family", take.family());
+        meta.addProperty("variant", take.variant().name().toLowerCase(Locale.ROOT));
+        meta.addProperty("hold", take.holdKind());
+        meta.addProperty("hold_ticks", take.holdTicks());
+        meta.addProperty("label", take.label());
+        meta.addProperty("stage_profile", take.profile());
+        meta.addProperty("lockstep", scripted);
+        meta.addProperty("frames_per_tick", fpt);
+        // Playback rate for true game speed: exact under lockstep, measured otherwise.
+        meta.addProperty("fps", scripted ? 20.0 * fpt : gameFps);
+        meta.addProperty("game_ticks", ticks);
+        meta.addProperty("frame_count", frames);
+        meta.addProperty("width", rec.width());
+        meta.addProperty("height", rec.height());
+        meta.addProperty("wall_ms", wallMs);
+        meta.addProperty("render_fps_wall", round(wallFps));
+        meta.addProperty("capture_fps_game_time", round(gameFps));
+        meta.addProperty("grab_ms_per_frame", round(rec.grabMsPerFrame()));
+        meta.addProperty("lockstep_server_timeouts", Lockstep.serverTimeouts());
+        meta.addProperty("lockstep_client_timeouts", clientTimeouts);
+        meta.addProperty("camera", ShowcaseCamera.describe());
+        JsonObject events = new JsonObject();
+        // Frame tick at which each moment is first visible (input applied during the tick before).
+        events.addProperty("windup_tick", windupTick + 1);
+        events.addProperty("release_tick", releaseTick + 1);
+        if (impactTick >= 0) events.addProperty("impact_tick", impactTick);
+        meta.add("events", events);
+        JsonArray bar = new JsonArray();
+        actionBar.forEach(bar::add);
+        meta.add("action_bar", bar);
+        JsonArray list = new JsonArray();
+        for (FrameRecorder.Frame f : rec.frames()) {
+            JsonObject o = new JsonObject();
+            o.addProperty("i", f.index());
+            o.addProperty("tick", f.tick());
+            o.addProperty("partial", round(f.partial()));
+            o.addProperty("wall_ms", f.wallMs());
+            if (f.casterBox() != null) {
+                JsonArray box = new JsonArray();
+                for (int v : f.casterBox()) box.add(v);
+                o.add("caster_box", box);
+            }
+            list.add(o);
+        }
+        meta.add("frames", list);
+        Files.writeString(rec.dir().resolve("meta.json"),
+                new GsonBuilder().setPrettyPrinting().create().toJson(meta), StandardCharsets.UTF_8);
+
+        JsonObject r = new JsonObject();
+        r.addProperty("dir", outRoot().relativize(rec.dir()).toString().replace('\\', '/'));
+        r.addProperty("ability", take.abilityId());
+        r.addProperty("ok", frames > 0);
+        r.addProperty("frames", frames);
+        r.addProperty("render_fps_wall", round(wallFps));
+        r.addProperty("impact", impactTick >= 0);
+        r.add("action_bar", bar);
+        results.add(r);
+        if (frames == 0) anyFailed = true;
+        log("take {} done: {} frames over {} ticks in {} ms ({} fps wall, impact={}){}", take.label(), frames,
+                ticks, wallMs, String.format(Locale.ROOT, "%.2f", wallFps), impactTick >= 0,
+                actionBar.isEmpty() ? "" : " action bar: " + actionBar);
+        next();
+    }
+
+    private static double round(double v) { return Math.round(v * 1000.0) / 1000.0; }
+
+    private static void takeFailed(String why) {
+        ShowcaseRoster.Take take = index < roster.size() ? roster.get(index) : null;
+        AvatarBending.LOGGER.error("[showcase] take {} failed: {}", take == null ? "?" : take.label(), why);
+        releaseKeys();
+        LockstepTimer.install().release();
+        recorder = null;
+        JsonObject r = new JsonObject();
+        r.addProperty("ability", take == null ? "?" : take.abilityId());
+        r.addProperty("dir", take == null ? "?" : take.familyDir() + "/" + take.variantDir());
+        r.addProperty("ok", false);
+        r.addProperty("error", why);
+        results.add(r);
+        anyFailed = true;
+        next();
+    }
+
+    private static void next() {
+        index++;
+        if (index >= roster.size()) {
+            finishRun();
+        } else {
+            state = State.REQUEST;
+        }
+    }
+
+    private static void fail(String why) {
+        AvatarBending.LOGGER.error("[showcase] {}", why);
+        JsonObject r = new JsonObject();
+        r.addProperty("ok", false);
+        r.addProperty("error", why);
+        results.add(r);
+        anyFailed = true;
+    }
+
+    private static void abortRun() {
+        finishRun();
+    }
+
+    private static void finishRun() {
+        Minecraft mc = Minecraft.getInstance();
+        releaseKeys();
+        LockstepTimer.install().release();
+        ShowcaseCamera.unlock();
+        recorder = null;
+        state = State.IDLE;
+        if (savedCamera != null) {
+            mc.options.hideGui = savedHideGui;
+            mc.options.setCameraType(savedCamera);
+            savedCamera = null;
+        }
+        if (mc.getConnection() != null) ShowcaseNet.CHANNEL.sendToServer(new ShowcaseNet.Finish(false));
+        writeStatus();
+        log("run finished for {} ({} takes, failed={})", target, results.size(), anyFailed);
+        if (onFinished != null) onFinished.run();
+    }
+
+    private static void writeStatus() {
+        JsonObject s = new JsonObject();
+        s.addProperty("ok", !anyFailed);
+        s.addProperty("target", target);
+        s.addProperty("lockstep", LOCKSTEP);
+        s.addProperty("frames_per_tick", FRAMES_PER_TICK);
+        s.add("takes", results);
+        try {
+            Files.createDirectories(outRoot());
+            Files.writeString(outRoot().resolve("_status.json"),
+                    new GsonBuilder().setPrettyPrinting().create().toJson(s), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            AvatarBending.LOGGER.error("[showcase] could not write _status.json", e);
+        }
+    }
+
+    /** Fail the run from outside (unattended boot). */
+    static void failRun(String why) {
+        fail(why);
+        writeStatus();
+    }
+
+    private static void releaseKeys() {
+        Minecraft mc = Minecraft.getInstance();
+        KeyBinds.BEND.setDown(false);
+        KeyBinds.MODIFIER.setDown(false);
+        mc.options.keyShift.setDown(false);
+        variantKey = null;
+    }
+
+    static void log(String msg, Object... args) { AvatarBending.LOGGER.info("[showcase] " + msg, args); }
+}

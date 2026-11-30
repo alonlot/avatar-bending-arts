@@ -13,14 +13,23 @@ import java.util.PriorityQueue;
  * skipped when it surfaces. Pure: no Minecraft types, so the ordering rules are unit tested.
  */
 public final class MeltQueue {
-    /** @param revertToWater true when the ice froze a water source and must melt back to one */
-    public record Entry(long pos, long dueTick, boolean revertToWater) {}
+    /**
+     * @param revertToWater true when the ice froze a water source and must melt back to one
+     * @param packed        the ice placed was packed ice (the ticker melts only the exact block it placed)
+     */
+    public record Entry(long pos, long dueTick, boolean revertToWater, boolean packed) {
+        public Entry(long pos, long dueTick, boolean revertToWater) { this(pos, dueTick, revertToWater, false); }
+    }
 
     private final Map<Long, Entry> byPos = new HashMap<>();
     private final PriorityQueue<Entry> byDue = new PriorityQueue<>(Comparator.comparingLong(Entry::dueTick));
 
     public void schedule(long pos, long dueTick, boolean revertToWater) {
-        Entry e = new Entry(pos, dueTick, revertToWater);
+        schedule(pos, dueTick, revertToWater, false);
+    }
+
+    public void schedule(long pos, long dueTick, boolean revertToWater, boolean packed) {
+        Entry e = new Entry(pos, dueTick, revertToWater, packed);
         byPos.put(pos, e);
         byDue.add(e);
     }
@@ -43,6 +52,11 @@ public final class MeltQueue {
     }
 
     public int size() { return byPos.size(); }
+
+    public void clear() {
+        byPos.clear();
+        byDue.clear();
+    }
 
     public List<Entry> entries() { return new ArrayList<>(byPos.values()); }
 }

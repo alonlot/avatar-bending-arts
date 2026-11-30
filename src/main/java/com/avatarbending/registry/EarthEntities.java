@@ -1,6 +1,7 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.entity.earth.LargeEarthCoinEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -17,6 +18,13 @@ import net.minecraftforge.registries.RegistryObject;
 public final class EarthEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, AvatarBending.MODID);
+
+    /** Plan 3B: earthbent rocks, shields, stone hands, bombs, compression chunks (EarthBlockConstruct). */
+    public static final RegistryObject<EntityType<EarthBlockConstruct>> EARTH_BLOCK =
+            ENTITIES.register("earth_block", () -> EntityType.Builder
+                    .<EarthBlockConstruct>of(EarthBlockConstruct::new, MobCategory.MISC)
+                    .sized(0.98f, 0.98f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":earth_block"));
 
     private EarthEntities() {}
 

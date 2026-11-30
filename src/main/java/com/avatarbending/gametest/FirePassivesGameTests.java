@@ -124,12 +124,12 @@ public class FirePassivesGameTests {
         helper.succeed();
     }
 
-    /** Elements without their own chi sampler (earth until its plan wires one) keep the flat per-tick rate. Water now has one (Phase 2), so it is no longer the control. */
+    /** Elements without their own chi sampler (air until its plan wires one) keep the flat per-tick rate. Water (Phase 2) and earth (Phase 3) now have one, so neither is the control. */
     @GameTest(template = "empty", batch = "firepassives")
     public static void otherElementsKeepTheFlatPerTickChiRegeneration(GameTestHelper helper) {
         ServerPlayer player = spawnCaster(helper, 2, 1, 2, 0f, 0f);
         var state = BenderData.of(player).resolve().orElseThrow().state();
-        state.forceElement(Element.EARTH);
+        state.forceElement(Element.AIR);
         state.chi().setAbsolute(10f);
         player.tickCount = 11;
         BenderCapability.tickPlayer(endTick(player));

@@ -78,3 +78,110 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - REMAINING 4A: Task 8 (body passives, plan lines 4799-5401), Task 9 (hypersensitivity, 5402-6131; Net id 9 SAirCuePacket), Task 10 (glider physics/focus/metal fans, 6132-6751), Task 11 (glider staff, 6752-7553; must clear persisted gliding on join/respawn per review m1), Task 12 (tattoos/head styles/commands, 7554-8088; R-HEAD no scalp). Then Plan 4C (executed after 4A), then 4B.
 - NEXT STEPS ON RESUME: (1) fix the one failing GameTest (see above) with a sonnet implementer (opus if it fails twice); fold in the batch-2 minors n1-n7,n9 and batch-1 m2/m3/m6 as one cleanup commit; (2) dispatch Task 8 sonnet implementer using the same prompt shape (amendments: Sonnet trailer, net id 9 next, AirItems append above `private AirItems() {}`, lang after not_enough_chi, AirTestSupport delegates to AbilityGameTestSupport); (3) review Tasks 7-9 as batch 3; (4) Tasks 10-12 + batch 4 review; (5) final single runGameTestServer + sabotage pass using the break-lines listed per task above; (6) whole-4A opus review; then 4C.
 - Prompt tips that worked: tell implementers to use Write (not Bash heredocs) for large Java; to run `test --tests` for red/green and one `build` before commit; do NOT run runGameTestServer/runClient (controller does); give break-line per GameTest.
+
+## SESSION 3 (2026-11-30, cloud lane `lane-air`, branch from origin/dev 7b27c76)
+- Lane rules: docs/superpowers/sdd/LANE_RULES.md. Coordinator: session_01RfGAouYW6XPdgB7P1aKzJR.
+- Baseline on lane-air: `./gradlew test` 1480 tests, 0 failures. Sealed-room GameTest already fixed on dev (R-INT-5).
+- Dispatched in parallel (worktrees): cleanup commit (n1-n7, n9, m2, m3, m6); 4A Task 8 (body passives);
+  read-only 4B Task 0 drift check (report in session scratchpad, to be folded into this ledger).
+- Recorder (`origin/recorder`) and `origin/vfx-engine` do not exist yet: evidence pending.
+- Coordinator scope change (18:24): Plan 4C moved to session lane-air-world (it merges origin/lane-air). This lane:
+  fixes, 4A Tasks 8-12, then 4B (Task 0 drift first). After 4A + 4B foundation (scaffolding, chi wiring, cast hook):
+  READY TO MERGE with a proposed split of the 17 families over 2-3 sessions.
+- Coordinator sound ruling: lane-air owns the air sound catalog (build_scripts/air/generate_air_sounds.py, manifest
+  build_scripts/air/air_sounds_manifest.json, pushed b17716c); lane-air-world appends only WORLD_CUES.
+- 4A Task 8 DONE 553599d (AgilityModel, ReedInTheWind, Evasion, AirCushion, AirPassivesHandler, AirData combat session
+  fields; JUnit 1489/0; 8 GameTests AirPassivesGameTests unrun). Ruling (impl): onAttacked ignores damage <= 0 (fire breath
+  posts zero-damage LivingAttackEvent as a permission probe) - cost if wrong: none. Break-lines: fall-cancel chi guard;
+  tryCatch distanceToSqr; IS_FREEZING branch / setTicksFrozen(0); agility removeModifier; onJump setDeltaMovement;
+  reed streak set/reset; event.setCanceled after evade; zero-damage early return.
+- Worktree note: agent worktrees start at an old commit; briefs tell implementers to merge lane-air first.
+- Cleanup DONE (cherry-picked as below, orig 9ec6cd2): n1 equipment-change listener + no rewrite when unchanged; n2 pie
+  falls back to eating; n3 WhistleRange clamp (MAX 128, Ruling: own pick - cost: 4B whistle capped at 128); n4; n5
+  GameTest windOnlyCountsUnderOpenSky (batch air_weather + @AfterBatch restoreWeather); n6 altitude only if
+  openSky||!enclosed; n7 Infinity handling; n9 pieces read from AirItems source; m2/m3 LRU cache + leave/login clear; m6.
+  JUnit 1491/0 in the agent's tree. GameTests added/changed (unrun): dressingAppliesSpeedAtOnce..., aNonBenderCannotRaise
+  ThePieButSneakUseStillEatsIt, anAirbenderShortOfChiEatsThePieInstead, moon peach non-empty, windOnlyCountsUnderOpenSky.
+- GameTests on lane-air after Task 8 + cleanup (e4e4341): runGameTestServer "All 578 required tests passed".
+- 4B Task 0 drift check DONE: docs/superpowers/sdd/phase-4/4B_DRIFT.md (55-row table, per-task amendments, D-map,
+  engine cheat-sheet). Binding for every 4B implementer. Key: charge via AirTuning `charged` column (Ability.usesCharge
+  defaults false); scope ChargeUsageTest/LightningDefinitionTest to FIRE; lang .desc/hint keys per ability; creative
+  guards; AIR CastGates gate for re-press guard; BenderCapability gets one `else if (AIR)`; FireWorldEdit already public;
+  air VFX ramp ids 8-15; own air-only containment cull; each GameTest class its own batch; relYAboveSurface for sky tests.
+- Ruling: R-4C-SEAMS - 4C now runs in lane-air-world in parallel, so 4B's AirLinks carries neutral seams for 4C hooks
+  (temple/chime/scooter hooks return false/0, each ledgered) and Task 27 wires the real hooks once lane-air-world merges.
+  Overrides R4B-PREREQ's "do not stub" - cost if wrong: Task 27 re-touches AirLinks only.
+- Ruling: R-SOUND-4B - 4B owns AirCueTable/AirCues/registry AirSounds/sounds.json air block (coordinator sound ruling);
+  cues named <family>_<beat> in generate_air_sounds.py ABILITY_CUES - cost if wrong: none.
+- 4A Task 9 DONE 735736a (Hypersensitivity, UnusedToAir, HypersensitivityHandler, AirEncounters, SAirCuePacket appended
+  last in Net, primitive/air/AirRipple, HypersensitivityHud ripple arcs, AirClientSetup; JUnit 1511/0; 9 GameTests
+  AirSensesGameTests unrun). Rulings (impl): outdoor tests use relYAboveSurface; detect uses head yaw; HUD = gradient
+  quads via RenderType.gui (AirRipple unit-tested); overlay above CROSSHAIR; stillMisTracking half-open window. HUD look
+  unverified in a client. Break-lines: outsideView; strength SHAVED; indoors factor; approaching; decode clamps;
+  onChangeTarget setCanceled; stillMisTracking; inFirstEncounter; Enemy guard.
+- Dispatched: Task 10 (worktree), Task 12 (worktree), batch-3 review Tasks 7-9 + cleanup (read-only).
+- Batch-3 review (Tasks 7-9 + cleanup) result: Critical none. Major: M1 reed treats non-melee (explosion, sonic boom,
+  thorns, FireDamage/WaterDamage) as melee (AirPassivesHandler:121) -> damage-type check PLAYER_ATTACK/MOB_ATTACK(_NO_AGGRO);
+  M2 only left-click melee ends "passive" (bow/trident/4B casts keep the whiff) -> stamp lastAttackGameTime from server
+  LivingAttack/Hurt where source entity is the airbender + public hook for 4B casts; M3 give/take-back loop with a partner
+  wipes attachment and kill score (SpiritualAwarenessHandler:221-247) -> net-giving ledger (received counter) / giver stamp;
+  M4 stored-wealth scan unpacks unopened loot chests (:92-95) -> skip containers still holding a LootTable;
+  M5 stuck arrows cue forever (HypersensitivityHandler:68-72) -> require real motion / !inGround.
+  Minor: m6 cushion spends chi on zero-damage landings; m7 evasion at NORMAL priority before other vetoes -> LOW;
+  m8 brain mobs keep ATTACK_TARGET memory -> eraseMemory; m9 bending constructs never sensed -> scan BendingConstruct
+  not owned by the player; m10 pre-meal food level via before=current-nutrition (entity-aware call); m11 GameTest
+  zombie-health assertion cannot fail; m12 gift pickup listeners untested via real events. ALL to be fixed in one
+  fix commit (queued after Task 10/12 free a Gradle slot).
+- 4A Task 10 DONE 09ceb70 (GliderPhysics, StaffFocus, AirFocusItem, AirFocus, MetalFansItem; gen_air_staff.py 5 textures
+  + 5 models; JUnit 10 new, 1510/0 in agent tree; GameTest AirFocusGameTests.fansInEitherHand... unrun, break-line:
+  AirFocus.kindFor offhand fallback). Art checked by eye (staff good; metal fans acceptable, could be sharper - polish
+  item). Rulings (impl): pixel art redrawn with outlines/ramps; lang after bison_whistle.lore; staff = handheld model.
+- Dispatched Task 11 (glider staff, real gliding, m1 clear on join/respawn/dimension change).
+- Coordinator merged lane-air 31f3c07 into dev (unit green, GameTests 593/593).
+- 4A Task 12 DONE 371da85 (gen_air_tattoo.py -> arrow_tattoo_{wide,slim}.png, AirAppearanceLayer, AirHeadStyleHooks,
+  AirClientSetup.addLayers, command/air/AirCommand under the merged /bending root; JUnit 10 new, 1532/0 in agent tree;
+  GameTests AirAppearanceGameTests x4 unrun). Art checked in an orthographic preview: arrow spine->crown->forehead point,
+  arms and legs on the outer faces; reads as the show. Rulings (impl): limb arrows on outer faces with wrapping heads;
+  layer copies parent part visibility; pure parse seams; 0.02 inflation + entityCutoutNoCull (possible z-fight far off).
+  Break-lines: setHeadStyle empty guard; appearance isTattooed->false; literal "air" rename; tiers bounds / reply.
+- Dispatched the batch-3 fix commit (worktree).
+- Batch-3 fixes DONE e396cfe (AirCombat.markAttacked = public hook for 4B casts; GiftLedger net giving + stack toss stamp;
+  loot-table skip; resting-arrow skip; cushion wouldHurt; LOW priority; brain ATTACK_TARGET erase; constructs sensed;
+  food level at use start). Rulings (impl): received-gift balance session-only (cost: farmable once per login);
+  reflection via ObfuscationReflectionHelper SRG f_59605_/f_36703_ with fallbacks.
+- 4A Task 11 DONE (cherry-pick of 8685436; AirData/AirClientSetup conflicts resolved by keeping both sides). Server owns
+  the glide flag/chi/landing/fall damage; both sides integrate GliderController.flightStep with vanilla gravity
+  (transient ENTITY_GRAVITY x0) and drag off; local client predicts (GliderClientPrediction); hurtMarked only for
+  impulses; kick counter aboveGroundTickCount (SRG f_9737_) reset per glide tick; LivingFallEvent HIGH cancel for
+  glide + 2 landing ticks; m1 cleared on login/respawn/dimension change; glide pose clip air_glider_glide + overhead
+  both-hands pose; banking roll. 21 GameTests batch air_glider. In-game look NOT yet seen (to record).
+- Controller fixes 8a8c0e6-ish (test-only): giverLookup seam for the gift-loop GameTest (test players are not in
+  the player list) + loop tosses what it took back; login test calls GliderController.onLoggedIn directly.
+- 4A COMPLETE. lane-air before the dev merge: JUnit 1564/0, runGameTestServer "All 624 required tests passed".
+- Merged origin/dev 6eb7747 (recorder, water, earth gear). Re-verification of the merged tree running.
+- 4B Task 1 dispatched (worktree).
+- Coordinator ruling N-5: scroll_<family> items for all elements are registered by lane-npc-avatar; air lanes reference those ids, never register them.
+- Merged tree 6eb7747 verified: JUnit 1613/0; runGameTestServer 3 runs: run 3 "All 663 required tests passed"; runs 1
+  and 2 each had ONE different non-air failure (earth EarthWorldEditGameTests.earthEditNeverDropsItems "found 1";
+  fire FlameChargeGameTests.theDashKeepsPushingAlongTheLineFadingThenEnds "elapsed 1") - flakes of other lanes.
+- 4B Task 1 DONE (cherry-pick of afe0462): AirTuning (+charged column, 33 charged / 10 not), AirClips (+SECONDS length
+  table: windups 0.5-1.5 s, releases 1.0-2.5 s, showpieces >= 1.6 s), AirCastGate; 22 JUnit; 1635/0 in agent tree.
+  Spec cross-check: 17 families / 43 ids complete. Glide pose reuses 4A's air_glider_glide (65 new clips in Task 8).
+- Ruling R-AIR-STRIKE (overrides plan R4B-STRIKE0): releases use a non-zero strike delay = the release clip's strike
+  keyframe (water's precedent), so a tap still shows the anticipation and the effect lands on the strike - cost if
+  wrong: casts feel ~0.2-0.4 s delayed; retune per ability.
+- SOUND: 47 air cues (44 ability beats + 3 glider) generated once with ElevenLabs via proxy, 394 credits total
+  (1 proof cue then a batch of 46; 0 retries; 47/47 within tolerance). Commit 699495a. Not listened to (no audio
+  device in the container); loudness checked with ffmpeg volumedetect (mean -8..-16 dB, peak 0 dB).
+- Dispatched 4B Task 2 (cast scaffolding + sound plumbing) and 4B Task 8 (Baguazhang clips) in parallel.
+- Coordinator notes: BisonWhistleItem.use stays stable (lane-creatures adds a bonded-bison call); after lane-earth's
+  merge FirePassivesGameTests.otherElementsKeep... uses AIR as control -> 4B Task 7 must give it a new control.
+- 4B Task 2 DONE d0290c1 (AirTechnique usesCharge/markAttacked/creative guard/misfire/strike; AirCast; AirAbilities
+  bootstrap (no families) + AIR CastGates gate AirCastGuard (hook AirChannels.releaseGuarded for Task 6); AirLinks with
+  4C-SEAMs templeBlock/templeEntity/scooterActive/ringChimesNear; AirDamage + damage_type air_bending; AirCueTable (47
+  rows) + registry AirSounds + sounds.json air block + AirCues; glider cues wired; ChargeUsageTest/LightningDefinition
+  Test scoped to FIRE; ChargeReaderGuardTest allows AirTechnique/AirCast). JUnit 1651/0 in agent tree. GameTests
+  AirTechniqueGameTests x3 unrun. Rulings (impl): placeholder strikes (Task 8 owns values); server effects not yet
+  delayed to the strike (AirCast.strikeTicks for bodies); AirTuning.NON_OFFENSIVE (17 ids); cue lookup falls back to
+  vanilla per beat; glider loop stop only to the glider.
+- Dispatched 4B Task 4 (force math + AirVfx vocabulary + air particles).

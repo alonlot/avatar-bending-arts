@@ -230,17 +230,12 @@ public class EarthWorldEditGameTests {
         ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
         BlockPos pos = h.absolutePos(new BlockPos(6, 4, 6));
         EarthEditSession.Take[] take = new EarthEditSession.Take[1];
-        int oldCap = EarthConfig.JOURNAL_CAP_PER_PLAYER.get();
-        EarthConfig.JOURNAL_CAP_PER_PLAYER.set(0);
-        try {
+        EarthTestSupport.withJournalCap(0, () ->
             EarthTestSupport.withWorldEdits(EarthConfig.WorldEditMode.REVERTING, () -> {
                 try (EarthEditSession s = EarthWorldEdit.begin(h.getLevel(), actor, "avatarbending:earth_fists", 16)) {
                     take[0] = s.take(pos, Direction.UP);
                 }
-            });
-        } finally {
-            EarthConfig.JOURNAL_CAP_PER_PLAYER.set(oldCap);
-        }
+            }));
         h.assertTrue(take[0].outcome() == EarthEditSession.Outcome.DEGRADED,
                 "reverting mode at the live journal cap must degrade, got " + take[0]);
         h.assertTrue(h.getLevel().getBlockState(pos).is(Blocks.STONE), "the ground must be untouched");
@@ -480,23 +475,20 @@ public class EarthWorldEditGameTests {
         BlockPos b = h.absolutePos(new BlockPos(9, 4, 3));
         int[] raised = {-1};
         EarthEditSession.Outcome[] out = new EarthEditSession.Outcome[3];
-        int oldCap = EarthConfig.JOURNAL_CAP_PER_PLAYER.get();
-        try {
-            EarthTestSupport.withWorldEdits(EarthConfig.WorldEditMode.REVERTING, () -> {
-                EarthConfig.JOURNAL_CAP_PER_PLAYER.set(2);
+        EarthTestSupport.withWorldEdits(EarthConfig.WorldEditMode.REVERTING, () -> {
+            EarthTestSupport.withJournalCap(2, () -> {
                 try (EarthEditSession s = EarthWorldEdit.begin(level, actor, "avatarbending:rock_column", 24)) {
                     raised[0] = s.raise(h.absolutePos(new BlockPos(4, 4, 10)), Direction.UP, 2);
                     out[0] = s.lastOutcome();
                 }
-                EarthConfig.JOURNAL_CAP_PER_PLAYER.set(1);
+            });
+            EarthTestSupport.withJournalCap(1, () -> {
                 try (EarthEditSession s = EarthWorldEdit.begin(level, other, "avatarbending:earth_fists", 16)) {
                     out[1] = s.take(a, Direction.UP).outcome();
                     out[2] = s.take(b, Direction.UP).outcome();
                 }
             });
-        } finally {
-            EarthConfig.JOURNAL_CAP_PER_PLAYER.set(oldCap);
-        }
+        });
         h.assertTrue(raised[0] == 0 && out[0] == EarthEditSession.Outcome.DEGRADED,
                 "a raise that would pass the live cap must degrade, got " + raised[0] + " " + out[0]);
         assertColumn(h, 4, 10, LAYERS, "a degraded raise writes nothing");

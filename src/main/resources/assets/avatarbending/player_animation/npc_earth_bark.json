@@ -1,0 +1,136 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "npc_earth_bark": {
+   "animation_length": 1.0,
+   "loop": false,
+   "bones": {
+    "right_leg": {
+     "rotation": {
+      "0": {
+       "vector": [
+        0,
+        0,
+        20
+       ],
+       "easing": "easeInQuad"
+      },
+      "0.35": {
+       "vector": [
+        -70,
+        0,
+        20
+       ],
+       "easing": "easeInQuad"
+      },
+      "0.5": {
+       "vector": [
+        0,
+        0,
+        34
+       ],
+       "easing": "easeInQuad"
+      },
+      "1": {
+       "vector": [
+        0,
+        0,
+        34
+       ]
+      }
+     }
+    },
+    "left_arm": {
+     "rotation": {
+      "0": {
+       "vector": [
+        -62,
+        0,
+        28
+       ],
+       "easing": "easeInOutSine"
+      },
+      "0.5": {
+       "vector": [
+        10,
+        0,
+        20
+       ],
+       "easing": "easeInOutSine"
+      },
+      "1": {
+       "vector": [
+        -62,
+        0,
+        28
+       ]
+      }
+     }
+    },
+    "right_arm": {
+     "rotation": {
+      "0": {
+       "vector": [
+        -30,
+        0,
+        -26
+       ],
+       "easing": "easeInOutSine"
+      },
+      "0.5": {
+       "vector": [
+        10,
+        0,
+        -20
+       ],
+       "easing": "easeInOutSine"
+      },
+      "1": {
+       "vector": [
+        -30,
+        0,
+        -26
+       ]
+      }
+     }
+    },
+    "body": {
+     "position": {
+      "0": {
+       "vector": [
+        0,
+        -2.2,
+        0
+       ],
+       "easing": "easeInQuad"
+      },
+      "0.35": {
+       "vector": [
+        0,
+        -1.0,
+        0
+       ],
+       "easing": "easeInQuad"
+      },
+      "0.5": {
+       "vector": [
+        0,
+        -2.8,
+        0
+       ],
+       "easing": "easeInQuad"
+      },
+      "1": {
+       "vector": [
+        0,
+        -2.2,
+        0
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "geckolib_format_version": 2
+}

@@ -82,6 +82,9 @@ public class BenderCapability {
                 if (player.tickCount % 10 == 0) {
                     com.avatarbending.core.water.WaterChiSampler.tick(player, state.chi(), 10);
                 }
+            } else if (state.getElement() == Element.EARTH) {
+                // Phase 3 earth: ground contact, bare feet, spring, stone biome (tracked ground).
+                state.chi().tick(0.25f, com.avatarbending.world.earth.EarthChiSampler.regenMultiplier(player, state));
             } else {
                 state.chi().tick(0.25f, 1.0f); // other elements' conditions arrive with their plans
             }

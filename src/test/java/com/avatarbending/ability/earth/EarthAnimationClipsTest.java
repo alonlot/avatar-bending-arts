@@ -1,0 +1,195 @@
+package com.avatarbending.ability.earth;
+
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.Ability;
+import com.avatarbending.core.Element;
+import com.avatarbending.primitive.AnimationClipSet;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.kosmx.playerAnim.core.data.KeyframeAnimation;
+import dev.kosmx.playerAnim.core.data.gson.AnimationSerializing;
+import dev.kosmx.playerAnim.core.util.Ease;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Every Hung Gar clip an earth ability's binding names must exist and load through
+ * playerAnimator's OWN parser (the one the game uses), and must be the kind of clip the earth
+ * style asks for: head, torso, both arms and both legs keyed, the stance sunk through the body,
+ * easings the loader really knows (an unknown name silently becomes linear in game), whole-tick
+ * keyframes, a seamless loop, and a release long enough to carry anticipation and follow-through.
+ */
+class EarthAnimationClipsTest {
+
+    private static final String NS = "avatarbending:";
+    private static final List<String> STYLE_PARTS =
+            List.of("head", "torso", "rightArm", "leftArm", "rightLeg", "leftLeg");
+
+    /** clip name (path) -> whether it is a LOOP slot, over every earth binding. */
+    private static final Map<String, Boolean> CLIPS = new LinkedHashMap<>();
+
+    @BeforeAll
+    static void collect() {
+        Abilities.bootstrap();
+        for (Ability a : Abilities.REGISTRY.forElement(Element.EARTH)) {
+            AnimationClipSet set = Abilities.ANIMATIONS.get(a.id()).orElse(null);
+            if (set == null) continue;
+            put(set.windup(), false);
+            put(set.loop(), true);
+            put(set.release(), false);
+            put(set.modifier(), false);
+        }
+    }
+
+    private static void put(String id, boolean loop) {
+        if (id == null) return;
+        assertTrue(id.startsWith(NS), "clip ids are namespaced: " + id);
+        String path = id.substring(NS.length());
+        Boolean before = CLIPS.put(path, loop);
+        assertTrue(before == null || before == loop, path + " is used both as a loop and as a one-shot");
+    }
+
+    private static InputStream open(String path) {
+        return EarthAnimationClipsTest.class.getResourceAsStream(
+                "/assets/avatarbending/player_animation/" + path + ".json");
+    }
+
+    private static KeyframeAnimation load(String path) throws IOException {
+        try (InputStream in = open(path)) {
+            assertNotNull(in, "missing clip resource for " + path);
+            List<KeyframeAnimation> all = AnimationSerializing.deserializeAnimation(in);
+            assertEquals(1, all.size(), path + " must hold exactly one animation");
+            return all.get(0);
+        }
+    }
+
+    private static JsonObject raw(String path) throws IOException {
+        try (InputStream in = open(path)) {
+            assertNotNull(in, "missing clip resource for " + path);
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            return root.getAsJsonObject("animations").getAsJsonObject(path);
+        }
+    }
+
+    private static boolean keyed(KeyframeAnimation.StateCollection part) {
+        for (KeyframeAnimation.StateCollection.State s : List.of(part.pitch, part.yaw, part.roll, part.x, part.y, part.z)) {
+            if (!s.getKeyFrames().isEmpty()) return true;
+        }
+        return false;
+    }
+
+    @Test
+    void everyEarthAbilityHasABindingAndTheFistsUseAllFourClips() {
+        for (Ability a : Abilities.REGISTRY.forElement(Element.EARTH)) {
+            assertTrue(Abilities.ANIMATIONS.get(a.id()).isPresent(), a.id() + " has no animation binding");
+        }
+        assertEquals(List.of("earth_fists_windup", "earth_fists_charge_loop", "earth_fists_release", "earth_fists_smash"),
+                new ArrayList<>(CLIPS.keySet()));
+    }
+
+    @Test
+    void everyClipLoadsThroughPlayerAnimatorWithItsNameAndLoopFlag() throws IOException {
+        for (Map.Entry<String, Boolean> e : CLIPS.entrySet()) {
+            KeyframeAnimation anim = load(e.getKey());
+            assertEquals(e.getKey(), anim.extraData.get("name"), "animation key must be the clip name");
+            assertEquals(e.getValue(), anim.isInfinite(), e.getKey() + " loop flag");
+            assertFalse(anim.isEasingBefore, "leaving-keyframe ease convention");
+        }
+    }
+
+    @Test
+    void everyClipKeysTheHeadTorsoArmsAndLegsAndSinksTheStance() throws IOException {
+        for (String path : CLIPS.keySet()) {
+            KeyframeAnimation anim = load(path);
+            for (String part : STYLE_PARTS) {
+                KeyframeAnimation.StateCollection c = anim.getPart(part);
+                assertNotNull(c, path + " has no " + part);
+                assertTrue(keyed(c), path + " must key " + part + " (Hung Gar: the whole body moves, not just the arms)");
+            }
+            JsonObject body = raw(path).getAsJsonObject("bones").getAsJsonObject("body");
+            assertNotNull(body, path + " must move the body (stance drop)");
+            float lowest = 0f;
+            for (Map.Entry<String, JsonElement> kf : body.getAsJsonObject("position").entrySet()) {
+                lowest = Math.min(lowest, kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(1).getAsFloat());
+            }
+            assertTrue(lowest <= -1.5f, path + ": a rooted horse stance drops the body at least 1.5 px, lowest " + lowest);
+        }
+    }
+
+    @Test
+    void everyEasingIsOneTheLoaderKnowsAndTheyAreVaried() throws IOException {
+        List<String> used = new ArrayList<>();
+        for (String path : CLIPS.keySet()) {
+            JsonObject bones = raw(path).getAsJsonObject("bones");
+            for (Map.Entry<String, JsonElement> bone : bones.entrySet()) {
+                for (Map.Entry<String, JsonElement> channel : bone.getValue().getAsJsonObject().entrySet()) {
+                    for (Map.Entry<String, JsonElement> kf : channel.getValue().getAsJsonObject().entrySet()) {
+                        float t = Float.parseFloat(kf.getKey());
+                        assertEquals(Math.round(t * 20f), t * 20f, 1e-4f, path + ": keyframe " + kf.getKey() + " is not a whole tick");
+                        JsonObject frame = kf.getValue().getAsJsonObject();
+                        if (!frame.has("easing")) continue;
+                        String name = frame.get("easing").getAsString();
+                        assertTrue(name.startsWith("ease"), path + ": easing " + name);
+                        assertDoesNotThrow(() -> Ease.valueOf(name.substring(4).toUpperCase()),
+                                path + ": unknown easing " + name + " (the game would silently use LINEAR)");
+                        if (!used.contains(name)) used.add(name);
+                    }
+                }
+            }
+        }
+        assertTrue(used.size() >= 6, "earth clips should use varied easing curves, not one family: " + used);
+        assertTrue(used.stream().anyMatch(n -> !n.endsWith("Quad")), "not only quad easings: " + used);
+    }
+
+    @Test
+    void theLoopIsSeamlessAndTheReleasesCarryAnticipationAndFollowThrough() throws IOException {
+        for (Map.Entry<String, Boolean> e : CLIPS.entrySet()) {
+            JsonObject clip = raw(e.getKey());
+            float length = clip.get("animation_length").getAsFloat();
+            if (e.getValue()) {
+                for (Map.Entry<String, JsonElement> bone : clip.getAsJsonObject("bones").entrySet()) {
+                    for (Map.Entry<String, JsonElement> channel : bone.getValue().getAsJsonObject().entrySet()) {
+                        JsonObject frames = channel.getValue().getAsJsonObject();
+                        assertTrue(frames.has("0.0") && frames.has(String.valueOf(length)),
+                                e.getKey() + " " + bone.getKey() + " must key both ends of the loop");
+                        assertEquals(frames.getAsJsonObject("0.0").get("vector"),
+                                frames.getAsJsonObject(String.valueOf(length)).get("vector"),
+                                e.getKey() + " " + bone.getKey() + "." + channel.getKey() + " loop seam");
+                    }
+                }
+            } else if (e.getKey().endsWith("_release") || e.getKey().endsWith("_smash")) {
+                assertTrue(length >= 0.8f && length <= 1.2f, e.getKey() + " release length " + length);
+            }
+        }
+    }
+
+    @Test
+    void theServerLiftsTheRockForExactlyTheReleaseClipsPunchBeat() throws IOException {
+        Abilities.bootstrap();
+        assertEquals(EarthFists.LIFT_TICKS, Abilities.ANIMATIONS.strikeTicks("avatarbending:earth_fists"),
+                "the rock must leave on the strike beat of the release clip");
+        // The beat must be the keyframe where the right fist is fully extended forward (pitch -90).
+        JsonObject arm = raw("earth_fists_release").getAsJsonObject("bones").getAsJsonObject("right_arm")
+                .getAsJsonObject("rotation");
+        String beat = String.valueOf(EarthFists.STRIKE_SECONDS);
+        assertTrue(arm.has(beat), "release must key the right arm at the strike beat " + beat);
+        assertEquals(-90f, arm.getAsJsonObject(beat).getAsJsonArray("vector").get(0).getAsFloat(), 1e-4f,
+                "the straight punch is horizontal at the beat");
+        JsonObject smashArm = raw("earth_fists_smash").getAsJsonObject("bones").getAsJsonObject("right_arm")
+                .getAsJsonObject("rotation");
+        assertTrue(smashArm.has(String.valueOf(EarthFistsEarthSmash.STRIKE_SECONDS)),
+                "smash must key the right arm at its strike beat");
+    }
+}

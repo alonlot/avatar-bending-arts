@@ -176,7 +176,8 @@ public class FireWorldGameTests {
     public static void trialBlocksAreUnbreakableAndBlastProof(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 1, 1);
         for (var block : new net.minecraft.world.level.block.Block[] {
-                FireBlocks.DRAGON_STEP_PLATE.get(), FireBlocks.RISING_PEDESTAL.get()}) {
+                FireBlocks.DRAGON_STEP_PLATE.get(), FireBlocks.RISING_PEDESTAL.get(),
+                FireBlocks.DRAGON_OFFERING_ALTAR.get()}) {
             BlockState state = block.defaultBlockState();
             helper.assertTrue(state.getDestroySpeed(helper.getLevel(), helper.absolutePos(pos)) < 0f,
                     block + " must be unbreakable (destroy speed -1)");
@@ -579,7 +580,8 @@ public class FireWorldGameTests {
     @GameTest(template = "empty", batch = "fireworld")
     public static void trialBlocksAreWitherAndDragonImmune(GameTestHelper helper) {
         for (var block : new net.minecraft.world.level.block.Block[] {
-                FireBlocks.DRAGON_STEP_PLATE.get(), FireBlocks.RISING_PEDESTAL.get(), FireBlocks.AWAKENING_BRAZIER.get()}) {
+                FireBlocks.DRAGON_STEP_PLATE.get(), FireBlocks.RISING_PEDESTAL.get(), FireBlocks.AWAKENING_BRAZIER.get(),
+                FireBlocks.DRAGON_OFFERING_ALTAR.get()}) {
             BlockState state = block.defaultBlockState();
             helper.assertTrue(state.is(net.minecraft.tags.BlockTags.WITHER_IMMUNE),
                     block + " must be in #minecraft:wither_immune");
@@ -888,6 +890,37 @@ public class FireWorldGameTests {
         Vec3i size = sunWarriorRuins(helper).getSize();
         helper.assertTrue(size.equals(SUN_WARRIOR_RUINS_SIZE),
                 "sun_warrior_ruins must be " + SUN_WARRIOR_RUINS_SIZE + ", got " + size);
+        helper.succeed();
+    }
+
+    // lane-fire: the Ran and Shaw rite's altar. Exactly one, on the bridge between the crags, FACING east
+    // (Ran's cave), standing on the bridge deck, and BOTH cave points the rite's choreography flies the
+    // dragons from are open air inside the caves. Red if the generator moves the altar or the caves without
+    // RanShawChoreography.CAVE_ALONG / CAVE_DOWN following.
+    @GameTest(template = "empty", batch = "fireworld")
+    public static void sunWarriorRuinsHoldOneDragonAltarBetweenTheTwoCaves(GameTestHelper helper) {
+        Map<BlockPos, BlockState> states = templateStates(sunWarriorRuins(helper));
+        List<BlockPos> altars = new ArrayList<>();
+        states.forEach((pos, state) -> {
+            if (state.is(FireBlocks.DRAGON_OFFERING_ALTAR.get())) altars.add(pos);
+        });
+        helper.assertTrue(altars.size() == 1, "exactly one dragon altar, found " + altars);
+        BlockPos altar = altars.get(0);
+        BlockState state = states.get(altar);
+        helper.assertTrue(state.getValue(com.avatarbending.block.DragonOfferingAltarBlock.FACING) == Direction.EAST,
+                "the altar faces east, toward Ran's cave");
+        helper.assertTrue(sturdyAbove(states.get(altar.below())), "the altar stands on the bridge deck");
+        net.minecraft.world.phys.Vec3 top = net.minecraft.world.phys.Vec3.atBottomCenterOf(altar).add(0, 1, 0);
+        for (int side : new int[] {1, -1}) {
+            net.minecraft.world.phys.Vec3 cave = top.add(com.avatarbending.worldgen.fire.RanShawChoreography.cave(
+                    new net.minecraft.world.phys.Vec3(1, 0, 0), side));
+            BlockPos at = BlockPos.containing(cave);
+            BlockState there = states.get(at);
+            helper.assertTrue(there != null && there.isAir(), "side " + side + ": the dragon's cave point " + at
+                    + " must be open air inside a cave, was " + there);
+            BlockState roof = states.get(at.above(2));
+            helper.assertTrue(roof != null && !roof.isAir(), "side " + side + ": and roofed (it is a cave), above " + at);
+        }
         helper.succeed();
     }
 

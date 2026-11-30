@@ -83,6 +83,22 @@ Coordinator/integrator: session_01RfGAouYW6XPdgB7P1aKzJR (merges READY branches 
 | Air world | `lane-air-world` | session_01RfGAotTLGRP2CfSZ6mt7Gi | Plan 4C |
 | NPC / Avatar / scrolls | `lane-npc-avatar` | session_01RfGAotPUqeNS1cNeZymVCa | NPC framework, nation NPCs, Avatar State, energybending, scrolls |
 | Fire polish | `lane-fire` | session_01RfGAotKXiTF8iZ6X5WRmap | Northern Shaolin animation pass, Ran/Shaw rite, sounds, flake fix |
+| Water abilities S3 | `lane-water-s3` | session_01RfGAovThPnKFNSWcmjJgMN | 2D Task 15 (healing, plantbending), Task 16 (bloodbending) |
+| Earth abilities A | `lane-earth-a` | session_01RfGAosTkYgHNCHpG1viZWx | 3B T6 column, T7 wall, T9 stomp, T12 wave |
+| Earth abilities B | `lane-earth-b` | session_01RfGAowZwiFfPx9FxypT8ds | 3B T8 gauntlet, T10 shackles, T11 mire, T15 sand spout |
+| Creatures | `lane-creatures` | session_01RfGAosw9p8N1fSM2bKUib8 | flying bison, winged lemur, badgermole, nation mounts, ambient fauna |
+
+Merged into dev so far (each verified on the merge with test + runGameTestServer): lane-earth M1-M4,
+lane-air cleanup + 4A Task 8, lane-earth-gear M1, lane-water fix batch + sound + clips, recorder.
+Pending split: water S2 (2D 10 -> 11 -> 12) starts when lane-water pushes Task 8.
 
 Budget rule: stop launching new sessions when any session's rate-limit status leaves "allowed"
 (the owner's cap is 80% of the weekly limit, changed from 85% on 2026-11-30; the exact percentage is only visible on claude.ai).
+
+## Known flaky GameTests (2026-11-30 19:50-20:00, suite ~690 tests; one different failure per run)
+Owners must make each deterministic (no weakening): timing assertions that depend on server tick
+load (the container also runs client recordings) or on shared world state.
+- FlameChargeGameTests.theDashKeepsPushingAlongTheLineFadingThenEnds ("elapsed 0/1") - lane-fire
+- WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon - lane-water (fix f72a59e ships with Task 8)
+- EarthWorldEditGameTests.earthEditNeverDropsItems ("found 1"), earth journal-cap test - lane-earth
+- FireBreathingGameTests.theWallLightsALineOfFire... - lane-fire fixed (keyed to breath age), watch
