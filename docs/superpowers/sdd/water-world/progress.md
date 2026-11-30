@@ -47,6 +47,13 @@ owner's bar (AM-20..25).
   exist (WW-4). `scroll_bloodbending` never appears in water loot (C-3); the coordinator was asked
   to drop it or route it through P-7 - cost if wrong: a second, consequence-free bloodbending source.
 
+- Ruling: WW-8 (coordinator) Tui and La are this lane's koi entities (Task 5) with the
+  harm -> eclipse listener; lane-creatures makes only ambient koi. Later reuse of its koi
+  model means switching to its entity type and keying the listener on tag
+  `avatarbending:oasis_spirits` - cost if wrong: two koi renderers.
+- Creature spawn points (lane-creatures relay): `creature:koi_anchor` (oasis pond),
+  `creature:polar_bear_dog` (Southern village), `creature:eel_hound` (city docks), in npc_points.json.
+
 ## NPC spawn points (for lane-npc-avatar)
 Written by each settlement script to `docs/superpowers/sdd/water-world/npc_points.json`
 (template-local x, y, z, role, facing; AM-26). Filled in as the structures land.
