@@ -22,6 +22,9 @@ import org.jetbrains.annotations.Nullable;
 public final class NpcTeaching {
     private NpcTeaching() {}
 
+    /** Ticks between the teaching gesture's start and the demonstration cast (the gesture's length). */
+    public static final int DEMONSTRATION_DELAY = 26;
+
     public static int fee(MasteryTier tier) {
         return switch (tier) {
             case NOVICE -> 4;
@@ -59,7 +62,13 @@ public final class NpcTeaching {
             return true;
         }
         if (!sp.getAbilities().instabuild) takeEmeralds(sp, fee);
-        demonstrate(npc, lesson);
+        // Face the student, present the technique, and demonstrate it once the gesture is done.
+        npc.getLookControl().setLookAt(sp);
+        npc.setYRot((float) Math.toDegrees(Math.atan2(-(sp.getX() - npc.getX()), sp.getZ() - npc.getZ())));
+        npc.setYBodyRot(npc.getYRot());
+        npc.setYHeadRot(npc.getYRot());
+        NpcAnimations.send(npc, NpcAnimations.teachClip(npc.nation()));
+        npc.scheduleDemonstration(lesson.id(), DEMONSTRATION_DELAY);
         s.learn(lesson.id(), lesson.element(), lesson.requiredTier());
         npc.bark(NpcBarks.Situation.TEACH, 1f);
         sp.displayClientMessage(Component.translatable("message.avatarbending.learned",
@@ -68,11 +77,16 @@ public final class NpcTeaching {
         return true;
     }
 
-    /** A real cast through the cast path, aimed up and away from the student. Skipped when it cannot fire. */
-    static void demonstrate(NpcBenderEntity npc, Ability lesson) {
+    /** A real cast through the cast path, aimed to the side of the student. Skipped when it cannot fire. */
+    public static void demonstrate(NpcBenderEntity npc, Ability lesson) {
         if (!npc.state().cooldowns().isReady(lesson.id())) return;
+        // Turn a quarter away from the student and cast low over the yard: visible, never at anyone.
         float pitch = npc.getXRot();
-        npc.setXRot(-70f);
+        float yaw = npc.getYRot();
+        npc.setYRot(yaw + 90f);
+        npc.setYHeadRot(yaw + 90f);
+        npc.setYBodyRot(yaw + 90f);
+        npc.setXRot(-15f);
         NpcCaster.cast(npc, lesson.id(), 0.5f);
         npc.setXRot(pitch);
     }

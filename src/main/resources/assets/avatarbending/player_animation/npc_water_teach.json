@@ -1,0 +1,109 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "npc_water_teach": {
+   "animation_length": 1.6,
+   "loop": false,
+   "bones": {
+    "left_arm": {
+     "rotation": {
+      "0": {
+       "vector": [
+        -10,
+        0,
+        10
+       ],
+       "easing": "easeInOutSine"
+      },
+      "0.6": {
+       "vector": [
+        -80,
+        0,
+        15
+       ],
+       "easing": "easeInOutSine"
+      },
+      "1": {
+       "vector": [
+        -80,
+        0,
+        15
+       ],
+       "easing": "easeInOutSine"
+      },
+      "1.6": {
+       "vector": [
+        -30,
+        0,
+        10
+       ]
+      }
+     }
+    },
+    "right_arm": {
+     "rotation": {
+      "0": {
+       "vector": [
+        -10,
+        0,
+        -10
+       ],
+       "easing": "easeInOutSine"
+      },
+      "0.6": {
+       "vector": [
+        -80,
+        0,
+        -15
+       ],
+       "easing": "easeInOutSine"
+      },
+      "1": {
+       "vector": [
+        -80,
+        0,
+        -15
+       ],
+       "easing": "easeInOutSine"
+      },
+      "1.6": {
+       "vector": [
+        -30,
+        0,
+        -10
+       ]
+      }
+     }
+    },
+    "body": {
+     "position": {
+      "0": {
+       "vector": [
+        0,
+        -0.4,
+        0
+       ],
+       "easing": "easeInOutSine"
+      },
+      "0.6": {
+       "vector": [
+        0,
+        0,
+        0
+       ],
+       "easing": "easeInOutSine"
+      },
+      "1.6": {
+       "vector": [
+        0,
+        -0.8,
+        0
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "geckolib_format_version": 2
+}

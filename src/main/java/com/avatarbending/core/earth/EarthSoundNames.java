@@ -54,7 +54,18 @@ public final class EarthSoundNames {
             "earth.badgermole.death",
             "earth.badgermole.sniff",
             "earth.badgermole.pacified",
-            "earth.badgermole.stamp",
+            "earth.badgermole.stamp");
+
+    /**
+     * World cues owned by the earth world lane (Plan 3C + the badgermole trial, rulings W-11/W-15):
+     * the earthbent gate, the chute lift pad, the awakening stone and the five-beat cavern trial.
+     * Generated once each by generate_earth_sounds.py like the ability cues.
+     */
+    public static final List<String> WORLD = List.of(
+            "earth.world.gate_open",
+            "earth.world.gate_close",
+            "earth.world.chute_launch",
+            "earth.world.awakening",
             "earth.gate.torch_snuff",
             "earth.gate.trial_begin",
             "earth.gate.jing_full",
@@ -77,7 +88,7 @@ public final class EarthSoundNames {
         return "earth.hero." + name;
     }
 
-    /** All 93 paths: 56 family cues, 3 extras, 26 moments, 8 hero cues, in that order. */
+    /** All 97 paths: 56 family cues, 3 extras, 20 moments, 10 world cues, 8 hero cues, in that order. */
     public static List<String> all() {
         List<String> out = new ArrayList<>();
         for (String f : FAMILIES) {
@@ -85,6 +96,7 @@ public final class EarthSoundNames {
         }
         out.addAll(EXTRA);
         out.addAll(MOMENTS);
+        out.addAll(WORLD);
         for (String h : HERO) out.add(hero(h));
         return Collections.unmodifiableList(out);
     }

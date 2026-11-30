@@ -1,6 +1,6 @@
 package com.avatarbending.loot.water;
 
-import com.avatarbending.config.WaterConfig;
+import com.avatarbending.config.BloodbendingSwitch;
 import com.avatarbending.registry.WaterLootConditions;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
@@ -28,7 +28,7 @@ public final class BloodbendingEnabledCondition implements LootItemCondition {
 
     @Override
     public boolean test(LootContext context) {
-        return WaterConfig.bloodbendingEnabled();
+        return BloodbendingSwitch.enabled();
     }
 
     public static final class Serializer

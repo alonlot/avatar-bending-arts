@@ -34,29 +34,21 @@ PALACE_C = (62, 85)
 
 # Named review stills: (name, eye, pivot)
 STILLS = [
-    ('bridge_approach', (62.5, GRADE + 18, -22.0), (62.5, GRADE + 28, 70.0)),
-    ('gate1_close', (62.5, GRADE + 4.5, 12.0), (62.5, GRADE + 11, 31.0)),
-    ('city_bridge_high', (62.0, 100.0, -30.0), (62.0, 48.0, 66.0)),
-    ('city_northeast', (135.0, 85.0, 0.0), (62.0, 46.0, 68.0)),
-    ('city_west', (-20.0, 80.0, 95.0), (60.0, 44.0, 70.0)),
-    ('silhouette_far', (112.0, GRADE + 4, 16.0), (62.0, 60.0, 72.0)),
-    ('chute_leg', (4.0, 66.0, 112.0), (38.0, 42.0, 84.0)),
-    ('plaza', (62.5, GRADE + 5, 34.5), (62.5, GRADE + 22, 62.0)),
-    ('city_south_east', (130.0, 70.0, 140.0), (62.0, 48.0, 72.0)),
-    ('roofs_close', (92.0, 52.0, 30.0), (76.0, 40.0, 46.0)),
-    ('plaza_shops', (49.5, 30.5, 36.5), (40.0, 27.0, 31.0)),
-    ('city_east', (150.0, 72.0, 64.0), (62.0, 44.0, 72.0)),
-    ('palace_garden', (78.0, 64.0, 64.0), (66.0, 56.0, 74.0)),
-    ('throne_inside', (65.5, 63.0, 85.5), (62.0, 59.5, 94.0)),
-    ('arena_inside', (69.5, 52.0, 80.5), (60.0, 43.0, 89.0)),
-    ('chute_close', (33.0, 58.0, 66.0), (42.0, 46.0, 82.0)),
-    ('chute_close2', (24.0, 50.0, 96.0), (36.0, 40.0, 84.0)),
-    # build/earth_review/omashu_palace_cut.nbt: x 49..62, y 39..78, z 74..98 of the template
-    ('palace_cut', (36.0, 21.0, 12.5), (6.0, 19.0, 12.5), 'omashu_palace_cut.nbt'),
-    ('palace_cut_throne', (24.0, 22.0, 13.0), (12.0, 19.0, 19.5), 'omashu_palace_cut.nbt'),
-    # build/earth_review/omashu_chute_west.nbt: x 22..51, y 22..60, z 70..97
-    ('chute_cut', (-12.0, 40.0, -6.0), (14.0, 18.0, 14.0), 'omashu_chute_west.nbt'),
+    ('bridge_approach', (62.5, 44.0, -26.0), (62.5, 56.0, 70.0)),
+    ('gate1_close', (62.5, GRADE + 4.5, 7.0), (62.5, GRADE + 12, 21.0)),
+    ('city_bridge_high', (62.0, 112.0, -40.0), (62.0, 52.0, 66.0)),
+    ('city_northeast', (140.0, 95.0, -10.0), (62.0, 52.0, 68.0)),
+    ('city_west', (-40.0, 74.0, 80.0), (60.0, 54.0, 72.0)),
+    ('city_east', (164.0, 74.0, 70.0), (62.0, 54.0, 72.0)),
+    ('silhouette_far', (150.0, GRADE + 6, -70.0), (62.0, 62.0, 66.0)),
+    ('chute_close2', (14.0, 64.0, 98.0), (32.0, 48.0, 80.0)),
+    ('palace_garden', (80.0, 82.0, 76.0), (66.0, 73.0, 85.0)),
+    ('throne_inside', (62.5, 80.0, 95.5), (62.5, 76.0, 102.0)),
+    ('arena_inside', (67.5, 69.0, 90.5), (60.0, 60.0, 97.0)),
+    # build/earth_review/omashu_palace_cut.nbt: x 51..62, y 56..95, z 84..106 of the template
+    ('palace_cut', (36.0, 21.0, 11.5), (6.0, 19.0, 11.5), 'omashu_palace_cut.nbt'),
 ]
+
 
 
 def smoothstep(a, b, t):

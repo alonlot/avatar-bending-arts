@@ -80,6 +80,13 @@ Several cloud sessions and agents work on this mod at the same time. The coordin
 - `./gradlew test` and `./gradlew runGameTestServer` must be green before "ready to merge"
   (known flake: `FireBreathingGameTests.theWallLightsALineOfFire...`, report it, do not hide it).
   Never skip, disable or weaken a test to get green.
+- GameTest plots move whenever any lane adds tests (they sit under natural terrain near y=-60).
+  A test must not depend on where its plot lands: never leave a test cell open to the terrain
+  above it (falling gravel/sand, water), clear and build the volume a test flies or moves in, set
+  the biome/weather it needs, and change config only through in-memory overrides (never `.set()`
+  on a ForgeConfigSpec value: the file watcher reloads it and races other tests).
+- Recordings made before dev aaea13af (recorder camera rotation fix) show particle billboards
+  turned toward the player's view, not the camera: re-record particle looks before judging them.
 - Headless client: `Xvfb :99 -screen 0 1280x720x24 &` then
   `DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe ./gradlew runClient`.
 - Commit messages end with the two trailer lines the coordinator uses
