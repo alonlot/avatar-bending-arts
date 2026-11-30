@@ -232,6 +232,9 @@ public class AirProjectileConstruct extends BendingConstruct {
     }
 
     private com.avatarbending.ability.VfxSpec flightSpec() {
+        if (params.shape() == Shape.CRESCENT) {
+            return AirVfx.swipeFlight(params.halfWidth(), params.direction(), params.power()); // the crescent blade itself
+        }
         return AirVfx.flight(params.shape(), params.power(), params.halfWidth(), params.direction());
     }
 

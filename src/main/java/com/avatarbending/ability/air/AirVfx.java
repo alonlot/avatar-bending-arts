@@ -447,6 +447,105 @@ public final class AirVfx {
         return dustSwirl(b, centre.add(0, -0.8, 0), r, 16).build();
     }
 
+    // ------------------------------------------------------------------ Air Swipe family (4B Task 12)
+    // Composed from the vocabulary only; the base looks above are not touched here.
+
+    /**
+     * The swipe's crescent edge, {@code points} points from the left tip to the right tip: wide across
+     * {@code heading} ({@code halfWidth} each side), its middle bowed forward (the crescent's belly leads,
+     * the horns trail) and tilted low-outside to high-across - the arm's arc, left in the air.
+     */
+    static List<Vec3> crescentEdge(Vec3 centre, Vec3 heading, float halfWidth, int points) {
+        Vec3 d = safe(heading);
+        Vec3 side = side(d);
+        float w = Math.max(0.3f, Math.min(4f, halfWidth));
+        int n = Math.max(3, points);
+        List<Vec3> out = new java.util.ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            double t = -1.0 + 2.0 * i / (n - 1);
+            out.add(centre.add(side.scale(t * w)).add(d.scale(w * 0.45 * (1.0 - t * t))).add(0, t * w * 0.18, 0));
+        }
+        return out;
+    }
+
+    /**
+     * Air Swipe's release, one-shot, cast-moment: the crescent leaving the hand edge-on - a bright
+     * crescent ribbon {@code halfWidth} wide each side and a fainter echo just behind it, wind streaks
+     * flung forward off both horns and the belly, the breath of the arm's arc, and grit kicked round the
+     * feet by the discus turn. A held swipe is wider and kicks up more dust.
+     */
+    public static VfxSpec swipeRelease(Vec3 hand, Vec3 dir, Vec3 feet, float halfWidth, float power) {
+        float p = clamp(power);
+        Vec3 d = safe(dir);
+        Vec3 centre = hand.add(d.scale(0.8));
+        List<Vec3> edge = crescentEdge(centre, d, halfWidth, 12);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .ribbon(new VfxSpec.Ribbon(edge, 0.35f + 0.3f * p, 10, VfxRamp.AIR, 1.2f))
+                .ribbon(new VfxSpec.Ribbon(crescentEdge(centre.subtract(d.scale(0.5)), d, halfWidth * 0.85f, 10),
+                        0.2f + 0.15f * p, 8, VfxRamp.AIR, 0.6f));
+        for (Vec3 at : new Vec3[] {edge.get(0), edge.get(edge.size() / 2), edge.get(edge.size() - 1)}) {
+            b.emitter(VfxSpec.Emitter.cone(at, d, 10f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.2f)
+                    .count(4 + Math.round(p * 3f)).speed(0.6f + 0.3f * p).scale(0.9f + 0.3f * p).lifetime(8));
+        }
+        puffLook(b, hand, d, Math.max(0.4f, p));
+        return dustSwirl(b, feet, 1.2f + 0.8f * p, 8 + Math.round(p * 8f)).build();
+    }
+
+    /**
+     * The swipe's crescent in flight, ANCHORED to the current (offsets from it) and re-aimed with
+     * update() on a redirect: the crescent blade itself - a held crescent ribbon across the heading with
+     * an echo behind it - the current's streak trail, streaks shed forward off the horns and the belly,
+     * and curls of wisp at the horns. Per tick: 1 each.
+     */
+    public static VfxSpec swipeFlight(float halfWidth, Vec3 heading, float power) {
+        float p = clamp(power);
+        Vec3 d = safe(heading);
+        float w = Math.max(0.3f, Math.min(4f, halfWidth));
+        List<Vec3> edge = crescentEdge(Vec3.ZERO, d, w, 11);
+        VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.3f + 0.4f * w, 0.2f + 0.2f * w, p)
+                .ribbon(new VfxSpec.Ribbon(edge, 0.35f + 0.25f * p, 6, VfxRamp.AIR, 1.1f))
+                .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 0.85f, 9), 0.2f, 6, VfxRamp.AIR, 0.55f));
+        for (Vec3 at : new Vec3[] {edge.get(0), edge.get(edge.size() / 2), edge.get(edge.size() - 1)}) {
+            b.emitter(VfxSpec.Emitter.cone(at, d, 8f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.15f)
+                    .count(1).speed(0.3f + 0.15f * p).scale(0.7f + 0.3f * p).lifetime(6));
+        }
+        for (Vec3 tip : new Vec3[] {edge.get(0), edge.get(edge.size() - 1)}) {
+            b.emitter(VfxSpec.Emitter.point(tip).sprite(WISP).ramp(VfxRamp.AIR).radius(0.15f)
+                    .count(1).speed(0.03f).scale(0.6f + 0.3f * p).lifetime(10));
+        }
+        return b.build();
+    }
+
+    /**
+     * Air Swipe's redirect, one-shot, cast-moment: the catch on the palm - wisps drawn into it and a
+     * tight twist of vortex arcs where the projectile is taken - then the turn that sends it back: a
+     * short crescent swept across the front along {@code dir} and grit dragged round the turning feet.
+     */
+    public static VfxSpec redirectRelease(Vec3 palm, Vec3 dir, Vec3 feet) {
+        Vec3 d = safe(dir);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(palm.add(d.scale(0.6)), 1.0f).sprite(WISP).ramp(VfxRamp.AIR)
+                        .count(10).speed(-0.07f).scale(0.8f).lifetime(10))
+                .ribbon(new VfxSpec.Ribbon(crescentEdge(palm.add(d.scale(0.9)), d, 1.1f, 9), 0.3f, 10, VfxRamp.AIR, 1.0f));
+        swirlRing(b, palm.add(d.scale(0.6)), 0.45f, 6, 10);
+        puffLook(b, palm, d, 0.6f);
+        return dustSwirl(b, feet, 1.3f, 10).build();
+    }
+
+    /**
+     * A projectile caught and sent back by the redirect, one-shot where it was caught: a twist of vortex
+     * arcs round it, streaks flung along its new {@code heading} and a puff.
+     */
+    public static VfxSpec redirectCatch(Vec3 at, Vec3 heading) {
+        Vec3 d = safe(heading);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.cone(at, d, 15f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.15f)
+                        .count(10).speed(0.6f).scale(1.0f).lifetime(8))
+                .emitter(VfxSpec.Emitter.sphere(at, 0.25f).sprite(POOF).count(2).speed(0.04f).lifetime(8));
+        swirlRing(b, at, 0.5f, 6, 8);
+        return puffLook(b, at, d, 0.7f).build();
+    }
+
     private static Vec3 flat(Vec3 v) {
         Vec3 h = new Vec3(v.x, 0, v.z);
         return h.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : h.normalize();
