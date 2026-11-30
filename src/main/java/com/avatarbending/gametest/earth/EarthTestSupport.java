@@ -74,6 +74,9 @@ public final class EarthTestSupport {
         new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
         Vec3 abs = h.absoluteVec(new Vec3(x, y, z));
         player.moveTo(abs.x, abs.y, abs.z, yaw, pitch);
+        // Never ticked, so vanilla never computes it: every caster starts grounded. Tests that
+        // need an airborne bender call setOnGround(false) themselves.
+        player.setOnGround(true);
         return player;
     }
 

@@ -247,5 +247,12 @@
   "death.attack.avatarbending.earth_bending.player": "%1$s was crushed by earthbending while fighting %2$s",
   "death.attack.avatarbending.earth_bending_projectile": "%1$s was struck down by %2$s's hurled rock",
   "death.attack.avatarbending.earth_bending_projectile.item": "%1$s was struck down by %2$s's hurled rock using %3$s",
-  "death.attack.avatarbending.earth_bending_projectile.player": "%1$s was struck down by a hurled rock while fighting %2$s"
+  "death.attack.avatarbending.earth_bending_projectile.player": "%1$s was struck down by a hurled rock while fighting %2$s",
+  "ability.avatarbending.earth_fists": "Earth Fists",
+  "ability.avatarbending.earth_fists.desc": "Earth and stone levitation: tear a block out of the ground and punch it at your target; it lands and stays. Hold to compress several chunks into one dense, heavy rock.",
+  "ability.avatarbending.earth_fists_earth_smash": "Earth Fists: Earth Smash",
+  "ability.avatarbending.earth_fists_earth_smash.desc": "Earth smash: a stamping straight fist that shatters another bender's rocks in front of you and breaks you, or anyone in front of you, out of an earth binding.",
+  "hint.avatarbending.earth_fists": "lift a block and punch it",
+  "hint.avatarbending.earth_fists.charged": "compress chunks into a dense rock",
+  "hint.avatarbending.earth_fists_earth_smash": "shatter rocks, break bindings"
 }
