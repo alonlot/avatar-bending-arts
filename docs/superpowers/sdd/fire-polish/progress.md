@@ -111,7 +111,12 @@ look like A-frames; that is a rig limit, not fixable in clips.
   A faster strike (2 ticks) means STRIKE_SECONDS, the Java mirror and FireFists*Test together.
 - Fire Fists charged double-palm thrust: still one release clip for tap and full charge; picking a
   clip by charge needs client work (AnimationClipSet has no charged-release slot).
-- Jet Propulsion: no airborne hold after the 2 s flight clip.
+- (resolved, e444e00) Jet Propulsion airborne hold: at release tick 28 the client chains a looping
+  `jet_propulsion_flight_hold` while the caster is airborne, then `jet_propulsion_flight_land` on
+  touchdown (primitive/AirborneHoldTracker, pure and unit tested; cap 200 ticks). Seen in game
+  (evidence/fire/jet_propulsion_primary_full.jpg): flight pose held t47-t107, clean landing t113.
+  Still open: Air Walk can also end its clip in the air (40-tick slow-fall tail); one more hold
+  registration would cover it.
 - Generator: should flag a chain's loop clip built without loop=True (two agents hit it).
 - Sub-agent poses between keys can dip a foot about 1-1.4 px below ground (Sun Warrior release
   start, Blazing release at 0.8 s); every key pose is grounded.
