@@ -2,6 +2,8 @@ package com.avatarbending.entity.earth;
 
 import com.avatarbending.ability.earth.SandSpoutVfx;
 import com.avatarbending.entity.BendingConstruct;
+import com.avatarbending.network.AnimationSync;
+import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.world.earth.EarthArmorEffects;
 import com.avatarbending.world.earth.EarthSoundCues;
 import com.avatarbending.world.earth.EarthTargets;
@@ -68,6 +70,9 @@ public class SandSpoutConstruct extends BendingConstruct {
 
     private float targetHeight = 3f;
     private boolean slumping;
+    private boolean riderAnimating;
+    /** Ticks into a ride when the rider's spiral loop takes over from the release clip. */
+    static final int RIDE_POSE_AFTER = 20;
     private final Set<UUID> disoriented = new HashSet<>();
 
     public SandSpoutConstruct(EntityType<? extends SandSpoutConstruct> type, Level level) {
@@ -138,12 +143,18 @@ public class SandSpoutConstruct extends BendingConstruct {
                 return;
             }
             setPos(nx, ground.getY() + 1.0, nz);
+            if (!riderAnimating && tickCount >= RIDE_POSE_AFTER) {
+                // the release clip has played out: the rider keeps the sandbending spiral going
+                AnimationSync.broadcastPhase(rider, "avatarbending:sand_spout", AnimationPhase.LOOP);
+                riderAnimating = true;
+            }
             if (!risen) setHeight(Math.min(targetHeight, h + GROW_RIDDEN));
         } else {
             if (h < targetHeight) setHeight(Math.min(targetHeight, h + GROW));
             grip(level);
         }
         SandSpoutVfx.whirl(level, position(), height(), sand(), tickCount);
+        if ((tickCount & 1) == 0 && height() > 0.5f) vfx().play(SandSpoutVfx.column(position(), height(), tickCount));
         if (tickCount % 20 == 1) {
             EarthSoundCues.play(level, position().add(0, height() / 2.0, 0), "sand_spout", "loop", 0.6f, 1.0f + 0.03f * height());
         }
@@ -187,7 +198,16 @@ public class SandSpoutConstruct extends BendingConstruct {
         }
     }
 
+    /** The ride is over: the rider's spiral settles back to neutral. */
+    private void endRidePose() {
+        if (riderAnimating && getFirstPassenger() instanceof ServerPlayer rider) {
+            AnimationSync.broadcastPhase(rider, "avatarbending:sand_spout", AnimationPhase.RECOVER);
+        }
+        riderAnimating = false;
+    }
+
     private void startSlump(ServerLevel level) {
+        endRidePose();
         slumping = true;
         SandSpoutVfx.slump(level, position(), height(), sand());
         EarthSoundCues.hero(level, position(), "sand_hiss", 0.8f, 0.7f);
@@ -201,11 +221,13 @@ public class SandSpoutConstruct extends BendingConstruct {
         }
         setHeight(h);
         SandSpoutVfx.whirl(level, position(), h, sand(), tickCount);
+        if ((tickCount & 1) == 0 && h > 0.5f) vfx().play(SandSpoutVfx.column(position(), h, tickCount));
     }
 
     /** The spout falls apart into grit (rider set down, entity removed). */
     public void collapse() {
         if (isRemoved()) return;
+        endRidePose();
         ejectPassengers();
         if (level() instanceof ServerLevel level) {
             SandSpoutVfx.collapse(level, position(), Math.max(1f, height()), sand());

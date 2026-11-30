@@ -14,7 +14,9 @@ import com.avatarbending.world.earth.EarthSoundCues;
 import com.avatarbending.world.earth.EarthStates;
 import com.avatarbending.world.earth.EarthTargets;
 import com.avatarbending.world.earth.EarthWorldEdit;
+import com.avatarbending.network.ServerVfxEmitter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -104,6 +106,9 @@ public class SandSpoutCompaction extends EarthAbility {
             if (tick + 1 >= LIFT_TICKS) {
                 rock.fuse(stone).scaled(SQUEEZED).launchAfter(1, SPEED, 100).aimAt(target);
                 SandSpoutVfx.compacted(level, c, stone);
+                ServerVfxEmitter fx = new ServerVfxEmitter(player, new ResourceLocation(id()));
+                fx.play(SandSpoutVfx.compactSpec(c));
+                followFlight(level, fx, rock, c, 0);
                 EarthSoundCues.play(level, c, familyPath(), "release", 1.0f, 1.25f);
                 return;
             }
@@ -113,6 +118,17 @@ public class SandSpoutCompaction extends EarthAbility {
             rock.hold(from.lerp(chest, e), (float) (SQUEEZE_FROM + (SQUEEZED - SQUEEZE_FROM) * e));
             SandSpoutVfx.squeeze(level, c, sand, tick);
             squeezeWhileRising(level, player, rock, from, sand, stone, target, tick + 1);
+        });
+    }
+
+    /** Follows the thrown stone; where it stops (a hit, a landing) the impact jolt plays. */
+    private void followFlight(ServerLevel level, ServerVfxEmitter fx, EarthBlockConstruct rock, Vec3 last, int tick) {
+        EarthScheduler.schedule(level, 1, () -> {
+            if (rock.isRemoved() || rock.mode() == EarthBlockConstruct.Mode.FALL) {
+                fx.play(SandSpoutVfx.impactSpec(rock.isRemoved() ? last : rock.position().add(0, 0.5, 0)));
+                return;
+            }
+            if (tick < 100) followFlight(level, fx, rock, rock.position().add(0, 0.5, 0), tick + 1);
         });
     }
 

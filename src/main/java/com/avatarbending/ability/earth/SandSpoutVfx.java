@@ -8,6 +8,13 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.MeshKind;
+import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Every particle Sand Spout (#11) emits - the whirling column, the ridden spout's slump and
@@ -21,7 +28,92 @@ import net.minecraft.world.phys.Vec3;
  * reverse, loose sand spiralling IN and cracking into stone.
  */
 public final class SandSpoutVfx {
+    /** Sand colour on the VFX engine: the tan dust ramp (earth's own ramps are lane-earth's to add). */
+    static final VfxRamp SAND = VfxRamp.AIR_DUST;
+
     private SandSpoutVfx() {}
+
+    // ---------------------------------------------------------------- VFX engine (toolkit) parts
+
+    /**
+     * The column's streams on the VFX engine: two textured ribbons spiralling up round the column
+     * (each a short-lived helix re-sent every other tick, a little further round, so the bands
+     * visibly climb and turn) and a skirt of dust sprites at its foot.
+     */
+    public static VfxSpec column(Vec3 base, float height, int tick) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        int n = Math.max(6, Math.min(24, Math.round(height * 4)));
+        for (int arm = 0; arm < 2; arm++) {
+            List<Vec3> pts = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                double f = i / (double) (n - 1);
+                double y = f * (height + 0.3);
+                double r = 0.75 + 0.25 * Math.sin(f * 5.0 + tick * 0.2) + (f < 0.2 ? (0.2 - f) * 2.0 : 0.0);
+                double a = tick * 0.5 + arm * Math.PI + f * height * 1.6;
+                pts.add(base.add(Math.cos(a) * r, y, Math.sin(a) * r));
+            }
+            b.ribbon(new VfxSpec.Ribbon(pts, 0.22f, 4, SAND, 0.9f));
+        }
+        if ((tick & 3) == 0) {
+            b.emitter(VfxSpec.Emitter.ring(base.add(0, 0.15, 0), new Vec3(0, 1, 0), 1.1f)
+                    .sprite(VfxSprite.DUST.id()).count(6).speed(0.05f).scale(1.4f).lifetime(24).ramp(SAND).emissive(0f));
+        }
+        return b.build();
+    }
+
+    /** The spout bursting out of the sand: an expanding ring of sand and a dust burst. */
+    public static VfxSpec eruptSpec(Vec3 base) {
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, base.add(0, 0.1, 0)).axis(new Vec3(0, 1, 0))
+                        .radius(2.4f).length(0.5f).lifetime(9).ramp(SAND))
+                .emitter(VfxSpec.Emitter.sphere(base.add(0, 0.4, 0), 0.6f).sprite(VfxSprite.DUST.id())
+                        .count(10).speed(0.12f).scale(1.6f).lifetime(30).ramp(SAND).emissive(0f))
+                .build();
+    }
+
+    /** Hold feedback on the engine: a ring of dust lifting off the sand round the feet. */
+    public static VfxSpec chargeSpec(Vec3 feet, float charge, int heldTicks) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        // two sand streams spiralling up round the bender, climbing higher as the charge grows
+        double top = 0.4 + 2.2 * charge;
+        for (int arm = 0; arm < 2; arm++) {
+            List<Vec3> pts = new ArrayList<>(10);
+            for (int i = 0; i < 10; i++) {
+                double f = i / 9.0;
+                double r = 1.2 - 0.4 * f;
+                double a = heldTicks * 0.45 + arm * Math.PI + f * 4.0;
+                pts.add(feet.add(Math.cos(a) * r, 0.1 + f * top, Math.sin(a) * r));
+            }
+            b.ribbon(new VfxSpec.Ribbon(pts, 0.16f + 0.08f * charge, 5, SAND, 0.8f));
+        }
+        return b
+                .emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), new Vec3(0, 1, 0), 1.4f - 0.5f * charge)
+                        .sprite(VfxSprite.DUST.id()).count(4 + Math.round(6 * charge)).speed(0.06f + 0.06f * charge)
+                        .scale(1.2f + 0.6f * charge).lifetime(20).ramp(SAND).emissive(0f))
+                .build();
+    }
+
+    /** The sand cracking into stone on the push beat: a small jolt and a puff. */
+    public static VfxSpec compactSpec(Vec3 at) {
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(at, 0.3f).sprite(VfxSprite.DUST.id()).count(6).speed(0.08f)
+                        .scale(1.2f).lifetime(18).ramp(SAND).emissive(0f))
+                .shake(at, 0.08f, 6f)
+                .build();
+    }
+
+    /** The compacted stone striking: debris, a dust burst and a camera jolt for those near. */
+    public static VfxSpec impactSpec(Vec3 at) {
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(at, 0.2f).sprite(VfxSprite.DEBRIS.id()).count(10).speed(0.25f)
+                        .scale(1f).lifetime(20).ramp(SAND).emissive(0f))
+                .emitter(VfxSpec.Emitter.sphere(at, 0.4f).sprite(VfxSprite.DUST.id()).count(10).speed(0.1f)
+                        .scale(1.6f).lifetime(30).ramp(SAND).emissive(0f))
+                .shake(at, 0.25f, 10f)
+                .build();
+    }
+
+    // ---------------------------------------------------------------- vanilla block particles (P-14)
 
     /**
      * One tick of a standing spout: two spiral streams of grains climbing the column (they turn

@@ -3,7 +3,9 @@ package com.avatarbending.ability.earth;
 import com.avatarbending.core.ChargeClock;
 import com.avatarbending.world.earth.EarthSoundCues;
 import com.avatarbending.world.earth.EarthTargets;
+import com.avatarbending.network.ServerVfxEmitter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
@@ -16,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * every second. Visuals are {@link SandSpoutVfx#chargeWhirl}; no world write.
  */
 public final class SandSpoutCharge {
+    static final String FAMILY = EarthAbility.NS + "sand_spout";
     static final int SHOW_AFTER = 3;
 
     private SandSpoutCharge() {}
@@ -30,6 +33,9 @@ public final class SandSpoutCharge {
         if (!SandSpout.isSand(sand)) return false;
         float charge = Math.min(1f, held / (float) ChargeClock.MAX_CHARGE_TICKS);
         SandSpoutVfx.chargeWhirl(level, player.position(), sand, held, charge);
+        if ((held & 1) == 0) {
+            new ServerVfxEmitter(player, new ResourceLocation(FAMILY)).play(SandSpoutVfx.chargeSpec(player.position(), charge, held));
+        }
         if (held % 20 == SHOW_AFTER) {
             EarthSoundCues.play(level, player.position(), "sand_spout", "windup", 0.4f + 0.4f * charge, 0.9f + 0.3f * charge);
         }

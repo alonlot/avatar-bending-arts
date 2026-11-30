@@ -10,7 +10,9 @@ import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.world.earth.EarthCastContext;
 import com.avatarbending.world.earth.EarthSoundCues;
 import com.avatarbending.world.earth.EarthTargets;
+import com.avatarbending.network.ServerVfxEmitter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -77,6 +79,7 @@ public class SandSpout extends EarthAbility {
             int life = EarthRules.scaledTicks(100 + Math.round(100 * charge), release, 400);
             BlockState sand = level.getBlockState(ground);
             SandSpoutVfx.erupt(level, player.position(), sand);
+            new ServerVfxEmitter(player, new ResourceLocation(id())).play(SandSpoutVfx.eruptSpec(player.position()));
             SandSpoutConstruct.ride(level, EarthEntities.SAND_SPOUT.get(), player, sand, height, life);
             EarthSoundCues.play(level, player.position(), familyPath(), "release", 1.0f, 0.85f);
         } else {
@@ -87,6 +90,7 @@ public class SandSpout extends EarthAbility {
             }
             BlockState sand = level.getBlockState(BlockPos.containing(base.x, base.y - 0.5, base.z));
             SandSpoutVfx.erupt(level, base, sand);
+            new ServerVfxEmitter(player, new ResourceLocation(id())).play(SandSpoutVfx.eruptSpec(base));
             SandSpoutConstruct.lift(level, EarthEntities.SAND_SPOUT.get(), player, base, sand,
                     LIFT_HEIGHT * boost, LIFT_LIFE);
             EarthSoundCues.play(level, base, familyPath(), "release", 1.0f, 1.1f);
