@@ -402,4 +402,55 @@ public class FireFistsGameTests {
                             + "volume (got " + fireCount + ")");
         });
     }
+
+    // ------------------------------------------------------------------
+    // The fireball leaves on the release clip's strike beat (in-game review: spawned at the cast it
+    // visibly led the fist by 4-5 ticks). Chi and cooldown are settled in the cast tick; only the
+    // spawn waits FireFists.LAUNCH_DELAY_TICKS (= FireFistsAnimation.STRIKE_SECONDS, 2 ticks).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "firefists")
+    public static void theFireballLeavesOnTheStrikeBeatNotAtTheCast(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        BenderState state = freshFireState();
+        float chiBefore = state.chi().get();
+        // AbilityCaster directly: the support's cast() skips the beat for tests about WHAT a cast does.
+        helper.assertTrue(com.avatarbending.server.AbilityCaster.tryCast(caster, state, FIRE_FISTS_ID, 0f),
+                "the cast must be accepted");
+        helper.assertTrue(state.chi().get() < chiBefore, "chi is spent in the cast tick");
+        helper.assertFalse(state.cooldowns().isReady(FIRE_FISTS_ID), "the cooldown starts in the cast tick");
+        helper.assertTrue(projectilesOf(helper, caster).isEmpty(),
+                "no fireball in the cast tick: it leaves with the fist, on the strike beat");
+        int beat = com.avatarbending.ability.fire.FireFists.LAUNCH_DELAY_TICKS;
+        long castTick = caster.server.getTickCount();
+        long[] firstSeen = {-1};
+        // Polled once per server tick; the queue runs at the END of the due tick, so the poll sees
+        // the fireball on the due tick or the one after, depending on where the test ticks.
+        helper.onEachTick(() -> {
+            if (firstSeen[0] < 0 && !projectilesOf(helper, caster).isEmpty()) {
+                firstSeen[0] = caster.server.getTickCount() - castTick;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(firstSeen[0] >= 0, "the fireball must leave on the strike beat");
+            helper.assertTrue(firstSeen[0] >= beat && firstSeen[0] <= beat + 1,
+                    "the fireball appears on the strike beat (" + beat + " ticks), not at the cast and not "
+                            + "later: first seen " + firstSeen[0] + " ticks after the cast");
+            helper.assertTrue(projectilesOf(helper, caster).size() == 1, "exactly one fireball");
+        });
+    }
+
+    @GameTest(template = "empty", batch = "firefists")
+    public static void aCasterWhoDiesBeforeTheStrikeBeatThrowsNoFireball(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        BenderState state = freshFireState();
+        helper.assertTrue(com.avatarbending.server.AbilityCaster.tryCast(caster, state, FIRE_FISTS_ID, 0f),
+                "the cast must be accepted");
+        caster.setHealth(0f);   // dead before the fist lands
+        helper.runAfterDelay(com.avatarbending.ability.fire.FireFists.LAUNCH_DELAY_TICKS + 2, () -> {
+            helper.assertTrue(projectilesOf(helper, caster).isEmpty(), "a dead caster's punch throws nothing");
+            helper.succeed();
+        });
+    }
 }

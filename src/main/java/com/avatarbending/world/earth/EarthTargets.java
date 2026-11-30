@@ -53,9 +53,19 @@ public final class EarthTargets {
     }
 
     /**
+     * Ground cells tried, in order, when the look ray finds nothing to lift: (blocks ahead, blocks
+     * to the right) of the block underfoot. Straight ahead first, then beside that, then further
+     * out, then right beside the feet - never the block the bender stands on.
+     */
+    private static final int[][] NEAR_FEET = {
+            {1, 0}, {2, 0}, {1, 1}, {1, -1}, {2, 1}, {2, -1}, {3, 0}, {0, 1}, {0, -1}, {3, 1}, {3, -1}};
+
+    /**
      * A block to lift out of the earth: the aimed block (with the face that was hit) if the
-     * session may bend it, otherwise the ground one or two blocks ahead of the feet (Hung Gar's
-     * rising scoop takes the earth in front), coming out of its top face.
+     * session may bend it, otherwise bendable ground near the feet, in front first (Hung Gar's
+     * rising scoop takes the earth before it), coming out of its top face. A level look across
+     * flat ground - whose ray meets the ground far out of reach - still finds its rock here, even
+     * when the cell straight ahead is unbendable.
      */
     @Nullable
     public static Source bendableSourceHit(ServerPlayer p, EarthEditSession s, double reach) {
@@ -65,10 +75,14 @@ public final class EarthTargets {
         }
         Level level = p.level();
         Direction facing = p.getDirection();
+        Direction right = facing.getClockWise();
         BlockPos under = BlockPos.containing(p.getX(), p.getY() - 0.2, p.getZ());
-        for (int i = 1; i <= 2; i++) {
-            BlockPos c = under.relative(facing, i);
-            if (s.canBend(c) && level.getBlockState(c.above()).isAir()) return new Source(c.immutable(), Direction.UP);
+        for (int[] o : NEAR_FEET) {
+            BlockPos column = under.relative(facing, o[0]).relative(right, o[1]);
+            for (int dy : new int[]{0, 1, -1}) {
+                BlockPos c = column.above(dy);
+                if (s.canBend(c) && level.getBlockState(c.above()).isAir()) return new Source(c.immutable(), Direction.UP);
+            }
         }
         return null;
     }

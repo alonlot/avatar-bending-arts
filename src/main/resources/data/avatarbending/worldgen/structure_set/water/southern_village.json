@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "avatarbending:water/southern_village",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 34,
+    "separation": 12,
+    "salt": 820250902,
+    "exclusion_zone": {
+      "other_set": "avatarbending:water/agna_qela",
+      "chunk_count": 10
+    }
+  }
+}

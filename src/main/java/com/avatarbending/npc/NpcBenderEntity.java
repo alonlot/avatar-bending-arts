@@ -63,6 +63,9 @@ public class NpcBenderEntity extends PathfinderMob {
     /** Ticks left in which a hit cancels the current windup (spec 1.4). */
     private int staggerTicks;
     @Nullable private NpcCasterProxy proxy;
+    /** A teaching demonstration waiting for the gesture to finish (spec 4). */
+    private String demoAbility = "";
+    private int demoTicks;
     @Nullable private NpcBendGoal bendGoal;
 
     public NpcBenderEntity(EntityType<? extends NpcBenderEntity> type, Level level, NpcNation nation) {
@@ -198,6 +201,10 @@ public class NpcBenderEntity extends PathfinderMob {
             proxy.pushIntoBody();
             proxy.syncFromBody();
         }
+        if (demoTicks > 0 && --demoTicks == 0 && !demoAbility.isEmpty()) {
+            Abilities.REGISTRY.get(demoAbility).ifPresent(a -> NpcTeaching.demonstrate(this, a));
+            demoAbility = "";
+        }
         if (barkCooldown > 0) barkCooldown--;
         if (staggerTicks > 0) staggerTicks--;
     }
@@ -224,6 +231,12 @@ public class NpcBenderEntity extends PathfinderMob {
     }
 
     public boolean isStaggered() { return staggerTicks > 0; }
+
+    /** Casts {@code abilityId} as a teaching demonstration after {@code ticks} (the gesture first). */
+    public void scheduleDemonstration(String abilityId, int ticks) {
+        demoAbility = abilityId;
+        demoTicks = Math.max(1, ticks);
+    }
 
     @Override
     public void remove(RemovalReason reason) {

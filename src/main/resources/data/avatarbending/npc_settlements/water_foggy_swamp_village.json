@@ -1,0 +1,166 @@
+{
+ "template": "avatarbending:water/foggy_swamp_village",
+ "nation": "water",
+ "points": [
+  {
+   "marker": "skiff_poler",
+   "x": 25,
+   "y": 2,
+   "z": 41,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "skiff_poler",
+   "x": 43,
+   "y": 2,
+   "z": 22,
+   "facing": "west",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "skiff_poler",
+   "x": 44,
+   "y": 2,
+   "z": 53,
+   "facing": "north",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "skiff_poler",
+   "x": 47,
+   "y": 2,
+   "z": 38,
+   "facing": "north",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "swamp_child",
+   "x": 38,
+   "y": 8,
+   "z": 39,
+   "facing": "north",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "swamp_villager",
+   "x": 12,
+   "y": 7,
+   "z": 17,
+   "facing": "north",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "swamp_villager",
+   "x": 15,
+   "y": 7,
+   "z": 26,
+   "facing": "north",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "swamp_villager",
+   "x": 19,
+   "y": 6,
+   "z": 58,
+   "facing": "north",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "swamp_villager",
+   "x": 33,
+   "y": 8,
+   "z": 38,
+   "facing": "east",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "swamp_villager",
+   "x": 34,
+   "y": 8,
+   "z": 33,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "swamp_villager",
+   "x": 39,
+   "y": 8,
+   "z": 34,
+   "facing": "west",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "swamp_villager",
+   "x": 44,
+   "y": 8,
+   "z": 57,
+   "facing": "north",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "swamp_villager",
+   "x": 45,
+   "y": 6,
+   "z": 16,
+   "facing": "north",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "swamp_villager",
+   "x": 46,
+   "y": 10,
+   "z": 24,
+   "facing": "north",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "swamp_villager",
+   "x": 47,
+   "y": 1,
+   "z": 40,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  },
+  {
+   "marker": "swamp_villager",
+   "x": 53,
+   "y": 7,
+   "z": 47,
+   "facing": "north",
+   "rank": "SOLDIER",
+   "role": "WARRIOR",
+   "name": ""
+  }
+ ]
+}

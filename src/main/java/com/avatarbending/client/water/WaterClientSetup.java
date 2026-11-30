@@ -2,10 +2,12 @@ package com.avatarbending.client.water;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.item.water.WaterSkinItem;
+import com.avatarbending.registry.WaterEntities;
 import com.avatarbending.registry.WaterItems;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
@@ -27,5 +29,12 @@ public final class WaterClientSetup {
                     (stack, level, entity, seed) ->
                             entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0f : 0.0f);
         });
+    }
+
+    @SubscribeEvent
+    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        // Plan B Task 6: thrown weapons fly as their own 3D item model, spinning (SpinningThrownRenderer).
+        event.registerEntityRenderer(WaterEntities.BOOMERANG.get(), ctx -> new SpinningThrownRenderer<>(ctx, 1.0f, 40f, 25f));
+        event.registerEntityRenderer(WaterEntities.FLOWER_STAR.get(), ctx -> new SpinningThrownRenderer<>(ctx, 0.7f, 55f, 25f));
     }
 }

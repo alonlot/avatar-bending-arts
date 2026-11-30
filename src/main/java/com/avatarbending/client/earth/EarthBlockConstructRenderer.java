@@ -50,6 +50,11 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
                 float phase = (entity.getId() * 37) % 360;
                 pose.mulPose(Axis.XP.rotationDegrees(turn + phase));
                 pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin((turn + phase) * Mth.DEG_TO_RAD) * 20f));
+            } else if (mode == EarthBlockConstruct.Mode.HELD) {
+                // Ground between two palms: a slow grinding twist with a fine tremor.
+                float t = entity.tickCount + partialTick;
+                pose.mulPose(Axis.YP.rotationDegrees(Mth.sin(t * 0.21f) * 14f));
+                pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(t * 1.9f) * 2.5f));
             }
             pose.translate(-s / 2.0, -s / 2.0, -s / 2.0);
             pose.scale(s, s, s);

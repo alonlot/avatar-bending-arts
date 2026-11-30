@@ -133,23 +133,28 @@ public final class FireFistsAnimation {
     public static final float WINDUP_SECONDS = 0.8f;
     public static final float RELEASE_SECONDS = 1.0f;
     public static final float CHARGE_LOOP_SECONDS = 1.5f;
+    /** The fully charged double-palm thrust (spec: "Charged: ... then a double-palm thrust"). */
+    public static final float CHARGED_RELEASE_SECONDS = 1.2f;
 
     /**
-     * Seconds into the RELEASE clip at which the blow lands: the full-extension keyframe, where
-     * the arm reaches pitch -90 and the corkscrew roll completes. Plan amendment B / ruling P14
-     * delays the cast's {@code VfxSpec} on the CLIENT by exactly this much (4 ticks), and
-     * {@code FistAnchor} is evaluated against {@code releasePoseAt(STRIKE_SECONDS)}, so the flame
-     * leaves the fist on the beat the punch lands instead of on packet arrival. Whole ticks: the
-     * clip loader truncates keyframe times to ticks, so an off-tick value here would silently
-     * disagree with the JSON.
+     * Seconds into the RELEASE clip (and the CHARGED_RELEASE clip) at which the blow lands: the
+     * full-extension keyframe, where the arm reaches pitch -90 and the corkscrew roll completes.
+     * Two ticks: an explosive snap (easeOutExpo out of the chamber). The SERVER spawns the fireball
+     * exactly this many ticks after the cast ({@code FireFists.LAUNCH_DELAY_TICKS}), and the release
+     * clip starts on the phase packet broadcast in the cast tick, so the fireball appears as the
+     * fist reaches full extension (in-game review: with the spawn at the cast and the strike at 4
+     * ticks the fireball visibly led the fist). {@code FistAnchor} at {@code releasePoseAt(
+     * STRIKE_SECONDS)} puts the fist in front of the body. Whole ticks: the clip loader truncates
+     * keyframe times to ticks, so an off-tick value here would silently disagree with the JSON.
      */
-    public static final float STRIKE_SECONDS = 0.2f;
+    public static final float STRIKE_SECONDS = 0.1f;
 
     /** The three clips, in the order of the JSON files' animation names. */
     public enum Clip {
         WINDUP("fire_fists_windup"),
         RELEASE("fire_fists_release"),
-        CHARGE_LOOP("fire_fists_charge_loop");
+        CHARGE_LOOP("fire_fists_charge_loop"),
+        CHARGED_RELEASE("fire_fists_charged_release");
 
         private final String animationName;
 
@@ -337,19 +342,31 @@ public final class FireFistsAnimation {
                 key(0.75f, 35f, cr, 35f, -cr, WOUND_YAW - 4f, horse(HORSE_BREATH_ROLL_DEG), sine, sine),
                 key(1.5f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), Ease.LINEAR, Ease.LINEAR));
 
-        // --- release: horse -> left-lead bow stance, the hip peaks at 0.15 s (one tick before the
+        // --- release: horse -> left-lead bow stance, the hip peaks at 0.05 s (one tick before the
         // arm), the straight corkscrew lands on STRIKE_SECONDS, untwist at full reach, a sharp
-        // easeOutBack snap-back to the chamber at 0.6 s, then a long settle to neutral ---
+        // easeOutBack snap-back to the chamber at 0.5 s, then a long settle to neutral ---
         // The roll (corkscrew) turns only while the pitch is within 15 deg of -90 (P21).
         build(Clip.RELEASE,
                 key(0.0f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), expo, expo),
-                key(0.1f, -75f, 0f, 32f, -cr, 15f, legs(20f, 10f, -22f, -10f), circ, circ),
-                key(0.15f, -86f, 60f, OFF_HAND_PULL_PITCH, -cr, 45f, legs(33f, 14f, -38f, -14f), circ, circ),
+                key(0.05f, -78f, 0f, OFF_HAND_PULL_PITCH, -cr, 45f, legs(30f, 12f, -34f, -12f), circ, circ),
                 key(STRIKE_SECONDS, -90f, 90f, 38f, -cr, 42f, bow, sine, sine),
-                key(0.35f, -88f, 90f, OFF_HAND_PULL_PITCH, -cr, 40f, bow, Ease.EASE_IN_CUBIC, sine),
-                key(0.45f, -84f, 0f, 32f, -cr, 32f, bow, back, sine),
-                key(0.6f, cp, cr, cp, -cr, 8f, bow, sine, sine),
+                key(0.25f, -88f, 90f, OFF_HAND_PULL_PITCH, -cr, 40f, bow, Ease.EASE_IN_CUBIC, sine),
+                key(0.35f, -84f, 0f, 32f, -cr, 32f, bow, back, sine),
+                key(0.5f, cp, cr, cp, -cr, 8f, bow, sine, sine),
                 key(RELEASE_SECONDS, 0f, 0f, 0f, 0f, 0f, horse(0f), Ease.LINEAR, Ease.LINEAR));
+
+        // --- charged release (a full charge, picked by the server's CHARGED_RELEASE phase): from the
+        // same horse-stance chamber the hips snap square and BOTH palms drive straight out on the
+        // same 2-tick strike, the stance sinks deeper; the blast kicks both arms up, the push is
+        // held, both fists rip back to the waist (overshooting), then a long settle ---
+        build(Clip.CHARGED_RELEASE,
+                key(0.0f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), expo, expo),
+                key(0.05f, -72f, 0f, -72f, 0f, -6f, horse(34f), circ, circ),
+                key(STRIKE_SECONDS, -92f, 0f, -92f, 0f, 0f, horse(36f), back, sine),
+                key(0.2f, -106f, 0f, -106f, 0f, 0f, horse(36f), sine, sine),
+                key(0.45f, -94f, 0f, -94f, 0f, 0f, horse(35f), back, sine),
+                key(0.65f, cp, cr, cp, -cr, -8f, horse(30f), sine, sine),
+                key(CHARGED_RELEASE_SECONDS, 0f, 0f, 0f, 0f, 0f, horse(0f), Ease.LINEAR, Ease.LINEAR));
     }
 
     /** The authored track for one channel of one clip (every clip keys every channel from t=0). */
@@ -383,6 +400,20 @@ public final class FireFistsAnimation {
 
     public static Pose releasePoseAt(float t) {
         return poseAt(Clip.RELEASE, t);
+    }
+
+    public static Pose chargedReleasePoseAt(float t) {
+        return poseAt(Clip.CHARGED_RELEASE, t);
+    }
+
+    /** The clip's length in seconds. */
+    public static float seconds(Clip clip) {
+        return switch (clip) {
+            case WINDUP -> WINDUP_SECONDS;
+            case RELEASE -> RELEASE_SECONDS;
+            case CHARGE_LOOP -> CHARGE_LOOP_SECONDS;
+            case CHARGED_RELEASE -> CHARGED_RELEASE_SECONDS;
+        };
     }
 
     /** Wraps {@code t} into one loop period; the 1.0 s keyframe equals the 0 s one, so it is seamless. */
