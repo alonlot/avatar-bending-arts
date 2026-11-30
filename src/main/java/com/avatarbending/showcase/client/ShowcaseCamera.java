@@ -1,0 +1,145 @@
+package com.avatarbending.showcase.client;
+
+import com.avatarbending.AvatarBending;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.lang.reflect.Method;
+import java.util.Locale;
+
+/**
+ * The recorder's locked cinematic camera. The local player stays the camera entity in third
+ * person (so its own input, physics and model render exactly as in play); this overrides the
+ * camera's position, angles and field of view every frame from the caster's staged position:
+ * a fixed 3/4 front view from the caster's right side, framing the caster and the dummies.
+ *
+ * <p>Mid-air and dashing abilities: once the caster has moved more than {@link #DEADZONE} blocks
+ * from where it was staged, the camera and its aim follow the caster's displacement (smoothly
+ * ramped, computed from the interpolated position at each frame's partial tick, so it is
+ * deterministic and never jitters). Below that it does not move at all.
+ *
+ * <p>Geometry is in the caster's frame: right (the caster's right hand), up, forward. Defaults may
+ * be overridden with {@code -Davatarbending.showcase.camera=rx,uy,fz,lookRx,lookUy,lookFz,fov}.
+ */
+@Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
+public final class ShowcaseCamera {
+    private static final double DEADZONE = 1.5;
+    private static final double FULL_FOLLOW = 4.0;
+
+    /** Camera offset and aim point from the caster's feet, in (right, up, forward), and the vertical FOV. */
+    private static double[] eye = {5.2, 2.0, 3.4};
+    private static double[] look = {-0.4, 1.1, 3.0};
+    private static double fov = 50.0;
+
+    private static boolean active;
+    private static Vec3 anchor = Vec3.ZERO;
+    private static float anchorYaw;
+    private static Method setPosition;
+
+    static {
+        String spec = System.getProperty("avatarbending.showcase.camera", "").trim();
+        if (!spec.isEmpty()) {
+            String[] p = spec.split(",");
+            if (p.length == 7) {
+                double[] v = new double[7];
+                for (int i = 0; i < 7; i++) v[i] = Double.parseDouble(p[i].trim());
+                eye = new double[]{v[0], v[1], v[2]};
+                look = new double[]{v[3], v[4], v[5]};
+                fov = v[6];
+            } else {
+                AvatarBending.LOGGER.warn("Ignoring avatarbending.showcase.camera={} (want 7 numbers)", spec);
+            }
+        }
+    }
+
+    private ShowcaseCamera() {}
+
+    /** Lock the camera on a caster staged at {@code feet}, facing {@code yaw}. */
+    public static void lock(Vec3 feet, float yaw) {
+        anchor = feet;
+        anchorYaw = yaw;
+        active = true;
+    }
+
+    public static void unlock() { active = false; }
+
+    public static boolean isActive() { return active; }
+
+    public static String describe() {
+        return String.format(Locale.ROOT, "eye(r,u,f)=%.2f,%.2f,%.2f look=%.2f,%.2f,%.2f vfov=%.1f",
+                eye[0], eye[1], eye[2], look[0], look[1], look[2], fov);
+    }
+
+    /** Caster-frame (right, up, forward) to a world offset, for a caster facing {@code yaw}. */
+    private static Vec3 toWorld(double[] ruf, float yaw) {
+        double rad = Math.toRadians(yaw);
+        // Minecraft: yaw 0 faces +Z; forward = (-sin, 0, cos); the right hand is forward x up = (-cos, 0, -sin).
+        double fx = -Math.sin(rad), fz = Math.cos(rad);
+        double rx = -fz, rz = fx;
+        return new Vec3(rx * ruf[0] + fx * ruf[2], ruf[1], rz * ruf[0] + fz * ruf[2]);
+    }
+
+    /** How far the camera has followed the caster this frame. */
+    private static Vec3 follow(float partial) {
+        Player p = Minecraft.getInstance().player;
+        if (p == null) return Vec3.ZERO;
+        Vec3 pos = p.getPosition(partial);
+        Vec3 d = pos.subtract(anchor);
+        double len = d.length();
+        if (len <= DEADZONE) return Vec3.ZERO;
+        double t = Mth.clamp((len - DEADZONE) / (FULL_FOLLOW - DEADZONE), 0.0, 1.0);
+        double s = t * t * (3 - 2 * t);
+        // Ramp in the follow so a dash starts it gently, then track the full displacement.
+        return d.scale(s);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        if (!active) return;
+        float partial = (float) event.getPartialTick();
+        Vec3 shift = follow(partial);
+        Vec3 eyePos = anchor.add(toWorld(eye, anchorYaw)).add(shift);
+        Vec3 target = anchor.add(toWorld(look, anchorYaw)).add(shift);
+        Vec3 d = target.subtract(eyePos);
+        double horiz = Math.sqrt(d.x * d.x + d.z * d.z);
+        float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90.0);
+        float pitch = (float) (-Math.toDegrees(Math.atan2(d.y, horiz)));
+        setCameraPosition(event.getCamera(), eyePos);
+        event.setYaw(yaw);
+        event.setPitch(pitch);
+        event.setRoll(0f);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onFov(ViewportEvent.ComputeFov event) {
+        if (active) event.setFOV(fov);
+    }
+
+    /** {@code Camera.setPosition(Vec3)} is protected: found once by signature (mapping-independent). */
+    private static void setCameraPosition(Camera camera, Vec3 pos) {
+        try {
+            if (setPosition == null) {
+                for (Method m : Camera.class.getDeclaredMethods()) {
+                    Class<?>[] params = m.getParameterTypes();
+                    if (m.getReturnType() == void.class && params.length == 1 && params[0] == Vec3.class) {
+                        m.setAccessible(true);
+                        setPosition = m;
+                        break;
+                    }
+                }
+                if (setPosition == null) throw new IllegalStateException("Camera has no setPosition(Vec3)");
+            }
+            setPosition.invoke(camera, pos);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not move the showcase camera", e);
+        }
+    }
+}
