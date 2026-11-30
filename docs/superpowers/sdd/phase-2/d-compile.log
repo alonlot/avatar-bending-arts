@@ -1,0 +1,166 @@
+[heavy] P2: waiting (0s) - holders ['P4', '-'], 5.5 GB free
+[heavy] P2: got slot 1 after 30s
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Java: 17.0.11, JVM: 17.0.11+7-LTS-207 (Oracle Corporation), Arch: amd64
+
+> Task :patchPlayerAnimMixinCompat UP-TO-DATE
+
+> Task :compileJava
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:11: error: package com.avatarbending.entity.water does not exist
+import com.avatarbending.entity.water.WaterConstruct;
+                                     ^
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:12: error: package com.avatarbending.entity.water does not exist
+import com.avatarbending.entity.water.WaterConstructs;
+                                     ^
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:13: error: package com.avatarbending.entity.water does not exist
+import com.avatarbending.entity.water.WaterMassConstruct;
+                                     ^
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:41: error: cannot find symbol
+    private static WaterMassConstruct spawnMass(GameTestHelper h, ServerPlayer owner, int life) {
+                   ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:37: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation ABILITY = new ResourceLocation(AvatarBending.MODID, "stream_the_water");
+                                                    ^
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:42: error: cannot find symbol
+        return WaterConstruct.spawnFor(h.getLevel(), WaterEntities.WATER_MASS.get(), owner, ABILITY,
+               ^
+  symbol:   variable WaterConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:42: error: cannot find symbol
+        return WaterConstruct.spawnFor(h.getLevel(), WaterEntities.WATER_MASS.get(), owner, ABILITY,
+                                                                  ^
+  symbol:   variable WATER_MASS
+  location: class WaterEntities
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:52: error: cannot find symbol
+        WaterMassConstruct mass = spawnMass(h, caster, 400);
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:75: error: cannot find symbol
+            h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "every water construct must collapse in an eclipse");
+                                   ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:87: error: cannot find symbol
+        WaterMassConstruct mass = spawnMass(h, caster, 400);
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:107: error: cannot find symbol
+        WaterMassConstruct mass = spawnMass(h, caster, 400);
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:111: error: cannot find symbol
+        WaterMassConstruct copy = WaterEntities.WATER_MASS.get().create(h.getLevel());
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:111: error: cannot find symbol
+        WaterMassConstruct copy = WaterEntities.WATER_MASS.get().create(h.getLevel());
+                                               ^
+  symbol:   variable WATER_MASS
+  location: class WaterEntities
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:129: error: cannot find symbol
+        WaterMassConstruct mass = spawnMass(h, caster, 400);
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:132: error: cannot find symbol
+        WaterMassConstruct copy = WaterEntities.WATER_MASS.get().create(h.getLevel());
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:132: error: cannot find symbol
+        WaterMassConstruct copy = WaterEntities.WATER_MASS.get().create(h.getLevel());
+                                               ^
+  symbol:   variable WATER_MASS
+  location: class WaterEntities
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:147: error: cannot find symbol
+        WaterMassConstruct mass = spawnMass(h, caster, 400);
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:153: error: cannot find symbol
+        h.assertTrue(WaterConstructs.heldMass(caster) == mass, "the owner lookup must find the held mass");
+                     ^
+  symbol:   variable WaterConstructs
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:154: error: cannot find symbol
+        h.assertTrue(WaterConstructs.heldMass(other) == null, "and not another player's");
+                     ^
+  symbol:   variable WaterConstructs
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:165: error: cannot find symbol
+        WaterMassConstruct mass = WaterConstruct.spawnFor(h.getLevel(), WaterEntities.WATER_MASS.get(), caster, ABILITY,
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:165: error: cannot find symbol
+        WaterMassConstruct mass = WaterConstruct.spawnFor(h.getLevel(), WaterEntities.WATER_MASS.get(), caster, ABILITY,
+                                  ^
+  symbol:   variable WaterConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:165: error: cannot find symbol
+        WaterMassConstruct mass = WaterConstruct.spawnFor(h.getLevel(), WaterEntities.WATER_MASS.get(), caster, ABILITY,
+                                                                                     ^
+  symbol:   variable WATER_MASS
+  location: class WaterEntities
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:183: error: cannot find symbol
+        WaterMassConstruct mass = spawnMass(h, first, 400);
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:202: error: cannot find symbol
+        WaterMassConstruct mass = spawnMass(h, caster, 400);
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:219: error: cannot find symbol
+        WaterMassConstruct mass = spawnMass(h, caster, 3);
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:233: error: cannot find symbol
+        WaterMassConstruct mass = spawnMass(h, caster, 3);
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:261: error: cannot find symbol
+        WaterMassConstruct soft = spawnMass(h, novice, 400);
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\gametest\water\WaterConstructGameTests.java:262: error: cannot find symbol
+        WaterMassConstruct firm = spawnMass(h, master, 400);
+        ^
+  symbol:   class WaterMassConstruct
+  location: class WaterConstructGameTests
+27 errors
+1 warning
+
+> Task :compileJava FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava'.
+> Compilation failed; see the compiler error output for details.
+
+* Try:
+> Run with --info option to get more log output.
+> Run with --scan to get full insights.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.8/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 12s
+2 actionable tasks: 1 executed, 1 up-to-date

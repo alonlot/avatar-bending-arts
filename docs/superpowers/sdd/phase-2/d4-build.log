@@ -1,0 +1,1163 @@
+[heavy] P2: waiting (0s) - holders ['1D-p3', '-'], 6.3 GB free
+[heavy] P2: waiting (60s) - holders ['P4', '-'], 6.1 GB free
+[heavy] breaking stale slot held by P4 (age 17s, dead=True)
+[heavy] P2: got slot 1 after 75s
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Java: 17.0.11, JVM: 17.0.11+7-LTS-207 (Oracle Corporation), Arch: amd64
+
+> Task :patchPlayerAnimMixinCompat UP-TO-DATE
+> Task :compileJava
+> Task :processResources UP-TO-DATE
+> Task :classes
+> Task :jar
+> Task :downloadMcpConfig
+> Task :extractSrg UP-TO-DATE
+> Task :createMcpToSrg UP-TO-DATE
+> Task :reobfJar
+> Task :jarJar
+> Task :reobfJarJar
+> Task :assemble
+> Task :compileTestJava UP-TO-DATE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+
+> Task :test
+
+MeltQueueTest > cancelRemovesAndMaxBoundsOnePass() PASSED
+
+MeltQueueTest > dueEntriesComeOutInDueOrderAndOnlyWhenDue() PASSED
+
+MeltQueueTest > reschedulingAPositionReplacesTheOldEntry() PASSED
+
+ScaffoldTest > modIdIsStable() PASSED
+
+AbilityFamilyTest > aReleaseOfAnotherFamilyOrWithNoStartGetsNoCharge() PASSED
+
+AbilityFamilyTest > twoAbilitiesCannotClaimTheSameFamilyVariantSlot() PASSED
+
+AbilityFamilyTest > aPrimaryIsItsOwnFamilyAndPrimaryVariantByDefault() PASSED
+
+AbilityFamilyTest > aChargeIsMeasuredUnderTheFamilyRootForEveryMemberOfTheFamily() PASSED
+
+AbilityFamilyTest > aVariantCannotHangOffAnotherVariant() PASSED
+
+AbilityFamilyTest > learningAnUnknownIdIsEmpty() PASSED
+
+AbilityFamilyTest > aVariantMustMatchItsFamilysElement() PASSED
+
+AbilityFamilyTest > learningAVariantRespectsTheRootsTierGate() PASSED
+
+AbilityFamilyTest > aPrimaryMustBeItsOwnFamily() PASSED
+
+AbilityFamilyTest > availableOffersRootsOnlyEvenIfAVariantIdLeakedIntoTheLearnedSet() PASSED
+
+AbilityFamilyTest > aVariantWhoseFamilyIsNotRegisteredIsRejected() PASSED
+
+AbilityFamilyTest > learningAVariantIdTeachesTheFamilyRootWithTheRootsTier() PASSED
+
+AbilityFamilyTest > aVariantCannotBeItsOwnFamily() PASSED
+
+AbilityFamilyTest > familyRootsListsOnlyPrimariesOfThatElementInRegistrationOrder() PASSED
+
+AbilityFamilyTest > resolvePicksTheRequestedVariantWhenItExists() PASSED
+
+AbilityFamilyTest > familyRootOfAVariantIsItsPrimary() PASSED
+
+AbilityFamilyTest > resolveNormalisesAnyFamilyMemberToItsRootFirst() PASSED
+
+AbilityFamilyTest > aVariantReleaseKeepsTheChargeTheRootWasHeldFor() PASSED
+
+AbilityFamilyTest > resolveReturnsUnknownAndEmptyIdsUnchanged() PASSED
+
+AbilityFamilyTest > learningTheSameFamilyTwiceIsAlreadyKnownThroughAnyMember() PASSED
+
+AbilityFamilyTest > isFamilyRootIsTrueOnlyForPrimaries() PASSED
+
+AbilityFamilyTest > resolveFallsBackToTheRootWhenTheFamilyHasNoSuchVariant() PASSED
+
+AbilityRegistryTest > unknownIdIsEmptyRatherThanNull() PASSED
+
+AbilityRegistryTest > registeringADuplicateIdThrows() PASSED
+
+AbilityRegistryTest > availableIsEmptyForANonBender() PASSED
+
+AbilityRegistryTest > forElementFiltersByElement() PASSED
+
+AbilityRegistryTest > lookupByIdReturnsTheAbility() PASSED
+
+AbilityRegistryTest > availableReturnsOnlyLearnedAbilities() PASSED
+
+AbilityVariantTest > neitherKeyHeldIsThePrimary() PASSED
+
+AbilityVariantTest > shiftAloneIsTheShiftVariant() PASSED
+
+AbilityVariantTest > modifierWinsWhenBothAreHeld() PASSED
+
+AbilityVariantTest > modifierAloneIsTheModifierVariant() PASSED
+
+CastRulesTest > chargeIsClampedAndNonFiniteBecomesZero() PASSED
+
+CastRulesTest > aLearnedButUnequippedFamilyIsRefused() PASSED
+
+CastRulesTest > aVariantIsRefusedWhenItsFamilyIsNotLearned() PASSED
+
+CastRulesTest > cooldownIsTrackedPerVariantId() PASSED
+
+CastRulesTest > nothingEquippedMeansNothingCasts() PASSED
+
+CastRulesTest > aVariantResolvesAgainstTheEquippedFamilyNotItsOwnId() PASSED
+
+CastRulesTest > aVariantIsAcceptedOnceTheFamilyRootIsLearned() PASSED
+
+CastRulesTest > aNonBenderAndAWrongElementAreRefused() PASSED
+
+CastRulesTest > aVariantAboveThePlayersTierIsRefusedEvenThoughTheFamilyIsLearned() PASSED
+
+CastRulesTest > chiCostScalesWithChargeAndUsesTheVariantsOwnCost() PASSED
+
+CastRulesTest > aLearnedFamilyAtTheRightTierIsAccepted() PASSED
+
+FireFistsDefinitionTest > bootstrapIsIdempotent() PASSED
+
+FireFistsDefinitionTest > fireFistsIsANoviceFireAbility() PASSED
+
+FireFistsDefinitionTest > fireFistsRegistersItsStrikeBeatWithItsClips() PASSED
+
+FireFistsDefinitionTest > theStrikeBeatIsTheClipsFullExtension() PASSED
+
+FireFistsAnimationTest > offHandStaysChamberedAtTheRibsThroughoutTheRelease() PASSED
+
+FireFistsAnimationTest > releaseStrikeIsFrontLoadedEaseOutIntoFullExtension() PASSED
+
+FireFistsAnimationTest > everyKeyframeTimeIsAWholeTickAfterPlayerAnimatorsTruncation() PASSED
+
+FireFistsAnimationTest > theCorkscrewPunchStaysStraightThroughTheWholeRelease() PASSED
+
+FireFistsAnimationTest > poseComponentsAreTheChannelsInOrder() PASSED
+
+FireFistsAnimationTest > theShouldersFollowTheTorsoInEveryClip() PASSED
+
+FireFistsAnimationTest > armTipGeometryMatchesVanillaSigns() PASSED
+
+FireFistsAnimationTest > noTrackOutlivesItsClip() PASSED
+
+FireFistsAnimationTest > releasePeaksAtFullExtensionAtTheFirstFifthOfASecond() PASSED
+
+FireFistsAnimationTest > bodyDropMatchesTheLegSpreadSoTheFeetStayOnTheGround() PASSED
+
+FireFistsAnimationTest > chargeLoopWrapsSeamlessly() PASSED
+
+FireFistsAnimationTest > windupStartsNeutralAndEndsWithTheStrikingFistChamberedAtTheHip() PASSED
+
+FireFistsAnimationTest > channelsSharingAJsonVectorShareKeyTimesAndEases() PASSED
+
+FireFistsAnimationTest > hipRotationPeaksOneTickBeforeTheArmExtends() PASSED
+
+FireFistsAnimationTest > offHandChambersToTheRibsDuringTheWindup() PASSED
+
+FireFistsAnimationTest > chargeLoopHoldsAWideDeepHorseStance() PASSED
+
+FireFistsAnimationTest > windupAndReleaseStandInABowStanceLeadLegForwardRearLegBack() PASSED
+
+FireFistsAnimationTest > everyTrackKeysTimeZero() PASSED
+
+FireFistsAnimationTest > shoulderOffsetIsVanillasFormula() PASSED
+
+FireFistsAnimationTest > windupEndsExactlyWhereTheReleaseStartsOnEveryChannel() PASSED
+
+FireFistsAnimationTest > everyChamberHoldsTheFistAtTheHipNotInFront() PASSED
+
+FireFistsAnimationTest > releaseHoldsTheExtensionBrieflyBeforeSnappingBackTowardTheChamber() PASSED
+
+FireFistsClipDriftTest > chargeLoopPlaysExactlyLikeTheJavaAcrossTwoPeriodsIncludingTheWrap() PASSED
+
+FireFistsClipDriftTest > windupPlaysExactlyLikeTheJava() PASSED
+
+FireFistsClipDriftTest > releasePlaysExactlyLikeTheJava() PASSED
+
+FireFistsClipDriftTest > theAbilityBindingNamesExactlyTheseThreeClips() PASSED
+
+FireFistsCurveTest > aChargedShotTakesLongerToFlyTheRange() PASSED
+
+FireFistsCurveTest > igniteSecondsAreTheOriginalThreeToSeven() PASSED
+
+FireFistsCurveTest > speedFallsMonotonicallyAsChargeRises() PASSED
+
+FireFistsCurveTest > aTapIsFastAndAFullChargeIsSixtyPercentOfThat() PASSED
+
+FireFistsCurveTest > aTapAndAFullChargeBothFlyExactlyTheRangeAndFizzleWithinTheirLife() PASSED
+
+FireFistsCurveTest > theFlightAlwaysOutlastsTheRangeAtEveryCharge() PASSED
+
+FireFistsCurveTest > aFullChargeIsBiggerThanATap() PASSED
+
+FireFistsCurveTest > blockIgnitionWidensToTheFullCubeOnlyPastHalfCharge() PASSED
+
+FireFistsCurveTest > outOfRangeAndNaNChargeIsClamped() PASSED
+
+FireFistsCurveTest > theDamageCurveIsTheOriginalThreeToNine() PASSED
+
+FireProjectileVfxTest > powerMakesTheFireballBiggerBrighterAndDenser() PASSED
+
+FireProjectileVfxTest > theBaseCountIsQualityIndependentAndEachViewerScalesItThemselves() PASSED
+
+FireProjectileVfxTest > powerIsClampedAndNaNIsTreatedAsZero() PASSED
+
+FireProjectileVfxTest > impactIsAWorldSpaceSphereBurstWithHeatAndNoAnchorTrail() PASSED
+
+FireProjectileVfxTest > flightIsAnAnchoredEffectWithAnEmberStreamATrailRibbonAndHeldHeat() PASSED
+
+FireProjectileVfxTest > sustainedEmitterCountsStaySmallBecauseTheyArePerClientTick() PASSED
+
+FireProjectileVfxTest > fizzleIsASmallWorldSpaceBurstWithoutHeat() PASSED
+
+FireProjectileVfxTest > theRampIsHonouredEverywhere() PASSED
+
+FireProjectileVfxTest > aBiggerShotMakesABiggerImpact() PASSED
+
+ClientBoundaryTest > serverPackagesNeverReferenceClientOnlyTypes() PASSED
+
+BenderDataNbtDelegationTest > stateSurvivesAWriteReadCycleThroughCompoundTag() PASSED
+
+BenderDataNbtDelegationTest > partialLegacyTagWithOnlyElementRestoresWithoutThrowing() PASSED
+
+BenderDataNbtDelegationTest > serializedKeySetMatchesBenderCodecWriteExactly() PASSED
+
+BenderDataNbtDelegationTest > chiMaxSurvivesARoundTripThroughCompoundTag() PASSED
+
+BenderNbtRoundTripTest > partialLegacyMapWithOnlyElementRestoresWithoutThrowing() PASSED
+
+BenderNbtRoundTripTest > chiMaxSurvivesARoundTrip() PASSED
+
+BenderNbtRoundTripTest > stateSurvivesAWriteReadCycle() PASSED
+
+BenderNbtRoundTripTest > nonNumericCooldownValuesAreIgnoredRatherThanThrowing() PASSED
+
+BenderNbtRoundTripTest > readingAnEmptyMapYieldsAFreshNonBender() PASSED
+
+BenderNbtRoundTripTest > chiGreaterThanChiMaxIsClampedOnRestore() PASSED
+
+BenderStateTest > onlyLearnedAbilitiesCanBeEquipped() PASSED
+
+BenderStateTest > learnedSetIsNotExternallyMutable() PASSED
+
+BenderStateTest > masterTierScrollIsRefusedToANovice() PASSED
+
+BenderStateTest > awakeningToNoneIsRejected() PASSED
+
+BenderStateTest > learningTheFirstAbilityAutoEquipsItWithoutExplicitEquip() PASSED
+
+BenderStateTest > learningTwiceReportsAlreadyKnown() PASSED
+
+BenderStateTest > nonBenderCannotLearn() PASSED
+
+BenderStateTest > forceElementToNoneResetsEverything() PASSED
+
+BenderStateTest > learningTheRightElementAtTheRightTierSucceeds() PASSED
+
+BenderStateTest > startsAsANonBender() PASSED
+
+BenderStateTest > freshStateWiresUpChiAndCooldowns() PASSED
+
+BenderStateTest > learningASecondAbilityDoesNotChangeTheEquippedOne() PASSED
+
+BenderStateTest > forceElementCanOverrideAnExistingElement() PASSED
+
+BenderStateTest > awakeningSetsTheElementOnce() PASSED
+
+BenderStateTest > wrongElementScrollIsRefused() PASSED
+
+BenderStateTest > reLearningAKnownAbilityAfterTierDropStillReportsAlreadyKnown() PASSED
+
+ChargeCancelTest > cancellingWithNoStartDoesNothing() PASSED
+
+ChargeCancelTest > cancelClearsTheStartAndReturnsIt() PASSED
+
+ChargeCancelTest > cancellingAnotherAbilityLeavesTheStartAlone() PASSED
+
+ChargeCancelTest > aSecondCancelIsANoOpSoItCannotRebroadcast() PASSED
+
+ChargeCancelTest > aCancelledStartNoLongerChargesALaterRelease() PASSED
+
+ChargeClockTest > clearRemovesTheStart() PASSED
+
+ChargeClockTest > clockWrapFromMaxIntToMinIntStillMeasuresElapsedTicks() PASSED
+
+ChargeClockTest > chargeReachesOneAtMaxTicksAndCapsThere() PASSED
+
+ChargeClockTest > chargeRisesLinearlyWithElapsedServerTicks() PASSED
+
+ChargeClockTest > noStartMeansZeroCharge() PASSED
+
+ChargeClockTest > benderStateStartsWithNoChargeStart() PASSED
+
+ChargeClockTest > chargeStartIsNotPersistedOrSynced() PASSED
+
+ChargeClockTest > stampReplacesAnyPreviousStart() PASSED
+
+ChargeClockTest > nullAbilityIdMeansZeroCharge() PASSED
+
+ChargeClockTest > clockWrapDoesNotTurnATinyNegativeIntoAFullCharge() PASSED
+
+ChargeClockTest > maxChargeTicksIsThirty() PASSED
+
+ChargeClockTest > negativeElapsedIsZeroNotNegative() PASSED
+
+ChargeClockTest > startForAnotherAbilityMeansZeroCharge() PASSED
+
+ChargeClockTest > releaseOnTheSameTickIsZero() PASSED
+
+ChiPoolTest > startsFull() PASSED
+
+ChiPoolTest > zeroMultiplierMeansNoRegen() PASSED
+
+ChiPoolTest > setFractionAboveOneClampsToMaxAndBelowZeroClampsToZero() PASSED
+
+ChiPoolTest > refundClampsAtMax() PASSED
+
+ChiPoolTest > setAbsoluteWithValueAboveMaxClampsToMax() PASSED
+
+ChiPoolTest > spendingDeductsAndReportsSuccess() PASSED
+
+ChiPoolTest > setAbsoluteWithNegativeValueClampsToZero() PASSED
+
+ChiPoolTest > spendingMoreThanAvailableFailsAndChangesNothing() PASSED
+
+ChiPoolTest > raisingMaxKeepsCurrentAndLoweringClamps() PASSED
+
+ChiPoolTest > setAbsoluteWithInRangeValueSetsExactly() PASSED
+
+ChiPoolTest > regenIsScaledByMultiplierAndClampsAtMax() PASSED
+
+ChiPoolTest > setFractionYieldsProportionOfMax() PASSED
+
+CooldownTrackerTest > expiredEntriesAreDroppedSoTheMapDoesNotGrow() PASSED
+
+CooldownTrackerTest > clearEmptiesTheTracker() PASSED
+
+CooldownTrackerTest > unknownAbilityIsReady() PASSED
+
+CooldownTrackerTest > snapshotRestoreRoundTrips() PASSED
+
+CooldownTrackerTest > settingACooldownBlocksUntilItExpires() PASSED
+
+CooldownTrackerTest > settingZeroOrNegativeLeavesAbilityReady() PASSED
+
+CooldownTrackerTest > remainingCountsDownAndFloorsAtZero() PASSED
+
+CooldownTrackerTest > cooldownsAreIndependent() PASSED
+
+MasteryTierTest > elementRoundTripsByName() PASSED
+
+MasteryTierTest > higherTierAllowsLowerRequirements() PASSED
+
+MasteryTierTest > lowerTierRejectsHigherRequirements() PASSED
+
+HeldWaterTrackerTest > liquidIsLiquidAndIceIsNot() PASSED
+
+HeldWaterTrackerTest > nothingHeldByDefault() PASSED
+
+HeldWaterTrackerTest > clearAndNullPhaseBothForget() PASSED
+
+HeldWaterTrackerTest > playersAreIndependentAndNullIdsAreIgnored() PASSED
+
+IceMeltDataTest > saveThenLoadKeepsEveryEntry() PASSED
+
+LunarCalendarTest > fullMoonNightNeedsBothPhaseZeroAndNight() PASSED
+
+LunarCalendarTest > moonPhaseUsesVanillaTruncationForNegativeTimes() PASSED
+
+LunarCalendarTest > nightIsThirteenThousandToTwentyThreeThousand() PASSED
+
+LunarCalendarTest > nightStrengthPeaksAtMidnight() PASSED
+
+LunarCalendarTest > moonPhaseMatchesVanillaKnownValues() PASSED
+
+LunarCalendarTest > dayIndexAndTimeOfDayFloor() PASSED
+
+LunarCalendarTest > moonFullnessIsOneAtFullAndZeroAtNew() PASSED
+
+LunarEclipseScheduleTest > nonFullMoonNightsAreNeverEclipsed() PASSED
+
+LunarEclipseScheduleTest > theSixteenthFullMoonIsEclipsed() PASSED
+
+LunarEclipseScheduleTest > otherFullMoonsAreNotEclipsed() PASSED
+
+LunarEclipseScheduleTest > theEighthFullMoonIsEclipsedInsideTheWindow() PASSED
+
+LunarEclipseScheduleTest > aPeriodOfOneEclipsesEveryFullMoon() PASSED
+
+LunarEclipseScheduleTest > negativeTimesAndBadPeriodsAreNeverEclipsed() PASSED
+
+LunarEclipseScheduleTest > nextFullMoonDayIsStrictlyAfterToday() PASSED
+
+LunarEclipseScheduleTest > aNewWorldsFirstFullMoonIsNotEclipsed() PASSED
+
+LunarEclipseScheduleTest > theWindowIsHalfOpen() PASSED
+
+LunarWatchTest > firstObservationFiresNothing() PASSED
+
+LunarWatchTest > eclipseStartAndEndAreBothReported() PASSED
+
+LunarWatchTest > aNonFullMoonNightFiresNothing() PASSED
+
+LunarWatchTest > jumpingStraightIntoAnEclipseReportsRiseAndStart() PASSED
+
+LunarWatchTest > enteringAFullMoonNightFiresFullMoonRiseOnce() PASSED
+
+MeltTimerTest > finiteTimesAreClamped() PASSED
+
+MeltTimerTest > packedIceLastsThreeTimesLonger() PASSED
+
+MeltTimerTest > knownBiomes() PASSED
+
+MeltTimerTest > frozenBiomesNeverMelt() PASSED
+
+MeltTimerTest > hotterMeltsFaster() PASSED
+
+PhaseChangeRulesTest > nullTierIsTreatedAsNovice() PASSED
+
+PhaseChangeRulesTest > phaseChangeMakesItInstantAtAnyTier() PASSED
+
+PhaseChangeRulesTest > higherTiersFreezeFasterTougherAndLonger() PASSED
+
+PhaseChangeRulesTest > counterPhaseIsMasterTechniqueOnly() PASSED
+
+PhaseChangeRulesTest > noviceFreezeIsSlowBrittleAndShort() PASSED
+
+WaterAbilityIdsTest > offensiveSetExcludesDefenceMobilityAndHealing() PASSED
+
+WaterAbilityIdsTest > sixteenFamiliesFortySevenUniqueNames() PASSED
+
+WaterAbilityIdsTest > tiersMatchTheContract() PASSED
+
+WaterAbilityIdsTest > familyOfFindsTheRootForEveryVariant() PASSED
+
+WaterAbilityIdsTest > idAndNameRoundTrip() PASSED
+
+WaterAbilityIdsTest > bloodbendingHasNoShiftVariantAndEveryOtherFamilyHasThree() PASSED
+
+WaterCastRulesTest > bloodbendingNeedsTheConfigFlagAndAFullMoon() PASSED
+
+WaterCastRulesTest > bendingLiquidsNeedsAHeldLiquidInsteadOfASource() PASSED
+
+WaterCastRulesTest > armsBoundRefusesArmBendingButNotKickSledOrBreath() PASSED
+
+WaterCastRulesTest > aWaterSkinAloneCostsOneCharge() PASSED
+
+WaterCastRulesTest > streamWithAPoolIsAllowedAtFullCost() PASSED
+
+WaterCastRulesTest > suspendingRainNeedsRain() PASSED
+
+WaterCastRulesTest > lunarEclipseRefusesEveryVariantOfEveryFamily() PASSED
+
+WaterCastRulesTest > snowballNeedsSnowIceOrACold() PASSED
+
+WaterCastRulesTest > noSourceRefusesStreamButCondensationFeedsClawsAndBreath() PASSED
+
+WaterCastRulesTest > plantbendingDrawsFromPlants() PASSED
+
+WaterCastRulesTest > koiStrippedBenderIsRefusedLikeAnEclipse() PASSED
+
+WaterCastRulesTest > pushPullDiscountsOnlyOffensiveCastsAndStacksWithTheMoon() PASSED
+
+WaterCastRulesTest > phaseChangeNeedsNoSource() PASSED
+
+WaterChiConditionsTest > hotNetherWithoutWaterHitsTheFloor() PASSED
+
+WaterChiConditionsTest > configuredPeriodIsHonoured() PASSED
+
+WaterChiConditionsTest > standingInWaterStrengthens() PASSED
+
+WaterChiConditionsTest > everythingGoodHitsTheCeiling() PASSED
+
+WaterChiConditionsTest > rainAndSnowGiveOneBonusNotTwo() PASSED
+
+WaterChiConditionsTest > costHalvesAtFullMoonMidnightAndIsFullByDay() PASSED
+
+WaterChiConditionsTest > strippedBenderIsNegatedAtAnyTime() PASSED
+
+WaterChiConditionsTest > fullMoonMidnightIsTheZenith() PASSED
+
+WaterChiConditionsTest > noSourceInRangeWeakens() PASSED
+
+WaterChiConditionsTest > newMoonMidnightIsStillStrongerThanDay() PASSED
+
+WaterChiConditionsTest > dayBaselineIsOne() PASSED
+
+WaterChiConditionsTest > eclipseNegatesEverything() PASSED
+
+WaterChiConditionsTest > constructsCollapseDuringTheEclipse() PASSED
+
+WaterChiConditionsTest > constructMassRoughlyDoublesAtFullMoon() PASSED
+
+WaterChiConditionsTest > coldBiomeIsASmallerStandingBonusThanPrecipitation() PASSED
+
+WaterEditRulesTest > waterLeavesWaterIceAndEverythingElseAlone() PASSED
+
+WaterEditRulesTest > meltingOnlyTurnsIceBackToWater() PASSED
+
+WaterEditRulesTest > waterLaysSnowOnlyInColdBiomes() PASSED
+
+WaterEditRulesTest > waterExtinguishesHydratesMudsAndWaterlogs() PASSED
+
+WaterEditRulesTest > freezingTurnsWaterToIceSnuffsFireAndFrostsGround() PASSED
+
+WaterIdsTest > familyMatchesRootAndVariantsButNotLookalikes() PASSED
+
+WaterIdsTest > pathStripsOnlyOurNamespace() PASSED
+
+WaterPassivesTest > healersTouchNeedsWaterAndCalm() PASSED
+
+WaterPassivesTest > consumeBonusNeedsANearbyWaterBender() PASSED
+
+WaterPassivesTest > pushPullWindowMakesTheCounterCheaperAndHarder() PASSED
+
+WaterPassivesTest > armBindingAllowsOnlyLowerBodyAndBreath() PASSED
+
+WaterPassivesTest > emotionalStateIgnoresGarbageHealth() PASSED
+
+WaterPassivesTest > conductivityAmplifiesOnlyLiquid() PASSED
+
+WaterPassivesTest > emotionalStateKicksInBelowThirtyPercent() PASSED
+
+WaterPhaseTest > nextCyclesLiquidIceVaporLiquid() PASSED
+
+WaterPhaseTest > serializedNamesRoundTrip() PASSED
+
+WaterPhaseTest > unknownNameFallsBackToLiquid() PASSED
+
+WaterProfileTest > emptyOrNullMapReadsAsDefaults() PASSED
+
+WaterProfileTest > badDataFallsBackInsteadOfThrowing() PASSED
+
+WaterProfileTest > roundTripOfDefaultsOmitsThePartner() PASSED
+
+WaterProfileTest > readerAcceptsAnyNumberForLongs() PASSED
+
+WaterProfileTest > invalidMarkIsNormalised() PASSED
+
+WaterProfileTest > defaultsAreEmpty() PASSED
+
+WaterProfileTest > roundTripPreservesEveryField() PASSED
+
+WaterProfileTest > untilFieldsAreExclusiveAndMinusOneMeansNever() PASSED
+
+WaterProgressionTest > bareIdsCountToo() PASSED
+
+WaterProgressionTest > fourOfFiveDoNot() PASSED
+
+WaterProgressionTest > extraAbilitiesAreFine() PASSED
+
+WaterProgressionTest > allFiveNovicesEarnAdept() PASSED
+
+WaterProgressionTest > nullOrEmptyEarnsNothing() PASSED
+
+WaterProgressionTest > variantsDoNotStandInForRoots() PASSED
+
+WaterPurityTest > pureWaterClassesNeverReferenceMinecraftOrForge() PASSED
+
+WaterSourceRulesTest > nullReportDrawsNothing() PASSED
+
+WaterSourceRulesTest > reportIsImmutableAndSanitised() PASSED
+
+WaterSourceRulesTest > anyBulkSourceFeedsEveryFamily() PASSED
+
+WaterSourceRulesTest > plantsFeedOnlyPlantbending() PASSED
+
+WaterSourceRulesTest > hasBulkIgnoresPlantAndCondensation() PASSED
+
+WaterSourceRulesTest > volumeScaleTakesTheBestAvailableSource() PASSED
+
+WaterSourceRulesTest > volumeScaleFallsOffWithDistanceToTheNearestBlock() PASSED
+
+WaterSourceRulesTest > bloodbendingAndPhaseChangeNeedNoSource() PASSED
+
+WaterSourceRulesTest > condensationAloneOnlyFeedsIceClawsAndIceBreath() PASSED
+
+AnimationPacketCodecTest > animationPacketRoundTripsEveryPhase() PASSED
+
+AnimationPacketCodecTest > animationPacketRejectsAnOutOfRangePhaseOrdinal() PASSED
+
+AnimationPacketCodecTest > beginChargeRoundTrips() PASSED
+
+AnimationPacketCodecTest > beginChargeRejectsAnOverlongAbilityId() PASSED
+
+AnimationPacketCodecTest > cancelChargeRoundTrips() PASSED
+
+AnimationPacketCodecTest > cancelChargeRejectsAnOverlongAbilityId() PASSED
+
+AnimationPacketCodecTest > animationPacketRejectsAnOverlongAbilityId() PASSED
+
+SPlayVfxPacketCodecTest > castStartFlagRoundTripsTrueAndFalse() PASSED
+
+SSustainedVfxPacketTest > theSpecInsideIsDecodedWithTheBoundedCodec() PASSED
+
+SSustainedVfxPacketTest > decodeRejectsAnInvalidAnchorId() PASSED
+
+SSustainedVfxPacketTest > decodeRejectsAnUnknownOp() PASSED
+
+SSustainedVfxPacketTest > startAndUpdateRoundTripEveryField() PASSED
+
+SSustainedVfxPacketTest > unanchoredStartRoundTripsTheNoAnchorSentinel() PASSED
+
+SSustainedVfxPacketTest > stopIsCheapIdOnly() PASSED
+
+SSustainedVfxPacketTest > startAndUpdateRequireASpecAndStopNeedsNone() PASSED
+
+ServerVfxHandleTest > startSendsStartUpdateSendsUpdateStopSendsStopAllWithOneId() PASSED
+
+ServerVfxHandleTest > handleIdsAreUniquePerServerRun() PASSED
+
+ServerVfxHandleTest > afterStopTheHandleIsInertSoAStaleReferenceCannotRestartAnything() PASSED
+
+ServerVfxHandleTest > anAnchorTrailNeedsAnAnchorAndIsRejectedLoudlyServerSide() PASSED
+
+VfxPacketOriginTest > thePlayerEmitterSendsCastStartDuringTheCast() PASSED
+
+VfxPacketOriginTest > anEntityEmitterNeverSendsCastStart() PASSED
+
+VfxPacketOriginTest > thePlayerEmitterDoesNotSendCastStartOutsideTheCast() PASSED
+
+VfxSpecCodecTest > anchorTrailRibbonRoundTrips() PASSED
+
+VfxSpecCodecTest > decodeRejectsNonFiniteFloats() PASSED
+
+VfxSpecCodecTest > roundTripPreservesEveryFieldOfEveryPart() PASSED
+
+VfxSpecCodecTest > anchorTrailRibbonsCarryNoPointsAndBoundedHistory() PASSED
+
+VfxSpecCodecTest > decodeClampsAbsurdParticleCountsAndLifetimes() PASSED
+
+VfxSpecCodecTest > decodeRejectsOversizedRibbonPointList() PASSED
+
+VfxSpecCodecTest > decodeRejectsNegativeListCount() PASSED
+
+VfxSpecCodecTest > decodeRejectsUnknownShapeAndRampIds() PASSED
+
+VfxSpecCodecTest > decodeRejectsAnOversizedEmitterCountBeforeReadingIt() PASSED
+
+VfxSpecCodecTest > fixtureReallyCoversEveryShapeAndACurvedRibbon() PASSED
+
+VfxSpecCodecTest > specConstructorRejectsTooManyParts() PASSED
+
+VfxSpecCodecTest > decodeClampsAnAbsurdTrailLength() PASSED
+
+VfxSpecCodecTest > emptySpecRoundTrips() PASSED
+
+AnimationBindingTest > anUnknownAbilityHasNoStrikeDelay() PASSED
+
+AnimationBindingTest > forEachRejectsNullAction() PASSED
+
+AnimationBindingTest > blankOptionalSlotsAreNormalisedToNull() PASSED
+
+AnimationBindingTest > aRegisteredModifierResolvesViaClipFor() PASSED
+
+AnimationBindingTest > registeringADuplicateIdThrows() PASSED
+
+AnimationBindingTest > clearForgetsStrikeTimesToo() PASSED
+
+AnimationBindingTest > clipForReturnsTheRegisteredClip() PASSED
+
+AnimationBindingTest > anOffTickStrikeTimeSnapsToTheNearestTick() PASSED
+
+AnimationBindingTest > aDuplicateRegistrationDoesNotOverwriteTheStrikeTime() PASSED
+
+AnimationBindingTest > forEachOnAnEmptyBindingVisitsNothing() PASSED
+
+AnimationBindingTest > aRegisteredStrikeTimeIsConvertedToClientTicks() PASSED
+
+AnimationBindingTest > registerRejectsNullIdOrClipSet() PASSED
+
+AnimationBindingTest > recoverNeverResolvesToAClip() PASSED
+
+AnimationBindingTest > registerRejectsANonFiniteOrNegativeStrikeTime() PASSED
+
+AnimationBindingTest > getReturnsTheWholeClipSet() PASSED
+
+AnimationBindingTest > missingOptionalSlotIsEmptyNotNull() PASSED
+
+AnimationBindingTest > forEachVisitsEveryBindingInRegistrationOrder() PASSED
+
+AnimationBindingTest > unknownAbilityIsEmptyForEveryPhase() PASSED
+
+AnimationBindingTest > anAbilityRegisteredWithoutAStrikeTimePlaysItsEffectImmediately() PASSED
+
+AnimationChainingTest > startsTheLoopOnceWindupFinishesWhileStillHeld() PASSED
+
+AnimationChainingTest > staysOnWindupWhileItIsStillPlaying() PASSED
+
+AnimationChainingTest > handoffBeginsOneFadeBeforeTheWindupsLastTick() PASSED
+
+AnimationChainingTest > windupIsLeftAloneUntilTheHandoffTickAndNotAfter() PASSED
+
+AnimationChainingTest > handoffHappensBeforeThePoseWouldStartFadingOutOnItsOwn() PASSED
+
+AnimationChainingTest > doesNothingOnceTheKeyHasAlreadyBeenReleased() PASSED
+
+AnimationChainingTest > handoffNeverGoesNegativeForAWindupShorterThanTheFade() PASSED
+
+AnimationChainingTest > aClipThatIsNotActiveCountsAsFinishedWhateverItsTick() PASSED
+
+BlockEditBudgetTest > spentAndRemainingTrackEachOther() PASSED
+
+BlockEditBudgetTest > negativeCapIsTreatedAsZero() PASSED
+
+BlockEditBudgetTest > exhaustedReflectsTheCap() PASSED
+
+BlockEditBudgetTest > zeroCapNeverAllowsATake() PASSED
+
+BlockEditBudgetTest > takeSucceedsUntilTheCapIsReached() PASSED
+
+BoneTrackTest > samplingAfterTheLastKeyframeHoldsItsValue() PASSED
+
+BoneTrackTest > easeInQuadBackLoadsMotionComparedToLinear() PASSED
+
+BoneTrackTest > keyframeRejectsNonFiniteTimeOrValueAndNullEase() PASSED
+
+BoneTrackTest > jsonNamesMatchBlockbenchsBedrockConvention() PASSED
+
+BoneTrackTest > linearInterpolatesHalfwayBetweenTwoKeyframes() PASSED
+
+BoneTrackTest > keyframesPassedOutOfOrderAreSortedByTime() PASSED
+
+BoneTrackTest > theLeavingKeyframesEaseShapesTheSegmentNotTheArrivingOne() PASSED
+
+BoneTrackTest > easeCurvesMatchPlayerAnimatorsEasingFormulas() PASSED
+
+BoneTrackTest > samplingBeforeTheFirstKeyframeClampsToItsValue() PASSED
+
+BoneTrackTest > samplingAtNaNReturnsTheFirstKeyframesValue() PASSED
+
+BoneTrackTest > aSingleKeyframeIsConstantEverywhere() PASSED
+
+BoneTrackTest > easeOutQuadFrontLoadsMotionComparedToLinear() PASSED
+
+BoneTrackTest > anEmptyTrackThrows() PASSED
+
+CastAnimationRulesTest > aCastEmissionStartsTheCastAndAnythingElseGoesStraightToTheRenderer() PASSED
+
+CastAnimationRulesTest > successfulCastWithVfxBroadcastsNothingBecauseTheVfxPacketDrivesRelease() PASSED
+
+CastAnimationRulesTest > aLateImpactSpecDoesNotRestartTheReleaseClip() PASSED
+
+CastAnimationRulesTest > successfulCastWithoutVfxFallsBackToRelease() PASSED
+
+CastAnimationRulesTest > refusedReleaseRecovers() PASSED
+
+CastWindowTest > castersAreIndependent() PASSED
+
+CastWindowTest > aNestedCastKeepsTheWindowOpenUntilBothFinish() PASSED
+
+CastWindowTest > closingACasterThatIsNotOpenDoesNothing() PASSED
+
+CastWindowTest > aCasterIsInsideTheWindowOnlyBetweenOpenAndClose() PASSED
+
+ChargeEmberRampTest > noEmbersBeforeTheHoldHasStartedOrWithABadMax() PASSED
+
+ChargeEmberRampTest > neverDecreasesAsTheHoldGetsLongerExceptTheEarlyAlternation() PASSED
+
+ChargeEmberRampTest > scaleGrowsWithChargeAndIsBounded() PASSED
+
+ChargeEmberRampTest > sparseAtFirstThenOnePerTickThenTwo() PASSED
+
+ChargeInputTest > afterAbandonANewPressBeginsAFreshHold() PASSED
+
+ChargeInputTest > firstTickDownBeginsExactlyOnce() PASSED
+
+ChargeInputTest > screenOpeningMidHoldAbandonsAndNeverReleases() PASSED
+
+ChargeInputTest > noPlayerResetsSilently() PASSED
+
+ChargeInputTest > screenOpenWhileKeyStillReadsDownAlsoAbandons() PASSED
+
+ChargeInputTest > idleWithKeyUpDoesNothing() PASSED
+
+ChargeInputTest > holdCapsAtFullCharge() PASSED
+
+ChargeInputTest > rejectsNonPositiveMax() PASSED
+
+ChargeInputTest > tapReleasesWithOneTickOfCharge() PASSED
+
+ChargeInputTest > screenOpenWhenNotChargingDoesNothingAndNeverBegins() PASSED
+
+ChargeTrackerTest > pruneKeepsAllLoadedChargesAndStateIntact() PASSED
+
+ChargeTrackerTest > aNewBeginStartsAFreshStateSoTheLoopCanHandOffAgain() PASSED
+
+ChargeTrackerTest > pruneWithNobodyLoadedEmptiesTheTracker() PASSED
+
+ChargeTrackerTest > pruneDropsEveryChargeWhoseEntityIsNoLongerLoaded() PASSED
+
+ChargeTrackerTest > clearForgetsEverything() PASSED
+
+ChargeTrackerTest > beginThenGetReturnsTheStateAndStopRemovesIt() PASSED
+
+ChargeTrackerTest > chargesOfOtherPlayersAreIndependent() PASSED
+
+ColorRampTest > interpolatesLinearlyBetweenStops() PASSED
+
+ColorRampTest > fadesOutAtBothEndsForAdditiveBlending() PASSED
+
+ColorRampTest > clampsBeforeFirstAndAfterLastStop() PASSED
+
+ColorRampTest > exactStopReturnsThatStopsColor() PASSED
+
+CurlNoiseTest > sameSeedAndInputsAreDeterministic() PASSED
+
+CurlNoiseTest > divergenceIsNearZero() PASSED
+
+CurlNoiseTest > outputIsBoundedRegardlessOfInputMagnitude() PASSED
+
+CurlNoiseTest > zeroInputProducesAFiniteVector() PASSED
+
+CurlNoiseTest > differentSeedsDiffer() PASSED
+
+CurlNoiseTest > driftsContinuouslyOverTime() PASSED
+
+EmissionCarryTest > perTickCountIsCappedLikeAOneShot() PASSED
+
+EmissionCarryTest > zeroBaseOrFactorEmitsNothing() PASSED
+
+EmissionCarryTest > totalOverTimeFollowsTheQualityFactorEvenForTinyBases() PASSED
+
+EmitterSamplingTest > ringLiesOnTheCircleInThePlaneNormalToTheAxis() PASSED
+
+EmitterSamplingTest > sampleIntoAddsTheOriginOffsetForAnchoredEmitters() PASSED
+
+EmitterSamplingTest > shapeWireIdsAreUniqueAndRoundTrip() PASSED
+
+EmitterSamplingTest > sphereFillsTheBallAndMovesRadiallyOutward() PASSED
+
+EmitterSamplingTest > degenerateAxisFallsBackToUpInsteadOfNaN() PASSED
+
+EmitterSamplingTest > sampleIntoCallerBuffersMatchesSampleForEveryShape() PASSED
+
+EmitterSamplingTest > coneVelocitiesStayInsideTheHalfAngle() PASSED
+
+EmitterSamplingTest > pointStaysWithinJitterBoxAndMovesAtSpeed() PASSED
+
+EmitterSamplingTest > lineDistributesEvenlyFromOriginToEndAlongAxis() PASSED
+
+FistAnchorTest > theBodyBoneHeightLowersTheFistUnscaled() PASSED
+
+FistAnchorTest > theExtendedFistTracksTheBodysFacingAtEveryYaw() PASSED
+
+FistAnchorTest > theAnchorIsRelativeToTheCastersFeet() PASSED
+
+FistAnchorTest > facingMatchesMinecraftsYawConvention() PASSED
+
+FistAnchorTest > rollAtFullExtensionIsATwistAndDoesNotMoveTheFist() PASSED
+
+FistAnchorTest > rollAwayFromFullExtensionDoesMoveTheFist() PASSED
+
+FistAnchorTest > pitchMinus90PutsTheFistInFrontOfTheShoulderFacingSouth() PASSED
+
+FistAnchorTest > pitchMinus90PutsTheFistInFrontOfTheShoulderFacingWest() PASSED
+
+FistAnchorTest > theShoulderOffsetMovesThePivotInModelAxes() PASSED
+
+FistAnchorTest > aHangingArmPutsTheFistDirectlyBelowTheShoulder() PASSED
+
+FlameCurveTest > inputsOutsideZeroOneAreClamped() PASSED
+
+FlameCurveTest > turbulenceIsStrongestInTheMiddleOfLife() PASSED
+
+FlameCurveTest > scaleGrowsThenShrinks() PASSED
+
+FlameCurveTest > scaleIsNeverNegative() PASSED
+
+HeatHazeGateTest > sustainedContributionConvergesToTheIntensity() PASSED
+
+HeatHazeGateTest > aSourceAtTheCameraAlwaysCountsFully() PASSED
+
+HeatHazeGateTest > coneHalfAngleCoversTheWholeScreenDiagonal() PASSED
+
+HeatHazeGateTest > aSourceInFrontAndInRangeCounts() PASSED
+
+HeatHazeGateTest > aSourceBeyondTheMaxDistanceIsIgnored() PASSED
+
+HeatHazeGateTest > aSourceBehindTheCameraIsIgnored() PASSED
+
+HeatHazeGateTest > nonFiniteOrZeroInputsNeverProduceNaN() PASSED
+
+HeatHazeGateTest > weightFallsOffWithDistanceAndReachesZeroAtTheCutoff() PASSED
+
+HeatHazeGateTest > theFrustumEdgeIsRespectedIncludingTheHazeMargin() PASSED
+
+HitTrackerTest > firstHitOnAnIdSucceeds() PASSED
+
+HitTrackerTest > differentIdsAreIndependent() PASSED
+
+HitTrackerTest > secondHitOnTheSameIdFails() PASSED
+
+HitTrackerTest > resetClearsEveryId() PASSED
+
+PositionHistoryTest > keepsTheNewestPositionsOldestFirstAndIsBounded() PASSED
+
+PositionHistoryTest > getRecentCountsFromTheNewestEnd() PASSED
+
+PositionHistoryTest > clearEmptiesIt() PASSED
+
+PositionHistoryTest > rejectsANonPositiveCapacity() PASSED
+
+ProjectileMathTest > aSegmentThatCrossesTheBoxReportsTheEntryFraction() PASSED
+
+ProjectileMathTest > lifeCoversTheRangeAtTheGivenSpeedPlusTheMargin() PASSED
+
+ProjectileMathTest > aZeroLengthSegmentHitsOnlyWhenItIsInsideTheBox() PASSED
+
+ProjectileMathTest > flyingStepByStepCoversExactlyTheRangeAtAnySpeed() PASSED
+
+ProjectileMathTest > blockHitFractionIsDistanceOverSegmentLengthClamped() PASSED
+
+ProjectileMathTest > aBoxBehindTheStartMisses() PASSED
+
+ProjectileMathTest > anInvertedBoxMatchesNothing() PASSED
+
+ProjectileMathTest > nonFiniteInputMatchesNothing() PASSED
+
+ProjectileMathTest > aFlightIsSpentOnlyOnceItsRangeIsUsedUp() PASSED
+
+ProjectileMathTest > lifeNeverFallsShortOfTheRange() PASSED
+
+ProjectileMathTest > aThinBoxBetweenTwoStepEndpointsIsStillHit() PASSED
+
+ProjectileMathTest > anEntityWinsATieWithTheBlock() PASSED
+
+ProjectileMathTest > aSegmentParallelToASlabHitsOnlyWhileInsideThatSlab() PASSED
+
+ProjectileMathTest > lifeRejectsANonPositiveOrNonFiniteSpeedAndRange() PASSED
+
+ProjectileMathTest > aMissOnOneSideLetsTheOtherSideWin() PASSED
+
+ProjectileMathTest > aSegmentThatStopsShortOfTheBoxMisses() PASSED
+
+ProjectileMathTest > aSegmentStartingInsideTheBoxHitsAtZero() PASSED
+
+ProjectileMathTest > lifeIsCappedSoAnAbsurdRequestCannotKeepAnEntityForever() PASSED
+
+ProjectileMathTest > aDiagonalSegmentFindsTheFirstFaceItCrosses() PASSED
+
+ProjectileMathTest > theNearerOfAnEntityAndABlockWins() PASSED
+
+ProjectileMathTest > aSegmentPassingBesideTheBoxMisses() PASSED
+
+ProjectileMathTest > aStepThatFitsIsFlownWholeAndTheLastOneIsShortenedToTheRange() PASSED
+
+ReleaseDedupeTest > anotherCastersWindupDoesNotClearThisCastersEntry() PASSED
+
+ReleaseDedupeTest > tickCounterWrapIsHandled() PASSED
+
+ReleaseDedupeTest > aWindupThatBeganBetweenTwoCastsRestartsEvenInsideTheTinyWindow() PASSED
+
+ReleaseDedupeTest > secondCastWithinCooldownAfterAWindupRestartsTheRelease() PASSED
+
+ReleaseDedupeTest > resetForgetsEverything() PASSED
+
+ReleaseDedupeTest > rememberedStartsAreBounded() PASSED
+
+ReleaseDedupeTest > otherCastersAndAbilitiesAreIndependent() PASSED
+
+ReleaseDedupeTest > windowDoesNotOutliveTheCast() PASSED
+
+ReleaseDedupeTest > aReleaseClipThatIsNoLongerPlayingIsStartedAgain() PASSED
+
+ReleaseDedupeTest > firstSpecStartsTheReleaseClip() PASSED
+
+ReleaseDedupeTest > secondSpecOfTheSameCastInTheSameTickIsSuppressed() PASSED
+
+RibbonMathTest > handlesNonNormalizedInputVectors() PASSED
+
+RibbonMathTest > staysFiniteAndPerpendicular_lookingStraightUp() PASSED
+
+RibbonMathTest > isUnitLengthAndPerpendicularToTangent_lookingRoughlyLevel() PASSED
+
+RibbonMathTest > degenerateZeroTangentNeverProducesNaNOrZero() PASSED
+
+RibbonMathTest > intoFormWritesTheSameVectorIntoTheCallersBuffer() PASSED
+
+RibbonShadingTest > rgbIsTheRampTimesBrightnessClamped() PASSED
+
+RibbonShadingTest > tableCarriesTheRampAlphaSoLightningsShortEnvelopeReachesRibbons() PASSED
+
+RibbonShadingTest > reusesAnArrayThatIsLargeEnough() PASSED
+
+SplineTest > twoPointsStillWorks() PASSED
+
+SplineTest > widthTapersToZeroAtBothEnds() PASSED
+
+SplineTest > widthNeverExceedsMax() PASSED
+
+SplineTest > isContinuousBetweenControlPoints() PASSED
+
+SplineTest > passesThroughEveryControlPointAtItsOwnParameter() PASSED
+
+SplineTest > pointAtIntoAnOutArrayMatchesTheAllocatingForm() PASSED
+
+SplineTest > tParameterIsClamped() PASSED
+
+StaleOutcomeGuardTest > outcomesApplyWhenTheLocalPlayerIsNotHoldingTheKey() PASSED
+
+StaleOutcomeGuardTest > aLateOutcomeOfThePreviousCastIsIgnoredWhileTheLocalPlayerIsChargingAgain() PASSED
+
+StaleOutcomeGuardTest > otherPlayersOutcomesAreNeverIgnored() PASSED
+
+SustainedEffectsTest > theMapIsBoundedSoAHostileServerCannotGrowItWithoutLimit() PASSED
+
+SustainedEffectsTest > touchCanReanchorAndRestartsTheGrace() PASSED
+
+SustainedEffectsTest > anchoredEffectEndsTheTickItsAnchorDisappears() PASSED
+
+SustainedEffectsTest > forEachVisitsLiveEffects() PASSED
+
+SustainedEffectsTest > touchRenewsTheLease() PASSED
+
+SustainedEffectsTest > anUnrenewedEffectExpiresAfterTheIdleTimeoutSoALostStopCannotLeaveItForever() PASSED
+
+SustainedEffectsTest > unanchoredEffectsIgnoreEntityPresence() PASSED
+
+SustainedEffectsTest > stopRemovesTheEffectAndReturnsItsPayload() PASSED
+
+SustainedEffectsTest > clearReleasesEverything() PASSED
+
+SustainedEffectsTest > anAnchorNotYetSeenGetsAShortGracePeriodThenTheEffectEnds() PASSED
+
+TargetingMathTest > conePointsAlongAnArbitraryAxis() PASSED
+
+TargetingMathTest > boxInSphereCountsABoxWhoseEdgeIsWithinRadiusEvenIfItsCentreIsNot() PASSED
+
+TargetingMathTest > pointBeyondRangeIsNotInTheCone() PASSED
+
+TargetingMathTest > pointBehindTheApexIsNotInTheCone() PASSED
+
+TargetingMathTest > distanceToBoxMeasuresToTheNearestCorner() PASSED
+
+TargetingMathTest > pointExactlyOnTheBoundaryIsIncludedDespiteCosineRounding() PASSED
+
+TargetingMathTest > tetherPullIsAlongTheLineBetweenThem() PASSED
+
+TargetingMathTest > pointBehindTheApexIsNotInAWideCone() PASSED
+
+TargetingMathTest > negativeRangeMatchesNothingOffTheApex() PASSED
+
+TargetingMathTest > tetherPullsTowardTheAnchor() PASSED
+
+TargetingMathTest > pointAtTheApexIsInTheCone() PASSED
+
+TargetingMathTest > pointJustOutsideTheHalfAngleIsExcluded() PASSED
+
+TargetingMathTest > pointExactlyAtRangeIsInTheCone() PASSED
+
+TargetingMathTest > tetherPullRampsFromZeroAtSlackToFullStrengthAtMaxLength() PASSED
+
+TargetingMathTest > distanceToBoxIsZeroInside() PASSED
+
+TargetingMathTest > axisLengthDoesNotMatterOnlyItsDirection() PASSED
+
+TargetingMathTest > tetherInsideSlackDoesNotPull() PASSED
+
+TargetingMathTest > distanceToBoxMeasuresToTheNearestFace() PASSED
+
+TargetingMathTest > zeroHalfAngleMatchesOnlyTheAxis() PASSED
+
+TargetingMathTest > zeroLengthAxisMatchesNothing() PASSED
+
+TargetingMathTest > tetherExactlyAtSlackDoesNotPull() PASSED
+
+TargetingMathTest > pointExactlyOnTheHalfAngleBoundaryIsIncluded() PASSED
+
+TargetingMathTest > pointOnTheAxisWithinRangeIsInTheCone() PASSED
+
+TargetingMathTest > tetherWithMaxLengthNotBeyondSlackNeverPulls() PASSED
+
+TargetingMathTest > boxInSphereBoundaryIsInclusive() PASSED
+
+TargetingMathTest > tetherBeyondMaxLengthSnapsAndDoesNotPull() PASSED
+
+TargetingMathTest > nonFiniteInputsMatchNothing() PASSED
+
+TargetingMathTest > pointJustInsideTheHalfAngleIsIncluded() PASSED
+
+TargetingMathTest > tetherRejectsNonFiniteInput() PASSED
+
+TargetingMathTest > boxInSphereRejectsNegativeOrNonFiniteRadius() PASSED
+
+VfxAudienceTest > verticalDistanceDoesNotMatterLikeVanilla() PASSED
+
+VfxAudienceTest > withinTheSmallerOfEntityRangeAndViewDistance() PASSED
+
+VfxQualityTest > ribbonSegmentsScaleTheSameDirection() PASSED
+
+VfxQualityTest > lowNeverProducesZeroParticlesForAPositiveBase() PASSED
+
+VfxQualityTest > byNameFallsBackToMediumForGarbage() PASSED
+
+VfxQualityTest > lowIsTheCheapestTier() PASSED
+
+VfxQualityTest > postChainOnlyRunsOnHighOrAbove() PASSED
+
+VfxRampTest > everyRampIsWellFormed() PASSED
+
+VfxRampTest > blueFireSharesFiresAlphaEnvelopeAndIsBlue() PASSED
+
+VfxRampTest > lightningIsWhiteVioletBlueAndShort() PASSED
+
+VfxRampTest > fireStopsAreExactlyTheOldFlameParticleStops() PASSED
+
+VfxRampTest > wireIdsAreUniqueAndRoundTrip() PASSED
+
+WheelInputTest > latchSetWhenOpened() PASSED
+
+WheelInputTest > wheelStaysOpenWhileKeyPhysicallyHeldEvenThoughMappingReportsUp() PASSED
+
+WheelInputTest > opensOnPressWithNoScreen() PASSED
+
+WheelInputTest > doesNotReopenWhileLatched() PASSED
+
+WheelInputTest > escapeWhileHeldKeepsLatchEvenIfMappingWasReleasedByReleaseAll() PASSED
+
+WheelInputTest > neverOpensOverAnotherScreenSuchAsChat() PASSED
+
+WheelInputTest > wheelStaysOpenWhenPhysicalStateUnknownAndNoReleaseSeen() PASSED
+
+WheelInputTest > physicalReleaseWithoutEventConfirmsAndCloses() PASSED
+
+WheelInputTest > releaseEventConfirmsAndCloses() PASSED
+
+WheelInputTest > latchFallsBackToMappingWhenPhysicalUnknown() PASSED
+
+WheelInputTest > latchClearsOnPhysicalReleaseAndNextPressOpens() PASSED
+
+WindupEchoFilterTest > pendingPredictionsAreBounded() PASSED
+
+WindupEchoFilterTest > fastDoubleTapSwallowsBothEchoes() PASSED
+
+WindupEchoFilterTest > predictedEchoIsIgnoredExactlyOnce() PASSED
+
+WindupEchoFilterTest > echoJustInsideTheWindowIsStillSwallowed() PASSED
+
+WindupEchoFilterTest > unpredictedEchoIsApplied() PASSED
+
+WindupEchoFilterTest > resetForgetsEverything() PASSED
+
+WindupEchoFilterTest > clientTickCounterWrapIsHandled() PASSED
+
+WindupEchoFilterTest > predictionTheServerNeverEchoedExpires() PASSED
+
+WindupEchoFilterTest > echoForAnotherAbilityIsApplied() PASSED
+
+> Task :check
+> Task :build
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.8/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 23s
+12 actionable tasks: 7 executed, 5 up-to-date

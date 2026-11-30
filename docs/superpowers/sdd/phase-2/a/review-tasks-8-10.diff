@@ -1,0 +1,589 @@
+# Review package 3f47d9a..aa51890 (docs/ excluded)
+aa51890 feat(water): add WaterChiSampler (wired into BenderCapability by Plan D)
+52b289e feat(water): add bounded, cached WaterSourceScanner with GameTests
+4badb76 feat(water): persist WaterProfile under PlayerPersisted so it survives death
+diff --git a/src/main/java/com/avatarbending/core/water/WaterChiSampler.java b/src/main/java/com/avatarbending/core/water/WaterChiSampler.java
+new file mode 100644
+index 0000000..71a2d62
+--- /dev/null
++++ b/src/main/java/com/avatarbending/core/water/WaterChiSampler.java
+@@ -0,0 +1,97 @@
++package com.avatarbending.core.water;
++
++import com.avatarbending.config.WaterConfig;
++import com.avatarbending.core.ChiPool;
++import net.minecraft.core.BlockPos;
++import net.minecraft.core.Holder;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.tags.FluidTags;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.level.biome.Biome;
++import net.minecraftforge.common.Tags;
++
++import java.util.function.Predicate;
++
++/**
++ * Gathers the world state WaterChiConditions needs and feeds the result into a player's
++ * ChiPool.tick() — the water twin of FireChiSampler, and the only place water's chi conditions
++ * touch Minecraft types. NOT wired into BenderCapability by Plan A: Plan D adds the WATER branch
++ * to the element-aware tick line Plan 1D writes (every 10 ticks, ticksElapsed = 10).
++ */
++public final class WaterChiSampler {
++    public static final float BASE_REGEN_PER_TICK = 0.2f;
++    /** Fixed-time dimensions (Nether, End) have no moon or night: treat them as noon. */
++    public static final long NO_SKY_DAY_TIME = 6000L;
++
++    private static volatile Predicate<ServerPlayer> northernWarriorSet = player -> false;
++
++    private WaterChiSampler() {}
++
++    /** Plan B installs the Northern Water Warrior full-set check here (water spec 4). */
++    public static void setNorthernWarriorSetCheck(Predicate<ServerPlayer> check) {
++        northernWarriorSet = check == null ? player -> false : check;
++    }
++
++    public static void tick(ServerPlayer player, ChiPool chi, int ticksElapsed) {
++        chi.tick(BASE_REGEN_PER_TICK * ticksElapsed, multiplierFor(player));
++    }
++
++    public static float multiplierFor(ServerPlayer player) {
++        return WaterChiConditions.multiplier(inputsFor(player), WaterConfig.eclipsePeriod());
++    }
++
++    public static float costMultiplierFor(ServerPlayer player) {
++        return WaterChiConditions.costMultiplier(inputsFor(player));
++    }
++
++    public static float constructScaleFor(ServerPlayer player) {
++        return WaterChiConditions.constructScale(inputsFor(player), WaterConfig.eclipsePeriod());
++    }
++
++    /** True during a lunar eclipse or while the bender is stripped (koi harm). No block scan. */
++    public static boolean negatedNow(ServerPlayer player) {
++        ServerLevel level = player.serverLevel();
++        return WaterProfiles.get(player).isStripped(LunarCalendar.dayIndex(level.getDayTime()))
++                || LunarEclipseSchedule.isEclipse(lunarDayTime(level), WaterConfig.eclipsePeriod());
++    }
++
++    public static WaterChiConditions.Inputs inputsFor(ServerPlayer player) {
++        ServerLevel level = player.serverLevel();
++        BlockPos pos = player.blockPosition();
++        long dayTime = lunarDayTime(level);
++        Holder<Biome> biome = level.getBiome(pos);
++        Biome.Precipitation weather = WaterSourceScanner.precipitationAt(level, pos.above());
++        WaterSourceRules.SourceReport sources = WaterSourceScanner.cached(player);
++        WaterProfile profile = WaterProfiles.get(player);
++
++        return new WaterChiConditions.Inputs(
++                dayTime,
++                weather == Biome.Precipitation.RAIN,
++                weather == Biome.Precipitation.SNOW,
++                biome.is(Tags.Biomes.IS_COLD),
++                biome.is(Tags.Biomes.IS_HOT) || biome.is(Tags.Biomes.IS_DRY),
++                level.dimension() == Level.NETHER,
++                inOrAdjacentWater(player),
++                sources.hasBulk(),
++                profile.hasOasisBlessing(level.getGameTime()),
++                LunarCalendar.isNight(dayTime) && northernWarriorSet.test(player),
++                profile.isStripped(LunarCalendar.dayIndex(level.getDayTime())));
++    }
++
++    public static long lunarDayTime(ServerLevel level) {
++        return level.dimensionType().hasFixedTime() ? NO_SKY_DAY_TIME : level.getDayTime();
++    }
++
++    /** "Standing in or adjacent to water": in it, or water at/below the feet or beside them. */
++    public static boolean inOrAdjacentWater(ServerPlayer player) {
++        if (player.isInWater()) return true;
++        ServerLevel level = player.serverLevel();
++        BlockPos feet = player.blockPosition();
++        for (BlockPos p : new BlockPos[] {feet, feet.below(), feet.north(), feet.south(),
++                feet.east(), feet.west()}) {
++            if (level.getFluidState(p).is(FluidTags.WATER)) return true;
++        }
++        return false;
++    }
++}
+diff --git a/src/main/java/com/avatarbending/core/water/WaterProfiles.java b/src/main/java/com/avatarbending/core/water/WaterProfiles.java
+new file mode 100644
+index 0000000..3bb3f63
+--- /dev/null
++++ b/src/main/java/com/avatarbending/core/water/WaterProfiles.java
+@@ -0,0 +1,77 @@
++package com.avatarbending.core.water;
++
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.entity.player.Player;
++
++import java.util.HashMap;
++import java.util.Map;
++
++/**
++ * Stores a player's {@link WaterProfile} at
++ * {@code getPersistentData()/PlayerPersisted/avatarbending_water} (ruling P-11). Forge's patched
++ * {@code ServerPlayer.restoreFrom} copies the whole {@code PlayerPersisted} compound to the new
++ * player before firing {@code PlayerEvent.Clone}, on death and on End return alike, so no clone
++ * handler is needed; {@code Entity.saveWithoutId} writes it under {@code ForgeData}. The format is
++ * owned by WaterProfile.write/read; this class only converts to and from CompoundTag.
++ */
++public final class WaterProfiles {
++    public static final String KEY = "avatarbending_water";
++
++    private WaterProfiles() {}
++
++    /** A fresh copy; mutate it and call {@link #save} to persist. */
++    public static WaterProfile get(ServerPlayer player) {
++        CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
++        return fromTag(persisted.getCompound(KEY));
++    }
++
++    public static void save(ServerPlayer player, WaterProfile profile) {
++        CompoundTag root = player.getPersistentData();
++        // getCompound returns the live child when present, or a new detached tag when absent,
++        // so always put it back.
++        CompoundTag persisted = root.getCompound(Player.PERSISTED_NBT_TAG);
++        persisted.put(KEY, toTag(profile));
++        root.put(Player.PERSISTED_NBT_TAG, persisted);
++    }
++
++    public static CompoundTag toTag(WaterProfile profile) {
++        Map<String, Object> flat = profile.write();
++        CompoundTag tag = new CompoundTag();
++        tag.putBoolean(WaterProfile.BLOODBENDER, (Boolean) flat.get(WaterProfile.BLOODBENDER));
++        tag.putLong(WaterProfile.ECLIPSE_STRIPPED_UNTIL_DAY,
++                ((Number) flat.get(WaterProfile.ECLIPSE_STRIPPED_UNTIL_DAY)).longValue());
++        tag.putLong(WaterProfile.OASIS_BLESSING_UNTIL,
++                ((Number) flat.get(WaterProfile.OASIS_BLESSING_UNTIL)).longValue());
++        tag.putLong(WaterProfile.PUSH_PULL_WINDOW_UNTIL,
++                ((Number) flat.get(WaterProfile.PUSH_PULL_WINDOW_UNTIL)).longValue());
++        tag.putString(WaterProfile.ICE_DODGING_MARK, (String) flat.get(WaterProfile.ICE_DODGING_MARK));
++        if (flat.get(WaterProfile.BETROTHED_TO) instanceof String partner) {
++            tag.putString(WaterProfile.BETROTHED_TO, partner);
++        }
++        tag.putBoolean(WaterProfile.WATER_SKIN_GRANTED, (Boolean) flat.get(WaterProfile.WATER_SKIN_GRANTED));
++        return tag;
++    }
++
++    /** Only keys the tag actually has reach the map, so missing fields take WaterProfile's defaults. */
++    public static WaterProfile fromTag(CompoundTag tag) {
++        Map<String, Object> flat = new HashMap<>();
++        if (tag.contains(WaterProfile.BLOODBENDER)) {
++            flat.put(WaterProfile.BLOODBENDER, tag.getBoolean(WaterProfile.BLOODBENDER));
++        }
++        for (String key : new String[] {WaterProfile.ECLIPSE_STRIPPED_UNTIL_DAY,
++                WaterProfile.OASIS_BLESSING_UNTIL, WaterProfile.PUSH_PULL_WINDOW_UNTIL}) {
++            if (tag.contains(key)) flat.put(key, tag.getLong(key));
++        }
++        if (tag.contains(WaterProfile.ICE_DODGING_MARK)) {
++            flat.put(WaterProfile.ICE_DODGING_MARK, tag.getString(WaterProfile.ICE_DODGING_MARK));
++        }
++        if (tag.contains(WaterProfile.BETROTHED_TO)) {
++            flat.put(WaterProfile.BETROTHED_TO, tag.getString(WaterProfile.BETROTHED_TO));
++        }
++        if (tag.contains(WaterProfile.WATER_SKIN_GRANTED)) {
++            flat.put(WaterProfile.WATER_SKIN_GRANTED, tag.getBoolean(WaterProfile.WATER_SKIN_GRANTED));
++        }
++        return WaterProfile.read(flat);
++    }
++}
+diff --git a/src/main/java/com/avatarbending/core/water/WaterSourceScanner.java b/src/main/java/com/avatarbending/core/water/WaterSourceScanner.java
+new file mode 100644
+index 0000000..0c0f980
+--- /dev/null
++++ b/src/main/java/com/avatarbending/core/water/WaterSourceScanner.java
+@@ -0,0 +1,120 @@
++package com.avatarbending.core.water;
++
++import com.avatarbending.core.water.WaterSourceRules.SourceKind;
++import com.avatarbending.core.water.WaterSourceRules.SourceReport;
++import net.minecraft.core.BlockPos;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.tags.BlockTags;
++import net.minecraft.tags.FluidTags;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.level.biome.Biome;
++import net.minecraft.world.level.block.Blocks;
++import net.minecraft.world.level.block.state.BlockState;
++import net.minecraft.world.level.material.FluidState;
++import net.minecraftforge.registries.ForgeRegistries;
++
++import java.util.EnumSet;
++import java.util.Map;
++import java.util.UUID;
++import java.util.concurrent.ConcurrentHashMap;
++
++/**
++ * Reads the world around a player into a {@link SourceReport} — water spec 2.1 "Water source
++ * proximity". Bounded (radius clamped to {@link #MAX_RADIUS}) and cheap: {@link #cached} rescans at
++ * most once every {@link #RESCAN_INTERVAL_TICKS} game ticks per player (the 16 GB constraint, as
++ * FireChiSampler's throttle). Read-only: never edits a block.
++ */
++public final class WaterSourceScanner {
++    public static final int DEFAULT_RADIUS = 5;
++    public static final int MAX_RADIUS = 8;
++    public static final int RESCAN_INTERVAL_TICKS = 10;
++    public static final String WATER_SKIN_ID = "avatarbending:water_skin";
++
++    private static final ResourceLocation WATER_SKIN = new ResourceLocation(WATER_SKIN_ID);
++    private static final Map<UUID, Cached> CACHE = new ConcurrentHashMap<>();
++
++    private record Cached(long gameTime, SourceReport report) {}
++
++    private WaterSourceScanner() {}
++
++    public static SourceReport scan(ServerPlayer player, int radius) {
++        int r = Math.max(0, Math.min(MAX_RADIUS, radius));
++        ServerLevel level = player.serverLevel();
++        BlockPos center = player.blockPosition();
++        double px = player.getX();
++        double py = player.getY();
++        double pz = player.getZ();
++
++        EnumSet<SourceKind> kinds = EnumSet.noneOf(SourceKind.class);
++        double nearestSq = Double.POSITIVE_INFINITY;
++        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -r, -r), center.offset(r, r, r))) {
++            SourceKind kind = classify(level.getBlockState(pos), level.getFluidState(pos));
++            if (kind == null) continue;
++            kinds.add(kind);
++            if (WaterSourceRules.isBulkBlockKind(kind)) {
++                double dx = pos.getX() + 0.5 - px;
++                double dy = pos.getY() + 0.5 - py;
++                double dz = pos.getZ() + 0.5 - pz;
++                nearestSq = Math.min(nearestSq, dx * dx + dy * dy + dz * dz);
++            }
++        }
++        if (precipitationAt(level, center.above()) != Biome.Precipitation.NONE) kinds.add(SourceKind.RAIN);
++        if (hasWaterSkin(player)) kinds.add(SourceKind.WATER_SKIN);
++        if (!level.dimensionType().ultraWarm()) kinds.add(SourceKind.CONDENSATION);
++        return new SourceReport(kinds, Math.sqrt(nearestSq));
++    }
++
++    public static SourceReport cached(ServerPlayer player) {
++        long now = player.serverLevel().getGameTime();
++        Cached c = CACHE.get(player.getUUID());
++        if (c != null && now >= c.gameTime() && now - c.gameTime() < RESCAN_INTERVAL_TICKS) {
++            return c.report();
++        }
++        SourceReport fresh = scan(player, DEFAULT_RADIUS);
++        CACHE.put(player.getUUID(), new Cached(now, fresh));
++        return fresh;
++    }
++
++    public static void forget(UUID player) {
++        if (player != null) CACHE.remove(player);
++    }
++
++    public static void forgetAll() {
++        CACHE.clear();
++    }
++
++    /** NONE unless it is raining, the position sees the sky, and the biome precipitates there. */
++    public static Biome.Precipitation precipitationAt(ServerLevel level, BlockPos pos) {
++        if (!level.isRaining() || !level.canSeeSky(pos)) return Biome.Precipitation.NONE;
++        return level.getBiome(pos).value().getPrecipitationAt(pos);
++    }
++
++    /** @return the source kind this block provides, or null. One kind per block, first match wins. */
++    public static SourceKind classify(BlockState state, FluidState fluid) {
++        if (fluid.is(FluidTags.WATER)) {
++            return fluid.isSource() ? SourceKind.WATER_SOURCE : SourceKind.FLOWING_WATER;
++        }
++        if (state.is(BlockTags.ICE)) return SourceKind.ICE;
++        if (state.is(Blocks.SNOW) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW)) {
++            return SourceKind.SNOW;
++        }
++        if (state.is(Blocks.WATER_CAULDRON)) return SourceKind.CAULDRON;
++        if (state.is(BlockTags.LEAVES) || state.is(BlockTags.CROPS) || state.is(Blocks.VINE)) {
++            return SourceKind.PLANT;
++        }
++        return null;
++    }
++
++    private static boolean hasWaterSkin(ServerPlayer player) {
++        var inventory = player.getInventory();
++        for (int i = 0; i < inventory.getContainerSize(); i++) {
++            ItemStack stack = inventory.getItem(i);
++            if (!stack.isEmpty() && WATER_SKIN.equals(ForgeRegistries.ITEMS.getKey(stack.getItem()))) {
++                return true;
++            }
++        }
++        return false;
++    }
++}
+diff --git a/src/main/java/com/avatarbending/gametest/water/WaterProfilesGameTests.java b/src/main/java/com/avatarbending/gametest/water/WaterProfilesGameTests.java
+new file mode 100644
+index 0000000..37eb522
+--- /dev/null
++++ b/src/main/java/com/avatarbending/gametest/water/WaterProfilesGameTests.java
+@@ -0,0 +1,71 @@
++package com.avatarbending.gametest.water;
++
++import com.avatarbending.AvatarBending;
++import com.avatarbending.core.water.WaterProfile;
++import com.avatarbending.core.water.WaterProfiles;
++import net.minecraft.gametest.framework.GameTest;
++import net.minecraft.gametest.framework.GameTestHelper;
++import net.minecraft.nbt.CompoundTag;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.level.block.Blocks;
++import net.minecraftforge.gametest.GameTestHolder;
++import net.minecraftforge.gametest.PrefixGameTestTemplate;
++
++import java.util.UUID;
++
++/** Plan A Task 8: WaterProfile survives death (the real ServerPlayer.restoreFrom) and saving. */
++@GameTestHolder(AvatarBending.MODID)
++@PrefixGameTestTemplate(false)
++public class WaterProfilesGameTests {
++
++    private WaterProfilesGameTests() {}
++
++    private static WaterProfile sample() {
++        WaterProfile p = new WaterProfile();
++        p.setBloodbender(true);
++        p.setEclipseStrippedUntilDay(64L);
++        p.setOasisBlessingUntil(5000L);
++        p.setIceDodgingMark("wise");
++        p.setBetrothedTo(UUID.randomUUID());
++        p.setWaterSkinGranted(true);
++        return p;
++    }
++
++    @GameTest(template = "empty")
++    public static void waterProfileSurvivesDeathClone(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++        ServerPlayer beforeDeath = WaterTestPlayers.networked(helper);
++        WaterProfile profile = sample();
++        WaterProfiles.save(beforeDeath, profile);
++
++        ServerPlayer respawned = WaterTestPlayers.networked(helper);
++        helper.assertTrue(WaterProfiles.get(respawned).equals(new WaterProfile()),
++                "setup: a fresh player must start with a default profile");
++
++        respawned.restoreFrom(beforeDeath, false); // false = the death path of PlayerList.respawn
++
++        WaterProfile after = WaterProfiles.get(respawned);
++        helper.assertTrue(after.equals(profile),
++                "the water profile must survive a death clone, expected " + profile + " got " + after);
++        helper.succeed();
++    }
++
++    @GameTest(template = "empty")
++    public static void waterProfileIsWrittenIntoSavedPlayerData(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++        ServerPlayer player = WaterTestPlayers.networked(helper);
++        WaterProfile profile = sample();
++        WaterProfiles.save(player, profile);
++
++        CompoundTag saved = player.saveWithoutId(new CompoundTag());
++        CompoundTag stored = saved.getCompound("ForgeData")
++                .getCompound(Player.PERSISTED_NBT_TAG)
++                .getCompound(WaterProfiles.KEY);
++
++        helper.assertTrue(WaterProfiles.fromTag(stored).equals(profile),
++                "the saved player NBT must carry the water profile under "
++                        + "ForgeData/PlayerPersisted/" + WaterProfiles.KEY);
++        helper.succeed();
++    }
++}
+diff --git a/src/main/java/com/avatarbending/gametest/water/WaterSourceGameTests.java b/src/main/java/com/avatarbending/gametest/water/WaterSourceGameTests.java
+new file mode 100644
+index 0000000..b115aa6
+--- /dev/null
++++ b/src/main/java/com/avatarbending/gametest/water/WaterSourceGameTests.java
+@@ -0,0 +1,116 @@
++package com.avatarbending.gametest.water;
++
++import com.avatarbending.AvatarBending;
++import com.avatarbending.core.ChiPool;
++import com.avatarbending.core.water.WaterChiConditions;
++import com.avatarbending.core.water.WaterChiSampler;
++import com.avatarbending.core.water.WaterSourceRules;
++import com.avatarbending.core.water.WaterSourceRules.SourceKind;
++import com.avatarbending.core.water.WaterSourceScanner;
++import net.minecraft.gametest.framework.GameTest;
++import net.minecraft.gametest.framework.GameTestHelper;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.level.block.Blocks;
++import net.minecraftforge.gametest.GameTestHolder;
++import net.minecraftforge.gametest.PrefixGameTestTemplate;
++
++import java.util.EnumSet;
++
++/**
++ * Plan A Tasks 9-10: the source scanner and the chi sampler against a real level. The dry spot
++ * (12, 1, 6) is more than DEFAULT_RADIUS (5) blocks from any water placed at x <= 6 in this
++ * structure, and GameTestBatchRunner spaces neighbouring structures at least 5 (x) / 6 (z) blocks
++ * apart, so no other test's water can reach it. GameTestServer starts with clear weather.
++ */
++@GameTestHolder(AvatarBending.MODID)
++@PrefixGameTestTemplate(false)
++public class WaterSourceGameTests {
++
++    private WaterSourceGameTests() {}
++
++    @GameTest(template = "empty")
++    public static void standingInWaterReportsWaterSource(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++        helper.setBlock(3, 1, 3, Blocks.WATER);
++        ServerPlayer player = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 3, 1, 3);
++
++        WaterSourceRules.SourceReport report = WaterSourceScanner.scan(player, WaterSourceScanner.DEFAULT_RADIUS);
++
++        helper.assertTrue(report.has(SourceKind.WATER_SOURCE),
++                "a player standing in a water source must get WATER_SOURCE, got " + report.kinds());
++        helper.assertTrue(report.nearestDistance() < 1.0,
++                "the water block the player stands in is < 1 block away, got " + report.nearestDistance());
++        helper.assertTrue(WaterSourceRules.canDraw("avatarbending:water_bullet", report),
++                "any ability can draw while standing in water");
++        helper.succeed();
++    }
++
++    @GameTest(template = "empty")
++    public static void waterCauldronCountsAsASource(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++        helper.setBlock(6, 1, 3, Blocks.WATER_CAULDRON);
++        ServerPlayer player = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 3, 1, 3);
++
++        WaterSourceRules.SourceReport report = WaterSourceScanner.scan(player, WaterSourceScanner.DEFAULT_RADIUS);
++
++        helper.assertTrue(report.has(SourceKind.CAULDRON),
++                "a water cauldron 3 blocks away must be reported, got " + report.kinds());
++        helper.assertTrue(report.nearestDistance() > 2.5 && report.nearestDistance() < 3.5,
++                "the cauldron is ~3 blocks away, got " + report.nearestDistance());
++        helper.succeed();
++    }
++
++    @GameTest(template = "empty")
++    public static void dryGroundLeavesOnlyCondensation(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++        ServerPlayer player = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 12, 1, 6);
++
++        WaterSourceRules.SourceReport report = WaterSourceScanner.scan(player, WaterSourceScanner.DEFAULT_RADIUS);
++
++        helper.assertTrue(report.kinds().equals(EnumSet.of(SourceKind.CONDENSATION)),
++                "dry overworld ground must report only CONDENSATION, got " + report.kinds());
++        helper.assertTrue(WaterSourceRules.canDraw("ice_claws", report),
++                "Ice Claws works off condensation alone");
++        helper.assertFalse(WaterSourceRules.canDraw("water_whip", report),
++                "Water Whip must not work with no source in range");
++        helper.succeed();
++    }
++
++    @GameTest(template = "empty")
++    public static void samplerSeesWaterContactAndSources(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++        helper.setBlock(3, 1, 3, Blocks.WATER);
++        ServerPlayer wet = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 3, 1, 3);
++        ServerPlayer dry = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 12, 1, 6);
++
++        WaterChiConditions.Inputs wetIn = WaterChiSampler.inputsFor(wet);
++        WaterChiConditions.Inputs dryIn = WaterChiSampler.inputsFor(dry);
++
++        helper.assertTrue(wetIn.inOrAdjacentWater(), "standing in water must set inOrAdjacentWater");
++        helper.assertTrue(wetIn.anySourceInRange(), "standing in water must set anySourceInRange");
++        helper.assertFalse(dryIn.inOrAdjacentWater(), "dry ground must not set inOrAdjacentWater");
++        helper.assertFalse(dryIn.anySourceInRange(),
++                "dry ground with only condensation must not count as a source in range");
++        float wetM = WaterChiSampler.multiplierFor(wet);
++        float dryM = WaterChiSampler.multiplierFor(dry);
++        helper.assertTrue(wetM > dryM,
++                "a water bender standing in water must regenerate faster than one on dry stone "
++                        + "(wet=" + wetM + ", dry=" + dryM + ")");
++        helper.succeed();
++    }
++
++    @GameTest(template = "empty")
++    public static void samplerTickRegeneratesChi(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++        helper.setBlock(3, 1, 3, Blocks.WATER);
++        ServerPlayer wet = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 3, 1, 3);
++        ChiPool chi = new ChiPool(100f);
++        chi.setAbsolute(10f);
++
++        WaterChiSampler.tick(wet, chi, 10);
++
++        helper.assertTrue(chi.get() > 10f,
++                "ten ticks of water chi sampling must regenerate chi, got " + chi.get());
++        helper.succeed();
++    }
++}
+diff --git a/src/main/java/com/avatarbending/gametest/water/WaterTestPlayers.java b/src/main/java/com/avatarbending/gametest/water/WaterTestPlayers.java
+new file mode 100644
+index 0000000..236b7e3
+--- /dev/null
++++ b/src/main/java/com/avatarbending/gametest/water/WaterTestPlayers.java
+@@ -0,0 +1,68 @@
++package com.avatarbending.gametest.water;
++
++import com.avatarbending.core.BenderData;
++import com.avatarbending.core.BenderState;
++import com.avatarbending.core.Element;
++import com.avatarbending.core.MasteryTier;
++import com.mojang.authlib.GameProfile;
++import net.minecraft.core.BlockPos;
++import net.minecraft.gametest.framework.GameTestHelper;
++import net.minecraft.network.Connection;
++import net.minecraft.network.protocol.PacketFlow;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.server.network.ServerGamePacketListenerImpl;
++import net.minecraft.world.level.block.Block;
++
++import java.util.UUID;
++
++/**
++ * Shared setup for the Plan A water GameTests. Players are built exactly as FireFistsGameTests
++ * (detached: never through PlayerList#placeNewPlayer, whose join sync NPEs headless) and
++ * ScrollAndEquipGameTests (networked: a channel-less Connection so messages, sounds and
++ * BenderCapability.sync are queued and dropped instead of NPEing). Neither is added to the level,
++ * so neither appears in ServerLevel#players().
++ */
++public final class WaterTestPlayers {
++    public static final int WIDTH = 16;
++    public static final int DEPTH = 12;
++
++    private WaterTestPlayers() {}
++
++    public static void buildFloor(GameTestHelper helper, Block material) {
++        for (int x = 0; x < WIDTH; x++) {
++            for (int z = 0; z < DEPTH; z++) {
++                helper.setBlock(x, 0, z, material);
++            }
++        }
++    }
++
++    public static ServerPlayer detached(GameTestHelper helper) {
++        var level = helper.getLevel();
++        return new ServerPlayer(level.getServer(), level,
++                new GameProfile(UUID.randomUUID(), "avatarbending-water-test"));
++    }
++
++    public static ServerPlayer networked(GameTestHelper helper) {
++        ServerPlayer player = detached(helper);
++        // The constructor wires itself: player.connection = this; connection.setListener(this).
++        new ServerGamePacketListenerImpl(helper.getLevel().getServer(),
++                new Connection(PacketFlow.SERVERBOUND), player);
++        return player;
++    }
++
++    /** Stands the player at the centre of the given relative block, looking south. */
++    public static ServerPlayer at(ServerPlayer player, GameTestHelper helper, int relX, int relY, int relZ) {
++        BlockPos abs = helper.absolutePos(new BlockPos(relX, relY, relZ));
++        player.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0f, 0f);
++        return player;
++    }
++
++    public static BenderState makeBender(ServerPlayer player, Element element, MasteryTier tier) {
++        BenderState state = BenderData.of(player).resolve()
++                .orElseThrow(() -> new IllegalStateException("BenderData not attached"))
++                .state();
++        state.forceElement(element);
++        state.setTier(tier);
++        return state;
++    }
++}

@@ -1,0 +1,414 @@
+# Review package: fe4cbcf..b4ebd98
+
+## Commits
+b4ebd98 feat(water): add Water registries, creative tab, server config and deviations D8-D12
+
+## Files changed
+ .../specs/2026-09-17-water-tribes-design.md        |  5 ++
+ src/main/java/com/avatarbending/AvatarBending.java |  2 +
+ .../java/com/avatarbending/config/WaterConfig.java | 93 ++++++++++++++++++++++
+ .../gametest/water/WaterFoundationGameTests.java   | 36 +++++++++
+ .../avatarbending/registry/WaterBlockEntities.java | 14 ++++
+ .../com/avatarbending/registry/WaterBlocks.java    | 14 ++++
+ .../avatarbending/registry/WaterCreativeTab.java   | 31 ++++++++
+ .../com/avatarbending/registry/WaterEntities.java  | 14 ++++
+ .../com/avatarbending/registry/WaterItems.java     | 14 ++++
+ .../avatarbending/registry/WaterRegistries.java    | 29 +++++++
+ .../com/avatarbending/registry/WaterSounds.java    | 18 +++++
+ .../resources/assets/avatarbending/lang/en_us.json |  3 +-
+ 12 files changed, 272 insertions(+), 1 deletion(-)
+
+## Diff
+diff --git a/docs/superpowers/specs/2026-09-17-water-tribes-design.md b/docs/superpowers/specs/2026-09-17-water-tribes-design.md
+index 9e3effd..a98db73 100644
+--- a/docs/superpowers/specs/2026-09-17-water-tribes-design.md
++++ b/docs/superpowers/specs/2026-09-17-water-tribes-design.md
+@@ -172,20 +172,25 @@ Tribe master would teach. So the mod does not let one teach it.
+ 
+ | # | Deviation | Why |
+ |---|---|---|
+ | **D1** | **Freezing a thrown mass (R) is available from Novice tier.** Canon makes phase change the mark of a *master*. | It is the mod's signature verb and has to be learnable early or the element never reads as water. Mitigated by scaling: the Novice freeze is small, slow to set, and the ice is brittle and short-lived. **Phase Change** (#13) is what makes it instant, free-form, mid-flight and applicable to *enemy* constructs — the master-tier version stays master-tier. |
+ | **D2** | **Ice constructs persist as real world blocks** and melt on a timer. | Canon ice is transient. Minecraft has real ice blocks and players will expect to build with and shelter behind them. Melt timers scale with biome temperature, which keeps the canon hot-biome weakness meaningful. |
+ | **D3** | **Bloodbending is learnable at all.** | Canon outlaws it. Handled by section 2.3 rather than omitted, because the technique is too central to the show to leave out, and the ban is more interesting as a mechanic than as a missing feature. |
+ | **D4** | **Plantbending is available to any waterbender** who trains with the swamp village. | Canon frames it as a Foggy Swamp speciality developed by Huu, though Hama was unsurprised by it. Requiring travel to the swamp settlement preserves the regional identity without locking the player out by origin. |
+ | **D5** | **Healing applies to other players and to NPC allies.** | Canon healing is person-to-person, so this is a small stretch only in that it is a targeted multiplayer action rather than a scene. |
+ | **D6** | **Water kick** (#3 shift) is **pro-bending style**, which is post-war and not Aang-era. | It is the cleanest canon precedent for lower-body bending, which the arm-dependence passive needs a counterweight for. Labelled as a later-era technique in the scroll's in-game text. |
+ | **D7** | **Suspending rain halts projectiles**, not just raindrops. | Canon shows it as an atmospheric effect only. Giving it a defensive function is what makes it worth a slot. |
++| **D8** | **Lunar eclipse is a deterministic schedule**: every 8th full moon, night ticks 16000-20000 of that night. | Vanilla has no eclipse. Open item 6 recommends a shortened window over a whole night of total loss; four in-game hours (~3.3 real minutes) keeps the canon "complete loss" without benching the class for a full night. Period is the server config `lunar.eclipse_period_full_moons`. |
++| **D9** | **ADEPT tier is granted on learning all five Novice water abilities.** | No spec or plan grants Adept. Promotion is checked once per second, so it also covers `/bending learn` and trial-taught abilities. |
++| **D10** | **Masters and elders are interaction blocks with chat dialogue**, not NPC entities. | NPC behaviour is master-spec Phase 5 (ruling P-3). |
++| **D11** | **Plantbending costs 16 emeralds** at the banyan elder. | The spec says "purchasable" without a price (ruling P-6). |
++| **D12** | **The waterbending submarine is cut.** | Section 8 open item 2 recommends it; only the hull survives as a static wreck idea. |
+ 
+ ## 3. Structures
+ 
+ ### Agna Qel'a — Northern ice city (primary settlement)
+ 
+ Canon basis: huge, **multi-tiered**, built into and out of giant **ice cliffs**, "built almost
+ completely using ice," with **structural supports fashioned from whale bones**. Buildings are
+ adorned with **ice carvings honoring family histories, elders and legends**. Protected by
+ **high walls of ice and an ice gate**, and a **canal lock system passable only by
+ waterbending**. The canal network is Venice-derived; canoes are poled by waterbenders.
+diff --git a/src/main/java/com/avatarbending/AvatarBending.java b/src/main/java/com/avatarbending/AvatarBending.java
+index a783eb9..0e54a02 100644
+--- a/src/main/java/com/avatarbending/AvatarBending.java
++++ b/src/main/java/com/avatarbending/AvatarBending.java
+@@ -14,20 +14,22 @@ public class AvatarBending {
+     public static final String MODID = "avatarbending";
+     public static final Logger LOGGER = LogUtils.getLogger();
+ 
+     public AvatarBending() {
+         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+         modBus.addListener(BenderCapability::registerCapabilities);
+         modBus.addListener(this::commonSetup);
+         com.avatarbending.registry.ModItems.ITEMS.register(modBus);
+         com.avatarbending.registry.ModParticles.PARTICLES.register(modBus);
+         com.avatarbending.client.vfx.VfxConfig.register();
++        com.avatarbending.registry.WaterRegistries.register(modBus); // Phase 2 water registries
++        com.avatarbending.config.WaterConfig.register();             // Phase 2 water server config
+     }
+ 
+     private void commonSetup(final FMLCommonSetupEvent event) {
+         event.enqueueWork(() -> {
+             Net.register();
+             com.avatarbending.ability.Abilities.bootstrap();
+         });
+         LOGGER.info("Avatar Bending Arts ready");
+     }
+ }
+diff --git a/src/main/java/com/avatarbending/config/WaterConfig.java b/src/main/java/com/avatarbending/config/WaterConfig.java
+new file mode 100644
+index 0000000..329435c
+--- /dev/null
++++ b/src/main/java/com/avatarbending/config/WaterConfig.java
+@@ -0,0 +1,93 @@
++package com.avatarbending.config;
++
++import com.avatarbending.AvatarBending;
++import net.minecraftforge.common.ForgeConfigSpec;
++import net.minecraftforge.fml.ModLoadingContext;
++import net.minecraftforge.fml.config.ModConfig;
++import net.minecraftforge.fml.event.config.ModConfigEvent;
++import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
++
++/**
++ * Water's SERVER config, saved per world as {@value #FILE_NAME} (an explicit name, so it can never
++ * collide with another plan's SERVER config — Forge throws "Config conflict detected!" on a
++ * duplicate file name).
++ *
++ * <ul>
++ *   <li>{@code bloodbending.enabled} — ruling P-7: when false Hama's scroll never generates, the
++ *       scroll refuses and the ability refuses (water spec 2.3 "Config").</li>
++ *   <li>{@code lunar.eclipse_period_full_moons} — deviation D8: every Nth full moon is eclipsed.</li>
++ *   <li>{@code world.max_water_edits_per_cast} — master spec 5.4 per-ability block cap.</li>
++ * </ul>
++ */
++public final class WaterConfig {
++    public static final String FILE_NAME = "avatarbending-water-server.toml";
++
++    public static final ForgeConfigSpec SPEC;
++    public static final ForgeConfigSpec.BooleanValue BLOODBENDING_ENABLED;
++    public static final ForgeConfigSpec.IntValue ECLIPSE_PERIOD_FULL_MOONS;
++    public static final ForgeConfigSpec.IntValue MAX_WATER_EDITS_PER_CAST;
++
++    static {
++        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
++        b.push("bloodbending");
++        BLOODBENDING_ENABLED = b
++                .comment("Whether bloodbending exists on this server at all. When false, Hama's",
++                        "scroll never generates, an existing scroll refuses to teach, and the",
++                        "ability refuses to cast.")
++                .define("enabled", true);
++        b.pop();
++        b.push("lunar");
++        ECLIPSE_PERIOD_FULL_MOONS = b
++                .comment("Deviation D8: every Nth full moon, night ticks 16000-20000 are a lunar",
++                        "eclipse and waterbending is lost entirely. 1 = every full moon.")
++                .defineInRange("eclipse_period_full_moons", 8, 1, 64);
++        b.pop();
++        b.push("world");
++        MAX_WATER_EDITS_PER_CAST = b
++                .comment("Master spec 5.4: the most blocks one water cast may change.")
++                .defineInRange("max_water_edits_per_cast", 64, 1, 4096);
++        b.pop();
++        SPEC = b.build();
++    }
++
++    private WaterConfig() {}
++
++    /** Called exactly once, from AvatarBending's constructor. */
++    public static void register() {
++        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SPEC, FILE_NAME);
++        FMLJavaModLoadingContext.get().getModEventBus().addListener(WaterConfig::onLoad);
++    }
++
++    private static void onLoad(ModConfigEvent.Loading event) {
++        if (!FILE_NAME.equals(event.getConfig().getFileName())) return;
++        AvatarBending.LOGGER.info("Water config loaded: bloodbending.enabled={}, "
++                        + "lunar.eclipse_period_full_moons={}, world.max_water_edits_per_cast={}",
++                BLOODBENDING_ENABLED.get(), ECLIPSE_PERIOD_FULL_MOONS.get(),
++                MAX_WATER_EDITS_PER_CAST.get());
++    }
++
++    /** The loaded value, or the default when no server config is loaded (JUnit, early bootstrap). */
++    public static boolean bloodbendingEnabled() {
++        try {
++            return BLOODBENDING_ENABLED.get();
++        } catch (IllegalStateException notLoaded) {
++            return BLOODBENDING_ENABLED.getDefault();
++        }
++    }
++
++    public static int eclipsePeriod() {
++        try {
++            return ECLIPSE_PERIOD_FULL_MOONS.get();
++        } catch (IllegalStateException notLoaded) {
++            return ECLIPSE_PERIOD_FULL_MOONS.getDefault();
++        }
++    }
++
++    public static int maxWaterEditsPerCast() {
++        try {
++            return MAX_WATER_EDITS_PER_CAST.get();
++        } catch (IllegalStateException notLoaded) {
++            return MAX_WATER_EDITS_PER_CAST.getDefault();
++        }
++    }
++}
+diff --git a/src/main/java/com/avatarbending/gametest/water/WaterFoundationGameTests.java b/src/main/java/com/avatarbending/gametest/water/WaterFoundationGameTests.java
+new file mode 100644
+index 0000000..a94df2e
+--- /dev/null
++++ b/src/main/java/com/avatarbending/gametest/water/WaterFoundationGameTests.java
+@@ -0,0 +1,36 @@
++package com.avatarbending.gametest.water;
++
++import com.avatarbending.AvatarBending;
++import com.avatarbending.config.WaterConfig;
++import com.avatarbending.registry.WaterCreativeTab;
++import net.minecraft.gametest.framework.GameTest;
++import net.minecraft.gametest.framework.GameTestHelper;
++import net.minecraftforge.gametest.GameTestHolder;
++import net.minecraftforge.gametest.PrefixGameTestTemplate;
++
++/**
++ * Plan A Task 1: the Water registries and the Water server config actually load in a real server.
++ * Shares the "empty" template (data/avatarbending/structures/empty.nbt) like every suite here.
++ */
++@GameTestHolder(AvatarBending.MODID)
++@PrefixGameTestTemplate(false)
++public class WaterFoundationGameTests {
++
++    private WaterFoundationGameTests() {}
++
++    @GameTest(template = "empty")
++    public static void waterRegistriesAndConfigLoad(GameTestHelper helper) {
++        helper.assertTrue(WaterCreativeTab.WATER_TRIBES.isPresent(),
++                "the avatarbending:water_tribes creative tab must be registered "
++                        + "(WaterRegistries.register must run from the mod constructor)");
++        helper.assertTrue(WaterConfig.SPEC.isLoaded(),
++                "the Water SERVER config (" + WaterConfig.FILE_NAME + ") must be loaded by the time "
++                        + "a server runs tests");
++        int period = WaterConfig.ECLIPSE_PERIOD_FULL_MOONS.get();
++        helper.assertTrue(period >= 1 && period <= 64,
++                "lunar.eclipse_period_full_moons must be in 1..64, got " + period);
++        helper.assertTrue(WaterConfig.eclipsePeriod() == period,
++                "the safe reader must return the loaded value");
++        helper.succeed();
++    }
++}
+diff --git a/src/main/java/com/avatarbending/registry/WaterBlockEntities.java b/src/main/java/com/avatarbending/registry/WaterBlockEntities.java
+new file mode 100644
+index 0000000..09fd5be
+--- /dev/null
++++ b/src/main/java/com/avatarbending/registry/WaterBlockEntities.java
+@@ -0,0 +1,14 @@
++package com.avatarbending.registry;
++
++import com.avatarbending.AvatarBending;
++import net.minecraft.world.level.block.entity.BlockEntityType;
++import net.minecraftforge.registries.DeferredRegister;
++import net.minecraftforge.registries.ForgeRegistries;
++
++/** Every Water Tribe block entity type (Plans B and C). */
++public final class WaterBlockEntities {
++    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
++            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, AvatarBending.MODID);
++
++    private WaterBlockEntities() {}
++}
+diff --git a/src/main/java/com/avatarbending/registry/WaterBlocks.java b/src/main/java/com/avatarbending/registry/WaterBlocks.java
+new file mode 100644
+index 0000000..f9f0cb6
+--- /dev/null
++++ b/src/main/java/com/avatarbending/registry/WaterBlocks.java
+@@ -0,0 +1,14 @@
++package com.avatarbending.registry;
++
++import com.avatarbending.AvatarBending;
++import net.minecraft.world.level.block.Block;
++import net.minecraftforge.registries.DeferredRegister;
++import net.minecraftforge.registries.ForgeRegistries;
++
++/** Every Water Tribe block (Plans B and C add entries here, never to a shared registry class). */
++public final class WaterBlocks {
++    public static final DeferredRegister<Block> BLOCKS =
++            DeferredRegister.create(ForgeRegistries.BLOCKS, AvatarBending.MODID);
++
++    private WaterBlocks() {}
++}
+diff --git a/src/main/java/com/avatarbending/registry/WaterCreativeTab.java b/src/main/java/com/avatarbending/registry/WaterCreativeTab.java
+new file mode 100644
+index 0000000..83e6a54
+--- /dev/null
++++ b/src/main/java/com/avatarbending/registry/WaterCreativeTab.java
+@@ -0,0 +1,31 @@
++package com.avatarbending.registry;
++
++import com.avatarbending.AvatarBending;
++import net.minecraft.core.registries.Registries;
++import net.minecraft.network.chat.Component;
++import net.minecraft.world.item.CreativeModeTab;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.Items;
++import net.minecraftforge.registries.DeferredRegister;
++import net.minecraftforge.registries.RegistryObject;
++
++/**
++ * The single "Water Tribes" creative tab. It lists every entry of {@link WaterItems#ITEMS}
++ * automatically, so Plans B and C never edit this file to show an item. While the tab is empty
++ * vanilla hides it ({@code CreativeModeTab.shouldDisplay()} returns {@code hasAnyItems()}).
++ * Icon is a vanilla water bucket until Plan B swaps in the water skin.
++ */
++public final class WaterCreativeTab {
++    public static final DeferredRegister<CreativeModeTab> TABS =
++            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, AvatarBending.MODID);
++
++    public static final RegistryObject<CreativeModeTab> WATER_TRIBES = TABS.register("water_tribes",
++            () -> CreativeModeTab.builder()
++                    .title(Component.translatable("itemGroup.avatarbending.water_tribes"))
++                    .icon(() -> new ItemStack(Items.WATER_BUCKET))
++                    .displayItems((params, output) ->
++                            WaterItems.ITEMS.getEntries().forEach(item -> output.accept(item.get())))
++                    .build());
++
++    private WaterCreativeTab() {}
++}
+diff --git a/src/main/java/com/avatarbending/registry/WaterEntities.java b/src/main/java/com/avatarbending/registry/WaterEntities.java
+new file mode 100644
+index 0000000..0b1ffea
+--- /dev/null
++++ b/src/main/java/com/avatarbending/registry/WaterEntities.java
+@@ -0,0 +1,14 @@
++package com.avatarbending.registry;
++
++import com.avatarbending.AvatarBending;
++import net.minecraft.world.entity.EntityType;
++import net.minecraftforge.registries.DeferredRegister;
++import net.minecraftforge.registries.ForgeRegistries;
++
++/** Every Water Tribe entity type — koi, constructs, tangle mine (Plans B, C, D). */
++public final class WaterEntities {
++    public static final DeferredRegister<EntityType<?>> ENTITIES =
++            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, AvatarBending.MODID);
++
++    private WaterEntities() {}
++}
+diff --git a/src/main/java/com/avatarbending/registry/WaterItems.java b/src/main/java/com/avatarbending/registry/WaterItems.java
+new file mode 100644
+index 0000000..ffae76f
+--- /dev/null
++++ b/src/main/java/com/avatarbending/registry/WaterItems.java
+@@ -0,0 +1,14 @@
++package com.avatarbending.registry;
++
++import com.avatarbending.AvatarBending;
++import net.minecraft.world.item.Item;
++import net.minecraftforge.registries.DeferredRegister;
++import net.minecraftforge.registries.ForgeRegistries;
++
++/** Every Water Tribe item (Plans B and C). Each entry appears in the Water Tribes creative tab. */
++public final class WaterItems {
++    public static final DeferredRegister<Item> ITEMS =
++            DeferredRegister.create(ForgeRegistries.ITEMS, AvatarBending.MODID);
++
++    private WaterItems() {}
++}
+diff --git a/src/main/java/com/avatarbending/registry/WaterRegistries.java b/src/main/java/com/avatarbending/registry/WaterRegistries.java
+new file mode 100644
+index 0000000..217e188
+--- /dev/null
++++ b/src/main/java/com/avatarbending/registry/WaterRegistries.java
+@@ -0,0 +1,29 @@
++package com.avatarbending.registry;
++
++import com.avatarbending.AvatarBending;
++import net.minecraftforge.eventbus.api.IEventBus;
++
++/**
++ * The one Phase 2 hook in AvatarBending's constructor: registers every Water DeferredRegister.
++ * Plans B/C/D add entries to the Water* classes, never lines here or in AvatarBending.
++ */
++public final class WaterRegistries {
++    private WaterRegistries() {}
++
++    public static void register(IEventBus modBus) {
++        WaterBlocks.BLOCKS.register(modBus);
++        WaterBlockEntities.BLOCK_ENTITIES.register(modBus);
++        WaterItems.ITEMS.register(modBus);
++        WaterEntities.ENTITIES.register(modBus);
++        WaterSounds.SOUNDS.register(modBus);
++        WaterCreativeTab.TABS.register(modBus);
++        AvatarBending.LOGGER.info("Water registries registered: blocks={}, block_entities={}, items={}, "
++                        + "entities={}, sounds={}, tabs={}",
++                WaterBlocks.BLOCKS.getEntries().size(),
++                WaterBlockEntities.BLOCK_ENTITIES.getEntries().size(),
++                WaterItems.ITEMS.getEntries().size(),
++                WaterEntities.ENTITIES.getEntries().size(),
++                WaterSounds.SOUNDS.getEntries().size(),
++                WaterCreativeTab.TABS.getEntries().size());
++    }
++}
+diff --git a/src/main/java/com/avatarbending/registry/WaterSounds.java b/src/main/java/com/avatarbending/registry/WaterSounds.java
+new file mode 100644
+index 0000000..df0b782
+--- /dev/null
++++ b/src/main/java/com/avatarbending/registry/WaterSounds.java
+@@ -0,0 +1,18 @@
++package com.avatarbending.registry;
++
++import com.avatarbending.AvatarBending;
++import net.minecraft.sounds.SoundEvent;
++import net.minecraftforge.registries.DeferredRegister;
++import net.minecraftforge.registries.ForgeRegistries;
++
++/**
++ * Every water sound event, ids {@code avatarbending:water.<name>} (Plan B registers them, master
++ * spec 10.1 vanilla-first). Plan A's LunarEvents looks up {@code water.full_moon} by id so it
++ * compiles before Plan B exists.
++ */
++public final class WaterSounds {
++    public static final DeferredRegister<SoundEvent> SOUNDS =
++            DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, AvatarBending.MODID);
++
++    private WaterSounds() {}
++}
+diff --git a/src/main/resources/assets/avatarbending/lang/en_us.json b/src/main/resources/assets/avatarbending/lang/en_us.json
+index f689fd5..8378973 100644
+--- a/src/main/resources/assets/avatarbending/lang/en_us.json
++++ b/src/main/resources/assets/avatarbending/lang/en_us.json
+@@ -2,12 +2,13 @@
+   "key.categories.avatarbending": "Avatar Bending",
+   "key.avatarbending.bend": "Bend",
+   "key.avatarbending.wheel": "Ability Wheel",
+   "screen.avatarbending.radial": "Choose a technique",
+   "item.avatarbending.scroll_fire_fists": "Scroll: Fire Fists",
+   "ability.avatarbending.fire_fists": "Fire Fists",
+   "message.avatarbending.learned": "Learned %s",
+   "message.avatarbending.already_known": "You already know this technique",
+   "message.avatarbending.wrong_element": "This scroll is not for your element",
+   "message.avatarbending.tier_too_low": "You are not skilled enough to read this",
+-  "message.avatarbending.not_a_bender": "You are not a bender"
++  "message.avatarbending.not_a_bender": "You are not a bender",
++  "itemGroup.avatarbending.water_tribes": "Water Tribes"
+ }

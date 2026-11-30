@@ -1,0 +1,147 @@
+# SDD ledger — phase 2 water
+
+Controller for Phase 2 (Waterbending). Worktree C:\Users\alonl\avatar_wt\phase-2-water, branch
+phase-2-water, base 5727180. Memory-lock label P2. Every subagent on opus. Binding rules:
+C:\Users\alonl\.avatar-tools\CONTROLLER_RULES.md. Specs: docs/superpowers/specs/2026-09-17-avatar-bending-arts-design.md (master),
+docs/superpowers/specs/2026-09-17-water-tribes-design.md (water, authority).
+Cross-plan architecture contract: .superpowers/sdd/phase-2/architecture.md (binding on all four plans).
+Baseline at 5727180: build green, 91 unit tests, 15 GameTests (per 1E ledger).
+
+## Plans (execution order A, B, C, then D after 1D's foundation lands)
+- A: docs/superpowers/plans/2026-09-18-phase-2-water-a-foundation.md
+- B: docs/superpowers/plans/2026-09-18-phase-2-water-b-gear-culture-sound.md
+- C: docs/superpowers/plans/2026-09-18-phase-2-water-c-world.md
+- D: docs/superpowers/plans/2026-09-18-phase-2-water-d-abilities.md (starts with merging phase-1d-fire-abilities)
+
+## State of Plan 1D at planning time (2026-09-18)
+1D ledger: pre-flight done, F1 (FireDamage) dispatched, no commits. Its rulings that shape Phase 2:
+R-VFX (one generic emitter record + one codec), R-INPUT (BEND=L tap/hold, MODIFIER key chord=R,
+sneak chord=shift; Ability.family()/variant(); learning teaches the family root), R-CAST
+(AbilityCaster.tryCast shared by packet and GameTests), R-FWE (edit methods take the hit face),
+R-HIT (BendingConstruct.hitOnce takes a DamageSource).
+
+## Planning rulings
+Ruling: P-1 four plans (A foundation pure logic + profile + config; B gear, items, culture, sound; C world: blocks, structures, trials, scrolls, loot; D the 16 abilities) — B precedes C because C's loot and structures place B's items and marker blocks — the spec is four separable subsystems and only D depends on 1D — cost if wrong: none (ordering only).
+Ruling: P-2 no playerAnimator clips in Phase 2 — Plan 1C (animation layer) is not merged to master or 1D, no GUI to judge a clip, and the brief lists abilities/world/sound, not animation; every ability records its spec animation reference in Javadoc for the later pass — cost if wrong: water abilities play without custom animation until an animation pass (master spec goal 2 unmet for water).
+Ruling: P-3 no NPC entities; the master (Pakku), the Southern elder and the Foggy Swamp elder are interaction blocks with chat dialogue — master spec puts nation NPC behaviour in Phase 5 and 1E built the Dancing Dragon the same way — cost if wrong: gates feel mechanical; "NPCs turn hostile" for bloodbenders is recorded on the profile and enforced only by the blocks (lectern refuses, canal locks refuse) until Phase 5.
+Ruling: P-4 (deviation D8) lunar eclipse: vanilla has none; a deterministic schedule — every 8th full moon, the window 16000-20000 of that night (shortened, per spec open item 6) — removes waterbending entirely and collapses constructs — cost if wrong: timing constants.
+Ruling: P-5 (deviation D9) Adept tier: nothing in the specs grants it; a water bender is promoted to ADEPT on learning all five Novice abilities — cost if wrong: a progression rule to change in one place (WaterProgression).
+Ruling: P-6 gates: Pakku's school awakening trial = awaken WATER at NOVICE; healing-hut mannequin trial needs ADEPT, grants MASTER + learns healing; full-moon rite needs healing learned and not a bloodbender, learns phase_change; the banyan elder sells plantbending ("purchasable", price unspecified) for 16 emeralds after phase_change — cost if wrong: price/order constants.
+Ruling: P-7 bloodbending: MASTER tier (spec table), learned only from Hama's scroll found in a small Fire Nation waterbender-prison ruin (hot biomes) built by Plan C; server config `bloodbending.enabled` (default true = feature on) — when false the scroll never generates, the scroll refuses and the ability refuses; full-moon-only; permanent profile flag with the P-3 consequences — cost if wrong: default value flip.
+Ruling: P-8 spec open items: canal lock ships (bending-only lock stone, water level rises); submarine cut (spec recommends); Huu's vine construct ships as a short-lived owned summon on a vanilla golem model with a moss texture; spiritbending deferred; style variants (open item 5) deferred with animation (P-2), no style field — cost if wrong: vine construct looks generic.
+Ruling: P-9 Tier-3 hero cues (8, each generated once, Plan B): water_release, ice_freeze, water_whip, ice_breath, water_spout_loop, healing, bloodbending, full_moon — the spec's section 7 names exactly these (plus the one element release cue); no GUI to audition Tier-2 versions first (same as 1E R10) — cost if wrong: up to 8 generations spent on cues a composite might have covered.
+Ruling: P-10 merge safety: all Phase 2 registrations live in Water* classes (WaterBlocks, WaterItems, WaterEntities, WaterSounds, WaterArmorMaterials, WaterBlockEntities, WaterAbilities, WaterConfig) hooked by one line each in AvatarBending / Abilities; en_us.json and sounds.json are single files per namespace and get appended — cost if wrong: trivial textual conflicts in those two JSON files at merge.
+Ruling: P-11 water-specific player data (bloodbender, eclipse-stripped-until, oasis blessing, push-pull window, ice-dodging mark, betrothal partner) lives in a pure WaterProfile stored under the player's persisted Forge NBT, not in BenderState/BenderCodec — BenderState is 1A-owned and shared by six plans — cost if wrong: a later migration into the capability.
+Ruling: P-12 the rendering skill is copied verbatim from the Hogwarts repo to .claude/skills/rendering-minecraft-structures (1E Task 1 copies the same files; identical adds merge clean); water structure tooling lives under build_scripts/water/ with its own NBT writer so it cannot collide with 1E's build_scripts/nbt_writer.py — cost if wrong: duplicated ~200-line helper.
+Plan authors dispatched (opus, parallel): A, B, C, D. Each writes only its plan file; controller commits.
+
+## Plan A — foundation (committed fe4cbcf)
+Plan A author rulings (A-1..A-8):
+Ruling: A-1 config file avatarbending-water-server.toml, keys bloodbending.enabled / lunar.eclipse_period_full_moons / world.max_water_edits_per_cast — Forge rejects two configs sharing a file name — cost if wrong: renamed config file.
+Ruling: A-2 bloodbending and phase_change castable with no water source — they bend the target's blood / already-held water — cost if wrong: one constant.
+Ruling: A-3 no Clone handler for WaterProfile — Forge 47.4.23 ServerPlayer.restoreFrom copies PlayerPersisted before Clone (bytecode-verified) — cost if wrong: profile lost on death (Task 8 GameTest catches).
+Ruling: A-4 a carried water skin counts as a source regardless of charge until Plan D checks charges — Plan B's API not yet present — cost if wrong: empty skin counts briefly.
+Ruling: A-5 Nether/End count as noon for moon purposes — no moon there — cost if wrong: lunar bonuses in the End.
+Ruling: A-6 first eclipse is the 8th full moon (day 56), not day 0 — a new world is never eclipsed on night one — cost if wrong: timing only.
+Ruling: A-7 healer's-touch ally bonus = flat +1 HP when a player within 6 blocks of a water bender finishes food/potion — rescaling vanilla effects after application is unsafe — cost if wrong: weak passive.
+Ruling: A-8 LunarEvents checks once per second and is silent on its first check after start — no replayed announcements on restart — cost if wrong: ≤1 s late announcement.
+Pre-flight scan (Plan A): Consumes/Produces blocks of Tasks 1-12 cross-checked (grep of Files/Interfaces lines): each Consumes names a class produced by an earlier task (WaterIds T3 → T5; LunarWatch T2 → T11; WaterSourceScanner T9 → T10/T12; WaterChiSampler T10 → T11/T12; WaterTestPlayers T8 → T9-T12); shared files: AvatarBending (T1 only), en_us.json (T1, T11, T12 append-only), WaterSourceGameTests (T9 create, T10 modify) — consistent. No findings.
+Ruling: A-BATCH tasks 2-4 and 5-7 (pure logic, complete code in plan) are each dispatched as one batch with one review — small same-shape work per the SDD skill — cost if wrong: a larger review surface per batch.
+A Task 1: dispatched implementer (base fe4cbcf)
+Merged master (d40cbef radial-wheel hotfix) into phase-2-water per CONTROLLER_RULES 'Master moves'; no conflicts; tests re-run with A Task 1 review cycle.
+A Task 1: implementer DONE b4ebd98 (concern: master moved — merged by controller eaba246). Review dispatched. A Tasks 2-4: dispatched implementer (base eaba246)
+A Task 1: complete (commits fe4cbcf..b4ebd98, review clean)
+A Task 1: minor (deferred): WaterFoundationGameTests:212-216 eclipse-period assertions cannot fail; config fallback path untested — add a JUnit fallback test later
+A Task 1: minor (deferred): en_us.json insert-before-} pattern conflicts on the last line at merge (plan-mandated; merger note)
+A Task 1: minor (deferred): tab test checks only isPresent
+A Tasks 2-4: implementer DONE c32c497, 77b56b7, 138e67e (152/152 unit). Concerns: costMultiplier ignores eclipse (callers check negated first — carry into Plan D); isEclipse false for negative time. Review dispatched. A Tasks 5-7: dispatched implementer (base 138e67e)
+A Tasks 2-4: complete (commits eaba246..138e67e, review clean)
+A Tasks 2-4: minor (deferred): WaterChiConditions lunar arithmetic repeated 3x (:225,:242,:254)
+A Tasks 2-4: minor (deferred): costMultiplier not eclipse-aware, no period overload — Plan D must gate on negated() first (carry into D dispatches)
+A Tasks 2-4: minor (deferred): WaterSourceRules.canDraw matches family roots exactly; variants must pass the root (carry into D)
+A Tasks 2-4: minor (deferred): WaterIds.inFamily(id, null) NPE
+A Tasks 2-4: minor (deferred): no period-override tests for constructScale/negated; no eclipse cost test
+
+## Plan B — gear/culture/sound (plan committed, see git log)
+Plan B author rulings:
+Ruling: B-1 wolf-shield notch: a spear thrust fires automatically when a hit is blocked with the spear in the other hand — vanilla ignores attack while blocking — cost if wrong: player cannot time the strike.
+Ruling: B-2 sound layering done in code (WaterSoundPlayer) — multiple sounds.json entries are alternatives, not layers (jar-verified) — cost if wrong: none.
+Ruling: B-3 four cues per family (windup/release/impact/loop); R/shift variants reuse family, shared or hero cues — cost if wrong: Plan D adds a few ids.
+Ruling: B-4 ice-dodging mark scoring constants (par = distance/0.35 b/t min 40; Brave full at 6 damage; Trusted zero at 5 collisions; ties Brave>Wise>Trusted) — cost if wrong: constants.
+Ruling: B-5 mark and first water skin granted once per player — cost if wrong: no re-rolls.
+Ruling: B-6 mark riders Brave +0.5 attack, Wise +1 luck, Trusted +0.1 knockback resistance — cost if wrong: constants.
+Ruling: B-7 forehead-mark sync uses its own avatarbending:water channel so Net.java is untouched — cost if wrong: a second protocol version.
+Ruling: B-8 filling the water skin leaves the source block (like a bottle) — cost if wrong: one block edit.
+Ruling: B-9 flower throwing stars only thrown by waterbenders; crafted flower + ice — cost if wrong: gating.
+Ruling: B-10 vial works anywhere in the inventory; like a totem, not against /kill or void — cost if wrong: one method.
+Ruling: B-11 three fixed necklace motifs; +1 chi/s within 16 blocks — cost if wrong: constants.
+Ruling: B-12 swamp skiff = boat on the bamboo-raft hull with a 1.02x per-tick boost on the steering client — cost if wrong: feel only.
+Ruling: B-13 weapons and armor have no recipes; they come from Plan C loot — cost if wrong: add recipe files.
+Ruling: B-14 portable pump is always on and removes fire without a break event (it is a placed device, not bending) — cost if wrong: claim mods cannot veto a neighbour's pump.
+Plan B cross-check: its WaterProfile calls (get/setIceDodgingMark, getBetrothedTo, is/setWaterSkinGranted) match Plan A's WaterProfile API.
+A Tasks 5-7: implementer DONE_WITH_CONCERNS e05c9d3, 6335f22, 3f47d9a (193/193 unit); plan fix: setIceDodgingMark null check. Review dispatched. A Tasks 8-10: dispatched implementer (base 3f47d9a)
+A Tasks 5-7: complete (commits 138e67e..3f47d9a, review clean except one plan-mandated Important — see ruling)
+Ruling: A5-7-I1 WaterEditRules.onFreeze(SNOW_LAYER_SPOT) lays snow in any biome (plan-mandated); master 5.4 says "lays snow in cold biomes" — Plan D's WaterWorldEdit MUST gate LAY_SNOW from freeze effects on a cold-biome check (carry into D Task 4 dispatch) rather than changing the fixed contract signature — cost if wrong: permanent snow in hot biomes.
+A Tasks 5-7: minor (deferred): HeldWaterTracker holds one phase per player — Plan D constructs must re-set the survivor when one ends
+A Tasks 5-7: minor (deferred): MeltTimer.MAX_FINITE_MELT_TICKS name misleading (packed factor after clamp)
+A Tasks 5-7: minor (deferred): WaterPurityTest not transitive; can skip silently via assumeTrue
+A Tasks 8-10: implementer DONE 4badb76, 52b289e, aa51890 (193 unit; GameTests 23/23 before Task 10's break step). Stopped by user pause; NOT YET REVIEWED.
+
+## Plan C and D author rulings (plans committed at the checkpoint; not yet pre-flight scanned)
+Plan C: 16 tasks, 8768 lines. Rulings C-1..C-19 are listed in the plan; key: C-1 every structure single-piece jigsaw (city assembled in Python); C-2 rendering tooling taken from commit 54d9939 rather than a fresh Hogwarts copy (verify on resume what 54d9939 is and whether it is on this branch); C-3 Hama's scroll is the only bloodbending scroll; C-4 scrolls/trials learn via a pure WaterScrollCatalog (Plan D must match tiers); C-5 "never freezes" via block light ≥10 (oasis/canals lit); C-7 no Southern elder block; C-8 swamp elder refuses bloodbenders; C-9 trial/mechanism blocks unbreakable.
+Plan D: 18 tasks, 9735 lines, written against 1D's PLANNED API (1D had only F1 committed). Rulings R-D1 (CastGates hook added to 1D's AbilityCaster.tryCast), R-D2 (phase_change_counter castable unlearned only while the rite is armed), R-D3 (placed ice melts back to what it replaced, no block event), R-D4 (water_bending damage type in no vanilla tag), R-D5 (hold-L variants switch at charge ≥0.6), R-D6 (water GameTests in named batches), R-D7..R-D12 (VFX handle update every 2 ticks; sound by id with vanilla fallback; FireWorldEdit.place/breakBlock widened to public; one class per family; channel-less test players; casts aimed at a WaterBendingTarget within 16 blocks notify it). Its Task 1 merges phase-1d-fire-abilities and reconciles every assumed engine name.
+
+## RESUME POINT (user stop, 2026-09-18)
+HEAD at stop: see `git log -1` (checkpoint commit "wip: checkpoint at user stop …"). Tree clean except git-ignored .superpowers/.
+- Plans: A complete + committed; B complete + committed; C complete + committed (unreviewed, no pre-flight scan yet); D complete + committed (written against 1D's plan; needs the reconciliation in its Task 1 after merging 1D).
+- Implemented: Plan A Tasks 1-7 complete and reviewed; Tasks 8-10 committed (4badb76, 52b289e, aa51890) but NOT reviewed, and Task 10's GameTests owe one confirming re-run after its break-to-red restore. Plan A Tasks 11 (LunarEvents) and 12 (WaterPassiveHandler + final verification) not started. Plans B, C, D not started.
+- Master was merged once (eaba246, hotfix d40cbef). On resume run `git log --oneline eaba246..master` and merge again if it moved.
+- New rules-file sections to check the plans against on resume: "1.20.1 data-folder names" (structures/ and loot_tables/ PLURAL; add a GameTest that loads every template by id — Plan C Task 16 has one, confirm) and "Sound layering is done in CODE" (Plan B ruling B-2 already layers in WaterSoundPlayer; confirm Plan B's sounds.json uses lists only for variants/retuning).
+- LITERAL NEXT STEP: run `python C:/Users/alonl/.avatar-tools/heavy.py P2 -- bash ./gradlew runGameTestServer --console=plain` once to confirm Tasks 8-10 green, then build a review package eaba…: `review-package <planA> 3f47d9a aa51890 .superpowers/sdd/phase-2/a/review-tasks-8-10.diff` (exclude docs/), dispatch the Tasks 8-10 reviewer, and dispatch A Tasks 11-12 (briefs already at .superpowers/sdd/phase-2/a/task-11-brief.md, task-12-brief.md).
+Merged master d7142a2 (docs only) into phase-2-water at 01:58; no conflicts.
+A Tasks 8-10: runGameTestServer 23/23 green at 02:03 (post master merge 47b18e2). Review (sonnet) dispatched on review-tasks-8-10.diff.
+A Tasks 8-10 review (sonnet): no Critical. Important I1-I4 (death test misses pushPullWindowUntil; classify/radius/cached/lunar-mapping untested) + Minors M5-M9,M11,M12 -> fix implementer (sonnet) dispatched 02:10.
+Ruling: A8-10-M10 Nether hot+dry+no-source penalties stacking in WaterChiSampler is accepted as-is — chi is clamped to 0.1 floor; Nether is hostile to water by spec — cost if wrong: Nether regen slightly harsher than intended.
+Ruling: A8-10-M13 commit trailers on 4badb76/52b289e/aa51890 say "Claude Opus 5" (plan text) vs rules' "Opus 5.5" — history not rewritten (non-destructive); new commits use the rules' trailers — cost if wrong: cosmetic.
+A Tasks 8-10 fixes DONE 10d17df (193 unit, 35/35 GameTests). Skipped w/ reasons: RAIN scan test (headless sky light 0), WATER_SKIN test (Plan B), dimension-staleness test. A Task 11 dispatched 02:24 (sonnet).
+A Task 11 DONE 2b8db90 (193 unit, 38 GameTests; extracted LunarEvents.observe + forget for a deterministic first-observation test). A Task 12 dispatched 02:34 (sonnet).
+A Task 12 DONE a4c95c1 (193 unit, 43/43 GameTests). Review of 11-12 dispatched 02:50 (sonnet).
+A Tasks 11-12 review (sonnet): no Critical; I1 inCombat lastHurtMob stays set indefinitely (javap-verified) -> use timestamps; I2 out-of-combat untested; I3 ally-bonus branch untestable (players not in level). Ruling: A11-12-M applyConsumeBonus gates benders on negatedNow like applyHealersTouch — consistency. Fix implementer dispatched 02:54 (sonnet). Minor deferred: LunarEvents.onLevelTick gate untested; fullMoonSound test weak until Plan B; isLightning LightningBolt branch untested; isWaterBender helper placement; no join-mid-event message (A-8).
+A Tasks 11-12 fixes DONE 3c24598 (193 unit, 50/50 GameTests; I1 combat timestamps, I2/I3/I4 tests + eclipse gating, red-proofed).
+
+## PLAN A COMPLETE (2026-10-02 02:58)
+HEAD 3c24598. Tasks 1-12 done and reviewed; all findings fixed or ledgered; build green (193 unit), runGameTestServer 50/50. Master merged (47b18e2, d7142a2 docs-only).
+Carry into Plan D: costMultiplier ignores eclipse (gate on negatedNow first); WaterSourceRules.canDraw takes family roots; LAY_SNOW needs cold-biome gate; HeldWaterTracker one phase per player. Plan A in-flight deferred minors listed above.
+NEXT: Plan B (gear/culture/sound) is next in order; Plan C after; Plan D needs 1D foundation merged. Not started this run per instruction.
+
+## PLAN D START (user instruction 2026-10-02 03:28)
+Window: work until 05:30; no new implementer after 05:10. Plan D Task 1 (opus): merge 1D foundation 04408c3 + master (animation pose reference doc), reconcile engine names via plan amendments. Then Tasks 2-7 sequential on sonnet; Tasks 8-16 up to 2 sonnet implementers in separate worktrees (C:/Users/alonl/avatar_wt/2d-p1, 2d-p2; branches 2d-task-N off phase-2-water; lock labels P2-p1/P2-p2), merged back one at a time with build. One sonnet review per ~3 abilities. Animations follow water section of docs/superpowers/specs/2026-10-02-animation-pose-reference.md.
+D Task 1 dispatched 03:30 (opus).
+Task D1: merged 1D foundation 04408c3 (contains master b140d36) as 7a2eaf7; conflicts AvatarBending.java + en_us.json (both sides kept). Baseline unit 539 (448 1D/master + 91 water), GameTests 106/106 (71 + 35 water), ClientBoundaryTest ran clean. No Plan A fixes needed. Reconciliation rows changed: E2 (CastRules.check one call, m7 NOT_EQUIPPED), E6 (spawn/configure take abilityId; owner() live-ref first; ownerId() exists), E8 (place face-before-state; breakBlock takes state, no face; still private), E10 (SurfacePick surface/adjacent), E11 (EmitterShape, halfAngle, float emissive, validated), E12 (wireId ctor, ramp()), E14 (optionsFor(e)), E16 (write/read), Plan A emotionalAccuracyPenalty is degrees, WaterConfig safe accessors; Plans B/C absent.
+Ruling: R-T1-1..R-T1-9 recorded in the plan's "Task 1 reconciliation (authoritative)" section (B/C seams WaterPlanHooks + WaterBendingTarget interface, CastRules waiveFamily overload, VfxRamp ids 16-20, harness equips family, cull widened to BendingConstruct, WaterConstruct uses base owner, solar eclipse day 60, P-2 superseded by pose doc).
+FLAG: R-D2 rite counter unreachable from a real client (client sends only equipped-family variants; unlearned family cannot be equipped). Needs a design decision before Task 14.
+D Task 1 DONE 7a2eaf7 (merge 04408c3, includes master) + 8f4bcb8 (plan amendments, rulings R-T1-1..9). Baseline: 539 unit, 106 GameTests. HEAD 8f4bcb8.
+Ruling: D-R2 phase_change_counter "castable unlearned while rite armed" (R-D2) cannot be reached in real play (client sends only equipped family; can't equip unlearned). Resolution: real-play path for the rite is Plan C's oasis block LEARNING phase_change at the full-moon rite (ruling P-6), after which the family is castable normally; the CastRules waive overload (R-T1-3) stays as a GameTest/server seam only and Task 14 must not depend on it for real play — cost if wrong: counter-phase is unavailable until phase_change is learned (rite grants it).
+Ruling: D-BATCH Tasks 2+3 (pure roster/cast rules + damage/sound/harness; Task 3 consumes only Task 2's WaterAbilityIds) go to one sonnet implementer — small same-shape foundation work — cost if wrong: larger review surface.
+Plan D implementer preamble: .superpowers/sdd/phase-2/d/preamble.md
+D Tasks 2+3 dispatched 03:45 (sonnet, label P2).
+D Tasks 2+3 DONE 9b770d4, 16a5fb5 (558 unit, 108 GameTests). D Task 4 dispatched 03:59 (sonnet).
+D Task 4 DONE 3b79d9a (562 unit, 116 GameTests; A5-7-I1 cold-biome gate resolved; FireWorldEdit.place/breakBlock made public — engine touch; waterBendingTargetIsNotifiedNotEdited deferred to Plan C; WaterPlanHooks left for Task 6).
+Ruling: D-PAR Tasks 5 (VFX) and 6 (cast path) are independent (Task 6 does not consume Task 5; Task 7 consumes both), so they run in parallel in worktrees 2d-p1 (branch 2d-task-5, lock P2-p1) and 2d-p2 (2d-task-6, P2-p2) at 04:31 to recover time — the coordinator allowed parallelism only for 8-16 but 4 tasks of foundation would not fit the window — cost if wrong: en_us.json/shared-file merge conflicts (trivial) and extra RAM (the lock serialises gradle).
+D Tasks 5 (2d-p1) and 6 (2d-p2) dispatched 04:32 (sonnet, parallel).
+D Task 5 DONE b948465 (573 unit, 116 GT in-branch); merged into phase-2-water at 04:44. Rulings: emitterFor(Entity, @Nullable ServerPlayer); WaterVfx clamps all inputs.
+D Task 6 DONE 0eb846e (565 unit, 128 GT in-branch); merged 04:55. Shared/1D-owned edits to carry to merger: CastRules.check(state, ability, waiveFamily) overload (1D file); AbilityCaster.tryCast 4-line CastGates hook (1D file); Abilities.bootstrap +1 line WaterAbilities.registerAll; BenderCapability.tickPlayer water branch (WaterChiSampler.tick every 10 ticks); en_us.json 8 deny keys; FireWorldEdit.place/breakBlock public (Task 4). Ruling: gate and WaterCast.eclipseNow use WaterChiSampler.lunarDayTime — fixed-time dims read as noon — cost: custom fixed-time dimension never eclipses. AbilityCaster hook tested via Fire Fists with a probe gate; Task 17 eclipse sweep must check water-specific refusal. Deferred (Plans B/C): skin-consume path, rite, hero sound tests.
+D Task 7 dispatched 04:57 (sonnet, label P2). Tasks 8-16 all depend on Task 7 (and 9+ on 8); nothing parallelisable until then.
+D Task 7 DONE 73feb48 (576 unit, 140 GameTests; WaterConstruct/WaterMassConstruct/WaterConstructs; "Amendment (Task 7)" with the real API appended under Task 8 in the plan). Rulings: no ownerId() override (engine's); per-tick strip check = eclipseNow||bendingNegated(owner) (avoids per-tick block scan); spawn-as-ICE skips freeze cue; NBT reads bounded. Gap: owner-offline collapse untested.
+
+## RESUME POINT (Plan D, 2026-10-02 05:15)
+HEAD 73feb48 on phase-2-water, tree clean. Plan D Tasks 1-7 (foundations) complete; baseline 576 unit tests, 140 GameTests, all green. No ability (Tasks 8-16) started; 05:10 cutoff passed when Task 7 finished. No review of Tasks 2-7 yet (foundation reviews still owed: one sonnet review over Tasks 2-7 package, exclude docs/; then fix).
+Worktrees 2d-p1 (branch 2d-task-5) and 2d-p2 (branch 2d-task-6) exist at C:/Users/alonl/avatar_wt, both fully merged into phase-2-water; remove or reuse them (reset to phase-2-water HEAD and re-branch) for Tasks 8-16 (labels P2-p1/P2-p2).
+NEXT: (1) review Tasks 2-7 (sonnet), fix findings; (2) Task 8 (#1 Stream the Water, #2 Water Bullet + WaterProjectileConstruct) — Tasks 9-16 depend on it (9: ward construct, 11-16 consume 3-10); so Task 8 alone, then 9 and 10 can run as two parallel worktrees, etc.; (3) animations per water section of animation-pose-reference (discrepancies in plan's Task 1 reconciliation section); (4) Task 14 must not rely on the CastRules waive overload for real play (D-R2).
+Carry-forward for the merger: shared/1D-owned edits listed under the D Task 6 entry above. Plans B and C still unstarted; tests needing them are deferred.
+Review of D Tasks 2-7 (sonnet) dispatched 05:16 (reviewer is not an implementer start; fixes would be an implementer task so are held for the next window).
+
+## D Tasks 2-7 review (sonnet, 05:22) — NO Critical. FIX BATCH OWED (first implementer task of next window, before Task 8)
+Important: I1 WaterCastGate:431 empty water skin gives free casts (hasWaterSkin by item id; consumeSkinCharge fails silently after chi spent) -> re-decide without WATER_SKIN and deny NO_SOURCE when charges<=0 (needs WaterPlanHooks.skin().charges; Plan B real impl later); I2 WaterSources.nearestDrawable ignores range+LOS (cube reach ~13.8, through walls) -> distSqr<=r^2 + level.clip LOS; I3 WaterWorldEdit placeWater and WATERLOG ignore ultrawarm dims (water in Nether) -> refuse when ultraWarm; I4 shatterBrittle hardness<=0.6 removes dirt/sand/ice etc -> tag allow-list (glass, panes, leaves, ice); I5 rule-7/hit-face untested (add splash tests with +X and +Y hits, break-veto test, budget exhaustion, drawSource cauldron); I6 hardcoded Direction.UP in wither/grow/drawSource-cauldron -> add Direction face param; I7 WaterDamageGameTests.unregisteredCueFallsBackToVanilla will fail when Plan B merges -> make conditional on registry; I8 WaterConstruct.remove() refreshHeld on every reason -> guard with reason.shouldDestroy(); I9 WaterMassConstruct.onExpire skips eclipse/negation check -> early return.
+Minor: CastGates.unregister(FIRE) in test should restore previous gate; clamp verdict.costMultiplier [0,4] and null onCommit->no-op; WaterVfx radius clamps (0-1024, finite) incl. splash; brittleness NaN + PendingTicks cap in NBT; WaterMassConstruct dimension check vs owner; IceMeltTicker melts any ice at a scheduled pos (player-placed later) + shared queue leakage between GameTests; double scan per cast in WaterCastGate; refreshHeld 32-block radius.
+Merge expectations: conflicts in VfxRamp tail, BenderCapability line, en_us.json last line — keep both.

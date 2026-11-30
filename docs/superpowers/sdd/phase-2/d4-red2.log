@@ -1,0 +1,46 @@
+[heavy] P2: waiting (0s) - holders ['P3', '1D'], 3.8 GB free
+[heavy] P2: waiting (60s) - holders ['1D', '-'], 5.3 GB free
+[heavy] P2: got slot 1 after 90s
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Java: 17.0.11, JVM: 17.0.11+7-LTS-207 (Oracle Corporation), Arch: amd64
+
+> Task :patchPlayerAnimMixinCompat UP-TO-DATE
+> Task :compileJava
+> Task :processResources UP-TO-DATE
+> Task :classes
+> Task :compileTestJava UP-TO-DATE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+
+> Task :test FAILED
+
+MeltQueueTest > cancelRemovesAndMaxBoundsOnePass() FAILED
+    org.opentest4j.AssertionFailedError at MeltQueueTest.java:42
+
+MeltQueueTest > dueEntriesComeOutInDueOrderAndOnlyWhenDue() PASSED
+
+MeltQueueTest > reschedulingAPositionReplacesTheOldEntry() FAILED
+    org.opentest4j.AssertionFailedError at MeltQueueTest.java:28
+
+3 tests completed, 2 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///C:/Users/alonl/avatar_wt/phase-2-water/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.8/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 13s
+5 actionable tasks: 2 executed, 3 up-to-date

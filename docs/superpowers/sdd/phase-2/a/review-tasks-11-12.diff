@@ -1,0 +1,543 @@
+# Review package 10d17df..a4c95c1 (Tasks 11-12; docs excluded)
+a4c95c1 feat(water): add healer's touch, D9 Adept promotion and lightning conductivity
+2b8db90 feat(water): announce full-moon rise and lunar eclipse to water benders
+diff --git a/src/main/java/com/avatarbending/core/water/LunarEvents.java b/src/main/java/com/avatarbending/core/water/LunarEvents.java
+new file mode 100644
+index 0000000..078ae23
+--- /dev/null
++++ b/src/main/java/com/avatarbending/core/water/LunarEvents.java
+@@ -0,0 +1,108 @@
++package com.avatarbending.core.water;
++
++import com.avatarbending.AvatarBending;
++import com.avatarbending.config.WaterConfig;
++import com.avatarbending.core.BenderData;
++import com.avatarbending.core.Element;
++import net.minecraft.network.chat.Component;
++import net.minecraft.resources.ResourceKey;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.sounds.SoundEvent;
++import net.minecraft.sounds.SoundEvents;
++import net.minecraft.sounds.SoundSource;
++import net.minecraft.world.level.Level;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.event.server.ServerStoppedEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.LogicalSide;
++import net.minecraftforge.fml.common.Mod;
++import net.minecraftforge.registries.ForgeRegistries;
++
++import java.util.List;
++import java.util.Map;
++import java.util.concurrent.ConcurrentHashMap;
++
++/**
++ * Announces the lunar events of water spec 2.1 / 7 to water benders: the full moon rising (Tui,
++ * the moon spirit, at her zenith — the ambient full-moon cue) and a lunar eclipse starting and
++ * ending (D8). Once per transition per level: the tick handler samples every 20 game ticks and
++ * LunarWatch reports only changes. Fixed-time dimensions (Nether, End) have no moon and are skipped.
++ */
++@Mod.EventBusSubscriber(modid = AvatarBending.MODID)
++public final class LunarEvents {
++    public static final ResourceLocation FULL_MOON_SOUND_ID =
++            new ResourceLocation(AvatarBending.MODID, "water.full_moon");
++
++    private static final Map<ResourceKey<Level>, LunarWatch.Phase> LAST = new ConcurrentHashMap<>();
++
++    private LunarEvents() {}
++
++    @SubscribeEvent
++    public static void onLevelTick(TickEvent.LevelTickEvent event) {
++        if (event.phase != TickEvent.Phase.END || event.side != LogicalSide.SERVER) return;
++        if (!(event.level instanceof ServerLevel level)) return;
++        if (level.dimensionType().hasFixedTime()) return;
++        if (level.getGameTime() % 20L != 0L) return;
++
++        LunarWatch.Phase now = LunarWatch.Phase.at(
++                WaterChiSampler.lunarDayTime(level), WaterConfig.eclipsePeriod());
++        for (LunarWatch.Event e : observe(level.dimension(), now)) {
++            announce(level.players(), e);
++        }
++    }
++
++    @SubscribeEvent
++    public static void onServerStopped(ServerStoppedEvent event) {
++        LAST.clear();
++    }
++
++    /**
++     * Records {@code now} as the level's remembered phase and returns the events since the previous
++     * observation. The first observation of a level after start returns nothing.
++     */
++    public static List<LunarWatch.Event> observe(ResourceKey<Level> dimension, LunarWatch.Phase now) {
++        LunarWatch.Phase before = LAST.put(dimension, now);
++        return LunarWatch.between(before, now);
++    }
++
++    /** Drops a level's remembered phase (tests; the stop handler clears every level). */
++    public static void forget(ResourceKey<Level> dimension) {
++        LAST.remove(dimension);
++    }
++
++    /** @return how many players were notified (water benders only). */
++    public static int announce(List<ServerPlayer> players, LunarWatch.Event event) {
++        int notified = 0;
++        for (ServerPlayer player : players) {
++            if (!isWaterBender(player)) continue;
++            switch (event) {
++                case FULL_MOON_RISE -> {
++                    player.playNotifySound(fullMoonSound(), SoundSource.AMBIENT, 1.0f, 1.0f);
++                    player.displayClientMessage(
++                            Component.translatable("message.avatarbending.water.full_moon"), true);
++                }
++                case ECLIPSE_START -> player.sendSystemMessage(
++                        Component.translatable("message.avatarbending.water.eclipse_start"));
++                case ECLIPSE_END -> player.sendSystemMessage(
++                        Component.translatable("message.avatarbending.water.eclipse_end"));
++            }
++            notified++;
++        }
++        return notified;
++    }
++
++    /** Plan B's avatarbending:water.full_moon once registered, else a vanilla chime. */
++    public static SoundEvent fullMoonSound() {
++        if (ForgeRegistries.SOUND_EVENTS.containsKey(FULL_MOON_SOUND_ID)) {
++            SoundEvent registered = ForgeRegistries.SOUND_EVENTS.getValue(FULL_MOON_SOUND_ID);
++            if (registered != null) return registered;
++        }
++        return SoundEvents.AMETHYST_BLOCK_CHIME;
++    }
++
++    public static boolean isWaterBender(ServerPlayer player) {
++        return BenderData.of(player).map(d -> d.state().getElement() == Element.WATER).orElse(false);
++    }
++}
+diff --git a/src/main/java/com/avatarbending/core/water/WaterPassiveHandler.java b/src/main/java/com/avatarbending/core/water/WaterPassiveHandler.java
+new file mode 100644
+index 0000000..40df577
+--- /dev/null
++++ b/src/main/java/com/avatarbending/core/water/WaterPassiveHandler.java
+@@ -0,0 +1,141 @@
++package com.avatarbending.core.water;
++
++import com.avatarbending.AvatarBending;
++import com.avatarbending.core.BenderCapability;
++import com.avatarbending.core.BenderData;
++import com.avatarbending.core.BenderState;
++import com.avatarbending.core.Element;
++import com.avatarbending.core.MasteryTier;
++import net.minecraft.network.chat.Component;
++import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.tags.FluidTags;
++import net.minecraft.world.damagesource.DamageSource;
++import net.minecraft.world.damagesource.DamageTypes;
++import net.minecraft.world.entity.LightningBolt;
++import net.minecraft.world.entity.LivingEntity;
++import net.minecraft.world.entity.player.Player;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.PotionItem;
++import net.minecraftforge.event.TickEvent;
++import net.minecraftforge.event.entity.living.LivingDeathEvent;
++import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
++import net.minecraftforge.event.entity.living.LivingHurtEvent;
++import net.minecraftforge.event.entity.player.PlayerEvent;
++import net.minecraftforge.event.server.ServerStoppedEvent;
++import net.minecraftforge.eventbus.api.SubscribeEvent;
++import net.minecraftforge.fml.common.Mod;
++
++import java.util.Optional;
++
++/**
++ * Water spec 2.1 passives that need the world: "Healer's touch" (Northern healers; Katara becomes
++ * the best healer in the world), "Conductivity" (impure water conducts — how Mako beat Ming-Hua),
++ * plus deviation D9's Adept promotion, checked once per second so every way of learning is covered.
++ * Arm dependence, emotional state and push/pull are applied by Plan D's cast path.
++ */
++@Mod.EventBusSubscriber(modid = AvatarBending.MODID)
++public final class WaterPassiveHandler {
++    private WaterPassiveHandler() {}
++
++    @SubscribeEvent
++    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
++        if (event.phase != TickEvent.Phase.END) return;
++        if (!(event.player instanceof ServerPlayer player)) return;
++        if (player.tickCount % 20 != 0) return;
++        if (!LunarEvents.isWaterBender(player)) return;
++        applyHealersTouch(player);
++        checkAdeptPromotion(player);
++    }
++
++    /** One second of healer's touch. @return HP healed. */
++    public static float applyHealersTouch(ServerPlayer player) {
++        if (!LunarEvents.isWaterBender(player)) return 0f;
++        if (player.isDeadOrDying() || player.getHealth() >= player.getMaxHealth()) return 0f;
++        if (WaterChiSampler.negatedNow(player)) return 0f;
++        float amount = WaterPassives.healersTouchRegenPerSecond(standingInWater(player), inCombat(player));
++        if (amount > 0f) player.heal(amount);
++        return amount;
++    }
++
++    public static boolean standingInWater(ServerPlayer player) {
++        return player.isInWater()
++                || player.serverLevel().getFluidState(player.blockPosition()).is(FluidTags.WATER);
++    }
++
++    public static boolean inCombat(LivingEntity entity) {
++        return entity.getLastHurtByMob() != null || entity.getLastHurtMob() != null;
++    }
++
++    /** D9: a NOVICE water bender who knows all five Novice roots becomes ADEPT. */
++    public static boolean checkAdeptPromotion(ServerPlayer player) {
++        Optional<BenderData> data = BenderData.of(player).resolve();
++        if (data.isEmpty()) return false;
++        BenderState state = data.get().state();
++        if (state.getElement() != Element.WATER || state.getTier() != MasteryTier.NOVICE) return false;
++        if (!WaterProgression.earnsAdept(state.getLearned())) return false;
++        state.setTier(MasteryTier.ADEPT);
++        BenderCapability.sync(player);
++        player.displayClientMessage(Component.translatable("message.avatarbending.water.adept"), false);
++        return true;
++    }
++
++    @SubscribeEvent
++    public static void onHurt(LivingHurtEvent event) {
++        if (event.getEntity().level().isClientSide()) return;
++        if (!isLightning(event.getSource())) return;
++        float m = WaterPassives.conductivityMultiplier(
++                HeldWaterTracker.holdsLiquid(event.getEntity().getUUID()));
++        if (m != 1f) event.setAmount(event.getAmount() * m);
++    }
++
++    public static boolean isLightning(DamageSource source) {
++        return source.is(DamageTypes.LIGHTNING_BOLT) || source.getDirectEntity() instanceof LightningBolt;
++    }
++
++    @SubscribeEvent
++    public static void onFinishUsing(LivingEntityUseItemEvent.Finish event) {
++        applyConsumeBonus(event.getEntity(), event.getItem());
++    }
++
++    /** Healer's touch: +1 HP when a player finishes food or a potion near (or as) a water bender. */
++    public static float applyConsumeBonus(LivingEntity consumer, ItemStack consumed) {
++        if (!(consumer instanceof Player)) return 0f;
++        if (!(consumer.level() instanceof ServerLevel level)) return 0f;
++        if (!(consumed.isEdible() || consumed.getItem() instanceof PotionItem)) return 0f;
++        if (consumer.isDeadOrDying() || consumer.getHealth() >= consumer.getMaxHealth()) return 0f;
++        boolean benderNearby = consumer instanceof ServerPlayer self && LunarEvents.isWaterBender(self);
++        if (!benderNearby) {
++            double r2 = WaterPassives.HEALERS_TOUCH_ALLY_RADIUS * WaterPassives.HEALERS_TOUCH_ALLY_RADIUS;
++            for (ServerPlayer other : level.players()) {
++                if (other != consumer && other.distanceToSqr(consumer) <= r2
++                        && LunarEvents.isWaterBender(other)) {
++                    benderNearby = true;
++                    break;
++                }
++            }
++        }
++        float bonus = WaterPassives.consumeHealBonus(benderNearby);
++        if (bonus > 0f) consumer.heal(bonus);
++        return bonus;
++    }
++
++    @SubscribeEvent
++    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
++        HeldWaterTracker.clear(event.getEntity().getUUID());
++        WaterSourceScanner.forget(event.getEntity().getUUID());
++    }
++
++    @SubscribeEvent
++    public static void onDeath(LivingDeathEvent event) {
++        if (event.getEntity() instanceof Player player && !player.level().isClientSide()) {
++            HeldWaterTracker.clear(player.getUUID());
++        }
++    }
++
++    @SubscribeEvent
++    public static void onServerStopped(ServerStoppedEvent event) {
++        HeldWaterTracker.clearAll();
++        WaterSourceScanner.forgetAll();
++    }
++}
+diff --git a/src/main/java/com/avatarbending/gametest/water/LunarEventsGameTests.java b/src/main/java/com/avatarbending/gametest/water/LunarEventsGameTests.java
+new file mode 100644
+index 0000000..9c5c8e9
+--- /dev/null
++++ b/src/main/java/com/avatarbending/gametest/water/LunarEventsGameTests.java
+@@ -0,0 +1,91 @@
++package com.avatarbending.gametest.water;
++
++import com.avatarbending.AvatarBending;
++import com.avatarbending.core.Element;
++import com.avatarbending.core.MasteryTier;
++import com.avatarbending.core.water.LunarEvents;
++import com.avatarbending.core.water.LunarWatch;
++import net.minecraft.core.registries.Registries;
++import net.minecraft.gametest.framework.GameTest;
++import net.minecraft.gametest.framework.GameTestHelper;
++import net.minecraft.resources.ResourceKey;
++import net.minecraft.resources.ResourceLocation;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.sounds.SoundEvent;
++import net.minecraft.world.level.Level;
++import net.minecraft.world.level.block.Blocks;
++import net.minecraftforge.gametest.GameTestHolder;
++import net.minecraftforge.gametest.PrefixGameTestTemplate;
++import net.minecraftforge.registries.ForgeRegistries;
++
++import java.util.List;
++
++/** Plan A Task 11: lunar announcements reach water benders only; the full-moon cue resolves. */
++@GameTestHolder(AvatarBending.MODID)
++@PrefixGameTestTemplate(false)
++public class LunarEventsGameTests {
++
++    private LunarEventsGameTests() {}
++
++    @GameTest(template = "empty")
++    public static void lunarAnnouncementsReachOnlyWaterBenders(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++        ServerPlayer waterBender = WaterTestPlayers.networked(helper);
++        WaterTestPlayers.makeBender(waterBender, Element.WATER, MasteryTier.NOVICE);
++        ServerPlayer fireBender = WaterTestPlayers.networked(helper);
++        WaterTestPlayers.makeBender(fireBender, Element.FIRE, MasteryTier.NOVICE);
++        ServerPlayer nonBender = WaterTestPlayers.networked(helper);
++        List<ServerPlayer> everyone = List.of(waterBender, fireBender, nonBender);
++
++        for (LunarWatch.Event event : LunarWatch.Event.values()) {
++            int notified = LunarEvents.announce(everyone, event);
++            helper.assertTrue(notified == 1,
++                    event + " must reach exactly the one water bender, reached " + notified);
++        }
++        helper.succeed();
++    }
++
++    @GameTest(template = "empty")
++    public static void fullMoonSoundResolvesToARegisteredEvent(GameTestHelper helper) {
++        SoundEvent sound = LunarEvents.fullMoonSound();
++        helper.assertTrue(sound != null, "fullMoonSound() must never be null");
++        helper.assertTrue(ForgeRegistries.SOUND_EVENTS.getKey(sound) != null,
++                "fullMoonSound() must be a registered sound event (Plan B's water.full_moon, "
++                        + "or the vanilla amethyst chime before Plan B lands)");
++        helper.succeed();
++    }
++
++    /** First observation after start fires nothing; a phase change fires exactly once. */
++    @GameTest(template = "empty")
++    public static void firstObservationFiresNothingAndChangeFiresOnce(GameTestHelper helper) {
++        ResourceKey<Level> dim = ResourceKey.create(Registries.DIMENSION,
++                new ResourceLocation(AvatarBending.MODID, "lunar_events_test"));
++        LunarEvents.forget(dim);
++        try {
++            LunarWatch.Phase day = new LunarWatch.Phase(false, false);
++            LunarWatch.Phase fullMoon = new LunarWatch.Phase(true, false);
++            LunarWatch.Phase eclipse = new LunarWatch.Phase(true, true);
++
++            helper.assertTrue(LunarEvents.observe(dim, fullMoon).isEmpty(),
++                    "the first observation after start must fire nothing, even mid full moon");
++            helper.assertTrue(LunarEvents.observe(dim, fullMoon).isEmpty(),
++                    "an unchanged phase must fire nothing");
++            helper.assertTrue(LunarEvents.observe(dim, day).isEmpty(),
++                    "the moon setting is not an announced event");
++            List<LunarWatch.Event> rise = LunarEvents.observe(dim, fullMoon);
++            helper.assertTrue(rise.equals(List.of(LunarWatch.Event.FULL_MOON_RISE)),
++                    "day -> full moon must fire FULL_MOON_RISE exactly once, got " + rise);
++            helper.assertTrue(LunarEvents.observe(dim, fullMoon).isEmpty(),
++                    "the full moon must not be re-announced on the next sample");
++            List<LunarWatch.Event> start = LunarEvents.observe(dim, eclipse);
++            helper.assertTrue(start.equals(List.of(LunarWatch.Event.ECLIPSE_START)),
++                    "eclipse onset must fire ECLIPSE_START exactly once, got " + start);
++            List<LunarWatch.Event> end = LunarEvents.observe(dim, fullMoon);
++            helper.assertTrue(end.equals(List.of(LunarWatch.Event.ECLIPSE_END)),
++                    "eclipse over must fire ECLIPSE_END exactly once, got " + end);
++        } finally {
++            LunarEvents.forget(dim);
++        }
++        helper.succeed();
++    }
++}
+diff --git a/src/main/java/com/avatarbending/gametest/water/WaterPassiveGameTests.java b/src/main/java/com/avatarbending/gametest/water/WaterPassiveGameTests.java
+new file mode 100644
+index 0000000..7b8deaa
+--- /dev/null
++++ b/src/main/java/com/avatarbending/gametest/water/WaterPassiveGameTests.java
+@@ -0,0 +1,161 @@
++package com.avatarbending.gametest.water;
++
++import com.avatarbending.AvatarBending;
++import com.avatarbending.core.BenderState;
++import com.avatarbending.core.Element;
++import com.avatarbending.core.MasteryTier;
++import com.avatarbending.core.water.HeldWaterTracker;
++import com.avatarbending.core.water.WaterPassiveHandler;
++import com.avatarbending.core.water.WaterPhase;
++import net.minecraft.gametest.framework.GameTest;
++import net.minecraft.gametest.framework.GameTestHelper;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.world.item.ItemStack;
++import net.minecraft.world.item.Items;
++import net.minecraft.world.level.block.Blocks;
++import net.minecraftforge.common.ForgeHooks;
++import net.minecraftforge.gametest.GameTestHolder;
++import net.minecraftforge.gametest.PrefixGameTestTemplate;
++
++import java.util.LinkedHashSet;
++import java.util.Set;
++
++/**
++ * Plan A Task 12: WaterPassiveHandler's real entry points against real players. Conductivity is
++ * driven through ForgeHooks.onLivingHurt — the exact call vanilla's LivingEntity.actuallyHurt makes
++ * — rather than player.hurt(), because a freshly constructed ServerPlayer has 60 ticks of spawn
++ * invulnerability that would swallow the hit before LivingHurtEvent fires.
++ */
++@GameTestHolder(AvatarBending.MODID)
++@PrefixGameTestTemplate(false)
++public class WaterPassiveGameTests {
++
++    private static final String[] NOVICES = {
++            "stream_the_water", "water_bullet", "water_whip", "water_shield", "ice_claws"};
++
++    private WaterPassiveGameTests() {}
++
++    private static Set<String> learned(int count) {
++        Set<String> ids = new LinkedHashSet<>();
++        for (int i = 0; i < count; i++) ids.add("avatarbending:" + NOVICES[i]);
++        return ids;
++    }
++
++    @GameTest(template = "empty")
++    public static void healersTouchHealsAWaterBenderStandingInWater(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++        helper.setBlock(3, 1, 3, Blocks.WATER);
++        ServerPlayer wet = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 3, 1, 3);
++        ServerPlayer dry = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 12, 1, 6);
++        ServerPlayer wetNonBender = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 3, 1, 3);
++        WaterTestPlayers.makeBender(wet, Element.WATER, MasteryTier.NOVICE);
++        WaterTestPlayers.makeBender(dry, Element.WATER, MasteryTier.NOVICE);
++        wet.setHealth(10f);
++        dry.setHealth(10f);
++        wetNonBender.setHealth(10f);
++
++        float healed = WaterPassiveHandler.applyHealersTouch(wet);
++        float healedDry = WaterPassiveHandler.applyHealersTouch(dry);
++        float healedNonBender = WaterPassiveHandler.applyHealersTouch(wetNonBender);
++
++        helper.assertTrue(healed > 0f && wet.getHealth() > 10f,
++                "a damaged water bender standing in water must regenerate, healed=" + healed);
++        helper.assertTrue(healedDry == 0f && dry.getHealth() == 10f,
++                "a water bender on dry stone must not regenerate from healer's touch");
++        helper.assertTrue(healedNonBender == 0f && wetNonBender.getHealth() == 10f,
++                "a non-bender standing in water must not get healer's touch");
++        helper.succeed();
++    }
++
++    @GameTest(template = "empty")
++    public static void healersTouchBoostsFoodForAWaterBender(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++        ServerPlayer bender = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 3, 1, 3);
++        ServerPlayer nonBender = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 12, 1, 6);
++        WaterTestPlayers.makeBender(bender, Element.WATER, MasteryTier.NOVICE);
++        bender.setHealth(10f);
++        nonBender.setHealth(10f);
++
++        float bread = WaterPassiveHandler.applyConsumeBonus(bender, new ItemStack(Items.BREAD));
++        float stone = WaterPassiveHandler.applyConsumeBonus(bender, new ItemStack(Items.STONE));
++        float alone = WaterPassiveHandler.applyConsumeBonus(nonBender, new ItemStack(Items.BREAD));
++
++        helper.assertTrue(bread == 1f && bender.getHealth() == 11f,
++                "a water bender eating bread must get the +1 healer's-touch bonus, got " + bread);
++        helper.assertTrue(stone == 0f, "a non-food item must give no bonus");
++        helper.assertTrue(alone == 0f && nonBender.getHealth() == 10f,
++                "a non-bender with no water bender nearby must get no bonus");
++        helper.succeed();
++    }
++
++    @GameTest(template = "empty")
++    public static void adeptPromotionWithAllFiveNovices(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++        ServerPlayer player = WaterTestPlayers.networked(helper);
++        BenderState state = WaterTestPlayers.makeBender(player, Element.WATER, MasteryTier.NOVICE);
++        state.restoreLearned(learned(5));
++
++        boolean promoted = WaterPassiveHandler.checkAdeptPromotion(player);
++
++        helper.assertTrue(promoted, "all five Novice water abilities must promote (D9)");
++        helper.assertTrue(state.getTier() == MasteryTier.ADEPT,
++                "the tier must now be ADEPT, got " + state.getTier());
++        helper.assertFalse(WaterPassiveHandler.checkAdeptPromotion(player),
++                "promotion happens once; an ADEPT is not promoted again");
++        helper.succeed();
++    }
++
++    @GameTest(template = "empty")
++    public static void adeptPromotionRefusals(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++
++        ServerPlayer fourOfFive = WaterTestPlayers.networked(helper);
++        BenderState four = WaterTestPlayers.makeBender(fourOfFive, Element.WATER, MasteryTier.NOVICE);
++        four.restoreLearned(learned(4));
++
++        ServerPlayer fireBender = WaterTestPlayers.networked(helper);
++        BenderState fire = WaterTestPlayers.makeBender(fireBender, Element.FIRE, MasteryTier.NOVICE);
++        fire.restoreLearned(learned(5));
++
++        ServerPlayer master = WaterTestPlayers.networked(helper);
++        BenderState masterState = WaterTestPlayers.makeBender(master, Element.WATER, MasteryTier.MASTER);
++        masterState.restoreLearned(learned(5));
++
++        helper.assertFalse(WaterPassiveHandler.checkAdeptPromotion(fourOfFive), "4 of 5 must not promote");
++        helper.assertTrue(four.getTier() == MasteryTier.NOVICE, "4 of 5 stays NOVICE");
++        helper.assertFalse(WaterPassiveHandler.checkAdeptPromotion(fireBender), "fire benders are not promoted");
++        helper.assertTrue(fire.getTier() == MasteryTier.NOVICE, "the fire bender stays NOVICE");
++        helper.assertFalse(WaterPassiveHandler.checkAdeptPromotion(master), "a MASTER is never touched");
++        helper.assertTrue(masterState.getTier() == MasteryTier.MASTER, "a MASTER is never demoted");
++        helper.succeed();
++    }
++
++    @GameTest(template = "empty")
++    public static void lightningIsAmplifiedOnlyWhileHoldingLiquid(GameTestHelper helper) {
++        WaterTestPlayers.buildFloor(helper, Blocks.STONE);
++        ServerPlayer bender = WaterTestPlayers.at(WaterTestPlayers.detached(helper), helper, 3, 1, 3);
++        WaterTestPlayers.makeBender(bender, Element.WATER, MasteryTier.NOVICE);
++        var sources = helper.getLevel().damageSources();
++        try {
++            HeldWaterTracker.set(bender.getUUID(), WaterPhase.LIQUID);
++            float liquid = ForgeHooks.onLivingHurt(bender, sources.lightningBolt(), 4f);
++            float generic = ForgeHooks.onLivingHurt(bender, sources.generic(), 4f);
++            HeldWaterTracker.set(bender.getUUID(), WaterPhase.ICE);
++            float ice = ForgeHooks.onLivingHurt(bender, sources.lightningBolt(), 4f);
++            HeldWaterTracker.clear(bender.getUUID());
++            float empty = ForgeHooks.onLivingHurt(bender, sources.lightningBolt(), 4f);
++
++            helper.assertTrue(Math.abs(liquid - 7f) < 1e-4f,
++                    "lightning while holding LIQUID must deal 4 x 1.75 = 7, got " + liquid);
++            helper.assertTrue(Math.abs(generic - 4f) < 1e-4f,
++                    "non-lightning damage must not be amplified, got " + generic);
++            helper.assertTrue(Math.abs(ice - 4f) < 1e-4f,
++                    "freezing the construct first removes the penalty, got " + ice);
++            helper.assertTrue(Math.abs(empty - 4f) < 1e-4f,
++                    "holding nothing means no amplification, got " + empty);
++            helper.succeed();
++        } finally {
++            HeldWaterTracker.clear(bender.getUUID());
++        }
++    }
++}
+diff --git a/src/main/resources/assets/avatarbending/lang/en_us.json b/src/main/resources/assets/avatarbending/lang/en_us.json
+index 8378973..234de1f 100644
+--- a/src/main/resources/assets/avatarbending/lang/en_us.json
++++ b/src/main/resources/assets/avatarbending/lang/en_us.json
+@@ -10,5 +10,9 @@
+   "message.avatarbending.wrong_element": "This scroll is not for your element",
+   "message.avatarbending.tier_too_low": "You are not skilled enough to read this",
+   "message.avatarbending.not_a_bender": "You are not a bender",
+-  "itemGroup.avatarbending.water_tribes": "Water Tribes"
++  "itemGroup.avatarbending.water_tribes": "Water Tribes",
++  "message.avatarbending.water.full_moon": "The full moon rises. Your waterbending swells with it.",
++  "message.avatarbending.water.eclipse_start": "The moon is gone. Your waterbending leaves you.",
++  "message.avatarbending.water.eclipse_end": "The moon returns, and your waterbending with it.",
++  "message.avatarbending.water.adept": "You have mastered the five novice forms. You are now an Adept waterbender."
+ }
