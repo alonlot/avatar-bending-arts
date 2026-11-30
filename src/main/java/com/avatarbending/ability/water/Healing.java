@@ -120,6 +120,7 @@ public final class Healing extends WaterAbility {
         HealingConstruct c = WaterConstruct.spawnFor(ctx.player().serverLevel(), WaterEntities.HEALING.get(),
                 ctx.player(), ctx.abilityId(), who.position(), life, WaterPhase.LIQUID, 0.6f);
         c.setup(kind, who, total, pulses, spirit);
+        c.setDormant(StrikeTimer.strikeTicks(ctx.abilityId().getPath()));
         return c;
     }
 

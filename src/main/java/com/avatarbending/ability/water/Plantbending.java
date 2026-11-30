@@ -131,6 +131,7 @@ public final class Plantbending extends WaterAbility {
         VineBindConstruct bind = WaterConstruct.spawnFor(level, WaterEntities.VINE_BIND.get(), player, ctx.abilityId(),
                 target.position(), bindTicks, WaterPhase.LIQUID, 1f);
         bind.setup(target, vines, amplifier);
+        bind.setDormant(StrikeTimer.strikeTicks(SEIZE.name()));
         target.hurt(WaterDamage.source(player), power.damage(2f));
         for (BlockPos p : vines) PlantbendingVfx.debrisAt(level, p, 8);
         BlockEditBudget budget = WaterWorldEdit.budget(3);
@@ -146,14 +147,21 @@ public final class Plantbending extends WaterAbility {
 
     private static void vine(AbilityContext ctx, ServerLevel level, ServerPlayer player) {
         Vec3 at = risePoint(player);
+        float charge = ctx.charge();
+        ctx.vfx().play(PlantbendingVfx.rise(at, 2.7));
+        // The construct heaves up on the punch, with the rise effect the client delays to the same beat.
+        StrikeTimer.schedule(level, StrikeTimer.strikeTicks(SEIZE.name()), () -> raiseVine(level, player, at, charge));
+    }
+
+    private static void raiseVine(ServerLevel level, ServerPlayer player, Vec3 at, float charge) {
+        if (player.isRemoved()) return;
         HuuVineGolem vine = WaterEntities.HUU_VINE.get().create(level);
         if (vine == null) return;
         vine.moveTo(at.x, at.y, at.z, player.getYRot(), 0f);
         vine.setYHeadRot(player.getYRot());
         vine.setYBodyRot(player.getYRot());
-        vine.bind(player, PlantbendingRules.vineLifeTicks(ctx.charge()));
+        vine.bind(player, PlantbendingRules.vineLifeTicks(charge));
         level.addFreshEntity(vine);
-        ctx.vfx().play(PlantbendingVfx.rise(at, vine.getBbHeight()));
         PlantbendingVfx.debris(level, at.add(0, 0.5, 0), level.getBlockState(BlockPos.containing(at).below()), 40, 0.8);
         PlantbendingVfx.debris(level, at.add(0, 1.4, 0), Blocks.OAK_LEAVES.defaultBlockState(), 40, 0.7);
         WaterSoundCues.playFamily(level, at, "plantbending", "release", 1.2f);
@@ -185,19 +193,29 @@ public final class Plantbending extends WaterAbility {
     }
 
     private static void drain(AbilityContext ctx, ServerLevel level, ServerPlayer player) {
+        List<BlockPos> plants = plantsNear(level, player.blockPosition(), PlantbendingRules.DRAIN_RADIUS);
+        if (plants.size() > PlantbendingRules.DRAIN_CAP) plants = plants.subList(0, PlantbendingRules.DRAIN_CAP);
+        if (plants.isEmpty()) return;
+        List<Vec3> streams = new ArrayList<>();
+        for (BlockPos p : plants) streams.add(Vec3.atCenterOf(p));
+        ctx.vfx().play(PlantbendingVfx.drain(streams, MasterBody.hands(player)));
+        List<BlockPos> chosen = List.copyOf(plants);
+        // The plants give up their water on the drain's pull (its strike), with the streams.
+        StrikeTimer.schedule(level, StrikeTimer.strikeTicks(DRAIN.name()), () -> witherAndGather(ctx, level, player, chosen));
+    }
+
+    private static void witherAndGather(AbilityContext ctx, ServerLevel level, ServerPlayer player, List<BlockPos> plants) {
         BlockEditBudget budget = WaterWorldEdit.budget(PlantbendingRules.DRAIN_CAP);
         List<Vec3> drained = new ArrayList<>();
-        for (BlockPos p : plantsNear(level, player.blockPosition(), PlantbendingRules.DRAIN_RADIUS)) {
+        for (BlockPos p : plants) {
             if (budget.exhausted()) break;
             BlockState before = level.getBlockState(p);
-            if (WaterWorldEdit.wither(level, player, p, Direction.UP, budget)) {
+            if (isPlant(before) && WaterWorldEdit.wither(level, player, p, Direction.UP, budget)) {
                 drained.add(Vec3.atCenterOf(p));
                 PlantbendingVfx.debris(level, Vec3.atCenterOf(p), before, 6, 0.25);
             }
         }
         if (drained.isEmpty()) return;
-        Vec3[] hands = MasterBody.hands(player);
-        ctx.vfx().play(PlantbendingVfx.drain(drained, hands));
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 WaterSoundCues.resolveOr(new net.minecraft.resources.ResourceLocation("avatarbending", "water.plant_wither"),
                         SoundEvents.CROP_BREAK), SoundSource.PLAYERS, 1f, 1f);

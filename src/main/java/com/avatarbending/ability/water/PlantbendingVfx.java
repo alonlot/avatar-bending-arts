@@ -45,7 +45,7 @@ public final class PlantbendingVfx {
             double a = i * 2.4 + age * 0.05;
             Vec3 grip = base.add(Math.cos(a) * r, h * (0.2 + 0.08 * (i % 5)), Math.sin(a) * r);
             List<Vec3> line = VfxSpec.Ribbon.arc(plant, grip, 0.6 + 0.15 * (i % 3), 8);
-            b.ribbon(new VfxSpec.Ribbon(truncate(line, grow), 0.13f, 6, VfxRamp.SWAMP, 1.5f));
+            b.ribbon(new VfxSpec.Ribbon(truncate(line, grow), 0.2f, 6, VfxRamp.SWAMP, 1.5f));
             i++;
         }
         if (grow >= 1.0) {

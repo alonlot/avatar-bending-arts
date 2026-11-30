@@ -24,11 +24,14 @@ class BloodbendingRulesTest {
     }
 
     @Test
-    void thePullIsCappedAndTheBodyNeverDrops() {
+    void thePullIsCappedAndTheBodyHangsStillAtTheAnchor() {
         double[] far = BloodbendingRules.pull(100, -50, 0);
         double len = Math.sqrt(far[0] * far[0] + far[1] * far[1] + far[2] * far[2]);
         assertTrue(len <= BloodbendingRules.MAX_PULL + 0.05, "capped, was " + len);
-        assertTrue(far[1] > 0, "a held body hangs, it does not fall");
+        assertTrue(far[1] < 0, "a body held above its anchor is lowered to it");
+        assertArrayEquals(new double[] {0, 0, 0}, BloodbendingRules.pull(0, 0, 0), 1e-12,
+                "at the anchor the body hangs still (no drift up or down)");
+        assertTrue(BloodbendingRules.pull(0, 2, 0)[1] > 0, "a body below its anchor is lifted");
         double[] near = BloodbendingRules.pull(1, 1, 0);
         assertEquals(BloodbendingRules.PULL_GAIN, near[0], 1e-9);
     }

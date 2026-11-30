@@ -36,6 +36,8 @@ public class VineBindConstruct extends WaterConstruct {
     private final List<BlockPos> plants = new ArrayList<>();
     private int amplifier;
     private int age;
+    /** Visuals wait for the release clip's strike: the vines leap out on the punch. */
+    private int dormant;
 
     public VineBindConstruct(EntityType<? extends VineBindConstruct> type, Level level) {
         super(type, level);
@@ -52,6 +54,8 @@ public class VineBindConstruct extends WaterConstruct {
         }
         grip(target);
     }
+
+    public void setDormant(int ticks) { this.dormant = Math.max(0, ticks); }
 
     public List<BlockPos> plants() { return List.copyOf(plants); }
 
@@ -103,10 +107,10 @@ public class VineBindConstruct extends WaterConstruct {
     @Override
     protected VfxSpec vfxSpec() {
         LivingEntity target = target();
-        if (target == null) return VfxSpec.builder().build();
+        if (target == null || age < dormant) return VfxSpec.builder().build();
         List<Vec3> from = new ArrayList<>(plants.size());
         for (BlockPos p : plants) from.add(Vec3.atCenterOf(p));
-        return PlantbendingVfx.bind(from, target, age);
+        return PlantbendingVfx.bind(from, target, age - dormant);
     }
 
     @Override

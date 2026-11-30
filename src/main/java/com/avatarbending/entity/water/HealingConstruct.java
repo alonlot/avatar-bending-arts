@@ -3,6 +3,7 @@ package com.avatarbending.entity.water;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.ability.water.HealingVfx;
 import com.avatarbending.ability.water.MasterBody;
+import com.avatarbending.ability.water.MasterPose;
 import com.avatarbending.ability.water.WaterSoundCues;
 import com.avatarbending.core.water.HealingRules;
 import net.minecraft.nbt.CompoundTag;
@@ -37,6 +38,11 @@ public class HealingConstruct extends WaterConstruct {
     private int pulsesLeft;
     private int age;
     private boolean spirit;
+    /** Visuals wait for the release clip's strike (the water reaches the body with the palms). */
+    private int dormant;
+    private boolean posed;
+    /** From this tick the healer keeps the slow circular passes (healing loop pose) until the end. */
+    public static final int POSE_HOLD_TICK = 28;
 
     public HealingConstruct(EntityType<? extends HealingConstruct> type, Level level) {
         super(type, level);
@@ -54,6 +60,8 @@ public class HealingConstruct extends WaterConstruct {
         this.perPulse = HealingRules.perPulse(total, Math.max(1, pulses));
         this.spirit = spirit;
     }
+
+    public void setDormant(int ticks) { this.dormant = Math.max(0, ticks); }
 
     public Kind kind() { return kind; }
 
@@ -89,9 +97,22 @@ public class HealingConstruct extends WaterConstruct {
             return;
         }
         age++;
+        if (age == POSE_HOLD_TICK && kind != Kind.CLEANSE && life > 12) {
+            MasterPose.hold(owner, abilityId());
+            posed = true;
+        }
         setPos(target.getX(), target.getY(), target.getZ());
         if (HealingRules.pulseDue(age)) pulse();
         if (age % 40 == 20) WaterSoundCues.playFamily((ServerLevel) level(), position(), "healing", "loop", 0.5f);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (posed && reason.shouldDestroy()) {
+            posed = false;
+            MasterPose.relax(waterOwner(), abilityId());
+        }
+        super.remove(reason);
     }
 
     @Override
@@ -106,7 +127,7 @@ public class HealingConstruct extends WaterConstruct {
     @Override
     protected VfxSpec vfxSpec() {
         LivingEntity target = target();
-        if (target == null) return VfxSpec.builder().build();
+        if (target == null || age < dormant) return VfxSpec.builder().build();
         ServerPlayer owner = waterOwner();
         return switch (kind) {
             case GLOVE -> HealingVfx.glow(target, MasterBody.hands(target), age, spirit);

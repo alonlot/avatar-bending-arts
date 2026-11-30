@@ -50,6 +50,24 @@ public class BloodbendingGameTests {
         });
     }
 
+    @GameTest(template = TEMPLATE, batch = BATCH_FULL_MOON, timeoutTicks = 100)
+    public static void theHeldBodyHangsAtTheGripAndDoesNotKeepRising(GameTestHelper h) {
+        fullMoonNight(h);
+        floor(h, Blocks.STONE);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.MASTER, "bloodbending");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
+        h.assertTrue(cast(caster, state, "bloodbending", 1f), "the hold must be accepted");
+        h.runAfterDelay(60, () -> {
+            double anchorFeet = caster.getEyeY() + BloodbendingRules.LIFT - zombie.getBbHeight() * 0.5;
+            h.assertTrue(Math.abs(zombie.getY() - anchorFeet) < 0.6,
+                    "after three seconds the body still hangs at the grip (feet y " + zombie.getY()
+                            + ", grip " + anchorFeet + "), it does not drift up or fall");
+            inTest(h, BloodHoldConstruct.class).forEach(c -> c.discard());
+            h.succeed();
+        });
+    }
+
     @GameTest(template = TEMPLATE, batch = BATCH_FULL_MOON, timeoutTicks = 200)
     public static void marionetteForcesThePuppetToStrike(GameTestHelper h) {
         fullMoonNight(h);

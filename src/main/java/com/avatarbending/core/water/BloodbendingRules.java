@@ -25,6 +25,8 @@ public final class BloodbendingRules {
     public static final double MARIONETTE_WALK = 0.2;
     /** The grip breaks if the victim gets this far from the bender. */
     public static final double BREAK_DISTANCE = 24.0;
+    /** The bender's claws are held (loop pose) from this tick of the grip until it ends. */
+    public static final int POSE_HOLD_TICK = 22;
     /** "Twitch": the body jerks every this many ticks (rigid and abrupt, never flowing). */
     public static final int TWITCH_PERIOD_TICKS = 6;
 
@@ -42,8 +44,8 @@ public final class BloodbendingRules {
 
     /**
      * One tick of the hold's pull toward the anchor: {@link #PULL_GAIN} of the gap, at most
-     * {@link #MAX_PULL} long, and never downward slower than a small lift (the body hangs, it does
-     * not fall). Returns {x, y, z}.
+     * {@link #MAX_PULL} long. The caller sets this as the body's velocity every tick, which replaces
+     * gravity, so at the anchor the body hangs still. Returns {x, y, z}.
      */
     public static double[] pull(double gapX, double gapY, double gapZ) {
         double x = gapX * PULL_GAIN, y = gapY * PULL_GAIN, z = gapZ * PULL_GAIN;
@@ -54,7 +56,7 @@ public final class BloodbendingRules {
             y *= k;
             z *= k;
         }
-        return new double[] {x, Math.max(y, 0.04), z};
+        return new double[] {x, y, z};
     }
 
     /** True on the ticks a marionette puppet is forced to strike. */

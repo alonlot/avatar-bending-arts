@@ -40,7 +40,7 @@ public final class WaterMasterStaging {
         String family = take.family();
         ServerLevel level = player.serverLevel();
         switch (family) {
-            case "avatarbending:healing" -> healing(level, player, y0);
+            case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
             case "avatarbending:bloodbending" -> bloodbending(level, player);
             default -> { }
@@ -62,7 +62,7 @@ public final class WaterMasterStaging {
         }
     }
 
-    private static void healing(ServerLevel level, ServerPlayer player, int y0) {
+    private static void healing(ServerLevel level, ServerPlayer player, ShowcaseRoster.Take take, int y0) {
         pool(level, y0);
         player.setHealth(6f);
         Villager ally = EntityType.VILLAGER.create(level);
@@ -73,8 +73,10 @@ public final class WaterMasterStaging {
         ally.setYBodyRot(180f);
         freeze(ally);
         ally.setHealth(6f);
-        ally.addEffect(new MobEffectInstance(MobEffects.POISON, 1200, 0));
-        ally.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 1200, 0));
+        if (take.abilityId().endsWith("_cleanse")) {
+            ally.addEffect(new MobEffectInstance(MobEffects.POISON, 1200, 0));
+            ally.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 1200, 0));
+        }
         level.addFreshEntity(ally);
     }
 
@@ -87,8 +89,8 @@ public final class WaterMasterStaging {
                 set(level, rel(x, y0, z), Blocks.MOSS_BLOCK.defaultBlockState());
                 int k = Math.floorMod(x * 7 + z * 3, 5);
                 BlockState plant = k == 0 ? Blocks.FERN.defaultBlockState()
-                        : k == 1 ? Blocks.GRASS.defaultBlockState()
-                        : k == 2 ? Blocks.AZALEA_LEAVES.defaultBlockState() : null;
+                        : k == 1 || k == 3 ? Blocks.GRASS.defaultBlockState()
+                        : k == 2 && Math.abs(x) == 3 ? Blocks.AZALEA_LEAVES.defaultBlockState() : null;
                 if (plant != null && !(x == 0 && z >= 1 && z <= 7)) set(level, rel(x, y0 + 1, z), plant);
             }
         }
@@ -97,7 +99,7 @@ public final class WaterMasterStaging {
         for (int[] p : near) {
             set(level, rel(p[0], y0, p[1]), Blocks.GRASS_BLOCK.defaultBlockState());
             set(level, rel(p[0], y0 + 1, p[1]), (p[0] + p[1]) % 2 == 0 ? Blocks.FERN.defaultBlockState()
-                    : Blocks.OAK_LEAVES.defaultBlockState());
+                    : Blocks.GRASS.defaultBlockState());
         }
         if (take.abilityId().endsWith("_liquids")) {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.POTION));

@@ -42,6 +42,8 @@ import static com.avatarbending.gametest.water.WaterGameTestSupport.*;
 @PrefixGameTestTemplate(false)
 public class HealingAndPlantGameTests {
     public static final String BATCH_MASTER = "water_master";
+    /** Longer than the slowest strike used here (the drain's 0.9 s), so a strike-timed change has landed. */
+    static final int STRIKE_WAIT = 24;
 
     private HealingAndPlantGameTests() {}
 
@@ -315,14 +317,23 @@ public class HealingAndPlantGameTests {
             caster.getInventory().setItem(0, skin);
             h.setBlock(5, 1, 5, Blocks.OAK_LEAVES); // the plant source the cast gate needs
             h.assertTrue(cast(caster, state, "plantbending_drain", 0f), "R must be accepted (plants are a source)");
-            int dead = countBlocks(h, Blocks.DEAD_BUSH, new BlockPos(1, 1, 3), new BlockPos(3, 1, 4));
-            h.assertTrue(dead >= 3, "draining must leave real plants withered (" + dead + " dead bushes)");
-            h.assertTrue(WaterPlanHooks.skin().charges(caster.getInventory().getItem(0)) > 0, "and refill the water skin");
-            h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "the water went into the skin, not the air");
-        } finally {
+        } catch (RuntimeException e) {
             WaterPlanHooks.setSkin(previous);
+            throw e;
         }
-        h.succeed();
+        h.assertTrue(countBlocks(h, Blocks.GRASS, new BlockPos(1, 1, 3), new BlockPos(3, 1, 4)) == 6,
+                "nothing withers before the drain's strike");
+        h.runAfterDelay(STRIKE_WAIT, () -> {
+            try {
+                int dead = countBlocks(h, Blocks.DEAD_BUSH, new BlockPos(1, 1, 3), new BlockPos(3, 1, 4));
+                h.assertTrue(dead >= 3, "draining must leave real plants withered (" + dead + " dead bushes)");
+                h.assertTrue(WaterPlanHooks.skin().charges(caster.getInventory().getItem(0)) > 0, "and refill the water skin");
+                h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "the water went into the skin, not the air");
+            } finally {
+                WaterPlanHooks.setSkin(previous);
+            }
+            h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_MASTER)
@@ -333,12 +344,14 @@ public class HealingAndPlantGameTests {
         ServerPlayer caster = caster(h, 2, 1, 1, 0f, 0f);
         BenderState state = water(caster, MasteryTier.MASTER, "plantbending");
         h.assertTrue(cast(caster, state, "plantbending_drain", 0f), "R must be accepted");
-        h.assertTrue(countBlocks(h, Blocks.OAK_LEAVES, new BlockPos(1, 1, 4), new BlockPos(3, 1, 4)) == 0,
-                "the drained leaves are gone");
-        List<WaterMassConstruct> mass = inTest(h, WaterMassConstruct.class);
-        h.assertTrue(mass.size() == 1 && mass.get(0).isOwnedBy(caster), "their water is held in front of the palms");
-        mass.forEach(m -> m.discard());
-        h.succeed();
+        h.runAfterDelay(STRIKE_WAIT, () -> {
+            h.assertTrue(countBlocks(h, Blocks.OAK_LEAVES, new BlockPos(1, 1, 4), new BlockPos(3, 1, 4)) == 0,
+                    "the drained leaves are gone");
+            List<WaterMassConstruct> mass = inTest(h, WaterMassConstruct.class);
+            h.assertTrue(mass.size() == 1 && mass.get(0).isOwnedBy(caster), "their water is held in front of the palms");
+            mass.forEach(m -> m.discard());
+            h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_MASTER)
@@ -349,17 +362,20 @@ public class HealingAndPlantGameTests {
         ServerPlayer caster = caster(h, 4, 1, 2, 0f, 30f);
         BenderState state = water(caster, MasteryTier.MASTER, "plantbending");
         h.assertTrue(cast(caster, state, "plantbending", 1f), "hold L must be accepted");
-        List<HuuVineGolem> vines = inTest(h, HuuVineGolem.class);
-        h.assertTrue(vines.size() == 1 && vines.get(0).isOwnedBy(caster), "Huu's vine construct must rise, owned by the bender");
-        HuuVineGolem vine = vines.get(0);
-        h.assertTrue(vine.isPlayerCreated(), "it is a bender's construct, never hostile to players by default");
-        h.assertFalse(vine.canAttack(caster), "it never turns on its bender");
-        h.assertTrue(vine.distanceTo(caster) >= 2f, "it heaves up in front of the bender, not inside them");
-        h.assertTrue(vine.lifeLeft() == com.avatarbending.core.water.PlantbendingRules.vineLifeTicks(1f),
-                "it lasts for a duration");
-        h.assertTrue(inTest(h, VineBindConstruct.class).isEmpty(), "a hold raises the construct instead of seizing");
-        vine.discard();
-        h.succeed();
+        h.assertTrue(inTest(h, HuuVineGolem.class).isEmpty(), "it heaves up on the punch, not before");
+        h.runAfterDelay(STRIKE_WAIT, () -> {
+            List<HuuVineGolem> vines = inTest(h, HuuVineGolem.class);
+            h.assertTrue(vines.size() == 1 && vines.get(0).isOwnedBy(caster), "Huu's vine construct must rise, owned by the bender");
+            HuuVineGolem vine = vines.get(0);
+            h.assertTrue(vine.isPlayerCreated(), "it is a bender's construct, never hostile to players by default");
+            h.assertFalse(vine.canAttack(caster), "it never turns on its bender");
+            h.assertTrue(vine.distanceTo(caster) >= 2f, "it heaves up in front of the bender, not inside them");
+            h.assertTrue(vine.lifeLeft() <= com.avatarbending.core.water.PlantbendingRules.vineLifeTicks(1f)
+                    && vine.lifeLeft() > com.avatarbending.core.water.PlantbendingRules.vineLifeTicks(0.5f), "it lasts for a duration");
+            h.assertTrue(inTest(h, VineBindConstruct.class).isEmpty(), "a hold raises the construct instead of seizing");
+            vine.discard();
+            h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_MASTER, timeoutTicks = 240)
@@ -386,12 +402,14 @@ public class HealingAndPlantGameTests {
         ServerPlayer caster = caster(h, 4, 1, 2, 0f, 30f);
         BenderState state = water(caster, MasteryTier.MASTER, "plantbending");
         cast(caster, state, "plantbending", 1f);
-        HuuVineGolem vine = inTest(h, HuuVineGolem.class).get(0);
-        vine.bind(caster, 3);
-        h.runAfterDelay(6, () -> {
-            h.assertFalse(vine.isAlive(), "it withers back into the ground when its time is up");
-            h.assertTrue(inTest(h, net.minecraft.world.entity.item.ItemEntity.class).isEmpty(), "no loot (master 5.4)");
-            h.succeed();
+        h.runAfterDelay(STRIKE_WAIT, () -> {
+            HuuVineGolem vine = inTest(h, HuuVineGolem.class).get(0);
+            vine.bind(caster, 3);
+            h.runAfterDelay(6, () -> {
+                h.assertFalse(vine.isAlive(), "it withers back into the ground when its time is up");
+                h.assertTrue(inTest(h, net.minecraft.world.entity.item.ItemEntity.class).isEmpty(), "no loot (master 5.4)");
+                h.succeed();
+            });
         });
     }
 

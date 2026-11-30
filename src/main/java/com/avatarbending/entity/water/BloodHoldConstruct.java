@@ -4,6 +4,7 @@ import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.ability.water.ArmBinding;
 import com.avatarbending.ability.water.BloodbendingVfx;
 import com.avatarbending.ability.water.MasterBody;
+import com.avatarbending.ability.water.MasterPose;
 import com.avatarbending.ability.water.WaterSoundCues;
 import com.avatarbending.core.water.BloodbendingRules;
 import net.minecraft.nbt.CompoundTag;
@@ -37,6 +38,7 @@ public class BloodHoldConstruct extends WaterConstruct {
     @Nullable private LivingEntity targetRef;
     private int strikes;
     private int age;
+    private boolean posed;
 
     public BloodHoldConstruct(EntityType<? extends BloodHoldConstruct> type, Level level) {
         super(type, level);
@@ -68,11 +70,14 @@ public class BloodHoldConstruct extends WaterConstruct {
         LivingEntity target = target();
         if (owner == null || target == null
                 || target.distanceToSqr(owner) > BloodbendingRules.BREAK_DISTANCE * BloodbendingRules.BREAK_DISTANCE) {
-            release(target);
             discard();
             return;
         }
         age++;
+        if (age == BloodbendingRules.POSE_HOLD_TICK && life > 10) {
+            MasterPose.hold(owner, abilityId());
+            posed = true;
+        }
         setPos(target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ());
         ArmBinding.bind(target, 5);
         target.resetFallDistance();
@@ -117,15 +122,20 @@ public class BloodHoldConstruct extends WaterConstruct {
         }
     }
 
-    private static void release(@Nullable LivingEntity target) {
-        if (target != null) ArmBinding.release(target);
-    }
-
     @Override
     protected void onExpire() {
         // The body drops when the grip lets go.
         LivingEntity target = target();
         if (target != null) target.setDeltaMovement(target.getDeltaMovement().multiply(0.2, 0, 0.2));
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (posed && reason.shouldDestroy()) {
+            posed = false;
+            MasterPose.relax(waterOwner(), abilityId());
+        }
+        super.remove(reason);
     }
 
     @Override

@@ -73,7 +73,7 @@ public final class Bloodbending extends WaterAbility {
                 ctx.abilityId(), target.position(), ticks, WaterPhase.LIQUID, 0.5f);
         hold.setup(variant() == AbilityVariant.MODIFIER ? BloodHoldConstruct.Kind.MARIONETTE
                 : BloodHoldConstruct.Kind.HOLD, target);
-        ArmBinding.bind(target, ticks);
+        ArmBinding.bind(target, 5); // the grip re-binds every tick while it lasts
         WaterSoundCues.playFamily(level, target.position(), "bloodbending", "release", 1f);
         WaterSoundCues.play(level, target.position(), WaterSoundCues.Cue.BLOODBENDING, 1f);
         ctx.vfx().play(BloodbendingVfx.seize(target));
