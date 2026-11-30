@@ -57,6 +57,13 @@ Plan 3D's MOMENTS because this lane owns the trial), generated once each through
 subtitles, and `EarthSoundAssetsTest.requiredEvents` now includes WORLD. Gate open/close, chute
 launch and awakening play them through `EarthSounds.play` over one vanilla layer - cost if wrong:
 a merge conflict in lane-earth's catalog files (all edits are appends).
+Ruling: W-16 Badgermole trial controller (bda3c98): beat 2 passes when the JingMeter is full AND
+held full for 2400 ticks (`LISTEN_FULL_TICKS`; the meter alone fills in ~5 s and the spec says
+"several minutes", "should not be softened"); only earth casts and melee attacks fail it (no
+cross-element cast hook exists; projectiles not covered); trial progress is not persisted (a
+restart starts over; the pass persists through the blind bandit flag + MASTER tier); only
+earthbenders run a JingMeter, so only they can take the trial; teaching seismic sense is
+lane-earth's listener on `BadgermoleLessonEvent` - cost if wrong: one constant / a follow-up hook.
 Ruling: W-9 Always pass `--mod-namespace avatarbending` to `export_assets.py` - cost if wrong:
 mod blocks render as missing.
 
@@ -74,6 +81,7 @@ mod blocks render as missing.
 | 8 Earth Rumble | DONE 2 rounds, committed (100x75x100, start_height -55) |
 | worldgen JSON + biome tags | DONE for all four; structure-load GameTests for all four |
 | badgermole cavern (W-11) | DONE 2 rounds (63x45x35 + 3 maze layouts, start_height -30) |
+| cavern trial controller (W-16) | DONE bda3c98: beats 1-3, re-stamp, event; 9 GameTests, fail-first shown |
 
 ## Verification (2026-11-30)
 
