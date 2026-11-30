@@ -271,15 +271,15 @@ public final class CreatureStage {
             return d;
         }
         pool(level, x, y, z);
-        var mother = spawn(level, CreatureEntities.TURTLE_DUCK.get(), x, y - 0.6, z, 0f);
+        var mother = spawn(level, CreatureEntities.TURTLE_DUCK.get(), x, y - 0.2, z, 0f);
         mother.setAge(0);
         mother.goalSelector.removeAllGoals(g -> true);
         for (int i = 0; i < 3; i++) {
-            var duckling = spawn(level, CreatureEntities.TURTLE_DUCK.get(), x + 0.6 * (i - 1), y - 0.6, z - 0.8, 0f);
+            var duckling = spawn(level, CreatureEntities.TURTLE_DUCK.get(), x + 0.6 * (i - 1), y - 0.2, z - 0.8, 0f);
             duckling.setAge(-24000);
             duckling.goalSelector.removeAllGoals(g -> true);
         }
-        run(mother, t -> mother.getMoveControl().setWantedPosition(x + Math.sin(t * 0.03) * 2.5, y - 0.6,
+        run(mother, t -> mother.getMoveControl().setWantedPosition(x + Math.sin(t * 0.03) * 2.5, y - 0.2,
                 z + 2 - Math.cos(t * 0.03) * 2.5, 0.8));
         return mother;
     }

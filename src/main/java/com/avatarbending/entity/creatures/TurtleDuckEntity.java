@@ -77,6 +77,11 @@ public class TurtleDuckEntity extends Animal {
     @Override
     public void aiStep() {
         super.aiStep();
+        // buoyant: a turtle duck rides on the surface with its shell out of the water
+        if (isInWater() && getFluidHeight(net.minecraft.tags.FluidTags.WATER) > 0.2) {
+            var v = getDeltaMovement();
+            setDeltaMovement(v.x, Math.max(v.y, 0.05), v.z);
+        }
         if (level().isClientSide) return;
         if (isBaby()) {
             if (!isPassenger() && isInWater()) {
