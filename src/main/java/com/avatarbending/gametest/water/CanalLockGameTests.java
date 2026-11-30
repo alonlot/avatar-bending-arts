@@ -49,6 +49,7 @@ public class CanalLockGameTests {
 
     /** A LOW lock: walls, floor, low water, lower gate open (air), upper gate shut. */
     static void buildChamber(GameTestHelper helper) {
+        WaterWorldTestSupport.sealedArena(helper);
         for (int a = -5; a <= 5; a++) {
             for (int w = 0; w <= 4; w++) {
                 helper.setBlock(rel(STONE, FACING, a, w, CanalLockGeometry.FLOOR_DY), Blocks.STONE);

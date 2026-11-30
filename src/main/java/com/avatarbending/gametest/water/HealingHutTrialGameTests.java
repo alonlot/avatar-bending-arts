@@ -41,6 +41,7 @@ public class HealingHutTrialGameTests {
     private HealingHutTrialGameTests() {}
 
     static void buildFigure(GameTestHelper helper) {
+        WaterWorldTestSupport.sealedArena(helper);
         WaterWorldTestSupport.floor(helper, 24, 24, Blocks.PACKED_ICE);
         helper.setBlock(HEAD, WaterWorldBlocks.CHI_PATH_MANNEQUIN.get().defaultBlockState()
                 .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
