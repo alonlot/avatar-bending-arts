@@ -257,3 +257,24 @@ Base facts: unit 1 pre-existing failure (AbilityLangTest stale key scroll_bloodb
   BadgermoleLessonEvent, water/fire/npc work). ShowcaseRoster.PROFILES converted to Map.ofEntries (11 profiles).
 - Running: T18 Metalbending (wt-t18, base 502a6d23), T19 Earth Armor + BadgermoleLessonEvent listener (wt-t19, base
   d09beffb; its step-0 run verifies this merge). Next: Earth Fists dust tuning + Rock Gloves hand close-up, then T20.
+
+## RESUME POINT (2026-11-30 ~22:20, PAUSED by coordinator/owner order)
+Branch lane-earth at the commit after this one (6c46800a + this ledger). Earth sound catalog, Tasks 2-5, Earth Fists
+fix, T13 Rock Gloves, T14 Dust Cloud, T16-17 Seismic Sense and the EarthLook pass are merged here.
+NOT verified on this tip: the last full test run was on 0a60670a's components separately (T14 worktree: unit 1767,
+GT 760; EarthLook base 788e2d5b: unit 1997 + 1 stale-key failure, now fixed; GT 962/963, badgermole calmwearsoff owned
+by lane-earth-world). Merge d09beffb (origin/dev) dropped one Net.java line; fixed by cherry-pick 6c46800a. No READY
+was sent for d09beffb..tip.
+In flight when paused (both sub-agents stopped; work saved, NOT built or verified):
+- T18 Metalbending: branch lane-earth-wip-t18 (87c36388, base 502a6d23): gameplay/clips/staging partly done, two
+  evidence JPEGs (modifier) exist; Sonnet implementer had not reported.
+- T19 Earth Armor + BadgermoleLessonEvent listener: branch lane-earth-wip-t19 (b4680b3a, base d09beffb + 6255728e):
+  classes written, not built; the lesson listener status unknown.
+Exact next steps on RESUME:
+ 1. Run `./gradlew test` and `./gradlew runGameTestServer` on lane-earth tip (verify d09beffb + 6c46800a); then send
+    READY TO MERGE for it.
+ 2. New Sonnet implementers continue T18 from lane-earth-wip-t18 and T19 from lane-earth-wip-t19 (worktrees from those
+    branches; merge lane-earth into them first; read their WIP diff; finish, test, record, judge).
+ 3. Sonnet: Earth Fists dust tuning (EarthLook overdone, halve and keep off the caster) + Rock Gloves hand legibility.
+ 4. T20 (roster, lang and sound-name guards, passives audit) last.
+Worktrees on this machine (ephemeral): /home/user/wt-t18, /home/user/wt-t19 hold the same WIP as the pushed branches.
