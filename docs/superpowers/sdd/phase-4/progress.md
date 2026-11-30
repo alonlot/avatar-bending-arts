@@ -85,3 +85,8 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Dispatched in parallel (worktrees): cleanup commit (n1-n7, n9, m2, m3, m6); 4A Task 8 (body passives);
   read-only 4B Task 0 drift check (report in session scratchpad, to be folded into this ledger).
 - Recorder (`origin/recorder`) and `origin/vfx-engine` do not exist yet: evidence pending.
+- Coordinator scope change (18:24): Plan 4C moved to session lane-air-world (it merges origin/lane-air). This lane:
+  fixes, 4A Tasks 8-12, then 4B (Task 0 drift first). After 4A + 4B foundation (scaffolding, chi wiring, cast hook):
+  READY TO MERGE with a proposed split of the 17 families over 2-3 sessions.
+- Coordinator sound ruling: lane-air owns the air sound catalog (build_scripts/air/generate_air_sounds.py, manifest
+  build_scripts/air/air_sounds_manifest.json, pushed b17716c); lane-air-world appends only WORLD_CUES.
