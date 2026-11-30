@@ -164,7 +164,7 @@ class MovementClipTest {
         assertTrue(at(CHARGE_WINDUP, "torso", "rotation", end)[0] > 25.0, "leaning into the crouch");
         double[] legs = {at(CHARGE_WINDUP, "right_leg", "rotation", end)[0], at(CHARGE_WINDUP, "left_leg", "rotation", end)[0]};
         assertTrue(legs[0] <= -45 && legs[1] >= 45, "a long, deep bow stance: lead leg forward, rear leg back");
-        assertTrue(at(CHARGE_WINDUP, "head", "rotation", end)[0] < 0, "chin up, eyes on the target over the low torso");
+        assertTrue(at(CHARGE_WINDUP, "head", "rotation", end)[0] <= -15.0, "chin up, eyes on the target over the low torso");
         // the counter-move: the arms swing FORWARD first, then are whipped back
         assertTrue(load(CHARGE_WINDUP).get("right_arm").get("rotation").values().stream().anyMatch(v -> v[0] <= -45.0),
                 "the arms swing forward before they are flung back");
@@ -184,7 +184,7 @@ class MovementClipTest {
         assertTrue(body.entrySet().stream().anyMatch(e -> e.getKey() > dashEnd && e.getKey() < len && e.getValue()[0] == 0.0),
                 "it lands upright after the dash, before recovering");
         assertEquals("easeOutExpo", easingAt("flame_charge_release", "body", "rotation", 0.0), "the launch is explosive");
-        assertTrue(at("flame_charge_recoil_release", "head", "rotation", 0.1)[0] > 0, "chin tucked behind the blast");
+        assertTrue(at("flame_charge_recoil_release", "head", "rotation", 0.1)[0] >= 15.0, "chin tucked behind the blast");
     }
 
     @Test

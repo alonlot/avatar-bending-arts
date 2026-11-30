@@ -170,7 +170,7 @@ class BlazingRingClipTest {
         assertTrue(Math.abs(out[2]) >= 85.0, "...and flung out to its side (roll near 90)");
         double[] body = release.get("body").get("position").get(seconds(BlazingRing.SUN_STRIKE_SECONDS));
         assertTrue(body[1] < -2.0, "a low lunge: the body is dropped");
-        assertTrue(Math.abs(release.get("torso").get("rotation").get(seconds(BlazingRing.SUN_STRIKE_SECONDS))[1]) >= 15.0,
+        assertTrue(Math.abs(release.get("torso").get("rotation").get(seconds(BlazingRing.SUN_STRIKE_SECONDS))[1]) >= 35.0,
                 "the torso turns toward the horizontal arm");
         assertEquals("easeOutExpo", easingAt(SUN_RELEASE, "right_leg", "rotation", 0.0), "the lunge snaps in");
         assertTrue(length(SUN_RELEASE) > seconds(BlazingRing.SUN_STRIKE_SECONDS) + 0.6,
@@ -239,7 +239,8 @@ class BlazingRingClipTest {
         double[] right = release.get("right_arm").get("rotation").get(beat);
         double[] left = release.get("left_arm").get("rotation").get(beat);
         assertTrue(right[2] >= 80.0 && left[2] <= -55.0, "the arms are flung wide for the spin");
-        assertTrue(release.get("torso").get("rotation").get(beat)[1] < 0, "the coiled torso unwinds into the sweep");
+        assertTrue(release.get("torso").get("rotation").get(beat)[1] <= -35.0, "the coiled torso unwinds hard into the sweep (yaw 35-50 reads in game)");
+        assertTrue(release.get("head").get("rotation").get(beat)[0] >= 15.0, "chin tucked into the sweep (head offsets under 15 do not read in game)");
         assertEquals("easeOutExpo", easingAt(RELEASE, "right_leg", "rotation", 0.0), "the kick snaps out");
         double len = length(RELEASE);
         assertTrue(len >= 1.0 && len <= 2.5, "a signature move with its follow-through: 1-2.5 s, was " + len);

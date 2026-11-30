@@ -287,6 +287,8 @@ class LegFormsClipTest {
         assertTrue(spiral.get("body").get("position").get(beat)[1] >= 4.0, "a JUMPING tornado kick: airborne at the beat");
         assertTrue(Math.abs(spiral.get("body").get("rotation").get(beat)[1]) >= 150.0, "half way round at the beat");
         assertTrue(spiral.get("torso").get("rotation").get(beat)[0] < 0, "FA-12: the torso leans back");
+        assertTrue(Math.abs(spiral.get("torso").get("rotation").get(beat)[1]) >= 35.0, "and twists hard into the kick");
+        assertTrue(spiral.get("right_leg").get("rotation").get(beat)[0] <= -90.0, "the kicking leg is level or higher");
         assertEquals("easeOutExpo", easingAt(SPIRAL, "right_leg", "rotation", 0.0), "the kick snaps out");
     }
 
@@ -295,7 +297,7 @@ class LegFormsClipTest {
         var kick = load(DROPKICK);
         double beat = seconds(LegFormsDropkick.STRIKE_SECONDS);
         assertTrue(kick.get("body").get("position").get(beat)[1] >= 2.0, "the dropkick leaves the ground");
-        assertTrue(kick.get("head").get("rotation").get(beat)[0] > 0, "chin tucked into the kick");
+        assertTrue(kick.get("head").get("rotation").get(beat)[0] >= 15.0, "chin tucked into the kick (15+ to read in game)");
 
         var bomb = load(BOMB);
         double bombBeat = seconds(LegFormsFireBomb.STRIKE_SECONDS);
