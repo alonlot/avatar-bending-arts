@@ -125,3 +125,93 @@ evidence `docs/superpowers/evidence/earth/earth_wall_{tap,full,rock_shield_tap,e
   crouch are hidden by the dome from ~0.55 s on (the dome closes over the gather by design).
 Open: dome dust ring faint; the tap loses the crossed-low anticipation; staged shield lift has no caster clip;
 the default camera cannot frame a wall 3 ahead of the caster (high-camera sheets are the wall evidence).
+
+## Rock Column (Plan 3B Task 6, branch earth-a-rc) - DONE
+What exists (earth spec row 2, canon rock column / ground shift):
+- `RockColumn` (L, hold; root, overrides `EarthAbility.chargingTick`). Tap: aimed creature first
+  (`Targeting.raycastEntity`, works looking level), else the aimed block's face, else (level look over open ground,
+  the ray reaches nothing) the ground under the aim 8 blocks out. The struck block is offered to
+  `EarthPulses.deliver(.., RAISE)` first (chute pad, P-19). The edit session opens at the cast; rock constructs
+  carrying the very blocks that will form the column sit in the ground and push up over ticks 4-9 (riders carried
+  up), then on tick 9 (= the release clip's uppercut beat, `STRIKE_SECONDS` 0.45) the real column is raised with
+  `EarthEditSession.raise` (3 tall, up to 6 with Jing; floors up, walls sideways, ceilings down), the constructs
+  vanish into it and whoever stands on it is launched (3 x Jing blunt earth damage); a wall column rams along its
+  axis. Loose earth (sand, gravel) over the raise's hidden void is packed (`EarthStates.compressed`) so the column
+  does not pour away. Degraded (constructs_only / caps): the heave stands 12 ticks and crumbles, target still hit.
+  Hold (charge >= 0.35): a stream races from 2 blocks out toward the target (or the look), one cell per 2 ticks,
+  4-12 cells (always reaching an aimed target): odd cells push up one-block protrusions, even cells are ruts (the
+  surface block shoved aside onto the ground beside the line, alternating sides); the target's cell and the last
+  cell always push up; anyone over a cell is hit once (2 + 2 x charge, x Jing) and hopped up.
+  Hold feedback (`chargingTick`): dust trembling at the feet, a crack line of grit creeping toward the aim,
+  a foot ring every 8 ticks; windup cue on tick 1, loop cue every 16 ticks.
+- `RockColumnGroundShift` (R): from 2 to 10 blocks ahead, one cell per tick after a 5-tick lead, the surface block
+  of the line really slides one block to the bender's right (onto its neighbour: a trench on the line, a ridge
+  beside it); anyone within 1.3 of the line is carried one block right with their ground (when there is room),
+  thrown right (1.1 x Jing, 0.42 up), nauseated 4 s and slowed 2 s; the ground under them slides too.
+- `RockColumnVfx`: tremor, tear-out crumble + dust ring, debris flaking off the rise, double dust ring + plume when
+  it stands, struck chips, pulse, rut furrow grit, charge tremor/crack line, palm-sweep grit, sideways shove of
+  grit per slid cell, thrown dust; VFX toolkit camera shake when the column stands (0.18 + 0.06/block) and per
+  shoved target (0.16), sent after the cast tick so it never restarts the release clip. Rock = real blocks and
+  block-model constructs; dust = vanilla block particles.
+- Sounds: `earth.rock_column.{windup,release,impact,loop}` (+ `earth.hero.earth_release` at full Jing), by name,
+  pitch/volume varied (column release pitch rises with height, stream impacts every other cell, pitch by distance).
+- Clips (generator `build_scripts/earth/generate_rock_column_clips.py`, water_rig solver, previews in
+  `docs/superpowers/evidence/earth/anim/rock_column_*.jpg`): `rock_column_windup` 0.6 s (knee lift, stamp into a
+  deep left-lead bow), `rock_column_charge_loop` 1.2 s loop (palm presses down over the ground, sinking further),
+  `rock_column_release` 1.1 s (sink, fist to the floor, uppercut straight overhead at 0.45 s, chest open, left fist at
+  the hip - EA-6), `rock_column_stream` 1.5 s (stepping advance into a right-lead bow, palm pressing down and
+  forward; the root's CHARGED_RELEASE clip, threshold 0.35), `rock_column_ground_shift` 1.0 s (horse stance, palm
+  cocked at the left hip sweeps flat across at hip height, beat 0.35 s). Feet ~2 shoulder widths apart (bow
+  -5.8/+6.2 px, horse +-7 px), body sunk 3.2-4.5 px, legs, torso and head keyed everywhere.
+- Showcase profile `earth_deep` (ShowcaseRoster for rock_column + ground shift; `ShowcaseStage.earthDeep`): refills
+  the field's columns below the 2-deep earth field down to the world floor, so a 3-block column is possible on
+  the superflat stage (it also restores voids a previous raise left).
+
+Rulings:
+Ruling: RC-1 the column is seen rising through phantom constructs carrying the column's own blocks (moved by
+  `EarthScheduler`), the real raise happens on the beat in one operation - why: a stepwise raise leaves a hole at the
+  foot (EW-2) and an instant raise reads as a pop - cost if wrong: for 5 ticks the floor still shows under the rock.
+Ruling: RC-2 the edit session opens at the cast and is closed by the delayed raise/stream/sweep - why: the cast's
+  world-edit mode and caps must govern the delayed edits (a constructs_only cast never writes later) - cost if wrong:
+  a session open across ticks (closed by a scheduled task; nothing written before it, so a server stop leaks nothing).
+Ruling: RC-3 looking level with nothing in reach, the column rises under the aim 8 blocks out - cost if wrong: a
+  level look raises a column where the player did not point exactly.
+Ruling: RC-4 "ruts" are real: every other stream cell's surface block is shoved aside (alternating sides), the rest
+  push up as protrusions - cost if wrong: a slightly bumpier field after a stream.
+Ruling: RC-5 ground shift slides a 1-wide strip 2-10 ahead plus the cell under each shoved target, and carries the
+  target with its ground (teleport 1 right onto the slid block) - why: a ridge beside a shoved mob otherwise stops the
+  shove - cost if wrong: a 1-block teleport on the shove.
+Ruling: RC-6 loose earth in a raised column (or a rut's shoved block) with nothing under it is packed (gravel to
+  stone) - cost if wrong: a gravel column's bottom block turns to stone.
+Ruling: RC-7 ground shift's shove goes to the bender's right (palm sweeps left to right) - cost if wrong: mirror.
+Ruling: RC-8 the stream's clip is the root's CHARGED_RELEASE clip (dev's `registerChargedRelease`) - replaced an
+  earlier animation-only binding + delayed broadcast once dev had the engine fix.
+
+Red first (how): unit - `RockColumn.register` commented out: RockColumnDefinitionTest (2), EarthAnimationClipsTest
+(init), HintLangTest, AbilityLangTest red; restored. GameTests - one run with five mutations (wall face ignored ->
+always UP; every stream step at delay 1; column raised at tick 1; ground-shift move removed): 8 Rock Column GameTests
+red (wall, ceiling, rising-before-beat, raises-under-target, stream races, stream reaches target, shift slides, shift
+sweeps outward); restored. Packing removed: rockColumnOfLooseGravelStands red (gravel poured into the void); restored.
+Totals now: unit 1959/0; GameTests 957, 956 passed, 1 failed = `calmwearsoff` (already failing on dev, not earth;
+`bloodbendingServerFlagRefusesEvenAtFullMoon` flaked in 4 of ~10 earlier runs, water, `ForgeConfigSpec.set`).
+13 Rock Column GameTests (every input also cast at pitch 3). Deferred: `rockColumnAtAChutePadLaunchesTheCart`
+(chute pad not in this base, EA-1; the ability already offers the block to `EarthPulses.deliver`).
+
+Recordings (run/showcase/rock_column, after the dev merge with the recorder camera fix; default camera and the high
+camera `SHOWCASE_CAMERA="4.5,5.0,-4.0,-0.5,1.0,3.5,62"`): evidence
+`docs/superpowers/evidence/earth/rock_column_{tap,full,ground_shift_tap}{,_caster,_high,_high_caster}.jpg`.
+- Tap: dummy 1 (7 ahead, caster looking level) rides a rock pushing out of the patchwork floor, then a 3-block
+  column (dirt top, stone under) stands and throws it well above the frame; a heavy spray of grit and dust at the
+  base and off the top for ~0.4 s; the column stays. Pose: deep wide bow stance, body sunk, head down over the
+  crouch, then the head comes up with the uppercut; the overhead fist reads only partly from both cameras (it
+  passes behind the head from the front-right and is foreshortened from above) - the stance and sink read clearly.
+- Full hold: during the 1.8 s hold grit hops along a crack line toward dummy 1 and dust trembles at the feet
+  (clearly visible in the close-up); on release a zig-zag of one-block protrusions and shoved-aside lumps races out
+  to the dummies, dummies 1 and 3 thrown up. Pose: knee lift and stamp, low pressing palm through the charge, the
+  stepping advance on release.
+- Ground shift: the strip slides near to far over ~0.4 s, leaving a trench on the line and a ridge to the right
+  (high camera shows it best); dummy 1 is carried and thrown right with nausea. Pose: horse stance, palm sweeping
+  across at hip height out to the right side. The sideways dust shove is faint; from the default camera the effect
+  reads more as a ridge rising than as the ground sliding.
+Open: overhead fist only partly readable on camera; ground-shift dust shove faint; wall/ceiling/level-open-ground
+columns are GameTest-only (the stage always puts a dummy in the aim); the chute pad GameTest waits for 3C.
