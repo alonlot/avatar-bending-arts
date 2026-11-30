@@ -2242,5 +2242,65 @@
       }
     ],
     "subtitle": "subtitles.avatarbending.npc.water.warrior.spot"
+  },
+  "fire.ran_shaw_roar": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/ran_shaw_roar"
+      }
+    ]
+  },
+  "fire.ran_shaw_rainbow_fire": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/ran_shaw_rainbow_fire"
+      }
+    ]
+  },
+  "fire.awakening": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/awakening"
+      }
+    ]
+  },
+  "fire.dancing_dragon_complete": {
+    "sounds": [
+      {
+        "name": "avatarbending:fire/dancing_dragon_complete"
+      }
+    ]
+  },
+  "fire_shout.lightning_low": {
+    "subtitle": "subtitle.avatarbending.fire_shout",
+    "sounds": [
+      {
+        "name": "avatarbending:fire_shouts/lightning_low"
+      }
+    ]
+  },
+  "fire_shout.blazing_ring_low": {
+    "subtitle": "subtitle.avatarbending.fire_shout",
+    "sounds": [
+      {
+        "name": "avatarbending:fire_shouts/blazing_ring_low"
+      }
+    ]
+  },
+  "fire_shout.jet_propulsion_low": {
+    "subtitle": "subtitle.avatarbending.fire_shout",
+    "sounds": [
+      {
+        "name": "avatarbending:fire_shouts/jet_propulsion_low"
+      }
+    ]
+  },
+  "fire_shout.fire_breathing_low": {
+    "subtitle": "subtitle.avatarbending.fire_shout",
+    "sounds": [
+      {
+        "name": "avatarbending:fire_shouts/fire_breathing_low"
+      }
+    ]
   }
 }
