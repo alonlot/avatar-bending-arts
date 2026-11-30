@@ -161,3 +161,37 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Merged origin/dev 6eb7747 (recorder, water, earth gear). Re-verification of the merged tree running.
 - 4B Task 1 dispatched (worktree).
 - Coordinator ruling N-5: scroll_<family> items for all elements are registered by lane-npc-avatar; air lanes reference those ids, never register them.
+- Merged tree 6eb7747 verified: JUnit 1613/0; runGameTestServer 3 runs: run 3 "All 663 required tests passed"; runs 1
+  and 2 each had ONE different non-air failure (earth EarthWorldEditGameTests.earthEditNeverDropsItems "found 1";
+  fire FlameChargeGameTests.theDashKeepsPushingAlongTheLineFadingThenEnds "elapsed 1") - flakes of other lanes.
+- 4B Task 1 DONE (cherry-pick of afe0462): AirTuning (+charged column, 33 charged / 10 not), AirClips (+SECONDS length
+  table: windups 0.5-1.5 s, releases 1.0-2.5 s, showpieces >= 1.6 s), AirCastGate; 22 JUnit; 1635/0 in agent tree.
+  Spec cross-check: 17 families / 43 ids complete. Glide pose reuses 4A's air_glider_glide (65 new clips in Task 8).
+- Ruling R-AIR-STRIKE (overrides plan R4B-STRIKE0): releases use a non-zero strike delay = the release clip's strike
+  keyframe (water's precedent), so a tap still shows the anticipation and the effect lands on the strike - cost if
+  wrong: casts feel ~0.2-0.4 s delayed; retune per ability.
+- SOUND: 47 air cues (44 ability beats + 3 glider) generated once with ElevenLabs via proxy, 394 credits total
+  (1 proof cue then a batch of 46; 0 retries; 47/47 within tolerance). Commit 699495a. Not listened to (no audio
+  device in the container); loudness checked with ffmpeg volumedetect (mean -8..-16 dB, peak 0 dB).
+- Dispatched 4B Task 2 (cast scaffolding + sound plumbing) and 4B Task 8 (Baguazhang clips) in parallel.
+- Coordinator notes: BisonWhistleItem.use stays stable (lane-creatures adds a bonded-bison call); after lane-earth's
+  merge FirePassivesGameTests.otherElementsKeep... uses AIR as control -> 4B Task 7 must give it a new control.
+- 4B Task 2 DONE d0290c1 (AirTechnique usesCharge/markAttacked/creative guard/misfire/strike; AirCast; AirAbilities
+  bootstrap (no families) + AIR CastGates gate AirCastGuard (hook AirChannels.releaseGuarded for Task 6); AirLinks with
+  4C-SEAMs templeBlock/templeEntity/scooterActive/ringChimesNear; AirDamage + damage_type air_bending; AirCueTable (47
+  rows) + registry AirSounds + sounds.json air block + AirCues; glider cues wired; ChargeUsageTest/LightningDefinition
+  Test scoped to FIRE; ChargeReaderGuardTest allows AirTechnique/AirCast). JUnit 1651/0 in agent tree. GameTests
+  AirTechniqueGameTests x3 unrun. Rulings (impl): placeholder strikes (Task 8 owns values); server effects not yet
+  delayed to the strike (AirCast.strikeTicks for bodies); AirTuning.NON_OFFENSIVE (17 ids); cue lookup falls back to
+  vanilla per beat; glider loop stop only to the glider.
+- Dispatched 4B Task 4 (force math + AirVfx vocabulary + air particles).
+- 4B Task 4 DONE 59f935a (PushMath, ConeSampler, AirForce (fireballs absorb(), other constructs untouched), AirVfx 7-look
+  vocabulary, AirRamps + VfxRamp AIR(10)/AIR_STREAK(11)/AIR_DUST(12) (8-15 reserved for air), own air particle set
+  wisp/streak/swirl/dust (gen_air_sprites.py; textures checked by eye, read as wind), AirProjectileConstruct skeleton,
+  air-only cull loop). JUnit 1670/0 in agent tree. Shared touches: VfxRamp, AvatarBending air block, AbilityGameTestSupport.
+- 4B Task 8 DONE 82b2078 (gen_air_clips.py on water_rig with planted-foot IK + toe-in/out + head; 65 clips; AirClips.
+  STRIKES values from keyframes; AirClipJsonTest 11 tests; 1662/0 in agent tree). Previews in box rig read as Bagua
+  circle walking. Weakest: tornado_release strike frame, projection seated legs, blades_release low chop,
+  spout_board_release -62 deg, circle-walk steps subtle (no knees). Ruling (impl): JSON body Y positive = turn right
+  (plan's -yaw note wrong); endTick = ceil(len*20)-1. Not yet seen in a game render.
+- Dispatched 4B Tasks 5+3 and 6+7 (two worktrees).

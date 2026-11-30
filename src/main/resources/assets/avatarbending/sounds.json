@@ -982,5 +982,402 @@
         "type": "event"
       }
     ]
+  },
+  "air.air_ball_flight_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_ball_flight_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.air_ball_form": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_ball_form"
+      }
+    ]
+  },
+  "air.air_ball_impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_ball_impact"
+      }
+    ]
+  },
+  "air.air_blades_impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_blades_impact"
+      }
+    ]
+  },
+  "air.air_blades_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_blades_release"
+      }
+    ]
+  },
+  "air.air_blast_kick_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_blast_kick_release"
+      }
+    ]
+  },
+  "air.air_blast_push_start": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_blast_push_start"
+      }
+    ]
+  },
+  "air.air_blast_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_blast_release"
+      }
+    ]
+  },
+  "air.air_bomb_explosion_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_bomb_explosion_release"
+      }
+    ]
+  },
+  "air.air_bomb_impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_bomb_impact"
+      }
+    ]
+  },
+  "air.air_bomb_windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_bomb_windup"
+      }
+    ]
+  },
+  "air.air_channel_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_channel_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.air_impact_gust": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_impact_gust"
+      }
+    ]
+  },
+  "air.air_pull_gather_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_pull_gather_release"
+      }
+    ]
+  },
+  "air.air_pull_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_pull_release"
+      }
+    ]
+  },
+  "air.air_scooter_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_scooter_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.air_scooter_start": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_scooter_start"
+      }
+    ]
+  },
+  "air.air_shield_cocoon_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_shield_cocoon_release"
+      }
+    ]
+  },
+  "air.air_shield_deflect": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_shield_deflect"
+      }
+    ]
+  },
+  "air.air_shield_raise": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_shield_raise"
+      }
+    ]
+  },
+  "air.air_shield_stance_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_shield_stance_release"
+      }
+    ]
+  },
+  "air.air_spout_cloud_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_spout_cloud_release"
+      }
+    ]
+  },
+  "air.air_spout_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_spout_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.air_spout_start": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_spout_start"
+      }
+    ]
+  },
+  "air.air_swipe_redirect_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_swipe_redirect_release"
+      }
+    ]
+  },
+  "air.air_swipe_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_swipe_release"
+      }
+    ]
+  },
+  "air.air_windup_gather": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/air_windup_gather"
+      }
+    ]
+  },
+  "air.aircupressure_impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/aircupressure_impact"
+      }
+    ]
+  },
+  "air.aircupressure_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/aircupressure_release"
+      }
+    ]
+  },
+  "air.breath_of_wind_amplify_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/breath_of_wind_amplify_release"
+      }
+    ]
+  },
+  "air.breath_of_wind_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/breath_of_wind_release"
+      }
+    ]
+  },
+  "air.breath_of_wind_twisting_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/breath_of_wind_twisting_release"
+      }
+    ]
+  },
+  "air.concussive_wake_pulse": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/concussive_wake_pulse"
+      }
+    ]
+  },
+  "air.concussive_wake_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/concussive_wake_release"
+      }
+    ]
+  },
+  "air.directed_funnel_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/directed_funnel_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.directed_funnel_returning_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/directed_funnel_returning_release"
+      }
+    ]
+  },
+  "air.glider_flight_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/glider_flight_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.glider_snap_close": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/glider_snap_close"
+      }
+    ]
+  },
+  "air.glider_snap_open": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/glider_snap_open"
+      }
+    ]
+  },
+  "air.world_air_door_open": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_air_door_open"
+      }
+    ]
+  },
+  "air.world_airball_goal": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_airball_goal"
+      }
+    ]
+  },
+  "air.world_anointing_chimes": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_anointing_chimes"
+      }
+    ]
+  },
+  "air.world_chimes_ring": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_chimes_ring"
+      }
+    ]
+  },
+  "air.world_gate_panels_spin_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_gate_panels_spin_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.world_gates_awakening": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_gates_awakening"
+      }
+    ]
+  },
+  "air.world_wind_hallway_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_wind_hallway_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.world_zephyr_yard_hum": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/world_zephyr_yard_hum",
+        "stream": true
+      }
+    ]
+  },
+  "air.spiritual_projection_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/spiritual_projection_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.spiritual_projection_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/spiritual_projection_release"
+      }
+    ]
+  },
+  "air.tornado_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/tornado_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.tornado_merge_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/tornado_merge_release"
+      }
+    ]
+  },
+  "air.tornado_windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/tornado_windup"
+      }
+    ]
+  },
+  "air.wind_run_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/wind_run_loop",
+        "stream": true
+      }
+    ]
+  },
+  "air.wind_run_start": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/wind_run_start"
+      }
+    ]
+  },
+  "air.yangchen_suffocation_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:air/yangchen_suffocation_release"
+      }
+    ]
   }
 }
