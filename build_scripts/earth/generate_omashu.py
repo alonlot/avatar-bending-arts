@@ -640,7 +640,7 @@ def _place(b, k, r, outward, n, salt, mode='perch'):
     m = noise(x0, k, z0, salt + 1)
     if m > (0.2 if mode == 'back' else 0.5) - 0.06 * k:
         storeys = 2
-    if m > 0.86 - 0.05 * k and min(w, d) >= 5:
+    if m > 0.82 - 0.08 * k and min(w, d) >= 5:
         storeys = 3
     if min(w, d) <= 3:
         storeys = 1
@@ -1146,14 +1146,19 @@ def throne_room(b, f, tz0, wall_top):
     fill(b, cx - 3, f + 1, tz1 - 1, cx + 3, f + 1, tz1, 'minecraft:polished_andesite')   # dais
     for x in range(cx - 3, cx + 4):
         stair(b, (x, f + 1, tz1 - 2), 'minecraft:polished_andesite_stairs', 'south')
-    stair(b, (cx, f + 2, tz1), 'minecraft:stone_brick_stairs', 'south')                 # seat
-    fill(b, cx, f + 2, tz1 + 1, cx, f + 6, tz1 + 1, 'minecraft:chiseled_stone_bricks')  # back
-    put(b, (cx - 1, f + 2, tz1), 'minecraft:andesite_wall')                            # arms
-    put(b, (cx + 1, f + 2, tz1), 'minecraft:andesite_wall')
-    stair(b, (cx - 1, f + 3, tz1), 'minecraft:stone_brick_stairs', 'east')
-    stair(b, (cx + 1, f + 3, tz1), 'minecraft:stone_brick_stairs', 'west')
-    emblem(b, cx, f + 10, tz1 + 1, 'x', 3, 'minecraft:chiseled_stone_bricks',
-           'minecraft:polished_andesite')
+    # the throne: a broad seat of three stone steps' worth, a carved back, solid arms
+    for x in (cx - 1, cx, cx + 1):
+        stair(b, (x, f + 2, tz1), 'minecraft:polished_andesite_stairs', 'south')       # seat
+    fill(b, cx - 1, f + 2, tz1 + 1, cx + 1, f + 6, tz1 + 1, 'minecraft:chiseled_stone_bricks')
+    put(b, (cx, f + 7, tz1 + 1), 'minecraft:chiseled_stone_bricks')
+    stair(b, (cx - 1, f + 7, tz1 + 1), 'minecraft:stone_brick_stairs', 'east')
+    stair(b, (cx + 1, f + 7, tz1 + 1), 'minecraft:stone_brick_stairs', 'west')
+    for x in (cx - 2, cx + 2):                                                      # arms
+        put(b, (x, f + 2, tz1), 'minecraft:polished_andesite')
+        put(b, (x, f + 2, tz1 + 1), 'minecraft:polished_andesite')
+        slab(b, (x, f + 3, tz1), 'minecraft:polished_andesite_slab')
+        put(b, (x, f + 3, tz1 + 1), 'minecraft:chiseled_stone_bricks')
+    carved_emblem(b, cx, f + 12, tz1 + 1, 3)
     for x in (x0 + 5, x1 - 5):
         chain(b, x, f + 11, wall_top - 2, (tz0 + tz1) // 2)
         lantern(b, (x, f + 10, (tz0 + tz1) // 2), hanging=True)
@@ -1209,7 +1214,7 @@ def side_stairs(b):
     """Flights between rings, each climbing along the foot of a retaining wall (tangentially) so
     the rings stay walkable all the way up: a set on the east flank, two more on the west."""
     flights = []
-    for k, z in ((0, 66), (1, 54), (2, 64), (3, 76)):
+    for k, z in ((0, 66), (1, 54), (2, 64)):
         xb = max(x for x in range(62, N) if lv(x, z) == k + 1)
         flights.append((xb, z, k, 'east'))
     for k, z in ((1, 54), (2, 63)):
@@ -1440,6 +1445,47 @@ def extra_chests(b):
                 break
 
 
+RAIL_LINKS = {'north_south': ('north', 'south'), 'east_west': ('east', 'west'),
+              'north_east': ('north', 'east'), 'north_west': ('north', 'west'),
+              'south_east': ('south', 'east'), 'south_west': ('south', 'west'),
+              'ascending_north': ('north', 'south'), 'ascending_south': ('south', 'north'),
+              'ascending_east': ('east', 'west'), 'ascending_west': ('west', 'east')}
+STEP_DIR = {(0, -1): 'north', (0, 1): 'south', (1, 0): 'east', (-1, 0): 'west'}
+
+
+def verify(b):
+    """What a render cannot show: the chute is one continuous rideable line, the gates and doors
+    are the right connected groups, and the palace holds no vanilla door."""
+    from earth_nbt import gate_groups
+    problems = []
+    for i in range(len(CHUTE) - 1):
+        (x, y, z, sh), (x2, y2, z2, sh2) = CHUTE[i], CHUTE[i + 1]
+        d = STEP_DIR[(x2 - x, z2 - z)]
+        back = STEP_DIR[(x - x2, z - z2)]
+        # leaving cell i toward d, entering cell i+1 from `back`
+        if d not in RAIL_LINKS[sh] or back not in RAIL_LINKS[sh2]:
+            problems.append('rail break between %s and %s' % (CHUTE[i][:3], CHUTE[i + 1][:3]))
+        up = sh.startswith('ascending') and RAIL_LINKS[sh][0] == d
+        up2 = sh2.startswith('ascending') and RAIL_LINKS[sh2][0] == back
+        want = y + (1 if up else 0) - (1 if up2 else 0)
+        if y2 != want:
+            problems.append('rail height break at %s -> %s' % (CHUTE[i][:3], CHUTE[i + 1][:3]))
+        if abs(y2 - y) > 1:
+            problems.append('chute steeper than one per cell at %s' % (CHUTE[i][:3],))
+        if b.get((x, y, z), ('',))[0] != 'minecraft:rail':
+            problems.append('no rail at %s' % ((x, y, z),))
+    sizes = sorted(len(g) for g in gate_groups(b))
+    if sizes != [12, 12, 90, 90, 90]:
+        problems.append('gate groups %s, want two 12-block doors and three 90-block gates' % sizes)
+    x0, z0, x1, z1 = PALACE
+    for (x, y, z), v in b.items():
+        if x0 <= x <= x1 and z0 <= z <= z1 and v[0].endswith('_door'):
+            problems.append('vanilla door in the palace at %s' % ((x, y, z),))
+    for p in problems:
+        print('    VERIFY', p)
+    return problems
+
+
 def review_copy(b):
     """The build without explicit air and without blocks buried on all six sides by full opaque
     blocks -- what the textured renderer can hold in memory. Review only; never shipped."""
@@ -1481,7 +1527,7 @@ def main():
     npc_spawns(b)
     ents = [entity(p[0] + 0.5, p[1] + 1.0, p[2] + 0.5, 'minecraft:minecart')
             for (p, _, name) in (pads[0], pads[-1])]
-    problems = write_structure('omashu', b, ents)
+    problems = write_structure('omashu', b, ents) + verify(b)
     x0, z0, x1, z1 = PALACE
     f = surf(4)
     # the renderer cannot hold the full template's ~1M explicit air cells: a review copy without them
