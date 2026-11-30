@@ -9,7 +9,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.registries.ForgeRegistries;
 
-import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -56,23 +56,35 @@ public final class WaterSoundCues {
         public boolean hero() { return HERO.contains(path); }
     }
 
-    private static final Set<Cue> LOGGED = EnumSet.noneOf(Cue.class);
+    private static final Set<ResourceLocation> LOGGED = new HashSet<>();
 
     private WaterSoundCues() {}
 
     public static SoundEvent resolve(Cue cue) {
-        if (ForgeRegistries.SOUND_EVENTS.containsKey(cue.id())) {
-            SoundEvent registered = ForgeRegistries.SOUND_EVENTS.getValue(cue.id());
+        return resolve(cue.id(), cue.fallback);
+    }
+
+    /**
+     * The registered sound event {@code id}, or {@code fallback} when nothing is registered under
+     * it (logged once per id). Public so the fallback path stays testable once Plan B registers
+     * every real cue.
+     */
+    public static SoundEvent resolve(ResourceLocation id, SoundEvent fallback) {
+        if (ForgeRegistries.SOUND_EVENTS.containsKey(id)) {
+            SoundEvent registered = ForgeRegistries.SOUND_EVENTS.getValue(id);
             if (registered != null) return registered;
         }
         synchronized (LOGGED) {
-            if (LOGGED.add(cue)) {
+            if (LOGGED.add(id)) {
                 AvatarBending.LOGGER.error("Water sound event {} is not registered (Plan B WaterSounds); "
-                        + "falling back to {}", cue.id(), cue.fallback.getLocation());
+                        + "falling back to {}", id, fallback.getLocation());
             }
         }
-        return cue.fallback;
+        return fallback;
     }
+
+    /** The cue's vanilla fallback event (what {@link #resolve} returns while the cue is unregistered). */
+    public static SoundEvent fallbackOf(Cue cue) { return cue.fallback; }
 
     public static void play(ServerLevel level, Vec3 at, Cue cue, float volume) {
         SoundEvent event = resolve(cue);
