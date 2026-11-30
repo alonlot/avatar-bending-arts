@@ -27,5 +27,7 @@ public final class EarthAbilities {
                 EarthFists.RELEASE_CLIP, EarthFistsEarthSmash.SMASH_CLIP), EarthFists.STRIKE_SECONDS);
         animations.register(smash.id(), new AnimationClipSet(EarthFists.WINDUP_CLIP, null,
                 EarthFistsEarthSmash.SMASH_CLIP, null), EarthFistsEarthSmash.STRIKE_SECONDS);
+        // Plan 3B Task 10: Slab Shackles (#6) - rock cuffs / earth sinking (hold) / slab shackles (R).
+        SlabShacklesBootstrap.register(registry, animations);
     }
 }

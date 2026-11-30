@@ -97,6 +97,7 @@ public final class ShowcaseStage {
         buildArena(level, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         spawnDummies(level, y0);
+        if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
         return caster(player, take, y0);
     }
 
@@ -203,6 +204,22 @@ public final class ShowcaseStage {
             mob.setCustomName(net.minecraft.network.chat.Component.literal("dummy " + (i + 1)));
             mob.setCustomNameVisible(false);
             level.addFreshEntity(mob);
+        }
+    }
+
+    /**
+     * Slab Shackles (#6): the line-of-fire mark under the first dummy is concrete, which is not earth,
+     * so it becomes smooth stone (earth sinking digs straight down under the target); for the R take
+     * every dummy is already slowed (canon: the arm slabs only land on a rooted, downed or slowed
+     * target; the roster cannot chain two casts in one take).
+     */
+    private static void slabShacklesStage(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        set(level, new BlockPos(CASTER_X + DUMMIES[0][0], y0, CASTER_Z + DUMMIES[0][1]),
+                Blocks.SMOOTH_STONE.defaultBlockState());
+        if (take.variant() != com.avatarbending.ability.AbilityVariant.MODIFIER) return;
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
+            mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
         }
     }
 
