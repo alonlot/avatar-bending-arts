@@ -22,7 +22,7 @@ id (AM-11/AM-12: they read as air until Plan B registers them): three at each en
 the harbour water are lit from the bed with sea lanterns so they never freeze (C-5).
 
 Vertical datum (both variants): y 0..2 below grade, y 3 is the ground block, feet stand at y 4.
-The structure JSON uses start_height -4 so y 3 replaces the natural top block. Sea bed y 0, water
+The structure JSON uses start_height -3 so y 3 replaces the natural top block. Sea bed y 0, water
 y 1..2.
 
     python build_scripts/water/southern_village.py     # writes southern_village_raided.nbt
