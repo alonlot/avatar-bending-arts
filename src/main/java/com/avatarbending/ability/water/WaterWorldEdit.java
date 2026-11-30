@@ -1,5 +1,6 @@
 package com.avatarbending.ability.water;
 
+import com.avatarbending.AvatarBending;
 import com.avatarbending.block.water.WaterBendingTarget;
 import com.avatarbending.config.WaterConfig;
 import com.avatarbending.core.water.IceMeltData;
@@ -12,9 +13,13 @@ import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.Targeting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FarmBlock;
@@ -47,8 +52,19 @@ public final class WaterWorldEdit {
     public static final int NO_CAP = Integer.MAX_VALUE;
     /** Hardest block the water drill bores (deepslate is 3.0; obsidian is unbendable anyway). */
     public static final float DRILL_MAX_HARDNESS = 3.0f;
-    /** Softest-class blocks an ice construct shatters on impact (glass 0.3, leaves 0.2). */
-    public static final float BRITTLE_MAX_HARDNESS = 0.6f;
+    /**
+     * Blocks an ice construct shatters on impact (data tag {@code avatarbending:water_shatterable}).
+     * In a holder class so the pure helpers here stay loadable without Minecraft's registries.
+     */
+    public static final class Tags {
+        public static final TagKey<Block> SHATTERABLE =
+                TagKey.create(Registries.BLOCK, new ResourceLocation(AvatarBending.MODID, "water_shatterable"));
+
+        private Tags() {}
+    }
+
+    /** Largest splash box half-size: 9x9x9 positions at most per impact. */
+    public static final int MAX_SPLASH_RADIUS = 4;
 
     private WaterWorldEdit() {}
 
@@ -58,6 +74,11 @@ public final class WaterWorldEdit {
 
     public static boolean coldAt(ServerLevel level, BlockPos pos) {
         return level.getBiome(pos).value().coldEnoughToSnow(pos);
+    }
+
+    /** Ultrawarm dimensions (the Nether) boil liquid water away (fix batch I3). */
+    public static boolean ultraWarm(ServerLevel level) {
+        return level.dimensionType().ultraWarm();
     }
 
     public static float temperatureAt(ServerLevel level, BlockPos pos) {
@@ -97,7 +118,8 @@ public final class WaterWorldEdit {
     public static boolean applyWater(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
                                      BlockEditBudget budget, PhaseChangeRules.Freeze freeze) {
         if (notifyTarget(level, pos, actor, WaterPhase.LIQUID)) return true;
-        WaterEditRules.Action action = WaterEditRules.onWater(classify(level, pos), coldAt(level, pos));
+        WaterEditRules.Action action = WaterEditRules.forDimension(
+                WaterEditRules.onWater(classify(level, pos), coldAt(level, pos)), ultraWarm(level));
         return perform(level, actor, pos, face, budget, action, freeze);
     }
 
@@ -136,7 +158,9 @@ public final class WaterWorldEdit {
                 if (!coldAt(level, pos)) return false;
                 return FireWorldEdit.place(level, actor, pos, face, Blocks.SNOW.defaultBlockState(), budget);
             }
-            case WATERLOG: return FireWorldEdit.place(level, actor, pos, face,
+            case WATERLOG:
+                if (WaterEditRules.forDimension(action, ultraWarm(level)) != action) return false;
+                return FireWorldEdit.place(level, actor, pos, face,
                     s.setValue(BlockStateProperties.WATERLOGGED, true), budget);
             default: return false;
         }
@@ -146,12 +170,13 @@ public final class WaterWorldEdit {
      * Takes water from a real source block (spec: "picks up real water source blocks"): a water
      * source, ice, snow or powder snow is removed; a water cauldron loses one level.
      */
-    public static boolean drawSource(ServerLevel level, ServerPlayer actor, BlockPos pos, BlockEditBudget budget) {
+    public static boolean drawSource(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
+                                     BlockEditBudget budget) {
         BlockState s = level.getBlockState(pos);
         if (s.is(Blocks.WATER_CAULDRON)) {
             int lvl = s.getValue(LayeredCauldronBlock.LEVEL);
             BlockState next = lvl <= 1 ? Blocks.CAULDRON.defaultBlockState() : s.setValue(LayeredCauldronBlock.LEVEL, lvl - 1);
-            return FireWorldEdit.place(level, actor, pos, Direction.UP, next, budget);
+            return FireWorldEdit.place(level, actor, pos, face, next, budget);
         }
         boolean drawable = (s.is(Blocks.WATER) && s.getFluidState().isSource()) || s.is(BlockTags.ICE)
                 || s.is(Blocks.SNOW) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.POWDER_SNOW);
@@ -163,6 +188,7 @@ public final class WaterWorldEdit {
 
     /** Puts a real water source block into air (spec: "places real water source blocks"). */
     public static boolean placeWater(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face, BlockEditBudget budget) {
+        if (!WaterEditRules.mayPlaceWaterSource(ultraWarm(level))) return false; // I3: the Nether boils it away
         if (!level.getBlockState(pos).isAir()) return false;
         return FireWorldEdit.place(level, actor, pos, face, Blocks.WATER.defaultBlockState(), budget);
     }
@@ -182,7 +208,7 @@ public final class WaterWorldEdit {
         int delay = meltDelay(temperatureAt(level, pos), packed, freeze, maxLifetimeTicks);
         IceMeltData data = IceMeltData.get(level);
         if (delay == Integer.MAX_VALUE) data.cancel(pos);
-        else data.schedule(pos, level.getGameTime() + delay, wasWater);
+        else data.schedule(pos, level.getGameTime() + delay, wasWater, packed);
         return true;
     }
 
@@ -207,12 +233,14 @@ public final class WaterWorldEdit {
         return FireWorldEdit.breakBlock(level, actor, pos, s, budget);
     }
 
-    /** "Frozen constructs become hard, heavy, block-damaging": glass and leaves shatter. */
+    /**
+     * "Frozen constructs become hard, heavy, block-damaging": glass and leaves shatter. Fix batch
+     * I4: an allow-list ({@link Tags#SHATTERABLE}: glass, panes, leaves, ice, frosted ice), not a
+     * hardness threshold - dirt, sand and gravel are as soft as glass but do not shatter.
+     */
     public static boolean shatterBrittle(ServerLevel level, ServerPlayer actor, BlockPos pos, BlockEditBudget budget) {
         BlockState s = level.getBlockState(pos);
-        if (s.isAir() || !s.getFluidState().isEmpty()) return false;
-        float hardness = s.getDestroySpeed(level, pos);
-        if (hardness < 0f || hardness > BRITTLE_MAX_HARDNESS) return false;
+        if (!s.is(Tags.SHATTERABLE)) return false;
         return FireWorldEdit.breakBlock(level, actor, pos, s, budget);
     }
 
@@ -225,29 +253,36 @@ public final class WaterWorldEdit {
     }
 
     /** Plantbending drain (5.4: "drains real plants, leaving them withered"). */
-    public static boolean wither(ServerLevel level, ServerPlayer actor, BlockPos pos, BlockEditBudget budget) {
+    public static boolean wither(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
+                                 BlockEditBudget budget) {
         BlockState s = level.getBlockState(pos);
         if (s.getBlock() instanceof CropBlock crop) {
             if (ageOf(s) <= 0) return false;
-            return FireWorldEdit.place(level, actor, pos, Direction.UP, crop.getStateForAge(0), budget);
+            return FireWorldEdit.place(level, actor, pos, face, crop.getStateForAge(0), budget);
         }
         if (s.is(Blocks.GRASS) || s.is(Blocks.FERN) || s.is(BlockTags.SMALL_FLOWERS) || s.is(BlockTags.SAPLINGS)) {
             BlockState dead = Blocks.DEAD_BUSH.defaultBlockState();
-            if (dead.canSurvive(level, pos)) return FireWorldEdit.place(level, actor, pos, Direction.UP, dead, budget);
+            if (dead.canSurvive(level, pos)) return FireWorldEdit.place(level, actor, pos, face, dead, budget);
             return FireWorldEdit.breakBlock(level, actor, pos, s, budget);
         }
         if (s.is(BlockTags.LEAVES) || s.is(Blocks.VINE)) return FireWorldEdit.breakBlock(level, actor, pos, s, budget);
-        if (s.is(Blocks.GRASS_BLOCK)) return FireWorldEdit.place(level, actor, pos, Direction.UP, Blocks.DIRT.defaultBlockState(), budget);
+        if (s.is(Blocks.GRASS_BLOCK)) return FireWorldEdit.place(level, actor, pos, face, Blocks.DIRT.defaultBlockState(), budget);
         return false;
     }
 
     /** Plantbending seize (5.4: "grows ... real plants"): a crop advances one age. */
-    public static boolean grow(ServerLevel level, ServerPlayer actor, BlockPos pos, BlockEditBudget budget) {
+    public static boolean grow(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
+                               BlockEditBudget budget) {
         BlockState s = level.getBlockState(pos);
         if (!(s.getBlock() instanceof CropBlock crop) || crop.isMaxAge(s)) return false;
         int age = ageOf(s);
         if (age < 0) return false;
-        return FireWorldEdit.place(level, actor, pos, Direction.UP, crop.getStateForAge(age + 1), budget);
+        return FireWorldEdit.place(level, actor, pos, face, crop.getStateForAge(age + 1), budget);
+    }
+
+    /** The splash radius actually used (at least 1). */
+    public static int splashRadius(int radius) {
+        return Math.max(1, Math.min(MAX_SPLASH_RADIUS, radius));
     }
 
     /**
@@ -261,7 +296,7 @@ public final class WaterWorldEdit {
         if (notifyTarget(level, struck, actor, WaterPhase.LIQUID)) return 1;
         Direction face = hit.getDirection();
         BlockPos seed = struck.relative(face);
-        int r = Math.max(1, radius);
+        int r = splashRadius(radius);
         int edits = 0;
         for (BlockPos p : BlockPos.betweenClosed(seed.offset(-r, -r, -r), seed.offset(r, r, r))) {
             if (budget.exhausted()) break;
