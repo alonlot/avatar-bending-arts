@@ -92,6 +92,10 @@ public class NpcBendGoal extends Goal {
             }
             return;
         }
+        if (standingInFire()) { // never fight from inside fire, its own or anyone's
+            stepOutOfFire(target);
+            return;
+        }
         if (--nextDecision > 0) return;
         nextDecision = DECISION_PERIOD + npc.getRandom().nextInt(4);
         if (npc.isStaggered()) return;
@@ -181,6 +185,26 @@ public class NpcBendGoal extends Goal {
     private void approach(LivingEntity target, double stopAt) {
         if (npc.distanceTo(target) > stopAt) npc.getNavigation().moveTo(target, 1.0);
         else npc.getNavigation().stop();
+    }
+
+    private boolean standingInFire() {
+        var pos = npc.blockPosition();
+        return npc.isOnFire() || npc.level().getBlockState(pos).is(net.minecraft.tags.BlockTags.FIRE)
+                || npc.level().getBlockState(pos.below()).is(net.minecraft.tags.BlockTags.FIRE);
+    }
+
+    /** Sidestep perpendicular to the line to the target, to the first side with no fire. */
+    private void stepOutOfFire(LivingEntity target) {
+        if (!npc.getNavigation().isDone()) return;
+        Vec3 line = target.position().subtract(npc.position()).normalize();
+        for (int side : new int[]{1, -1}) {
+            Vec3 to = npc.position().add(new Vec3(-line.z, 0, line.x).scale(4 * side)).add(line.scale(-2));
+            var p = net.minecraft.core.BlockPos.containing(to);
+            if (!npc.level().getBlockState(p).is(net.minecraft.tags.BlockTags.FIRE)) {
+                npc.getNavigation().moveTo(to.x, to.y, to.z, 1.2);
+                return;
+            }
+        }
     }
 
     private void retreatFrom(LivingEntity target) {

@@ -138,6 +138,31 @@
         28
        ]
       }
+     },
+     "position": {
+      "0": {
+       "vector": [
+        -0.0,
+        0,
+        -0.0
+       ],
+       "easing": "easeInOutSine"
+      },
+      "1.2": {
+       "vector": [
+        -0.0,
+        0,
+        -0.0
+       ],
+       "easing": "easeInOutSine"
+      },
+      "2.4": {
+       "vector": [
+        -0.0,
+        0,
+        -0.0
+       ]
+      }
      }
     },
     "right_arm": {
@@ -163,6 +188,31 @@
         -30,
         0,
         -26
+       ]
+      }
+     },
+     "position": {
+      "0": {
+       "vector": [
+        0.0,
+        0,
+        0.0
+       ],
+       "easing": "easeInOutSine"
+      },
+      "1.2": {
+       "vector": [
+        0.0,
+        0,
+        0.0
+       ],
+       "easing": "easeInOutSine"
+      },
+      "2.4": {
+       "vector": [
+        0.0,
+        0,
+        0.0
        ]
       }
      }
