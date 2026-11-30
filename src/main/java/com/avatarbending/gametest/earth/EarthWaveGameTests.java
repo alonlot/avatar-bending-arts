@@ -226,6 +226,32 @@ public class EarthWaveGameTests {
         });
     }
 
+    /** Shallow earth (two bendable layers over bedrock): the berm still stands two high, topped up from a trench. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 60)
+    public static void earthWaveOutwardSurgeBermOnShallowGround(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.BEDROCK, 2);
+        for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
+            for (int z = 0; z < EarthTestSupport.SIZE_Z; z++) {
+                h.setBlock(x, 3, z, Blocks.DIRT);
+                h.setBlock(x, 4, z, Blocks.DIRT);
+            }
+        }
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 3f);
+        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "earth_wave");
+        int dirt = total(h, Blocks.DIRT);
+
+        EarthTestSupport.cast(caster, "earth_wave_outward_surge", 0f);
+
+        h.runAtTickTime(EarthWaveOutwardSurge.PUSH_TICKS + 30, () -> {
+            for (int x = 7; x <= 9; x++) {
+                h.assertTrue(EarthTestSupport.at(h, x, 5, 11).is(Blocks.DIRT) && EarthTestSupport.at(h, x, 6, 11).is(Blocks.DIRT),
+                        "a two-high berm even on shallow earth (x=" + x + ")");
+            }
+            h.assertTrue(total(h, Blocks.DIRT) == dirt, "material is conserved: the extra came out of a trench");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 80)
     public static void earthWaveEarthElevatorGrindsUpTheFaceAndSetsALedge(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);

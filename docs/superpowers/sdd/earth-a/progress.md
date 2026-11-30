@@ -125,3 +125,108 @@ evidence `docs/superpowers/evidence/earth/earth_wall_{tap,full,rock_shield_tap,e
   crouch are hidden by the dome from ~0.55 s on (the dome closes over the gather by design).
 Open: dome dust ring faint; the tap loses the crossed-low anticipation; staged shield lift has no caster clip;
 the default camera cannot frame a wall 3 ahead of the caster (high-camera sheets are the wall evidence).
+
+## Earth Wave (Plan 3B Task 12, branch earth-a-ew2) - DONE
+What exists (earth spec row 8, canon earth wave / earth skating, earth elevator, stair folding; passive Concentration):
+- `EarthWaveConstruct` (entity `avatarbending:earth_wave`, one type, modes WAVE / SURGE / ELEVATOR), driven by the
+  server (no controlling passenger), the rider positioned by vanilla passenger code on both sides on the crest top.
+  Pure rules in `core/earth/EarthWaveRules` (ride length/speed/crest, step decision, surge length, elevator face pick).
+- `EarthWave` (L, hold; root, `chargingTick`): hold = the ground under the feet swells (grit hopping out of a ring that
+  widens with the hold, dust, from tick 10 a lip of chips building ahead, a low camera rumble every 8 ticks, the loop
+  cue every 16). Release: on the clip's rise beat (`STRIKE_TICKS` 6) the crest heaves up under the bender (must stand
+  on bendable earth) and they ride it along their horizontal look (works looking level): 60 ticks tapped, 160 held,
+  x Jing (cap 320); speed ramps 0.18 -> 0.38 (tap) / 0.48 (held) blocks/tick; the heading carves toward the look (30%/tick).
+  Rolls up 1-block steps, follows drops up to 3, breaks against anything taller or without head room (crash: debris, a
+  jolt and crack decal, rider thrown off), starves after 3 non-earth blocks, costs 0.4 chi/tick (not creative / Avatar
+  State); bumps creatures aside once each (2 dmg); offers each new ground block to `EarthPulses.deliver(.., WAVE)`.
+  Sneak or cast again steps off. Ground stays as it was (crest is a construct of the ground's own blocks).
+- Concentration (`EarthWaveEvents`, LivingHurtEvent): any damage to a rider collapses the wave/elevator and dismounts.
+- `EarthWaveOutwardSurge` (R): on the double-push beat (`PUSH_TICKS` 8) a riderless three-wide crest races 8 blocks
+  (5..14 by Jing) along the ground at 0.7 b/t, strikes each creature once (4 x Jing, knockback along the surge) and
+  crashes into a two-high, three-wide berm of real earth (raise; on shallow ground topped up from a trench on the
+  bender's side), with debris, a heavy camera jolt and a crack decal.
+- `EarthWaveEarthElevator` (shift): elevator - the face beside the feet (the looked-at side wins, else the tallest; 2..12
+  high, standing room on top, room to ride) is climbed by the chunk under the feet (taken on the palms' beat,
+  `LIFT_TICKS` 8), eased up at ~0.12-0.38 b/t grinding chips and dust off the face with a fine rumble; at the top it is
+  placed as a real ledge block flush with the face's top and the bender stands on it; damage mid-climb drops the chunk
+  as a falling rock (it lands as a block). Stair folding - aimed (ray 6) at stairs: every connected stair (26-neighbour
+  flood, cap 16) folds into its material's bottom slab, top step first, one every 2 ticks from `FOLD_TICKS` 9, grit and
+  dust cascading down; the fold clip is the binding's modifier slot, broadcast a tick after the cast.
+- `EarthWaveVfx` (world/earth): swell, launch, crest churn (crumbs boiling off the lip, dust spray behind and to the
+  sides), ground churn, bump, collapse, impact, surge crests, berm, loosen, grind, arrive, fold; toolkit calls only here:
+  `rumble`, `grindRumble`, `slam` (shake + CRACK decal). `EarthWaveRenderer`: mound + curling lip + shoulders + three
+  trail chunks tumbling faster with speed (block models of the ground's blocks), surge = three crests abreast, elevator
+  = one block with a grinding tremor.
+- Clips (generator `build_scripts/earth/generate_earth_wave_clips.py`, previews `docs/superpowers/evidence/earth/anim/`):
+  `earth_wave_windup` 0.9 s (knee lift, stamp, sweep both arms down and back), `earth_wave_charge_loop` 1.2 s loop
+  (crouched, rocking with the swell), `earth_wave_release` 1.0 s (sink, rise into the surfer's stance at 0.3 s),
+  `earth_wave_ride` 1.6 s loop (surfer's stance turned inward: lead knee deep, rear leg straight, trunk turned 14 deg,
+  arms trailing back and down, bobbing), `earth_wave_outward_surge` 1.2 s (coil over the rear leg, double push at 0.4 s),
+  `earth_wave_earth_elevator` 1.5 s (rooted horse, palms rising from 0.4 s), `earth_wave_elevator_ride` 1.2 s loop
+  (palms pressing up), `earth_wave_stair_fold` 1.2 s (palms overhead, pressed flat at 0.45 s). Body sunk 3.2-4.4 px,
+  legs/torso/head keyed in all. The two ride loops are played by `client/anim/EarthWavePoseAnimator` off the synced
+  vehicle (GlidePoseAnimator pattern), listed in `EarthWave.POSE_CLIPS` and in `EarthAnimationClipsTest`.
+- Sounds: `earth.earth_wave.{windup,release,impact,loop}` (loop pitched to speed via `EarthWaveRules.loopPitch`, every 12
+  ticks riding, every 6 climbing) and `earth.hero.{earth_grind_loop,earth_release,earthquake_thud}`.
+- Showcase: elevator take uses the existing `wall_ahead` profile; stair folding is an EXTRA tap take
+  (`ShowcaseRoster.EXTRA_TAKES`, profile `staircase_ahead`, dir `shift_tap_stairs`, staging
+  `ShowcaseStage.staircaseAhead`: a 3-wide, 4-step stone-brick flight from 2 ahead). The ride needs no profile: the
+  recorder keeps filming while the construct exists and the camera follows the caster.
+
+Rulings:
+Ruling: EV-1 the ride is charge-then-ride (hold gathers, release rides for a charge-scaled time), not ride-while-held -
+  why: the cast path fires on release, and a held key cannot be both the charge and the ride; recorder takes show it
+  as-is - cost if wrong: a rider cannot end the ride by letting go (sneak or recast instead).
+Ruling: EV-2 the wave is a ridden construct of the ground's block models, the ground is untouched (plan ruling) - cost
+  if wrong: no permanent "highway".
+Ruling: EV-3 no new EarthStatus (append-only lane-earth enum): the ride state is the vehicle itself, which syncs to
+  every client for free - cost if wrong: none known.
+Ruling: EV-4 chi drain is skipped in creative and the Avatar State (matches AbilityCaster) - cost if wrong: free rides
+  in creative only.
+Ruling: EV-5 the elevator's chunk becomes a real ledge at the top (conserving: one block from under the feet), the
+  bender stands on it; with no room for a ledge they are set onto the face top - cost if wrong: a one-block hole at the
+  foot of every climbed wall.
+Ruling: EV-6 stair folding converts to the material's bottom slab (plan ruling, `EarthStates.folded`); Minecraft has no
+  slope - cost if wrong: the "slide" is a half-height stepped ramp. The bendable tag already lists every stone-family
+  stair: no tag edit.
+Ruling: EV-7 the surge berm tops up from a trench on the bender's side when the ground is too shallow to raise 2
+  (EW-1 analogue) - cost if wrong: a trench in front of berms on thin soil.
+Ruling: EV-8 one extra recorder take per variant via `ShowcaseRoster.EXTRA_TAKES` (hold kind `tap_<suffix>`), because
+  one ability id has two stagings (wall, stairs) - cost if wrong: a roster shape the recorder lane may want to rename.
+Ruling: EV-9 merged origin/dev (not only lane-earth-a) for the variant release-clip and recorder camera fixes the
+  controller asked for, which were not on lane-earth-a yet - cost if wrong: a dev merge the controller would have done.
+
+Red first (how): unit - EarthWaveRules mutations (step lets a 2-high rise through, ride ticks ignore the charge, looked-
+at face ignored) and EarthWave.usesCharge false: EarthWaveDefinitionTest + 2 rules tests red, then the looked-at mutation
+alone red once the rules test had the "even over a taller one" case; restored. GameTests - one run with eight mutations
+(Concentration listener unsubscribed, 6-neighbour flood, wave probe blind to walls + no headroom, no ledge, no berm, no
+chi drain, no bendable check): 8 Earth Wave GameTests red with the expected messages (needsEarth, anyDamage, stairFolding,
+carriesTheRider (chi 84 -> 84), rollsUpAStep (y 5.0), surge berm, elevator ledge, breaksAgainstAWall); restored. The
+shallow-ground berm test was shown red with the top-up removed. Pinned guards updated deliberately: ChargeUsageTest and
+ChargeReaderGuardTest list earth_wave / EarthWave.
+Totals (after merging lane-earth-a and origin/dev): unit 1965/0; GameTests 956 run, 955 passed, 1 failed:
+`BadgermoleGameTests.calmWearsOff` ("pacification is timed"), a creature-lane test already failing on dev (see the
+lane-earth-a verification note); no earth test failed. Earth Wave GameTests: 12.
+Deferred: `earthWaveDrivesAChutePad` (CHUTE_LIFT_PAD not in this base, EA-1; the pulse call is in place).
+
+Recordings (run/showcase/earth_wave, after the recorder camera fix; high camera "4.5,5.0,-4.0,-0.5,1.0,3.5,62" for surge
+and shift takes): evidence `docs/superpowers/evidence/earth/earth_wave_{tap,full,outward_surge_tap,earth_elevator_tap,
+earth_elevator_stairs_tap}{,_caster,_high}.jpg` (no _high for the ride).
+- Tap: ~0.3 s after release a crest of the floor's own blocks (dirt, then stone as it rolls over the patchwork) rises
+  under the caster, who rides it in a deep lunge, arms trailing; it carries them ~13 blocks, bumps dummy 1 aside (it is
+  thrown high) and breaks against the back wall in a burst of debris with a crack decal; the camera follows. Grit spray
+  behind the crest is visible but light. The later frames are crowded by the back wall (camera follow).
+- Full hold: during the 1.8 s hold a thick churning cloud of grit and dust grows around the feet and ahead (clearly
+  visible after the camera fix); knee lift and stamp, then the crouched gather with the arms swept back. The ride: a
+  taller crest, faster, same course; the surfer's stance reads (lead leg forward, rear leg long, body low).
+- Outward surge: the coil and double push in a bow stance; three dirt/stone crests abreast race out with grit, strike
+  the dummies (knocked back and up, rather high), and end in a berm with a crack; from the high camera the berm is two
+  blocks high but only two of its three columns stood in the take (third column not raised; GameTests raise all three
+  on stone and shallow dirt - not explained, open).
+- Earth elevator: horse stance, palms rising; the dirt chunk under the feet grinds up the 5-high stone-brick wall with
+  the caster on it (chips off the face, light), settles flush with the top as a real block, the caster standing on it.
+  Reads well from both cameras.
+- Stair folding: from the high camera the flight's top steps crumble first and the collapse runs down in a spray of grit;
+  the flight ends as half-height slab steps. The fold pose (palms raised, pressed down) is small in frame.
+Open: the surge's third berm column in the arena; ride grit spray light; stair-fold change subtle (slabs vs stairs);
+the hold has no slab physically grinding up (particles + rumble only); dummies flung high by bump/surge.

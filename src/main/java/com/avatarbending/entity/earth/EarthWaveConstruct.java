@@ -74,7 +74,7 @@ public class EarthWaveConstruct extends BendingConstruct {
     static final float BUMP_DAMAGE = 2f;
     static final double SURGE_SPEED = 0.7;
     static final int SURGE_BERM = 2;
-    static final double SURGE_KNOCKBACK = 1.2;
+    static final double SURGE_KNOCKBACK = 1.0;
     static final int LOOP_EVERY = 12;
     /** Ticks between two camera rumbles while riding or climbing. */
     static final int RUMBLE_EVERY = 6;
@@ -274,7 +274,7 @@ public class EarthWaveConstruct extends BendingConstruct {
         AABB box = new AABB(position().add(across.scale(1.6)), position().subtract(across.scale(1.6)))
                 .inflate(0.5, 0, 0.5).expandTowards(0, 1.8, 0).move(heading.scale(0.6));
         for (LivingEntity hit : hitOnce(box, surgeDamage, EarthDamage.source(level, this, owner))) {
-            hit.setDeltaMovement(hit.getDeltaMovement().add(heading.scale(SURGE_KNOCKBACK)).add(0, 0.4, 0));
+            hit.setDeltaMovement(hit.getDeltaMovement().add(heading.scale(SURGE_KNOCKBACK)).add(0, 0.25, 0));
             hit.hurtMarked = true;
             EarthWaveVfx.impact(level, hit.position().add(0, 0.8, 0), carried());
             EarthWaveVfx.slam(vfx(), hit.position(), 0.4f, null);
@@ -404,6 +404,7 @@ public class EarthWaveConstruct extends BendingConstruct {
     private void berm(ServerLevel level, Vec3 at) {
         ServerPlayer owner = owner();
         Direction across = Direction.getNearest(heading.z, 0, -heading.x);
+        Direction back = Direction.getNearest(-heading.x, 0, -heading.z);
         BlockPos centre = BlockPos.containing(at.x, groundTop + 0.5, at.z);
         int raised = 0;
         if (owner != null) {
@@ -413,6 +414,7 @@ public class EarthWaveConstruct extends BendingConstruct {
                     if (col == null || !s.canBend(col)) continue;
                     BlockState state = level.getBlockState(col);
                     int got = s.raise(col, Direction.UP, SURGE_BERM);
+                    if (got < SURGE_BERM && s.writesAllowed()) got += topUp(s, col, got, back);
                     if (got > 0) {
                         raised++;
                         EarthWaveVfx.berm(level, col, got, state, heading);
@@ -426,6 +428,30 @@ public class EarthWaveConstruct extends BendingConstruct {
         EarthSoundCues.play(level, c, "earth_wave", "impact", 1.0f, raised > 0 ? 0.75f : 1.1f);
         if (raised > 0) EarthSoundCues.hero(level, c, "earthquake_thud", 0.7f, 1.2f);
         discard();
+    }
+
+    /**
+     * Shallow ground (the raise needs a segment one deeper than the height): the rest of the berm
+     * column is drawn out of the ground just in front of it on the bender's side and stacked on
+     * top, conserving. Returns the blocks added.
+     */
+    private static int topUp(EarthEditSession s, BlockPos col, int raised, Direction back) {
+        int added = 0;
+        BlockPos trench = col.relative(back);
+        for (int depth = 0; depth < 3 && raised + added < SURGE_BERM && s.writesAllowed(); depth++) {
+            BlockPos src = trench.below(depth);
+            if (!s.canBend(src)) break;
+            BlockPos dest = col.above(raised + added + 1);
+            if (!s.isPlaceable(dest)) break;
+            EarthEditSession.Take take = s.take(src, Direction.UP);
+            if (take.outcome() != EarthEditSession.Outcome.EDITED) break;
+            if (s.place(dest, take.state(), Direction.UP) != EarthEditSession.Outcome.EDITED) {
+                s.place(src, take.state(), Direction.UP);
+                break;
+            }
+            added++;
+        }
+        return added;
     }
 
     /** Elevator top: the chunk sets into the face as a ledge flush with its top; the rider steps off. */

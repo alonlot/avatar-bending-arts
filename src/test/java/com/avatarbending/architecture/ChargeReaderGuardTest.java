@@ -50,6 +50,7 @@ class ChargeReaderGuardTest {
     private static final Set<String> EXPECTED_READERS = Set.of(
             "com/avatarbending/ability/earth/EarthFists",
             "com/avatarbending/ability/earth/EarthWall",
+            "com/avatarbending/ability/earth/EarthWave",
             "com/avatarbending/ability/fire/FireBreathing",
             "com/avatarbending/ability/fire/FireFists",
             "com/avatarbending/ability/fire/FireStream",
