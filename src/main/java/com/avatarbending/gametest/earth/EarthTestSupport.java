@@ -164,14 +164,23 @@ public final class EarthTestSupport {
         }
     }
 
-    /** Runs {@code body} synchronously under another world_edits mode, restoring the old one. */
-    public static void withWorldEdits(EarthConfig.WorldEditMode mode, Runnable body) {
-        EarthConfig.WorldEditMode old = EarthConfig.WORLD_EDITS.get();
-        EarthConfig.WORLD_EDITS.set(mode);
+    /** Runs {@code body} synchronously with the journal cap overridden, then removes the override. */
+    public static void withJournalCap(int cap, Runnable body) {
+        EarthConfig.overrideJournalCap(cap);
         try {
             body.run();
         } finally {
-            EarthConfig.WORLD_EDITS.set(old);
+            EarthConfig.overrideJournalCap(null);
+        }
+    }
+
+    /** Runs {@code body} synchronously under another world_edits mode, restoring the old one. */
+    public static void withWorldEdits(EarthConfig.WorldEditMode mode, Runnable body) {
+        EarthConfig.overrideWorldEdits(mode); // never set() the spec: see EarthConfig's override note
+        try {
+            body.run();
+        } finally {
+            EarthConfig.overrideWorldEdits(null);
         }
     }
 

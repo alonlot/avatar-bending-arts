@@ -67,9 +67,30 @@ public final class EarthConfig {
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SPEC, FILE_NAME);
     }
 
-    public static WorldEditMode worldEdits() { return read(WORLD_EDITS, WorldEditMode.PERMANENT); }
+    /*
+     * GameTest overrides. Writing a ForgeConfigSpec value saves the file, and Forge's file watcher then
+     * reloads it on another thread, so a test that set() a value could see it replaced mid-test (the
+     * flake behind lane ruling L-E4). Tests set these instead; they never touch the file. Server thread
+     * only; null = use the config.
+     */
+    private static WorldEditMode worldEditsOverride;
+    private static Integer journalCapOverride;
+
+    /** Test seam: overrides {@link #worldEdits()} until reset with null. */
+    public static void overrideWorldEdits(WorldEditMode mode) { worldEditsOverride = mode; }
+
+    /** Test seam: overrides {@link #journalCapPerPlayer()} until reset with null. */
+    public static void overrideJournalCap(Integer cap) { journalCapOverride = cap; }
+
+    public static WorldEditMode worldEdits() {
+        WorldEditMode o = worldEditsOverride;
+        return o != null ? o : read(WORLD_EDITS, WorldEditMode.PERMANENT);
+    }
     public static int borrowedDurationTicks() { return read(BORROWED_DURATION_TICKS, DEFAULT_BORROWED_DURATION_TICKS); }
-    public static int journalCapPerPlayer() { return read(JOURNAL_CAP_PER_PLAYER, DEFAULT_JOURNAL_CAP_PER_PLAYER); }
+    public static int journalCapPerPlayer() {
+        Integer o = journalCapOverride;
+        return o != null ? o : read(JOURNAL_CAP_PER_PLAYER, DEFAULT_JOURNAL_CAP_PER_PLAYER);
+    }
     public static int springDays() { return read(SPRING_DAYS, DEFAULT_SPRING_DAYS); }
     public static int yearDays() { return read(YEAR_DAYS, DEFAULT_YEAR_DAYS); }
 
