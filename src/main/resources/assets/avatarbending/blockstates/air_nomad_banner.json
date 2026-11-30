@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "avatarbending:block/air_nomad_banner"
+    },
+    "facing=south": {
+      "model": "avatarbending:block/air_nomad_banner",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "avatarbending:block/air_nomad_banner",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "avatarbending:block/air_nomad_banner",
+      "y": 90
+    }
+  }
+}

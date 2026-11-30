@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "burning=false": {
+      "model": "avatarbending:block/straw_bundle"
+    },
+    "burning=true": {
+      "model": "avatarbending:block/straw_bundle_burning"
+    }
+  }
+}

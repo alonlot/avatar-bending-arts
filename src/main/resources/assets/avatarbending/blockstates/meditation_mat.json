@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "zephyr=false": {
+      "model": "avatarbending:block/meditation_mat"
+    },
+    "zephyr=true": {
+      "model": "avatarbending:block/meditation_mat_zephyr"
+    }
+  }
+}
