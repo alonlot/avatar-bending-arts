@@ -5,6 +5,20 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- PAUSED (coordinator order, 2026-11-30 ~22:20). lane-fire = 0ed092ea + this note; merged in dev up
+  to 5a8436b4 (0ed092ea is docs only: the roster review).
+  DONE: all 13 families + holds + charged Fire Fists + rite + dragon tube/glow + flakes (wall fire,
+  flame charge) + variant release fix + roster review with VFX findings sent.
+  IN FLIGHT (sub-agents stopped by the pause; WIP pushed, UNREVIEWED, UNVERIFIED):
+  - origin/lane-fire-wip-dragon-head (4818698c): rounder lofted dragon head in SunDragonRenderer
+    + re-recorded evidence jpgs. Unknown whether it compiles or how it looks.
+  - origin/lane-fire-wip-generator-flake (abaefef4): e66107a6 = generator loop-flag check (committed
+    by the agent, probably finished); abaefef4 = WIP diagnostics in FireBreathingGameTests and
+    BendingConstruct for the "construct missing after an accepted cast" flake.
+  NEXT STEP on RESUME: start ONE sonnet reviewer per WIP branch: build it (gradle_slot.sh test),
+  read its diff, for the head re-record scene:ran_shaw and judge the image; for the generator run
+  python3 build_scripts/fire_anim/build_fire_clips.py --check and its self-test; for the flake run
+  runGameTestServer 3x. Merge into lane-fire only what passes; then report to the coordinator.
 - STATUS (20:47): Fire Fists strike/launch timing + charged double-palm clip (a8b0923), Jet airborne
   hold (e444e00), Ran and Shaw recorder scene + rite flame-check fix + dragon renderer (689cffa),
   Flame Charge dash flake fix (770473e) merged; merged origin/dev (135 commits). JUnit 1816/1816;
