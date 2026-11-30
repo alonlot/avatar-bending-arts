@@ -153,3 +153,18 @@ weave around the offerer, then coil in close and wrap them in a spiral of many-c
 leave; reads as the rite. Weak: the box-built body shows dense scale noise up close; the coil during
 the breath bunches the body near the offerer; in the arena they rise through the floor (in the
 ruins they rise from the caves); no wing-like silhouette details beyond fins (true to the show).
+
+### Dragon polish (coordinator review: "bodies look like brick segments"), recorded 21:00-21:20
+The body is now ONE continuous tube mesh (10 sides, radial normals, parallel-transported frames so it
+does not twist) through the distance-spaced trail points, wrapped in a 64x32 texture of overlapping
+fish-scale plates with a gradient belly band underneath that flows along the body (1.4 blocks per
+repeat). The head uses small fish-scale plates; a mane fringe sweeps back behind the head; fins stand
+on the ridge. A soft glow (camera-facing additive sprites, the falloff baked into RGB because the
+additive type ignores alpha; both windings so culling cannot drop it): Ran warm orange, Shaw cyan.
+Judgement (evidence/fire/ran_shaw_rite*.jpg): reads as smooth, scaled, glowing serpent dragons;
+much better than the bricks. Still weak: the head is boxy next to the round body; the glow is
+modest in full daylight (vanilla has no bloom; the vfx-engine bloom can lift it when merged).
+### Air Walk hold (767b683, sub-agent)
+Hold + landing clips registered on the air-walk release (hand-off tick 40, cap 160), and an early
+touchdown before the hand-off now plays the landing at once. In game the take lands on the stage
+mobs at about tick 42, so the hold itself is pinned by tests only; the early landing is seen in game.
