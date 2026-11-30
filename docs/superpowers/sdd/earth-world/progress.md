@@ -1,0 +1,86 @@
+# SDD ledger: earth world lane (Plan 3C)
+
+Branch `lane-earth-world`, created from `origin/dev` 7b27c76 on 2026-11-30 (cloud session).
+Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-c-world.md`. Spec: earth spec section 4.
+Other earth lanes: `lane-earth` (3B abilities), `lane-earth-gear` (3D equipment).
+Builder brief for structure agents: `structure-brief.md` (this folder).
+
+## Drift check of Plan 3C against dev (2026-11-30)
+
+| Plan says | dev has | Ruling |
+|---|---|---|
+| Task 2 creates `EarthBlocks` / `EarthItems` and adds two `register(modBus)` lines | stubs exist, registered once in `AvatarBending` | W-1 |
+| Task 1 copies the rendering skill and render scripts from 1E | already on dev | W-2 |
+| Windows paths, `heavy.py` memory lock | Linux container | W-3 |
+| GameTests without `batch` | dev runs batch-per-class | W-4 |
+| `helper.relativePos(cart.blockPosition())` in the chute tests | mirrors x/z in 1.20.1 | W-5 |
+| `EarthItems.SCROLLS` built in a loop | `AbilityLangTest` scans literal `register*("name")` calls | W-6 |
+| renders saved to `.superpowers/sdd/phase-3/renders/` | lane rules: evidence under `docs/superpowers/evidence/<lane>/` | W-7 |
+| structure generators in the plan (run clean) | v0 renders do not read as Earth Kingdom | W-8 |
+| `export_assets.py` default namespace | defaults to `hogwartsmagic` | W-9 |
+
+Ruling: W-1 3C extends the stubs `registry/EarthBlocks` and `registry/EarthItems` in place, each in a
+"Plan 3C" section; `AvatarBending.java` is NOT touched (P-32: a second register line crashes
+startup) - cost if wrong: none.
+Ruling: W-2 The skill and `render_textured.py` / `render_flythrough.py` already on dev are used.
+Both render scripts get one small change: `AVATAR_CHROME`, else `/opt/pw-browsers/chromium` when it
+exists, else the old Windows Chrome / `channel='chrome'` logic. The plan's "never edit them" rule
+was for byte-identical merging with 1E, which is already merged - cost if wrong: a trivial conflict
+if another lane patches the same lines.
+Ruling: W-3 Gradle runs directly (`./gradlew test`, `./gradlew runGameTestServer`), at most two
+builds at once in this container, never two on the same build dir - cost if wrong: none.
+Ruling: W-4 Every 3C GameTest class has its own batch (`earth_world_gate`, `earth_world_chute`,
+`earth_world_awakening`, `earth_world_data`) - cost if wrong: none.
+Ruling: W-5 Chute tests compare absolute block positions (`cart.blockPosition()` vs
+`helper.absolutePos(...)`) - cost if wrong: none; the relative form failed for the wrong reason.
+Ruling: W-6 The 14 scrolls are registered by literal `registerScroll("scroll_<family>", "<family>")`
+calls (FireItems pattern) and `EarthItems.SCROLLS` is a map over those fields, so the lang scan
+sees them - cost if wrong: none.
+Ruling: W-7 Evidence JPEGs under `docs/superpowers/evidence/earth-world/`, work-in-progress PNGs
+under `docs/superpowers/evidence/earth-world/wip/` (not committed) - cost if wrong: none.
+Ruling: W-8 The plan's generators are the starting point only. Each structure is rebuilt for the
+show's look (upturned-eave hip roofs, pagoda gatehouse, Ba Sing Se style battered wall and rings,
+terraced Omashu spire, huge Earth Rumble cavern), larger where the limits allow (town <= 116,
+Omashu and Earth Rumble <= 128 per axis). Template names, loot ids, gate rules (<= 96 per gate,
+`audit_gates`) and the block ids stay as the plan fixed them - cost if wrong: worldgen JSON
+`start_height` values must follow the new templates (checked by the data GameTests).
+Ruling: W-9 Always pass `--mod-namespace avatarbending` to `export_assets.py` - cost if wrong:
+mod blocks render as missing.
+
+## Status
+
+| Task | State |
+|---|---|
+| 1 tooling, `earth_nbt.py` | DONE (extracted from the plan; render scripts patched, W-2) |
+| 2 earthbent gate | code + 5 GameTests; gate tests green in run 1 |
+| 3 chute lift pad + tracker | code + 2 GameTests; run 1 red for W-5 only, fixed, re-running |
+| 4 awakening stone | code + JUnit + 5 GameTests, running |
+| 5 scrolls + loot tables | code + JUnit + data GameTests, running |
+| 6 walled town | builder agent rebuilding (Ba Sing Se style, academy training ground) |
+| 7 Omashu | builder agent rebuilding |
+| 8 Earth Rumble | builder agent rebuilding |
+| worldgen JSON + biome tags | after the templates settle (sizes change) |
+
+## Ready for other lanes
+
+(filled in when pushed)
+
+## NPC spawn points (for the NPC lane)
+
+Each generator writes `docs/superpowers/sdd/earth-world/npc_spawns/<template>.json`: a list of
+`{role, pos: [x, y, z], note}` in structure-local coordinates (feet position). To place an NPC in
+the world, add the structure piece's origin and apply its rotation. Roles: see `structure-brief.md`.
+
+## Evidence judgements
+
+- Block swatch (`wip/earth_blocks_swatch_close.png`): the gate reads as one continuous stone slab
+  with vertical draw-marks, clearly not stone bricks; the stripes repeat per block, a mild corduroy
+  look. The awakening stone's carved emblem reads at a glance. The chute pad's chevron is hidden by
+  the rail on top (expected).
+
+## RESUME POINT
+
+Tasks 2-5 code written; `./gradlew test` + `runGameTestServer` running. Three builder agents
+running (town, Omashu, Earth Rumble). Next: commit Tasks 2-5 when green, push, tell the
+coordinator the gate / chute pad / awakening stone / scrolls are ready; then worldgen JSON per
+structure as each agent reports.

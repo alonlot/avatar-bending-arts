@@ -91,7 +91,13 @@ def main():
         _wait_for_server(port, server)
         with sync_playwright() as pw:
             launch = dict(headless=True, args=CHROME_ARGS)
-            if os.path.isfile(CHROME):
+            # AVATAR_CHROME (or the Linux cloud container's /opt/pw-browsers/chromium) wins;
+            # then the Windows system Chrome; then Playwright's 'chrome' channel.
+            linux = '/opt/pw-browsers/chromium'
+            override = os.environ.get('AVATAR_CHROME') or (linux if os.path.isfile(linux) else None)
+            if override:
+                launch['executable_path'] = override
+            elif os.path.isfile(CHROME):
                 launch['executable_path'] = CHROME
             else:
                 launch['channel'] = 'chrome'

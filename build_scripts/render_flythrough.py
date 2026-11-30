@@ -292,8 +292,11 @@ def _run(args, path, names):
     started = time.time()
     try:
         with sync_playwright() as pw:
+            # AVATAR_CHROME or the Linux cloud container's Chromium replaces the 'chrome' channel.
+            exe = os.environ.get('AVATAR_CHROME') or (
+                '/opt/pw-browsers/chromium' if os.path.isfile('/opt/pw-browsers/chromium') else None)
             browser = pw.chromium.launch(
-                channel='chrome',
+                **({'executable_path': exe} if exe else {'channel': 'chrome'}),
                 headless=True,
                 args=['--enable-unsafe-swiftshader',      # Chrome >=129 gates software WebGL
                       '--use-gl=angle',
