@@ -59,14 +59,12 @@ class EarthAnimationClipsTest {
         // Rock Gloves' sustained hanging / wall-walking poses: played by the client off the synced
         // grip, not by a cast binding, so they are listed here explicitly.
         for (String pose : RockGloves.POSE_CLIPS) put(pose, true);
-        // Animation-only bindings an earth ability broadcasts itself (not abilities of their own).
-        for (String extra : List.of(RockColumn.STREAM_BINDING)) {
-            AnimationClipSet set = Abilities.ANIMATIONS.get(extra).orElseThrow();
-            put(set.windup(), false);
-            put(set.loop(), true);
-            put(set.release(), false);
-            put(set.modifier(), false);
-        }
+        // Charged release clips (a hold's own release, e.g. Rock Column's rut stream).
+        Abilities.ANIMATIONS.forEachChargedRelease((id, clip) -> {
+            if (id.startsWith(NS) && Abilities.REGISTRY.get(id).map(x -> x.element() == Element.EARTH).orElse(false)) {
+                put(clip, false);
+            }
+        });
     }
 
     private static void put(String id, boolean loop) {

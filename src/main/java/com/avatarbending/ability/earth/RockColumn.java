@@ -7,10 +7,8 @@ import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.EarthRules;
 import com.avatarbending.core.earth.RaisePlan;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
-import com.avatarbending.network.AnimationSync;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
-import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.world.earth.EarthCastContext;
@@ -63,16 +61,14 @@ import java.util.UUID;
  * <p>Animation (Hung Gar, pose reference EA-6): drop into a low bow stance, the right fist sinks to
  * the floor and drives straight up overhead in a rising uppercut, chest opening, the left fist at
  * the hip ({@code rock_column_release}). The stream is a sustained forward press on a stepping
- * advance, palm down, skimming ({@code rock_column_stream}, played through the extra binding
- * {@link #STREAM_BINDING} because one ability id carries one release clip).
+ * advance, palm down, skimming ({@code rock_column_stream}, the root's charged release clip: the
+ * server sends CHARGED_RELEASE for a cast held past {@link EarthRules#HOLD_THRESHOLD}).
  */
 public class RockColumn extends EarthAbility {
     public static final String WINDUP_CLIP = "avatarbending:rock_column_windup";
     public static final String CHARGE_LOOP_CLIP = "avatarbending:rock_column_charge_loop";
     public static final String RELEASE_CLIP = "avatarbending:rock_column_release";
     public static final String STREAM_CLIP = "avatarbending:rock_column_stream";
-    /** Animation-only binding (not an ability): its RELEASE slot is the stream's forward press. */
-    public static final String STREAM_BINDING = "avatarbending:rock_column_stream";
 
     static final double RANGE = 16.0;
     /** Looking level over open ground: the column rises this far out under the aim. */
@@ -98,8 +94,8 @@ public class RockColumn extends EarthAbility {
 
     /**
      * Registers the family (root before its variant) and its clips; called from
-     * {@link EarthAbilities#bootstrap}. The stream's forward press rides on its own animation-only
-     * binding {@link #STREAM_BINDING}, broadcast by the held cast.
+     * {@link EarthAbilities#bootstrap}. The stream's forward press is the root's charged release
+     * clip, from the same charge at which the hold runs the stream instead of the column.
      */
     static void register(AbilityRegistry registry,
                          AnimationBinding animations) {
@@ -111,8 +107,7 @@ public class RockColumn extends EarthAbility {
                 CHARGE_LOOP_CLIP, RELEASE_CLIP, RockColumnGroundShift.SHIFT_CLIP), STRIKE_SECONDS);
         animations.register(shift.id(), new AnimationClipSet(WINDUP_CLIP, null,
                 RockColumnGroundShift.SHIFT_CLIP, null), RockColumnGroundShift.STRIKE_SECONDS);
-        animations.register(STREAM_BINDING, new AnimationClipSet(WINDUP_CLIP, null,
-                STREAM_CLIP, null));
+        animations.registerChargedRelease(root.id(), STREAM_CLIP, EarthRules.HOLD_THRESHOLD);
     }
 
     /** Hold-L rut stream (R-INPUT: hold = PRIMARY cast with charge). */
@@ -365,8 +360,6 @@ public class RockColumn extends EarthAbility {
         }
         steps = Math.min(steps, (int) Math.floor(range));
         final Vec3 heading = dir;
-        // The stream's own forward press (one tick after the cast's fallback release clip).
-        EarthScheduler.schedule(level, 1, () -> AnimationSync.broadcastPhase(player, STREAM_BINDING, AnimationPhase.RELEASE));
         EarthSoundCues.play(level, start, familyPath(), "release", 1.0f, 1.15f);
         EarthSoundCues.play(level, start, familyPath(), "loop", 0.8f, 1.1f);
         EarthEditSession session = EarthWorldEdit.begin(level, player, id(), 5 * steps);

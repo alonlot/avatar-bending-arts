@@ -6,6 +6,7 @@ import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.primitive.AnimationClipSet;
+import com.avatarbending.primitive.AnimationPhase;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -46,8 +47,12 @@ class RockColumnDefinitionTest {
         assertEquals(RockColumnGroundShift.SHIFT_CLIP, root.modifier());
         AnimationClipSet shift = Abilities.ANIMATIONS.get("avatarbending:rock_column_ground_shift").orElseThrow();
         assertEquals(RockColumnGroundShift.SHIFT_CLIP, shift.release());
-        AnimationClipSet stream = Abilities.ANIMATIONS.get(RockColumn.STREAM_BINDING).orElseThrow();
-        assertEquals(RockColumn.STREAM_CLIP, stream.release(), "the held stream plays its own forward press");
+        assertEquals(AnimationPhase.CHARGED_RELEASE, Abilities.ANIMATIONS.releasePhase("avatarbending:rock_column", 1f),
+                "a held cast plays the stream's own forward press");
+        assertEquals(AnimationPhase.RELEASE, Abilities.ANIMATIONS.releasePhase("avatarbending:rock_column", 0f),
+                "a tap plays the uppercut");
+        assertEquals(RockColumn.STREAM_CLIP,
+                Abilities.ANIMATIONS.clipFor("avatarbending:rock_column", AnimationPhase.CHARGED_RELEASE).orElseThrow());
     }
 
     @Test
