@@ -29,6 +29,22 @@ public class AirData implements INBTSerializable<CompoundTag> {
     public int cachedStoredUnits() { return cachedStoredUnits; }
     public void setCachedStoredUnits(int units) { cachedStoredUnits = Math.max(0, units); }
 
+    // --- Session only: never serialized (Task 8, agility + reed in the wind) ---
+    private long combatStartGameTime = -1L;
+    private long lastCombatGameTime = Long.MIN_VALUE / 4;
+    private int reedStreak;
+
+    public long combatStartGameTime() { return combatStartGameTime; }
+    public long lastCombatGameTime() { return lastCombatGameTime; }
+
+    public void markCombat(long now) {
+        combatStartGameTime = AgilityModel.nextCombatStart(combatStartGameTime, lastCombatGameTime, now);
+        lastCombatGameTime = now;
+    }
+
+    public int reedStreak() { return reedStreak; }
+    public void setReedStreak(int streak) { reedStreak = Math.max(0, streak); }
+
     public static LazyOptional<AirData> of(Player player) {
         return player.getCapability(AirCapability.AIR);
     }
