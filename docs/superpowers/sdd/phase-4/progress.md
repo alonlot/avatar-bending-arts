@@ -231,3 +231,9 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   stunning stance (halve + cancel knockback + return packet), cocoon (Master; 1.5 s negation except bypass-invuln; fling
   open on natural end), AirGuard handlers, 8 shield looks from base looks; 9 GameTests unrun; JUnit 1833/0.
 - Dispatched Tasks 12+13 (Swipe, Pull).
+- 4B Task 12 Air Swipe + Task 13 Air Pull DONE (cherry-picks of b1152c3, bd3304b): swipe crescent (shear, multi-hit,
+  turns projectiles), redirect (6-tick catch, returnToSender); pull (nearer creature or item on the look line),
+  augment (own thrown things x1.6, cap 4 b/t), gather (items + small creatures, 8/12 blocks). JUnit 1850/0. 9 GameTests
+  unrun. Rulings (impl): crescent has its own flight look AirVfx.swipeFlight via AirProjectileConstruct.flightSpec;
+  gather includes small creatures (beyond spec "loose items").
+- Dispatched Tasks 18 (Aircupressure) + 22 (Air Blades).
