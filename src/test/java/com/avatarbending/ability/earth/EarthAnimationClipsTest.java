@@ -111,6 +111,27 @@ class EarthAnimationClipsTest {
     }
 
     @Test
+    void slabShacklesBindsItsFourClipsAndTheBeatsMatchTheServer() throws IOException {
+        assertTrue(CLIPS.keySet().containsAll(List.of("slab_shackles_windup", "slab_shackles_sink_loop",
+                "slab_shackles_release", "slab_shackles_shackles")), "Slab Shackles' four clips: " + CLIPS.keySet());
+        assertTrue(CLIPS.get("slab_shackles_sink_loop"), "earth sinking's press is the held loop");
+        // The wrists clap shut (the arms meet: roll turns inward) exactly when the cuffs snap.
+        JsonObject arm = raw("slab_shackles_release").getAsJsonObject("bones").getAsJsonObject("right_arm")
+                .getAsJsonObject("rotation");
+        String snap = String.valueOf(SlabShackles.STRIKE_SECONDS);
+        assertTrue(arm.has(snap), "release must key the clap at the cuff snap " + snap);
+        assertTrue(arm.getAsJsonObject(snap).getAsJsonArray("vector").get(2).getAsFloat() < 0f, "the clap closes inward");
+        assertTrue(arm.getAsJsonObject("0.0").getAsJsonArray("vector").get(2).getAsFloat() > 20f, "from open, wide hands");
+        JsonObject slabArm = raw("slab_shackles_shackles").getAsJsonObject("bones").getAsJsonObject("right_arm")
+                .getAsJsonObject("rotation");
+        String clap = String.valueOf(SlabShacklesSlabShackles.STRIKE_SECONDS);
+        assertTrue(slabArm.has(clap), "shackles must key the clap on the slab clap tick " + clap);
+        assertTrue(slabArm.getAsJsonObject(clap).getAsJsonArray("vector").get(2).getAsFloat() < 0f, "the arms meet");
+        float length = raw("slab_shackles_shackles").get("animation_length").getAsFloat();
+        assertTrue(length >= 1.0f && length <= 2.5f, "a signature move is 1 - 2.5 s, was " + length);
+    }
+
+    @Test
     void everyClipLoadsThroughPlayerAnimatorWithItsNameAndLoopFlag() throws IOException {
         for (Map.Entry<String, Boolean> e : CLIPS.entrySet()) {
             KeyframeAnimation anim = load(e.getKey());

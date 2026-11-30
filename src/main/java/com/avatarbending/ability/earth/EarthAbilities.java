@@ -47,5 +47,7 @@ public final class EarthAbilities {
                 RockGlovesMagnetization.CLIP, null));
         EarthStatuses.register(EarthStatus.ROCK_SHOES, new RockShoesBehaviour());
         EarthStatuses.register(EarthStatus.MAGNETIZATION, new MagnetizationBehaviour());
+        // Plan 3B Task 10: Slab Shackles (#6) - rock cuffs / earth sinking (hold) / slab shackles (R).
+        SlabShacklesBootstrap.register(registry, animations);
     }
 }

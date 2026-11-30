@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.entity.earth.LargeEarthCoinEntity;
 import com.avatarbending.entity.earth.BadgermoleEntity;
+import com.avatarbending.entity.earth.RockBindingConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -30,6 +31,13 @@ public final class EarthEntities {
     public static final RegistryObject<EntityType<BadgermoleEntity>> BADGERMOLE = ENTITIES.register("badgermole",
             () -> EntityType.Builder.<BadgermoleEntity>of(BadgermoleEntity::new, MobCategory.CREATURE)
                     .sized(3.2f, 2.4f).clientTrackingRange(10).build("avatarbending:badgermole"));
+
+    /** Plan 3B Task 10: the rock of an earth binding - cuffs, the sinking collar, arm slabs (RockBindingConstruct). */
+    public static final RegistryObject<EntityType<RockBindingConstruct>> ROCK_BINDING =
+            ENTITIES.register("rock_binding", () -> EntityType.Builder
+                    .<RockBindingConstruct>of(RockBindingConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":rock_binding"));
 
     private EarthEntities() {}
 
