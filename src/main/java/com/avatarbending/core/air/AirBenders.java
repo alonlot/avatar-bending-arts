@@ -7,7 +7,16 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.Optional;
 
-/** "Is this player an airbender?" in one place. Works on both sides (the owner's BenderData is synced). */
+/**
+ * "Is this player an airbender?" in one place.
+ *
+ * <p>Client-side limits: BenderData and AirData are synced only to their owner. On a client these
+ * answers are therefore right for the local player only. For any other player they read that
+ * player's unsynced default capability (element NONE, so {@link #isAirBender} is false and
+ * {@link #air} holds defaults), and must not be used. Rendering of other players reads
+ * {@code client.air.AirAppearanceCache} instead, which the server fills on StartTracking. The
+ * local player's answer can also lag the server by one sync packet.
+ */
 public final class AirBenders {
     private AirBenders() {}
 

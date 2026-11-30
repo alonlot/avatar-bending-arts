@@ -90,6 +90,11 @@ public final class Net {
                 com.avatarbending.network.air.SSyncAirPacket::decode,
                 com.avatarbending.network.air.SSyncAirPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, com.avatarbending.network.air.SAirCuePacket.class,
+                com.avatarbending.network.air.SAirCuePacket::encode,
+                com.avatarbending.network.air.SAirCuePacket::decode,
+                com.avatarbending.network.air.SAirCuePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         // NPC / Avatar lane - appended block, keep contiguous for merges.
         CHANNEL.registerMessage(id++, com.avatarbending.npc.SNpcAnimPacket.class,
