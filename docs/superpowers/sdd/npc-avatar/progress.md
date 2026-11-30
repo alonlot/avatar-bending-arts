@@ -5,25 +5,31 @@ Plan: `docs/superpowers/plans/2026-11-30-npc-avatar.md`
 
 ## Resume point
 
-Milestones A (fire NPC framework), B (Caldera Town roster, fire patrols), C (Avatar path, Avatar
-State, energybending, Lion Turtle) and D (scrolls for every family, teaching) are implemented with
-JUnit + GameTests. Next:
-1. Barks: DONE (43/43 lines, 1.1 MB, manifest `build_scripts/npc/npc_barks_manifest.json` is the
-   oracle of `NpcBarkResourcesTest`). Not listened to: no audio playback in this container.
-2. Recorder evidence: done with `origin/recorder` merged. Scenes `scene:npc_fight` and
-   `scene:avatar_state` (`showcase/NpcScenes.java`, small hooks in ShowcaseRoster/Stage/Director):
-   `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:avatar_state`.
-3. Milestone E: earth started (Earth Fists + Earth Smash rows, GameTest, recorder scene
-   `scene:npc_fight_earth`). Water and air: add rows as their abilities reach dev.
-   Clips (`npc_<nation>_guard|hit|bark`), skins and roster entities already exist for all four.
-4. Settlements: DONE for earth and water via the world lanes' markers. `build_scripts/npc/build_settlement_markers.py`
-   converts earth-world `npc_spawns/*.json` and water-world `npc_points.json` into
-   `data/avatarbending/npc_settlements/*.json` (role -> rank/role table in the script); SettlementPopulator
-   places them per jigsaw piece with its origin and rotation (GameTest
-   `settlementMarkersArePlacedWithThePiecesRotation`). Re-run the script when a world lane adds markers.
-   Air: `air_npc_spawns/*.json` is still only on lane-air-world; map it when it reaches dev.
-   Canon characters named by markers (chief_arnook, pakku, princess_yue) become ORIGINAL NPCs
-   (Chief of the Northern Tribe, Master Sedna, an unnamed noble). Caldera Town keeps its roster row.
+PAUSED 2026-11-30 ~22:10 by owner order (relayed by the coordinator). Resume only on the
+coordinator's RESUME.
+
+Done and merged into dev (088d2232): fire and earth NPCs, settlements from earth/water markers,
+the Avatar (path, Avatar State on the VFX toolkit, energybending), scrolls with tiers pinned to the
+element rosters, 43 Fish Audio barks, recorder scenes and evidence. Process: all coding goes to
+sonnet sub-agents; the lane owner plans, briefs, reviews and integrates.
+
+In flight (WIP commit on lane-npc-avatar, NOT reviewed, NOT compiled, NOT tested): water NPCs, written
+by a sonnet sub-agent that was stopped mid-task by the pause. Files: npc/NpcTactics (water rows),
+npc/NpcCaster and npc/NpcCasterProxy (water source for the proxy), npc/NpcBenderEntity, new
+npc/NpcHealAllyGoal, new gametest/npc/NpcWaterBenderGameTests, showcase/NpcScenes (npc_fight_water).
+
+Exact next steps on RESUME:
+1. Review the WIP diff (`git show` of the WIP commit) against the water brief: no bloodbending rows,
+   water source handling must respect WaterCastGate (no gate bypass), healer goal, GameTests.
+   Finish or fix it through a sonnet sub-agent; run `./gradlew compileJava`, `test`,
+   `runGameTestServer`; record `scene:npc_fight_water` and judge the contact sheet.
+2. Merge origin/dev (it now has lane-air-world's markers in data/avatarbending/air_npc_spawns/*.json,
+   format: {template, grade_y, spawns: {group_name: [[x,y,z], ...]}}). Extend
+   build_scripts/npc/build_settlement_markers.py to map the air groups (monk_*, elder, ...) to
+   AIR_NOMADS ranks/roles, skip creature groups, regenerate data/avatarbending/npc_settlements, and
+   extend the marker GameTest to cover an air template (sonnet sub-agent).
+3. Air NPC tactics rows when Air Blast/Ball/Shield/Swipe/Pull reach dev.
+4. Drop the F-14/F-15 workarounds when the vfx-fixes branch lands, if wanted.
 
 ## What exists (code map)
 

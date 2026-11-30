@@ -97,7 +97,8 @@ public class NpcBenderEntity extends PathfinderMob {
         bendGoal = new NpcBendGoal(this);
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new NpcFleeGoal(this));
-        goalSelector.addGoal(2, bendGoal);
+        goalSelector.addGoal(2, new NpcHealAllyGoal(this));
+        goalSelector.addGoal(3, bendGoal);
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8f));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -136,11 +137,50 @@ public class NpcBenderEntity extends PathfinderMob {
                         .orElse(MasteryTier.MASTER));
             }
         }
+        if (nation == NpcNation.WATER_TRIBE && role == NpcRole.HEALER) {
+            // A healer's trade is healing: it always knows it, and the village's healer holds the
+            // healing-hut trial's tier (Healing is a Master family).
+            s.setTier(MasteryTier.MASTER);
+            s.learn("healing", nation.element(), MasteryTier.MASTER);
+        }
         s.chi().setAbsolute(s.chi().getMax());
+        ensureWaterSkin();
         var health = getAttribute(Attributes.MAX_HEALTH);
         if (health != null) health.setBaseValue(rank.maxHealth());
         setHealth(getMaxHealth());
         rosterInitialised = true;
+    }
+
+    // --- water supply ------------------------------------------------------------------------
+
+    /**
+     * A water NPC that bends carries a filled water skin in its offhand. The water cast gate scans
+     * the caster proxy's inventory (which includes the offhand slot, mirrored from the body by
+     * {@link NpcCasterProxy#syncFromBody}) and takes one charge only when no water source block is
+     * in its 8-block scan, so the skin is a real, limited source and nothing is bypassed.
+     */
+    void ensureWaterSkin() {
+        if (nation != NpcNation.WATER_TRIBE || !getRole().bends()) return;
+        if (getOffhandItem().isEmpty()) {
+            setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,
+                    com.avatarbending.item.water.WaterSkinItem.full());
+            setDropChance(net.minecraft.world.entity.EquipmentSlot.OFFHAND, 0f);
+        }
+    }
+
+    /**
+     * Out of a fight, a water NPC standing at a water source refills its skin, as a player does by
+     * right-clicking the water with it (WaterSkinItem.use: a source stays, the skin is filled).
+     */
+    private void refillSkinAtWater() {
+        if (getTarget() != null) return;
+        var skin = getOffhandItem();
+        if (!(skin.getItem() instanceof com.avatarbending.item.water.WaterSkinItem)) return;
+        if (com.avatarbending.item.water.WaterSkinItem.charges(skin)
+                >= com.avatarbending.item.water.WaterSkinItem.MAX_CHARGES) return;
+        if (com.avatarbending.ability.water.WaterSources.countWater((ServerLevel) level(), blockPosition(), 3, 1, 2) > 0) {
+            com.avatarbending.item.water.WaterSkinItem.fill(skin, com.avatarbending.item.water.WaterSkinItem.MAX_CHARGES);
+        }
     }
 
     /** The nation's family pool from the live registry: every family root with a selectable tactics row. */
@@ -196,6 +236,10 @@ public class NpcBenderEntity extends PathfinderMob {
         if (tickCount % 10 == 0) {
             if (s.getElement() == Element.FIRE) FireChiSampler.tick(proxy(), s.chi(), 10);
             else s.chi().tick(0.25f * 10, 1f);
+        }
+        if (nation == NpcNation.WATER_TRIBE && tickCount % 20 == 0) {
+            ensureWaterSkin();
+            refillSkinAtWater();
         }
         if (proxy != null) { // movement constructs push the proxy; the body follows, then the proxy follows the body
             proxy.pushIntoBody();

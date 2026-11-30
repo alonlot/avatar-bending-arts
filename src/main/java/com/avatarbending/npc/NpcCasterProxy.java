@@ -49,6 +49,15 @@ public final class NpcCasterProxy extends FakePlayer {
         }
     }
 
+    /**
+     * Writes the proxy's offhand back to the body after a cast: the cast works on a copy of the
+     * body's gear, so a charge the water gate took from the NPC's water skin must reach the real
+     * stack or the skin would never run dry.
+     */
+    public void pushOffhandIntoBody() {
+        body.setItemSlot(EquipmentSlot.OFFHAND, getItemBySlot(EquipmentSlot.OFFHAND).copy());
+    }
+
     /** Copies the body's pose and gear so the ability sees the NPC's eyes, aim and hands. */
     public void syncFromBody() {
         if (getId() != body.getId()) setId(body.getId());
