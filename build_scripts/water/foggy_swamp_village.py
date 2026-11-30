@@ -34,6 +34,10 @@ PLATFORM = (36, 36, 7.5)        # centre x, z, radius
 PLANKS = [('minecraft:spruce_planks', 5), ('minecraft:dark_oak_planks', 1)]
 WALL = [('minecraft:spruce_planks', 3), ('minecraft:dark_oak_planks', 1)]
 ROOF = [('minecraft:moss_block', 6), ('minecraft:mangrove_roots', 1)]
+# woven root-and-reed thatch for the tall cone roofs: browns with a little olive moss, in diagonal
+# bands (the weave) rather than speckle
+WEAVE = [('minecraft:muddy_mangrove_roots', 3), ('minecraft:mangrove_roots', 2), ('minecraft:moss_block', 1)]
+WEAVE_HUTS = ('h1', 'h3', 'h7', 'h10', 'h13')
 AIR = K.AIR
 FOLIAGE = ('leaves', 'hanging_roots', 'cave_vines', 'propagule', 'moss_carpet')
 DIRS = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}
@@ -185,8 +189,10 @@ def hut(s, label, cx, cz, r, deck_y, wall_h, salt, door, trunk=False, loot=False
     # roof: a moss dome overhanging the wall by one, its rim draped with roots and leaves
     top = deck_y + wall_h + 1
     rr = r + 1.2
-    cone = W.noise(cx, 2, cz, salt) < 0.5
-    height = max(3, int(r * (1.5 if cone else 0.9)) + (1 if W.noise(cx, 1, cz, salt) < 0.5 else 0))
+    weave = label in WEAVE_HUTS
+    cone = weave or (W.noise(cx, 2, cz, salt) < 0.5 and not trunk)
+    roof_pal = WEAVE if weave else ROOF
+    height = max(3, int(r * (1.9 if weave else 1.5 if cone else 0.9)) + (1 if W.noise(cx, 1, cz, salt) < 0.5 else 0))
     prof = (lambda d: max(0.0, 1 - d)) if cone else (lambda d: math.sqrt(max(0.0, 1 - d * d)))
     for px in range(int(cx - rr) - 2, int(cx + rr) + 3):
         for pz in range(int(cz - rr * 1.3) - 2, int(cz + rr * 1.3) + 3):
@@ -197,7 +203,7 @@ def hut(s, label, cx, cz, r, deck_y, wall_h, salt, door, trunk=False, loot=False
             yb = top + int(round(height * prof(min(1.0, d + 0.35))))
             for y in range(top, ytop + 1):
                 if y >= yb - 1 or not inside(px, pz, r - 0.5):
-                    W.put(b, (px, y, pz), W.tex(ROOF, px // 2, y, pz // 2, salt + 4),
+                    W.put(b, (px, y, pz), W.tex(roof_pal, (px + y) // 2, y // 2, (pz - y) // 2, salt + 4),
                           {'waterlogged': 'false'} if True else None)
             if not inside(px, pz, r + 0.3):         # eave fringe
                 roll = W.noise(px, 2, pz, salt + 5)
@@ -218,6 +224,8 @@ def hut(s, label, cx, cz, r, deck_y, wall_h, salt, door, trunk=False, loot=False
     for p, (name, props, be) in list(b.items()):
         if name == 'minecraft:moss_block' and props:
             b[p] = (name, None, be)
+        elif name == 'minecraft:muddy_mangrove_roots' and props and 'axis' not in props:
+            b[p] = (name, {'axis': 'y'}, be)
     if trunk:
         for y in range(deck_y, top + height + 4):
             W.log(b, (cx, y, cz), 'minecraft:mangrove_log')

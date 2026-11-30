@@ -27,13 +27,15 @@ import village_kit as K
 BANYAN_SIZE = (96, 52, 96)
 NO_ICE = ('ice', 'snow')
 C = (48, 48)
-CHAMBER = (48, 1, 49, 7.0, 9.0, 7.0)        # centre x, floor y, z, rx, ry, rz
+CHAMBER = (48, 1, 49, 7.5, 12.0, 7.5)        # centre x, floor y, z, rx, ry, rz
 ELDER_SEAT = (48, 1, 44)
 ENTRANCE = 'south'
 AIR = K.AIR
 STRAND = 'minecraft:dark_oak_fence'
 FENCE_ALONE = {'north': 'false', 'south': 'false', 'east': 'false', 'west': 'false', 'waterlogged': 'false'}
 BARK = [('minecraft:spruce_wood', 3), ('minecraft:dark_oak_wood', 1)]
+PROP_BARKS = ('minecraft:mangrove_wood', 'minecraft:dark_oak_wood', 'minecraft:spruce_wood',
+              'minecraft:stripped_dark_oak_wood', 'minecraft:jungle_wood')
 LEAVES = [('minecraft:jungle_leaves', 5), ('minecraft:mangrove_leaves', 3), ('minecraft:azalea_leaves', 1)]
 
 
@@ -119,11 +121,33 @@ def chamber(b):
             for y in (4, 5):
                 for z in (cz - 1, cz, cz + 1):
                     b[(x, y, z)] = (AIR, None, None)
+    # root lattice: the chamber wall is opened into diagonal slits of see-through mangrove roots,
+    # so light comes in between the fused roots -- a chamber of roots, not a cave
+    for x in range(int(cx - rx) - 5, int(cx + rx) + 6):
+        for z in range(int(cz - rz) - 5, int(cz + rz) + 6):
+            e = math.hypot((x - cx) / rx, (z - cz) / rz)
+            if not (0.95 < e < 2.2):
+                continue
+            a = int((math.atan2(z - cz, x - cx) + math.pi) * 14 / math.pi)
+            for y in range(2, fy + int(ry * 0.85)):
+                cur = b.get((x, y, z))
+                if not cur or not cur[0].endswith('_wood'):
+                    continue
+                if (a + y // 2) % 4 == 0 or (a - y // 2) % 4 == 0:
+                    b[(x, y, z)] = ('minecraft:mangrove_roots', {'waterlogged': 'false'}, None)
+    for x in range(int(cx - rx), int(cx + rx) + 1):
+        for z in range(int(cz - rz), int(cz + rz) + 1):
+            e = math.hypot((x - cx) / rx, (z - cz) / rz)
+            if 0.7 < e < 0.95 and W.noise(x, 7, z, 504) < 0.3 and b.get((x, 1, z), (AIR,))[0] in (AIR, 'minecraft:moss_carpet'):
+                b[(x, 1, z)] = ('minecraft:glow_lichen', {'down': 'true', 'up': 'false', 'north': 'false',
+                                                          'south': 'false', 'east': 'false', 'west': 'false',
+                                                          'waterlogged': 'false'}, None)
     # the seat, the light
     W.facing(b, ELDER_SEAT, 'avatarbending:swamp_elder_seat', 'south')
     b[(ELDER_SEAT[0], 0, ELDER_SEAT[2])] = ('minecraft:rooted_dirt', None, None)
     for (x, y, z) in ((cx - 5, 3, cz - 2), (cx + 5, 3, cz - 2), (cx - 3, 5, cz - 5), (cx + 3, 5, cz - 5),
-                      (cx - 5, 3, cz + 3), (cx + 5, 3, cz + 3)):
+                      (cx - 5, 3, cz + 3), (cx + 5, 3, cz + 3), (cx - 4, 8, cz), (cx + 4, 8, cz),
+                      (cx - 2, 10, cz - 3), (cx + 2, 10, cz + 2)):
         # a glowing knot set into the wall: walk outward until the wall
         dx = -1 if x < cx else 1
         px = x
@@ -204,10 +228,22 @@ def prop_roots(b, drops):
         if abs(x - C[0]) < 6 and z > C[1]:
             continue                                  # keep the way to the chamber open
         top = int(y)
+        # each prop root is its own trunk: tapered, leaning outward as it drops, its own bark
+        out = math.atan2(z - C[1], x - C[0])
+        lean = 0.06 + 0.1 * W.noise(x, 0, z, 521)
+        bx = x + math.cos(out) * lean * top
+        bz = z + math.sin(out) * lean * top
+        primary = PROP_BARKS[int(W.noise(x, 1, z, 522) * len(PROP_BARKS))]
+        streak = PROP_BARKS[int(W.noise(x, 2, z, 522) * len(PROP_BARKS))]
+        mat = (lambda pr, st: (lambda px, py, pz: st if W.noise(px, py // 5, pz, 523) < 0.25 else pr))(primary, streak)
         for yy in range(0, top + 1):
-            rr = r + (1.2 * math.exp(-yy / 2.0))
-            for px, pz in K.disc(x, z, rr):
-                wood(b, (px, yy, pz))
+            t = yy / float(max(top, 1))
+            px0 = bx + (x - bx) * t
+            pz0 = bz + (z - bz) * t
+            rr = r * (1.25 - 0.55 * t) + 1.4 * math.exp(-yy / 2.0)
+            for px, pz in K.disc(px0, pz0, rr):
+                wood(b, (px, yy, pz), mat)
+        x, z = int(round(bx)), int(round(bz))
         for k in range(5):
             a = 2 * math.pi * k / 5 + W.noise(x, k, z, 520)
             for i in range(1, 4):
@@ -237,15 +273,32 @@ def canopy(b, pads):
                 for py in range(int(round(y - hgt * 0.6)), int(round(y + hgt)) + 1):
                     if 0 <= py < BANYAN_SIZE[1] and (px, py, pz) not in b:
                         W.leaves(b, (px, py, pz), W.tex(LEAVES, px // 2, py, pz // 2, 532 + i % 3))
-    # a broad thin top layer to close the crown
+    # the upper crown: a domed, irregular surface over every column that has canopy, rising by
+    # several blocks toward the middle, with a few emergent masses standing higher still
     cx, cz = C
-    for px, pz in K.disc(cx, cz, 26):
-        d = math.hypot(px - cx, pz - cz) / 26.0
-        py = int(round(41 - 7 * d * d + 1.5 * W.noise(px // 3, 0, pz // 3, 533)))
-        if W.noise(px // 2, 1, pz // 2, 534) < 0.85 and (px, py, pz) not in b:
-            W.leaves(b, (px, py, pz), W.tex(LEAVES, px // 2, py, pz // 2, 535))
-            if d < 0.6 and (px, py - 1, pz) not in b:
-                W.leaves(b, (px, py - 1, pz), W.tex(LEAVES, px // 2, py - 1, pz // 2, 536))
+    tops = {}
+    for (px, py, pz), v in b.items():
+        if v[0].endswith('leaves') and py > tops.get((px, pz), -1):
+            tops[(px, pz)] = py
+    emergent = []
+    for k in range(6):
+        a = 2 * math.pi * (k + W.noise(k, 0, 0, 538)) / 6
+        rr = 8 + 22 * W.noise(k, 1, 0, 538)
+        emergent.append((cx + rr * math.cos(a), cz + rr * math.sin(a), 4 + 3 * W.noise(k, 2, 0, 538),
+                         4 + 3 * W.noise(k, 3, 0, 538)))
+    for (px, pz), top in tops.items():
+        d = math.hypot(px - cx, pz - cz) / 46.0
+        if d > 1.0:
+            continue
+        h = 33 + 13 * max(0.0, 1 - d * d) + 3 * W.noise(px // 5, 2, pz // 5, 539) + 1.5 * W.noise(px // 2, 3, pz // 2, 539)
+        for ex, ez, er, eh in emergent:
+            g = math.hypot(px - ex, pz - ez) / er
+            if g < 1.0:
+                h += eh * (1 - g * g)
+        h = min(int(round(h)), BANYAN_SIZE[1] - 1)
+        for py in range(max(top + 1, h - 4), h + 1):
+            if (px, py, pz) not in b:
+                W.leaves(b, (px, py, pz), W.tex(LEAVES, px // 2, py, pz // 2, 535))
 
 
 def aerial_roots(b, salt=540):

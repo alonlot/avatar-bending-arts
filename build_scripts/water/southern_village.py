@@ -42,12 +42,11 @@ LOOT = 'avatarbending:chests/water/southern_village'
 G = 3          # ground block layer
 F = 4          # foot level
 SNOW = 'minecraft:snow_block'
-GROUND = [(SNOW, 9), ('minecraft:white_concrete_powder', 1)]
+GROUND = [(SNOW, 1)]
 HEADDRESS = {'display': ('compound', {
     'color': ('int', 0xE8E4D8),
     'Name': ('string', '{"text":"Ceremonial Headdress","italic":false}')})}
 SPEAR = 'avatarbending:bone_spear'          # Plan B item: an empty frame until B lands (AM-11)
-TRIM = 'minecraft:light_blue_concrete'
 
 
 class Village:
@@ -81,9 +80,7 @@ def terrain(v):
                 W.put(b, (x, G, z), W.tex(GROUND, x, G, z, 61))
             elif x < s + 3:                             # beach: one step down, gravel and snow
                 W.fill(b, x, 0, z, x, G - 2, z, SNOW)
-                beach = [('minecraft:snow_block', 3), ('minecraft:gravel', 1)] if x == s else \
-                    [('minecraft:gravel', 3), ('minecraft:snow_block', 1)]
-                W.put(b, (x, G - 1, z), W.tex(beach, x, 2, z, 62))
+                W.put(b, (x, G - 1, z), SNOW if x == s else 'minecraft:gravel')
                 W.fill(b, x, G, z, x, G + 3, z, K.AIR)
             else:                                       # sea: bed y0, water y1..2
                 bed = 'minecraft:sea_lantern' if (x + 5 * z) % 13 == 0 else \
@@ -153,17 +150,20 @@ def ice_dodging_lane(v):
 
 # --- hide tents --------------------------------------------------------------------------------
 
+# hide colours: (body palette, matching stairs that smooth the steps, stitched seam colour)
 SKINS = [
-    [('minecraft:mushroom_stem', 6), ('minecraft:white_wool', 2)],            # pale sealskin
-    [('minecraft:packed_mud', 6), ('minecraft:brown_wool', 1)],               # tanned
-    [('minecraft:brown_wool', 6), ('minecraft:brown_terracotta', 2)],         # dark hide
-    [('minecraft:mushroom_stem', 5), ('minecraft:light_gray_wool', 2)],       # weathered pale hide
+    ([('minecraft:smooth_sandstone', 1)], 'minecraft:smooth_sandstone_stairs', 'minecraft:brown_terracotta'),   # tanned
+    ([('minecraft:brown_wool', 4), ('minecraft:brown_terracotta', 1)], 'minecraft:spruce_stairs',
+     'minecraft:white_wool'),                                                                                     # dark hide
+    ([('minecraft:brown_terracotta', 1)], 'minecraft:dark_oak_stairs', 'minecraft:smooth_sandstone'),              # smoked hide
+    ([('minecraft:packed_mud', 1)], 'minecraft:mud_brick_stairs', 'minecraft:white_wool'),                        # weathered hide
 ]
 BANDS = ('minecraft:blue_wool', 'minecraft:light_blue_wool', None, 'minecraft:blue_wool')
+DIRV = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}
 
 
 def skin(kind, salt):
-    pal = SKINS[kind]
+    pal = SKINS[kind][0]
 
     def material(x, y, z):
         # patches, not speckle: the hides are sewn in pieces two or three blocks across
@@ -171,73 +171,126 @@ def skin(kind, salt):
     return material
 
 
+def toward(dx, dz):
+    if abs(dx) >= abs(dz):
+        return 'east' if dx > 0 else 'west'
+    return 'south' if dz > 0 else 'north'
+
+
+def smooth_steps(b, cells, cx, cz, y0, radius, height, stair):
+    """Stairs on every outward step of a cone so its sides read smooth, not terraced."""
+    shell = set(cells)
+    for (x, y, z) in cells:
+        above = (x, y + 1, z)
+        if above in shell or (above in b and b[above][0] != K.AIR):
+            continue
+        ra = radius * (1.0 - (y + 1 - y0) / float(height))
+        if math.hypot(x - cx, z - cz) < ra - 0.2:
+            continue                                   # that cell is inside the tent
+        face = toward(cx - x, cz - z)
+        dx, dz = DIRV[face]
+        if (x + dx, y + 1, z + dz) not in shell:
+            continue
+        W.stair(b, above, stair, face)
+
+
 def poles_out(b, cx, top, cz, n, salt, wood='minecraft:spruce_fence'):
-    """Tent poles bundled at the smoke hole, fanning out above the apex."""
+    """Tent poles crossing at the smoke hole: each pole comes up one side of the apex and leans
+    out over the other, so the bundle reads as a crossed tripod/quadpod."""
     for k in range(n):
-        a = 2 * math.pi * (k + W.noise(cx, k, cz, salt) * 0.5) / n
+        a = 2 * math.pi * (k + 0.15 * W.noise(cx, k, cz, salt)) / n
         for i in range(0, 4):
-            x = cx + int(round(i * 0.55 * math.cos(a)))
-            z = cz + int(round(i * 0.55 * math.sin(a)))
+            t = i - 1.2
+            x = cx + int(round(t * 0.75 * math.cos(a)))
+            z = cz + int(round(t * 0.75 * math.sin(a)))
             W.put(b, (x, top + i, z), wood)
 
 
 def cone_tent(v, cx, cz, radius, height, kind, salt, door='east', loot=False, pelts=True, band=None):
-    """A conical hide tent: skins over a ring of poles that poke out of the smoke hole."""
+    """A conical hide tent: steep smooth sides (stairs on every step), one hide colour with a
+    blue skirt band and a stitched seam, an entrance with its flap folded back, poles crossing
+    above the smoke hole."""
     b = v.b
-    mat = skin(kind, salt)
-    if band:
-        base = mat
-        mat = lambda x, y, z: band if y == F + 1 else base(x, y, z)
-    K.cone_shell(b, cx, cz, F, radius, height, mat)
+    body, stair, seam_block = SKINS[kind]
+    base = skin(kind, salt)
+    seam = F + max(2, height // 2)
+
+    def mat(x, y, z):
+        if band and y == F + 1:
+            return band
+        if y == seam:
+            return seam_block
+        return base(x, y, z)
+    cells = K.cone_shell(b, cx, cz, F, radius, height, mat)
+    smooth_steps(b, cells, cx, cz, F, radius, height, stair)
     apex = F + height
-    # the smoke hole: the top two layers open, the poles fanning out of it
-    for y in (apex - 1, apex):
+    for y in (apex - 1, apex, apex + 1):
         for x, z in K.disc(cx, cz, 0.6):
-            W.put(b, (x, y, z), K.AIR)
-    poles_out(b, cx, apex - 1, cz, 5, salt)
+            if b.get((x, y, z), (K.AIR,))[0] != 'minecraft:spruce_fence':
+                W.put(b, (x, y, z), K.AIR)
+    poles_out(b, cx, apex - 2, cz, 3, salt)
     # floor: bamboo under pelts
     for x, z in K.disc(cx, cz, radius - 1.2):
         W.put(b, (x, G, z), 'minecraft:bamboo_planks')
         if pelts and W.noise(x // 2, 0, z // 2, salt + 1) < 0.6:
             W.put(b, (x, F, z), W.tex([('minecraft:brown_carpet', 3), ('minecraft:white_carpet', 2),
                                        ('minecraft:light_gray_carpet', 1)], x // 2, 1, z // 2, salt + 2))
-    # the door: a gap two high with a pole either side
-    dx, dz = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}[door]
+    # the entrance: one wide, two high, cut through the shell and its stairs
+    dx, dz = DIRV[door]
     r = int(round(radius))
     for k in range(r - 2, r + 2):
         for y in (F, F + 1):
             p = (cx + dx * k, y, cz + dz * k)
             if b.get(p, (K.AIR,))[0] != K.AIR:
                 W.put(b, p, K.AIR)
+        p = (cx + dx * k, F + 2, cz + dz * k)
+        if b.get(p, ('',))[0].endswith('_stairs'):
+            W.put(b, p, K.AIR)
+    # the flap: a hide pinned back beside the doorway (a wall banner hung on the shell)
+    for k in range(r + 2, r - 3, -1):
+        shell = (cx + dx * k + dz, F + 1, cz + dz * k + dx)
+        out = (shell[0] + dx, F + 1, shell[2] + dz)
+        sb = b.get(shell, (K.AIR,))[0]
+        if sb != K.AIR and not sb.endswith('_stairs') and b.get(out, (K.AIR,))[0] == K.AIR:
+            colour = 'minecraft:brown_wall_banner' if kind in (0, 3) else 'minecraft:white_wall_banner'
+            W.put(b, out, colour, {'facing': door}, {'id': 'minecraft:banner'})
+            break
     ox, oz = cx + dx * r, cz + dz * r
-    for side in (-1, 1):
-        px, pz = ox + dz * side, oz + dx * side
-        for y in (F, F + 1, F + 2):
-            W.put(b, (px, y, pz), 'minecraft:spruce_fence')
     if loot:
         W.chest(b, (cx - dx * (r - 2), F, cz - dz * (r - 2)), door, LOOT)
     return (ox + dx, F, oz + dz)
 
 
 def a_frame_tent(v, x0, z0, length, half, kind, salt, axis='x', door_at_start=True, loot=False, band=None):
-    """A ridge tent: hides over an A of poles, the poles crossing above both ends of the ridge."""
+    """A ridge tent: sloped stair sides of one hide over an A of poles, a ridge pole running past
+    both ends, crossed poles above the ends, a skirt band, a closed back and an open front."""
     b = v.b
+    body, stair, seam_block = SKINS[kind]
     mat = skin(kind, salt)
-    height = half + 1
+    height = half
 
     def at(u, w, y):          # u along the ridge, w across it
         return (x0 + u, y, z0 + w) if axis == 'x' else (x0 + w, y, z0 + u)
+
+    def inward(w):
+        if axis == 'x':
+            return 'south' if w < 0 else 'north'
+        return 'east' if w < 0 else 'west'
+    door_u = 0 if door_at_start else length - 1
     for u in range(length):
         end = u in (0, length - 1)
         for h in range(height + 1):
             wmax = half - h
-            for w in range(-half, half + 1):
-                if abs(w) > max(wmax, 0):
-                    continue
+            for w in range(-wmax, wmax + 1):
                 p = at(u, w, F + h)
-                door_u = 0 if door_at_start else length - 1
-                if abs(w) >= wmax or h == height or (end and u != door_u):
-                    W.put(b, p, band if band and h == 1 and abs(w) >= wmax else mat(*p))
+                if abs(w) == wmax and h == 0:
+                    W.put(b, p, band or seam_block)
+                elif abs(w) == wmax and wmax > 0:
+                    W.stair(b, p, stair, inward(w))
+                elif wmax == 0:
+                    W.put(b, p, mat(*p))
+                elif end and u != door_u:
+                    W.put(b, p, mat(*p))
                 else:
                     W.put(b, p, K.AIR)
         for w in range(-half + 1, half):
@@ -247,16 +300,10 @@ def a_frame_tent(v, x0, z0, length, half, kind, salt, axis='x', door_at_start=Tr
                 W.put(b, at(u, w, F), 'minecraft:brown_carpet' if (u // 2 + w) % 3 else 'minecraft:white_carpet')
     ridge = F + height
     for u in range(-1, length + 1):
-        W.put(b, at(u, 0, ridge + 1), 'minecraft:spruce_fence')
+        W.log(b, at(u, 0, ridge + 1), 'minecraft:stripped_spruce_log', axis)
     for u in (-1, length):           # crossed poles above both ends
-        for s in (-1, 1):
-            W.put(b, at(u, s, ridge + 2), 'minecraft:spruce_fence')
-            W.put(b, at(u, 2 * s, ridge + 3), 'minecraft:spruce_fence')
-    du = 0 if door_at_start else length - 1
-    for h in range(0, 2):
-        W.put(b, at(du, 0, F + h), K.AIR)
-    for w in (-1, 1):
-        W.put(b, at(du, w, F), K.AIR)
+        for s_ in (-1, 1):
+            W.put(b, at(u, s_, ridge + 2), 'minecraft:spruce_fence')
     if loot:
         lu = length - 2 if door_at_start else 1
         W.chest(b, at(lu, half - 1, F), 'north' if axis == 'x' else 'west', LOOT)
@@ -264,16 +311,15 @@ def a_frame_tent(v, x0, z0, length, half, kind, salt, axis='x', door_at_start=Tr
 
 
 def igloo(v, cx, cz, r, salt, door='south'):
-    """A snow-block igloo with a short arched entrance tunnel."""
+    """A snow igloo: a white dome of snow blocks on a ring of packed ice, an arched entrance
+    tunnel with a packed-ice lintel."""
     b = v.b
-    # snow bricks laid in courses: alternate rows of snow block and the slightly greyer
-    # concrete, so the dome shows its spiral of cut blocks instead of a white blur
-    mat = lambda x, y, z: SNOW if (y + (x + z) // 3) % 2 else 'minecraft:white_concrete'
+    mat = lambda x, y, z: 'minecraft:packed_ice' if y == F else SNOW
     K.dome(b, cx, F, cz, r + 0.5, r + 0.6, r + 0.5, mat)
     for x, z in K.disc(cx, cz, r - 0.5):
-        if W.noise(x, 0, z, salt) < 0.5:
+        if W.noise(x, 0, z, salt) < 0.5 and b.get((x, F, z), (K.AIR,))[0] == K.AIR:
             W.put(b, (x, F, z), 'minecraft:white_carpet' if (x + z) % 2 else 'minecraft:light_gray_carpet')
-    dx, dz = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}[door]
+    dx, dz = DIRV[door]
     rr = int(r + 0.5)
     for k in range(rr - 1, rr + 3):
         for w in (-1, 0, 1):
@@ -282,8 +328,10 @@ def igloo(v, cx, cz, r, salt, door='south'):
                 corner = abs(w) == 1 and h == 2
                 if w == 0 and h < 2:
                     W.put(b, p, K.AIR)
+                elif w == 0 and k == rr + 2:
+                    W.put(b, p, 'minecraft:packed_ice')
                 elif not corner:
-                    W.put(b, p, mat(*p))
+                    W.put(b, p, SNOW)
     return (cx + dx * (rr + 3), F, cz + dz * (rr + 3))
 
 
@@ -349,7 +397,7 @@ def elder_tent(v, cx, cz):
     with one course of bricks, mats on four sides, the stew pot hung on a chain from a cross-pole,
     headdresses, spears and skins on the walls, a sleeping tent at the far end."""
     b = v.b
-    radius, height = 7.4, 12
+    radius, height = 6.8, 15
     door = cone_tent(v, cx, cz, radius, height, 1, 301, door='east', pelts=True, band='minecraft:blue_wool')
     # clear the floor ring round the pit of pelts, then build the pit
     for x in range(cx - 3, cx + 4):
@@ -454,10 +502,7 @@ def snow_wall_raided(v):
             h = 3 if W.noise(x // 2, 1, z // 2, 72) < 0.6 else 2
             for y in range(F, F + h):
                 W.put(b, (x, y, z), SNOW)
-            if e < 0.985 and W.noise(x, 2, z, 73) < 0.3:     # stakes on the inner crest
-                W.put(b, (x, F + h, z), 'minecraft:spruce_fence')
-                W.put(b, (x, F + h + 1, z), 'minecraft:spruce_fence')
-            elif W.noise(x, 4, z, 73) < 0.25:
+            if W.noise(x // 2, 4, z // 2, 73) < 0.3:
                 W.put(b, (x, F + h, z), 'minecraft:snow', {'layers': '3'})
     for z in (31, 35):                                      # lashed gate posts
         x = next(x for x in range(0, 20) if wall_e(x, z) >= 0.965)
@@ -563,7 +608,7 @@ def trodden_paths(v, doors, hub):
                 above = b.get((px, F, pz))
                 if cell and cell[0] in (SNOW, 'minecraft:white_concrete_powder') and \
                         (above is None or above[0] in (K.AIR, 'minecraft:snow')):
-                    W.put(b, (px, G, pz), W.tex([('minecraft:white_concrete', 3), (SNOW, 1)], px, 0, pz, 76))
+                    W.put(b, (px, G, pz), 'minecraft:white_concrete_powder')
                     if above:
                         del b[(px, F, pz)]
 
@@ -587,13 +632,13 @@ def camp_props(v):
     b = v.b
     placed = 0
     for k in range(3000):
-        if placed >= 22:
+        if placed >= 3:
             break
         x = 3 + int(W.noise(k, 0, 0, 390) * 44)
         z = 2 + int(W.noise(k, 1, 0, 390) * 60)
         if wall_e(x, z) > 0.93 or x > v.shore(z) - 3:
             continue
-        kind = int(W.noise(k, 2, 0, 390) * 5)
+        kind = 3                                         # purposeful props only: sleds
         along_x = W.noise(k, 3, 0, 390) < 0.5
         if kind == 0:                                   # a hide stretched on a frame
             x1, z1 = (x + 2, z) if along_x else (x, z + 2)
@@ -670,7 +715,7 @@ def raided():
         count[kind_name] += 1
         if kind_name == 'cone':
             kind = (2, 1, 3, 2, 1, 3, 2)[j]
-            h = int(round(r * (1.5 + 0.9 * W.noise(j, 0, 0, 381))))
+            h = int(round(r * (2.3 + 0.5 * W.noise(j, 0, 0, 381))))
             doors.append(track(v, 'tent%d' % j, cone_tent, v, x, z, r - 0.4, h, kind, 310 + j,
                                door=door, loot=(j == 3), band=BANDS[j % 4]))
         elif kind_name == 'aframe':
@@ -715,7 +760,7 @@ def raided():
         near = sum(1 for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))
                    if any(t in b.get((x + dx, F, z + dz), (K.AIR,))[0]
                           for t in ('snow_block', 'wool', 'terracotta', 'mud', 'stem')))
-        mound = W.noise(x // 6, 7, z // 6, 77) > 0.8 and W.noise(x, 8, z, 78) < 0.6
+        mound = False
         if (near and W.noise(x, 5, z, 74) < 0.5) or mound:
             W.put(b, (x, F, z), 'minecraft:snow', {'layers': str(1 + int(W.noise(x, 6, z, 75) * (4 if near else 2)))})
     for i, d in enumerate(doors):
@@ -736,223 +781,299 @@ def raided():
 
 # --- rebuilt ---------------------------------------------------------------------------------
 
-ICE_WALL = [('minecraft:packed_ice', 3), (SNOW, 5)]
+TRIM = 'minecraft:packed_ice'          # a thin pale-blue line, not a painted stripe
+SPIRE = ['minecraft:packed_ice', SNOW]
 
 
-def ice_wall(x, y, z, corner=False, plinth=F + 1):
+def ice_wall(x, y, z, corner=False, plinth=F):
     """Masonry, not speckle: a packed-ice plinth and corners, snow-block courses above."""
     if y <= plinth or corner:
         return 'minecraft:packed_ice'
     return SNOW
 
 
-def rounded_rect(x0, z0, x1, z1, r):
-    """Cells on the outline of a rounded rectangle, plus an inside test."""
-    def inside(x, z):
-        cx = min(max(x, x0 + r), x1 - r)
-        cz = min(max(z, z0 + r), z1 - r)
-        return math.hypot(x - cx, z - cz) <= r + 0.3
-    return inside
+SNOW_CAP = {'layers': '4'}             # half-block snow: the rounded shoulder of a wall top
 
 
-def compound_wall(v, x0, z0, x1, z1, gates):
-    """The compound wall: snow and packed ice, 7 high and 2 thick, a light-blue trim course, a
-    walk along the top behind crenels, rounded corners."""
+def superellipse(cx, cz, a, c, n=3.0):
+    def e(x, z):
+        return (abs((x - cx) / a) ** n + abs((z - cz) / c) ** n) ** (1.0 / n)
+    return e
+
+
+def curved_wall(v, cx, cz, a, c, thick=3.0, height=7):
+    """The compound wall: a curving ring of snow (a rounded-square superellipse), three thick, a
+    packed-ice plinth and one thin packed-ice line, and a smooth rounded top -- the middle of the
+    wall stands a block higher than its shoulders, which are capped with half-blocks of snow. No
+    merlons. Returns the wall test function."""
     b = v.b
-    inside = rounded_rect(x0, z0, x1, z1, 9)
-    inner = rounded_rect(x0 + 2, z0 + 2, x1 - 2, z1 - 2, 7)
-    top = F + 6
-    walls = []
-    for x in range(x0, x1 + 1):
-        for z in range(z0, z1 + 1):
-            if inside(x, z) and not inner(x, z):
-                walls.append((x, z))
+    e = superellipse(cx, cz, a, c)
+    inner = 1.0 - thick / min(a, c)
+    for x in range(int(cx - a) - 1, int(cx + a) + 2):
+        for z in range(int(cz - c) - 1, int(cz + c) + 2):
+            t = e(x, z)
+            if not (inner < t <= 1.0):
+                continue
+            across = (t - inner) / (1.0 - inner)          # 0 inner face .. 1 outer face
+            middle = 0.3 < across < 0.72
+            top = F + height - 1 + (1 if middle else 0)
+            for y in range(F, top + 1):
+                W.put(b, (x, y, z), TRIM if y == F + 3 else ice_wall(x, y, z))
+            if not middle:
+                W.put(b, (x, top + 1, z), 'minecraft:snow', SNOW_CAP)
+    return e
+
+
+def arch_gate(v, gx, gz, axis, e, half=2, rise=5):
+    """A round-arched gate through the wall: the opening is a semicircle on two straight jambs,
+    whale-bone ribs line the arch at both faces and every other step through the passage."""
+    b = v.b
+    for t in range(-6, 7):
+        x, z = (gx + t, gz) if axis == 'x' else (gx, gz + t)
+        for k in range(-half - 1, half + 2):
+            px, pz = (x, z + k) if axis == 'x' else (x + k, z)
+            ev = e(px, pz)
+            if ev < 0.85 or ev > 1.0:
+                continue
+            if abs(k) <= half:
+                top = F + rise - 2 + int(round(2 * (1 - (k / (half + 0.5)) ** 2) ** 0.5))
                 for y in range(F, top + 1):
-                    blk = TRIM if y == F + 4 else ice_wall(x, y, z, corner=(x + 2 * z) % 9 == 0)
-                    W.put(b, (x, y, z), blk)
-                outer = not rounded_rect(x0 + 1, z0 + 1, x1 - 1, z1 - 1, 8)(x, z)
-                if outer and (x + z) % 3 != 0:
-                    W.put(b, (x, top + 1, z), SNOW)
-                elif outer:
-                    W.slab(b, (x, top + 1, z), 'minecraft:smooth_quartz_slab')
-    for (gx, gz, axis, w) in gates:
-        for k in range(-w, w + 1):
-            for t in range(-2, 3):
-                x, z = (gx + t, gz + k) if axis == 'x' else (gx + k, gz + t)
-                h = F + 3 + (1 if abs(k) < w else 0) + (1 if abs(k) < w - 1 else 0)
-                for y in range(F, h + 1):
-                    if (x, z) in set(walls):
-                        W.put(b, (x, y, z), K.AIR)
-                if abs(k) == w:
-                    pass
-    return walls
+                    W.put(b, (px, y, pz), K.AIR)
+                W.put(b, (px, G, pz), 'minecraft:packed_ice')
+                rib = (t % 2 == 0)
+                if rib:
+                    W.bone(b, (px, top + 1, pz), axis)
+            else:
+                if (t % 2 == 0):
+                    for y in range(F, F + rise - 1):
+                        W.bone(b, (px, y, pz), 'y')
+    face = 'west' if gx < 30 else 'east'
+    W.facing(b, (gx + (-3 if gx < 30 else 3), F + rise + 1, gz), 'avatarbending:carved_ice_wave', face) \
+        if axis == 'x' else None
 
 
-def gatehouse(v, gx, gz, axis, w):
-    """Packed-ice towers either side of the gate, a blue-ice arch, fence-gate leaves open."""
-    b = v.b
-    for side in (-1, 1):
-        cx, cz = (gx, gz + side * (w + 3)) if axis == 'x' else (gx + side * (w + 3), gz)
-        square_tower(v, cx, cz, 2, 11, 500 + side, lantern=False)
-    for k in range(-w - 1, w + 2):
-        for t in (-2, -1, 0, 1, 2):
-            x, z = (gx + t, gz + k) if axis == 'x' else (gx + k, gz + t)
-            arch = F + 4 + (2 if abs(k) <= w - 1 else 1 if abs(k) == w else 0)
-            W.put(b, (x, arch + 1, z), 'minecraft:blue_ice' if t == -2 or t == 2 else 'minecraft:packed_ice')
-            W.put(b, (x, arch + 2, z), SNOW)
-            for y in range(arch + 3, arch + 4):
-                if t in (-2, 2) and k % 2 == 0:
-                    W.put(b, (x, y, z), SNOW)
-    for k in range(-w + 1, w):
-        x, z = (gx + 2, gz + k) if axis == 'x' else (gx + k, gz + 2)
-        W.put(b, (x, F, z), 'minecraft:spruce_fence_gate',
-              {'facing': 'east' if axis == 'x' else 'south', 'open': 'true', 'powered': 'false', 'in_wall': 'false'})
-    face = 'west' if axis == 'x' and gx < v.size[0] // 2 else 'east' if axis == 'x' else 'south'
-    cx, cz = (gx - 2, gz) if axis == 'x' else (gx, gz + 2)
-    W.facing(b, (cx, F + 8, cz), 'avatarbending:carved_ice_wave', face)
-
-
-def square_tower(v, cx, cz, half, height, salt, lantern=True):
-    """A watchtower: square, battered at the foot, a light-blue band, a stepped pyramid cap,
-    arrow-slit windows, soul lanterns in the top room."""
+def round_tower(v, cx, cz, r, height, salt, cap='spire', lantern=True):
+    """A watchtower in the Water Tribe manner: round, a battered packed-ice foot, one thin
+    trim line, tall arched slit windows, a viewing room under either a slender pointed spire or
+    a snow dome topped with blue ice."""
     b = v.b
     top = F + height
     for y in range(F, top + 1):
-        hh = half + (1 if y < F + 2 else 0)
-        for x in range(cx - hh, cx + hh + 1):
-            for z in range(cz - hh, cz + hh + 1):
-                edge = abs(x - cx) == hh or abs(z - cz) == hh
-                if hh > half and max(abs(x - cx), abs(z - cz)) == half:
-                    edge = True
-                if edge:
-                    blk = TRIM if y in (F + 4, top - 1) else ice_wall(x, y, z, corner=abs(x - cx) == abs(z - cz))
-                    W.put(b, (x, y, z), blk)
-                else:
-                    W.put(b, (x, y, z), K.AIR)
-    for y in (F + 7, top - 3):
-        for (x, z) in ((cx, cz - half), (cx, cz + half), (cx - half, cz), (cx + half, cz)):
-            W.put(b, (x, y, z), 'minecraft:light_blue_stained_glass')
-            W.put(b, (x, y + 1, z), 'minecraft:light_blue_stained_glass')
-    W.fill(b, cx - half + 1, top - 4, cz - half + 1, cx + half - 1, top - 4, cz + half - 1, 'minecraft:spruce_planks')
-    # cap: crenels, then a stepped snow pyramid with a blue-ice point
-    for x in range(cx - half - 1, cx + half + 2):
-        for z in range(cz - half - 1, cz + half + 2):
-            if abs(x - cx) == half + 1 or abs(z - cz) == half + 1:
-                W.put(b, (x, top, z), 'minecraft:packed_ice')
-                if (x + z) % 2 == 0:
-                    W.put(b, (x, top + 1, z), SNOW)
-    for k in range(half + 1):
-        for x in range(cx - half + k, cx + half - k + 1):
-            for z in range(cz - half + k, cz + half - k + 1):
-                W.put(b, (x, top + 1 + k, z), SNOW if k < half else 'minecraft:packed_ice')
-    W.put(b, (cx, top + 2 + half, cz), 'minecraft:blue_ice')
+        rr = r + (1.0 if y < F + 2 else 0.0)
+        for x, z in K.disc(cx, cz, rr + 0.6):
+            d = math.hypot(x - cx, z - cz)
+            if d > rr - 0.6 or (y < F + 2 and d > r - 0.6):
+                W.put(b, (x, y, z), 'minecraft:packed_ice' if y < F + 2 or y in (F + 5, top) else SNOW)
+            elif y > F:
+                W.put(b, (x, y, z), K.AIR)
+    for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):          # arched windows
+        px, pz = int(round(cx + dx * r)), int(round(cz + dz * r))
+        for y in (top - 4, top - 3, top - 2):
+            W.put(b, (px, y, pz), 'minecraft:light_blue_stained_glass')
+    floor_y = top - 5
+    for x, z in K.disc(cx, cz, r - 0.8):
+        W.put(b, (x, floor_y, z), 'minecraft:spruce_planks')
+    lx = int(round(cx - r)) + 1
+    for y in range(F, floor_y + 1):
+        W.put(b, (lx, y, cz), 'minecraft:ladder', {'facing': 'east', 'waterlogged': 'false'})
     if lantern:
-        W.lantern(b, (cx, top - 3, cz))
-    # ladder inside against the wall
-    for y in range(F, top - 3):
-        W.put(b, (cx - half + 1, y, cz), 'minecraft:ladder', {'facing': 'east', 'waterlogged': 'false'})
-    W.put(b, (cx - half + 1, top - 4, cz), 'minecraft:ladder', {'facing': 'east', 'waterlogged': 'false'})
-    W.npc_point(v.npcs, cx + 1, top - 3, cz, 'warrior', 'east')
+        W.lantern(b, (cx + 1, floor_y + 1, cz), soul=True)
+    if cap == 'spire':
+        h = int(r * 2.4) + 2
+        for i in range(h):
+            rr = (r + 0.8) * (1 - i / float(h)) ** 1.3
+            for x, z in K.disc(cx, cz, rr):
+                W.put(b, (x, top + 1 + i, z), SPIRE[(i // 2) % 2] if rr > 1.2 else 'minecraft:packed_ice')
+        W.put(b, (int(cx), top + 1 + h, int(cz)), 'minecraft:blue_ice')
+    else:
+        K.dome(b, cx, top + 1, cz, r + 0.9, r + 1.2, r + 0.9, lambda x, y, z: SNOW, interior=None)
+        tip = max(y for (x, y, z) in b if (x, z) == (int(cx), int(cz)) and b[(x, y, z)][0] == SNOW)
+        W.put(b, (int(cx), tip + 1, int(cz)), 'minecraft:blue_ice')
+    W.npc_point(v.npcs, cx + 1, floor_y + 1, cz + 1, 'warrior', 'east')
 
 
-def dome_house(v, cx, cz, half_x, half_z, wall_h, salt, door='south', loot=False, elder=False):
-    """A rebuilt house: a square snow-and-ice base with a trim course, a shallow snow dome on top,
-    an arched door under one carved-ice block, round windows, furs inside."""
-    b = v.b
-    x0, x1, z0, z1 = cx - half_x, cx + half_x, cz - half_z, cz + half_z
-    for x in range(x0, x1 + 1):
-        for z in range(z0, z1 + 1):
-            edge = x in (x0, x1) or z in (z0, z1)
-            W.put(b, (x, G, z), 'minecraft:spruce_planks')
-            for y in range(F, F + wall_h):
-                if edge:
-                    blk = TRIM if y == F + wall_h - 1 else ice_wall(x, y, z, corner=x in (x0, x1) and z in (z0, z1), plinth=F)
-                    W.put(b, (x, y, z), blk)
-                else:
-                    W.put(b, (x, y, z), K.AIR)
-    top = F + wall_h
-    ry = max(3.0, min(half_x, half_z) * 1.0)
-    K.dome(b, cx, top, cz, half_x + 0.6, ry + 0.8, half_z + 0.6,
-           lambda x, y, z: SNOW, thickness=1.3)
-    tip = max(y for (x, y, z) in b if (x, z) == (cx, cz) and b[(x, y, z)][0] == SNOW)
-    W.put(b, (cx, tip + 1, cz), 'minecraft:blue_ice')
-    # bone ribs across the ceiling
-    for x in range(x0 + 1, x1):
-        if b.get((x, top, cz), (K.AIR,))[0] == K.AIR:
-            W.bone(b, (x, top, cz), 'x')
-    dx, dz = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}[door]
-    ex, ez = (x1 if dx > 0 else x0 if dx < 0 else cx), (z1 if dz > 0 else z0 if dz < 0 else cz)
+def arched_door(b, ex, ez, door, base_y=F, carved=True):
+    """A two-wide-looking arched doorway: an opening two high, the arch head of packed ice, one
+    carved-ice block above it on the facade."""
+    dx, dz = DIRV[door]
     for h in range(3):
-        W.put(b, (ex, F + h, ez), K.AIR)
-    W.facing(b, (ex, F + 3, ez), 'avatarbending:carved_ice_wave', door)
-    for (wx, wz) in ((x0, cz), (x1, cz), (cx, z0), (cx, z1)):
-        if (wx, wz) != (ex, ez) and wall_h >= 3:
-            W.put(b, (wx, F + 1, wz), 'minecraft:light_blue_stained_glass')
-    for x in range(x0 + 1, x1):
-        for z in range(z0 + 1, z1):
-            if W.noise(x // 2, 0, z // 2, salt + 2) < 0.6:
-                W.put(b, (x, F, z), 'minecraft:white_carpet' if (x // 2 + z // 2) % 3 else 'minecraft:light_blue_carpet')
-    W.lantern(b, (cx, top, cz) if b.get((cx, top, cz), (K.AIR,))[0] == K.AIR else (cx, F + wall_h - 1, cz),
-              hanging=False, soul=True)
-    if (cx, top, cz) in b and b[(cx, top, cz)][0] == 'minecraft:soul_lantern':
-        W.put(b, (cx, top, cz), 'minecraft:soul_lantern', {'hanging': 'true', 'waterlogged': 'false'})
+        W.put(b, (ex, base_y + h, ez), K.AIR)
+    W.put(b, (ex, base_y + 3, ez), 'minecraft:packed_ice')
+    for s_ in (-1, 1):
+        W.put(b, (ex + dz * s_, base_y + 2, ez + dx * s_), 'minecraft:packed_ice')
+    if carved:
+        W.facing(b, (ex, base_y + 4, ez), 'avatarbending:carved_ice_wave', door)
+
+
+def snow_dome(v, cx, cz, r, salt, door, loot=False, elder=False):
+    """A house as a snow dome: a big igloo on a packed-ice ring with an arched entrance porch,
+    furs inside, a soul lantern hung from a whale-bone rib."""
+    b = v.b
+    ry = r + 0.8
+    K.dome(b, cx, F, cz, r + 0.5, ry, r + 0.5,
+           lambda x, y, z: 'minecraft:packed_ice' if y == F else SNOW, thickness=1.2)
+    for x, z in K.disc(cx, cz, r - 0.2):
+        W.put(b, (x, G, z), 'minecraft:spruce_planks')
+    top = F + int(ry) - 1
+    while b.get((cx, top, cz), (K.AIR,))[0] == K.AIR:
+        top += 1
+    for x in range(cx - int(r) + 1, cx + int(r)):
+        if b.get((x, top - 1, cz), (K.AIR,))[0] == K.AIR:
+            W.bone(b, (x, top - 1, cz), 'x')
+    dx, dz = DIRV[door]
+    rr = int(r + 0.5)
+    # porch: a short arched vestibule
+    for k in range(rr - 1, rr + 2):
+        for w in (-1, 0, 1):
+            for h in range(4):
+                p = (cx + dx * k + dz * w, F + h, cz + dz * k + dx * w)
+                if w == 0 and h < 3:
+                    W.put(b, p, K.AIR)
+                elif h < 3 or w == 0:
+                    W.put(b, p, 'minecraft:packed_ice' if h == 3 else SNOW)
+    ex, ez = cx + dx * (rr + 1), cz + dz * (rr + 1)
+    W.facing(b, (ex, F + 4, ez), 'avatarbending:carved_ice_wave', door)
+    for x, z in K.disc(cx, cz, r - 1.2):
+        if W.noise(x // 2, 0, z // 2, salt) < 0.55:
+            W.put(b, (x, F, z), 'minecraft:white_carpet' if (x // 2 + z // 2) % 3 else 'minecraft:light_blue_carpet')
+    if not elder:
+        W.put(b, (cx, top - 2, cz), 'minecraft:soul_lantern', {'hanging': 'true', 'waterlogged': 'false'})
+        if b.get((cx, top - 1, cz), (K.AIR,))[0] == K.AIR:
+            W.bone(b, (cx, top - 1, cz), 'x')
     if loot:
-        W.chest(b, (x0 + 1, F, z0 + 1) if door != 'north' else (x0 + 1, F, z1 - 1),
-                'south' if door != 'north' else 'north', LOOT)
+        W.chest(b, (cx - dx * (rr - 2) + dz, F, cz - dz * (rr - 2) + dx), door, LOOT)
     if elder:
         # the elder keeps the old tent's hearth: the square pit, the bricks, the mats, the pot
-        W.fill(b, cx - 1, G, cz - 1, cx + 1, G, cz + 1, 'minecraft:coarse_dirt')
         for x in range(cx - 1, cx + 2):
             for z in range(cz - 1, cz + 2):
+                W.put(b, (x, G, z), 'minecraft:coarse_dirt')
                 W.put(b, (x, F, z), 'minecraft:brick_slab' if (x, z) != (cx, cz) else K.AIR,
                       {'type': 'bottom', 'waterlogged': 'false'} if (x, z) != (cx, cz) else None)
         W.put(b, (cx, F, cz), 'minecraft:campfire', {'lit': 'true', 'signal_fire': 'false',
                                                      'facing': 'north', 'waterlogged': 'false'})
-        for y in range(F + 3, top):
+        for y in range(F + 3, top - 1):
             W.put(b, (cx, y, cz), 'minecraft:chain', {'axis': 'y', 'waterlogged': 'false'})
         W.put(b, (cx, F + 2, cz), 'minecraft:cauldron')
-        if b.get((cx, top, cz), (K.AIR,))[0] in ('minecraft:soul_lantern', K.AIR):
-            W.bone(b, (cx, top, cz), 'x')
+        W.bone(b, (cx, top - 1, cz), 'x')
         for k in (-1, 0, 1):
             for x, z in ((cx + k, cz - 2), (cx + k, cz + 2), (cx - 2, cz + k), (cx + 2, cz + k)):
                 W.put(b, (x, F, z), 'minecraft:yellow_carpet')
-        W.npc_point(v.npcs, cx + 2, F, cz + 3, 'southern_elder', 'north')
+        W.npc_point(v.npcs, cx + 1, F, cz + 2, 'southern_elder', 'north')
     return (ex + dx, F, ez + dz)
 
 
+def ice_hall(v, cx, cz, length, half, salt, axis, door, loot=False):
+    """A rounded-roof ice hall: low snow walls on a packed-ice plinth, a barrel vault of snow over
+    whale-bone ribs, arched doorways at the ends, light-blue glass lights along the sides."""
+    b = v.b
+    wall_h = 3
+
+    def at(u, w, y):
+        return (cx + u, y, cz + w) if axis == 'x' else (cx + w, y, cz + u)
+    L = length // 2
+    for u in range(-L, L + 1):
+        end = abs(u) == L
+        for w in range(-half, half + 1):
+            side = abs(w) == half
+            W.put(b, at(u, w, G), 'minecraft:spruce_planks')
+            for y in range(F, F + wall_h):
+                p = at(u, w, y)
+                if side or end:
+                    blk = 'minecraft:packed_ice' if y == F else SNOW
+                    if side and y == F + 1 and u % 3 == 0 and not end:
+                        blk = 'minecraft:light_blue_stained_glass'
+                    W.put(b, p, blk)
+                else:
+                    W.put(b, p, K.AIR)
+            # the vault: a half-cylinder over the walls
+            for y in range(F + wall_h, F + wall_h + half + 2):
+                rr = math.hypot(w, (y - (F + wall_h - 1)) * 1.0)
+                p = at(u, w, y)
+                if half - 0.1 < rr <= half + 0.95 or (end and rr <= half + 0.95):
+                    W.put(b, p, SNOW)
+                elif rr <= half - 0.1:
+                    W.put(b, p, K.AIR)
+        if not end and u % 2 == 0:                   # whale-bone ribs under the vault
+            for w in range(-half + 1, half):
+                for y in range(F + wall_h, F + wall_h + half + 1):
+                    rr = math.hypot(w, y - (F + wall_h - 1))
+                    if half - 1.1 < rr <= half - 0.1:
+                        W.bone(b, at(u, w, y), 'y')
+    du = L if door in ('east', 'south') else -L
+    dx, dz = DIRV[door]
+    e = at(du, 0, F)
+    arched_door(b, e[0], e[2], door)
+    for w in range(-half + 1, half):
+        if W.noise(w, 0, cx, salt) < 0.6:
+            for u in range(-L + 1, L):
+                if W.noise(u // 2, w, cz, salt) < 0.4:
+                    p = at(u, w, F)
+                    W.put(b, p, 'minecraft:white_carpet')
+    W.put(b, at(0, half - 1, F + wall_h - 1), 'minecraft:soul_lantern', {'hanging': 'false', 'waterlogged': 'false'}) \
+        if False else None
+    lp = at(0, 0, F + wall_h + half - 1)
+    W.put(b, lp, 'minecraft:soul_lantern', {'hanging': 'true', 'waterlogged': 'false'})
+    above = (lp[0], lp[1] + 1, lp[2])
+    if b.get(above, (K.AIR,))[0] == K.AIR:
+        W.bone(b, above, axis)
+    if loot:
+        lu = -du + (1 if du < 0 else -1)
+        W.chest(b, at(lu, half - 1, F), door, LOOT)
+    return (e[0] + dx, F, e[2] + dz)
+
+
+EMBLEM = [  # the Water Tribe emblem, 11 wide: a crescent moon over three wave crests
+    "....XXXX...",
+    "..XXX......",
+    ".XX........",
+    ".XX........",
+    "..XXX......",
+    "....XXXX...",
+    "...........",
+    ".XX..XX..XX",
+    "XOOXXOOXXOO",
+    "...........",
+    ".XX..XX..XX",
+    "XOOXXOOXXOO",
+    "...........",
+    ".XX..XX..XX",
+    "XOOXXOOXXOO",
+]
+
+
 def plaza(v, cx, cz, r):
-    """The plaza: a round floor of snow and packed ice, the tribe's emblem inlaid in blue (a
-    crescent moon over three wave crests), a totem pole at its head."""
+    """The plaza: a round floor of snow ringed with packed ice, the tribe's emblem inlaid large
+    enough to read (a crescent moon over three wave crests, 11 wide), a totem pole at its head,
+    benches round the rim."""
     b = v.b
     for x, z in K.disc(cx, cz, r):
         d = math.hypot(x - cx, z - cz)
-        W.put(b, (x, G, z), 'minecraft:packed_ice' if r - 1.5 < d else SNOW)
+        W.put(b, (x, G, z), 'minecraft:packed_ice' if r - 1.2 < d else SNOW)
         W.put(b, (x, F, z), K.AIR)
-    # emblem: crescent
-    for x, z in K.disc(cx, cz - 2, 3.6):
-        if math.hypot(x - (cx + 1.6), z - (cz - 2.8)) > 3.0:
-            W.put(b, (x, G, z), 'minecraft:light_blue_concrete')
-    for k in range(3):                       # three wave crests
-        for t in range(-5, 6):
-            z = cz + 3 + int(round(0.9 * math.sin((t + 1.5 * k) * 0.9))) + (k - 1) * 0
-            x = cx + t
-            if abs(t) <= 5 - k:
-                W.put(b, (x, G, z + k * 2 - 1), 'minecraft:blue_concrete' if k == 1 else 'minecraft:light_blue_concrete')
-    # totem pole at the north edge
-    tx, tz = cx, cz - r + 2
+    h = len(EMBLEM)
+    for j, row in enumerate(EMBLEM):
+        for i, ch in enumerate(row):
+            if ch == '.':
+                continue
+            x, z = cx - 5 + i, cz - h // 2 + j
+            W.put(b, (x, G, z), 'minecraft:blue_concrete' if ch == 'X' else 'minecraft:light_blue_concrete')
+    tx, tz = cx, cz - r + 1
     for i, sec in enumerate(('base', 'middle', 'middle', 'top')):
         W.put(b, (tx, F + i, tz), 'avatarbending:totem_pole', {'facing': 'south', 'section': sec})
-    for x, z in ((tx - 1, tz), (tx + 1, tz)):
+    for x, z in ((tx - 2, tz), (tx + 2, tz)):
         W.log(b, (x, F, z), 'minecraft:stripped_spruce_log')
         W.put(b, (x, F + 1, z), 'minecraft:lantern', {'hanging': 'false', 'waterlogged': 'false'})
-    for k in range(-2, 3):
-        W.slab(b, (cx + k, F, cz + r - 1), 'minecraft:spruce_slab')     # benches
-        W.slab(b, (cx - r + 1, F, cz + k), 'minecraft:spruce_slab')
-        W.slab(b, (cx + r - 1, F, cz + k), 'minecraft:spruce_slab')
-    W.npc_point(v.npcs, cx - 3, F, cz + 1, 'villager', 'east')
-    W.npc_point(v.npcs, cx + 3, F, cz - 1, 'villager', 'west')
-    W.npc_point(v.npcs, cx, F, cz + 4, 'child', 'north')
-    W.npc_point(v.npcs, cx + 1, F, cz + 5, 'child', 'north')
+    for a in range(0, 360, 45):
+        if a in (90, 270):
+            continue
+        x = cx + int(round((r - 1) * math.cos(math.radians(a))))
+        z = cz + int(round((r - 1) * math.sin(math.radians(a))))
+        if (x, z) != (tx, tz) and abs(z - tz) > 1:
+            W.slab(b, (x, F, z), 'minecraft:spruce_slab')
+    W.npc_point(v.npcs, cx - 7, F, cz + 1, 'villager', 'east')
+    W.npc_point(v.npcs, cx + 7, F, cz - 1, 'villager', 'west')
+    W.npc_point(v.npcs, cx - 2, F, cz + 8, 'child', 'north')
+    W.npc_point(v.npcs, cx + 2, F, cz + 8, 'child', 'north')
 
 
 def obstacle_course(v, x0, z0):
@@ -1032,49 +1153,87 @@ def sunken_pens(v, x0, z0, n):
         W.npc_point(v.npcs, px + 2, 1, z0 + 6, 'creature:polar_bear_dog', 'east')
 
 
+RB_C = (30, 40)            # the compound's centre and the plaza
+RB_A, RB_C2 = 26.5, 34.5   # superellipse half-axes of the wall
+
+
 def rebuilt():
     v = Village(REBUILT_SIZE, shore_x=60, lane_x0=69)
     b = v.b
     terrain(v)
-    X0, Z0, X1, Z1 = 5, 5, 56, 74
-    gates = [(X0, 40, 'x', 2), (X1 - 1, 40, 'x', 2)]
-    compound_wall(v, X0, Z0, X1, Z1, gates)
-    for (gx, gz, axis, w) in gates:
-        gatehouse(v, gx + (0 if gx < 20 else 1), gz, axis, w)
-    for (tx, tz) in ((X0 + 4, Z0 + 4), (X1 - 4, Z0 + 4), (X0 + 4, Z1 - 4), (X1 - 4, Z1 - 4)):
-        square_tower(v, tx, tz, 3, 15, 510 + tx + tz)
-    doors = []
-    plaza(v, 30, 40, 9)
-    houses = [  # cx, cz, half_x, half_z, wall_h, door
-        (18, 17, 5, 4, 4, 'south'), (31, 15, 4, 4, 3, 'south'), (44, 18, 4, 5, 4, 'west'),
-        (16, 31, 4, 3, 3, 'east'), (45, 32, 3, 3, 3, 'west'), (17, 52, 5, 5, 4, 'east'),
-        (45, 51, 4, 4, 3, 'west'), (31, 61, 6, 4, 4, 'north')]
-    for i, (cx, cz, hx, hz, wh, door) in enumerate(houses):
-        doors.append(dome_house(v, cx, cz, hx, hz, wh, 520 + i, door=door, loot=i in (2, 5),
-                                elder=(i == 7)))
-    # the old ways kept: two hide tents among the ice houses, racks and canoes by the water
-    doors.append(cone_tent(v, 25, 25, 3.2, 7, 2, 560, door='south', band='minecraft:blue_wool'))
-    doors.append(cone_tent(v, 37, 25, 2.8, 6, 1, 561, door='south', band='minecraft:light_blue_wool'))
-    drying_rack(v, 49, 42, 4, 'z', 562)
-    drying_rack(v, 13, 40, 4, 'z', 563)
-    for z in (24, 30, 50, 56):
-        canoe(v, v.shore(z) - 3, z, 5, 'x')
-    # paved streets of packed snow from both gates to the plaza
-    for z in range(39, 42):
-        for x in list(range(X0 + 3, 22)) + list(range(39, X1 - 2)):
+    cx, cz = RB_C
+    e = curved_wall(v, cx, cz, RB_A, RB_C2)
+    west_gate, east_gate = (int(cx - RB_A) + 1, cz), (int(cx + RB_A) - 1, cz)
+    for gx, gz in (west_gate, east_gate):
+        arch_gate(v, gx, gz, 'x', e)
+        for side in (-1, 1):
+            round_tower(v, gx, gz + side * 7, 2.3, 10, 500 + side, cap='dome', lantern=False)
+    # corner watchtowers sit on the wall where the curve turns
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            t = 0.79
+            round_tower(v, int(round(cx + sx * RB_A * t)), int(round(cz + sz * RB_C2 * t)), 3.3, 11,
+                        510 + sx * 3 + sz, cap='spire')
+    plaza(v, cx, cz, 9)
+    # streets: packed snow from both gates to the plaza
+    for z in range(cz - 1, cz + 2):
+        for x in list(range(west_gate[0] + 1, cx - 8)) + list(range(cx + 9, east_gate[0])):
             cell = b.get((x, G, z))
             above = b.get((x, F, z))
             if cell and cell[0] == SNOW and (above is None or above[0] == K.AIR):
-                W.put(b, (x, G, z), 'minecraft:white_concrete' if z != 40 else 'minecraft:packed_ice')
-    obstacle_course(v, 10, 59 - 0)
-    sunken_pens(v, 37, 61 - 0, 2)
-    W.npc_point(v.npcs, 33, F, 47, 'creature:polar_bear_dog', 'west')    # loose on the plaza
+                W.put(b, (x, G, z), 'minecraft:white_concrete_powder')
+    obstacle_course(v, 10, 59)
+    sunken_pens(v, 37, 61, 2)
+    # the town: snow domes and rounded-roof halls, doors toward the plaza
+    taken = [(cx, cz, 10.3), (20, 64, 8.8), (44, 65, 7.0), (cx - 17, cz, 3.0), (cx + 17, cz, 3.0)]
+    taken += [(cx + sx * RB_A * 0.79, cz + sz * RB_C2 * 0.79, 5.5) for sx in (-1, 1) for sz in (-1, 1)]
+    taken += [(gx, gz + s_ * 7, 4.0) for gx, gz in (west_gate, east_gate) for s_ in (-1, 1)]
+    specs = [('elder', 4.6), ('hall', 5.0), ('hall', 4.6), ('dome', 4.0), ('dome', 3.8), ('dome', 4.0),
+             ('hall', 4.6), ('dome', 3.4), ('dome', 3.6), ('dome', 3.2), ('tent', 3.0), ('dome', 3.4),
+             ('dome', 3.0), ('tent', 2.8), ('dome', 3.2), ('dome', 3.0), ('dome', 3.0), ('tent', 2.8),
+             ('dome', 3.0), ('dome', 2.8), ('hall', 4.2), ('dome', 2.8)]
+    doors, placed = [], []
+    for i, (kind, r) in enumerate(specs):
+        best = None
+        for k in range(4000):
+            x = int(cx - RB_A + 4 + W.noise(i, k, 0, 570) * (2 * RB_A - 8))
+            z = int(cz - RB_C2 + 4 + W.noise(i, k, 1, 570) * (2 * RB_C2 - 8))
+            if e(x, z) > 0.885 - 0.9 * r / RB_A:
+                continue
+            if abs(z - cz) < r + 1.5 and abs(x - cx) > 8:
+                continue                                   # keep the streets clear
+            if any(math.hypot(x - px, z - pz) < r + pr + 0.9 for px, pz, pr in taken + placed):
+                continue
+            score = math.hypot(x - cx, z - cz) + 10 * W.noise(i, k, 2, 570)
+            if best is None or score < best[0]:
+                best = (score, x, z)
+        if best is None:
+            continue
+        _, x, z = best
+        placed.append((x, z, r))
+        door = toward(cx - x, cz - z)
+        if kind == 'elder':
+            doors.append(snow_dome(v, x, z, r - 0.6, 580 + i, door, elder=True))
+        elif kind == 'dome':
+            doors.append(snow_dome(v, x, z, r - 0.8, 580 + i, door, loot=(i == 4)))
+        elif kind == 'hall':
+            axis = 'x' if door in ('east', 'west') else 'z'
+            doors.append(ice_hall(v, x, z, int(2 * r) - 1, 2 + (r > 4.8), 580 + i, axis, door, loot=(i == 2)))
+        else:
+            doors.append(cone_tent(v, x, z, r - 0.6, int(r * 2.6), 1 + i % 2, 580 + i, door=door,
+                                   band='minecraft:blue_wool'))
+    v.placed_houses = len(placed)
+    drying_rack(v, 49, 42, 4, 'z', 562) if (49, 42) not in b else None
+    for z in (24, 30, 50, 56):
+        canoe(v, v.shore(z) - 3, z, 5, 'x')
+    W.npc_point(v.npcs, cx + 3, F, cz + 6, 'creature:polar_bear_dog', 'west')    # loose on the plaza
     ice_dodging_lane(v)
     # the street from the sea gate to the dock landing
-    for z in range(37, 44):
-        for x in range(X1 + 1, v.shore(z)):
-            W.put(b, (x, G, z), 'minecraft:spruce_planks' if x > X1 + 2 else SNOW)
-    for z in range(v.start_z - 2, 44):
+    for z in range(cz - 3, cz + 4):
+        for x in range(east_gate[0] + 2, v.shore(z)):
+            W.put(b, (x, G, z), 'minecraft:spruce_planks' if x > east_gate[0] + 3 else SNOW)
+            W.put(b, (x, F, z), K.AIR) if b.get((x, F, z), (K.AIR,))[0] == 'minecraft:snow' else None
+    for z in range(v.start_z - 2, cz + 4):
         for x in range(v.shore(z) - 2, v.shore(z) + 1):
             if b.get((x, G, z), (None,))[0] not in ('minecraft:water',):
                 W.put(b, (x, G, z), 'minecraft:spruce_planks')
