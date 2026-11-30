@@ -52,7 +52,7 @@ public final class SandSpoutVfx {
                 double a = tick * 0.5 + arm * Math.PI + f * height * 1.6;
                 pts.add(base.add(Math.cos(a) * r, y, Math.sin(a) * r));
             }
-            b.ribbon(new VfxSpec.Ribbon(pts, 0.22f, 4, SAND, 0.9f));
+            b.ribbon(new VfxSpec.Ribbon(pts, 0.18f, 4, SAND, 0.3f));
         }
         if ((tick & 3) == 0) {
             b.emitter(VfxSpec.Emitter.ring(base.add(0, 0.15, 0), new Vec3(0, 1, 0), 1.1f)
@@ -84,7 +84,7 @@ public final class SandSpoutVfx {
                 double a = heldTicks * 0.45 + arm * Math.PI + f * 4.0;
                 pts.add(feet.add(Math.cos(a) * r, 0.1 + f * top, Math.sin(a) * r));
             }
-            b.ribbon(new VfxSpec.Ribbon(pts, 0.16f + 0.08f * charge, 5, SAND, 0.8f));
+            b.ribbon(new VfxSpec.Ribbon(pts, 0.14f + 0.06f * charge, 5, SAND, 0.3f));
         }
         return b
                 .emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), new Vec3(0, 1, 0), 1.4f - 0.5f * charge)
@@ -121,7 +121,7 @@ public final class SandSpoutVfx {
      */
     public static void whirl(ServerLevel level, Vec3 base, float height, BlockState sand, int tick) {
         BlockParticleOption grain = new BlockParticleOption(ParticleTypes.BLOCK, sand);
-        int rings = Math.max(2, Math.min(6, Math.round(height)));
+        int rings = Math.max(2, Math.min(16, Math.round(height * 1.5f)));
         double spin = tick * 0.55;
         for (int i = 0; i < rings; i++) {
             double y = height * (i + (tick % 3) / 3.0) / rings;
@@ -138,6 +138,32 @@ public final class SandSpoutVfx {
         }
         if ((tick & 1) == 0) EarthParticles.dust(level, base.add(0, 0.15, 0), sand, 4, 0.8);
         if (tick % 3 == 0) EarthParticles.crumble(level, base.add(0, height + 0.2, 0), sand, 4);
+        // grains spilling off the top, outward and down round the rider's feet
+        BlockParticleOption spill = new BlockParticleOption(ParticleTypes.FALLING_DUST, sand);
+        for (int k = 0; k < 2; k++) {
+            double a = spin * 1.3 + k * Math.PI + tick;
+            level.sendParticles(spill, base.x + Math.cos(a) * 0.7, base.y + height + 0.1, base.z + Math.sin(a) * 0.7,
+                    0, Math.cos(a), -0.1, Math.sin(a), 0.12);
+        }
+        // the sand column's own skirt: grains thrown out low along the ground
+        for (int k = 0; k < 3; k++) {
+            double a = spin * 0.7 + k * 2.1;
+            level.sendParticles(grain, base.x + Math.cos(a) * 1.3, base.y + 0.15, base.z + Math.sin(a) * 1.3,
+                    0, -Math.cos(a) * 0.3 - Math.sin(a) * 0.3, 0.25, -Math.sin(a) * 0.3 + Math.cos(a) * 0.3, 0.3);
+        }
+    }
+
+    /** A travelling spout leaves a trail of sand on the ground behind it (dust and grains along its path). */
+    public static void trail(ServerLevel level, Vec3 base, Vec3 travelDir, BlockState sand, int tick) {
+        BlockParticleOption dust = new BlockParticleOption(ParticleTypes.FALLING_DUST, sand);
+        for (int k = 1; k <= 3; k++) {
+            Vec3 at = base.subtract(travelDir.scale(0.6 * k));
+            double sideways = Math.sin(tick * 0.9 + k) * 0.6;
+            level.sendParticles(dust, at.x - travelDir.z * sideways, base.y + 0.1, at.z + travelDir.x * sideways,
+                    1, 0.3, 0.05, 0.3, 0.0);
+        }
+        EarthParticles.dust(level, base.subtract(travelDir.scale(1.0)).add(0, 0.15, 0), sand, 5, 0.9);
+        EarthParticles.crumble(level, base.subtract(travelDir.scale(1.4)).add(0, 0.2, 0), sand, 3);
     }
 
     /** A creature caught by the spout: a burst of sand in its face. */

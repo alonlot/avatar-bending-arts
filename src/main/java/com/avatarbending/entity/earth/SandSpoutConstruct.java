@@ -143,6 +143,7 @@ public class SandSpoutConstruct extends BendingConstruct {
                 return;
             }
             setPos(nx, ground.getY() + 1.0, nz);
+            if (step > 0) SandSpoutVfx.trail(level, position(), dir, sand(), tickCount);
             if (!riderAnimating && tickCount >= RIDE_POSE_AFTER) {
                 // the release clip has played out: the rider keeps the sandbending spiral going
                 AnimationSync.broadcastPhase(rider, "avatarbending:sand_spout", AnimationPhase.LOOP);
