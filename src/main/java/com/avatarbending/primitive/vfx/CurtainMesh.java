@@ -4,8 +4,9 @@ package com.avatarbending.primitive.vfx;
  * A vertical band standing on a base polyline: a wall of flame, a ring of fire, a water wall, a
  * dust curtain. Each base point rises {@code heights[i]} along {@code (upX, upY, upZ)} (unit).
  * {@code closed} joins the last point back to the first (a ring). U runs along the base in
- * {@code uPerBlock} repeats per block (plus {@code uOffset}), V runs bottom (0) to top (1), so a
- * flame texture whose tongues point up the V axis stands upright. Alpha goes from
+ * {@code uPerBlock} repeats per block (plus {@code uOffset}), V runs from the top
+ * ({@code vOffset}) to the bottom ({@code vOffset + 1}), so a flame texture with its tongue tips at
+ * the top of the image stands upright, and scrolling {@code vOffset} makes the flames rise. Alpha goes from
  * {@code alphaBottom} to {@code alphaTop} up the band and, when open, fades over {@code endFade}
  * blocks at each end. Pure.
  */
@@ -15,7 +16,7 @@ public final class CurtainMesh {
 
     /** @return quads emitted: {@code n-1}, or {@code n} when closed */
     public static int build(MeshSink sink, double[] base, double[] heights, int n, boolean closed,
-                            double upX, double upY, double upZ, float uOffset, float uPerBlock,
+                            double upX, double upY, double upZ, float uOffset, float uPerBlock, float vOffset,
                             float alphaBottom, float alphaTop, double endFade,
                             float r, float g, float b, float a) {
         if (n < 2) return 0;
@@ -40,12 +41,12 @@ public final class CurtainMesh {
             float e0 = closed ? 1f : endFactor(s0, openLength, endFade);
             float e1 = closed ? 1f : endFactor(s1, openLength, endFade);
             double h0 = heights[i0], h1 = heights[i1];
-            sink.vertex(base[i0 * 3], base[i0 * 3 + 1], base[i0 * 3 + 2], u0, 1f, r, g, b, a * alphaBottom * e0);
-            sink.vertex(base[i1 * 3], base[i1 * 3 + 1], base[i1 * 3 + 2], u1, 1f, r, g, b, a * alphaBottom * e1);
+            sink.vertex(base[i0 * 3], base[i0 * 3 + 1], base[i0 * 3 + 2], u0, vOffset + 1f, r, g, b, a * alphaBottom * e0);
+            sink.vertex(base[i1 * 3], base[i1 * 3 + 1], base[i1 * 3 + 2], u1, vOffset + 1f, r, g, b, a * alphaBottom * e1);
             sink.vertex(base[i1 * 3] + upX * h1, base[i1 * 3 + 1] + upY * h1, base[i1 * 3 + 2] + upZ * h1,
-                    u1, 0f, r, g, b, a * alphaTop * e1);
+                    u1, vOffset, r, g, b, a * alphaTop * e1);
             sink.vertex(base[i0 * 3] + upX * h0, base[i0 * 3 + 1] + upY * h0, base[i0 * 3 + 2] + upZ * h0,
-                    u0, 0f, r, g, b, a * alphaTop * e0);
+                    u0, vOffset, r, g, b, a * alphaTop * e0);
             quads++;
         }
         return quads;

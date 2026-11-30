@@ -479,15 +479,29 @@ public class FireProjectileConstruct extends BendingConstruct {
         // No owner online means no actor to post the place events with (claim mods and spawn
         // protection need one), so a block impact edits nothing - the burst still plays.
         if (owner != null && ignitesBlocks()) igniteAt(level, owner, hit);
-        conclude(level, hit.getLocation());
+        Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
+        conclude(level, hit.getLocation(), blockImpactSpec(hit.getLocation(), normal));
+    }
+
+    /**
+     * Extension point (VFX engine upgrade): what a block impact adds on top of {@link #impactSpec}
+     * - the scorch decal on the struck face and a shockwave in its plane. Defaults to the fireball's.
+     */
+    protected VfxSpec blockImpactSpec(Vec3 at, Vec3 faceNormal) {
+        return FireProjectileVfx.scorch(at, faceNormal, params.ramp(), params.power());
+    }
+
+    private void conclude(ServerLevel level, Vec3 at) {
+        conclude(level, at, null);
     }
 
     /** Plays the impact, stops the flight effect and removes the fireball, in that order: the
      *  effects must be sent while the entity still has viewers. */
-    private void conclude(ServerLevel level, Vec3 at) {
+    private void conclude(ServerLevel level, Vec3 at, @Nullable VfxSpec extra) {
         setPos(at);
         if (flight != null) flight.stop();
-        vfx().play(impactSpec(at));
+        VfxSpec impact = impactSpec(at);
+        vfx().play(extra == null ? impact : impact.and(extra));
         playImpactSound(level, at);
         discard();
     }

@@ -1,0 +1,84 @@
+package com.avatarbending.ability.fire;
+
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.DecalKind;
+import com.avatarbending.primitive.MeshKind;
+import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Fire's shared visual vocabulary on the VFX engine (VFX engine upgrade): the beats every fire
+ * family is built from, so thirteen families read as one element - a windup glow gathering at the
+ * hands or feet, a release burst, a burning body in travel, and an impact with a flash, sparks,
+ * smoke, a scorch mark and, when heavy, a camera jolt. Pure data (VfxSpec parts); colour comes from
+ * the ramp, so blue fire is the same calls with {@link VfxRamp#BLUE_FIRE}.
+ *
+ * <p>{@code power} is 0..1 everywhere (charge, or how heavy the move is) and is clamped.
+ */
+public final class FireLook {
+
+    /** How long a scorch mark stays, ticks (30 s), and its fade is the last third of that. */
+    public static final int SCORCH_TICKS = 600;
+
+    private FireLook() {}
+
+    /** The gathering glow at a hand or foot during a windup: a small orb and embers drawn inward. */
+    public static VfxSpec.Builder windup(VfxSpec.Builder b, Vec3 at, VfxRamp ramp, float power) {
+        float p = clamp(power);
+        return b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, at).radius(0.12f + 0.14f * p).lifetime(8).ramp(ramp)
+                        .intensity(0.8f + 0.4f * p))
+                .emitter(VfxSpec.Emitter.sphere(at, 0.45f).sprite(VfxSprite.EMBER.id()).count(4 + Math.round(6 * p))
+                        .speed(-0.04f).lifetime(10).scale(1f).ramp(ramp));
+    }
+
+    /** The release: a short flash and a puff of flame thrown along {@code dir}. */
+    public static VfxSpec.Builder release(VfxSpec.Builder b, Vec3 at, Vec3 dir, VfxRamp ramp, float power) {
+        float p = clamp(power);
+        return b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.45f + 0.45f * p).lifetime(4).ramp(ramp))
+                .emitter(VfxSpec.Emitter.cone(at, dir, 30f).count(5 + Math.round(5 * p)).speed(0.18f + 0.1f * p)
+                        .scale(0.9f + 0.4f * p).lifetime(8).ramp(ramp))
+                .emitter(VfxSpec.Emitter.cone(at, dir, 40f).sprite(VfxSprite.SPARK.id()).count(3 + Math.round(4 * p))
+                        .speed(0.35f).scale(1f).lifetime(8).ramp(ramp));
+    }
+
+    /**
+     * An impact burst at {@code point}: flash, a ball of flame, sparks flying out, embers drifting
+     * and smoke rising after. {@code heavy} adds a camera jolt for viewers nearby.
+     */
+    public static VfxSpec.Builder impact(VfxSpec.Builder b, Vec3 point, VfxRamp ramp, float power, boolean heavy) {
+        float p = clamp(power);
+        b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, point).radius(0.8f + 1.0f * p).lifetime(5).ramp(ramp))
+                .emitter(VfxSpec.Emitter.sphere(point, 0.15f).count(8 + Math.round(8 * p)).speed(0.07f + 0.05f * p)
+                        .scale(1.3f + 0.7f * p).lifetime(14).ramp(ramp))
+                .emitter(VfxSpec.Emitter.sphere(point, 0.1f).sprite(VfxSprite.SPARK.id()).count(8 + Math.round(10 * p))
+                        .speed(0.32f + 0.15f * p).scale(1f).lifetime(12).ramp(ramp))
+                .emitter(VfxSpec.Emitter.sphere(point, 0.3f).sprite(VfxSprite.EMBER.id()).count(5 + Math.round(5 * p))
+                        .speed(0.08f).scale(1f).lifetime(28).ramp(ramp))
+                .emitter(VfxSpec.Emitter.sphere(point, 0.25f).sprite(VfxSprite.SMOKE.id()).count(2 + Math.round(4 * p))
+                        .speed(0.03f).scale(1f + 0.6f * p).lifetime(34).ramp(VfxRamp.SMOKE).emissive(0f))
+                .heat(point, 0.4f + 0.6f * p);
+        if (heavy) b.shake(point, 0.18f + 0.3f * p, 10f + 10f * p);
+        return b;
+    }
+
+    /** What a hit on a block face adds: the scorch mark and a shockwave lying in the face's plane. */
+    public static VfxSpec.Builder scorch(VfxSpec.Builder b, Vec3 point, Vec3 faceNormal, VfxRamp ramp, float power) {
+        float p = clamp(power);
+        Vec3 n = faceNormal.lengthSqr() < 1e-9 ? new Vec3(0, 1, 0) : faceNormal.normalize();
+        return b.decal(point, n, 0.35f + 0.45f * p, DecalKind.SCORCH, SCORCH_TICKS)
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, point.add(n.scale(0.05))).axis(n)
+                        .radius(1.0f + 1.0f * p).length(0.35f).lifetime(7).ramp(ramp));
+    }
+
+    /** Smoke left hanging where fire has been (wisps, not a cloud). */
+    public static VfxSpec.Builder smokeWisps(VfxSpec.Builder b, Vec3 at, float radius, int count) {
+        return b.emitter(VfxSpec.Emitter.sphere(at, radius).sprite(VfxSprite.SMOKE.id()).count(count).speed(0.02f)
+                .scale(0.9f).lifetime(30).ramp(VfxRamp.SMOKE).emissive(0f));
+    }
+
+    static float clamp(float v) {
+        if (Float.isNaN(v)) return 0f;
+        return Math.max(0f, Math.min(1f, v));
+    }
+}

@@ -136,10 +136,10 @@ class MeshBuildersTest {
         double[] heights = new double[16];
         java.util.Arrays.fill(heights, 1.5);
         RecordingSink sink = new RecordingSink();
-        assertEquals(16, CurtainMesh.build(sink, ring, heights, 16, true, 0, 1, 0, 0, 0.5f, 1f, 0f, 0, 1, 1, 1, 1));
+        assertEquals(16, CurtainMesh.build(sink, ring, heights, 16, true, 0, 1, 0, 0, 0.5f, 0f, 1f, 0f, 0, 1, 1, 1, 1));
         double[] wall = {0, 0, 0, 2, 0, 0, 4, 0, 0};
         RecordingSink w = new RecordingSink();
-        assertEquals(2, CurtainMesh.build(w, wall, new double[] {2, 2, 2}, 3, false, 0, 1, 0, 0, 0.5f, 1f, 0.2f, 1.0, 1, 1, 1, 1));
+        assertEquals(2, CurtainMesh.build(w, wall, new double[] {2, 2, 2}, 3, false, 0, 1, 0, 0, 0.5f, 0f, 1f, 0.2f, 1.0, 1, 1, 1, 1));
         assertEquals(0f, w.vertices.get(0).a(), 1e-6, "an open wall fades to nothing at its end");
         assertEquals(1f, CurtainMesh.endFactor(2, 4, 1), 1e-6);
     }

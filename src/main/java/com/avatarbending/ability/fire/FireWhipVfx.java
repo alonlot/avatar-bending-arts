@@ -1,7 +1,9 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -40,7 +42,9 @@ public final class FireWhipVfx {
     private FireWhipVfx() {}
 
     public static VfxSpec cast(Vec3 shoulder, Vec3 forward, VfxRamp ramp) {
-        return VfxSpec.builder()
+        VfxSpec.Builder b = VfxSpec.builder();
+        FireLook.windup(b, shoulder, ramp, 0.5f);
+        return b
                 .emitter(VfxSpec.Emitter.sphere(shoulder, 0.15f)
                         .count(6)
                         .speed(0.05f)
@@ -82,6 +86,11 @@ public final class FireWhipVfx {
                         .ramp(ramp));
             }
             Vec3 tip = points.get(points.size() - 1);
+            // VFX engine: a small burning knot at the lash's tip (the ribbon itself is textured flame).
+            if (spec.build().meshes().size() < VfxSpec.MAX_MESHES) {
+                spec.mesh(VfxSpec.Mesh.of(MeshKind.ORB, tip).radius(0.14f + p * 0.08f).lifetime(RIBBON_LIFE_TICKS)
+                        .ramp(ramp).intensity(1.1f));
+            }
             // The hot core at the tip.
             spec.emitter(VfxSpec.Emitter.point(tip)
                     .radius(0.06f)
@@ -101,6 +110,10 @@ public final class FireWhipVfx {
         float p = clamp(power);
         VfxSpec.Builder spec = VfxSpec.builder();
         for (Vec3 tip : tips) {
+            // The crack: a flash and sparks snapping off the tip.
+            spec.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius(0.7f + p * 0.5f).lifetime(4).ramp(ramp));
+            spec.emitter(VfxSpec.Emitter.sphere(tip, 0.1f).sprite(VfxSprite.SPARK.id()).count(6 + Math.round(p * 4f))
+                    .speed(0.35f).lifetime(8).ramp(ramp));
             spec.emitter(VfxSpec.Emitter.sphere(tip, 0.1f)
                     .count(8 + Math.round(p * 6f))
                     .speed(0.12f)
@@ -108,7 +121,10 @@ public final class FireWhipVfx {
                     .lifetime(CRACK_LIFE_TICKS)
                     .ramp(ramp));
         }
-        if (!tips.isEmpty()) spec.heat(tips.get(tips.size() / 2), 0.6f);
+        if (!tips.isEmpty()) {
+            spec.heat(tips.get(tips.size() / 2), 0.6f);
+            spec.shake(tips.get(tips.size() / 2), 0.08f + p * 0.1f, 8f);
+        }
         return spec.build();
     }
 
