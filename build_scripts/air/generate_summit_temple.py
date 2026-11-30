@@ -91,7 +91,7 @@ def _disc(cx, cz, r):
     return lambda x, z: math.hypot(x - cx, z - cz) - r
 
 
-BANDS = [(87, 92, 47), (93, 98, 41), (99, 104, 35), (105, 110, 29), (111, 119, 23)]
+BANDS = [(90, 95, 47), (96, 101, 41), (102, 107, 35), (108, 113, 29), (114, 122, 23)]
 BEND = 5.0
 
 
@@ -106,7 +106,7 @@ PLATEAUS = [
     ('N2', _disc(82, -8, 4.5), 60, 3.6),
     ('E', _superellipse(105, 57, 14.5, 48, 3.0), 44, 1.8),
     ('W', _superellipse(15, 61, 14.5, 44, 3.0), 38, 1.8),
-    ('F', _superellipse(60, 77, 23, 10, 3.0), 53, 1.9),
+    ('F', _superellipse(60, 78, 27, 13, 3.0), 53, 1.9),
 ] + [('G%d' % i, _rect(GX0, z0, GX1, z1, BEND), y, 2.4) for i, (z0, z1, y) in enumerate(BANDS)]
 LEVEL = {name: lv for name, _, lv, _ in PLATEAUS}
 
@@ -436,56 +436,74 @@ def rope_bridge(b, x, z0, z1, y):
                 put(b, (x + dx, y + 3, z), 'minecraft:lantern', {'hanging': 'false', 'waterlogged': 'false'})
 
 
-def bison_statue(b, x, y, z, fx, fz):
-    """A flying-bison statue (spec 5 Northern temple; spec 7 bison look): six stubby legs, a
-    broad white body, a flat beaver tail, a wide head with two horns, the brown arrow from tail
-    to forehead. Scaled up from the plan's (9 long) so it reads at courtyard distance."""
+def bison_statue(b, x, y, z, fx, fz, k=1.0):
+    """A flying-bison statue (spec 5 Northern temple; spec 7 bison look): a big rounded body,
+    six stubby legs, a wide low head with two horns, a flat beaver tail, and the brown arrow over
+    the back that ends in an arrowhead on the forehead. 15 long, 9 wide, 8 tall incl. plinth."""
     rx, rz = -fz, fx
 
     def at(i, j):
         return x + fx * i + rx * j, z + fz * i + rz * j
 
-    fur = [('minecraft:white_wool', 4), ('minecraft:white_concrete_powder', 1)]
-    for i in range(-5, 6):                               # pedestal
-        for j in range(-3, 4):
+    fur = [('minecraft:white_wool', 5), ('minecraft:white_concrete_powder', 1)]
+    PI, PJ = int(round(7 * k)), int(round(4 * k))
+    for i in range(-PI, PI + 1):                         # plinth
+        for j in range(-PJ, PJ + 1):
             px, pz = at(i, j)
-            put(b, (px, y, pz), 'minecraft:polished_andesite' if abs(j) == 3 or abs(i) == 5
+            put(b, (px, y, pz), 'minecraft:polished_andesite' if abs(j) == PJ or abs(i) == PI
                 else 'minecraft:stone_bricks')
-    for i in (-3, 0, 3):                                 # six legs
+    for i in (-3, 0, 3) if k >= 0.9 else (-2, 0, 2):     # six stubby legs, two tall
         for j in (-2, 2):
             px, pz = at(i, j)
-            put(b, (px, y + 1, pz), 'minecraft:calcite')
-    for i in range(-4, 5):                               # body 9 long x 5 wide x 3 tall, rounded
-        for j in range(-2, 3):
-            for dy in (2, 3, 4):
-                if abs(j) == 2 and dy == 4:
-                    continue
-                if abs(i) == 4 and (abs(j) == 2 or dy == 4):
-                    continue
-                px, pz = at(i, j)
-                put(b, (px, y + dy, pz), tex(fur, px, y + dy, pz, 41))
-    for j in range(-2, 3):                               # head: wide and low
-        for dy in (2, 3):
-            px, pz = at(5, j)
-            put(b, (px, y + dy, pz), 'minecraft:calcite' if abs(j) < 2 else tex(fur, px, dy, pz, 42))
-    for j in (-1, 1):
-        px, pz = at(6, j)
-        put(b, (px, y + 2, pz), 'minecraft:calcite')     # muzzle
-    for j in (-2, 2):                                    # horns, curving out and up
-        px, pz = at(5, j)
-        put(b, (px, y + 4, pz), 'minecraft:bone_block', {'axis': 'y'})
-        px, pz = at(5, j + (1 if j > 0 else -1))
+            for dy in (1, 2):
+                put(b, (px, y + dy, pz), 'minecraft:light_gray_wool' if dy == 1 else tex(fur, px, dy, pz, 40))
+    for i in range(-6, 7):                               # body: an ellipsoid
+        for j in range(-4, 5):
+            for dy in range(2, 8):
+                e = (i / (5.6 * k)) ** 2 + (j / (3.6 * k)) ** 2 + ((dy - 4.6) / (2.7 * k)) ** 2
+                if e <= 1.0:
+                    px, pz = at(i, j)
+                    put(b, (px, y + dy, pz), 'minecraft:light_gray_wool' if dy == 2 else
+                        tex(fur, px, y + dy, pz, 41))
+    hc = 6.5 * k
+    for i in range(int(4 * k), int(9 * k) + 1):          # head: wide and low, in front
+        for j in range(-3, 4):
+            for dy in range(2, 6):
+                e = ((i - hc) / (1.9 * k)) ** 2 + (j / (3.1 * k)) ** 2 + ((dy - 3.6) / (1.8 * k)) ** 2
+                if e <= 1.0:
+                    px, pz = at(i, j)
+                    put(b, (px, y + dy, pz), tex(fur, px, y + dy, pz, 42))
+    fi = int(round(8 * k))
+    for j in (-1, 0, 1):                                 # muzzle
+        px, pz = at(fi, j)
+        put(b, (px, y + 3, pz), 'minecraft:calcite')
+    for j in (-1, 1):                                    # eyes
+        px, pz = at(fi, j * 2) if k >= 0.9 else at(fi - 1, j * 2)
+        put(b, (px, y + 4, pz), 'minecraft:black_concrete')
+    for s_ in (-1, 1):                                   # horns: out, then up
+        hi = int(round(6 * k))
+        px, pz = at(hi, 3 * s_)
         put(b, (px, y + 5, pz), 'minecraft:bone_block', {'axis': 'y'})
-    for j in range(-2, 3):                               # flat tail
-        px, pz = at(-5, j)
-        slab(b, (px, y + 2, pz), 'minecraft:polished_diorite_slab', 'top')
-    for i in range(-4, 6):                               # the brown arrow, tail to forehead
+        px, pz = at(hi, 4 * s_)
+        put(b, (px, y + 6, pz), 'minecraft:bone_block', {'axis': 'y'})
+    ti = int(round(6.5 * k))
+    for i in (-ti, -ti - 1):                             # flat beaver tail
+        for j in range(-2, 3):
+            px, pz = at(i, j)
+            slab(b, (px, y + 3, pz), 'minecraft:smooth_quartz_slab', 'bottom')
+    ai = int(round(5 * k))
+    for i in range(-ai, ai + 1):                         # the arrow down the back
         px, pz = at(i, 0)
-        top = y + (4 if i < 5 else 3)
-        put(b, (px, top, pz), 'minecraft:brown_terracotta')
-    for j in (-1, 1):                                    # the arrowhead on the forehead
-        px, pz = at(4, j)
-        put(b, (px, y + 4, pz), 'minecraft:brown_terracotta')
+        tops = [dy for dy in range(2, 9) if b.get((px, y + dy, pz), AIR)[0] not in
+                ('minecraft:air', 'minecraft:light_gray_wool')]
+        if tops:
+            put(b, (px, y + max(tops), pz), 'minecraft:brown_wool')
+    for (i, j) in ((ai, 0), (ai + 1, 0), (ai + 2, 0), (ai, -1), (ai, 1), (ai + 1, -1), (ai + 1, 1),
+                   (ai - 1, -2), (ai - 1, 2)):          # arrowhead
+        px, pz = at(i, j)
+        tops = [dy for dy in range(2, 9) if b.get((px, y + dy, pz), AIR)[0] != 'minecraft:air']
+        if tops:
+            put(b, (px, y + max(tops), pz), 'minecraft:brown_wool')
 
 
 def avatar_statue(b, x, y, z, a, sash):
@@ -1106,11 +1124,11 @@ def build_west(b, h):
 F = LEVEL['F']
 
 
-def leaf_courtyard(b, cx=60, cz=77):
+def leaf_courtyard(b, cx=60, cz=78):
     """Spec 5 (Northern temple): 'a leaf-shaped courtyard with five protuberances, each ending
     in a flying bison statue -- where benders relaxed after training'. A palmate leaf fanned
     south, away from the temple, its stem the great stair."""
-    lobes = [math.radians(a) for a in (10, 50, 90, 130, 170)]
+    lobes = [math.radians(a) for a in (0, 50, 90, 130, 180)]
 
     def radius(a):
         best = 0.0
@@ -1119,25 +1137,24 @@ def leaf_courtyard(b, cx=60, cz=77):
             best = max(best, max(0.0, math.cos(d * 4.5)) ** 3)
         return 6.0 + 11.0 * best
 
-    for x in range(cx - 20, cx + 21):
-        for z in range(cz - 8, cz + 20):
-            d = math.hypot(x - cx, z - cz)
-            a = math.atan2(z - cz, x - cx)
-            r = radius(a) if 0 <= a <= math.pi else 6.0
+    inside_f = dict((n, d) for n, d, _, _ in PLATEAUS)['F']
+    for x in range(cx - 24, cx + 25):
+        for z in range(cz - 10, cz + 12):
+            if inside_f(x, z) > -0.5:
+                continue
+            d = math.hypot((x - cx) / 1.6, z - cz)
+            a = math.atan2(z - cz, (x - cx) / 1.6)
+            r = radius(a) * 0.62 if 0 <= a <= math.pi else 6.0
             if d <= r:
-                edge = d > r - 1.2
-                b[(x, F, z)] = (tex(PATH, x, F, z, 71) if edge else
-                                ('minecraft:polished_diorite' if int(d) % 3 else 'minecraft:calcite'), None, None)
+                edge = d > r - 1.0
+                b[(x, F, z)] = (tex(PATH, x, F, z, 71) if edge else 'minecraft:polished_diorite', None, None)
     for x in range(cx - 1, cx + 2):                        # the midrib
-        for z in range(cz - 6, cz + 14):
+        for z in range(cz - 6, cz + 9):
             b[(x, F, z)] = ('minecraft:smooth_stone', None, None)
-    for t in lobes:
-        sx, sz = cx + round(13.5 * math.cos(t)), cz + round(13.5 * math.sin(t))
-        if abs(math.cos(t)) >= abs(math.sin(t)):
-            fx, fz = (1 if math.cos(t) > 0 else -1), 0
-        else:
-            fx, fz = 0, (1 if math.sin(t) > 0 else -1)
-        bison_statue(b, sx, F + 1, sz, fx, fz)
+    for t in lobes:                                        # a bison at each lobe's tip, facing out
+        sx, sz = cx + round(22.0 * math.cos(t)), cz + round(9.5 * math.sin(t))
+        fx, fz = (1 if math.cos(t) >= -1e-6 else -1), 0      # facing out along the leaf's long axis
+        bison_statue(b, sx, F + 1, sz, fx, fz, k=0.8)
     for (x, z, f) in ((cx - 4, cz + 2, 'east'), (cx + 4, cz + 2, 'west'),
                       (cx - 4, cz + 6, 'east'), (cx + 4, cz + 6, 'west')):
         stair(b, (x, F + 1, z), 'minecraft:spruce_stairs', f)
@@ -1172,7 +1189,7 @@ def garden(b, h):
         east = (i % 2 == 0)
         sx = GX1 - 1 if east else GX0 + 1
         if i == 0:
-            sx = 72                                         # inside the leaf terrace's rounded edge
+            sx = 74                                         # inside the leaf terrace's rounded edge
         step = -1 if east else 1
         zb = z0 - max(bend(sx + step * k) for k in range(drop + 1))   # one straight row
         for k in range(drop):
@@ -1251,7 +1268,7 @@ def garden(b, h):
             for a in (1, 2, 3):
                 b[(x, y + a, z)] = AIR
     torii(b, tx, y, z1 - 1)
-    zz = D                                                  # steps down the apron to grade
+    zz = BANDS[-1][1] + 1                                   # steps down the apron to grade
     yy = y
     while yy > GRADE + 1:
         for x in range(tx - 2, tx + 3):
@@ -1349,7 +1366,7 @@ def walk_checks(b, home):
     start = (60, BANDS[-1][2] + 1, BANDS[-1][1] - 1)
     targets = [
         ('torii', (60, BANDS[-1][2] + 1, BANDS[-1][1] - 2)),
-        ('leaf courtyard', (60, F + 1, 80)),
+        ('leaf courtyard', (52, F + 1, 76)),
         ('summit plaza', (60, S + 1, 60)),
         ('sanctuary door', (SANCT[0], S + 1, SANCT[1] + SANCT[2] + 2)),
         ('wind hallway west end', (27, S + 1, 55)),
@@ -1397,6 +1414,7 @@ def main():
         write_preview('summit_east', hull(crop(b, 88 + PAD, E - 6, 6 + PADN, 119 + PAD, E + 22, 108 + PADN)))
         write_preview('summit_west', hull(crop(b, 0 + PAD, Wl - 6, 0 + PADN, 30 + PAD, Wl + 26, 108 + PADN)))
         write_preview('summit_garden', hull(crop(b, 30 + PAD, 14, 66 + PADN, 90 + PAD, 70, 132 + PADN)))
+        write_preview('summit_leaf', hull(crop(b, 34 + PAD, F - 3, 62 + PADN, 86 + PAD, F + 10, 92 + PADN)))
         write_preview('summit_core', hull(crop(b, 30 + PAD, S - 4, 14 + PADN, 90 + PAD, S + 60, 72 + PADN)))
 
 
