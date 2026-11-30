@@ -1,0 +1,32 @@
+package com.avatarbending.ability.water;
+
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.Ability;
+import com.avatarbending.core.Element;
+import org.junit.jupiter.api.Test;
+
+import java.util.Set;
+import java.util.TreeSet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * Water's own pin of which abilities read the charge (ChargeUsageTest is scoped to fire and earth).
+ * Ruling T8-4: only the L variants that scale with hold declare usesCharge; R and shift are presses.
+ * Whoever adds a water ability that reads the charge adds its id here, on purpose.
+ */
+class WaterChargeUsageTest {
+
+    @Test
+    void exactlyTheWaterAbilitiesThatReadChargeDeclareIt() {
+        Abilities.bootstrap();
+        Set<String> declared = new TreeSet<>();
+        for (Ability a : Abilities.REGISTRY.all()) {
+            if (a.element() == Element.WATER && a.usesCharge()) declared.add(a.id());
+        }
+        assertEquals(Set.of(
+                "avatarbending:stream_the_water", // WaterStreamRules.blocksToDraw: a held draw takes up to 3 blocks
+                "avatarbending:water_bullet"),    // WaterBulletRules.shotFor: hold L is the blast
+                declared);
+    }
+}
