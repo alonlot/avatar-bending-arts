@@ -50,5 +50,18 @@ Written by each settlement script to `docs/superpowers/sdd/water-world/npc_point
   B merges into dev; add Task 12's live ice-dodging marker test.
 - `counterCompletesArmedRite` (D's deferred test) is written by whichever lane merges second.
 
+## Milestone log
+- M1 (Tasks 1-2) DONE: dee7c1e (NBT writer + npc_point helpers, arena, WaterWorldTestSupport),
+  e3a067d (carved ice x3, totem pole, moon gate arc; art for every Plan C block/item; holder
+  registration WW-2). 1480 unit, 569/569 GameTests. RED-proofs: melt check, arena size, decor loot.
+  Plan bugs fixed: totem end-grain texture overwrote the owl; moon gate arc boxes were mirrored and
+  not circular. Evidence `evidence/water-world/task2_blocks.jpg`, judged by the controller: totems
+  and moon gate read well; carved ice shows a faint lighter tile edge (minor, open). Not reported to
+  the coordinator alone: dev moved while M2 ran in the tree; M1+M2 are reported together.
+- M2 (Tasks 3-7) in progress: Tasks 3-5 on lane-water-world, Tasks 6-7 on worktree branch ww-mech2.
+- M3 (structures) in progress: city on ww-city, other settlements on ww-villages (worktrees).
+
 ## RESUME POINT
-Drift check done, plan amended. NEXT: M1 = Tasks 1-2 (harness, NBT library, block family).
+Agents running: Tasks 3-5 (main tree), Tasks 6-7 (ww-mech2), city (ww-city), villages
+(ww-villages). NEXT: when M2 lands, merge ww-mech2 and origin/dev, run test + runGameTestServer,
+push, report READY TO MERGE (M1+M2).
