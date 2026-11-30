@@ -105,12 +105,33 @@ t, a = 0.1, True
 while t < AIR_WALK_STEPS - 1e-9:
     steps.append((round(t, 2), STEP_A if a else STEP_B, STEP_EASE))
     t, a = t + 0.3, not a
+# The bursts stop at AIR_WALK_STEPS: the walker glides on the slow-fall tail. The release sits
+# exactly on AIR_GLIDE there (JetPropulsion.AIR_WALK_HOLD_HANDOFF_TICKS); while the caster is still
+# airborne the client loops AIR_WALK_HOLD (a slow treading float on that pose) and plays
+# AIR_WALK_LAND on touchdown. Already down: the release's own recovery plays.
+AIR_GLIDE = STEP_A.but(rl=(20, 0, 3), ll=(4, 0, -3), body_rot=(22, 0, 0))
 AIR_WALK = Clip("jet_propulsion_air_walk_release", 2.4, [
     (0.0, STANCE, {"*": "easeOutExpo", "head": "easeOutCirc"}),
     *steps,
-    # the bursts stop at 2.0 s: glide one beat, then the recovery
-    (AIR_WALK_STEPS, STEP_A.but(rl=(20, 0, 3), ll=(4, 0, -3), body_rot=(22, 0, 0)), "easeInOutSine"),
+    (AIR_WALK_STEPS, AIR_GLIDE, "easeInOutSine"),
     (2.4, NEUTRAL, None),
+])
+
+# The float: slow treading steps on the air (no bursts left), the torso swaying with them.
+AIR_GLIDE_B = AIR_GLIDE.mirror()
+AIR_WALK_HOLD = Clip("jet_propulsion_air_walk_hold", 1.2, [
+    (0.0, AIR_GLIDE, "easeInOutSine"),
+    (0.6, AIR_GLIDE_B, "easeInOutSine"),
+    (1.2, AIR_GLIDE, None),
+], loop=True)
+
+# Touchdown from the float: upright into a low landing stance in 3 ticks, then up to neutral.
+AIR_WALK_LAND = Clip("jet_propulsion_air_walk_land", 0.8, [
+    (0.0, AIR_GLIDE, {"*": "easeOutCubic", "head": "easeOutCirc"}),
+    (0.15, LAND_CROUCH, {"*": "easeInOutSine", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
+    (0.45, Pose(ra=(14, 0, 8), la=(14, 0, -8), ll=(-14, 0, -6), rl=(12, 0, 6), torso=(6, -8, 0),
+                head=(3, 2, 0)), "easeInOutSine"),
+    (0.8, NEUTRAL, None),
 ])
 
 # ------------------------------------------------------------------ shift: wall run (FA-6)
@@ -145,4 +166,8 @@ CHAINS = [{
     # neutral end; the release(@FLIGHT_HANDOFF) -> hold seam is pinned by MovementClipTest.
     "windup": FLIGHT_HOLD, "loop": None, "releases": [FLIGHT_LAND], "signature": False,
     "airborne_ok": {"jet_propulsion_flight_hold", "jet_propulsion_flight_land"},
+}, {
+    # The air walk's airborne hold and landing, likewise (release@AIR_WALK_STEPS -> hold seam: MovementClipTest).
+    "windup": AIR_WALK_HOLD, "loop": None, "releases": [AIR_WALK_LAND], "signature": False,
+    "airborne_ok": {"jet_propulsion_air_walk_hold", "jet_propulsion_air_walk_land"},
 }]

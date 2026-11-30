@@ -49,6 +49,9 @@ public final class EarthItems {
     public static final RegistryObject<Item> EARTH_AWAKENING_STONE_ITEM = ITEMS.register("earth_awakening_stone",
             () -> new BlockItem(EarthBlocks.EARTH_AWAKENING_STONE.get(), new Item.Properties()));
 
+    public static final RegistryObject<Item> BADGERMOLE_TRIAL_CONTROLLER_ITEM = ITEMS.register("badgermole_trial_controller",
+            () -> new BlockItem(EarthBlocks.BADGERMOLE_TRIAL_CONTROLLER.get(), new Item.Properties()));
+
     private EarthItems() {}
 
     // ---------------------------------------------------------------------------------------

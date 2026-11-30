@@ -61,6 +61,7 @@ class EarthSoundAssetsTest {
         List<String> out = new ArrayList<>();
         for (String f : EarthSoundNames.FAMILIES) for (String c : EarthSoundNames.CUES) out.add(EarthSoundNames.family(f, c));
         out.addAll(EarthSoundNames.EXTRA);
+        out.addAll(EarthSoundNames.WORLD);
         return out;
     }
 

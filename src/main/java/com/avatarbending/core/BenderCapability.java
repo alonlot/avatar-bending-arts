@@ -113,6 +113,7 @@ public class BenderCapability {
             data.state().markChiSynced();
             Net.sendToClient(player, new SSyncBenderPacket(data.serializeNBT()));
         });
+        com.avatarbending.network.FireLookSync.onSync(player);
     }
 
     private static class Provider implements ICapabilityProvider, INBTSerializable<CompoundTag> {

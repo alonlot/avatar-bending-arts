@@ -11,8 +11,9 @@ badgermole_maze_{a,b,c}.nbt (33x4x33, maze positions only: never the chamber), p
 and NPC spawn markers under docs/superpowers/sdd/earth-world/.
 
 Lightless by design: there is no light source anywhere below the surface (the trial is by feel).
-The controller and the tremor pads are placeholders (chiseled stone bricks / smooth basalt) until
-the Java blocks exist; their positions are printed and asserted below.
+The controller is the real block avatarbending:badgermole_trial_controller (its block entity runs
+the trial and swaps the maze layouts); the tremor pads are smooth basalt (the trial finds them by
+position, BadgermoleCavernGeometry.PADS). Positions are printed and asserted below.
 """
 import json
 import os
@@ -27,6 +28,7 @@ from earth_nbt import (ROOT, emblem, fill, noise, put, stair, tex,  # noqa: E402
 from ek_parts import hip_roof  # noqa: E402
 
 # --- MIRRORED in com.avatarbending.core.earth.BadgermoleCavernGeometry: change both together ---
+# (also FLARE / den_hollow below = BadgermoleCavernGeometry.inChamber; its JUnit pins the cell counts)
 MAZE_CELLS = 8
 CELL_PITCH = 4
 MAZE_SIZE = MAZE_CELLS * CELL_PITCH + 1           # 33
@@ -62,6 +64,7 @@ TOP_STEP = SURFACE_Y - FLOOR_Y                    # step k sits at y = FLOOR_Y +
 assert RING[TOP_STEP % 8] == (1, 0), 'the top step must land on the east side of the ring'
 
 AIR = 'minecraft:air'
+CONTROLLER = 'avatarbending:badgermole_trial_controller'
 
 # --- palettes (each within ~40 luma, one hue family) ----------------------------------------
 ZONES = [
@@ -259,6 +262,8 @@ def solid_box(b, x0, y0, z0, x1, y1, z1, salt=1):
                 b[(x, y, z)] = rock(x, y, z, salt)
 
 
+# MIRRORED in BadgermoleCavernGeometry.inChamber (FLARE table, jitter 1.4 * (noise - 0.5), salt 91):
+# change both together; BadgermoleCavernGeometryTest holds the per-dy hollow counts.
 # Den profile: half-width (dy 1..6 square, the 15x15 footprint where the maze meets it) and
 # radius above, flaring outward over the rock above the maze ring (never below dy 7, so at least
 # two blocks of rock stay over every corridor) and closing to a dome at CHAMBER_TOP.
@@ -376,8 +381,8 @@ def den(b):
                     for ox, oz in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 put(b, p, 'minecraft:bone_block', {'axis': 'y'})
                 break
-    # controller placeholder and the tremor-pad ring
-    put(b, CTRL, 'minecraft:chiseled_stone_bricks')
+    # the trial controller and the tremor-pad ring
+    put(b, CTRL, CONTROLLER)
     for dx, dz in PADS:
         put(b, (cx + dx, cy, cz + dz), 'minecraft:smooth_basalt')
         assert b.get((cx + dx, cy + 1, cz + dz))[0] == AIR
@@ -718,7 +723,7 @@ def main():
     creatures, npcs = write_spawns()
     check_walk(b, npcs)
     cx, cy, cz = CTRL
-    print('controller (placeholder chiseled_stone_bricks) at', CTRL)
+    print('controller (%s) at' % CONTROLLER, CTRL)
     print('tremor pads (smooth_basalt):', [(i, (cx + dx, cy, cz + dz)) for i, (dx, dz) in enumerate(PADS)])
     print('maze template origin in the piece:', MO, ' surface block layer y =', SURFACE_Y,
           ' top step', top_step)

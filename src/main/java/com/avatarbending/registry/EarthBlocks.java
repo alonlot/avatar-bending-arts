@@ -1,6 +1,7 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.block.earth.BadgermoleTrialControllerBlock;
 import com.avatarbending.block.earth.ChuteLiftPadBlock;
 import com.avatarbending.block.earth.EarthAwakeningStoneBlock;
 import com.avatarbending.block.earth.EarthbentGateBlock;
@@ -48,6 +49,16 @@ public final class EarthBlocks {
     /** The academy courtyard's awakening stone (P-20). */
     public static final RegistryObject<EarthAwakeningStoneBlock> EARTH_AWAKENING_STONE = BLOCKS.register(
             "earth_awakening_stone", () -> new EarthAwakeningStoneBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.STONE)
+                    .noLootTable()
+                    .pushReaction(PushReaction.BLOCK)));
+
+    /** The badgermole cavern's trial controller: the den's centre floor block (earth spec 3). */
+    public static final RegistryObject<BadgermoleTrialControllerBlock> BADGERMOLE_TRIAL_CONTROLLER = BLOCKS.register(
+            "badgermole_trial_controller", () -> new BadgermoleTrialControllerBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.STONE)
                     .instrument(NoteBlockInstrument.BASEDRUM)
                     .strength(-1.0F, 3600000.0F)
