@@ -42,4 +42,7 @@ public final class WaterWorldBatchHygiene {
 
     @AfterBatch(batch = SpiritOasisGameTests.BATCH_KOI)
     public static void afterKoi(ServerLevel level) { restore(level); }
+
+    @AfterBatch(batch = WaterStructureTemplateGameTests.BATCH_OASIS_MOON)
+    public static void afterOasisTemplateMoon(ServerLevel level) { restore(level); }
 }
