@@ -73,6 +73,8 @@ public final class ShowcaseDirector {
     private static int quiet;
     private static Vec3 stagedAt = Vec3.ZERO;
     private static FrameRecorder recorder;
+    /** The frame drawn right after capture starts still used the wall-clock timer: not recorded. */
+    private static boolean skipFrame;
     private static long takeWallStart;
     private static KeyMapping variantKey;
     private static final List<String> actionBar = new ArrayList<>();
@@ -226,6 +228,10 @@ public final class ShowcaseDirector {
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.END || recorder == null) return;
         if (state != State.PREROLL && state != State.HOLD && state != State.FOLLOW) return;
+        if (skipFrame) {
+            skipFrame = false;
+            return;
+        }
         recorder.capture(ticks, event.renderTickTime);
     }
 
@@ -239,6 +245,7 @@ public final class ShowcaseDirector {
     private static void beginCapture(ShowcaseRoster.Take take) throws IOException {
         Path dir = outRoot().resolve(take.familyDir()).resolve(take.variantDir());
         recorder = new FrameRecorder(dir);
+        skipFrame = true;
         ticks = 0;
         windupTick = releaseTick = impactTick = -1;
         actionBar.clear();
@@ -324,6 +331,11 @@ public final class ShowcaseDirector {
             o.addProperty("tick", f.tick());
             o.addProperty("partial", round(f.partial()));
             o.addProperty("wall_ms", f.wallMs());
+            if (f.casterBox() != null) {
+                JsonArray box = new JsonArray();
+                for (int v : f.casterBox()) box.add(v);
+                o.add("caster_box", box);
+            }
             list.add(o);
         }
         meta.add("frames", list);

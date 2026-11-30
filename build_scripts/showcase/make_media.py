@@ -9,6 +9,8 @@ For every take directory (one holding meta.json and frame_NNNNN.png, written by 
   <take>/contact.png              4 x 5 grid of evenly spaced frames from just before the windup to
                                   the end, each labelled with its game tick and time; the windup,
                                   release and first-impact frames are always included and marked
+  <take>/contact_caster.png       the same frames cut to a steady close-up of the caster (from the
+                                  caster box the client projects per frame), for reading the pose
 For every family with at least one take processed:
   <family>/index.png              one row per take: windup, release, and three moments after it
 
@@ -26,6 +28,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 SHEET_WIDTH = 1600
 COLS, ROWS = 4, 5
+# Close-up crop height as a multiple of the caster box (hitbox + arm margin) height.
+CLOSE_UP_SCALE = 1.4
 FONT_PATHS = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
@@ -114,13 +118,45 @@ def label_for(meta, i, events):
     return "tick %.2f%s" % (t, rel_txt), tags
 
 
-def cell_image(take_dir, i, w, h):
+def cell_image(take_dir, i, w, h, crop=None):
     with Image.open(frame_path(take_dir, i)) as im:
-        return im.convert("RGB").resize((w, h), Image.LANCZOS)
+        im = im.convert("RGB")
+        if crop is not None:
+            im = im.crop(crop)
+        return im.resize((w, h), Image.LANCZOS)
 
 
-def draw_cell(sheet, draw, take_dir, meta, i, events, x, y, w, h, variant_txt):
-    sheet.paste(cell_image(take_dir, i, w, h), (x, y))
+def caster_crops(meta):
+    """Per frame, a fixed-size box (same scale for the whole take) centred on the caster, or None.
+
+    The client writes each frame's projected caster box (hitbox plus an arm margin); the crop is
+    CLOSE_UP_SCALE times the take's median box height, at the frame's aspect ratio, clamped inside the frame.
+    """
+    fw, fh = meta["width"], meta["height"]
+    heights = sorted(f["caster_box"][3] - f["caster_box"][1] for f in meta["frames"] if "caster_box" in f)
+    if not heights:
+        return None
+    ch = min(fh, max(48, int(heights[len(heights) // 2] * CLOSE_UP_SCALE)))
+    cw = min(fw, int(ch * fw / fh))
+    ch = int(cw * fh / fw)
+    crops = []
+    last = None
+    for f in meta["frames"]:
+        box = f.get("caster_box") or last
+        last = box
+        if box is None:
+            crops.append(None)
+            continue
+        cx = (box[0] + box[2]) / 2
+        cy = (box[1] + box[3]) / 2
+        x0 = int(min(max(0, cx - cw / 2), fw - cw))
+        y0 = int(min(max(0, cy - ch / 2), fh - ch))
+        crops.append((x0, y0, x0 + cw, y0 + ch))
+    return crops
+
+
+def draw_cell(sheet, draw, take_dir, meta, i, events, x, y, w, h, variant_txt, crop=None):
+    sheet.paste(cell_image(take_dir, i, w, h, crop), (x, y))
     text, tags = label_for(meta, i, events)
     f = font(17, bold=True)
     small = font(15)
@@ -153,7 +189,10 @@ def header_lines(meta):
     return [l1, l2, l3] if l3 else [l1, l2]
 
 
-def contact_sheet(take_dir, meta, out_path):
+def contact_sheet(take_dir, meta, out_path, close_up=False):
+    crops = caster_crops(meta) if close_up else None
+    if close_up and crops is None:
+        return False
     picks = pick_frames(meta, COLS * ROWS)
     if not picks:
         raise RuntimeError("no frames")
@@ -161,6 +200,8 @@ def contact_sheet(take_dir, meta, out_path):
     w = SHEET_WIDTH // COLS
     h = round(w * meta["height"] / meta["width"])
     lines = header_lines(meta)
+    if close_up:
+        lines[0] += "   [caster close-up]"
     head_h = 16 + 30 * len(lines)
     rows = (len(picks) + COLS - 1) // COLS
     sheet = Image.new("RGB", (SHEET_WIDTH, head_h + rows * h), (24, 24, 24))
@@ -172,8 +213,10 @@ def contact_sheet(take_dir, meta, out_path):
     for n, i in enumerate(picks):
         x = (n % COLS) * w
         y = head_h + (n // COLS) * h
-        draw_cell(sheet, draw, take_dir, meta, i, events, x, y, w, h, variant_txt)
+        draw_cell(sheet, draw, take_dir, meta, i, events, x, y, w, h, variant_txt,
+                  crops[i] if crops else None)
     sheet.save(out_path, optimize=True)
+    return True
 
 
 def make_video(take_dir, meta, out_path):
@@ -269,6 +312,7 @@ def main():
                               os.path.basename(take_dir.rstrip("/")))
             sheet = os.path.join(take_dir, "contact.png")
             contact_sheet(take_dir, meta, sheet)
+            contact_sheet(take_dir, meta, os.path.join(take_dir, "contact_caster.png"), close_up=True)
             if not args.no_video:
                 make_video(take_dir, meta, os.path.join(take_dir, name + ".mp4"))
             by_family.setdefault(os.path.dirname(take_dir.rstrip("/")), []).append((take_dir, meta))

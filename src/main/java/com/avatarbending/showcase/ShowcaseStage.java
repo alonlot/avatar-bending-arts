@@ -40,7 +40,8 @@ import java.util.Set;
  * world's natural surface, with everything above it cleared (which reverts every world edit of the
  * previous take), a distance scale inlaid in the floor along the line of fire, a few landmark
  * pillars, noon, clear weather, no daylight/weather cycle, no mob spawning. Three armoured dummies
- * stand 7 and 9 blocks in front of the caster. The caster is awakened to the ability's element at
+ * stand 7 to 10 blocks in front of the caster, mostly toward its left (away from the camera, so all
+ * three stay in frame). The caster is awakened to the ability's element at
  * Master tier with only that family learned and equipped, in creative mode (free casting, no
  * cooldowns), facing the dummies.
  *
@@ -60,7 +61,7 @@ public final class ShowcaseStage {
     public static final float CASTER_PITCH = 3f;
 
     /** Dummies, relative to the caster block: (lateral x, forward z). +x is the caster's left. */
-    private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-3, 9}};
+    private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
 
     private static int floorY = Integer.MIN_VALUE;
 
@@ -149,9 +150,10 @@ public final class ShowcaseStage {
             set(level, p.set(CASTER_X, y0, CASTER_Z + d), mark.defaultBlockState());
         }
         set(level, p.set(CASTER_X, y0, CASTER_Z), Blocks.BLACK_CONCRETE.defaultBlockState());
-        // Landmarks for scale: a 3-block pillar behind-left of the caster, a 6-block pillar further
-        // out on the caster's left, a low back wall behind the dummies.
-        pillar(level, p, CASTER_X + 3, CASTER_Z - 2, y0, 3, Blocks.QUARTZ_PILLAR);
+        // Landmarks for scale (all on the caster's left, the camera's background, clear of its
+        // silhouette): a 3-block pillar between caster and dummies, a 6-block pillar further out,
+        // a low back wall behind the dummies.
+        pillar(level, p, CASTER_X + 5, CASTER_Z + 3, y0, 3, Blocks.QUARTZ_PILLAR);
         pillar(level, p, CASTER_X + 9, CASTER_Z + 6, y0, 6, Blocks.POLISHED_BLACKSTONE_BRICKS);
         pillar(level, p, CASTER_X - 9, CASTER_Z + 14, y0, 6, Blocks.POLISHED_BLACKSTONE_BRICKS);
         for (int x = -5; x <= 5; x++) {

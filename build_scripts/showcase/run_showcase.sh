@@ -16,7 +16,7 @@
 #   SHOWCASE_DISPLAY      X display (default :97)
 #   SHOWCASE_TIMEOUT      seconds before the game is killed (default 7200)
 #   SHOWCASE_GRADLE_LOCK  if set, gradle runs under `flock $SHOWCASE_GRADLE_LOCK` (shared machines)
-#   SHOWCASE_WIDTH / SHOWCASE_HEIGHT   window size (default 960x540)
+#   SHOWCASE_WIDTH / SHOWCASE_HEIGHT   window size (default 1280x720)
 #   SHOWCASE_LOCKSTEP     true (default) | false (wall-clock capture, for measuring)
 #   SHOWCASE_FPT          frames rendered per game tick under lockstep (default 3)
 #   SHOWCASE_CAMERA       camera override "rx,uy,fz,lookRx,lookUy,lookFz,vfov" (caster frame)
@@ -27,8 +27,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TARGET="${1:-all}"
 DISP="${SHOWCASE_DISPLAY:-:97}"
 TIMEOUT="${SHOWCASE_TIMEOUT:-7200}"
-WIDTH="${SHOWCASE_WIDTH:-960}"
-HEIGHT="${SHOWCASE_HEIGHT:-540}"
+WIDTH="${SHOWCASE_WIDTH:-1280}"
+HEIGHT="${SHOWCASE_HEIGHT:-720}"
 OUT="$ROOT/run/showcase"
 GAME_DIR="$ROOT/run-showcase"
 LOG_DIR="$OUT/_logs"
@@ -54,7 +54,7 @@ if [ -S "/tmp/.X11-unix/X$DNUM" ] && [ -f "/tmp/.X$DNUM-lock" ] && kill -0 "$(tr
     say "display $DISP already served (pid $(tr -d ' ' < "/tmp/.X$DNUM-lock")); reusing it"
 else
     rm -f "/tmp/.X$DNUM-lock" "/tmp/.X11-unix/X$DNUM"
-    Xvfb "$DISP" -screen 0 1280x720x24 -nolisten tcp >"$LOG_DIR/xvfb-$STAMP.log" 2>&1 &
+    Xvfb "$DISP" -screen 0 1920x1080x24 -nolisten tcp >"$LOG_DIR/xvfb-$STAMP.log" 2>&1 &
     XVFB_PID=$!
     for _ in $(seq 1 50); do [ -S "/tmp/.X11-unix/X$DNUM" ] && break; sleep 0.1; done
     if ! kill -0 "$XVFB_PID" 2>/dev/null; then say "Xvfb failed to start on $DISP"; exit 3; fi

@@ -123,8 +123,8 @@ minecraft {
                 property 'avatarbending.showcase.camera', project.property('showcaseCamera').toString()
             }
             property 'forge.logging.console.level', 'info'
-            args '--width', (project.findProperty('showcaseWidth') ?: '960').toString(),
-                 '--height', (project.findProperty('showcaseHeight') ?: '540').toString()
+            args '--width', (project.findProperty('showcaseWidth') ?: '1280').toString(),
+                 '--height', (project.findProperty('showcaseHeight') ?: '720').toString()
         }
 
         data {

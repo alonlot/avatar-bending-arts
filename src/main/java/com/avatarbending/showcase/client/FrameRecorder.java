@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 final class FrameRecorder {
     /** One captured frame's timing, for meta.json. */
-    record Frame(int index, long tick, float partial, long wallMs) {}
+    record Frame(int index, long tick, float partial, long wallMs, int[] casterBox) {}
 
     private final Path dir;
     private final List<Frame> frames = new ArrayList<>();
@@ -62,7 +62,8 @@ final class FrameRecorder {
         width = image.getWidth();
         height = image.getHeight();
         int index = frames.size();
-        frames.add(new Frame(index, tick, partial, (t0 - startNanos) / 1_000_000L));
+        frames.add(new Frame(index, tick, partial, (t0 - startNanos) / 1_000_000L,
+                ShowcaseCamera.casterBox(partial, width, height)));
         grabNanos += System.nanoTime() - t0;
         Path file = dir.resolve(String.format("frame_%05d.png", index));
         WRITERS.execute(() -> {

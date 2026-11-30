@@ -35,14 +35,17 @@ public final class ShowcaseCamera {
     private static final double FULL_FOLLOW = 4.0;
 
     /** Camera offset and aim point from the caster's feet, in (right, up, forward), and the vertical FOV. */
-    private static double[] eye = {5.2, 2.0, 3.4};
-    private static double[] look = {-0.4, 1.1, 3.0};
-    private static double fov = 50.0;
+    private static double[] eye = {6.5, 2.5, 1.5};
+    private static double[] look = {-0.7, 1.1, 4.0};
+    private static double fov = 56.0;
 
     private static boolean active;
     private static Vec3 anchor = Vec3.ZERO;
     private static float anchorYaw;
     private static Method setPosition;
+    /** The camera of the last rendered frame (render thread), for projecting the caster's box. */
+    private static Vec3 lastEye = Vec3.ZERO;
+    private static float lastYaw, lastPitch;
 
     static {
         String spec = System.getProperty("avatarbending.showcase.camera", "").trim();
@@ -113,6 +116,9 @@ public final class ShowcaseCamera {
         float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90.0);
         float pitch = (float) (-Math.toDegrees(Math.atan2(d.y, horiz)));
         setCameraPosition(event.getCamera(), eyePos);
+        lastEye = eyePos;
+        lastYaw = yaw;
+        lastPitch = pitch;
         event.setYaw(yaw);
         event.setPitch(pitch);
         event.setRoll(0f);
@@ -121,6 +127,36 @@ public final class ShowcaseCamera {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onFov(ViewportEvent.ComputeFov event) {
         if (active) event.setFOV(fov);
+    }
+
+    /**
+     * The caster's box (hitbox at this partial tick, widened for arms) projected with the last
+     * frame's camera: {x0, y0, x1, y1} in pixels, y down; null if any corner is behind the camera.
+     * make_media.py uses it to cut a steady close-up of the caster from every frame.
+     */
+    public static int[] casterBox(float partial, int width, int height) {
+        Player p = Minecraft.getInstance().player;
+        if (!active || p == null) return null;
+        Vec3 pos = p.getPosition(partial);
+        double hw = p.getBbWidth() / 2 + 0.35;
+        double top = p.getBbHeight() + 0.25;
+        double yr = Math.toRadians(lastYaw), xr = Math.toRadians(lastPitch);
+        Vec3 f = new Vec3(-Math.sin(yr) * Math.cos(xr), -Math.sin(xr), Math.cos(yr) * Math.cos(xr));
+        Vec3 right = new Vec3(-f.z, 0, f.x).normalize();
+        Vec3 up = right.cross(f);
+        double t = Math.tan(Math.toRadians(fov) / 2);
+        double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
+        for (int i = 0; i < 8; i++) {
+            Vec3 c = pos.add((i & 1) == 0 ? -hw : hw, (i & 2) == 0 ? 0 : top, (i & 4) == 0 ? -hw : hw);
+            Vec3 d = c.subtract(lastEye);
+            double z = d.dot(f);
+            if (z <= 0.05) return null;
+            double sx = width / 2.0 + d.dot(right) / z / t * height / 2.0;
+            double sy = height / 2.0 - d.dot(up) / z / t * height / 2.0;
+            x0 = Math.min(x0, sx); x1 = Math.max(x1, sx);
+            y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+        }
+        return new int[]{(int) Math.round(x0), (int) Math.round(y0), (int) Math.round(x1), (int) Math.round(y1)};
     }
 
     /** {@code Camera.setPosition(Vec3)} is protected: found once by signature (mapping-independent). */
