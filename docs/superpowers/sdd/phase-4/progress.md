@@ -272,3 +272,10 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   +15 attachment per cast; 8 GameTests unrun; JUnit 2002/0).
 - All lane-air families of the split are now implemented: 9,10,11,12,13,18,22,25. Remaining: evidence for acu/blades/
   yangchen (after AirLook), Task 27 integration, Task 28 review, gear recording (dispatched, sonnet).
+- Gear recorder takes (0d60491, append-only showcase targets air_gear/air_glider/air_tattoo/air_items; evidence
+  glider_staff.jpg, air_tattoos.jpg, air_gear_items.jpg). Judgement: GLIDER works end to end through the real input
+  path (wings snap open, launch, ~4 s glide over the arena with a turn, landing) but the open wings read as two small
+  orange butterfly pairs rather than Aang's broad glider, banking is not visible, and the wings close in one frame on
+  landing. TATTOOS correct per R-HEAD (forehead point, crown-to-back stripe, arm/leg outer stripes; skin hair stays).
+  HELD ITEMS FAIL: the closed staff in hand is a small orange-red blob that reads as fire, not a long staff; fans are a
+  dark flat plank at the hip. -> sonnet agent dispatched for 3D held models + glider wing polish.
