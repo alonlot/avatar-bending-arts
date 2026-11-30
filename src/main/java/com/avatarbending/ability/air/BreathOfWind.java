@@ -99,6 +99,7 @@ public final class BreathOfWind {
         c.atStrike(() -> {
             for (LivingEntity e : Targeting.sphere(p.serverLevel(), p.position(), r, p)) {
                 AirForce.push(p, e, AirForce.radial(p.position(), e.position(), 0.3, 0.1), AirLinks.Hit.GUST);
+                if (!AirForce.mayAffect(p, e)) continue;
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
                 e.addEffect(new MobEffectInstance(MobEffects.CONFUSION, STAGGER_TICKS, 0));
             }

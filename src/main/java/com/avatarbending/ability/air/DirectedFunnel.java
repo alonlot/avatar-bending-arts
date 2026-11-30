@@ -6,16 +6,27 @@ import com.avatarbending.core.air.bending.AirLinks;
 import com.avatarbending.core.air.bending.PushMath;
 import com.avatarbending.entity.air.AirFunnelConstruct;
 import com.avatarbending.primitive.AnimationBinding;
+import com.avatarbending.AvatarBending;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Air spec ability 9, Directed Funnel (Adept). Canon: <i>directed funnel</i> (Aang's coal cannon);
@@ -31,6 +42,7 @@ import java.util.Optional;
  *       items whirled round it.</li>
  * </ul>
  */
+@Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class DirectedFunnel {
     public static final String ID = "avatarbending:directed_funnel";
     public static final String AIM = "avatarbending:directed_funnel_aim";
@@ -45,7 +57,13 @@ public final class DirectedFunnel {
     static final int FUNNEL_TICKS = 200;
     static final int RETURN_TICKS = 80;
 
+    /** Each bender's last funnel (R4B-FUNNEL-ONE), so a new one replaces it wherever it hangs. Cleared on server stop. */
+    private static final Map<UUID, UUID> LAST_FUNNEL = new ConcurrentHashMap<>();
+
     private DirectedFunnel() {}
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) { LAST_FUNNEL.clear(); }
 
     static void register(AbilityRegistry registry, AnimationBinding animations) {
         AirAbilities.add(registry, animations, ID, DirectedFunnel::place);
@@ -62,12 +80,39 @@ public final class DirectedFunnel {
     /** Where the funnel hangs: {@link #PLACE_AHEAD} along the look from the eye, a little below it. Pure apart from Vec3. */
     static Vec3 placeAt(Vec3 eye, Vec3 look) { return eye.add(look.normalize().scale(PLACE_AHEAD)).add(0, -0.4, 0); }
 
+    /**
+     * {@link #placeAt} pulled back so the barrel (centre plus half its length along the look) stays in front
+     * of any wall: the eye-to-muzzle line is clipped against blocks.
+     */
+    static Vec3 placeClipped(ServerPlayer p, Vec3 eye, Vec3 look) {
+        Vec3 l = look.normalize();
+        double half = AirFunnelConstruct.LENGTH / 2;
+        BlockHitResult hit = p.level().clip(new ClipContext(eye, eye.add(l.scale(PLACE_AHEAD + half)),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        if (hit.getType() == HitResult.Type.MISS) return placeAt(eye, look);
+        double ahead = Math.max(0, Math.min(PLACE_AHEAD, hit.getLocation().distanceTo(eye) - half - 0.1));
+        return eye.add(l.scale(ahead)).add(0, -0.4, 0);
+    }
+
+    /** Discards the bender's previous funnel: the remembered one wherever it is, plus a 64-block sweep. */
+    static void discardOld(ServerPlayer p) {
+        UUID last = LAST_FUNNEL.remove(p.getUUID());
+        if (last != null) {
+            for (ServerLevel level : p.server.getAllLevels()) {
+                if (level.getEntity(last) instanceof AirFunnelConstruct f) f.discard();
+            }
+        }
+        for (AirFunnelConstruct old : funnelsOf(p, 64)) old.discard();
+    }
+
     static void place(AirCast c) {
         ServerPlayer p = c.player();
         int life = FUNNEL_TICKS + Math.round(FUNNEL_TICKS * c.charge());
         c.atStrike(() -> {
-            for (AirFunnelConstruct old : funnelsOf(p, 64)) old.discard();
-            AirFunnelConstruct.place(p, c.abilityId(), placeAt(p.getEyePosition(), p.getLookAngle()), p.getLookAngle(), life);
+            discardOld(p);
+            AirFunnelConstruct made = AirFunnelConstruct.place(p, c.abilityId(), placeClipped(p, p.getEyePosition(), p.getLookAngle()),
+                    p.getLookAngle(), life);
+            if (made != null) LAST_FUNNEL.put(p.getUUID(), made.getUUID());
             c.cue(AirLinks.Phase.RELEASE);
         });
         c.castLook(AirAreaVfx.funnelShape(placeAt(c.eye(), c.look()), c.look()));
