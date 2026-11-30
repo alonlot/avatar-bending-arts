@@ -47,6 +47,9 @@ JUnit + GameTests. Next:
   required tests passed (latest run: 640), including NpcFireBenderGameTests (5), AvatarGameTests (7),
   ElementScrollGameTests (2). Not verified: anything visual in game (F-2), barks (F-1).
 
+Latest (after merging dev b596b85, movement + barks + scrolls restored): unit 1586 / 0 failures,
+GameTests 641 / 641.
+
 ## Rulings
 
 - N-1: NPCs cast through `AbilityCaster.cast` with a `FakePlayer` caster proxy that shares the
@@ -64,9 +67,10 @@ JUnit + GameTests. Next:
   `CastRules`, `learn`, `available` and the charge packet use `bends()`/`tierFor()`. Cost if wrong:
   an engine edit other lanes merge against; additive, and the codec writes the key only for an
   Avatar, so old saves and non-Avatar saves are byte-identical in content.
-- N-5 (reversed by the coordinator's scope note): element lanes own their scroll items; this lane's
-  47 water/earth/air scroll items, icons, loot tables and ElementScrollGameTests were removed, and
-  FireScrollGameTests is back to dev's version.
+- N-5: this lane registers the scroll items of every element (`registry/ElementScrolls`, 47 water/earth/
+  air); element lanes never register `scroll_<family>` items. Confirmed in LANE_RULES by the
+  coordinator (b596b85), which supersedes the earlier scope note that element lanes own them; a brief
+  removal of the scrolls on this branch was reverted from dev.
 - N-6: Element passives (chi samplers, fire breath, lunar water) stay keyed to the birth element; an
   Avatar's opened elements regenerate chi through the birth element's sampler. Cost if wrong: an
   Avatar firebender feels no lunar bonus to their water; acceptable for now.
@@ -86,6 +90,8 @@ JUnit + GameTests. Next:
   read as flat caps (the hat layer cannot overhang); faces share one template.
 - F-6: Lion Turtle renders as the vanilla turtle model at 8x with the vanilla texture referenced at runtime; it needs its own model. Spawns at
   weight 1 in deep ocean with a 512-block uniqueness check.
+- F-10: Flake seen once (1 of 2 runs, after merging dev 187073b): `eartheditrevertingjournalcapdegrades`
+  (earth lane); passed on the rerun. Not this lane's code.
 - F-9: Known flake seen once (1 of 2 runs): `WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon`
   flips a shared ForgeConfigSpec value; it passed on the rerun. Not this lane's code.
 - F-8: LANE_RULES (merged from dev) now says NPC voice cues go INTO each element's sound catalog,
