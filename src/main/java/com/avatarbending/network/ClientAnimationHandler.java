@@ -38,7 +38,8 @@ public final class ClientAnimationHandler {
         }
         // A late outcome of the PREVIOUS cast must not stop a charge the local player has just
         // predicted again (final-review M1); the new windup's echo would then be swallowed too.
-        if ((phase == AnimationPhase.RECOVER || phase == AnimationPhase.RELEASE)
+        if ((phase == AnimationPhase.RECOVER || phase == AnimationPhase.RELEASE
+                || phase == AnimationPhase.CHARGED_RELEASE)
                 && StaleOutcomeGuard.ignoreOutcome(self, KeyBinds.isLocalHoldCharging())) {
             AvatarBending.LOGGER.debug("Ignored stale {} for {} (local hold is charging again)",
                     phase, abilityId);
@@ -55,12 +56,14 @@ public final class ClientAnimationHandler {
                 PlayerAnimDriver.beginCharging(player, abilityId);
                 play(player, abilityId, phase);
             }
-            case RELEASE -> {
+            case RELEASE, CHARGED_RELEASE -> {
                 // A RELEASE reaching this handler is only ever the server's no-VFX fallback: a
                 // cast that emitted a VfxSpec broadcasts no phase at all (CastAnimationRules), and
                 // its release clip is started by CastAnimations off SPlayVfxPacket instead
                 // (rulings P13/P14), which also ends the charge state. The two paths are mutually
-                // exclusive by construction, so the clip can never start twice.
+                // exclusive by construction, so the clip can never start twice. CHARGED_RELEASE is
+                // the same fallback for a charged cast of an ability with its own charged clip
+                // (the server chose it from its authoritative charge; AnimationBinding.releasePhase).
                 PlayerAnimDriver.stopCharging(player);
                 play(player, abilityId, phase);
             }

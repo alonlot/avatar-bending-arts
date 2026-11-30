@@ -76,9 +76,9 @@ public final class AirCast {
      */
     public void castPuff(Vec3 at, Vec3 dir) { ctx.vfx().play(AirVfx.puff(at, dir, charge())); }
 
-    /** Starts this family's channel with this row's drain (ruling R4B-CHANNEL). */
+    /** Starts this family's channel with this row's drain and this id's LOOP cue (ruling R4B-CHANNEL). */
     public void startChannel(AirChannel channel, int maxTicks) {
-        AirChannels.start(player(), state(), family(), channel, maxTicks, entry.drainPerTick());
+        AirChannels.start(player(), state(), family(), id(), channel, maxTicks, entry.drainPerTick());
     }
 
     /** A misfire (R-SPIRIT): a dying puff, the breath cue, a short action-bar line. */

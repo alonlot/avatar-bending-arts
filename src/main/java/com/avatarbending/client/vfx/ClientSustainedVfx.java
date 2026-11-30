@@ -117,6 +117,9 @@ public final class ClientSustainedVfx {
     private static void clearAll() {
         EFFECTS.clear(Active::discard);
         RibbonRenderer.clearAll();
+        MeshEffects.clearAll();
+        DecalRenderer.clearAll();
+        VfxDrawQueue.clear();
         lastLevel = null;
     }
 
@@ -127,6 +130,7 @@ public final class ClientSustainedVfx {
         private final PositionHistory history = new PositionHistory(VfxSpec.MAX_TRAIL_TICKS + 1);
         private final List<EmissionCarry> carries = new ArrayList<>();
         private final List<RibbonTrail> ribbons = new ArrayList<>();
+        private final List<MeshEffects.Instance> meshes = new ArrayList<>();
         private final RibbonTrail.AnchorSource anchorSource;
         private double prevX, prevY, prevZ;
         private boolean hasPrev;
@@ -162,6 +166,19 @@ public final class ClientSustainedVfx {
                 }
             }
             while (ribbons.size() > specs.size()) ribbons.remove(ribbons.size() - 1).release();
+
+            // Held meshes (VFX engine upgrade): reconfigured in place index by index, like ribbons.
+            List<VfxSpec.Mesh> meshSpecs = next.meshes();
+            for (int i = 0; i < meshSpecs.size(); i++) {
+                if (i < meshes.size()) {
+                    meshes.get(i).reconfigure(meshSpecs.get(i));
+                } else {
+                    MeshEffects.Instance held = MeshEffects.hold(meshSpecs.get(i), anchorId);
+                    if (held == null) break;
+                    meshes.add(held);
+                }
+            }
+            while (meshes.size() > meshSpecs.size()) meshes.remove(meshes.size() - 1).release();
         }
 
         void tick(ClientLevel level, VfxQuality quality) {
@@ -202,12 +219,16 @@ public final class ClientSustainedVfx {
         void release() {
             for (RibbonTrail trail : ribbons) trail.release();
             ribbons.clear();
+            for (MeshEffects.Instance mesh : meshes) mesh.release();
+            meshes.clear();
         }
 
         /** Level change / logout / replaced: remove its ribbons immediately. */
         void discard() {
             for (RibbonTrail trail : ribbons) RibbonRenderer.discard(trail);
             ribbons.clear();
+            for (MeshEffects.Instance mesh : meshes) MeshEffects.discard(mesh);
+            meshes.clear();
         }
     }
 }

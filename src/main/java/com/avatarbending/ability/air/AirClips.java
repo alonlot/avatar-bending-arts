@@ -139,43 +139,43 @@ public final class AirClips {
     public static final Map<String, Float> STRIKES = Map.ofEntries(
             Map.entry("air_blast_release", 0.3f),
             Map.entry("air_blast_kick_release", 0.35f),
-            Map.entry("air_blast_push_release", 0.3f),
-            Map.entry("air_ball_release", 0.4f),
-            Map.entry("air_ball_levitate_release", 0.45f),
-            Map.entry("air_shield_release", 0.35f),
-            Map.entry("air_shield_stance_release", 0.35f),
-            Map.entry("air_shield_cocoon_release", 0.6f),
+            Map.entry("air_blast_push_release", 0.2f),
+            Map.entry("air_ball_release", 0.45f),
+            Map.entry("air_ball_levitate_release", 0.55f),
+            Map.entry("air_shield_release", 0.15f),
+            Map.entry("air_shield_stance_release", 0.45f),
+            Map.entry("air_shield_cocoon_release", 0.5f),
             Map.entry("air_swipe_release", 0.4f),
-            Map.entry("air_swipe_redirect_release", 0.4f),
+            Map.entry("air_swipe_redirect_release", 0.55f),
             Map.entry("air_pull_release", 0.35f),
-            Map.entry("air_pull_augment_release", 0.25f),
-            Map.entry("air_pull_gather_release", 0.45f),
-            Map.entry("air_wind_run_loop", 0.1f),          // wind run / water run channel start
-            Map.entry("air_wind_run_wall_release", 0.1f),
-            Map.entry("air_bomb_release", 0.45f),
-            Map.entry("air_bomb_shockwave_release", 0.6f),
-            Map.entry("air_bomb_explosion_release", 0.8f),  // drawn to the navel, held, then the expansion
+            Map.entry("air_pull_augment_release", 0.3f),
+            Map.entry("air_pull_gather_release", 0.55f),
+            Map.entry("air_wind_run_loop", 0.05f),          // wind run / water run channel start
+            Map.entry("air_wind_run_wall_release", 0.05f),
+            Map.entry("air_bomb_release", 0.3f),
+            Map.entry("air_bomb_shockwave_release", 0.7f),
+            Map.entry("air_bomb_explosion_release", 0.75f),  // drawn to the navel, held, then the expansion
             Map.entry("air_breath_release", 0.4f),
-            Map.entry("air_breath_amplify_release", 0.3f),
-            Map.entry("air_breath_twisting_release", 0.5f),
-            Map.entry("air_funnel_release", 0.45f),
-            Map.entry("air_funnel_aim_release", 0.25f),
-            Map.entry("air_funnel_returning_release", 0.7f),
-            Map.entry("air_acu_release", 0.25f),
-            Map.entry("air_acu_catch_release", 0.3f),
-            Map.entry("air_scooter_loop", 0.15f),          // scooter / passenger channel start
-            Map.entry("air_scooter_wheel_release", 0.2f),
-            Map.entry("air_spout_loop", 0.2f),             // spout channel start
-            Map.entry("air_spout_board_release", 0.25f),
+            Map.entry("air_breath_amplify_release", 0.35f),
+            Map.entry("air_breath_twisting_release", 0.45f),
+            Map.entry("air_funnel_release", 0.35f),
+            Map.entry("air_funnel_aim_release", 0.3f),
+            Map.entry("air_funnel_returning_release", 0.3f),
+            Map.entry("air_acu_release", 0.2f),
+            Map.entry("air_acu_catch_release", 0.2f),
+            Map.entry("air_scooter_loop", 0.05f),          // scooter / passenger channel start
+            Map.entry("air_scooter_wheel_release", 0.15f),
+            Map.entry("air_spout_loop", 0.05f),             // spout channel start
+            Map.entry("air_spout_board_release", 0.1f),
             Map.entry("air_spout_cloud_release", 0.5f),
-            Map.entry("air_tornado_release", 0.55f),       // the roundhouse lands
-            Map.entry("air_tornado_ride_release", 0.2f),
-            Map.entry("air_blades_release", 0.25f),
-            Map.entry("air_blades_staff_release", 0.35f),
-            Map.entry("air_wake_release", 0.5f),
-            Map.entry("air_wake_wide_release", 0.5f),
-            Map.entry("air_projection_loop", 0.3f),        // the spirit leaves on the out-breath
-            Map.entry("air_suffocation_release", 0.4f));
+            Map.entry("air_tornado_release", 0.6f),       // the roundhouse lands
+            Map.entry("air_tornado_ride_release", 0.1f),
+            Map.entry("air_blades_release", 0.15f),
+            Map.entry("air_blades_staff_release", 0.4f),
+            Map.entry("air_wake_release", 0.35f),
+            Map.entry("air_wake_wide_release", 0.35f),
+            Map.entry("air_projection_loop", 0.05f),        // the spirit leaves on the out-breath
+            Map.entry("air_suffocation_release", 0.25f));
 
     private static final String NS = "avatarbending:";
     private static final Map<String, AnimationClipSet> BY_ID = new LinkedHashMap<>();
