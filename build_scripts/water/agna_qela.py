@@ -9,12 +9,12 @@ ONE template, 112 x 92 x 112 (WW-S1: <= 112 x 112 horizontally). Template-local,
 y up; structure JSON start_height -5, so template y 5 (the bay's surface) sits at terrain level.
 Front (south) to back (north):
 
-    z 99..111  the bay: water y 4..5 over a floor at y 3, lit by invisible waterlogged light blocks
+    z 97..111  the bay: water y 4..5 over a floor at y 3, lit by invisible waterlogged light blocks
                (C-5), an offshore field of blue-ice spikes leaning outward, a clear lane to the gate
-    z 92..98   the curtain wall, top y 33 (28 above the water): buttresses, recessed pointed arches,
+    z 90..96   the curtain wall, top y 33 (28 above the water): buttresses, recessed pointed arches,
                a crenellated walk; the gatehouse (x 41..71, to y 46) carries the Water Tribe emblem
                (crescent moon over three waves) on its seaward face above the blue-ice water gate;
-               the canal lock IS the gate passage: stone (54, 6, 95) facing west, the bay (surface
+               the canal lock IS the gate passage: stone (54, 6, 93) facing west, the bay (surface
                5) -> the main canal (surface 8)
     tiers      four stepped tiers, 8 apart, their fronts curving out toward the sea:
                T1 top y 9, T2 17, T3 25, T4 33. Each of T1..T3 has a canal at the foot of the next
@@ -50,15 +50,15 @@ import spirit_oasis as OAS
 SIZE = (112, 92, 112)
 TOP = {1: 9, 2: 17, 3: 25, 4: 33}
 BAY_FLOOR, BAY_SURFACE = 3, 5
-WALL_Z0, WALL_Z1, WALL_TOP = 92, 98, 33
+WALL_Z0, WALL_Z1, WALL_TOP = 90, 96, 33
 FACE_Z, FRONT_Z = WALL_Z1, WALL_Z1 + 2     # curtain face; the gatehouse's protruding face
 GATEHOUSE = (41, 71, 48)                 # x0, x1, top
-LOCK_STONE = (54, 6, 95)                 # facing west; chamber x 55..57, z 92..98
+LOCK_STONE = (54, 6, 93)                 # facing west; chamber x 55..57, z 90..96
 AXIS = 56
 BASE_Y = 3                               # lowest layer the city writes on land
 
 PALACE_AT = (28, 31, 17)
-OASIS_AT = (36, 31, 0)
+OASIS_AT = (32, 31, 0)
 SCHOOL_AT = (85, 25, 14)
 HUTS_AT = [(85, 25, 2), (95, 25, 2)]
 ARMORY_AT = (8, 25, 3)
@@ -94,15 +94,15 @@ def slope_factor(x, c):
 
 def cliff_west(z):
     w = 4 + int(round(1.5 + 1.5 * math.sin(z / 6.3 + 1)))
-    if z >= 99:
-        w += int((z - 99) * 0.6)
+    if z >= 97:
+        w += int((z - 97) * 0.5)
     return w
 
 
 def cliff_east(z):
     e = 107 - int(round(1.5 + 1.5 * math.sin(z / 5.7)))
-    if z >= 99:
-        e -= int((z - 99) * 0.6)
+    if z >= 97:
+        e -= int((z - 97) * 0.5)
     return e
 
 
@@ -110,7 +110,7 @@ def zone(x, z):
     """'cliff', 'bay', 'wall', or a tier number 1..4."""
     if x <= cliff_west(z) or x >= cliff_east(z) or z <= 1:
         return 'cliff'
-    if z <= 16 and (28 <= x <= 35 or 77 <= x <= 84):
+    if z <= 16 and (28 <= x <= 31 or 81 <= x <= 84):
         return 'cliff'
     if z > WALL_Z1:
         return 'bay'
@@ -126,10 +126,10 @@ def zone(x, z):
 
 
 def cliff_height(x, z):
-    h = 52 + 5 * math.sin(z / 8.0 + x / 5.0) + 3 * math.sin(z / 3.1 + x * 0.7)
+    h = 52 + 5 * math.sin(z / 9.0 + x / 6.0) + 2 * math.sin(z / 5.3 + x * 0.21)
     if z <= 1:
         h = 62 + 4 * math.sin(x / 6.0)
-    if z <= 16 and (28 <= x <= 35 or 77 <= x <= 84):
+    if z <= 16 and (28 <= x <= 31 or 81 <= x <= 84):
         h = 58 + 4 * math.sin(x * 0.9 + z / 4.0)
     if z > 72:
         h -= (z - 72) * 0.95
@@ -188,6 +188,7 @@ def terrain(c):
                 stratum = (y + int(round(2 * math.sin(x / 5.0 + z / 7.0)))) % 8 == 0
                 c.put((x, y, z), A.BLUE if stratum and 6 < y < top - 1 else A.PACKED)
             c.put((x, top, z), A.SNOW)
+            c.put((x, top - 1, z), A.SNOW)
             continue
         for y in range(BASE_Y, top):
             c.put((x, y, z), A.PACKED)
@@ -388,9 +389,7 @@ def curtain_wall(c):
         top = gtop if gx0 <= x <= gx1 else WALL_TOP
         for y in range(BASE_Y, top + 1):
             c.put((x, y, FACE_Z), A.PACKED if y <= 7 else (A.TRIM if y == top - 3 else A.SNOW))
-        if x % 2 == 0:
-            c.put((x, top + 1, FACE_Z), A.SNOW)
-            c.put((x, top + 2, FACE_Z), A.PACKED if x % 4 == 0 else A.SNOW)
+        c.put((x, top + 1, FACE_Z), A.SLAB, {'type': 'bottom', 'waterlogged': 'false'})
         c.put((x, top + 1, WALL_Z0), A.SLAB, {'type': 'bottom', 'waterlogged': 'false'})
         for z in range(WALL_Z0 + 1, WALL_Z1):
             c.put((x, top, z), A.PACKED if WALL_Z0 + 1 < z < WALL_Z1 - 1 else A.SNOW)
@@ -400,9 +399,7 @@ def curtain_wall(c):
             for y in range(BASE_Y, gtop + 1):
                 c.put((x, y, z), A.PACKED if y <= 7 else (A.TRIM if y == gtop - 3 else A.SNOW))
             c.zone[(x, z)] = 'wall'
-        if x % 2 == 0:
-            c.put((x, gtop + 1, FRONT_Z), A.SNOW)
-            c.put((x, gtop + 2, FRONT_Z), A.PACKED if x % 4 == 0 else A.SNOW)
+        c.put((x, gtop + 1, FRONT_Z), A.SLAB, {'type': 'bottom', 'waterlogged': 'false'})
         for z in (FACE_Z + 1, FRONT_Z):
             c.put((x, gtop, z), A.PACKED)
     # buttresses and recessed arches along the curtain (not the gatehouse)
@@ -435,7 +432,7 @@ def curtain_wall(c):
     # the emblem, large on the gatehouse face above the gate
     for (u, v), blk in emblem_cells().items():
         c.put((AXIS + u, 22 + v, FRONT_Z), blk)
-    # the blue-ice water gate: a tall pointed arch recessed through z 95..96, voussoirs of blue ice
+    # the blue-ice water gate: a tall pointed arch recessed through the gatehouse front, voussoirs of blue ice
     arch = A.arch_cells(13, 18)
     aset = set(arch)
     for u, v in arch:
@@ -597,11 +594,11 @@ def stairs_and_bridges(c):
         zf = max(z for z in range(SIZE[2]) if c.zone[(x0 + 1, z)] == 3)
         stair_run(c, x0, x0 + 2, zf + 8, TOP[2] + 1, 8)
     # bridges over the branch canals and the main canal
-    for z0 in (79, 85):
+    for z0 in (78, 84):
         for xb in (21, 89):
             if all(c.zone[(xx, z0)] == 1 for xx in range(xb - 1, xb + 4)):
                 bridge_x(c, xb - 1, xb + 3, z0, z0 + 2, TOP[1] - 1)
-    bridge_x(c, 54, 58, 84, 86, TOP[1] - 1)
+    bridge_x(c, 54, 58, 83, 85, TOP[1] - 1)
 
 
 # --- buildings --------------------------------------------------------------------------------
@@ -675,11 +672,14 @@ def buildings(c):
             n += 1
     cells = sorted(((x, z) for (x, z), zn in c.zone.items() if zn in (1, 2, 3)),
                    key=lambda p: W.noise(p[0], 9, p[1], 61))
-    for radii in ((5, 4), (3,), (2,)):
+    for radii in ((5, 4), (3,), (2,), ('3t',)):
         for (x, z) in cells:
             tier = c.zone[(x, z)]
             for r in radii:
-                if not (fits(c, x, z, r, tier) or (r == 2 and fits(c, x, z, r, tier, margin=0))):
+                tight = r == '3t'
+                r = 3 if tight else r
+                if not (fits(c, x, z, r, tier, margin=0 if tight else 1)
+                        or (r == 2 and fits(c, x, z, r, tier, margin=0))):
                     continue
                 y0 = c.top[(x, z)] + 1
                 d = door_dir(c, x, z, r, tier)
@@ -770,34 +770,31 @@ def bay(c):
     """The offshore spike field: blue-ice spikes leaning outward (south, and away from the gate
     lane), heights varied widely, clustered; an irregular ice-floe rim keeps the water in."""
     spikes = 0
-    for gz in range(102, 111, 3):
-        for gx in range(6, 108, 4):
-            x = gx + int(W.noise(gx, 0, gz, 81) * 4) - 1
+    for row, gz in enumerate((100, 104, 108)):
+        for gx in range(4 + (row % 2) * 3, 110, 6):
+            x = gx + int(W.noise(gx, 0, gz, 81) * 3) - 1
             z = gz + int(W.noise(gx, 1, gz, 82) * 3) - 1
             if not (0 <= x < 112 and 0 <= z < 112) or c.zone.get((x, z)) != 'bay':
                 continue
-            if AXIS - 9 <= x <= AXIS + 9:
+            if abs(x - AXIS) <= 6:                     # the lane to the water gate
                 continue
-            if W.noise(gx, 2, gz, 83) < 0.25:
-                continue
-            h = 7 + int(W.noise(gx, 3, gz, 84) ** 1.3 * 20)
-            r0 = 0.6 + h / 16.0
+            h = 11 + int(W.noise(gx, 3, gz, 84) * 13) + row * 2
+            r0 = 1.1 + h / 12.0
             lean_x = 1 if x > AXIS else -1
             for k in range(h):
-                rr = r0 * (1 - k / float(h)) ** 0.8
-                ox = x + lean_x * (k // 6)
-                oz = min(111, z + k // 2)
+                rr = r0 * (1 - k / float(h)) ** 0.9
+                ox = x + lean_x * (k // 5)
+                oz = min(111, z + k // 3)
                 cellsk = A.disc(rr) if rr >= 0.9 else [(0, 0)]
                 for dx, dz in cellsk:
                     p = (ox + dx, 4 + k, oz + dz)
                     if 0 <= p[0] < 112 and 0 <= p[2] < 112 and c.zone.get((p[0], p[2])) == 'bay':
-                        c.put(p, A.BLUE if k < h - 2 or (dx, dz) == (0, 0) else A.BLUE)
-            # a smaller companion spike beside most of them
-            if W.noise(gx, 4, gz, 87) < 0.6:
-                h2 = max(4, h // 2)
+                        c.put(p, A.BLUE)
+            if W.noise(gx, 4, gz, 87) < 0.5:           # a smaller companion shard
+                h2 = max(5, h // 2)
                 cx2 = x + (2 if W.noise(gx, 5, gz, 88) < 0.5 else -2)
                 for k in range(h2):
-                    p = (cx2 + lean_x * (k // 5), 4 + k, min(111, z + 1 + k // 3))
+                    p = (cx2 + lean_x * (k // 4), 4 + k, min(111, z + 1 + k // 3))
                     if 0 <= p[0] < 112 and c.zone.get((p[0], p[2])) == 'bay':
                         c.put(p, A.BLUE)
             spikes += 1
@@ -881,14 +878,14 @@ def npc_points(c, wx0, wx1):
     npc_point(P, px + PAL.CX, py + 12, pz + 17, 'chief_arnook', 'south')
     npc_point(P, px + PAL.CX + 2, py + 11, pz + 25, 'princess_yue', 'south')
     ox, oy, oz = OASIS_AT
-    npc_point(P, ox + OAS.GATE_X + 3, oy + 3, oz + 13, 'princess_yue', 'north')
+    npc_point(P, ox + OAS.GATE_X + 2, oy + 3, oz + OAS.GATE_Z - 2, 'princess_yue', 'north')
     # guards: wall walk, gate towers, the lock gallery, the palace stair
     for x in (wx0 + 12, 30, 48, 64, 82, wx1 - 12):
         top = GATEHOUSE[2] if GATEHOUSE[0] <= x <= GATEHOUSE[1] else WALL_TOP
         npc_point(P, x, top + 1, LOCK_STONE[2], 'guard', 'south')
     npc_point(P, 52, 6, LOCK_STONE[2] - 1, 'guard', 'east')
-    npc_point(P, 50, TOP[1] + 1, 88, 'guard', 'south')
-    npc_point(P, 62, TOP[1] + 1, 88, 'guard', 'south')
+    npc_point(P, 50, TOP[1] + 1, WALL_Z0 - 4, 'guard', 'south')
+    npc_point(P, 62, TOP[1] + 1, WALL_Z0 - 4, 'guard', 'south')
     npc_point(P, AXIS - 8, TOP[4] + 1, 58, 'guard', 'south')
     npc_point(P, AXIS + 8, TOP[4] + 1, 58, 'guard', 'south')
     # canoe benders on the canals (on the water surface)

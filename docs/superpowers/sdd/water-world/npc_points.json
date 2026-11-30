@@ -61,19 +61,19 @@
       "role": "creature:eel_hound",
       "x": 24,
       "y": 10,
-      "z": 83
+      "z": 82
     },
     {
       "facing": "south",
       "role": "creature:eel_hound",
-      "x": 52,
+      "x": 51,
       "y": 10,
       "z": 82
     },
     {
       "facing": "south",
       "role": "creature:eel_hound",
-      "x": 69,
+      "x": 70,
       "y": 10,
       "z": 82
     },
@@ -82,28 +82,28 @@
       "role": "creature:eel_hound",
       "x": 92,
       "y": 10,
-      "z": 77
+      "z": 81
     },
     {
       "facing": "north",
       "role": "creature:koi_anchor r=3",
-      "x": 57,
+      "x": 56,
       "y": 33,
-      "z": 8
+      "z": 9
     },
     {
       "facing": "south",
       "role": "guard",
       "x": 18,
       "y": 34,
-      "z": 95
+      "z": 93
     },
     {
       "facing": "south",
       "role": "guard",
       "x": 30,
       "y": 34,
-      "z": 95
+      "z": 93
     },
     {
       "facing": "south",
@@ -117,28 +117,28 @@
       "role": "guard",
       "x": 48,
       "y": 49,
-      "z": 95
+      "z": 93
     },
     {
       "facing": "south",
       "role": "guard",
       "x": 50,
       "y": 10,
-      "z": 88
+      "z": 86
     },
     {
       "facing": "east",
       "role": "guard",
       "x": 52,
       "y": 6,
-      "z": 94
+      "z": 92
     },
     {
       "facing": "south",
       "role": "guard",
       "x": 62,
       "y": 10,
-      "z": 88
+      "z": 86
     },
     {
       "facing": "south",
@@ -152,21 +152,21 @@
       "role": "guard",
       "x": 64,
       "y": 49,
-      "z": 95
+      "z": 93
     },
     {
       "facing": "south",
       "role": "guard",
       "x": 82,
       "y": 34,
-      "z": 95
+      "z": 93
     },
     {
       "facing": "south",
       "role": "guard",
-      "x": 94,
+      "x": 93,
       "y": 34,
-      "z": 95
+      "z": 93
     },
     {
       "facing": "north",
@@ -190,6 +190,13 @@
       "z": 20
     },
     {
+      "facing": "north",
+      "role": "princess_yue",
+      "x": 58,
+      "y": 34,
+      "z": 14
+    },
+    {
       "facing": "south",
       "role": "princess_yue",
       "x": 58,
@@ -197,18 +204,11 @@
       "z": 42
     },
     {
-      "facing": "north",
-      "role": "princess_yue",
-      "x": 59,
-      "y": 34,
-      "z": 13
-    },
-    {
       "facing": "south",
       "role": "villager",
       "x": 13,
       "y": 10,
-      "z": 88
+      "z": 87
     },
     {
       "facing": "south",
