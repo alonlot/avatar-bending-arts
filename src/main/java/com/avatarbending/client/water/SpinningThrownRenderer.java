@@ -45,8 +45,10 @@ public class SpinningThrownRenderer<T extends Entity & ItemSupplier> extends Ent
         if (entity.tickCount < 2 && entityRenderDispatcher.camera.getEntity().distanceToSqr(entity) < 12.25) return;
         pose.pushPose();
         pose.translate(0.0, entity.getBbHeight() * 0.5, 0.0);
-        pose.mulPose(Axis.YP.rotationDegrees(-Mth.lerp(partialTicks, entity.yRotO, entity.getYRot())));
-        pose.mulPose(Axis.XP.rotationDegrees(90.0f - tiltDegrees));        // lay the model down
+        // projectile yaw is atan2(dx, dz): rotating local +z by it points +z along the flight
+        pose.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot())));
+        // lay the model down, leading edge low: its lit face looks up and back at the thrower
+        pose.mulPose(Axis.XP.rotationDegrees(-(90.0f + tiltDegrees)));
         pose.mulPose(Axis.ZP.rotationDegrees((entity.tickCount + partialTicks) * degreesPerTick)); // spin in its plane
         pose.scale(scale, scale, scale);
         items.renderStatic(entity.getItem(), ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY,
