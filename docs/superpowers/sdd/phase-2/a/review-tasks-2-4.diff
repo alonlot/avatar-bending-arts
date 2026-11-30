@@ -1,0 +1,909 @@
+# Review package: eaba246..138e67e
+
+## Commits
+138e67e feat(water): add WaterChiConditions lunar, weather and source multipliers
+77b56b7 feat(water): add water source kinds, draw rules and volume scaling
+c32c497 feat(water): add lunar calendar, D8 eclipse schedule and lunar transition watch
+
+## Files changed
+ .../avatarbending/core/water/LunarCalendar.java    |  51 +++++++++
+ .../core/water/LunarEclipseSchedule.java           |  39 +++++++
+ .../com/avatarbending/core/water/LunarWatch.java   |  31 ++++++
+ .../core/water/WaterChiConditions.java             |  92 ++++++++++++++++
+ .../com/avatarbending/core/water/WaterIds.java     |  22 ++++
+ .../com/avatarbending/core/water/WaterPhase.java   |  30 +++++
+ .../avatarbending/core/water/WaterSourceRules.java |  97 ++++++++++++++++
+ .../core/water/LunarCalendarTest.java              |  68 ++++++++++++
+ .../core/water/LunarEclipseScheduleTest.java       |  63 +++++++++++
+ .../avatarbending/core/water/LunarWatchTest.java   |  48 ++++++++
+ .../core/water/WaterChiConditionsTest.java         | 122 +++++++++++++++++++++
+ .../com/avatarbending/core/water/WaterIdsTest.java |  22 ++++
+ .../avatarbending/core/water/WaterPhaseTest.java   |  26 +++++
+ .../core/water/WaterSourceRulesTest.java           |  89 +++++++++++++++
+ 14 files changed, 800 insertions(+)
+
+## Diff
+diff --git a/src/main/java/com/avatarbending/core/water/LunarCalendar.java b/src/main/java/com/avatarbending/core/water/LunarCalendar.java
+new file mode 100644
+index 0000000..578fbb1
+--- /dev/null
++++ b/src/main/java/com/avatarbending/core/water/LunarCalendar.java
+@@ -0,0 +1,51 @@
++package com.avatarbending.core.water;
++
++/**
++ * Moon and night arithmetic for water spec 2.1 "Lunar attunement": "the moon was the first
++ * waterbender; power is stronger at night, at its absolute zenith during a full moon". Uses
++ * vanilla's own moon formula so the sky and the mod always agree. Pure: no Minecraft types.
++ */
++public final class LunarCalendar {
++    public static final long DAY_LENGTH = 24000L;
++    public static final long NIGHT_START = 13000L;
++    public static final long NIGHT_END = 23000L;
++    public static final long MIDNIGHT = 18000L;
++
++    private LunarCalendar() {}
++
++    /** 0 = full moon, 4 = new moon. Byte-for-byte vanilla DimensionType.moonPhase(long). */
++    public static int moonPhase(long dayTime) {
++        return (int) (dayTime / DAY_LENGTH % 8L + 8L) % 8;
++    }
++
++    public static long timeOfDay(long dayTime) {
++        return Math.floorMod(dayTime, DAY_LENGTH);
++    }
++
++    public static long dayIndex(long dayTime) {
++        return Math.floorDiv(dayTime, DAY_LENGTH);
++    }
++
++    public static boolean isNight(long dayTime) {
++        long t = timeOfDay(dayTime);
++        return t >= NIGHT_START && t < NIGHT_END;
++    }
++
++    public static boolean isFullMoonNight(long dayTime) {
++        return isNight(dayTime) && moonPhase(dayTime) == 0;
++    }
++
++    /** 0 outside the night, rising linearly to 1 at midnight (18000) and back to 0 at 23000. */
++    public static float nightStrength(long dayTime) {
++        if (!isNight(dayTime)) return 0f;
++        long t = timeOfDay(dayTime);
++        float halfNight = (NIGHT_END - NIGHT_START) / 2f;
++        return 1f - Math.abs(t - MIDNIGHT) / halfNight;
++    }
++
++    /** 1 at the full moon (phase 0), 0 at the new moon (phase 4); vanilla's brightness table. */
++    public static float moonFullness(int phase) {
++        int p = Math.floorMod(phase, 8);
++        return 1f - Math.min(p, 8 - p) / 4f;
++    }
++}
+diff --git a/src/main/java/com/avatarbending/core/water/LunarEclipseSchedule.java b/src/main/java/com/avatarbending/core/water/LunarEclipseSchedule.java
+new file mode 100644
+index 0000000..bd01897
+--- /dev/null
++++ b/src/main/java/com/avatarbending/core/water/LunarEclipseSchedule.java
+@@ -0,0 +1,39 @@
++package com.avatarbending.core.water;
++
++/**
++ * Deviation D8 (ruling P-4). Vanilla has no eclipse, so the mod defines one: every
++ * {@link #PERIOD_FULL_MOONS}th full moon (the 8th, 16th, ... counting day 0 as the first), night
++ * ticks {@link #WINDOW_START}-{@link #WINDOW_END} of that night. Water spec 2.1 "Lunar eclipse": the
++ * moon's absence is a complete loss of waterbending. The window is shortened per spec open item 6.
++ * The period is configurable (WaterConfig lunar.eclipse_period_full_moons); callers that know the
++ * config pass it to the two-argument overload. Pure: no Minecraft types.
++ */
++public final class LunarEclipseSchedule {
++    public static final int PERIOD_FULL_MOONS = 8;
++    public static final long WINDOW_START = 16000L;
++    public static final long WINDOW_END = 20000L;
++
++    private LunarEclipseSchedule() {}
++
++    public static boolean isEclipse(long dayTime) {
++        return isEclipse(dayTime, PERIOD_FULL_MOONS);
++    }
++
++    public static boolean isEclipse(long dayTime, int periodFullMoons) {
++        if (dayTime < 0L || periodFullMoons < 1) return false;
++        if (LunarCalendar.moonPhase(dayTime) != 0) return false;
++        long t = LunarCalendar.timeOfDay(dayTime);
++        if (t < WINDOW_START || t >= WINDOW_END) return false;
++        long fullMoonIndex = LunarCalendar.dayIndex(dayTime) / 8L;
++        return fullMoonIndex % periodFullMoons == periodFullMoons - 1;
++    }
++
++    /**
++     * The day index (dayTime / 24000) of the first full moon strictly after the current day.
++     * Used for "stripped until the next full moon" (water spec 6, harming the koi).
++     */
++    public static long nextFullMoonDay(long dayTime) {
++        long day = LunarCalendar.dayIndex(dayTime);
++        return (Math.floorDiv(day, 8L) + 1L) * 8L;
++    }
++}
+diff --git a/src/main/java/com/avatarbending/core/water/LunarWatch.java b/src/main/java/com/avatarbending/core/water/LunarWatch.java
+new file mode 100644
+index 0000000..376dfb2
+--- /dev/null
++++ b/src/main/java/com/avatarbending/core/water/LunarWatch.java
+@@ -0,0 +1,31 @@
++package com.avatarbending.core.water;
++
++import java.util.ArrayList;
++import java.util.List;
++
++/**
++ * Pure transition detection for LunarEvents: compares the lunar state at two observations and
++ * reports the full-moon rise and eclipse start/end between them. A null "before" (first
++ * observation after server start) reports nothing, so a restart never replays an announcement.
++ */
++public final class LunarWatch {
++    public enum Event { FULL_MOON_RISE, ECLIPSE_START, ECLIPSE_END }
++
++    public record Phase(boolean fullMoonNight, boolean eclipse) {
++        public static Phase at(long dayTime, int periodFullMoons) {
++            return new Phase(LunarCalendar.isFullMoonNight(dayTime),
++                    LunarEclipseSchedule.isEclipse(dayTime, periodFullMoons));
++        }
++    }
++
++    private LunarWatch() {}
++
++    public static List<Event> between(Phase before, Phase after) {
++        List<Event> events = new ArrayList<>();
++        if (before == null || after == null) return events;
++        if (!before.fullMoonNight() && after.fullMoonNight()) events.add(Event.FULL_MOON_RISE);
++        if (!before.eclipse() && after.eclipse()) events.add(Event.ECLIPSE_START);
++        if (before.eclipse() && !after.eclipse()) events.add(Event.ECLIPSE_END);
++        return events;
++    }
++}
+diff --git a/src/main/java/com/avatarbending/core/water/WaterChiConditions.java b/src/main/java/com/avatarbending/core/water/WaterChiConditions.java
+new file mode 100644
+index 0000000..e877b5d
+--- /dev/null
++++ b/src/main/java/com/avatarbending/core/water/WaterChiConditions.java
+@@ -0,0 +1,92 @@
++package com.avatarbending.core.water;
++
++/**
++ * Water's chi, cost and construct multipliers — water spec section 1 chi conditions (stronger:
++ * night, full-moon zenith, rain and snow, cold biomes, in or adjacent to water; weaker: hot/dry
++ * biomes, nether, no source in range; negated: lunar eclipse) and passives "Lunar attunement",
++ * "Lunar eclipse", "Rain and snow", "Water source proximity". Pure logic: WaterChiSampler gathers
++ * the booleans from the world, exactly as FireChiSampler does for FireChiConditions.
++ */
++public final class WaterChiConditions {
++    public static final float MIN_MULTIPLIER = 0.1f;
++    public static final float MAX_MULTIPLIER = 3.0f;
++
++    public static final float NIGHT_BONUS = 0.4f;
++    public static final float FULL_MOON_BONUS = 0.6f;
++    public static final float PRECIPITATION_BONUS = 0.3f;
++    public static final float COLD_BIOME_BONUS = 0.15f;
++    public static final float WATER_CONTACT_BONUS = 0.25f;
++    public static final float OASIS_BLESSING_BONUS = 0.25f;
++    public static final float NORTHERN_WARRIOR_BONUS = 0.2f;
++    public static final float HOT_BIOME_PENALTY = 0.3f;
++    public static final float NETHER_PENALTY = 0.5f;
++    public static final float NO_SOURCE_PENALTY = 0.4f;
++
++    public static final float FULL_MOON_COST_REDUCTION = 0.5f;
++    public static final float NIGHT_CONSTRUCT_BONUS = 0.25f;
++    public static final float FULL_MOON_CONSTRUCT_BONUS = 0.75f;
++
++    private WaterChiConditions() {}
++
++    /**
++     * @param dayTime                     the level's day time (vanilla getDayTime)
++     * @param northernWarriorArmorAtNight full Northern Water Warrior set worn AND it is night
++     * @param eclipseStripped             the bender's own bending is stripped (koi harm, spec 6)
++     */
++    public record Inputs(long dayTime, boolean raining, boolean snowing, boolean coldBiome,
++                         boolean hotBiome, boolean nether, boolean inOrAdjacentWater,
++                         boolean anySourceInRange, boolean oasisBlessing,
++                         boolean northernWarriorArmorAtNight, boolean eclipseStripped) {}
++
++    public static boolean negated(Inputs in) {
++        return negated(in, LunarEclipseSchedule.PERIOD_FULL_MOONS);
++    }
++
++    public static boolean negated(Inputs in, int periodFullMoons) {
++        return in.eclipseStripped() || LunarEclipseSchedule.isEclipse(in.dayTime(), periodFullMoons);
++    }
++
++    public static float multiplier(Inputs in) {
++        return multiplier(in, LunarEclipseSchedule.PERIOD_FULL_MOONS);
++    }
++
++    public static float multiplier(Inputs in, int periodFullMoons) {
++        if (negated(in, periodFullMoons)) return 0f;
++        float night = LunarCalendar.nightStrength(in.dayTime());
++        float fullness = LunarCalendar.moonFullness(LunarCalendar.moonPhase(in.dayTime()));
++
++        float m = 1f + NIGHT_BONUS * night + FULL_MOON_BONUS * fullness * night;
++        if (in.raining() || in.snowing()) m += PRECIPITATION_BONUS;
++        if (in.coldBiome()) m += COLD_BIOME_BONUS;
++        if (in.inOrAdjacentWater()) m += WATER_CONTACT_BONUS;
++        if (in.oasisBlessing()) m += OASIS_BLESSING_BONUS;
++        if (in.northernWarriorArmorAtNight()) m += NORTHERN_WARRIOR_BONUS;
++        if (in.hotBiome()) m -= HOT_BIOME_PENALTY;
++        if (in.nether()) m -= NETHER_PENALTY;
++        if (!in.anySourceInRange()) m -= NO_SOURCE_PENALTY;
++        return clamp(m, MIN_MULTIPLIER, MAX_MULTIPLIER);
++    }
++
++    /** "At full moon, ability cost drops sharply": 0.5 at full-moon midnight, 1.0 by day. */
++    public static float costMultiplier(Inputs in) {
++        float night = LunarCalendar.nightStrength(in.dayTime());
++        float fullness = LunarCalendar.moonFullness(LunarCalendar.moonPhase(in.dayTime()));
++        return 1f - FULL_MOON_COST_REDUCTION * fullness * night;
++    }
++
++    public static float constructScale(Inputs in) {
++        return constructScale(in, LunarEclipseSchedule.PERIOD_FULL_MOONS);
++    }
++
++    /** "Construct mass roughly doubles" at full moon; 0 during an eclipse — constructs collapse. */
++    public static float constructScale(Inputs in, int periodFullMoons) {
++        if (negated(in, periodFullMoons)) return 0f;
++        float night = LunarCalendar.nightStrength(in.dayTime());
++        float fullness = LunarCalendar.moonFullness(LunarCalendar.moonPhase(in.dayTime()));
++        return 1f + NIGHT_CONSTRUCT_BONUS * night + FULL_MOON_CONSTRUCT_BONUS * fullness * night;
++    }
++
++    private static float clamp(float v, float min, float max) {
++        return Math.max(min, Math.min(max, v));
++    }
++}
+diff --git a/src/main/java/com/avatarbending/core/water/WaterIds.java b/src/main/java/com/avatarbending/core/water/WaterIds.java
+new file mode 100644
+index 0000000..e0c2988
+--- /dev/null
++++ b/src/main/java/com/avatarbending/core/water/WaterIds.java
+@@ -0,0 +1,22 @@
++package com.avatarbending.core.water;
++
++/**
++ * Ability-id helpers shared by the water rules. Ability ids are stored namespaced
++ * ("avatarbending:water_whip"); the contract's family lists are bare paths. Pure.
++ */
++public final class WaterIds {
++    public static final String NAMESPACE_PREFIX = "avatarbending:";
++
++    private WaterIds() {}
++
++    public static String path(String id) {
++        if (id == null) return "";
++        return id.startsWith(NAMESPACE_PREFIX) ? id.substring(NAMESPACE_PREFIX.length()) : id;
++    }
++
++    /** True for the family root itself and its variants ("ice_sled", "ice_sled_ramp"). */
++    public static boolean inFamily(String id, String root) {
++        String p = path(id);
++        return p.equals(root) || p.startsWith(root + "_");
++    }
++}
+diff --git a/src/main/java/com/avatarbending/core/water/WaterPhase.java b/src/main/java/com/avatarbending/core/water/WaterPhase.java
+new file mode 100644
+index 0000000..3596a84
+--- /dev/null
++++ b/src/main/java/com/avatarbending/core/water/WaterPhase.java
+@@ -0,0 +1,30 @@
++package com.avatarbending.core.water;
++
++import java.util.Locale;
++
++/**
++ * The three states of water. Water spec section 1: "the mark of a master waterbender is the
++ * ability to swiftly change from one state of water to another" — Pakku's deflect, freeze, slide.
++ * Pure: no Minecraft types.
++ */
++public enum WaterPhase {
++    LIQUID, ICE, VAPOR;
++
++    /** LIQUID -> ICE -> VAPOR -> LIQUID (Phase Change #13 L re-phases along this cycle). */
++    public WaterPhase next() {
++        WaterPhase[] all = values();
++        return all[(ordinal() + 1) % all.length];
++    }
++
++    public String getSerializedName() {
++        return name().toLowerCase(Locale.ROOT);
++    }
++
++    public static WaterPhase byName(String name) {
++        if (name == null) return LIQUID;
++        for (WaterPhase p : values()) {
++            if (p.getSerializedName().equals(name.toLowerCase(Locale.ROOT))) return p;
++        }
++        return LIQUID;
++    }
++}
+diff --git a/src/main/java/com/avatarbending/core/water/WaterSourceRules.java b/src/main/java/com/avatarbending/core/water/WaterSourceRules.java
+new file mode 100644
+index 0000000..1f96d44
+--- /dev/null
++++ b/src/main/java/com/avatarbending/core/water/WaterSourceRules.java
+@@ -0,0 +1,97 @@
++package com.avatarbending.core.water;
++
++import java.util.Collections;
++import java.util.EnumSet;
++import java.util.Set;
++
++/**
++ * Water spec 2.1 "Water source proximity" — canon's defining weakness: power scales with water in
++ * the vicinity. WaterSourceScanner builds a {@link SourceReport} from the world; abilities (Plan D)
++ * ask {@link #canDraw} and scale their mass by {@link #volumeScale}. Pure: no Minecraft types.
++ */
++public final class WaterSourceRules {
++    public enum SourceKind {
++        WATER_SOURCE, FLOWING_WATER, ICE, SNOW, CAULDRON, RAIN, WATER_SKIN, PLANT, CONDENSATION
++    }
++
++    /** Sources any water ability can draw from. */
++    public static final Set<SourceKind> BULK_KINDS = Collections.unmodifiableSet(EnumSet.of(
++            SourceKind.WATER_SOURCE, SourceKind.FLOWING_WATER, SourceKind.ICE, SourceKind.SNOW,
++            SourceKind.CAULDRON, SourceKind.RAIN, SourceKind.WATER_SKIN));
++    /** Bulk sources that are blocks in the world, and so have a distance. */
++    public static final Set<SourceKind> BULK_BLOCK_KINDS = Collections.unmodifiableSet(EnumSet.of(
++            SourceKind.WATER_SOURCE, SourceKind.FLOWING_WATER, SourceKind.ICE, SourceKind.SNOW,
++            SourceKind.CAULDRON));
++    /** Canon: Ice Claws "uses very little water"; Ice Breath condenses vapor from the air. */
++    public static final Set<String> CONDENSATION_FAMILIES = Set.of("ice_claws", "ice_breath");
++    /** Plantbending #15 draws water out of plants. */
++    public static final Set<String> PLANT_FAMILIES = Set.of("plantbending");
++    /** Bloodbending bends the target's own blood; Phase Change re-phases water already held. */
++    public static final Set<String> SOURCE_FREE_FAMILIES = Set.of("bloodbending", "phase_change");
++
++    public static final float RAIN_SCALE = 0.8f;
++    public static final float WATER_SKIN_SCALE = 0.6f;
++    public static final float PLANT_SCALE = 0.5f;
++    public static final float CONDENSATION_SCALE = 0.25f;
++
++    /**
++     * @param nearestDistance blocks from the player to the nearest bulk block source
++     *                        (WATER_SOURCE, FLOWING_WATER, ICE, SNOW, CAULDRON); +infinity if none.
++     */
++    public record SourceReport(Set<SourceKind> kinds, double nearestDistance) {
++        public SourceReport {
++            EnumSet<SourceKind> copy = EnumSet.noneOf(SourceKind.class);
++            if (kinds != null) copy.addAll(kinds);
++            kinds = Collections.unmodifiableSet(copy);
++            if (Double.isNaN(nearestDistance) || nearestDistance < 0) {
++                nearestDistance = Double.POSITIVE_INFINITY;
++            }
++        }
++
++        public static SourceReport none() {
++            return new SourceReport(Set.of(), Double.POSITIVE_INFINITY);
++        }
++
++        public boolean has(SourceKind kind) {
++            return kinds.contains(kind);
++        }
++
++        public boolean hasBulk() {
++            for (SourceKind k : kinds) if (BULK_KINDS.contains(k)) return true;
++            return false;
++        }
++    }
++
++    private WaterSourceRules() {}
++
++    public static boolean isBulkBlockKind(SourceKind kind) {
++        return BULK_BLOCK_KINDS.contains(kind);
++    }
++
++    /** @param abilityFamily the family root id, namespaced or bare ("avatarbending:ice_claws"). */
++    public static boolean canDraw(String abilityFamily, SourceReport report) {
++        if (report == null) return false;
++        String family = WaterIds.path(abilityFamily);
++        if (SOURCE_FREE_FAMILIES.contains(family)) return true;
++        if (report.hasBulk()) return true;
++        if (CONDENSATION_FAMILIES.contains(family) && report.has(SourceKind.CONDENSATION)) return true;
++        return PLANT_FAMILIES.contains(family) && report.has(SourceKind.PLANT);
++    }
++
++    /** 0..1 multiplier on how much water a cast can gather; the best available source wins. */
++    public static float volumeScale(SourceReport report) {
++        if (report == null) return 0f;
++        float best = 0f;
++        boolean anyBlock = false;
++        for (SourceKind k : report.kinds()) if (isBulkBlockKind(k)) anyBlock = true;
++        if (anyBlock) {
++            float byDistance = (float) (1.25 - report.nearestDistance() / 8.0);
++            best = Math.max(best, Math.max(0.5f, Math.min(1.0f, byDistance)));
++        }
++        if (report.has(SourceKind.RAIN)) best = Math.max(best, RAIN_SCALE);
++        if (report.has(SourceKind.WATER_SKIN)) best = Math.max(best, WATER_SKIN_SCALE);
++        if (report.has(SourceKind.PLANT)) best = Math.max(best, PLANT_SCALE);
++        if (report.has(SourceKind.CONDENSATION)) best = Math.max(best, CONDENSATION_SCALE);
++        return best;
++    }
++}
+diff --git a/src/test/java/com/avatarbending/core/water/LunarCalendarTest.java b/src/test/java/com/avatarbending/core/water/LunarCalendarTest.java
+new file mode 100644
+index 0000000..53a09aa
+--- /dev/null
++++ b/src/test/java/com/avatarbending/core/water/LunarCalendarTest.java
+@@ -0,0 +1,68 @@
++package com.avatarbending.core.water;
++
++import org.junit.jupiter.api.Test;
++import static org.junit.jupiter.api.Assertions.*;
++
++class LunarCalendarTest {
++    private static final long DAY = 24000L;
++
++    @Test
++    void moonPhaseMatchesVanillaKnownValues() {
++        assertEquals(0, LunarCalendar.moonPhase(0L));
++        assertEquals(0, LunarCalendar.moonPhase(23999L));
++        assertEquals(1, LunarCalendar.moonPhase(DAY));
++        assertEquals(7, LunarCalendar.moonPhase(7 * DAY));
++        assertEquals(0, LunarCalendar.moonPhase(8 * DAY));
++        assertEquals(4, LunarCalendar.moonPhase(4 * DAY + 18000L));
++    }
++
++    @Test
++    void moonPhaseUsesVanillaTruncationForNegativeTimes() {
++        // vanilla: (int)(dayTime / 24000L % 8L + 8L) % 8 truncates toward zero
++        assertEquals(0, LunarCalendar.moonPhase(-1L));
++        assertEquals(7, LunarCalendar.moonPhase(-DAY));
++    }
++
++    @Test
++    void nightIsThirteenThousandToTwentyThreeThousand() {
++        assertFalse(LunarCalendar.isNight(12999L));
++        assertTrue(LunarCalendar.isNight(13000L));
++        assertTrue(LunarCalendar.isNight(22999L));
++        assertFalse(LunarCalendar.isNight(23000L));
++        assertTrue(LunarCalendar.isNight(5 * DAY + 18000L));
++    }
++
++    @Test
++    void nightStrengthPeaksAtMidnight() {
++        assertEquals(0f, LunarCalendar.nightStrength(6000L), 1e-6f);
++        assertEquals(0f, LunarCalendar.nightStrength(13000L), 1e-6f);
++        assertEquals(1f, LunarCalendar.nightStrength(18000L), 1e-6f);
++        assertEquals(0.5f, LunarCalendar.nightStrength(15500L), 1e-6f);
++        assertEquals(0.5f, LunarCalendar.nightStrength(20500L), 1e-6f);
++    }
++
++    @Test
++    void fullMoonNightNeedsBothPhaseZeroAndNight() {
++        assertTrue(LunarCalendar.isFullMoonNight(18000L));
++        assertFalse(LunarCalendar.isFullMoonNight(6000L));
++        assertFalse(LunarCalendar.isFullMoonNight(DAY + 18000L));
++        assertTrue(LunarCalendar.isFullMoonNight(8 * DAY + 14000L));
++    }
++
++    @Test
++    void moonFullnessIsOneAtFullAndZeroAtNew() {
++        assertEquals(1f, LunarCalendar.moonFullness(0), 1e-6f);
++        assertEquals(0.75f, LunarCalendar.moonFullness(1), 1e-6f);
++        assertEquals(0f, LunarCalendar.moonFullness(4), 1e-6f);
++        assertEquals(0.75f, LunarCalendar.moonFullness(7), 1e-6f);
++        assertEquals(1f, LunarCalendar.moonFullness(8), 1e-6f);
++    }
++
++    @Test
++    void dayIndexAndTimeOfDayFloor() {
++        assertEquals(3L, LunarCalendar.dayIndex(3 * DAY + 5L));
++        assertEquals(5L, LunarCalendar.timeOfDay(3 * DAY + 5L));
++        assertEquals(-1L, LunarCalendar.dayIndex(-1L));
++        assertEquals(23999L, LunarCalendar.timeOfDay(-1L));
++    }
++}
+diff --git a/src/test/java/com/avatarbending/core/water/LunarEclipseScheduleTest.java b/src/test/java/com/avatarbending/core/water/LunarEclipseScheduleTest.java
+new file mode 100644
+index 0000000..606f6b2
+--- /dev/null
++++ b/src/test/java/com/avatarbending/core/water/LunarEclipseScheduleTest.java
+@@ -0,0 +1,63 @@
++package com.avatarbending.core.water;
++
++import org.junit.jupiter.api.Test;
++import static org.junit.jupiter.api.Assertions.*;
++
++class LunarEclipseScheduleTest {
++    private static final long DAY = 24000L;
++    /** Full moons fall on days 0, 8, 16, ...; the 8th full moon is day 56. */
++    private static final long FIRST_ECLIPSE_DAY = 56L;
++
++    @Test
++    void theEighthFullMoonIsEclipsedInsideTheWindow() {
++        assertTrue(LunarEclipseSchedule.isEclipse(FIRST_ECLIPSE_DAY * DAY + 16000L));
++        assertTrue(LunarEclipseSchedule.isEclipse(FIRST_ECLIPSE_DAY * DAY + 19999L));
++    }
++
++    @Test
++    void theWindowIsHalfOpen() {
++        assertFalse(LunarEclipseSchedule.isEclipse(FIRST_ECLIPSE_DAY * DAY + 15999L));
++        assertFalse(LunarEclipseSchedule.isEclipse(FIRST_ECLIPSE_DAY * DAY + 20000L));
++    }
++
++    @Test
++    void aNewWorldsFirstFullMoonIsNotEclipsed() {
++        assertFalse(LunarEclipseSchedule.isEclipse(18000L));
++    }
++
++    @Test
++    void otherFullMoonsAreNotEclipsed() {
++        assertFalse(LunarEclipseSchedule.isEclipse(48L * DAY + 18000L));
++        assertFalse(LunarEclipseSchedule.isEclipse(64L * DAY + 18000L));
++    }
++
++    @Test
++    void theSixteenthFullMoonIsEclipsed() {
++        assertTrue(LunarEclipseSchedule.isEclipse(120L * DAY + 18000L));
++    }
++
++    @Test
++    void nonFullMoonNightsAreNeverEclipsed() {
++        assertFalse(LunarEclipseSchedule.isEclipse((FIRST_ECLIPSE_DAY + 1) * DAY + 18000L));
++    }
++
++    @Test
++    void aPeriodOfOneEclipsesEveryFullMoon() {
++        assertTrue(LunarEclipseSchedule.isEclipse(18000L, 1));
++        assertTrue(LunarEclipseSchedule.isEclipse(8 * DAY + 18000L, 1));
++    }
++
++    @Test
++    void negativeTimesAndBadPeriodsAreNeverEclipsed() {
++        assertFalse(LunarEclipseSchedule.isEclipse(-DAY + 18000L));
++        assertFalse(LunarEclipseSchedule.isEclipse(FIRST_ECLIPSE_DAY * DAY + 18000L, 0));
++    }
++
++    @Test
++    void nextFullMoonDayIsStrictlyAfterToday() {
++        assertEquals(8L, LunarEclipseSchedule.nextFullMoonDay(0L));
++        assertEquals(8L, LunarEclipseSchedule.nextFullMoonDay(18000L));
++        assertEquals(8L, LunarEclipseSchedule.nextFullMoonDay(7 * DAY + 23999L));
++        assertEquals(16L, LunarEclipseSchedule.nextFullMoonDay(8 * DAY + 18000L));
++    }
++}
+diff --git a/src/test/java/com/avatarbending/core/water/LunarWatchTest.java b/src/test/java/com/avatarbending/core/water/LunarWatchTest.java
+new file mode 100644
+index 0000000..f2093f8
+--- /dev/null
++++ b/src/test/java/com/avatarbending/core/water/LunarWatchTest.java
+@@ -0,0 +1,48 @@
++package com.avatarbending.core.water;
++
++import org.junit.jupiter.api.Test;
++
++import java.util.List;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++class LunarWatchTest {
++    private static final long DAY = 24000L;
++
++    @Test
++    void firstObservationFiresNothing() {
++        assertEquals(List.of(), LunarWatch.between(null, LunarWatch.Phase.at(18000L, 8)));
++    }
++
++    @Test
++    void enteringAFullMoonNightFiresFullMoonRiseOnce() {
++        LunarWatch.Phase dusk = LunarWatch.Phase.at(12980L, 8);
++        LunarWatch.Phase night = LunarWatch.Phase.at(13000L, 8);
++        LunarWatch.Phase later = LunarWatch.Phase.at(13020L, 8);
++        assertEquals(List.of(LunarWatch.Event.FULL_MOON_RISE), LunarWatch.between(dusk, night));
++        assertEquals(List.of(), LunarWatch.between(night, later));
++    }
++
++    @Test
++    void aNonFullMoonNightFiresNothing() {
++        assertEquals(List.of(), LunarWatch.between(
++                LunarWatch.Phase.at(DAY + 12980L, 8), LunarWatch.Phase.at(DAY + 13000L, 8)));
++    }
++
++    @Test
++    void eclipseStartAndEndAreBothReported() {
++        long d = 56L * DAY;
++        assertEquals(List.of(LunarWatch.Event.ECLIPSE_START), LunarWatch.between(
++                LunarWatch.Phase.at(d + 15980L, 8), LunarWatch.Phase.at(d + 16000L, 8)));
++        assertEquals(List.of(LunarWatch.Event.ECLIPSE_END), LunarWatch.between(
++                LunarWatch.Phase.at(d + 19980L, 8), LunarWatch.Phase.at(d + 20000L, 8)));
++    }
++
++    @Test
++    void jumpingStraightIntoAnEclipseReportsRiseAndStart() {
++        long d = 56L * DAY;
++        assertEquals(List.of(LunarWatch.Event.FULL_MOON_RISE, LunarWatch.Event.ECLIPSE_START),
++                LunarWatch.between(LunarWatch.Phase.at(d + 6000L, 8),
++                        LunarWatch.Phase.at(d + 17000L, 8)));
++    }
++}
+diff --git a/src/test/java/com/avatarbending/core/water/WaterChiConditionsTest.java b/src/test/java/com/avatarbending/core/water/WaterChiConditionsTest.java
+new file mode 100644
+index 0000000..ba48dd4
+--- /dev/null
++++ b/src/test/java/com/avatarbending/core/water/WaterChiConditionsTest.java
+@@ -0,0 +1,122 @@
++package com.avatarbending.core.water;
++
++import org.junit.jupiter.api.Test;
++import static org.junit.jupiter.api.Assertions.*;
++
++class WaterChiConditionsTest {
++    private static final long DAY = 24000L;
++    private static final long NOON = 6000L;
++    private static final long FULL_MOON_MIDNIGHT = 18000L;             // day 0, phase 0
++    private static final long NEW_MOON_MIDNIGHT = 4 * DAY + 18000L;    // phase 4
++    private static final long HALF_MOON_MIDNIGHT = 2 * DAY + 18000L;   // phase 2
++    private static final long ECLIPSE_MIDNIGHT = 56 * DAY + 18000L;    // 8th full moon
++
++    /** A neutral bender: dry weather, temperate biome, overworld, a source nearby, nothing special. */
++    private static WaterChiConditions.Inputs at(long dayTime) {
++        return new WaterChiConditions.Inputs(dayTime, false, false, false, false, false,
++                false, true, false, false, false);
++    }
++
++    @Test
++    void dayBaselineIsOne() {
++        assertEquals(1.0f, WaterChiConditions.multiplier(at(NOON)), 1e-4f);
++    }
++
++    @Test
++    void fullMoonMidnightIsTheZenith() {
++        assertEquals(2.0f, WaterChiConditions.multiplier(at(FULL_MOON_MIDNIGHT)), 1e-4f);
++    }
++
++    @Test
++    void newMoonMidnightIsStillStrongerThanDay() {
++        assertEquals(1.4f, WaterChiConditions.multiplier(at(NEW_MOON_MIDNIGHT)), 1e-4f);
++    }
++
++    @Test
++    void eclipseNegatesEverything() {
++        var best = new WaterChiConditions.Inputs(ECLIPSE_MIDNIGHT, true, false, true, false, false,
++                true, true, true, true, false);
++        assertEquals(0f, WaterChiConditions.multiplier(best), 0f);
++        assertTrue(WaterChiConditions.negated(best));
++    }
++
++    @Test
++    void strippedBenderIsNegatedAtAnyTime() {
++        var stripped = new WaterChiConditions.Inputs(NOON, false, false, false, false, false,
++                false, true, false, false, true);
++        assertEquals(0f, WaterChiConditions.multiplier(stripped), 0f);
++        assertEquals(0f, WaterChiConditions.constructScale(stripped), 0f);
++    }
++
++    @Test
++    void configuredPeriodIsHonoured() {
++        // with period 1 every full moon is eclipsed, so day 0's full moon at 18000 is too
++        assertEquals(0f, WaterChiConditions.multiplier(at(FULL_MOON_MIDNIGHT), 1), 0f);
++        assertEquals(2.0f, WaterChiConditions.multiplier(at(FULL_MOON_MIDNIGHT), 8), 1e-4f);
++    }
++
++    @Test
++    void rainAndSnowGiveOneBonusNotTwo() {
++        var rain = new WaterChiConditions.Inputs(NOON, true, false, false, false, false,
++                false, true, false, false, false);
++        var both = new WaterChiConditions.Inputs(NOON, true, true, false, false, false,
++                false, true, false, false, false);
++        assertEquals(1.3f, WaterChiConditions.multiplier(rain), 1e-4f);
++        assertEquals(1.3f, WaterChiConditions.multiplier(both), 1e-4f);
++    }
++
++    @Test
++    void coldBiomeIsASmallerStandingBonusThanPrecipitation() {
++        var cold = new WaterChiConditions.Inputs(NOON, false, false, true, false, false,
++                false, true, false, false, false);
++        float coldGain = WaterChiConditions.multiplier(cold) - 1f;
++        assertTrue(coldGain > 0f && coldGain < WaterChiConditions.PRECIPITATION_BONUS);
++    }
++
++    @Test
++    void noSourceInRangeWeakens() {
++        var dry = new WaterChiConditions.Inputs(NOON, false, false, false, false, false,
++                false, false, false, false, false);
++        assertEquals(0.6f, WaterChiConditions.multiplier(dry), 1e-4f);
++    }
++
++    @Test
++    void standingInWaterStrengthens() {
++        var wet = new WaterChiConditions.Inputs(NOON, false, false, false, false, false,
++                true, true, false, false, false);
++        assertEquals(1.25f, WaterChiConditions.multiplier(wet), 1e-4f);
++    }
++
++    @Test
++    void hotNetherWithoutWaterHitsTheFloor() {
++        var worst = new WaterChiConditions.Inputs(NOON, false, false, false, true, true,
++                false, false, false, false, false);
++        assertEquals(WaterChiConditions.MIN_MULTIPLIER, WaterChiConditions.multiplier(worst), 1e-6f);
++    }
++
++    @Test
++    void everythingGoodHitsTheCeiling() {
++        var best = new WaterChiConditions.Inputs(FULL_MOON_MIDNIGHT, true, false, true, false, false,
++                true, true, true, true, false);
++        assertEquals(WaterChiConditions.MAX_MULTIPLIER, WaterChiConditions.multiplier(best), 1e-6f);
++    }
++
++    @Test
++    void costHalvesAtFullMoonMidnightAndIsFullByDay() {
++        assertEquals(0.5f, WaterChiConditions.costMultiplier(at(FULL_MOON_MIDNIGHT)), 1e-4f);
++        assertEquals(0.75f, WaterChiConditions.costMultiplier(at(HALF_MOON_MIDNIGHT)), 1e-4f);
++        assertEquals(1.0f, WaterChiConditions.costMultiplier(at(NOON)), 1e-4f);
++    }
++
++    @Test
++    void constructMassRoughlyDoublesAtFullMoon() {
++        assertEquals(2.0f, WaterChiConditions.constructScale(at(FULL_MOON_MIDNIGHT)), 1e-4f);
++        assertEquals(1.25f, WaterChiConditions.constructScale(at(NEW_MOON_MIDNIGHT)), 1e-4f);
++        assertEquals(1.0f, WaterChiConditions.constructScale(at(NOON)), 1e-4f);
++    }
++
++    @Test
++    void constructsCollapseDuringTheEclipse() {
++        assertEquals(0f, WaterChiConditions.constructScale(at(ECLIPSE_MIDNIGHT)), 0f);
++    }
++}
+diff --git a/src/test/java/com/avatarbending/core/water/WaterIdsTest.java b/src/test/java/com/avatarbending/core/water/WaterIdsTest.java
+new file mode 100644
+index 0000000..e70cadf
+--- /dev/null
++++ b/src/test/java/com/avatarbending/core/water/WaterIdsTest.java
+@@ -0,0 +1,22 @@
++package com.avatarbending.core.water;
++
++import org.junit.jupiter.api.Test;
++import static org.junit.jupiter.api.Assertions.*;
++
++class WaterIdsTest {
++    @Test
++    void pathStripsOnlyOurNamespace() {
++        assertEquals("water_whip", WaterIds.path("avatarbending:water_whip"));
++        assertEquals("water_whip", WaterIds.path("water_whip"));
++        assertEquals("minecraft:water", WaterIds.path("minecraft:water"));
++        assertEquals("", WaterIds.path(null));
++    }
++
++    @Test
++    void familyMatchesRootAndVariantsButNotLookalikes() {
++        assertTrue(WaterIds.inFamily("avatarbending:ice_sled", "ice_sled"));
++        assertTrue(WaterIds.inFamily("avatarbending:ice_sled_mist_step", "ice_sled"));
++        assertFalse(WaterIds.inFamily("avatarbending:ice_sledge", "ice_sled"));
++        assertFalse(WaterIds.inFamily("avatarbending:water_whip", "ice_sled"));
++    }
++}
+diff --git a/src/test/java/com/avatarbending/core/water/WaterPhaseTest.java b/src/test/java/com/avatarbending/core/water/WaterPhaseTest.java
+new file mode 100644
+index 0000000..8e63df9
+--- /dev/null
++++ b/src/test/java/com/avatarbending/core/water/WaterPhaseTest.java
+@@ -0,0 +1,26 @@
++package com.avatarbending.core.water;
++
++import org.junit.jupiter.api.Test;
++import static org.junit.jupiter.api.Assertions.*;
++
++class WaterPhaseTest {
++    @Test
++    void nextCyclesLiquidIceVaporLiquid() {
++        assertEquals(WaterPhase.ICE, WaterPhase.LIQUID.next());
++        assertEquals(WaterPhase.VAPOR, WaterPhase.ICE.next());
++        assertEquals(WaterPhase.LIQUID, WaterPhase.VAPOR.next());
++    }
++
++    @Test
++    void serializedNamesRoundTrip() {
++        for (WaterPhase p : WaterPhase.values()) {
++            assertEquals(p, WaterPhase.byName(p.getSerializedName()));
++        }
++    }
++
++    @Test
++    void unknownNameFallsBackToLiquid() {
++        assertEquals(WaterPhase.LIQUID, WaterPhase.byName("plasma"));
++        assertEquals(WaterPhase.LIQUID, WaterPhase.byName(null));
++    }
++}
+diff --git a/src/test/java/com/avatarbending/core/water/WaterSourceRulesTest.java b/src/test/java/com/avatarbending/core/water/WaterSourceRulesTest.java
+new file mode 100644
+index 0000000..c3769ce
+--- /dev/null
++++ b/src/test/java/com/avatarbending/core/water/WaterSourceRulesTest.java
+@@ -0,0 +1,89 @@
++package com.avatarbending.core.water;
++
++import com.avatarbending.core.water.WaterSourceRules.SourceKind;
++import com.avatarbending.core.water.WaterSourceRules.SourceReport;
++import org.junit.jupiter.api.Test;
++
++import java.util.EnumSet;
++import java.util.Set;
++
++import static org.junit.jupiter.api.Assertions.*;
++
++class WaterSourceRulesTest {
++    private static SourceReport report(double distance, SourceKind... kinds) {
++        return new SourceReport(kinds.length == 0 ? Set.of() : EnumSet.of(kinds[0], kinds), distance);
++    }
++
++    @Test
++    void condensationAloneOnlyFeedsIceClawsAndIceBreath() {
++        SourceReport air = report(Double.POSITIVE_INFINITY, SourceKind.CONDENSATION);
++        assertTrue(WaterSourceRules.canDraw("ice_claws", air));
++        assertTrue(WaterSourceRules.canDraw("avatarbending:ice_breath", air));
++        assertFalse(WaterSourceRules.canDraw("water_bullet", air));
++        assertFalse(WaterSourceRules.canDraw("water_whip", air));
++        assertFalse(WaterSourceRules.canDraw("healing", air));
++    }
++
++    @Test
++    void anyBulkSourceFeedsEveryFamily() {
++        for (SourceKind bulk : WaterSourceRules.BULK_KINDS) {
++            SourceReport r = report(1.0, bulk);
++            assertTrue(WaterSourceRules.canDraw("water_bullet", r), bulk.name());
++            assertTrue(WaterSourceRules.canDraw("water_spout", r), bulk.name());
++        }
++    }
++
++    @Test
++    void plantsFeedOnlyPlantbending() {
++        SourceReport garden = report(2.0, SourceKind.PLANT, SourceKind.CONDENSATION);
++        assertTrue(WaterSourceRules.canDraw("plantbending", garden));
++        assertFalse(WaterSourceRules.canDraw("water_whip", garden));
++    }
++
++    @Test
++    void bloodbendingAndPhaseChangeNeedNoSource() {
++        assertTrue(WaterSourceRules.canDraw("bloodbending", SourceReport.none()));
++        assertTrue(WaterSourceRules.canDraw("phase_change", SourceReport.none()));
++        assertFalse(WaterSourceRules.canDraw("ice_claws", SourceReport.none()));
++    }
++
++    @Test
++    void nullReportDrawsNothing() {
++        assertFalse(WaterSourceRules.canDraw("water_whip", null));
++        assertEquals(0f, WaterSourceRules.volumeScale(null), 1e-6f);
++    }
++
++    @Test
++    void volumeScaleFallsOffWithDistanceToTheNearestBlock() {
++        assertEquals(1.0f, WaterSourceRules.volumeScale(report(0.5, SourceKind.WATER_SOURCE)), 1e-6f);
++        assertEquals(1.0f, WaterSourceRules.volumeScale(report(2.0, SourceKind.ICE)), 1e-6f);
++        assertEquals(0.75f, WaterSourceRules.volumeScale(report(4.0, SourceKind.SNOW)), 1e-6f);
++        assertEquals(0.5f, WaterSourceRules.volumeScale(report(7.0, SourceKind.CAULDRON)), 1e-6f);
++    }
++
++    @Test
++    void volumeScaleTakesTheBestAvailableSource() {
++        assertEquals(0.8f, WaterSourceRules.volumeScale(
++                report(Double.POSITIVE_INFINITY, SourceKind.RAIN, SourceKind.CONDENSATION)), 1e-6f);
++        assertEquals(0.6f, WaterSourceRules.volumeScale(
++                report(Double.POSITIVE_INFINITY, SourceKind.WATER_SKIN)), 1e-6f);
++        assertEquals(0.25f, WaterSourceRules.volumeScale(
++                report(Double.POSITIVE_INFINITY, SourceKind.CONDENSATION)), 1e-6f);
++        assertEquals(0f, WaterSourceRules.volumeScale(SourceReport.none()), 1e-6f);
++    }
++
++    @Test
++    void reportIsImmutableAndSanitised() {
++        SourceReport r = new SourceReport(null, Double.NaN);
++        assertTrue(r.kinds().isEmpty());
++        assertEquals(Double.POSITIVE_INFINITY, r.nearestDistance());
++        assertThrows(UnsupportedOperationException.class,
++                () -> report(1.0, SourceKind.ICE).kinds().add(SourceKind.RAIN));
++    }
++
++    @Test
++    void hasBulkIgnoresPlantAndCondensation() {
++        assertFalse(report(1.0, SourceKind.PLANT, SourceKind.CONDENSATION).hasBulk());
++        assertTrue(report(1.0, SourceKind.FLOWING_WATER).hasBulk());
++    }
++}

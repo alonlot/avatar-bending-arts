@@ -56,7 +56,9 @@ public final class AbilityCaster {
         boolean eclipse = ability.element() == Element.FIRE && FireChiSampler.isEclipseNow(player.serverLevel());
         // User rule: in creative mode bending costs no chi and has no cooldown.
         boolean freeCasting = player.getAbilities().instabuild;
-        Refusal refusal = CastRules.check(state, ability, eclipse, freeCasting);
+        // R-T1-3: an element gate may waive learned/equipped (water's rite counter; server seam only).
+        boolean waiveFamily = CastGates.permitsUnlearned(player, state, ability);
+        Refusal refusal = CastRules.check(state, ability, eclipse, freeCasting, waiveFamily);
         if (refusal == Refusal.ON_COOLDOWN) {
             return CastResult.onCooldown(ability, state.cooldowns().remaining(ability.id()));
         }
@@ -64,12 +66,17 @@ public final class AbilityCaster {
         if (refusal != Refusal.NONE) return CastResult.refused(refusal, ability);
 
         float charge = CastRules.effectiveCharge(ability, rawCharge); // 0 for an ability that ignores charge
-        float cost = CastRules.chiCost(ability, charge);
+        // Per-element gate (R-D1): refuses before chi is spent, scales the cost, commits after.
+        // It runs in creative too: its rules are canon conditions (sources, eclipse), not costs.
+        CastGates.Verdict verdict = CastGates.check(player, state, ability, charge);
+        if (!verdict.allowed()) return CastResult.gateDenied(ability, verdict.denyKey());
+        float cost = CastRules.chiCost(ability, charge) * verdict.costMultiplier();
         float have = state.chi().get();
         if (!freeCasting) {
             if (!state.chi().spend(cost)) return CastResult.notEnoughChi(ability, cost, have);
             state.cooldowns().set(ability.id(), ability.cooldownTicks());
         }
+        verdict.onCommit().run();
         // The cast window (m1): specs the player's emitter sends while execute runs are the cast
         // start; ones a channelled ability sends on later ticks are not.
         AnimationSync.openCast(player);

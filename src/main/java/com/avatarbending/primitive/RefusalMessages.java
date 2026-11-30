@@ -45,6 +45,8 @@ public final class RefusalMessages {
             }
             case NOT_LEARNED -> known ? new Message(PREFIX + "not_learned", List.of(name)) : null;
             case NOT_EQUIPPED -> known ? new Message(PREFIX + "not_equipped", List.of(name)) : null;
+            case GATE_DENIED -> result.gateKey() == null || result.gateKey().isEmpty()
+                    ? null : new Message(result.gateKey(), List.of());
             case NONE, NOT_A_BENDER, WRONG_ELEMENT, CANNOT_ACT, UNKNOWN_ABILITY -> null;
         };
     }

@@ -18,7 +18,12 @@ public final class CastRules {
          * {@code AbilityCaster} reports them so every refusal carries a reason. The chi pool is checked
          * last, after every rule above.
          */
-        NOT_ENOUGH_CHI, CANNOT_ACT, UNKNOWN_ABILITY
+        NOT_ENOUGH_CHI, CANNOT_ACT, UNKNOWN_ABILITY,
+        /**
+         * An element's cast gate ({@code server.CastGates}, Phase 2 ruling R-D1) refused the cast;
+         * {@code CastResult.gateKey()} holds the gate's own lang key (e.g. water's "no source").
+         */
+        GATE_DENIED
     }
 
     /**
@@ -52,9 +57,26 @@ public final class CastRules {
      */
     public static Refusal check(BenderState state, Ability ability, boolean eclipseActive,
                                 boolean freeCasting) {
+        return check(state, ability, eclipseActive, freeCasting, false);
+    }
+
+    /**
+     * As {@link #check(BenderState, Ability)}, but {@code waiveFamily} skips ONLY the
+     * {@code NOT_LEARNED} and {@code NOT_EQUIPPED} checks (Phase 2 water ruling R-T1-3: the Spirit
+     * Oasis rite's counter, a server/GameTest seam; see {@code server.CastGates}). Bender, cooldown,
+     * element and tier are still enforced. (Named apart from the eclipse overload so a boolean
+     * argument cannot be read as the wrong rule.)
+     */
+    public static Refusal checkWaivingFamily(BenderState state, Ability ability, boolean waiveFamily) {
+        return check(state, ability, false, false, waiveFamily);
+    }
+
+    /** The full rule set: eclipse, creative free casting and the family waiver, in the documented order. */
+    public static Refusal check(BenderState state, Ability ability, boolean eclipseActive,
+                                boolean freeCasting, boolean waiveFamily) {
         if (!state.getElement().isBender()) return Refusal.NOT_A_BENDER;
-        if (!state.hasLearned(ability.family())) return Refusal.NOT_LEARNED;
-        if (!state.getEquipped().equals(ability.family())) return Refusal.NOT_EQUIPPED;
+        if (!waiveFamily && !state.hasLearned(ability.family())) return Refusal.NOT_LEARNED;
+        if (!waiveFamily && !state.getEquipped().equals(ability.family())) return Refusal.NOT_EQUIPPED;
         if (!freeCasting && !state.cooldowns().isReady(ability.id())) return Refusal.ON_COOLDOWN;
         if (ability.element() != state.getElement()) return Refusal.WRONG_ELEMENT;
         if (!state.getTier().allows(ability.requiredTier())) return Refusal.TIER_TOO_LOW;

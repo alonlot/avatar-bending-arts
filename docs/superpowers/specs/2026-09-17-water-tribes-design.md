@@ -179,6 +179,11 @@ Tribe master would teach. So the mod does not let one teach it.
 | **D5** | **Healing applies to other players and to NPC allies.** | Canon healing is person-to-person, so this is a small stretch only in that it is a targeted multiplayer action rather than a scene. |
 | **D6** | **Water kick** (#3 shift) is **pro-bending style**, which is post-war and not Aang-era. | It is the cleanest canon precedent for lower-body bending, which the arm-dependence passive needs a counterweight for. Labelled as a later-era technique in the scroll's in-game text. |
 | **D7** | **Suspending rain halts projectiles**, not just raindrops. | Canon shows it as an atmospheric effect only. Giving it a defensive function is what makes it worth a slot. |
+| **D8** | **Lunar eclipse is a deterministic schedule**: every 8th full moon, night ticks 16000-20000 of that night. | Vanilla has no eclipse. Open item 6 recommends a shortened window over a whole night of total loss; four in-game hours (~3.3 real minutes) keeps the canon "complete loss" without benching the class for a full night. Period is the server config `lunar.eclipse_period_full_moons`. |
+| **D9** | **ADEPT tier is granted on learning all five Novice water abilities.** | No spec or plan grants Adept. Promotion is checked once per second, so it also covers `/bending learn` and trial-taught abilities. |
+| **D10** | **Masters and elders are interaction blocks with chat dialogue**, not NPC entities. | NPC behaviour is master-spec Phase 5 (ruling P-3). |
+| **D11** | **Plantbending costs 16 emeralds** at the banyan elder. | The spec says "purchasable" without a price (ruling P-6). |
+| **D12** | **The waterbending submarine is cut.** | Section 8 open item 2 recommends it; only the hull survives as a static wreck idea. |
 
 ## 3. Structures
 

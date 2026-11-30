@@ -13,9 +13,15 @@ import com.avatarbending.core.MasteryTier;
  * @param chiHave       the caster's chi when refused (meaningful for NOT_ENOUGH_CHI)
  * @param cooldownTicks ticks left on the ability's cooldown (meaningful for ON_COOLDOWN)
  * @param requiredTier  the tier the ability needs (meaningful for TIER_TOO_LOW), else null
+ * @param gateKey       the element gate's lang key (meaningful for GATE_DENIED), else null
  */
 public record CastResult(Refusal refusal, String abilityKey, float chiNeeded, float chiHave,
-                         int cooldownTicks, MasteryTier requiredTier) {
+                         int cooldownTicks, MasteryTier requiredTier, String gateKey) {
+
+    public CastResult(Refusal refusal, String abilityKey, float chiNeeded, float chiHave,
+                      int cooldownTicks, MasteryTier requiredTier) {
+        this(refusal, abilityKey, chiNeeded, chiHave, cooldownTicks, requiredTier, null);
+    }
 
     public boolean fired() { return refusal == Refusal.NONE; }
 
@@ -42,5 +48,10 @@ public record CastResult(Refusal refusal, String abilityKey, float chiNeeded, fl
 
     public static CastResult tierTooLow(Ability ability) {
         return new CastResult(Refusal.TIER_TOO_LOW, ability.translationKey(), 0f, 0f, 0, ability.requiredTier());
+    }
+
+    /** An element gate refused the cast; {@code gateKey} may be null when the gate gave no reason. */
+    public static CastResult gateDenied(Ability ability, String gateKey) {
+        return new CastResult(Refusal.GATE_DENIED, ability.translationKey(), 0f, 0f, 0, null, gateKey);
     }
 }

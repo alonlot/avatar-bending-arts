@@ -1,0 +1,82 @@
+package com.avatarbending.ability.water;
+
+import com.avatarbending.AvatarBending;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.EnumSet;
+import java.util.Set;
+
+/**
+ * Plays the {@code avatarbending:water.*} sound events Plan B registered in {@code WaterSounds}
+ * (Tier-3 hero cues per ruling P-9, Tier-1/2 composites for the rest). Looked up by id, not by
+ * {@code WaterSounds} field, so this compiles independently of Plan B's field names; a cue Plan B
+ * did not register falls back to the retuned vanilla event named here and is logged ONCE at error
+ * level (CONTROLLER_RULES: silent degradation is how features ship inert). Spec section 7: water
+ * swells (draw, release surge), ice is its own palette (the freeze crackle on every R press).
+ */
+public final class WaterSoundCues {
+    /** The seven ability hero cues of ruling P-9 (full_moon belongs to Plan A's LunarEvents). */
+    static final Set<String> HERO = Set.of("water.release", "water.ice_freeze", "water.whip",
+            "water.ice_breath", "water.spout_loop", "water.healing", "water.bloodbending");
+
+    public enum Cue {
+        DRAW("water.draw", SoundEvents.BUCKET_FILL, 0.8f),
+        RELEASE("water.release", SoundEvents.PLAYER_SPLASH, 1.0f),
+        IMPACT("water.impact", SoundEvents.PLAYER_SPLASH, 1.4f),
+        ICE_FREEZE("water.ice_freeze", SoundEvents.GLASS_PLACE, 1.6f),
+        ICE_SHATTER("water.ice_shatter", SoundEvents.GLASS_BREAK, 1.2f),
+        CREEPING_ICE("water.creeping_ice", SoundEvents.POWDER_SNOW_STEP, 1.5f),
+        WHIP("water.whip", SoundEvents.BOAT_PADDLE_WATER, 1.3f),
+        ICE_BREATH("water.ice_breath", SoundEvents.PLAYER_HURT_FREEZE, 0.7f),
+        SPOUT_LOOP("water.spout_loop", SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 0.8f),
+        SLED("water.sled", SoundEvents.HONEY_BLOCK_SLIDE, 1.4f),
+        STEAM("water.steam", SoundEvents.FIRE_EXTINGUISH, 0.8f),
+        PLANT("water.plant", SoundEvents.VINE_BREAK, 0.8f),
+        HEALING("water.healing", SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f),
+        BLOODBENDING("water.bloodbending", SoundEvents.WARDEN_HEARTBEAT, 0.8f);
+
+        public final String path;
+        final SoundEvent fallback;
+        final float fallbackPitch;
+
+        Cue(String path, SoundEvent fallback, float fallbackPitch) {
+            this.path = path;
+            this.fallback = fallback;
+            this.fallbackPitch = fallbackPitch;
+        }
+
+        public ResourceLocation id() { return new ResourceLocation(AvatarBending.MODID, path); }
+
+        public boolean hero() { return HERO.contains(path); }
+    }
+
+    private static final Set<Cue> LOGGED = EnumSet.noneOf(Cue.class);
+
+    private WaterSoundCues() {}
+
+    public static SoundEvent resolve(Cue cue) {
+        if (ForgeRegistries.SOUND_EVENTS.containsKey(cue.id())) {
+            SoundEvent registered = ForgeRegistries.SOUND_EVENTS.getValue(cue.id());
+            if (registered != null) return registered;
+        }
+        synchronized (LOGGED) {
+            if (LOGGED.add(cue)) {
+                AvatarBending.LOGGER.error("Water sound event {} is not registered (Plan B WaterSounds); "
+                        + "falling back to {}", cue.id(), cue.fallback.getLocation());
+            }
+        }
+        return cue.fallback;
+    }
+
+    public static void play(ServerLevel level, Vec3 at, Cue cue, float volume) {
+        SoundEvent event = resolve(cue);
+        float pitch = event == cue.fallback ? cue.fallbackPitch : 1f;
+        level.playSound(null, at.x, at.y, at.z, event, SoundSource.PLAYERS, volume, pitch);
+    }
+}

@@ -1,0 +1,100 @@
+[heavy] P2: waiting (0s) - holders ['P3', '-'], 5.4 GB free
+[heavy] P2: got slot 1 after 45s
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Java: 17.0.11, JVM: 17.0.11+7-LTS-207 (Oracle Corporation), Arch: amd64
+
+> Task :patchPlayerAnimMixinCompat UP-TO-DATE
+
+> Task :compileJava
+Note: C:\Users\alonl\avatar_wt\phase-2-water\src\main\java\com\avatarbending\entity\fire\FireProjectileConstruct.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :processResources UP-TO-DATE
+> Task :classes
+
+> Task :compileTestJava FAILED
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\IceMeltDataTest.java:12: error: cannot find symbol
+        IceMeltData data = new IceMeltData();
+        ^
+  symbol:   class IceMeltData
+  location: class IceMeltDataTest
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\IceMeltDataTest.java:12: error: cannot find symbol
+        IceMeltData data = new IceMeltData();
+                               ^
+  symbol:   class IceMeltData
+  location: class IceMeltDataTest
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\IceMeltDataTest.java:16: error: cannot find symbol
+        IceMeltData loaded = IceMeltData.load(data.save(new CompoundTag()));
+        ^
+  symbol:   class IceMeltData
+  location: class IceMeltDataTest
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\IceMeltDataTest.java:16: error: cannot find symbol
+        IceMeltData loaded = IceMeltData.load(data.save(new CompoundTag()));
+                             ^
+  symbol:   variable IceMeltData
+  location: class IceMeltDataTest
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\IceMeltDataTest.java:20: error: package MeltQueue does not exist
+        MeltQueue.Entry water = loaded.queue().pollDue(4000L, 10).get(0);
+                 ^
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\MeltQueueTest.java:12: error: cannot find symbol
+        MeltQueue q = new MeltQueue();
+        ^
+  symbol:   class MeltQueue
+  location: class MeltQueueTest
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\MeltQueueTest.java:12: error: cannot find symbol
+        MeltQueue q = new MeltQueue();
+                          ^
+  symbol:   class MeltQueue
+  location: class MeltQueueTest
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\MeltQueueTest.java:17: error: package MeltQueue does not exist
+        List<MeltQueue.Entry> due = q.pollDue(250L, 10);
+                      ^
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\MeltQueueTest.java:18: error: package MeltQueue does not exist
+        assertEquals(List.of(2L, 3L), due.stream().map(MeltQueue.Entry::pos).toList());
+                                                                ^
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\MeltQueueTest.java:25: error: cannot find symbol
+        MeltQueue q = new MeltQueue();
+        ^
+  symbol:   class MeltQueue
+  location: class MeltQueueTest
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\MeltQueueTest.java:25: error: cannot find symbol
+        MeltQueue q = new MeltQueue();
+                          ^
+  symbol:   class MeltQueue
+  location: class MeltQueueTest
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\MeltQueueTest.java:29: error: package MeltQueue does not exist
+        List<MeltQueue.Entry> due = q.pollDue(500L, 10);
+                      ^
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\MeltQueueTest.java:36: error: cannot find symbol
+        MeltQueue q = new MeltQueue();
+        ^
+  symbol:   class MeltQueue
+  location: class MeltQueueTest
+C:\Users\alonl\avatar_wt\phase-2-water\src\test\java\com\avatarbending\core\water\MeltQueueTest.java:36: error: cannot find symbol
+        MeltQueue q = new MeltQueue();
+                          ^
+  symbol:   class MeltQueue
+  location: class MeltQueueTest
+14 errors
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileTestJava'.
+> Compilation failed; see the compiler error output for details.
+
+* Try:
+> Run with --info option to get more log output.
+> Run with --scan to get full insights.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.8/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 15s
+4 actionable tasks: 2 executed, 2 up-to-date

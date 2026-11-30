@@ -285,7 +285,7 @@ public final class FireWorldEdit {
      * Places or replaces a block, mirroring {@code ForgeHooks#onPlaceItemIntoWorld}: capture,
      * set, post, then restore-all-in-reverse on veto or replay deferred updates on success.
      */
-    private static boolean place(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
+    public static boolean place(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
                                  BlockState state, BlockEditBudget budget) {
         BlockState current = level.getBlockState(pos);
         if (!isCampfireLitChange(current, state) && !canEdit(level, pos)) return false;
@@ -336,7 +336,7 @@ public final class FireWorldEdit {
     }
 
     /** Removes a block without dropping anything, after BreakEvent lets claim mods veto it. */
-    private static boolean breakBlock(ServerLevel level, ServerPlayer actor, BlockPos pos,
+    public static boolean breakBlock(ServerLevel level, ServerPlayer actor, BlockPos pos,
                                       BlockState state, BlockEditBudget budget) {
         if (!canEdit(level, pos)) return false;
         if (!mayEdit(level, actor, pos)) return false; // spawn protection, border, Adventure/Spectator

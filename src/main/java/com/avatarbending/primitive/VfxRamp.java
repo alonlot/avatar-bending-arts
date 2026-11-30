@@ -44,7 +44,15 @@ public enum VfxRamp {
             new ColorRamp.Stop(0.00f, 0.40f, 0.38f, 0.36f, 0.00f),
             new ColorRamp.Stop(0.15f, 0.34f, 0.33f, 0.32f, 0.55f),
             new ColorRamp.Stop(0.70f, 0.25f, 0.25f, 0.25f, 0.35f),
-            new ColorRamp.Stop(1.00f, 0.18f, 0.18f, 0.18f, 0.00f)));
+            new ColorRamp.Stop(1.00f, 0.18f, 0.18f, 0.18f, 0.00f))),
+
+    // Phase 2 water (Plan D Task 5). Wire ids 16-31 are reserved for water (ruling R-T1-4) so other
+    // elements append from 4 upward without colliding. Stop tables live in primitive/water/WaterRamps.
+    WATER(16, com.avatarbending.primitive.water.WaterRamps.WATER),
+    ICE(17, com.avatarbending.primitive.water.WaterRamps.ICE),
+    VAPOR(18, com.avatarbending.primitive.water.WaterRamps.VAPOR),
+    HEALING(19, com.avatarbending.primitive.water.WaterRamps.HEALING),
+    BLOOD(20, com.avatarbending.primitive.water.WaterRamps.BLOOD);
 
     private final int wireId;
     private final ColorRamp ramp;

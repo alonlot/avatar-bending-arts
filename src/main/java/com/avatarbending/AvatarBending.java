@@ -34,6 +34,8 @@ public class AvatarBending {
         modBus.addListener(com.avatarbending.core.air.AirCapability::registerCapabilities);
         com.avatarbending.registry.AirBlocks.BLOCKS.register(modBus);
         com.avatarbending.registry.AirItems.ITEMS.register(modBus);
+        com.avatarbending.registry.WaterRegistries.register(modBus); // Phase 2 water registries
+        com.avatarbending.config.WaterConfig.register();             // Phase 2 water server config
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

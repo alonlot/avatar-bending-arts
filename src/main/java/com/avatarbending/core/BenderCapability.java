@@ -77,6 +77,11 @@ public class BenderCapability {
             if (state.getElement() == Element.FIRE) {
                 // Plan 1D Task 4: fire's chi conditions (sun, biome, weather, eclipse); sampled every 10 ticks.
                 com.avatarbending.core.fire.FireChiSampler.tickRegen(player, state.chi());
+            } else if (state.getElement() == Element.WATER) {
+                // Phase 2 water: lunar/biome/source chi conditions, sampled every 10 ticks.
+                if (player.tickCount % 10 == 0) {
+                    com.avatarbending.core.water.WaterChiSampler.tick(player, state.chi(), 10);
+                }
             } else {
                 state.chi().tick(0.25f, 1.0f); // other elements' conditions arrive with their plans
             }

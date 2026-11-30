@@ -26,6 +26,7 @@ public final class Abilities {
                 null),
                 FireFistsAnimation.STRIKE_SECONDS);
         FireAbilities.bootstrap(REGISTRY, ANIMATIONS); // ruling R-MS: all other fire abilities
+        com.avatarbending.ability.water.WaterAbilities.registerAll(REGISTRY); // Phase 2 water
         bootstrapped = true;
     }
 }

@@ -194,4 +194,39 @@ class CastRulesTest {
         assertEquals(CastRules.Refusal.ON_COOLDOWN, CastRules.check(s, ROOT, true));
         assertEquals(CastRules.Refusal.TIER_TOO_LOW, CastRules.check(fireBender(MasteryTier.ADEPT, ROOT_ID), SPHERE, true));
     }
+
+    // ---- R-T1-3: the waiveFamily overload skips ONLY NOT_LEARNED and NOT_EQUIPPED ----
+
+    @Test
+    void waivingTheFamilyAdmitsAnUnlearnedUnequippedCast() {
+        BenderState s = fireBender(MasteryTier.MASTER); // nothing learned, nothing equipped
+        assertEquals(CastRules.Refusal.NOT_LEARNED, CastRules.checkWaivingFamily(s, ROOT, false));
+        assertEquals(CastRules.Refusal.NONE, CastRules.checkWaivingFamily(s, ROOT, true));
+        BenderState learnedOther = fireBender(MasteryTier.MASTER, ROOT_ID, OTHER_ID);
+        assertEquals(CastRules.Refusal.NOT_EQUIPPED, CastRules.checkWaivingFamily(learnedOther, OTHER, false));
+        assertEquals(CastRules.Refusal.NONE, CastRules.checkWaivingFamily(learnedOther, OTHER, true));
+    }
+
+    @Test
+    void theTwoArgumentCheckDoesNotWaiveAnything() {
+        BenderState s = fireBender(MasteryTier.MASTER);
+        assertEquals(CastRules.Refusal.NOT_LEARNED, CastRules.check(s, ROOT));
+    }
+
+    @Test
+    void aWaivedCastIsStillRefusedOnCooldownElementAndTier() {
+        BenderState cooling = fireBender(MasteryTier.MASTER);
+        cooling.cooldowns().set(ROOT_ID, 100);
+        assertEquals(CastRules.Refusal.ON_COOLDOWN, CastRules.checkWaivingFamily(cooling, ROOT, true));
+
+        BenderState water = new BenderState();
+        water.forceElement(Element.WATER);
+        water.setTier(MasteryTier.MASTER);
+        assertEquals(CastRules.Refusal.WRONG_ELEMENT, CastRules.checkWaivingFamily(water, ROOT, true));
+
+        BenderState novice = fireBender(MasteryTier.NOVICE);
+        assertEquals(CastRules.Refusal.TIER_TOO_LOW, CastRules.checkWaivingFamily(novice, ROOT, true),
+                "ROOT needs ADEPT");
+        assertEquals(CastRules.Refusal.NOT_A_BENDER, CastRules.checkWaivingFamily(new BenderState(), ROOT, true));
+    }
 }
