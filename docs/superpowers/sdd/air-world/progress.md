@@ -49,11 +49,69 @@ Conclusion: every 4C task can be built now. Merge-conflict surface with lane-air
   Java blocks they place are referenced by id, and R-MANIFEST's GameTest proves the ids register.
   Cost if wrong: a template re-generation when a Java property name changes.
 
+- Ruling R-AW-ONEPIECE: each temple is ONE template (`air/summit_temple`, `air/hanging_temple`),
+  not the plan's jigsaw / list_pool pieces: the rock massif, cliffs and buildings only read as one
+  mountain top (or one cliff) when generated together. Structure JSON: jigsaw, size 1, one
+  single_pool_element, `start_height` = -GRADE (summit 12, hanging 6) projected to
+  WORLD_SURFACE_WG, `beard_thin`. Cost if wrong: split a template later.
+- Ruling R-AW-BLUE: Southern spires are light_blue_concrete with lapis bands and gold trim; a swatch
+  render showed light_blue_terracotta reads grey-lavender. Hall roofs are orange acacia. Hanging
+  Temple spires are plain green terracotta (spec: "green, plain"). Cost if wrong: palette constants.
+- Ruling R-AW-SCALE (labelled deviation, canon gives no numbers): summit template 148 x 130 x 160
+  (layout 120 x 120 plus a 14-block rock apron, 26 on the north for the meditation needles),
+  sanctuary 19 wide x 38 tall + 30-tall spire, 20 Avatar statues on a 1.25-turn helix; hanging
+  template 100 x 104 x 80, ~45-block drop from the lowest hall. Cost if wrong: constants.
+- Ruling R-AW-BIOMES: summit in meadow, grove, snowy_slopes, windswept_hills,
+  windswept_gravelly_hills (spacing 40 / sep 16); hanging in grove, snowy_slopes, windswept_* (72 /
+  28). Jagged/frozen/stony peaks are excluded: their surface + the template height can pass the
+  320 build limit. Cost if wrong: tag edit.
+- Ruling R-AW-TILES: the browser renderer's memory grows with a template's bounding size (a
+  120x118x120 template exhausts V8's 4 GB heap even when hulled to 11k cells), so whole-temple
+  renders use `build_scripts/air/render_tiles.py`: hulled, cropped column tiles rendered under one
+  camera (viewer `centre` param) and composited far-to-near. The viewer now also culls faces
+  between opaque full blocks. Cost if wrong: none (render-only).
+- Ruling R-AW-DUCT: the Hanging Temple sanctuary's non-master route is the air duct: rungs up the
+  cliff face from the tier-B walkway to a one-wide duct into the sanctuary's west wall. The
+  generator asserts the sanctuary is reachable with every door shut. The library's airbending
+  door is bypassed through the anointing hall (its door is on the cliff-tunnel side).
+
 ## NPC spawn points (for lane-npc-avatar)
 
-(filled in when the temples are final)
+Template-relative feet positions per role, written by the generators to
+`src/main/resources/data/avatarbending/air_npc_spawns/{summit_temple,hanging_temple}.json`
+(`grade_y` = the template y that sits at terrain level). Roles: summit — monk_elder_sanctuary,
+monk_cloister_cells, monk_wind_hallway, monk_plaza, avatar_quarters_keeper, trainer_gates,
+trainer_pole_field, trainer_bagua, trainer_obstacle, trainer_straw, monk_meditation_terrace,
+bison_keeper_stables, airball_players, glider_platform_watch, pilgrims_leaf_courtyard,
+garden_monks, gatekeeper_torii, meditation_pinnacles; hanging — monk_elder_anointing,
+monk_librarian, monk_pai_sho, zephyr_yard_meditators, airball_players, echo_chamber_monk,
+statue_hall_keeper, gallery_monks, bridge_watch, sanctuary_guardian, meditation_circle.
+To spawn in a placed structure: world pos = structure piece origin + rotated template pos (the
+pieces use rigid projection; read the piece's rotation from its StructurePiece).
+
+## Structure evidence and judgement (v1, 2026-11-30)
+
+Renders in `docs/superpowers/evidence/air-world/` (`*_v1_*`; temple blocks from Java Tasks 3-9
+had no textures yet, so they are absent from these images).
+- Summit: reads as an Air Temple on a mountain top: a cluster of round white towers with orange
+  pilasters and tall blue spires around the taller sanctuary, the orange-roofed wind hallway, the
+  terraced garden curving around the slope down to the torii and the entrance stair. The north
+  needles with rope bridges and the cantilevered glider deck read. Weak: the summit plateau is
+  dense; the apron is a broad grey mound (in a world the terrain covers it).
+- Sanctuary cutaway: the 20 stone Avatar statues with nation-colour sashes rise as one band on a
+  spiral ledge; first version (3-block coloured statues) read as blobs and was redone.
+- Hanging: from below, halls hang under the shelf with green spires pointing down, the basalt
+  mushroom rock and its bridge read; from above only the meadow and Meditation Circle show
+  (asserted: 0 built blocks visible from straight above). Weak: the halls read as flat trays from
+  below; more inverted-pagoda detail would help.
 
 ## RESUME POINT
 
-- 2026-11-30: branch created and pushed; drift check done (above). Next: Task 1 air_nbt + summit
-  structure (controller); Java Tasks 2-5 (implementer agent).
+- 2026-11-30: branch created and pushed; drift check done (above).
+- fde07de: Task 1 tooling (air_nbt.py, tiled renderer), Task 11 and Task 12 structures (v1),
+  worldgen JSON, NPC spawn points. NOT yet done for 11/12: the manifest/worldgen GameTest
+  (AirWorldDataGameTests), AirPaintings (`avatarbending:flying_bison` variant used by 4 painting
+  entities in the hanging template), loot tables (Task 10), final renders with temple-block
+  textures.
+- Java Tasks 2-4 committed by the implementer in its worktree (bd79df6, 76678fc, 2e86a4a), Task 5
+  in progress; to be merged.
