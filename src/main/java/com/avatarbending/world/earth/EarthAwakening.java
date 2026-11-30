@@ -8,6 +8,7 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.AwakeningVigil;
 import com.avatarbending.registry.EarthBlocks;
+import com.avatarbending.registry.EarthSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -94,8 +95,9 @@ public final class EarthAwakening {
         VIGILS.remove(player.getUUID());
         LAST_POSITION.remove(player.getUUID());
         ServerLevel level = player.serverLevel();
-        level.playSound(null, stone, SoundEvents.RAVAGER_STEP, SoundSource.PLAYERS, 1.0F, 0.5F);
-        level.playSound(null, stone, SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 1.0F, 0.6F);
+        EarthSounds.play(level, null, stone.getX() + 0.5D, stone.getY() + 1.0D, stone.getZ() + 0.5D,
+                EarthSounds.get("earth.world.awakening"), SoundSource.PLAYERS, 1.3F, 1.0F);
+        level.playSound(null, stone, SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 0.8F, 0.6F);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(stone)),
                 player.getX(), player.getY(), player.getZ(), 40, 0.6D, 0.1D, 0.6D, 0.15D);
         player.displayClientMessage(Component.translatable("message.avatarbending.awakened_earth"), false);
