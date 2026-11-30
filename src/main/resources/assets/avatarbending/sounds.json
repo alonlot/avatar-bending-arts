@@ -1437,5 +1437,173 @@
         "name": "avatarbending:earth/earth.sand_spout.loop"
       }
     ]
+  },
+  "water.item.water_skin_fill": {
+    "subtitle": "subtitles.avatarbending.water.item.water_skin_fill",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_water_skin_fill"
+      }
+    ]
+  },
+  "water.item.spring_draw": {
+    "subtitle": "subtitles.avatarbending.water.item.spring_draw",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_spring_draw"
+      }
+    ]
+  },
+  "water.item.vial_revive": {
+    "subtitle": "subtitles.avatarbending.water.item.vial_revive",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_vial_revive"
+      }
+    ]
+  },
+  "water.item.battle_club_disarm": {
+    "subtitle": "subtitles.avatarbending.water.item.battle_club_disarm",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_battle_club_disarm"
+      }
+    ]
+  },
+  "water.item.jaw_blade_sense": {
+    "subtitle": "subtitles.avatarbending.water.item.jaw_blade_sense",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_jaw_blade_sense"
+      }
+    ]
+  },
+  "water.item.boomerang_throw": {
+    "subtitle": "subtitles.avatarbending.water.item.boomerang_throw",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_boomerang_throw"
+      }
+    ]
+  },
+  "water.item.boomerang_catch": {
+    "subtitle": "subtitles.avatarbending.water.item.boomerang_catch",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_boomerang_catch"
+      }
+    ]
+  },
+  "water.item.flower_star_throw": {
+    "subtitle": "subtitles.avatarbending.water.item.flower_star_throw",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_flower_star_throw"
+      }
+    ]
+  },
+  "water.item.flower_star_shatter": {
+    "subtitle": "subtitles.avatarbending.water.item.flower_star_shatter",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_flower_star_shatter"
+      }
+    ]
+  },
+  "water.item.tangle_mine_arm": {
+    "subtitle": "subtitles.avatarbending.water.item.tangle_mine_arm",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_tangle_mine_arm"
+      }
+    ]
+  },
+  "water.item.tangle_mine_burst": {
+    "subtitle": "subtitles.avatarbending.water.item.tangle_mine_burst",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_tangle_mine_burst"
+      }
+    ]
+  },
+  "water.item.pump_spray": {
+    "subtitle": "subtitles.avatarbending.water.item.pump_spray",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_pump_spray"
+      }
+    ]
+  },
+  "water.item.wolf_shield_thrust": {
+    "subtitle": "subtitles.avatarbending.water.item.wolf_shield_thrust",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_wolf_shield_thrust"
+      }
+    ]
+  },
+  "water.item.betrothal_carve": {
+    "subtitle": "subtitles.avatarbending.water.item.betrothal_carve",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_betrothal_carve"
+      }
+    ]
+  },
+  "water.item.betrothal_bond": {
+    "subtitle": "subtitles.avatarbending.water.item.betrothal_bond",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_betrothal_bond"
+      }
+    ]
+  },
+  "water.item.betrothal_partner_fell": {
+    "subtitle": "subtitles.avatarbending.water.item.betrothal_partner_fell",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_betrothal_partner_fell"
+      }
+    ]
+  },
+  "water.item.skiff_paddle": {
+    "subtitle": "subtitles.avatarbending.water.item.skiff_paddle",
+    "sounds": [
+      {
+        "name": "avatarbending:water/item_skiff_paddle"
+      }
+    ]
+  },
+  "water.ice_dodging.start": {
+    "subtitle": "subtitles.avatarbending.water.ice_dodging.start",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_dodging_start"
+      }
+    ]
+  },
+  "water.ice_dodging.collision": {
+    "subtitle": "subtitles.avatarbending.water.ice_dodging.collision",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_dodging_collision"
+      }
+    ]
+  },
+  "water.ice_dodging.finish": {
+    "subtitle": "subtitles.avatarbending.water.ice_dodging.finish",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_dodging_finish"
+      }
+    ]
+  },
+  "water.ice_dodging.mark": {
+    "subtitle": "subtitles.avatarbending.water.ice_dodging.mark",
+    "sounds": [
+      {
+        "name": "avatarbending:water/ice_dodging_mark"
+      }
+    ]
   }
 }
