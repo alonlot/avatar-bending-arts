@@ -353,7 +353,7 @@ public class AirChannelGameTests {
     @GameTest(template = "empty", batch = BATCH)
     public static void circlingDuringTheWakeHoldCountsLaps(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer p = AbilityGameTestSupport.spawnCaster(helper, 7, 1, 6, 0f, 0f);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 7, 1, 6, 0f, 0f); // networked: tickPlayer may reset the position through the connection
         BenderState s = airState();
         s.stampChargeStart(AirChannels.LAP_FAMILY, p.server.getTickCount());
         double cx = p.getX(), cz = p.getZ();
