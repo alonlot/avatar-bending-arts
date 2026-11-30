@@ -101,6 +101,16 @@ public class JetPropulsion implements ServerAbility {
     public static final int FLIGHT_HOLD_HANDOFF_TICKS = 28;
     /** Longest airborne hold: the longest thrust plus the longest slow fall; then it lands anyway. */
     public static final int FLIGHT_HOLD_MAX_TICKS = JetPropulsionMath.FLIGHT_MAX_TICKS + JetPropulsionMath.MAX_SLOW_FALL_TICKS;
+    /**
+     * The Air Walk's airborne hold, same mechanism: the steps last {@link JetPropulsionMath#AIR_WALK_TICKS},
+     * then a slow-fall tail ({@link JetPropulsionMath#AIR_WALK_SLOW_FALL_TAIL_TICKS}) keeps the caster up
+     * past the release clip. The release sits on the glide pose at the end of the steps.
+     */
+    public static final String AIR_WALK_HOLD_CLIP = "avatarbending:jet_propulsion_air_walk_hold";
+    public static final String AIR_WALK_LAND_CLIP = "avatarbending:jet_propulsion_air_walk_land";
+    public static final int AIR_WALK_HOLD_HANDOFF_TICKS = JetPropulsionMath.AIR_WALK_TICKS;
+    /** The hold starts after the steps, so it may last at most the longest slow fall. */
+    public static final int AIR_WALK_HOLD_MAX_TICKS = JetPropulsionMath.MAX_SLOW_FALL_TICKS;
 
     /** Key in the player's persistent data holding the jet fuel burned since they last cast from the ground. */
     static final String FUEL_KEY = "avatarbending_jet_fuel_used";
@@ -141,6 +151,8 @@ public class JetPropulsion implements ServerAbility {
                 new AnimationClipSet(WINDUP_CLIP, CHARGE_LOOP_CLIP, WALL_RUN_RELEASE_CLIP, null), 0f);
         animations.registerAirborneHold(new AirborneHold(RELEASE_CLIP, FLIGHT_HOLD_HANDOFF_TICKS,
                 FLIGHT_HOLD_CLIP, FLIGHT_LAND_CLIP, FLIGHT_HOLD_MAX_TICKS));
+        animations.registerAirborneHold(new AirborneHold(AIR_WALK_RELEASE_CLIP, AIR_WALK_HOLD_HANDOFF_TICKS,
+                AIR_WALK_HOLD_CLIP, AIR_WALK_LAND_CLIP, AIR_WALK_HOLD_MAX_TICKS));
     }
 
     @Override

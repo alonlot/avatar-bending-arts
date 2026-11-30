@@ -121,5 +121,24 @@ without foreground leaf cubes. Run 2 + bloodbending run 3 (strings from the rais
 - Test hygiene: bloodbending tests discard the mobs they move; the golem fight test discards its
   golem by owner in a wide box (a marionette puppet or a flung zombie can leave the plot).
 
+## Re-record after the recorder camera fix (dev aaea13af, merged d36594e5)
+Particle billboards in the earlier sheets faced the player's view, not the camera, so every
+particle judgement above was made on edge-on sprites. F1 ("unexplained streaks") was exactly that:
+camera-facing, they are droplets. Seen correctly, the healing glove was an overdose (sustained
+emitters spawn their count EVERY tick): big white blobs hid the healer. Retuned in b059df0d (per-tick
+counts 1-3, smaller scales); re-recorded: the blue band and a sparse ring of glowing droplets
+circle the healer, the body stays readable, R shows the arcing stream onto the villager, the
+cleanse shows black ink drawn out of the villager. Plantbending and bloodbending re-recorded with the
+fixed camera: vines, Huu's construct, drain streams and blood strings read as judged before; the
+liquids take now shows a blue water mass (lane-water's new held-mass look is not merged here yet).
+All evidence JPEGs replaced with the fixed-camera sheets. F1 closed.
+GameTests after merging dev: 971 run, 1 failed, `BadgermoleGameTests.calmWearsOff` (known on dev,
+owner lane-earth-gear), twice. Unit green.
+Open: branch `lane-water-s3-merge-wip` (d8ba7646) holds a merge of origin/lane-water plus the switch
+of the bloodbending flag test to `WaterConfig.overrideBloodbendingEnabled`; it fails ChargeUsageTest
+(semantic merge: dev scopes it to fire+earth, lane-water added stream_the_water/water_bullet). Editing
+that test is another lane's file; waiting for the owner's / coordinator's decision. Until then the
+flag test still uses `.set()` (against the new LANE_RULES).
+
 ## RESUME POINT
 Tasks 15 and 16 complete and reported READY TO MERGE. Next polish candidates: F1-F3.
