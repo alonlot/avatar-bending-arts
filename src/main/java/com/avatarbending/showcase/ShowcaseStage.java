@@ -97,7 +97,11 @@ public final class ShowcaseStage {
         buildArena(level, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         spawnDummies(level, y0);
-        return caster(player, take, y0);
+        if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
+        Placement placed = caster(player, take, y0);
+        if (take.family().equals("avatarbending:mire") && take.abilityId().equals("avatarbending:mire")
+                && take.holdKind().equals("tap")) placed = dropFromHeight(player, placed);
+        return placed;
     }
 
     /** Clears the arena (blocks and entities) after the last take, leaving the plain platform. */
@@ -236,5 +240,46 @@ public final class ShowcaseStage {
         BenderCapability.sync(player);
         AvatarBending.LOGGER.info("Showcase staged {} ({}) at {},{},{}", take.label(), take.abilityId(), x, y, z);
         return new Placement(x, y, z, 0f, CASTER_PITCH);
+    }
+
+    // ---- per-family staging (append-only, keyed by family id; see the earth-b brief) ----
+
+    /**
+     * Mire (#7) mires soil and sand only: a grass-and-dirt patch (two deep) from just behind the
+     * caster to past the dummies, so quicksand, thick mud and the mud bolus have ground to work.
+     */
+    private static void soilPatch(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 4; x <= CASTER_X + 5; x++) {
+            for (int z = CASTER_Z - 2; z <= CASTER_Z + 12; z++) {
+                set(level, p.set(x, y0, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.DIRT.defaultBlockState());
+            }
+        }
+    }
+
+    /** Height (blocks) the Mire soft-landing take starts at, on a glass block removed under the caster. */
+    private static final int DROP_HEIGHT = 9;
+    /** Ticks after staging when the glass goes: the director's 20 settle + 10 pre-roll, minus the 12 the fall needs to pass 3 blocks. */
+    private static final int DROP_AFTER_TICKS = 18;
+
+    /**
+     * Mire's soft landing needs a FALLING caster (the roster has no such input): the L tap take
+     * stands the caster on one glass block {@link #DROP_HEIGHT} up and removes it so the caster is
+     * a few blocks into the fall when the director taps L.
+     */
+    private static Placement dropFromHeight(ServerPlayer player, Placement at) {
+        ServerLevel level = player.serverLevel();
+        BlockPos perch = BlockPos.containing(at.x(), at.y() + DROP_HEIGHT - 1, at.z());
+        level.setBlock(perch, Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
+        player.teleportTo(level, at.x(), perch.getY() + 1, at.z(), at.yaw(), at.pitch());
+        player.setDeltaMovement(Vec3.ZERO);
+        player.fallDistance = 0f;
+        long due = level.getGameTime() + DROP_AFTER_TICKS;
+        com.avatarbending.world.earth.EarthScheduler.schedule(level, DROP_AFTER_TICKS, () -> {
+            if (level.getBlockState(perch).is(Blocks.GLASS)) level.setBlock(perch, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            AvatarBending.LOGGER.info("Showcase: soft-landing perch removed at {} (due {})", level.getGameTime(), due);
+        });
+        return new Placement(at.x(), perch.getY() + 1, at.z(), at.yaw(), at.pitch());
     }
 }

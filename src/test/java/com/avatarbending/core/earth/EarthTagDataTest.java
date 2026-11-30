@@ -89,9 +89,13 @@ class EarthTagDataTest {
     void everyValueIsVanillaNamespacedOrForgeGlass() throws IOException {
         for (String file : FILES) {
             for (String v : values(file)) {
-                // the only non-vanilla reference is Forge's own glass tag (P-30)
-                assertTrue(v.startsWith("minecraft:") || v.startsWith("#minecraft:") || v.equals("#forge:glass"),
-                        file + ": " + v);
+                // the only non-vanilla references are Forge's own glass tag (P-30) and, in the
+                // bendable tag only, Mire's two earthbent blocks (Plan 3B Task 11: a mired patch
+                // stays bendable)
+                boolean mireBlock = file.equals("bendable")
+                        && (v.equals("avatarbending:quicksand") || v.equals("avatarbending:thick_mud"));
+                assertTrue(v.startsWith("minecraft:") || v.startsWith("#minecraft:") || v.equals("#forge:glass")
+                        || mireBlock, file + ": " + v);
             }
         }
     }

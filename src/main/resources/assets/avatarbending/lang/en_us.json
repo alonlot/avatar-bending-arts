@@ -351,6 +351,18 @@
   "hint.avatarbending.earth_fists": "lift a block and punch it",
   "hint.avatarbending.earth_fists.charged": "compress chunks into a dense rock",
   "hint.avatarbending.earth_fists_earth_smash": "shatter rocks, break bindings",
+  "ability.avatarbending.mire": "Mire",
+  "ability.avatarbending.mire.desc": "Quicksand: churn a patch of soil or sand into quicksand that swallows whoever stands on it. Hold for a wider patch. Cast while falling from a height and the ground below you turns to quicksand: a soft landing.",
+  "ability.avatarbending.mire_thick_mud": "Mire: Thick Mud",
+  "ability.avatarbending.mire_thick_mud.desc": "Thick mud: turn the ground into sticky mud that slows and grips rather than swallows.",
+  "ability.avatarbending.mire_mudbending": "Mire: Mudbending",
+  "ability.avatarbending.mire_mudbending.desc": "Mudbending: churn a bolus of mud out of the ground and throw it; it blinds and slows whoever it hits.",
+  "hint.avatarbending.mire": "turn the ground to quicksand",
+  "hint.avatarbending.mire.charged": "a wider quicksand patch",
+  "hint.avatarbending.mire_thick_mud": "sticky, slowing mud",
+  "hint.avatarbending.mire_mudbending": "throw a blinding mud bolus",
+  "block.avatarbending.quicksand": "Quicksand",
+  "block.avatarbending.thick_mud": "Thick Mud",
   "message.avatarbending.earth.negated": "The earth does not answer: you are sealed in metal",
   "message.avatarbending.earth.inhibited": "Surveyors' chains bind your earthbending"
 }

@@ -96,7 +96,36 @@ class EarthAnimationClipsTest {
             assertTrue(Abilities.ANIMATIONS.get(a.id()).isPresent(), a.id() + " has no animation binding");
         }
         assertEquals(List.of("earth_fists_windup", "earth_fists_charge_loop", "earth_fists_release", "earth_fists_smash"),
-                new ArrayList<>(CLIPS.keySet()));
+                new ArrayList<>(CLIPS.keySet()).subList(0, 4));
+    }
+
+    @Test
+    void mireUsesItsChurnClipsAndEveryVariantHasItsOwnRelease() {
+        assertTrue(CLIPS.keySet().containsAll(List.of("mire_windup", "mire_churn_loop", "mire_release",
+                "mire_thick_mud", "mire_mudbending")), "Mire's five clips: " + CLIPS.keySet());
+        assertEquals(Boolean.TRUE, CLIPS.get("mire_churn_loop"), "the churn is the hold loop");
+        assertEquals("avatarbending:mire_thick_mud",
+                Abilities.ANIMATIONS.get("avatarbending:mire_thick_mud").orElseThrow().release());
+        assertEquals("avatarbending:mire_mudbending",
+                Abilities.ANIMATIONS.get("avatarbending:mire_mudbending").orElseThrow().release());
+        assertEquals(MireMudbending.LIFT_TICKS, Abilities.ANIMATIONS.strikeTicks("avatarbending:mire_mudbending"),
+                "the bolus leaves on the push beat");
+    }
+
+    /** Spec #7: wrists rolling in small ALTERNATING circles - the two arms move in opposition in the loop. */
+    @Test
+    void theMireChurnRollsTheTwoArmsInOpposition() throws IOException {
+        JsonObject bones = raw("mire_churn_loop").getAsJsonObject("bones");
+        JsonObject right = bones.getAsJsonObject("right_arm").getAsJsonObject("rotation");
+        JsonObject left = bones.getAsJsonObject("left_arm").getAsJsonObject("rotation");
+        int opposed = 0;
+        for (Map.Entry<String, JsonElement> kf : right.entrySet()) {
+            float rp = kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(0).getAsFloat();
+            float lp = left.getAsJsonObject(kf.getKey()).getAsJsonArray("vector").get(0).getAsFloat();
+            assertTrue(rp > -70f && rp < -10f && lp > -70f && lp < -10f, "palms stay low: " + kf.getKey());
+            if (Math.abs(rp - lp) > 6f) opposed++;
+        }
+        assertTrue(opposed >= 4, "the arms must circle half a turn apart, opposed keys: " + opposed);
     }
 
     @Test

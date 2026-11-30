@@ -30,7 +30,8 @@ class ChargeUsageTest {
                 "avatarbending:fire_whip",
                 "avatarbending:flame_shield",           // FlameShieldMath.deflectLifeTicks
                 "avatarbending:jet_propulsion",    // JetPropulsionMath.flightTicks    // FireWhipCurve: reach
-                "avatarbending:lightning"),        // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
+                "avatarbending:lightning",         // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
+                "avatarbending:mire"),             // EarthRules.held: hold = a wider 5x5 quicksand patch
                 declared);
     }
 }
