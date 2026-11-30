@@ -51,6 +51,17 @@ public class AirData implements INBTSerializable<CompoundTag> {
     public long lastCueGameTime() { return lastCueGameTime; }
     public void setLastCueGameTime(long gameTime) { lastCueGameTime = gameTime; }
 
+    // --- Session only: never serialized (batch-3 review: net giving, pre-meal food level) ---
+    private int receivedGiftUnits;
+    private int foodLevelAtUseStart = -1;
+
+    /** Valuable units picked up from other people's tosses and not yet given away again. */
+    public int receivedGiftUnits() { return receivedGiftUnits; }
+    public void setReceivedGiftUnits(int units) { receivedGiftUnits = Math.max(0, units); }
+    /** Food level when the current item use started, or -1 if none was recorded. */
+    public int foodLevelAtUseStart() { return foodLevelAtUseStart; }
+    public void setFoodLevelAtUseStart(int level) { foodLevelAtUseStart = level < 0 ? -1 : level; }
+
     public static LazyOptional<AirData> of(Player player) {
         return player.getCapability(AirCapability.AIR);
     }
