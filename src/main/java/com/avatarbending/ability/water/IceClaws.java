@@ -78,7 +78,7 @@ public final class IceClaws extends WaterAbility {
         ServerLevel level = player.serverLevel();
         Vec3 look = player.getLookAngle();
         Vec3 right = right(player);
-        ctx.vfx().play(IceClawsVfx.form(hand(player, -1), hand(player, 1)));
+        ctx.vfx().play(IceClawsVfx.form(hand(player, -1), hand(player, 1), look));
         List<LivingEntity> cut = Targeting.cone(player, CondensationRules.CLAW_REACH, RAKE_HALF_ANGLE);
         int hits = 0;
         for (LivingEntity target : cut) {
@@ -91,7 +91,7 @@ public final class IceClaws extends WaterAbility {
             ctx.vfx().play(IceClawsVfx.rake(at, right, at.subtract(player.getEyePosition())));
             WaterSoundCues.playFamily(level, at, FAMILY, "impact", 0.8f);
         }
-        if (hits == 0) ctx.vfx().play(IceClawsVfx.whiff(player.getEyePosition().add(look.scale(1.6)).subtract(0, 0.3, 0),
+        if (hits == 0) ctx.vfx().play(IceClawsVfx.whiff(player.getEyePosition().add(look.scale(1.8)).subtract(0, 0.35, 0),
                 right, look));
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", 0.8f);
     }
@@ -125,7 +125,7 @@ public final class IceClaws extends WaterAbility {
                 GAUNTLET_SIZE * Math.max(1f, Math.min(1.5f, power.scale())));
         WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.8f);
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "loop", 0.6f);
-        ctx.vfx().play(IceClawsVfx.form(hand(player, 1), hand));
+        ctx.vfx().play(IceClawsVfx.form(hand(player, 1), hand, player.getLookAngle()));
     }
 
     /** The bender's right vector, level with the ground. */

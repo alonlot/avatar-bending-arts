@@ -176,8 +176,13 @@ public final class IceSpear extends WaterAbility {
                 ctx.vfx().play(IceSpearVfx.eruption(Vec3.atBottomCenterOf(base), placed));
             }
         }
-        if (columns == 0) return 0;
         Vec3 c = Vec3.atBottomCenterOf(feet);
+        if (columns == 0) {
+            // Dry ground: frost cracks across it and nothing rises (canon: the spike needs water beneath).
+            ctx.vfx().play(IceSpearVfx.fizzle(c));
+            WaterSoundCues.play(level, c, WaterSoundCues.Cue.CREEPING_ICE, 0.7f);
+            return 0;
+        }
         WaterSoundCues.play(level, c, WaterSoundCues.Cue.ICE_FREEZE, 1f);
         WaterSoundCues.playFamily(level, c, FAMILY, "impact", 1f);
         if (target != null && target.hurt(WaterDamage.source(player), power.damage(IceSpearRules.SPIKE_DAMAGE))) {

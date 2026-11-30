@@ -15,8 +15,8 @@ public final class IceSpearRules {
     /** How far the iceberg spike can be called up beneath a target. */
     public static final double SPIKE_RANGE = 24;
     public static final float SPIKE_DAMAGE = 7f;
-    /** The anchor is planted on a surface within this reach. */
-    public static final double ANCHOR_REACH = 6;
+    /** The anchor spear is thrown and planted on the first surface within this reach. */
+    public static final double ANCHOR_REACH = 16;
 
     /** Yaw offset of disc {@code index} of {@link #DISC_COUNT}: an even fan around the aim. */
     public static float discYawOffset(int index) {

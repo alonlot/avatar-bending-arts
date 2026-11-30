@@ -81,10 +81,10 @@ public final class WaterCloakRules {
     public static Point idleTip(int i, int age, boolean octopus) {
         int row = row(i);
         double phase = i * 1.7 + age * 0.12;
-        double spread = octopus ? 1.1 + 0.25 * row : 0.9;
-        double right = side(i) * (spread + 0.12 * Math.sin(phase));
-        double up = 1.9 - 0.35 * row + 0.18 * Math.sin(phase * 1.3 + 0.5);
-        double forward = 0.35 + 0.2 * row * (octopus ? 1 : 0) + 0.15 * Math.cos(phase);
+        double spread = octopus ? 1.5 + 0.3 * row : 1.4;
+        double right = side(i) * (spread + 0.2 * Math.sin(phase));
+        double up = (octopus ? 2.1 - 0.55 * row : 2.0) + 0.25 * Math.sin(phase * 1.3 + 0.5);
+        double forward = 0.7 + (octopus ? 0.25 * row : 0) + 0.25 * Math.cos(phase);
         return new Point(right, up, forward);
     }
 
@@ -94,7 +94,7 @@ public final class WaterCloakRules {
      */
     public static Point control(Point root, Point tip) {
         Point mid = root.lerp(tip, 0.5);
-        return new Point(mid.right * 1.15, Math.max(root.up, tip.up) + 0.55, mid.forward - 0.25);
+        return new Point(mid.right * 1.2, Math.max(root.up, tip.up) + 0.7, mid.forward - 0.35);
     }
 
     /**

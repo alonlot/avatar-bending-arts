@@ -109,7 +109,13 @@ public class CloakAndSpearGameTests {
         h.assertTrue(cast(caster, state, "water_cloak_octopus", 0f), "R must be accepted");
         WaterCloakConstruct cloak = inTest(h, WaterCloakConstruct.class).get(0);
         h.assertTrue(cloak.isOctopus() && cloak.tendrilCount() == 6, "octopus form: six tendrils");
+        // Independent tendrils: the second strike lands on tick 5 and must already be on ANOTHER creature.
+        h.runAtTickTime(7, () -> {
+            int struck = (left.getHealth() < l0 ? 1 : 0) + (right.getHealth() < r0 ? 1 : 0) + (front.getHealth() < f0 ? 1 : 0);
+            h.assertTrue(struck >= 2, "by tick 7 two tendrils must have struck two different creatures, struck " + struck);
+        });
         h.succeedWhen(() -> {
+            h.assertTrue(h.getTick() > 7, "wait for the tick-7 check");
             h.assertTrue(left.getHealth() < l0, "the left zombie must be struck");
             h.assertTrue(right.getHealth() < r0, "the right zombie must be struck by another tendril");
             h.assertTrue(front.getHealth() < f0, "the front zombie must be struck by a third");

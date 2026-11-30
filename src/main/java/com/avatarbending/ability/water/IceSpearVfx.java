@@ -28,7 +28,7 @@ public final class IceSpearVfx {
                 .emitter(drop(VfxSpec.Emitter.line(hands, tip), VfxRamp.ICE).radius(0.05f)
                         .count(20).speed(0.02f).scale(0.35f).lifetime(10).emissive(0.5f))
                 .emitter(drop(VfxSpec.Emitter.sphere(hands, 0.3f), VfxRamp.VAPOR)
-                        .count(8).speed(0.03f).scale(1f).lifetime(16))
+                        .count(8).speed(0.03f).scale(3.0f).lifetime(16))
                 .build();
     }
 
@@ -36,13 +36,13 @@ public final class IceSpearVfx {
         Vec3 top = base.add(0, height, 0);
         return VfxSpec.builder()
                 .emitter(drop(VfxSpec.Emitter.cone(base, new Vec3(0, 1, 0), 18f), VfxRamp.ICE)
-                        .count(28).speed(0.45f).scale(0.45f).lifetime(16).emissive(0.4f))
+                        .count(28).speed(0.45f).scale(0.90f).lifetime(16).emissive(0.4f))
                 .emitter(drop(VfxSpec.Emitter.line(base, top), VfxRamp.ICE).radius(0.4f)
                         .count(16).speed(0.06f).scale(0.4f).lifetime(14).emissive(0.35f))
                 .emitter(drop(VfxSpec.Emitter.ring(base, new Vec3(0, 1, 0), 0.8f), VfxRamp.WATER)
-                        .count(24).speed(0.18f).scale(0.6f).lifetime(16))
+                        .count(24).speed(0.18f).scale(1.20f).lifetime(16))
                 .emitter(drop(VfxSpec.Emitter.sphere(top, 0.6f), VfxRamp.VAPOR)
-                        .count(10).speed(0.03f).scale(1.4f).lifetime(24).turbulence(0.05f))
+                        .count(10).speed(0.03f).scale(4.2f).lifetime(24).turbulence(0.05f))
                 .build();
     }
 
@@ -50,9 +50,9 @@ public final class IceSpearVfx {
         Vec3 d = unit(aim);
         return VfxSpec.builder()
                 .emitter(drop(VfxSpec.Emitter.ring(hands, new Vec3(0, 1, 0), 0.5f), VfxRamp.ICE)
-                        .count(24).speed(0.2f).scale(0.35f).lifetime(10).emissive(0.4f))
+                        .count(24).speed(0.2f).scale(0.70f).lifetime(10).emissive(0.4f))
                 .emitter(drop(VfxSpec.Emitter.cone(hands, d, 25f), VfxRamp.ICE)
-                        .count(18).speed(0.4f).scale(0.3f).lifetime(10).emissive(0.3f))
+                        .count(18).speed(0.4f).scale(0.60f).lifetime(10).emissive(0.3f))
                 .build();
     }
 
@@ -60,9 +60,19 @@ public final class IceSpearVfx {
         return VfxSpec.builder()
                 .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, at, 0.2, 6), 0.14f, 8, VfxRamp.ICE, 1.4f))
                 .emitter(drop(VfxSpec.Emitter.sphere(at, 0.5f), VfxRamp.ICE)
-                        .count(20).speed(0.06f).scale(0.4f).lifetime(14).emissive(0.4f))
+                        .count(20).speed(0.06f).scale(0.80f).lifetime(14).emissive(0.4f))
                 .emitter(drop(VfxSpec.Emitter.sphere(at, 0.5f), VfxRamp.VAPOR)
-                        .count(6).speed(0.02f).scale(1.1f).lifetime(20))
+                        .count(6).speed(0.02f).scale(3.3f).lifetime(20))
+                .build();
+    }
+
+    /** An iceberg spike called over dry ground: a ring of frost cracks and a cold puff, nothing more. */
+    public static VfxSpec fizzle(Vec3 ground) {
+        return VfxSpec.builder()
+                .emitter(drop(VfxSpec.Emitter.ring(ground.add(0, 0.05, 0), new Vec3(0, 1, 0), 0.9f), VfxRamp.ICE)
+                        .count(24).speed(0.02f).scale(1.20f).lifetime(20).emissive(0.4f))
+                .emitter(drop(VfxSpec.Emitter.sphere(ground.add(0, 0.3, 0), 0.6f), VfxRamp.VAPOR)
+                        .count(10).speed(0.03f).scale(3f).lifetime(22))
                 .build();
     }
 

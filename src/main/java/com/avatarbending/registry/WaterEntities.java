@@ -53,5 +53,19 @@ public final class WaterEntities {
                             com.avatarbending.entity.water.WaterCloakConstruct::new, MobCategory.MISC)
                     .sized(0.6f, 0.6f).clientTrackingRange(4).updateInterval(1).build("water_cloak"));
 
+    /** {@code avatarbending:creeping_ice}: #8's creeping ice and ice line, travelling along the ground. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.CreepingIceConstruct>> CREEPING_ICE =
+            ENTITIES.register("creeping_ice", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.CreepingIceConstruct>of(
+                            com.avatarbending.entity.water.CreepingIceConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.2f).clientTrackingRange(4).updateInterval(1).build("creeping_ice"));
+
+    /** {@code avatarbending:ice_sled}: #9's ridden sled and the mist-stepping follower. Updated every tick. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.IceSledConstruct>> ICE_SLED =
+            ENTITIES.register("ice_sled", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.IceSledConstruct>of(
+                            com.avatarbending.entity.water.IceSledConstruct::new, MobCategory.MISC)
+                    .sized(1.0f, 0.3f).clientTrackingRange(4).updateInterval(1).build("ice_sled"));
+
     private WaterEntities() {}
 }

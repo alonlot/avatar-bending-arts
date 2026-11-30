@@ -19,5 +19,7 @@ public final class WaterConstructRenderers {
         event.registerEntityRenderer(WaterEntities.VAPOR_CLOUD.get(), WaterConstructRenderer::new);
         event.registerEntityRenderer(WaterEntities.ICE_GAUNTLET.get(), WaterConstructRenderer::new);
         event.registerEntityRenderer(WaterEntities.WATER_CLOAK.get(), WaterConstructRenderer::new);
+        event.registerEntityRenderer(WaterEntities.CREEPING_ICE.get(), WaterConstructRenderer::new);
+        event.registerEntityRenderer(WaterEntities.ICE_SLED.get(), WaterConstructRenderer::new);
     }
 }

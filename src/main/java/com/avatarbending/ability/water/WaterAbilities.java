@@ -36,6 +36,8 @@ public final class WaterAbilities {
         out.addAll(IceBreath.variants());
         out.addAll(WaterCloak.variants());
         out.addAll(IceSpear.variants());
+        out.addAll(IcePrison.variants());
+        out.addAll(IceSled.variants());
         return out;
     }
 }

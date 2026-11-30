@@ -24,23 +24,23 @@ public final class WaterCloakVfx {
 
     public static VfxSpec cloak(Vec3 reservoir, float size, List<List<Vec3>> arms, boolean octopus, boolean ice) {
         VfxRamp ramp = ice ? VfxRamp.ICE : VfxRamp.WATER;
-        float width = octopus ? 0.24f : 0.32f;
+        float width = octopus ? 0.3f : 0.42f;
         VfxSpec.Builder b = VfxSpec.builder();
         b.emitter(drop(VfxSpec.Emitter.sphere(reservoir, 0.3f + 0.2f * size), VfxRamp.WATER)
                 .count(3).speed(0.01f).scale(0.8f).lifetime(8).turbulence(0.05f));
         for (List<Vec3> arm : arms) {
-            b.ribbon(new VfxSpec.Ribbon(arm, width, 4, ramp, ice ? 1.4f : 0.9f));
+            b.ribbon(new VfxSpec.Ribbon(arm, width, 4, ramp, ice ? 1.6f : 0.7f));
             Vec3 root = arm.get(0), tip = arm.get(arm.size() - 1), mid = arm.get(arm.size() / 2);
-            b.emitter(drop(VfxSpec.Emitter.line(root, mid), ramp).radius(0.06f)
-                    .count(1).speed(0.005f).scale(0.7f).lifetime(5));
-            b.emitter(drop(VfxSpec.Emitter.line(mid, tip), ramp).radius(0.05f)
-                    .count(1).speed(0.005f).scale(0.55f).lifetime(5));
+            b.emitter(drop(VfxSpec.Emitter.line(root, mid), ramp).radius(0.08f)
+                    .count(2).speed(0.005f).scale(1.6f).lifetime(5));
+            b.emitter(drop(VfxSpec.Emitter.line(mid, tip), ramp).radius(0.06f)
+                    .count(2).speed(0.005f).scale(1.2f).lifetime(5));
             if (ice) {
                 b.emitter(drop(VfxSpec.Emitter.sphere(tip, 0.12f), VfxRamp.ICE)
-                        .count(1).speed(0.01f).scale(0.3f).lifetime(10).emissive(0.5f));
+                        .count(1).speed(0.01f).scale(0.60f).lifetime(10).emissive(0.5f));
             } else {
                 b.emitter(drop(VfxSpec.Emitter.cone(tip, new Vec3(0, -1, 0), 30f), VfxRamp.WATER)
-                        .count(1).speed(0.05f).scale(0.4f).lifetime(14));
+                        .count(1).speed(0.05f).scale(0.80f).lifetime(14));
             }
         }
         return b.build();
@@ -59,7 +59,7 @@ public final class WaterCloakVfx {
                 .emitter(drop(VfxSpec.Emitter.line(feet, shoulders), VfxRamp.WATER).radius(0.25f)
                         .count(40).speed(0.04f).scale(0.8f).lifetime(14).turbulence(0.04f))
                 .emitter(drop(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), new Vec3(0, 1, 0), 0.7f), VfxRamp.WATER)
-                        .count(20).speed(0.06f).scale(0.6f).lifetime(12))
+                        .count(20).speed(0.06f).scale(1.20f).lifetime(12))
                 .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(feet, shoulders, 0.25, 6), 0.35f, 10, VfxRamp.WATER, 0.9f))
                 .build();
     }
@@ -72,7 +72,7 @@ public final class WaterCloakVfx {
                 .emitter(drop(VfxSpec.Emitter.ring(at, new Vec3(0, 1, 0), 0.4f), ramp)
                         .count(14).speed(0.1f).scale(0.5f).lifetime(12))
                 .emitter(drop(VfxSpec.Emitter.sphere(at, 0.3f), VfxRamp.VAPOR)
-                        .count(4).speed(0.02f).scale(1f).lifetime(18))
+                        .count(4).speed(0.02f).scale(3.0f).lifetime(18))
                 .build();
     }
 
@@ -82,7 +82,7 @@ public final class WaterCloakVfx {
                 .emitter(drop(VfxSpec.Emitter.sphere(at, 0.15f), ramp)
                         .count(18).speed(0.22f).scale(0.45f).lifetime(12))
                 .emitter(drop(VfxSpec.Emitter.sphere(at, 0.25f), VfxRamp.VAPOR)
-                        .count(6).speed(0.04f).scale(1f).lifetime(16))
+                        .count(6).speed(0.04f).scale(3.0f).lifetime(16))
                 .build();
     }
 
