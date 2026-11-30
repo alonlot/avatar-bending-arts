@@ -8,6 +8,7 @@ import com.avatarbending.item.water.BoneSpearItem;
 import com.avatarbending.item.water.BoomerangItem;
 import com.avatarbending.item.water.FlowerStarItem;
 import com.avatarbending.item.water.JawBladeItem;
+import com.avatarbending.item.water.TangleMineItem;
 import com.avatarbending.item.water.WaterArmorItem;
 import com.avatarbending.item.water.WaterArmorSets;
 import com.avatarbending.item.water.WaterSkinItem;
@@ -15,6 +16,7 @@ import com.avatarbending.item.water.WaterToolTiers;
 import com.avatarbending.item.water.WolfShieldItem;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SwordItem;
 import net.minecraftforge.registries.DeferredRegister;
@@ -112,6 +114,12 @@ public final class WaterItems {
     /** Blue-and-white blade, medium white handle. */
     public static final RegistryObject<Item> WATER_TRIBE_AXE = ITEMS.register("water_tribe_axe",
             () -> new AxeItem(WaterToolTiers.WHALE_TOOTH, 5.0f, -3.0f, new Item.Properties()));
+
+    // ---- Plan B Task 7: Hakoda's tangle mine and the portable water pump (water spec 5) ----
+    public static final RegistryObject<Item> TANGLE_MINE = ITEMS.register("tangle_mine",
+            () -> new TangleMineItem(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> PORTABLE_WATER_PUMP = ITEMS.register("portable_water_pump",
+            () -> new BlockItem(WaterBlocks.PORTABLE_WATER_PUMP.get(), new Item.Properties()));
 
     private WaterItems() {}
 }
