@@ -23,6 +23,7 @@ public final class AirAbilities {
         AirPull.register(registry, animations);
         Aircupressure.register(registry, animations);
         AirBlades.register(registry, animations);
+        YangchenSuffocation.register(registry, animations);
     }
 
     /**

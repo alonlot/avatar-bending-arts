@@ -827,6 +827,71 @@ public final class AirVfx {
                 .build();
     }
 
+    // ------------------------------------------------------------------ Yangchen's suffocation (4B Task 25)
+    // Composed from the vocabulary only; the base looks above are not touched here. The one air look
+    // that takes air AWAY: a hollow, drawn-in sphere at the head, wisps peeling off it and streaming
+    // out to the bender's hand, a faint shimmer where the air has thinned. Quiet and small, never a gust.
+
+    /**
+     * Yangchen's suffocation, one-shot, cast-moment: the Bagua palm cupping and closing - a tight twist
+     * of vortex arcs at the palm, wisps drawn INTO it from in front (the air is taken, not sent) and a
+     * thin line of streaks back along {@code dir} toward the palm. No dust, no outward gust.
+     */
+    public static VfxSpec suffocationRelease(Vec3 palm, Vec3 dir, float power) {
+        float p = clamp(power);
+        Vec3 d = safe(dir);
+        Vec3 ahead = palm.add(d.scale(1.6));
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(palm.add(d.scale(0.5)), 0.7f).sprite(WISP).ramp(VfxRamp.AIR)
+                        .count(8 + Math.round(p * 4f)).speed(-0.06f).scale(0.45f).lifetime(12))
+                .emitter(VfxSpec.Emitter.line(ahead, palm).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.06f)
+                        .count(4 + Math.round(p * 2f)).speed(0.25f).scale(0.5f).lifetime(8));
+        swirlRing(b, palm, 0.25f, 5, 10);
+        return b.build();
+    }
+
+    /**
+     * The held suffocation, ANCHORED to the TARGET (offsets from its feet), re-aimed with update():
+     * a hollow sphere of air round the head at {@code head} (two narrow swirl rings above and below
+     * the eyes, so the arcs trace a ball, not a halo), wisps peeling OUT of it, a faint vacuum
+     * shimmer of tiny short-lived curls inside it, and the drawn-off air streaming from the head
+     * along {@code toPalm} (head to the bender's hand) as a line of streaks and a thin bowed thread.
+     * Per tick: 1..3 each.
+     */
+    public static VfxSpec suffocationHold(Vec3 head, Vec3 toPalm, float radius) {
+        float r = Math.max(0.3f, Math.min(1f, radius));
+        double len = Math.max(0.5, Math.min(24.0, toPalm.length()));
+        Vec3 d = safe(toPalm);
+        Vec3 palm = head.add(d.scale(len));
+        VfxSpec.Builder b = VfxSpec.builder();
+        swirlRing(b, head.add(0, r * 0.5, 0), r * 0.8f, 1, 10);
+        swirlRing(b, head.add(0, -r * 0.5, 0), r * 0.8f, 1, 10);
+        b.emitter(VfxSpec.Emitter.sphere(head, r).sprite(WISP).ramp(VfxRamp.AIR)
+                        .count(2).speed(0.03f).scale(0.35f).lifetime(10))       // peeling out of the sphere
+                .emitter(VfxSpec.Emitter.sphere(head, r * 0.7f).sprite(WISP).ramp(VfxRamp.AIR)
+                        .count(2).speed(0f).scale(0.15f).lifetime(4))           // the thinned-air shimmer
+                .emitter(VfxSpec.Emitter.cone(head.add(d.scale(r)), d, 10f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(0.08f).count(2).speed((float) Math.min(1.2, len / 10.0)).scale(0.5f).lifetime(10))
+                .emitter(VfxSpec.Emitter.line(head.add(d.scale(r)), palm).sprite(WISP).ramp(VfxRamp.AIR).radius(0.05f)
+                        .count(2).speed(0.12f).scale(0.3f).lifetime(8))
+                .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(palm, head.add(d.scale(r)), Math.min(0.6, len * 0.05), 10),
+                        0.03f, 6, VfxRamp.AIR, 0.35f));
+        return b.build();
+    }
+
+    /**
+     * The bender's closing palm while it holds, ANCHORED to the BENDER (offsets from its feet),
+     * re-aimed with update(): the drawn air arriving - wisps sucked into the palm at {@code palm}
+     * from along {@code toTarget}, and a small tight twist there. Per tick: 1..2 each.
+     */
+    public static VfxSpec suffocationPalm(Vec3 palm, Vec3 toTarget) {
+        Vec3 d = safe(toTarget);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.cone(palm.add(d.scale(0.9)), d.scale(-1), 15f).sprite(WISP).ramp(VfxRamp.AIR)
+                        .radius(0.15f).count(2).speed(0.08f).scale(0.35f).lifetime(10));
+        return swirlRing(b, palm, 0.2f, 1, 8).build();
+    }
+
     private static Vec3 flat(Vec3 v) {
         Vec3 h = new Vec3(v.x, 0, v.z);
         return h.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : h.normalize();

@@ -63,7 +63,7 @@ public final class AirCueTable {
             row("air_bomb_explosion_release", RELEASE, "air_bomb_explosion"),
             row("air_bomb_impact", IMPACT, "air_bomb", "air_bomb_shockwave"),
             row("air_bomb_windup", WINDUP, "air_bomb", "air_bomb_shockwave", "air_bomb_explosion"),
-            row("air_channel_loop", LOOP, "air_blast_push", "breath_of_wind", "air_shield"),
+            row("air_channel_loop", LOOP, "air_blast_push", "breath_of_wind", "air_shield", "yangchen_suffocation"),
             row("air_impact_gust", IMPACT, "air_blast", "air_ball", "air_pull", "air_swipe", "breath_of_wind"),
             row("air_pull_gather_release", RELEASE, "air_pull_gather"),
             row("air_pull_release", RELEASE, "air_pull", "air_pull_augment", "air_pull_gather"),
