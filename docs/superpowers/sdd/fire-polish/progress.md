@@ -5,6 +5,14 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- STATUS (20:47): Fire Fists strike/launch timing + charged double-palm clip (a8b0923), Jet airborne
+  hold (e444e00), Ran and Shaw recorder scene + rite flame-check fix + dragon renderer (689cffa),
+  Flame Charge dash flake fix (770473e) merged; merged origin/dev (135 commits). JUnit 1816/1816;
+  GameTests: 801/801 twice; one earlier run had 1 failure:
+  FireBreathingGameTests.theSustainedEffectStopsWhenTheBreathExpiresOrItsOwnerLeaves "Index 0 out
+  of bounds for length 0" = breathsOf(...).get(0) right after an ACCEPTED cast found no construct.
+  Not diagnosed (not reproduced in 2 reruns). Waiting on the construct's age would not help: the
+  construct was missing outright. Suspect a spawn into a not-yet-loaded test plot chunk. Open.
 - STATUS (19:33): all 13 families merged (sub-agent branches + Lightning) and recorded in game;
   merged origin/dev 2383e40; JUnit 1633/1633, GameTests 645/645 (an earlier run: 631/631). The
   wall-fire test passed in both runs; two green runs do not prove the flake gone, keep watching.
