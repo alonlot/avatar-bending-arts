@@ -16,8 +16,8 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Plan 4B: renderers for air's constructs, in air's own class (LANE_RULES: client.ConstructRenderers
  * belongs to the vfx-engine lane). A travelling current draws its own body ({@link AirCurrentRenderer}:
- * the spinning swirl, compressed-air ring, corkscrew curls and wind lines - it must read even when it
- * lives three ticks); the particles it sheds arrive through the VfxSpec seam from
+ * AirLook's wind ball or wind blade on the VFX toolkit - it must read even when it lives three ticks);
+ * the particles it sheds arrive through the VfxSpec seam from
  * {@code ability.air.AirVfx}, anchored to the entity. {@link NoopRenderer} is for constructs whose
  * whole look is a VFX-seam effect. One line per type.
  */

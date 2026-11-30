@@ -46,6 +46,10 @@ final class MeshPainter {
     static void paint(VfxSpec.Mesh m, double x, double y, double z, double time, float life, float fade,
                       long seed, View view, VfxQuality q, boolean oneShot) {
         if (fade <= 0.003f) return;
+        if (WindPainter.handles(m.ramp())) { // air is wind bands, not flame layers (AirLook)
+            WindPainter.paint(m, x, y, z, time, life, fade, seed, view, q, oneShot);
+            return;
+        }
         VfxTextures.Palette pal = VfxTextures.palette(m.ramp());
         float k = Math.min(2f, m.intensity());
         switch (m.kind()) {
