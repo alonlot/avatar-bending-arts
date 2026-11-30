@@ -167,4 +167,48 @@ class AnimationBindingTest {
                 () -> binding.register("avatarbending:punch", again, 1.5f));
         assertEquals(4, binding.strikeTicks("avatarbending:punch"));
     }
+
+    // ---- a separate clip for a charged release (Fire Fists' double-palm thrust) ----
+
+    @Test
+    void withoutAChargedClipEveryChargeIsAPlainReleaseAndTheChargedPhaseFallsBack() {
+        for (float c : new float[] {0f, 0.5f, 1f, Float.NaN}) {
+            assertEquals(AnimationPhase.RELEASE, binding.releasePhase(FIRE_FISTS, c), "charge " + c);
+        }
+        assertEquals("avatarbending:fire_fists_release",
+                binding.clipFor(FIRE_FISTS, AnimationPhase.CHARGED_RELEASE).orElseThrow(),
+                "a CHARGED_RELEASE for an ability without its own clip plays the ordinary release");
+        assertEquals(AnimationPhase.RELEASE, binding.releasePhase("avatarbending:nope", 1f));
+    }
+
+    @Test
+    void aChargedClipPlaysFromItsThresholdUp() {
+        binding.registerChargedRelease(FIRE_FISTS, "avatarbending:fire_fists_charged_release", 0.9f);
+        assertEquals(AnimationPhase.RELEASE, binding.releasePhase(FIRE_FISTS, 0f));
+        assertEquals(AnimationPhase.RELEASE, binding.releasePhase(FIRE_FISTS, 0.89f));
+        assertEquals(AnimationPhase.CHARGED_RELEASE, binding.releasePhase(FIRE_FISTS, 0.9f));
+        assertEquals(AnimationPhase.CHARGED_RELEASE, binding.releasePhase(FIRE_FISTS, 1f));
+        assertEquals(AnimationPhase.RELEASE, binding.releasePhase(FIRE_FISTS, Float.NaN), "NaN is no charge");
+        assertEquals("avatarbending:fire_fists_charged_release",
+                binding.clipFor(FIRE_FISTS, AnimationPhase.CHARGED_RELEASE).orElseThrow());
+        assertEquals("avatarbending:fire_fists_release",
+                binding.clipFor(FIRE_FISTS, AnimationPhase.RELEASE).orElseThrow(), "the tap clip is unchanged");
+        java.util.List<String> seen = new java.util.ArrayList<>();
+        binding.forEachChargedRelease((id, clip) -> seen.add(id + "=" + clip));
+        assertEquals(java.util.List.of(FIRE_FISTS + "=avatarbending:fire_fists_charged_release"), seen);
+    }
+
+    @Test
+    void aChargedClipNeedsARegisteredAbilityAValidThresholdAndIsRegisteredOnce() {
+        assertThrows(IllegalArgumentException.class,
+                () -> binding.registerChargedRelease("avatarbending:nope", "c", 0.9f), "register the clip set first");
+        assertThrows(IllegalArgumentException.class, () -> binding.registerChargedRelease(FIRE_FISTS, " ", 0.9f));
+        for (float bad : new float[] {0f, -1f, 1.5f, Float.NaN}) {
+            assertThrows(IllegalArgumentException.class, () -> binding.registerChargedRelease(FIRE_FISTS, "c", bad));
+        }
+        binding.registerChargedRelease(FIRE_FISTS, "c", 0.9f);
+        assertThrows(IllegalArgumentException.class, () -> binding.registerChargedRelease(FIRE_FISTS, "d", 0.5f));
+        binding.clear();
+        assertEquals(AnimationPhase.RELEASE, binding.releasePhase(FIRE_FISTS, 1f), "clear forgets it");
+    }
 }

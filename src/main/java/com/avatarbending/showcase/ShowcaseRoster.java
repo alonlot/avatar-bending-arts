@@ -88,7 +88,8 @@ public final class ShowcaseRoster {
         if (t.isEmpty()) return out;
         if (t.startsWith(NpcScenes.PREFIX) && !t.contains(",")) { // NPC/Avatar lane: a staged scene, recorded like one take
             String scene = t.substring(NpcScenes.PREFIX.length());
-            if (NpcScenes.NAMES.contains(scene) && registry.get("avatarbending:fire_fists").isPresent()) {
+            if ((NpcScenes.NAMES.contains(scene) || FireScenes.NAMES.contains(scene)) // + fire lane scenes
+                    && registry.get("avatarbending:fire_fists").isPresent()) {
                 out.add(new Take("avatarbending:fire_fists", "avatarbending:fire_fists", AbilityVariant.PRIMARY,
                         "tap", TAP_TICKS, NpcScenes.PREFIX + scene, Element.FIRE));
             }
