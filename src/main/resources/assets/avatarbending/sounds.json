@@ -306,5 +306,460 @@
         "name": "avatarbending:fire/lightning_redirect"
       }
     ]
+  },
+  "earth.earth_fists.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_fists.windup"
+      }
+    ]
+  },
+  "earth.earth_fists.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_fists.release"
+      }
+    ]
+  },
+  "earth.earth_fists.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_fists.impact"
+      }
+    ]
+  },
+  "earth.earth_fists.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_fists.loop"
+      }
+    ]
+  },
+  "earth.rock_column.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.rock_column.windup"
+      }
+    ]
+  },
+  "earth.rock_column.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.rock_column.release"
+      }
+    ]
+  },
+  "earth.rock_column.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.rock_column.impact"
+      }
+    ]
+  },
+  "earth.rock_column.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.rock_column.loop"
+      }
+    ]
+  },
+  "earth.earth_wall.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_wall.windup"
+      }
+    ]
+  },
+  "earth.earth_wall.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_wall.release"
+      }
+    ]
+  },
+  "earth.earth_wall.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_wall.impact"
+      }
+    ]
+  },
+  "earth.earth_wall.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_wall.loop"
+      }
+    ]
+  },
+  "earth.earth_gauntlet.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_gauntlet.windup"
+      }
+    ]
+  },
+  "earth.earth_gauntlet.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_gauntlet.release"
+      }
+    ]
+  },
+  "earth.earth_gauntlet.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_gauntlet.impact"
+      }
+    ]
+  },
+  "earth.earth_gauntlet.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_gauntlet.loop"
+      }
+    ]
+  },
+  "earth.earthquake_stomp.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earthquake_stomp.windup"
+      }
+    ]
+  },
+  "earth.earthquake_stomp.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earthquake_stomp.release"
+      }
+    ]
+  },
+  "earth.earthquake_stomp.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earthquake_stomp.impact"
+      }
+    ]
+  },
+  "earth.earthquake_stomp.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earthquake_stomp.loop"
+      }
+    ]
+  },
+  "earth.slab_shackles.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.slab_shackles.windup"
+      }
+    ]
+  },
+  "earth.slab_shackles.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.slab_shackles.release"
+      }
+    ]
+  },
+  "earth.slab_shackles.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.slab_shackles.impact"
+      }
+    ]
+  },
+  "earth.slab_shackles.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.slab_shackles.loop"
+      }
+    ]
+  },
+  "earth.mire.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.mire.windup"
+      }
+    ]
+  },
+  "earth.mire.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.mire.release"
+      }
+    ]
+  },
+  "earth.mire.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.mire.impact"
+      }
+    ]
+  },
+  "earth.mire.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.mire.loop"
+      }
+    ]
+  },
+  "earth.earth_wave.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_wave.windup"
+      }
+    ]
+  },
+  "earth.earth_wave.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_wave.release"
+      }
+    ]
+  },
+  "earth.earth_wave.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_wave.impact"
+      }
+    ]
+  },
+  "earth.earth_wave.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_wave.loop"
+      }
+    ]
+  },
+  "earth.rock_gloves.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.rock_gloves.windup"
+      }
+    ]
+  },
+  "earth.rock_gloves.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.rock_gloves.release"
+      }
+    ]
+  },
+  "earth.rock_gloves.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.rock_gloves.impact"
+      }
+    ]
+  },
+  "earth.rock_gloves.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.rock_gloves.loop"
+      }
+    ]
+  },
+  "earth.dust_cloud.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.dust_cloud.windup"
+      }
+    ]
+  },
+  "earth.dust_cloud.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.dust_cloud.release"
+      }
+    ]
+  },
+  "earth.dust_cloud.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.dust_cloud.impact"
+      }
+    ]
+  },
+  "earth.dust_cloud.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.dust_cloud.loop"
+      }
+    ]
+  },
+  "earth.sand_spout.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.sand_spout.windup"
+      }
+    ]
+  },
+  "earth.sand_spout.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.sand_spout.release"
+      }
+    ]
+  },
+  "earth.sand_spout.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.sand_spout.impact"
+      }
+    ]
+  },
+  "earth.sand_spout.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.sand_spout.loop"
+      }
+    ]
+  },
+  "earth.seismic_sense.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.seismic_sense.windup"
+      }
+    ]
+  },
+  "earth.seismic_sense.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.seismic_sense.release"
+      }
+    ]
+  },
+  "earth.seismic_sense.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.seismic_sense.ping"
+      }
+    ]
+  },
+  "earth.seismic_sense.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.seismic_sense.loop"
+      }
+    ]
+  },
+  "earth.metalbending.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.metalbending.windup"
+      }
+    ]
+  },
+  "earth.metalbending.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.metalbending.release"
+      }
+    ]
+  },
+  "earth.metalbending.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.metalbending.impact"
+      }
+    ]
+  },
+  "earth.metalbending.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.metalbending.loop"
+      }
+    ]
+  },
+  "earth.earth_armor.windup": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_armor.windup"
+      }
+    ]
+  },
+  "earth.earth_armor.release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_armor.release"
+      }
+    ]
+  },
+  "earth.earth_armor.impact": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_armor.impact"
+      }
+    ]
+  },
+  "earth.earth_armor.loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_armor.loop"
+      }
+    ]
+  },
+  "earth.metalbending.cable_zip": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.metalbending.cable_zip"
+      }
+    ]
+  },
+  "earth.metalbending.cable_crack": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.metalbending.cable_crack"
+      }
+    ]
+  },
+  "earth.seismic_sense.ping": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.seismic_sense.ping"
+      }
+    ]
+  },
+  "earth.hero.earth_release": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_fists.release"
+      }
+    ]
+  },
+  "earth.hero.earthquake_thud": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earthquake_stomp.release"
+      }
+    ]
+  },
+  "earth.hero.seismic_pulse": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.seismic_sense.release"
+      }
+    ]
+  },
+  "earth.hero.metal_groan_ping": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.metalbending.windup"
+      }
+    ]
+  },
+  "earth.hero.earth_grind_loop": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.earth_wave.loop"
+      }
+    ]
+  },
+  "earth.hero.sand_hiss": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.sand_spout.loop"
+      }
+    ]
   }
 }
