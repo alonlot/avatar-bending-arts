@@ -48,6 +48,7 @@ Weak: the jaw blade reads as a toothed bone blade more than a jaw; the club's ho
 | 3e85919 | Task 8 foods + swamp skiff (wg-task-8: 12096ed) | branch: unit 1804/0, GameTests 816/816; RED: 6 breaks each failed its own test |
 | 16337b66 | Task 7 tangle mine + portable pump (wg-task-7: bb23da3) | unit 1804/0, GameTests 821/821; RED: 7 breaks each failed its own test |
 | b3735d16 | origin/dev merge | unit 1962/0; GameTests 953: earth BadgermoleGameTests.calmWearsOff fails twice (earth-gear batch isolation: a note block in a neighbour test re-pacifies), earthFists once; no 2B failure. READY sent |
+| 4909178d | Task 9 Spirit Oasis spring + vial (wg-task-9: b493b02e) | unit 1962/0; GameTests 957: only earth calmWearsOff (known, not 2B); RED: 5 breaks each failed its own test |
 
 Judgement (provisions, evidence/water-gear/provisions.jpg): four foods distinct at 16 px (prunes on
 bone dish, loaf, noodle bowl with chopsticks, cookies); skiff clearly not vanilla: dark wet planks,
@@ -56,6 +57,11 @@ Judgement (devices, evidence/water-gear/devices.jpg): mines float half-submerged
 burst covers a mob in splash/kelp/green stink with no block damage; the pump clears a fire ring and
 leaves a fire 9 blocks away; pump model reads as stave tank, blue band, spout, bone lever. Weak: the
 16 px mine icon is busy; the 3D net reads a bit like a checker up close.
+
+Judgement (Spirit Oasis, evidence/water-gear/spirit_oasis.jpg): at night the spring reads as a small
+mossy stone basin with a pale glowing surface, sparkles and light; the vial (corked flask, silver-blue
+fill) is clear in frames, hotbar and hand; the revive burst (glow + end-rod sparkles) is visible. Weak:
+the surface glow is a lit texture, subtle at distance.
 
 ## Rulings
 - Ruling WG-S1: palette ids renamed to the ids 2D already plays on dev (impact_slap->impact,
@@ -140,7 +146,6 @@ tests, asset scripts, fixes) goes to sub-agents with model "sonnet". Wave C agen
 finish as they are; every later implementer is sonnet.
 
 ## RESUME POINT
-HEAD b3735d16 (READY sent): skin, catalog, Tasks 2-8 done. Running: wg-task-9 (Spirit Oasis spring +
-vial, sonnet, display :95). Next (all sonnet): Task 10 (betrothal), Tasks 11+12 (ice dodging + mark),
-Task 13 (recipes, remaining art, asset completeness; must not overwrite the 3D models listed in
-WG-9/WG-21/WG-22 or any icon module texture). Task 14 is lane-water's.
+HEAD 4909178d: skin, catalog, Tasks 2-9 done. Running (sonnet): wg-task-10 (betrothal, display :96),
+wg-task-11-12 (ice dodging + forehead mark, display :95). Next: Task 13 (sonnet) after both merge;
+then final READY. Task 14 is lane-water's.
