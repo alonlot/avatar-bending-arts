@@ -140,5 +140,15 @@ of the bloodbending flag test to `WaterConfig.overrideBloodbendingEnabled`; it f
 that test is another lane's file; waiting for the owner's / coordinator's decision. Until then the
 flag test still uses `.set()` (against the new LANE_RULES).
 
+## Bloodbending pose rework (coordinator review: caster pose too plain)
+Sonnet sub-agent (owner rule): 7f23a338 reworked the 4 bloodbending clips (hunched, braced-back
+puppeteer, raised elbows, step-eased alternating elbow jerks, head twitches; loop 1.6 s held through
+the grip), 3f42c198 made the victim jerky (moves on 2 of 6 ticks, frozen between; head pitch yank;
+JUnit red-first shown). Unit 1972/0; GameTests 971, only the known calmWearsOff failed.
+Re-recorded and read (fixed camera): the bender now holds a strained, deeply hunched claw pose
+with braced legs for the whole hold and relaxes at the end - unmistakably not Tai Chi; strings and
+blood beads read; the marionette walks the dummy into the others and forces strikes. Limit: the
+rig has no fingers, so the "claw" is arms and hunch only; the hunch may be slightly overdone.
+
 ## RESUME POINT
 Tasks 15 and 16 complete and reported READY TO MERGE. Next polish candidates: F1-F3.
