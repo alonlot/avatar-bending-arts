@@ -1,14 +1,88 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.water.WaterPlanHooks;
+import com.avatarbending.core.water.WaterChiSampler;
+import com.avatarbending.item.water.BoneSpearItem;
+import com.avatarbending.item.water.WaterArmorItem;
+import com.avatarbending.item.water.WaterArmorSets;
+import com.avatarbending.item.water.WaterSkinItem;
+import com.avatarbending.item.water.WaterToolTiers;
+import com.avatarbending.item.water.WolfShieldItem;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /** Every Water Tribe item (Plans B and C). Each entry appears in the Water Tribes creative tab. */
 public final class WaterItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, AvatarBending.MODID);
+
+    /** The water skin (water spec 5): 8 bendable charges, the contract item Plan A/D look up by id. */
+    public static final RegistryObject<Item> WATER_SKIN = ITEMS.register("water_skin",
+            () -> new WaterSkinItem(new Item.Properties().stacksTo(1)));
+
+    static {
+        // Plan D's seam (ruling R-T1-2): install the real skin accessors once, when the registry loads.
+        WaterPlanHooks.setSkin(WaterSkinItem.HOOK);
+        // Plan A's seam (drift D-5): the full Northern Water Warrior set feeds the night chi bonus.
+        WaterChiSampler.setNorthernWarriorSetCheck(WaterArmorSets::isNorthernWarriorFullSet);
+    }
+
+    // ---- Plan B Task 2: the five Water Tribe armor sets (water spec section 4) ----
+    // One literal line per piece (drift D-4): AbilityLangTest scans registry/*.java for register*("name").
+    private static final Map<String, RegistryObject<Item>> ARMOR = new LinkedHashMap<>();
+
+    private static RegistryObject<Item> registerArmor(String id, WaterArmorMaterials m, ArmorItem.Type t) {
+        if (!id.equals(m.setName() + "_" + t.getName())) throw new IllegalStateException("armor id " + id);
+        RegistryObject<Item> item = ITEMS.register(id, () -> new WaterArmorItem(m, t, new Item.Properties()));
+        ARMOR.put(id, item);
+        return item;
+    }
+
+    static {
+        registerArmor("water_tribe_parka_helmet", WaterArmorMaterials.WATER_TRIBE_PARKA, ArmorItem.Type.HELMET);
+        registerArmor("water_tribe_parka_chestplate", WaterArmorMaterials.WATER_TRIBE_PARKA, ArmorItem.Type.CHESTPLATE);
+        registerArmor("water_tribe_parka_leggings", WaterArmorMaterials.WATER_TRIBE_PARKA, ArmorItem.Type.LEGGINGS);
+        registerArmor("water_tribe_parka_boots", WaterArmorMaterials.WATER_TRIBE_PARKA, ArmorItem.Type.BOOTS);
+        registerArmor("southern_warrior_helmet", WaterArmorMaterials.SOUTHERN_WARRIOR, ArmorItem.Type.HELMET);
+        registerArmor("southern_warrior_chestplate", WaterArmorMaterials.SOUTHERN_WARRIOR, ArmorItem.Type.CHESTPLATE);
+        registerArmor("southern_warrior_leggings", WaterArmorMaterials.SOUTHERN_WARRIOR, ArmorItem.Type.LEGGINGS);
+        registerArmor("southern_warrior_boots", WaterArmorMaterials.SOUTHERN_WARRIOR, ArmorItem.Type.BOOTS);
+        registerArmor("wolf_armor_helmet", WaterArmorMaterials.WOLF_ARMOR, ArmorItem.Type.HELMET);
+        registerArmor("wolf_armor_chestplate", WaterArmorMaterials.WOLF_ARMOR, ArmorItem.Type.CHESTPLATE);
+        registerArmor("wolf_armor_leggings", WaterArmorMaterials.WOLF_ARMOR, ArmorItem.Type.LEGGINGS);
+        registerArmor("wolf_armor_boots", WaterArmorMaterials.WOLF_ARMOR, ArmorItem.Type.BOOTS);
+        registerArmor("northern_water_warrior_helmet", WaterArmorMaterials.NORTHERN_WATER_WARRIOR, ArmorItem.Type.HELMET);
+        registerArmor("northern_water_warrior_chestplate", WaterArmorMaterials.NORTHERN_WATER_WARRIOR, ArmorItem.Type.CHESTPLATE);
+        registerArmor("northern_water_warrior_leggings", WaterArmorMaterials.NORTHERN_WATER_WARRIOR, ArmorItem.Type.LEGGINGS);
+        registerArmor("northern_water_warrior_boots", WaterArmorMaterials.NORTHERN_WATER_WARRIOR, ArmorItem.Type.BOOTS);
+        registerArmor("foggy_swamp_helmet", WaterArmorMaterials.FOGGY_SWAMP, ArmorItem.Type.HELMET);
+        registerArmor("foggy_swamp_chestplate", WaterArmorMaterials.FOGGY_SWAMP, ArmorItem.Type.CHESTPLATE);
+        registerArmor("foggy_swamp_leggings", WaterArmorMaterials.FOGGY_SWAMP, ArmorItem.Type.LEGGINGS);
+        registerArmor("foggy_swamp_boots", WaterArmorMaterials.FOGGY_SWAMP, ArmorItem.Type.BOOTS);
+    }
+
+    /** helmet/chestplate/leggings/boots ids of all five sets, in registration order. Plan C loots by these. */
+    public static final List<String> ARMOR_IDS = List.copyOf(ARMOR.keySet());
+
+    public static RegistryObject<Item> armor(String id) {
+        RegistryObject<Item> item = ARMOR.get(id);
+        if (item == null) throw new IllegalArgumentException("unknown water armor piece " + id);
+        return item;
+    }
+
+    // ---- Plan B Task 4: bone-headed spear and the notched wolf shield (water spec 4, 5) ----
+    public static final RegistryObject<Item> BONE_SPEAR = ITEMS.register("bone_spear",
+            () -> new BoneSpearItem(WaterToolTiers.BONE, new Item.Properties()));
+    public static final RegistryObject<Item> WOLF_SHIELD = ITEMS.register("wolf_shield",
+            () -> new WolfShieldItem(new Item.Properties().durability(420)));
 
     private WaterItems() {}
 }

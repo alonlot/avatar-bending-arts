@@ -80,7 +80,7 @@ public record CBeginChargePacket(String abilityId) {
         if (maybe.isEmpty()) return false;
         Ability ability = maybe.get();
         if (!state.hasLearned(abilityId)) return refuse(player, state, CastResult.refused(Refusal.NOT_LEARNED, ability));
-        if (ability.element() != state.getElement()) return false;
+        if (!state.bends(ability.element())) return false; // the Avatar charges any opened element
         // Only the equipped family can be charged (m7), the same rule CastRules applies at the cast.
         if (!state.getEquipped().equals(ability.family())) {
             return refuse(player, state, CastResult.refused(Refusal.NOT_EQUIPPED, ability));

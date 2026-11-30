@@ -51,5 +51,15 @@ public final class FireBlocks {
                     .lightLevel(state -> 12)
                     .sound(SoundType.NETHERITE_BLOCK)));
 
+    // lane-fire: the Ran and Shaw rite's altar on the Sun-Blessed Peak bridge (unbreakable like the
+    // other trial blocks, see TRIAL_BLOCK_NOTE).
+    public static final RegistryObject<Block> DRAGON_OFFERING_ALTAR = BLOCKS.register(
+            "dragon_offering_altar",
+            () -> new com.avatarbending.block.DragonOfferingAltarBlock(Block.Properties.of()
+                    .mapColor(MapColor.COLOR_RED)
+                    .strength(-1.0f, 3600000.0f)
+                    .lightLevel(state -> 10)
+                    .sound(SoundType.NETHERITE_BLOCK)));
+
     private FireBlocks() {}
 }

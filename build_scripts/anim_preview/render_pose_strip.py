@@ -127,7 +127,7 @@ def verify_anchor_matches_skeleton(clips):
             sk = pose_skeleton(clips[name].state_at(t))["right_arm"]["end"]
             d = float(np.linalg.norm(sk - mirror_fist(t, name)))
             worst = max(worst, d)
-            if d > 1e-6:
+            if d > 1e-4:   # the clip generator rounds JSON to 3 decimals (shoulder px), ~1e-6 block
                 raise SystemExit("FistAnchor mirror disagrees with the skeleton's hand end by %.6f block in %s at "
                                  "t=%.4f s (skeleton %s, anchor %s)" % (d, name, t, sk, mirror_fist(t, name)))
     return worst
@@ -267,12 +267,12 @@ def main(argv):
            for i in range(int(round(mirror.RELEASE_SECONDS * 10)) + 1)]
     render([("fire_fists_windup", clips["fire_fists_windup"], wu, "WINDUP"),
             ("fire_fists_release", clips["fire_fists_release"], re_, "RELEASE")],
-           "FIRE FISTS - windup (0.5 s) then release (0.7 s), 0.1 s per frame",
+           "FIRE FISTS - windup (%.1f s) then release (%.1f s), 0.1 s per frame" % (mirror.WINDUP_SECONDS, mirror.RELEASE_SECONDS),
            os.path.join(OUT_DIR, "fire_fists_windup_release.png"), verdict,
            "Yellow frame = STRIKE_SECONDS.")
-    cl = [(i / 8.0, "%.3fs" % (i / 8.0)) for i in range(9)]
+    cl = [(i * mirror.CHARGE_LOOP_SECONDS / 8.0, "%.3fs" % (i * mirror.CHARGE_LOOP_SECONDS / 8.0)) for i in range(9)]
     render([("fire_fists_charge_loop", clips["fire_fists_charge_loop"], cl, "LOOP")],
-           "FIRE FISTS - charge loop (1.0 s, looping), 0.125 s per frame",
+           "FIRE FISTS - charge loop (%.1f s, looping), %.4g s per frame" % (mirror.CHARGE_LOOP_SECONDS, mirror.CHARGE_LOOP_SECONDS / 8.0),
            os.path.join(OUT_DIR, "fire_fists_charge_loop.png"), verdict, "")
     return 0
 

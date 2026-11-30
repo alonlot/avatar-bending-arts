@@ -1,0 +1,243 @@
+package com.avatarbending.gametest.npc;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.CastResult;
+import com.avatarbending.avatar.AvatarInteractions;
+import com.avatarbending.registry.AvatarItems;
+import com.avatarbending.avatar.AvatarRules;
+import com.avatarbending.avatar.AvatarState;
+import com.avatarbending.avatar.AvatarWorldData;
+import com.avatarbending.avatar.Energybending;
+import com.avatarbending.core.BenderData;
+import com.avatarbending.core.BenderState;
+import com.avatarbending.core.Element;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.npc.NpcBenderEntity;
+import com.avatarbending.registry.NpcEntities;
+import com.avatarbending.npc.NpcNation;
+import com.avatarbending.npc.NpcRank;
+import com.avatarbending.npc.NpcRole;
+import com.avatarbending.npc.NpcTeaching;
+import com.avatarbending.npc.SettlementPopulator;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.Set;
+
+import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
+import static com.avatarbending.gametest.AbilityGameTestSupport.castResult;
+import static com.avatarbending.gametest.AbilityGameTestSupport.newNetworkedServerPlayer;
+
+/** Milestones B-D (spec 2.1, 3, 4): settlement roster, the Avatar path, the Avatar State, energybending, teaching. */
+@GameTestHolder(AvatarBending.MODID)
+@PrefixGameTestTemplate(false)
+public class AvatarGameTests {
+    private static final String BATCH = "avatar";
+    private static final String P = "avatarbending:";
+
+    private static ServerPlayer player(GameTestHelper helper, Element e, MasteryTier tier, double x, double z) {
+        ServerPlayer p = newNetworkedServerPlayer(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(x, 1, z)));
+        BenderState s = state(p);
+        s.awaken(e);
+        s.setTier(tier);
+        return p;
+    }
+
+    private static BenderState state(ServerPlayer p) { return BenderData.of(p).orElseThrow(IllegalStateException::new).state(); }
+
+    private static NpcBenderEntity npc(GameTestHelper helper, NpcNation nation, NpcRank rank, NpcRole role, double x, double z) {
+        NpcBenderEntity npc = NpcEntities.TYPES.get(nation).get().create(helper.getLevel());
+        npc.moveTo(helper.absoluteVec(new Vec3(x, 1, z)));
+        npc.configure(rank, role);
+        helper.getLevel().addFreshEntity(npc);
+        return npc;
+    }
+
+    private static void allFourMastered(BenderState s) {
+        s.avatar().setAvatar(true);
+        for (Element e : new Element[]{Element.AIR, Element.WATER, Element.EARTH}) {
+            if (e == s.getElement()) continue;
+            s.avatar().openElement(e);
+            s.avatar().setExtraTier(e, MasteryTier.MASTER);
+        }
+        s.avatar().openElement(Element.FIRE);
+        s.avatar().setExtraTier(Element.FIRE, MasteryTier.MASTER);
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void sageRecognisesOneAvatarPerWorld(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        AvatarWorldData data = AvatarWorldData.get(helper.getLevel().getServer());
+        var saved = data.avatar();
+        data.setAvatar(null);
+        try {
+            NpcBenderEntity sage = npc(helper, NpcNation.FIRE_NATION, NpcRank.MASTER, NpcRole.SAGE, 4, 4);
+            ServerPlayer first = player(helper, Element.FIRE, MasteryTier.ADEPT, 3, 3);
+            first.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AvatarItems.AVATAR_RELIC.get()));
+            AvatarInteractions.handle(sage, first);
+            helper.assertTrue(!state(first).avatar().isAvatar(), "an ADEPT was proclaimed");
+            state(first).setTier(MasteryTier.MASTER);
+            AvatarInteractions.handle(sage, first);
+            helper.assertTrue(state(first).avatar().isAvatar(), "a MASTER with the relic was not proclaimed");
+            helper.assertTrue(first.getMainHandItem().isEmpty(), "the relic was not consumed");
+            helper.assertTrue(first.getUUID().equals(data.avatar()), "world data does not name the Avatar");
+
+            ServerPlayer second = player(helper, Element.WATER, MasteryTier.MASTER, 5, 3);
+            second.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AvatarItems.AVATAR_RELIC.get()));
+            AvatarInteractions.handle(sage, second);
+            helper.assertTrue(!state(second).avatar().isAvatar(), "a second Avatar was proclaimed");
+            helper.assertTrue(!second.getMainHandItem().isEmpty(), "the refused relic was consumed");
+        } finally {
+            data.setAvatar(saved);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void namedMasterOpensOnlyTheNextElementInTheCycle(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = player(helper, Element.FIRE, MasteryTier.MASTER, 2, 2);
+        state(p).avatar().setAvatar(true);
+        NpcBenderEntity water = npc(helper, NpcNation.WATER_TRIBE, NpcRank.NAMED_MASTER, NpcRole.WARRIOR, 4, 4);
+        NpcBenderEntity air = npc(helper, NpcNation.AIR_NOMADS, NpcRank.NAMED_MASTER, NpcRole.MONK, 6, 4);
+        AvatarInteractions.handle(water, p);
+        helper.assertTrue(!state(p).bends(Element.WATER), "water opened before air (cycle Fire -> Air -> Water)");
+        AvatarInteractions.handle(air, p);
+        helper.assertTrue(state(p).bends(Element.AIR), "air not opened for a fire master Avatar");
+        helper.assertTrue(state(p).tierFor(Element.AIR) == MasteryTier.NOVICE, "a new element must start at NOVICE");
+        AvatarInteractions.handle(water, p);
+        helper.assertTrue(!state(p).bends(Element.WATER), "water opened before air was mastered");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void avatarStateTriggersNearDeathFreesChiQuartersCooldownsAndCostsOnExit(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = player(helper, Element.FIRE, MasteryTier.MASTER, 2, 2);
+        BenderState s = state(p);
+        s.avatar().setAvatar(true);
+        s.avatar().openElement(Element.AIR);
+        s.learn(P + "fire_fists", Element.FIRE, MasteryTier.NOVICE);
+        s.equip(P + "fire_fists");
+        Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 6, 1, 6);
+        float lethalish = p.getHealth() - p.getMaxHealth() * 0.1f;
+        AvatarState.hurt(new LivingHurtEvent(p, p.damageSources().mobAttack(zombie), lethalish));
+        helper.assertTrue(s.avatar().inAvatarState(), "near-death hit did not trigger the Avatar State");
+
+        float chi = s.chi().get();
+        CastResult r = castResult(p, s, P + "fire_fists", 0f);
+        helper.assertTrue(r.fired(), "cast refused in the Avatar State: " + r.refusal());
+        helper.assertTrue(s.chi().get() >= chi, "chi was spent in the Avatar State");
+        int cd = Abilities.REGISTRY.get(P + "fire_fists").orElseThrow().cooldownTicks();
+        helper.assertTrue(s.cooldowns().remaining(P + "fire_fists") == Math.max(1, cd / 4), "cooldown not quartered");
+
+        s.avatar().setStateTicks(1);
+        AvatarState.tickPlayer(p);
+        helper.assertTrue(!s.avatar().inAvatarState(), "the Avatar State did not end");
+        helper.assertTrue(s.chi().get() == 0f, "exit did not drain chi");
+        helper.assertTrue(p.hasEffect(MobEffects.WEAKNESS) && p.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "no exhaustion");
+        helper.assertTrue(AvatarRules.canEnterState(s, p.level().getGameTime(), false) == AvatarRules.StateTrigger.ON_COOLDOWN,
+                "no one-day cooldown after the Avatar State");
+        zombie.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void dyingInTheAvatarStateEndsTheCycleButKeepsTheBirthElement(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = player(helper, Element.EARTH, MasteryTier.MASTER, 2, 2);
+        BenderState s = state(p);
+        s.avatar().setAvatar(true);
+        s.avatar().openElement(Element.FIRE);
+        s.avatar().setStateTicks(100);
+        AvatarState.onDeath(p);
+        helper.assertTrue(!s.avatar().isAvatar(), "still the Avatar after dying in the Avatar State");
+        helper.assertTrue(!s.bends(Element.FIRE), "kept an opened element");
+        helper.assertTrue(s.getElement() == Element.EARTH && s.getTier() == MasteryTier.MASTER, "lost the birth element");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void energybendingTakesAndRestoresASubduedNpcsBendingWithinItsLimits(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = player(helper, Element.AIR, MasteryTier.MASTER, 2.5, 2.5);
+        BenderState s = state(p);
+        NpcBenderEntity target = npc(helper, NpcNation.FIRE_NATION, NpcRank.SOLDIER, NpcRole.WARRIOR, 4, 2.5);
+        helper.assertTrue(Energybending.start(p, target, true) == AvatarRules.Energy.NOT_AVATAR, "a non-Avatar energybent");
+        allFourMastered(s);
+        helper.assertTrue(Energybending.start(p, target, true) == AvatarRules.Energy.NOT_BLESSED, "energybent without the Lion Turtle");
+        s.avatar().setLionTurtleBlessed(true);
+        helper.assertTrue(Energybending.start(p, target, true) == AvatarRules.Energy.TARGET_NOT_SUBDUED, "took from a healthy target");
+        target.setHealth(target.getMaxHealth() * 0.2f);
+        helper.assertTrue(Energybending.start(p, target, true) == AvatarRules.Energy.OK, "refused a valid energybend");
+        Energybending.complete(p, target, true);
+        helper.assertTrue(target.state().getElement() == Element.NONE, "bending not taken");
+        helper.assertTrue(target.state().avatar().taken() == Element.FIRE, "taken element not recorded");
+        helper.assertTrue(Energybending.start(p, target, false) == AvatarRules.Energy.ON_COOLDOWN, "no three-day cooldown");
+        s.avatar().setEnergyReadyAt(0);
+        helper.assertTrue(Energybending.start(p, target, false) == AvatarRules.Energy.OK, "refused a valid restore");
+        Energybending.complete(p, target, false);
+        helper.assertTrue(target.state().getElement() == Element.FIRE, "bending not restored");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void masterTeachesTheNextAllowedFamilyForEmeralds(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        NpcBenderEntity master = npc(helper, NpcNation.FIRE_NATION, NpcRank.NAMED_MASTER, NpcRole.WARRIOR, 6, 6);
+        ServerPlayer p = player(helper, Element.FIRE, MasteryTier.NOVICE, 2, 2);
+        BenderState s = state(p);
+        var lesson = NpcTeaching.nextLesson(master, s);
+        helper.assertTrue(lesson != null && lesson.requiredTier() == MasteryTier.NOVICE, "first lesson is not NOVICE: " + lesson);
+        NpcTeaching.handle(master, p);
+        helper.assertTrue(!s.hasLearned(lesson.id()), "taught without the fee");
+        p.getInventory().add(new ItemStack(Items.EMERALD, 4));
+        NpcTeaching.handle(master, p);
+        helper.assertTrue(s.hasLearned(lesson.id()), "not taught after paying");
+        helper.assertTrue(p.getInventory().countItem(Items.EMERALD) == 0, "fee not taken");
+        // A NOVICE is never offered an ADEPT or MASTER family, however many lessons it buys.
+        for (int i = 0; i < 12; i++) {
+            p.getInventory().add(new ItemStack(Items.EMERALD, 12));
+            NpcTeaching.handle(master, p);
+        }
+        for (String id : s.getLearned()) {
+            helper.assertTrue(Abilities.REGISTRY.get(id).orElseThrow().requiredTier() == MasteryTier.NOVICE,
+                    "a NOVICE was taught " + id);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = BATCH)
+    public static void calderaTownRosterSpawnsPersistentFireNationNpcs(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        var roster = SettlementPopulator.ROSTERS.get(new net.minecraft.resources.ResourceLocation(AvatarBending.MODID, "caldera_town"));
+        var a = helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
+        var b = helper.absolutePos(new net.minecraft.core.BlockPos(14, 4, 10));
+        var spawned = SettlementPopulator.populate(helper.getLevel(), BoundingBox.fromCorners(a, b), roster);
+        helper.assertTrue(spawned.size() == 11, "expected 11 NPCs, got " + spawned.size());
+        long named = spawned.stream().filter(n -> n.getRank() == NpcRank.NAMED_MASTER).count();
+        long sages = spawned.stream().filter(n -> n.getRole() == NpcRole.SAGE).count();
+        helper.assertTrue(named == 1 && sages == 1, "named masters " + named + ", sages " + sages);
+        for (NpcBenderEntity n : spawned) {
+            helper.assertTrue(n.isPersistenceRequired(), "settlement NPC would despawn");
+            helper.assertTrue(n.nation() == NpcNation.FIRE_NATION, "wrong nation");
+            n.discard();
+        }
+        helper.succeed();
+    }
+}

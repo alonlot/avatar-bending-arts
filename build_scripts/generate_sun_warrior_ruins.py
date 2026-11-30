@@ -86,7 +86,7 @@ in the textured render; see task-7-report.md):
   * Gravity blocks (sand, gravel, *_concrete_powder) appear in no palette.
   * The sunstone chamber's statue poses are this mod's own filling-in: canon gives no pose list,
     only "twenty statues each showing one step of the form" (master spec section 4 deviation).
-  * Peak platforms/caves/bridge are geometry only (the brief's stated deviation: no Ran/Shaw).
+  * Peak platforms/caves/bridge, plus the dragon altar at the bridge centre (lane-fire: the Ran/Shaw rite).
 """
 import argparse
 import math
@@ -503,6 +503,10 @@ def peak(b):
     place_walls(b, 'minecraft:stone_brick_wall', sorted(set(walls + rails)))
     mid = (x_from + x_to) // 2
     fill_tex(b, mid - 1, GROUND_Y + 1, wz - 1, mid + 1, top - 2, wz + 1, STONE, salt=651)
+    # lane-fire: the dragon altar at the bridge's centre, between the two caves (the Ran and Shaw
+    # rite). FACING east = toward the east crag's cave, which is Ran's; DragonOfferingAltarBlock and
+    # RanShawChoreography (CAVE_ALONG, CAVE_DOWN) depend on this placement.
+    b[(mid, top + 1, wz)] = ('avatarbending:dragon_offering_altar', {'facing': 'east'}, None)
 
 
 def ruins_dressing(b):
