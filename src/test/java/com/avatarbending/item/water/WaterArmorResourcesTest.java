@@ -141,7 +141,7 @@ class WaterArmorResourcesTest {
     @Test
     void northernWarriorHasThreeRedForeheadLinesAboveTheBlackBandAndAMask() throws IOException {
         BufferedImage n = layer("northern_water_warrior", 1);
-        // Head front face is (8,8)-(15,15): forehead rows 9-10, eye band row 11, mask rows 13-15.
+        // Head front face is (8,8)-(15,15): black forehead rows 9-10 with red lines, white band row 11, mask rows 13-15.
         List<Integer> redCols = new ArrayList<>();
         for (int x = 8; x < 16; x++) {
             boolean red = r(n, x, 9) > 170 && g(n, x, 9) < 70 && b(n, x, 9) < 70 && alpha(n, x, 9) != 0;
@@ -151,9 +151,14 @@ class WaterArmorResourcesTest {
         }
         assertEquals(List.of(2, 4, 6), redCols, "three red lines across the forehead");
         for (int x = 8; x < 16; x++) {
-            assertTrue(Math.max(r(n, x, 11), Math.max(g(n, x, 11), b(n, x, 11))) < 60, "black eye band at " + x);
-            for (int y = 13; y < 16; y++)
-                assertTrue(alpha(n, x, y) != 0 && b(n, x, y) > r(n, x, y) + 30, "the mask covers the mouth at " + x + "," + y);
+            assertTrue(Math.min(r(n, x, 11), Math.min(g(n, x, 11), b(n, x, 11))) > 180, "white paint band at " + x);
+            for (int y = 13; y < 16; y++) assertTrue(alpha(n, x, y) != 0, "the mask covers the mouth at " + x + "," + y);
+            assertTrue(b(n, x, 15) > r(n, x, 15) + 30, "navy mask at " + x);
+        }
+        for (int c : List.of(1, 3, 5)) {
+            int x = 8 + c;
+            assertTrue(Math.max(r(n, x, 9), Math.max(g(n, x, 9), b(n, x, 9))) < 60,
+                    "the red lines sit on black paint, not white (no flag stripes), at column " + c);
         }
     }
 

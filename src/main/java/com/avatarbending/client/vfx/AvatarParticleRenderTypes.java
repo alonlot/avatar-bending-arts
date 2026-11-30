@@ -1,5 +1,6 @@
 package com.avatarbending.client.vfx;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -7,35 +8,33 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureManager;
 
 /**
- * Additive, non-depth-writing render type for flame particles. Modelled on vanilla's
- * ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT (net.minecraft.client.particle.ParticleRenderType)
- * but with additive blending instead of translucency, and depth writes off so stacked flames
- * glow rather than occlude.
+ * The mod's particle render types. Both bind the shared particle atlas
+ * ({@code TextureAtlas.LOCATION_PARTICLES}) like vanilla's sheets do, since sprite UVs are atlas
+ * coordinates, and never write depth.
  *
- * Binds {@code TextureAtlas.LOCATION_PARTICLES} - the shared stitched particle atlas - exactly
- * like vanilla's own PARTICLE_SHEET_OPAQUE/TRANSLUCENT do (verified against the real 1.20.1
- * ParticleRenderType bytecode). Every particle's quad UVs come from a TextureAtlasSprite handed
- * out by the SpriteSet, and those UVs are coordinates within this shared atlas, not within
- * flame_sheet.png's own pixel space - binding the raw source PNG here instead would sample the
- * wrong pixels entirely.
+ * <ul>
+ *   <li>{@link #VFX_EMISSIVE} (VFX engine upgrade): the vfx_particle shader - premultiplied output,
+ *       part glow and part cel shape ({@code Opacity} 0.35), white-hot top value band - so flames
+ *       read as drawn shapes in daylight and still glow at night. Falls back to
+ *       {@link #FLAME_ADDITIVE}'s look if the shader did not load.</li>
+ *   <li>{@link #FLAME_ADDITIVE}: plain additive with vanilla's particle shader (the original look,
+ *       and the fallback).</li>
+ * </ul>
  *
- * <p><b>Draw order within this bucket is FIFO, not distance-sorted.</b> Verified against the
- * real 1.20.1 {@code ParticleEngine} bytecode: its {@code particles} field is
- * {@code Map<ParticleRenderType, Queue<Particle>>} - a plain queue per render type, with no
- * distance comparator. Forge's own particle-render-type comparator only orders which
- * <i>bucket</i> (which {@code ParticleRenderType}) draws before another, e.g. so opaque draws
- * before translucent; it says nothing about the order particles within one bucket - this one -
- * are drawn in. That is harmless for {@code FLAME_ADDITIVE}: additive blending
- * ({@code SRC_ALPHA, ONE}) commutes, so drawing embers in spawn order instead of back-to-front
- * produces the same final pixels. It would NOT be harmless for a future non-additive (alpha-
- * blended) particle sharing this render type - that would need genuine distance sorting, which
- * nothing in this class or {@code ParticleEngine} provides.
+ * <p>Draw order within a bucket is FIFO (vanilla keeps a plain queue per render type). That is
+ * harmless here: additive light commutes, and the 35% cover of the emissive type is too faint for
+ * the order to show. Every {@code end} restores the default blend function (C-2: weather drawn
+ * later in the frame relies on it).
  */
 public final class AvatarParticleRenderTypes {
+
+    /** How much an emissive particle covers what is behind it (0 = pure light). */
+    public static final float EMISSIVE_OPACITY = 0.35f;
 
     public static final ParticleRenderType FLAME_ADDITIVE = new ParticleRenderType() {
         @Override
@@ -43,10 +42,8 @@ public final class AvatarParticleRenderTypes {
             RenderSystem.setShader(GameRenderer::getParticleShader);
             RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
             RenderSystem.enableBlend();
-            RenderSystem.blendFunc(
-                    com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
-                    com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE); // additive
-            RenderSystem.depthMask(false); // never occludes or z-fights with other flames
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+            RenderSystem.depthMask(false);
             buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
         }
 
@@ -55,21 +52,45 @@ public final class AvatarParticleRenderTypes {
             tesselator.end();
             RenderSystem.depthMask(true);
             RenderSystem.disableBlend();
-            // C-2: disableBlend() turns blending off but leaves the blend FUNCTION set to the
-            // additive (SRC_ALPHA, ONE) pair begin() configured above. Vanilla's ParticleEngine
-            // ends its own render pass with only depthMask(true)/disableBlend() (verified against
-            // the real 1.20.1 bytecode) and never resets the function, and LevelRenderer's
-            // renderSnowAndRain (which runs later the same frame) calls enableBlend() with no
-            // blendFunc call of its own, relying on the ambient default. Left unrestored, weather
-            // rendered in the same frame as any live flame ember picks up this additive function
-            // and washes the sky out - no crash, nothing in the log. RIBBON_ADDITIVE already
-            // restores this; this render type must match it.
             RenderSystem.defaultBlendFunc();
         }
 
         @Override
         public String toString() {
             return "avatarbending:flame_additive";
+        }
+    };
+
+    public static final ParticleRenderType VFX_EMISSIVE = new ParticleRenderType() {
+        @Override
+        public void begin(BufferBuilder buffer, TextureManager textureManager) {
+            ShaderInstance shader = VfxShaders.particle();
+            if (shader == null) {
+                FLAME_ADDITIVE.begin(buffer, textureManager);
+                return;
+            }
+            RenderSystem.setShader(VfxShaders::particle);
+            shader.safeGetUniform("Opacity").set(EMISSIVE_OPACITY);
+            shader.safeGetUniform("HotCore").set(1f);
+            shader.safeGetUniform("Emission").set(1f);
+            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            RenderSystem.depthMask(false);
+            buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+        }
+
+        @Override
+        public void end(Tesselator tesselator) {
+            tesselator.end();
+            RenderSystem.depthMask(true);
+            RenderSystem.disableBlend();
+            RenderSystem.defaultBlendFunc();
+        }
+
+        @Override
+        public String toString() {
+            return "avatarbending:vfx_emissive";
         }
     };
 

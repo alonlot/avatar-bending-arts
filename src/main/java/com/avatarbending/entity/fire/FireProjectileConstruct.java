@@ -2,6 +2,7 @@ package com.avatarbending.entity.fire;
 
 import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.ability.fire.FireLook;
 import com.avatarbending.ability.fire.FireProjectileVfx;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.sound.Beat;
@@ -301,6 +302,16 @@ public class FireProjectileConstruct extends BendingConstruct {
      */
     protected boolean ignoresHurtFrames() { return false; }
 
+    /**
+     * Extension point (VFX engine upgrade): the one-shot burst where the projectile is loosed,
+     * played once with the flight effect (a flash and a puff of flame thrown forward). Null for none.
+     */
+    @Nullable
+    protected VfxSpec launchSpec() {
+        return FireLook.release(VfxSpec.builder(), position(), params.direction(), params.ramp(),
+                0.3f + 0.7f * params.power()).build();
+    }
+
     /** Extension point: the anchored flight effect started on the first tick. */
     protected VfxSpec flightSpec() {
         return FireProjectileVfx.flight(params.ramp(), params.power());
@@ -339,6 +350,8 @@ public class FireProjectileConstruct extends BendingConstruct {
         }
         if (flight == null) {
             flight = vfx().startAnchored(flightSpec());
+            VfxSpec launch = launchSpec();
+            if (launch != null) vfx().play(launch);
         }
 
         Vec3 from = position();
@@ -479,15 +492,29 @@ public class FireProjectileConstruct extends BendingConstruct {
         // No owner online means no actor to post the place events with (claim mods and spawn
         // protection need one), so a block impact edits nothing - the burst still plays.
         if (owner != null && ignitesBlocks()) igniteAt(level, owner, hit);
-        conclude(level, hit.getLocation());
+        Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
+        conclude(level, hit.getLocation(), blockImpactSpec(hit.getLocation(), normal));
+    }
+
+    /**
+     * Extension point (VFX engine upgrade): what a block impact adds on top of {@link #impactSpec}
+     * - the scorch decal on the struck face and a shockwave in its plane. Defaults to the fireball's.
+     */
+    protected VfxSpec blockImpactSpec(Vec3 at, Vec3 faceNormal) {
+        return FireProjectileVfx.scorch(at, faceNormal, params.ramp(), params.power());
+    }
+
+    private void conclude(ServerLevel level, Vec3 at) {
+        conclude(level, at, null);
     }
 
     /** Plays the impact, stops the flight effect and removes the fireball, in that order: the
      *  effects must be sent while the entity still has viewers. */
-    private void conclude(ServerLevel level, Vec3 at) {
+    private void conclude(ServerLevel level, Vec3 at, @Nullable VfxSpec extra) {
         setPos(at);
         if (flight != null) flight.stop();
-        vfx().play(impactSpec(at));
+        VfxSpec impact = impactSpec(at);
+        vfx().play(extra == null ? impact : impact.and(extra));
         playImpactSound(level, at);
         discard();
     }

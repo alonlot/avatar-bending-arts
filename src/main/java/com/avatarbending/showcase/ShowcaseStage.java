@@ -101,7 +101,8 @@ public final class ShowcaseStage {
         spawnDummies(level, y0);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
-        Placement placed = caster(player, take, y0);
+        if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
+        Placement placed = earthStage(player, take, y0, caster(player, take, y0));
         if (take.family().equals("avatarbending:mire") && take.abilityId().equals("avatarbending:mire")
                 && take.holdKind().equals("tap")) placed = dropFromHeight(player, placed);
         if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placed); // NPC/Avatar lane
@@ -214,6 +215,22 @@ public final class ShowcaseStage {
         }
     }
 
+    /**
+     * Slab Shackles (#6): the line-of-fire mark under the first dummy is concrete, which is not earth,
+     * so it becomes smooth stone (earth sinking digs straight down under the target); for the R take
+     * every dummy is already slowed (canon: the arm slabs only land on a rooted, downed or slowed
+     * target; the roster cannot chain two casts in one take).
+     */
+    private static void slabShacklesStage(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        set(level, new BlockPos(CASTER_X + DUMMIES[0][0], y0, CASTER_Z + DUMMIES[0][1]),
+                Blocks.SMOOTH_STONE.defaultBlockState());
+        if (take.variant() != com.avatarbending.ability.AbilityVariant.MODIFIER) return;
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
+            mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
+        }
+    }
+
     private static Placement caster(ServerPlayer player, ShowcaseRoster.Take take, int y0) {
         player.setGameMode(GameType.CREATIVE);
         player.getAbilities().flying = false;
@@ -235,6 +252,8 @@ public final class ShowcaseStage {
             BenderState state = data.state();
             state.forceElement(element);
             state.setTier(MasteryTier.MASTER);
+            // VFX engine work: AVATARBENDING_SHOWCASE_BLUE=1 records a fire Master's opt-in blue fire.
+            state.setBlueFireEnabled("1".equals(System.getenv("AVATARBENDING_SHOWCASE_BLUE")));
             state.restoreLearned(Set.of(root.id()));
             state.equip(root.id());
             state.clearChargeStart();
@@ -308,5 +327,37 @@ public final class ShowcaseStage {
             if (level.getBlockState(perch).is(Blocks.GLASS)) level.setBlock(perch, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             AvatarBending.LOGGER.info("Showcase: soft-landing perch removed after {} ticks (lockstep {})", waited, Lockstep.isActive());
         });
+    }
+
+    // --- earth staging (Plan 3B Task 13, appended) ---------------------------------------------
+
+    /** Caster pitch for {@link ShowcaseRoster#PROFILE_WALL_AND_CEILING}: looking up the wall (climbs). */
+    static final float LOOK_UP_PITCH = -35f;
+
+    /**
+     * Earth extras on top of the plain stage: every take starts with no earth status (a status from
+     * the previous take, e.g. rock shoes, must not carry over), and the Rock Gloves profiles build
+     * their stone (bendable stone bricks; a wall on the caster's left/ahead only, off the camera's
+     * sightline). Returns the caster's placement (re-aimed for the look-up profile).
+     */
+    private static Placement earthStage(ServerPlayer player, ShowcaseRoster.Take take, int y0, Placement placed) {
+        com.avatarbending.world.earth.EarthStatuses.clearAll(player);
+        ServerLevel level = player.serverLevel();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        if (ShowcaseRoster.PROFILE_SLIDE_TO_WALL.equals(take.profile())) {
+            for (int x = 0; x <= 3; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 5, y0, 6, Blocks.STONE_BRICKS);
+            return placed;
+        }
+        if (ShowcaseRoster.PROFILE_WALL_AND_CEILING.equals(take.profile())) {
+            for (int x = 0; x <= 2; x++) {
+                pillar(level, p, CASTER_X + x, CASTER_Z + 1, y0, 4, Blocks.STONE_BRICKS);
+                for (int z = CASTER_Z - 3; z <= CASTER_Z + 1; z++) {
+                    set(level, p.set(CASTER_X + x, y0 + 5, z), Blocks.STONE_BRICKS.defaultBlockState());
+                }
+            }
+            player.teleportTo(level, placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
+            return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
+        }
+        return placed;
     }
 }

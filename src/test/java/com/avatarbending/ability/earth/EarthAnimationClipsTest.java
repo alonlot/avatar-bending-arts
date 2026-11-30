@@ -34,6 +34,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class EarthAnimationClipsTest {
 
     private static final String NS = "avatarbending:";
+    /**
+     * The spec's declared exception to Hung Gar (earth spec #9): Rock Gloves is Dai Li posture,
+     * "upright, robed, minimal", so its clips are not held to the sunk horse stance.
+     */
+    private static final String DAI_LI_PREFIX = "rock_gloves_";
     private static final List<String> STYLE_PARTS =
             List.of("head", "torso", "rightArm", "leftArm", "rightLeg", "leftLeg");
 
@@ -51,6 +56,9 @@ class EarthAnimationClipsTest {
             put(set.release(), false);
             put(set.modifier(), false);
         }
+        // Rock Gloves' sustained hanging / wall-walking poses: played by the client off the synced
+        // grip, not by a cast binding, so they are listed here explicitly.
+        for (String pose : RockGloves.POSE_CLIPS) put(pose, true);
     }
 
     private static void put(String id, boolean loop) {
@@ -97,6 +105,30 @@ class EarthAnimationClipsTest {
         }
         assertEquals(List.of("earth_fists_windup", "earth_fists_charge_loop", "earth_fists_release", "earth_fists_smash"),
                 new ArrayList<>(CLIPS.keySet()).subList(0, 4));
+        assertTrue(CLIPS.keySet().containsAll(List.of("rock_gloves_windup", "rock_gloves_release",
+                "rock_gloves_rock_shoes", "rock_gloves_magnetization", "rock_gloves_wall_hang",
+                "rock_gloves_ceiling_hang", "rock_gloves_wall_walk", "rock_gloves_ceiling_walk")), CLIPS.keySet().toString());
+    }
+
+    @Test
+    void slabShacklesBindsItsFourClipsAndTheBeatsMatchTheServer() throws IOException {
+        assertTrue(CLIPS.keySet().containsAll(List.of("slab_shackles_windup", "slab_shackles_sink_loop",
+                "slab_shackles_release", "slab_shackles_shackles")), "Slab Shackles' four clips: " + CLIPS.keySet());
+        assertTrue(CLIPS.get("slab_shackles_sink_loop"), "earth sinking's press is the held loop");
+        // The wrists clap shut (the arms meet: roll turns inward) exactly when the cuffs snap.
+        JsonObject arm = raw("slab_shackles_release").getAsJsonObject("bones").getAsJsonObject("right_arm")
+                .getAsJsonObject("rotation");
+        String snap = String.valueOf(SlabShackles.STRIKE_SECONDS);
+        assertTrue(arm.has(snap), "release must key the clap at the cuff snap " + snap);
+        assertTrue(arm.getAsJsonObject(snap).getAsJsonArray("vector").get(2).getAsFloat() < 0f, "the clap closes inward");
+        assertTrue(arm.getAsJsonObject("0.0").getAsJsonArray("vector").get(2).getAsFloat() > 20f, "from open, wide hands");
+        JsonObject slabArm = raw("slab_shackles_shackles").getAsJsonObject("bones").getAsJsonObject("right_arm")
+                .getAsJsonObject("rotation");
+        String clap = String.valueOf(SlabShacklesSlabShackles.STRIKE_SECONDS);
+        assertTrue(slabArm.has(clap), "shackles must key the clap on the slab clap tick " + clap);
+        assertTrue(slabArm.getAsJsonObject(clap).getAsJsonArray("vector").get(2).getAsFloat() < 0f, "the arms meet");
+        float length = raw("slab_shackles_shackles").get("animation_length").getAsFloat();
+        assertTrue(length >= 1.0f && length <= 2.5f, "a signature move is 1 - 2.5 s, was " + length);
     }
 
     @Test
@@ -149,6 +181,7 @@ class EarthAnimationClipsTest {
             }
             JsonObject body = raw(path).getAsJsonObject("bones").getAsJsonObject("body");
             assertNotNull(body, path + " must move the body (stance drop)");
+            if (path.startsWith(DAI_LI_PREFIX)) continue; // upright Dai Li posture (spec exception)
             float lowest = 0f;
             for (Map.Entry<String, JsonElement> kf : body.getAsJsonObject("position").entrySet()) {
                 lowest = Math.min(lowest, kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(1).getAsFloat());
@@ -203,6 +236,21 @@ class EarthAnimationClipsTest {
                 // up to 1.5 s: a release may hold its follow-through before a slow recovery (Mire)
                 assertTrue(length >= 0.8f && length <= 1.5f, e.getKey() + " release length " + length);
             }
+        }
+    }
+
+    @Test
+    void theStoneHandsLeaveOnTheTwoPalmPush() throws IOException {
+        Abilities.bootstrap();
+        assertEquals(RockGloves.LIFT_TICKS, Abilities.ANIMATIONS.strikeTicks("avatarbending:rock_gloves"),
+                "the hands must leave on the push beat of the release clip");
+        JsonObject bones = raw("rock_gloves_release").getAsJsonObject("bones");
+        String beat = String.valueOf(RockGloves.STRIKE_SECONDS);
+        for (String arm : List.of("right_arm", "left_arm")) {
+            JsonObject rot = bones.getAsJsonObject(arm).getAsJsonObject("rotation");
+            assertTrue(rot.has(beat), arm + " must be keyed at the push beat " + beat);
+            assertEquals(-90f, rot.getAsJsonObject(beat).getAsJsonArray("vector").get(0).getAsFloat(), 1e-4f,
+                    "a flat push of BOTH palms: " + arm + " level at the beat");
         }
     }
 

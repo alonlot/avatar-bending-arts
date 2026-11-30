@@ -51,6 +51,7 @@ class ChargeReaderGuardTest {
             "com/avatarbending/ability/earth/EarthFists",
             "com/avatarbending/ability/earth/Mire",
             "com/avatarbending/ability/earth/SandSpout",
+            "com/avatarbending/ability/earth/SlabShackles",
             "com/avatarbending/ability/fire/FireBreathing",
             "com/avatarbending/ability/fire/FireFists",
             "com/avatarbending/ability/fire/FireStream",

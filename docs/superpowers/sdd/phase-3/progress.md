@@ -164,3 +164,26 @@ Hold: the compressed rock tears out of the floor, tumbles, knocks the dummy back
 but nothing is visible during the 1.8 s charge (no converging chunks, no squeeze) and dust is barely visible. Animation:
 a straight zombie-like arm held forward for the whole charge, legs nearly straight; no rooted horse stance, no sink, no
 stomp: it does not read as Hung Gar. Smash: the stage has no incoming projectile, so nothing to judge. Fix round next.
+
+### Split (coordinator, 2026-11-30 19:25): lane-earth-a = T6, T7, T9, T12; lane-earth-b = T8, T10, T11, T15;
+lane-earth (this) = group C: T13 first, then T14, T16-T17, T18, T19; T20 last. Shared charge hook agreed with
+lane-earth-a: `EarthAbility.chargingTick(ServerPlayer, int ticksHeld)` + one `EarthChargeTicker`.
+
+### Earth Fists fix round — DONE 84c66f0, evidence a183b46 (docs/superpowers/evidence/earth/earth_fists_*.jpg)
+Judgement (controller, read from the final sheets): tap now lifts a rock at the feet, punches it at the zombie,
+knockback, lands as a block; the hold tears out chunks with grit, forms one rock at the chest, squeezes it and it
+turns to deepslate, punched on the beat. Still weak: a moderate (not deep) horse stance; the held rock overlaps the
+arms; dust thin on the pale floor. Accepted as the template.
+- af11ed5: drop tests count only new items within 2 blocks of their own edited cells (flaky "found 1" on dev);
+  shown red with drop suppression disabled.
+
+### Task 13 — timed statuses + Rock Gloves — DONE 0fb9c90 (merged into lane-earth; conflicts resolved: one aimAt/
+scaled in EarthBlockConstruct, Net.java appends kept in order, ShowcaseStage keeps both the NPC scenes and earthStage)
+Statuses: EarthStatus (10 values, ordinal = sync bit, append-only), EarthStatuses.register(status, behaviour) per
+ability, EarthStatusTicker, SEarthStatusPacket (Net append), EarthGravity/EarthGrip. Rock Gloves L/R/shift all done,
+8 Dai Li clips. Evidence docs/superpowers/evidence/earth/rock_gloves_*.jpg.
+Judgement (controller): magnetization reads clearly (walks up the wall, stands upside down on the ceiling). Gloves:
+the hands fly and clamp the zombie, but when the grip ends the two stone blocks land INSIDE the zombie's cells and
+entomb it (suffocation): must land beside the target. The hands are small cubes, not hand-shaped (needs the VFX
+toolkit). Rock shoes: the slide-to-wall cling reads; ceiling hang only GameTest-verified.
+Verified after the merge (lane-earth): unit 1758/0, GameTests 750/750.

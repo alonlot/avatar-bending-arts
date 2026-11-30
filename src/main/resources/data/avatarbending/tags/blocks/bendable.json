@@ -125,6 +125,7 @@
     "minecraft:redstone_block",
     "#forge:glass",
     "avatarbending:quicksand",
-    "avatarbending:thick_mud"
+    "avatarbending:thick_mud",
+    "avatarbending:jennamite_crystal"
   ]
 }

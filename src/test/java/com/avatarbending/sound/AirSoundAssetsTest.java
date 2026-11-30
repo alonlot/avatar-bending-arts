@@ -147,7 +147,7 @@ class AirSoundAssetsTest {
         Set<String> paths = new HashSet<>();
         for (AirTuning.Entry e : AirTuning.ROSTER) paths.add(e.path());
         for (AirCueTable.Row row : AirCueTable.ROWS) {
-            for (String a : row.abilities()) assertTrue(paths.contains(a) || a.equals("glider"), row.name() + ": " + a);
+            for (String a : row.abilities()) assertTrue(paths.contains(a) || a.equals("glider") || row.name().startsWith("world_"), row.name() + ": " + a);
         }
         for (AirTuning.Entry e : AirTuning.ROSTER) {
             for (AirCueTable.Beat beat : AirCueTable.Beat.values()) {

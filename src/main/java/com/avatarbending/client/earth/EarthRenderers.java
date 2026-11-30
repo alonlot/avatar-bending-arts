@@ -19,5 +19,6 @@ public final class EarthRenderers {
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(EarthEntities.EARTH_BLOCK.get(), EarthBlockConstructRenderer::new);
         event.registerEntityRenderer(EarthEntities.SAND_SPOUT.get(), SandSpoutRenderer::new);
+        event.registerEntityRenderer(EarthEntities.ROCK_BINDING.get(), RockBindingRenderer::new);
     }
 }
