@@ -56,7 +56,9 @@ public final class ShowcaseRoster {
             "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
             "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
             "avatarbending:rock_column", PROFILE_EARTH_DEEP,
-            "avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP);
+            "avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP,
+            "avatarbending:ice_sled_ramp", PROFILE_WALL_AHEAD,       // water-s2: ramp and hooks need a wall
+            "avatarbending:ice_spear_anchor", PROFILE_WALL_AHEAD);   // water-s2: the anchor is planted in a wall
 
     private ShowcaseRoster() {}
 

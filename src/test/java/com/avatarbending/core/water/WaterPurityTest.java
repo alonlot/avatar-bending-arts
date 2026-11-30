@@ -31,7 +31,10 @@ class WaterPurityTest {
             "WaterProjectileRules", "WaterStreamRules", "WaterBulletRules", "HeldMassOrbit", "ShieldMath",
             "WaterWhipRules",
             // Plan 2B (drift D-16)
-            "SkiffRules");
+            "SkiffRules",
+            // Plan 2D Tasks 10-12 (lane-water-s2)
+            "ConeMath", "CondensationRules", "WaterCloakRules", "IceSpearRules",
+            "IcePrisonRules", "IceSledRules");
 
     private static final List<byte[]> FORBIDDEN = List.of(
             "net/minecraft".getBytes(StandardCharsets.UTF_8),
