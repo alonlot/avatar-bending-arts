@@ -1025,6 +1025,23 @@ def palace(b):
     for z in range(z0 + 5, z1 - 1, 3):
         for x in (x0, x1):
             fill(b, x, f + 11, z, x, f + 14, z, 'minecraft:iron_bars')
+    # lattice windows on the lower storey of the outer face, and a pent skirt at mid height
+    for x in range(x0 + 1, x1):
+        for z in (z0, z1):
+            if (x - x0) % 3 and not (AV_X0 - 2 <= x <= AV_X1 + 2 and z == z0):
+                fill(b, x, f + 3, z, x, f + 6, z, 'minecraft:spruce_fence')
+    for z in range(z0 + 1, z1):
+        for x in (x0, x1):
+            if (z - z0) % 3:
+                fill(b, x, f + 3, z, x, f + 6, z, 'minecraft:spruce_fence')
+    for x in range(x0, x1 + 1):
+        for z in (z0, z1):
+            put(b, (x, f + 8, z), 'minecraft:spruce_planks')
+    for z in range(z0, z1 + 1):
+        for x in (x0, x1):
+            put(b, (x, f + 8, z), 'minecraft:spruce_planks')
+    _ring(b, x0 - 2, z0 - 2, x1 + 2, z1 + 2, f + 8, CU, True)
+    _ring(b, x0 - 1, z0 - 1, x1 + 1, z1 + 1, f + 9, CU, False)
     GATES.append(gate_slab(b, z0, f))
     for y in range(f + 1, f + 11):
         for x in (AV_X0 - 1, AV_X1 + 1):
@@ -1292,18 +1309,18 @@ def greenery(b):
         if k < 0 or k > 3:
             continue
         free = all(lv(x + dx, z + dz) == k and (x + dx, z + dz) not in RES
-                   for dx in range(-2, 3) for dz in range(-2, 3))
+                   for dx in range(-1, 2) for dz in range(-1, 2))
         if free:
             spots.append((noise(x, k, z, 90), x, z, k))
     spots.sort()
     taken = []
     for (_, x, z, k) in spots:
-        if any(abs(x - tx) + abs(z - tz) < 14 for tx, tz in taken):
+        if any(abs(x - tx) + abs(z - tz) < 11 for tx, tz in taken):
             continue
         tree(b, x, surf(k), z, 91 + placed, kind=('oak', 'spruce', 'oak', 'jungle')[placed % 4])
         taken.append((x, z))
         placed += 1
-        if placed >= 9:
+        if placed >= 14:
             break
     return placed
 
@@ -1463,9 +1480,11 @@ def main():
     f = surf(4)
     # the renderer cannot hold the full template's ~1M explicit air cells: a review copy without them
     write_structure('omashu_view', review_copy(b), out_dir=REVIEW, check_gates=False)
-    write_structure('omashu_palace_throne', section(b, None, x0, f - 6, z0, x1, TOP, 84),
+    # the sealed palace, sectioned: render with --cut x (keeps the west half, x <= 62) from the east
+    write_structure('omashu_palace_cut', section(b, None, x0, f - 17, z0 - 1, x1, f + 22, z1 + 1),
                     out_dir=REVIEW, check_gates=False)
-    write_structure('omashu_palace_arena', section(b, None, x0, f - 6, 87, x1, TOP, z1),
+    # a west chute leg and its viaduct, everything east of it dropped
+    write_structure('omashu_chute_west', section(b, None, 22, GRADE - 2, 70, 51, surf(4) + 4, 97),
                     out_dir=REVIEW, check_gates=False)
     print('houses per ring', counts, 'total', len(HOUSES), 'trees', trees, 'lantern posts', lamps)
     print('gates (min corner, max corner):')
