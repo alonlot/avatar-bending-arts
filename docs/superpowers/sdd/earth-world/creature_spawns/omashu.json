@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "species": "turtle_duck",
+    "pos": [
+      69,
+      56,
+      73
+    ],
+    "count": 2,
+    "tame": false,
+    "note": "palace/garden pond, 15 water cells"
+  }
+]

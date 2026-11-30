@@ -75,6 +75,17 @@ EARTH = [('minecraft:coarse_dirt', 3), ('minecraft:rooted_dirt', 2), ('minecraft
          ('minecraft:dirt', 2)]
 PAVING = [('minecraft:stone_bricks', 4), ('minecraft:polished_andesite', 3),
           ('minecraft:andesite', 1), ('minecraft:cracked_stone_bricks', 1)]
+FACES = {   # retaining-wall stone by terrace: rough below, dressed above
+    0: [('minecraft:cobblestone', 3), ('minecraft:andesite', 3), ('minecraft:stone', 2),
+        ('minecraft:mossy_cobblestone', 1)],
+    1: [('minecraft:cobblestone', 3), ('minecraft:andesite', 3), ('minecraft:stone', 2),
+        ('minecraft:mossy_cobblestone', 1)],
+    2: [('minecraft:stone_bricks', 5), ('minecraft:cracked_stone_bricks', 1),
+        ('minecraft:mossy_stone_bricks', 1), ('minecraft:andesite', 1)],
+    3: [('minecraft:stone_bricks', 4), ('minecraft:polished_andesite', 2)],
+    4: [('minecraft:polished_andesite', 4), ('minecraft:smooth_stone', 1),
+        ('minecraft:chiseled_stone_bricks', 1)],
+}
 PLAZA = [('minecraft:polished_andesite', 4), ('minecraft:stone_bricks', 2),
          ('minecraft:smooth_stone', 1)]
 CU = {'stairs': 'minecraft:oxidized_cut_copper_stairs', 'slab': 'minecraft:oxidized_cut_copper_slab',
@@ -226,24 +237,32 @@ def terrain(b):
                 blk = tex(CLIFF, x, y, z, 15)
             elif y == top - 1:
                 blk = 'minecraft:polished_andesite'            # cornice course
+            elif y == top - 2 and top - surf(lower) >= 6:
+                blk = 'minecraft:deepslate_bricks'             # dark string course
             elif y == surf(lower) + 1:
                 blk = 'minecraft:andesite'                     # plinth
-            elif along % 5 == 0 and surf(lower) + 3 <= y <= surf(lower) + 4 and top - surf(lower) >= 7:
+            elif along % 5 == 0 and surf(lower) + 4 <= y <= surf(lower) + 5 and top - surf(lower) >= 7:
                 blk = 'minecraft:polished_blackstone'          # a window into rooms in the rock
             elif along % 10 == 7:
                 blk = 'minecraft:chiseled_stone_bricks' if y % 4 == 0 else 'minecraft:stone_bricks'
             else:
-                blk = tex(RETAIN, x, y, z, 13)
+                blk = tex(FACES[min(kk, 4)], x, y, z, 13)
             put(b, (x, y, z), blk)
         if crag:
             top_blk = tex([('minecraft:stone', 3), ('minecraft:moss_block', 2),
                            ('minecraft:coarse_dirt', 2), ('minecraft:andesite', 2)], x, top, z, 16)
             put(b, (x, top, z), top_blk)
-            if top_blk == 'minecraft:moss_block' and noise(x, top, z, 17) < 0.25:
-                put(b, (x, top + 1, z), 'minecraft:azalea_leaves' if noise(x, 1, z, 18) < 0.5
-                    else 'minecraft:moss_carpet',
-                    {'persistent': 'true', 'distance': '1', 'waterlogged': 'false'}
-                    if noise(x, 1, z, 18) < 0.5 else None)
+            # terraced gardens: grass beds with flowers and azaleas on the crag steps
+            if noise(x // 2, top, z // 2, 19) < 0.55:
+                put(b, (x, top, z), 'minecraft:grass_block', {'snowy': 'false'})
+                r = noise(x, top + 1, z, 20)
+                plant = ('minecraft:flowering_azalea' if r < 0.12 else 'minecraft:azalea' if r < 0.2
+                         else 'minecraft:poppy' if r < 0.3 else 'minecraft:dandelion' if r < 0.38
+                         else 'minecraft:allium' if r < 0.44 else 'minecraft:grass' if r < 0.7 else None)
+                if plant:
+                    put(b, (x, top + 1, z), plant)
+            elif top_blk == 'minecraft:moss_block' and noise(x, top, z, 17) < 0.3:
+                put(b, (x, top + 1, z), 'minecraft:moss_carpet')
         else:
             put(b, (x, top, z), tex(PLAZA if kk >= 3 else PAVING, x, top, z, 14 + kk))
 
@@ -294,7 +313,12 @@ def tower(b, cx, cz):
 
 # --- roofs --------------------------------------------------------------------------------------
 
+PROTECT = set()     # cells nothing decorative may fill (the chute's rail and head room)
+
+
 def _free(b, pos):
+    if pos in PROTECT:
+        return False
     v = b.get(pos)
     return v is None or v[0] == 'minecraft:air'
 
@@ -928,6 +952,8 @@ def chute(b):
         slab(b, (x, y - 1, z), 'minecraft:stone_brick_slab', 'top')
         rail(b, (x, y, z), shape)
         air(b, x, y + 1, z, x, y + 3, z)
+        for yy in range(y, y + 4):
+            PROTECT.add((x, yy, z))
         RES.add((x, z))
         for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             wx, wz = x + dx, z + dz
@@ -1289,6 +1315,154 @@ def plaza(b):
             RES.add((x, z))
 
 
+def pavilion(b, x0, z0, x1, z1, fy, kind, salt):
+    """A small open pavilion: four timber posts, a beam course, a green hip roof with lifted
+    corners over a workshop bench, a wayside shrine or a garden seat."""
+    top = fy + 3
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            OCC.add((x, z))
+            RES.add((x, z))
+            put(b, (x, fy, z), 'minecraft:polished_andesite' if kind != 'garden' else 'minecraft:stone_bricks')
+            corner = x in (x0, x1) and z in (z0, z1)
+            for y in range(fy + 1, top):
+                put(b, (x, y, z), 'minecraft:stripped_spruce_log' if corner else 'minecraft:air',
+                    {'axis': 'y'} if corner else None)
+            put(b, (x, top, z), 'minecraft:stripped_spruce_log' if corner else 'minecraft:spruce_planks',
+                {'axis': 'y'} if corner else None)
+    hip_roof(b, x0, z0, x1, z1, top, CU if noise(x0, fy, z0, salt) > 0.15 else CU_W, oh=1)
+    cells = [(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)
+             if not (x in (x0, x1) and z in (z0, z1))]
+    if kind == 'workshop':
+        stock = [('minecraft:barrel', {'facing': 'up', 'open': 'false'}),
+                 ('minecraft:smithing_table', None), ('minecraft:cauldron', None),
+                 ('minecraft:fletching_table', None), ('minecraft:composter', {'level': '0'}),
+                 ('minecraft:decorated_pot', {'facing': 'north', 'waterlogged': 'false'}),
+                 ('minecraft:clay', None), ('minecraft:terracotta', None)]
+        for i, (x, z) in enumerate(cells[:2]):
+            name, props = stock[int(noise(x, fy, z, salt + i) * 97) % len(stock)]
+            put(b, (x, fy + 1, z), name, props)
+    elif kind == 'shrine':
+        x, z = cells[len(cells) // 2]
+        put(b, (x, fy + 1, z), 'minecraft:chiseled_stone_bricks')
+        lantern(b, (x, fy + 2, z))
+        for (x2, z2) in cells:
+            if (x2, z2) != (x, z) and noise(x2, fy, z2, salt) < 0.5:
+                put(b, (x2, fy + 1, z2), 'minecraft:potted_azalea_bush')
+                break
+    else:
+        x, z = cells[0]
+        stair(b, (x, fy + 1, z), 'minecraft:spruce_stairs', 'north')
+
+
+def fill_gaps(b, region, kinds, limit, salt):
+    """Pavilions in the strips the houses could not use (between the chute legs, on the crag)."""
+    made = 0
+    sizes = [(2, 4), (4, 2), (3, 3), (2, 3), (3, 2), (3, 4), (4, 3), (2, 5), (5, 2)]
+    for (x, z), k in sorted(LV.items(), key=lambda p: noise(p[0][0], 7, p[0][1], salt)):
+        if made >= limit or k < 0 or k > 3 or not region(x, z):
+            continue
+        for (w, d) in sizes:
+            cells = _rect(x, z, x + w - 1, z + d - 1)
+            if any(lv(*c) != k or c in RES or c in OCC for c in cells):
+                continue
+            if any(c in OCC for c in _rect(x - 1, z - 1, x + w, z + d)):
+                continue
+            fy = surf(k)
+            if any(not _free(b, (cx, fy + 1, cz)) and b.get((cx, fy + 1, cz), ('',))[0] not in (
+                    'minecraft:stone_brick_wall', 'minecraft:lantern') for (cx, cz) in cells):
+                continue
+            pavilion(b, x, z, x + w - 1, z + d - 1, fy, kinds[made % len(kinds)], salt + made)
+            made += 1
+            break
+    return made
+
+
+def wall_dressing(b):
+    """Life on the terrace walls, wherever the foot of a wall is still open: buttresses,
+    little timber balconies under the rock windows, vines hanging from the cornice."""
+    vines = balconies = buttresses = 0
+    for (x, z), k in LV.items():
+        if k < 1:
+            continue
+        for side, (dx, dz) in DIRS.items():
+            fx, fz = x + dx, z + dz
+            j = lv(fx, fz)
+            if j < 0 or j >= k or (fx, fz) in RES or (fx, fz) in OCC:
+                continue
+            top, low = surf(k), surf(j)
+            if top - low < 6 or z >= 96:
+                continue
+            face = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}[side]
+            along = x + z
+            if along % 9 == 4 and all(_free(b, (fx, y, fz)) for y in range(low + 1, top)):
+                for y in range(low + 1, top - 1):
+                    put(b, (fx, y, fz), tex(FACES[min(k, 4)], fx, y, fz, 55))
+                stair(b, (fx, top - 1, fz), 'minecraft:stone_brick_stairs', face)
+                RES.add((fx, fz))
+                buttresses += 1
+            elif along % 5 == 0 and b.get((x, low + 4, z), ('',))[0] == 'minecraft:polished_blackstone' \
+                    and all(_free(b, (fx, y, fz)) for y in range(low + 3, low + 6)):
+                slab(b, (fx, low + 3, fz), 'minecraft:spruce_slab', 'top')
+                put(b, (fx, low + 4, fz), 'minecraft:spruce_fence')
+                if noise(fx, low, fz, 56) < 0.5:
+                    put(b, (fx, low + 5, fz), 'minecraft:flower_pot') if False else None
+                balconies += 1
+            elif noise(x, k, z, 57) < 0.3:
+                n = 2 + int(noise(x, k, z, 58) * 3)
+                for y in range(top - 1, top - 1 - n, -1):
+                    if y <= low + 2 or not _free(b, (fx, y, fz)):
+                        break
+                    props = {s: 'false' for s in ('north', 'south', 'east', 'west', 'up')}
+                    props[face] = 'true'
+                    put(b, (fx, y, fz), 'minecraft:vine', props)
+                    vines += 1
+    return vines, balconies, buttresses
+
+
+def palace_garden(b):
+    """The palace forecourt gardens on the plateau either side of the last flight: a turtle-duck
+    pond with lily pads, a little bridge and stone lanterns (east); a flowering tree and flower
+    beds (west)."""
+    f = surf(4)
+    px0, pz0, px1, pz1 = 67, 72, 71, 74
+    for x in range(px0 - 1, px1 + 2):
+        for z in range(pz0 - 1, pz1 + 2):
+            RES.add((x, z))
+            inside = px0 <= x <= px1 and pz0 <= z <= pz1
+            put(b, (x, f - 1, z), 'minecraft:clay' if inside else 'minecraft:stone_bricks')
+            put(b, (x, f, z), 'minecraft:water' if inside else 'minecraft:polished_andesite',
+                {'level': '0'} if inside else None)
+    # a spruce plank footbridge across the middle, lily pads, stone lanterns at the corners
+    for z in range(pz0 - 1, pz1 + 2):
+        slab(b, (69, f + 1, z), 'minecraft:spruce_slab', 'bottom')
+    for (x, z) in ((67, 72), (71, 74), (68, 74)):
+        put(b, (x, f + 1, z), 'minecraft:lily_pad')
+    for (x, z) in ((px0 - 1, pz0 - 1), (px1 + 1, pz0 - 1), (px1 + 1, pz1 + 1)):
+        put(b, (x, f + 1, z), 'minecraft:stone_brick_wall')
+        lantern(b, (x, f + 2, z))
+    # west garden: a flowering azalea tree, beds, a bench
+    for x in range(53, 58):
+        for z in range(72, 75):
+            RES.add((x, z))
+            put(b, (x, f, z), 'minecraft:grass_block', {'snowy': 'false'})
+            r = noise(x, f, z, 61)
+            if r < 0.4:
+                put(b, (x, f + 1, z), ('minecraft:poppy', 'minecraft:allium', 'minecraft:dandelion',
+                                       'minecraft:azure_bluet')[int(r * 10) % 4])
+    put(b, (55, f, 73), 'minecraft:rooted_dirt')
+    fill(b, 55, f + 1, 73, 55, f + 3, 73, 'minecraft:oak_log', {'axis': 'y'})
+    for dx in range(-2, 3):
+        for dz in range(-1, 2):
+            for dy in (3, 4):
+                if abs(dx) + abs(dz) + (dy - 3) <= 2 and (dx, dz, dy) != (0, 0, 3):
+                    put(b, (55 + dx, f + dy, 73 + dz), 'minecraft:flowering_azalea_leaves',
+                        {'persistent': 'true', 'distance': '1', 'waterlogged': 'false'})
+    put(b, (55, f + 5, 73), 'minecraft:flowering_azalea_leaves',
+        {'persistent': 'true', 'distance': '1', 'waterlogged': 'false'})
+    return (px1 - px0 + 1) * (pz1 - pz0 + 1)
+
+
 def tree(b, x, y, z, salt, kind='oak'):
     """A small round-crowned tree on the paving at (x, y, z): a dirt pit, a trunk, a leaf crown."""
     put(b, (x, y, z), 'minecraft:rooted_dirt')
@@ -1519,7 +1693,11 @@ def main():
     palace(b)
     plaza(b)
     flights = side_stairs(b)
+    pond = palace_garden(b)
     counts = [pack_ring(b, k, 100 + 10 * k) for k in range(4)]
+    west = fill_gaps(b, lambda x, z: x < 52 and 44 <= z <= 95, ('workshop', 'workshop', 'shrine'), 40, 300)
+    south = fill_gaps(b, lambda x, z: z >= 94, ('shrine', 'garden', 'workshop'), 24, 400)
+    dressing = wall_dressing(b)
     trees = greenery(b)
     lamps = parapets_and_lanterns(b)
     extra_chests(b)
@@ -1538,6 +1716,8 @@ def main():
     # a west chute leg and its viaduct, everything east of it dropped
     write_structure('omashu_chute_west', section(b, None, 22, GRADE - 2, 70, 51, surf(4) + 4, 97),
                     out_dir=REVIEW, check_gates=False)
+    print('pond water cells', pond, 'pavilions west', west, 'south', south,
+          'vines/balconies/buttresses', dressing)
     print('houses per ring', counts, 'total', len(HOUSES), 'trees', trees, 'lantern posts', lamps)
     print('gates (min corner, max corner):')
     for g in GATES:

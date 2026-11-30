@@ -63,7 +63,7 @@ mod blocks render as missing.
 | 4 awakening stone | DONE |
 | 5 scrolls + loot tables | DONE |
 | 6 walled town | DONE 2 rounds, committed (112x48x112, evidence `walled_town_*.jpg`) |
-| 7 Omashu | DONE round 1, committed (122x111x124); polish round open |
+| 7 Omashu | DONE 2 rounds, committed (122x111x124) |
 | 8 Earth Rumble | DONE 2 rounds, committed (100x75x100, start_height -55) |
 | worldgen JSON + biome tags | DONE for all four; structure-load GameTests for all four |
 | badgermole cavern (W-11) | DONE 2 rounds (63x45x35 + 3 maze layouts, start_height -30) |
@@ -104,7 +104,12 @@ Milestone 1 reported READY TO MERGE (2026-11-30): Tasks 1-8 + badgermole cavern,
 (2383e40). Verified: `./gradlew test` green (run 6); `runGameTestServer` 658/658 (run 7). Run 6
 had one water-lane failure, `WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon`,
 which passed in run 7 (flake, reported to the coordinator).
-Open, in order: (1) Omashu polish round (east/west retaining-wall bands, west flank houses, south
-crag, a palace pond for turtle ducks); (2) wire creature markers to lane-creatures' CreatureSpawns
+Omashu polish round done (see judgement). Open, in order: (2) wire creature markers to lane-creatures' CreatureSpawns
 when it is on dev; (3) cavern trial controller / layout swaps (P-8) if the coordinator assigns
 them; (4) world/block/ambient sound cues via lane-earth's catalog (coordinator rule), none yet.
+- Omashu (round 2): east/west terraces now read as green roofs on every level (terrace-graded
+  wall stone, dark band, buttresses, balconies, 246 vines); 20 pavilions between the chute legs so
+  the chute runs through the city; terraced gardens and shrines on the south crag; a 15-cell
+  palace pond (67..71, 56, 72..74) with a footbridge. Still weak: the lowest ring sits behind the
+  9-high city wall, so from outside the base reads as a long plain wall; the south back is mostly
+  cliff; plaza roofs are dense close up.

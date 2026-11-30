@@ -281,15 +281,6 @@
   {
     "role": "townsfolk",
     "pos": [
-      41,
-      33,
-      98
-    ],
-    "note": "street before a tower on T1"
-  },
-  {
-    "role": "townsfolk",
-    "pos": [
       73,
       33,
       48
@@ -302,6 +293,15 @@
       39,
       41,
       54
+    ],
+    "note": "street before a house on T2"
+  },
+  {
+    "role": "townsfolk",
+    "pos": [
+      76,
+      41,
+      53
     ],
     "note": "street before a house on T2"
   }
