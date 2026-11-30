@@ -30,9 +30,12 @@ import org.jetbrains.annotations.Nullable;
  * ({@link WaterSpoutVfx}).
  */
 public class WaterSpoutConstruct extends WaterConstruct {
-    public enum Kind { SPOUT, MAELSTROM }
+    public enum Kind { SPOUT, MAELSTROM, DRILL }
 
-    public static final double MAELSTROM_RADIUS = 6.0;
+    /** The widest a maelstrom's pull reaches ({@link SpoutMath#maelstromReach}). */
+    public static final double MAELSTROM_RADIUS = 8.0;
+    /** The drill's spinning column shows this long (the bore itself is instant, on the strike). */
+    public static final int DRILL_TICKS = 14;
     /** Blocks per tick the bender rises while the pillar is still growing under them. */
     public static final double RISE_SPEED = 0.35;
     private static final int LOOP_PERIOD_TICKS = 30;
@@ -63,16 +66,37 @@ public class WaterSpoutConstruct extends WaterConstruct {
         this.entityData.set(DATA_HEIGHT, 0.6f);
     }
 
-    public void setupMaelstrom() { this.entityData.set(DATA_KIND, Kind.MAELSTROM.ordinal()); }
+    /** A whirlpool whose rim is {@code radius} blocks (the pool's own size); bodies are pulled from further out. */
+    public void setupMaelstrom(double radius) {
+        this.entityData.set(DATA_KIND, Kind.MAELSTROM.ordinal());
+        this.entityData.set(DATA_HEIGHT, (float) Math.max(1.0, Math.min(MAELSTROM_RADIUS, radius)));
+    }
+
+    /** The cosmetic spinning column of #11 R: from {@code from} along the line to {@code to}. */
+    public void setupDrill(Vec3 from, Vec3 to) {
+        this.entityData.set(DATA_KIND, Kind.DRILL.ordinal());
+        Vec3 d = to.subtract(from);
+        double len = d.length();
+        if (!(len > 1e-3) || !Double.isFinite(len)) d = new Vec3(0, 0, 1);
+        else d = d.scale(1.0 / len);
+        setPos(from.x, from.y, from.z);
+        setYRot((float) (Math.toDegrees(Math.atan2(-d.x, d.z))));
+        setXRot((float) (-Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, d.y))))));
+        this.entityData.set(DATA_HEIGHT, (float) Math.max(0.5, Math.min(16.0, len)));
+    }
 
     public Kind kind() {
-        return this.entityData.get(DATA_KIND) == Kind.MAELSTROM.ordinal() ? Kind.MAELSTROM : Kind.SPOUT;
+        Kind[] all = Kind.values();
+        return all[Math.max(0, Math.min(all.length - 1, this.entityData.get(DATA_KIND)))];
     }
+
+    /** A maelstrom's visible radius (synced). */
+    public double maelstromRadius() { return this.entityData.get(DATA_HEIGHT); }
 
     /** The most blocks this spout can raise its bender: {@link SpoutMath#height} of the water counted. */
     public int maxHeight() { return maxHeight; }
 
-    /** The pillar's current height above its base, synced for the renderer. */
+    /** The pillar's current height (spout), whirlpool radius (maelstrom) or bore length (drill), synced for the renderer. */
     public float columnHeight() { return this.entityData.get(DATA_HEIGHT); }
 
     /** The pillar is a mesh and spray: a frozen one is not a block of ice. */
@@ -81,10 +105,10 @@ public class WaterSpoutConstruct extends WaterConstruct {
     @Override
     protected void waterTick(@Nullable ServerPlayer owner) {
         ServerLevel level = (ServerLevel) level();
-        if (kind() == Kind.SPOUT) {
-            spoutTick(level, owner);
-        } else {
-            maelstromTick(level, owner);
+        switch (kind()) {
+            case SPOUT -> spoutTick(level, owner);
+            case MAELSTROM -> maelstromTick(level, owner);
+            case DRILL -> { } // a show: the blocks were bored on the strike
         }
     }
 
@@ -133,7 +157,8 @@ public class WaterSpoutConstruct extends WaterConstruct {
 
     private void maelstromTick(ServerLevel level, @Nullable ServerPlayer owner) {
         Vec3 centre = position();
-        for (LivingEntity e : Targeting.sphere(level, centre, MAELSTROM_RADIUS, owner)) {
+        double reach = SpoutMath.maelstromReach(maelstromRadius());
+        for (LivingEntity e : Targeting.sphere(level, centre, reach, owner)) {
             if (isOwnedBy(e)) continue;
             Vec3 to = centre.subtract(e.getX(), e.getY(), e.getZ());
             Vec3 flat = new Vec3(to.x, 0, to.z);
@@ -141,8 +166,8 @@ public class WaterSpoutConstruct extends WaterConstruct {
             if (dist < 0.05) continue;
             Vec3 inward = flat.scale(1.0 / dist);
             Vec3 tangent = new Vec3(-inward.z, 0, inward.x);
-            double pull = SpoutMath.pull(dist, MAELSTROM_RADIUS);
-            double swirl = SpoutMath.swirl(dist, MAELSTROM_RADIUS);
+            double pull = SpoutMath.pull(dist, reach);
+            double swirl = SpoutMath.swirl(dist, reach);
             Vec3 push = inward.scale(pull).add(tangent.scale(swirl));
             e.setDeltaMovement(e.getDeltaMovement().add(push));
             e.hurtMarked = true;
@@ -157,23 +182,29 @@ public class WaterSpoutConstruct extends WaterConstruct {
 
     @Override
     protected VfxSpec vfxSpec() {
-        return kind() == Kind.SPOUT
-                ? WaterSpoutVfx.spout(position(), columnHeight(), phase(), tickCount)
-                : WaterSpoutVfx.maelstrom(position(), MAELSTROM_RADIUS, phase(), tickCount);
+        return switch (kind()) {
+            case SPOUT -> WaterSpoutVfx.spout(position(), columnHeight(), phase(), tickCount);
+            case MAELSTROM -> WaterSpoutVfx.maelstrom(position(), maelstromRadius(), phase(), tickCount);
+            case DRILL -> WaterSpoutVfx.drill(position(), position().add(getViewVector(1f).scale(columnHeight())),
+                    phase(), tickCount);
+        };
     }
 
     @Override
     protected void onExpire() {
-        vfx().play(WaterSpoutVfx.collapse(position(), kind() == Kind.SPOUT ? columnHeight() : 1f, phase()));
+        if (kind() != Kind.DRILL) {
+            vfx().play(WaterSpoutVfx.collapse(position(), kind() == Kind.SPOUT ? columnHeight() : 1f, phase()));
+        }
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.entityData.set(DATA_KIND, tag.getInt("Kind") == 1 ? Kind.MAELSTROM.ordinal() : Kind.SPOUT.ordinal());
+        Kind[] all = Kind.values();
+        this.entityData.set(DATA_KIND, Math.max(0, Math.min(all.length - 1, tag.getInt("Kind"))));
         maxHeight = Math.max(0, Math.min(SpoutMath.MAX_HEIGHT, tag.getInt("MaxHeight")));
         baseY = tag.getDouble("BaseY");
-        this.entityData.set(DATA_HEIGHT, 0.6f);
+        this.entityData.set(DATA_HEIGHT, kind() == Kind.MAELSTROM ? Math.max(1f, tag.getFloat("Extent")) : 0.6f);
     }
 
     @Override
@@ -182,5 +213,6 @@ public class WaterSpoutConstruct extends WaterConstruct {
         tag.putInt("Kind", kind().ordinal());
         tag.putInt("MaxHeight", maxHeight);
         tag.putDouble("BaseY", baseY);
+        tag.putFloat("Extent", columnHeight());
     }
 }

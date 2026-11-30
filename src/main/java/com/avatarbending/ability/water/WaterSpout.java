@@ -56,6 +56,8 @@ public final class WaterSpout extends WaterAbility {
     public static final int COUNT_UP = 1;
     public static final double DRILL_RANGE = 12.0;
     public static final double MAELSTROM_REACH = 12.0;
+    /** The pool is measured over this many blocks either side of the aimed one. */
+    static final int SURFACE_SCAN = 5;
     public static final String DENY_TOO_LITTLE_WATER = "message.avatarbending.water.spout_too_little";
     public static final String DENY_NO_MAELSTROM_WATER = "message.avatarbending.water.maelstrom_no_water";
     public static final String DENY_DRILL_NO_BLOCK = "message.avatarbending.water.drill_no_block";
@@ -90,26 +92,41 @@ public final class WaterSpout extends WaterAbility {
             case PRIMARY -> SpoutMath.height(availableWater(player), charge) <= 0 ? DENY_TOO_LITTLE_WATER : null;
             case MODIFIER -> Targeting.lookBlock(player, DRILL_RANGE).getType() != HitResult.Type.BLOCK
                     ? DENY_DRILL_NO_BLOCK : null;
-            case SHIFT -> maelstromCentre(player) == null ? DENY_NO_MAELSTROM_WATER : null;
+            case SHIFT -> maelstromSpot(player) == null ? DENY_NO_MAELSTROM_WATER : null;
         };
     }
 
-    /** The water block a maelstrom would turn on: the source aimed at, else the nearest in sight; needs open water. */
+    /** Where a maelstrom turns: the middle of the open water at {@code centre}'s level, and that pool's visible radius. */
+    public record Spot(Vec3 centre, double radius) {}
+
+    /** The open water a maelstrom would turn on: the source aimed at, else the nearest in sight; needs open water. */
     @Nullable
-    public static BlockPos maelstromCentre(ServerPlayer player) {
+    public static Spot maelstromSpot(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         Vec3 eye = player.getEyePosition();
         BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(MAELSTROM_REACH)),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
-        BlockPos centre = null;
+        BlockPos at = null;
         if (hit.getType() == HitResult.Type.BLOCK && level.getBlockState(hit.getBlockPos()).is(Blocks.WATER)) {
-            centre = hit.getBlockPos();
+            at = hit.getBlockPos();
         } else {
             BlockPos near = WaterSources.nearestDrawable(player, (int) MAELSTROM_REACH);
-            if (near != null && level.getBlockState(near).is(Blocks.WATER)) centre = near;
+            if (near != null && level.getBlockState(near).is(Blocks.WATER)) at = near;
         }
-        if (centre == null || WaterSources.countWater(level, centre, 3, 2, 0) < SpoutMath.MAELSTROM_MIN_WATER) return null;
-        return centre;
+        if (at == null || WaterSources.countWater(level, at, 3, 2, 0) < SpoutMath.MAELSTROM_MIN_WATER) return null;
+        // The pool at that level: its sources' centroid and size.
+        int n = 0;
+        double sx = 0, sz = 0;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-SURFACE_SCAN, 0, -SURFACE_SCAN), at.offset(SURFACE_SCAN, 0, SURFACE_SCAN))) {
+            net.minecraft.world.level.block.state.BlockState s = level.getBlockState(p);
+            if (s.is(Blocks.WATER) && s.getFluidState().isSource()) {
+                n++;
+                sx += p.getX() + 0.5;
+                sz += p.getZ() + 0.5;
+            }
+        }
+        Vec3 centre = n > 0 ? new Vec3(sx / n, at.getY() + 0.5, sz / n) : Vec3.atCenterOf(at);
+        return new Spot(centre, SpoutMath.maelstromRadius(n));
     }
 
     @Override
@@ -157,7 +174,9 @@ public final class WaterSpout extends WaterAbility {
         Vec3 hands = player.getEyePosition().add(player.getLookAngle().scale(0.6)).subtract(0, 0.45, 0);
         Vec3 end = bored.isEmpty() ? hit.getLocation()
                 : Vec3.atCenterOf(bored.get(bored.size() - 1)).add(Vec3.atLowerCornerOf(inward.getNormal()).scale(0.5));
-        ctx.vfx().play(WaterSpoutVfx.drill(hands, end, WaterPhase.LIQUID, 0));
+        WaterSpoutConstruct bit = WaterConstruct.spawnFor(level, WaterEntities.WATER_SPOUT.get(), player, ctx.abilityId(),
+                hands, WaterSpoutConstruct.DRILL_TICKS, WaterPhase.LIQUID, power.scale());
+        bit.setupDrill(hands, end);
         for (BlockPos pos : bored) ctx.vfx().play(WaterSpoutVfx.bore(Vec3.atCenterOf(pos)));
         WaterSoundCues.playFamily(level, hit.getLocation(), FAMILY, "release", 1.1f);
         if (!bored.isEmpty()) WaterSoundCues.playFamily(level, hit.getLocation(), FAMILY, "impact", 0.9f);
@@ -166,14 +185,14 @@ public final class WaterSpout extends WaterAbility {
     private static void maelstrom(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        BlockPos centre = maelstromCentre(player);
-        if (centre == null) return;
+        Spot spot = maelstromSpot(player);
+        if (spot == null) return;
         for (WaterSpoutConstruct old : WaterConstructs.ownedBy(player, WaterSpoutConstruct.class)) {
             if (old.kind() == WaterSpoutConstruct.Kind.MAELSTROM) old.discard();
         }
         WaterSpoutConstruct maelstrom = WaterConstruct.spawnFor(level, WaterEntities.WATER_SPOUT.get(), player,
-                ctx.abilityId(), Vec3.atCenterOf(centre), 120, WaterPhase.LIQUID, power.scale());
-        maelstrom.setupMaelstrom();
-        WaterSoundCues.playFamily(level, Vec3.atCenterOf(centre), FAMILY, "release", 1f);
+                ctx.abilityId(), spot.centre(), 120, WaterPhase.LIQUID, power.scale());
+        maelstrom.setupMaelstrom(spot.radius());
+        WaterSoundCues.playFamily(level, spot.centre(), FAMILY, "release", 1f);
     }
 }

@@ -54,7 +54,7 @@ public final class ShieldMath {
 
     /** #12: one, two or three rings orbit wider as more are raised. */
     public static double ringsRadius(int rings) {
-        return 1.6 + 0.4 * Math.max(1, Math.min(3, rings));
+        return 1.2 + 0.25 * Math.max(1, Math.min(3, rings));
     }
 
     /** True if the segment a-b passes within {@code r} of centre c. */

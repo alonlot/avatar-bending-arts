@@ -78,16 +78,21 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             } else if (entity instanceof WaterProjectileConstruct shot) {
                 renderShot(shot, phase, partialTicks, time, cam, pose, buffers, light);
             } else if (entity instanceof WaterSpoutConstruct spout) {
-                if (spout.kind() == WaterSpoutConstruct.Kind.SPOUT) {
-                    WaterBodyRenderer.column(pose, buffers, light, spout.columnHeight(), time, cam, spout.getId());
-                } else {
-                    WaterBodyRenderer.funnel(pose, buffers, light, (float) WaterSpoutConstruct.MAELSTROM_RADIUS * 0.9f,
+                switch (spout.kind()) {
+                    case SPOUT -> WaterBodyRenderer.column(pose, buffers, light, spout.columnHeight(), time, cam, spout.getId());
+                    case MAELSTROM -> WaterBodyRenderer.funnel(pose, buffers, light, (float) spout.maelstromRadius(),
                             time, cam, spout.getId());
+                    case DRILL -> {
+                        float t = spout.tickCount + partialTicks;
+                        float grow = Math.min(t / 4f, (WaterSpoutConstruct.DRILL_TICKS - t) / 3f); // extends, holds, withdraws
+                        WaterBodyRenderer.drill(pose, buffers, light, spout.getViewVector(partialTicks), spout.columnHeight(),
+                                grow, time, cam, spout.getId());
+                    }
                 }
             } else if (entity instanceof WaterWardConstruct ward) {
                 if (ward.kind() == WaterWardConstruct.Kind.RINGS) renderRings(ward, time, cam, pose, buffers, light);
             } else if (entity instanceof SuspendedRainConstruct) {
-                WaterBodyRenderer.droplets(pose, buffers, light, (float) SuspendedRainConstruct.RADIUS, -2.2f, 5.5f, 200,
+                WaterBodyRenderer.droplets(pose, buffers, light, (float) SuspendedRainConstruct.RADIUS, -2.2f, 5.5f, 360,
                         entity.tickCount + partialTicks, SuspendedRainConstruct.SETTLE_TICKS, time, cam, entity.getId());
             } else if (phase == WaterPhase.ICE && entity.rendersAsBlock()) {
                 float r = (float) HeldMassOrbit.bodyRadius(entity.size());

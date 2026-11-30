@@ -103,6 +103,7 @@ public final class ShowcaseStage {
         // Creature takes (creatures lane): no dummies, the creature is the subject.
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
+        if (ShowcaseRoster.PROFILE_DRILL_WALL.equals(take.profile())) drillWall(level, y0);
         if (take.element() == Element.EARTH) earthGround(level, y0);
         spawnDummies(level, y0);
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
@@ -179,6 +180,16 @@ public final class ShowcaseStage {
         pillar(level, p, CASTER_X - 9, CASTER_Z + 14, y0, 6, Blocks.POLISHED_BLACKSTONE_BRICKS);
         for (int x = -5; x <= 5; x++) {
             pillar(level, p, CASTER_X + x, CASTER_Z + 15, y0, x % 5 == 0 ? 3 : 2, Blocks.STONE_BRICKS);
+        }
+    }
+
+    /** A 3 x 3 x 3 stone block four blocks ahead on the line of fire (the water drill's target). */
+    private static void drillWall(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = -1; x <= 1; x++) {
+            for (int z = 4; z <= 6; z++) {
+                for (int y = 1; y <= 3; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + z), Blocks.STONE.defaultBlockState());
+            }
         }
     }
 

@@ -41,6 +41,15 @@ class SpoutMathTest {
     }
 
     @Test
+    void theMaelstromIsAsWideAsItsPoolAndNoWiderThanTheCap() {
+        assertTrue(SpoutMath.maelstromRadius(12) < SpoutMath.maelstromRadius(100));
+        assertEquals(2.2, SpoutMath.maelstromRadius(0), 1e-9, "a puddle still turns");
+        assertEquals(5.5, SpoutMath.maelstromRadius(100000), 1e-9);
+        assertTrue(SpoutMath.maelstromReach(3) > 3, "the pull reaches past the rim");
+        assertEquals(8.0, SpoutMath.maelstromReach(50), 1e-9);
+    }
+
+    @Test
     void theCoilTightensUpTheColumnAndTheFootFlares() {
         assertTrue(SpoutMath.coilRadius(0) > SpoutMath.coilRadius(1));
         assertTrue(SpoutMath.pillarRadius(0) > SpoutMath.pillarRadius(0.5));

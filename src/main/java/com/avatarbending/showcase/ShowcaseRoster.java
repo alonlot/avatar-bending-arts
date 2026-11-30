@@ -47,7 +47,11 @@ public final class ShowcaseRoster {
     /** A wall right ahead under a stone ceiling, caster looking up: magnetization walks up it and onto the ceiling. */
     public static final String PROFILE_WALL_AND_CEILING = "wall_and_ceiling";
 
+    /** A stone block three deep straight ahead in the line of fire: the water drill bores through it (water #11 R). */
+    public static final String PROFILE_DRILL_WALL = "drill_wall";
+
     private static final Map<String, String> PROFILES = Map.of(
+            "avatarbending:water_spout_drill", PROFILE_DRILL_WALL,
             "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
             "avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED,
             "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,

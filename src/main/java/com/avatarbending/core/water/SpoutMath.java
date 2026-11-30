@@ -28,6 +28,17 @@ public final class SpoutMath {
         return Math.min(MAX_HEIGHT, Math.min(requested, available));
     }
 
+    /** The whirlpool's visible radius for {@code surfaceBlocks} of open water at its level: the pool's own size. */
+    public static double maelstromRadius(int surfaceBlocks) {
+        double r = Math.sqrt(Math.max(0, surfaceBlocks) / Math.PI) + 0.8;
+        return Math.max(2.2, Math.min(5.5, r));
+    }
+
+    /** How far a maelstrom of visible radius {@code radius} reaches for bodies on the banks. */
+    public static double maelstromReach(double radius) {
+        return Math.min(8.0, radius + 2.5);
+    }
+
     /**
      * The pull a maelstrom adds to a body {@code distance} blocks from its eye, in blocks per tick:
      * gentle at the rim, fierce near the eye, nothing outside the radius. The tangential swirl is

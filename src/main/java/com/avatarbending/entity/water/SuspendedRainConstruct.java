@@ -1,8 +1,7 @@
 package com.avatarbending.entity.water;
 
 import com.avatarbending.ability.VfxSpec;
-import com.avatarbending.ability.water.WaterVfx;
-import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.ability.water.WaterSpoutVfx;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -82,6 +81,6 @@ public class SuspendedRainConstruct extends WaterConstruct {
     /** A faint glitter on top of the mesh drops: the field's cold. */
     @Override
     protected VfxSpec vfxSpec() {
-        return WaterVfx.burst(position(), WaterPhase.ICE, 6, RADIUS * 0.7);
+        return WaterSpoutVfx.frozenRain(position(), RADIUS * 0.8);
     }
 }

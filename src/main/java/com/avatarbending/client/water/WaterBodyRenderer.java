@@ -205,7 +205,12 @@ final class WaterBodyRenderer {
      * adds the reverse winding so a culled (ice) pass shows either side.
      */
     static int[] grid(int rows, int cols, boolean wrapRows, boolean both) {
-        long key = ((long) rows << 40) | ((long) cols << 8) | (wrapRows ? 2 : 0) | (both ? 1 : 0);
+        return grid(rows, cols, wrapRows, both, false);
+    }
+
+    /** As {@link #grid(int, int, boolean, boolean)}; {@code flip} reverses the winding (normals face the other way). */
+    static int[] grid(int rows, int cols, boolean wrapRows, boolean both, boolean flip) {
+        long key = ((long) rows << 40) | ((long) cols << 8) | (wrapRows ? 2 : 0) | (both ? 1 : 0) | (flip ? 4 : 0);
         return GRIDS.computeIfAbsent(key, k -> {
             int rr = wrapRows ? rows : rows - 1;
             int[] t = new int[rr * cols * 6 * (both ? 2 : 1)];
@@ -215,8 +220,13 @@ final class WaterBodyRenderer {
                 for (int c = 0; c < cols; c++) {
                     int c1 = (c + 1) % cols;
                     int a = r * cols + c, b = r * cols + c1, d = r1 * cols + c, e = r1 * cols + c1;
-                    t[n++] = a; t[n++] = b; t[n++] = e;
-                    t[n++] = a; t[n++] = e; t[n++] = d;
+                    if (flip) {
+                        t[n++] = a; t[n++] = e; t[n++] = b;
+                        t[n++] = a; t[n++] = d; t[n++] = e;
+                    } else {
+                        t[n++] = a; t[n++] = b; t[n++] = e;
+                        t[n++] = a; t[n++] = e; t[n++] = d;
+                    }
                     if (both) {
                         t[n++] = a; t[n++] = e; t[n++] = b;
                         t[n++] = a; t[n++] = d; t[n++] = e;
@@ -256,12 +266,12 @@ final class WaterBodyRenderer {
             }
         }
         Vec3 mid = new Vec3(0, h * 0.5, 0);
-        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.5f);
+        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.66f);
 
         // The coil: two strands of water winding up the pillar and round the bender's legs.
         double total = h + 1.0;
         int steps = Math.max(16, Math.min(110, (int) Math.round(total * 8)));
-        double turns = Math.max(1.5, total / 1.25);
+        double turns = Math.max(1.5, total / 1.6);
         for (int k = 0; k < 2; k++) {
             double[][] c = new double[steps][3];
             double[] radii = new double[steps];
@@ -273,10 +283,10 @@ final class WaterBodyRenderer {
                 c[i][0] = rr * Math.cos(a);
                 c[i][1] = y;
                 c[i][2] = rr * Math.sin(a);
-                radii[i] = 0.17 * Math.min(1.0, Math.min(f * 7, (1 - f) * 7)) + 0.02;
+                radii[i] = 0.115 * Math.min(1.0, Math.min(f * 7, (1 - f) * 7)) + 0.02;
             }
             float[] tube = tube(c, radii, 8);
-            drawLiquid(pose, buffers, light, tube, grid(steps, 8, false, false), new Vec3(0, total * 0.5, 0), time, cam, 0.72f);
+            drawLiquid(pose, buffers, light, tube, grid(steps, 8, false, false), new Vec3(0, total * 0.5, 0), time, cam, 0.8f);
         }
     }
 
@@ -288,38 +298,88 @@ final class WaterBodyRenderer {
     static void funnel(PoseStack pose, MultiBufferSource buffers, int light, float radius, float time, Vec3 cam,
                        long seed) {
         float phase = (seed % 1000) * 0.37f;
-        int rows = 16, cols = 30;
+        int rows = 14, cols = 32;
         float[] pos = new float[rows * cols * 3];
-        double top = 0.42;
+        // A bowl of turning water standing on the pool: a raised rim at the pool's edge dropping to the eye.
+        double rim = 1.0, eye = 0.22;
         for (int i = 0; i < rows; i++) {
             double f = (double) i / (rows - 1);
-            double base = radius * Math.pow(1 - f, 1.7) + 0.35;
-            double y = top - 2.6 * Math.pow(f, 1.3);
+            double base = radius * Math.pow(1 - f, 1.5) + 0.3;
+            double y = rim - (rim - eye) * Math.pow(f, 0.8);
             for (int j = 0; j < cols; j++) {
-                double a = 2 * Math.PI * j / cols + time * (0.18 + 0.5 * f) + f * 6.0 + phase;
-                double r = base * (1 + 0.07 * Math.sin(5 * a - time * 0.3));
+                double a = 2 * Math.PI * j / cols + time * (0.16 + 0.55 * f) + f * 5.0 + phase;
+                double r = base * (1 + 0.06 * Math.sin(5 * a - time * 0.3));
                 int o = (i * cols + j) * 3;
                 pos[o] = (float) (r * Math.cos(a));
-                pos[o + 1] = (float) (y + 0.05 * Math.sin(3 * a + time * 0.4) * (1 - f));
+                pos[o + 1] = (float) (y + 0.06 * Math.sin(3 * a + time * 0.4) * (1 - f));
                 pos[o + 2] = (float) (r * Math.sin(a));
             }
         }
-        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), new Vec3(0, top - 1.0, 0), time, cam, 0.42f);
+        Vec3 mid = new Vec3(0, 0.6, 0);
+        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.55f);
+        // Three crests of foam winding in toward the eye.
         for (int k = 0; k < 3; k++) {
-            int steps = 36;
+            int steps = 40;
             double[][] c = new double[steps][3];
             double[] radii = new double[steps];
             for (int i = 0; i < steps; i++) {
                 double f = (double) i / (steps - 1);
-                double a = time * (0.3 + 0.5 * f) + phase + f * 2.3 * Math.PI + k * 2.0944;
-                double rr = radius * 0.92 * Math.pow(1 - f, 1.7) + 0.45;
+                double a = time * (0.28 + 0.55 * f) + phase + f * 2.3 * Math.PI + k * 2.0944;
+                double rr = radius * 0.95 * Math.pow(1 - f, 1.5) + 0.4;
                 c[i][0] = rr * Math.cos(a);
-                c[i][1] = top + 0.06 - 2.55 * Math.pow(f, 1.3);
+                c[i][1] = rim - (rim - eye) * Math.pow(f, 0.8) + 0.07;
                 c[i][2] = rr * Math.sin(a);
-                radii[i] = 0.16 * Math.min(1.0, Math.min(f * 6 + 0.25, (1 - f) * 6)) + 0.02;
+                radii[i] = 0.13 * Math.min(1.0, Math.min(f * 6 + 0.3, (1 - f) * 6)) + 0.02;
             }
-            drawLiquid(pose, buffers, light, tube(c, radii, 6), grid(steps, 6, false, false),
-                    new Vec3(0, top - 1.0, 0), time, cam, 0.7f);
+            drawLiquid(pose, buffers, light, tube(c, radii, 6), grid(steps, 6, false, false), mid, time, cam, 0.78f);
+        }
+    }
+
+    /**
+     * The drill: a spinning, fluted, pointed bit of water of the given {@code length} along
+     * {@code axis} from the render origin (the hands), widest two thirds of the way out, with two
+     * strands wound tight round it. {@code grow} (0..1) is how far it has extended (and, at the
+     * end, withdrawn).
+     */
+    static void drill(PoseStack pose, MultiBufferSource buffers, int light, Vec3 axis, float length, float grow,
+                      float time, Vec3 cam, long seed) {
+        float len = Math.max(0.3f, length * Math.max(0.05f, Math.min(1f, grow)));
+        Vec3[] f = frame(axis); // {along, side, up}
+        float phase = (seed % 1000) * 0.37f;
+        int rows = Math.max(8, Math.min(40, Math.round(len * 5f) + 2));
+        int cols = 14;
+        float[] pos = new float[rows * cols * 3];
+        double maxR = 0.52;
+        for (int i = 0; i < rows; i++) {
+            double t = (double) i / (rows - 1);
+            double r = maxR * Math.sin(Math.PI * Math.pow(t, 0.75)) + 0.03;
+            for (int j = 0; j < cols; j++) {
+                double a = 2 * Math.PI * j / cols;
+                double rr = r * (1 + 0.28 * Math.cos(3 * a - t * 9 + time * 1.1 + phase));
+                double sd = Math.cos(a) * rr, up = Math.sin(a) * rr;
+                int o = (i * cols + j) * 3;
+                pos[o] = (float) (f[0].x * t * len + f[1].x * sd + f[2].x * up);
+                pos[o + 1] = (float) (f[0].y * t * len + f[1].y * sd + f[2].y * up);
+                pos[o + 2] = (float) (f[0].z * t * len + f[1].z * sd + f[2].z * up);
+            }
+        }
+        Vec3 mid = f[0].scale(len * 0.5);
+        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.62f);
+        for (int k = 0; k < 2; k++) {
+            int steps = Math.max(16, Math.round(len * 9f));
+            double[][] c = new double[steps][3];
+            double[] radii = new double[steps];
+            for (int i = 0; i < steps; i++) {
+                double t = (double) i / (steps - 1);
+                double r = maxR * Math.sin(Math.PI * Math.pow(t, 0.75)) * 1.12 + 0.05;
+                double a = time * 1.3 + phase + t * len * 2.6 + k * Math.PI;
+                double sd = Math.cos(a) * r, up = Math.sin(a) * r;
+                c[i][0] = f[0].x * t * len + f[1].x * sd + f[2].x * up;
+                c[i][1] = f[0].y * t * len + f[1].y * sd + f[2].y * up;
+                c[i][2] = f[0].z * t * len + f[1].z * sd + f[2].z * up;
+                radii[i] = 0.07 * Math.min(1.0, Math.min(t * 8, (1 - t) * 8)) + 0.01;
+            }
+            drawLiquid(pose, buffers, light, tube(c, radii, 6), grid(steps, 6, false, false), mid, time, cam, 0.85f);
         }
     }
 
@@ -364,7 +424,7 @@ final class WaterBodyRenderer {
         if (razor) {
             drawIce(pose, buffers, light, pos, grid(segs, sides, true, true), centre, cam);
         } else {
-            drawLiquid(pose, buffers, light, pos, grid(segs, sides, true, false), centre, time, cam, 0.62f);
+            drawLiquid(pose, buffers, light, pos, grid(segs, sides, true, false, true), centre, time, cam, 0.62f);
         }
     }
 
@@ -399,16 +459,16 @@ final class WaterBodyRenderer {
             float tw = rnd.nextFloat() * 6.28f;
             double x = rad * Math.cos(ang), z = rad * Math.sin(ang);
             double y = y0 + fall * (0.6 + 0.8 * ((i * 37) % 10) / 10.0) + 0.025 * Math.sin(time * 0.15 + tw) * s;
-            float top = 0.17f * size, bot = 0.11f * size, eq = 0.045f * size;
-            float glint = (float) Math.max(0, Math.sin(time * 0.12 + tw)) * s;
+            float top = 0.30f * size, bot = 0.17f * size, eq = 0.07f * size;
+            float glint = (float) (0.35 + 0.65 * Math.max(0, Math.sin(time * 0.12 + tw))) * s;
             for (int k = 0; k < 6; k++) {
                 int k1 = (k + 1) % 6;
                 float ax = (float) (x + ca[k] * eq), az = (float) (z + sa[k] * eq);
                 float bx = (float) (x + ca[k1] * eq), bz = (float) (z + sa[k1] * eq);
                 float yy = (float) y;
-                quad(body, m, nm, u, vv, light, 0.72f, 0.88f, 1f, 0.62f,
+                quad(body, m, nm, u, vv, light, 0.8f, 0.93f, 1f, 0.7f,
                         (float) x, yy + top, (float) z, ax, yy, az, bx, yy, bz, bx, yy, bz);
-                quad(body, m, nm, u, vv, light, 0.72f, 0.88f, 1f, 0.62f,
+                quad(body, m, nm, u, vv, light, 0.8f, 0.93f, 1f, 0.7f,
                         (float) x, yy - bot, (float) z, bx, yy, bz, ax, yy, az, ax, yy, az);
                 if (glint > 0.02f) {
                     quad(glow, m, nm, u, vv, 0xF000F0, 0.55f * glint, 0.8f * glint, 1f * glint, 1f,
