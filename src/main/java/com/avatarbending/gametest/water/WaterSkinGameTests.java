@@ -26,7 +26,7 @@ import static com.avatarbending.gametest.water.WaterGameTestSupport.*;
 public class WaterSkinGameTests {
     private WaterSkinGameTests() {}
 
-    @GameTest(template = TEMPLATE, batch = BATCH)
+    @GameTest(template = TEMPLATE, batch = BATCH_GEAR)
     public static void waterSkinFillsFromAWaterSourceAndTheSourceStays(GameTestHelper h) {
         floor(h, Blocks.STONE);
         h.setBlock(2, 0, 4, Blocks.WATER);
@@ -44,7 +44,7 @@ public class WaterSkinGameTests {
         h.succeed();
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH)
+    @GameTest(template = TEMPLATE, batch = BATCH_GEAR)
     public static void waterSkinFillsFromACauldronAndTakesOneLevel(GameTestHelper h) {
         floor(h, Blocks.STONE);
         h.setBlock(2, 1, 4, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3));
@@ -61,7 +61,7 @@ public class WaterSkinGameTests {
         h.succeed();
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH)
+    @GameTest(template = TEMPLATE, batch = BATCH_GEAR)
     public static void aFullSkinIsNotRefilledAndAMissedClickDoesNothing(GameTestHelper h) {
         floor(h, Blocks.STONE);
         ServerPlayer player = caster(h, 2, 1, 2, 0f, -30f); // looking at the sky
@@ -73,7 +73,7 @@ public class WaterSkinGameTests {
         h.succeed();
     }
 
-    @GameTest(template = TEMPLATE, batch = BATCH)
+    @GameTest(template = TEMPLATE, batch = BATCH_GEAR)
     public static void waterSkinConsumesAndRefusesOverdraw(GameTestHelper h) {
         ItemStack skin = WaterSkinItem.full();
         h.assertTrue(WaterSkinItem.consume(skin, 3), "drawing 3 of 8 must succeed");
@@ -86,7 +86,7 @@ public class WaterSkinGameTests {
     }
 
     /** The seam Plan D's WaterCastGate and WaterSources call is the real skin, not the inert default. */
-    @GameTest(template = TEMPLATE, batch = BATCH)
+    @GameTest(template = TEMPLATE, batch = BATCH_GEAR)
     public static void thePlanHookIsTheRealSkinAndCastsDrainIt(GameTestHelper h) {
         h.assertTrue(WaterItems.WATER_SKIN.get() instanceof WaterSkinItem, "setup: registry loaded");
         WaterPlanHooks.Skin hook = WaterPlanHooks.skin();
