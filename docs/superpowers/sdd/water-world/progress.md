@@ -133,8 +133,17 @@ them (P-3); convert to world coordinates with the structure piece's position and
   14-deep garden). Wall top smooth (no merlons). Spike field: three staggered rows across the bay
   (15 deep), 41 spikes leaning outward. Sizes and contracts: `structure-contracts.md`.
 
+## Final verification (2026-11-30, after merging origin/dev)
+`./gradlew test` 1800 tests, 0 failures. `runGameTestServer`: run 1 failed lane-water's
+`bloodbendingServerFlagRefusesEvenAtFullMoon` (Forge's config watcher reloaded
+avatarbending-water-server.toml in the same second; the race BloodbendingSwitch fixed for Plan C's
+tests); runs 2-3 failed lane-creatures' `aDrivenBisonTakesOffClimbsThenSinksAndLands` deterministically
+(plain origin/dev: 799/799 green, so the plot shift from our added tests exposed a one-column
+surface sample; fixed by clearing the flight volume in that test); run 4 "All 823 required tests
+passed". The fire flake did not show.
+
 ## RESUME POINT
-All structures accepted and merged. M4 implementer running in the main tree: worldgen JSON for
-every structure, Task 14 swamp elder (rules + seat), template GameTests at the contract sizes,
-real-template mechanism GameTests, Task 16 jigsaw assembly. NEXT: review M4, full test run, merge
-dev, report READY TO MERGE (M3+M4); consider an in-game capture of a generated structure.
+Plan 2C COMPLETE (Tasks 1-16). Open items above stay for later: re-run generate_water_loot.py when the
+rest of Plan B lands; re-render structures with Plan B blocks; D's deferred counterCompletesArmedRite;
+lane-water should adopt BloodbendingSwitch (or an equivalent) in WaterCastGate's tests; optional
+in-game capture of a generated structure (the recorder stages abilities only).
