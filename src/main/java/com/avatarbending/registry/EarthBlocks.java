@@ -1,19 +1,58 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.block.earth.ChuteLiftPadBlock;
+import com.avatarbending.block.earth.EarthAwakeningStoneBlock;
+import com.avatarbending.block.earth.EarthbentGateBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 /**
- * Earth Kingdom blocks. STUB created by Plan 3B Task 1 (ruling P-29), registered on the mod bus
- * in {@code AvatarBending}. Plan 3C appends its world blocks (earthbent gate, chute lift pad, ...)
- * and Plan 3B its own (quicksand, thick mud, earth glyph); neither adds a second
- * {@code BLOCKS.register(modBus)} line.
+ * Earth Kingdom blocks. Created as a stub by Plan 3B Task 1 (ruling P-29) and registered ONCE on
+ * the mod bus in {@code AvatarBending}. Plan 3C (world) adds its blocks here; Plan 3B adds its own
+ * (quicksand, thick mud, earth glyph) in place. Nobody adds a second {@code BLOCKS.register(modBus)}
+ * line (ruling P-32). Their block items are in {@link EarthItems}.
  */
 public final class EarthBlocks {
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, AvatarBending.MODID);
+
+    // ---- Plan 3C (world) ----------------------------------------------------------------------
+
+    /** Ba Sing Se / Omashu gates and the palace doors: opened by earthbending only (P-19). */
+    public static final RegistryObject<EarthbentGateBlock> EARTHBENT_GATE = BLOCKS.register(
+            "earthbent_gate", () -> new EarthbentGateBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.STONE)
+                    .noLootTable()
+                    .pushReaction(PushReaction.BLOCK)));
+
+    /** A loading point of the Omashu delivery chute (P-19). Breakable; drops itself. */
+    public static final RegistryObject<ChuteLiftPadBlock> CHUTE_LIFT_PAD = BLOCKS.register(
+            "chute_lift_pad", () -> new ChuteLiftPadBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.STONE)));
+
+    /** The academy courtyard's awakening stone (P-20). */
+    public static final RegistryObject<EarthAwakeningStoneBlock> EARTH_AWAKENING_STONE = BLOCKS.register(
+            "earth_awakening_stone", () -> new EarthAwakeningStoneBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.STONE)
+                    .noLootTable()
+                    .pushReaction(PushReaction.BLOCK)));
 
     private EarthBlocks() {}
 }
