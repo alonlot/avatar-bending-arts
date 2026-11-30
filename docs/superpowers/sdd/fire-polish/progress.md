@@ -168,3 +168,8 @@ modest in full daylight (vanilla has no bloom; the vfx-engine bloom can lift it 
 Hold + landing clips registered on the air-walk release (hand-off tick 40, cap 160), and an early
 touchdown before the hand-off now plays the landing at once. In game the take lands on the stage
 mobs at about tick 42, so the hold itself is pinned by tests only; the early landing is seen in game.
+
+### Re-recorded 2026-11-30 21:35 after merging dev (recorder camera rotation fix + vfx-engine looks)
+All 37 fire takes re-recorded; the caster close-up sheets in evidence/fire/ replaced. Spot check
+(lightning, blazing ring, fire breathing, fire fists, wide sheets): poses unchanged, effects now
+face the camera (bolt, cone, fireball read correctly).
