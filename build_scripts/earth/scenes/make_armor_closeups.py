@@ -1,4 +1,4 @@
-"""Writes a close-up scene (front, three-quarter, side, back) of one or more armor sets on armor
+"""Writes a close-up scene (front, three-quarter, side, back) (plus one full-figure shot) of one or more armor sets on armor
 stands, for judging detail in game.
 
     python build_scripts/earth/scenes/make_armor_closeups.py <out.txt> <material> [<material> ...]
@@ -25,6 +25,8 @@ def main():
                      'ArmorItems:[%s]}' % (x, ','.join(items)))
     for i, m in enumerate(materials):
         x = i * 6 + 0.5
+        # a full-figure shot from a little further back (head to feet), then the close-ups
+        lines += ['cmd tp @p %.2f -59.70 %.2f -30 10' % (x - 1.7, 4.5 - 2.95), 'wait 15', 'shot %s_full' % m]
         for tag, (dx, dz, yaw) in (('front', (0, -2.2, 0)), ('three_quarter', (-1.7, -1.7, -45)),
                                    ('side', (-2.4, 0, -90)), ('back', (0, 2.4, 180))):
             lines += ['cmd tp @p %.2f -59.85 %.2f %d 8' % (x + dx, 4.5 + dz, yaw), 'wait 15',

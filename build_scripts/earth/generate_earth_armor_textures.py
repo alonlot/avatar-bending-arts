@@ -64,7 +64,7 @@ PALETTES = {
     # green tunic, beige lamellar, yellow touches; the iconic common soldier
     'earth_army_bender': pal(B=(76, 116, 60), P=(206, 186, 138), T=(226, 186, 62), H=(196, 176, 128)),
     # olive drab, heavier plate, a cloth headdress under the helmet, boots
-    'earth_army_nonbender': pal(B=(96, 102, 58), P=(126, 128, 80), T=(176, 150, 92), H=(120, 122, 78),
+    'earth_army_nonbender': pal(B=(72, 80, 44), P=(126, 128, 80), T=(176, 150, 92), H=(120, 122, 78),
                                 W=(150, 140, 100), w=(110, 100, 70)),
     # officers wear yellow armor instead of the standard green
     'earth_officer': pal(B=(70, 108, 56), P=(224, 186, 76), p=(160, 122, 38), T=(116, 70, 36),
@@ -73,7 +73,8 @@ PALETTES = {
     'ba_sing_se_mixed': pal(B=(46, 80, 48), P=(144, 180, 106), T=(222, 186, 72), K=(118, 82, 48),
                             H=(132, 168, 98)),
     # elite palace guard: deep green plate, heavy gold
-    'royal_earthbender_guard': pal(B=(36, 64, 44), P=(64, 104, 68), T=(236, 198, 84), H=(60, 98, 64)),
+    'royal_earthbender_guard': pal(B=(36, 64, 44), P=(64, 104, 68), T=(236, 198, 84), H=(60, 98, 64),
+                                   royal=True),
     # Dai Li: near-black green court robe, mandarin square, black lacquered hat
     'dai_li': pal(B=(36, 56, 42), L=(56, 82, 60), D=(22, 34, 26), P=(206, 180, 118), T=(196, 160, 72),
                   H=(30, 30, 32), h=(14, 14, 16), A=(150, 34, 30)),
