@@ -213,12 +213,16 @@ public final class WaterGameTestSupport {
         return AbilityCaster.tryCast(player, state, WaterAbilityIds.id(name), charge);
     }
 
-    /** Entities of {@code type} anywhere inside this test's volume. */
-    public static <T extends Entity> List<T> inTest(GameTestHelper h, Class<T> type) {
+    /** This test's volume (WIDTH x 6 x DEPTH from the structure origin), never a neighbouring plot. */
+    public static AABB testBox(GameTestHelper h) {
         BlockPos a = h.absolutePos(new BlockPos(0, 0, 0));
         BlockPos b = h.absolutePos(new BlockPos(WIDTH, 6, DEPTH));
-        AABB box = new AABB(Math.min(a.getX(), b.getX()), a.getY(), Math.min(a.getZ(), b.getZ()),
+        return new AABB(Math.min(a.getX(), b.getX()), a.getY(), Math.min(a.getZ(), b.getZ()),
                 Math.max(a.getX(), b.getX()), b.getY(), Math.max(a.getZ(), b.getZ()));
-        return h.getLevel().getEntitiesOfClass(type, box, e -> e.isAlive());
+    }
+
+    /** Entities of {@code type} anywhere inside this test's volume. */
+    public static <T extends Entity> List<T> inTest(GameTestHelper h, Class<T> type) {
+        return h.getLevel().getEntitiesOfClass(type, testBox(h), e -> e.isAlive());
     }
 }

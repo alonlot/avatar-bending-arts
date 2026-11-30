@@ -1,6 +1,8 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.entity.water.BoomerangEntity;
+import com.avatarbending.entity.water.FlowerStarEntity;
 import com.avatarbending.entity.water.WaterMassConstruct;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -41,6 +43,17 @@ public final class WaterEntities {
                     .<com.avatarbending.entity.water.WaterWardConstruct>of(
                             com.avatarbending.entity.water.WaterWardConstruct::new, MobCategory.MISC)
                     .sized(1.0f, 1.0f).clientTrackingRange(4).updateInterval(1).build("water_ward"));
+
+    // ---- Plan B Task 6: thrown weapons. updateInterval(1): the boomerang turns every tick and the
+    // client must see it; the flower star flies straight like a snowball. Tracking range in chunks.
+    public static final RegistryObject<EntityType<BoomerangEntity>> BOOMERANG = ENTITIES.register("boomerang",
+            () -> EntityType.Builder.<BoomerangEntity>of(BoomerangEntity::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).clientTrackingRange(6).updateInterval(1)
+                    .build("avatarbending:boomerang"));
+    public static final RegistryObject<EntityType<FlowerStarEntity>> FLOWER_STAR = ENTITIES.register("flower_star",
+            () -> EntityType.Builder.<FlowerStarEntity>of(FlowerStarEntity::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(10)
+                    .build("avatarbending:flower_star"));
 
     private WaterEntities() {}
 }

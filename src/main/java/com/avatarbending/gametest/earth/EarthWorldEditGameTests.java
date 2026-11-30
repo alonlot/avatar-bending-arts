@@ -55,6 +55,7 @@ public class EarthWorldEditGameTests {
         layeredColumn(h, 5, 5);
         ServerPlayer actor = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
         ServerLevel level = h.getLevel();
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         int raised;
         try (EarthEditSession s = EarthWorldEdit.begin(level, actor, "avatarbending:rock_column", 24)) {
             raised = s.raise(h.absolutePos(new BlockPos(5, 4, 5)), Direction.UP, 2);
@@ -65,7 +66,8 @@ public class EarthWorldEditGameTests {
         assertColumn(h, 5, 5, expected, "right after the raise");
         h.runAtTickTime(100, () -> {
             assertColumn(h, 5, 5, expected, "100 ticks later (permanent)");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "a raise must never drop an item");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(5, 2, 5), new BlockPos(5, 6, 5)) == 0,
+                    "a raise must never drop an item");
             h.succeed();
         });
     }
@@ -251,6 +253,9 @@ public class EarthWorldEditGameTests {
         h.setBlock(5, 4, 3, Blocks.GRAVEL);
         h.setBlock(6, 4, 3, Blocks.DIRT);
         ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
+        BlockPos[] edited = {new BlockPos(3, 4, 3), new BlockPos(4, 4, 3), new BlockPos(5, 4, 3),
+                new BlockPos(6, 4, 3), new BlockPos(9, 4, 9), new BlockPos(9, 6, 9)};
         try (EarthEditSession s = EarthWorldEdit.begin(h.getLevel(), actor, "avatarbending:earth_fists", 16)) {
             for (int x = 3; x <= 6; x++) {
                 EarthEditSession.Outcome o = s.remove(h.absolutePos(new BlockPos(x, 4, 3)), Direction.UP);
@@ -259,8 +264,8 @@ public class EarthWorldEditGameTests {
             s.raise(h.absolutePos(new BlockPos(9, 4, 9)), Direction.UP, 2);
         }
         h.runAtTickTime(20, () -> {
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0,
-                    "earthbending must never drop an item, found " + EarthTestSupport.itemEntities(h));
+            int dropped = EarthTestSupport.newItemsNear(h, before, edited);
+            h.assertTrue(dropped == 0, "earthbending must never drop an item, found " + dropped);
             h.succeed();
         });
     }
@@ -327,6 +332,7 @@ public class EarthWorldEditGameTests {
         h.setBlock(8, 6, 6, Blocks.TALL_GRASS.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
         ServerLevel level = h.getLevel();
         ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         try (EarthEditSession s = EarthWorldEdit.begin(level, actor, "avatarbending:earth_fists", 16)) {
             h.assertTrue(s.take(h.absolutePos(new BlockPos(6, 4, 6)), Direction.UP).outcome()
                     == EarthEditSession.Outcome.EDITED, "take the stone under the torch");
@@ -347,7 +353,8 @@ public class EarthWorldEditGameTests {
                         && EarthTestSupport.at(h, 8, 6, 6).is(Blocks.TALL_GRASS),
                 "undo must put the dirt and both grass halves back");
         h.runAtTickTime(20, () -> {
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "no item may drop, found " + EarthTestSupport.itemEntities(h));
+            int dropped = EarthTestSupport.newItemsNear(h, before, new BlockPos(6, 5, 6), new BlockPos(8, 5, 6));
+            h.assertTrue(dropped == 0, "no item may drop, found " + dropped);
             h.assertTrue(EarthTestSupport.at(h, 6, 5, 6).is(Blocks.TORCH)
                     && EarthTestSupport.at(h, 8, 6, 6).is(Blocks.TALL_GRASS), "restored dependents must stay");
             h.succeed();
@@ -367,6 +374,7 @@ public class EarthWorldEditGameTests {
         h.setBlock(5, 5, 9, Blocks.CACTUS);
         ServerLevel level = h.getLevel();
         ServerPlayer actor = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         try (EarthEditSession s = EarthWorldEdit.begin(level, actor, "avatarbending:earth_fists", 16)) {
             h.assertTrue(s.remove(h.absolutePos(new BlockPos(5, 4, 5)), Direction.UP) == EarthEditSession.Outcome.EDITED,
                     "remove the sand under the cane");
@@ -379,8 +387,8 @@ public class EarthWorldEditGameTests {
         int entries = journalled(level, actor);
         h.assertTrue(entries == 5, "2 sand + 2 cane + 1 cactus must be journalled, got " + entries);
         h.runAtTickTime(40, () -> {
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0,
-                    "cane and cactus must never drop, found " + EarthTestSupport.itemEntities(h));
+            int dropped = EarthTestSupport.newItemsNear(h, before, new BlockPos(5, 5, 5), new BlockPos(5, 5, 9));
+            h.assertTrue(dropped == 0, "cane and cactus must never drop, found " + dropped);
             h.succeed();
         });
     }

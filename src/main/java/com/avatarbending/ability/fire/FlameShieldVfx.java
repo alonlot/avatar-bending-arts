@@ -1,7 +1,9 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
@@ -35,14 +37,26 @@ public final class FlameShieldVfx {
     private static final int FLARE_LIFE_TICKS = 10;
     private static final int CAST_LIFE_TICKS = 14;
 
+    /** Cap angle of the deflection dome, degrees. */
+    static final float DEFLECT_CAP = 55f;
+
     private FlameShieldVfx() {}
 
     public static VfxSpec deflect(Vec3 normal, VfxRamp ramp) {
         float r = (float) FlameShieldMath.DEFLECT_RADIUS;
+        // VFX engine: a shallow dome of fire bulging toward the threat, its rim licking with flame.
+        // A cap of DEFLECT_CAP degrees on a sphere sized so the cap's rim has the disc's radius,
+        // centred behind the disc so the rim sits where the old ring of embers was.
+        double cap = Math.toRadians(DEFLECT_CAP);
+        double sphereR = r / Math.sin(cap);
+        Vec3 n = normal.lengthSqr() < 1e-9 ? new Vec3(0, 0, 1) : normal.normalize();
+        Vec3 centre = n.scale(-sphereR * Math.cos(cap));
         return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, centre).axis(n).radius((float) sphereR).arc(DEFLECT_CAP)
+                        .spin(0.35f).lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(1.1f))
                 // The rim of the disc.
                 .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, normal, r)
-                        .count(7).speed(0f).scale(1.2f).lifetime(SUSTAINED_LIFE_TICKS)
+                        .count(3).speed(0f).scale(1.2f).lifetime(SUSTAINED_LIFE_TICKS)
                         .turbulence(0.03f).ramp(ramp))
                 // A thinner, brighter inner edge.
                 .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, normal, r * 0.55f)
@@ -61,9 +75,13 @@ public final class FlameShieldVfx {
         Vec3 u = new Vec3(-normalZ, 0, normalX).normalize();
         double hw = FlameShieldMath.WALL_HALF_WIDTH;
         double h = FlameShieldMath.WALL_HEIGHT;
-        VfxSpec.Builder spec = VfxSpec.builder();
+        // VFX engine: a standing curtain of flame tongues in three depth layers (cool rim, body, hot
+        // core), rising and flickering, drawn by the wall's renderer; loose embers on top of it.
+        VfxSpec.Builder spec = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, Vec3.ZERO).axis(new Vec3(normalX, 0, normalZ))
+                        .radius((float) hw).length((float) h).lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp));
         double[] heights = {0.15, 1.0, 1.9, 2.7};
-        int[] counts = {6, 5, 4, 3};
+        int[] counts = {2, 2, 1, 1};
         float[] scales = {1.4f, 1.3f, 1.1f, 0.9f};
         for (int i = 0; i < heights.length; i++) {
             double y = Math.min(heights[i], h);
@@ -82,11 +100,14 @@ public final class FlameShieldVfx {
 
     public static VfxSpec sphere(VfxRamp ramp) {
         float r = (float) FlameShieldMath.SPHERE_RADIUS;
-        VfxSpec.Builder spec = VfxSpec.builder();
+        // VFX engine: a full turning shell of fire with a glowing rim, drawn by the construct.
+        VfxSpec.Builder spec = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, Vec3.ZERO).axis(UP).radius(r).arc(180f).spin(0.15f)
+                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp));
         Vec3[] planes = {UP, new Vec3(1, 0, 0), new Vec3(0, 0, 1)};
         for (Vec3 normal : planes) {
             spec.emitter(VfxSpec.Emitter.ring(Vec3.ZERO, normal, r)
-                    .count(6).speed(0f).scale(1.2f).lifetime(SUSTAINED_LIFE_TICKS)
+                    .count(2).speed(0f).scale(1.2f).lifetime(SUSTAINED_LIFE_TICKS)
                     .turbulence(0.03f).ramp(ramp));
         }
         // The mask: vanilla smoke (it ignores ramps) thickening the inside of the sphere.
@@ -99,6 +120,10 @@ public final class FlameShieldVfx {
     /** A burst at {@code at}, thrown back along {@code normal} (the way the shield's face points). */
     public static VfxSpec flare(Vec3 at, Vec3 normal, VfxRamp ramp) {
         return VfxSpec.builder()
+                // A blocked hit: a flash on the shield and sparks off its face.
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.9f).lifetime(4).ramp(ramp))
+                .emitter(VfxSpec.Emitter.cone(at, normal, 60f).sprite(VfxSprite.SPARK.id())
+                        .count(10).speed(0.35f).lifetime(9).ramp(ramp))
                 .emitter(VfxSpec.Emitter.cone(at, normal, 50f)
                         .count(12).speed(0.18f).scale(1.0f).lifetime(FLARE_LIFE_TICKS).ramp(ramp))
                 .emitter(VfxSpec.Emitter.sphere(at, 0.2f)
@@ -113,8 +138,12 @@ public final class FlameShieldVfx {
      * out to it and a puff of smoke).
      */
     public static VfxSpec cast(Vec3 centre, VfxRamp ramp, double radius) {
-        VfxSpec.Builder spec = VfxSpec.builder();
+        VfxSpec.Builder spec = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, centre).radius((float) Math.max(0.8, radius * 0.6)).lifetime(5)
+                        .ramp(ramp));
         if (radius > 0.0) {
+            spec.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, centre).axis(UP).radius((float) radius + 0.5f)
+                    .length(0.6f).lifetime(8).ramp(ramp));
             spec.emitter(VfxSpec.Emitter.ring(centre, UP, (float) radius)
                     .count(24).speed(0.05f).scale(1.2f).lifetime(CAST_LIFE_TICKS).ramp(ramp));
             spec.emitter(VfxSpec.Emitter.sphere(centre, (float) radius * 0.6f)

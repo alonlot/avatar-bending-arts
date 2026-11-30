@@ -1,7 +1,7 @@
 package com.avatarbending.gametest.water;
 
 import com.avatarbending.AvatarBending;
-import com.avatarbending.config.WaterConfig;
+import com.avatarbending.config.BloodbendingSwitch;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.water.WaterProfiles;
 import com.avatarbending.core.water.WaterScrollCatalog;
@@ -100,8 +100,7 @@ public class WaterScrollLootGameTests {
 
     @GameTest(template = WaterWorldTestSupport.ARENA, batch = BATCH_OFF_TEACH)
     public static void hamaScrollRefusesWhenBloodbendingIsDisabled(GameTestHelper helper) {
-        // In-memory override only: .set() writes the toml and Forge's file watcher reload races other tests.
-        Boolean was = WaterConfig.overrideBloodbendingEnabled(false);
+        BloodbendingSwitch.overrideForTests(false);
         try {
             ServerPlayer master = WaterWorldTestSupport.waterBender(helper, MasteryTier.MASTER);
             boolean consumed = use(helper, master, new ItemStack(WaterWorldItems.HAMA_SCROLL.get()));
@@ -110,7 +109,7 @@ public class WaterScrollLootGameTests {
             helper.assertFalse(WaterProfiles.get(master).isBloodbender(), "and marks no one");
             helper.assertFalse(consumed, "and is kept");
         } finally {
-            WaterConfig.overrideBloodbendingEnabled(was);
+            BloodbendingSwitch.overrideForTests(null);
         }
         helper.succeed();
     }
@@ -136,15 +135,14 @@ public class WaterScrollLootGameTests {
 
     @GameTest(template = WaterWorldTestSupport.ARENA, batch = BATCH_OFF_LOOT)
     public static void prisonChestNeverYieldsHamasScrollWhenDisabled(GameTestHelper helper) {
-        // In-memory override only: .set() writes the toml and Forge's file watcher reload races other tests.
-        Boolean was = WaterConfig.overrideBloodbendingEnabled(false);
+        BloodbendingSwitch.overrideForTests(false);
         try {
             for (int i = 0; i < 50; i++) {
                 boolean found = roll(helper, "fire_nation_prison").stream().anyMatch(s -> s.is(WaterWorldItems.HAMA_SCROLL.get()));
                 helper.assertFalse(found, "with bloodbending.enabled=false the scroll never generates (P-7)");
             }
         } finally {
-            WaterConfig.overrideBloodbendingEnabled(was);
+            BloodbendingSwitch.overrideForTests(null);
         }
         helper.succeed();
     }
