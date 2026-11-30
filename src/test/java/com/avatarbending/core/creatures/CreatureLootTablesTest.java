@@ -17,7 +17,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Ruling C-6: bison, lemurs and koi drop no food; each creature's loot names only expected items. */
 class CreatureLootTablesTest {
     static final Path LOOT = Paths.get("src", "main", "resources", "data", "avatarbending", "loot_tables", "entities");
-    static final List<String> NO_FOOD = List.of("flying_bison");
+    static final List<String> NO_FOOD = List.of("flying_bison", "winged_lemur");
+    /** Companions that drop nothing at all (spec 3.2: the lemur). */
+    static final List<String> DROPS_NOTHING = List.of("winged_lemur");
     static final Pattern ITEM = Pattern.compile("\"name\"\\s*:\\s*\"([a-z0-9_:]+)\"");
 
     @Test
@@ -34,7 +36,11 @@ class CreatureLootTablesTest {
                         || id.contains("salmon") || id.contains("chicken") || id.contains("porkchop"),
                         species + " must not drop food, found " + id);
             }
-            assertTrue(items > 0, species + " drops something");
+            if (DROPS_NOTHING.contains(species)) {
+                assertEquals(0, items, species + " drops nothing");
+            } else {
+                assertTrue(items > 0, species + " drops something");
+            }
         }
     }
 
@@ -61,5 +67,13 @@ class CreatureLootTablesTest {
         var count = entry.getAsJsonArray("functions").get(0).getAsJsonObject().getAsJsonObject("count");
         assertEquals(1, count.get("min").getAsInt());
         assertEquals(2, count.get("max").getAsInt());
+    }
+
+    @Test
+    void theLemurTableIsEmptyButValid() throws IOException {
+        String json = Files.readString(LOOT.resolve("winged_lemur.json"), StandardCharsets.UTF_8);
+        var root = JsonParser.parseString(json).getAsJsonObject();
+        assertEquals("minecraft:entity", root.get("type").getAsString());
+        assertEquals(0, root.getAsJsonArray("pools").size(), "the winged lemur drops nothing (ruling C-6)");
     }
 }

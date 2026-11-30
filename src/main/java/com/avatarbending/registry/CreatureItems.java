@@ -64,6 +64,9 @@ public final class CreatureItems {
             () -> new com.avatarbending.item.creatures.BadgermoleClawPickItem(new Item.Properties()));
     public static final RegistryObject<Item> BADGERMOLE_SPAWN_EGG = ITEMS.register("badgermole_spawn_egg",
             () -> new ForgeSpawnEggItem(CreatureEntities.BADGERMOLE, 0x6E4A2C, 0xF0EADF, new Item.Properties()));
+    // --- winged lemur (spec 3.2)
+    public static final RegistryObject<Item> WINGED_LEMUR_SPAWN_EGG = ITEMS.register("winged_lemur_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.WINGED_LEMUR, 0xF4F1EA, 0x1E1C1C, new Item.Properties()));
 
     public static final RegistryObject<CreativeModeTab> CREATURES_TAB = TABS.register("creatures",
             () -> CreativeModeTab.builder()

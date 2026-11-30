@@ -1761,5 +1761,50 @@
         "volume": 1.0
       }
     ]
+  },
+  "creature.winged_lemur.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.happy": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.happy",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/happy",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.death": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.flap": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.flap",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/flap",
+        "volume": 1.0
+      }
+    ]
   }
 }

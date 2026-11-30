@@ -3,6 +3,7 @@ package com.avatarbending.registry;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.creatures.BadgermoleEntity;
 import com.avatarbending.entity.creatures.FlyingBisonEntity;
+import com.avatarbending.entity.creatures.WingedLemurEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -68,6 +69,13 @@ public final class CreatureEntities {
                     .sized(2.4f, 1.8f)
                     .clientTrackingRange(10)
                     .build("badgermole"));
+    /** Spec 3.2. Hitbox 0.5 x 0.6; a shoulder companion. */
+    public static final RegistryObject<EntityType<WingedLemurEntity>> WINGED_LEMUR =
+            ENTITIES.register("winged_lemur", () -> EntityType.Builder
+                    .<WingedLemurEntity>of(WingedLemurEntity::new, MobCategory.CREATURE)
+                    .sized(0.5f, 0.6f)
+                    .clientTrackingRange(10)
+                    .build("winged_lemur"));
 
     private CreatureEntities() {}
 }

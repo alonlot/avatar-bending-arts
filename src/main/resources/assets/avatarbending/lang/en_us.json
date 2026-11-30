@@ -530,5 +530,12 @@
   "subtitles.avatarbending.creature.badgermole.dig": "Badgermole digs",
   "subtitles.avatarbending.creature.badgermole.hum": "Badgermole hums contentedly",
   "subtitles.avatarbending.creature.badgermole.hurt": "Badgermole hurts",
-  "subtitles.avatarbending.creature.badgermole.death": "Badgermole dies"
+  "subtitles.avatarbending.creature.badgermole.death": "Badgermole dies",
+  "entity.avatarbending.winged_lemur": "Winged Lemur",
+  "item.avatarbending.winged_lemur_spawn_egg": "Winged Lemur Spawn Egg",
+  "subtitles.avatarbending.creature.winged_lemur.ambient": "Winged lemur chitters",
+  "subtitles.avatarbending.creature.winged_lemur.happy": "Winged lemur trills happily",
+  "subtitles.avatarbending.creature.winged_lemur.hurt": "Winged lemur screeches",
+  "subtitles.avatarbending.creature.winged_lemur.death": "Winged lemur dies",
+  "subtitles.avatarbending.creature.winged_lemur.flap": "Winged lemur flaps"
 }

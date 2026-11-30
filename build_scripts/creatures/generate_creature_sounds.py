@@ -129,6 +129,20 @@ CUES = {
         "A giant badger-like beast's short pained grunt and snort, deep and startled.", 1.0),
     "creature.badgermole.death": cue(
         "An enormous burrowing beast's long low dying groan that sinks into a final heavy breath.", 2.5),
+    # ---------------------------------------------------------------- winged lemur (spec 3.2)
+    "creature.winged_lemur.ambient": cue(
+        "A small big-eared lemur-like creature chittering: quick curious high-pitched chirps and clicks, "
+        "playful and cute, like a lemur crossed with a bat.", 1.3),
+    "creature.winged_lemur.happy": cue(
+        "A small lemur-like creature's happy trill: a bright warbling rolling chirp that rises, delighted, "
+        "affectionate.", 1.0),
+    "creature.winged_lemur.hurt": cue(
+        "A small lemur-like creature's sharp startled screech: one short shrill squeal.", 0.6),
+    "creature.winged_lemur.death": cue(
+        "A small lemur-like creature's sad falling squeak that fades into a soft whimper.", 1.2),
+    "creature.winged_lemur.flap": cue(
+        "Two quick soft flaps of small furry membrane wings: a light leathery flutter and a puff of air, "
+        "no feathers, no bird.", 0.6),
 }
 
 

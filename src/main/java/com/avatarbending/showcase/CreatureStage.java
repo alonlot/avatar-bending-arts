@@ -12,6 +12,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
+import com.avatarbending.entity.creatures.WingedLemurEntity;
 import com.avatarbending.registry.CreatureEntities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -92,6 +93,7 @@ public final class CreatureStage {
             case "turtle_duck" -> turtleDuck(level, spec, x, y, z);
             case "koi" -> koi(level, x, y, z);
             case "badgermole" -> badgermole(level, player, spec, x, y, z);
+            case "winged_lemur" -> lemur(level, player, spec, x, y, z);
             default -> throw new IllegalArgumentException("no staging for " + spec.species());
         };
         AvatarBending.LOGGER.info("Showcase staged creature take {} ({}) at {},{},{}", take.label(),
@@ -364,6 +366,81 @@ public final class CreatureStage {
             default -> throw new IllegalArgumentException("no badgermole action " + spec.action());
         }
         return b;
+    }
+
+    // ------------------------------------------------------------------ winged lemur
+
+    private static WingedLemurEntity lemur(ServerLevel level, ServerPlayer player, CreatureTakes.Spec spec,
+                                           double x, double y, double z) {
+        WingedLemurEntity l = spawn(level, CreatureEntities.WINGED_LEMUR.get(), x, y, z, 0f);
+        l.setAge(0);
+        l.goalSelector.removeAllGoals(g -> true);
+        switch (spec.action()) {
+            case "idle" -> run(l, t -> {
+                if (t == 95) level.broadcastEntityEvent(l, WingedLemurEntity.EVENT_EAT);
+            });
+            case "move" -> {
+                // a six-block pillar: the lemur leaps off the top and glides down across the arena
+                int bx = net.minecraft.util.Mth.floor(x), bz = net.minecraft.util.Mth.floor(z) - 2;
+                for (int i = 0; i < 6; i++) {
+                    level.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx, (int) y + i, bz),
+                            net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
+                }
+                l.moveTo(bx + 0.5, y + 6, bz + 0.5, 0f, 0f);
+                Vec3[] landed = {null};
+                run(l, t -> {
+                    if (t < 50) {
+                        l.setYRot(0f);
+                        l.setYBodyRot(0f);
+                        l.setYHeadRot(0f);
+                    }
+                    if (t == 50) l.leap(new Vec3(0, 0, 1), 0.3);
+                    if (t == 85) l.flap();
+                    if (t == 92) l.flap();
+                    if (l.onGround() && t > 60 && landed[0] == null) {
+                        landed[0] = l.position();
+                    }
+                    if (landed[0] != null && t < 170) {
+                        // a few hops on after landing, then it stops
+                        l.getMoveControl().setWantedPosition(landed[0].x + 0.5, y, landed[0].z + 3.0, 1.0);
+                    }
+                });
+            }
+            case "fetch" -> {
+                player.setGameMode(GameType.CREATIVE);
+                player.teleportTo(level, x - 1.5, y, z - 1.0, 0f, 10f);
+                l.tame(player);
+                l.moveTo(x, y, z, 0f, 0f);
+                net.minecraft.world.entity.item.ItemEntity apple = new net.minecraft.world.entity.item.ItemEntity(
+                        level, x + 1.0, y, z + 5.0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE));
+                apple.setDeltaMovement(Vec3.ZERO);
+                level.addFreshEntity(apple);
+                run(l, t -> {
+                    if (t == 50) l.goalSelector.addGoal(3, newFetchGoal(l)); // after the recording starts
+                    // the creative player would pick the fruit up at once: keep it on the floor for the camera
+                    for (net.minecraft.world.entity.item.ItemEntity e : level.getEntitiesOfClass(
+                            net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(12))) {
+                        e.setPickUpDelay(40);
+                    }
+                });
+            }
+            case "shoulder" -> {
+                player.setGameMode(GameType.CREATIVE);
+                player.teleportTo(level, x, y, z, 0f, 0f);
+                l.tame(player);
+                l.moveTo(x + 1.0, y, z, 0f, 0f);
+                run(l, t -> {
+                    if (t >= 2 && t < 40 && !l.isRemoved() && player.onGround()) l.setEntityOnShoulder(player);
+                });
+            }
+            default -> throw new IllegalArgumentException("no lemur action " + spec.action());
+        }
+        return l;
+    }
+
+    /** The lemur's real fetch goal, re-added after the stage clears its goals. */
+    private static net.minecraft.world.entity.ai.goal.Goal newFetchGoal(WingedLemurEntity l) {
+        return WingedLemurEntity.fetchGoal(l);
     }
 
     @SubscribeEvent

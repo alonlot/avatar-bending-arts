@@ -36,6 +36,7 @@ See spec section 5 (C-1 .. C-10). New rulings are appended here.
 | T12 recorder takes | done | `creature:<species>[:<action>]`; camera subject + per-take framing; ridden takes press the real keys |
 | T13 spawns | done | biome modifier: jagged/frozen/stony peaks, windswept hills, meadow; y >= 90, sky, solid ground |
 | Badgermole (branch `creatures-badgermole`) | done | `BadgermoleEntity`: hearing via `BadgermoleVibrations` (footsteps, jumps, casts read from the VFX counter), temper warn -> charge, music (note block event, jukebox/note/goat-horn game events, playing jukebox re-check) -> tranquil 5 min, roots tame 1 in 4 only while tranquil, saddle, ridden 3 x 3 tunnelling (two slices per step, every 8 ticks, mobGriefing, earth matter via `EarthBlockTags`, never ores/block entities/unbendables/hardness >= 50, no drops), surface paving, debris clearing, wild passages that refill the old one; `BadgermoleLessonEvent` after 60 s of stillness (ruling C-4, nothing granted). 11 JUnit (`BadgermoleRulesTest`) + 1 loot test; 12 GameTests in batches `creatures_badgermole` and `creatures_badgermole_music` (music carries 16 blocks into neighbouring plots, so the two music tests run alone). 6 sounds, 63 credits, 0 retries; checked for format only. Claw + claw pick (iron-tier DiggerItem, tag `mineable/badgermole_claw`), biome modifiers (`#minecraft:is_mountain`; dripstone/lush caves), spawn rule y < 50, no sky. |
+| T14 winged lemur | done (branch `creatures-lemur`) | `WingedLemurEntity` (vanilla `ShoulderRidingEntity`), `LemurGoals` (fetch fruit and ripe berry bushes, shoulder, wild leap), pure `GlideModel` (5 JUnit), wall climbing, shoulder layer on both player skins (`LemurOnShoulderLayer`), fruit in the mouth while fetching; 5 cues (25 credits, 0 retries; format checked only, nobody has listened); 7 GameTests (batch `creatures_lemur`); spawns cherry_grove + windswept_forest (weight 6) and jungle (weight 1), on grass, leaves or logs in the light; empty loot table (C-6); takes idle, move, fetch, shoulder |
 
 ## Evidence judgements
 - **Flying bison** (`evidence/creatures/flying_bison_*.jpg`, 3rd recording). First recording was a
@@ -65,6 +66,22 @@ See spec section 5 (C-1 .. C-10). New rulings are appended here.
   inside the wall for about 1.5 s; the rider's head clips the 3-high tunnel roof; no music-note
   particles were visible in the tranquil frames; the warn stand-in is a villager (a scripted
   `warn()`), because the recorder's player is the camera.
+- **Winged lemur** (`evidence/creatures/winged_lemur_*.jpg`, 4th recording; the 3rd crashed on a
+  real fetch-goal bug, fixed). It reads as the show's winged lemur in the idle and shoulder takes:
+  big round blocky head, very wide pink-lined ears, large green eyes in a black face mask, a small
+  dark muzzle, white body with black bands over the back, black bands on the forearms, and a long
+  ringed tail that curls up and sways; the eat one-shot (paws to the mouth, nibbling) and the head
+  tilt are visible. On the shoulder it sits on the player's left shoulder at about head size, tail
+  hanging down the back. The move take shows it standing on a six-block log, leaping, gliding down
+  across the arena with arms out and the tail trailing straight, landing and hopping on. The fetch
+  take shows it running to an apple, carrying it in its mouth (seen in a close crop) and stopping by
+  the player; the dropped apple is mostly hidden behind the player's legs at that angle. Weaknesses:
+  the head and body are boxy (Minecraft blocks, not the show's round shapes); the pupils read as
+  vertical bars rather than round pupils; the spread membranes read only as a small pale fan below
+  the arm from the recorded angle, not as a clear wing silhouette; the move and fetch takes are wide
+  enough that the lemur is small in frame.
 
 ## Open findings
-(none yet)
+- Lemur: vanilla ticks every-tick goals on odd ticks without `canContinueToUse`; the fetch goal
+  now guards for a finished delivery (crashed the recorder once). The fetch GameTest passed before
+  the fix only by tick parity; no test forces that parity.
