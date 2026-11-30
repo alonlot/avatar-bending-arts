@@ -279,3 +279,16 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   landing. TATTOOS correct per R-HEAD (forehead point, crown-to-back stripe, arm/leg outer stripes; skin hair stays).
   HELD ITEMS FAIL: the closed staff in hand is a small orange-red blob that reads as fire, not a long staff; fans are a
   dark flat plank at the hip. -> sonnet agent dispatched for 3D held models + glider wing polish.
+- AirLook DONE 0596c3f (ability/air/AirLook on the toolkit; client/vfx/WindPainter for air-ramp meshes; wind textures
+  build_scripts/vfx/gen_wind_textures.py; small toolkit hooks: MeshPainter/RibbonRenderer dispatch, VfxDrawQueue.Style
+  WIND/WIND_SOFT, VfxTextures ids; AirVfx re-skinned with unchanged public names; AirCurrentRenderer draws
+  AirLook.currentBody; AIRLOOK.md usage guide). Evidence (final) docs/superpowers/evidence/air/{air_blast,air_ball,
+  air_shield,air_swipe,air_pull,air_blades,aircupressure}.jpg.
+  MY JUDGEMENT (read the sheets): SHIELD/STANCE/COCOON now clearly visible see-through spinning wind shells (was FAIL);
+  BLAST impacts are bold swirl rings, the push a strong streaming cone; BALL a visible spinning sphere; PULL a funnel of
+  wind lines dragging the zombie in; GATHER a low spinning dome. Reads as airbending. Weak: packet on screen ~2 ticks
+  (gameplay speed), shield busy/scratchy close up, swipe has leftover vertical streak forks, blades impact soft,
+  acu subtle by design, suffocation ribbon flows the wrong way (to the head) - polish list.
+- Merged origin/dev. Verified tip: JUnit 2081/0; runGameTestServer: all air pass; 2 non-air failures: ElementScroll
+  GameTests.everyElementScrollTeachesItsFamilyAtItsTier (scroll tier ruling pending with the coordinator) and
+  BadgermoleGameTests.calmWearsOff (earth lane).
