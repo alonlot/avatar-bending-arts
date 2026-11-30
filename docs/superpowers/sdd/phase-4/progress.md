@@ -145,3 +145,18 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   layer copies parent part visibility; pure parse seams; 0.02 inflation + entityCutoutNoCull (possible z-fight far off).
   Break-lines: setHeadStyle empty guard; appearance isTattooed->false; literal "air" rename; tiers bounds / reply.
 - Dispatched the batch-3 fix commit (worktree).
+- Batch-3 fixes DONE e396cfe (AirCombat.markAttacked = public hook for 4B casts; GiftLedger net giving + stack toss stamp;
+  loot-table skip; resting-arrow skip; cushion wouldHurt; LOW priority; brain ATTACK_TARGET erase; constructs sensed;
+  food level at use start). Rulings (impl): received-gift balance session-only (cost: farmable once per login);
+  reflection via ObfuscationReflectionHelper SRG f_59605_/f_36703_ with fallbacks.
+- 4A Task 11 DONE (cherry-pick of 8685436; AirData/AirClientSetup conflicts resolved by keeping both sides). Server owns
+  the glide flag/chi/landing/fall damage; both sides integrate GliderController.flightStep with vanilla gravity
+  (transient ENTITY_GRAVITY x0) and drag off; local client predicts (GliderClientPrediction); hurtMarked only for
+  impulses; kick counter aboveGroundTickCount (SRG f_9737_) reset per glide tick; LivingFallEvent HIGH cancel for
+  glide + 2 landing ticks; m1 cleared on login/respawn/dimension change; glide pose clip air_glider_glide + overhead
+  both-hands pose; banking roll. 21 GameTests batch air_glider. In-game look NOT yet seen (to record).
+- Controller fixes 8a8c0e6-ish (test-only): giverLookup seam for the gift-loop GameTest (test players are not in
+  the player list) + loop tosses what it took back; login test calls GliderController.onLoggedIn directly.
+- 4A COMPLETE. lane-air before the dev merge: JUnit 1564/0, runGameTestServer "All 624 required tests passed".
+- Merged origin/dev 6eb7747 (recorder, water, earth gear). Re-verification of the merged tree running.
+- 4B Task 1 dispatched (worktree).
