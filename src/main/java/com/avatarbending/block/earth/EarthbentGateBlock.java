@@ -2,6 +2,7 @@ package com.avatarbending.block.earth;
 
 import com.avatarbending.world.earth.EarthPulseKind;
 import com.avatarbending.world.earth.EarthPulseReceiver;
+import com.avatarbending.registry.EarthSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -99,8 +100,9 @@ public class EarthbentGateBlock extends Block implements EarthPulseReceiver {
             }
         }
         level.scheduleTick(pos, this, OPEN_TICKS);
-        level.playSound(null, pos, SoundEvents.RAVAGER_STEP, SoundSource.BLOCKS, 1.2F, 0.5F);
-        level.playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.8F, 0.4F);
+        EarthSounds.play(level, null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
+                EarthSounds.get("earth.world.gate_open"), SoundSource.BLOCKS, 1.4F, 1.0F);
+        level.playSound(null, pos, SoundEvents.RAVAGER_STEP, SoundSource.BLOCKS, 0.8F, 0.5F);
     }
 
     @Override
@@ -119,8 +121,9 @@ public class EarthbentGateBlock extends Block implements EarthPulseReceiver {
             }
         }
         if (closedAny) {
-            level.playSound(null, pos, SoundEvents.RAVAGER_STEP, SoundSource.BLOCKS, 1.2F, 0.6F);
-            level.playSound(null, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0F, 0.5F);
+            EarthSounds.play(level, null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
+                    EarthSounds.get("earth.world.gate_close"), SoundSource.BLOCKS, 1.4F, 1.0F);
+            level.playSound(null, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 0.8F, 0.5F);
         }
     }
 

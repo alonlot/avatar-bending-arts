@@ -1,0 +1,20 @@
+# Plan 3D Task 10: the metalbending coin lesson - the purse and three lesson coins held in the air.
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd summon avatarbending:lesson_coin 0.5 -58.6 4.5 {NoGravity:1b}
+cmd summon avatarbending:lesson_coin 1.5 -58.2 5.0 {NoGravity:1b}
+cmd summon avatarbending:lesson_coin -0.5 -58.9 5.5 {NoGravity:1b}
+cmd fill -1 -60 7 2 -59 7 minecraft:smooth_stone
+cmd summon item_frame 0 -59 6 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:coin_purse",Count:1b}}
+cmd clear @p
+cmd item replace entity @p hotbar.0 with avatarbending:coin_purse
+cmd item replace entity @p hotbar.1 with avatarbending:meteorite_bracelet
+slot 0
+camera first
+fov 70
+hidegui false
+cmd tp @p 0.5 -60 1.5 0 10
+wait 30
+shot lesson_coins
+quit
