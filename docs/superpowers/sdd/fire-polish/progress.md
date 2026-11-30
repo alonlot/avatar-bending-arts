@@ -173,3 +173,22 @@ mobs at about tick 42, so the hold itself is pinned by tests only; the early lan
 All 37 fire takes re-recorded; the caster close-up sheets in evidence/fire/ replaced. Spot check
 (lightning, blazing ring, fire breathing, fire fists, wide sheets): poses unchanged, effects now
 face the camera (bolt, cone, fireball read correctly).
+
+### Full fire roster review on dev looks (2026-11-30 22:05; run/showcase index sheets, 37 takes)
+Animation (my lane): every family's release pose reads at a glance from the wide camera too (bow
+lunges in fists/stream/barrage/knives/blade/whip, the low spin of blazing ring, the flip and dropkick,
+the arrow dash, the breath lunge, the jet launch and flight, the lightning point and redirect guard).
+No animation regression from the VFX re-skin. Weak spots, not fixed: Flame Shield returns to neutral
+while the placed shield still burns (acceptable: the bender has let go); the 2-tick tap takes show
+little windup by design.
+VFX findings (sent to the coordinator, vfx-engine lane):
+- Black opaque square specks (ash/smoke sprites drawn without alpha?) in many takes: sun warrior,
+  leg forms and flame charge windups, fire-bomb and blazing-ring aftermath, inside the flame-shield
+  sphere, breath smoke windup. Some appear in WINDUP frames before any cast, so part of it may be
+  particles left over from the previous take (recorder does not clear particles between takes).
+- Blazing Ring primary: vanilla block fire from the ignited ring dominates the frame; the kick's own
+  expanding ring barely reads.
+- Fire Whip: the lash is a straight beam; spec wants a big arc from the shoulder ending in a crack.
+- Flame Knives: the slash flame is tiny at the recorder distance; Heat Touch shows no visible heat
+  on its target.
+- Lightning tap take: grey smoke clouds in the windup frames (left over from the breath-smoke take).
