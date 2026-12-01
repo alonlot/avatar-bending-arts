@@ -47,7 +47,7 @@ final class EarthquakeStompVfx {
     static void heel(ServerLevel level, Vec3 centre, BlockState ground, boolean hammer) {
         EarthParticles.crumble(level, centre.add(0, 0.1, 0), ground, hammer ? 28 : 18);
         EarthParticles.chips(level, centre.add(0, 0.15, 0), ground, hammer ? 30 : 20, 0.3);
-        EarthParticles.dust(level, centre.add(0, 0.15, 0), ground, 14, 0.7);
+        EarthParticles.dust(level, centre.add(0, 0.15, 0), ground, 6, 0.7);
         EarthParticles.ring(level, centre.add(0, 0.05, 0), ground, hammer ? 1.0 : 0.8, 14);
     }
 
@@ -68,7 +68,7 @@ final class EarthquakeStompVfx {
             Runnable task = () -> {
                 if (owner.isRemoved()) return;
                 int points = RING_POINTS[Math.min(ring - 1, RING_POINTS.length - 1)];
-                EarthParticles.ring(level, centre.add(0, 0.05, 0), fallback, r, EarthParticles.MAX_RING_POINTS);
+                EarthParticles.ring(level, centre.add(0, 0.05, 0), fallback, r, 10);
                 for (int j = 0; j < points; j++) {
                     double a = Math.PI * 2.0 * j / points + ring * 0.55;
                     double x = centre.x + Math.cos(a) * r;
@@ -94,7 +94,7 @@ final class EarthquakeStompVfx {
     /** Someone thrown off balance by the quake: grit kicked up off their feet. */
     static void thrown(ServerLevel level, Vec3 feet, BlockState ground) {
         EarthParticles.chips(level, feet.add(0, 0.1, 0), ground, 10, 0.2);
-        EarthParticles.dust(level, feet.add(0, 0.2, 0), ground, 6, 0.4);
+        EarthParticles.dust(level, feet.add(0, 0.2, 0), ground, 3, 0.4);
     }
 
     /**
@@ -107,8 +107,8 @@ final class EarthquakeStompVfx {
         VfxSpec.Builder b = VfxSpec.builder()
                 .shake(centre, shake, (float) Math.min(40.0, 14.0 + radius * 2.0))
                 .emitter(VfxSpec.Emitter.ring(centre.add(0, 0.12, 0), new Vec3(0, 1, 0), 0.8f)
-                        .sprite(VfxSprite.DUST.id()).count(26).speed((float) Math.min(0.5, 0.2 + radius * 0.03))
-                        .lifetime(16).scale(2.4f).ramp(VfxRamp.SMOKE).turbulence(0.02f))
+                        .sprite(VfxSprite.DUST.id()).count(8).speed((float) Math.min(0.5, 0.2 + radius * 0.03))
+                        .lifetime(10).scale(1.5f).ramp(VfxRamp.SMOKE).turbulence(0.02f))
                 .decal(centre.add(0, 0.02, 0), new Vec3(0, 1, 0), hammer ? 1.5f : 1.2f, DecalKind.CRACK, 120);
         emit(owner, abilityId, b.build());
     }
