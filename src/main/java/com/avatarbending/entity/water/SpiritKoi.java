@@ -1,6 +1,7 @@
 package com.avatarbending.entity.water;
 
 import com.avatarbending.worldgen.water.SpiritOasisRite;
+import com.avatarbending.worldgen.water.WaterWorldVfx;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -69,6 +70,8 @@ public class SpiritKoi extends WaterAnimal {
 
     public Vec3 center() { return center; }
 
+    public float radius() { return radius; }
+
     @Override
     public void tick() {
         super.tick();
@@ -82,6 +85,9 @@ public class SpiritKoi extends WaterAnimal {
         setYRot(yaw);
         setYBodyRot(yaw);
         setYHeadRot(yaw);
+        if (tickCount % WaterWorldVfx.KOI_TRAIL_PERIOD == 0 && level() instanceof ServerLevel serverLevel) {
+            WaterWorldVfx.koiTrail(serverLevel, this);
+        }
     }
 
     @Override
