@@ -127,18 +127,23 @@ public final class PhaseChangeVfx {
         Vec3 mid = from.add(to).scale(0.5);
         Vec3 axis = from.subtract(to);
         Vec3 out = axis.lengthSqr() < 1e-6 ? UP : WaterLook.unit(axis);
-        Vec3 mouth = from.add(out.scale(0.7));
+        Vec3 in = out.scale(-1);
+        // The mouth sits just inside the face block (the face is 0.5 out from its centre), and nothing
+        // here travels more than ~0.35 past the face: the jet runs along the bore, not at the caster.
+        Vec3 mouth = from.add(out.scale(0.2));
         return VfxSpec.builder()
-                .emitter(WaterLook.mist(VfxSpec.Emitter.line(from, to).radius(0.35f), WaterLook.MIST_SCALE * 1.6f)
-                        .count(WaterLook.n(40)).speed(0.12f).lifetime(22).turbulence(0.04f))
-                .emitter(WaterLook.mist(VfxSpec.Emitter.cone(mouth, out, 30f), WaterLook.MIST_SCALE * 2.0f)
-                        .count(WaterLook.n(44)).speed(0.3f).lifetime(24).turbulence(0.05f))
-                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(mouth, out, 18f), VfxRamp.VAPOR,
-                        WaterLook.SPRAY_SCALE).count(WaterLook.n(30)).speed(0.4f).lifetime(18))
-                .emitter(WaterLook.chips(VfxSpec.Emitter.line(from, to).radius(0.5f), WaterLook.CHIP_SCALE)
-                        .count(WaterLook.n(10)).speed(0.06f).lifetime(16))
-                .emitter(WaterLook.glints(VfxSpec.Emitter.sphere(mid, 1.2f), 1.4f).count(WaterLook.n(6))
-                        .speed(0.02f).lifetime(12))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.line(from, to).radius(0.3f), WaterLook.MIST_SCALE * 0.4f)
+                        .count(WaterLook.n(40)).speed(0.1f).lifetime(10).turbulence(0.03f))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.cone(from, in, 10f), WaterLook.MIST_SCALE * 0.45f)
+                        .count(WaterLook.n(36)).speed(0.3f).lifetime(10).turbulence(0.03f))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.cone(mouth, out, 20f), WaterLook.MIST_SCALE * 0.4f)
+                        .count(WaterLook.n(14)).speed(0.08f).lifetime(8).turbulence(0.03f))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(from, in, 12f), VfxRamp.VAPOR,
+                        WaterLook.SPRAY_SCALE * 0.8f).count(WaterLook.n(24)).speed(0.35f).lifetime(10))
+                .emitter(WaterLook.chips(VfxSpec.Emitter.line(from, to).radius(0.3f), WaterLook.CHIP_SCALE * 0.7f)
+                        .count(WaterLook.n(8)).speed(0.05f).lifetime(12))
+                .emitter(WaterLook.glints(VfxSpec.Emitter.sphere(mid, 0.4f), 1.2f).count(WaterLook.n(6))
+                        .speed(0.02f).lifetime(10))
                 .build();
     }
 
@@ -146,10 +151,10 @@ public final class PhaseChangeVfx {
     public static VfxSpec meltFront(Vec3 at, Vec3 out) {
         Vec3 o = WaterLook.unit(out);
         return VfxSpec.builder()
-                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(at, 0.5f), WaterLook.MIST_SCALE * 1.4f)
-                        .count(WaterLook.n(8)).speed(0.1f).lifetime(18).turbulence(0.05f))
-                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(at, o, 40f), VfxRamp.WATER, WaterLook.SPRAY_SCALE)
-                        .count(WaterLook.n(8)).speed(0.14f).lifetime(14))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(at, 0.3f), WaterLook.MIST_SCALE * 0.45f)
+                        .count(WaterLook.n(8)).speed(0.05f).lifetime(8).turbulence(0.03f))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(at, o.scale(-1), 40f), VfxRamp.WATER,
+                        WaterLook.SPRAY_SCALE * 0.8f).count(WaterLook.n(8)).speed(0.08f).lifetime(8))
                 .build();
     }
 
