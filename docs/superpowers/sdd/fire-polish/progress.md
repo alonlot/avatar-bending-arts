@@ -8,8 +8,11 @@ Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-eng
 - HANDOVER (2026-12-01, coordinator cost rule): this session stops after F-14; a fresh fire session
   continues from here. lane-fire is merged into dev up to 69c3bbf5.
   F-14 (dragon glow drawn with RenderType.eyes renders as BLACK RECTANGLES since the VFX toolkit):
-  a Sonnet agent was working on it (fix the glow-pipeline state leak, or switch the dragon glow to a
-  working render type); see the latest commit on lane-fire for whether it landed.
+  FIXED (5a45cf71): vanilla BlendMode caches lastApplied; the glow/haze/mesh shaders left it on their
+  own mode, so the eyes shader re-applied alpha blend over additive. GlowPipeline.resetBlendTracking()
+  in the finally of GlowPipeline.process() and VfxDrawQueue.flush(). Seen in game: soft halos, no
+  black shapes; avatar_state still renders right. Unit green, GameTests 1211/1211 (agent's branch).
+  The NPC lane's entityTranslucentEmissive workaround in AvatarGlowClient is no longer needed.
   OPEN, in order (Token-efficient mode: Sonnet coding, max 3 record rounds per ability):
   1. Fire Whip (coordinator review of fire_whip_primary_tap.jpg): the lash body is a thin pale-yellow
      streak, not a thick orange-red rope of fire, and reads as a light trail over the head; the crack
