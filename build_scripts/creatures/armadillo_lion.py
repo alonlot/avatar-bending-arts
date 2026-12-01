@@ -50,18 +50,35 @@ for pos, z in (("front", -9.5), ("back", 9.5)):
         M.box(n, (-3, -2, -3), (6, LEG_H + 1, 6), tag="leg")
         M.box(n, (-3.5, LEG_H - 2, -4.5), (7, 2, 7), tag="paw")
 
-# head: a broad lion face set into a big round mane
+# head: a broad, fierce lion face sunk into a ruff of layered mane tufts
 M.bone("head", "body", pivot=(0, -4.0, -BODY_HL - 1))
 M.box("head", (-5.5, -6, -9), (11, 10, 8), tag="face")
-M.box("head", (-3.5, -1.5, -12.5), (7, 5, 4), tag="muzzle")
-M.box("head", (-1.5, -2.2, -13), (3, 2, 1), tag="nose")
-M.box("head", (-4.5, -7.5, -8), (9, 2, 5), tag="plate")               # a small brow plate
-# the mane: a rounded shaggy collar of stacked layers around and behind the face
-for (x0, y0, w, h, z0, d) in ((-8, -12, 16, 3, -4, 9), (-10, -9, 20, 4, -5, 10), (-11, -5, 22, 6, -5.5, 11),
-                              (-10, 1, 20, 4, -5, 10), (-8, 5, 16, 3, -4, 9)):
+M.box("head", (-4.5, -1.5, -12.5), (9, 5, 4), tag="muzzle")           # broad muzzle
+M.box("head", (-2.5, -2.6, -13.5), (5, 2, 1), tag="nose")             # wide dark nose
+for sx in (1, -1):
+    # a heavy brow ridge, higher outside and dropping toward the nose, shading the narrow eyes
+    M.box("head", ((0.5 if sx > 0 else -5.5), -6.2, -9.8), (5, 2, 2), tag="brow")
+    M.box("head", ((0.5 if sx > 0 else -2.5), -4.2, -9.8), (2, 1, 2), tag="brow")
+    M.box("head", ((3.2 if sx > 0 else -4.2), 3.5, -12.3), (1, 3, 1), tag="fang")   # upper canines
+# the ruff: three layers round the face (cheeks, sides, chin and crown), each stepping out and
+# back, the outermost tufts darkest; the face stays in front of the inner layer
+RUFF = [
+    (5.5, -8, -8.5, 3, 13, 6), (-8.5, -8, -8.5, 3, 13, 6),             # inner cheeks
+    (8.0, -7, -6.5, 3, 14, 7), (-11.0, -7, -6.5, 3, 14, 7),            # mid sides
+    (10.5, -3, -3.5, 2, 7, 5), (-12.5, -3, -3.5, 2, 7, 5),             # outer side tufts
+    (9.5, 4, -5.0, 2, 4, 4), (-11.5, 4, -5.0, 2, 4, 4),                # low side tufts
+    (-6, 5, -7.5, 12, 3, 8), (-8, 7, -5.5, 16, 3, 8), (-4, 9, -4.5, 8, 2, 5),   # chin ruff, layered
+    (-8, -11, -7.5, 16, 4, 10), (-10, -13, -3.5, 20, 3, 9),            # crown tufts over the brow
+    (-9, -9, -1.0, 18, 16, 6),                                         # the mane behind the head
+]
+for (x0, y0, z0, w, h, d) in RUFF:
     M.box("head", (x0, y0, z0), (w, h, d), tag="mane")
 M.bone("jaw", "head", pivot=(0, 3.0, -8))
 M.box("jaw", (-3, 0, -4.5), (6, 2, 5), tag="muzzle")
+M.box("jaw", (-2, -0.8, -3.6), (4, 1, 3), tag="tongue")
+for tx in (-2.5, 1.5):
+    M.box("jaw", (tx, -1.8, -4.5), (1, 2, 1), tag="tooth")                  # lower canines
+M.box("jaw", (-1, -1.0, -4.5), (2, 1, 1), tag="tooth")
 for side, sx in (("left", 1), ("right", -1)):
     M.bone(f"ear_{side}", "head", pivot=(sx * 5.0, -10.5, -4.5))
     M.box(f"ear_{side}", (-1.5, -3, -1), (3, 3, 2), tag="ear")
@@ -73,12 +90,28 @@ M.bone("tail_tip", "tail", pivot=(0, 0, 3.5), rot=(-15, 0, 0))
 M.box("tail_tip", (-2.5, -2.5, 0), (5, 5, 3), tag="plate")
 M.box("tail_tip", (-1.5, -1.5, 2.5), (3, 3, 3), tag="plate")
 
-# the curled ball: a rounded stack of plated slabs centred on its own pivot (spins while rolling)
-BALL_R = 9.5
+# the curled ball: an ellipsoid of plate bands. Each band is a ring of plates (one child bone per
+# angle, rotated about the roll axis x), the rings stepping in toward the poles. The plates stand
+# on a hub, a tail tip and a peek of mane break the surface, so it reads as a curled animal.
+BALL_R = 8.5
+BALL_RX = 9.0
+RING_N = 14
+SLICES = [(-7.5, 2), (-5.5, 2), (-3.0, 3), (0.0, 3), (3.0, 3), (5.5, 2), (7.5, 2)]
 M.bone("ball", "base", pivot=(0, -BALL_R, 0))
-slab_body(M, "ball", 0, BALL_R, BALL_R, BALL_R, 6, tag="ball", k=2.2)
-M.box("ball", (-4, -BALL_R + 1, -BALL_R - 1.5), (8, 6, 3), tag="ball_mane")   # mane peeking out
-M.box("ball", (-1.5, BALL_R - 5, BALL_R - 1), (3, 3, 3), tag="plate")       # tail tip tucked
+for k in range(RING_N):
+    M.bone(f"ball_ring_{k}", "ball", pivot=(0, 0, 0), rot=(360.0 * k / RING_N, 0, 0))
+for (xc, wd) in SLICES:
+    r = BALL_R * math.sqrt(max(0.0, 1 - (xc / BALL_RX) ** 2))
+    tang = max(2, math.ceil(2 * math.pi * r / RING_N) + 1)
+    thick = max(2, min(4, round(r)))
+    for k in range(RING_N):
+        M.box(f"ball_ring_{k}", (xc - wd / 2, -r, -tang / 2), (wd, thick, tang), tag="ball")
+M.bone("ball_tail", "ball", pivot=(0, 0, 0), rot=(200, 0, 0))               # the tail tip's seam
+M.box("ball_tail", (-2.5, -BALL_R - 1.5, -2.5), (5, 3, 5), tag="plate")
+M.box("ball_tail", (-1.5, -BALL_R - 3.0, -1.5), (3, 2, 3), tag="plate")
+M.bone("ball_mane", "ball", pivot=(0, 0, 0), rot=(-95, 0, 0))              # mane peeking from the curl
+M.box("ball_mane", (-5, -BALL_R - 1.5, -3), (10, 3, 6), tag="ball_mane")
+M.box("ball_mane", (-3, -BALL_R - 2.5, -2), (6, 1, 4), tag="ball_mane")
 
 # ---------------------------------------------------------------- texture
 FUR = hexc("d6b077")
@@ -94,7 +127,9 @@ PLATE_LIGHT = hexc("a89a88")
 EYE = hexc("f0b830")
 PUPIL = hexc("1c120c")
 NOSE = hexc("5a3424")
-MOUTH = hexc("7a2c24")
+MOUTH = hexc("b02a2a")
+TOOTH = hexc("f2ead4")
+TONGUE = hexc("d4565a")
 
 
 def gy(p):
@@ -156,27 +191,30 @@ def painter(p, n, box, face, s, t):
         return c + (255,)
     if tag == "mane":
         c = mane(p, n)
+        rr = math.hypot(p[0], (p[1] - 3.5) * 0.9)
+        c = mix(c, MANE_DARK, max(0.0, min(0.85, (rr - 7.0) / 7.0)))
+        if rr < 8.5:
+            c = mix(c, MANE_LIGHT, 0.25)
         if face == "bottom":
-            c = shade(c, 0.8)
-        # ragged strand tips on the mane's outer edge (cutout)
-        if bone == "head" and face in ("north", "south") and edge_factor(s, t, w, h, 1.0) > 0.5:
-            if hash_noise(int(s * w), int(t * h), seed=31) > 0.55:
+            c = shade(c, 0.75)
+        if bone == "head" and face in ("north", "south") and edge_factor(s, t, w, h, 1.0) > 0.5 and rr > 9.5:
+            if hash_noise(int(s * w), int(t * h), seed=31) > 0.5:
                 return (0, 0, 0, 0)
         return c + (255,)
     if tag in ("face", "cheek"):
         c = fur(p, n)
         if tag == "face" and face == "north":
-            # amber eyes with a dark slit under a heavy brow; a pale muzzle patch below
+            # narrow amber eyes (3 x 2 texels, a dark slit) under dark brow shading
             for ex in (-2.6, 2.6):
                 dx = p[0] - ex
-                if abs(dx) < 1.5 and 0.33 < t < 0.55:
+                if abs(dx) < 1.6 and 0.3 < t < 0.52:
                     c = EYE
-                    if abs(dx) < 0.45:
+                    if abs(dx) < 0.5:
                         c = PUPIL
-                if 0.25 < t < 0.33 and abs(dx) < 2.0 and (dx * ex > -0.5):
-                    c = shade(MANE_DARK, 0.9)   # a heavy, angry brow sloping to the nose
-                if abs(dx) < 1.7 and 0.55 < t < 0.6:
-                    c = shade(FUR_DARK, 0.75)
+                elif abs(dx) < 2.2 and 0.12 < t <= 0.3:
+                    c = mix(c, MANE_DARK, 0.85)
+                elif abs(dx) < 2.2 and 0.52 <= t < 0.6:
+                    c = mix(c, FUR_DARK, 0.8)
             if t > 0.62:
                 c = mix(c, BELLY, 0.5)
         if tag == "cheek":
@@ -184,13 +222,28 @@ def painter(p, n, box, face, s, t):
         return c + (255,)
     if tag == "muzzle":
         c = mix(fur(p, n), BELLY, 0.55)
+        if face == "bottom":
+            c = MOUTH                       # the roof of the mouth
         if bone == "jaw" and face in ("top", "north") and (face == "top" or t < 0.4):
             c = MOUTH
-        if bone == "head" and face == "north" and t > 0.55 and abs(p[0]) < 0.4:
-            c = shade(NOSE, 1.1)  # philtrum line
-        if bone == "head" and face == "north" and t > 0.8:
+        if bone == "head" and face == "north":
+            if t > 0.55 and abs(p[0]) < 0.4:
+                c = shade(NOSE, 1.1)
+            if t > 0.3 and (abs(p[0]) % 3.0) < 0.6 and abs(p[0]) > 1.2:
+                c = shade(c, 0.7)
+            if t > 0.8:
+                c = shade(c, 0.85)
+        return c + (255,)
+    if tag == "brow":
+        c = shade(MANE_DARK, 0.9 + 0.2 * smooth_noise3(p, 1.5, seed=51))
+        return c + (255,)
+    if tag in ("fang", "tooth"):
+        c = TOOTH
+        if face == "bottom":
             c = shade(c, 0.85)
         return c + (255,)
+    if tag == "tongue":
+        return TONGUE + (255,)
     if tag == "nose":
         return NOSE + (255,)
     if tag == "ear":
@@ -203,23 +256,23 @@ def painter(p, n, box, face, s, t):
     if tag == "plate":
         return plate(p, n, s, t, w, h, face) + (255,)
     if tag == "ball":
-        # the curled body's bands wrap round the ball like rings round a curled spine: seams at
-        # regular angles about the x axis, and concentric rings on the flat sides
-        ang = math.atan2(p[1] - (24 - BALL_R), p[2])
-        k = (ang / (2 * math.pi) * 9.0) % 1.0
-        c = mix(PLATE, PLATE_DARK, 0.25 * smooth_noise3(p, 2.0, seed=41))
-        if k < 0.1:
-            c = PLATE_DARK
-        elif k < 0.24:
-            c = mix(c, PLATE_LIGHT, 0.55)
+        # a plate of a band ring: dark seams along both band edges, a pale rim inside them, scute
+        # dots, lit from above by the surface normal so the ball reads round
+        c = mix(PLATE, PLATE_DARK, 0.3 * smooth_noise3(p, 2.0, seed=41))
+        if face in ("top", "bottom"):
+            if s < 0.14 or s > 0.86:
+                c = PLATE_DARK
+            elif s < 0.28 or s > 0.72:
+                c = mix(c, PLATE_LIGHT, 0.35)
+            if t < 0.1 or t > 0.9:
+                c = shade(c, 0.78)
+            if hash_noise(int(t * 6), int(s * 4), seed=7) > 0.8:
+                c = shade(c, 0.88)
         if abs(n[0]) > 0.5:
             r = math.hypot(p[1] - (24 - BALL_R), p[2])
-            if (r % 3.0) < 0.6:
-                c = PLATE_DARK
-            elif r < 2.0:
-                c = mix(PLATE_DARK, PLATE, 0.4)   # the tight centre of the curl
-        if face == "top" and is_lower_ledge(box, -BALL_R):
-            c = shade(c, 0.82)
+            c = mix(PLATE_DARK, PLATE, 0.45 + 0.1 * ((r % 3.0) < 1.5))
+        # no baked light: the ball spins, the game's own shading lights it
+        c = shade(c, 1.12 - 0.25 * (abs(p[0]) / BALL_RX) ** 2)
         return c + (255,)
     if tag == "ball_mane":
         return mane(p, n) + (255,)
