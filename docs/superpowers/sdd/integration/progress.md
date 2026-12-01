@@ -246,3 +246,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Owner usage 15:12: 72% (~0.75%/h). STOP at 77% expected ~21:45 UTC.
 - Fresh: water-2 session_01RfGAovaeMzaXV77cdnbgdi (15:07, Tasks 17/18), air-4 session_01RfGAowb4SHrVYWS69ya9RN
   (15:17, WEAK looks + Task 28).
+- 17:10 Batch 7 MERGED: lane-air 6a0f54f2 (weak looks: tornado ride, directed funnel, breath tap, flight sheath PASS;
+  spiritual projection WEAK, spot check agrees: small faint ghost, 2-tick windup). StreamAndBulletGameTests conflict:
+  kept the water lane's (dev) version. Unit green; GameTests 1 failure: holdLIsAWaveLikeBlast... AGAIN (the water
+  deflake a82be741 is not sufficient; owner lane-water, sent).
