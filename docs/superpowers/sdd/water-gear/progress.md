@@ -177,21 +177,22 @@ finish as they are; every later implementer is sonnet.
   and bone post on an ice base with a blue water glyph. The mark is small at normal distance (it is one
   forehead strip), visible but not loud.
 
-## RESUME POINT (PAUSED by the coordinator / owner order, 2026-11-30 ~22:15)
-Do nothing until the coordinator says RESUME.
-- Done on lane-water-gear (HEAD after this commit; last code merge 3b1875a5): water skin + real
-  WaterPlanHooks.skin(); catalog merged into lane-water's (21 gear cues in ITEM_AND_CULTURE);
-  Tasks 2-10 merged. Last full run at 3b1875a5: unit 1965/0, GameTests 963 with only the earth
-  calmWearsOff failure (earth-gear batch isolation, reported). Last READY sent: b3735d16 (Tasks 2-8);
-  Tasks 9-10 merged after it, NOT yet reported READY.
-- In flight when paused: Tasks 11+12 (ice dodging + forehead mark), sonnet implementer STOPPED
-  mid-work. Its uncommitted tree was saved as WIP commit 5c73a9d7 on branch wg-task-11-12 (pushed to
-  origin). UNTESTED, never built by me, no evidence images, no report.
-- Exact next step on RESUME: (1) `git fetch origin && git merge origin/dev` on lane-water-gear;
-  (2) start a sonnet implementer on branch wg-task-11-12 (from origin/wg-task-11-12, then merge
-  lane-water-gear) to finish Tasks 11+12 per implementer-brief.md: review the WIP diff first, finish,
-  test (unit + GameTests), RED proofs, evidence (marker block, three marks on the player), report;
-  (3) merge it, full tests, push, READY TO MERGE covering Tasks 9-12; (4) sonnet implementer for
-  Task 13 (recipes, remaining art, asset-completeness test; must not overwrite 3D models of WG-9,
-  WG-21, WG-22, betrothal_*.json or icon-module textures); (5) optional polish: worn betrothal
-  necklace layer, wave motif. Task 14 is lane-water's.
+## RESUME POINT (2026-12-01, after READY TO MERGE of Tasks 9-12)
+- Done: Tasks 2-12 on lane-water-gear. Tasks 11-12 (ice dodging course, forehead mark) finished from
+  WIP 5c73a9d7: all-zero run no longer earns Wise (Trusted), RUNS cleared on server stop, new tests
+  (timeout, finish-only, collision edge, Trusted run, packet decode); RED proofs done on the JUnit
+  packet test (sanitize, readUtf bound). Evidence `evidence/water-gear/ice_dodging_marks.jpg`; lead
+  judgement: the three marks are clearly visible on the forehead and look different (diamond / slanted
+  band / flat band), no z-fighting; markers read as banner posts on an ice base. Marks are small at
+  normal distance.
+- Tests at the READY commit (dev merged): unit 2469/0, GameTests all 1495 required passed. Earlier
+  runs that day each had ONE different non-water failure that passed in the other runs (flakes in
+  other lanes): DustCloudGameTests.dustSteppingRaisesAThinPillarToTheFoot,
+  a smoke-screen test (asmokescreenkeepsmobsfromholdingthecasterevenwhentheytryagain),
+  SeismicSenseFeelsThroughWalls (seen on lane-water-world).
+- WIP branches: none (wg-task-11-12 is merged and may be deleted).
+- Open: the Brave-mark path (survival + /damage during a run) is unit/GameTest-covered but not checked
+  in a client; the plan's GameTest RED proof for the packet bound was done on JUnit only.
+- Next step for a fresh session: merge origin/dev; Task 13 (recipes, remaining art, asset-completeness
+  test; must not overwrite the 3D models of WG-9, WG-21, WG-22, betrothal_*.json or icon-module
+  textures); optional polish: worn betrothal necklace layer, wave motif. Task 14 is lane-water's.
