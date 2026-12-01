@@ -359,12 +359,27 @@ public class FireBreathConstruct extends BendingConstruct {
 
     private void smokeTick(ServerLevel level, ServerPlayer owner, Vec3 origin) {
         boolean scan = FireBreathCurve.smokeScans(age);
+        // The drawn puff is short (the gameplay volume lives on): stop emitting, the last puffs fade out.
+        if (age == FireBreathCurve.SMOKE_VISUAL_TICKS && fx != null) fx.stop();
         if (!scan && fx != null && !FireBreathCurve.redrawsOn(false, age)) return;
         Vec3 centre = cloudCentre(level, owner, origin);
         if (scan) smokeEffects(level, owner, centre);
         if (fx == null || FireBreathCurve.redrawsOn(false, age)) {
-            send(FireBreathVfx.cloud(centre.subtract(origin), FireBreathCurve.SMOKE_RADIUS));
+            send(FireBreathVfx.cloud(visualCentre(level, owner, origin, centre).subtract(origin), FireBreathCurve.SMOKE_VISUAL_RADIUS));
         }
+    }
+
+    /**
+     * Where the smoke is DRAWN: further ahead of the caster than the gameplay volume, towards the target, and
+     * low (around the chest, over the ground) so the caster stays readable behind and above it. Never past
+     * a wall: the gameplay centre is already pulled back from one, so it only moves on in open air.
+     */
+    private Vec3 visualCentre(ServerLevel level, ServerPlayer owner, Vec3 origin, Vec3 gameplayCentre) {
+        Vec3 want = gameplayCentre.add(axis.scale(FireBreathCurve.SMOKE_VISUAL_AHEAD))
+                .add(0, -FireBreathCurve.SMOKE_VISUAL_DROP, 0);
+        BlockHitResult wall = level.clip(new ClipContext(gameplayCentre, want,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+        return wall.getType() == HitResult.Type.BLOCK ? gameplayCentre : want;
     }
 
     /** The cloud's centre: ahead of the caster's eye, pulled back from a wall it is breathed against. */
