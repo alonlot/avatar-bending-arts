@@ -8,6 +8,7 @@ import com.avatarbending.primitive.EmitterSampling;
 import com.avatarbending.primitive.VfxQuality;
 import com.avatarbending.vfx.FlameParticleOptions;
 import com.avatarbending.vfx.VfxParticleOptions;
+import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.vfx.VfxSprite;
 import com.avatarbending.vfx.VfxConfig;
 import net.minecraft.client.Minecraft;
@@ -156,6 +157,9 @@ public final class ClientVfxHandler {
     }
 
     /** @return the particle options to spawn for this emitter's sprite, or null to skip it. */
+    private static final ResourceLocation VANILLA_SMOKE = new ResourceLocation("minecraft", "large_smoke");
+    private static final ResourceLocation VANILLA_SMOKE_SMALL = new ResourceLocation("minecraft", "smoke");
+
     private static ParticleOptions optionsFor(VfxSpec.Emitter e) {
         // Plan D Task 5 engine touch: element sprites that honour a ramp (water_drop) register here.
         ParticleOptions rampSprite = RampSpriteFactories.create(e.sprite(), e.ramp(), e.scale(), e.lifetimeTicks());
@@ -168,6 +172,12 @@ public final class ClientVfxHandler {
         if (VfxSpec.FLAME_EMBER.equals(e.sprite())) {
             return new FlameParticleOptions(e.ramp(), e.scale(), e.lifetimeTicks(), e.turbulence(),
                     e.emissive());
+        }
+        // Vanilla smoke draws as hard dark squares at emitter scale (black specks in the fire takes):
+        // the mod's soft translucent smoke sprite stands in for it.
+        if (VANILLA_SMOKE.equals(e.sprite()) || VANILLA_SMOKE_SMALL.equals(e.sprite())) {
+            return new VfxParticleOptions(VfxSprite.SMOKE, VfxRamp.SMOKE, Math.max(0.6f, e.scale()) * 1.2f,
+                    Math.max(20, e.lifetimeTicks()), e.turbulence(), 0f);
         }
         ParticleType<?> type = ForgeRegistries.PARTICLE_TYPES.getValue(e.sprite());
         if (type instanceof SimpleParticleType simple) return simple;

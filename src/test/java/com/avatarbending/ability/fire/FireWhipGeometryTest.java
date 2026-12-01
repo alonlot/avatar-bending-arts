@@ -215,4 +215,26 @@ class FireWhipGeometryTest {
         assertEquals(0.0, FireWhipGeometry.distanceToFirstTouch(lash,
                 new double[] {-1, 0, -1}, new double[] {1, 2, 1}, 0.0), 1e-9, "a creature on the shoulder is touched at 0");
     }
+
+    // ---- the drawn swing ------------------------------------------------------------------------
+
+    @Test
+    void theDrawnLashKeepsItsEndpointsAndBowsWellOutOfTheStraightLine() {
+        double[] from = {0, 65, 0}, to = {0, 65, 6};
+        double[][] hit = FireWhipGeometry.arc(from, to, 1, FireWhipCurve.LIFT_FRACTION, FireWhipCurve.ARC_POINTS);
+        double[][] drawn = FireWhipGeometry.swingArc(hit);
+        assertEquals(hit.length, drawn.length);
+        assertArrayEquals(from, drawn[0], 1e-12);
+        assertArrayEquals(to, drawn[drawn.length - 1], 1e-12);
+        double maxOff = 0;
+        for (double[] p : drawn) maxOff = Math.max(maxOff, Math.hypot(p[0], p[1] - 65));
+        assertTrue(maxOff > 0.3 * 6, "a big arc, not a straight beam: " + maxOff);
+        assertEquals(0, hit[1][1] - 65, 1e-12, "the hit-tested curve itself is untouched");
+    }
+
+    @Test
+    void aDegenerateLashIsReturnedUnchanged() {
+        double[][] p = {{1, 2, 3}, {1, 2, 3}, {1, 2, 3}};
+        assertArrayEquals(p[1], FireWhipGeometry.swingArc(p)[1], 1e-12);
+    }
 }
