@@ -106,11 +106,20 @@ public final class SlabShacklesVfx {
         EarthParticles.ring(level, mouth.add(0, 0.05, 0), rock, 0.8, 10);
     }
 
-    /** The slabs clap shut over the arms: chips spat out of the seam and a dust puff. */
+    /** The slabs clap shut over the arms: a crunch of chips spat out of the seam, a dust puff and a crumb ring. */
     static void slabsClap(ServerLevel level, Vec3 chest, BlockState rock) {
-        EarthParticles.chips(level, chest, rock, 22, 0.4);
-        EarthParticles.dust(level, chest, rock, 12, 0.6);
-        EarthParticles.crumble(level, chest.add(0, 0.4, 0), rock, 12);
+        EarthParticles.chips(level, chest, rock, 36, 0.5);
+        EarthParticles.dust(level, chest, rock, 18, 0.7);
+        EarthParticles.crumble(level, chest.add(0, 0.4, 0), rock, 24);
+        EarthParticles.ring(level, chest.add(0, -1.1, 0), rock, 0.9, 14);
+        EarthParticles.ring(level, chest, rock, 0.55, 10);
+    }
+
+    /** A refused shackle: grit at the feet as the slabs heave up beside the free target. */
+    static void slabsFallShort(ServerLevel level, Vec3 feet, BlockState rock) {
+        EarthParticles.ring(level, feet.add(0, 0.05, 0), rock, 1.0, 12);
+        EarthParticles.dust(level, feet.add(0, 0.2, 0), rock, 10, 0.7);
+        EarthParticles.crumble(level, feet.add(0, 0.3, 0), rock, 12);
     }
 
     // ------------------------------------------------------------------ shared

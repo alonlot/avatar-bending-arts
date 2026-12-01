@@ -80,7 +80,8 @@ public class RockBindingRenderer extends EntityRenderer<RockBindingConstruct> {
                 collar(pose, buffers, light, state, width + 0.08, age, seed, h, -0.05, 10f, 0.34);
                 rubble(pose, buffers, light, state, width / 2.0 + 0.8, 10, 0.42, -0.2, age, 6f, seed + 3);
             }
-            case SHACKLES -> slabs(pose, buffers, light, state, width, height, age);
+            case SHACKLES -> slabs(pose, buffers, light, state, width, height, age, false);
+            case SHACKLES_FAIL -> slabs(pose, buffers, light, state, width, height, age, true);
             case GAUNTLET, GAUNTLETS -> { } // drawn on the arms by EarthGauntletLayer
         }
         pose.popPose();
@@ -129,37 +130,49 @@ public class RockBindingRenderer extends EntityRenderer<RockBindingConstruct> {
         }
     }
 
-    /** The two triangular arm slabs: rise lying outward, then swing in and clap over the arms. */
+    /**
+     * The two triangular arm slabs. Each is a tall stepped wedge (wide at the base, narrow at the top,
+     * about as tall as the creature) whose inner face is flush with the body. They rise out of the
+     * ground leaning outward, swing in and clap shut over the arms (tick 11) with a small rebound, and
+     * then stay locked against the body. A failing cast ({@code fail}) rises the same way, leans in but
+     * stops short and sinks back before it ever touches.
+     */
     private void slabs(PoseStack pose, MultiBufferSource buffers, int light, BlockState state,
-                       double width, double height, float age) {
-        double a = width / 2.0 + 0.14;
-        double slabH = height * 0.56;
-        double pivotY = height * 0.38;
-        double thick = 0.28;
-        final double open = 72.0;
-        final double shut = 13.0;
+                       double width, double height, float age, boolean fail) {
+        double thick = 0.42;
+        double a = width / 2.0 + thick / 2.0 + 0.02;
+        double slabH = Math.max(1.6, height * 0.95);
+        final double open = 50.0;
+        final double shut = 6.0;
         double tilt;
-        double py;
+        double py = 0;
         if (age < 6f) {
             double k = easeOutCubic(age / 6.0);
-            py = -slabH + (pivotY + slabH) * k;
+            py = -slabH + slabH * k;
             tilt = open;
+        } else if (fail) {
+            if (age < 10f) {
+                double k = (age - 6.0) / 4.0;
+                tilt = open + (22.0 - open) * k;
+            } else {
+                double k = Math.min(1.0, (age - 10.0) / 6.0);
+                tilt = 22.0 + (open + 20.0 - 22.0) * k;
+                py = -slabH * 0.85 * k * k;
+            }
         } else if (age < 11f) {
             double k = (age - 6.0) / 5.0;
-            py = pivotY;
             tilt = open + (-shut - open) * (k * k * k);
         } else {
             double k = Math.min(1.0, (age - 11.0) / 4.0);
-            py = pivotY;
-            tilt = -shut - 7.0 * Math.sin(k * Math.PI) * (1.0 - k * 0.5);
+            tilt = -shut + 9.0 * Math.sin(k * Math.PI) * (1.0 - k * 0.5);
         }
+        double[] lengths = {1.6, 1.3, 1.0, 0.7, 0.4};
+        double seg = slabH / lengths.length;
         for (int side = -1; side <= 1; side += 2) {
             pose.pushPose();
             pose.translate(side * a, py, 0);
             // positive Z-rotation moves the top toward -X: the right-hand slab (+X) leans in with +angle
             pose.mulPose(Axis.ZP.rotationDegrees((float) (-side * tilt)));
-            double[] lengths = {1.05, 0.74, 0.42};
-            double seg = slabH / lengths.length;
             for (int i = 0; i < lengths.length; i++) {
                 double l = lengths[i];
                 box(pose, buffers, light, state, -thick / 2, i * seg, -l / 2, thick, seg + 0.01, l);

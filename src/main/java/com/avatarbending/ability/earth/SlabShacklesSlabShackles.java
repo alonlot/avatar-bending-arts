@@ -61,7 +61,7 @@ public class SlabShacklesSlabShackles extends EarthAbility {
         }
         if (!landsOn(target)) {
             if (player.connection != null) player.displayClientMessage(Component.translatable(NEED_ROOTED_KEY), true);
-            fizzle(player, level, target.position());
+            fallShort(player, level, target);
             return;
         }
         float release = EarthCastContext.release(player);
@@ -108,6 +108,20 @@ public class SlabShacklesSlabShackles extends EarthAbility {
         boolean downed = target.getPose() == Pose.SLEEPING || (target.getPose() == Pose.SWIMMING && !target.isInWater());
         return SlabShacklesRules.shacklesLand(EarthBindings.isBound(target),
                 target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), downed);
+    }
+
+    /**
+     * Canon refusal made visible: the slabs still rise beside the free target and lean in, but stop
+     * short, sink back and crumble. Nothing is taken from the ground and nothing is bound.
+     */
+    private void fallShort(ServerPlayer player, ServerLevel level, LivingEntity target) {
+        BlockPos under = SlabShackles.groundBelowFeet(target);
+        BlockState rock = under == null ? SlabShackles.groundState(player) : level.getBlockState(under);
+        if (rock.isAir()) rock = SlabShackles.groundState(player);
+        RockBindingConstruct.create(level, EarthEntities.ROCK_BINDING.get(), player, id(), target,
+                RockBindingConstruct.Shape.SHACKLES_FAIL, rock, target.getY(), SlabShacklesRules.SLAB_FAIL_TICKS);
+        SlabShacklesVfx.slabsFallShort(level, target.position(), rock);
+        EarthSoundCues.play(level, target.position(), familyPath(), "windup", 0.9f, 0.7f);
     }
 
     private void fizzle(ServerPlayer player, ServerLevel level, Vec3 at) {

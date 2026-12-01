@@ -121,7 +121,7 @@ public final class ShowcaseStage {
         spawnDummies(level, y0);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
-        if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
+        if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(player, level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
         if (take.family().equals("avatarbending:earth_gauntlet")) earthGauntletStage(level, y0, take);
         if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
@@ -378,19 +378,32 @@ public final class ShowcaseStage {
 
     /**
      * Slab Shackles (#6): the line-of-fire mark under the first dummy is concrete, which is not earth,
-     * so it becomes smooth stone (earth sinking digs straight down under the target); for the R take
-     * every dummy is already slowed (canon: the arm slabs only land on a rooted, downed or slowed
-     * target; the roster cannot chain two casts in one take).
+     * so it becomes smooth stone (earth sinking digs straight down under the target). For the R take
+     * the first dummy steps up to {@link #SHACKLE_RANGE} ahead (close enough that the slabs read), the
+     * ground on its two sides is dark deepslate (the slabs are torn from it, so they stand out against
+     * the pale floor) and the dummy is rooted with real rock cuffs first - canon: the arm slabs only
+     * land on a rooted, downed or slowed target; the roster cannot chain two casts in one take.
      */
-    private static void slabShacklesStage(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+    private static void slabShacklesStage(ServerPlayer player, ServerLevel level, int y0, ShowcaseRoster.Take take) {
         set(level, new BlockPos(CASTER_X + DUMMIES[0][0], y0, CASTER_Z + DUMMIES[0][1]),
                 Blocks.SMOOTH_STONE.defaultBlockState());
         if (take.variant() != com.avatarbending.ability.AbilityVariant.MODIFIER) return;
+        Mob target = null;
         for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
-            mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
+            if (mob.getType() == EntityType.ZOMBIE) target = mob;
         }
+        if (target == null) return;
+        int tz = CASTER_Z + SHACKLE_RANGE;
+        for (int dx = -1; dx <= 1; dx++) {
+            set(level, new BlockPos(CASTER_X + dx, y0, tz),
+                    dx == 0 ? Blocks.SMOOTH_STONE.defaultBlockState() : Blocks.COBBLED_DEEPSLATE.defaultBlockState());
+        }
+        target.moveTo(CASTER_X + 0.5, y0 + 1, tz + 0.5, 180f, 0f);
+        com.avatarbending.ability.earth.SlabShackles.cuff(level, player, target, 200, "slab_shackles");
     }
+
+    /** Blocks ahead of the caster the shackled dummy stands in the slab shackles R take. */
+    private static final int SHACKLE_RANGE = 4;
 
     /**
      * Earthquake Stomp staging (lane-earth-a): two husks on the caster's left, inside a plain stomp's radius,

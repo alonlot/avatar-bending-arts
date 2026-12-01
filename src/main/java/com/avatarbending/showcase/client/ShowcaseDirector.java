@@ -158,6 +158,11 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(roster.get(index).profile())) {
             // High behind the caster's right shoulder, looking down the line at the text and the dummy beyond it.
             ShowcaseCamera.frame(new double[]{3.2, 4.2, -0.8, 0.0, 0.0, 5.6, 55.0});
+        } else if ("avatarbending:slab_shackles".equals(roster.get(index).family())
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
+            // The shackled dummy stands 4 ahead: from the front right, close, with the caster still in frame
+            // at the left edge, so the two slabs clamping its arms read at full size.
+            ShowcaseCamera.frame(new double[]{3.8, 1.8, -1.2, 0.3, 1.1, 2.2, 50.0});
         } else if ("avatarbending:sand_spout".equals(roster.get(index).family())) {
             // The ridden spout stands 4-7 blocks tall and travels: farther back and higher, the follow
             // on the ground plane only, so the whole funnel and its rider stay in frame.
