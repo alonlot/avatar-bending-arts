@@ -38,17 +38,34 @@ final class EarthGauntletVfx {
         return p.position().add(0, 1.05, 0).add(flat.scale(0.45)).add(side);
     }
 
-    /** The hold: grit climbing from the ground onto the fists, a dust ring at the feet. */
+    /** Grit never rises above the elbow: this many blocks above the feet at most (clear of the chest, face and head). */
+    static final double GRIT_CEILING = 0.85;
+
+    /** Grit count while holding: about half the old density. */
+    static int gritCount(float charge) {
+        return 1 + Math.round(1.5f * charge);
+    }
+
+    /** {@code y} limited to the grit ceiling above {@code feetY}. */
+    static double belowElbow(double feetY, double y) {
+        return Math.min(y, feetY + GRIT_CEILING);
+    }
+
+    /** The hold: grit climbing from the ground onto the fists (kept below the elbow), a dust ring at the feet. */
     static void gathering(ServerLevel level, ServerPlayer p, BlockState rock, float charge, int held) {
         Vec3 feet = p.position().add(0, 0.05, 0);
         for (boolean right : new boolean[]{true, false}) {
             Vec3 hand = fist(p, right);
+            hand = new Vec3(hand.x, belowElbow(p.getY(), hand.y - 0.2), hand.z);
             double t = (held % 6) / 6.0;
             Vec3 along = feet.add(hand.subtract(feet).scale(t));
-            EarthParticles.crumble(level, along, rock, 3 + Math.round(3 * charge));
-            EarthParticles.dust(level, hand, rock, 2, 0.12);
+            // zero speed: the crumbs sit and fall instead of being thrown up past the face
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(
+                    net.minecraft.core.particles.ParticleTypes.BLOCK, rock),
+                    along.x, along.y, along.z, gritCount(charge), 0.15, 0.03, 0.15, 0.0);
+            if ((held & 3) == 0) EarthParticles.dust(level, hand, rock, 1, 0.08);
         }
-        if (held % 4 == 0) EarthParticles.ring(level, feet, rock, 0.7 + 0.3 * charge, 8);
+        if (held % 8 == 0) EarthParticles.ring(level, feet, rock, 0.7 + 0.3 * charge, 8);
     }
 
     /** The rock forms on the fist at the cast: a burst of grit at the hand(s) and a ring at the feet. */

@@ -23,6 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class EarthGauntletLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private static final float GROW_TICKS = 5f;
+    /** Sheath size against the plain mitt it replaced, so the fist reads as stone at the recorder's distance. */
+    private static final float SCALE = 1.3f;
 
     public EarthGauntletLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
         super(parent);
@@ -52,13 +54,25 @@ public class EarthGauntletLayer extends RenderLayer<AbstractClientPlayer, Player
         pose.pushPose();
         arm.translateAndRotate(pose);
         float cx = right ? -1f : 1f;
-        // forearm and fist: from the elbow (y 4) down past the knuckles (y 11.5), built up from the fist
-        float top = 11.5f - 7.5f * grow;
-        box(pose, buffers, light, blocks, state, cx - 3.2f, top, -3.2f, 6.4f, 11.5f - top, 6.4f);
+        float k = SCALE;
+        // forearm from the elbow (y 4) to the wrist, built up from the fist as the rock climbs on
+        float top = 14.0f - 10.0f * grow;
+        box(pose, buffers, light, blocks, state, cx - 3.2f * k, top, -3.2f * k, 6.4f * k, 9.5f - top, 6.4f * k);
         if (grow >= 1f) {
-            // knuckle plate and a jagged ridge on the back of the hand
-            box(pose, buffers, light, blocks, state, cx - 2.6f, 11.0f, -2.6f, 5.2f, 1.6f, 5.2f);
-            box(pose, buffers, light, blocks, state, cx + (right ? -3.8f : 2.4f), 6.0f, -1.2f, 1.4f, 4.0f, 2.4f);
+            // wrist cuff: a wider collar ringing the wrist
+            box(pose, buffers, light, blocks, state, cx - 4.4f * k, 7.0f, -4.4f * k, 8.8f * k, 2.4f, 8.8f * k);
+            // the fist: a heavy block past the cuff
+            box(pose, buffers, light, blocks, state, cx - 3.5f * k, 9.4f, -3.5f * k, 7.0f * k, 4.2f * k, 7.0f * k);
+            // knuckle ridge: a row of stepped studs across the front of the fist
+            float[] lift = {1.6f, 2.4f, 2.0f, 1.4f};
+            float w = 7.0f * k / 4f;
+            for (int i = 0; i < 4; i++) {
+                box(pose, buffers, light, blocks, state, cx - 3.5f * k + w * i, 9.4f + 4.2f * k - 0.3f, -3.3f * k,
+                        w * 0.92f, lift[i] * k * 1.3f, 6.6f * k);
+            }
+            // jagged spur along the back of the forearm and the thumb side
+            box(pose, buffers, light, blocks, state, cx + (right ? -4.6f : 2.9f) * k, 3.6f, -1.2f * k, 1.7f * k, 5.0f, 2.4f * k);
+            box(pose, buffers, light, blocks, state, cx - 1.6f * k, 6.0f, 2.8f * k, 3.2f * k, 3.4f, 1.2f * k);
         }
         pose.popPose();
     }
