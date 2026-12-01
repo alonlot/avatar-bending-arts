@@ -870,7 +870,8 @@ public final class AirVfx {
         }
         Vec3 slash = to.subtract(from);
         Vec3 plane = d.cross(slash).lengthSqr() < 1e-6 ? UP : d.cross(slash).normalize();
-        AirLook.crescentBlade(b, centre.add(d.scale(0.2)), d, staff ? UP : plane,
+        // The staff's reaping arc is banked toward the bender's right (60 degrees off flat) so a side view sees its face.
+        AirLook.crescentBlade(b, centre.add(d.scale(0.2)), d, staff ? safe(UP.add(side.scale(1.2))) : plane,
                 (float) Math.max(0.5, slash.length() * 0.55), 0.08f + 0.05f * p, staff ? 150f : 120f, 7, p);
         b.emitter(VfxSpec.Emitter.line(from, to).sprite(CRIT).count(4 + Math.round(p * 3f)).speed(0.08f).lifetime(5))
                 .emitter(VfxSpec.Emitter.cone(centre, d, 3f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.04f)

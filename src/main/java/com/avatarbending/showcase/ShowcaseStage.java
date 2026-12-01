@@ -322,7 +322,8 @@ public final class ShowcaseStage {
     private static void bulletsIncoming(ServerLevel level, int y0) {
         net.minecraft.world.entity.player.Player rival = net.minecraftforge.common.util.FakePlayerFactory.get(level,
                 new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("showcase-rival".getBytes()), "rival"));
-        Vec3 from = new Vec3(CASTER_X + 0.5 + 6, y0 + 2.4, CASTER_Z + 0.5 + 4);
+        // Over the quartz pillar's corner no longer: from 5.5 ahead, so the path to the palm stays clear of it.
+        Vec3 from = new Vec3(CASTER_X + 0.5 + 6, y0 + 2.4, CASTER_Z + 0.5 + 5.5);
         Vec3 aim = new Vec3(CASTER_X + 0.5, y0 + 2.4, CASTER_Z + 0.5 + 1.2);
         Vec3 dir = aim.subtract(from).normalize();
         var id = new net.minecraft.resources.ResourceLocation(AvatarBending.MODID, "aircupressure");
