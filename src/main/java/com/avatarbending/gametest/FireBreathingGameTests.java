@@ -42,8 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import static com.avatarbending.gametest.AbilityGameTestSupport.PLOT_HELD_SETTLE_TICKS;
-import static com.avatarbending.gametest.AbilityGameTestSupport.holdPlotChunksLoaded;
+import static com.avatarbending.gametest.AbilityGameTestSupport.whenPlotHeld;
 import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
 import static com.avatarbending.gametest.AbilityGameTestSupport.cast;
 import static com.avatarbending.gametest.AbilityGameTestSupport.freshFireState;
@@ -182,8 +181,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void coneHurtsACreatureInFrontAndSetsItAlightAfterTheCast(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             LivingEntity target = husk(helper, 2, 5);
             float start = target.getHealth();
@@ -246,8 +244,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void holdingLongerMakesTheConeWider(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer tapCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             ServerPlayer fullCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
             LivingEntity tapTarget = husk(helper, 4, 6);
@@ -279,8 +276,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theConeFollowsTheHeadButTheWallStaysWhereItWasBreathed(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer coneCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             ServerPlayer wallCaster = spawnCaster(helper, 10, 1, 2, 0f, 0f);
             LivingEntity coneAhead = husk(helper, 2, 5), coneEast = husk(helper, 5, 2);
@@ -535,8 +531,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theWallLightsALineOfFireOnTheGroundAndTheConeDoesNot(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer wallCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             ServerPlayer coneCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
 
@@ -575,8 +570,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void aConeEndsAfterTenTicksAndAWallAfterTwenty(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer cone = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             ServerPlayer wall = spawnCaster(helper, 8, 1, 2, 0f, 0f);
             helper.assertTrue(cast(cone, master(), BREATH, 0f), "setup: the cone must be accepted");
@@ -605,8 +599,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theWallHurtsEachCreatureExactlyOnceAndCarriesTheVariantId(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             LivingEntity target = husk(helper, 2, 4);
             AttackLog log = logAttacksOn(target);
@@ -646,8 +639,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theSmokescreenHurtsNobodyBlindsNoMobAndOnlyDropsTheCastersTargetWithinReach(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             wallOf(helper, Blocks.STONE, 0, 4, 6);
             ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             Mob inCloud = husk(helper, 2, 5);
@@ -716,8 +708,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing", timeoutTicks = 70)
     public static void aSmokescreenKeepsMobsFromHoldingTheCasterEvenWhenTheyTryAgain(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             // spawnWithNoFreeWill clears the movement goals (it stays in the cloud) but leaves the TARGET goals live
             // (a hurt-by revenge goal and a nearest-player goal): the part of a husk that re-acquires.
@@ -887,8 +878,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void aBreathOfAnOfflineOwnerHurtsNobodyAndEnds(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             LivingEntity target = husk(helper, 2, 5);
             float start = target.getHealth();
@@ -923,8 +913,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void aBreathOfADeadCasterHurtsNobodyAndEnds(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             LivingEntity target = husk(helper, 2, 5);
             float start = target.getHealth();
@@ -948,8 +937,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void aBreathOfASpectatingOwnerHurtsNobodyAndEnds(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer caster = newNetworkedServerPlayer(helper);
             BlockPos abs = helper.absolutePos(new BlockPos(2, 1, 2));
             caster.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0f, 0f);
@@ -993,8 +981,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void aBreathWhoseOwnerIsInAnotherDimensionHurtsNobodyAndEnds(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             ServerPlayer control = spawnCaster(helper, 8, 1, 2, 0f, 0f);
             LivingEntity target = husk(helper, 2, 5);
@@ -1093,8 +1080,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theConesDamageGrowsWithTheChargeAndEveryHitIsScaledExactlyOnce(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer tapCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             ServerPlayer fullCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
             ServerPlayer wallCaster = spawnCaster(helper, 13, 1, 2, 0f, 0f);
@@ -1127,8 +1113,7 @@ public class FireBreathingGameTests {
         buildFloor(helper, Blocks.STONE);
         // Root cause of the old "Index 0 out of bounds" flake: a breath spawned into a chunk that is not
         // entity-accessible is hidden from getEntitiesOfClass. Hold the plot, let the tickets promote, then cast.
-        holdPlotChunksLoaded(helper);
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer coneCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             ServerPlayer wallCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
             helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
@@ -1172,8 +1157,7 @@ public class FireBreathingGameTests {
                         new AABB(far, far).inflate(8.0)).isEmpty(),
                 "a breath in a chunk nobody holds must be hidden from the entity query");
 
-        holdPlotChunksLoaded(helper);
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             for (int x : new int[] {0, AbilityGameTestSupport.WIDTH}) {
                 for (int z : new int[] {0, AbilityGameTestSupport.DEPTH}) {
                     BlockPos corner = helper.absolutePos(new BlockPos(x, 1, z));
@@ -1197,8 +1181,7 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void breathSpendsChiBillsTheChargeHasACooldownAndNeedsMaster(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        holdPlotChunksLoaded(helper); // entities in a chunk that is not entity-accessible are hidden from queries
-        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+        whenPlotHeld(helper, () -> {
             ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
             BenderState state = master();
             float chi0 = state.chi().get();

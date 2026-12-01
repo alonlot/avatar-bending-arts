@@ -177,6 +177,19 @@ public final class AbilityGameTestSupport {
         }
     }
 
+    /**
+     * Holds the plot's chunks (see {@link #holdPlotChunksLoaded}) and runs {@code body} once they have settled. It
+     * counts ticks with {@code onEachTick} and does NOT use {@code runAfterDelay}: a delayed callback that itself
+     * registers another delay modifies the framework's delay map while it iterates it, which can crash the server.
+     */
+    public static void whenPlotHeld(GameTestHelper helper, Runnable body) {
+        holdPlotChunksLoaded(helper);
+        int[] ticks = {0};
+        helper.onEachTick(() -> {
+            if (++ticks[0] == PLOT_HELD_SETTLE_TICKS) body.run();
+        });
+    }
+
     /** Ticks to wait after {@link #holdPlotChunksLoaded} before spawning into the plot. */
     public static final int PLOT_HELD_SETTLE_TICKS = 5;
 
