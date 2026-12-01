@@ -39,7 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
- * Sculpted Earth Kingdom headgear as armor models (earth spec 5). The boxes and their UVs come
+ * Sculpted Earth Kingdom headgear and garments as armor models (earth spec 5). The boxes and their UVs come
  * from {@code assets/avatarbending/headgear/earth_headgear.json}, written by
  * build_scripts/earth/generate_earth_armor_textures.py together with the textures, so geometry
  * and paint can never drift apart. Each style becomes a {@link LayerDefinition} whose head part
@@ -58,14 +58,27 @@ public final class EarthHeadgear {
         return new ModelLayerLocation(new ResourceLocation(AvatarBending.MODID, "earth_headgear_" + style), "main");
     }
 
-    /** Parses the generated geometry: style -> JSON box list. */
-    public static Map<String, JsonArray> styles() {
+    /** One sculpted style: its boxes and its texture size. */
+    public record Style(JsonArray boxes, int textureWidth, int textureHeight) {}
+
+    /**
+     * Parses the generated geometry: style -> boxes. A style is either a plain box list (head-only
+     * headgear, 64x64) or an object {@code {"texture_size": [w, h], "boxes": [...]}}; each box may
+     * name its humanoid {@code part} (default {@code head}) and set {@code mirror}.
+     */
+    public static Map<String, Style> styles() {
         try (InputStream in = EarthHeadgear.class.getResourceAsStream(GEO)) {
             if (in == null) throw new IllegalStateException("missing " + GEO);
             JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-            Map<String, JsonArray> out = new LinkedHashMap<>();
+            Map<String, Style> out = new LinkedHashMap<>();
             for (Map.Entry<String, JsonElement> e : root.getAsJsonObject("styles").entrySet()) {
-                out.put(e.getKey(), e.getValue().getAsJsonArray());
+                if (e.getValue().isJsonArray()) {
+                    out.put(e.getKey(), new Style(e.getValue().getAsJsonArray(), 64, 64));
+                } else {
+                    JsonObject st = e.getValue().getAsJsonObject();
+                    JsonArray size = st.getAsJsonArray("texture_size");
+                    out.put(e.getKey(), new Style(st.getAsJsonArray("boxes"), size.get(0).getAsInt(), size.get(1).getAsInt()));
+                }
             }
             return out;
         } catch (IOException e) {
@@ -73,30 +86,50 @@ public final class EarthHeadgear {
         }
     }
 
-    public static LayerDefinition definition(JsonArray boxes) {
-        MeshDefinition mesh = HumanoidModel.createMesh(CubeDeformation.NONE, 0.0f);
-        PartDefinition root = mesh.getRoot();
-        CubeListBuilder head = CubeListBuilder.create();
-        for (JsonElement el : boxes) {
+    /** The humanoid parts and vanilla's poses for them (HumanoidModel.createMesh). */
+    private static final String[] PARTS = {"head", "hat", "body", "right_arm", "left_arm", "right_leg", "left_leg"};
+
+    private static PartPose pose(String part) {
+        return switch (part) {
+            case "right_arm" -> PartPose.offset(-5.0f, 2.0f, 0.0f);
+            case "left_arm" -> PartPose.offset(5.0f, 2.0f, 0.0f);
+            case "right_leg" -> PartPose.offset(-1.9f, 12.0f, 0.0f);
+            case "left_leg" -> PartPose.offset(1.9f, 12.0f, 0.0f);
+            default -> PartPose.ZERO;
+        };
+    }
+
+    public static LayerDefinition definition(Style style) {
+        Map<String, CubeListBuilder> parts = new LinkedHashMap<>();
+        for (String part : PARTS) parts.put(part, CubeListBuilder.create());
+        for (JsonElement el : style.boxes()) {
             JsonObject box = el.getAsJsonObject();
+            String part = box.has("part") ? box.get("part").getAsString() : "head";
+            CubeListBuilder builder = parts.get(part);
+            if (builder == null) throw new IllegalStateException("unknown humanoid part " + part);
             JsonArray uv = box.getAsJsonArray("uv");
             JsonArray origin = box.getAsJsonArray("origin");
             JsonArray size = box.getAsJsonArray("size");
-            head.texOffs(uv.get(0).getAsInt(), uv.get(1).getAsInt())
+            boolean mirror = box.has("mirror") && box.get("mirror").getAsBoolean();
+            builder.texOffs(uv.get(0).getAsInt(), uv.get(1).getAsInt()).mirror(mirror)
                     .addBox(origin.get(0).getAsFloat(), origin.get(1).getAsFloat(), origin.get(2).getAsFloat(),
                             size.get(0).getAsFloat(), size.get(1).getAsFloat(), size.get(2).getAsFloat(),
-                            new CubeDeformation(box.get("inflate").getAsFloat()));
+                            new CubeDeformation(box.get("inflate").getAsFloat()))
+                    .mirror(false);
         }
-        root.addOrReplaceChild("head", head, PartPose.ZERO);
-        root.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
-        return LayerDefinition.create(mesh, 64, 64);
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        for (Map.Entry<String, CubeListBuilder> e : parts.entrySet()) {
+            root.addOrReplaceChild(e.getKey(), e.getValue(), pose(e.getKey()));
+        }
+        return LayerDefinition.create(mesh, style.textureWidth(), style.textureHeight());
     }
 
     @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        for (Map.Entry<String, JsonArray> e : styles().entrySet()) {
-            JsonArray boxes = e.getValue();
-            event.registerLayerDefinition(layer(e.getKey()), () -> definition(boxes));
+        for (Map.Entry<String, Style> e : styles().entrySet()) {
+            Style style = e.getValue();
+            event.registerLayerDefinition(layer(e.getKey()), () -> definition(style));
         }
     }
 
@@ -110,9 +143,9 @@ public final class EarthHeadgear {
     public static void clientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             for (Item item : ForgeRegistries.ITEMS.getValues()) {
-                if (item instanceof EarthArmorItem armor && armor.headgear() != null) {
-                    ObfuscationReflectionHelper.setPrivateValue(Item.class, item, extensions(armor::headgear),
-                            "renderProperties");
+                if (item instanceof EarthArmorItem armor && armor.style() != null) {
+                    ObfuscationReflectionHelper.setPrivateValue(Item.class, item,
+                            extensions(armor::style, armor.getEquipmentSlot()), "renderProperties");
                 }
             }
         });
@@ -129,13 +162,13 @@ public final class EarthHeadgear {
     }
 
     /** {@code style} is read at render time (it may be null: a flat piece keeps the vanilla model). */
-    public static IClientItemExtensions extensions(Supplier<String> style) {
+    public static IClientItemExtensions extensions(Supplier<String> style, EquipmentSlot itemSlot) {
         return new IClientItemExtensions() {
             @Override
             public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot,
                                                          HumanoidModel<?> original) {
                 String s = style.get();
-                return slot == EquipmentSlot.HEAD && s != null ? model(s) : original;
+                return slot == itemSlot && s != null ? model(s) : original;
             }
         };
     }
