@@ -129,6 +129,9 @@ public final class FlameKnivesVfx {
                     .ramp(ramp).intensity(2f));
             b.emitter(VfxSpec.Emitter.sphere(touched, 0.3f).count(8).speed(0.03f).scale(1.0f).lifetime(18).ramp(ramp));
             b.heat(touched, 0.7f);
+        } else {
+            // Nothing in reach: the glowing hand itself stays visibly hot.
+            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, hand).radius(0.4f).lifetime(14).ramp(ramp).intensity(2.2f));
         }
         FireLook.windup(b, hand, ramp, 1f);
         b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, hand).radius(0.6f).lifetime(4).ramp(ramp));

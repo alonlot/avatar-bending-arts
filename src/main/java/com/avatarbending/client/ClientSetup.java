@@ -19,13 +19,28 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
 
+    private static net.minecraft.client.particle.SpriteSet smokeSprites;
+
     @SubscribeEvent
     public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.FLAME_EMBER.get(), FlameParticleProvider::new);
         // VFX engine upgrade: smoke, embers, sparks, flash, spray, mist, dust, debris, wind.
         for (com.avatarbending.vfx.VfxSprite sprite : com.avatarbending.vfx.VfxSprite.values()) {
-            event.registerSpriteSet(ModParticles.type(sprite), com.avatarbending.client.vfx.VfxParticle.Provider::new);
+            if (sprite == com.avatarbending.vfx.VfxSprite.SMOKE) {
+                event.registerSpriteSet(ModParticles.type(sprite), sprites -> {
+                    smokeSprites = sprites;
+                    return new com.avatarbending.client.vfx.VfxParticle.Provider(sprites);
+                });
+            } else {
+                event.registerSpriteSet(ModParticles.type(sprite), com.avatarbending.client.vfx.VfxParticle.Provider::new);
+            }
         }
+        // Vanilla large_smoke (what every burning fire block throws) draws on the OPAQUE particle sheet as
+        // hard dark squares: the black "ash" specks over every fire take. The mod's soft smoke stands in.
+        event.registerSpecial(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, (type, level, x, y, z, dx, dy, dz) ->
+                smokeSprites == null ? null : new com.avatarbending.client.vfx.VfxParticle.Provider(smokeSprites)
+                        .createParticle(new com.avatarbending.vfx.VfxParticleOptions(com.avatarbending.vfx.VfxSprite.SMOKE,
+                                com.avatarbending.primitive.VfxRamp.SMOKE, 1.3f, 36, 0.02f, 0f), level, x, y, z, dx, dy, dz));
     }
 
     /** Plan 1E Task 10: the thrown stiletto is drawn as its own item sprite (it implements ItemSupplier). */
