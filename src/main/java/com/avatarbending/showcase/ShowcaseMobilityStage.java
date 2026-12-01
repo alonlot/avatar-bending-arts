@@ -36,6 +36,7 @@ public final class ShowcaseMobilityStage {
      * nothing); flight is granted at once so the scripted double-tap of jump takes off.
      */
     static void afterCaster(net.minecraft.server.level.ServerPlayer player, ShowcaseRoster.Take take) {
+        ShowcaseSpiritHold.arm(take.abilityId().startsWith("avatarbending:spiritual_projection")); // recorder staging: hold the ghost by the target
         if (!ShowcaseMotion.PROFILE_FLIGHT.equals(take.profile())) return;
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         com.avatarbending.core.air.AirData.of(player).ifPresent(d -> {

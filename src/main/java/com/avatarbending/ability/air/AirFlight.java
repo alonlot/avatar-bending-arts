@@ -90,7 +90,9 @@ public final class AirFlight {
         if (now && !was) {
             FLIGHT_SHOWN.add(id);
             AnimationSync.broadcastPhase(p, AirClips.FLIGHT_POSE, AnimationPhase.LOOP);
-            AURA.put(id, ServerVfxEmitter.forEntity(p, p, FLIGHT_VFX_ID).startAnchored(AirMobilityVfx.flightAura()));
+            com.avatarbending.ability.VfxEmitter emitter = ServerVfxEmitter.forEntity(p, p, FLIGHT_VFX_ID);
+            emitter.play(AirMobilityVfx.flightLaunch(p.position())); // the launch burst
+            AURA.put(id, emitter.startAnchored(AirMobilityVfx.flightAura()));
         } else if (!now && was) {
             FLIGHT_SHOWN.remove(id);
             AnimationSync.broadcastPhase(p, AirClips.FLIGHT_POSE, AnimationPhase.RECOVER);

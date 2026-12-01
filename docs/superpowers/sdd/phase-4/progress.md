@@ -458,3 +458,29 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   tornado body column-not-funnel, faint dust skirt, full-hold framing; aircupressure_catch real catch unseen; recorder
   index header names air_flight take "air_spout" (recorder-owned); session 4 polish list.
 - WIP branches: none.
+
+## SESSION 8 (2026-12-01, fresh air session)
+- Merged origin/dev (6a6dc73e). Group 1 (strict re-check WEAK looks + coordinator: tornado_ride must read as riding a funnel),
+  sonnet agent, max 3 rounds; MY JUDGEMENT from the contact sheets:
+  - round 1 ec7f1b9e/796c8736: air_flight PASS (wind sheath + wake visible round the flier); directed_funnel PASS (horizontal
+    banded funnel visible its whole flight, target thrown); tornado body PASS (tapered funnel, stronger dust skirt);
+    breath_of_wind tap borderline (cone began ~1.5 blocks ahead); tornado_ride FAIL (waist-high bowl round a walking rider);
+    spiritual_projection FAIL (ghost a tiny white square, motes dominate, gone after ~3 s).
+  - round 2 d3e66572/9c6d8648: tornado_ride PASS - rider lifted 2.2 blocks (Tornado.RIDE_HEIGHT, pure rideVy; spec row 13
+    "widens until the feet leave the ground") above a funnel narrow at the ground, wide under the feet. breath tap PASS
+    (cone starts at the mouth). Spirit still WEAK.
+  - round 3 e35835cf/51ec630f: spirit ghost = translucent pale-blue player model (0.66 alpha, outline shell), motes removed;
+    showcase-only ShowcaseSpiritHold freezes the ghost by the first dummy. Verdict WEAK (max rounds reached): the ghost is
+    clearly a pale-blue humanoid beside the zombie for the whole take, but reads ~60% of the zombie's height (agent says
+    scale 1.0; unverified).
+  - GameTest lookingStraightUpInOpenAirDoesNotClimb replaced by theRiderIsLiftedAboveTheGroundNotWalkingOnIt plus
+    lookingStraightUpInOpenAirDoesNotClimbAboveTheRideHeight (agent: may pass trivially if tickChannels does not move
+    the player; JUnit theRideHoldsTheRiderAboveTheGroundSmoothly is the strong check).
+- Ruling: tornado ride lift (gameplay change, 2.2 blocks) - cost if wrong: the ride passes over low walls it used to hit.
+- Ruling: spirit ghost-hold exists only in the recorder (in play the camera follows the spirit) - cost if wrong: none for play.
+- Water GameTest snowballNeedsSnowAndChillsItsTarget failed twice (deterministic, plot-dependent: zoomed biome lookup put the
+  caster in a river cell). Sonnet fix 5c3f855e (test only: snowySpot picks a spot whose resolved biome is snowy_plains;
+  assertions unchanged). Flake seen once in an intermediate run: holdlisawavelikeblastthatshovesanddrenchesneighbours.
+- Verified on 5c3f855e: JUnit 2440/0, runGameTestServer 1447/1447.
+- Task 28 review written: docs/superpowers/sdd/phase-4/REVIEW_T28_lane-air.md (0 Critical, 2 Important, 7 Minor);
+  fix brief ready in session scratchpad (also below in the resume point).

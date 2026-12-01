@@ -59,6 +59,17 @@ public final class Tornado {
     public static final double RIDE_SPEED = 0.9;
     public static final double CLIMB_SPEED = 0.6;
     static final int RIDE_TICKS = 80;
+    /** CONSTANT: the rider is held this far above the ground under them (the feet leave the ground, canon), and rises/sinks at most this fast. */
+    public static final double RIDE_HEIGHT = 2.2;
+    static final double RIDE_RISE_MAX = 0.3;
+    static final double RIDE_SINK_MAX = 0.3;
+
+    /** Vertical speed of a rider at {@code y} over ground at {@code groundY}: terrain-following toward {@link #RIDE_HEIGHT}, smooth, capped. Pure. */
+    public static double rideVy(double y, double groundY, boolean pressedAgainstFace) {
+        if (pressedAgainstFace) return CLIMB_SPEED;
+        double err = groundY + RIDE_HEIGHT - y;
+        return Math.max(-RIDE_SINK_MAX, Math.min(RIDE_RISE_MAX, err * 0.25));
+    }
     /** CONSTANT: the hop starts this many ticks before the strike, so the kick is thrown at its top. */
     static final int HOP_LEAD = 6;
     static final double HOP_SPEED = 0.42;
@@ -169,8 +180,10 @@ public final class Tornado {
             }
             Vec3 l = p.getLookAngle();
             Vec3 h = new Vec3(l.x, 0, l.z).lengthSqr() < 1e-6 ? Vec3.ZERO : new Vec3(l.x, 0, l.z).normalize();
-            // Climbs only while pressed against a face; in open air it glides level or down, never up.
-            double vy = p.horizontalCollision ? CLIMB_SPEED : Math.max(-0.3, Math.min(0.0, l.y * 0.4));
+            // Held RIDE_HEIGHT above the ground under the rider (terrain-following); climbs while pressed against a face.
+            Vec3 under = ground(p, p.position().add(0, 0.5, 0));
+            boolean found = under.y < p.getY() + 0.5 - 1e-6 || p.onGround();
+            double vy = found ? rideVy(p.getY(), under.y, p.horizontalCollision) : (p.horizontalCollision ? CLIMB_SPEED : 0.0);
             AirMotion.velocity(p, new Vec3(h.x * RIDE_SPEED, vy, h.z * RIDE_SPEED));
             p.fallDistance = 0f;
             if (age % 5 == 0) {
@@ -186,6 +199,7 @@ public final class Tornado {
         public void end(ServerPlayer p, ChannelRules.EndReason why) {
             if (!riding) return;
             AirMotion.clearGravity(p);
+            p.fallDistance = 0f; // set down gently: slow falling follows, no fall damage
             AirMotion.revokeFloat(p, FloatGrants.Reason.TORNADO_RIDE);
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60, 0, false, false));
         }
