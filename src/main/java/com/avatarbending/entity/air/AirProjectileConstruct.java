@@ -27,6 +27,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -423,7 +424,8 @@ public class AirProjectileConstruct extends BendingConstruct {
         if (root instanceof LivingEntity) {
             if (!(candidate instanceof PartEntity<?>) && !candidate.isPickable()) return false;
             ServerPlayer owner = owner();
-            return owner == null || (root != owner.getRootVehicle() && !owner.isPassengerOfSameVehicle(root));
+            if (owner == null) return !(root instanceof Player); // an ownerless current never touches a player (m1)
+            return (root != owner.getRootVehicle() && !owner.isPassengerOfSameVehicle(root));
         }
         return true; // items, projectiles, falling blocks: pushed, never struck
     }
@@ -622,6 +624,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         tag.putBoolean("Cuts", params.cuts()); tag.putBoolean("Shears", params.shears()); tag.putBoolean("Gusts", params.gusts());
         tag.putBoolean("Deflects", params.deflects()); tag.putInt("OffBalance", params.offBalanceTicks());
         tag.putString("Hit", params.hit().name()); tag.putString("Shape", params.shape().name()); tag.putFloat("Power", params.power());
+        tag.putInt("EditsSpent", edits.spent()); // a chunk reload must not refill the budget (m7)
         if (carried != null) { tag.putUUID("Carried", carried); tag.putBoolean("CarriedNoGravity", carriedNoGravity); }
         tag.putBoolean("PaidChi", paidChi);
     }
@@ -652,6 +655,7 @@ public class AirProjectileConstruct extends BendingConstruct {
             carriedNoGravity = tag.getBoolean("CarriedNoGravity");
         }
         syncLook();
-        edits = AirWorldEdit.budget(params.editBudget()); // a reloaded current gets its whole (capped) budget back
+        edits = AirWorldEdit.budget(params.editBudget());
+        for (int i = Math.min(tag.getInt("EditsSpent"), params.editBudget()); i > 0; i--) edits.take();
     }
 }

@@ -304,10 +304,14 @@ public final class AirMobilityVfx {
      * the figure itself (its renderer) is the effect.
      */
     public static VfxSpec spiritAura() {
+        // A visible wake: a wide ribbon along the path, pale wisps shed down the whole body and
+        // motes of light, so the ghost reads at recorder distance and leaves a trail.
         return VfxSpec.builder()
-                .emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.9, 0), 0.6f).sprite(END_ROD).count(1).speed(0.01f).lifetime(20))
-                .emitter(VfxSpec.Emitter.line(new Vec3(0, 0.1, 0), new Vec3(0, 1.6, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .radius(0.25f).count(1).speed(0.01f).scale(0.8f).lifetime(16))
+                .ribbon(VfxSpec.Ribbon.anchorTrail(12, 0.7f, 14, VfxRamp.AIR, 1.2f))
+                .emitter(VfxSpec.Emitter.line(new Vec3(0, 0.1, 0), new Vec3(0, 1.7, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .radius(0.3f).count(2).speed(0.02f).scale(1.2f).lifetime(18))
+                .emitter(VfxSpec.Emitter.line(new Vec3(0, 0.2, 0), new Vec3(0, 1.5, 0)).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(0.35f).count(2).speed(0.04f).scale(1.0f).lifetime(14))
                 .build();
     }
 
@@ -317,7 +321,7 @@ public final class AirMobilityVfx {
      */
     public static VfxSpec spiritLeave(Vec3 feet) {
         return VfxSpec.builder()
-                .emitter(VfxSpec.Emitter.cone(feet.add(0, 1.0, 0), UP, 20f).sprite(END_ROD).radius(0.3f).count(12)
+                .emitter(VfxSpec.Emitter.cone(feet.add(0, 1.0, 0), UP, 20f).sprite(END_ROD).radius(0.3f).count(4)
                         .speed(0.06f).lifetime(24))
                 .emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), UP, 0.7f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
                         .count(10).speed(0.01f).scale(1.0f).lifetime(20))
@@ -341,11 +345,43 @@ public final class AirMobilityVfx {
      * slow orbit at the waist and a faint ribbon along the path.
      */
     public static VfxSpec flightAura() {
-        VfxSpec.Builder b = AirVfx.streakTrail(VfxSpec.builder(), 0.5f, 0.2f, 0.4f);
-        AirVfx.swirlRing(b, new Vec3(0, 0.9, 0), 0.75f, 1, 14);
-        return b.emitter(VfxSpec.Emitter.line(new Vec3(0, -0.2, 0), new Vec3(0, 0.1, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .radius(0.35f).count(1).speed(0.03f).scale(0.8f).lifetime(16))
-                .build();
+        // The air sheath: a pale translucent cone of wind round the body with two counter-spinning bands,
+        // streaming lines along it, a wake streaming down behind the feet and a ribbon along the path.
+        VfxSpec.Builder b = VfxSpec.builder()
+                .ribbon(VfxSpec.Ribbon.anchorTrail(10, 0.45f, 12, VfxRamp.AIR, 1.0f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, -0.15, 0)).axis(UP).length(2.2f).radius(0.85f)
+                        .arc(360f * 0.45f).spin(1.4f).lifetime(10).ramp(VfxRamp.AIR_STREAK).intensity(0.55f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 0.55, 0)).axis(UP).radius(0.62f).length(0.35f)
+                        .spin(3f).lifetime(10).ramp(VfxRamp.AIR).intensity(0.7f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 1.25, 0)).axis(UP).radius(0.68f).length(0.35f)
+                        .spin(-3.4f).lifetime(10).ramp(VfxRamp.AIR_STREAK).intensity(0.7f))
+                // The wake: a flaring cone of wind hanging behind and below the feet.
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.1, 0)).axis(new Vec3(0, -1, 0)).length(2.4f).radius(0.9f)
+                        .lifetime(10).ramp(VfxRamp.AIR).intensity(0.45f))
+                // Wind lines streaming along the body, and down off the feet.
+                .emitter(VfxSpec.Emitter.line(new Vec3(0, 0.0, 0), new Vec3(0, 1.8, 0)).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(0.5f).count(5).speed(0.05f).scale(1.6f).lifetime(12))
+                .emitter(VfxSpec.Emitter.cone(new Vec3(0, 0.05, 0), new Vec3(0, -1, 0), 14f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(0.3f).count(4).speed(0.5f).scale(1.6f).lifetime(14))
+                .emitter(VfxSpec.Emitter.cone(new Vec3(0, 0.05, 0), new Vec3(0, -1, 0), 25f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .radius(0.3f).count(3).speed(0.25f).scale(1.1f).lifetime(16));
+        return AirVfx.swirlRing(b, new Vec3(0, 0.9, 0), 0.8f, 2, 14).build();
+    }
+
+    /** The take-off: a clear burst of wind at the feet, a ring thrown out and streaks flung up the body. One-shot. */
+    public static VfxSpec flightLaunch(Vec3 feet) {
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet.add(0, 0.1, 0)).axis(UP).radius(3.2f).length(0.8f)
+                        .lifetime(14).ramp(VfxRamp.AIR).intensity(1.5f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, feet).axis(UP).length(3.0f).radius(1.0f).arc(360f * 0.3f)
+                        .spin(2f).lifetime(12).ramp(VfxRamp.AIR_STREAK).intensity(1.2f))
+                .emitter(VfxSpec.Emitter.ring(feet.add(0, 0.2, 0), UP, 0.6f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(30).speed(0.5f).scale(1.4f).lifetime(12))
+                .emitter(VfxSpec.Emitter.cone(feet.add(0, 0.3, 0), UP, 20f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(0.5f).count(16).speed(0.9f).scale(1.6f).lifetime(14))
+                .emitter(VfxSpec.Emitter.sphere(feet.add(0, 0.8, 0), 0.7f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .count(14).speed(0.2f).scale(1.3f).lifetime(16));
+        return AirVfx.dustSwirl(b, feet.add(0, 0.1, 0), 2.0f, 24).build();
     }
 
     // ------------------------------------------------------------------ helpers

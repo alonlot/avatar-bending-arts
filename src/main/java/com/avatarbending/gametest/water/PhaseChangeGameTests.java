@@ -60,21 +60,27 @@ public class PhaseChangeGameTests {
 
     // ------------------------------------------------------------------ L: re-phase
 
+    /** The caster's raised shield: an owned, non-held construct that L re-phases in place. */
+    private static WaterWardConstruct ward(GameTestHelper h) {
+        List<WaterWardConstruct> wards = inTest(h, WaterWardConstruct.class);
+        h.assertTrue(wards.size() == 1, "setup: one raised ward, found " + wards.size());
+        return wards.get(0);
+    }
+
     @GameTest(template = TEMPLATE, batch = BATCH_PHASE)
     public static void phaseChangeRephasesOwnedConstructsInstantly(GameTestHelper h) {
         arena(h);
         pool(h, 6, 4, 7, 5);
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
-        BenderState state = water(caster, MasteryTier.MASTER, "stream_the_water", "phase_change");
-        h.assertTrue(cast(caster, state, "stream_the_water", 0f), "draw a mass first");
-        h.startSequence().thenExecuteAfter(strike("stream_the_water"), () -> {
-            WaterMassConstruct mass = inTest(h, WaterMassConstruct.class).get(0);
-            h.assertTrue(mass.phase() == WaterPhase.LIQUID, "setup: liquid");
+        BenderState state = water(caster, MasteryTier.MASTER, "water_shield", "phase_change");
+        h.assertTrue(cast(caster, state, "water_shield", 1f), "raise a shield first");
+        h.startSequence().thenExecuteAfter(strike("water_shield"), () -> {
+            h.assertTrue(ward(h).phase() == WaterPhase.LIQUID, "setup: liquid");
             h.assertTrue(cast(caster, state, "phase_change", 0f), "L must be accepted");
         }).thenExecuteAfter(strike("phase_change"), () -> {
-            WaterMassConstruct mass = inTest(h, WaterMassConstruct.class).get(0);
-            h.assertTrue(mass.phase() == WaterPhase.ICE, "Phase Change re-phases instantly: no set time, no re-cast (D1)");
-            h.assertFalse(mass.isSetting(), "and nothing is left setting");
+            WaterWardConstruct ward = ward(h);
+            h.assertTrue(ward.phase() == WaterPhase.ICE, "Phase Change re-phases instantly: no set time, no re-cast (D1)");
+            h.assertFalse(ward.isSetting(), "and nothing is left setting");
         }).thenSucceed();
     }
 
@@ -83,16 +89,16 @@ public class PhaseChangeGameTests {
         arena(h);
         pool(h, 6, 4, 7, 5);
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
-        BenderState state = water(caster, MasteryTier.MASTER, "stream_the_water", "phase_change");
-        h.assertTrue(cast(caster, state, "stream_the_water", 0f), "draw a mass first");
+        BenderState state = water(caster, MasteryTier.MASTER, "water_shield", "phase_change");
+        h.assertTrue(cast(caster, state, "water_shield", 1f), "raise a shield first");
         WaterPhase[] seen = new WaterPhase[3];
-        var seq = h.startSequence().thenExecuteAfter(strike("stream_the_water"), () -> { });
+        var seq = h.startSequence().thenExecuteAfter(strike("water_shield"), () -> { });
         for (int i = 0; i < 3; i++) {
             final int n = i;
             seq.thenExecute(() -> {
                 state.cooldowns().set(WaterAbilityIds.id("phase_change"), 0);
                 h.assertTrue(cast(caster, state, "phase_change", 0f), "L cast " + n);
-            }).thenExecuteAfter(strike("phase_change"), () -> seen[n] = inTest(h, WaterMassConstruct.class).get(0).phase());
+            }).thenExecuteAfter(strike("phase_change"), () -> seen[n] = ward(h).phase());
         }
         seq.thenExecute(() -> {
             h.assertTrue(seen[0] == WaterPhase.ICE && seen[1] == WaterPhase.VAPOR && seen[2] == WaterPhase.LIQUID,
@@ -107,18 +113,70 @@ public class PhaseChangeGameTests {
         pool(h, 6, 8, 7, 9);
         ServerPlayer master = caster(h, 2, 1, 2, 0f, 0f);
         ServerPlayer other = caster(h, 10, 1, 2, 0f, 0f);
-        BenderState m = water(master, MasteryTier.MASTER, "stream_the_water", "phase_change");
+        BenderState m = water(master, MasteryTier.MASTER, "water_shield", "phase_change");
         BenderState o = water(other, MasteryTier.NOVICE, "stream_the_water");
-        h.assertTrue(cast(master, m, "stream_the_water", 0f), "master mass");
+        h.assertTrue(cast(master, m, "water_shield", 1f), "master ward");
         h.assertTrue(cast(other, o, "stream_the_water", 0f), "other mass");
         h.startSequence().thenExecuteAfter(strike("stream_the_water"), () -> {
-            h.assertTrue(inTest(h, WaterMassConstruct.class).size() == 2, "setup: two masses");
+            h.assertTrue(inTest(h, WaterMassConstruct.class).size() == 1, "setup: the other bender's mass");
             h.assertTrue(cast(master, m, "phase_change", 0f), "L");
         }).thenExecuteAfter(strike("phase_change"), () -> {
-            for (WaterMassConstruct c : inTest(h, WaterMassConstruct.class)) {
-                WaterPhase expected = c.isOwnedBy(master) ? WaterPhase.ICE : WaterPhase.LIQUID;
-                h.assertTrue(c.phase() == expected, "only the caster's own constructs change: " + c.phase());
-            }
+            h.assertTrue(ward(h).phase() == WaterPhase.ICE, "the caster's own construct changes");
+            List<WaterMassConstruct> masses = inTest(h, WaterMassConstruct.class);
+            h.assertTrue(masses.size() == 1 && masses.get(0).phase() == WaterPhase.LIQUID
+                    && masses.get(0).isOwnedBy(other), "the other bender's mass is untouched and still held");
+            h.assertTrue(inTest(h, WaterProjectileConstruct.class).isEmpty(), "nothing of theirs is pushed out");
+        }).thenSucceed();
+    }
+
+    /**
+     * A mass the caster holds that changes phase is spent into a projectile of its new phase,
+     * pushed out along the look: it does not hover on as an ice cluster with nothing to do.
+     */
+    @GameTest(template = TEMPLATE, batch = BATCH_PHASE)
+    public static void aHeldMassThatFreezesIsPushedOutAsAnIceSlug(GameTestHelper h) {
+        arena(h);
+        pool(h, 6, 4, 7, 5);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.MASTER, "stream_the_water", "phase_change");
+        h.assertTrue(cast(caster, state, "stream_the_water", 0f), "draw a mass first");
+        double[] first = {0};
+        h.startSequence().thenExecuteAfter(strike("stream_the_water"), () -> {
+            h.assertTrue(inTest(h, WaterMassConstruct.class).size() == 1, "setup: one held mass");
+            h.assertTrue(cast(caster, state, "phase_change", 0f), "L must be accepted");
+        }).thenExecuteAfter(strike("phase_change"), () -> {
+            h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "no held mass remains: it was spent");
+            List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
+            h.assertTrue(shots.size() == 1, "one projectile, found " + shots.size());
+            WaterProjectileConstruct p = shots.get(0);
+            h.assertTrue(p.isOwnedBy(caster), "owned by the caster");
+            h.assertTrue(p.phase() == WaterPhase.ICE, "an ice slug: " + p.phase());
+            h.assertTrue(p.velocity().dot(caster.getLookAngle()) > 0, "moving along the look: " + p.velocity());
+            first[0] = p.distanceTo(caster);
+        }).thenExecuteAfter(1, () -> {
+            List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
+            h.assertTrue(shots.size() == 1, "still flying");
+            h.assertTrue(shots.get(0).distanceTo(caster) > first[0] + 0.5, "it keeps moving away from the caster");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PHASE)
+    public static void aHeldVaporMassThatCondensesIsPushedOutAsAWaterBullet(GameTestHelper h) {
+        arena(h);
+        pool(h, 6, 4, 7, 5);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.MASTER, "stream_the_water", "phase_change");
+        h.assertTrue(cast(caster, state, "stream_the_water", 0f), "draw a mass first");
+        h.startSequence().thenExecuteAfter(strike("stream_the_water"), () -> {
+            WaterMassConstruct mass = inTest(h, WaterMassConstruct.class).get(0);
+            mass.setPhaseNow(WaterPhase.VAPOR);
+            h.assertTrue(cast(caster, state, "phase_change", 0f), "L must be accepted");
+        }).thenExecuteAfter(strike("phase_change"), () -> {
+            h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "no held mass remains");
+            List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
+            h.assertTrue(shots.size() == 1, "one projectile, found " + shots.size());
+            h.assertTrue(shots.get(0).phase() == WaterPhase.LIQUID, "a water bullet: " + shots.get(0).phase());
+            h.assertTrue(shots.get(0).velocity().dot(caster.getLookAngle()) > 0, "moving along the look");
         }).thenSucceed();
     }
 
@@ -269,7 +327,7 @@ public class PhaseChangeGameTests {
     // ------------------------------------------------------------------ shift: tunnel and pinwheel
 
     @GameTest(template = TEMPLATE, batch = BATCH_PHASE)
-    public static void iceTunnelingMeltsASwimmablePassage(GameTestHelper h) {
+    public static void iceTunnelingVaporisesAnOpenWalkablePassage(GameTestHelper h) {
         arena(h);
         for (int x = 1; x <= 3; x++) for (int y = 1; y <= 3; y++) for (int z = 4; z <= 11; z++) h.setBlock(x, y, z, Blocks.ICE);
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
@@ -278,10 +336,11 @@ public class PhaseChangeGameTests {
         // the melt advances one block deep every com.avatarbending.ability.water.PhaseChange.TUNNEL_STEP_TICKS from the strike beat
         h.startSequence().thenExecuteAfter(strike("phase_change_tunnel") + 6 * com.avatarbending.ability.water.PhaseChange.TUNNEL_STEP_TICKS, () -> {
             for (int z = 4; z <= 9; z++) {
-                h.assertTrue(h.getBlockState(new BlockPos(2, 2, z)).is(Blocks.WATER)
-                        && h.getBlockState(new BlockPos(2, 1, z)).is(Blocks.WATER), "a two-high water passage at z=" + z);
+                h.assertTrue(h.getBlockState(new BlockPos(2, 2, z)).isAir()
+                        && h.getBlockState(new BlockPos(2, 1, z)).isAir(),
+                        "a two-high open air passage at z=" + z + " (no water in the bore)");
             }
-            h.assertTrue(h.getBlockState(new BlockPos(1, 2, 5)).is(Blocks.ICE), "only the passage melts");
+            h.assertTrue(h.getBlockState(new BlockPos(1, 2, 5)).is(Blocks.ICE), "only the passage is vaporised");
             h.assertTrue(h.getBlockState(new BlockPos(2, 3, 5)).is(Blocks.ICE), "and only two high");
             h.assertTrue(h.getBlockState(new BlockPos(2, 2, 10)).is(Blocks.ICE), "the passage is six deep, no more");
         }).thenSucceed();

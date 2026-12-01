@@ -31,7 +31,7 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
      * stronger translucent pass rendered as a dark, near-opaque figure; the additive glow pass is the
      * spirit's real body (verified in the recorder at these values).
      */
-    private static final float R = 0.78f, G = 0.93f, B = 1.0f, ALPHA = 0.15f;
+    private static final float R = 0.36f, G = 0.64f, B = 1.0f, ALPHA = 0.66f;
     private final PlayerModel<Player> wide;
     private final PlayerModel<Player> slim;
 
@@ -40,6 +40,19 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
         this.wide = new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER), false);
         this.slim = new PlayerModel<>(ctx.bakeLayer(ModelLayers.PLAYER_SLIM), true);
         this.shadowRadius = 0f;
+    }
+
+    private static ResourceLocation silhouette;
+
+    /** A 64x64 plain white texture (made once): the figure's shape without the skin's dark pixels. */
+    private static ResourceLocation silhouette() {
+        if (silhouette == null) {
+            com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(64, 64, false);
+            img.fillRect(0, 0, 64, 64, 0xFFB4CEEC);
+            silhouette = Minecraft.getInstance().getTextureManager().register("avatarbending_spirit_silhouette",
+                    new net.minecraft.client.renderer.texture.DynamicTexture(img));
+        }
+        return silhouette;
     }
 
     @Override
@@ -75,16 +88,20 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
         pose.scale(-1f, -1f, 1f);
         pose.translate(0, -1.501, 0);
         pose(model, t);
-        // One see-through layer, back faces culled: stacked half-transparent faces (the skin's outer
-        // layer, the far side of the head) would add up to an opaque, darkened figure.
-        var vc = buffers.getBuffer(RenderType.entityTranslucentCull(getTextureLocation(spirit)));
+        // A silhouette of the owner's figure: the skin would multiply the tint to near-black (and vanish
+        // when added), so the body is drawn from a plain white texture: a player-shaped pale-blue
+        // translucent figure, then additive glow shells for a soft outline.
+        ResourceLocation tex = silhouette();
+        var vc = buffers.getBuffer(RenderType.entityTranslucentCull(tex));
         model.renderToBuffer(pose, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, R, G, B, ALPHA);
-        // The glow: the same figure again, additive (light only adds), then a larger faint halo.
-        var glow = buffers.getBuffer(RenderType.eyes(getTextureLocation(spirit)));
-        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.45f, 0.70f, 1.0f, 1f);
-        pose.scale(1.08f, 1.04f, 1.08f);
+        // The owner's own skin added lightly on top: face, clothes and limbs keep their shapes.
+        var skin = buffers.getBuffer(RenderType.eyes(getTextureLocation(spirit)));
+        model.renderToBuffer(pose, skin, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.30f, 0.42f, 0.55f, 1f);
+        // Soft outline: a slightly larger pale shell, translucent (it shows on a pale floor, unlike light added to it).
+        pose.scale(1.07f, 1.04f, 1.07f);
         pose.translate(0, -0.03, 0);
-        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.18f, 0.30f, 0.50f, 1f);
+        model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentCull(tex)), 0xF000F0,
+                OverlayTexture.NO_OVERLAY, 0.75f, 0.9f, 1.0f, 0.22f);
         pose.popPose();
         super.render(spirit, yaw, partial, pose, buffers, light);
     }
@@ -101,8 +118,8 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
         m.leftArm.xRot = 0.15f - sway;
         m.rightArm.zRot = 0.18f;
         m.leftArm.zRot = -0.18f;
-        m.rightLeg.xRot = 0.35f + sway * 0.5f;
-        m.leftLeg.xRot = 0.25f - sway * 0.5f;
+        m.rightLeg.xRot = 0.12f + sway * 0.5f;
+        m.leftLeg.xRot = 0.06f - sway * 0.5f;
         m.rightLeg.zRot = 0.03f;
         m.leftLeg.zRot = -0.03f;
         m.body.xRot = 0.08f;

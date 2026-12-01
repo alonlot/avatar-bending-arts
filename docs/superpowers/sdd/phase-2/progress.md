@@ -572,3 +572,48 @@ sub-agent's full run, passed on rerun (watch).
 Coordinator deflakes: f1d797ab holdLIsAWaveLike... (NoAI bystander, cleared + roofed cell); 4c35a739 + 717e72b1
 snowballNeedsSnow... (root cause: caster on the edge of the filled biome box, zoomed biome lookup read the
 neighbouring cell; now stands on WaterWorldEditGameTests.spotIn; target is a husk).
+
+## RESUME POINT (lane-water, 2026-12-01 15:10 UTC, after Task 14 READY)
+lane-water a82be741 sent as READY TO MERGE (Task 14 + two coordinator deflakes). Counts on a82be741: unit 2370 / 0
+failed; GameTests 1364 / 1364 passed (no flake tripped). Lane session: session_01RfGAotCTKJq61sXy6LWh9d.
+EXACT NEXT STEPS:
+1. git fetch origin dev && git merge origin/dev (showcase roster/stage are conflict-prone: keep every lane's
+   profiles, ours = PROFILE_DRILL_WALL, PROFILE_ICE_WALL).
+2. Task 17 (plan 2026-09-18-phase-2-water-d-abilities.md line 9457: roster, eclipse sweep, koi stripping, lang).
+3. Task 18 (line 9747: final verification).
+4. Bloodbending switch: the coordinator asks to unify BloodbendingSwitch vs WaterConfig.overrideBloodbendingEnabled
+   into ONE in-memory override. 68d7ae45 above claims a unification was "verified": check the code first
+   (grep both names) and report which is true before coding.
+5. Then review + use wg-task-11-12 and lane-water-world-vfx-wip.
+Strict judging rule (coordinator, 2026-12-01): "would a viewer recognise this ability at recorder distance?";
+main effect clearly visible; a 2-tick tap windup on a signature move is a FAIL; effects must not hide caster or
+target for more than a moment. Max 3 record rounds per ability.
+/home/user/gradle_shared.sh does not exist in this container: run Gradle directly, one build at a time.
+
+## 2D Task 17 + Phase Change fixes (lane-water, 2026-12-01, session_01RfGAovaeMzaXV77cdnbgdi)
+Commits: 74931ef3 roster/lang/eclipse+koi sweeps + positive control (WaterRosterTest, WaterLangTest,
+WaterRosterGameTests), kick label "(pro-bending, post-war)"; 03f2fb7b positive control cancels only its own
+cell's IceMeltData entries (clearing the shared queue broke placedIceMeltsBackInAHotBiome twice);
+713fa7f9 tunnel vaporises the bore to AIR (WaterWorldEdit.vaporiseIce: same notify + FireWorldEdit.breakBlock
+checks as melt), bigger steam puff per depth, showcase slab is PACKED_ICE; 67d80b35 Phase Change L: a held
+mass that changes phase is pushed out along the look as a projectile of its new phase (counter's launchMass).
+No lang key was missing; WaterRosterTest passed first time (no roster mismatch). Break-to-red done (plan
+Step 5: AbilityCaster verdict line -> eclipse + koi sweeps red; IceSled dropped -> roster red; kick lang line
+deleted -> lang red); Part B/C GameTests red first. Counts: unit 2443 / 0 failed; GameTests 1459 / 1459.
+Ruling: a held mass that turns to VAPOR stays a vapor mass (no vapor projectile) - cost if wrong: L on a
+held ice mass gives a hovering vapor cloud, one more press needed.
+Ruling: L pushes out every owned WaterMassConstruct (masses are always at the hand) - cost if wrong: a mass
+that some future ability parks away from the hand would be launched too.
+Note for the coordinator note "2-tick tap windup": the sheet header "hold tap (2 ticks)" is the recorder's key
+hold, not the windup. Phase Change is a press; its anticipation is the release clip's 0.8 s to the strike
+(sink, turn, bow-stance push; the sheet shows the liquid mass until +0.9 s, the slug leaves at +1.05 s).
+Evidence (strict judging):
+- phase_change (round 3 overall): PASS. Mass held through the sink and turn, freezes on the beat with a ring
+  flash, the ice slug shoots out along the yellow line and knocks the zombie back (t34-t45). No idle ice
+  cluster any more.
+- phase_change_tunnel: round 4 FAIL at the default camera (the 3/4 right view sees the slab's side, the bore
+  is a thin slit). Round 5 PASS with SHOWCASE_CAMERA="-1.3,2.3,-2.8,0.2,1.0,4.5,62" (over the left shoulder):
+  a dark door-shaped opening appears in the packed ice at +0.78 s with steam puffs, deepens over 1 s into a
+  2-high passage. The caster covers part of the mouth. Evidence jpg is the round-5 take.
+Open finding: the recorder has no camera per take; the default framing hides any effect that goes INTO a
+block ahead of the caster (tunnel, drill). A roster camera override per profile would fix it (recorder lane).

@@ -33,7 +33,8 @@ import java.util.List;
  * <i>water pinwheel</i>; <i>partial ice whip</i>; <i>ice tunneling</i>. The wiki names the ability
  * to swiftly change from one state of water to another as the mark of a master.
  * <ul>
- *   <li>L: instantly re-phase every construct you own (liquid, ice, vapor, liquid), no re-cast.</li>
+ *   <li>L: instantly re-phase every construct you own (liquid, ice, vapor, liquid), no re-cast. A mass
+ *       you are holding is then pushed out along your look as a projectile of its new phase.</li>
  *   <li>R: counter-phase. The nearest enemy water construct in front of you (10 blocks, 35 degrees)
  *       is seized the moment you cast: it is yours and is carried once round you (Tai Chi's circular
  *       receive, {@link WaterProjectileConstruct#hold}). On the strike beat the palm changes its state
@@ -42,7 +43,7 @@ import java.util.List;
  *       (wards, clouds, anything that cannot move) are only re-phased, never thrown. The mass is not
  *       carried round the bender first (it just hovers at the new owner's hand until the strike). When the Spirit Oasis rite is armed for you, the
  *       counter completes it through {@link WaterPlanHooks#rite()}.</li>
- *   <li>shift: ice tunneling, the ice ahead melts into a two-high swimmable passage (6 deep); while a
+ *   <li>shift: ice tunneling, the ice ahead is boiled away into a two-high open passage (6 deep); while a
  *       shield or rings are raised, the water pinwheel instead.</li>
  * </ul>
  * Every state change lands on the animation's strike beat ({@link WaterStrikes}); only the counter's
@@ -80,7 +81,7 @@ public final class PhaseChange extends WaterAbility {
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
         switch (variant()) {
-            case PRIMARY -> WaterStrikes.onStrike(player, id(), () -> rephaseAll(ctx), refundOnDrop(ctx));
+            case PRIMARY -> WaterStrikes.onStrike(player, id(), () -> rephaseAll(ctx, power), refundOnDrop(ctx));
             case MODIFIER -> {
                 WaterConstruct seized = counter(player, power);
                 WaterStrikes.onStrike(player, id(), () -> finishCounter(ctx, power, seized), refundOnDrop(ctx));
@@ -91,7 +92,13 @@ public final class PhaseChange extends WaterAbility {
 
     // ------------------------------------------------------------------ L: re-phase
 
-    private static void rephaseAll(AbilityContext ctx) {
+    /**
+     * The strike beat: every construct the bender owns changes phase in place, except a mass held at
+     * the hand, which changes phase and is then spent into a projectile of its new phase pushed out
+     * along the look (ice an ice slug, liquid a water bullet), as the counter sends a seized mass back.
+     * A mass that turns to vapor has no projectile form and stays a vapor mass.
+     */
+    private static void rephaseAll(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         int shown = 0;
@@ -102,6 +109,7 @@ public final class PhaseChange extends WaterAbility {
             float size = c.size();
             c.setPhaseNow(to); // instant (D1): no set time; a vapor projectile fizzles out in its own hook
             if (shown++ < MAX_EFFECTS) ctx.vfx().play(PhaseChangeVfx.transition(at, from, to, size));
+            if (c instanceof WaterMassConstruct mass && c.isAlive() && to != WaterPhase.VAPOR) launchMass(ctx, power, mass);
         }
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", 0.8f);
     }
@@ -222,7 +230,7 @@ public final class PhaseChange extends WaterAbility {
     /** Ticks between one block-deep step of the bore and the next (the melt advances from the mouth inward). */
     public static final int TUNNEL_STEP_TICKS = 2;
 
-    /** Melts the passage at depth {@code d} (the hit block and the one below) and schedules the next depth. */
+    /** Vaporises the passage at depth {@code d} (the hit block and the one below) and schedules the next depth. */
     private static void tunnelStep(AbilityContext ctx, ServerLevel level, ServerPlayer player, WaterCast.Power power,
                                    BlockPos mouth, Direction face, int d, int gap) {
         if (d >= TUNNEL_DEPTH || player.isRemoved() || player.serverLevel() != level) return;
@@ -232,7 +240,7 @@ public final class PhaseChange extends WaterAbility {
         boolean any = false;
         for (BlockPos q : new BlockPos[]{p, p.below()}) {
             if (level.getBlockState(q).is(BlockTags.ICE)) {
-                any |= WaterWorldEdit.melt(level, player, q, face, budget, power.freeze());
+                any |= WaterWorldEdit.vaporiseIce(level, player, q, budget);
             }
         }
         if (!any) return;
