@@ -6,7 +6,10 @@
 
 A family module defines CHAINS: a list of dicts
     {"windup": Clip, "loop": Clip or None, "releases": [Clip, ...], "signature": bool,
-     "airborne_ok": {clip names allowed to leave the ground}}
+     "airborne_ok": {clip names allowed to leave the ground},
+     "windup_loops": True  # only for a hold chain whose "windup" is a looping hold clip}
+Loop flags are checked: the "loop" clip and a "windup_loops" hold must have loop=True; every other
+windup, release and landing must have loop=False.
 """
 import importlib
 import json
@@ -96,8 +99,22 @@ def first_last(clip):
     return ({k: v[0][1] for k, v in ch.items()}, {k: v[-1][1] for k, v in ch.items()})
 
 
+def check_loop_flags(chain, problems):
+    w = chain["windup"]
+    wants = bool(chain.get("windup_loops", False))
+    if bool(w.loop) != wants:
+        problems.append("%s: %s must have loop=%s" % (w.name, "hold windup" if wants else "windup", wants))
+    lp = chain.get("loop")
+    if lp is not None and not lp.loop:
+        problems.append("%s: chain loop clip must have loop=True" % lp.name)
+    for r in chain["releases"]:
+        if r.loop:
+            problems.append("%s: release/landing must not have loop=True" % r.name)
+
+
 def check_family(mod, problems):
     for chain in mod.CHAINS:
+        check_loop_flags(chain, problems)
         w = chain["windup"]
         airborne = set(chain.get("airborne_ok", ()))
         sig = chain.get("signature", False)

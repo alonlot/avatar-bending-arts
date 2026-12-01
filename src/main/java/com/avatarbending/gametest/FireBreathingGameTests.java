@@ -97,6 +97,48 @@ public class FireBreathingGameTests {
                 b -> caster.getUUID().equals(b.ownerId()));
     }
 
+    /**
+     * The one breath {@code caster} just cast. A bare {@code breathsOf(..).get(0)} once failed with "Index 0 out
+     * of bounds for length 0" right after an accepted cast; when the list is empty this fails with everything
+     * needed to tell "never spawned / refused" from "spawned and gone" from "the search missed it": every
+     * breath within 64 blocks, the chunk and entity-ticking state, the caster's position and the game time.
+     */
+    private static FireBreathConstruct firstBreath(GameTestHelper helper, ServerPlayer caster) {
+        List<FireBreathConstruct> found = breathsOf(helper, caster);
+        if (!found.isEmpty()) return found.get(0);
+        throw new AssertionError("no FireBreathConstruct owned by " + caster.getUUID() + " right after an accepted cast. "
+                + breathDiagnostics(helper, caster));
+    }
+
+    private static String breathDiagnostics(GameTestHelper helper, ServerPlayer caster) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos at = caster.blockPosition();
+        StringBuilder sb = new StringBuilder();
+        sb.append("gameTime=").append(level.getGameTime());
+        sb.append(", caster pos=").append(caster.position()).append(" removed=").append(caster.isRemoved());
+        sb.append(", plot origin=").append(origin);
+        sb.append(", caster chunk loaded=").append(level.hasChunkAt(at))
+                .append(" entityTicking=").append(level.isPositionEntityTicking(at));
+        sb.append(", plot chunks:");
+        for (int dx : new int[] {0, 7}) {
+            for (int dz : new int[] {0, 7}) {
+                BlockPos c = origin.offset(dx, 0, dz);
+                sb.append(" ").append(c.getX() >> 4).append(",").append(c.getZ() >> 4)
+                        .append("(loaded=").append(level.hasChunkAt(c))
+                        .append(" ticking=").append(level.isPositionEntityTicking(c)).append(")");
+            }
+        }
+        List<FireBreathConstruct> all = level.getEntitiesOfClass(FireBreathConstruct.class,
+                new AABB(at).inflate(64.0), b -> true);
+        sb.append(", breaths within 64 of the caster: ").append(all.size());
+        for (FireBreathConstruct b : all) {
+            sb.append(" [owner=").append(b.ownerId()).append(" pos=").append(b.position())
+                    .append(" removed=").append(b.isRemoved()).append(" age=").append(b.age()).append("]");
+        }
+        return sb.toString();
+    }
+
     /** Turns a (detached) caster to face {@code yaw} on the level: not ServerPlayer.lookAt, which NPEs without a connection. */
     private static void face(ServerPlayer caster, float yaw) {
         caster.setYRot(yaw);
@@ -206,9 +248,9 @@ public class FireBreathingGameTests {
 
         helper.assertTrue(cast(tapCaster, master(), BREATH, 0f), "setup: the tap must be accepted");
         helper.assertTrue(cast(fullCaster, master(), BREATH, 1f), "setup: the full charge must be accepted");
-        helper.assertTrue(breathsOf(helper, tapCaster).get(0).endRadius() == FireBreathCurve.CONE_BASE_RADIUS,
+        helper.assertTrue(firstBreath(helper, tapCaster).endRadius() == FireBreathCurve.CONE_BASE_RADIUS,
                 "a tap breath is the base width");
-        helper.assertTrue(breathsOf(helper, fullCaster).get(0).endRadius() == FireBreathCurve.CONE_CHARGED_RADIUS,
+        helper.assertTrue(firstBreath(helper, fullCaster).endRadius() == FireBreathCurve.CONE_CHARGED_RADIUS,
                 "a full charge reaches the charged width: the caster must receive the charge");
 
         helper.runAfterDelay(OVER_CONE, () -> {
@@ -236,8 +278,8 @@ public class FireBreathingGameTests {
 
         helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
         helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
-        FireBreathConstruct cone = breathsOf(helper, coneCaster).get(0);
-        FireBreathConstruct wall = breathsOf(helper, wallCaster).get(0);
+        FireBreathConstruct cone = firstBreath(helper, coneCaster);
+        FireBreathConstruct wall = firstBreath(helper, wallCaster);
         helper.assertTrue(wall.mode() == FireBreathMode.WALL, "the modifier variant must breathe a WALL");
 
         helper.runAfterDelay(4, () -> {
@@ -550,7 +592,7 @@ public class FireBreathingGameTests {
         AttackLog log = logAttacksOn(target);
         try {
             helper.assertTrue(cast(caster, master(), WALL, 0f), "setup: the wall must be accepted");
-            helper.assertTrue(new ResourceLocation(WALL).equals(breathsOf(helper, caster).get(0).abilityId()),
+            helper.assertTrue(new ResourceLocation(WALL).equals(firstBreath(helper, caster).abilityId()),
                     "the wall construct must carry the variant's ability id");
         } catch (RuntimeException | Error e) {
             log.close();
@@ -604,7 +646,7 @@ public class FireBreathingGameTests {
         try {
             helper.assertTrue(inCloud.getTarget() == caster && walled.getTarget() == caster, "setup: they target the caster");
             helper.assertTrue(cast(caster, master(), SMOKE, 0f), "setup: the smokescreen must be accepted");
-            helper.assertTrue(breathsOf(helper, caster).get(0).mode() == FireBreathMode.SMOKE,
+            helper.assertTrue(firstBreath(helper, caster).mode() == FireBreathMode.SMOKE,
                     "the shift variant must breathe SMOKE");
         } catch (RuntimeException | Error e) {
             log.close();
@@ -1018,9 +1060,9 @@ public class FireBreathingGameTests {
         helper.assertTrue(cast(tapCaster, master(), BREATH, 0f), "setup: the tap must be accepted");
         helper.assertTrue(cast(fullCaster, master(), BREATH, 1f), "setup: the full charge must be accepted");
         helper.assertTrue(cast(wallCaster, master(), WALL, 1f), "setup: the wall must be accepted");
-        float tap = breathsOf(helper, tapCaster).get(0).damage();
-        float full = breathsOf(helper, fullCaster).get(0).damage();
-        float wall = breathsOf(helper, wallCaster).get(0).damage();
+        float tap = firstBreath(helper, tapCaster).damage();
+        float full = firstBreath(helper, fullCaster).damage();
+        float wall = firstBreath(helper, wallCaster).damage();
         helper.assertTrue(tap == FireDamage.scale(tapCaster, false, FireBreathCurve.CONE_DAMAGE),
                 "a tap must be scale(4.0), got " + tap);
         helper.assertTrue(full == FireDamage.scale(fullCaster, false, 2f * FireBreathCurve.CONE_DAMAGE),
@@ -1045,8 +1087,8 @@ public class FireBreathingGameTests {
         ServerPlayer wallCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
         helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
         helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
-        FireBreathConstruct cone = breathsOf(helper, coneCaster).get(0);
-        FireBreathConstruct wall = breathsOf(helper, wallCaster).get(0);
+        FireBreathConstruct cone = firstBreath(helper, coneCaster);
+        FireBreathConstruct wall = firstBreath(helper, wallCaster);
 
         helper.runAfterDelay(4, () -> {
             helper.assertTrue(cone.effectRunning(), "the cone's sustained effect must be running while it breathes");
