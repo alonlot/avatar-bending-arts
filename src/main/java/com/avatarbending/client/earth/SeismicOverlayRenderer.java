@@ -179,9 +179,9 @@ public final class SeismicOverlayRenderer {
         double dx = m.x() - feet.x, dz = m.z() - feet.z;
         double len = Math.hypot(dx, dz);
         if (len > 1.5) {
-            double nx = -dz / len * 0.14, nz = dx / len * 0.14;
+            double nx = -dz / len * 0.22, nz = dx / len * 0.22;
             double sx = feet.x + dx / len * 0.9, sz = feet.z + dz / len * 0.9;
-            float a = 0.22f + 0.5f * beat;
+            float a = 0.4f + 0.55f * beat;
             vertex(out, mat, sx - nx, feet.y + 0.07, sz - nz, pink, a);
             vertex(out, mat, sx + nx, feet.y + 0.07, sz + nz, pink, a);
             vertex(out, mat, m.x() + nx, y, m.z() + nz, pink, a);
@@ -192,11 +192,11 @@ public final class SeismicOverlayRenderer {
         float dub = SeismicOverlayStyle.beatRingProgress(phase, 0.22f, 0.3f);
         if (lub >= 0f) {
             float r = SeismicOverlayStyle.BEAT_RING_MIN + SeismicOverlayStyle.BEAT_RING_SPAN * lub;
-            ring(pose, out, m.x(), y, m.z(), r, 0.4f, pink, 1f - lub);
+            ring(pose, out, m.x(), y, m.z(), r, 0.6f, pink, 1f - 0.3f * lub);
         }
         if (dub >= 0f) {
             float r = SeismicOverlayStyle.BEAT_RING_MIN + 0.8f * SeismicOverlayStyle.BEAT_RING_SPAN * dub;
-            ring(pose, out, m.x(), y, m.z(), r, 0.3f, pink, 0.7f * (1f - dub));
+            ring(pose, out, m.x(), y, m.z(), r, 0.5f, pink, 0.9f * (1f - dub));
         }
     }
 

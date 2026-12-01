@@ -149,6 +149,9 @@ public final class ShowcaseDirector {
         else if (ShowcaseRoster.PROFILE_WALL_TOUCH.equals(roster.get(index).profile())) {
             // Behind the caster's right shoulder: the wall face the hand touches is turned to the camera.
             ShowcaseCamera.frame(new double[]{3.5, 1.6, -1.2, 0.0, 1.3, 1.0, 42.0});
+        } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(roster.get(index).profile())) {
+            // Cavity probe: higher and looking down, so the hollow cubes under the floor stay in frame.
+            ShowcaseCamera.frame(new double[]{6.0, 4.6, 0.0, -0.5, 0.0, 3.0, 56.0});
         } else ShowcaseCamera.defaultFraming();
         clearLeftovers();
         counter = 0;

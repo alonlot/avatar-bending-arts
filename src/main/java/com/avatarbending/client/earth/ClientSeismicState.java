@@ -48,14 +48,14 @@ public final class ClientSeismicState {
                       List<com.avatarbending.core.earth.SeismicMarker> markers) {
         boolean was = MODEL.active();
         int delay = 0;
-        boolean fresh = ticks > stompAt + 100;
+        boolean freshHeart = ticks > stompAt + 25; // heart reads repeat every 10 ticks; a new cast comes much later
         if (active && !was) {
             delay = SeismicOverlayStyle.REVEAL_TOGGLE_TICKS;
             startStomp(delay, 8f);
-        } else if (fresh && hasKind(markers, SeismicMarker.CAVITY)) {
+        } else if (hasKind(markers, SeismicMarker.CAVITY)) {
             delay = SeismicOverlayStyle.REVEAL_PROBE_TICKS;
             startStomp(delay, 8f);
-        } else if (fresh && hasKind(markers, SeismicMarker.HEART)) {
+        } else if (freshHeart && hasKind(markers, SeismicMarker.HEART)) {
             delay = SeismicOverlayStyle.REVEAL_HEART_TICKS;
             startStomp(delay, 3.5f);
         }
