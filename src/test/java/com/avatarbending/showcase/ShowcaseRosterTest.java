@@ -131,6 +131,8 @@ class ShowcaseRosterTest {
         assertTrue(WaterScenes.renderDistance(city) >= 12, "a 112-block city is 7 chunks wide and viewed from afar");
         assertTrue(WaterScenes.settleTicks(city) > WaterScenes.settleTicks(hut), "big builds settle longer");
         assertEquals(0, WaterScenes.renderDistance(ShowcaseRoster.build(Abilities.REGISTRY, "fire_fists").get(0)));
+    }
+
     @Test
     void earthWaveElevatorRecordsTheWallClimbAndTheStairFold() {
         List<ShowcaseRoster.Take> takes =
