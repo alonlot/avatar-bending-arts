@@ -298,7 +298,7 @@ public final class ShowcaseStage {
                 if (!(rival instanceof ServerPlayer fake)) return;
                 fake.moveTo(from.x, from.y - fake.getEyeHeight(), from.z);
                 com.avatarbending.entity.air.AirProjectileConstruct.launch(fake, id, from,
-                        com.avatarbending.ability.air.Aircupressure.bullet(dir, 8f, 0f, 0.6f));
+                        com.avatarbending.ability.air.Aircupressure.bullet(dir, 8f, 0f, 1f));
             });
         }
     }
