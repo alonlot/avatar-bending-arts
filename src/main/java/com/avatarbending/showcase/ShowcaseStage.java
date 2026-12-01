@@ -143,6 +143,7 @@ public final class ShowcaseStage {
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
         WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
+        if (ShowcaseRoster.PROFILE_SNOW.equals(take.profile())) snowDrift(level, y0); // water: real snow to pack
         if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
         return placement;
     }
@@ -258,6 +259,21 @@ public final class ShowcaseStage {
             for (int z = CASTER_Z - 1; z <= CASTER_Z + 2; z++) {
                 set(level, p.set(x, y0, z), Blocks.WATER.defaultBlockState());
                 set(level, p.set(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+            }
+        }
+    }
+
+    /**
+     * Water lane: a drift of real snow blocks and layers just beside the pool (within draw range and
+     * in plain sight, off the line of fire) so the snowball's own snow check passes honestly.
+     */
+    private static void snowDrift(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X + 4; x <= CASTER_X + 5; x++) {
+            for (int z = CASTER_Z - 1; z <= CASTER_Z + 1; z++) {
+                set(level, p.set(x, y0 + 1, z), Blocks.SNOW_BLOCK.defaultBlockState());
+                set(level, p.set(x, y0 + 2, z), Blocks.SNOW.defaultBlockState().setValue(
+                        net.minecraft.world.level.block.SnowLayerBlock.LAYERS, 3));
             }
         }
     }
