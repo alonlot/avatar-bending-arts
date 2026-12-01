@@ -61,7 +61,14 @@ public enum VfxRamp {
     AIR_DUST(12, com.avatarbending.primitive.air.AirRamps.AIR_DUST),
 
     // Plan 2D water (Task 15): plantbending swamp ramp.
-    SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP);
+    SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),
+
+    // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
+    // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.
+    WHIP_BODY(24, solid(1.00f, 0.416f, 0.10f)),
+    WHIP_OUTER(25, solid(0.847f, 0.188f, 0.059f)),
+    WHIP_LICKS(26, solid(0.93f, 0.26f, 0.07f)),
+    WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f));
 
     private final int wireId;
     private final ColorRamp ramp;
@@ -79,5 +86,14 @@ public enum VfxRamp {
     public static VfxRamp byWireId(int id) {
         for (VfxRamp r : values()) if (r.wireId == id) return r;
         return null;
+    }
+
+    /** A single-hue ramp with FIRE's alpha envelope. */
+    private static ColorRamp solid(float r, float g, float b) {
+        return new ColorRamp(
+                new ColorRamp.Stop(0.00f, r, g, b, 0.00f),
+                new ColorRamp.Stop(0.10f, r, g, b, 0.95f),
+                new ColorRamp.Stop(0.55f, r, g, b, 0.90f),
+                new ColorRamp.Stop(1.00f, r, g, b, 0.00f));
     }
 }

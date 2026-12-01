@@ -32,7 +32,7 @@ class FireWhipVfxTest {
         List<double[][]> arcs = arcs(1);
         VfxSpec spec = FireWhipVfx.lash(ORIGIN, arcs, VfxRamp.FIRE, 0f, 0.3f);
 
-        assertEquals(3, spec.ribbons().size(), "body, outer layer and licks");
+        assertEquals(4, spec.ribbons().size(), "body, outer layer, core and licks");
         VfxSpec.Ribbon ribbon = spec.ribbons().get(0);
         assertFalse(ribbon.isAnchorTrail(), "the lash draws its own curve, not the entity's path");
         assertEquals(FireWhipCurve.ARC_POINTS, ribbon.points().size());
@@ -46,7 +46,8 @@ class FireWhipVfxTest {
     @Test
     void theBarrageFitsTheSpecCapsAndDrawsOneRibbonPerLash() {
         VfxSpec spec = FireWhipVfx.lash(ORIGIN, arcs(FireWhipCurve.BARRAGE_LASHES), VfxRamp.FIRE, 0f, 0.22f);
-        assertEquals(FireWhipCurve.BARRAGE_LASHES * 3, spec.ribbons().size());
+        assertEquals(FireWhipCurve.BARRAGE_LASHES * 3, spec.ribbons().size(), "body, outer and core per lash (licks dropped to fit the cap)");
+        assertTrue(spec.ribbons().size() <= VfxSpec.MAX_RIBBONS);
         assertTrue(spec.meshes().size() <= VfxSpec.MAX_MESHES);
         assertTrue(spec.emitters().size() <= VfxSpec.MAX_EMITTERS);
         assertFalse(spec.emitters().isEmpty());
@@ -71,7 +72,8 @@ class FireWhipVfxTest {
         for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
             VfxSpec lash = FireWhipVfx.lash(ORIGIN, arcs(3), ramp, 0.5f, 0.3f);
             FireVfxAssert.followsRamp(lash, ramp);
-            lash.ribbons().forEach(r -> assertEquals(ramp, r.ramp()));
+            lash.ribbons().forEach(r -> assertTrue(ramp == VfxRamp.BLUE_FIRE ? r.ramp() == ramp
+                    : r.ramp().name().startsWith("WHIP_"), "ribbon ramp " + r.ramp()));
             VfxSpec cast = FireWhipVfx.cast(ORIGIN, new Vec3(0, 0, 1), ramp);
             FireVfxAssert.followsRamp(cast, ramp);
             VfxSpec crack = FireWhipVfx.crack(List.of(new Vec3(0, 65, 8)), ramp, 0.5f);
@@ -111,7 +113,10 @@ class FireWhipVfxTest {
     @Test
     void theRopeIsThickWithAWiderRedOuterLayerAndNoVanillaStyleFlames() {
         VfxSpec spec = FireWhipVfx.lash(ORIGIN, arcs(1), VfxRamp.FIRE, 0f, 0.3f);
-        VfxSpec.Ribbon body = spec.ribbons().get(0), outer = spec.ribbons().get(1), licks = spec.ribbons().get(2);
+        VfxSpec.Ribbon body = spec.ribbons().get(0), outer = spec.ribbons().get(1), core = spec.ribbons().get(2),
+                licks = spec.ribbons().get(3);
+        assertEquals(body.width() * 0.25f, core.width(), 1e-4f, "the hot core is a quarter of the body");
+        assertTrue(core.points().size() < body.points().size(), "and only on the first part of the length");
         assertTrue(body.width() >= 0.6f, "a visible rope, not a streak: " + body.width());
         assertTrue(outer.width() > body.width() && licks.width() < body.width());
         assertTrue(outer.brightness() >= body.brightness(), "the outer layer carries the saturated orange-red; the body stays dim so the layers do not wash out to white");

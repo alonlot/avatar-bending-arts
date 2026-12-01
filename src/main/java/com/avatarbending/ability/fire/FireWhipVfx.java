@@ -45,6 +45,8 @@ public final class FireWhipVfx {
     static final float LASH_THICKNESS = 2.4f;
     /** The outer, red layer of the rope is this much wider than its body, the licks this much narrower. */
     static final float OUTER_WIDTH = 2.0f, LICK_WIDTH = 0.5f;
+    /** The hot core is a quarter of the body's width. */
+    static final float CORE_WIDTH = 0.25f;
 
     private FireWhipVfx() {}
 
@@ -97,10 +99,18 @@ public final class FireWhipVfx {
                 points.add(new Vec3(pt[0] - origin.x, pt[1] - origin.y, pt[2] - origin.z));
             }
             float body = (width + p * 0.15f) * LASH_THICKNESS;
-            spec.ribbon(new VfxSpec.Ribbon(points, body, RIBBON_LIFE_TICKS, ramp, 0.7f));
+            boolean blue = ramp == VfxRamp.BLUE_FIRE;
+            // Saturated orange body, a solid deep red-orange outer layer, red-orange licks and a thin hot
+            // core on the first two thirds (blue fire keeps its own ramp for every layer).
+            spec.ribbon(new VfxSpec.Ribbon(points, body, RIBBON_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_BODY, 1.0f));
             spec.ribbon(new VfxSpec.Ribbon(withLeadIn(points), Math.min(16f, body * OUTER_WIDTH), RIBBON_LIFE_TICKS,
-                    ramp, 0.8f));
-            spec.ribbon(new VfxSpec.Ribbon(licks(points, lashIndex), body * LICK_WIDTH, RIBBON_LIFE_TICKS, ramp, 0.6f));
+                    blue ? ramp : VfxRamp.WHIP_OUTER, 1.3f));
+            spec.ribbon(new VfxSpec.Ribbon(points.subList(0, Math.max(2, points.size() * 2 / 3)), body * CORE_WIDTH,
+                    RIBBON_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_CORE, 1.0f));
+            if (arcs.size() * 4 <= VfxSpec.MAX_RIBBONS) {
+                spec.ribbon(new VfxSpec.Ribbon(licks(points, lashIndex), body * LICK_WIDTH, RIBBON_LIFE_TICKS,
+                        blue ? ramp : VfxRamp.WHIP_LICKS, 1.0f));
+            }
             lashIndex++;
 
             for (int index : EMBER_POINTS) {
