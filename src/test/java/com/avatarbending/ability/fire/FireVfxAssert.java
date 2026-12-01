@@ -24,6 +24,26 @@ final class FireVfxAssert {
         spec.meshes().forEach(m -> assertEquals(ramp, m.ramp(), "mesh " + m.kind()));
     }
 
+    /**
+     * As {@link #followsRamp} for specs drawn in the saturated orange-red layers (the Fire Whip's
+     * {@code WHIP_*} ramps): with {@code FIRE} every flame part uses FIRE or one of those layers; with
+     * {@code BLUE_FIRE} every flame part is exactly BLUE_FIRE (no orange leaks into a blue fire).
+     */
+    static void followsLayeredRamp(VfxSpec spec, VfxRamp ramp) {
+        java.util.function.Predicate<VfxRamp> ok = r -> ramp == VfxRamp.BLUE_FIRE ? r == ramp
+                : r == VfxRamp.FIRE || r == VfxRamp.WHIP_BODY || r == VfxRamp.WHIP_OUTER
+                        || r == VfxRamp.WHIP_LICKS || r == VfxRamp.WHIP_CORE;
+        for (VfxSpec.Emitter e : spec.emitters()) {
+            if (e.sprite().equals(VfxSprite.SMOKE.id())) {
+                assertEquals(VfxRamp.SMOKE, e.ramp(), "smoke stays grey");
+            } else {
+                org.junit.jupiter.api.Assertions.assertTrue(ok.test(e.ramp()), "emitter " + e.sprite() + " " + e.ramp());
+            }
+        }
+        spec.meshes().forEach(m -> org.junit.jupiter.api.Assertions.assertTrue(ok.test(m.ramp()), "mesh " + m.kind()));
+        spec.ribbons().forEach(r -> org.junit.jupiter.api.Assertions.assertTrue(ok.test(r.ramp()), "ribbon"));
+    }
+
     /** The flame (FLAME_EMBER) emitters only, the ones the older tests reason about. */
     static List<VfxSpec.Emitter> flames(VfxSpec spec) {
         return spec.emitters().stream().filter(e -> e.sprite().equals(VfxSpec.FLAME_EMBER)).toList();

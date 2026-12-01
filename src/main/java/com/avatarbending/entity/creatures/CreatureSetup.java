@@ -19,6 +19,8 @@ public final class CreatureSetup {
         event.put(CreatureEntities.TURTLE_DUCK.get(), TurtleDuckEntity.createAttributes().build());
         event.put(CreatureEntities.KOI.get(), KoiEntity.createAttributes().build());
         event.put(CreatureEntities.WINGED_LEMUR.get(), WingedLemurEntity.createAttributes().build());
+        event.put(CreatureEntities.ARMADILLO_LION.get(), ArmadilloLionEntity.createAttributes().build());
+        event.put(CreatureEntities.CAT_OWL.get(), CatOwlEntity.createAttributes().build());
     }
 
     public static void spawnPlacements(SpawnPlacementRegisterEvent event) {
@@ -46,6 +48,13 @@ public final class CreatureSetup {
         // MOTION_BLOCKING includes leaves: lemurs also appear on the tree tops
         event.register(CreatureEntities.WINGED_LEMUR.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING, WingedLemurEntity::checkSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(CreatureEntities.ARMADILLO_LION.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ArmadilloLionEntity::checkSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // on the tree tops: MOTION_BLOCKING counts leaves
+        event.register(CreatureEntities.CAT_OWL.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING, CatOwlEntity::checkSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }

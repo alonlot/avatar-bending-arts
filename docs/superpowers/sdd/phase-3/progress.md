@@ -279,6 +279,43 @@ Exact next steps on RESUME:
  4. T20 (roster, lang and sound-name guards, passives audit) last.
 Worktrees on this machine (ephemeral): /home/user/wt-t18, /home/user/wt-t19 hold the same WIP as the pushed branches.
 
+## Earthquake Stomp (branch earth-es-fin, merge of origin/earth-a-es onto lane-earth + dev)
+Done: merged the WIP (7 conflicts resolved keeping every HEAD hook; en_us.json = HEAD + the 7 stomp keys only); fixes:
+(a) hammer + hold: the hammer swing is announced from `perform` and noteVfxEmitted makes CUseAbilityPacket broadcast
+nothing more, so a hammer hold already played the hammer clip, never the heel FISSURE_CLIP; now proved through the real
+begin/release packets (GameTest `...HammerHoldPlaysTheHammerClipNotTheHeelFissure`: bare hold = no emission so the
+server sends CHARGED_RELEASE; hammer hold = exactly one emission). (b) drop checks are itemIds + newItemsNear over the
+dug cells, every test floor sealed with a barrier lid (`floor()`). (c) the reflection check on chargingTick is dropped
+(the GameTest ChargeFeedback covers behaviour). (d) fissure targets use the shared rule (alive, not the caster, not
+spectator; the tap already used Targeting.sphere). (e) per-cell fissure tasks stop when the caster is removed/dead, the
+session still closes. (f) a fissure over nothing bendable now fizzles visibly; test: chi and cooldown equal a working
+cast's (earth never refunds). Red shown (temporary mutations, restored): dropping noteVfxEmitted turned the hammer tap
+and hammer-hold tests red; removing the caster guard turned `...StopsWhenTheCasterIsGone` red; a bomb that refunds its
+chi on fizzle turned the fizzle test red ("spent 0.0"); a dirt item popped after the session closed turned both fissure
+drop checks red (an item popped inside the open session is swallowed by EditDropSuppression, so that first mutation
+stayed green and proved nothing). The first fizzle test asserted a flat 10 chi and failed with 20 (a full hold costs
+more); it now compares against a working cast. No test/red for (d) (spectators cannot be placed in a GameTest level).
+Counts: unit 2347/0 (before the final VFX trim), GameTests 1333/1334 (the one failure is air: theshieldsendsanotherbenderscurrentaway); the stomp class has 20 GameTests.
+Rulings: Ruling: armor stands are NOT exempted - no sibling (Rock Column, Slab Shackles, Earth Wave) exempts them, the
+shared rule is alive/!spectator/!caster - cost if wrong: stands get hurt by a stomp. Ruling: earth casts never refund
+a fizzle - siblings spend chi and cooldown - cost if wrong: a fizzled stomp is a free retry.
+Judgement (3 record rounds; sheets docs/superpowers/evidence/earth/earthquake_stomp_*.jpg):
+- Stomp tap: a raised-knee kick/lunge, then a heavy burst: rocks hop out in rings, both near husks are thrown clear
+  off the ground (red hit flash), a dark crack decal under the heel. It reads as a quake, but the pose is more of a
+  forward kick than a deep rooted horse stance, the windup of a tap is very short, and the brown dust cloud swallows the
+  frame for about 1.5 s after (trimmed three times; the remaining puffs do not come from the emitters I tuned).
+- Fissure (hold): a long creeping-debris windup at the planted heel (honest and legible), then a deep lunge-point; dark
+  slits and grit race down the line and the far husks are launched; from the wide camera the trench itself is a dotted
+  dark line, not a clearly open crack, and the stance is a bow lunge rather than a horse stance.
+- Hammer tap: the best take: overhead two-handed swing with a visible hammer, heavy slam, debris and rock hops,
+  four husks thrown; the dust cloud is again large. Hammer hold: same hammer clip (no heel clip), long windup, a
+  fissure line and thrown husks (confirms fix a visually).
+- Earth bomb: reads clearly: a rock torn out of the ground in front, carried up over the head, thrown, a crater and
+  dust on landing, husks thrown high; the strongest take.
+Open findings: dust cloud on tap/hammer still too heavy and slow to clear (source not located); the fissure trench is
+hard to see at the recorder distance (needs a close or low camera take); the heel stance is a lunge, not a deep horse
+stance (clip pose work); armor stands are hurt like by every earth sibling.
+
 ## RESUME POINT (2026-12-01 ~10:30) — for the fresh earth session (lane-earth is the ONLY earth lane)
 Rules: docs/superpowers/sdd/LANE_RULES.md "Token-efficient mode" + "Context size"; this session only plans/briefs/
 reviews/integrates; all coding by Agent sub-agents with model "sonnet"; one Gradle build at a time; max 3
@@ -325,3 +362,86 @@ their items/blocks are on dev). JSON merge rule: take dev's file + only keys thi
  8. Later: origin/lane-earth-gear-wip-trial-rewards, origin/lane-earth-gear-wip-armor-polish.
 Badgermole ruling (coordinator): residents stay in the chamber (no corridor change).
 Worktree /home/user/wt-wave can be removed (merged).
+
+## RESUME POINT (2026-12-01 ~12:15) - after READY for Earthquake Stomp
+lane-earth 3cfe8134 = READY sent (Earthquake Stomp family + dev). Verified on that tip: unit 2347/0, GameTests
+1334/1334. Local work branch in the session was `earth-work` (pushed to lane-earth); worktree /home/user/wt-es
+(branch earth-es-fin) is merged and can be removed.
+WIP reviews of all four branches: docs/superpowers/sdd/phase-3/wip-reviews.md (read it before briefing).
+Controller judgement of the stomp sheets: tap impact reads (rocks burst, husks launched high); dust after ~1.2 s is
+heavy brown blobs hiding the ground (source not found in 3 rounds); stance is a lunge, not a horse stance;
+fissure trench reads only as dark spots from the wide camera. Carried to the polish task.
+Next, in order (one Sonnet implementer each, one Gradle build at a time, one READY per family):
+ 1. Earth Gauntlet from origin/lane-earth-b-wip-gauntlet. It ALSO brings Mire and Sand Spout (not on dev): merge
+    the branch, remove the two MUTATION dropResources lines, resolve 7 conflicts, test, re-record gauntlet
+    (sheets missing), and check Mire/Sand Spout sheets exist. Ask the coordinator nothing; report READY naming all
+    three families if they come together.
+ 2. Metalbending (t18): revert EarthMatter NEVER change, delete creeping-metal coordinate hack, isMetal in
+    Metal.aimed, shards consumed (plan), conflicts, tests, record.
+ 3. Earth Armor (t19): BadgermoleLessonEvent listener (P-5) + GameTests (EarthArmorAbilityGameTests), record.
+ 4. Polish: Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record, Stomp dust/stance/
+    fissure close take. 5. Sand Spout ride. 6. T20. 7. gear WIPs (trial-rewards, armor-polish).
+
+## Earth Gauntlet + Mire + Sand Spout (2026-12-01) - merged from origin/lane-earth-b-wip-gauntlet
+Merge eb7f0397 (8 conflicts, both sides kept; SlabShackles/Charge* tests take the lane-earth side; duplicate
+slab_shackles entries removed), the two `// MUTATION` dropResources lines removed, merge fallout fix d15a5061,
+evidence 69a732a6. Verified on 69a732a6: unit 2364/0, GameTests 1363/1363 (no air flake in this run).
+Judgement (1 record round; sheets docs/superpowers/evidence/earth/earth_gauntlet_*.jpg, read by the lane):
+- Primary tap: a short straight punch, a rock chunk flies, the near husk is thrown far back. Reads as a heavy hit;
+  the rock sheath on the fist is not visible at recorder distance and the projectile is small.
+- Primary full (hold): long windup with debris gathering at both fists, then the punch launches the husk out of
+  frame. The best take of the family.
+- Earth etching (modifier): the caster bends forward and grit scrapes over a square sigil on the ground. Reads as
+  an engraved mark. Two faults: a sigil is already on the ground before the cast (leftover of an earlier take in
+  the stage), and the pose bows forward, not the spec's still upright two-finger pose.
+- Earth writing (shift): dirt and stone pebbles rise out of the floor at range around the target. From the oblique
+  recorder camera the letters are NOT legible as letters (a top-down take is needed to prove the PebbleFont).
+Mire and Sand Spout: sheets came with the branch (mire_*, sand_spout_*); not re-read this round, and possibly
+recorded before the recorder camera fix (dev aaea13af).
+
+## RESUME POINT (2026-12-01, after READY for Earth Gauntlet + Mire + Sand Spout)
+lane-earth tip = the commit after this ledger (contains 69a732a6). Branch origin/lane-earth-b-wip-gauntlet is
+fully merged. Open findings added: gauntlet fist sheath not visible; etching stage leftover sigil + bowed pose;
+writing letters not proven legible (record a top-down take); Mire/Sand Spout sheets not re-read after the camera fix.
+Next, in order (one Sonnet implementer each, one Gradle build at a time, one READY per family):
+ 1. Metalbending (origin/lane-earth-wip-t18, review in wip-reviews.md): revert EarthMatter NEVER change, delete
+    creeping-metal coordinate hack, isMetal in Metal.aimed, shards consumed (plan), conflicts, tests, record.
+ 2. Earth Armor (origin/lane-earth-wip-t19): BadgermoleLessonEvent listener (P-5) + GameTests, record.
+ 3. Polish: Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record, Stomp dust/stance/
+    fissure close take, Gauntlet findings above, Mire/Sand Spout re-read. 4. Sand Spout ride. 5. T20.
+ 6. gear WIPs (trial-rewards, armor-polish).
+
+## Metalbending (2026-12-01) - merged from origin/lane-earth-wip-t18
+Merge 3e18ced5 (9 additive conflicts, both sides kept; ShowcaseRoster EXTRA_TAKES became a {label, profile} map),
+review fixes e49621f7 (EarthMatter reverted: P-13 holds; coordinate hack deleted; Metal.aimed needs isMetal; cloud
+gated on isMetalbender; ripple end checked against the target; grapple re-checks the spool), test fixes 6707d655,
+33ab4951 (shard counts filter by owner; cloud tests in batch metalbending_shards), VFX + evidence dca931ac.
+Verified on dca931ac (implementer): unit 2379/0, GameTests 1382/1382, no flake in that run.
+Red once: isMetal removed from Metal.aimed -> ironshardCloudDoesNotShatterAimedStone failed; reverted.
+Rulings: shards/ingots/nuggets consumed (plan); armor ingots stay carried (P-24); armor cap 4 was already enforced
+(test added); armor modifier cleanup already via EarthStatusTicker (GameTest added); grapple has no visible cable
+(P-24 deferred) - cost if wrong: feel only.
+Judgement (1 record round; lane read primary_full, modifier_tap, shift_tap; implementer read all 12):
+- Primary tap: squeeze glint, iron block lifts and shoves, zombie knocked back. Reads.
+- Primary full (cloud): iron cubes gather at the hand during the hold and fly at release; it reads as a cluster,
+  not a fan. After impact the grey dust covers the whole scene for >1 s and hides the targets (overdone).
+- Creeping metal (modifier): iron strip, a ripple of rising metal lumps runs to the target, snap on hit. Best take;
+  the dust after impact is again heavy.
+- Metal armor (shift): plates and sparkles converge on the caster, then dust and glint; NO armor stays visible on
+  the body. Fails the "looks like the show" bar for the formed-armor state.
+- Grapple (primary + spool): only the pull toward the wall reads; no cable. Line skating (shift + spool): reads,
+  but the camera ends on the wall.
+- Stance: forward lean, not a clear horse stance.
+
+## RESUME POINT (2026-12-01, after READY for Metalbending)
+lane-earth tip = the commit after this ledger (contains dca931ac). origin/lane-earth-wip-t18 fully merged; worktree
+/home/user/wt-metal (branch earth-metal) is merged and can be removed.
+Open findings added: metalbending post-impact dust overdone (cloud, creeping metal); metal armor not visible as
+armor after forming; grapple cable missing (P-24); line-skating camera ends on wall; metal stance not horse stance.
+Next, in order (one Sonnet implementer each, one Gradle build at a time, one READY per family):
+ 1. Earth Armor (origin/lane-earth-wip-t19, review in wip-reviews.md): BadgermoleLessonEvent listener (P-5:
+    MASTER, seismic_sense + earth_armor, Blind Bandit flag) + EarthArmorAbilityGameTests, record.
+ 2. Polish: Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record, Stomp dust/stance/
+    fissure close take, Gauntlet findings, Mire/Sand Spout re-read, Metalbending findings above (one shared fix
+    for the earth impact dust density is likely). 3. Sand Spout ride. 4. T20.
+ 5. gear WIPs (trial-rewards, armor-polish).

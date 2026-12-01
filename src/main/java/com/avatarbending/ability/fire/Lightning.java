@@ -11,6 +11,7 @@ import com.avatarbending.entity.fire.LightningBoltConstruct;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.sound.FireCues;
 import com.avatarbending.sound.FireShouts;
 import net.minecraft.server.level.ServerLevel;
@@ -66,6 +67,15 @@ public class Lightning implements ServerAbility {
     public static final String RELEASE_CLIP = "avatarbending:lightning_release";
     public static final String REDIRECT_RELEASE_CLIP = "avatarbending:lightning_redirect_release";
 
+    /**
+     * Seconds into {@link #RELEASE_CLIP} of the strike beat: the release first cocks (the lead arm up
+     * over the head, the weight on the rear leg, 0.3 s) and then chops down to point; the bolt leaves
+     * on the point (lightning.py, COCK -> POINT). Must match the clip's POINT keyframe.
+     */
+    public static final float STRIKE_SECONDS = 0.4f;
+    /** {@link #STRIKE_SECONDS} in server ticks (as {@code AnimationBinding.strikeTicks} rounds it). */
+    public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
+
     @Override public String id() { return ID; }
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.MASTER; }
@@ -83,9 +93,10 @@ public class Lightning implements ServerAbility {
      * packet carries: each member emits a cast-time burst from the player emitter stamped with ITS OWN
      * id, so each has its own binding (the root's {@code modifier} slot also names the redirect clip so
      * the family documents its R pose; the stance never charges, so its set reuses the windup only to
-     * satisfy the required slot - it is never played for a variant cast). {@code strikeSeconds} is 0
-     * for both: the bolt is a server-side entity visible at once and the server never waits for an
-     * animation beat.
+     * satisfy the required slot - it is never played for a variant cast). The root's
+     * {@code strikeSeconds} is {@link #STRIKE_SECONDS}: the bolt and the cast flare wait for the point
+     * after the cocking beat. The redirect stance keeps 0 (see {@link LightningRedirect}): it is an
+     * instant guard, and a bolt may already be on its way, so it must never wait for an animation beat.
      */
     public static void register(AbilityRegistry registry, AnimationBinding animations) {
         Lightning root = new Lightning();
@@ -93,7 +104,7 @@ public class Lightning implements ServerAbility {
         registry.register(root);
         registry.register(redirect);
         animations.register(root.id(),
-                new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, RELEASE_CLIP, REDIRECT_RELEASE_CLIP), 0f);
+                new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, RELEASE_CLIP, REDIRECT_RELEASE_CLIP), STRIKE_SECONDS);
         animations.register(redirect.id(),
                 new AnimationClipSet(WINDUP_CLIP, null, REDIRECT_RELEASE_CLIP, null), 0f);
     }
@@ -103,29 +114,37 @@ public class Lightning implements ServerAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         float charge = LightningCurve.clamp(ctx.charge());
-        Vec3 look = player.getLookAngle();
+        float damage = FireDamage.scale(player, ctx.state(), LightningCurve.damage(charge));
+        var abilityId = ctx.abilityId();
 
-        var params = new FireProjectileConstruct.Params(
-                look,
-                LightningCurve.SPEED,
-                LightningCurve.range(charge),
-                LightningCurve.hitRadius(charge),
-                FireDamage.scale(player, ctx.state(), LightningCurve.damage(charge)),
-                LightningCurve.igniteSeconds(charge),
-                LightningCurve.blockIgniteRadius(charge),
-                LightningCurve.BLOCK_BUDGET,
-                VfxRamp.LIGHTNING,
-                charge);
-        LightningBoltConstruct.strike(player, ctx.abilityId(), params, LightningCurve.lifeTicks(charge));
+        // The bolt leaves on the release clip's strike beat, after the cocking beat; the aim is read
+        // then. Chi, cooldown and charge were settled in the cast tick.
+        DelayedCasts.schedule(player.server, STRIKE_TICKS, player, () -> {
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            var params = new FireProjectileConstruct.Params(
+                    player.getLookAngle(),
+                    LightningCurve.SPEED,
+                    LightningCurve.range(charge),
+                    LightningCurve.hitRadius(charge),
+                    damage,
+                    LightningCurve.igniteSeconds(charge),
+                    LightningCurve.blockIgniteRadius(charge),
+                    LightningCurve.BLOCK_BUDGET,
+                    VfxRamp.LIGHTNING,
+                    charge);
+            LightningBoltConstruct.strike(player, abilityId, params, LightningCurve.lifeTicks(charge));
+            // The generated release (no pitch retune); the bolt's loud strike plays where it lands.
+            FireCues.play(level, player, "lightning.cast");
+        });
 
         // The spark burst at the raised hand. A player-emitter play at cast time is the cast start
         // (R29): it is what carries the release clip to every viewer. The flight itself is drawn by
         // the bolt's own anchored effect.
+        Vec3 look = player.getLookAngle();
         Vec3 hand = player.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET));
         ctx.vfx().play(LightningVfx.cast(hand, look, charge));
 
-        // The generated release (no pitch retune); the bolt's loud strike plays where it lands.
-        FireCues.play(level, player, "lightning.cast");
+        // The kiai rings out in the cast tick, over the cock-back (a shout gathers before the strike).
         FireShouts.play(level, player, ID); // the kiai on the signature move
     }
 }

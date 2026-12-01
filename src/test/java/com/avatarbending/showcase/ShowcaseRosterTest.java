@@ -79,10 +79,35 @@ class ShowcaseRosterTest {
     }
 
     @Test
+    void metalbendingIsStagedWithMetalAndRecordsTheSpoolTakes() {
+        List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, "metalbending");
+        List<String> labels = takes.stream().map(t -> t.abilityId() + "/" + t.variantDir() + "/" + t.profile()).toList();
+        assertTrue(labels.contains("avatarbending:metalbending/primary_tap/" + ShowcaseRoster.PROFILE_METAL_HURL), labels.toString());
+        assertTrue(labels.contains("avatarbending:metalbending/primary_full/" + ShowcaseRoster.PROFILE_METAL_HURL), labels.toString());
+        assertTrue(labels.contains("avatarbending:metalbending/primary_tap_spool/" + ShowcaseRoster.PROFILE_METAL_GRAPPLE), labels.toString());
+        assertTrue(labels.contains("avatarbending:metalbending_creeping_metal/modifier_tap/" + ShowcaseRoster.PROFILE_METAL_RIPPLE), labels.toString());
+        assertTrue(labels.contains("avatarbending:metalbending_metal_armor/shift_tap/" + ShowcaseRoster.PROFILE_METAL_ARMOR), labels.toString());
+        assertTrue(labels.contains("avatarbending:metalbending_metal_armor/shift_tap_spool/" + ShowcaseRoster.PROFILE_METAL_SKATE), labels.toString());
+        assertEquals(new java.util.HashSet<>(labels).size(), labels.size(), "every take records to its own directory");
+    }
+
+    @Test
     void unknownTargetsAreEmpty() {
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "no_such_ability").isEmpty());
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "").isEmpty());
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, null).isEmpty());
+    }
+
+    @Test
+    void earthWaveElevatorRecordsTheWallClimbAndTheStairFold() {
+        List<ShowcaseRoster.Take> takes =
+                ShowcaseRoster.build(Abilities.REGISTRY, "avatarbending:earth_wave_earth_elevator");
+        assertEquals(2, takes.size(), takes.toString());
+        assertEquals(ShowcaseRoster.PROFILE_WALL_AHEAD, takes.get(0).profile());
+        assertEquals("shift_tap", takes.get(0).variantDir());
+        assertEquals(ShowcaseRoster.PROFILE_STAIRCASE_AHEAD, takes.get(1).profile());
+        assertEquals("shift_tap_stairs", takes.get(1).variantDir());
+        assertEquals(ShowcaseRoster.TAP_TICKS, takes.get(1).holdTicks());
     }
 
     @Test
@@ -107,17 +132,5 @@ class ShowcaseRosterTest {
                 assertEquals(ShowcaseRoster.PROFILE_DEFAULT, t.profile());
             }
         }
-    }
-
-    @Test
-    void earthWaveElevatorRecordsTheWallClimbAndTheStairFold() {
-        List<ShowcaseRoster.Take> takes =
-                ShowcaseRoster.build(Abilities.REGISTRY, "avatarbending:earth_wave_earth_elevator");
-        assertEquals(2, takes.size(), takes.toString());
-        assertEquals(ShowcaseRoster.PROFILE_WALL_AHEAD, takes.get(0).profile());
-        assertEquals("shift_tap", takes.get(0).variantDir());
-        assertEquals(ShowcaseRoster.PROFILE_STAIRCASE_AHEAD, takes.get(1).profile());
-        assertEquals("shift_tap_stairs", takes.get(1).variantDir());
-        assertEquals(ShowcaseRoster.TAP_TICKS, takes.get(1).holdTicks());
     }
 }

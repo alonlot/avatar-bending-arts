@@ -27,17 +27,22 @@ class ChargeUsageTest {
         }
         assertEquals(Set.of(
                 "avatarbending:earth_fists",   // EarthRules.held: hold = earth compression (chunks, damage)
+                "avatarbending:earth_gauntlet", // hold = both gauntlets (damage, knockback, resistance)
                 "avatarbending:earth_wall",    // EarthRules.wallWidth/wallHeight: hold = taller and wider
                 "avatarbending:rock_column",   // EarthRules.held: hold = rut stream (steps, damage)
                 "avatarbending:earth_wave",    // EarthWaveRules.rideTicks/topSpeed/crestScale: hold = longer, faster, higher ride
                 "avatarbending:slab_shackles", // hold = earth sinking (pit, collar height, hold length)
+                "avatarbending:earthquake_stomp", // EarthRules.held / fissureLength: hold = a fissure instead of the stomp
                 "avatarbending:fire_breathing", // FireBreathCurve: the cone's width ("hold: wider")
                 "avatarbending:fire_fists",    // FireFistsCurve: speed, size, damage, ignite
                 "avatarbending:fire_stream",   // FireStreamCurve: reach, width, damage, targets
                 "avatarbending:fire_whip",
                 "avatarbending:flame_shield",           // FlameShieldMath.deflectLifeTicks
                 "avatarbending:jet_propulsion",    // JetPropulsionMath.flightTicks    // FireWhipCurve: reach
-                "avatarbending:lightning"),        // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
+                "avatarbending:lightning",         // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
+                "avatarbending:mire",              // EarthRules.held: hold = a wider 5x5 quicksand patch
+                "avatarbending:sand_spout",       // EarthRules.held: hold = the ridden spout; charge = its height and life
+                "avatarbending:metalbending"),     // EarthRules.held: hold = the ironshard cloud
                 declared);
     }
 }

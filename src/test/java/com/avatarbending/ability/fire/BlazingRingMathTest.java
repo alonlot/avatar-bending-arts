@@ -188,9 +188,18 @@ class BlazingRingMathTest {
     }
 
     @Test
-    void theFireBudgetCoversTheWholeRing() {
-        assertTrue(BlazingRingMath.FIRE_BLOCK_BUDGET >= BlazingRingMath.FIRE_POINTS,
+    void theGroundFlameCapCoversTheWholeRing() {
+        assertTrue(BlazingRingMath.GROUND_FLAME_CAP >= BlazingRingMath.FIRE_POINTS,
                 "a smaller cap than points burns only the first arc of the ring (the plan's 6 of 16)");
+    }
+
+    @Test
+    void theGroundFlamesBurnAboutAsLongAsTheFireBlocksDidAndPulseWithinTheirLife() {
+        assertTrue(BlazingRingMath.GROUND_FLAME_LIFE_TICKS >= 80 && BlazingRingMath.GROUND_FLAME_LIFE_TICKS <= 200);
+        assertTrue(BlazingRingMath.GROUND_FLAME_PULSE_TICKS > 0
+                && BlazingRingMath.GROUND_FLAME_PULSE_TICKS <= BlazingRingMath.GROUND_FLAME_LIFE_TICKS / 2,
+                "a flame must pulse at least twice in its life");
+        assertTrue(BlazingRingMath.GROUND_FLAME_DAMAGE > 0f && BlazingRingMath.GROUND_FLAME_IGNITE_SECONDS > 0);
     }
 
     @Test

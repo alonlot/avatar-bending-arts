@@ -99,15 +99,22 @@ public final class FireWhipGeometry {
     }
 
     /** How far (as a fraction of the chord) the DRAWN lash swings out of the straight line. */
-    public static final double SWING_FRACTION = 0.42;
+    public static final double SWING_FRACTION = 0.34;
+
+    /** {@link #swingArc(double[][], double)} of a fully unfurled lash. */
+    public static double[][] swingArc(double[][] arc) {
+        return swingArc(arc, 1.0);
+    }
 
     /**
      * The lash as drawn (never as hit-tested): the same endpoints and point count as {@code arc},
      * bowed into a big arc - up and out to the side the gameplay curve bulges - whose belly sits
-     * nearer the shoulder than the tip, so the end whips through and snaps straight into the crack.
+     * about mid-lash, so the rope leaves the hand, arcs over and out and lands on the target
+     * instead of hanging over the caster's head. While it unfurls ({@code fraction} below 1) the
+     * bow is deeper: the whip is thrown up and over first and flattens out toward the target.
      * Endpoints are exact; a degenerate chord returns a copy.
      */
-    public static double[][] swingArc(double[][] arc) {
+    public static double[][] swingArc(double[][] arc, double fraction) {
         int n = arc.length;
         double[][] out = new double[n][];
         for (int i = 0; i < n; i++) out[i] = arc[i].clone();
@@ -121,14 +128,17 @@ public final class FireWhipGeometry {
         double[] mid = arc[n / 2];
         double lateral = (mid[0] - (a[0] + dx * 0.5)) * perp[0] + (mid[2] - (a[2] + dz * 0.5)) * perp[2];
         double side = lateral < 0 ? -1 : 1;
-        double bow = SWING_FRACTION * chord;
+        double f1 = Math.max(0.0, Math.min(1.0, fraction));
+        double bow = SWING_FRACTION * chord * (1.0 + 0.6 * (1.0 - f1));
+        // Cap the rise: a long lash must not climb out of sight above the caster.
+        double rise = Math.min(1.0, 3.2 / Math.max(1e-6, bow));
         for (int i = 1; i < n - 1; i++) {
             double f = i / (double) (n - 1);
-            double belly = Math.sin(Math.PI * Math.pow(f, 0.7)); // peaks near f = 0.37, 0 at both ends
+            double belly = Math.sin(Math.PI * Math.pow(f, 0.9)); // peaks a little past mid, 0 at both ends
             double o = bow * belly;
-            out[i][0] += (perp[0] * side * 0.55) * o;
-            out[i][1] += 0.85 * o;
-            out[i][2] += (perp[2] * side * 0.55) * o;
+            out[i][0] += (perp[0] * side * 0.8) * o;
+            out[i][1] += 0.55 * o * rise;
+            out[i][2] += (perp[2] * side * 0.8) * o;
         }
         return out;
     }

@@ -59,6 +59,15 @@ public final class CreatureItems {
     public static final RegistryObject<Item> WINGED_LEMUR_SPAWN_EGG = ITEMS.register("winged_lemur_spawn_egg",
             () -> new ForgeSpawnEggItem(CreatureEntities.WINGED_LEMUR, 0xF4F1EA, 0x1E1C1C, new Item.Properties()));
 
+    // --- wild creatures (spec 3.8, 3.11)
+    /** An armadillo lion's armour plate (crafts to a plated hide armor trim). */
+    public static final RegistryObject<Item> ARMADILLO_LION_PLATE = ITEMS.register("armadillo_lion_plate",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ARMADILLO_LION_SPAWN_EGG = ITEMS.register("armadillo_lion_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.ARMADILLO_LION, 0xD6B077, 0x847667, new Item.Properties()));
+    public static final RegistryObject<Item> CAT_OWL_SPAWN_EGG = ITEMS.register("cat_owl_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.CAT_OWL, 0x8A7B68, 0xF6CC2C, new Item.Properties()));
+
     public static final RegistryObject<CreativeModeTab> CREATURES_TAB = TABS.register("creatures",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avatarbending.creatures"))

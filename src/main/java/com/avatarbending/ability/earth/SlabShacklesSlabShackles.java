@@ -2,7 +2,6 @@ package com.avatarbending.ability.earth;
 
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
-import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.SlabShacklesRules;
 import com.avatarbending.entity.earth.RockBindingConstruct;
@@ -55,10 +54,6 @@ public class SlabShacklesSlabShackles extends EarthAbility {
     protected void perform(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
-        // Ruling LB-A3: an empty cast-start spec, so every viewer plays THIS variant's clip. With no
-        // spec the server's fallback broadcasts RELEASE for the family root (CUseAbilityPacket uses
-        // the charge id), and the arm-slab clap would show the root's wrist-clap clip instead.
-        ctx.vfx().play(VfxSpec.builder().build());
         LivingEntity target = SlabShackles.aim(player, EarthCastContext.range(player, SlabShackles.RANGE));
         if (target == null) {
             fizzle(player, level, player.position());

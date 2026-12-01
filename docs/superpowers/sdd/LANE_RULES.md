@@ -101,6 +101,10 @@ The owner asked for slower progress that uses fewer tokens. Until the coordinato
   or one reviewer sub-agent), not one per task. At most ONE Gradle build at a time per session.
 - Watch every ability, but at most 3 record-judge-fix rounds per ability; if it is still wrong, write the
   finding in progress.md and go on.
+- Judge strictly (coordinator spot checks 2026-12-01 found PASS verdicts on an invisible tornado and a
+  frame-filling smoke cloud): for each take ask "would a viewer recognise this ability from the show in this
+  frame?" The main effect must be clearly visible at recorder distance; a 2-tick tap windup on a signature
+  move is a FAIL; effects must not hide the caster or target for more than a moment.
 - Read files with grep / line ranges, not whole large files. Do not paste logs into messages.
 - Messages to the coordinator: only `READY TO MERGE <branch> <commit>: <what>` or `BLOCKED: <what>`,
   one or two lines. No status messages.
@@ -109,3 +113,5 @@ The owner asked for slower progress that uses fewer tokens. Until the coordinato
   costs ~5x more per turn than a fresh one. When you report READY for a family, also make sure your
   progress.md resume point is complete (next task, open findings, WIP branches) and STOP after the
   READY message. The coordinator starts a fresh session for the next family from that resume point.
+  Exception (13:16): a session whose groups are small may send up to TWO READY reports when its brief
+  says so; then it stops.

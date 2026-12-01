@@ -1,7 +1,6 @@
 package com.avatarbending.ability.air;
 
 import com.avatarbending.ability.AbilityRegistry;
-import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.core.air.bending.AirLinks;
 import com.avatarbending.core.air.bending.WakePower;
 import com.avatarbending.entity.air.AirProjectileConstruct;
@@ -68,10 +67,10 @@ public final class ConcussiveWake {
             AirProjectileConstruct.Params params = wake(dir, power, wide, rangeMul, damageMul);
             AirProjectileConstruct wake = AirProjectileConstruct.launch(p, c.abilityId(), origin, params);
             if (wake != null) {
-                VfxHandle body = ServerVfxEmitter.forEntity(wake, p, c.abilityId()).startAnchored(AirAreaVfx.wakeBody(
+                // No timer stop: the client draws an anchored body only while its anchor entity lives, so it ends
+                // with the wake (even a redirected, longer-flying one); the server handle idles out on its own.
+                ServerVfxEmitter.forEntity(wake, p, c.abilityId()).startAnchored(AirAreaVfx.wakeBody(
                         dir, params.halfWidth(), 2f * params.halfHeight(), power));
-                int flight = (int) Math.ceil(params.range() / params.speed()) + 4;
-                AirStrikes.schedule(p, Math.min(AirStrikes.MAX_DELAY_TICKS, flight), body::stop);
             }
             c.cue(AirLinks.Phase.RELEASE);
         });

@@ -1,0 +1,54 @@
+{
+ "markers": [
+  {
+   "count": 1,
+   "id": "avatarbending:ostrich_horse",
+   "x": 29,
+   "y": 1,
+   "z": 27
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:ostrich_horse",
+   "x": 33,
+   "y": 1,
+   "z": 27
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:ostrich_horse",
+   "x": 37,
+   "y": 1,
+   "z": 27
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:ostrich_horse",
+   "x": 41,
+   "y": 1,
+   "z": 27
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:turtle_duck",
+   "x": 43,
+   "y": 4,
+   "z": 67
+  },
+  {
+   "count": 2,
+   "id": "avatarbending:turtle_duck",
+   "x": 43,
+   "y": 4,
+   "z": 77
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:turtle_duck",
+   "x": 67,
+   "y": 4,
+   "z": 67
+  }
+ ],
+ "template": "avatarbending:earth/walled_town"
+}
