@@ -246,3 +246,5 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Owner usage 15:12: 72% (~0.75%/h). STOP at 77% expected ~21:45 UTC.
 - Fresh: water-2 session_01RfGAovaeMzaXV77cdnbgdi (15:07, Tasks 17/18), air-4 session_01RfGAowb4SHrVYWS69ya9RN
   (15:17, WEAK looks + Task 28).
+- 16:10 lane-fire d29f4414 FAST-FORWARDED onto dev (it contains dev ad366a7c; lane-tested tree: JUnit 2449/2449,
+  GameTests 1461/1461): FireBreathing flake root cause (non-entity-accessible plot chunk), Blazing Ring/Knives round 1.
