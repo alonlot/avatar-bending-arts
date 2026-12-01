@@ -42,7 +42,7 @@ import java.util.List;
  *       (wards, clouds, anything that cannot move) are only re-phased, never thrown. The mass is not
  *       carried round the bender first (it just hovers at the new owner's hand until the strike). When the Spirit Oasis rite is armed for you, the
  *       counter completes it through {@link WaterPlanHooks#rite()}.</li>
- *   <li>shift: ice tunneling, the ice ahead melts into a two-high swimmable passage (6 deep); while a
+ *   <li>shift: ice tunneling, the ice ahead is boiled away into a two-high open passage (6 deep); while a
  *       shield or rings are raised, the water pinwheel instead.</li>
  * </ul>
  * Every state change lands on the animation's strike beat ({@link WaterStrikes}); only the counter's
@@ -222,7 +222,7 @@ public final class PhaseChange extends WaterAbility {
     /** Ticks between one block-deep step of the bore and the next (the melt advances from the mouth inward). */
     public static final int TUNNEL_STEP_TICKS = 2;
 
-    /** Melts the passage at depth {@code d} (the hit block and the one below) and schedules the next depth. */
+    /** Vaporises the passage at depth {@code d} (the hit block and the one below) and schedules the next depth. */
     private static void tunnelStep(AbilityContext ctx, ServerLevel level, ServerPlayer player, WaterCast.Power power,
                                    BlockPos mouth, Direction face, int d, int gap) {
         if (d >= TUNNEL_DEPTH || player.isRemoved() || player.serverLevel() != level) return;
@@ -232,7 +232,7 @@ public final class PhaseChange extends WaterAbility {
         boolean any = false;
         for (BlockPos q : new BlockPos[]{p, p.below()}) {
             if (level.getBlockState(q).is(BlockTags.ICE)) {
-                any |= WaterWorldEdit.melt(level, player, q, face, budget, power.freeze());
+                any |= WaterWorldEdit.vaporiseIce(level, player, q, budget);
             }
         }
         if (!any) return;

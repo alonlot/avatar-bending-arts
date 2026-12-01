@@ -227,7 +227,7 @@ public final class ShowcaseStage {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = -2; x <= 2; x++) {
             for (int z = 3; z <= 8; z++) {
-                for (int y = 1; y <= 3; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + z), Blocks.ICE.defaultBlockState());
+                for (int y = 1; y <= 3; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + z), Blocks.PACKED_ICE.defaultBlockState());
             }
         }
     }

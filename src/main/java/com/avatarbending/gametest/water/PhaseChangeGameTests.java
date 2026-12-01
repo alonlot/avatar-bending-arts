@@ -269,7 +269,7 @@ public class PhaseChangeGameTests {
     // ------------------------------------------------------------------ shift: tunnel and pinwheel
 
     @GameTest(template = TEMPLATE, batch = BATCH_PHASE)
-    public static void iceTunnelingMeltsASwimmablePassage(GameTestHelper h) {
+    public static void iceTunnelingVaporisesAnOpenWalkablePassage(GameTestHelper h) {
         arena(h);
         for (int x = 1; x <= 3; x++) for (int y = 1; y <= 3; y++) for (int z = 4; z <= 11; z++) h.setBlock(x, y, z, Blocks.ICE);
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
@@ -278,10 +278,11 @@ public class PhaseChangeGameTests {
         // the melt advances one block deep every com.avatarbending.ability.water.PhaseChange.TUNNEL_STEP_TICKS from the strike beat
         h.startSequence().thenExecuteAfter(strike("phase_change_tunnel") + 6 * com.avatarbending.ability.water.PhaseChange.TUNNEL_STEP_TICKS, () -> {
             for (int z = 4; z <= 9; z++) {
-                h.assertTrue(h.getBlockState(new BlockPos(2, 2, z)).is(Blocks.WATER)
-                        && h.getBlockState(new BlockPos(2, 1, z)).is(Blocks.WATER), "a two-high water passage at z=" + z);
+                h.assertTrue(h.getBlockState(new BlockPos(2, 2, z)).isAir()
+                        && h.getBlockState(new BlockPos(2, 1, z)).isAir(),
+                        "a two-high open air passage at z=" + z + " (no water in the bore)");
             }
-            h.assertTrue(h.getBlockState(new BlockPos(1, 2, 5)).is(Blocks.ICE), "only the passage melts");
+            h.assertTrue(h.getBlockState(new BlockPos(1, 2, 5)).is(Blocks.ICE), "only the passage is vaporised");
             h.assertTrue(h.getBlockState(new BlockPos(2, 3, 5)).is(Blocks.ICE), "and only two high");
             h.assertTrue(h.getBlockState(new BlockPos(2, 2, 10)).is(Blocks.ICE), "the passage is six deep, no more");
         }).thenSucceed();
