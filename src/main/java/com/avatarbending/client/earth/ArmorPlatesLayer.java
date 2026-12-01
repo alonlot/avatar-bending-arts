@@ -30,7 +30,7 @@ import net.minecraftforge.fml.common.Mod;
  * both thighs, knees and shins, so the armour reads as stone plates strapped round the bender
  * and follows every pose of every clip. They clap on with a small overshoot a beat after the cast
  * ({@link EarthArmorRule#plateScale}, in step with the plating clip's cross-chest beat). The
- * plates are drawn as dark rock (see {@link #rock}) with a visored helmet, whatever ground they were torn from,
+ * plates are drawn as rock that takes the look of the ground they were torn from (see {@link #rock}) with a visored helmet,
  * see {@link ClientEarthStatuses#armourMaterial}.
  */
 public final class ArmorPlatesLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
@@ -135,14 +135,9 @@ public final class ArmorPlatesLayer extends RenderLayer<AbstractClientPlayer, Pl
         plates(pose, buffers, light, state, m.leftLeg, METAL_LEG, scale);
     }
 
-    /**
-     * The worn plates are always dark rock so they stand out of the ground they were torn from (dirt, sand and
-     * stone floors alike): cobbled deepslate, or blackstone when the source already is deepslate.
-     */
+    /** The worn plates are solid rock tinted by the ground they were torn from, see {@link ArmorRockLook}. */
     static BlockState rock(BlockState source) {
-        boolean dark = source.is(Blocks.DEEPSLATE) || source.is(Blocks.COBBLED_DEEPSLATE)
-                || source.is(Blocks.POLISHED_DEEPSLATE) || source.is(Blocks.DEEPSLATE_BRICKS);
-        return (dark ? Blocks.BLACKSTONE : Blocks.COBBLED_DEEPSLATE).defaultBlockState();
+        return ArmorRockLook.rock(source);
     }
 
     private void plates(PoseStack pose, MultiBufferSource buffers, int light, BlockState state, ModelPart part,

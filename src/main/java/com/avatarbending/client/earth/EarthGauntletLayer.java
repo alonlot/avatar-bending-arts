@@ -23,6 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class EarthGauntletLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private static final float GROW_TICKS = 5f;
+    /** Sheath size against the plain mitt it replaced, so the fist reads as stone at the recorder's distance. */
+    private static final float SCALE = 1.3f;
 
     public EarthGauntletLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
         super(parent);
@@ -34,7 +36,7 @@ public class EarthGauntletLayer extends RenderLayer<AbstractClientPlayer, Player
                        float netHeadYaw, float headPitch) {
         RockBindingConstruct rock = RockBindingConstruct.clientGauntletOn(player.getId());
         if (rock == null) return;
-        BlockState state = rock.carried();
+        BlockState state = ArmorRockLook.rock(rock.carried());
         if (state.getRenderShape() != RenderShape.MODEL) return;
         float grow = Math.min(1f, (rock.tickCount + partialTick) / GROW_TICKS);
         BlockRenderDispatcher blocks = Minecraft.getInstance().getBlockRenderer();
@@ -52,13 +54,24 @@ public class EarthGauntletLayer extends RenderLayer<AbstractClientPlayer, Player
         pose.pushPose();
         arm.translateAndRotate(pose);
         float cx = right ? -1f : 1f;
-        // forearm and fist: from the elbow (y 4) down past the knuckles (y 11.5), built up from the fist
-        float top = 11.5f - 7.5f * grow;
-        box(pose, buffers, light, blocks, state, cx - 3.2f, top, -3.2f, 6.4f, 11.5f - top, 6.4f);
+        float k = SCALE;
+        // wrist to knuckles only: the arm cube ends at y 10, so the whole sheath stays within y 3.5..13.5
+        float top = 11.0f - 7.5f * grow;
+        box(pose, buffers, light, blocks, state, cx - 3.0f * k, top, -3.0f * k, 6.0f * k, 8.0f - top, 6.0f * k);
         if (grow >= 1f) {
-            // knuckle plate and a jagged ridge on the back of the hand
-            box(pose, buffers, light, blocks, state, cx - 2.6f, 11.0f, -2.6f, 5.2f, 1.6f, 5.2f);
-            box(pose, buffers, light, blocks, state, cx + (right ? -3.8f : 2.4f), 6.0f, -1.2f, 1.4f, 4.0f, 2.4f);
+            // wrist cuff: a wider collar ringing the wrist
+            box(pose, buffers, light, blocks, state, cx - 4.0f * k, 6.2f, -4.0f * k, 8.0f * k, 1.8f, 8.0f * k);
+            // the fist: a heavy block past the cuff
+            box(pose, buffers, light, blocks, state, cx - 3.4f * k, 8.0f, -3.4f * k, 6.8f * k, 3.6f, 6.8f * k);
+            // knuckle ridge: a row of stepped studs across the front of the fist
+            float[] lift = {1.0f, 1.6f, 1.3f, 0.9f};
+            float w = 6.8f * k / 4f;
+            for (int i = 0; i < 4; i++) {
+                box(pose, buffers, light, blocks, state, cx - 3.4f * k + w * i, 11.3f, -3.2f * k,
+                        w * 0.92f, lift[i] * 1.2f, 6.4f * k);
+            }
+            // jagged spur along the back of the forearm
+            box(pose, buffers, light, blocks, state, cx + (right ? -4.4f : 2.8f) * k, 3.6f, -1.2f * k, 1.6f * k, 4.0f, 2.4f * k);
         }
         pose.popPose();
     }
