@@ -23,12 +23,21 @@ public final class VfxTextures {
     public static final ResourceLocation CRESCENT = tex("crescent");
     public static final ResourceLocation CURTAIN_FLAME = tex("curtain_flame");
     public static final ResourceLocation SHOCKWAVE = tex("shockwave");
+    /** One flame tongue along U (base at u = 0): camera-facing cards for walls and rings. */
+    public static final ResourceLocation TONGUE = tex("tongue");
     public static final ResourceLocation DECAL_SCORCH = tex("decal_scorch");
     public static final ResourceLocation DECAL_SCORCH_GLOW = tex("decal_scorch_glow");
     public static final ResourceLocation DECAL_FROST = tex("decal_frost");
     public static final ResourceLocation DECAL_WET = tex("decal_wet");
     public static final ResourceLocation STRIP_WATER = tex("strip_water");
     public static final ResourceLocation STRIP_FOAM = tex("strip_foam");
+    // Wind (AirLook; build_scripts/vfx/gen_wind_textures.py): streaky white cores in darker feathers.
+    public static final ResourceLocation WIND_BAND = tex("wind_band");
+    public static final ResourceLocation WIND_FLOW = tex("wind_flow");
+    public static final ResourceLocation WIND_STRIP = tex("wind_strip");
+    public static final ResourceLocation WIND_CRESCENT = tex("wind_crescent");
+    public static final ResourceLocation WIND_RING = tex("wind_ring");
+    public static final ResourceLocation WIND_SWIRL = tex("wind_swirl");
 
     /** hot, body, rim: rgb triples per ramp. */
     public record Palette(float[] hot, float[] body, float[] rim) {}

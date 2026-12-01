@@ -38,6 +38,13 @@ public final class AirCast {
      */
     public int strikeTicks() { return strikeTicks; }
 
+    /**
+     * Runs {@code strike} on the server at the release clip's strike keyframe ({@link #strikeTicks},
+     * ruling R-AIR-STRIKE), if the bender is still alive and in this level then. Read the look,
+     * fist and foot INSIDE {@code strike}: the bender keeps aiming through the anticipation.
+     */
+    public void atStrike(Runnable strike) { AirStrikes.schedule(player(), strikeTicks, strike); }
+
     public Vec3 eye() { return player().getEyePosition(); }
     public Vec3 look() { return player().getLookAngle(); }
 
@@ -48,11 +55,30 @@ public final class AirCast {
         return h.lengthSqr() < 1e-6 ? Vec3.directionFromRotation(0f, player().getYRot()) : h.normalize();
     }
 
-    /** The striking hand: half a block ahead of the eye, a little below it. */
-    public Vec3 hand() { return eye().add(look().scale(0.5)).add(0, -0.35, 0); }
+    /**
+     * The striking hand at the strike keyframe: the release clips lunge and extend the arm, so it is
+     * most of a block ahead of the eye and a little below it (recorder-verified: at half a block the
+     * release puff sat on the bender's head).
+     */
+    public Vec3 hand() { return eye().add(look().scale(0.95)).add(0, -0.32, 0); }
 
-    /** The kicking foot: half a block ahead at knee height. */
-    public Vec3 foot() { return player().position().add(horizontalLook().scale(0.6)).add(0, 0.5, 0); }
+    /**
+     * The punching (right) fist at full extension: the release clips punch with the right arm, so a
+     * current leaves a little right of the eye line, not out of the bender's face.
+     */
+    public Vec3 fist() { return hand().add(right().scale(0.25)); }
+
+    /** The bender's right, level with the ground (from the look; the body yaw when looking straight up/down). */
+    public Vec3 right() {
+        Vec3 h = horizontalLook();
+        return new Vec3(-h.z, 0, h.x);
+    }
+
+    /** Where the feet meet the ground (dust kicked up on a release). */
+    public Vec3 feet() { return player().position().add(0, 0.1, 0); }
+
+    /** The kicking foot at the strike: the front snap kick ends most of a block ahead at hip height (recorder-verified). */
+    public Vec3 foot() { return player().position().add(horizontalLook().scale(0.8)).add(0, 0.85, 0); }
 
     /** The mouth (Breath of Wind). */
     public Vec3 mouth() { return eye().add(look().scale(0.3)).add(0, -0.1, 0); }
@@ -74,7 +100,14 @@ public final class AirCast {
      * window is open, its packet carries THIS id, which is what makes the client play this id's
      * release clip. Further cast-moment specs are de-duplicated by 1C's ReleaseDedupe.
      */
-    public void castPuff(Vec3 at, Vec3 dir) { ctx.vfx().play(AirVfx.puff(at, dir, charge())); }
+    public void castPuff(Vec3 at, Vec3 dir) { castLook(AirVfx.puff(at, dir, charge())); }
+
+    /**
+     * As {@link #castPuff} with a technique's own composed release look (an {@link AirVfx} spec);
+     * the same rules: at least one cast-moment effect per cast, LAST in the body. The client holds
+     * it until the strike keyframe.
+     */
+    public void castLook(com.avatarbending.ability.VfxSpec spec) { ctx.vfx().play(spec); }
 
     /** Starts this family's channel with this row's drain and this id's LOOP cue (ruling R4B-CHANNEL). */
     public void startChannel(AirChannel channel, int maxTicks) {

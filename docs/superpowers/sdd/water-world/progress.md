@@ -142,6 +142,14 @@ tests); runs 2-3 failed lane-creatures' `aDrivenBisonTakesOffClimbsThenSinksAndL
 surface sample; fixed by clearing the flight volume in that test); run 4 "All 823 required tests
 passed". The fire flake did not show.
 
+## Position-independence audit (new LANE_RULES section, 2026-11-30)
+c40788e2: every Plan C test that uses its plot calls `WaterWorldTestSupport.seal` (a stone shell
+just outside the bounds, falling blocks discarded; `sealedArena` also clears the empty arena's
+interior; real pieces are never cleared). Oasis koi count bounded to the plot (it could count a
+neighbouring oasis's koi). Config only via `BloodbendingSwitch`. Verified: water tests green on two
+runs and on a run with 30 dummy tests shifting every plot; the only failure in all runs is the earth
+lane's `BadgermoleGameTests.calmWearsOff`, which fails the same way on clean origin/dev. Unit 1956/0.
+
 ## RESUME POINT
 Plan 2C COMPLETE (Tasks 1-16). Open items above stay for later: re-run generate_water_loot.py when the
 rest of Plan B lands; re-render structures with Plan B blocks; D's deferred counterCompletesArmedRite;

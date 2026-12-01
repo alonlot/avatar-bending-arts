@@ -17,8 +17,9 @@ FAMILIES = {
               'adept': ['slab_shackles', 'mire', 'earth_wave', 'rock_gloves', 'dust_cloud', 'sand_spout'],
               'master': ['seismic_sense', 'metalbending', 'lavabending', 'earth_armor']},
     'air': {'novice': ['air_blast', 'air_ball', 'air_shield', 'air_swipe', 'air_pull'],
-            'adept': ['wind_run', 'air_bomb', 'breath_of_wind', 'directed_funnel', 'aircupressure'],
-            'master': ['air_scooter', 'air_spout', 'tornado', 'air_blades', 'concussive_wake', 'spiritual_projection']},
+            'adept': ['wind_run', 'air_bomb', 'breath_of_wind', 'directed_funnel', 'aircupressure',
+                      'air_scooter', 'air_spout', 'tornado', 'air_blades', 'concussive_wake', 'spiritual_projection'],  # R-BRACKET-TIER
+            'master': ['yangchen_suffocation']},
 }
 # parchment, parchment shade, rod, rod shade, cord, glyph
 PALETTE = {

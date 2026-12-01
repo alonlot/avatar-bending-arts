@@ -100,7 +100,7 @@ public class WaterScrollLootGameTests {
 
     @GameTest(template = WaterWorldTestSupport.ARENA, batch = BATCH_OFF_TEACH)
     public static void hamaScrollRefusesWhenBloodbendingIsDisabled(GameTestHelper helper) {
-        BloodbendingSwitch.overrideForTests(false);
+        Boolean previousOverride = BloodbendingSwitch.overrideForTests(false);
         try {
             ServerPlayer master = WaterWorldTestSupport.waterBender(helper, MasteryTier.MASTER);
             boolean consumed = use(helper, master, new ItemStack(WaterWorldItems.HAMA_SCROLL.get()));
@@ -109,7 +109,7 @@ public class WaterScrollLootGameTests {
             helper.assertFalse(WaterProfiles.get(master).isBloodbender(), "and marks no one");
             helper.assertFalse(consumed, "and is kept");
         } finally {
-            BloodbendingSwitch.overrideForTests(null);
+            BloodbendingSwitch.overrideForTests(previousOverride);
         }
         helper.succeed();
     }
@@ -135,14 +135,14 @@ public class WaterScrollLootGameTests {
 
     @GameTest(template = WaterWorldTestSupport.ARENA, batch = BATCH_OFF_LOOT)
     public static void prisonChestNeverYieldsHamasScrollWhenDisabled(GameTestHelper helper) {
-        BloodbendingSwitch.overrideForTests(false);
+        Boolean previousOverride = BloodbendingSwitch.overrideForTests(false);
         try {
             for (int i = 0; i < 50; i++) {
                 boolean found = roll(helper, "fire_nation_prison").stream().anyMatch(s -> s.is(WaterWorldItems.HAMA_SCROLL.get()));
                 helper.assertFalse(found, "with bloodbending.enabled=false the scroll never generates (P-7)");
             }
         } finally {
-            BloodbendingSwitch.overrideForTests(null);
+            BloodbendingSwitch.overrideForTests(previousOverride);
         }
         helper.succeed();
     }

@@ -8,7 +8,9 @@ import java.util.Set;
  * Per rendered player, the state machine behind {@link AirborneHold}: ARMED when a release clip
  * with a registered hold starts, HOLDING once the release reached its hand-off tick with the
  * caster still airborne, and gone after the landing (or as soon as anything else takes over the
- * player's clip). Pure: no Minecraft types, keyed by entity id; the client asks it once per tick
+ * player's clip). A caster who has left the ground and comes back down BEFORE the hand-off (a
+ * short flight, an air walk that bumps into something) lands at once too, instead of finishing
+ * the release's in-air keys on the ground: the server ends those jets on landing as well. Pure: no Minecraft types, keyed by entity id; the client asks it once per tick
  * ({@code client/anim/PlayerAnimDriver}) and plays the clip it names.
  */
 public final class AirborneHoldTracker {
@@ -16,9 +18,17 @@ public final class AirborneHoldTracker {
     /** What the caller must do this tick. */
     public enum Action { NONE, START_HOLD, LAND }
 
+    /**
+     * Release ticks before a touchdown counts as an early landing (the server's own jets ignore the
+     * ground for their first ticks too: flight after 3, air walk after a step period), so the
+     * take-off tick, when the caster may still read as on the ground, never lands the clip.
+     */
+    public static final int MIN_TICKS_BEFORE_EARLY_LANDING = 6;
+
     private static final class Entry {
         final AirborneHold hold;
         boolean holding;
+        boolean leftGround;
         int heldTicks;
 
         Entry(AirborneHold hold) { this.hold = hold; }
@@ -81,6 +91,12 @@ public final class AirborneHoldTracker {
             return Action.NONE;
         }
         if (!e.holding) {
+            if (airborne) e.leftGround = true;
+            if (!airborne && e.leftGround && clipTick >= MIN_TICKS_BEFORE_EARLY_LANDING
+                    && clipTick < e.hold.handoffTick()) { // came down before the hand-off
+                entries.remove(entityId);
+                return Action.LAND;
+            }
             if (clipTick < e.hold.handoffTick()) return Action.NONE;
             if (!airborne) { // already down: the release's own recovery plays
                 entries.remove(entityId);
