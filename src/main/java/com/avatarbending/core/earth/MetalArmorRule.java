@@ -20,4 +20,18 @@ public final class MetalArmorRule {
     public static float knockbackResistance(int points) {
         return Math.max(0, Math.min(points, MAX_POINTS)) * 0.05f;
     }
+
+    /** Ticks after the status starts before the plates begin to close (the iron shards converge first). */
+    public static final int ASSEMBLE_TICKS = 6;
+
+    /**
+     * How big the worn metal plates are drawn {@code ticksWorn} ticks after the armor formed: 0 until the shards
+     * arrive, then a short clap-on with a small overshoot, then 1 for as long as the armor lasts.
+     */
+    public static float plateScale(float ticksWorn) {
+        float t = (ticksWorn - ASSEMBLE_TICKS) / 3f;
+        if (!(t > 0f)) return 0f;
+        if (t >= 1f) return 1f + Math.max(0f, 0.12f * (1f - (t - 1f) / 2f));
+        return t * 1.12f;
+    }
 }

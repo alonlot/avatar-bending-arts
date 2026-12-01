@@ -3,6 +3,7 @@ package com.avatarbending.client.earth;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.core.earth.EarthArmorRule;
 import com.avatarbending.core.earth.EarthStatus;
+import com.avatarbending.core.earth.MetalArmorRule;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -72,6 +73,27 @@ public final class ArmorPlatesLayer extends RenderLayer<AbstractClientPlayer, Pl
             new Plate(0, 9.4, 0, 5.0, 5.0, 5.0),      // greave
     };
 
+    /** Metal Clan plates (metal armor): breast and back plates, collar, belt, pauldrons, bracers, knee and shin guards. */
+    static final Plate[] METAL_TORSO = {
+            new Plate(0, 4.4, -2.9, 9.0, 7.8, 2.0),   // breastplate
+            new Plate(0, 4.4, 2.9, 9.0, 7.8, 2.0),    // back plate
+            new Plate(0, 11.0, 0, 9.4, 2.4, 5.4),     // belt
+            new Plate(-4.8, 1.0, 0, 1.8, 2.4, 4.8),   // right collar
+            new Plate(4.8, 1.0, 0, 1.8, 2.4, 4.8),    // left collar
+    };
+    static final Plate[] METAL_RIGHT_ARM = {
+            new Plate(-1.0, -0.8, 0, 6.8, 3.6, 6.8),  // pauldron
+            new Plate(-1.0, 7.0, 0, 5.4, 4.6, 5.4),   // bracer
+    };
+    static final Plate[] METAL_LEFT_ARM = {
+            new Plate(1.0, -0.8, 0, 6.8, 3.6, 6.8),
+            new Plate(1.0, 7.0, 0, 5.4, 4.6, 5.4),
+    };
+    static final Plate[] METAL_LEG = {
+            new Plate(0, 6.4, -2.9, 3.8, 3.0, 1.8),   // knee guard
+            new Plate(0, 9.6, 0, 5.2, 5.0, 5.2),      // shin guard
+    };
+
     private final BlockRenderDispatcher blocks;
 
     public ArmorPlatesLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
@@ -84,7 +106,9 @@ public final class ArmorPlatesLayer extends RenderLayer<AbstractClientPlayer, Pl
                        float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
                        float netHeadYaw, float headPitch) {
         int id = player.getId();
-        if (!ClientEarthStatuses.has(id, EarthStatus.EARTH_ARMOR) || player.isInvisible()) return;
+        if (player.isInvisible()) return;
+        if (ClientEarthStatuses.has(id, EarthStatus.METAL_ARMOR)) renderMetal(pose, buffers, light, id, partialTick);
+        if (!ClientEarthStatuses.has(id, EarthStatus.EARTH_ARMOR)) return;
         float scale = EarthArmorRule.plateScale(ClientEarthStatuses.armourTicks(id) + partialTick);
         if (scale <= 0f) return;
         BlockState source = ClientEarthStatuses.armourMaterial(id);
@@ -97,6 +121,18 @@ public final class ArmorPlatesLayer extends RenderLayer<AbstractClientPlayer, Pl
         plates(pose, buffers, light, state, m.leftArm, LEFT_ARM, scale);
         plates(pose, buffers, light, state, m.rightLeg, LEG, scale);
         plates(pose, buffers, light, state, m.leftLeg, LEG, scale);
+    }
+
+    private void renderMetal(PoseStack pose, MultiBufferSource buffers, int light, int id, float partialTick) {
+        float scale = MetalArmorRule.plateScale(ClientEarthStatuses.metalArmorTicks(id) + partialTick);
+        if (scale <= 0f) return;
+        BlockState state = Blocks.IRON_BLOCK.defaultBlockState();
+        PlayerModel<AbstractClientPlayer> m = getParentModel();
+        plates(pose, buffers, light, state, m.body, METAL_TORSO, scale);
+        plates(pose, buffers, light, state, m.rightArm, METAL_RIGHT_ARM, scale);
+        plates(pose, buffers, light, state, m.leftArm, METAL_LEFT_ARM, scale);
+        plates(pose, buffers, light, state, m.rightLeg, METAL_LEG, scale);
+        plates(pose, buffers, light, state, m.leftLeg, METAL_LEG, scale);
     }
 
     /**
