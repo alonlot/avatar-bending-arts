@@ -415,9 +415,12 @@ public class StreamAndBulletGameTests {
         h.assertFalse(cast(warm, warmState, "water_bullet_snowball", 0f), "no snow, no cold: the snowball is refused");
 
         setInnerBiome(h, "minecraft:snowy_plains");
-        ServerPlayer cold = caster(h, 6, 1, 4, 0f, 0f);
+        // The gate reads the biome at the caster's feet through vanilla's zoomed lookup, which can pick a
+        // neighbouring 4x4x4 cell at the box edge (z=4): stand on a spot that really resolves to the biome.
+        BlockPos spot = WaterWorldEditGameTests.spotIn(h, "minecraft:snowy_plains", null);
+        ServerPlayer cold = caster(h, spot.getX(), 1, spot.getZ(), 0f, 0f);
         BenderState coldState = water(cold, MasteryTier.NOVICE, "water_bullet");
-        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 1, 7));
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(spot.getX(), 1, spot.getZ() + 3));
         float before = zombie.getHealth();
         boolean allowed = cast(cold, coldState, "water_bullet_snowball", 0f);
         setInnerBiome(h, original); // the biome only matters to the gate
