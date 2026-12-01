@@ -289,32 +289,37 @@ public class StreamAndBulletGameTests {
             h.setBlock(x, 6, z, Blocks.STONE);
         }
         pool(h, 6, 1, 7, 2);
-        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
-        BenderState state = water(caster, MasteryTier.NOVICE, "water_bullet");
-        // Free-willed, so the shove really moves them (a NoAI mob never travels).
-        Zombie struck = h.spawn(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
-        struck.setPersistenceRequired();
-        // The bystander is fixed in place: it cannot wander out of the splash before the blast arrives.
-        Zombie beside = h.spawn(EntityType.ZOMBIE, new BlockPos(4, 1, 8));
-        beside.setNoAi(true);
-        beside.setPersistenceRequired();
-        double struckZ = struck.getZ();
-        // Furthest +Z reached: a hurt zombie turns and walks back toward its attacker afterwards.
-        double[] furthest = {struckZ};
-        h.onEachTick(() -> furthest[0] = Math.max(furthest[0], struck.getZ()));
-        float struckHp = struck.getHealth();
-        float besideHp = beside.getHealth();
-        h.assertTrue(cast(caster, state, "water_bullet", 1f), "a full hold must be accepted");
-        h.startSequence().thenExecuteAfter(strike("water_bullet"), () -> {
-            List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
-            h.assertTrue(shots.size() == 1 && shots.get(0).kind() == WaterProjectileConstruct.Kind.BLAST,
-                    "hold L throws the blast");
-            h.assertTrue(shots.get(0).size() > 1f, "the blast is scaled up, size " + shots.get(0).size());
-        }).thenWaitUntil(() -> {
-            h.assertTrue(struck.getHealth() < struckHp, "the blast hits");
-            h.assertTrue(beside.getHealth() < besideHp, "the wave drenches the creature beside it too");
-            h.assertTrue(furthest[0] - struckZ > 0.5, "and shoves its target away (+Z), furthest " + (furthest[0] - struckZ));
-        }).thenSucceed();
+        // Root cause of the flake: a plot can straddle a chunk border, and an entity in a chunk that is not
+        // entity-accessible is invisible to getEntitiesOfClass, so the splash sometimes missed the bystander
+        // (x=2 and x=4 can sit in different chunks). Hold the plot's chunks before spawning anything.
+        com.avatarbending.gametest.AbilityGameTestSupport.whenPlotHeld(h, () -> {
+            ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+            BenderState state = water(caster, MasteryTier.NOVICE, "water_bullet");
+            // Free-willed, so the shove really moves them (a NoAI mob never travels).
+            Zombie struck = h.spawn(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
+            struck.setPersistenceRequired();
+            // The bystander is fixed in place: it cannot wander out of the splash before the blast arrives.
+            Zombie beside = h.spawn(EntityType.ZOMBIE, new BlockPos(4, 1, 8));
+            beside.setNoAi(true);
+            beside.setPersistenceRequired();
+            double struckZ = struck.getZ();
+            // Furthest +Z reached: a hurt zombie turns and walks back toward its attacker afterwards.
+            double[] furthest = {struckZ};
+            h.onEachTick(() -> furthest[0] = Math.max(furthest[0], struck.getZ()));
+            float struckHp = struck.getHealth();
+            float besideHp = beside.getHealth();
+            h.assertTrue(cast(caster, state, "water_bullet", 1f), "a full hold must be accepted");
+            h.startSequence().thenExecuteAfter(strike("water_bullet"), () -> {
+                List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
+                h.assertTrue(shots.size() == 1 && shots.get(0).kind() == WaterProjectileConstruct.Kind.BLAST,
+                        "hold L throws the blast");
+                h.assertTrue(shots.get(0).size() > 1f, "the blast is scaled up, size " + shots.get(0).size());
+            }).thenWaitUntil(() -> {
+                h.assertTrue(struck.getHealth() < struckHp, "the blast hits");
+                h.assertTrue(beside.getHealth() < besideHp, "the wave drenches the creature beside it too");
+                h.assertTrue(furthest[0] - struckZ > 0.5, "and shoves its target away (+Z), furthest " + (furthest[0] - struckZ));
+            }).thenSucceed();
+        });
     }
 
     /** CONTROLLER_RULES 7 regression shape: a horizontal +Z shot must leave ice on the NEAR face. */

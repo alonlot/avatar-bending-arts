@@ -31,7 +31,7 @@ class WaterPurityTest {
             "WaterProjectileRules", "WaterStreamRules", "WaterBulletRules", "HeldMassOrbit", "ShieldMath",
             "WaterWhipRules",
             // Plan 2B (drift D-16)
-            "SkiffRules",
+            "SkiffRules", "BetrothalRules", "IceDodgingScoring",
             // Plan 2D Tasks 10-12 (lane-water-s2)
             "ConeMath", "CondensationRules", "WaterCloakRules", "IceSpearRules",
             "IcePrisonRules", "IceSledRules");

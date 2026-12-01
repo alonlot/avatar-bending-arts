@@ -130,6 +130,13 @@ public final class Net {
         CHANNEL.registerMessage(id++, SFireLookPacket.class,
                 SFireLookPacket::encode, SFireLookPacket::decode, SFireLookPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // Plan 2B (water gear) - appended block, keep contiguous for merges. Pinned PLAY_TO_CLIENT:
+        // the handler reaches client-only classes (IceDodgingMarkClient).
+        CHANNEL.registerMessage(id++, com.avatarbending.network.water.SIceDodgingMarkPacket.class,
+                com.avatarbending.network.water.SIceDodgingMarkPacket::encode,
+                com.avatarbending.network.water.SIceDodgingMarkPacket::decode,
+                com.avatarbending.network.water.SIceDodgingMarkPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {

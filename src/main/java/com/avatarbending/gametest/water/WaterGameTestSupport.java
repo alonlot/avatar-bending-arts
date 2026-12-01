@@ -54,6 +54,8 @@ public final class WaterGameTestSupport {
     public static final String BATCH_RAIN = "water_rain";
     /** Plan 2B gear, items and culture (lane-water-gear): ordinary day, clear weather, set by each test. */
     public static final String BATCH_GEAR = "water_gear";
+    /** Overflow of {@link #BATCH_GEAR} (it holds more than 40 tests): same conditions, own batch. */
+    public static final String BATCH_GEAR_2 = "water_gear_2";
     /** The review fix batch's tests (its own batch: "water" is at the ~40-test batch limit). */
     public static final String BATCH_HARDENING = "water_hardening";
 

@@ -1,6 +1,8 @@
 package com.avatarbending.client.water;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.core.water.BetrothalRules;
+import com.avatarbending.item.water.BetrothalItem;
 import com.avatarbending.item.water.WaterSkinItem;
 import com.avatarbending.registry.WaterEntities;
 import com.avatarbending.registry.WaterItems;
@@ -11,6 +13,8 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+
+import java.util.List;
 
 /** Client-only setup for Plan 2B's Water Tribe gear: item model properties (and later renderers). */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -28,7 +32,21 @@ public final class WaterClientSetup {
             ItemProperties.register(WaterItems.WOLF_SHIELD.get(), new ResourceLocation("blocking"),
                     (stack, level, entity, seed) ->
                             entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0f : 0.0f);
+            // Plan B Task 10: avatarbending:motif = 0 insignia, 1 full moon, 2 ocean wave (carved stone art).
+            for (var pendant : List.of(WaterItems.BETROTHAL_NECKLACE, WaterItems.BETROTHAL_ARMBAND)) {
+                ItemProperties.register(pendant.get(), new ResourceLocation(AvatarBending.MODID, "motif"),
+                        (stack, level, entity, seed) -> BetrothalRules.motifIndex(BetrothalItem.motif(stack)));
+            }
         });
+    }
+
+    /** Plan B Task 12: the painted ice-dodging mark on every player's forehead. */
+    @SubscribeEvent
+    public static void addLayers(EntityRenderersEvent.AddLayers event) {
+        for (String skin : event.getSkins()) {
+            net.minecraft.client.renderer.entity.player.PlayerRenderer renderer = event.getSkin(skin);
+            if (renderer != null) renderer.addLayer(new IceDodgingMarkLayer(renderer));
+        }
     }
 
     @SubscribeEvent

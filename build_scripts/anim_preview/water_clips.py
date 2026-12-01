@@ -125,12 +125,13 @@ clip("water_bullet_frozen_release", 1.2, [
     (0.5, READY2.but(hip=(0.0, 2.4), tyaw=-24, ra=(-92, -8, 0), la=(12, 0, 8), lean=8, head=(-2, 4, 0), sink=0), "easeOutBack"),
     (0.75, READY2.but(hip=(0.0, 2.0), tyaw=-18, ra=(-84, -6, 0), la=(8, 0, 8), lean=6, head=(0, 2, 0), sink=0), "easeInOutSine"),
     (1.2, NEUTRAL, None)], strike=0.5)
-clip("water_bullet_snowball_release", 1.2, [
+clip("water_bullet_snowball_release", 1.4, [
     (0.0, READY2, "easeInOutSine"),
     (0.3, READY2.but(hip=(0.2, 0.6), lean=18, ra=(-22, -6, 0), la=(-26, -6, 0), head=(26, 0, 0), sink=1.0), "easeInOutCubic"),
     (0.55, READY2.but(hip=(0.4, -1.6), lean=-6, tyaw=16, ra=(-165, 6, 10), la=(-70, 0, 4), head=(-10, 0, 0)), "easeInQuad"),
     (0.7, READY2.but(hip=(0.0, 1.8), lean=8, tyaw=-14, ra=(-62, -6, 4), la=(-30, 0, 4), head=(0, 0, 0), sink=0), "easeOutCubic"),
-    (1.2, NEUTRAL, None)], strike=0.7)
+    (1.05, READY2.but(hip=(0.0, 1.0), lean=4, tyaw=-6, ra=(-48, -4, 4), la=(-26, 0, 4), head=(4, 0, 0), sink=0.2), "easeInOutSine"),
+    (1.4, NEUTRAL, None)], strike=0.7)
 
 # ==========================================================================================================
 # 3  Water Whip - Single Whip (Tan Pien), WS-6; shift = water kick (WS-3 fig 8-9)
@@ -224,18 +225,23 @@ clip("water_ice_claws_windup", 1.0, [
     (0.0, NEUTRAL, "easeInOutSine"),
     (0.45, CHAMBER5, "easeOutBack"),
     (1.0, READY5, None)])
-clip("water_ice_claws_release", 1.0, [
+clip("water_ice_claws_release", 1.3, [
     (0.0, READY5, "easeInOutQuad"),
-    (0.15, READY5.but(ra=(-152, 14, 6), tyaw=8, hip=(0.2, -1.0), head=(-4, 2, 0)), "easeInCubic"),
-    (0.3, READY5.but(ra=(-58, -38, 0), la=(-120, -16, 0), tyaw=-24, hip=(0, 1.4), lean=6, head=(2, -4, 0)), "easeOutCubic"),
-    (0.5, READY5.but(ra=(-50, -30, 0), la=(-64, -36, 0), tyaw=-4, hip=(0, 1.2), lean=4, head=(2, 0, 0)), "easeInOutSine"),
-    (1.0, NEUTRAL, None)], strike=0.3)
-clip("water_ice_claws_darts_release", 1.0, [
+    (0.25, READY5.but(ra=(-100, -6, 4), la=(-90, -6, 4), tyaw=10, hip=(0.2, -1.6), lean=-3, sink=1.5,
+                      head=(4, 14, 0)), "easeInOutSine"),     # circular chamber: sink, weight onto the back leg, gaze to the target
+    (0.4, READY5.but(ra=(-152, 14, 6), tyaw=8, hip=(0.2, -1.0), head=(-4, 2, 0)), "easeInCubic"),
+    (0.5, READY5.but(ra=(-58, -38, 0), la=(-120, -16, 0), tyaw=-24, hip=(0, 1.4), lean=6, head=(2, -4, 0)), "easeOutCubic"),
+    (0.8, READY5.but(ra=(-50, -30, 0), la=(-64, -36, 0), tyaw=-4, hip=(0, 1.2), lean=4, head=(2, 0, 0)), "easeInOutSine"),
+    (1.0, READY5.but(ra=(-96, -20, 0), la=(-90, -18, 0), tyaw=-4, hip=(0, 0.4), sink=0.6, head=(0, 0, 0)), "easeInOutSine"),
+    (1.3, NEUTRAL, None)], strike=0.5)
+clip("water_ice_claws_darts_release", 1.3, [
     (0.0, READY5, "easeInOutSine"),
-    (0.25, READY5.but(ra=(-60, -20, 0), la=(-60, -20, 0), hip=(0, -1.4), lean=-4, tyaw=0, head=(0, 0, 0)), "easeInCubic"),
-    (0.4, READY5.but(ra=(-94, -2, 0), la=(-94, -2, 0), hip=(0, 1.8), lean=6, tyaw=0, head=(-2, 0, 0)), "easeOutBack"),
-    (0.6, READY5.but(ra=(-86, 0, 0), la=(-86, 0, 0), hip=(0, 1.2), lean=4, tyaw=0), "easeInOutSine"),
-    (1.0, NEUTRAL, None)], strike=0.4)
+    (0.25, READY5.but(ra=(-110, -30, 4), la=(-70, 10, 4), hip=(0.2, -1.2), tyaw=12, lean=-2, sink=1.3,
+                      head=(2, 12, 0)), "easeInOutSine"),     # gather the water in a circle
+    (0.4, READY5.but(ra=(-60, -20, 0), la=(-60, -20, 0), hip=(0, -1.4), lean=-4, tyaw=0, head=(0, 0, 0)), "easeInCubic"),
+    (0.55, READY5.but(ra=(-94, -2, 0), la=(-94, -2, 0), hip=(0, 1.8), lean=6, tyaw=0, head=(-2, 0, 0)), "easeOutBack"),
+    (0.8, READY5.but(ra=(-86, 0, 0), la=(-86, 0, 0), hip=(0, 1.2), lean=4, tyaw=0), "easeInOutSine"),
+    (1.3, NEUTRAL, None)], strike=0.55)
 clip("water_ice_claws_gauntlet_release", 1.2, [
     (0.0, READY5, "easeInOutSine"),
     (0.3, READY5.but(ra=(16, 0, 12), la=(-80, -20, 0), tyaw=14, head=(12, 6, 0), sink=1.0), "easeInOutCubic"),

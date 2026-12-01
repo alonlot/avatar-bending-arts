@@ -74,7 +74,7 @@ public final class WaterConfig {
     private static volatile Boolean bloodbendingOverride;
 
     /** Sets (non-null) or clears (null) the in-memory override; returns the previous override.
-     * The single source of truth: {@link BloodbendingSwitch#overrideForTests} delegates here. */
+     * The single override of {@code bloodbending.enabled}: tests use it instead of {@code BLOODBENDING_ENABLED.set}, because Forge's config file watcher can reload the on-disk value mid-test. */
     public static Boolean overrideBloodbendingEnabled(Boolean value) {
         Boolean previous = bloodbendingOverride;
         bloodbendingOverride = value;

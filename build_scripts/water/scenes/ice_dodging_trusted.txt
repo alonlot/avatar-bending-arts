@@ -1,0 +1,64 @@
+# Ice dodging (trusted): the lane markers, a boat run that paints the Mark of the Trusted, and the
+# forehead mark close up (third person front; a stone block behind the camera pulls it in close).
+# NOTE: delete run/saves/gearphoto before each run: the mark is permanent per player.
+/time set 6000
+/gamerule sendCommandFeedback false
+/gamerule doMobSpawning false
+/kill @e[type=!player]
+/fill -14 -61 -14 40 -61 14 minecraft:snow_block
+/fill -14 -60 -14 40 -50 14 minecraft:air
+# the lane: open water between two ice ledges, bergs in between
+/fill 2 -62 -8 23 -61 8 minecraft:water
+/fill 0 -61 -2 1 -61 2 minecraft:packed_ice
+/fill 24 -61 -2 25 -61 2 minecraft:packed_ice
+/setblock 1 -60 0 avatarbending:ice_dodging_start
+/setblock 24 -60 0 avatarbending:ice_dodging_finish
+/fill 7 -61 -3 8 -60 -2 minecraft:packed_ice
+/setblock 7 -59 -3 minecraft:blue_ice
+/setblock 8 -61 -1 minecraft:ice
+/fill 9 -61 3 10 -60 4 minecraft:packed_ice
+/setblock 10 -61 5 minecraft:ice
+/fill 12 -61 -1 13 -60 0 minecraft:packed_ice
+/setblock 12 -59 -1 minecraft:blue_ice
+/setblock 13 -61 1 minecraft:ice
+/fill 14 -61 4 15 -60 5 minecraft:packed_ice
+/setblock 15 -61 6 minecraft:ice
+/fill 16 -61 -4 17 -60 -3 minecraft:packed_ice
+/setblock 16 -59 -4 minecraft:blue_ice
+/setblock 17 -61 -2 minecraft:ice
+/fill 19 -61 2 20 -60 3 minecraft:packed_ice
+/setblock 20 -61 4 minecraft:ice
+/fill 11 -61 6 12 -60 7 minecraft:packed_ice
+/setblock 11 -59 6 minecraft:blue_ice
+/setblock 12 -61 8 minecraft:ice
+/fill 20 -61 -5 21 -60 -4 minecraft:packed_ice
+/setblock 21 -61 -3 minecraft:ice
+/fill 5 -61 5 6 -60 6 minecraft:packed_ice
+/setblock 5 -59 5 minecraft:blue_ice
+/setblock 6 -61 7 minecraft:ice
+/tp @s 9 -58.5 9 160 22
+hud off
+view first
+wait 120
+/summon minecraft:boat 2.5 -60 1.5 {Rotation:[270f,0f]}
+wait 10
+/ride @s mount @e[type=minecraft:boat,limit=1,sort=nearest]
+wait 8
+wait 110
+/tp @e[type=minecraft:boat,limit=1,sort=nearest] 22.5 -60 1.5
+wait 8
+/ride @s dismount
+wait 5
+view first
+# the painted mark, close
+/setblock -6 -59 12 minecraft:stone
+/fill -9 -61 8 -3 -61 13 minecraft:snow_block
+/tp @s -6 -60 10.5 0 0
+wait 10
+view front
+wait 40
+shot ice_dodging_mark_trusted_front
+/tp @s -6 -60 10.5 25 0
+wait 15
+shot ice_dodging_mark_trusted_three_quarter
+quit
