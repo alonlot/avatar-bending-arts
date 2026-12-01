@@ -322,3 +322,48 @@ earth_elevator_stairs_tap}{,_caster,_high}.jpg` (no _high for the ride).
   the flight ends as half-height slab steps. The fold pose (palms raised, pressed down) is small in frame.
 Open: the surge's third berm column in the arena; ride grit spray light; stair-fold change subtle (slabs vs stairs);
 the hold has no slab physically grinding up (particles + rumble only); dummies flung high by bump/surge.
+
+## Earth Armor (#15) finish (lane-earth)
+Done: lesson listener (P-5), no-earth / too-low / no-tunnel-earth refused by the earth gate before chi and cooldown
+(`ServerAbility.precondition`), a second L sheds the armor free and during the cooldown (`ServerAbility.isToggleOff`),
+landing clip only on the ground, Hung Gar clips regenerated, GameTests (`EarthArmorAbilityGameTests`). Fixes found while
+testing: the tunnel dive ended after two ticks (the lookahead did not reach the next layer while diving); a creative
+bender never got the fall event, so the meteor status never ended (the status tick now finds the landing); the plate box
+record did not compile.
+Judgement (evidence in docs/superpowers/evidence/earth/earth_armor_*.jpg):
+- Armor (primary tap, 2 recordings used): block plates (breastplate, belt, collars, pauldrons, vambraces, greaves) are
+  visible on the body from about 1.1 s and the plates fly in and clap on; the dirt plates match the dirt floor so the armor
+  is brown on brown, and a dust cloud still covers the first second (cut down once: tear and clap dust halved, the standing
+  cloud removed). The take is a 2-tick tap, so the 0.8 s windup is never seen (a tap plays the release clip, which carries
+  the high-arms-then-stamp anticipation); the Hung Gar stance is hard to read inside the dust. PASS with caveats.
+- Tunneling: a head-first dive into the floor, legs up, then the swim under the surface and a pop-out in a hole. Readable
+  but small and at the frame edge, a lone dirt mound beside the mouth, no visible tunnel line. PASS with caveats.
+- Meteor fall: NOT judged. The recording that worked (first) showed the caster stuck in the dive pose after landing
+  because a creative caster never gets the fall event (fixed since, unverified by eye); the second recording raced the
+  perch removal (the caster was already on the floor, "too close to the ground", sheet kept as
+  earth_armor_shift_tap_refused.jpg). Staging now waits for the capture (400 ticks). Needs one re-record: OPEN.
+
+### Earth Armor round 2 (visual fixes, lane-earth)
+- Plating clip: short load, a heavy stamp at 0.3 s into a deep horse (thighs near horizontal, torso upright, fists
+  chambered), forearms crossed at 0.5 s while the legs stay rooted, held to 1.1 s, slow rise. Dust: tear and clap
+  reduced to a few crumbs and one low puff (no cloud sprites). Worn plates are dark rock (cobbled deepslate, blackstone
+  on a deepslate floor) plus a helmet with a visor slit.
+- Tunneling: root causes found by tracing the swim (not by eye): (1) a lump at the feet ahead (the stage's source blocks)
+  made the cast skip the dive, so the swim was a one-tick horizontal scrape at the surface; (2) the swim ended the tick
+  the dive did, because the lookahead cells were all already dug and "no solid ahead" meant "come up". Now the dive runs
+  until the feet are 2.9 blocks below the start surface (head under it), only a wall at head height skips it, and the
+  swim comes up only when open air that this swim did not dig lies ahead. GameTest
+  `tunnelingGoesFullyUnderTheSurfaceEvenWithALumpAhead` pins it. The take was NOT re-recorded after the fix (recording cap).
+- Meteor fall: records correctly now (36-block perch, caster falls on camera, lands ~1.0 s after release); the landing
+  dust still covers the caster for about a second.
+
+### Earth Armor round 3 (visual fixes, lane-earth)
+- Meteor fall landing: its own light variant (`EarthLook.meteorLand`): flat shockwave ring, flying rock chunks, a dust skirt that
+  lives 7 ticks, hard camera shake; the old impact/stomp/billow cloud is no longer used for it (the general earth blast is untouched).
+  On camera the caster is visible in the crater from touchdown; only brief small puffs remain; from ~1.1 s the crater rim hides the
+  body below the shoulders from the close-up angle.
+- Plating stance: the reduced-range scaling (0.62) started at 1.0 s worn and cut the leg splay mid-hold; it now starts after the
+  plating clip ends (`EarthArmorRule.RANGE_DELAY_TICKS` = 40). Held/clap/press sinks deepened. Crumbs halved (plate tear, clap,
+  converge trail, merge puffs). Stance reads wider and lower on camera but dust still partly covers 0.5-1.0 s.
+- Tunneling re-recorded after the round 2 fix: caster goes under at ~0.4 s and only a ground trail shows; the close-up camera then
+  sits inside the terrain, so the sheet shows a see-through cross-section with the caster visible; the pop-out is at the far wall.

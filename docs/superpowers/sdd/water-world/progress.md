@@ -150,8 +150,42 @@ neighbouring oasis's koi). Config only via `BloodbendingSwitch`. Verified: water
 runs and on a run with 30 dummy tests shifting every plot; the only failure in all runs is the earth
 lane's `BadgermoleGameTests.calmWearsOff`, which fails the same way on clean origin/dev. Unit 1956/0.
 
-## RESUME POINT
-Plan 2C COMPLETE (Tasks 1-16). Open items above stay for later: re-run generate_water_loot.py when the
-rest of Plan B lands; re-render structures with Plan B blocks; D's deferred counterCompletesArmedRite;
-lane-water should adopt BloodbendingSwitch (or an equivalent) in WaterCastGate's tests; optional
-in-game capture of a generated structure (the recorder stages abilities only).
+## In-game check (recorder scenes, merged a0d19650)
+`showcase/WaterScenes` adds scene:water_healing, water_drill, water_rite, water_lock and
+water_view_<structure> for all six structures (driving the real trial code). Controller read the
+sheets (`evidence/water-world/ingame/`): the city in game matches its textured render (emblem wall,
+spike field, palace); the oasis reads well at night. Findings: (1) bay/canal water reaches the
+template edge and floods out on land -> containment fix (sonnet, lane-water-world); (2) trial and
+rite moments read weakly (thin lit-target ring, no awakening effect, static rite, small dark koi,
+subtle lock rise, dim hut) -> VFX polish (sonnet, worktree ww-vfx); (3) swamp skiffs and ice-dodging
+markers absent until Plan B lands; (4) on the flat recorder world the city's lowest two layers are
+cut (start_height -5 below y -64; worldgen in real terrain is tested OK); (5) the sheet header
+prints the default ability id for scenes.
+
+## 2026-12-01 work block (session_01RfGAowXwAkj49WvCirHKLA)
+- Water containment (WIP 4a11400a finished, 2691b823): every water .nbt has 0 uncontained cells
+  (agna_qela 55->0, southern_village_raided 178->0, rebuilt 200->0; the committed agna_qela.nbt was
+  stale). agna_qela.py and southern_village.py now call `assert_water_contained`. Evidence
+  `evidence/water-world/water_containment.jpg`. Judgement: the village sea edge is a natural ice/snow
+  floe rim; the blue-ice caps on the tier-4 pipes are a small visible change (light tops on navy
+  pipes), acceptable; the cliff-fall seal is invisible. Rebuilt village not rendered.
+- Trial/rite VFX (WIP 6775d361 finished on ww-vfx, 09a1bafc, merged 2a3a9dc9): WaterWorldVfxTest builds
+  every spec; offering pillar only when ARMED. Sheets `evidence/water-world/ingame/water_*_vfx.jpg`.
+  Lead judgement: drill PASS (clear shell on each target), rite PASS (pillar, player visible),
+  healing PASS (orb follows the chi map, large translucent bubble), lock marginal PASS after round 3
+  (spray and mist along the chamber and rings at the caster read; the surge ribbons do not).
+- Ruling: WW-7 the lock bend stays as spray + rings after 3 rounds - cost if wrong: one more polish task.
+- Tests at 41ca3b39 (dev merged): unit 2459/0, GameTests all 1472 required passed.
+
+## RESUME POINT (2026-12-01, after READY TO MERGE of 41ca3b39)
+Done: containment and trial/rite VFX finished, merged, tested, reported READY.
+Open findings (no task in flight, no WIP branches; ww-vfx and lane-water-world-vfx-wip are merged
+and may be deleted):
+1. Lock VFX: the gate surge ribbons are not visible at recorder distance (WaterWorldVfx lock specs);
+   a water-wave mesh along the chamber would make it read as a surge.
+2. Koi trails (Tui white / La black) were never in frame in any scene: record a koi close-up
+   (scene with SpiritKoi near the camera) and judge the glow.
+3. Recorder sheet titles for scene takes read "fire_fists" (label quirk, recorder lane).
+4. Southern village rebuilt containment rim not rendered (raided one was).
+Next step for a fresh session: merge origin/dev, then items 1-2 (one sonnet implementer, max 3
+record rounds), test, READY.

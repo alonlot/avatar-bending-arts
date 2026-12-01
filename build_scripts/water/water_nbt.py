@@ -331,6 +331,92 @@ def auto_connect(b):
         b[pos] = (name, new, be)
 
 
+# --- water containment -----------------------------------------------------------------------
+# A structure generates on land, not in the ocean: every water cell must be held by the template
+# itself. An UNLISTED neighbour is whatever terrain is there (possibly air), so it never counts.
+
+_NOT_TIGHT_EXACT = ('minecraft:air', 'minecraft:cave_air', 'minecraft:void_air', 'minecraft:light',
+                    'minecraft:snow')
+_NOT_TIGHT = ('_slab', '_stairs', '_wall', '_fence', 'iron_bars', '_pane',
+              'carpet', 'button', 'torch', 'lantern', 'door', 'gate', 'sign', 'banner', 'chain',
+              'ladder', 'candle', 'grass', 'fern', 'flower', 'bush', 'lily', 'vine', 'rail', 'pressure_plate',
+              'cobweb', 'frame', 'head', 'skull', 'bed', 'campfire', 'cauldron', 'bars', 'lever',
+              'sapling', 'roots', 'azalea', 'dripleaf', 'moss_carpet', 'kelp', 'seagrass',
+              'pickle', 'mushroom', 'tripwire', 'pot', 'rod', 'lectern', 'chest', 'barrel',
+              )
+
+
+_FULL_EXCEPTIONS = ('minecraft:grass_block', 'minecraft:bedrock', 'minecraft:snow_block',
+                    'minecraft:podzol', 'minecraft:mycelium')
+
+
+def is_water_cell(entry):
+    name, props, _ = entry
+    if name == 'minecraft:water':
+        return True
+    return bool(props) and props.get('waterlogged') == 'true'
+
+
+def _tight(entry):
+    """A listed block that stops water crossing the face between it and a water cell."""
+    name = entry[0]
+    if name == 'minecraft:water':
+        return True
+    if is_water_cell(entry):
+        return True
+    if name in _NOT_TIGHT_EXACT:
+        return False
+    if name in _FULL_EXCEPTIONS or name.endswith('sea_lantern') or name == 'avatarbending:canal_lock_gate' or name.endswith('_block') and 'avatarbending:' not in name:
+        return True
+    if name.startswith('avatarbending:') and any(t in name for t in ('block', 'stone', 'bone')):
+        return True
+    return not any(t in name for t in _NOT_TIGHT)
+
+
+def seal_cell(b, pos, block, props=None, below=True):
+    """Close the open horizontal neighbours (and the floor) of one water cell with `block`:
+    an unlisted or non-tight neighbour becomes `block`; water and tight blocks stay."""
+    x, y, z = pos
+    nbrs = [(1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1)] + ([(0, -1, 0)] if below else [])
+    for dx, dy, dz in nbrs:
+        q = (x + dx, y + dy, z + dz)
+        n = b.get(q)
+        if n is None or not _tight(n):
+            b[q] = (block, props, None)
+
+
+def water_violations(b, size):
+    """List of (pos, reason) for every water cell the template does not hold itself."""
+    sx, sy, sz = size
+    bad = []
+    for pos, entry in b.items():
+        if not is_water_cell(entry):
+            continue
+        x, y, z = pos
+        if x in (0, sx - 1) or z in (0, sz - 1) or y == 0:
+            bad.append((pos, 'on the template boundary'))
+            continue
+        below = b.get((x, y - 1, z))
+        if (entry[1] or {}).get('level', '0') != '0' and below is not None and is_water_cell(below):
+            continue     # flowing water over water only falls on: a fall column needs no walls
+        for d, (dx, dy, dz) in zip(('west', 'east', 'north', 'south', 'below'),
+                                   ((-1, 0, 0), (1, 0, 0), (0, 0, -1), (0, 0, 1), (0, -1, 0))):
+            n = b.get((x + dx, y + dy, z + dz))
+            if n is None:
+                bad.append((pos, 'unlisted cell %s' % d))
+            elif not _tight(n):
+                bad.append((pos, 'leaky %s neighbour %s' % (d, n[0])))
+    return bad
+
+
+def assert_water_contained(b, size, label):
+    bad = water_violations(b, size)
+    if bad:
+        cells = {p for p, _ in bad}
+        raise AssertionError('%s: %d water cells leak (%d findings), e.g. %s'
+                             % (label, len(cells), len(bad), bad[:4]))
+
+
 # --- safety checks ---------------------------------------------------------------------------
 # Vanilla ice and snow layers melt when the block light at them exceeds 11 (IceBlock /
 # SnowLayerBlock randomTick). Every emitter at Manhattan distance d contributes at most L - d,

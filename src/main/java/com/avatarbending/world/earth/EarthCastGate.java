@@ -32,10 +32,16 @@ public final class EarthCastGate implements CastGates.Gate {
     public static final String NEGATED_KEY = "message.avatarbending.earth.negated";
     public static final String INHIBITED_KEY = "message.avatarbending.earth.inhibited";
 
+    public static final String NO_EARTH_KEY = "message.avatarbending.earth.no_earth";
+
     private EarthCastGate() {}
 
     @Override
     public CastGates.Verdict check(ServerPlayer player, BenderState state, ServerAbility ability, float charge) {
+        if (!ability.isToggleOff(player)) {
+            String refusal = ability.precondition(player);
+            if (refusal != null) return CastGates.Verdict.deny(refusal);
+        }
         EarthGround ground = EarthGroundSampler.sample(player);
         if (EarthChiConditions.negated(ground)) return CastGates.Verdict.deny(NEGATED_KEY);
         if (SurveyorsChains.inhibited(player)) return CastGates.Verdict.deny(INHIBITED_KEY);

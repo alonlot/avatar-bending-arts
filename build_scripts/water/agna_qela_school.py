@@ -80,7 +80,13 @@ def school_piece():
         for x in (1, 2):
             W.put(b, (x, 0, z), 'minecraft:sea_lantern' if (x == 1 and z % 3 == 1) else A.PACKED)
             W.water(b, (x, 1, z))
-        W.slab(b, (3, 1, z), 'minecraft:smooth_quartz_slab')
+        W.put(b, (3, 1, z), 'minecraft:smooth_quartz')   # a full kerb block: water cannot seep into a slab
+    for x in (1, 2):                             # packed-ice end walls close the channel
+        W.put(b, (x, 1, 1), A.PACKED)
+        W.put(b, (x, 1, sz - 1), A.PACKED)
+    for z in range(2, sz - 1):                   # a full glass block where the arch meets the water
+        if b.get((0, 1, z), ('',))[0] == A.PANE:
+            W.put(b, (0, 1, z), 'minecraft:light_blue_stained_glass')
     # spectator steps on the east side: four rising rows of benches against the east wall
     for z in range(3, sz - 2):
         for k in range(4):
@@ -220,6 +226,7 @@ def main():
     school, s_ent = school_piece()
     W.auto_connect(school)
     W.assert_no_melting(school, 'pakku_school')
+    W.assert_water_contained(school, SCHOOL_SIZE, 'pakku_school')
     check_school(school)
     W.assert_surfaces_lit(school, SCHOOL_SIZE, 1, 2, 2, SCHOOL_SIZE[2] - 2, 'school channel',
                           minimum=11, water_only=True)

@@ -43,6 +43,8 @@ public final class HealingHutTrial {
         final BlockPos mannequin;
         final List<BlockPos> nodes;
         final ChiPathRoute route;
+        /** The node lit last, where the next stretch of the traced ribbon starts. */
+        BlockPos last;
 
         Session(ResourceKey<Level> dimension, BlockPos mannequin, List<BlockPos> nodes, ChiPathRoute route) {
             this.dimension = dimension;
@@ -112,6 +114,10 @@ public final class HealingHutTrial {
                 level.setBlock(node, state.setValue(ChiPathNodeBlock.LIT, true), 3);
                 level.sendParticles(ParticleTypes.GLOW, node.getX() + 0.5, node.getY() + 0.5,
                         node.getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0.01);
+                if (!node.equals(session.last)) {
+                    WaterWorldVfx.chiTraced(level, player, session.last, node);
+                    session.last = node.immutable();
+                }
             }
             case COMPLETED -> succeed(level, session, player);
             default -> fail(level, player.getUUID(), session, player, outcome);
@@ -147,6 +153,7 @@ public final class HealingHutTrial {
         level.sendParticles(ParticleTypes.GLOW, m.getX() + 0.5, m.getY() + 0.5, m.getZ() + 0.5,
                 30, 0.5, 0.8, 0.5, 0.02);
         WaterSoundCues.play(level, Vec3.atCenterOf(m), WaterSoundCues.Cue.HEALING, 1.0f);
+        WaterWorldVfx.chiSucceeded(level, player, m);
         WaterTrials.say(player, "healer_success");
     }
 
@@ -156,6 +163,7 @@ public final class HealingHutTrial {
         setLit(level, session.nodes, false);
         WaterTrials.play(level, session.mannequin, SoundEvents.VILLAGER_NO, 0.9f);
         if (player == null) return;
+        WaterWorldVfx.chiFailed(level, player, session.last != null ? session.last : session.mannequin);
         WaterTrials.say(player, switch (outcome) {
             case FAILED_BRANCH -> "healer_failed_branch";
             case FAILED_ORDER -> "healer_failed_order";
