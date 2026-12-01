@@ -410,3 +410,38 @@ Next, in order (one Sonnet implementer each, one Gradle build at a time, one REA
  3. Polish: Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record, Stomp dust/stance/
     fissure close take, Gauntlet findings above, Mire/Sand Spout re-read. 4. Sand Spout ride. 5. T20.
  6. gear WIPs (trial-rewards, armor-polish).
+
+## Metalbending (2026-12-01) - merged from origin/lane-earth-wip-t18
+Merge 3e18ced5 (9 additive conflicts, both sides kept; ShowcaseRoster EXTRA_TAKES became a {label, profile} map),
+review fixes e49621f7 (EarthMatter reverted: P-13 holds; coordinate hack deleted; Metal.aimed needs isMetal; cloud
+gated on isMetalbender; ripple end checked against the target; grapple re-checks the spool), test fixes 6707d655,
+33ab4951 (shard counts filter by owner; cloud tests in batch metalbending_shards), VFX + evidence dca931ac.
+Verified on dca931ac (implementer): unit 2379/0, GameTests 1382/1382, no flake in that run.
+Red once: isMetal removed from Metal.aimed -> ironshardCloudDoesNotShatterAimedStone failed; reverted.
+Rulings: shards/ingots/nuggets consumed (plan); armor ingots stay carried (P-24); armor cap 4 was already enforced
+(test added); armor modifier cleanup already via EarthStatusTicker (GameTest added); grapple has no visible cable
+(P-24 deferred) - cost if wrong: feel only.
+Judgement (1 record round; lane read primary_full, modifier_tap, shift_tap; implementer read all 12):
+- Primary tap: squeeze glint, iron block lifts and shoves, zombie knocked back. Reads.
+- Primary full (cloud): iron cubes gather at the hand during the hold and fly at release; it reads as a cluster,
+  not a fan. After impact the grey dust covers the whole scene for >1 s and hides the targets (overdone).
+- Creeping metal (modifier): iron strip, a ripple of rising metal lumps runs to the target, snap on hit. Best take;
+  the dust after impact is again heavy.
+- Metal armor (shift): plates and sparkles converge on the caster, then dust and glint; NO armor stays visible on
+  the body. Fails the "looks like the show" bar for the formed-armor state.
+- Grapple (primary + spool): only the pull toward the wall reads; no cable. Line skating (shift + spool): reads,
+  but the camera ends on the wall.
+- Stance: forward lean, not a clear horse stance.
+
+## RESUME POINT (2026-12-01, after READY for Metalbending)
+lane-earth tip = the commit after this ledger (contains dca931ac). origin/lane-earth-wip-t18 fully merged; worktree
+/home/user/wt-metal (branch earth-metal) is merged and can be removed.
+Open findings added: metalbending post-impact dust overdone (cloud, creeping metal); metal armor not visible as
+armor after forming; grapple cable missing (P-24); line-skating camera ends on wall; metal stance not horse stance.
+Next, in order (one Sonnet implementer each, one Gradle build at a time, one READY per family):
+ 1. Earth Armor (origin/lane-earth-wip-t19, review in wip-reviews.md): BadgermoleLessonEvent listener (P-5:
+    MASTER, seismic_sense + earth_armor, Blind Bandit flag) + EarthArmorAbilityGameTests, record.
+ 2. Polish: Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record, Stomp dust/stance/
+    fissure close take, Gauntlet findings, Mire/Sand Spout re-read, Metalbending findings above (one shared fix
+    for the earth impact dust density is likely). 3. Sand Spout ride. 4. T20.
+ 5. gear WIPs (trial-rewards, armor-polish).

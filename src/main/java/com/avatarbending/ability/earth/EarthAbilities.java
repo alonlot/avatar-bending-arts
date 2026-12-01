@@ -133,5 +133,21 @@ public final class EarthAbilities {
         EarthquakeStomp.register(registry, animations);
         // Plan 3B Task 8: Earth Gauntlet (#4) - gauntlet / both gauntlets (hold) / earth etching (R) / earth writing (shift).
         EarthGauntletBootstrap.register(registry, animations);
+
+        // Metalbending (#13, Task 18): the squeeze-then-shove clips; armor and line skating are timed statuses.
+        Metalbending metalbending = new Metalbending();
+        MetalbendingCreepingMetal creeping = new MetalbendingCreepingMetal();
+        MetalbendingMetalArmor metalArmor = new MetalbendingMetalArmor();
+        registry.register(metalbending);
+        registry.register(creeping);
+        registry.register(metalArmor);
+        animations.register(metalbending.id(), new AnimationClipSet(Metalbending.WINDUP_CLIP, Metalbending.CHARGE_LOOP_CLIP,
+                Metalbending.RELEASE_CLIP, MetalbendingCreepingMetal.CLIP), Metalbending.STRIKE_SECONDS);
+        animations.register(creeping.id(), new AnimationClipSet(Metalbending.WINDUP_CLIP, null,
+                MetalbendingCreepingMetal.CLIP, null), MetalbendingCreepingMetal.STRIKE_SECONDS);
+        animations.register(metalArmor.id(), new AnimationClipSet(Metalbending.WINDUP_CLIP, null,
+                MetalbendingMetalArmor.CLIP, null), MetalbendingMetalArmor.STRIKE_SECONDS);
+        EarthStatuses.register(EarthStatus.METAL_ARMOR, new com.avatarbending.world.earth.MetalArmorBehaviour());
+        EarthStatuses.register(EarthStatus.LINE_SKATING, new com.avatarbending.world.earth.LineSkatingBehaviour());
     }
 }

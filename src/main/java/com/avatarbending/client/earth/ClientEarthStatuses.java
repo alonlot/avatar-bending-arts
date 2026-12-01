@@ -1,6 +1,7 @@
 package com.avatarbending.client.earth;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.earth.Metalbending;
 import com.avatarbending.ability.earth.RockGloves;
 import com.avatarbending.ability.earth.SeismicSenseToggle;
 import com.avatarbending.client.anim.PlayerAnimDriver;
@@ -62,6 +63,7 @@ public final class ClientEarthStatuses {
     /** The sustained pose for a player's statuses and grip, or null. */
     @Nullable
     static String poseFor(int mask, EarthGrip grip) {
+        if (EarthStatus.LINE_SKATING.in(mask)) return Metalbending.LINE_SKATING_CLIP;
         if (grip == EarthGrip.NONE) return null;
         if (EarthStatus.MAGNETIZATION.in(mask)) {
             return grip == EarthGrip.CEILING ? RockGloves.CEILING_WALK_CLIP : RockGloves.WALL_WALK_CLIP;
