@@ -206,3 +206,17 @@ VFX findings (sent to the coordinator, vfx-engine lane):
 - Flame Knives: the slash flame is tiny at the recorder distance; Heat Touch shows no visible heat
   on its target.
 - Lightning tap take: grey smoke clouds in the windup frames (left over from the breath-smoke take).
+
+### 2026-12-01 (resume, token-efficient mode)
+- VFX batch merged (0c8d7e58): F-15 fixed; Fire Whip arc + crack; bigger Blazing Ring (8 ground
+  cells); Knives crescent + Heat Touch glow (block glow unseen in game); fire emitters use the soft
+  smoke sprite. Ruling: the agent's GLOBAL vanilla LARGE_SMOKE override was reverted (it changed
+  vanilla smoke for the whole game). Cost if wrong: ground-fire smoke stays vanilla-dark.
+- Recorder clears particles at each take (ShowcaseDirector.clearLeftovers; verified on the
+  lightning tap windup). Generator loop-flag check + self-test merged. FireBreathing flake: rich
+  failure diagnostics only (firstBreath(); BendingConstruct logs a refused addFreshEntity); root
+  cause not found, did not reproduce in 3 runs.
+- Dragon head (lofted): merged; judgement: rounder and joined to the body, horns visible, but at
+  rite distance eyes/mane do not read and Ran's head looks lumpy. Over the 3-round cap: open finding.
+- F-14 REPRODUCED: the dragon glow (RenderType.eyes) renders as black rectangles since the VFX
+  toolkit merge, on the old renderer too. Sonnet agent on it.
