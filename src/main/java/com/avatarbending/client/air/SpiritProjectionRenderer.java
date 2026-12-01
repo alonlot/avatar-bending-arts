@@ -31,7 +31,7 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
      * stronger translucent pass rendered as a dark, near-opaque figure; the additive glow pass is the
      * spirit's real body (verified in the recorder at these values).
      */
-    private static final float R = 0.62f, G = 0.82f, B = 1.0f, ALPHA = 0.5f;
+    private static final float R = 0.36f, G = 0.64f, B = 1.0f, ALPHA = 0.66f;
     private final PlayerModel<Player> wide;
     private final PlayerModel<Player> slim;
 
@@ -97,13 +97,11 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
         // The owner's own skin added lightly on top: face, clothes and limbs keep their shapes.
         var skin = buffers.getBuffer(RenderType.eyes(getTextureLocation(spirit)));
         model.renderToBuffer(pose, skin, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.30f, 0.42f, 0.55f, 1f);
-        var glow = buffers.getBuffer(RenderType.eyes(tex));
+        // Soft outline: a slightly larger pale shell, translucent (it shows on a pale floor, unlike light added to it).
         pose.scale(1.07f, 1.04f, 1.07f);
         pose.translate(0, -0.03, 0);
-        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.10f, 0.18f, 0.30f, 1f);
-        pose.scale(1.1f, 1.05f, 1.1f);
-        pose.translate(0, -0.03, 0);
-        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.05f, 0.09f, 0.16f, 1f);
+        model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentCull(tex)), 0xF000F0,
+                OverlayTexture.NO_OVERLAY, 0.75f, 0.9f, 1.0f, 0.22f);
         pose.popPose();
         super.render(spirit, yaw, partial, pose, buffers, light);
     }
@@ -120,8 +118,8 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
         m.leftArm.xRot = 0.15f - sway;
         m.rightArm.zRot = 0.18f;
         m.leftArm.zRot = -0.18f;
-        m.rightLeg.xRot = 0.35f + sway * 0.5f;
-        m.leftLeg.xRot = 0.25f - sway * 0.5f;
+        m.rightLeg.xRot = 0.12f + sway * 0.5f;
+        m.leftLeg.xRot = 0.06f - sway * 0.5f;
         m.rightLeg.zRot = 0.03f;
         m.leftLeg.zRot = -0.03f;
         m.body.xRot = 0.08f;

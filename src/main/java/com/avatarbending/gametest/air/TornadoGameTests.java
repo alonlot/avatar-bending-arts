@@ -112,6 +112,20 @@ public class TornadoGameTests {
         helper.succeed();
     }
 
+    // Red if: in Tornado.RideChannel.tick `rideVy` loses its upper cap or the ride height (looking up climbs open air above RIDE_HEIGHT).
+    @GameTest(template = "empty", batch = BATCH)
+    public static void lookingStraightUpInOpenAirDoesNotClimbAboveTheRideHeight(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = caster(helper, 3, 1, 3, 0f, -90f);
+        BenderState s = freshAirState(MasteryTier.ADEPT, Tornado.ID);
+        cast(p, s, Tornado.RIDE, 0f);
+        tickChannels(p, s, strike(Tornado.RIDE) + 60);
+        double ground = helper.absolutePos(new net.minecraft.core.BlockPos(3, 1, 3)).getY();
+        helper.assertTrue(p.getY() <= ground + Tornado.RIDE_HEIGHT + 0.5,
+                "no free flight upward, y " + p.getY() + " over floor top " + ground);
+        helper.succeed();
+    }
+
     // Red if: Tornado.otherAirbendersNear drops its `!o.isSpectator()` test.
     @GameTest(template = "empty", batch = BATCH)
     public static void aSpectatingAirbenderDoesNotMergeATornado(GameTestHelper helper) {
