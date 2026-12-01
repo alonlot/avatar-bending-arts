@@ -73,7 +73,8 @@ public final class WaterConfig {
      */
     private static volatile Boolean bloodbendingOverride;
 
-    /** Sets (non-null) or clears (null) the in-memory override; returns the previous override. */
+    /** Sets (non-null) or clears (null) the in-memory override; returns the previous override.
+     * The single source of truth: {@link BloodbendingSwitch#overrideForTests} delegates here. */
     public static Boolean overrideBloodbendingEnabled(Boolean value) {
         Boolean previous = bloodbendingOverride;
         bloodbendingOverride = value;

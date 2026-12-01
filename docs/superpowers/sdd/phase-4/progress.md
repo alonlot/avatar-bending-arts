@@ -210,3 +210,85 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Merged origin/dev (earth chi branch beside the air one). Verified: JUnit 1804/0; runGameTestServer "All 765 required
   tests passed" (after fixing circlingDuringTheWakeHoldCountsLaps: needed a networked player).
 - 4B FOUNDATION COMPLETE (Tasks 1-8). Split proposal sent to the coordinator (see below).
+- 4B Task 9 Air Blast DONE e3a1eb0 (AirBlast + AirFamilyAssert + AirStrikes/AirCast.atStrike strike timing + AirHint
+  LangTest; 9 GameTests). GameTests: all air pass (only the known fire flake FlameCharge dash failed).
+- EVIDENCE air_blast v1 (recorder, docs/superpowers/evidence/air/air_blast_v1.jpg). Judgement: gameplay right - the tap
+  and charged blasts and the kick hit the zombie 7 blocks out and throw it far (maybe too far: over the wall); the deep
+  lunge-punch and kick poses read. VISUALS FAIL the bar: the charged trail is a flat glossy white sheet on the floor
+  (reads as a wet smear, not wind); wind streaks render vertical instead of along the flight line; a white bubble
+  appears around the head at release; a tapped packet is invisible in flight; the sustained push shows nothing and
+  pushes no dummy. -> VFX fix agent dispatched (iterates with the recorder, Air Blast as test bed).
+- Split proposal sent with the READY: lane-air keeps 10,11,12,13,18,22,25 + 27/28; air-mobility 14,19,20,24,26;
+  air-area 15,16,17,21,23.
+- 4B Task 10 Air Ball DONE bd97ea3 (ball / held heavy ball / levitate carrying pie, small creature or item; sphere flight
+  look; flight loop cue via AirLinks.flightLoopCue; AirProjectileConstruct carry/sync; 5 GameTests unrun; JUnit 1825/0).
+  Air Ball release beat uses the vanilla stand-in (no RELEASE row) - consider mapping air_windup_gather/air_blast_release.
+  Evidence pending (after the VFX fix).
+- Dispatched 4B Task 11 Air Shield + AirGuard.
+- Coordinator accepted the split: lane-air-mobility (14,19,20,24,26), lane-air-area (15,16,17,21,23); lane-air keeps
+  10,11,12,13,18,22,25 + 27/28.
+- 4B Task 11 Air Shield DONE (cherry-pick of 4de3dec): shield guard channel (deflect within 2.5, push-off, melee halved),
+  stunning stance (halve + cancel knockback + return packet), cocoon (Master; 1.5 s negation except bypass-invuln; fling
+  open on natural end), AirGuard handlers, 8 shield looks from base looks; 9 GameTests unrun; JUnit 1833/0.
+- Dispatched Tasks 12+13 (Swipe, Pull).
+- 4B Task 12 Air Swipe + Task 13 Air Pull DONE (cherry-picks of b1152c3, bd3304b): swipe crescent (shear, multi-hit,
+  turns projectiles), redirect (6-tick catch, returnToSender); pull (nearer creature or item on the look line),
+  augment (own thrown things x1.6, cap 4 b/t), gather (items + small creatures, 8/12 blocks). JUnit 1850/0. 9 GameTests
+  unrun. Rulings (impl): crescent has its own flight look AirVfx.swipeFlight via AirProjectileConstruct.flightSpec;
+  gather includes small creatures (beyond spec "loose items").
+- Dispatched Tasks 18 (Aircupressure) + 22 (Air Blades).
+- VFX FIX DONE 82676b4 (recorder-driven, 5 passes): root cause of vertical streaks = RECORDER bug (ShowcaseCamera set
+  angles via ComputeCameraAngles -> Camera.setAnglesInternal, rotation quaternion not updated; fixed by also calling
+  Camera.setRotation) - reported to the coordinator for all lanes. New client/air/AirCurrentRenderer (current body:
+  swirl head, compressed ring, corkscrew strands, wind lines), client/air/AirChargeCue (windup vortex at the hands),
+  synced look data on AirProjectileConstruct, thin path line instead of a glossy sheet, impact shock ring + dust, push
+  streams + PUSH_RANGE 10 (Ruling: spec gives none - cost: one constant), AirRamps alpha up, AirCast hand/fist/foot
+  anchors moved forward (shared by all families). Merged with Ball/Shield/Swipe/Pull (resolved AirVfx flight +
+  AirProjectileConstruct carry/sync). Verified: JUnit green, runGameTestServer "All 797 required tests passed".
+- EVIDENCE air_blast (docs/superpowers/evidence/air/air_blast.jpg, iteration 5). My judgement from primary_full
+  contact: windup shows wind curling at the hands; the lunge punch releases visible streak lines toward the zombie;
+  impact shows a starburst of curls and lines and the zombie is thrown; reads as airbending now, but still SUBTLE at
+  contact-sheet scale (small packet at 7 blocks, faint kick, modest impact). Polish item for the final pass: larger
+  impact burst, softer higher-res streak frames.
+- EVIDENCE v1 (after the VFX fix, before the toolkit): docs/superpowers/evidence/air/{air_ball,air_shield,air_swipe,
+  air_pull}_v1.jpg. Judgement: SWIPE reads best (clear white crescent, zombie thrown). BALL works (zombie thrown) but
+  the ball is a small faint swirl - needs a real sphere body. PULL works (zombie dragged to the bender) but the suction
+  streaks are faint. SHIELD/STANCE/COCOON: poses read (cocoon jump visible) but the dome and the cocoon sphere are
+  nearly invisible - FAIL. Levitate/redirect/augment/gather takes have nothing staged to act on (arena has no
+  projectiles/items), judged by GameTests only.
+- Merged origin/dev (VFX toolkit 49d0da98: primitive/vfx mesh builders, VfxSpec Mesh/Shake/Decal parts,
+  ConstructVfxRenderer, textured ribbons, bloom, wind/dust/mist particles). Next: AirLook layer on the toolkit.
+- 4B Task 18 Aircupressure (ff97b07) + Task 22 Air Blades (a5631de) DONE: acu burst 3/5 bullets from the strike,
+  pressure-point lock after 3 hits, catch swallows rival bullets/packets (refund); blades ADEPT, cut air_cuttable 1..5
+  in a line, staff crescent 3-wide rows; chips via vanilla block particles. JUnit 1995/0 on the tip.
+- GameTests on a5631de: all air pass; 3 failures not air-owned: ElementScrollGameTests.everyElementScrollTeachesIts
+  FamilyAtItsTier (lane-npc-avatar files the six R-BRACKET-TIER scrolls MASTER; air_blades is ADEPT) -> ruling asked
+  from the coordinator (my proposal: scroll tier >= family tier for the bracket list; filing them ADEPT instead breaks
+  the chest-table test); FlyingBisonGameTests.aDrivenBisonTakesOff... and BadgermoleGameTests.calmWearsOff (creature /
+  earth lanes, failed twice in a row on this tree).
+- Coordinator OWNER RULE (21:01, LANE_RULES Process on dev aa692d85): this session only plans, briefs, reviews and integrates; ALL coding goes to sub-agents with model sonnet. Running agents finish their tasks; new ones use sonnet.
+- 4B Task 25 Yangchen's suffocation DONE 56c8363 (MASTER STREAM channel; target picked at the strike; nausea/slowness/
+  weakness pulses, players also blindness to stop sprint; never any damage (definition test scans the source);
+  +15 attachment per cast; 8 GameTests unrun; JUnit 2002/0).
+- All lane-air families of the split are now implemented: 9,10,11,12,13,18,22,25. Remaining: evidence for acu/blades/
+  yangchen (after AirLook), Task 27 integration, Task 28 review, gear recording (dispatched, sonnet).
+- Gear recorder takes (0d60491, append-only showcase targets air_gear/air_glider/air_tattoo/air_items; evidence
+  glider_staff.jpg, air_tattoos.jpg, air_gear_items.jpg). Judgement: GLIDER works end to end through the real input
+  path (wings snap open, launch, ~4 s glide over the arena with a turn, landing) but the open wings read as two small
+  orange butterfly pairs rather than Aang's broad glider, banking is not visible, and the wings close in one frame on
+  landing. TATTOOS correct per R-HEAD (forehead point, crown-to-back stripe, arm/leg outer stripes; skin hair stays).
+  HELD ITEMS FAIL: the closed staff in hand is a small orange-red blob that reads as fire, not a long staff; fans are a
+  dark flat plank at the hip. -> sonnet agent dispatched for 3D held models + glider wing polish.
+- AirLook DONE 0596c3f (ability/air/AirLook on the toolkit; client/vfx/WindPainter for air-ramp meshes; wind textures
+  build_scripts/vfx/gen_wind_textures.py; small toolkit hooks: MeshPainter/RibbonRenderer dispatch, VfxDrawQueue.Style
+  WIND/WIND_SOFT, VfxTextures ids; AirVfx re-skinned with unchanged public names; AirCurrentRenderer draws
+  AirLook.currentBody; AIRLOOK.md usage guide). Evidence (final) docs/superpowers/evidence/air/{air_blast,air_ball,
+  air_shield,air_swipe,air_pull,air_blades,aircupressure}.jpg.
+  MY JUDGEMENT (read the sheets): SHIELD/STANCE/COCOON now clearly visible see-through spinning wind shells (was FAIL);
+  BLAST impacts are bold swirl rings, the push a strong streaming cone; BALL a visible spinning sphere; PULL a funnel of
+  wind lines dragging the zombie in; GATHER a low spinning dome. Reads as airbending. Weak: packet on screen ~2 ticks
+  (gameplay speed), shield busy/scratchy close up, swipe has leftover vertical streak forks, blades impact soft,
+  acu subtle by design, suffocation ribbon flows the wrong way (to the head) - polish list.
+- Merged origin/dev. Verified tip: JUnit 2081/0; runGameTestServer: all air pass; 2 non-air failures: ElementScroll
+  GameTests.everyElementScrollTeachesItsFamilyAtItsTier (scroll tier ruling pending with the coordinator) and
+  BadgermoleGameTests.calmWearsOff (earth lane).

@@ -1,0 +1,7 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "minecraft:jungle"
+  ],
+  "spawners": {"type": "avatarbending:winged_lemur", "weight": 1, "minCount": 1, "maxCount": 1}
+}

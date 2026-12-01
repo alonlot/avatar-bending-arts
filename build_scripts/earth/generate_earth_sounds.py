@@ -234,6 +234,104 @@ def run_one(key, name, spec):
     print("done", name, entry["probe"]["actual_seconds"], "s", flush=True)
     return entry
 
+# World cues owned by the earth world lane (EarthSoundNames.WORLD): gates, chute, awakening, and
+# the badgermole cavern trial. Each is generated once, like the ability cues.
+WORLD = " Sound effect for a fantasy martial-arts game: real heavy stone and earth, no voice, no music."
+CUES.update({
+    "earth.world.gate_open": cue(["world"], "earthbent gate sinks open",
+        "A massive solid stone slab sinking straight down into the ground, a deep grinding rumble that"
+        " ends in a heavy settling thud." + WORLD, 2.2),
+    "earth.world.gate_close": cue(["world"], "earthbent gate rises shut",
+        "A massive solid stone slab rising up out of the ground and sealing shut, a deep grinding rumble"
+        " ending in a hard stone clap." + WORLD, 2.0),
+    "earth.world.chute_launch": cue(["world"], "chute lift pad launches a cart",
+        "A stone pad heaving up with a heavy thump that shoves a wooden cart up a rail, rumble and a"
+        " rattling clack of iron wheels on rails." + WORLD, 1.4),
+    "earth.world.awakening": cue(["world"], "the earth answers a new earthbender",
+        "A slow deep swell of the ground rumbling awake beneath bare feet, a single resonant low"
+        " boom of stone, then a soft settling of pebbles." + WORLD, 2.5),
+    "earth.gate.torch_snuff": cue(["badgermole_trial"], "light dies at the threshold",
+        "A small torch flame snuffed out by a cold draft in a deep stone cave, a soft puff and hiss,"
+        " then silence." + QUIET, 0.8),
+    "earth.gate.trial_begin": cue(["badgermole_trial"], "something enormous stirs",
+        "In a pitch dark cave, distant enormous claws scraping through earth and a low animal snuffle,"
+        " heavy and slow." + WORLD, 2.5),
+    "earth.gate.jing_full": cue(["badgermole_trial"], "neutral jing reached",
+        "A long low exhale of the earth, one deep soft resonant hum swelling and settling, calm." + QUIET, 2.0),
+    "earth.gate.match": cue(["badgermole_trial"], "matched tremor",
+        "A single soft deep thump of a foot on packed earth answered by a faint matching thump"
+        " from below." + QUIET, 0.8),
+    "earth.gate.trial_fail": cue(["badgermole_trial"], "the maze shifts",
+        "Tunnels grinding and collapsing in the dark, rock walls sliding and reshaping, a long rolling"
+        " rumble of moving earth." + WORLD, 2.5),
+    "earth.gate.trial_complete": cue(["badgermole_trial"], "the badgermoles accept you",
+        "A huge gentle animal purring rumble through stone, deep and warm, then a soft rising"
+        " rumble of the earth opening." + WORLD, 3.0),
+})
+
+# Gear cues owned by the earth equipment lane (Plan 3D, EarthSoundNames.MOMENTS, ruling G-4):
+# items, the metalbending coin lesson and the badgermole. Each is generated once.
+GEAR = " Sound effect for a fantasy martial-arts game, realistic foley, no voice, no music."
+CREATURE = (" Creature sound effect for a fantasy game: a giant blind burrowing mammal the size of an"
+            " elephant, part badger part mole, no human voice, no music.")
+CUES.update({
+    "earth.item.large_coin_place": cue(["large_earth_coin"], "a ten-foot stone coin set down",
+        "A huge heavy stone disc dropped upright onto packed earth, a deep solid thud with a short"
+        " grinding settle and a few pebbles." + GEAR, 1.2),
+    "earth.item.large_coin_hurl": cue(["large_earth_coin"], "a ten-foot stone coin hurled",
+        "A massive stone wheel launched and spinning through the air, a deep low rushing whoosh with"
+        " a rolling rumble." + GEAR, 1.2),
+    "earth.item.large_coin_impact": cue(["large_earth_coin"], "a thrown stone coin crashes in",
+        "A huge stone disc slamming into the ground and a wall, a booming crack and crunching"
+        " rubble." + GEAR, 1.3),
+    "earth.item.war_fan_throw": cue(["metal_war_fan"], "a steel war fan thrown",
+        "A folding steel fan snapped open and thrown, a sharp metallic shing and a fast whirring"
+        " spin through the air." + GEAR, 0.9),
+    "earth.item.war_fan_catch": cue(["metal_war_fan"], "a returning war fan caught",
+        "A spinning steel fan caught in a gloved hand and snapped shut, a crisp metal clack." + GEAR, 0.6),
+    "earth.item.chains_throw": cue(["surveyors_chains"], "chains flung from a sleeve",
+        "Iron chains with weights flung out of a wide silk sleeve, a rattling whip of links through"
+        " the air." + GEAR, 0.9),
+    "earth.item.chains_bind": cue(["surveyors_chains"], "chains wrap a target",
+        "Heavy iron chains wrapping tight around a body and cinching, rattling links and a hard"
+        " clank of the weights." + GEAR, 1.0),
+    "earth.item.wrist_shield_lock": cue(["wrist_shield"], "a wrist shield snaps open",
+        "A small round metal shield springing open from a bracer and locking, a quick sliding"
+        " scrape and a firm metallic click." + GEAR, 0.6),
+    "earth.item.bracelet_tremble": cue(["meteorite_bracelet"], "meteorite metal trembles",
+        "A small dark metal bracelet faintly trembling and humming, a soft high resonant metallic"
+        " vibration with a tiny rattle." + QUIET, 1.4),
+    "earth.item.lockpick": cue(["meteorite_ingot"], "a metal lock bent open",
+        "A lump of metal bending and squeezing into a keyhole, a short strained metallic creak then"
+        " a lock clicking open." + GEAR, 1.0),
+    "earth.item.jennamite_creep": cue(["jennamite"], "crystal creeping",
+        "Glassy crystal slowly growing and crackling, faint brittle ticks and a soft glassy"
+        " creak." + QUIET, 1.2),
+    "earth.lesson.coin_lift": cue(["coin_lesson"], "a coin lifts on its own",
+        "A small copper coin rising off the ground on its own, a faint metallic ting and a thin"
+        " trembling ring." + QUIET, 0.8),
+    "earth.lesson.coin_drop": cue(["coin_lesson"], "the coin falls",
+        "A small copper coin falling onto hard ground, a bright clink and a short rolling"
+        " rattle." + GEAR, 0.7),
+    "earth.lesson.coin_mastered": cue(["coin_lesson"], "the metal answers",
+        "A copper coin humming in the air then a clear resonant metallic chime that slowly fades,"
+        " calm and satisfying." + QUIET, 1.6),
+    "earth.badgermole.ambient": cue(["badgermole"], "badgermole snuffling",
+        "Deep slow snuffling and a low rumbling breath, heavy claws shifting in soil." + CREATURE, 2.0),
+    "earth.badgermole.hurt": cue(["badgermole"], "badgermole hurt",
+        "A deep pained grunt and a short rumbling growl." + CREATURE, 0.8),
+    "earth.badgermole.death": cue(["badgermole"], "badgermole dies",
+        "A long deep groan fading to a heavy exhale and the thud of a huge body settling"
+        " into dirt." + CREATURE, 2.0),
+    "earth.badgermole.sniff": cue(["badgermole"], "badgermole sniffs",
+        "Three quick wet sniffs from a huge snout pressed to the ground." + CREATURE, 0.8),
+    "earth.badgermole.pacified": cue(["badgermole"], "badgermole calmed by music",
+        "A deep contented rumbling purr and a long relaxed sigh." + CREATURE, 1.6),
+    "earth.badgermole.stamp": cue(["badgermole"], "badgermole stamps",
+        "A colossal clawed foot slamming down on packed earth, a deep ground-shaking thump with"
+        " scattering gravel." + CREATURE, 1.0),
+})
+
 
 def main():
     key = read_key()

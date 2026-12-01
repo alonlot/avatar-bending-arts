@@ -29,7 +29,12 @@ class WaterPurityTest {
             "WaterSourceRules", "WaterChiConditions", "WaterPassives", "WaterProgression",
             "HeldWaterTracker", "PhaseChangeRules", "MeltTimer", "WaterEditRules", "WaterProfile", "MeltQueue",
             "WaterProjectileRules", "WaterStreamRules", "WaterBulletRules", "HeldMassOrbit", "ShieldMath",
-            "WaterWhipRules");
+            "WaterWhipRules",
+            // Plan 2B (drift D-16)
+            "SkiffRules",
+            // Plan 2D Tasks 10-12 (lane-water-s2)
+            "ConeMath", "CondensationRules", "WaterCloakRules", "IceSpearRules",
+            "IcePrisonRules", "IceSledRules");
 
     private static final List<byte[]> FORBIDDEN = List.of(
             "net/minecraft".getBytes(StandardCharsets.UTF_8),

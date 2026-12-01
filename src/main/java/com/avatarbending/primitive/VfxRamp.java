@@ -58,7 +58,10 @@ public enum VfxRamp {
     // Stop tables live in primitive/air/AirRamps.
     AIR(10, com.avatarbending.primitive.air.AirRamps.AIR),
     AIR_STREAK(11, com.avatarbending.primitive.air.AirRamps.AIR_STREAK),
-    AIR_DUST(12, com.avatarbending.primitive.air.AirRamps.AIR_DUST);
+    AIR_DUST(12, com.avatarbending.primitive.air.AirRamps.AIR_DUST),
+
+    // Plan 2D water (Task 15): plantbending swamp ramp.
+    SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP);
 
     private final int wireId;
     private final ColorRamp ramp;

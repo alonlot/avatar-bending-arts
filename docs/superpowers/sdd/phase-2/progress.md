@@ -380,3 +380,28 @@ Final counts (tip incl. the showcase change): `test` 1629 tests, 0 failures, 0 s
 one full run) and passed on the re-run; nothing else flaked.
 Water ids declaring usesCharge after this task: stream_the_water, water_bullet, water_whip, water_shield
 (controller: these move to WaterChargeUsageTest at the next dev merge).
+
+## RESUME POINT (lane-water, coordinator PAUSE 2026-11-30 ~22:15)
+lane-water HEAD 68d7ae45 (pushed). Done and merged to dev by the coordinator: fix batch, sound set
+(2B T1+14), 74 Tai Chi clips + WaterAnimations, Task 8 (stream, bullet, projectile + 3D water/ice
+body renderer), Task 9 (whip, shield, ward construct, WaterStrikes), test fixes (ice-melt lid,
+config race guard, rite restore). On lane-water since: dev merge e9f9c220 (S3 Tasks 15-16, gear)
+and 68d7ae45 (BloodbendingSwitch delegates to WaterConfig.overrideBloodbendingEnabled; written by
+a sonnet agent, its full test + GameTest run was NOT completed before the pause).
+In flight at the pause (all agents stopped, WIP pushed, nothing verified):
+- origin/lane-water-t13 515e15d0: Task 13 (water_spout/_drill/_maelstrom, water_rings/_razor/
+  _suspend_rain). 320c3bbd is the implementer's feature commit; 515e15d0 is uncommitted WIP on top
+  (spout VFX/renderer, ShieldMath). Unknown test state; recording not judged.
+- origin/lane-water-look 987fccda: WaterLook on the VFX toolkit (33a26574 glossier body + ice,
+  b0847f59 WaterLook adopted by stream/bullet/whip/ward, 5a8678a8 stream/bullet on the strike beat,
+  987fccda WIP: new evidence JPEGs + texture script). Unknown test state; new sheets not judged.
+- Open: BadgermoleGameTests.calmWearsOff (earth) failed 2/2 on lane-water 3b43c511 ("pacification
+  is timed"); not investigated yet.
+EXACT NEXT STEPS on RESUME:
+1. Run `test` + `runGameTestServer` on lane-water 68d7ae45 (via /home/user/gradle_shared.sh);
+   if calmWearsOff still fails, a sonnet agent investigates (earth test timing/plot dependence).
+2. Resume Task 13 in /home/user/aw-t13 (sonnet): finish, full tests, record + judge spout/rings.
+3. Resume WaterLook in /home/user/aw-look (sonnet): full tests, read the new sheets, iterate.
+4. Merge origin/dev (S2 Tasks 10-12) into lane-water, then Task 14 (phase change; needs every
+   construct 7-13 + ConeMath), then Task 17 (roster, eclipse sweep) and 18 (final verification).
+All new coding goes to sonnet sub-agents (owner rule); this session plans, reviews and integrates.

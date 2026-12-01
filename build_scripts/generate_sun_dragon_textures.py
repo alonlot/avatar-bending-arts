@@ -27,10 +27,16 @@ def make(name, p):
     img = Image.new("RGBA", (32, 32))
     for y in range(16):
         for x in range(16):
-            # scales: offset rows of arcs
-            sx = (x + (y // 4 % 2) * 2) % 4
-            edge = (y % 4 == 3) or sx == 0
-            img.putpixel((x, y), jitter(p["dark"] if edge else (p["scale_hi"] if (y % 4) == 0 else p["scale"]), rnd) + (255,))
+            # head scales: small fish-scale plates (4 px), dark rim, lit centre
+            row = y // 4
+            cx, cy = (x + (row % 2) * 2) % 4, y % 4
+            dist = ((cx - 1.5) ** 2 + (cy + 0.5) ** 2) ** 0.5
+            if abs(dist - 2.6) < 0.45:
+                c = p["dark"]
+            else:
+                lit = max(0.0, 1.0 - dist / 3.2)
+                c = tuple(int(s + (h - s) * lit) for s, h in zip(p["scale"], p["scale_hi"]))
+            img.putpixel((x, y), jitter(c, rnd, 6) + (255,))
             # belly: horizontal plates
             img.putpixel((16 + x, y), jitter(p["belly"] if y % 4 else tuple(v * 3 // 4 for v in p["belly"]), rnd) + (255,))
             # face
@@ -46,8 +52,57 @@ def make(name, p):
     img.save(os.path.join(OUT, "sun_dragon_%s.png" % name))
 
 
+def make_body(name, p):
+    """64x32 body wrap: x = angle round the body (x 0 = the side, 16 = the top, 48 = the belly),
+    y = along the body (tiles). Overlapping scale plates with a dark rim and a lit upper edge,
+    shading darker toward the belly band; the belly is a gradient of horizontal plates."""
+    rnd = random.Random(name + "_body")
+    img = Image.new("RGBA", (64, 32))
+    for y in range(32):
+        for x in range(64):
+            d_belly = min(abs(x - 48), 64 - abs(x - 48))  # 0 at the belly line
+            if d_belly <= 7:
+                t = d_belly / 7.0
+                base = tuple(int(b * (1 - 0.25 * t) + s * 0.25 * t) for b, s in zip(p["belly"], p["scale"]))
+                if y % 6 == 0:
+                    base = tuple(v * 4 // 5 for v in base)
+                img.putpixel((x, y), jitter(base, rnd, 5) + (255,))
+                continue
+            # fish-scale plates: rows of 8 px, every other row offset by half a plate; each plate is a
+            # disc hanging from the row above, with a dark rim, lit at its centre-top
+            row = y // 8
+            cx = (x + (row % 2) * 4) % 8
+            cy = y % 8
+            dist = ((cx - 3.5) ** 2 + (cy + 1.0) ** 2) ** 0.5
+            top = max(0.0, 1.0 - abs(x - 16) / 32.0)  # the back is brighter than the flanks
+            if abs(dist - 5.2) < 0.75:
+                c = p["dark"]
+            else:
+                lit = max(0.0, 1.0 - dist / 6.0) if dist < 5.2 else max(0.0, 1.0 - (dist - 5.2) / 3.0) * 0.6
+                c = tuple(int(s + (h - s) * lit * (0.6 + 0.4 * top)) for s, h in zip(p["scale"], p["scale_hi"]))
+            if d_belly <= 9:
+                c = tuple(int(v * 0.8) for v in c)
+            img.putpixel((x, y), jitter(c, rnd, 6) + (255,))
+    img.save(os.path.join(OUT, "sun_dragon_%s_body.png" % name))
+
+
+def make_glow():
+    """A soft round glow sprite; tinted per dragon in the renderer. The falloff is in the RGB (black
+    edges), because the additive render type the renderer uses ignores alpha."""
+    img = Image.new("RGBA", (32, 32))
+    for y in range(32):
+        for x in range(32):
+            d = (((x - 15.5) ** 2 + (y - 15.5) ** 2) ** 0.5) / 15.5
+            a = max(0.0, 1.0 - d) ** 2
+            v = int(255 * a)
+            img.putpixel((x, y), (v, v, v, 255))
+    img.save(os.path.join(OUT, "sun_dragon_glow.png"))
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for n, p in PALETTES.items():
         make(n, p)
+        make_body(n, p)
+    make_glow()
     print("wrote", sorted(f for f in os.listdir(OUT) if f.startswith("sun_dragon")))

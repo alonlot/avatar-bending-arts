@@ -1,0 +1,9 @@
+{
+  "structures": [ { "structure": "avatarbending:hanging_air_temple", "weight": 1 } ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 72,
+    "separation": 28,
+    "salt": 480117332
+  }
+}

@@ -50,6 +50,20 @@ horizontal 128 limit (createReferences) is the one that matters and is unchanged
 Ruling: W-11 The badgermole cavern moves from Plan 3D to this lane (coordinator ruling, 2026-11-30).
 Ruling: W-12 Earth scrolls come from lane-npc-avatar's `ElementScrolls` (coordinator ruling);
 `EarthItems.SCROLL_*` removed, loot tables already named the same ids.
+Ruling: W-15 World sounds go into lane-earth's single catalog (coordinator rule): a new
+`EarthSoundNames.WORLD` list (4 `earth.world.*` cues + the 6 `earth.gate.*` trial cues, moved out of
+Plan 3D's MOMENTS because this lane owns the trial), generated once each through
+`generate_earth_sounds.py` (10 cues, 108 credits, one test cue first), `sounds.json` entries with
+subtitles, and `EarthSoundAssetsTest.requiredEvents` now includes WORLD. Gate open/close, chute
+launch and awakening play them through `EarthSounds.play` over one vanilla layer - cost if wrong:
+a merge conflict in lane-earth's catalog files (all edits are appends).
+Ruling: W-16 Badgermole trial controller (bda3c98): beat 2 passes when the JingMeter is full AND
+held full for 2400 ticks (`LISTEN_FULL_TICKS`; the meter alone fills in ~5 s and the spec says
+"several minutes", "should not be softened"); only earth casts and melee attacks fail it (no
+cross-element cast hook exists; projectiles not covered); trial progress is not persisted (a
+restart starts over; the pass persists through the blind bandit flag + MASTER tier); only
+earthbenders run a JingMeter, so only they can take the trial; teaching seismic sense is
+lane-earth's listener on `BadgermoleLessonEvent` - cost if wrong: one constant / a follow-up hook.
 Ruling: W-9 Always pass `--mod-namespace avatarbending` to `export_assets.py` - cost if wrong:
 mod blocks render as missing.
 
@@ -63,10 +77,11 @@ mod blocks render as missing.
 | 4 awakening stone | DONE |
 | 5 scrolls + loot tables | DONE |
 | 6 walled town | DONE 2 rounds, committed (112x48x112, evidence `walled_town_*.jpg`) |
-| 7 Omashu | DONE 2 rounds, committed (122x111x124) |
+| 7 Omashu | DONE 3 rounds, committed (122x118x124, conical, GRADE 24) |
 | 8 Earth Rumble | DONE 2 rounds, committed (100x75x100, start_height -55) |
 | worldgen JSON + biome tags | DONE for all four; structure-load GameTests for all four |
 | badgermole cavern (W-11) | DONE 2 rounds (63x45x35 + 3 maze layouts, start_height -30) |
+| cavern trial controller (W-16) | DONE bda3c98: beats 1-3, re-stamp, event; 9 GameTests, fail-first shown |
 
 ## Verification (2026-11-30)
 
@@ -100,6 +115,15 @@ the world, add the structure piece's origin and apply its rotation. Roles: see `
 
 ## RESUME POINT
 
+Milestone 3 (9fd1ede + this note): cavern trial controller (bda3c98), world/trial sounds (08d8b75),
+conical Omashu (ee0e35f), dev merged (49d0da9 era). `./gradlew test` green. `runGameTestServer`
+833/835 in three runs: `WaterWorldEditGameTests.placedIceMeltsBackInAHotBiome` and
+`FlyingBisonGameTests.aDrivenBisonTakesOffClimbsThenSinksAndLands` fail on this branch; on a
+clean dev worktree the bison test (and BadgermoleGameTests.calmWearsOff) also fail and the ice test
+passed; with this lane's trial GameTests disabled the ice test still fails, so not the trial
+controller. Coordinator: both are being fixed by their owners. Open: wire lane-earth-gear's reward
+helper into the trial PASSED step when it lands; coordinate BadgermoleEntity as the beat-3 actor.
+
 Milestone 2 (60e1200, Omashu polish + dev with lane-earth 3B Tasks 3-5): test green, GameTests 688/688.
 Milestone 1 reported READY TO MERGE (2026-11-30): Tasks 1-8 + badgermole cavern, dev merged
 (2383e40). Verified: `./gradlew test` green (run 6); `runGameTestServer` 658/658 (run 7). Run 6
@@ -114,3 +138,14 @@ them; (4) world/block/ambient sound cues via lane-earth's catalog (coordinator r
   palace pond (67..71, 56, 72..74) with a footbridge. Still weak: the lowest ring sits behind the
   9-high city wall, so from outside the base reads as a long plain wall; the south back is mostly
   cliff; plaza roofs are dense close up.
+- Omashu (round 3, coordinator note "plateau with a tower"): rebuilt as 7 rings stepping in steadily
+  to the summit palace; city wall lowered to 5 so the first ring shows above it; 86 houses, 73
+  pavilions, a 16-pad chute with one leg per ring zig-zagging down the west flank. From the bridge
+  it now reads as a cone of green roofs crowned by the palace pagoda (controller review of
+  `omashu_bridge_approach.jpg`). Still weak: the straight avenue needs deep north rings, so from
+  east/west the profile is a long north slope with a near-sheer ~35-block back (a wedge, not a
+  symmetric cone); the top two rings carry few houses. Positions: gates (60,25,21)-(64,33,22),
+  (60,39,45)-(64,47,46), (60,74,87)-(64,82,88); palace doors (59,74,93)-(60,76,94),
+  (64,74,93)-(65,76,94); chests (68,74,99) (68,67,101) (40,25,29) (45,39,45); minecarts on
+  S_top (51,73,86) and S_bottom (25,24,46); pond (66..71, 73, 84..85). The pad table is printed by
+  `generate_omashu.py`.

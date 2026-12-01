@@ -1,6 +1,7 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.item.earth.CoinPurseItem;
 import com.avatarbending.item.earth.EarthArmorItem;
 import com.avatarbending.item.earth.EarthKitItem;
 import com.avatarbending.item.earth.EarthMeleeWeaponItem;
@@ -8,6 +9,9 @@ import com.avatarbending.item.earth.HookSwordItem;
 import com.avatarbending.item.earth.LargeEarthCoinItem;
 import com.avatarbending.item.earth.MeteoriteBraceletItem;
 import com.avatarbending.item.earth.MeteoriteIngotItem;
+import com.avatarbending.item.earth.MetalWarFanItem;
+import com.avatarbending.item.earth.SurveyorsChainsItem;
+import com.avatarbending.item.earth.WristShieldItem;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
@@ -45,6 +49,9 @@ public final class EarthItems {
     public static final RegistryObject<Item> EARTH_AWAKENING_STONE_ITEM = ITEMS.register("earth_awakening_stone",
             () -> new BlockItem(EarthBlocks.EARTH_AWAKENING_STONE.get(), new Item.Properties()));
 
+    public static final RegistryObject<Item> BADGERMOLE_TRIAL_CONTROLLER_ITEM = ITEMS.register("badgermole_trial_controller",
+            () -> new BlockItem(EarthBlocks.BADGERMOLE_TRIAL_CONTROLLER.get(), new Item.Properties()));
+
     private EarthItems() {}
 
     // ---------------------------------------------------------------------------------------
@@ -55,7 +62,7 @@ public final class EarthItems {
         return registerArmor(id, material, type, rarity, null);
     }
 
-    /** {@code headgear}: the sculpted 3D helmet style (EarthArmorItem), or null for a flat one. */
+    /** {@code style}: the sculpted 3D model style of the piece (EarthArmorItem), or null for a flat one. */
     private static RegistryObject<Item> registerArmor(String id, EarthArmorMaterials material, ArmorItem.Type type,
                                                       Rarity rarity, @Nullable String headgear) {
         return ITEMS.register(id, () -> new EarthArmorItem(material, type, new Item.Properties().rarity(rarity), headgear));
@@ -114,8 +121,8 @@ public final class EarthItems {
 
     /** Si Wong sandbenders' head wrap with goggles: immune to sandstorm blindness
      *  ({@code EarthArmorEffects.immuneToDustBlind}); Plan 3B's Dust Cloud and Sand Spout read it. */
-    public static final RegistryObject<Item> SI_WONG_SANDBENDER_HELMET = registerArmor("si_wong_sandbender_helmet", EarthArmorMaterials.SI_WONG_SANDBENDER, ArmorItem.Type.HELMET, Rarity.UNCOMMON);
-    public static final RegistryObject<Item> SI_WONG_SANDBENDER_CHESTPLATE = registerArmor("si_wong_sandbender_chestplate", EarthArmorMaterials.SI_WONG_SANDBENDER, ArmorItem.Type.CHESTPLATE, Rarity.UNCOMMON);
+    public static final RegistryObject<Item> SI_WONG_SANDBENDER_HELMET = registerArmor("si_wong_sandbender_helmet", EarthArmorMaterials.SI_WONG_SANDBENDER, ArmorItem.Type.HELMET, Rarity.UNCOMMON, "sandbender_hood");
+    public static final RegistryObject<Item> SI_WONG_SANDBENDER_CHESTPLATE = registerArmor("si_wong_sandbender_chestplate", EarthArmorMaterials.SI_WONG_SANDBENDER, ArmorItem.Type.CHESTPLATE, Rarity.UNCOMMON, "sandbender_robe");
     public static final RegistryObject<Item> SI_WONG_SANDBENDER_LEGGINGS = registerArmor("si_wong_sandbender_leggings", EarthArmorMaterials.SI_WONG_SANDBENDER, ArmorItem.Type.LEGGINGS, Rarity.UNCOMMON);
     public static final RegistryObject<Item> SI_WONG_SANDBENDER_BOOTS = registerArmor("si_wong_sandbender_boots", EarthArmorMaterials.SI_WONG_SANDBENDER, ArmorItem.Type.BOOTS, Rarity.UNCOMMON);
 
@@ -185,6 +192,9 @@ public final class EarthItems {
     /** Plan 3D Task 7 (P-9): the large earth coin - placed as a wall, stacked as a tower, ridden, hurled. */
     public static final RegistryObject<Item> LARGE_EARTH_COIN = ITEMS.register("large_earth_coin",
             () -> new LargeEarthCoinItem(new Item.Properties().stacksTo(4)));
+    /** Plan 3D Task 10: the purse of coins, the master's metalbending lesson kit (P-6). */
+    public static final RegistryObject<Item> COIN_PURSE = ITEMS.register("coin_purse",
+            () -> new CoinPurseItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> JENNAMITE_CRYSTAL = ITEMS.register("jennamite_crystal",
             () -> new BlockItem(EarthBlocks.JENNAMITE_CRYSTAL.get(), new Item.Properties()));
 
@@ -194,4 +204,17 @@ public final class EarthItems {
     /** Brown body with the cream of the back stripe and face mask. */
     public static final RegistryObject<Item> BADGERMOLE_SPAWN_EGG = ITEMS.register("badgermole_spawn_egg",
             () -> new ForgeSpawnEggItem(EarthEntities.BADGERMOLE, 0x6B4A2E, 0xEFE8D8, new Item.Properties()));
+
+    // ---------------------------------------------------------------------------------------
+    // Plan 3D Task 5 - thrown and defensive kit (earth spec 6)
+    // ---------------------------------------------------------------------------------------
+    /** Kyoshi's metal war fan: 5 melee damage (iron tier + 2), thrown and returned. */
+    public static final RegistryObject<Item> METAL_WAR_FAN = ITEMS.register("metal_war_fan",
+            () -> new MetalWarFanItem(Tiers.IRON, 2, -2.0f, new Item.Properties()));
+    /** Dai Li kit; looted until the Dai Li exist (P-4). */
+    public static final RegistryObject<Item> SURVEYORS_CHAINS = ITEMS.register("surveyors_chains",
+            () -> new SurveyorsChainsItem(new Item.Properties().stacksTo(4)));
+    /** Kyoshi Warrior retractable wrist shield: a real shield; two raised ones make a shield wall. */
+    public static final RegistryObject<Item> WRIST_SHIELD = ITEMS.register("wrist_shield",
+            () -> new WristShieldItem(new Item.Properties().durability(250)));
 }

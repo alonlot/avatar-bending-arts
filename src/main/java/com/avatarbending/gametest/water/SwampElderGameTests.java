@@ -28,6 +28,7 @@ public class SwampElderGameTests {
     private SwampElderGameTests() {}
 
     private static ServerPlayer customer(GameTestHelper helper, int emeralds, String... learned) {
+        WaterWorldTestSupport.sealedArena(helper);
         helper.setBlock(SEAT, WaterWorldBlocks.SWAMP_ELDER_SEAT.get());
         ServerPlayer player = WaterWorldTestSupport.waterBender(helper, MasteryTier.MASTER, learned);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD, emeralds));
@@ -78,6 +79,7 @@ public class SwampElderGameTests {
 
     @GameTest(template = WaterWorldTestSupport.ARENA, batch = BATCH)
     public static void swampElderRefusesANonWaterbender(GameTestHelper helper) {
+        WaterWorldTestSupport.sealedArena(helper);
         helper.setBlock(SEAT, WaterWorldBlocks.SWAMP_ELDER_SEAT.get());
         ServerPlayer player = WaterWorldTestSupport.player(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD, 20));

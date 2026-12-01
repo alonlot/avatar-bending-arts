@@ -30,7 +30,13 @@ class WaterChargeUsageTest {
                 "avatarbending:water_rings",     // hold L: one, two or three rings
                 "avatarbending:water_shield",    // ShieldMath: the hold is the disc's compression
                 "avatarbending:water_spout",     // SpoutMath.height: the hold asks for more height (capped by water)
-                "avatarbending:water_whip"),     // WaterWhipRules: hold L raises reach and damage
+                "avatarbending:water_whip",      // WaterWhipRules: hold L raises reach and damage
+                // Plan 2D Tasks 15-16 (lane-water-s3): every variant reads the hold.
+                "avatarbending:healing", "avatarbending:healing_ally", "avatarbending:healing_cleanse",
+                "avatarbending:plantbending", "avatarbending:plantbending_drain", "avatarbending:plantbending_liquids",
+                "avatarbending:bloodbending", "avatarbending:bloodbending_marionette",
+                // Plan 2D Tasks 10-12 (lane-water-s2): only the L holds read the charge (ruling T8-4).
+                "avatarbending:ice_breath", "avatarbending:ice_spear", "avatarbending:ice_prison"),
                 declared);
     }
 }

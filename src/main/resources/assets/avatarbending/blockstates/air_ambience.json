@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "avatarbending:block/air_ambience"
+      }
+    }
+  ]
+}
