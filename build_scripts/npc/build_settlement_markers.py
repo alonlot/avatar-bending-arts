@@ -36,6 +36,25 @@ ROLES = {
     'pakku': ('NAMED_MASTER', 'WARRIOR', 'npc.avatarbending.name.master_sedna'),
     'princess_yue': ('RECRUIT', 'CIVILIAN', ''),
 }
+# air-world groups (group name -> rank, npc role, name). Creature groups live under 'creatures' and are skipped.
+AIR_ROLES = {
+    'monk_elder_sanctuary': ('NAMED_MASTER', 'MONK', 'npc.avatarbending.name.master_kelsang'),
+    'monk_elder_anointing': ('NAMED_MASTER', 'MONK', 'npc.avatarbending.name.master_tenrin'),
+    'monk_librarian': ('MASTER', 'SAGE', ''), 'monk_pai_sho': ('MASTER', 'SAGE', ''),
+    'avatar_quarters_keeper': ('MASTER', 'SAGE', ''), 'statue_hall_keeper': ('MASTER', 'SAGE', ''),
+    'monk_cloister_cells': ('SOLDIER', 'MONK', ''), 'monk_wind_hallway': ('SOLDIER', 'MONK', ''),
+    'monk_plaza': ('SOLDIER', 'MONK', ''), 'monk_meditation_terrace': ('SOLDIER', 'MONK', ''),
+    'meditation_pinnacles': ('SOLDIER', 'MONK', ''), 'meditation_circle': ('SOLDIER', 'MONK', ''),
+    'garden_monks': ('SOLDIER', 'MONK', ''), 'gallery_monks': ('SOLDIER', 'MONK', ''),
+    'echo_chamber_monk': ('SOLDIER', 'MONK', ''), 'zephyr_yard_meditators': ('SOLDIER', 'MONK', ''),
+    'gatekeeper_torii': ('VETERAN', 'MONK', ''), 'bridge_watch': ('VETERAN', 'MONK', ''),
+    'glider_platform_watch': ('VETERAN', 'MONK', ''), 'sanctuary_guardian': ('VETERAN', 'MONK', ''),
+    'trainer_gates': ('VETERAN', 'MONK', ''), 'trainer_pole_field': ('VETERAN', 'MONK', ''),
+    'trainer_bagua': ('VETERAN', 'MONK', ''), 'trainer_obstacle': ('VETERAN', 'MONK', ''),
+    'trainer_straw': ('VETERAN', 'MONK', ''),
+    'airball_players': ('RECRUIT', 'CIVILIAN', ''), 'pilgrims_leaf_courtyard': ('RECRUIT', 'CIVILIAN', ''),
+    'bison_keeper_stables': ('RECRUIT', 'CIVILIAN', ''),
+}
 FACING = {'north', 'south', 'east', 'west'}
 
 
@@ -74,7 +93,16 @@ def main():
             if pts:
                 done.append(write('avatarbending:water/' + t, 'water', pts))
     for f in sorted(glob.glob('src/main/resources/data/avatarbending/air_npc_spawns/*.json')):
-        print('air markers present but not yet mapped:', f)
+        d = json.load(open(f))
+        pts = []
+        for group, positions in d['spawns'].items():
+            if group not in AIR_ROLES:
+                raise SystemExit('unmapped air group: ' + group)
+            rank, npc_role, name = AIR_ROLES[group]
+            for x, y, z in positions:  # template-relative feet positions, used as-is (grade_y is informational)
+                pts.append({'marker': group, 'x': x, 'y': y, 'z': z, 'facing': 'south',
+                            'rank': rank, 'role': npc_role, 'name': name})
+        done.append(write(d['template'], 'air', pts))
     for n, c in done:
         print(n, c)
 
