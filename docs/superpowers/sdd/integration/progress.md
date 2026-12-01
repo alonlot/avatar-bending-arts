@@ -279,3 +279,5 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   trig_01Xn3JyskNv92zVeBMFo6m8Q). New fresh sessions: earth-6 session_01RfGAovqXZQ4Y1gFRzXCFJd (T20 + earth gear WIPs),
   creatures-2 session_01RfGAoumoYXddxHS3vBVKwf (armadillo lion ball, cat owl wings). ACTIVE for the STOP: earth-b2,
   earth-6, creatures-2.
+- 19:53 Owner: safety STOP +3 h -> 01:45 UTC (03:45 Israel time), trigger trig_014g5NBopZkpV21wzv9Gt5En. No new
+  sessions after 22:45 UTC; immediate STOP if the owner reports >= 79%. Owner works in Israel time (UTC+2).
