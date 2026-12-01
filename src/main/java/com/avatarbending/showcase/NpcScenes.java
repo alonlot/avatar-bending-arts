@@ -36,7 +36,7 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class NpcScenes {
     public static final String PREFIX = "scene:";
-    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "avatar_state", "npc_teach");
+    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "npc_teach");
     /** Ticks a scene records after the take's release (the recorder's default follow is for one cast). */
     public static final int SCENE_TICKS = 180;
 
@@ -52,15 +52,16 @@ public final class NpcScenes {
         String scene = take.profile().substring(PREFIX.length());
         var level = player.serverLevel();
         switch (scene) {
-            case "npc_fight", "npc_fight_earth", "npc_fight_water" -> {
+            case "npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air" -> {
                 NpcBenderEntity npc = (scene.equals("npc_fight") ? NpcEntities.FIRE_NATION_BENDER
                         : scene.equals("npc_fight_water") ? NpcEntities.WATER_TRIBE_BENDER
+                        : scene.equals("npc_fight_air") ? NpcEntities.AIR_NOMAD_BENDER
                         : NpcEntities.EARTH_KINGDOM_BENDER).get().create(level);
                 if (npc == null) return;
                 npc.moveTo(at.x(), at.y(), at.z(), at.yaw(), 0f);
                 npc.setYHeadRot(at.yaw());
                 npc.setYBodyRot(at.yaw());
-                npc.configure(NpcRank.NAMED_MASTER, NpcRole.WARRIOR);
+                npc.configure(NpcRank.NAMED_MASTER, scene.equals("npc_fight_air") ? NpcRole.MONK : NpcRole.WARRIOR);
                 npc.setPersistenceRequired();
                 level.addFreshEntity(npc);
                 if (scene.equals("npc_fight_water")) placePool(level, at);

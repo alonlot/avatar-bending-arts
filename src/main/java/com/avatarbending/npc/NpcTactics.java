@@ -145,5 +145,28 @@ public final class NpcTactics {
         // Bloodbending and bloodbending_marionette deliberately have NO row. Canon: the Water Tribe
         // forbids it (only Hama, a renegade, learned it). An id with no row is never cast by an NPC,
         // and NpcBendGoal.options() and NpcCaster callers only use rows, so an NPC can never cast it.
+
+        // --- Air (Baguazhang): every id registered on dev by AirAbilities with a working body -------
+        // Air Nomads are pacifist: NpcDamageRedirect never lets an Air Nomad NPC's bending kill.
+        // No movement ids (wind_run, air_scooter, air_spout, ...) are registered yet, so no
+        // Role.MOVEMENT rows; add them when AirAbilities registers them.
+        row("air_blast", Role.RANGED, 2, 14, 8, 0.5f);
+        row("air_blast_kick", Role.STRIKE, 0, 3.5f, 8, 0f);
+        row("air_blast_push", Role.CONTROL, 1, 8, 6, 0f);
+        row("air_ball", Role.RANGED, 3, 16, 10, 0.4f);
+        row("air_ball_levitate", Role.CONTROL, 2, 10, 10, 0f);
+        row("air_shield", Role.DEFENSE, 0, 20, 6, 0f);
+        row("air_shield_stance", Role.DEFENSE, 0, 4, 6, 0f);
+        row("air_shield_cocoon", Role.DEFENSE, 0, 20, 10, 0f);
+        row("air_swipe", Role.RANGED, 2, 12, 8, 0.4f);
+        row("air_swipe_redirect", Role.REACTION, 0, 12, 6, 0f); // only meaningful against a projectile
+        row("air_pull", Role.CONTROL, 3, 14, 8, 0f);
+        row("air_pull_augment", Role.REACTION, 0, 12, 6, 0f);   // boosts the caster's own thrown things
+        row("air_pull_gather", Role.REACTION, 0, 8, 8, 0f);     // gathers loose items
+        row("aircupressure", Role.RANGED, 3, 14, 10, 0.5f);
+        row("aircupressure_catch", Role.REACTION, 0, 4, 6, 0f);  // catches rival air bullets
+        row("air_blades", Role.RANGED, 3, 16, 10, 0.5f);
+        row("air_blades_staff", Role.STRIKE, 0, 5, 8, 0f);
+        row("yangchen_suffocation", Role.CONTROL, 2, 10, 16, 0f); // non-lethal hold only
     }
 }
