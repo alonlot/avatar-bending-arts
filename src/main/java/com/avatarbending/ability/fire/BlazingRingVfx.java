@@ -74,7 +74,7 @@ public final class BlazingRingVfx {
                 .emitter(VfxSpec.Emitter.ring(low, UP, 2.2f).sprite(VfxSprite.SPARK.id()).count(14).speed(0.5f)
                         .lifetime(9).ramp(body))
                 .emitter(VfxSpec.Emitter.ring(low, UP, (float) BlazingRingMath.SWEEP_RADIUS - 0.5f)
-                        .sprite(VfxSprite.SMOKE.id()).count(5).speed(0.06f).scale(1.1f).lifetime(30)
+                        .sprite(VfxSprite.SMOKE.id()).count(3).speed(0.06f).scale(0.8f).lifetime(24)
                         .ramp(VfxRamp.SMOKE).emissive(0f))
                 .shake(centre, 0.2f, 12f);
         spec.heat(centre.add(0, 0.5, 0), 0.25f);
@@ -128,8 +128,8 @@ public final class BlazingRingVfx {
     /** A soft puff of smoke off a ground flame (world space), played once per pulse. */
     public static VfxSpec groundSmoke(Vec3 ground) {
         return VfxSpec.builder()
-                .emitter(VfxSpec.Emitter.sphere(ground.add(0, 0.8, 0), 0.25f).sprite(VfxSprite.SMOKE.id()).count(2)
-                        .speed(0.02f).scale(0.9f).lifetime(26).ramp(VfxRamp.SMOKE).emissive(0f))
+                .emitter(VfxSpec.Emitter.sphere(ground.add(0, 0.8, 0), 0.25f).sprite(VfxSprite.SMOKE.id()).count(1)
+                        .speed(0.02f).scale(0.55f).lifetime(20).ramp(VfxRamp.SMOKE).emissive(0f))
                 .build();
     }
 

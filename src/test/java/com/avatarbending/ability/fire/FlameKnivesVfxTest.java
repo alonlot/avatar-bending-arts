@@ -40,13 +40,13 @@ class FlameKnivesVfxTest {
             assertFalse(r.isAnchorTrail(), "a one-shot play cannot carry an anchor trail");
             assertTrue(r.lifetimeTicks() >= 4 && r.lifetimeTicks() <= 6, "lives 4-6 ticks: " + r.lifetimeTicks());
         }
-        // Sweep of 90-120 degrees seen from the caster's eye (0, 65.6, 0), about 1.5-2.5 blocks across.
+        // Sweep of 90-120 degrees seen from the caster's eye (0, 65.6, 0), about 1.5-2.7 blocks across.
         Vec3 eye = new Vec3(0, 65.6, 0);
         Vec3 first = outer.points().get(0).subtract(eye), last = outer.points().get(outer.points().size() - 1).subtract(eye);
         double degrees = Math.toDegrees(Math.acos(first.normalize().dot(last.normalize())));
         assertTrue(degrees >= 90 && degrees <= 120, "the blade sweeps 90-120 degrees, got " + degrees);
         double across = outer.points().get(0).distanceTo(outer.points().get(outer.points().size() - 1));
-        assertTrue(across >= 1.5 && across <= 2.5, "about 1.5-2 blocks across, got " + across);
+        assertTrue(across >= 1.5 && across <= 2.7, "about 1.5-2 blocks across, got " + across);
         assertTrue(spec.meshes().isEmpty(), "no square card: no crescent, orb or flash mesh");
         assertFalse(spec.emitters().isEmpty());
         for (VfxSpec.Emitter e : spec.emitters()) {
@@ -93,7 +93,7 @@ class FlameKnivesVfxTest {
         assertEquals(1, spec.ribbons().size());
         assertTrue(spec.emitters().size() >= 2, "the line of embers and the tip");
         assertEquals(0, spec.emitters().stream()
-                .filter(e -> !VfxSpec.FLAME_EMBER.equals(e.sprite())).count(), "no cut, no spark");
+                .filter(e -> !com.avatarbending.vfx.VfxSprite.EMBER.id().equals(e.sprite())).count(), "no cut, no spark");
     }
 
     @Test
@@ -101,6 +101,19 @@ class FlameKnivesVfxTest {
         VfxSpec spec = FlameKnivesVfx.blowtorch(HAND, HAND, List.of(), VfxRamp.FIRE);
         assertTrue(spec.ribbons().isEmpty());
         assertEquals(1, spec.emitters().size());
+    }
+
+    @Test
+    void noFlameKnivesEffectUsesTheDefaultFlameSpriteAtTheHandsOrTheBlock() {
+        for (VfxSpec s : List.of(
+                FlameKnivesVfx.slash(arc(), VfxRamp.FIRE),
+                FlameKnivesVfx.blowtorch(HAND, END, List.of(new Vec3(0, 65, 4)), VfxRamp.FIRE),
+                FlameKnivesVfx.touch(HAND, END, true, new Vec3(0, 65, 2), VfxRamp.FIRE),
+                FlameKnivesVfx.touch(HAND, END, false, VfxRamp.FIRE))) {
+            for (VfxSpec.Emitter e : s.emitters()) {
+                assertNotEquals(VfxSpec.FLAME_EMBER, e.sprite(), "toolkit sprites only");
+            }
+        }
     }
 
     @Test

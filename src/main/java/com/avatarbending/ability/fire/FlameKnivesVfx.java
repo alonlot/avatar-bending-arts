@@ -46,11 +46,11 @@ public final class FlameKnivesVfx {
         if (arc.size() >= 2) {
             boolean blue = ramp == VfxRamp.BLUE_FIRE;
             int n = arc.size();
-            b.ribbon(new VfxSpec.Ribbon(arc, 0.62f, SLASH_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_OUTER, 1.3f));
+            b.ribbon(new VfxSpec.Ribbon(arc, 0.62f, SLASH_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_OUTER, 1.0f));
             b.ribbon(new VfxSpec.Ribbon(arc.subList(n > 3 ? 1 : 0, n), 0.36f, SLASH_LIFE_TICKS,
-                    blue ? ramp : VfxRamp.WHIP_BODY, 1.2f));
-            b.ribbon(new VfxSpec.Ribbon(arc.subList(Math.max(0, Math.min(n - 2, n / 2)), n), 0.09f, SLASH_LIFE_TICKS,
-                    blue ? ramp : VfxRamp.WHIP_CORE, 1.0f));
+                    blue ? ramp : VfxRamp.WHIP_BODY, 0.9f));
+            b.ribbon(new VfxSpec.Ribbon(arc.subList(Math.max(0, Math.min(n - 2, n / 2)), n), 0.07f, SLASH_LIFE_TICKS,
+                    blue ? ramp : VfxRamp.WHIP_CORE, 0.7f));
             VfxRamp spark = blue ? ramp : VfxRamp.WHIP_BODY;
             b.emitter(VfxSpec.Emitter.line(arc.get(0), arc.get(arc.size() - 1)).radius(0.15f)
                     .sprite(VfxSprite.SPARK.id()).count(5).speed(0.25f).lifetime(8).ramp(spark));
@@ -88,6 +88,7 @@ public final class FlameKnivesVfx {
             b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 0.0, 4), 0.14f, 8, ramp, 2.2f));
             // ...and a dense line of embers along it (about 4 per block, capped by the spec).
             b.emitter(VfxSpec.Emitter.line(from, to)
+                    .sprite(VfxSprite.EMBER.id())
                     .radius(0.04f)
                     .count(Math.min(VfxSpec.MAX_BASE_COUNT, 6 + (int) Math.round(length * 4)))
                     .speed(0.01f)
@@ -96,7 +97,7 @@ public final class FlameKnivesVfx {
                     .ramp(ramp));
         }
         // A hot tip where the jet ends.
-        b.emitter(VfxSpec.Emitter.sphere(to, 0.12f)
+        b.emitter(VfxSpec.Emitter.sphere(to, 0.12f).sprite(VfxSprite.EMBER.id())
                 .count(10).speed(0.04f).scale(0.9f).lifetime(10).ramp(ramp));
         b.heat(to, 0.7f);
         b.heat(from, 0.3f);
@@ -129,7 +130,7 @@ public final class FlameKnivesVfx {
             b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, touched).radius(0.55f).lifetime(18).ramp(ramp).intensity(2.2f));
             b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, touched).axis(up).radius(1.1f).length(0.5f).lifetime(14)
                     .ramp(ramp).intensity(2f));
-            b.emitter(VfxSpec.Emitter.sphere(touched, 0.3f).count(8).speed(0.03f).scale(1.0f).lifetime(18).ramp(ramp));
+            b.emitter(VfxSpec.Emitter.sphere(touched, 0.3f).sprite(VfxSprite.EMBER.id()).count(8).speed(0.03f).scale(1.0f).lifetime(18).ramp(ramp));
             b.heat(touched, 0.7f);
         } else {
             // Nothing in reach: the glowing hand itself stays visibly hot.
@@ -137,13 +138,13 @@ public final class FlameKnivesVfx {
         }
         FireLook.windup(b, hand, ramp, 1f);
         b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, hand).radius(0.6f).lifetime(4).ramp(ramp));
-        b.emitter(VfxSpec.Emitter.point(hand)
+        b.emitter(VfxSpec.Emitter.point(hand).sprite(VfxSprite.EMBER.id())
                 .radius(0.06f).count(4).speed(0.01f).scale(0.7f).lifetime(10).ramp(ramp));
         b.heat(hand, 0.3f);
         if (changed) {
             b.emitter(VfxSpec.Emitter.sphere(block, 0.4f)
                     .sprite(LAVA).count(10).speed(0.03f).lifetime(20).ramp(ramp));
-            b.emitter(VfxSpec.Emitter.sphere(block, 0.35f)
+            b.emitter(VfxSpec.Emitter.sphere(block, 0.35f).sprite(VfxSprite.EMBER.id())
                     .count(10).speed(0.03f).scale(0.9f).lifetime(14).ramp(ramp));
             b.heat(block, 0.6f);
             b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, block).radius(0.9f).lifetime(4).ramp(ramp));
