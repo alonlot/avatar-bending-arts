@@ -276,6 +276,10 @@ public final class ShowcaseDirector {
                 if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) {
                     mc.options.keyUp.setDown(since >= 6 && since < 14);
                 }
+                // Fire lane, step-out profile: the caster backs away inside the shield (it follows them).
+                if (ShowcaseRoster.PROFILE_STEP_OUT.equals(take.profile())) {
+                    mc.options.keyDown.setDown(since >= 20 && since < 50);
+                }
                 quiet = busy(mc) ? 0 : quiet + 1;
                 // NPC/Avatar lane scenes run a fixed length: an NPC fight is quiet between casts.
                 if (take.profile().startsWith(com.avatarbending.showcase.NpcScenes.PREFIX)) {

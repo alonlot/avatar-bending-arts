@@ -61,18 +61,20 @@ class FlameShieldVfxTest {
     }
 
     @Test
-    void theSphereIsThreeRingsOnTheRealRadiusAndSmokeInside() {
+    void theSphereIsRingsOnTheRealRadiusAndNothingGreyInside() {
         VfxSpec spec = FlameShieldVfx.sphere(VfxRamp.FIRE);
         long rings = spec.emitters().stream().filter(e -> e.shape() == EmitterShape.RING).count();
-        assertEquals(3, rings, "three perpendicular rings read as a sphere from any angle");
+        assertTrue(rings >= 3, "at least three perpendicular rings read as a sphere from any angle");
         spec.emitters().stream().filter(e -> e.shape() == EmitterShape.RING).forEach(e -> {
             assertEquals((float) FlameShieldMath.SPHERE_RADIUS, e.radius(), 1e-6f);
             assertEquals(Vec3.ZERO, e.origin());
         });
-        VfxSpec.Emitter smoke = spec.emitters().stream()
-                .filter(e -> !VfxSpec.FLAME_EMBER.equals(e.sprite())).findFirst().orElseThrow();
-        assertEquals("minecraft:large_smoke", smoke.sprite().toString(), "the mask is real vanilla smoke");
-        assertTrue(smoke.radius() < (float) FlameShieldMath.SPHERE_RADIUS, "inside the sphere");
+        // The mask is the fire shell: every emitter is flame on the rim, none fills the middle and
+        // none is vanilla smoke, so the caster stays readable.
+        assertEquals(spec.emitters().size(), rings, "only rim rings, no volume emitter inside the shell");
+        spec.emitters().forEach(e -> assertEquals(VfxSpec.FLAME_EMBER, e.sprite(), "no vanilla smoke"));
+        VfxSpec cast = FlameShieldVfx.cast(Vec3.ZERO, VfxRamp.FIRE, FlameShieldMath.SPHERE_RADIUS);
+        cast.emitters().forEach(e -> assertEquals(VfxSpec.FLAME_EMBER, e.sprite(), "the cast leaves no grey smoke"));
     }
 
     @Test
