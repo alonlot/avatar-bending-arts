@@ -298,3 +298,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (earth 17 PASS / 17 WEAK / 3 FAIL: earth writing unreadable, slab shackles no slabs visible, metal armor nothing
   stays on the body). Unit green; GameTests 1 known failure: fire aSmokescreenKeepsMobsFromHoldingTheCaster...
   (owner fire-fix session, group 2).
+- 20:38 lane-creatures READY 5ca627e4 (armadillo lion ball: spot check PASS; cat owl wings) + review-air 0529f9a1
+  (air 19 PASS / 15 WEAK / 9 FAIL; most FAILs are recorder staging gaps; air_spout column vanishes from @70) ->
+  batch 11 in test. New: air-fix session_01RfGAovVnRDZV4rcBDti9JD, earth-fix session_01RfGAosf3hQkWWGu9itAPAK.
+  ACTIVE for the 01:45 UTC STOP: fire-fix, review-water, air-fix, earth-fix.
