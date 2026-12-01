@@ -411,7 +411,8 @@ public class WaterProjectileConstruct extends WaterConstruct {
     private void conclude(ServerLevel level, Vec3 at, Vec3 away) {
         setPos(at);
         stopFlight();
-        vfx().play(WaterProjectileVfx.impact(at, away, phase(), size()));
+        vfx().play(WaterProjectileVfx.impact(at, away, phase(), size(),
+                kind == Kind.BLAST || kind == Kind.ICE_SLUG));
         playImpact(level, at);
         discard();
     }

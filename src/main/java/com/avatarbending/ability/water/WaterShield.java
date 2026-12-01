@@ -84,7 +84,7 @@ public final class WaterShield extends WaterAbility {
                 case MODIFIER -> iceWall(ctx, power);
                 case SHIFT -> sphere(ctx, power);
             }
-        });
+        }, refundOnDrop(ctx));
     }
 
     private static void disc(AbilityContext ctx, WaterCast.Power power) {

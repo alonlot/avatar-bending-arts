@@ -76,7 +76,13 @@ public final class StreamTheWater extends WaterAbility {
     @Override
     protected void run(AbilityContext ctx, WaterCast.Power power) {
         switch (variant()) {
-            case PRIMARY -> draw(ctx, power);
+            case PRIMARY -> {
+                // The arms float up and draw the water in: it leaves the source on the clip's strike
+                // beat, not the instant the key goes down (ruling T9-5 applied to the draw).
+                ServerPlayer player = ctx.player();
+                WaterSoundCues.playFamily(player.serverLevel(), player.position(), FAMILY, "windup", 0.8f);
+                WaterStrikes.onStrike(player, id(), () -> draw(ctx, power), refundOnDrop(ctx));
+            }
             case MODIFIER -> freeze(ctx, power);
             case SHIFT -> giveBack(ctx);
         }
@@ -88,7 +94,6 @@ public final class StreamTheWater extends WaterAbility {
         int known = before == null ? 0 : before.origins().size();
         WaterMassConstruct mass = drawMass(player, ctx.abilityId(), charge(ctx), power);
         Vec3 hand = mass.position().add(0, mass.size() * 0.5, 0);
-        WaterSoundCues.playFamily(player.serverLevel(), player.position(), FAMILY, "windup", 0.8f);
         List<BlockPos> origins = mass.origins();
         for (int i = known; i < origins.size(); i++) {
             ctx.vfx().play(StreamTheWaterVfx.draw(Vec3.atCenterOf(origins.get(i)), hand, mass.size()));

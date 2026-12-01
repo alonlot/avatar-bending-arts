@@ -380,3 +380,149 @@ Final counts (tip incl. the showcase change): `test` 1629 tests, 0 failures, 0 s
 one full run) and passed on the re-run; nothing else flaked.
 Water ids declaring usesCharge after this task: stream_the_water, water_bullet, water_whip, water_shield
 (controller: these move to WaterChargeUsageTest at the next dev merge).
+
+## Water look pass on the VFX toolkit (lane-water-look, 2026-11-30)
+Branch `lane-water-look` from lane-water 3b43c511. `ability/water/WaterLook` is the single place water's look is
+decided (as `FireLook` is for fire); StreamTheWaterVfx, WaterProjectileVfx, WaterWhipVfx and WaterWardVfx compose it.
+Engine additions (all element-neutral, fire untouched): `strip_water` / `strip_foam` / `decal_wet` textures
+(`build_scripts/vfx/gen_water_textures.py`), `VfxDrawQueue.Style.LIQUID` (covers what is behind it, no white-hot band,
+never in the bloom buffer), `RibbonRenderer` draws WATER/HEALING/BLOOD ribbons as scrolling water with a foam edge and a
+bright core, ICE ribbons as crisp ice with a thin glint (the only bloom), VAPOR ribbons as soft mist; shockwave meshes in
+liquid ramps are splash rings; WET decals have their own patch, FROST decals are icy cyan (white vanished on pale stone).
+Bodies: `WaterBodyRenderer` lights the liquid sun-high with sky-pale fresnel and paints a window highlight (soft + hard
+white spot, camera-facing); ice facets each get their own value, a stronger specular and three twinkling corner glints;
+the ice slug is 0.6 x size (was 0.42), the held ice chunk has 6 crystals.
+Ruling: WL-1 spray (`avatarbending:spray`, 0.14 x scale blocks, scale 2.5) and mist (`avatarbending:mist`, scale 1.6)
+replace the 0.22 x scale `water_drop` sprite in the four families' one-shots and sustained looks; the ward's hovering
+ring particles keep it only where they must not fall - cost if wrong: retune one constant in WaterLook.
+Ruling: WL-2 water never glows (every liquid emitter emissive 0, LIQUID style, no GLOW layers); only ICE glints, frost
+flashes, ice-wall flash and shard sparks are emissive/bloomed - cost if wrong: one flag each.
+Ruling: WL-3 heavy impacts shake the camera lightly (`WaterLook.splash/shatter(heavy)`: blast and ice slug via
+`WaterProjectileVfx.impact(..., heavy)` from the construct, the ice wall as it sets: 0.28 / 16 blocks) - cost if wrong:
+drop the flag.
+Ruling: WL-4 (ruling T9-5 completed) Stream the Water's draw (L) and every Water Bullet variant now run their world
+action through `WaterStrikes.onStrike` (windup and ice-freeze SOUNDS stay at the press; refusals still happen at the gate
+at the press). Stream R / shift are unchanged (the freeze and the pour are not a strike). StreamAndBulletGameTests now
+wait `strike(name)` (strikeTicks + 2) before every assertion on the draw or the shot, and the two new first assertions
+check that NOTHING has happened at the press (pool still 4 sources and no mass; no projectile and the held mass still
+there) - nothing was weakened.
+Verified: `test` 2000 tests, 0 failures, 0 skipped (WaterLookTest: 10 new); GameTests: see the counts line at the end of this section.
+
+### Evidence (WaterLook), review-fix pass (lane-water-look): `run_showcase.sh avatarbending:stream_the_water,avatarbending:water_bullet,avatarbending:water_whip,avatarbending:water_shield` (16 takes, all ok), ONE record round; contact.png / contact_caster.png read with the image tool
+Reviewed fixes in this pass: the liquid highlight is a translucent alpha-blended quad (alpha capped at 0.5, never additive, so water cannot reach the bloom buffer; only ice glints and frost stay additive); a strike dropped before its beat (caster dead / removed / other dimension) refunds the exact chi the caster took (`ChiPool.lastSpent`) and clears the cooldown (`WaterStrikes.onStrike(..., onDropped)`, `WaterAbility.refundOnDrop`); ice `shed()` adds its mist emitter only on the ticks it puffs. Intended second-press behaviour (tested): a press inside the cooldown is refused and costs nothing; if the cooldown has elapsed before the first strike lands, both paid presses land once each (Stream: one held mass of volume 2). The draw re-looks for its source at strike time (`nearestDrawable` runs in the strike task; tested). Files replaced in docs/superpowers/evidence/water/: stream_the_water(.jpg caster close-up, _wide), water_bullet, water_bullet_ice, water_whip{,_tap,_ice,_kick}, water_shield{,_tap,_ice_wall,_sphere}; water_bullet_flight.jpg is the previous pass's montage and was NOT re-made.
+**Stream the Water** (judgement, from stream_the_water.jpg / _wide.jpg): the draw arrives on its beat as a spray-ringed burst at the pool and a blue globe in the lead hand; the held mass is a glossy blue ball with a small pale highlight spot (a wash, no white-out, not glowing) and blue droplets beading off it and falling to the feet. Weak: in the 8 s hold the droplets pile up into a blue confetti round the feet; the ribbon itself is only visible for a few frames at the recorder's frame rate (the sheet's 3 frames per tick sample it at the very start), so the stream's flow is judged mainly from the earlier pass; the held ICE chunk, R and shift are not seen (a fresh stage holds nothing to freeze or return).
+**Water Bullet** (judgement, water_bullet.jpg / _ice.jpg): L full: a dark-blue teardrop with a foam-edged spray tail leaves the hands, a broad splash runs the length of the floor and the zombie is thrown; R: a white-blue streak with a faceted head flies and frost-white chips and a cold puff mark the impact on the zombie. Weak: the ice streak reads more white than icy and its head is small at this distance; the muzzle leaves a grey haze for about a second; the splash on the creature is a spray cloud with no readable ring or wet mark on the floor; the snowball (shift) is refused on the snowless stage and is unseen.
+**Water Whip** (judgement, water_whip*.jpg): the lash is a bright scrolling-water ribbon with a white foam edge from the palm out over the target (a long blue lens in the full hold), spray where it lands and the zombie is thrown; no highlight artefacts. Weak: the first frames of a lash are pale; the ice whip (R) and the kick (shift) sheets were produced but I only looked at the full-hold sheet in detail this pass, so ice-vs-water distinction on the whip and the kick wave are not re-judged here; no frost mark is visible.
+**Water Shield** (judgement, water_shield*.jpg): the full disc is a standing wavy lens of scrolling water with a white foam rim, hanging steadily at an arm's length and ending in a drop shower; the R ice wall rises with a white flash, a ring on the floor and chips, then stands as a pale translucent block column that shows the obelisk through it. Weak: the wall's ice is the vanilla ice block (no frost texture work), and its flash is still a large white blob in one frame; the sphere (shift) sheet was not re-read this pass; camera shake and decal fades cannot be judged from stills; no projectile was in the arena so the parry splash is unseen.
+## RESUME POINT (lane-water, coordinator PAUSE 2026-11-30 ~22:15)
+lane-water HEAD 68d7ae45 (pushed). Done and merged to dev by the coordinator: fix batch, sound set
+(2B T1+14), 74 Tai Chi clips + WaterAnimations, Task 8 (stream, bullet, projectile + 3D water/ice
+body renderer), Task 9 (whip, shield, ward construct, WaterStrikes), test fixes (ice-melt lid,
+config race guard, rite restore). On lane-water since: dev merge e9f9c220 (S3 Tasks 15-16, gear)
+and 68d7ae45 (BloodbendingSwitch delegates to WaterConfig.overrideBloodbendingEnabled; written by
+a sonnet agent, its full test + GameTest run was NOT completed before the pause).
+In flight at the pause (all agents stopped, WIP pushed, nothing verified):
+- origin/lane-water-t13 515e15d0: Task 13 (water_spout/_drill/_maelstrom, water_rings/_razor/
+  _suspend_rain). 320c3bbd is the implementer's feature commit; 515e15d0 is uncommitted WIP on top
+  (spout VFX/renderer, ShieldMath). Unknown test state; recording not judged.
+- origin/lane-water-look 987fccda: WaterLook on the VFX toolkit (33a26574 glossier body + ice,
+  b0847f59 WaterLook adopted by stream/bullet/whip/ward, 5a8678a8 stream/bullet on the strike beat,
+  987fccda WIP: new evidence JPEGs + texture script). Unknown test state; new sheets not judged.
+- Open: BadgermoleGameTests.calmWearsOff (earth) failed 2/2 on lane-water 3b43c511 ("pacification
+  is timed"); not investigated yet.
+EXACT NEXT STEPS on RESUME:
+1. Run `test` + `runGameTestServer` on lane-water 68d7ae45 (via /home/user/gradle_shared.sh);
+   if calmWearsOff still fails, a sonnet agent investigates (earth test timing/plot dependence).
+2. Resume Task 13 in /home/user/aw-t13 (sonnet): finish, full tests, record + judge spout/rings.
+3. Resume WaterLook in /home/user/aw-look (sonnet): full tests, read the new sheets, iterate.
+4. Merge origin/dev (S2 Tasks 10-12) into lane-water, then Task 14 (phase change; needs every
+   construct 7-13 + ConeMath), then Task 17 (roster, eclipse sweep) and 18 (final verification).
+All new coding goes to sonnet sub-agents (owner rule); this session plans, reviews and integrates.
+
+## 2D Task 13 (lane-water-t13, 2026-12-01): #11 Water Spout, #12 Water Rings finished and verified
+Branch lane-water-t13 from 515e15d0 (WIP checkpoint over feature commit 320c3bbd). Commits: 1d3fbc6e merge of
+lane-water (dev 2fd08ec3 + S2/S3/world; en_us auto-merged with no duplicate keys; WaterChargeUsageTest = the union,
+dev's all-water set plus water_rings and water_spout), f0221161 (merge left BOOMERANG/FLOWER_STAR registered twice:
+dropped the copy), 4ce732ae (fixes + tests), the test commit for the maelstrom roof, and the renderer + evidence
+commit. Ids: water_spout, water_spout_drill, water_spout_maelstrom, water_rings, water_rings_razor,
+water_rings_suspend_rain.
+Review findings fixed: I1 the pillar recounts the water at its foot every 10 ticks (SpoutMath.cappedHeight; the
+hold's ask is kept as "Requested" and persisted) and lowers its cap, the bender sinks at 0.25 b/t, no water = the
+pillar ends. I2 GliderController.resetFloatingKick every tick the spout holds the bender (the glider's own
+reflection on aboveGroundTickCount). I3 WaterCastRules.Inputs.ringsPlatform (WaterRings.isFiringPlatform: rings up
+and the cast is water_bullet or a tap of water_rings) lifts the source requirement and takes no skin charge. I4
+an ended pillar (expiry, collapse, no water) puts Slow Falling on a bender more than 0.5 above the ground and
+clears the fall. I5 SuspendedRainConstruct spares the owner's and allies' projectiles (new WaterCast.isAlly: self,
+same scoreboard team, owned pet), holds at most 64, saves the held ids + original gravity flags, restores them on
+load, releases on any removal, and ends when its bender is offline. I6 a hold with rings up calls
+WaterWardConstruct.addRings (same entity, up to 3, life refreshed); the last ring spent dissolves with the expire VFX.
+Minors: SETTLE_TICKS is NOT dead (WaterConstructRenderer reads it): kept, javadoc fixed. Unused import removed.
+Maelstrom: needs 2 clear blocks above the aimed source, skips allies, 8 damage per body at most (bounded map).
+Drill extent persisted (clamped 0.5..16); the bore loop is now the public WaterSpout.bore. ShieldMath.ringsRadius
+exact values (1.45/1.70/1.95 and clamps); drillRefusedWithNothingToBore now looks up at -50 degrees and clears every
+cell within a block of the whole look line. Existing test fixed: spoutLiftsHoldsAndFollowsTheBender teleported the
+bender into the plot's stone lid (base+5 = lid), which re-based the pillar on the lid; it now stops 0.15 under the cap.
+Rulings: Ruling: a raised spout recounts at the pillar's foot (groundBelow), not at the bender's feet - cost if wrong:
+the cap would read the sky and the pillar would collapse at once. Ruling: allies are team members and own pets only
+(Healing's "not hostile" is a heal rule, not a damage rule) - cost if wrong: PvP maelstrom/rain hits team-less allies.
+Ruling: the gentle landing is Slow Falling (60 + 6/block ticks, max 600) not a custom tracker - cost if wrong: a
+visible potion icon is hidden but the effect shows in /effect; a fall longer than 100 blocks is not covered.
+Counts (full runs): unit 2228 passed 0 failed; GameTests 1239 passed 0 failed (known fire flake did not trip).
+Red-first (all fixes sabotaged at once, 13 new tests failed on exactly the lines expected, then restored):
+spoutLowersWhenTheBenderWalksOffTheWater "three sources lift one block, the cap fell to 3";
+spoutEndsGentlyWhenTheWaterIsAllBehind "no water under the foot: the pillar is gone";
+aHoveringBenderIsNeverKickedForFloating "reset, read 70"; anExpiringPillarLowersTheBenderGently "lowered with Slow
+Falling"; ringsAreAFiringPlatformWithNoWaterNearby "the bullet fires from a ring with no water near";
+aHoldWithRingsUpAddsToTheSameWard "the same ward, upgraded in place"; suspendingRainSparesOwnAndAlliedProjectiles
+"the bender's own arrow flies on, v=(0,0,0)"; suspendedRainPersistsItsHeldProjectilesAndLetsGo "restored, held 0";
+maelstromSparesAllies "the ally stays where it stood"; spoutNbtClampsAndKeepsTheDrillExtent "keeps its bore length,
+got 0.6"; drillStopsAtAVetoedBlock "bored 3"; drillStopsWhenTheBudgetRunsOut "got 4"; drillNeverBreaksWhatIsHarder
+ThanItsLimit "does not skip past it". maelstromNeedsAirAboveTheWater was NOT red in that run (a stone roof right on
+the water also blocks the aim ray); the roof moved to y+2, above the aim, and the test passes with the rule on; I did
+not re-run it with the rule off. NOT red-tested because the behaviour pre-existed: the offline-owner collapse and the
+NBT kind/height clamps (tests added as regression, the offline test only asserts the collapse).
+Evidence (docs/superpowers/evidence/water/<id>.jpg, six sheets, recorder run 1 plus a spout re-record). Judged from
+the actual images: SPOUT (round 2) reads as a translucent water column with two snaking strands wound round the
+bender's legs, spray at foot and crown, lifting them about three blocks above a small pool; round 1 had a thin,
+barely visible body, so the column was drawn 1.3x wider and more opaque (WaterBodyRenderer.COLUMN_GIRTH). It is a
+stubby pillar because the pool is small, not a tall tower. DRILL: a spinning translucent bit from the hands to the
+block, and a dark bored hole in the block afterwards; reads right. MAELSTROM: a wide turning funnel of dark blue
+water with foam on the pool, reads as a whirlpool. RINGS (hold, three): three separate tilted water tubes stacked
+waist/chest/overhead orbiting the bender with a bulging head circulating; from the wide camera they read as a loose
+spring more than as three crisp rings (wide radius 1.95, thin tubes, tilt wobble); acceptable, not great. RAZOR: one
+thin white-blue ice ring with teeth at waist height. SUSPEND RAIN: hanging ice-teardrop droplets fill the field
+around the bender and fade after the lifetime; the cast was accepted, so the stage was raining for the gate, but
+this sheet shows no falling rain before the cast, so "frozen rain" is seen, "rain being frozen" is not.
+Unverified: no recording of the halted-arrow D7 effect, of the gentle landing or of the rings as a firing platform
+(GameTests only); the stage's rain was not controlled by me; a projectile that is unloaded while the field holds it
+and is never reloaded near the field stays weightless (persisted ids only help when the field reloads).
+
+## RESUME POINT (lane-water, 2026-12-01, context handoff to a fresh water session)
+lane-water HEAD = the commit that adds this section, on top of 696add44 (pushed). Since the PAUSE resume point above:
+- 68d7ae45 bloodbending switch unification verified: full run on the dev 2fd08ec3 merge had no water failure.
+- Task 13 (water_spout + water_rings families, 6 ids) finished, reviewed, fixed, recorded: see "2D Task 13" above.
+- WaterLook finished (review I1-I4 fixed: alpha-capped liquid highlight, refund of chi/cooldown on a dropped
+  strike via WaterStrikes.onStrike(..., onDropped) + ChiPool.lastSpent, offline-owner/double-press GameTests).
+- 696add44 merges Task 13 into WaterLook. WaterBodyRenderer.drawLiquid(..., baseAlpha, glossy): every liquid body
+  keeps its own opacity and takes liquidColor shading; only the held mass gets the glossy rim + highlight.
+  drawIce gained a scale parameter (razor ring passes 0.5f: glint size there not seen in game).
+  ringsTurnAnArrowAndFeedTheBullet now waits strike("water_bullet")+1 (bullets fire on the strike beat).
+- Counts on 696add44: unit 2240 / 0 failed; GameTests 1245 / 0 failed on the third run.
+Open findings (not water code unless said):
+- earth SlabShackles slabShacklesEarthSinkingForcesTheTargetDown "nothing drops": 3 of 6 runs failed on lane-water-look.
+- air AirShieldGameTests.theShieldSendsAnotherBendersCurrentAway failed once ("dir (0,0,-1)"), passed on rerun.
+- fire theWallLightsALineOfFire, FlameCharge theDashKeepsPushing, earth BadgermoleGameTests.calmWearsOff: known flakes.
+- water look weaknesses (from the sheets): stream droplets pile at the feet in a long hold; ice bullet streak reads
+  white; ice wall is still the vanilla block with a white flash; rimShell still uses RenderType.eyes (additive);
+  held mass not re-seen after 696add44; rings read as a loose spring from the wide camera; suspend-rain sheet shows
+  frozen rain but not rain being frozen; halted-arrow, gentle landing, rings-as-platform seen only in GameTests.
+- Task 13 unit tests (SpoutMath recount, ringsRadius, ringsPlatform) and the maelstrom roof move were not run red.
+WIP / other branches: lane-water-t13 and lane-water-look are fully merged into lane-water (can be deleted).
+Not started, to review before use: water-gear `wg-task-11-12`; lane-water-world `lane-water-world-vfx-wip` (4a11400a).
+EXACT NEXT STEPS:
+1. Task 14 Phase Change (phase_change, _counter, _tunnel): needs constructs 7-13 + ConeMath (all on lane-water now).
+   Do not rely on the CastRules waive overload for real play (D-R2). One sonnet implementer, one review, <=3 record rounds.
+2. Task 17 (roster, eclipse sweep, koi stripping, lang), then Task 18 (final verification).
+3. Then review + use wg-task-11-12 and lane-water-world-vfx-wip.
+Rules: token-efficient mode (LANE_RULES); coding by sonnet sub-agents; one Gradle build at a time via
+/home/user/gradle_shared.sh; coordinator messages only "READY TO MERGE ..." or "BLOCKED: ...".

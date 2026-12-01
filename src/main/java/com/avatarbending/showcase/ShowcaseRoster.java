@@ -79,8 +79,12 @@ public final class ShowcaseRoster {
     /** Arrows fly in at the caster from its left, one every 16 ticks (air lane: returning wind sends them back). */
     public static final String PROFILE_ARROWS_INCOMING = "arrows_incoming";
 
+    /** A stone block three deep straight ahead in the line of fire: the water drill bores through it (water #11 R). */
+    public static final String PROFILE_DRILL_WALL = "drill_wall";
+
     private static final Map<String, String> PROFILES = Map.ofEntries(
             // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
+            Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
             Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
             Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),
