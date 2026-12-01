@@ -4,10 +4,12 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.water.WaterPlanHooks;
 import com.avatarbending.core.water.WaterChiSampler;
 import com.avatarbending.item.water.BattleClubItem;
+import com.avatarbending.item.water.BetrothalItem;
 import com.avatarbending.item.water.BoneSpearItem;
 import com.avatarbending.item.water.BoomerangItem;
 import com.avatarbending.item.water.FlowerStarItem;
 import com.avatarbending.item.water.JawBladeItem;
+import com.avatarbending.item.water.SpiritOasisVialItem;
 import com.avatarbending.item.water.SwampSkiffItem;
 import com.avatarbending.item.water.TangleMineItem;
 import com.avatarbending.item.water.WaterArmorItem;
@@ -142,6 +144,26 @@ public final class WaterItems {
             () -> new TangleMineItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> PORTABLE_WATER_PUMP = ITEMS.register("portable_water_pump",
             () -> new BlockItem(WaterBlocks.PORTABLE_WATER_PUMP.get(), new Item.Properties()));
+
+    // ---- Plan B Task 11: the ice-dodging lane markers ----
+    public static final RegistryObject<Item> ICE_DODGING_START = ITEMS.register("ice_dodging_start",
+            () -> new BlockItem(WaterBlocks.ICE_DODGING_START.get(), new Item.Properties()));
+    public static final RegistryObject<Item> ICE_DODGING_FINISH = ITEMS.register("ice_dodging_finish",
+            () -> new BlockItem(WaterBlocks.ICE_DODGING_FINISH.get(), new Item.Properties()));
+
+    // ---- Plan B Task 9 ----
+    public static final RegistryObject<Item> SPIRIT_OASIS_SPRING = ITEMS.register("spirit_oasis_spring",
+            () -> new net.minecraft.world.item.BlockItem(WaterBlocks.SPIRIT_OASIS_SPRING.get(),
+                    new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final RegistryObject<Item> SPIRIT_OASIS_VIAL = ITEMS.register("spirit_oasis_vial",
+            () -> new SpiritOasisVialItem(new Item.Properties().stacksTo(1)
+                    .rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    // ---- Plan B Task 10: betrothal (water spec 5, 6) ----
+    public static final RegistryObject<Item> BETROTHAL_NECKLACE = ITEMS.register("betrothal_necklace",
+            () -> new BetrothalItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> BETROTHAL_ARMBAND = ITEMS.register("betrothal_armband",
+            () -> new BetrothalItem(new Item.Properties().stacksTo(1)));
 
     private WaterItems() {}
 }

@@ -66,11 +66,14 @@ public final class IceClaws extends WaterAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
-        switch (variant()) {
-            case PRIMARY -> rake(ctx, power);
-            case MODIFIER -> darts(ctx, power);
-            case SHIFT -> gauntlet(ctx, power);
-        }
+        // The claws, darts and gauntlet all land on the release clip's strike beat, not the press.
+        WaterStrikes.onStrike(player, id(), () -> {
+            switch (variant()) {
+                case PRIMARY -> rake(ctx, power);
+                case MODIFIER -> darts(ctx, power);
+                case SHIFT -> gauntlet(ctx, power);
+            }
+        }, refundOnDrop(ctx));
     }
 
     private static void rake(AbilityContext ctx, WaterCast.Power power) {

@@ -4,9 +4,11 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.water.ArmBinding;
 import com.avatarbending.ability.water.WaterDefenseHandler;
 import com.avatarbending.ability.water.WaterPlanHooks;
+import com.avatarbending.ability.water.WaterStrikes;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.water.CondensationRules;
+import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.core.water.IceMeltData;
 import com.avatarbending.core.water.WaterPhase;
 import com.avatarbending.entity.water.IceGauntletConstruct;
@@ -78,9 +80,12 @@ public class ClawsAndBreathGameTests {
         float before = zombie.getHealth();
         h.assertFalse(cast(caster, state, "stream_the_water", 0f), "control: no source, so Stream is refused");
         h.assertTrue(cast(caster, state, "ice_claws", 0f), "Ice Claws uses very little water: condensation suffices");
-        h.assertTrue(zombie.getHealth() < before, "the claws must strike, health " + zombie.getHealth());
-        h.assertTrue(zombie.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "the cut is cold: a brief slow");
-        h.succeed();
+        // The claws land on the release clip's strike beat, not on the press.
+        h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_claws")) + 2, () -> {
+            h.assertTrue(zombie.getHealth() < before, "the claws must strike, health " + zombie.getHealth());
+            h.assertTrue(zombie.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "the cut is cold: a brief slow");
+            h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_CONDENSATION)
@@ -92,8 +97,10 @@ public class ClawsAndBreathGameTests {
         Zombie far = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
         float before = far.getHealth();
         h.assertTrue(cast(caster, state, "ice_claws", 0f), "the rake is accepted even when it whiffs");
-        h.assertTrue(far.getHealth() == before, "a creature six blocks off is out of the claws' reach");
-        h.succeed();
+        h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_claws")) + 2, () -> {
+            h.assertTrue(far.getHealth() == before, "a creature six blocks off is out of the claws' reach");
+            h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_CONDENSATION)
@@ -105,13 +112,19 @@ public class ClawsAndBreathGameTests {
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
         float before = zombie.getHealth();
         h.assertTrue(cast(caster, state, "ice_claws_darts", 0f), "R must be accepted");
-        List<WaterProjectileConstruct> darts = inTest(h, WaterProjectileConstruct.class);
-        h.assertTrue(darts.size() == CondensationRules.DART_COUNT, "three darts must fly, got " + darts.size());
-        for (WaterProjectileConstruct d : darts) {
-            h.assertTrue(d.kind() == WaterProjectileConstruct.Kind.ICE_DART && d.phase() == WaterPhase.ICE,
-                    "each is an ice dart");
-        }
-        h.succeedWhen(() -> h.assertTrue(zombie.getHealth() < before, "the darts must reach the zombie"));
+        int strike = WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_claws_darts"));
+        h.assertTrue(strike > 1, "the darts have a strike beat to wait for");
+        h.runAfterDelay(strike - 1, () -> h.assertTrue(inTest(h, WaterProjectileConstruct.class).isEmpty(),
+                "no dart may fly before the strike beat"));
+        h.runAfterDelay(strike + 2, () -> {
+            List<WaterProjectileConstruct> darts = inTest(h, WaterProjectileConstruct.class);
+            h.assertTrue(darts.size() == CondensationRules.DART_COUNT, "three darts must fly, got " + darts.size());
+            for (WaterProjectileConstruct d : darts) {
+                h.assertTrue(d.kind() == WaterProjectileConstruct.Kind.ICE_DART && d.phase() == WaterPhase.ICE,
+                        "each is an ice dart");
+            }
+            h.succeedWhen(() -> h.assertTrue(zombie.getHealth() < before, "the darts must reach the zombie"));
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_CONDENSATION)
@@ -122,6 +135,10 @@ public class ClawsAndBreathGameTests {
         BenderState state = water(caster, MasteryTier.NOVICE, "ice_claws");
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 3));
         h.assertTrue(cast(caster, state, "ice_claws_gauntlet", 0f), "shift must be accepted");
+        h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_claws_gauntlet")) + 2, () -> gauntletParries(h, caster, zombie));
+    }
+
+    private static void gauntletParries(GameTestHelper h, ServerPlayer caster, Zombie zombie) {
         h.assertTrue(WaterDefenseHandler.gauntletActive(caster), "the gauntlet is sheathed");
         List<IceGauntletConstruct> sheath = inTest(h, IceGauntletConstruct.class);
         h.assertTrue(sheath.size() == 1 && sheath.get(0).phase() == WaterPhase.ICE, "an ice sheath rides the hand");

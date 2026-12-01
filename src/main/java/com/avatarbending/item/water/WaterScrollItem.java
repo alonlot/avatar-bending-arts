@@ -1,6 +1,6 @@
 package com.avatarbending.item.water;
 
-import com.avatarbending.config.BloodbendingSwitch;
+import com.avatarbending.config.WaterConfig;
 import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
@@ -64,7 +64,7 @@ public class WaterScrollItem extends Item {
             return InteractionResultHolder.success(stack);
         }
         boolean bloodbending = WaterScrollCatalog.BLOODBENDING.equals(root);
-        if (bloodbending && !BloodbendingSwitch.enabled()) {
+        if (bloodbending && !WaterConfig.bloodbendingEnabled()) {
             serverPlayer.displayClientMessage(Component.translatable("message.avatarbending.hama_scroll_disabled"), true);
             return InteractionResultHolder.fail(stack);
         }
