@@ -30,13 +30,20 @@ public class EarthArmorEarthTunneling extends EarthAbility {
         super("earth_armor_earth_tunneling", "earth_armor", AbilityVariant.MODIFIER, MasteryTier.MASTER, 12f, 200);
     }
 
+    public static final String NO_EARTH_KEY = "message.avatarbending.earth.tunnel_no_earth";
+
+    /** Nothing solid to swim through: refused before chi or cooldown is spent. */
+    @Override
+    public String precondition(ServerPlayer player) {
+        return EarthTunnelingBehaviour.hasEarthToSwim(player) ? null : NO_EARTH_KEY;
+    }
+
     @Override
     protected void perform(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
-        if (!EarthTunnelingBehaviour.hasEarthToSwim(player)) {
-            if (player.connection != null) {
-                player.displayClientMessage(Component.translatable("message.avatarbending.earth.tunnel_no_earth"), true);
-            }
+        String refusal = precondition(player);
+        if (refusal != null) {
+            if (player.connection != null) player.displayClientMessage(Component.translatable(refusal), true);
             return;
         }
         EarthStatuses.clear(player, EarthStatus.ROCK_SHOES);

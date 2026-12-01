@@ -33,7 +33,11 @@ import net.minecraftforge.fml.common.Mod;
  */
 public final class ArmorPlatesLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     /** A plate box in the part's own model space, in pixels: centre (x, y, z) and size (x, y, z). */
-    record Plate(float cx, float cy, float cz, float sx, float sy, float sz) {}
+    record Plate(float cx, float cy, float cz, float sx, float sy, float sz) {
+        Plate(double cx, double cy, double cz, double sx, double sy, double sz) {
+            this((float) cx, (float) cy, (float) cz, (float) sx, (float) sy, (float) sz);
+        }
+    }
 
     static final Plate[] TORSO = {
             new Plate(0, 4.4, -2.9, 8.8, 7.6, 1.9),   // breastplate

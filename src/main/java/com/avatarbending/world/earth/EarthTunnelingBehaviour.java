@@ -148,8 +148,9 @@ public final class EarthTunnelingBehaviour implements StatusBehaviour {
             EarthStatuses.clear(player, EarthStatus.EARTH_TUNNELING);
             return;
         }
-        if (cells.isEmpty()) {
-            // Nothing solid ahead: the bender has come up (or never had earth to swim in).
+        if (cells.isEmpty() && !diving) {
+            // Nothing solid ahead: the bender has come up (or never had earth to swim in). While the
+            // opening dive is still going the body is simply on its way down to the next layer.
             if (s.underground) emerge(player, s, dir);
             EarthStatuses.clear(player, EarthStatus.EARTH_TUNNELING);
             return;
