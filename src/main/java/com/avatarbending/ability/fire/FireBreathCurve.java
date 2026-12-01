@@ -70,6 +70,10 @@ public final class FireBreathCurve {
     public static final int WALL_BLOCK_CAP = 6;
     /** Spacing of the ground fires along the wall. */
     public static final double WALL_FIRE_SPACING = 1.5;
+    /** Ticks a ground flame of the wall burns (construct-owned; no vanilla fire block, no vanilla smoke). */
+    public static final int WALL_FLAME_LIFE_TICKS = 100;
+    /** A ground flame's pulse damage as a share of the wall's own hit (it pulses once a second). */
+    public static final float WALL_FLAME_DAMAGE_FACTOR = 0.25f;
 
     // ---- shift: the smokescreen ---------------------------------------------------------------------
 

@@ -316,24 +316,26 @@ public class FireBreathConstruct extends BendingConstruct {
                               boolean hitWall, double wallDistance, double reach, double length) {
         if (mode == null || mode.blockCap() <= 0) return;
         if (budget == null) budget = new BlockEditBudget(mode.blockCap());
-        if (budget.exhausted()) return;
 
         // The front has arrived exactly when the reach equals the wall distance (reach is capped by it).
-        if (hitWall && reach >= wallDistance - 1e-6) {
+        if (hitWall && !budget.exhausted() && reach >= wallDistance - 1e-6) {
             Direction face = wall.getDirection();
             FireWorldEdit.affect(level, owner, wall.getBlockPos(), face, budget); // spec 5.4: ice, snow, foliage, candles
-            FireWorldEdit.ignite(level, owner, wall.getBlockPos().relative(face), face, budget);
+            // The wall of fire places no vanilla fire block (its fire is the construct-owned line below).
+            if (mode != FireBreathMode.WALL) {
+                FireWorldEdit.ignite(level, owner, wall.getBlockPos().relative(face), face, budget);
+            }
         }
         if (mode == FireBreathMode.WALL && !lineLit && age >= FireBreathCurve.FRONT_TICKS) {
             lineLit = true;
             double end = hitWall ? Math.min(length, wallDistance) : length;
             for (double d : FireStreamCurve.igniteDistances(end, FireBreathCurve.WALL_FIRE_SPACING)) {
-                if (budget.exhausted()) return;
                 Vec3 point = mouth.add(axis.scale(d));
                 BlockPos spot = groundSpot(level, BlockPos.containing(point));
                 if (spot == null) continue;
                 if (!clear(level, owner, origin, Vec3.atCenterOf(spot))) continue; // behind cover
-                FireWorldEdit.ignite(level, owner, spot, FireProjectileConstruct.supportFace(level, spot, Direction.UP), budget);
+                BlazingRingFlamesConstruct.spawnFlame(owner, abilityId(), Vec3.atBottomCenterOf(spot),
+                        damage * FireBreathCurve.WALL_FLAME_DAMAGE_FACTOR, ramp, FireBreathCurve.WALL_FLAME_LIFE_TICKS);
             }
         }
     }
