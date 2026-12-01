@@ -16,7 +16,8 @@ import java.util.List;
  * {@link Vec3}, so {@code FlameKnivesVfxTest} can check the shapes without a game.
  *
  * <ul>
- *   <li>{@link #slash}: the knife-hand arc, a short bright ribbon with embers shed along it.</li>
+ *   <li>{@link #slash}: the knife-hand slash, a thin crescent blade of fire (nested ribbons swept along
+ *       the arc) with sparks and embers shed along it.</li>
  *   <li>{@link #blowtorch}: a thin, hot, straight jet (ribbon plus a dense line of embers) with a
  *       lava-spark burst at each fixture it cut and a glowing tip.</li>
  *   <li>{@link #touch}: a small glow at the hand, and sparks at the block if it changed.</li>
@@ -29,42 +30,43 @@ public final class FlameKnivesVfx {
 
     private FlameKnivesVfx() {}
 
-    /** The slash along {@code arc} (caster side first, see {@link FlameKnivesMath#slashArc}). */
+    /** The slash blade lives this many ticks (the release clip's cut is about 2 ticks). */
+    static final int SLASH_LIFE_TICKS = 5;
+
+    /**
+     * The slash along {@code arc} (caster side first, see {@link FlameKnivesMath#slashArc}): a thin
+     * CRESCENT blade of fire swept along the arc, three nested ribbons (each ribbon tapers to a point at
+     * both ends, so the stack is fat in the middle and fine at the tips): a wide, deep red-orange outer
+     * layer, an orange body that stops short of the trailing end (so the blade fades along its trailing
+     * edge), and a thin hot core only along the leading half. A few toolkit sparks and embers are shed
+     * along it. Blue fire keeps its own ramp for every layer.
+     */
     public static VfxSpec slash(List<Vec3> arc, VfxRamp ramp) {
         VfxSpec.Builder b = VfxSpec.builder();
         if (arc.size() >= 2) {
-            b.ribbon(new VfxSpec.Ribbon(arc, 0.9f, 12, ramp, 2.2f));
-            // VFX engine: the knife-hand burns - a small hot orb at the leading hand - and the cut
-            // throws sparks.
-            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, arc.get(arc.size() - 1)).radius(0.3f).lifetime(8).ramp(ramp).intensity(1.6f));
-            // The cut itself: a short crescent of fire in the stroke's plane.
-            Vec3 start = arc.get(0), mid = arc.get(arc.size() / 2), end = arc.get(arc.size() - 1);
-            Vec3 normal = mid.subtract(start).cross(end.subtract(start));
-            Vec3 centre = start.add(end).scale(0.5);
-            Vec3 bulge = mid.subtract(centre);
-            if (normal.lengthSqr() > 1e-8 && bulge.lengthSqr() > 1e-6) {
-                // Sized to read on screen (a knife-hand slash is small in the world): at least 1.3 blocks
-                // of radius, centred behind the stroke so its middle sits on the stroke.
-                double radius = Math.max(1.8, start.distanceTo(end) * 0.9);
-                Vec3 c = mid.subtract(bulge.normalize().scale(radius));
-                b.mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, c).axis(normal.normalize()).side(bulge)
-                        .radius((float) Math.min(4.0, radius + 0.3)).length(1.5f).arc(115f).lifetime(14)
-                        .ramp(ramp).intensity(2.4f));
-            }
+            boolean blue = ramp == VfxRamp.BLUE_FIRE;
+            int n = arc.size();
+            b.ribbon(new VfxSpec.Ribbon(arc, 0.62f, SLASH_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_OUTER, 1.3f));
+            b.ribbon(new VfxSpec.Ribbon(arc.subList(n > 3 ? 1 : 0, n), 0.36f, SLASH_LIFE_TICKS,
+                    blue ? ramp : VfxRamp.WHIP_BODY, 1.2f));
+            b.ribbon(new VfxSpec.Ribbon(arc.subList(Math.max(0, Math.min(n - 2, n / 2)), n), 0.09f, SLASH_LIFE_TICKS,
+                    blue ? ramp : VfxRamp.WHIP_CORE, 1.0f));
+            VfxRamp spark = blue ? ramp : VfxRamp.WHIP_BODY;
             b.emitter(VfxSpec.Emitter.line(arc.get(0), arc.get(arc.size() - 1)).radius(0.15f)
-                    .sprite(VfxSprite.SPARK.id()).count(5).speed(0.25f).lifetime(8).ramp(ramp));
-            // Embers shed at the start, middle and end of the stroke.
-            int[] picks = {0, arc.size() / 2, arc.size() - 1};
+                    .sprite(VfxSprite.SPARK.id()).count(5).speed(0.25f).lifetime(8).ramp(spark));
+            // Embers shed at the middle and the leading end of the stroke.
+            int[] picks = {arc.size() / 2, arc.size() - 1};
             for (int i : picks) {
                 b.emitter(VfxSpec.Emitter.point(arc.get(i))
+                        .sprite(VfxSprite.EMBER.id())
                         .radius(0.1f)
-                        .count(5)
+                        .count(3)
                         .speed(0.03f)
                         .scale(0.8f)
                         .lifetime(10)
-                        .ramp(ramp));
+                        .ramp(spark));
             }
-            b.heat(arc.get(arc.size() / 2), 0.4f);
+            b.heat(arc.get(arc.size() / 2), 0.25f);
         }
         return b.build();
     }

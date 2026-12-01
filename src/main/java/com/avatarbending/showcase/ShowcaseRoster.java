@@ -82,6 +82,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:ice_sled_ramp", PROFILE_WALL_AHEAD),   // water-s2: ramp and hooks need a wall
             Map.entry("avatarbending:ice_spear_anchor", PROFILE_WALL_AHEAD),   // water-s2: the anchor is planted in a wall
             Map.entry("avatarbending:wind_run_wall", PROFILE_WALL_AHEAD),
+            Map.entry("avatarbending:flame_knives_heat_touch", PROFILE_WALL_AHEAD), // fire: a block within the touch's reach
             Map.entry("avatarbending:wind_run_water", ShowcaseMotion.PROFILE_WATER_AHEAD),
             Map.entry("avatarbending:air_scooter_passenger", ShowcaseMotion.PROFILE_CLOSE_DUMMY),
             Map.entry("avatarbending:air_scooter_wheel", ShowcaseMotion.PROFILE_TIMBER_AHEAD),

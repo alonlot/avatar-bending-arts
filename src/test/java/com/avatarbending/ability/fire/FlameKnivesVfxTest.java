@@ -20,12 +20,38 @@ class FlameKnivesVfxTest {
     }
 
     @Test
-    void slashIsARibbonThroughTheArcWithEmbersAndHeat() {
+    void slashIsAThinCrescentBladeOfNestedRibbonsAlongTheArc() {
         VfxSpec spec = FlameKnivesVfx.slash(arc(), VfxRamp.FIRE);
-        assertEquals(1, spec.ribbons().size());
-        assertEquals(FlameKnivesMath.SLASH_POINTS, spec.ribbons().get(0).points().size());
-        assertFalse(spec.ribbons().get(0).isAnchorTrail(), "a one-shot play cannot carry an anchor trail");
+        assertEquals(3, spec.ribbons().size(), "outer, body and core layers");
+        VfxSpec.Ribbon outer = spec.ribbons().get(0), body = spec.ribbons().get(1), core = spec.ribbons().get(2);
+        assertEquals(FlameKnivesMath.SLASH_POINTS, outer.points().size(), "the outer layer spans the whole arc");
+        assertEquals(arc(), outer.points());
+        assertTrue(body.points().size() < outer.points().size(), "the body stops short of the trailing end: it fades there");
+        assertEquals(outer.points().get(outer.points().size() - 1), body.points().get(body.points().size() - 1),
+                "every layer reaches the leading edge");
+        assertEquals(outer.points().get(outer.points().size() - 1), core.points().get(core.points().size() - 1));
+        assertTrue(core.points().size() < body.points().size(), "the hot core is only along the leading part");
+        assertTrue(core.width() <= 0.15f && core.width() < body.width() && body.width() < outer.width(),
+                "nested widths, a thin hot core: " + core.width() + " " + body.width() + " " + outer.width());
+        assertEquals(VfxRamp.WHIP_OUTER, outer.ramp());
+        assertEquals(VfxRamp.WHIP_BODY, body.ramp());
+        assertEquals(VfxRamp.WHIP_CORE, core.ramp());
+        for (VfxSpec.Ribbon r : spec.ribbons()) {
+            assertFalse(r.isAnchorTrail(), "a one-shot play cannot carry an anchor trail");
+            assertTrue(r.lifetimeTicks() >= 4 && r.lifetimeTicks() <= 6, "lives 4-6 ticks: " + r.lifetimeTicks());
+        }
+        // Sweep of 90-120 degrees seen from the caster's eye (0, 65.6, 0), about 1.5-2.5 blocks across.
+        Vec3 eye = new Vec3(0, 65.6, 0);
+        Vec3 first = outer.points().get(0).subtract(eye), last = outer.points().get(outer.points().size() - 1).subtract(eye);
+        double degrees = Math.toDegrees(Math.acos(first.normalize().dot(last.normalize())));
+        assertTrue(degrees >= 90 && degrees <= 120, "the blade sweeps 90-120 degrees, got " + degrees);
+        double across = outer.points().get(0).distanceTo(outer.points().get(outer.points().size() - 1));
+        assertTrue(across >= 1.5 && across <= 2.5, "about 1.5-2 blocks across, got " + across);
+        assertTrue(spec.meshes().isEmpty(), "no square card: no crescent, orb or flash mesh");
         assertFalse(spec.emitters().isEmpty());
+        for (VfxSpec.Emitter e : spec.emitters()) {
+            assertNotEquals(VfxSpec.FLAME_EMBER, e.sprite(), "toolkit sparks and embers only");
+        }
         assertFalse(spec.heatSources().isEmpty());
     }
 
@@ -43,7 +69,8 @@ class FlameKnivesVfxTest {
                     FlameKnivesVfx.slash(arc(), ramp),
                     FlameKnivesVfx.blowtorch(HAND, END, List.of(new Vec3(0, 65, 4)), ramp),
                     FlameKnivesVfx.touch(HAND, END, true, ramp));
-            for (VfxSpec s : specs) {
+            FireVfxAssert.followsLayeredRamp(specs.get(0), ramp);
+            for (VfxSpec s : specs.subList(1, specs.size())) {
                 FireVfxAssert.followsRamp(s, ramp);
                 s.ribbons().forEach(r -> assertEquals(ramp, r.ramp()));
             }
