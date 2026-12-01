@@ -4,8 +4,10 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.air.AirForce;
 import com.avatarbending.ability.air.AirVfx;
+import com.avatarbending.ability.air.Aircupressure;
 import com.avatarbending.core.air.bending.AirDamage;
 import com.avatarbending.core.air.bending.AirLinks;
+import com.avatarbending.core.air.bending.ChannelLoop;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.AirWorldEdit;
@@ -13,12 +15,19 @@ import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.HitTracker;
 import com.avatarbending.primitive.ProjectileMath;
 import com.avatarbending.registry.AirAbilityEntities;
+import com.avatarbending.sound.AirCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -28,6 +37,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -148,11 +158,24 @@ public class AirProjectileConstruct extends BendingConstruct {
     }
 
     private static final int LIFE_MARGIN = 5;
+    /** The look the client body renderer needs (shape, power, half-width); the rest stays on the server. */
+    private static final EntityDataAccessor<Byte> DATA_SHAPE =
+            SynchedEntityData.defineId(AirProjectileConstruct.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Float> DATA_POWER =
+            SynchedEntityData.defineId(AirProjectileConstruct.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_HALF_WIDTH =
+            SynchedEntityData.defineId(AirProjectileConstruct.class, EntityDataSerializers.FLOAT);
 
     @Nullable private Params params;
     private double remaining;
     @Nullable private VfxHandle flight;
     @Nullable private UUID carried;
+    /** Whether the carried thing floated on its own before the ball took it (restored on release). */
+    private boolean carriedNoGravity;
+    /** The flight LOOP cue ({@link AirLinks#flightLoopCue}), its re-play period, and the ticks flown. */
+    @Nullable private String loopCue;
+    private int loopPeriod;
+    private int flown;
     private final HitTracker pushed = new HitTracker();
     private BlockEditBudget edits = new BlockEditBudget(0);
 
@@ -174,14 +197,61 @@ public class AirProjectileConstruct extends BendingConstruct {
             e.params = params;
             e.remaining = params.range();
             e.edits = AirWorldEdit.budget(params.editBudget());
+            e.syncLook();
             e.face(params.direction());
         });
     }
 
     @Nullable public Params params() { return params; }
 
-    /** Air Ball's levitation: {@code entity} rides inside this current until it ends. */
-    public void carry(Entity entity) { this.carried = entity.getUUID(); }
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DATA_SHAPE, (byte) Shape.PACKET.ordinal());
+        entityData.define(DATA_POWER, 0f);
+        entityData.define(DATA_HALF_WIDTH, 0f);
+    }
+
+    private void syncLook() {
+        if (params == null) return;
+        entityData.set(DATA_SHAPE, (byte) params.shape().ordinal());
+        entityData.set(DATA_POWER, params.power());
+        entityData.set(DATA_HALF_WIDTH, params.halfWidth());
+    }
+
+    /** Client and server: the current's silhouette, for its body renderer. */
+    public Shape lookShape() {
+        int i = entityData.get(DATA_SHAPE);
+        Shape[] all = Shape.values();
+        return i >= 0 && i < all.length ? all[i] : Shape.PACKET;
+    }
+
+    /** Client and server: the current's power 0..1, for its body renderer. */
+    public float lookPower() { return entityData.get(DATA_POWER); }
+
+    /** Client and server: the current's half-width in blocks, for its body renderer. */
+    public float lookHalfWidth() { return entityData.get(DATA_HALF_WIDTH); }
+
+    /** The trailing wisps and streaks are drawn up to a few blocks behind the body: do not cull them with it. */
+    @Override
+    public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(3.0); }
+
+    /**
+     * Air Ball's levitation: {@code entity} rides inside this current until it ends. It floats while
+     * carried (no gravity between the ball's steps) and is synced to clients every tick, so a carried
+     * pie or creature is seen riding the sphere, not stuttering after it.
+     */
+    public void carry(Entity entity) {
+        this.carried = entity.getUUID();
+        this.carriedNoGravity = entity.isNoGravity();
+        entity.setNoGravity(true);
+        moveCarried();
+    }
+
+    /** The thing riding this current (Air Ball's levitation), if it is still in the level. */
+    @Nullable public Entity carriedEntity() {
+        return carried != null && level() instanceof ServerLevel l ? l.getEntity(carried) : null;
+    }
 
     /**
      * Sends this current a new way, on behalf of {@code newOwner} when given (swipe, shield, returning
@@ -202,6 +272,17 @@ public class AirProjectileConstruct extends BendingConstruct {
         if (flight != null && !flight.isStopped()) flight.update(flightSpec());
     }
 
+    /**
+     * Aircupressure's catch: the current is taken out of the air by a palm - its flight effect stops,
+     * anything it carried is let go, and it is removed without a fizzle (the catcher plays its own look).
+     */
+    public void swallow() {
+        if (isRemoved()) return;
+        releaseCarried();
+        if (flight != null) flight.stop();
+        discard();
+    }
+
     private void face(Vec3 d) {
         setDeltaMovement(d.scale(params.speed()));
         setRot((float) (Mth.atan2(d.x, d.z) * (180.0 / Math.PI)),
@@ -209,6 +290,15 @@ public class AirProjectileConstruct extends BendingConstruct {
     }
 
     private com.avatarbending.ability.VfxSpec flightSpec() {
+        if (params.shape() == Shape.CRESCENT) {
+            return AirVfx.swipeFlight(params.halfWidth(), params.direction(), params.power()); // the crescent blade itself
+        }
+        if (params.shape() == Shape.BLADE) {
+            return AirVfx.bladeFlight(params.halfWidth(), params.direction(), params.power()); // a thin razor crescent
+        }
+        if (params.shape() == Shape.BULLET) {
+            return AirVfx.acuFlight(params.direction(), params.power()); // a thin fast bullet, a tight streak
+        }
         return AirVfx.flight(params.shape(), params.power(), params.halfWidth(), params.direction());
     }
 
@@ -224,6 +314,7 @@ public class AirProjectileConstruct extends BendingConstruct {
             return;
         }
         if (flight == null) flight = vfx().startAnchored(flightSpec());
+        humInFlight(level);
         ServerPlayer owner = owner();
 
         Vec3 from = position();
@@ -312,6 +403,7 @@ public class AirProjectileConstruct extends BendingConstruct {
 
     private void strike(ServerLevel level, @Nullable ServerPlayer owner, LivingEntity target, Entity struck) {
         if (!pushed.tryHit(target.getUUID())) return;
+        if (params.shape() == Shape.BULLET) target.invulnerableTime = 0; // every bullet of a burst lands (Tagah)
         if (params.damage() > 0f && !damageOnce(target, struck, params.damage(), AirDamage.source(level, this, owner))) {
             return; // a refused hit neither knocks back nor staggers
         }
@@ -319,6 +411,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         if (params.offBalanceTicks() > 0) {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, params.offBalanceTicks(), 1, false, false));
         }
+        if (params.shape() == Shape.BULLET) Aircupressure.pressurePoint(target, level.getGameTime()); // Tagah's pressure points
     }
 
     private void pushLoose(@Nullable ServerPlayer owner, Entity e) {
@@ -334,8 +427,8 @@ public class AirProjectileConstruct extends BendingConstruct {
     private boolean passThrough(ServerLevel level, ServerPlayer owner, BlockHitResult hit) {
         BlockPos pos = hit.getBlockPos();
         Direction face = hit.getDirection();
-        boolean opened = (params.cuts() && AirWorldEdit.cut(level, owner, pos, face, edits))
-                || (params.shears() && AirWorldEdit.shear(level, owner, pos, face, edits));
+        boolean opened = (params.cuts() && cutAndChip(level, owner, pos, face, true))
+                || (params.shears() && cutAndChip(level, owner, pos, face, false));
         if (opened && params.cuts() && params.halfWidth() >= 1f) {
             Vec3 side = new Vec3(-params.direction().z, 0, params.direction().x);
             if (side.lengthSqr() > 1e-6) {
@@ -343,12 +436,30 @@ public class AirProjectileConstruct extends BendingConstruct {
                 int reach = Math.round(params.halfWidth());
                 for (int k = 1; k <= reach; k++) {
                     // Whole-block offsets from the cut block's centre: volumetric, not a ray seed.
-                    AirWorldEdit.cut(level, owner, BlockPos.containing(Vec3.atCenterOf(pos).add(side.scale(k))), face, edits);
-                    AirWorldEdit.cut(level, owner, BlockPos.containing(Vec3.atCenterOf(pos).subtract(side.scale(k))), face, edits);
+                    cutAndChip(level, owner, BlockPos.containing(Vec3.atCenterOf(pos).add(side.scale(k))), face, true);
+                    cutAndChip(level, owner, BlockPos.containing(Vec3.atCenterOf(pos).subtract(side.scale(k))), face, true);
                 }
             }
         }
         return opened;
+    }
+
+    /**
+     * One cut ({@code cut}) or shear of the block in the way, through {@link AirWorldEdit}; when it
+     * goes, a cutting current shows the cut: its slash ({@link AirVfx#bladeCut}) and the block's own
+     * chips (wood chips, leaf bits) flung along the heading.
+     */
+    private boolean cutAndChip(ServerLevel level, ServerPlayer owner, BlockPos pos, Direction face, boolean cut) {
+        BlockState state = level.getBlockState(pos);
+        boolean done = cut ? AirWorldEdit.cut(level, owner, pos, face, edits) : AirWorldEdit.shear(level, owner, pos, face, edits);
+        if (done && params.cuts()) {
+            Vec3 at = Vec3.atCenterOf(pos);
+            Vec3 d = params.direction();
+            vfx().play(AirVfx.bladeCut(at, d));
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), at.x, at.y, at.z, 12,
+                    0.3 + Math.abs(d.x) * 0.2, 0.3, 0.3 + Math.abs(d.z) * 0.2, 0.15);
+        }
+        return done;
     }
 
     private void hitBlock(ServerLevel level, @Nullable ServerPlayer owner, BlockHitResult hit) {
@@ -395,9 +506,21 @@ public class AirProjectileConstruct extends BendingConstruct {
         moveCarried();
     }
 
-    @Nullable
-    private Entity carriedEntity() {
-        return carried != null && level() instanceof ServerLevel l ? l.getEntity(carried) : null;
+    /**
+     * The flight LOOP cue (Air Ball's hum), attached to this current so it moves with it and the
+     * client ends it when the current is removed; re-played every {@link ChannelLoop#period} ticks
+     * because a server-sent sound cannot loop. Currents with no loop row of their own are silent here.
+     */
+    private void humInFlight(ServerLevel level) {
+        if (flown == 0) {
+            ResourceLocation id = abilityId();
+            loopCue = id == null ? null : AirLinks.flightLoopCue(id.toString()).orElse(null);
+            loopPeriod = loopCue == null ? 0 : ChannelLoop.period(loopCue);
+            if (loopCue != null) AirCues.playAttached(level, this, loopCue, SoundSource.PLAYERS);
+        } else if (loopCue != null && ChannelLoop.reEmitDue(flown, loopPeriod)) {
+            AirCues.playAttached(level, this, loopCue, SoundSource.PLAYERS);
+        }
+        flown++;
     }
 
     private void moveCarried() {
@@ -406,13 +529,16 @@ public class AirProjectileConstruct extends BendingConstruct {
         e.setPos(getX(), getY() - e.getBbHeight() * 0.5, getZ());
         e.setDeltaMovement(Vec3.ZERO);
         e.resetFallDistance();
+        e.hasImpulse = true; // position sent this tick even for slow-tracked items
         e.hurtMarked = true;
     }
 
     private void releaseCarried() {
         Entity e = carriedEntity();
         if (e != null && params != null) {
+            e.setNoGravity(carriedNoGravity);
             e.setDeltaMovement(params.direction().scale(params.speed() * 0.4));
+            e.hasImpulse = true;
             e.hurtMarked = true;
         }
         carried = null;
@@ -423,7 +549,10 @@ public class AirProjectileConstruct extends BendingConstruct {
         setPos(at);
         releaseCarried();
         if (flight != null) flight.stop();
-        vfx().play(AirVfx.impact(at, params.power()));
+        // Burst on the near face, not inside the struck body (where the model hides it).
+        Vec3 face = at.subtract(params.direction().scale(0.5));
+        vfx().play(params.shape() == Shape.BULLET ? AirVfx.acuImpact(face, params.direction()) // a small burst at the point
+                : AirVfx.impact(face, params.power()));
         ResourceLocation id = abilityId();
         if (id != null) {
             String ability = id.toString();
@@ -453,6 +582,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         tag.putBoolean("Cuts", params.cuts()); tag.putBoolean("Shears", params.shears()); tag.putBoolean("Gusts", params.gusts());
         tag.putBoolean("Deflects", params.deflects()); tag.putInt("OffBalance", params.offBalanceTicks());
         tag.putString("Hit", params.hit().name()); tag.putString("Shape", params.shape().name()); tag.putFloat("Power", params.power());
+        if (carried != null) { tag.putUUID("Carried", carried); tag.putBoolean("CarriedNoGravity", carriedNoGravity); }
     }
 
     @Override
@@ -475,6 +605,11 @@ public class AirProjectileConstruct extends BendingConstruct {
         }
         double left = tag.getDouble("Remaining");
         remaining = left > 0 && left <= params.range() ? left : params.range();
+        if (tag.hasUUID("Carried")) { // a reloaded levitation still lets go of its load (and its gravity)
+            carried = tag.getUUID("Carried");
+            carriedNoGravity = tag.getBoolean("CarriedNoGravity");
+        }
+        syncLook();
         edits = AirWorldEdit.budget(params.editBudget()); // a reloaded current gets its whole (capped) budget back
     }
 }

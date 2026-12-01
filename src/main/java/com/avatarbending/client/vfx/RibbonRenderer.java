@@ -75,7 +75,9 @@ public final class RibbonRenderer {
         double time = MeshEffects.time(partialTick);
         for (RibbonTrail trail : ACTIVE) {
             if (!trail.prepare(segments, partialTick)) continue;
-            if (MeshPainter.isElectric(trail.rampKind)) {
+            if (WindPainter.handles(trail.rampKind)) {
+                renderWind(trail, segments, partialTick, view, time);
+            } else if (MeshPainter.isElectric(trail.rampKind)) {
                 renderBolt(trail, segments, partialTick, view, time);
             } else {
                 renderFlame(trail, segments, partialTick, view, time);
@@ -126,6 +128,35 @@ public final class RibbonRenderer {
         for (int i = 0; i < n; i++) hw[i] *= 4.0;
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.GLOW_ONLY), view, pts, hw, alpha, n,
                 scroll, 0.4f, r, g, b, Math.min(1f, a * 0.3f));
+    }
+
+    /**
+     * Air (AirLook): a band of parallel wind lines (the wind_strip texture), flowing from the
+     * ribbon's FIRST point to its LAST, in the WIND style: no hot core, no bloom halo.
+     */
+    private static void renderWind(RibbonTrail trail, int segments, float partialTick, View view, double time) {
+        int n = segments + 1;
+        double[] centers = trail.centers();
+        double[] halfWidths = trail.halfWidths();
+        float[] colors = trail.colors();
+        float life = lifeAlpha(trail, partialTick);
+        double[] pts = new double[n * 3];
+        System.arraycopy(centers, 0, pts, 0, n * 3);
+        double[] hw = new double[n];
+        float[] alpha = new float[n];
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) segments;
+            hw[i] = halfWidths[i] * 2.0;
+            alpha[i] = Math.min(1f, colors[i * 4 + 3] * 1.6f) * (float) Math.sin(Math.PI * t + 1e-4);
+        }
+        float scroll = (float) (-time * 2.6 + (trail.seed & 255) / 64.0);
+        float a = Math.min(1f, life * trail.brightness);
+        float[] c = WindPainter.tint(trail.rampKind);
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.WIND_STRIP, Style.WIND), view, pts, hw, alpha, n,
+                scroll, 0.45f, c[0], c[1], c[2], a);
+        for (int i = 0; i < n; i++) hw[i] *= 0.55;
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.WIND_STRIP, Style.WIND_SOFT), view, pts, hw, alpha, n,
+                scroll * 1.5f + 0.37f, 0.6f, c[0], c[1], c[2], a * 0.6f);
     }
 
     private static void renderBolt(RibbonTrail trail, int segments, float partialTick, View view, double time) {

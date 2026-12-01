@@ -22,9 +22,38 @@ public final class CreatureSoundCatalog {
             "creature.flying_bison.answer",
             "creature.flying_bison.bond");
 
+    public static final List<String> OSTRICH_HORSE = List.of(
+            "creature.ostrich_horse.ambient", "creature.ostrich_horse.hurt",
+            "creature.ostrich_horse.death", "creature.ostrich_horse.angry");
+    public static final List<String> POLAR_BEAR_DOG = List.of(
+            "creature.polar_bear_dog.ambient", "creature.polar_bear_dog.hurt",
+            "creature.polar_bear_dog.death", "creature.polar_bear_dog.angry");
+    public static final List<String> KOMODO_RHINO = List.of(
+            "creature.komodo_rhino.ambient", "creature.komodo_rhino.hurt",
+            "creature.komodo_rhino.death", "creature.komodo_rhino.angry", "creature.komodo_rhino.charge");
+
+    public static final List<String> EEL_HOUND = List.of(
+            "creature.eel_hound.ambient", "creature.eel_hound.hurt",
+            "creature.eel_hound.death", "creature.eel_hound.leap");
+
+    public static final List<String> TURTLE_DUCK = List.of(
+            "creature.turtle_duck.ambient", "creature.turtle_duck.peep",
+            "creature.turtle_duck.hurt", "creature.turtle_duck.death");
+
+    public static final List<String> WINGED_LEMUR = List.of(
+            "creature.winged_lemur.ambient",
+            "creature.winged_lemur.happy",
+            "creature.winged_lemur.hurt",
+            "creature.winged_lemur.death",
+            "creature.winged_lemur.flap");
+
+    /** Every species' cues, in registration order. */
+    private static final List<List<String>> SPECIES = List.of(FLYING_BISON, OSTRICH_HORSE, POLAR_BEAR_DOG,
+            KOMODO_RHINO, EEL_HOUND, TURTLE_DUCK, WINGED_LEMUR);
+
     /** Every cue, in registration order. */
     public static List<String> all() {
-        return FLYING_BISON;
+        return SPECIES.stream().flatMap(List::stream).toList();
     }
 
     /** {@code creature.flying_bison.ambient} -> {@code creatures/flying_bison/ambient}. */

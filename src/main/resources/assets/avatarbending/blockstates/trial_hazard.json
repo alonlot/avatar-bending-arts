@@ -1,0 +1,20 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "hazard": "sandbag"
+      },
+      "apply": {
+        "model": "avatarbending:block/sandbag"
+      }
+    },
+    {
+      "when": {
+        "hazard": "pole_ground"
+      },
+      "apply": {
+        "model": "avatarbending:block/pole_ground"
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "minecraft:block/polished_andesite",
+    "top": "avatarbending:block/bagua_centre",
+    "side": "minecraft:block/polished_andesite"
+  }
+}

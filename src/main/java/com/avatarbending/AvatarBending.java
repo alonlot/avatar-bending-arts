@@ -30,10 +30,14 @@ public class AvatarBending {
         com.avatarbending.registry.EarthItems.ITEMS.register(modBus);
         com.avatarbending.registry.EarthEntities.ENTITIES.register(modBus);
         com.avatarbending.registry.EarthSounds.SOUNDS.register(modBus);
+        com.avatarbending.registry.EarthBlockEntities.BLOCK_ENTITIES.register(modBus);
         // Plan 4A (air) hooks - keep contiguous for merges.
         modBus.addListener(com.avatarbending.core.air.AirCapability::registerCapabilities);
+        com.avatarbending.registry.AirPaintings.PAINTINGS.register(modBus); // Plan 4C: temple paintings
         com.avatarbending.registry.AirBlocks.BLOCKS.register(modBus);
         com.avatarbending.registry.AirItems.ITEMS.register(modBus);
+        com.avatarbending.registry.AirBlockEntities.BLOCK_ENTITIES.register(modBus); // Plan 4C temple block entities
+        com.avatarbending.registry.AirEntities.ENTITIES.register(modBus);         // Plan 4C airball
         com.avatarbending.registry.AirSounds.SOUNDS.register(modBus); // Plan 4B air cues (R-SOUND-4B)
         com.avatarbending.registry.AirParticles.PARTICLES.register(modBus); // Plan 4B air sprites
         com.avatarbending.registry.AirAbilityEntities.register(modBus); // Plan 4B air constructs (R4B-ENTITIES)

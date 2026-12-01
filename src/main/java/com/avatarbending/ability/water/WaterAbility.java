@@ -73,4 +73,11 @@ public abstract class WaterAbility implements ServerAbility {
 
     /** Spec "hold L": a charge at or above {@link WaterCast#HOLD_THRESHOLD}. */
     protected static boolean held(AbilityContext ctx) { return ctx.charge() >= WaterCast.HOLD_THRESHOLD; }
+
+    /**
+     * The cast's effective charge, 0 (tap) to 1 (full hold), for water families that scale with it
+     * (Stream's draw count). The one place water reads {@code AbilityContext.charge()} besides
+     * {@link #held}, so 1D's ChargeReaderGuardTest keeps pinning this base class only.
+     */
+    protected static float charge(AbilityContext ctx) { return ctx.charge(); }
 }

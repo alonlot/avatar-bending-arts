@@ -47,11 +47,18 @@ public final class ShowcaseRoster {
     /** A wall right ahead under a stone ceiling, caster looking up: magnetization walks up it and onto the ceiling. */
     public static final String PROFILE_WALL_AND_CEILING = "wall_and_ceiling";
 
+    /** Earth ground deep enough for a full-height raise (Rock Column's 3-block column needs 4 below). */
+    public static final String PROFILE_EARTH_DEEP = "earth_deep";
+
     private static final Map<String, String> PROFILES = Map.of(
             "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
             "avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED,
             "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
-            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING);
+            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
+            "avatarbending:rock_column", PROFILE_EARTH_DEEP,
+            "avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP,
+            "avatarbending:ice_sled_ramp", PROFILE_WALL_AHEAD,       // water-s2: ramp and hooks need a wall
+            "avatarbending:ice_spear_anchor", PROFILE_WALL_AHEAD);   // water-s2: the anchor is planted in a wall
 
     private ShowcaseRoster() {}
 
@@ -97,6 +104,8 @@ public final class ShowcaseRoster {
         }
         // Creature takes (creatures lane, append-only): creatures, creature:<species>[:<action>].
         if (!t.contains(",") && CreatureTakes.isCreatureTarget(t)) return CreatureTakes.build(t);
+        // Air gear takes (append-only): air_gear, air_glider, air_tattoo, air_items.
+        if (!t.contains(",") && GearTakes.isGearTarget(t)) return GearTakes.build(t);
         if (t.contains(",")) { // a comma list: each part in order, a take listed twice played once
             for (String part : t.split(",")) {
                 for (Take take : build(registry, part)) if (!out.contains(take)) out.add(take);

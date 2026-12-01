@@ -152,6 +152,448 @@
         "actual_seconds": 2.0
       },
       "success": true
+    },
+    {
+      "name": "creature.ostrich_horse.ambient",
+      "prompt": "A big flightless bird crossed with a horse calling: a honking squawk that breaks into a short whinny, bright and a little comical. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.4,
+      "loop": false,
+      "file": "sounds/creatures/ostrich_horse/ambient.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "bytes": 17599,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.36
+      },
+      "success": true
+    },
+    {
+      "name": "creature.ostrich_horse.hurt",
+      "prompt": "A large bird-horse's sharp pained squawk, short. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/creatures/ostrich_horse/hurt.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "bytes": 11970,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true
+    },
+    {
+      "name": "creature.ostrich_horse.death",
+      "prompt": "A large bird-horse's falling dying squawk that trails into a breathy wheeze. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.6,
+      "loop": false,
+      "file": "sounds/creatures/ostrich_horse/death.ogg",
+      "attempts": 1,
+      "character_cost": "9",
+      "bytes": 19656,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.6
+      },
+      "success": true
+    },
+    {
+      "name": "creature.ostrich_horse.angry",
+      "prompt": "An angry big bird-horse: a hissing squawk and a stamping snort, warning. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/creatures/ostrich_horse/angry.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "bytes": 16283,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true
+    },
+    {
+      "name": "creature.polar_bear_dog.ambient",
+      "prompt": "A huge friendly bear-sized dog's deep booming woof, two barks, warm and loyal. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.3,
+      "loop": false,
+      "file": "sounds/creatures/polar_bear_dog/ambient.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "bytes": 14828,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.28
+      },
+      "success": true
+    },
+    {
+      "name": "creature.polar_bear_dog.hurt",
+      "prompt": "A giant dog's short pained yelp, deep. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.7,
+      "loop": false,
+      "file": "sounds/creatures/polar_bear_dog/hurt.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "bytes": 10070,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.68
+      },
+      "success": true
+    },
+    {
+      "name": "creature.polar_bear_dog.death",
+      "prompt": "A giant dog-bear's long sad whine fading into a sigh. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.8,
+      "loop": false,
+      "file": "sounds/creatures/polar_bear_dog/death.ogg",
+      "attempts": 1,
+      "character_cost": "10",
+      "bytes": 19494,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.76
+      },
+      "success": true
+    },
+    {
+      "name": "creature.polar_bear_dog.angry",
+      "prompt": "A huge bear-dog's low rumbling growl with bared teeth, menacing. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.6,
+      "loop": false,
+      "file": "sounds/creatures/polar_bear_dog/angry.ogg",
+      "attempts": 1,
+      "character_cost": "9",
+      "bytes": 20311,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.6
+      },
+      "success": true
+    },
+    {
+      "name": "creature.komodo_rhino.ambient",
+      "prompt": "A huge armoured lizard-rhino's heavy snort and a low throaty rumble, reptilian and massive. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.6,
+      "loop": false,
+      "file": "sounds/creatures/komodo_rhino/ambient.ogg",
+      "attempts": 1,
+      "character_cost": "9",
+      "bytes": 17107,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.6
+      },
+      "success": true
+    },
+    {
+      "name": "creature.komodo_rhino.hurt",
+      "prompt": "A massive reptile's grunting hiss of pain, short. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/creatures/komodo_rhino/hurt.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "bytes": 12012,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true
+    },
+    {
+      "name": "creature.komodo_rhino.death",
+      "prompt": "A massive reptile's long collapsing groan and a final hiss. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/creatures/komodo_rhino/death.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "bytes": 22138,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true
+    },
+    {
+      "name": "creature.komodo_rhino.angry",
+      "prompt": "A war beast's loud bellowing roar: a deep reptilian bellow with a rattling hiss. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.6,
+      "loop": false,
+      "file": "sounds/creatures/komodo_rhino/angry.ogg",
+      "attempts": 1,
+      "character_cost": "9",
+      "bytes": 20092,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.6
+      },
+      "success": true
+    },
+    {
+      "name": "creature.komodo_rhino.charge",
+      "prompt": "A charging armoured beast slamming horn-first into a target: heavy pounding steps, a crunching thud of impact and a grunt. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.3,
+      "loop": false,
+      "file": "sounds/creatures/komodo_rhino/charge.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "bytes": 13409,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.28
+      },
+      "success": true
+    },
+    {
+      "name": "creature.eel_hound.ambient",
+      "prompt": "A sleek sea creature's whistling chirp: a seal-like bark blended with a bright dolphin whistle, playful, slightly wet. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.4,
+      "loop": false,
+      "file": "sounds/creatures/eel_hound/ambient.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "bytes": 16244,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.36
+      },
+      "success": true
+    },
+    {
+      "name": "creature.eel_hound.hurt",
+      "prompt": "A seal-like sea creature's short pained bark-squeal. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.7,
+      "loop": false,
+      "file": "sounds/creatures/eel_hound/hurt.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "bytes": 10168,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.68
+      },
+      "success": true
+    },
+    {
+      "name": "creature.eel_hound.death",
+      "prompt": "A sea creature's fading mournful whistle and a last wet gurgle. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.8,
+      "loop": false,
+      "file": "sounds/creatures/eel_hound/death.ogg",
+      "attempts": 1,
+      "character_cost": "10",
+      "bytes": 17993,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.76
+      },
+      "success": true
+    },
+    {
+      "name": "creature.eel_hound.leap",
+      "prompt": "A large sleek sea animal bursting out of the water in a leap: a rushing splash, spray and a slap of water as it dives back in. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.5,
+      "loop": false,
+      "file": "sounds/creatures/eel_hound/leap.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "bytes": 18638,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.48
+      },
+      "success": true
+    },
+    {
+      "name": "creature.turtle_duck.ambient",
+      "prompt": "A small duck's soft content quack-quack, gentle and round. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.9,
+      "loop": false,
+      "file": "sounds/creatures/turtle_duck/ambient.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "bytes": 13052,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.88
+      },
+      "success": true
+    },
+    {
+      "name": "creature.turtle_duck.peep",
+      "prompt": "A tiny duckling's high soft peeping, two or three peeps. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/creatures/turtle_duck/peep.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "bytes": 13225,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true
+    },
+    {
+      "name": "creature.turtle_duck.hurt",
+      "prompt": "A small duck's startled squawk. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.5,
+      "loop": false,
+      "file": "sounds/creatures/turtle_duck/hurt.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "bytes": 9493,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.48
+      },
+      "success": true
+    },
+    {
+      "name": "creature.turtle_duck.death",
+      "prompt": "A small duck's weak falling quack. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/creatures/turtle_duck/death.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "bytes": 12023,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true
+    },
+    {
+      "name": "creature.winged_lemur.ambient",
+      "prompt": "A small big-eared lemur-like creature chittering: quick curious high-pitched chirps and clicks, playful and cute, like a lemur crossed with a bat. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.3,
+      "loop": false,
+      "file": "sounds/creatures/winged_lemur/ambient.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "bytes": 15959,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.28
+      },
+      "success": true
+    },
+    {
+      "name": "creature.winged_lemur.happy",
+      "prompt": "A small lemur-like creature's happy trill: a bright warbling rolling chirp that rises, delighted, affectionate. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/creatures/winged_lemur/happy.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "bytes": 15051,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true
+    },
+    {
+      "name": "creature.winged_lemur.hurt",
+      "prompt": "A small lemur-like creature's sharp startled screech: one short shrill squeal. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/creatures/winged_lemur/hurt.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "bytes": 10349,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true
+    },
+    {
+      "name": "creature.winged_lemur.death",
+      "prompt": "A small lemur-like creature's sad falling squeak that fades into a soft whimper. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/creatures/winged_lemur/death.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "bytes": 15574,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true
+    },
+    {
+      "name": "creature.winged_lemur.flap",
+      "prompt": "Two quick soft flaps of small furry membrane wings: a light leathery flutter and a puff of air, no feathers, no bird. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/creatures/winged_lemur/flap.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "bytes": 9882,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true
     }
   ],
   "runs": [
@@ -180,6 +622,131 @@
         "requests": 8,
         "retries_of_failures": 0,
         "credits": 77
+      }
+    },
+    {
+      "cues": [
+        "creature.ostrich_horse.ambient",
+        "creature.ostrich_horse.hurt",
+        "creature.ostrich_horse.death",
+        "creature.ostrich_horse.angry",
+        "creature.polar_bear_dog.ambient",
+        "creature.polar_bear_dog.hurt",
+        "creature.polar_bear_dog.death",
+        "creature.polar_bear_dog.angry",
+        "creature.komodo_rhino.ambient",
+        "creature.komodo_rhino.hurt",
+        "creature.komodo_rhino.death",
+        "creature.komodo_rhino.angry",
+        "creature.komodo_rhino.charge"
+      ],
+      "stats": {
+        "requests": 13,
+        "retries_of_failures": 0,
+        "credits": 98
+      }
+    },
+    {
+      "cues": [
+        "creature.eel_hound.ambient",
+        "creature.eel_hound.hurt",
+        "creature.eel_hound.death",
+        "creature.eel_hound.leap"
+      ],
+      "stats": {
+        "requests": 4,
+        "retries_of_failures": 0,
+        "credits": 30
+      }
+    },
+    {
+      "cues": [
+        "creature.turtle_duck.ambient",
+        "creature.turtle_duck.peep",
+        "creature.turtle_duck.hurt",
+        "creature.turtle_duck.death"
+      ],
+      "stats": {
+        "requests": 4,
+        "retries_of_failures": 0,
+        "credits": 16
+      }
+    },
+    {
+      "cues": [
+        "creature.flying_bison.ambient"
+      ],
+      "stats": {
+        "requests": 1,
+        "retries_of_failures": 0,
+        "credits": 14
+      }
+    },
+    {
+      "cues": [
+        "creature.flying_bison.calf_ambient",
+        "creature.flying_bison.hurt",
+        "creature.flying_bison.death",
+        "creature.flying_bison.takeoff",
+        "creature.flying_bison.tail_beat",
+        "creature.flying_bison.tail_slam",
+        "creature.flying_bison.answer",
+        "creature.flying_bison.bond"
+      ],
+      "stats": {
+        "requests": 8,
+        "retries_of_failures": 0,
+        "credits": 77
+      }
+    },
+    {
+      "cues": [
+        "creature.flying_bison.ambient"
+      ],
+      "stats": {
+        "requests": 1,
+        "retries_of_failures": 0,
+        "credits": 14
+      }
+    },
+    {
+      "cues": [
+        "creature.flying_bison.calf_ambient",
+        "creature.flying_bison.hurt",
+        "creature.flying_bison.death",
+        "creature.flying_bison.takeoff",
+        "creature.flying_bison.tail_beat",
+        "creature.flying_bison.tail_slam",
+        "creature.flying_bison.answer",
+        "creature.flying_bison.bond"
+      ],
+      "stats": {
+        "requests": 8,
+        "retries_of_failures": 0,
+        "credits": 77
+      }
+    },
+    {
+      "cues": [
+        "creature.winged_lemur.ambient"
+      ],
+      "stats": {
+        "requests": 1,
+        "retries_of_failures": 0,
+        "credits": 7
+      }
+    },
+    {
+      "cues": [
+        "creature.winged_lemur.happy",
+        "creature.winged_lemur.hurt",
+        "creature.winged_lemur.death",
+        "creature.winged_lemur.flap"
+      ],
+      "stats": {
+        "requests": 4,
+        "retries_of_failures": 0,
+        "credits": 18
       }
     }
   ]

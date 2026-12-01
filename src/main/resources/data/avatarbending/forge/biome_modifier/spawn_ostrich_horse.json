@@ -1,0 +1,5 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:meadow", "minecraft:savanna"],
+  "spawners": {"type": "avatarbending:ostrich_horse", "weight": 4, "minCount": 2, "maxCount": 4}
+}
