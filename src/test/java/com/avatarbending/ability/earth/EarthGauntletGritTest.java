@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class EarthGauntletGritTest {
     @Test
     void gritNeverRisesAboveTheElbow() {
-        assertEquals(64.85, EarthGauntletVfx.belowElbow(64.0, 66.0), 1e-9);
+        assertEquals(64.45, EarthGauntletVfx.belowElbow(64.0, 66.0), 1e-9);
         assertEquals(64.5, EarthGauntletVfx.belowElbow(64.0, 64.5), 1e-9);
     }
 

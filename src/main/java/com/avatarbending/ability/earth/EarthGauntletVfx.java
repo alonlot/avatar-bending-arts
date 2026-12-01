@@ -39,7 +39,7 @@ final class EarthGauntletVfx {
     }
 
     /** Grit never rises above the elbow: this many blocks above the feet at most (clear of the chest, face and head). */
-    static final double GRIT_CEILING = 0.85;
+    static final double GRIT_CEILING = 0.45;
 
     /** Grit count while holding: about half the old density. */
     static int gritCount(float charge) {
@@ -56,7 +56,7 @@ final class EarthGauntletVfx {
         Vec3 feet = p.position().add(0, 0.05, 0);
         for (boolean right : new boolean[]{true, false}) {
             Vec3 hand = fist(p, right);
-            hand = new Vec3(hand.x, belowElbow(p.getY(), hand.y - 0.2), hand.z);
+            hand = new Vec3(hand.x, belowElbow(p.getY(), hand.y - 0.5), hand.z);
             double t = (held % 6) / 6.0;
             Vec3 along = feet.add(hand.subtract(feet).scale(t));
             // zero speed: the crumbs sit and fall instead of being thrown up past the face
