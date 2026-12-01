@@ -153,12 +153,16 @@ public class DirectedFunnelGameTests {
         AirFunnelConstruct funnel = funnelAt(helper, p, 3.5, 2.0, 4.5);
         Cow target = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(3, 1, 8));
         coalAt(helper, funnel.intake());
-        double z0 = target.getZ();
+        Vec3 spawn = target.position();
+        double z0 = spawn.z;
         helper.runAfterDelay(15, () -> {
             float h1 = target.getHealth();
             helper.assertTrue(h1 < target.getMaxHealth() - 2f, "the first shot hurts, health " + h1);
-            target.setPos(target.getX(), target.getY(), z0);
+            // The first shot throws the cow clear of the plot (into whatever terrain lies behind it), so put it back
+            // where it stood, height included: restoring only z left it embedded in the floor wherever the ground behind was lower.
+            target.setPos(spawn);
             target.setDeltaMovement(Vec3.ZERO);
+            target.fallDistance = 0;
             target.invulnerableTime = 0; // vanilla's invulnerability frames are not what is under test
             ItemEntity coal2 = coalAt(helper, funnel.intake());
             double[] minD = {1e9};

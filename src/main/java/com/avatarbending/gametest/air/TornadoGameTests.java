@@ -75,7 +75,7 @@ public class TornadoGameTests {
         helper.runAfterDelay(strike(Tornado.ID) + 2, () -> {
             AirVortexConstruct v = vortices(helper, p).get(0);
             helper.assertTrue(v.mode() == AirVortexConstruct.Mode.STATIC, "a held air vortex");
-            Husk h = helper.spawnWithNoFreeWill(EntityType.HUSK, helper.relativePos(v.blockPosition().east())); // the helper's spawn path, as the other air tests use
+            Husk h = helper.spawnWithNoFreeWill(EntityType.HUSK, v.blockPosition().east().subtract(helper.absolutePos(BlockPos.ZERO))); // GameTestHelper.relativePos mirrors the offset about the plot origin (it applies a 180 turn), so the offset is taken by hand
             helper.runAfterDelay(30, () -> {
                 helper.assertTrue(h.hasEffect(MobEffects.CONFUSION), "disoriented: ticks=" + v.tickCount + " inBox=" + helper.getLevel().getEntities(v, v.getBoundingBox().inflate(8)).size() + " vortex removed=" + v.isRemoved() + " v=" + v.position() + " husk=" + h.position() + " r=" + v.radius() + " hp=" + h.getHealth() + " effects=" + h.getActiveEffects());
                 helper.assertTrue(Math.hypot(h.getX() - v.getX(), h.getZ() - v.getZ()) <= v.radius() + 0.5, "trapped inside");
