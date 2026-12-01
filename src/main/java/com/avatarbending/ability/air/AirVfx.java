@@ -909,11 +909,12 @@ public final class AirVfx {
         // A blade at 2.2 blocks a tick crosses the stage in a few ticks: its path stays drawn for 10 (a fast packet's pale trail lingers).
         VfxSpec.Builder b = (staff ? streakTrail(VfxSpec.builder(), 0.12f + 0.1f * w, 0f, 0f)
                 : streakTrail(VfxSpec.builder(), 1.2f, 0f, 0f, 10, 16, 1.2f))
-                .ribbon(new VfxSpec.Ribbon(edge, (staff ? 0.07f : 0.1f) + 0.04f * p, staff ? 4 : 10, VfxRamp.AIR, staff ? 1.5f : 2.6f));
+                .ribbon(new VfxSpec.Ribbon(edge, (staff ? 0.07f : 0.11f) + 0.04f * p, staff ? 4 : 10, VfxRamp.AIR, staff ? 1.5f : 3.4f));
         if (staff) {
             b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 1.1f, 11), 0.38f, 8, VfxRamp.AIR, 2.0f));
         } else { // a bright edge with a soft wake behind it, and a banked crescent body that a side view sees
-            AirLook.crescentBlade(b, Vec3.ZERO, d, safe(UP.add(side(d).scale(1.2))), 0.9f, 0.4f, 130f, 5, p);
+            AirLook.crescentBlade(b, Vec3.ZERO, d, safe(UP.add(side(d).scale(1.2))), 1.1f, 0.5f, 140f, 6, 1f);
+            AirLook.crescentBlade(b, d.scale(-0.3), d, safe(UP.add(side(d).scale(1.2))), 1.2f, 0.35f, 140f, 6, 1f);
             b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.3), d, w * 1.1f, 9), 0.5f, 12, VfxRamp.AIR, 2.0f))
                     .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.7), d, w * 1.2f, 9), 0.35f, 12, VfxRamp.AIR, 1.4f));
         }

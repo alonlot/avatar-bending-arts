@@ -277,12 +277,12 @@ public final class AirMobilityVfx {
             double a = i / 16.0 * Math.PI * 2;
             outline.add(f.scale(Math.cos(a) * 0.75).add(side.scale(Math.sin(a) * 0.3)).add(0, -0.06, 0));
         }
-        b.ribbon(new VfxSpec.Ribbon(outline, 0.16f, 5, VfxRamp.AIR, 3.0f));
+        b.ribbon(new VfxSpec.Ribbon(outline, 0.24f, 5, VfxRamp.AIR, 3.6f));
         for (float t : new float[] {-0.5f, -0.25f, 0f, 0.25f, 0.5f}) {
-            b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, f.scale(t * 1.3).add(0, -0.12, 0)).axis(UP).radius(0.32f).arc(90f)
-                    .spin(0.2f).lifetime(8).ramp(VfxRamp.AIR).intensity(1.0f));
-            b.emitter(VfxSpec.Emitter.point(f.scale(t * 1.3).add(0, -0.08, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR).radius(0.12f)
-                    .count(2).speed(0.004f).scale(2.0f).lifetime(10));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.SHELL, f.scale(t * 1.3).add(0, -0.12, 0)).axis(UP).radius(0.34f).arc(90f)
+                    .spin(0.2f).lifetime(8).ramp(VfxRamp.AIR).intensity(2.6f));
+            b.emitter(VfxSpec.Emitter.point(f.scale(t * 1.3).add(0, -0.08, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR).radius(0.2f)
+                    .count(4).speed(0.004f).scale(2.6f).lifetime(12));
         }
         b.emitter(VfxSpec.Emitter.cone(back.scale(0.8).add(0, -0.1, 0), back, 18f).sprite(AirVfx.WISP)
                 .ramp(VfxRamp.AIR).radius(0.25f).count(2).speed(0.15f).scale(1.0f).lifetime(12));
