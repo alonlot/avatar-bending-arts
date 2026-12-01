@@ -37,7 +37,7 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class MetalbendingCloud {
-    static final float SHARD_SCALE = 1.1f;
+    static final float SHARD_SCALE = 1.7f;
     static final double RADIUS = 1.5;
     static final int GATHER_EVERY = 3;
     private static final String ID = "avatarbending:metalbending";

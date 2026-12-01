@@ -207,7 +207,7 @@ public final class MetalbendingVfx {
             Vec3 from = p.position().add(Math.cos(a) * 1.6, y + 0.3, Math.sin(a) * 1.6);
             EarthBlockConstruct.create(level, EarthEntities.EARTH_SHARD.get(), p, from.subtract(0, 0.2, 0), Metal.ironShard(),
                             "avatarbending:metalbending_metal_armor", 14)
-                    .converge(p.position().add(0, y, 0), 7, 1.0f);
+                    .converge(p.position().add(0, y, 0), 7, 0.55f);
         }
         play(p, VfxSpec.builder().mesh(VfxSpec.Mesh.of(MeshKind.RING, c).axis(new Vec3(0, 1, 0)).radius(0.9f).lifetime(8)
                         .ramp(VfxRamp.LIGHTNING).intensity(1f))
@@ -217,7 +217,8 @@ public final class MetalbendingVfx {
 
     /** Wearing the armor: a glint runs over the shoulders now and then. */
     public static void armorGleam(ServerPlayer p) {
-        glint(p, p.position().add(0, 1.3, 0), 6, 0.35, 0.02);
+        glint(p, p.position().add(0, 1.1, 0), 12, 0.4, 0.02);
+        play(p, VfxSpec.builder().emitter(glints(p.position().add(0, 1.1, 0), 0.45f, 8, 0.01f, 10)).build());
     }
 
     /** Skating on a line: grinding sparks behind the heels. */

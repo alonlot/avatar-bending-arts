@@ -31,7 +31,7 @@ public final class MetalArmorBehaviour implements StatusBehaviour {
 
     @Override
     public void tick(ServerPlayer player, float magnitude) {
-        if (player.tickCount % 10 == 0) MetalbendingVfx.armorGleam(player);
+        if (player.tickCount % 4 == 0) MetalbendingVfx.armorGleam(player);
         if (player.tickCount % 20 != 0) return;
         int points = carriedPoints(player);
         if (points <= 0) {
