@@ -92,4 +92,9 @@ public final class EarthEntities {
     public static final RegistryObject<EntityType<SurveyorsChainsEntity>> SURVEYORS_CHAINS = ENTITIES.register("surveyors_chains",
             () -> EntityType.Builder.<SurveyorsChainsEntity>of(SurveyorsChainsEntity::new, MobCategory.MISC)
                     .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(2).build("avatarbending:surveyors_chains"));
+    /** Plan 3B Task 18: ironshard-cloud shards and creeping-metal lumps (an EarthBlockConstruct drawn at a quarter block). */
+    public static final RegistryObject<EntityType<EarthBlockConstruct>> EARTH_SHARD = ENTITIES.register("earth_shard",
+            () -> EntityType.Builder.<EarthBlockConstruct>of(EarthBlockConstruct::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":earth_shard"));
 }

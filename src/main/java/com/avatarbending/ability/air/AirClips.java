@@ -116,7 +116,7 @@ public final class AirClips {
             Map.entry("air_scooter_wheel_release", 1.2f), // looping: arms crossed inside the sphere
             Map.entry("air_spout_board_release", 1.6f),  // looping surfer stance
             Map.entry("air_spout_cloud_release", 1.6f),
-            Map.entry("air_tornado_release", 1.6f),      // jumping horizontal roundhouse (AA-2)
+            Map.entry("air_tornado_release", 2.4f),      // circle-walk step and spiral turn, then the jumping roundhouse (AA-2)
             Map.entry("air_tornado_ride_release", 1.0f), // looping tight standing spin
             Map.entry("air_blades_release", 1.0f),       // a hard stop, then the hips arrive late
             Map.entry("air_blades_staff_release", 1.3f),
@@ -168,7 +168,7 @@ public final class AirClips {
             Map.entry("air_spout_loop", 0.05f),             // spout channel start
             Map.entry("air_spout_board_release", 0.1f),
             Map.entry("air_spout_cloud_release", 0.5f),
-            Map.entry("air_tornado_release", 0.6f),       // the roundhouse lands
+            Map.entry("air_tornado_release", 0.95f),      // the roundhouse lands after the Baguazhang step
             Map.entry("air_tornado_ride_release", 0.1f),
             Map.entry("air_blades_release", 0.15f),
             Map.entry("air_blades_staff_release", 0.4f),

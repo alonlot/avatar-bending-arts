@@ -42,6 +42,7 @@ public final class WaterAbilities {
         out.addAll(IceSpear.variants());
         out.addAll(IcePrison.variants());
         out.addAll(IceSled.variants());
+        out.addAll(PhaseChange.variants());
         out.addAll(Healing.variants());
         out.addAll(Plantbending.variants());
         out.addAll(Bloodbending.variants());
