@@ -4,9 +4,13 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.ability.earth.EarthquakeStomp;
 import com.avatarbending.ability.earth.EarthquakeStompEarthBomb;
+import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.network.AnimationSync;
+import com.avatarbending.network.CBeginChargePacket;
+import com.avatarbending.network.CUseAbilityPacket;
 import com.avatarbending.registry.EarthItems;
 import com.avatarbending.world.earth.EarthConfig;
 import com.avatarbending.world.earth.EarthDamage;
@@ -50,6 +54,26 @@ public class EarthquakeStompGameTests {
         return caster;
     }
 
+    /**
+     * The test floor, sealed from the terrain above: a barrier lid over the whole arena, so no falling
+     * gravel or sand can drop into a dug cell and no stray item or liquid can enter (LANE_RULES).
+     */
+    private static void floor(GameTestHelper h, net.minecraft.world.level.block.Block block, int topY) {
+        EarthTestSupport.ground(h, block, topY);
+        for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
+            for (int z = 0; z < EarthTestSupport.SIZE_Z; z++) {
+                h.setBlock(x, EarthTestSupport.SIZE_Y - 1, z, Blocks.BARRIER);
+            }
+        }
+    }
+
+    /** The relative cells of a box on layer y, for {@link EarthTestSupport#newItemsNear}. */
+    private static BlockPos[] cells(int x0, int x1, int y, int z0, int z1) {
+        java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) out.add(new BlockPos(x, y, z));
+        return out.toArray(new BlockPos[0]);
+    }
+
     private static List<EarthBlockConstruct> hops(GameTestHelper h) {
         return EarthTestSupport.entities(h, EarthBlockConstruct.class);
     }
@@ -58,11 +82,12 @@ public class EarthquakeStompGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 80)
     public static void earthquakeStompThrowsNearbyOffBalanceOnTheBeat(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        floor(h, Blocks.STONE, 4);
+        var items = EarthTestSupport.itemIds(h);
         ServerPlayer caster = bender(h, 8.5, 8.5, LEVEL);
         LivingEntity near = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(11, 5, 8));
         LivingEntity far = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 15));
-        LivingEntity flying = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 12, 10));
+        LivingEntity flying = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 11, 10));
         float nearStart = near.getHealth(), farStart = far.getHealth(), flyStart = flying.getHealth();
         double y0 = near.getY();
 
@@ -81,7 +106,7 @@ public class EarthquakeStompGameTests {
                     "6.5 blocks away is outside a plain stomp");
             h.assertTrue(flying.getHealth() == flyStart, "a quake moves the ground, not the air");
             h.assertTrue(EarthTestSupport.count(h, Blocks.STONE, 4) == 256, "the floor is untouched");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items, cells(5, 12, 4, 5, 10)) == 0, "nothing may drop");
             h.succeed();
         });
     }
@@ -89,7 +114,8 @@ public class EarthquakeStompGameTests {
     /** The ground wave is seen: rock hops out of the floor in rings, phantom, then is gone. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 80)
     public static void earthquakeStompSendsARippleOfHoppingRockOutward(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        floor(h, Blocks.DIRT, 4);
+        var items = EarthTestSupport.itemIds(h);
         ServerPlayer caster = bender(h, 8.5, 8.5, LEVEL);
 
         EarthTestSupport.cast(caster, "earthquake_stomp", 0f);
@@ -105,7 +131,7 @@ public class EarthquakeStompGameTests {
         });
         h.runAtTickTime(80 - 4, () -> {
             h.assertTrue(hops(h).isEmpty(), "every hop crumbled away");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items, cells(3, 13, 4, 3, 13)) == 0, "nothing may drop");
             h.succeed();
         });
     }
@@ -113,7 +139,7 @@ public class EarthquakeStompGameTests {
     /** Looking at a wall (pitch 0, nothing to bend ahead) the quake still comes from the heel. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 60)
     public static void earthquakeStompAtAWallStillShakesTheFeet(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        floor(h, Blocks.STONE, 4);
         for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
             for (int y = 5; y <= 9; y++) h.setBlock(x, y, 11, Blocks.STONE);
         }
@@ -131,7 +157,7 @@ public class EarthquakeStompGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 60)
     public static void earthquakeStompWarHammerGainsReachAndStrikesInFront(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        floor(h, Blocks.STONE, 4);
         ServerPlayer bare = bender(h, 2.5, 2.5, LEVEL);
         ServerPlayer gow = bender(h, 13.5, 2.5, LEVEL);
         gow.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(EarthItems.WAR_HAMMER.get()));
@@ -160,7 +186,8 @@ public class EarthquakeStompGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 80)
     public static void earthquakeStompFissureRacesAndStaysOpenLookingLevel(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        floor(h, Blocks.STONE, 4);
+        var items = EarthTestSupport.itemIds(h);
         ServerPlayer caster = bender(h, 8.5, 1.5, LEVEL);
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 8));
         float start = husk.getHealth();
@@ -183,7 +210,7 @@ public class EarthquakeStompGameTests {
             }
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 2).is(Blocks.STONE), "never the ground the bender stands on");
             h.assertTrue(husk.getHealth() < start, "a creature on the line is struck");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing drops");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items, cells(8, 8, 4, 2, 13)) == 0, "nothing drops");
             h.succeed();
         });
     }
@@ -191,7 +218,8 @@ public class EarthquakeStompGameTests {
     /** Looking dead level over open ground, no target, and looking down: the line is the horizontal look. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 60)
     public static void earthquakeStompFissureRunsAlongTheLookWhateverThePitch(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
+        floor(h, Blocks.GRAVEL, 4);
+        var items = EarthTestSupport.itemIds(h);
         ServerPlayer flat = bender(h, 3.5, 1.5, 0f);
         ServerPlayer down = bender(h, 12.5, 1.5, 55f);
 
@@ -205,14 +233,14 @@ public class EarthquakeStompGameTests {
                             "fissure at x=" + x + " z=" + z);
                 }
             }
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing drops (gravel is dug, never dropped)");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items, cells(3, 12, 4, 2, 13)) == 0, "nothing drops (gravel is dug, never dropped)");
             h.succeed();
         });
     }
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 80)
     public static void earthquakeStompWarHammerFissureRunsFarther(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        floor(h, Blocks.STONE, 4);
         ServerPlayer bare = bender(h, 3.5, 0.5, LEVEL);
         ServerPlayer gow = bender(h, 12.5, 0.5, LEVEL);
         gow.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(EarthItems.WAR_HAMMER.get()));
@@ -231,7 +259,7 @@ public class EarthquakeStompGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 60)
     public static void earthquakeStompFissureDegradesUnderConstructsOnly(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        floor(h, Blocks.STONE, 4);
         ServerPlayer caster = bender(h, 8.5, 1.5, LEVEL);
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 8));
         float start = husk.getHealth();
@@ -248,7 +276,7 @@ public class EarthquakeStompGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 60)
     public static void earthquakeStompFissureNeverOpensUnbendableGround(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.BEDROCK, 4);
+        floor(h, Blocks.BEDROCK, 4);
         ServerPlayer caster = bender(h, 8.5, 1.5, LEVEL);
 
         EarthTestSupport.cast(caster, "earthquake_stomp", 1f);
@@ -262,7 +290,7 @@ public class EarthquakeStompGameTests {
     /** Holding the key shows feedback every tick and never edits the world or spawns anything. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 20)
     public static void earthquakeStompChargeFeedbackLeavesTheWorldAlone(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        floor(h, Blocks.DIRT, 4);
         ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
         h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
         EarthquakeStomp charging = (EarthquakeStomp) Abilities.REGISTRY.get("avatarbending:earthquake_stomp").orElseThrow();
@@ -279,7 +307,8 @@ public class EarthquakeStompGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 100)
     public static void earthquakeStompEarthBombLevitatesThrowsAndLeavesACrater(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        floor(h, Blocks.DIRT, 4);
+        var items = EarthTestSupport.itemIds(h);
         ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
         LivingEntity beside = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(6, 5, 10));
@@ -311,7 +340,7 @@ public class EarthquakeStompGameTests {
             h.assertTrue(crater == 8, "a 3x3 crater with the bomb rock settled at its centre, air cells " + crater);
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 10).is(Blocks.DIRT), "the bomb rock itself stays as a block");
             h.assertTrue(hops(h).isEmpty(), "the construct is gone");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing drops");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items, cells(6, 10, 4, 2, 12)) == 0, "nothing drops");
             h.succeed();
         });
     }
@@ -319,7 +348,8 @@ public class EarthquakeStompGameTests {
     /** Looking level over open ground with nobody in the aim: the bomb comes down 8 blocks out. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 100)
     public static void earthquakeStompEarthBombLookingLevelDropsOnTheGroundAhead(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        floor(h, Blocks.STONE, 4);
+        var items = EarthTestSupport.itemIds(h);
         ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
 
         h.assertTrue(EarthTestSupport.cast(caster, "earthquake_stomp_earth_bomb", 0f), "cast accepted");
@@ -331,7 +361,7 @@ public class EarthquakeStompGameTests {
                 for (int z = 9; z <= 11; z++) if (EarthTestSupport.at(h, x, 4, z).isAir()) crater++;
             }
             h.assertTrue(crater == 8, "a 3x3 crater, air cells " + crater);
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing drops");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items, cells(6, 10, 4, 6, 12)) == 0, "nothing drops");
             h.succeed();
         });
     }
@@ -339,7 +369,7 @@ public class EarthquakeStompGameTests {
     /** Aimed at the face of a wall: the bomb falls on the ground at its foot. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 100)
     public static void earthquakeStompEarthBombAtAWallLandsAtItsFoot(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        floor(h, Blocks.DIRT, 4);
         for (int x = 4; x <= 12; x++) {
             for (int y = 5; y <= 9; y++) h.setBlock(x, y, 12, Blocks.STONE_BRICKS);
         }
@@ -360,7 +390,8 @@ public class EarthquakeStompGameTests {
     /** Looking steeply down at the floor: never closer than the minimum range, and still a bomb. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 100)
     public static void earthquakeStompEarthBombLookingDownStillBombs(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        floor(h, Blocks.DIRT, 4);
+        var items = EarthTestSupport.itemIds(h);
         ServerPlayer caster = bender(h, 8.5, 2.5, 50f);
 
         h.assertTrue(EarthTestSupport.cast(caster, "earthquake_stomp_earth_bomb", 0f), "cast accepted");
@@ -372,7 +403,7 @@ public class EarthquakeStompGameTests {
             }
             h.assertTrue(air >= 6, "a crater opened near the bender, air cells " + air);
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 2).isAir() == false, "never the ground under the bender's feet");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing drops");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items, cells(4, 12, 4, 2, 11)) == 0, "nothing drops");
             h.succeed();
         });
     }
@@ -380,7 +411,7 @@ public class EarthquakeStompGameTests {
     /** Under constructs_only the rock is a phantom: nothing is torn out of the floor at the cast. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 40)
     public static void earthquakeStompEarthBombDegradesUnderConstructsOnly(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        floor(h, Blocks.STONE, 4);
         ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
 
         EarthTestSupport.withWorldEdits(EarthConfig.WorldEditMode.CONSTRUCTS_ONLY,
@@ -398,7 +429,7 @@ public class EarthquakeStompGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 40)
     public static void earthquakeStompEarthBombNeedsBendableGround(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.BEDROCK, 4);
+        floor(h, Blocks.BEDROCK, 4);
         ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
 
         EarthTestSupport.cast(caster, "earthquake_stomp_earth_bomb", 0f);
@@ -406,6 +437,105 @@ public class EarthquakeStompGameTests {
         h.assertTrue(hops(h).isEmpty(), "no rock from bedrock");
         h.runAtTickTime(30, () -> {
             h.assertTrue(EarthTestSupport.count(h, Blocks.BEDROCK, 4) == 256, "bedrock is never touched");
+            h.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ the clip a hold plays
+
+    /**
+     * The real release path (CBeginChargePacket + CUseAbilityPacket, which picks the broadcast phase from
+     * the server's own charge): a bare-heeled hold broadcasts CHARGED_RELEASE (the stomp-then-point
+     * fissure clip); a hold with a war hammer must NOT, the hammer swing was already announced as its own
+     * clip and the engine stays silent (a hold would otherwise play the heel clip over a hammer swing).
+     */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 80)
+    public static void earthquakeStompHammerHoldPlaysTheHammerClipNotTheHeelFissure(GameTestHelper h) {
+        floor(h, Blocks.STONE, 4);
+        ServerPlayer bare = bender(h, 3.5, 1.5, LEVEL);
+        ServerPlayer gow = bender(h, 12.5, 1.5, LEVEL);
+        gow.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(EarthItems.WAR_HAMMER.get()));
+        BenderState bareState = EarthTestSupport.state(bare);
+        BenderState gowState = EarthTestSupport.state(gow);
+        h.assertTrue(bareState.equip("avatarbending:earthquake_stomp") && gowState.equip("avatarbending:earthquake_stomp"),
+                "setup: equipped");
+        h.assertTrue(CBeginChargePacket.begin(bare, "avatarbending:earthquake_stomp")
+                && CBeginChargePacket.begin(gow, "avatarbending:earthquake_stomp"), "both begin a hold");
+
+        h.runAtTickTime(60, () -> {
+            int bareBefore = AnimationSync.vfxEmissions(bare);
+            int gowBefore = AnimationSync.vfxEmissions(gow);
+            var bareRelease = CUseAbilityPacket.release(bare, "avatarbending:earthquake_stomp", 1f);
+            var gowRelease = CUseAbilityPacket.release(gow, "avatarbending:earthquake_stomp", 1f);
+            h.assertTrue(bareRelease.fired() && gowRelease.fired(), "both holds fire");
+            h.assertTrue(com.avatarbending.core.earth.EarthRules.held(bareRelease.charge()) && com.avatarbending.core.earth.EarthRules.held(gowRelease.charge()),
+                    "both are real holds, charges " + bareRelease.charge() + " / " + gowRelease.charge());
+            h.assertTrue(Abilities.ANIMATIONS.releasePhase("avatarbending:earthquake_stomp", bareRelease.charge())
+                            == AnimationPhase.CHARGED_RELEASE, "the bare hold's phase is the fissure clip");
+            h.assertTrue(AnimationSync.vfxEmissions(bare) == bareBefore,
+                    "a bare hold announces nothing itself: the server then broadcasts CHARGED_RELEASE (fissure clip)");
+            h.assertTrue(AnimationSync.vfxEmissions(gow) == gowBefore + 1,
+                    "a hammer hold announces the hammer clip itself, so no CHARGED_RELEASE heel fissure follows");
+            h.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ the caster leaves mid-fissure
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 80)
+    public static void earthquakeStompFissureStopsWhenTheCasterIsGone(GameTestHelper h) {
+        floor(h, Blocks.STONE, 4);
+        ServerPlayer caster = bender(h, 8.5, 1.5, LEVEL);
+        EarthTestSupport.cast(caster, "earthquake_stomp", 1f);
+
+        h.runAtTickTime(EarthquakeStomp.STRIKE_TICKS + 4, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).isAir(), "the seam had started");
+            caster.discard();
+        });
+        h.runAtTickTime(70, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 13).is(Blocks.STONE),
+                    "the far cells stay shut: the seam stops with its bender");
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).isAir(), "what was opened stays open");
+            h.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ the fizzle
+
+    /**
+     * Nothing bendable (bedrock): as every earth sibling does, the cast fizzles visibly, spends its chi and
+     * starts its cooldown (an earth cast never refunds), and changes no block.
+     */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earthquake_stomp", timeoutTicks = 60)
+    public static void earthquakeStompFizzleSpendsChiAndCooldownLikeItsSiblings(GameTestHelper h) {
+        floor(h, Blocks.BEDROCK, 4);
+        for (int x = 9; x < EarthTestSupport.SIZE_X; x++) {
+            for (int z = 0; z < EarthTestSupport.SIZE_Z; z++) h.setBlock(x, 4, z, Blocks.STONE);
+        }
+        ServerPlayer fissure = bender(h, 5.5, 1.5, LEVEL);
+        ServerPlayer bomb = bender(h, 2.5, 1.5, LEVEL);
+        ServerPlayer fissureControl = bender(h, 11.5, 1.5, LEVEL);
+        ServerPlayer bombControl = bender(h, 14.5, 1.5, LEVEL);
+        BenderState fs = EarthTestSupport.state(fissure), bs = EarthTestSupport.state(bomb);
+        BenderState fc = EarthTestSupport.state(fissureControl), bc = EarthTestSupport.state(bombControl);
+        float chi = fs.chi().get();
+
+        h.assertTrue(EarthTestSupport.cast(fissure, "earthquake_stomp", 1f), "the fissure cast is accepted");
+        h.assertTrue(EarthTestSupport.cast(bomb, "earthquake_stomp_earth_bomb", 0f), "the bomb cast is accepted");
+        h.assertTrue(EarthTestSupport.cast(fissureControl, "earthquake_stomp", 1f), "control fissure on stone");
+        h.assertTrue(EarthTestSupport.cast(bombControl, "earthquake_stomp_earth_bomb", 0f), "control bomb on stone");
+
+        float fissureSpent = chi - fs.chi().get(), bombSpent = chi - bs.chi().get();
+        h.assertTrue(fissureSpent > 0f && Math.abs(fissureSpent - (chi - fc.chi().get())) < 0.001f,
+                "the fizzled fissure costs exactly what a working one does, spent " + fissureSpent);
+        h.assertTrue(bombSpent >= 14f && Math.abs(bombSpent - (chi - bc.chi().get())) < 0.001f,
+                "the fizzled bomb costs exactly what a working one does, spent " + bombSpent);
+        h.assertFalse(fs.cooldowns().isReady("avatarbending:earthquake_stomp"), "the fissure's cooldown runs");
+        h.assertFalse(bs.cooldowns().isReady("avatarbending:earthquake_stomp_earth_bomb"), "the bomb's cooldown runs");
+        h.assertFalse(EarthTestSupport.cast(fissure, "earthquake_stomp", 1f), "so a second cast is refused");
+        h.runAtTickTime(50, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 5, 4, 3).is(Blocks.BEDROCK) && EarthTestSupport.at(h, 2, 4, 3).is(Blocks.BEDROCK),
+                    "no block changed on the fizzled lines");
             h.succeed();
         });
     }

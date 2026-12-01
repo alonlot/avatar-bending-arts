@@ -24,9 +24,7 @@ class EarthquakeStompDefinitionTest {
         assertEquals(10f, root.chiCost());
         assertEquals(40, root.cooldownTicks());
         assertTrue(root.usesCharge(), "hold-L fissure needs the charge");
-        assertDoesNotThrow(() -> EarthquakeStomp.class.getDeclaredMethod("chargingTick",
-                net.minecraft.server.level.ServerPlayer.class, int.class),
-                "a hold must show feedback in the world (chargingTick on the root)");
+        // (The hold's world feedback is proved by the GameTest earthquakeStompChargeFeedbackLeavesTheWorldAlone.)
 
         Ability bomb = Abilities.REGISTRY.get("avatarbending:earthquake_stomp_earth_bomb").orElseThrow();
         assertEquals(AbilityVariant.MODIFIER, bomb.variant());

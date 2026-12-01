@@ -135,8 +135,9 @@ public class EarthquakeStomp extends EarthAbility {
             EarthSoundCues.hero(level, player.position(), "earth_release", 1.0f, 1.0f);
         }
         if (hammer) {
-            // The release clip the engine would send is the heel stomp: the hammer swing is its own
-            // binding, started here, and the engine's no-VFX fallback is told a clip already started.
+            // The release clip the engine would send is the heel stomp (or, for a hold, the heel-and-point
+            // FISSURE_CLIP via CHARGED_RELEASE): the hammer swing is its own binding, started here, and
+            // noting an emission makes CUseAbilityPacket broadcast nothing more, tap AND hold alike.
             AnimationSync.broadcastPhase(player, HAMMER_BINDING, AnimationPhase.RELEASE);
             AnimationSync.noteVfxEmitted(player);
         }
@@ -224,7 +225,7 @@ public class EarthquakeStomp extends EarthAbility {
         BlockState feetState = EarthFists.groundState(player);
         Vec3 forward = dir;
         EarthScheduler.schedule(level, beat, () -> {
-            if (player.isRemoved()) return;
+            if (!casterLive(player)) return;
             Vec3 heel = hammer ? start.add(forward.scale(HAMMER_FORWARD)) : start;
             BlockPos under = EarthTargets.groundBelow(level, BlockPos.containing(start.x, start.y + 0.5, start.z), 3);
             if (under != null) EarthPulses.deliver(level, under, player, EarthPulseKind.STRIKE);
@@ -236,10 +237,12 @@ public class EarthquakeStomp extends EarthAbility {
             EarthSoundCues.play(level, start, familyPath(), "loop", 0.8f, 0.8f);
         });
         BlockPos[] lastCell = {null};
+        int[] openedCells = {0};
         for (int i = 1; i <= steps; i++) {
             final int index = i;
             final int dist = i + 1;
             EarthScheduler.schedule(level, beat + CELL_TICKS * i, () -> {
+                if (!casterLive(player)) return; // the seam stops with its bender (the session still closes below)
                 Vec3 at = start.add(forward.scale(dist));
                 BlockPos ground = EarthTargets.groundBelow(level,
                         BlockPos.containing(at.x, start.y + 1.5, at.z), 3);
@@ -248,6 +251,7 @@ public class EarthquakeStomp extends EarthAbility {
                 boolean opened = false;
                 if (session.remove(ground, Direction.UP) == EarthEditSession.Outcome.EDITED) {
                     opened = true;
+                    openedCells[0]++;
                     session.remove(ground.below(), Direction.UP);
                 }
                 lastCell[0] = ground;
@@ -258,7 +262,7 @@ public class EarthquakeStomp extends EarthAbility {
                 }
                 AABB box = new AABB(ground.above()).inflate(0.4, 1.0, 0.4);
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box,
-                        e -> e != player && e.isAlive())) {
+                        e -> e != player && e.isAlive() && !e.isSpectator())) {
                     if (!struck.add(e.getUUID())) continue;
                     e.hurt(EarthDamage.source(player), damage);
                     e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, FISSURE_SLOW_TICKS, 3));
@@ -270,12 +274,26 @@ public class EarthquakeStomp extends EarthAbility {
         }
         EarthScheduler.schedule(level, beat + CELL_TICKS * steps + 1, () -> {
             session.close();
+            if (openedCells[0] == 0 && player.isAlive() && !player.isRemoved()) {
+                // Nothing bendable to open (bedrock, air, a refused edit): the same visible fizzle as the
+                // siblings; chi and cooldown stay spent (an earth cast never refunds).
+                fizzle(player, level);
+            }
             BlockPos end = lastCell[0];
-            if (end != null) {
+            if (end != null && openedCells[0] > 0) {
                 EarthquakeStompVfx.fissureEnd(level, player, id(),
                         new Vec3(end.getX() + 0.5, end.getY() + 1.0, end.getZ() + 0.5), level.getBlockState(end.below()));
             }
         });
+    }
+
+    private static boolean casterLive(ServerPlayer player) {
+        return !player.isRemoved() && player.isAlive();
+    }
+
+    private void fizzle(ServerPlayer player, ServerLevel level) {
+        EarthquakeStompVfx.fizzle(level, player.position(), EarthFists.groundState(player));
+        EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.4f, 0.6f);
     }
 
     // ------------------------------------------------------------------ charge feedback
