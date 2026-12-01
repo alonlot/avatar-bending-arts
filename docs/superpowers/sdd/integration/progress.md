@@ -288,3 +288,5 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (smokescreen hides caster, jet wall run shows no fire, fire bomb hidden by vanilla fire, lightning redirect has no
   incoming bolt). New: fire-fix session_01RfGAowhhoJ6hp32BzpKvAZ (FAILs, then vanilla-fire/smoke WEAKs), review-air
   session_01RfGAovuDKU3spsNRAPAera. ACTIVE for the 01:45 UTC STOP: earth-b2, earth-6, creatures-2, fire-fix, review-air.
+- 20:08 lane-earth 6dbdc360 FAST-FORWARDED onto dev (contains 0844dcf5; lane-tested 1519/1519): T20 (roster, lang and
+  sound-cue guards, passives audit), earth gear armor polish (10 sets), Badgermole trial grants the coin purse once.
