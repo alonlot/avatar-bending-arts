@@ -197,7 +197,7 @@ public class DustCloudGameTests {
     public static void dustSteppingRaisesAThinPillarToTheFoot(GameTestHelper h) {
         ground(h, Blocks.SANDSTONE, 4);
         AbilityGameTestSupport.whenPlotHeld(h, () -> {
-            int items0 = EarthTestSupport.itemEntities(h); // neighbour plots' stray items are not ours
+            var items0 = EarthTestSupport.itemIds(h); // neighbour plots' stray items are not ours
             ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 8, 4.5, 0f, 0f); // three blocks over the floor
             EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
             caster.setOnGround(false);
@@ -221,7 +221,7 @@ public class DustCloudGameTests {
             }
             h.runAtTickTime(AbilityGameTestSupport.PLOT_HELD_SETTLE_TICKS + DustStepConstruct.LIFE + 5, () -> {
                 h.assertTrue(step.isRemoved(), "the pillar sinks away");
-                h.assertTrue(EarthTestSupport.itemEntities(h) == items0, "and leaves nothing behind");
+                h.assertTrue(EarthTestSupport.newItemsNear(h, items0, new BlockPos(8, 5, 4), new BlockPos(8, 7, 4), new BlockPos(8, 8, 4)) == 0, "and leaves nothing behind");
                 h.succeed();
             });
         });
