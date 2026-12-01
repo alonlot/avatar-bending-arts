@@ -85,7 +85,7 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
         pose.pushPose();
         pose.translate(0, 0.15 + 0.08 * Mth.sin(t * 0.12f), 0); // floating, a slow bob
         pose.mulPose(Axis.YP.rotationDegrees(180f - Mth.rotLerp(partial, spirit.yRotO, spirit.getYRot())));
-        pose.scale(-1f, -1f, 1f);
+        pose.scale(-1f, -1f, 1f); // the model at 1:1: a full-size copy of the owner (never smaller than the body it left)
         pose.translate(0, -1.501, 0);
         pose(model, t);
         // A silhouette of the owner's figure: the skin would multiply the tint to near-black (and vanish

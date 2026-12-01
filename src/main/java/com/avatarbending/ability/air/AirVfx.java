@@ -913,9 +913,9 @@ public final class AirVfx {
         if (staff) {
             b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 1.1f, 11), 0.38f, 8, VfxRamp.AIR, 2.0f));
         } else { // a bright edge with a soft wake behind it, and a banked crescent body that a side view sees
-            AirLook.crescentBlade(b, Vec3.ZERO, d, safe(UP.add(side(d).scale(1.2))), 0.75f, 0.18f, 130f, 4, p);
-            b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.3), d, w * 1.1f, 9), 0.3f, 12, VfxRamp.AIR, 1.5f))
-                    .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.7), d, w * 1.2f, 9), 0.2f, 12, VfxRamp.AIR, 0.9f));
+            AirLook.crescentBlade(b, Vec3.ZERO, d, safe(UP.add(side(d).scale(1.2))), 0.9f, 0.4f, 130f, 5, p);
+            b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.3), d, w * 1.1f, 9), 0.5f, 12, VfxRamp.AIR, 2.0f))
+                    .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.7), d, w * 1.2f, 9), 0.35f, 12, VfxRamp.AIR, 1.4f));
         }
         for (Vec3 tip : new Vec3[] {edge.get(0), edge.get(edge.size() - 1)}) {
             b.emitter(VfxSpec.Emitter.cone(tip, d, 4f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.03f)

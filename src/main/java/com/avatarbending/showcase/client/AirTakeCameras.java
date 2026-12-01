@@ -26,7 +26,10 @@ final class AirTakeCameras {
             // the run crosses the pool lengthways: a camera that does not follow, wide enough for the whole 15-block lane
             case "avatarbending:wind_run_water" -> Optional.of(new double[]{12.0, 4.5, 9.5, 3.0, 0.8, 9.5, 64.0});
             // the passenger stands behind the caster on the ball: from above and to the side both stay in view
-            case "avatarbending:air_scooter_passenger" -> Optional.of(new double[]{2.5, 8.0, 0.5, 0.0, 1.0, 0.8, 60.0});
+            case "avatarbending:air_scooter_passenger" -> Optional.of(new double[]{2.5, 7.0, 0.5, 0.0, 1.0, 0.8, 38.0});
+            // the seated body at the left edge and the ghost (and its bond) filling the middle, nearer than the default frame
+            case "avatarbending:spiritual_projection", "avatarbending:spiritual_projection_seek" ->
+                    Optional.of(new double[]{6.5, 2.6, 2.0, -1.0, 1.2, 5.0, 60.0});
             default -> Optional.empty();
         };
     }

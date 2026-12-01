@@ -100,6 +100,17 @@ public final class WindRun {
         return Math.max(0.0, vy);
     }
 
+    /**
+     * The horizontal step from {@code (lastX, lastZ)} to {@code p}'s position, capped at the run's top speed (blocks/tick);
+     * zero when there is no last position yet.
+     */
+    static Vec3 ownStep(ServerPlayer p, double lastX, double lastZ) {
+        if (Double.isNaN(lastX) || Double.isNaN(lastZ)) return Vec3.ZERO;
+        Vec3 step = new Vec3(p.getX() - lastX, 0, p.getZ() - lastZ);
+        double max = 0.9;
+        return step.lengthSqr() > max * max ? step.normalize().scale(max) : step;
+    }
+
     static double cannonballSpeed(float charge) { return CANNONBALL_SPEED + CANNONBALL_HELD_SPEED * clamp(charge); }
 
     // ------------------------------------------------------------------ bodies
@@ -143,6 +154,8 @@ public final class WindRun {
     // ------------------------------------------------------------------ channels
 
     static final class RunChannel implements AirChannel {
+        /** Where the runner stood at the end of the last tick (NaN before the first): the water run echoes its own step. */
+        private double lastX = Double.NaN, lastZ = Double.NaN;
         private final Mode mode;
         private final VfxEmitter emitter;
         @Nullable private VfxHandle trail;
@@ -178,13 +191,18 @@ public final class WindRun {
                 double surface = waterSurface(p);
                 if (!Double.isNaN(surface)) {
                     AirMotion.gravity(p, 0.0);
-                    AirMotion.velocity(p, new Vec3(v.x, waterVertical(p.getY(), surface, v.y), v.z));
+                    // The runner's own step this tick, not the server's stale velocity: a client-moved player's server-side
+                    // velocity is zero, so echoing it back would stop the client's run dead each tick (treading water).
+                    Vec3 own = ownStep(p, lastX, lastZ);
+                    AirMotion.velocity(p, new Vec3(own.x, waterVertical(p.getY(), surface, v.y), own.z));
                     p.resetFallDistance();
                     onWater = true;
                 } else {
                     AirMotion.clearGravity(p);
                 }
             }
+            lastX = p.getX();
+            lastZ = p.getZ();
             if (trail != null && age % REAIM_TICKS == 0) {
                 trail.update(look(p, onWater, climbing)); // also renews the lease
             }

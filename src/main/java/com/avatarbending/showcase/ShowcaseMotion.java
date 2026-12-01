@@ -91,9 +91,11 @@ public final class ShowcaseMotion {
             Map.entry("avatarbending:wind_run_water", new Script() {
                 @Override public Input at(long t, boolean full) {
                     if (t == 1) return new Input(true, true, 0f, WATER_RUN_YAW, false, false);
-                    return t >= 2 && t <= 40 ? move(true, 0f) : Input.NONE;
+                    // 8 blocks of floor to the pool's edge, then its 15 blocks: about 80 ticks of sprint, so the run is seen
+                    // crossing the whole pool (a fixed camera, AirTakeCameras), not stopping a few blocks into it.
+                    return t >= 2 && t <= 82 ? move(true, 0f) : Input.NONE;
                 }
-                @Override public int minFollow(boolean full) { return 56; }
+                @Override public int minFollow(boolean full) { return 96; }
             }),
             Map.entry("avatarbending:air_scooter", new Script() {
                 // The held scooter levitates in place (spec): it must stand still to show it.

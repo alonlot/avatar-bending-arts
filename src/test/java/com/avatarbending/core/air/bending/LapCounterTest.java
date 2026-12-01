@@ -46,4 +46,15 @@ class LapCounterTest {
         assertEquals(1f, WakePower.of(WakePower.FULL_LAPS), 1e-6f);
         assertEquals(1f, WakePower.of(10), 1e-6f);
     }
+
+    @org.junit.jupiter.api.Test
+    void theHeadingIsTheDirectionOfTheLastRealStep() {
+        LapCounter c = new LapCounter();
+        org.junit.jupiter.api.Assertions.assertTrue(Double.isNaN(c.heading()), "no step yet");
+        c.sample(0, 0);
+        c.sample(0, 0.01); // standing: not a step
+        org.junit.jupiter.api.Assertions.assertTrue(Double.isNaN(c.heading()), "a creep is not a step");
+        c.sample(0, 1.0); // walking along +z
+        org.junit.jupiter.api.Assertions.assertEquals(Math.PI / 2, c.heading(), 1e-9);
+    }
 }

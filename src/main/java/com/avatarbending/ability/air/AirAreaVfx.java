@@ -261,7 +261,7 @@ public final class AirAreaVfx {
                 float t = i / 8f * 2f - 1f; // foot -1 .. head +1
                 outline.add(new Vec3(0, t * h * 0.5f * arc[1], 0).add(d.scale(arc[0] + 0.5f * (1f - t * t))));
             }
-            b.ribbon(new VfxSpec.Ribbon(outline, 0.2f + 0.1f * p, 6, VfxRamp.AIR, arc[2]));
+            b.ribbon(new VfxSpec.Ribbon(outline, 0.38f + 0.1f * p, 8, VfxRamp.AIR, arc[2] + 0.6f));
         }
         return b.build();
     }

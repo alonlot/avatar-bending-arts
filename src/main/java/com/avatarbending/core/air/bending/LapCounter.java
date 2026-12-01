@@ -33,6 +33,9 @@ public final class LapCounter {
         return false;
     }
 
+    /** The direction of the last real step (radians, atan2(dz, dx)), or NaN before the first one: where the walker is heading. */
+    public double heading() { return lastHeading; }
+
     public int laps() { return (int) Math.floor(Math.abs(turned) / (2 * Math.PI) + 1e-9); }
 
     private static double wrap(double a) {

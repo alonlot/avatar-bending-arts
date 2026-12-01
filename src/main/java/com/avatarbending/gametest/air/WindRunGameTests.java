@@ -146,4 +146,20 @@ public class WindRunGameTests {
         helper.assertTrue(speedBonus(p) == 0.0, "sneaking stops the run at once");
         helper.succeed();
     }
+
+    // Red if: WindRun's water branch sends the server's stale horizontal velocity instead of the runner's own step.
+    @GameTest(template = "empty", batch = BATCH)
+    public static void theWaterRunKeepsTheRunnersOwnForwardMotion(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        helper.setBlock(new BlockPos(3, 0, 3), Blocks.WATER);
+        ServerPlayer p = caster(helper, 3, 1, 3, 0f, 0f);
+        BenderState s = freshAirState(MasteryTier.MASTER, WindRun.ID);
+        helper.assertTrue(cast(p, s, WindRun.WATER, 0f), "a master runs on water");
+        tickChannels(p, s, 1); // the first tick records where the runner stands
+        p.setDeltaMovement(0, 0, 0); // what a client-moved player's server-side velocity is
+        p.setPos(p.getX(), p.getY(), p.getZ() + 0.25); // the client moved it 0.25 blocks along +z
+        tickChannels(p, s, 1);
+        helper.assertTrue(Math.abs(p.getDeltaMovement().z - 0.25) < 0.02, "the runner keeps its own 0.25 blocks a tick, vz " + p.getDeltaMovement().z);
+        helper.succeed();
+    }
 }

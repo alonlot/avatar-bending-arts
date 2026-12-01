@@ -115,4 +115,21 @@ public class AirSpoutGameTests {
             });
         });
     }
+
+    // Red if: AirSpout.cloudSpot drops CLOUD_LIFT (a cloud laid on a surface lies on the floor again).
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 100)
+    public static void aCloudLaidOnTheFloorHangsAboveIt(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = caster(helper, 7, 1, 1, 0f, 45f); // looking down at the floor 2 blocks ahead
+        cast(p, freshAirState(MasteryTier.ADEPT, AirSpout.ID), AirSpout.CLOUD, 0f);
+        helper.runAfterDelay(Abilities.ANIMATIONS.strikeTicks(AirSpout.CLOUD) + 2, () -> {
+            List<CloudPlatformConstruct> clouds = constructsOf(helper, p, CloudPlatformConstruct.class);
+            helper.assertTrue(clouds.size() == 1, "one cloud laid at the strike, found " + clouds.size());
+            double floorTop = helper.absolutePos(new BlockPos(7, 1, 1)).getY();
+            double lift = clouds.get(0).getY() - floorTop;
+            helper.assertTrue(lift >= AirSpout.CLOUD_LIFT - 0.05, "the cloud hangs above the surface it was laid on, lift " + lift);
+            clouds.get(0).discard();
+            helper.succeed();
+        });
+    }
 }
