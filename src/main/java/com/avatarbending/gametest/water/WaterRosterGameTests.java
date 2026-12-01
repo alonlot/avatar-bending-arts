@@ -11,6 +11,7 @@ import com.avatarbending.core.water.LunarCalendar;
 import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.core.water.WaterProfile;
 import com.avatarbending.core.water.WaterProfiles;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -99,7 +100,11 @@ public class WaterRosterGameTests {
         h.runAfterDelay(WaterStrikes.MAX_DELAY_TICKS + 5, () -> {
             ServerLevel level = h.getLevel();
             for (Entity e : level.getEntities((Entity) null, testBox(h), x -> !(x instanceof Player))) e.discard();
-            IceMeltData.get(level).clear();
+            // Only this cell's melt entries: the queue is shared with tests running beside this one.
+            IceMeltData melts = IceMeltData.get(level);
+            for (int x = 0; x < WIDTH; x++) for (int y = 0; y <= 6; y++) for (int z = 0; z < DEPTH; z++) {
+                melts.cancel(h.absolutePos(new BlockPos(x, y, z)));
+            }
             for (int x = 0; x < WIDTH; x++) for (int z = 0; z < DEPTH; z++) {
                 for (int y = 1; y <= 5; y++) h.setBlock(x, y, z, Blocks.AIR);
             }
