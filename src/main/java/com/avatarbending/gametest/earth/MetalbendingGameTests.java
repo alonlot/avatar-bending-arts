@@ -24,6 +24,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -275,6 +276,139 @@ public class MetalbendingGameTests {
             metal.setShiftKeyDown(true);
             EarthStatuses.tick(metal);
             h.assertFalse(metal.isNoGravity(), "sneaking lets go of the line");
+            h.succeed();
+        });
+    }
+
+    // ---- review fixes: metal-only aiming, caster gating, consumption, creeping-metal end, spool, armor ----
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending", timeoutTicks = 60)
+    public static void ironshardCloudDoesNotShatterAimedStone(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        h.setBlock(8, 6, 5, Blocks.STONE);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+
+        EarthTestSupport.cast(metal, "metalbending", 1f);
+
+        h.assertTrue(EarthTestSupport.at(h, 8, 6, 5).is(Blocks.STONE), "an aimed stone block is not metal: it stays");
+        h.assertTrue(shards(h).isEmpty(), "and no shards come of it");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending", timeoutTicks = 60)
+    public static void hurlDoesNotSqueezeNonMetal(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        h.setBlock(8, 5, 5, Blocks.STONE);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        EarthTestSupport.cast(metal, "metalbending", 0f);
+        h.runAtTickTime(LIFTED, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 5).is(Blocks.STONE), "stone is not metal: the squeeze finds nothing");
+            h.assertTrue(blocks(h).isEmpty(), "and nothing is lifted");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending", timeoutTicks = 60)
+    public static void ironshardCloudFizzlesForANonMetalbender(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        h.setBlock(8, 6, 5, Blocks.IRON_BLOCK);
+        ServerPlayer plain = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(plain, MasteryTier.MASTER, "earth_fists");
+        plain.getInventory().add(new ItemStack(Items.IRON_INGOT, 2));
+        plain.getInventory().add(new ItemStack(Items.IRON_NUGGET, 6));
+
+        h.assertFalse(EarthTestSupport.cast(plain, "metalbending", 1f), "a bender who never learned metalbending cannot loose the cloud");
+        h.assertTrue(plain.getInventory().countItem(Items.IRON_INGOT) == 2
+                && plain.getInventory().countItem(Items.IRON_NUGGET) == 6, "none of the carried iron is spent");
+        h.assertTrue(EarthTestSupport.at(h, 8, 6, 5).is(Blocks.IRON_BLOCK), "the aimed iron stays");
+        h.assertTrue(shards(h).isEmpty(), "and no shard exists");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending", timeoutTicks = 60)
+    public static void ironshardCloudConsumesOneIngotAndKeepsTheNuggets(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        metal.getInventory().add(new ItemStack(Items.IRON_INGOT, 2));
+        metal.getInventory().add(new ItemStack(Items.IRON_NUGGET, 4));
+        EarthTestSupport.cast(metal, "metalbending", 1f);
+        h.assertTrue(metal.getInventory().countItem(Items.IRON_INGOT) == 1, "one ingot is spent on the cloud");
+        h.assertTrue(metal.getInventory().countItem(Items.IRON_NUGGET) == 4, "ingots come first: the nuggets are kept");
+        h.assertTrue(shards(h).size() == 6, "and a full cloud of six shards is loosed");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending", timeoutTicks = 100)
+    public static void creepingMetalMissesATargetThatLeftTheRippleEnd(GameTestHelper h) {
+        ironLine(h, -1);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 8f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
+        h.runAtTickTime(2, () -> EarthTestSupport.cast(metal, "metalbending_creeping_metal", 0f));
+        // The ripple runs to where the target stood; it steps two blocks aside before the metal arrives.
+        h.runAtTickTime(2 + MetalbendingCreepingMetal.SQUEEZE_TICKS - 2, () -> {
+            Vec3 at = h.absoluteVec(new Vec3(10.5, 5, 10.5));
+            husk.teleportTo(at.x, at.y, at.z);
+        });
+        h.runAtTickTime(RACED, () -> {
+            h.assertTrue(husk.getHealth() == husk.getMaxHealth(), "the ripple end is two blocks from the target: no strike");
+            h.assertFalse(EarthBindings.isBound(husk), "and nothing binds it");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending", timeoutTicks = 100)
+    public static void creepingMetalNeedsMetalToRunOn(GameTestHelper h) {
+        // Plain stone floor, no iron anywhere: the ripple has nothing to travel along (no hard-wired cells).
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 8f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
+        h.runAtTickTime(2, () -> EarthTestSupport.cast(metal, "metalbending_creeping_metal", 0f));
+        h.runAtTickTime(RACED, () -> {
+            h.assertTrue(husk.getHealth() == husk.getMaxHealth() && !EarthBindings.isBound(husk), "no metal, no ripple");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending", timeoutTicks = 60)
+    public static void cableGrappleLetsGoWhenTheSpoolIsPutAway(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int x = 4; x <= 12; x++) {
+            for (int y = 5; y <= 9; y++) h.setBlock(x, y, 13, Blocks.STONE);
+        }
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        metal.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(EarthItems.METAL_CABLE_SPOOL.get()));
+        EarthTestSupport.cast(metal, "metalbending", 0f);
+        h.runAtTickTime(2, () -> metal.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+        h.runAtTickTime(SHOVED, () -> {
+            h.assertTrue(metal.getDeltaMovement().z < 0.1, "the spool left the hand during the squeeze: no pull");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending", timeoutTicks = 80)
+    public static void metalArmorCapsAtFourIngotEquivalentsAndLeavesWithTheBender(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
+        EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
+        double base = metal.getAttributeValue(Attributes.ARMOR);
+        double baseKb = metal.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+        metal.getInventory().add(new ItemStack(Items.IRON_INGOT, 30));
+        EarthTestSupport.cast(metal, "metalbending_metal_armor", 0f);
+        h.runAtTickTime(MetalbendingMetalArmor.SQUEEZE_TICKS + 2, () -> {
+            h.assertTrue(Math.abs(metal.getAttributeValue(Attributes.ARMOR) - (base + 8)) < 1e-6,
+                    "thirty ingots still give only 8 armor points (four equivalents), got "
+                            + (metal.getAttributeValue(Attributes.ARMOR) - base));
+            // Death, logout and a dimension change all end every earth status for the player.
+            EarthStatuses.clearAll(metal);
+            h.assertTrue(Math.abs(metal.getAttributeValue(Attributes.ARMOR) - base) < 1e-6, "the armor modifier is removed");
+            h.assertTrue(Math.abs(metal.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) - baseKb) < 1e-6,
+                    "and so is the knockback resistance");
             h.succeed();
         });
     }

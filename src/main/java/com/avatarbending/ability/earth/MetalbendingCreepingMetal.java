@@ -71,7 +71,7 @@ public class MetalbendingCreepingMetal extends EarthAbility {
         BlockPos goal = target.blockPosition();
         List<int[]> path = MetalRipple.path(new int[]{start.getX(), start.getY(), start.getZ()},
                 new int[]{goal.getX(), goal.getY(), goal.getZ()},
-                (x, y, z) -> x == 8 + 0 * y && y == 4 + 0 * z && z >= 2 && z <= 11 || Metal.isRippleMetal(level, new BlockPos(x, y, z)), MetalRipple.MAX_NODES);
+                (x, y, z) -> Metal.isRippleMetal(level, new BlockPos(x, y, z)), MetalRipple.MAX_NODES);
         if (path.isEmpty()) {
             tell(player);
             return;
@@ -108,7 +108,9 @@ public class MetalbendingCreepingMetal extends EarthAbility {
         int[] last = path.get(path.size() - 1);
         BlockPos end = new BlockPos(last[0], last[1], last[2]);
         EarthScheduler.schedule(level, SQUEEZE_TICKS + (path.size() - 1) / perTick + 1, () -> {
-            if (!target.isAlive() || target.blockPosition().distManhattan(end) > 3) return;
+            BlockPos now = target.blockPosition();
+            if (!target.isAlive() || !MetalRipple.arrived(new int[]{end.getX(), end.getY(), end.getZ()},
+                    new int[]{now.getX(), now.getY(), now.getZ()})) return;
             target.hurt(EarthDamage.source(player), damage);
             EarthBindings.bind(target, EarthBindings.Kind.ROCK_CUFFS, CUFF_TICKS, player);
             MetalbendingVfx.snap(player, level, target.position(), level.getBlockState(end));

@@ -1,5 +1,6 @@
 package com.avatarbending.world.earth;
 
+import com.avatarbending.core.BenderData;
 import com.avatarbending.core.earth.EarthMatter;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.registry.EarthItems;
@@ -22,13 +23,13 @@ import org.jetbrains.annotations.Nullable;
 public final class Metal {
     private Metal() {}
 
-    /** The aimed metal block within {@code reach} that this (metalbender) session may bend, or null. */
+    /** The aimed block within {@code reach} if it is metal this (metalbender) session may bend, else null. */
     @Nullable
     public static BlockPos aimed(ServerPlayer p, EarthEditSession s, double reach) {
         BlockHitResult hit = Targeting.raycastBlock(p, reach);
         if (hit.getType() != HitResult.Type.BLOCK) return null;
         BlockPos pos = hit.getBlockPos();
-        return s.canBend(pos) ? pos.immutable() : null;
+        return s.isMetal(pos) && s.canBend(pos) ? pos.immutable() : null;
     }
 
     /** The aimed metal, else the nearest bendable metal block with air above within 3 of the feet. */
@@ -56,6 +57,11 @@ public final class Metal {
         return best;
     }
 
+    /** True if the player learned the metalbending family (the only players whose sessions may bend metal). */
+    public static boolean isMetalbender(Player p) {
+        return BenderData.of(p).resolve().map(d -> d.state().hasLearned(EarthWorldEdit.METALBENDING_ID)).orElse(false);
+    }
+
     public static boolean holdsSpool(Player p) {
         return p.isHolding(EarthItems.METAL_CABLE_SPOOL.get());
     }
@@ -78,7 +84,7 @@ public final class Metal {
         return max - left;
     }
 
-    /** True if the bender carries iron for a shard cloud (an ingot, or a nugget) - nothing is consumed. */
+    /** True if the bender carries iron for a shard cloud (an ingot, or a nugget); the cast consumes it. */
     public static boolean carriesShardIron(Player p) {
         return count(p, Items.IRON_INGOT) > 0 || count(p, Items.IRON_NUGGET) > 0;
     }

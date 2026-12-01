@@ -49,7 +49,8 @@ public final class MetalRipple {
         return List.of();
     }
 
-    private static boolean arrived(int[] c, int[] goal) {
+    /** True if {@code c} is under or beside {@code goal} (|dx| <= 1, |dz| <= 1, goalY - 1 <= y <= goalY). */
+    public static boolean arrived(int[] c, int[] goal) {
         return Math.abs(c[0] - goal[0]) <= 1 && Math.abs(c[2] - goal[2]) <= 1 && c[1] >= goal[1] - 1 && c[1] <= goal[1];
     }
 

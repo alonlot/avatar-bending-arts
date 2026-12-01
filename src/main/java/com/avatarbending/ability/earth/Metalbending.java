@@ -37,7 +37,7 @@ import java.util.List;
  * L: lift a real metal block and hurl it (it lands as a block); with a cable spool held, a grapple
  * instead (an impulse, no rope entity: ruling P-24). Hold: the <b>ironshard cloud</b> - shards gather
  * in front of the bender while the key is held (a real hold, {@link MetalbendingCloud}) and fan out
- * on release, from carried iron or a shattered metal block; shards never become blocks. Only for
+ * on release, from carried iron (an ingot or nuggets, consumed) or a shattered metal block; shards never become blocks. Only for
  * players who learned the metalbending family; netherite (platinum) never bends.
  *
  * <p>Animation (P-3): the signature beat is a <b>squeeze</b> - both hands close slowly on nothing,
@@ -168,7 +168,8 @@ public class Metalbending extends EarthAbility {
         final Vec3 anchor = hit.getLocation();
         MetalbendingVfx.squeeze(player, 0, 0.5f);
         EarthScheduler.schedule(level, STRIKE_TICKS, () -> {
-            if (!player.isAlive()) return;
+            // The spool must still be in hand when the cable pulls (a swap or drop during the squeeze lets go).
+            if (!player.isAlive() || !Metal.holdsSpool(player)) return;
             Vec3 to = anchor.subtract(player.position().add(0, 1.0, 0));
             double distance = to.length();
             if (distance < 1.5) return;
@@ -184,6 +185,13 @@ public class Metalbending extends EarthAbility {
     // ---------------------------------------------------------------- ironshard cloud
 
     private void ironshardCloud(ServerPlayer player, ServerLevel level, float release) {
+        if (!Metal.isMetalbender(player)) {
+            // Not a metalbender: nothing is spent and nothing is gathered (a hold's shards drop).
+            MetalbendingCloud.Gathered stray = MetalbendingCloud.claim(player);
+            if (stray != null) stray.drop();
+            fizzle(player, level);
+            return;
+        }
         MetalbendingCloud.Gathered gathered = MetalbendingCloud.claim(player);
         int shards = 0;
         BlockState shardState = Metal.ironShard();

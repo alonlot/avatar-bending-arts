@@ -26,6 +26,15 @@ class MetalRippleTest {
     }
 
     @Test
+    void theRippleEndMustBeUnderOrBesideTheTarget() {
+        int[] end = {0, 0, 8};
+        assertTrue(MetalRipple.arrived(end, new int[]{0, 1, 8}), "on top of the end");
+        assertTrue(MetalRipple.arrived(end, new int[]{1, 0, 9}), "diagonally beside the end");
+        assertFalse(MetalRipple.arrived(end, new int[]{2, 1, 8}), "two blocks aside the target has left the ripple");
+        assertFalse(MetalRipple.arrived(end, new int[]{0, 3, 8}), "and one that is lifted well clear of it");
+    }
+
+    @Test
     void aGapBreaksTheRipple() {
         assertTrue(MetalRipple.path(new int[]{0, 0, 0}, new int[]{0, 1, 8}, line(0, 8, 4), MetalRipple.MAX_NODES).isEmpty());
     }
