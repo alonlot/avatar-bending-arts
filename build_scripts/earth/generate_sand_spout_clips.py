@@ -54,23 +54,40 @@ def windup():
     ])
 
 
+def ride_arm(a, side):
+    """One arm on its great circle at angle `a`: pitch sweeps from behind the hip (+35) through low
+    in front, forward, to straight overhead (-175) and round again; the roll opens it out wide to the
+    side at the bottom of the circle and tucks it in overhead, so the hand draws a big tilted ring."""
+    pitch = -70.0 + 105.0 * math.sin(a)
+    roll = 38.0 + 32.0 * math.cos(a - 0.6)
+    return pitch, side * roll
+
+
 def ride_spiral(phase):
     """The ride's pose: feet together on the top of the column, both arms on very large circles
-    (forward, overhead, out wide and down) half a turn apart so one is always sweeping up while the
-    other sweeps down, the torso and head turning and nodding with them, the body bobbing on the toes."""
-    bob = 0.2 * math.sin(4 * math.pi * phase)
-    return spiral(phase, reach=1.45, rise=RISE + bob, height=-95.0, lean=-4.0, step=2.0, lag=math.pi, nod=9.0)
+    half a turn apart (one sweeps overhead while the other sweeps low in front and out to the side),
+    the torso and head turning and nodding with them, the body bobbing on the toes."""
+    a = 2 * math.pi * phase
+    rp, rr = ride_arm(a, 1.0)
+    lp, lr = ride_arm(a + math.pi, -1.0)
+    yaw = 20 * math.sin(a)
+    bob = 0.2 * math.sin(2 * a)
+    return pose(right_leg=(-2.0 * max(0.0, math.sin(a)), 4), left_leg=(-2.0 * max(0.0, -math.sin(a)), -4),
+                spread=0.1, torso=(-4 + 4 * math.cos(2 * a), yaw), head=(-6 + 9 * math.cos(a), 0.8 * yaw),
+                right_arm=(rp, rr), left_arm=(lp, lr),
+                right_arm_px=(0, 0, -0.4), left_arm_px=(0, 0, -0.4), sink=-(RISE + bob))
 
 
 def spiral_loop():
-    """1.0 s loop (the ride): one long, unbroken pair of huge arm circles, half a turn apart, feet
-    together, the torso turning under them."""
+    """1.2 s loop (the ride): both arms sweep big circles half a turn apart, feet together, the torso
+    turning under them; keys every other tick, the easing alternating so the sweep breathes."""
     keys = []
-    steps = 20
+    steps = 12
     for i in range(steps + 1):
-        t = i / steps * 1.0
-        keys.append((round(t, 4), ride_spiral(i / steps), "easeInOutSine" if i < steps else None))
-    return clip("sand_spout_spiral_loop", 1.0, keys, loop=True)
+        t = i / steps * 1.2
+        ease = None if i == steps else ("easeInOutSine" if i % 2 == 0 else "easeInOutQuad")
+        keys.append((round(t, 4), ride_spiral(i / steps), ease))
+    return clip("sand_spout_spiral_loop", 1.2, keys, loop=True)
 
 
 def release():

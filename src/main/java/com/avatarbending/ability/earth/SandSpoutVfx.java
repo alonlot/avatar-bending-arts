@@ -153,6 +153,13 @@ public final class SandSpoutVfx {
                         -Math.cos(a) * 0.5 - Math.sin(a) * 0.25, 0.08, -Math.sin(a) * 0.5 + Math.cos(a) * 0.25, 0.5);
             }
         }
+        // a dense ring of sand whirling round the rider's feet and shins (never up at the torso)
+        for (int k = 0; k < 6; k++) {
+            double a = tick * 0.9 + k * (Math.PI / 3.0);
+            double y = height + 0.05 + 0.7 * ((tick + k * 3) % 8) / 8.0;
+            level.sendParticles(grain, base.x + Math.cos(a) * 0.7, base.y + y, base.z + Math.sin(a) * 0.7, 0,
+                    -Math.sin(a) * 0.4, 0.05, Math.cos(a) * 0.4, 0.5);
+        }
         if ((tick & 1) == 0) EarthParticles.dust(level, base.add(0, 0.15, 0), sand, 5, 1.0);
         if (tick % 3 == 0) EarthParticles.crumble(level, base.add(0, height + 0.2, 0), sand, 4);
     }

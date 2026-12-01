@@ -36,7 +36,7 @@ class SandSpoutShapeTest {
         }
         assertTrue(SandSpoutShape.width(0.5f) < (SandSpoutShape.FOOT_WIDTH + SandSpoutShape.TOP_WIDTH) / 2f,
                 "it flares late: still slim at mid height");
-        assertTrue(SandSpoutShape.TOP_WIDTH / SandSpoutShape.FOOT_WIDTH >= 3f, "a real funnel, not a pillar");
+        assertTrue(SandSpoutShape.TOP_WIDTH / SandSpoutShape.FOOT_WIDTH >= 2.5f, "a real funnel, not a pillar");
         assertEquals(SandSpoutShape.width(0f), SandSpoutShape.width(-3f), 1e-6);
         assertEquals(SandSpoutShape.width(1f), SandSpoutShape.width(3f), 1e-6);
     }

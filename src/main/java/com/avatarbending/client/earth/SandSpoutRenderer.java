@@ -24,9 +24,9 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class SandSpoutRenderer extends EntityRenderer<SandSpoutConstruct> {
     /** Height of one slab of the column, in blocks. */
-    private static final float SLAB = 0.3f;
+    private static final float SLAB = 0.18f;
     private static final float SPIN_DEG_PER_TICK = 30f;
-    private static final float TWIST_DEG_PER_SLAB = 23f;
+    private static final float TWIST_DEG_PER_SLAB = 31f;
     private static final int STREAMS = 3;
     private static final int CLUMPS_PER_STREAM = 8;
 
@@ -58,8 +58,10 @@ public class SandSpoutRenderer extends EntityRenderer<SandSpoutConstruct> {
             float f = (y0 + h / 2f) / height;
             float w = width(f);
             // the axis swings round on a helix whose sweep grows with the funnel: a corkscrew
-            float helix = t * 0.45f - i * 0.5f;
-            float sweep = 0.05f + 0.16f * f;
+            float helix = t * 0.5f - i * 0.45f;
+            float sweep = 0.04f + 0.3f * f * f;
+            // the sand is alive: each slab breathes in and out as it turns
+            w *= 1f + 0.14f * Mth.sin(t * 0.45f + i * 1.7f) * (0.4f + f);
             pose.pushPose();
             pose.translate(Mth.cos(helix) * sweep, y0, Mth.sin(helix) * sweep);
             pose.mulPose(Axis.YP.rotationDegrees(t * SPIN_DEG_PER_TICK + i * TWIST_DEG_PER_SLAB));
@@ -74,7 +76,7 @@ public class SandSpoutRenderer extends EntityRenderer<SandSpoutConstruct> {
                 float u = (t * 0.035f + m / (float) CLUMPS_PER_STREAM + k * 0.11f) % 1f;
                 float y = u * height;
                 float a = t * 0.5f + k * (Mth.TWO_PI / STREAMS) + y * 1.3f;
-                float r = width(u) / 2f + 0.3f + 0.08f * Mth.sin(t * 0.3f + m);
+                float r = width(u) / 2f + 0.3f + 0.5f * u + 0.08f * Mth.sin(t * 0.3f + m);
                 float c = 0.2f * Mth.clamp((1f - u) * 5f, 0.3f, 1f);
                 pose.pushPose();
                 pose.translate(Mth.cos(a) * r, y, Mth.sin(a) * r);
@@ -84,6 +86,20 @@ public class SandSpoutRenderer extends EntityRenderer<SandSpoutConstruct> {
                 blocks.renderSingleBlock(sand, pose, buffers, light, OverlayTexture.NO_OVERLAY);
                 pose.popPose();
             }
+        }
+        // a dense ring of sand whirling round the rider's feet and shins (below the knees, clear of the torso)
+        for (int k = 0; k < 8; k++) {
+            float a = t * 0.9f + k * (Mth.TWO_PI / 8f);
+            float y = height + 0.05f + 0.7f * (0.5f + 0.5f * Mth.sin(t * 0.25f + k * 2.1f));
+            float r = 0.62f + 0.12f * Mth.sin(t * 0.4f + k);
+            float c = 0.15f;
+            pose.pushPose();
+            pose.translate(Mth.cos(a) * r, y, Mth.sin(a) * r);
+            pose.mulPose(Axis.YP.rotationDegrees(t * 55f + k * 40f));
+            pose.translate(-c / 2.0, 0.0, -c / 2.0);
+            pose.scale(c, c, c);
+            blocks.renderSingleBlock(sand, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
         }
         super.render(entity, yaw, partialTick, pose, buffers, light);
     }

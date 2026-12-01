@@ -280,28 +280,45 @@ public class SandSpoutGameTests {
         h.succeed();
     }
 
-    /** LB-2: looking level at a creature, compaction pulls the sand in front of the feet and hurls it hard. */
-    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 60)
+    /**
+     * LB-2: looking level at a creature, compaction pulls the sand in front of the feet and hurls it hard.
+     * Position-independent: the plot's chunks are held loaded (the cast waits for them to settle), every
+     * step runs off one tick counter, and the item count looks only inside this test's own volume.
+     */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 90)
     public static void sandCompactionThrowsAHardenedProjectile(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.SAND, 4);
         isolate(h);
-        ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
-        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
-        float start = husk.getHealth();
-
-        EarthTestSupport.cast(caster, "sand_spout_compaction", 0f);
-
-        h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).isAir(), "the sand in front of the feet is pulled out");
-        List<EarthBlockConstruct> rocks = EarthTestSupport.entities(h, EarthBlockConstruct.class);
-        h.assertTrue(rocks.size() == 1 && rocks.get(0).carried().is(Blocks.SAND), "the loose sand is held and squeezed");
-        h.runAtTickTime(13, () -> h.assertTrue(rocks.get(0).carried().is(Blocks.SANDSTONE),
-                "on the push beat it has been compacted into sandstone, is " + rocks.get(0).carried()));
-        h.runAtTickTime(40, () -> {
-            h.assertTrue(husk.getHealth() < start, "the compacted sand hits hard");
-            h.assertTrue(husk.getLastDamageSource() != null
-                    && husk.getLastDamageSource().is(EarthDamage.EARTH_BENDING_PROJECTILE), "earth projectile damage");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing drops");
-            h.succeed();
+        com.avatarbending.gametest.AbilityGameTestSupport.holdPlotChunksLoaded(h);
+        int settle = com.avatarbending.gametest.AbilityGameTestSupport.PLOT_HELD_SETTLE_TICKS;
+        int[] n = {0};
+        Object[] st = new Object[3]; // caster, husk, rock
+        float[] start = {0f};
+        h.onEachTick(() -> {
+            int t = ++n[0];
+            if (t == settle) {
+                ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
+                LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
+                st[0] = caster;
+                st[1] = husk;
+                start[0] = husk.getHealth();
+                EarthTestSupport.cast(caster, "sand_spout_compaction", 0f);
+                h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).isAir(), "the sand in front of the feet is pulled out");
+                List<EarthBlockConstruct> rocks = EarthTestSupport.entities(h, EarthBlockConstruct.class);
+                h.assertTrue(rocks.size() == 1 && rocks.get(0).carried().is(Blocks.SAND), "the loose sand is held and squeezed");
+                st[2] = rocks.get(0);
+            } else if (t == settle + 13) {
+                EarthBlockConstruct rock = (EarthBlockConstruct) st[2];
+                h.assertTrue(rock.carried().is(Blocks.SANDSTONE),
+                        "on the push beat it has been compacted into sandstone, is " + rock.carried());
+            } else if (t == settle + 40) {
+                LivingEntity husk = (LivingEntity) st[1];
+                h.assertTrue(husk.getHealth() < start[0], "the compacted sand hits hard");
+                h.assertTrue(husk.getLastDamageSource() != null
+                        && husk.getLastDamageSource().is(EarthDamage.EARTH_BENDING_PROJECTILE), "earth projectile damage");
+                h.assertTrue(EarthTestSupport.itemsInsidePlot(h) == 0, "nothing drops");
+                h.succeed();
+            }
         });
     }
 

@@ -12,8 +12,8 @@ public final class SandSpoutShape {
     /** ...and a full hold adds this much more. */
     public static final float RIDE_SPAN = 3f;
     /** Funnel diameter at the foot and at the top under the rider's feet, in blocks. */
-    public static final float FOOT_WIDTH = 0.5f;
-    public static final float TOP_WIDTH = 2.0f;
+    public static final float FOOT_WIDTH = 0.45f;
+    public static final float TOP_WIDTH = 1.2f;
 
     private SandSpoutShape() {}
 
