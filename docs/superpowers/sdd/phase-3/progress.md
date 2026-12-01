@@ -547,3 +547,23 @@ per family): Dust Cloud and Seismic Sense belong to lane-earth-b2 (skip). 1. Ear
 floating specks during the charge, lunge instead of horse stance, plain block gauntlet). Then the older polish
 list: Earth Fists dust, Rock Gloves hands, Stomp dust/stance/fissure close take, Mire re-read, Earth Armor
 colour (brown rock) and stance depth, tunneling surface camera, Sand Spout ride top/arms, metalbending findings.
+
+## Final-review FAIL rows (lane-earth, 2026-12-01 evening session)
+Merged origin/dev (lane-earth-b2 Seismic Sense, Dust Cloud). Three Sonnet implementers, lane judged every sheet.
+- Earth Writing (b24e5588, 39d289a7): pebble pieces are flat BlockDisplay stones (no world blocks), dark on light
+  floors / calcite on dark, 0.32 pitch (letter ~1 x 1.6 blocks), letter by letter with puffs, 20 s life, tagged with
+  an expiry so pieces left by a server stop are dropped on load. Takes: shift_tap (3/4) and new tap_topdown.
+  Judgement: PASS, "EARTH" readable @42-172 in both. Caveats: R glyph looks like K; caster mostly out of the 3/4 frame.
+- Metal Armor (74001ef4): ArmorPlatesLayer draws iron plates (chest/back, belt, pauldrons, bracers, knees, shins)
+  for the whole METAL_ARMOR status with a clap-on overshoot (MetalArmorRule.plateScale). Skate take: side-rear camera.
+  Judgement: PASS, plates on the body @33-52.67; caster in frame for the whole skate. Caveats: plates light/small,
+  pink glints linger, upright skate pose.
+- Slab Shackles (577a9535): tall stepped stone wedges rise, clap at tick 11 with crumb rings, stay locked on the
+  target, crumble on release; a free target gets a visible SHACKLES_FAIL (slabs stop short, crumble). Take roots the
+  target in cuffs first; staged Slowness (the blue swirls) removed; closer camera. Judgement: PASS, clap @21-25,
+  held to @110, crumble @116-122. Caveat: reads as a stone tent shoulder-to-knee more than arm slabs.
+- Review file rows updated; totals 20 PASS / 17 WEAK / 0 FAIL.
+Flakes seen (not caused by these changes, fixed as a class): runGameTestServer failed once on
+dustSteppingRaisesAThinPillarToTheFoot and once on earthWallShelterDomesTheBenderFromTheEarthBelow, both whole-arena
+item counts hit by neighbour-plot strays. 5c1382db and 41cde49f move all 9 remaining earth whole-arena item checks to
+the id-baseline + newItemsNear pattern (same strength for the ability's own cells).
