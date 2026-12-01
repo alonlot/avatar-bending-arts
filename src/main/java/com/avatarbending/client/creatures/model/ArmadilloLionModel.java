@@ -29,6 +29,17 @@ public class ArmadilloLionModel extends HierarchicalModel<ArmadilloLionEntity> {
                 base.getChild("leg_back_left"), base.getChild("leg_back_right")};
     }
 
+    private static final float CURL_SECONDS = 0.5f;
+    private static final float BALL_RADIUS = 9.5f;
+
+    private void growBall(float scale) {
+        ball.visible = true;
+        ball.xScale = scale;
+        ball.yScale = scale;
+        ball.zScale = scale;
+        ball.y += (1f - scale) * BALL_RADIUS;   // keep it resting on the ground
+    }
+
     @Override
     public ModelPart root() {
         return root;
@@ -45,6 +56,26 @@ public class ArmadilloLionModel extends HierarchicalModel<ArmadilloLionEntity> {
         if (curled) {
             animate(lion.rollState, ArmadilloLionAnimations.ROLL, ageInTicks);
             return;
+        }
+        // rolling up: over the last part of the curl the ball grows from small as the lion hides;
+        // the uncurl reverses it
+        ball.visible = false;
+        if (lion.curlState.isStarted()) {
+            float t = lion.curlState.getAccumulatedTime() / 1000f / CURL_SECONDS;
+            if (t > 0.55f) {
+                growBall(0.6f + 0.4f * Math.min(1f, (t - 0.55f) / 0.45f));
+                boolean hide = t > 0.85f;
+                body.visible = !hide;
+                for (ModelPart leg : legs) leg.visible = !hide;
+            }
+        } else if (lion.uncurlState.isStarted()) {
+            float t = lion.uncurlState.getAccumulatedTime() / 1000f / CURL_SECONDS;
+            if (t < 0.5f) {
+                growBall(1.0f - 0.4f * Math.min(1f, t / 0.5f));
+                boolean hide = t < 0.15f;
+                body.visible = !hide;
+                for (ModelPart leg : legs) leg.visible = !hide;
+            }
         }
         if (lion.isStalking()) {
             animateWalk(ArmadilloLionAnimations.STALK, limbSwing, Math.max(limbSwingAmount, 0.35f), 2.0f, 2.5f);

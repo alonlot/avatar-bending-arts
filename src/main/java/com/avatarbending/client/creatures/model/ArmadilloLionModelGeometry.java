@@ -13,9 +13,9 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
  */
 public final class ArmadilloLionModelGeometry {
     public static final int TEXTURE_WIDTH = 256;
-    public static final int TEXTURE_HEIGHT = 160;
+    public static final int TEXTURE_HEIGHT = 192;
     /** Every bone, parents before children. */
-    public static final String[] BONES = {"base", "body", "leg_front_left", "leg_front_right", "leg_back_left", "leg_back_right", "head", "jaw", "ear_left", "ear_right", "tail", "tail_tip", "ball", "ball_ring_0", "ball_ring_1", "ball_ring_2", "ball_ring_3", "ball_ring_4", "ball_ring_5", "ball_ring_6", "ball_ring_7", "ball_ring_8", "ball_ring_9", "ball_ring_10", "ball_ring_11", "ball_ring_12", "ball_ring_13", "ball_tail", "ball_mane"};
+    public static final String[] BONES = {"base", "body", "leg_front_left", "leg_front_right", "leg_back_left", "leg_back_right", "head", "jaw", "ear_left", "ear_right", "tail", "tail_tip", "ball", "ball_ring_0", "ball_ringb_0", "ball_ring_1", "ball_ringb_1", "ball_ring_2", "ball_ringb_2", "ball_ring_3", "ball_ringb_3", "ball_ring_4", "ball_ringb_4", "ball_ring_5", "ball_ringb_5", "ball_ring_6", "ball_ringb_6", "ball_ring_7", "ball_ringb_7", "ball_ring_8", "ball_ringb_8", "ball_ring_9", "ball_ringb_9", "ball_ring_10", "ball_ringb_10", "ball_ring_11", "ball_ringb_11", "ball_ring_12", "ball_ringb_12", "ball_ring_13", "ball_ringb_13", "ball_ring_14", "ball_ringb_14", "ball_ring_15", "ball_ringb_15", "ball_core_0", "ball_core_1", "ball_core_2", "ball_core_3", "ball_plate_0_0", "ball_plate_0_1", "ball_plate_0_2", "ball_plate_0_3", "ball_plate_0_4", "ball_plate_0_5", "ball_plate_0_6", "ball_plate_0_7", "ball_plate_0_8", "ball_plate_0_9", "ball_plate_0_10", "ball_plate_0_11", "ball_plate_0_12", "ball_plate_0_13", "ball_plate_0_14", "ball_plate_0_15", "ball_plate_1_0", "ball_plate_1_1", "ball_plate_1_2", "ball_plate_1_3", "ball_plate_1_4", "ball_plate_1_5", "ball_plate_1_6", "ball_plate_1_7", "ball_plate_1_8", "ball_plate_1_9", "ball_plate_1_10", "ball_plate_1_11", "ball_plate_1_12", "ball_plate_1_13", "ball_plate_1_14", "ball_plate_1_15", "ball_plate_2_0", "ball_plate_2_1", "ball_plate_2_2", "ball_plate_2_3", "ball_plate_2_4", "ball_plate_2_5", "ball_plate_2_6", "ball_plate_2_7", "ball_plate_2_8", "ball_plate_2_9", "ball_plate_2_10", "ball_plate_2_11", "ball_plate_2_12", "ball_plate_2_13", "ball_plate_2_14", "ball_plate_2_15", "ball_plate_3_0", "ball_plate_3_1", "ball_plate_3_2", "ball_plate_3_3", "ball_plate_3_4", "ball_plate_3_5", "ball_plate_3_6", "ball_plate_3_7", "ball_plate_3_8", "ball_plate_3_9", "ball_plate_3_10", "ball_plate_3_11", "ball_plate_3_12", "ball_plate_3_13", "ball_plate_3_14", "ball_plate_3_15", "ball_plate_4_0", "ball_plate_4_1", "ball_plate_4_2", "ball_plate_4_3", "ball_plate_4_4", "ball_plate_4_5", "ball_plate_4_6", "ball_plate_4_7", "ball_plate_4_8", "ball_plate_4_9", "ball_plate_4_10", "ball_plate_4_11", "ball_plate_4_12", "ball_plate_4_13", "ball_plate_4_14", "ball_plate_4_15", "ball_plate_5_0", "ball_plate_5_1", "ball_plate_5_2", "ball_plate_5_3", "ball_plate_5_4", "ball_plate_5_5", "ball_plate_5_6", "ball_plate_5_7", "ball_plate_5_8", "ball_plate_5_9", "ball_plate_5_10", "ball_plate_5_11", "ball_plate_5_12", "ball_plate_5_13", "ball_plate_5_14", "ball_plate_5_15", "ball_plate_6_0", "ball_plate_6_1", "ball_plate_6_2", "ball_plate_6_3", "ball_plate_6_4", "ball_plate_6_5", "ball_plate_6_6", "ball_plate_6_7", "ball_plate_6_8", "ball_plate_6_9", "ball_plate_6_10", "ball_plate_6_11", "ball_plate_6_12", "ball_plate_6_13", "ball_plate_6_14", "ball_plate_6_15", "ball_plate_7_0", "ball_plate_7_1", "ball_plate_7_2", "ball_plate_7_3", "ball_plate_7_4", "ball_plate_7_5", "ball_plate_7_6", "ball_plate_7_7", "ball_plate_7_8", "ball_plate_7_9", "ball_plate_7_10", "ball_plate_7_11", "ball_plate_7_12", "ball_plate_7_13", "ball_plate_7_14", "ball_plate_7_15", "ball_plate_8_0", "ball_plate_8_1", "ball_plate_8_2", "ball_plate_8_3", "ball_plate_8_4", "ball_plate_8_5", "ball_plate_8_6", "ball_plate_8_7", "ball_plate_8_8", "ball_plate_8_9", "ball_plate_8_10", "ball_plate_8_11", "ball_plate_8_12", "ball_plate_8_13", "ball_plate_8_14", "ball_plate_8_15", "ball_plate_9_0", "ball_plate_9_1", "ball_plate_9_2", "ball_plate_9_3", "ball_plate_9_4", "ball_plate_9_5", "ball_plate_9_6", "ball_plate_9_7", "ball_plate_9_8", "ball_plate_9_9", "ball_plate_9_10", "ball_plate_9_11", "ball_plate_9_12", "ball_plate_9_13", "ball_plate_9_14", "ball_plate_9_15", "ball_plate_10_0", "ball_plate_10_1", "ball_plate_10_2", "ball_plate_10_3", "ball_plate_10_4", "ball_plate_10_5", "ball_plate_10_6", "ball_plate_10_7", "ball_plate_10_8", "ball_plate_10_9", "ball_plate_10_10", "ball_plate_10_11", "ball_plate_10_12", "ball_plate_10_13", "ball_plate_10_14", "ball_plate_10_15", "ball_tail", "ball_wrap_0", "ball_wrap_1", "ball_wrap_2", "ball_wrap_3", "ball_wrap_4", "ball_wrap_5", "ball_wrap_6", "ball_wrap_7", "ball_wrap_8", "ball_mane", "ball_nose", "ball_paw_p", "ball_paw_n"};
 
     private ArmadilloLionModelGeometry() {}
 
@@ -24,62 +24,482 @@ public final class ArmadilloLionModelGeometry {
         PartDefinition root = mesh.getRoot();
         PartDefinition basePart = root.addOrReplaceChild("base", CubeListBuilder.create(),
                 PartPose.offset(0.0F, 24.0F, 0.0F));
-        PartDefinition bodyPart = basePart.addOrReplaceChild("body", CubeListBuilder.create().texOffs(172, 0).addBox(-5.5F, -6.5F, -10.5F, 11.0F, 3.0F, 21.0F, new CubeDeformation(0.0F)).texOffs(0, 0).addBox(-7.5F, -3.25F, -14.0F, 15.0F, 3.0F, 28.0F, new CubeDeformation(0.0F)).texOffs(86, 0).addBox(-7.5F, 0.0F, -14.0F, 15.0F, 3.0F, 28.0F, new CubeDeformation(0.0F)).texOffs(172, 24).addBox(-5.5F, 3.25F, -10.5F, 11.0F, 3.0F, 21.0F, new CubeDeformation(0.0F)).texOffs(48, 31).addBox(-6.5F, -4.0F, -15.5F, 13.0F, 11.0F, 8.0F, new CubeDeformation(0.0F)).texOffs(164, 48).addBox(7.0F, -3.0F, 5.0F, 3.0F, 8.0F, 9.0F, new CubeDeformation(0.0F)).texOffs(188, 48).addBox(-10.0F, -3.0F, 5.0F, 3.0F, 8.0F, 9.0F, new CubeDeformation(0.0F)).texOffs(0, 138).addBox(-5.5F, -9.0F, -7.5F, 11.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(96, 139).addBox(5.0F, -7.8F, -7.5F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(178, 120).addBox(7.2F, -5.4F, -7.5F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(234, 144).addBox(-8.5F, -7.8F, -7.5F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(190, 120).addBox(-9.7F, -5.4F, -7.5F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(118, 138).addBox(-5.5F, -9.7F, -3.0F, 11.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(112, 145).addBox(5.0F, -8.5F, -3.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(202, 120).addBox(7.2F, -6.1F, -3.0F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(128, 145).addBox(-8.5F, -8.5F, -3.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(214, 120).addBox(-9.7F, -6.1F, -3.0F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(60, 140).addBox(-5.5F, -10.0F, 1.5F, 11.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(144, 145).addBox(5.0F, -8.8F, 1.5F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(226, 120).addBox(7.2F, -6.4F, 1.5F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(160, 145).addBox(-8.5F, -8.8F, 1.5F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(238, 120).addBox(-9.7F, -6.4F, 1.5F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(0, 145).addBox(-5.5F, -9.7F, 6.0F, 11.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(176, 145).addBox(5.0F, -8.5F, 6.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(0, 121).addBox(7.2F, -6.1F, 6.0F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(192, 145).addBox(-8.5F, -8.5F, 6.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(12, 121).addBox(-9.7F, -6.1F, 6.0F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(30, 145).addBox(-5.5F, -9.0F, 10.5F, 11.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(208, 145).addBox(5.0F, -7.8F, 10.5F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(24, 121).addBox(7.2F, -5.4F, 10.5F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(90, 146).addBox(-8.5F, -7.8F, 10.5F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(114, 122).addBox(-9.7F, -5.4F, 10.5F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)),
+        PartDefinition bodyPart = basePart.addOrReplaceChild("body", CubeListBuilder.create().texOffs(172, 0).addBox(-5.5F, -6.5F, -10.5F, 11.0F, 3.0F, 21.0F, new CubeDeformation(0.0F)).texOffs(0, 0).addBox(-7.5F, -3.25F, -14.0F, 15.0F, 3.0F, 28.0F, new CubeDeformation(0.0F)).texOffs(86, 0).addBox(-7.5F, 0.0F, -14.0F, 15.0F, 3.0F, 28.0F, new CubeDeformation(0.0F)).texOffs(172, 24).addBox(-5.5F, 3.25F, -10.5F, 11.0F, 3.0F, 21.0F, new CubeDeformation(0.0F)).texOffs(48, 31).addBox(-6.5F, -4.0F, -15.5F, 13.0F, 11.0F, 8.0F, new CubeDeformation(0.0F)).texOffs(164, 48).addBox(7.0F, -3.0F, 5.0F, 3.0F, 8.0F, 9.0F, new CubeDeformation(0.0F)).texOffs(188, 48).addBox(-10.0F, -3.0F, 5.0F, 3.0F, 8.0F, 9.0F, new CubeDeformation(0.0F)).texOffs(140, 134).addBox(-5.5F, -9.0F, -7.5F, 11.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(200, 141).addBox(5.0F, -7.8F, -7.5F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(14, 117).addBox(7.2F, -5.4F, -7.5F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(216, 141).addBox(-8.5F, -7.8F, -7.5F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(56, 117).addBox(-9.7F, -5.4F, -7.5F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(170, 134).addBox(-5.5F, -9.7F, -3.0F, 11.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(232, 141).addBox(5.0F, -8.5F, -3.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(68, 117).addBox(7.2F, -6.1F, -3.0F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(0, 142).addBox(-8.5F, -8.5F, -3.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(80, 117).addBox(-9.7F, -6.1F, -3.0F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(110, 140).addBox(-5.5F, -10.0F, 1.5F, 11.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(46, 142).addBox(5.0F, -8.8F, 1.5F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(92, 117).addBox(7.2F, -6.4F, 1.5F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(62, 142).addBox(-8.5F, -8.8F, 1.5F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(154, 117).addBox(-9.7F, -6.4F, 1.5F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(140, 141).addBox(-5.5F, -9.7F, 6.0F, 11.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(110, 147).addBox(5.0F, -8.5F, 6.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(166, 117).addBox(7.2F, -6.1F, 6.0F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(16, 148).addBox(-8.5F, -8.5F, 6.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(178, 117).addBox(-9.7F, -6.1F, 6.0F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(170, 141).addBox(-5.5F, -9.0F, 10.5F, 11.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(78, 148).addBox(5.0F, -7.8F, 10.5F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(190, 117).addBox(7.2F, -5.4F, 10.5F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(94, 148).addBox(-8.5F, -7.8F, 10.5F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(202, 117).addBox(-9.7F, -5.4F, 10.5F, 2.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)),
                 PartPose.offset(0.0F, -15.5F, 0.0F));
-        PartDefinition legFrontLeftPart = basePart.addOrReplaceChild("leg_front_left", CubeListBuilder.create().texOffs(212, 48).addBox(-3.0F, -2.0F, -3.0F, 6.0F, 10.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(68, 66).addBox(-3.5F, 7.0F, -4.5F, 7.0F, 2.0F, 7.0F, new CubeDeformation(0.0F)),
+        PartDefinition legFrontLeftPart = basePart.addOrReplaceChild("leg_front_left", CubeListBuilder.create().texOffs(212, 48).addBox(-3.0F, -2.0F, -3.0F, 6.0F, 10.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(40, 80).addBox(-3.5F, 7.0F, -4.5F, 7.0F, 2.0F, 7.0F, new CubeDeformation(0.0F)),
                 PartPose.offset(4.8F, -10.0F, -9.5F));
-        PartDefinition legFrontRightPart = basePart.addOrReplaceChild("leg_front_right", CubeListBuilder.create().texOffs(126, 49).addBox(-3.0F, -2.0F, -3.0F, 6.0F, 10.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(68, 75).addBox(-3.5F, 7.0F, -4.5F, 7.0F, 2.0F, 7.0F, new CubeDeformation(0.0F)),
+        PartDefinition legFrontRightPart = basePart.addOrReplaceChild("leg_front_right", CubeListBuilder.create().texOffs(126, 49).addBox(-3.0F, -2.0F, -3.0F, 6.0F, 10.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(148, 88).addBox(-3.5F, 7.0F, -4.5F, 7.0F, 2.0F, 7.0F, new CubeDeformation(0.0F)),
                 PartPose.offset(-4.8F, -10.0F, -9.5F));
-        PartDefinition legBackLeftPart = basePart.addOrReplaceChild("leg_back_left", CubeListBuilder.create().texOffs(48, 50).addBox(-3.0F, -2.0F, -3.0F, 6.0F, 10.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(0, 76).addBox(-3.5F, 7.0F, -4.5F, 7.0F, 2.0F, 7.0F, new CubeDeformation(0.0F)),
+        PartDefinition legBackLeftPart = basePart.addOrReplaceChild("leg_back_left", CubeListBuilder.create().texOffs(48, 50).addBox(-3.0F, -2.0F, -3.0F, 6.0F, 10.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(40, 89).addBox(-3.5F, 7.0F, -4.5F, 7.0F, 2.0F, 7.0F, new CubeDeformation(0.0F)),
                 PartPose.offset(4.8F, -10.0F, 9.5F));
-        PartDefinition legBackRightPart = basePart.addOrReplaceChild("leg_back_right", CubeListBuilder.create().texOffs(72, 50).addBox(-3.0F, -2.0F, -3.0F, 6.0F, 10.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(28, 76).addBox(-3.5F, 7.0F, -4.5F, 7.0F, 2.0F, 7.0F, new CubeDeformation(0.0F)),
+        PartDefinition legBackRightPart = basePart.addOrReplaceChild("leg_back_right", CubeListBuilder.create().texOffs(72, 50).addBox(-3.0F, -2.0F, -3.0F, 6.0F, 10.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(0, 90).addBox(-3.5F, 7.0F, -4.5F, 7.0F, 2.0F, 7.0F, new CubeDeformation(0.0F)),
                 PartPose.offset(-4.8F, -10.0F, 9.5F));
-        PartDefinition headPart = bodyPart.addOrReplaceChild("head", CubeListBuilder.create().texOffs(126, 31).addBox(-5.5F, -6.0F, -9.0F, 11.0F, 10.0F, 8.0F, new CubeDeformation(0.0F)).texOffs(148, 77).addBox(-4.5F, -1.5F, -12.5F, 9.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(72, 152).addBox(-2.5F, -2.6F, -13.5F, 5.0F, 2.0F, 1.0F, new CubeDeformation(0.0F)).texOffs(10, 152).addBox(0.5F, -6.2F, -9.8F, 5.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)).texOffs(52, 152).addBox(0.5F, -4.2F, -9.8F, 2.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)).texOffs(106, 146).addBox(3.2F, 3.5F, -12.3F, 1.0F, 3.0F, 1.0F, new CubeDeformation(0.0F)).texOffs(24, 152).addBox(-5.5F, -6.2F, -9.8F, 5.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)).texOffs(106, 152).addBox(-2.5F, -4.2F, -9.8F, 2.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)).texOffs(84, 147).addBox(-4.2F, 3.5F, -12.3F, 1.0F, 3.0F, 1.0F, new CubeDeformation(0.0F)).texOffs(90, 31).addBox(5.5F, -8.0F, -8.5F, 3.0F, 13.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(108, 31).addBox(-8.5F, -8.0F, -8.5F, 3.0F, 13.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(236, 0).addBox(8.0F, -7.0F, -6.5F, 3.0F, 14.0F, 7.0F, new CubeDeformation(0.0F)).texOffs(236, 21).addBox(-11.0F, -7.0F, -6.5F, 3.0F, 14.0F, 7.0F, new CubeDeformation(0.0F)).texOffs(236, 42).addBox(10.5F, -3.0F, -3.5F, 2.0F, 7.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(0, 53).addBox(-12.5F, -3.0F, -3.5F, 2.0F, 7.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(162, 122).addBox(9.5F, 4.0F, -5.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(70, 124).addBox(-11.5F, 4.0F, -5.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(212, 64).addBox(-6.0F, 5.0F, -7.5F, 12.0F, 3.0F, 8.0F, new CubeDeformation(0.0F)).texOffs(0, 65).addBox(-8.0F, 7.0F, -5.5F, 16.0F, 3.0F, 8.0F, new CubeDeformation(0.0F)).texOffs(148, 138).addBox(-4.0F, 9.0F, -4.5F, 8.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(96, 65).addBox(-8.0F, -11.0F, -7.5F, 16.0F, 4.0F, 10.0F, new CubeDeformation(0.0F)).texOffs(148, 65).addBox(-10.0F, -13.0F, -3.5F, 20.0F, 3.0F, 9.0F, new CubeDeformation(0.0F)).texOffs(0, 31).addBox(-9.0F, -9.0F, -1.0F, 18.0F, 16.0F, 6.0F, new CubeDeformation(0.0F)),
+        PartDefinition headPart = bodyPart.addOrReplaceChild("head", CubeListBuilder.create().texOffs(126, 31).addBox(-5.5F, -6.0F, -9.0F, 11.0F, 10.0F, 8.0F, new CubeDeformation(0.0F)).texOffs(68, 90).addBox(-4.5F, -1.5F, -12.5F, 9.0F, 5.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(220, 176).addBox(-2.5F, -2.6F, -13.5F, 5.0F, 2.0F, 1.0F, new CubeDeformation(0.0F)).texOffs(220, 172).addBox(0.5F, -6.2F, -9.8F, 5.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)).texOffs(232, 176).addBox(0.5F, -4.2F, -9.8F, 2.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)).texOffs(216, 173).addBox(3.2F, 3.5F, -12.3F, 1.0F, 3.0F, 1.0F, new CubeDeformation(0.0F)).texOffs(234, 172).addBox(-5.5F, -6.2F, -9.8F, 5.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)).texOffs(240, 176).addBox(-2.5F, -4.2F, -9.8F, 2.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)).texOffs(92, 174).addBox(-4.2F, 3.5F, -12.3F, 1.0F, 3.0F, 1.0F, new CubeDeformation(0.0F)).texOffs(90, 31).addBox(5.5F, -8.0F, -8.5F, 3.0F, 13.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(108, 31).addBox(-8.5F, -8.0F, -8.5F, 3.0F, 13.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(236, 0).addBox(8.0F, -7.0F, -6.5F, 3.0F, 14.0F, 7.0F, new CubeDeformation(0.0F)).texOffs(236, 21).addBox(-11.0F, -7.0F, -6.5F, 3.0F, 14.0F, 7.0F, new CubeDeformation(0.0F)).texOffs(80, 66).addBox(10.5F, -3.0F, -3.5F, 2.0F, 7.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(0, 67).addBox(-12.5F, -3.0F, -3.5F, 2.0F, 7.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(230, 117).addBox(9.5F, 4.0F, -5.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(242, 117).addBox(-11.5F, 4.0F, -5.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(0, 79).addBox(-6.0F, 5.0F, -7.5F, 12.0F, 3.0F, 8.0F, new CubeDeformation(0.0F)).texOffs(80, 79).addBox(-8.0F, 7.0F, -5.5F, 16.0F, 3.0F, 8.0F, new CubeDeformation(0.0F)).texOffs(84, 141).addBox(-4.0F, 9.0F, -4.5F, 8.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(96, 65).addBox(-8.0F, -11.0F, -7.5F, 16.0F, 4.0F, 10.0F, new CubeDeformation(0.0F)).texOffs(188, 78).addBox(-10.0F, -13.0F, -3.5F, 20.0F, 3.0F, 9.0F, new CubeDeformation(0.0F)).texOffs(0, 31).addBox(-9.0F, -9.0F, -1.0F, 18.0F, 16.0F, 6.0F, new CubeDeformation(0.0F)),
                 PartPose.offset(0.0F, -4.0F, -15.0F));
-        PartDefinition jawPart = headPart.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(234, 137).addBox(-3.0F, 0.0F, -4.5F, 6.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(38, 152).addBox(-2.0F, -0.8F, -3.6F, 4.0F, 1.0F, 3.0F, new CubeDeformation(0.0F)).texOffs(84, 151).addBox(-2.5F, -1.8F, -4.5F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F)).texOffs(114, 152).addBox(1.5F, -1.8F, -4.5F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F)).texOffs(118, 152).addBox(-1.0F, -1.0F, -4.5F, 2.0F, 1.0F, 1.0F, new CubeDeformation(0.0F)),
+        PartDefinition jawPart = headPart.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(24, 141).addBox(-3.0F, 0.0F, -4.5F, 6.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(24, 173).addBox(-2.0F, -0.8F, -3.6F, 4.0F, 1.0F, 3.0F, new CubeDeformation(0.0F)).texOffs(174, 174).addBox(-2.5F, -1.8F, -4.5F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F)).texOffs(248, 176).addBox(1.5F, -1.8F, -4.5F, 1.0F, 2.0F, 1.0F, new CubeDeformation(0.0F)).texOffs(0, 177).addBox(-1.0F, -1.0F, -4.5F, 2.0F, 1.0F, 1.0F, new CubeDeformation(0.0F)),
                 PartPose.offset(0.0F, 3.0F, -8.0F));
-        PartDefinition earLeftPart = headPart.addOrReplaceChild("ear_left", CubeListBuilder.create().texOffs(244, 151).addBox(-1.5F, -3.0F, -1.0F, 3.0F, 3.0F, 2.0F, new CubeDeformation(0.0F)),
+        PartDefinition earLeftPart = headPart.addOrReplaceChild("ear_left", CubeListBuilder.create().texOffs(36, 163).addBox(-1.5F, -3.0F, -1.0F, 3.0F, 3.0F, 2.0F, new CubeDeformation(0.0F)),
                 PartPose.offset(5.0F, -10.5F, -4.5F));
-        PartDefinition earRightPart = headPart.addOrReplaceChild("ear_right", CubeListBuilder.create().texOffs(0, 152).addBox(-1.5F, -3.0F, -1.0F, 3.0F, 3.0F, 2.0F, new CubeDeformation(0.0F)),
+        PartDefinition earRightPart = headPart.addOrReplaceChild("ear_right", CubeListBuilder.create().texOffs(46, 163).addBox(-1.5F, -3.0F, -1.0F, 3.0F, 3.0F, 2.0F, new CubeDeformation(0.0F)),
                 PartPose.offset(-5.0F, -10.5F, -4.5F));
-        PartDefinition tailPart = bodyPart.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(48, 66).addBox(-3.0F, -3.0F, 0.0F, 6.0F, 6.0F, 4.0F, new CubeDeformation(0.0F)),
+        PartDefinition tailPart = bodyPart.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(128, 79).addBox(-3.0F, -3.0F, 0.0F, 6.0F, 6.0F, 4.0F, new CubeDeformation(0.0F)),
                 PartPose.offsetAndRotation(0.0F, -2.5F, 13.0F, -0.5236F, 0.0F, 0.0F));
-        PartDefinition tailTipPart = tailPart.addOrReplaceChild("tail_tip", CubeListBuilder.create().texOffs(146, 122).addBox(-2.5F, -2.5F, 0.0F, 5.0F, 5.0F, 3.0F, new CubeDeformation(0.0F)).texOffs(60, 147).addBox(-1.5F, -1.5F, 2.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)),
+        PartDefinition tailTipPart = tailPart.addOrReplaceChild("tail_tip", CubeListBuilder.create().texOffs(214, 117).addBox(-2.5F, -2.5F, 0.0F, 5.0F, 5.0F, 3.0F, new CubeDeformation(0.0F)).texOffs(180, 162).addBox(-1.5F, -1.5F, 2.5F, 3.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 3.5F, -0.2618F, 0.0F, 0.0F));
-        PartDefinition ballPart = basePart.addOrReplaceChild("ball", CubeListBuilder.create(),
-                PartPose.offset(0.0F, -8.5F, 0.0F));
-        PartDefinition ballRing0Part = ballPart.addOrReplaceChild("ball_ring_0", CubeListBuilder.create().texOffs(82, 124).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(16, 103).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(238, 75).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(174, 77).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(190, 77).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(30, 103).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(94, 124).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+        PartDefinition ballPart = basePart.addOrReplaceChild("ball", CubeListBuilder.create().texOffs(100, 162).addBox(9.0F, -1.5F, -1.5F, 1.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)).texOffs(216, 162).addBox(-10.0F, -1.5F, -1.5F, 1.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offset(0.0F, -9.5F, 0.0F));
+        PartDefinition ballRing0Part = ballPart.addOrReplaceChild("ball_ring_0", CubeListBuilder.create(),
                 PartPose.offset(0.0F, 0.0F, 0.0F));
-        PartDefinition ballRing1Part = ballPart.addOrReplaceChild("ball_ring_1", CubeListBuilder.create().texOffs(36, 129).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(128, 104).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(96, 79).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(112, 79).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(128, 79).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(142, 104).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(48, 129).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.4488F, 0.0F, 0.0F));
-        PartDefinition ballRing2Part = ballPart.addOrReplaceChild("ball_ring_2", CubeListBuilder.create().texOffs(174, 129).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(156, 104).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(56, 84).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(72, 84).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(206, 84).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(170, 104).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(186, 129).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.8976F, 0.0F, 0.0F));
-        PartDefinition ballRing3Part = ballPart.addOrReplaceChild("ball_ring_3", CubeListBuilder.create().texOffs(198, 129).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(80, 106).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(222, 84).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(238, 84).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(0, 85).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(94, 106).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(210, 129).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 1.3464F, 0.0F, 0.0F));
-        PartDefinition ballRing4Part = ballPart.addOrReplaceChild("ball_ring_4", CubeListBuilder.create().texOffs(222, 129).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(108, 106).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(16, 85).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(32, 85).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(144, 86).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(44, 111).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(234, 129).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 1.7952F, 0.0F, 0.0F));
-        PartDefinition ballRing5Part = ballPart.addOrReplaceChild("ball_ring_5", CubeListBuilder.create().texOffs(0, 130).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(58, 111).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(160, 86).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(176, 86).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(88, 88).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(184, 111).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(12, 130).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 2.244F, 0.0F, 0.0F));
-        PartDefinition ballRing6Part = ballPart.addOrReplaceChild("ball_ring_6", CubeListBuilder.create().texOffs(24, 130).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(198, 111).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(104, 88).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(120, 88).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(48, 93).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(212, 111).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(126, 130).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 2.6928F, 0.0F, 0.0F));
-        PartDefinition ballRing7Part = ballPart.addOrReplaceChild("ball_ring_7", CubeListBuilder.create().texOffs(138, 130).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(226, 111).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(64, 93).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(192, 93).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(208, 93).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(240, 111).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(150, 130).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+        PartDefinition ballRingb0Part = ballPart.addOrReplaceChild("ball_ringb_0", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.1963F, 0.0F, 0.0F));
+        PartDefinition ballRing1Part = ballPart.addOrReplaceChild("ball_ring_1", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.3927F, 0.0F, 0.0F));
+        PartDefinition ballRingb1Part = ballPart.addOrReplaceChild("ball_ringb_1", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.589F, 0.0F, 0.0F));
+        PartDefinition ballRing2Part = ballPart.addOrReplaceChild("ball_ring_2", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.7854F, 0.0F, 0.0F));
+        PartDefinition ballRingb2Part = ballPart.addOrReplaceChild("ball_ringb_2", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.9817F, 0.0F, 0.0F));
+        PartDefinition ballRing3Part = ballPart.addOrReplaceChild("ball_ring_3", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 1.1781F, 0.0F, 0.0F));
+        PartDefinition ballRingb3Part = ballPart.addOrReplaceChild("ball_ringb_3", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 1.3744F, 0.0F, 0.0F));
+        PartDefinition ballRing4Part = ballPart.addOrReplaceChild("ball_ring_4", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 1.5708F, 0.0F, 0.0F));
+        PartDefinition ballRingb4Part = ballPart.addOrReplaceChild("ball_ringb_4", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 1.7671F, 0.0F, 0.0F));
+        PartDefinition ballRing5Part = ballPart.addOrReplaceChild("ball_ring_5", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 1.9635F, 0.0F, 0.0F));
+        PartDefinition ballRingb5Part = ballPart.addOrReplaceChild("ball_ringb_5", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 2.1598F, 0.0F, 0.0F));
+        PartDefinition ballRing6Part = ballPart.addOrReplaceChild("ball_ring_6", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 2.3562F, 0.0F, 0.0F));
+        PartDefinition ballRingb6Part = ballPart.addOrReplaceChild("ball_ringb_6", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 2.5525F, 0.0F, 0.0F));
+        PartDefinition ballRing7Part = ballPart.addOrReplaceChild("ball_ring_7", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 2.7489F, 0.0F, 0.0F));
+        PartDefinition ballRingb7Part = ballPart.addOrReplaceChild("ball_ringb_7", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 2.9452F, 0.0F, 0.0F));
+        PartDefinition ballRing8Part = ballPart.addOrReplaceChild("ball_ring_8", CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 3.1416F, 0.0F, 0.0F));
-        PartDefinition ballRing8Part = ballPart.addOrReplaceChild("ball_ring_8", CubeListBuilder.create().texOffs(162, 130).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(0, 112).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(224, 93).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(240, 93).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(0, 94).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(14, 112).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(106, 131).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 3.5904F, 0.0F, 0.0F));
-        PartDefinition ballRing9Part = ballPart.addOrReplaceChild("ball_ring_9", CubeListBuilder.create().texOffs(60, 132).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(28, 112).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(16, 94).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(32, 94).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(136, 95).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(122, 113).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(72, 132).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 4.0392F, 0.0F, 0.0F));
-        PartDefinition ballRing10Part = ballPart.addOrReplaceChild("ball_ring_10", CubeListBuilder.create().texOffs(84, 132).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(136, 113).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(152, 95).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(168, 95).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(80, 97).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(150, 113).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(36, 137).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 4.488F, 0.0F, 0.0F));
-        PartDefinition ballRing11Part = ballPart.addOrReplaceChild("ball_ring_11", CubeListBuilder.create().texOffs(48, 137).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(164, 113).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(96, 97).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(112, 97).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(48, 102).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(72, 115).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(174, 137).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 4.9368F, 0.0F, 0.0F));
-        PartDefinition ballRing12Part = ballPart.addOrReplaceChild("ball_ring_12", CubeListBuilder.create().texOffs(186, 137).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(86, 115).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(64, 102).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(184, 102).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(200, 102).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(100, 115).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(198, 137).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 5.3856F, 0.0F, 0.0F));
-        PartDefinition ballRing13Part = ballPart.addOrReplaceChild("ball_ring_13", CubeListBuilder.create().texOffs(210, 137).addBox(-8.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(42, 120).addBox(-6.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(216, 102).addBox(-4.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(232, 102).addBox(-1.5F, -8.5F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(0, 103).addBox(1.5F, -8.0139F, -2.5F, 3.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(56, 120).addBox(4.5F, -6.7281F, -2.5F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(222, 137).addBox(6.5F, -4.6986F, -2.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 5.8344F, 0.0F, 0.0F));
-        PartDefinition ballTailPart = ballPart.addOrReplaceChild("ball_tail", CubeListBuilder.create().texOffs(126, 122).addBox(-2.5F, -10.0F, -2.5F, 5.0F, 3.0F, 5.0F, new CubeDeformation(0.0F)).texOffs(72, 147).addBox(-1.5F, -11.5F, -1.5F, 3.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 3.4907F, 0.0F, 0.0F));
-        PartDefinition ballManePart = ballPart.addOrReplaceChild("ball_mane", CubeListBuilder.create().texOffs(206, 75).addBox(-5.0F, -10.0F, -3.0F, 10.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(224, 151).addBox(-3.0F, -11.0F, -2.0F, 6.0F, 1.0F, 4.0F, new CubeDeformation(0.0F)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -1.6581F, 0.0F, 0.0F));
+        PartDefinition ballRingb8Part = ballPart.addOrReplaceChild("ball_ringb_8", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 3.3379F, 0.0F, 0.0F));
+        PartDefinition ballRing9Part = ballPart.addOrReplaceChild("ball_ring_9", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 3.5343F, 0.0F, 0.0F));
+        PartDefinition ballRingb9Part = ballPart.addOrReplaceChild("ball_ringb_9", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 3.7306F, 0.0F, 0.0F));
+        PartDefinition ballRing10Part = ballPart.addOrReplaceChild("ball_ring_10", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 3.927F, 0.0F, 0.0F));
+        PartDefinition ballRingb10Part = ballPart.addOrReplaceChild("ball_ringb_10", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 4.1233F, 0.0F, 0.0F));
+        PartDefinition ballRing11Part = ballPart.addOrReplaceChild("ball_ring_11", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 4.3197F, 0.0F, 0.0F));
+        PartDefinition ballRingb11Part = ballPart.addOrReplaceChild("ball_ringb_11", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 4.516F, 0.0F, 0.0F));
+        PartDefinition ballRing12Part = ballPart.addOrReplaceChild("ball_ring_12", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 4.7124F, 0.0F, 0.0F));
+        PartDefinition ballRingb12Part = ballPart.addOrReplaceChild("ball_ringb_12", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 4.9087F, 0.0F, 0.0F));
+        PartDefinition ballRing13Part = ballPart.addOrReplaceChild("ball_ring_13", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 5.1051F, 0.0F, 0.0F));
+        PartDefinition ballRingb13Part = ballPart.addOrReplaceChild("ball_ringb_13", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 5.3014F, 0.0F, 0.0F));
+        PartDefinition ballRing14Part = ballPart.addOrReplaceChild("ball_ring_14", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 5.4978F, 0.0F, 0.0F));
+        PartDefinition ballRingb14Part = ballPart.addOrReplaceChild("ball_ringb_14", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 5.6941F, 0.0F, 0.0F));
+        PartDefinition ballRing15Part = ballPart.addOrReplaceChild("ball_ring_15", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 5.8905F, 0.0F, 0.0F));
+        PartDefinition ballRingb15Part = ballPart.addOrReplaceChild("ball_ringb_15", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 6.0868F, 0.0F, 0.0F));
+        PartDefinition ballCore0Part = ballPart.addOrReplaceChild("ball_core_0", CubeListBuilder.create().texOffs(0, 53).addBox(-6.5F, -3.6F, -3.6F, 13.0F, 7.0F, 7.0F, new CubeDeformation(0.0F)),
+                PartPose.offset(0.0F, 0.0F, 0.0F));
+        PartDefinition ballCore1Part = ballPart.addOrReplaceChild("ball_core_1", CubeListBuilder.create().texOffs(212, 64).addBox(-6.5F, -3.6F, -3.6F, 13.0F, 7.0F, 7.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.3927F, 0.0F, 0.0F));
+        PartDefinition ballCore2Part = ballPart.addOrReplaceChild("ball_core_2", CubeListBuilder.create().texOffs(148, 65).addBox(-6.5F, -3.6F, -3.6F, 13.0F, 7.0F, 7.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.7854F, 0.0F, 0.0F));
+        PartDefinition ballCore3Part = ballPart.addOrReplaceChild("ball_core_3", CubeListBuilder.create().texOffs(40, 66).addBox(-6.5F, -3.6F, -3.6F, 13.0F, 7.0F, 7.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 1.1781F, 0.0F, 0.0F));
+        PartDefinition ballPlate00Part = ballRing0Part.addOrReplaceChild("ball_plate_0_0", CubeListBuilder.create().texOffs(0, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate01Part = ballRing1Part.addOrReplaceChild("ball_plate_0_1", CubeListBuilder.create().texOffs(38, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate02Part = ballRing2Part.addOrReplaceChild("ball_plate_0_2", CubeListBuilder.create().texOffs(44, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate03Part = ballRing3Part.addOrReplaceChild("ball_plate_0_3", CubeListBuilder.create().texOffs(50, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate04Part = ballRing4Part.addOrReplaceChild("ball_plate_0_4", CubeListBuilder.create().texOffs(56, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate05Part = ballRing5Part.addOrReplaceChild("ball_plate_0_5", CubeListBuilder.create().texOffs(96, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate06Part = ballRing6Part.addOrReplaceChild("ball_plate_0_6", CubeListBuilder.create().texOffs(102, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate07Part = ballRing7Part.addOrReplaceChild("ball_plate_0_7", CubeListBuilder.create().texOffs(108, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate08Part = ballRing8Part.addOrReplaceChild("ball_plate_0_8", CubeListBuilder.create().texOffs(180, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate09Part = ballRing9Part.addOrReplaceChild("ball_plate_0_9", CubeListBuilder.create().texOffs(186, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate010Part = ballRing10Part.addOrReplaceChild("ball_plate_0_10", CubeListBuilder.create().texOffs(192, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate011Part = ballRing11Part.addOrReplaceChild("ball_plate_0_11", CubeListBuilder.create().texOffs(198, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate012Part = ballRing12Part.addOrReplaceChild("ball_plate_0_12", CubeListBuilder.create().texOffs(204, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate013Part = ballRing13Part.addOrReplaceChild("ball_plate_0_13", CubeListBuilder.create().texOffs(210, 173).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate014Part = ballRing14Part.addOrReplaceChild("ball_plate_0_14", CubeListBuilder.create().texOffs(6, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate015Part = ballRing15Part.addOrReplaceChild("ball_plate_0_15", CubeListBuilder.create().texOffs(12, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate10Part = ballRingb0Part.addOrReplaceChild("ball_plate_1_0", CubeListBuilder.create().texOffs(56, 163).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate11Part = ballRingb1Part.addOrReplaceChild("ball_plate_1_1", CubeListBuilder.create().texOffs(224, 167).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate12Part = ballRingb2Part.addOrReplaceChild("ball_plate_1_2", CubeListBuilder.create().texOffs(232, 167).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate13Part = ballRingb3Part.addOrReplaceChild("ball_plate_1_3", CubeListBuilder.create().texOffs(240, 167).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate14Part = ballRingb4Part.addOrReplaceChild("ball_plate_1_4", CubeListBuilder.create().texOffs(248, 167).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate15Part = ballRingb5Part.addOrReplaceChild("ball_plate_1_5", CubeListBuilder.create().texOffs(0, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate16Part = ballRingb6Part.addOrReplaceChild("ball_plate_1_6", CubeListBuilder.create().texOffs(24, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate17Part = ballRingb7Part.addOrReplaceChild("ball_plate_1_7", CubeListBuilder.create().texOffs(32, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate18Part = ballRingb8Part.addOrReplaceChild("ball_plate_1_8", CubeListBuilder.create().texOffs(40, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate19Part = ballRingb9Part.addOrReplaceChild("ball_plate_1_9", CubeListBuilder.create().texOffs(48, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate110Part = ballRingb10Part.addOrReplaceChild("ball_plate_1_10", CubeListBuilder.create().texOffs(56, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate111Part = ballRingb11Part.addOrReplaceChild("ball_plate_1_11", CubeListBuilder.create().texOffs(100, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate112Part = ballRingb12Part.addOrReplaceChild("ball_plate_1_12", CubeListBuilder.create().texOffs(108, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate113Part = ballRingb13Part.addOrReplaceChild("ball_plate_1_13", CubeListBuilder.create().texOffs(180, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate114Part = ballRingb14Part.addOrReplaceChild("ball_plate_1_14", CubeListBuilder.create().texOffs(188, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate115Part = ballRingb15Part.addOrReplaceChild("ball_plate_1_15", CubeListBuilder.create().texOffs(196, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate20Part = ballRing0Part.addOrReplaceChild("ball_plate_2_0", CubeListBuilder.create().texOffs(48, 149).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate21Part = ballRing1Part.addOrReplaceChild("ball_plate_2_1", CubeListBuilder.create().texOffs(60, 149).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate22Part = ballRing2Part.addOrReplaceChild("ball_plate_2_2", CubeListBuilder.create().texOffs(110, 154).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate23Part = ballRing3Part.addOrReplaceChild("ball_plate_2_3", CubeListBuilder.create().texOffs(16, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate24Part = ballRing4Part.addOrReplaceChild("ball_plate_2_4", CubeListBuilder.create().texOffs(72, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate25Part = ballRing5Part.addOrReplaceChild("ball_plate_2_5", CubeListBuilder.create().texOffs(84, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate26Part = ballRing6Part.addOrReplaceChild("ball_plate_2_6", CubeListBuilder.create().texOffs(96, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate27Part = ballRing7Part.addOrReplaceChild("ball_plate_2_7", CubeListBuilder.create().texOffs(122, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate28Part = ballRing8Part.addOrReplaceChild("ball_plate_2_8", CubeListBuilder.create().texOffs(134, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate29Part = ballRing9Part.addOrReplaceChild("ball_plate_2_9", CubeListBuilder.create().texOffs(146, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate210Part = ballRing10Part.addOrReplaceChild("ball_plate_2_10", CubeListBuilder.create().texOffs(158, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate211Part = ballRing11Part.addOrReplaceChild("ball_plate_2_11", CubeListBuilder.create().texOffs(170, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate212Part = ballRing12Part.addOrReplaceChild("ball_plate_2_12", CubeListBuilder.create().texOffs(182, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate213Part = ballRing13Part.addOrReplaceChild("ball_plate_2_13", CubeListBuilder.create().texOffs(194, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate214Part = ballRing14Part.addOrReplaceChild("ball_plate_2_14", CubeListBuilder.create().texOffs(206, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate215Part = ballRing15Part.addOrReplaceChild("ball_plate_2_15", CubeListBuilder.create().texOffs(218, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate30Part = ballRingb0Part.addOrReplaceChild("ball_plate_3_0", CubeListBuilder.create().texOffs(126, 124).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate31Part = ballRingb1Part.addOrReplaceChild("ball_plate_3_1", CubeListBuilder.create().texOffs(138, 124).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate32Part = ballRingb2Part.addOrReplaceChild("ball_plate_3_2", CubeListBuilder.create().texOffs(26, 125).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate33Part = ballRingb3Part.addOrReplaceChild("ball_plate_3_3", CubeListBuilder.create().texOffs(38, 125).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate34Part = ballRingb4Part.addOrReplaceChild("ball_plate_3_4", CubeListBuilder.create().texOffs(104, 125).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate35Part = ballRingb5Part.addOrReplaceChild("ball_plate_3_5", CubeListBuilder.create().texOffs(214, 125).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate36Part = ballRingb6Part.addOrReplaceChild("ball_plate_3_6", CubeListBuilder.create().texOffs(226, 125).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate37Part = ballRingb7Part.addOrReplaceChild("ball_plate_3_7", CubeListBuilder.create().texOffs(238, 125).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate38Part = ballRingb8Part.addOrReplaceChild("ball_plate_3_8", CubeListBuilder.create().texOffs(0, 126).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate39Part = ballRingb9Part.addOrReplaceChild("ball_plate_3_9", CubeListBuilder.create().texOffs(12, 126).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate310Part = ballRingb10Part.addOrReplaceChild("ball_plate_3_10", CubeListBuilder.create().texOffs(50, 126).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate311Part = ballRingb11Part.addOrReplaceChild("ball_plate_3_11", CubeListBuilder.create().texOffs(62, 126).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate312Part = ballRingb12Part.addOrReplaceChild("ball_plate_3_12", CubeListBuilder.create().texOffs(74, 126).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate313Part = ballRingb13Part.addOrReplaceChild("ball_plate_3_13", CubeListBuilder.create().texOffs(86, 126).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate314Part = ballRingb14Part.addOrReplaceChild("ball_plate_3_14", CubeListBuilder.create().texOffs(150, 126).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate315Part = ballRingb15Part.addOrReplaceChild("ball_plate_3_15", CubeListBuilder.create().texOffs(162, 126).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate40Part = ballRing0Part.addOrReplaceChild("ball_plate_4_0", CubeListBuilder.create().texOffs(128, 89).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate41Part = ballRing1Part.addOrReplaceChild("ball_plate_4_1", CubeListBuilder.create().texOffs(94, 90).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate42Part = ballRing2Part.addOrReplaceChild("ball_plate_4_2", CubeListBuilder.create().texOffs(108, 90).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate43Part = ballRing3Part.addOrReplaceChild("ball_plate_4_3", CubeListBuilder.create().texOffs(176, 90).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate44Part = ballRing4Part.addOrReplaceChild("ball_plate_4_4", CubeListBuilder.create().texOffs(190, 90).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate45Part = ballRing5Part.addOrReplaceChild("ball_plate_4_5", CubeListBuilder.create().texOffs(204, 90).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate46Part = ballRing6Part.addOrReplaceChild("ball_plate_4_6", CubeListBuilder.create().texOffs(218, 90).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate47Part = ballRing7Part.addOrReplaceChild("ball_plate_4_7", CubeListBuilder.create().texOffs(232, 90).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate48Part = ballRing8Part.addOrReplaceChild("ball_plate_4_8", CubeListBuilder.create().texOffs(142, 97).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate49Part = ballRing9Part.addOrReplaceChild("ball_plate_4_9", CubeListBuilder.create().texOffs(156, 97).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate410Part = ballRing10Part.addOrReplaceChild("ball_plate_4_10", CubeListBuilder.create().texOffs(28, 98).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate411Part = ballRing11Part.addOrReplaceChild("ball_plate_4_11", CubeListBuilder.create().texOffs(42, 98).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate412Part = ballRing12Part.addOrReplaceChild("ball_plate_4_12", CubeListBuilder.create().texOffs(122, 98).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate413Part = ballRing13Part.addOrReplaceChild("ball_plate_4_13", CubeListBuilder.create().texOffs(0, 99).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate414Part = ballRing14Part.addOrReplaceChild("ball_plate_4_14", CubeListBuilder.create().texOffs(14, 99).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate415Part = ballRing15Part.addOrReplaceChild("ball_plate_4_15", CubeListBuilder.create().texOffs(56, 99).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate50Part = ballRingb0Part.addOrReplaceChild("ball_plate_5_0", CubeListBuilder.create().texOffs(70, 99).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate51Part = ballRingb1Part.addOrReplaceChild("ball_plate_5_1", CubeListBuilder.create().texOffs(84, 99).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate52Part = ballRingb2Part.addOrReplaceChild("ball_plate_5_2", CubeListBuilder.create().texOffs(98, 99).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate53Part = ballRingb3Part.addOrReplaceChild("ball_plate_5_3", CubeListBuilder.create().texOffs(170, 99).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate54Part = ballRingb4Part.addOrReplaceChild("ball_plate_5_4", CubeListBuilder.create().texOffs(184, 99).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate55Part = ballRingb5Part.addOrReplaceChild("ball_plate_5_5", CubeListBuilder.create().texOffs(198, 99).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate56Part = ballRingb6Part.addOrReplaceChild("ball_plate_5_6", CubeListBuilder.create().texOffs(212, 99).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate57Part = ballRingb7Part.addOrReplaceChild("ball_plate_5_7", CubeListBuilder.create().texOffs(226, 99).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate58Part = ballRingb8Part.addOrReplaceChild("ball_plate_5_8", CubeListBuilder.create().texOffs(240, 99).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate59Part = ballRingb9Part.addOrReplaceChild("ball_plate_5_9", CubeListBuilder.create().texOffs(136, 106).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate510Part = ballRingb10Part.addOrReplaceChild("ball_plate_5_10", CubeListBuilder.create().texOffs(150, 106).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate511Part = ballRingb11Part.addOrReplaceChild("ball_plate_5_11", CubeListBuilder.create().texOffs(28, 107).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate512Part = ballRingb12Part.addOrReplaceChild("ball_plate_5_12", CubeListBuilder.create().texOffs(42, 107).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate513Part = ballRingb13Part.addOrReplaceChild("ball_plate_5_13", CubeListBuilder.create().texOffs(112, 107).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate514Part = ballRingb14Part.addOrReplaceChild("ball_plate_5_14", CubeListBuilder.create().texOffs(0, 108).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate515Part = ballRingb15Part.addOrReplaceChild("ball_plate_5_15", CubeListBuilder.create().texOffs(14, 108).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, -9.4868F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate60Part = ballRing0Part.addOrReplaceChild("ball_plate_6_0", CubeListBuilder.create().texOffs(56, 108).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate61Part = ballRing1Part.addOrReplaceChild("ball_plate_6_1", CubeListBuilder.create().texOffs(70, 108).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate62Part = ballRing2Part.addOrReplaceChild("ball_plate_6_2", CubeListBuilder.create().texOffs(84, 108).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate63Part = ballRing3Part.addOrReplaceChild("ball_plate_6_3", CubeListBuilder.create().texOffs(98, 108).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate64Part = ballRing4Part.addOrReplaceChild("ball_plate_6_4", CubeListBuilder.create().texOffs(164, 108).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate65Part = ballRing5Part.addOrReplaceChild("ball_plate_6_5", CubeListBuilder.create().texOffs(178, 108).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate66Part = ballRing6Part.addOrReplaceChild("ball_plate_6_6", CubeListBuilder.create().texOffs(192, 108).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate67Part = ballRing7Part.addOrReplaceChild("ball_plate_6_7", CubeListBuilder.create().texOffs(206, 108).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate68Part = ballRing8Part.addOrReplaceChild("ball_plate_6_8", CubeListBuilder.create().texOffs(220, 108).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate69Part = ballRing9Part.addOrReplaceChild("ball_plate_6_9", CubeListBuilder.create().texOffs(234, 108).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate610Part = ballRing10Part.addOrReplaceChild("ball_plate_6_10", CubeListBuilder.create().texOffs(126, 115).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate611Part = ballRing11Part.addOrReplaceChild("ball_plate_6_11", CubeListBuilder.create().texOffs(140, 115).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate612Part = ballRing12Part.addOrReplaceChild("ball_plate_6_12", CubeListBuilder.create().texOffs(28, 116).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate613Part = ballRing13Part.addOrReplaceChild("ball_plate_6_13", CubeListBuilder.create().texOffs(42, 116).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate614Part = ballRing14Part.addOrReplaceChild("ball_plate_6_14", CubeListBuilder.create().texOffs(112, 116).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate615Part = ballRing15Part.addOrReplaceChild("ball_plate_6_15", CubeListBuilder.create().texOffs(0, 117).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(2.0F, -9.1652F, -2.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate70Part = ballRingb0Part.addOrReplaceChild("ball_plate_7_0", CubeListBuilder.create().texOffs(174, 126).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate71Part = ballRingb1Part.addOrReplaceChild("ball_plate_7_1", CubeListBuilder.create().texOffs(186, 126).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate72Part = ballRingb2Part.addOrReplaceChild("ball_plate_7_2", CubeListBuilder.create().texOffs(198, 126).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate73Part = ballRingb3Part.addOrReplaceChild("ball_plate_7_3", CubeListBuilder.create().texOffs(116, 132).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate74Part = ballRingb4Part.addOrReplaceChild("ball_plate_7_4", CubeListBuilder.create().texOffs(128, 132).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate75Part = ballRingb5Part.addOrReplaceChild("ball_plate_7_5", CubeListBuilder.create().texOffs(24, 133).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate76Part = ballRingb6Part.addOrReplaceChild("ball_plate_7_6", CubeListBuilder.create().texOffs(36, 133).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate77Part = ballRingb7Part.addOrReplaceChild("ball_plate_7_7", CubeListBuilder.create().texOffs(98, 133).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate78Part = ballRingb8Part.addOrReplaceChild("ball_plate_7_8", CubeListBuilder.create().texOffs(210, 133).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate79Part = ballRingb9Part.addOrReplaceChild("ball_plate_7_9", CubeListBuilder.create().texOffs(222, 133).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate710Part = ballRingb10Part.addOrReplaceChild("ball_plate_7_10", CubeListBuilder.create().texOffs(234, 133).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate711Part = ballRingb11Part.addOrReplaceChild("ball_plate_7_11", CubeListBuilder.create().texOffs(0, 134).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate712Part = ballRingb12Part.addOrReplaceChild("ball_plate_7_12", CubeListBuilder.create().texOffs(12, 134).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate713Part = ballRingb13Part.addOrReplaceChild("ball_plate_7_13", CubeListBuilder.create().texOffs(48, 134).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate714Part = ballRingb14Part.addOrReplaceChild("ball_plate_7_14", CubeListBuilder.create().texOffs(60, 134).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate715Part = ballRingb15Part.addOrReplaceChild("ball_plate_7_15", CubeListBuilder.create().texOffs(72, 134).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.0F, -8.3666F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate80Part = ballRing0Part.addOrReplaceChild("ball_plate_8_0", CubeListBuilder.create().texOffs(230, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate81Part = ballRing1Part.addOrReplaceChild("ball_plate_8_1", CubeListBuilder.create().texOffs(242, 155).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate82Part = ballRing2Part.addOrReplaceChild("ball_plate_8_2", CubeListBuilder.create().texOffs(0, 156).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate83Part = ballRing3Part.addOrReplaceChild("ball_plate_8_3", CubeListBuilder.create().texOffs(28, 156).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate84Part = ballRing4Part.addOrReplaceChild("ball_plate_8_4", CubeListBuilder.create().texOffs(40, 156).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate85Part = ballRing5Part.addOrReplaceChild("ball_plate_8_5", CubeListBuilder.create().texOffs(52, 156).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate86Part = ballRing6Part.addOrReplaceChild("ball_plate_8_6", CubeListBuilder.create().texOffs(108, 161).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate87Part = ballRing7Part.addOrReplaceChild("ball_plate_8_7", CubeListBuilder.create().texOffs(12, 162).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate88Part = ballRing8Part.addOrReplaceChild("ball_plate_8_8", CubeListBuilder.create().texOffs(64, 162).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate89Part = ballRing9Part.addOrReplaceChild("ball_plate_8_9", CubeListBuilder.create().texOffs(76, 162).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate810Part = ballRing10Part.addOrReplaceChild("ball_plate_8_10", CubeListBuilder.create().texOffs(88, 162).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate811Part = ballRing11Part.addOrReplaceChild("ball_plate_8_11", CubeListBuilder.create().texOffs(120, 162).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate812Part = ballRing12Part.addOrReplaceChild("ball_plate_8_12", CubeListBuilder.create().texOffs(132, 162).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate813Part = ballRing13Part.addOrReplaceChild("ball_plate_8_13", CubeListBuilder.create().texOffs(144, 162).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate814Part = ballRing14Part.addOrReplaceChild("ball_plate_8_14", CubeListBuilder.create().texOffs(156, 162).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate815Part = ballRing15Part.addOrReplaceChild("ball_plate_8_15", CubeListBuilder.create().texOffs(168, 162).addBox(-1.0F, 0.0F, 0.0F, 2.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(6.0F, -6.9282F, -2.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate90Part = ballRingb0Part.addOrReplaceChild("ball_plate_9_0", CubeListBuilder.create().texOffs(204, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate91Part = ballRingb1Part.addOrReplaceChild("ball_plate_9_1", CubeListBuilder.create().texOffs(212, 168).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate92Part = ballRingb2Part.addOrReplaceChild("ball_plate_9_2", CubeListBuilder.create().texOffs(8, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate93Part = ballRingb3Part.addOrReplaceChild("ball_plate_9_3", CubeListBuilder.create().texOffs(16, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate94Part = ballRingb4Part.addOrReplaceChild("ball_plate_9_4", CubeListBuilder.create().texOffs(64, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate95Part = ballRingb5Part.addOrReplaceChild("ball_plate_9_5", CubeListBuilder.create().texOffs(72, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate96Part = ballRingb6Part.addOrReplaceChild("ball_plate_9_6", CubeListBuilder.create().texOffs(80, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate97Part = ballRingb7Part.addOrReplaceChild("ball_plate_9_7", CubeListBuilder.create().texOffs(88, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate98Part = ballRingb8Part.addOrReplaceChild("ball_plate_9_8", CubeListBuilder.create().texOffs(116, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate99Part = ballRingb9Part.addOrReplaceChild("ball_plate_9_9", CubeListBuilder.create().texOffs(124, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate910Part = ballRingb10Part.addOrReplaceChild("ball_plate_9_10", CubeListBuilder.create().texOffs(132, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate911Part = ballRingb11Part.addOrReplaceChild("ball_plate_9_11", CubeListBuilder.create().texOffs(140, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate912Part = ballRingb12Part.addOrReplaceChild("ball_plate_9_12", CubeListBuilder.create().texOffs(148, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate913Part = ballRingb13Part.addOrReplaceChild("ball_plate_9_13", CubeListBuilder.create().texOffs(156, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate914Part = ballRingb14Part.addOrReplaceChild("ball_plate_9_14", CubeListBuilder.create().texOffs(164, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate915Part = ballRingb15Part.addOrReplaceChild("ball_plate_9_15", CubeListBuilder.create().texOffs(172, 169).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(7.5F, -5.4943F, -1.5F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate100Part = ballRing0Part.addOrReplaceChild("ball_plate_10_0", CubeListBuilder.create().texOffs(18, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate101Part = ballRing1Part.addOrReplaceChild("ball_plate_10_1", CubeListBuilder.create().texOffs(62, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate102Part = ballRing2Part.addOrReplaceChild("ball_plate_10_2", CubeListBuilder.create().texOffs(68, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate103Part = ballRing3Part.addOrReplaceChild("ball_plate_10_3", CubeListBuilder.create().texOffs(74, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate104Part = ballRing4Part.addOrReplaceChild("ball_plate_10_4", CubeListBuilder.create().texOffs(80, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate105Part = ballRing5Part.addOrReplaceChild("ball_plate_10_5", CubeListBuilder.create().texOffs(86, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate106Part = ballRing6Part.addOrReplaceChild("ball_plate_10_6", CubeListBuilder.create().texOffs(114, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate107Part = ballRing7Part.addOrReplaceChild("ball_plate_10_7", CubeListBuilder.create().texOffs(120, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate108Part = ballRing8Part.addOrReplaceChild("ball_plate_10_8", CubeListBuilder.create().texOffs(126, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate109Part = ballRing9Part.addOrReplaceChild("ball_plate_10_9", CubeListBuilder.create().texOffs(132, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate1010Part = ballRing10Part.addOrReplaceChild("ball_plate_10_10", CubeListBuilder.create().texOffs(138, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate1011Part = ballRing11Part.addOrReplaceChild("ball_plate_10_11", CubeListBuilder.create().texOffs(144, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate1012Part = ballRing12Part.addOrReplaceChild("ball_plate_10_12", CubeListBuilder.create().texOffs(150, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate1013Part = ballRing13Part.addOrReplaceChild("ball_plate_10_13", CubeListBuilder.create().texOffs(156, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate1014Part = ballRing14Part.addOrReplaceChild("ball_plate_10_14", CubeListBuilder.create().texOffs(162, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballPlate1015Part = ballRing15Part.addOrReplaceChild("ball_plate_10_15", CubeListBuilder.create().texOffs(168, 174).addBox(-0.5F, 0.0F, 0.0F, 1.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(8.5F, -3.6997F, -1.0F, 0.192F, 0.0F, 0.0F));
+        PartDefinition ballTailPart = ballPart.addOrReplaceChild("ball_tail", CubeListBuilder.create().texOffs(126, 148).addBox(-2.0F, -10.7F, -2.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(248, 172).addBox(-1.0F, -11.9F, -1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 3.5779F, 0.0F, 0.0F));
+        PartDefinition ballWrap0Part = ballPart.addOrReplaceChild("ball_wrap_0", CubeListBuilder.create().texOffs(142, 148).addBox(-5.5F, -10.4F, -2.5F, 3.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 3.1852F, 0.0F, 0.0F));
+        PartDefinition ballWrap1Part = ballPart.addOrReplaceChild("ball_wrap_1", CubeListBuilder.create().texOffs(158, 148).addBox(-5.5F, -10.4F, -2.5F, 3.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 2.7925F, 0.0F, 0.0F));
+        PartDefinition ballWrap2Part = ballPart.addOrReplaceChild("ball_wrap_2", CubeListBuilder.create().texOffs(174, 148).addBox(-5.5F, -10.4F, -2.5F, 3.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 2.3998F, 0.0F, 0.0F));
+        PartDefinition ballWrap3Part = ballPart.addOrReplaceChild("ball_wrap_3", CubeListBuilder.create().texOffs(190, 148).addBox(-5.5F, -10.4F, -2.5F, 3.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 2.0071F, 0.0F, 0.0F));
+        PartDefinition ballWrap4Part = ballPart.addOrReplaceChild("ball_wrap_4", CubeListBuilder.create().texOffs(206, 148).addBox(-5.5F, -10.4F, -2.5F, 3.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 1.6144F, 0.0F, 0.0F));
+        PartDefinition ballWrap5Part = ballPart.addOrReplaceChild("ball_wrap_5", CubeListBuilder.create().texOffs(222, 148).addBox(-5.5F, -10.4F, -2.5F, 3.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 1.2217F, 0.0F, 0.0F));
+        PartDefinition ballWrap6Part = ballPart.addOrReplaceChild("ball_wrap_6", CubeListBuilder.create().texOffs(238, 148).addBox(-5.5F, -10.4F, -2.5F, 3.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.829F, 0.0F, 0.0F));
+        PartDefinition ballWrap7Part = ballPart.addOrReplaceChild("ball_wrap_7", CubeListBuilder.create().texOffs(0, 149).addBox(-5.5F, -10.4F, -2.5F, 3.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.4363F, 0.0F, 0.0F));
+        PartDefinition ballWrap8Part = ballPart.addOrReplaceChild("ball_wrap_8", CubeListBuilder.create().texOffs(32, 149).addBox(-5.5F, -10.4F, -2.5F, 3.0F, 2.0F, 5.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0436F, 0.0F, 0.0F));
+        PartDefinition ballManePart = ballPart.addOrReplaceChild("ball_mane", CubeListBuilder.create().texOffs(148, 79).addBox(-5.0F, -11.3F, -3.0F, 10.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(224, 162).addBox(-3.0F, -12.3F, -2.0F, 6.0F, 1.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(192, 162).addBox(-7.0F, -10.5F, -2.0F, 2.0F, 2.0F, 4.0F, new CubeDeformation(0.0F)).texOffs(204, 162).addBox(5.0F, -10.5F, -2.0F, 2.0F, 2.0F, 4.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -1.7453F, 0.0F, 0.0F));
+        PartDefinition ballNosePart = ballPart.addOrReplaceChild("ball_nose", CubeListBuilder.create().texOffs(244, 162).addBox(-1.5F, -10.3F, -1.5F, 3.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -1.2566F, 0.0F, 0.0F));
+        PartDefinition ballPawPPart = ballPart.addOrReplaceChild("ball_paw_p", CubeListBuilder.create().texOffs(0, 163).addBox(3.0F, -10.3F, -1.5F, 3.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -2.2689F, 0.0F, 0.0F));
+        PartDefinition ballPawNPart = ballPart.addOrReplaceChild("ball_paw_n", CubeListBuilder.create().texOffs(24, 163).addBox(-6.0F, -10.3F, -1.5F, 3.0F, 2.0F, 3.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -2.2689F, 0.0F, 0.0F));
         return LayerDefinition.create(mesh, TEXTURE_WIDTH, TEXTURE_HEIGHT);
     }
 }
