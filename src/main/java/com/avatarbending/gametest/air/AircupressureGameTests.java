@@ -52,8 +52,9 @@ public class AircupressureGameTests {
         return slow != null && slow.getAmplifier() >= 6;
     }
 
-    // Red if: in AirProjectileConstruct.strike, `if (params.shape() == Shape.BULLET) target.invulnerableTime = 0;`
-    // is deleted (the 2nd and 3rd bullets bounce off the hurt cooldown: no third point, no lock).
+    // Red if: in AirProjectileConstruct.strike, the BULLET branch `AirDamage.bulletSource(...)` (damage type tagged
+    // minecraft:bypasses_cooldown) becomes AirDamage.source(...) (the 2nd and 3rd bullets bounce off the hurt
+    // cooldown: no third point, no lock).
     @GameTest(template = "empty", batch = BATCH)
     public static void aTapsBurstOfThreeLocksTheBodyBriefly(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);

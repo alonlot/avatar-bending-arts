@@ -226,7 +226,18 @@ public final class ShowcaseDirector {
                         releaseTick = ticks;
                         state = State.FOLLOW;
                     }
+                } else if (ShowcaseRoster.PROFILE_CIRCLE.equals(take.profile()) && holdLeft > 1) {
+                    // Air lane: walk the Baguazhang circle during the hold, a whole number of laps,
+                    // so the caster ends facing the dummies again.
+                    mc.options.keyUp.setDown(true);
+                    mc.player.setYRot(mc.player.getYRot()
+                            + 360f * ShowcaseRoster.CIRCLE_LAPS / ShowcaseRoster.CIRCLE_HOLD_TICKS);
+                    holdLeft--;
                 } else if (--holdLeft <= 0) {
+                    if (ShowcaseRoster.PROFILE_CIRCLE.equals(take.profile())) {
+                        mc.options.keyUp.setDown(false);
+                        mc.player.setYRot(0f);
+                    }
                     KeyBinds.BEND.setDown(false);
                     releaseTick = ticks;
                     quiet = 0;
@@ -247,13 +258,18 @@ public final class ShowcaseDirector {
                     variantKey.setDown(false);
                     variantKey = null;
                 }
+                // Air lane, ledge profile: step off the ledge after the release (Air Bomb lands from height).
+                if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) {
+                    mc.options.keyUp.setDown(since >= 6 && since < 14);
+                }
                 quiet = busy(mc) ? 0 : quiet + 1;
                 // NPC/Avatar lane scenes run a fixed length: an NPC fight is quiet between casts.
                 if (take.profile().startsWith(com.avatarbending.showcase.NpcScenes.PREFIX)) {
                     int length = com.avatarbending.showcase.FireScenes.owns(take.profile()) // fire lane: the whole rite
                             ? com.avatarbending.showcase.FireScenes.SCENE_TICKS : com.avatarbending.showcase.NpcScenes.SCENE_TICKS;
                     if (since >= length) endTake(take);
-                } else if ((since >= MIN_FOLLOW && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
+                } else if ((since >= Math.max(MIN_FOLLOW, com.avatarbending.showcase.ShowcaseMotion.minFollow(take.abilityId(), take.holdKind()))
+                        && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
             }
             default -> { }
         }
@@ -526,6 +542,7 @@ public final class ShowcaseDirector {
         switch (spec.action()) {
             case "glider" -> {
                 // snap the wings open (sneak + use, one click), then launch (use, one click), then steer.
+                if (t <= 1) mc.player.getInventory().selected = 0; // the saved world remembers the last run's slot
                 mc.options.keyShift.setDown(t >= 0 && t < 8);
                 mc.options.keyUse.setDown(t == 3 || t == 14);
                 if (t < 16) { turnBy(mc, 0f, 0f, true); return; }
@@ -540,6 +557,7 @@ public final class ShowcaseDirector {
                 mc.player.yBodyRotO = mc.player.yRotO;
             }
             case "items" -> {
+                if (t <= 1) mc.player.getInventory().selected = 0; // the saved world remembers the last run's slot
                 if (t == 60) KeyMapping.click(mc.options.keyHotbarSlots[1].getKey()); // slot 2: the closed staff
                 mc.options.keyUse.setDown(t >= 105 && t < 145); // hold use: the closed staff spins
                 float yawRate = t < 100 ? 0.6f : 0f;
@@ -585,6 +603,14 @@ public final class ShowcaseDirector {
             mc.player.setXRot(g.pitch());
         });
     }
+
+    /** The take being recorded, or null (air mobility: {@link ShowcaseMotionDriver}). */
+    public static ShowcaseRoster.Take currentTake() {
+        return state == State.IDLE || index >= roster.size() ? null : roster.get(index);
+    }
+
+    /** Client ticks since the bend key was released in the current take, or -1 outside FOLLOW. */
+    public static long ticksSinceRelease() { return state == State.FOLLOW ? ticks - releaseTick : -1; }
 
     static void log(String msg, Object... args) { AvatarBending.LOGGER.info("[showcase] " + msg, args); }
 }

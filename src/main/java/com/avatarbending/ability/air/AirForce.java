@@ -13,7 +13,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -41,6 +43,7 @@ public final class AirForce {
      */
     public static boolean push(@Nullable ServerPlayer bender, Entity target, Vec3 impulse, AirLinks.Hit kind) {
         if (target == bender || !target.isAlive() || target.isSpectator()) return false;
+        if (!mayAffect(bender, target)) return false;
         if (bender != null && AirLinks.templeEntity(target, impulse, bender)) return true;
         Vec3 v = impulse;
         if (target instanceof LivingEntity living) {
@@ -49,8 +52,37 @@ public final class AirForce {
             if (bender != null) AirLinks.onHitLiving(bender, living);
         }
         if (v.lengthSqr() < 1e-8) return false;
+        if (bender != null && target instanceof LivingEntity living) creditPush(bender, living);
         setVelocity(target, target.getDeltaMovement().add(v));
         return true;
+    }
+
+    /**
+     * Whether {@code bender}'s air may move {@code target} at all (review M1/m3). A player target needs
+     * {@code canHarmPlayer} (PvP off and teams refuse), and creative, spectator and invulnerable players
+     * are never moved - the rule of FireBreathConstruct.mayBlind. The bender's own mount, and anyone
+     * riding it with them, is never shoved either.
+     */
+    public static boolean mayAffect(@Nullable ServerPlayer bender, Entity target) {
+        if (target instanceof Player p) {
+            if (p.isSpectator() || p.isCreative() || p.getAbilities().invulnerable) return false;
+            if (bender != null && bender != p && !bender.canHarmPlayer(p)) return false;
+        }
+        return bender == null || target == bender || !(target == bender.getRootVehicle() || bender.isPassengerOfSameVehicle(target));
+    }
+
+    /** Air can lift a thing only if it is not a vehicle or a passenger (review m1). */
+    public static boolean liftable(Entity e) { return !e.isVehicle() && !e.isPassenger(); }
+
+    /** A push that kills (a fall, lava, the void) is the bender's kill: credit, XP and loot follow (review m5). */
+    private static void creditPush(ServerPlayer bender, LivingEntity target) {
+        target.setLastHurtByMob(bender);
+        if (!(target instanceof Player)) target.setLastHurtByPlayer(bender);
+    }
+
+    /** True for a plain fireball: the only fire construct an air shield or crescent may swallow (review M4). */
+    public static boolean absorbable(Entity e) {
+        return e.getClass() == FireProjectileConstruct.class; // not lightning, blade discs or darts (subclasses)
     }
 
     /** Loose things (items, projectiles, falling blocks, the 4C airball - not living, not constructs) inside a cone from the eye. */
@@ -99,8 +131,8 @@ public final class AirForce {
             air.redirect(away.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : away, bender);
             return true;
         }
-        if (e instanceof FireProjectileConstruct fire) {
-            fire.absorb();
+        if (absorbable(e)) {
+            ((FireProjectileConstruct) e).absorb();
             return true;
         }
         if (!(e instanceof Projectile)) return false;
@@ -118,14 +150,14 @@ public final class AirForce {
             air.redirect(direction, bender);
             return true;
         }
-        if (e instanceof FireProjectileConstruct fire) {
-            fire.absorb();
+        if (absorbable(e)) {
+            ((FireProjectileConstruct) e).absorb();
             return true;
         }
         if (!(e instanceof Projectile p)) return false;
         double speed = Math.max(0.6, e.getDeltaMovement().length());
         setVelocity(e, direction.normalize().scale(speed));
-        if (bender != null) p.setOwner(bender);
+        if (bender != null && !(p instanceof ThrownTrident)) p.setOwner(bender); // a Loyalty trident stays its thrower's
         return true;
     }
 
@@ -146,14 +178,14 @@ public final class AirForce {
             air.redirect(heading, bender);
             return true;
         }
-        if (e instanceof FireProjectileConstruct fire) {
-            fire.absorb();
+        if (absorbable(e)) {
+            ((FireProjectileConstruct) e).absorb();
             return true;
         }
         if (!(e instanceof Projectile p)) return false;
         double speed = Math.max(0.6, e.getDeltaMovement().length());
         setVelocity(e, heading.normalize().scale(speed));
-        p.setOwner(bender);
+        if (!(p instanceof ThrownTrident)) p.setOwner(bender);
         return true;
     }
 

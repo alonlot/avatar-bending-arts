@@ -175,3 +175,32 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   lane-fire-wip-generator-flake; lane-air-area 8fdea457 WIP (last verified db8ca0e5).
 - Open question from lane-earth-gear: the badgermole (3.2 x 2.4) cannot walk the 3-wide maze corridors.
   Decide: residents stay in the chamber (current), widen corridors to 4, or shrink the mole.
+
+## RESUMED 2026-12-01 (token-efficient mode, LANE_RULES.md)
+- Pending set rebuilt WITHOUT lane-earth-a 8f84ba9c (merges re-created with the same trees minus Earth Wave)
+  + lane-earth-gear b41418b5. Unit green, GameTests 1210/1210. dev fast-forwarded to 2fd08ec3.
+  (The session branch was force-updated to drop the old Earth Wave merge; nothing else lost.)
+- 5 lanes resumed with briefs: water (+ water-gear/world WIP later, bloodbending switch unify), earth (absorbs
+  earth-a/b WIP, Earth Wave root cause, then Dust Cloud, Seismic Sense, Sand Spout ride, T20), air (foundation
+  majors, then air-mobility + air-area), fire (VFX findings + F-14/F-15/knife slash + recorder particle clear),
+  npc-avatar (water/air NPC rows + creatures leftovers). All other lanes stay paused.
+- Ruling: badgermole residents stay in the chamber (default; owner did not object) - cost if wrong: corridor
+  rework later.
+- Usage cap: the coordinator cannot see the weekly %; the owner reports it, STOP to all lanes at 70% reported.
+- 08:58 merged lane-npc-avatar 397b94e3 (water NPCs). Merge tree = lane's tested tree + this file only
+  (lane had dev 2fd08ec3; unit green, GameTests 1213/1213 on the lane), so no re-run.
+- Owner usage report 08:57: 66% weekly (was ~15% when the parallel work started). Remaining budget to the
+  owner's 80% target: ~14%. Plan: STOP all lanes when the owner reports 75%.
+
+## 10:07 check-in
+- Batch 1 MERGED (unit green, GameTests 1280/1280; dev updated): lane-npc-avatar 66e45afc (air NPCs), lane-fire 69c3bbf5, lane-air f5d58d08.
+  Known: SlabShacklesGameTests.slabShacklesEarthSinkingForcesTheTargetDown is position-dependent (fails on
+  lane-air and lane-fire without earth changes); lane-earth is fixing it.
+- Fire Whip spot check: arc + hit OK; thin pale streak (wants thick orange rope), 2-tick windup, no visible
+  crack, vanilla-looking hand flames -> sent to lane-fire.
+- Cost baseline 10:07 (cumulative cost_usd from get_session): water 103.6, earth 110.5, air 145.7, fire 101.7,
+  npc 57.1 = 518.6. Owner usage 67% at 09:19. Next owner reading + next baseline -> $ per weekly %.
+- Weekly limit resets Wed 2026-12-02 22:00 UTC.
+- Contexts 389k-749k tokens per lane: lanes now hand off to fresh sessions after each READY (LANE_RULES).
+  lane-npc-avatar went idle at 09:23 (749k); creatures moved to a FRESH session session_01RfGAouC13vCddbiafGUzt7
+  on branch lane-creatures.
