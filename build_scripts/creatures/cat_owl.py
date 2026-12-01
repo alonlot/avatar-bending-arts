@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from creature_model import Model, hexc, mix, shade, smooth_noise3, hash_noise  # noqa: E402
 from anim_util import kf, loop_channel, sin, slab_body, is_lower_ledge  # noqa: E402
 
-M = Model("cat_owl", "CatOwl", (128, 128))
+M = Model("cat_owl", "CatOwl", (128, 160))
 
 # ---------------------------------------------------------------- geometry (units, +y down)
 # The owl is small: it is modelled at K times its size (K texels per unit, so the cat face, the
@@ -38,7 +38,13 @@ BODY_HH, BODY_HW, BODY_HL = 3.5, 3.5, 3.0
 M.bone("base", None, pivot=(0, 24, 0))
 
 bone("body", "base", pivot=(0, -2, 0))
-slab_body(M, "body", -BODY_HH * K, BODY_HH * K, BODY_HW * K, BODY_HL * K, 6, tag="feather", k=2.2)
+# an egg-shaped body: broad at the shoulders and belly, tapering to the tail (width, depth per slab)
+for i, (w, d, zc) in enumerate(((6, 5, 0), (9, 6.5, 0), (10, 7.5, -0.2), (10, 8, -0.3), (9, 7.5, 0),
+                                (7.5, 6.5, 0.3), (5.5, 5, 0.6))):
+    box("body", (-w / 2, -7 + i, zc - d / 2), (w, 1, d), tag="feather")
+# the pale barred belly bib, standing a little proud of the chest
+box("body", (-3.5, -6.5, -4.5), (7, 2.5, 1.5), tag="bib")
+box("body", (-2.5, -4.0, -4.5), (5, 2.5, 1.5), tag="bib")
 
 bone("head", "body", pivot=(0, -2 * BODY_HH + 0.5, -0.5))
 box("head", (-4, -6, -3.5), (8, 6, 6), tag="head")
@@ -57,12 +63,15 @@ bone("eyelids", "head", pivot=(0, 0, 0))
 for sx in (1, -1):
     box("eyelids", ((0.5 if sx > 0 else -3.0), -4.3, -3.6), (2.5, 3, 0), tag="lid")
 
+# folded wings on the sides of the body: a broad barred shoulder panel and a longer primary tip that
+# hangs back and inward, so the two tips cross a little behind the tail base
 for side, sx in (("left", 1), ("right", -1)):
     w = f"wing_{side}"
-    bone(w, "body", pivot=(sx * 3.3, -6, 0.5))
-    box(w, ((0 if sx > 0 else -1), 0, -2.5), (1, 6, 5), tag="wing")
-    bone(f"{w}_tip", w, pivot=(sx * 0.5, 5.5, 0.5))
-    box(f"{w}_tip", (-0.5, 0, -2), (1, 4, 4), tag="primary")
+    bone(w, "body", pivot=(sx * 4.6, -5.8, 0.3))
+    box(w, ((-0.5 if sx > 0 else -1.5), 0, -3.2), (2, 4.5, 6.4), tag="wing")
+    bone(f"{w}_tip", w, pivot=(sx * 0.5, 4.2, 0.3), rot=(18, 0, -sx * 14))
+    box(f"{w}_tip", ((-0.5 if sx > 0 else -1.0), 0, -2.6), (1.5, 5, 5.2), tag="primary")
+    box(f"{w}_tip", ((-0.25 if sx > 0 else -0.75), 4.5, -1.8), (1, 2, 3.6), tag="primary")
 
 bone("tail", "body", pivot=(0, -1.5, 2.5), rot=(-70, 0, 0))
 box("tail", (-1, -1, 0), (2, 2, 5), tag="tail")
@@ -106,16 +115,16 @@ def painter(p, n, box, face, s, t):
     y = p[1]
     if tag == "feather":
         c = feather(p, n)
-        if n[2] < -0.5 or (face == "north"):
-            # the pale chest, barred with small dark chevrons
-            if abs(p[0]) < 2.6:
-                c = mix(CHEST, feather(p, n), 0.15)
-                if ((y + abs(p[0]) * 0.5) % 1.5) < 0.42:
-                    c = mix(c, STRIPE, 0.55)
-                return c + (255,)
+        if face == "north" and abs(p[0]) < 3.2:
+            c = mix(c, CHEST, 0.45)            # the breast blends into the bib
         c = bars(c, y + 0.3 * math.sin(p[2]), 1.7, 0.5)
-        if face == "top" and is_lower_ledge(box, -2 * BODY_HH * K):
-            c = shade(c, 0.85)
+        if face == "bottom":
+            c = shade(c, 0.8)
+        return c + (255,)
+    if tag == "bib":
+        c = mix(CHEST, DISC, 0.3 + 0.3 * smooth_noise3(p, 1.0, seed=6))
+        if ((y + abs(p[0]) * 0.6) % 1.4) < 0.4:
+            c = mix(c, STRIPE, 0.55)
         return c + (255,)
     if tag == "head":
         c = feather(p, n)
@@ -180,13 +189,15 @@ def painter(p, n, box, face, s, t):
             c = PUPIL   # the closed eye's line
         return c + (255,)
     if tag in ("wing", "primary"):
-        c = feather(p, n)
-        # bold bars across the wing, darker toward the tips
-        c = bars(c, y + 0.4 * p[2], 1.8, 0.6, STRIPE, 0.8)
+        # darker than the body, boldly barred across, pale feather edges toward the tips
+        c = mix(FEATHER_DARK, FEATHER, 0.25 + 0.3 * smooth_noise3(p, 1.5, seed=17))
+        c = bars(c, y * 1.0 + 0.4 * p[2], 1.6, 0.7, STRIPE, 0.85)
         if tag == "primary":
             c = shade(c, 0.85)
-            if face in ("west", "east") and (int(s * 4) % 2 == 0) and t > 0.6:
-                c = shade(c, 0.75)
+            if face in ("bottom", "south") or t > 0.85:
+                c = mix(c, CHEST, 0.35)
+        elif face in ("west", "east") and (int(p[2] * 0.7) % 2 == 0):
+            c = shade(c, 0.88)
         return c + (255,)
     if tag == "tail":
         c = feather(p, n)
