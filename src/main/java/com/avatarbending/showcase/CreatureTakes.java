@@ -68,6 +68,50 @@ public final class CreatureTakes {
                 seg(60, 190, 0.9f, -4f, "forward"),
                 seg(190, 240, 0.5f, 10f, "forward", "descend"),
                 seg(240, 300, 0f, 0f, "descend"))));
+
+    }
+
+    static {
+        // ------------------------------------------------ the nation mounts (spec 3.4, 3.5, 3.7)
+        double[] mountSide = {6.0, 3.2, 6.0, 0.0, 1.2, 0.0, 52};
+        double[] mountWide = {9.0, 7.5, 3.0, 0.0, 0.5, 3.0, 60};
+        double[] mountRide = {7.0, 3.5, -3.0, 0.0, 1.5, 2.0, 56};
+        for (String m : new String[]{"ostrich_horse", "polar_bear_dog", "komodo_rhino"}) {
+            add(new Spec(m, "idle", 140, mountSide, false, List.of()));
+            add(new Spec(m, "move", 120, mountWide, false, List.of()));
+            add(new Spec(m, "ride", 200, mountRide, true, List.of(
+                    seg(10, 120, 0.6f, 10f, "forward"),
+                    seg(120, 132, 0f, 10f, "forward", "jump"),
+                    seg(132, 180, -0.6f, 10f, "forward"))));
+        }
+        add(new Spec("komodo_rhino", "charge", 80, new double[]{7.0, 9.0, 13.0, 0.0, 0.0, 9.0, 62}, true, List.of(
+                seg(10, 70, 0f, 10f, "forward", "sprint"))));
+    }
+
+    static {
+        // ------------------------------------------------ eel hound (spec 3.6): the stage gets a pool
+        add(new Spec("eel_hound", "swim", 160, new double[]{7.0, 4.5, 4.0, 0.0, -0.5, 2.0, 56}, false, List.of()));
+        add(new Spec("eel_hound", "idle", 120, new double[]{5.5, 2.5, 4.5, 0.0, 0.6, 0.0, 52}, false, List.of()));
+        add(new Spec("eel_hound", "ride", 150, new double[]{8.0, 5.0, 2.0, 0.0, 0.0, 4.0, 60}, true, List.of(
+                seg(10, 30, 0f, 0f, "forward"),
+                seg(30, 34, 0f, 0f, "forward", "jump"),
+                seg(34, 60, 0f, 0f),
+                seg(60, 90, 6f, 0f, "forward"),
+                seg(90, 112, 0f, 20f, "forward", "descend"),
+                seg(112, 140, 0f, -15f, "forward"))));
+    }
+
+    static {
+        // ------------------------------------------------ pond fauna (spec 3.9, 3.10): the stage gets a pool
+        add(new Spec("turtle_duck", "swim", 160, new double[]{4.0, 2.4, 3.0, 0.0, -0.6, 0.5, 50}, false, List.of()));
+        add(new Spec("turtle_duck", "idle", 120, new double[]{2.6, 1.2, 2.2, 0.0, 0.3, 0.0, 48}, false, List.of()));
+        add(new Spec("koi", "swim", 160, new double[]{3.0, 3.5, 2.0, 0.0, -1.8, 0.5, 50}, false, List.of()));
+        // ------------------------------------------------ winged lemur (spec 3.2): a small animal, framed close
+        add(new Spec("winged_lemur", "idle", 140, new double[]{1.0, 0.55, 1.3, 0.0, 0.3, 0.0, 38}, false, List.of()));
+        add(new Spec("winged_lemur", "move", 150, new double[]{2.6, 2.4, 2.6, 0.0, 0.0, 1.0, 52}, false, List.of()));
+        add(new Spec("winged_lemur", "fetch", 240, new double[]{1.6, 2.6, 7.0, -0.6, 0.2, 1.5, 56}, false, List.of()));
+        // the subject is the player: the lemur rides as shoulder data, not as an entity
+        add(new Spec("winged_lemur", "shoulder", 120, new double[]{-1.5, 1.9, 2.4, -0.25, 1.55, 0.0, 40}, false, List.of()));
     }
 
     private CreatureTakes() {}

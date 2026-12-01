@@ -29,6 +29,36 @@ public final class CreatureItems {
     public static final RegistryObject<Item> FLYING_BISON_SPAWN_EGG = ITEMS.register("flying_bison_spawn_egg",
             () -> new ForgeSpawnEggItem(CreatureEntities.FLYING_BISON, 0xF2EDE4, 0x7B5233, new Item.Properties()));
 
+    // --- the nation mounts (spec 3.4, 3.5, 3.7)
+    public static final RegistryObject<Item> OSTRICH_HORSE_SPAWN_EGG = ITEMS.register("ostrich_horse_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.OSTRICH_HORSE, 0xCAA06A, 0x2C221E, new Item.Properties()));
+    public static final RegistryObject<Item> POLAR_BEAR_DOG_SPAWN_EGG = ITEMS.register("polar_bear_dog_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.POLAR_BEAR_DOG, 0xF6F6F1, 0x2F5A8C, new Item.Properties()));
+    public static final RegistryObject<Item> KOMODO_RHINO_SPAWN_EGG = ITEMS.register("komodo_rhino_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.KOMODO_RHINO, 0x5F4744, 0xA8281F, new Item.Properties()));
+    /** A thick white pelt (crafts to white wool and leather). */
+    public static final RegistryObject<Item> POLAR_BEAR_DOG_PELT = ITEMS.register("polar_bear_dog_pelt",
+            () -> new Item(new Item.Properties()));
+    /** A komodo rhino's ivory horn (a Fire Nation weapon ingredient). */
+    public static final RegistryObject<Item> RHINO_HORN = ITEMS.register("rhino_horn",
+            () -> new Item(new Item.Properties()));
+
+    public static final RegistryObject<Item> EEL_HOUND_SPAWN_EGG = ITEMS.register("eel_hound_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.EEL_HOUND, 0x2A476A, 0x3D8F9C, new Item.Properties()));
+
+    // --- ambient fauna (spec 3.9, 3.10)
+    public static final RegistryObject<Item> TURTLE_DUCK_SPAWN_EGG = ITEMS.register("turtle_duck_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.TURTLE_DUCK, 0x5C6E36, 0xEE9A2C, new Item.Properties()));
+    public static final RegistryObject<Item> KOI_SPAWN_EGG = ITEMS.register("koi_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.KOI, 0xF6F2EA, 0xD8401E, new Item.Properties()));
+    /** A koi in a bucket (its pattern is kept). */
+    public static final RegistryObject<Item> KOI_BUCKET = ITEMS.register("koi_bucket",
+            () -> new net.minecraft.world.item.MobBucketItem(CreatureEntities.KOI, () -> net.minecraft.world.level.material.Fluids.WATER,
+                    () -> net.minecraft.sounds.SoundEvents.BUCKET_EMPTY_FISH, new Item.Properties().stacksTo(1)));
+    // --- winged lemur (spec 3.2)
+    public static final RegistryObject<Item> WINGED_LEMUR_SPAWN_EGG = ITEMS.register("winged_lemur_spawn_egg",
+            () -> new ForgeSpawnEggItem(CreatureEntities.WINGED_LEMUR, 0xF4F1EA, 0x1E1C1C, new Item.Properties()));
+
     public static final RegistryObject<CreativeModeTab> CREATURES_TAB = TABS.register("creatures",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.avatarbending.creatures"))

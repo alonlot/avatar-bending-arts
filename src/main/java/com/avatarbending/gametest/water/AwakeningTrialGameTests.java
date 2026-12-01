@@ -49,6 +49,7 @@ public class AwakeningTrialGameTests {
 
     /** Floor, the lectern facing south, and eight targets (postures 0..7) in a row at z = 8. */
     static void buildCourtyard(GameTestHelper helper) {
+        WaterWorldTestSupport.sealedArena(helper);
         WaterWorldTestSupport.floor(helper, 24, 24, Blocks.PACKED_ICE);
         helper.setBlock(LECTERN, WaterWorldBlocks.MASTERS_LECTERN.get().defaultBlockState()
                 .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));

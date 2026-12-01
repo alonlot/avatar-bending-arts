@@ -52,7 +52,12 @@ public final class VfxDrawQueue {
         /** Pure light: additive, blooms fully. */
         GLOW(0.0f, 1.0f, 0.55f, true, false),
         /** Only into the bloom buffer (extra halo around a hot core); invisible without bloom. */
-        GLOW_ONLY(0.0f, 1.0f, 0.5f, false, false);
+        GLOW_ONLY(0.0f, 1.0f, 0.5f, false, false),
+        /** Moving air (AirLook): mostly painted over the scene so a pale band still reads against a
+         *  bright sky or a pale floor, never white-hot, almost no bloom (air is not light). */
+        WIND(0.72f, 0.0f, 0.05f, true, false),
+        /** Fainter wind layers (inner shells, ghosts, puffs). */
+        WIND_SOFT(0.45f, 0.0f, 0.03f, true, false);
 
         final float opacity, hotCore, glow;
         final boolean main;

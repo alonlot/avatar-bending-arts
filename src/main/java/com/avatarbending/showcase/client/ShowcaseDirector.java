@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.client.KeyBinds;
 import com.avatarbending.showcase.CreatureTakes;
+import com.avatarbending.showcase.GearTakes;
 import com.avatarbending.showcase.Lockstep;
 import com.avatarbending.showcase.ShowcaseNet;
 import com.avatarbending.showcase.ShowcaseRoster;
@@ -142,7 +143,9 @@ public final class ShowcaseDirector {
         ShowcaseCamera.lock(stagedAt, m.yaw());
         // Creature takes (creatures lane): the take's own framing; the subject is found while settling.
         creatureSpec = CreatureTakes.spec(roster.get(index)).orElse(null);
+        gearSpec = GearTakes.spec(roster.get(index)).orElse(null);
         if (creatureSpec != null) ShowcaseCamera.frame(creatureSpec.camera());
+        else if (gearSpec != null) ShowcaseCamera.frame(gearSpec.camera());
         else ShowcaseCamera.defaultFraming();
         counter = 0;
         state = State.SETTLE;
@@ -190,7 +193,7 @@ public final class ShowcaseDirector {
                 }
             }
             case PREROLL -> {
-                if (creatureSpec != null && ticks >= PREROLL_TICKS) {
+                if ((creatureSpec != null || gearSpec != null) && ticks >= PREROLL_TICKS) {
                     windupTick = ticks;
                     holdLeft = take.holdTicks();
                     state = State.HOLD;
@@ -208,7 +211,14 @@ public final class ShowcaseDirector {
                 }
             }
             case HOLD -> {
-                if (creatureSpec != null) {
+                if (gearSpec != null) {
+                    driveGear(mc, gearSpec, take.holdTicks() - holdLeft);
+                    if (--holdLeft <= 0) {
+                        releaseKeys();
+                        releaseTick = ticks;
+                        state = State.FOLLOW;
+                    }
+                } else if (creatureSpec != null) {
                     driveCreature(mc, creatureSpec, take.holdTicks() - holdLeft);
                     if (--holdLeft <= 0) {
                         releaseKeys();
@@ -224,6 +234,10 @@ public final class ShowcaseDirector {
             }
             case FOLLOW -> {
                 long since = ticks - releaseTick;
+                if (gearSpec != null) {
+                    if (since >= GearTakes.TAIL) endTake(take);
+                    return;
+                }
                 if (creatureSpec != null) {
                     if (since >= CreatureTakes.TAIL) endTake(take);
                     return;
@@ -436,6 +450,7 @@ public final class ShowcaseDirector {
         ShowcaseCamera.unlock();
         ShowcaseCamera.defaultFraming();
         creatureSpec = null;
+        gearSpec = null;
         recorder = null;
         state = State.IDLE;
         if (savedCamera != null) {
@@ -483,7 +498,48 @@ public final class ShowcaseDirector {
         mc.options.keyLeft.setDown(false);
         mc.options.keyRight.setDown(false);
         mc.options.keyJump.setDown(false);
+        mc.options.keySprint.setDown(false);
         com.avatarbending.client.creatures.CreatureClient.MOUNT_DESCEND.setDown(false);
+        mc.options.keyUse.setDown(false); // air gear takes
+    }
+
+    // ---- air gear takes (append-only) ----------------------------------------------------------
+    private static GearTakes.Spec gearSpec;
+
+    /** Mouse-like turn: the same call a mouse movement makes, so prediction and the model see a real turn. */
+    private static void turnBy(Minecraft mc, float yawDelta, float pitchTarget, boolean pitchToo) {
+        float dp = pitchToo ? pitchTarget - mc.player.getXRot() : 0f;
+        mc.player.turn(yawDelta / 0.15, dp / 0.15);
+    }
+
+    /** One scripted tick of a gear take, t = ticks since the performance began. */
+    private static void driveGear(Minecraft mc, GearTakes.Spec spec, int t) {
+        switch (spec.action()) {
+            case "glider" -> {
+                // snap the wings open (sneak + use, one click), then launch (use, one click), then steer.
+                mc.options.keyShift.setDown(t >= 0 && t < 8);
+                mc.options.keyUse.setDown(t == 3 || t == 14);
+                if (t < 16) { turnBy(mc, 0f, 0f, true); return; }
+                float pitch = 12f;
+                float yawRate = (t >= 40 && t < 85) ? 2.0f : 0f; // a right turn: 90 degrees, away from the camera
+                float dp = Math.max(-3f, Math.min(3f, pitch - mc.player.getXRot()));
+                mc.player.turn(yawRate / 0.15, dp / 0.15);
+            }
+            case "tattoo", "tattoo_head" -> {
+                turnBy(mc, 360f / spec.ticks(), 0f, true);
+                mc.player.yBodyRot = mc.player.getYRot();
+                mc.player.yBodyRotO = mc.player.yRotO;
+            }
+            case "items" -> {
+                if (t == 60) KeyMapping.click(mc.options.keyHotbarSlots[1].getKey()); // slot 2: the closed staff
+                mc.options.keyUse.setDown(t >= 105 && t < 145); // hold use: the closed staff spins
+                float yawRate = t < 100 ? 0.6f : 0f;
+                turnBy(mc, yawRate, 0f, true);
+                mc.player.yBodyRot = mc.player.getYRot();
+                mc.player.yBodyRotO = mc.player.yRotO;
+            }
+            default -> { }
+        }
     }
 
     // ---- creature takes (creatures lane, append-only) ----------------------------------------
@@ -513,6 +569,7 @@ public final class ShowcaseDirector {
         mc.options.keyLeft.setDown(keys.contains("left"));
         mc.options.keyRight.setDown(keys.contains("right"));
         mc.options.keyJump.setDown(keys.contains("jump"));
+        mc.options.keySprint.setDown(keys.contains("sprint"));
         com.avatarbending.client.creatures.CreatureClient.MOUNT_DESCEND.setDown(keys.contains("descend"));
         CreatureTakes.segmentAt(spec, t).ifPresent(g -> {
             mc.player.setYRot(mc.player.getYRot() + g.yawRate());

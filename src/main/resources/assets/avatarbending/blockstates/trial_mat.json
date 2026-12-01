@@ -1,0 +1,20 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "role": "start"
+      },
+      "apply": {
+        "model": "avatarbending:block/trial_mat_start"
+      }
+    },
+    {
+      "when": {
+        "role": "finish"
+      },
+      "apply": {
+        "model": "avatarbending:block/trial_mat_finish"
+      }
+    }
+  ]
+}
