@@ -294,3 +294,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   deflakes) -> batch 10 in test (ShowcaseDirector conflict: kept both camera cases). Final reviews started:
   review-earth session_01RfGAouVy3sXyrGDDarhCFQ, review-water session_01RfGAotynLVzSffa5BfKVsc.
   ACTIVE for the 01:45 UTC STOP: creatures-2, fire-fix, review-air, review-earth, review-water.
+- 20:25 Batch 10 MERGED: lane-earth-b2 f0635b9b (Seismic Sense + Dust Cloud + deflakes) + review-earth f296e1d3
+  (earth 17 PASS / 17 WEAK / 3 FAIL: earth writing unreadable, slab shackles no slabs visible, metal armor nothing
+  stays on the body). Unit green; GameTests 1 known failure: fire aSmokescreenKeepsMobsFromHoldingTheCaster...
+  (owner fire-fix session, group 2).
