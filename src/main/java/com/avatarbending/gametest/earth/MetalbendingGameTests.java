@@ -299,12 +299,12 @@ public class MetalbendingGameTests {
     @GameTest(template = EarthTestSupport.ARENA, batch = "metalbending", timeoutTicks = 60)
     public static void hurlDoesNotSqueezeNonMetal(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
-        h.setBlock(8, 5, 5, Blocks.STONE);
+        h.setBlock(8, 6, 5, Blocks.STONE);
         ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
         EarthTestSupport.cast(metal, "metalbending", 0f);
         h.runAtTickTime(LIFTED, () -> {
-            h.assertTrue(EarthTestSupport.at(h, 8, 5, 5).is(Blocks.STONE), "stone is not metal: the squeeze finds nothing");
+            h.assertTrue(EarthTestSupport.at(h, 8, 6, 5).is(Blocks.STONE), "stone is not metal: the squeeze finds nothing");
             h.assertTrue(blocks(h).isEmpty(), "and nothing is lifted");
             h.succeed();
         });
