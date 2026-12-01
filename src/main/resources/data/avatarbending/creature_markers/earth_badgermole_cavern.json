@@ -1,0 +1,19 @@
+{
+ "markers": [
+  {
+   "count": 1,
+   "id": "avatarbending:badgermole",
+   "x": 14,
+   "y": 2,
+   "z": 20
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:badgermole",
+   "x": 20,
+   "y": 2,
+   "z": 14
+  }
+ ],
+ "template": "avatarbending:earth/badgermole_cavern"
+}

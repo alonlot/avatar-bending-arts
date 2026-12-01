@@ -131,7 +131,7 @@ public final class Tornado {
 
     static int otherAirbendersNear(ServerPlayer p, double r) {
         return p.serverLevel().getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(r),
-                o -> o != p && o.isAlive() && BenderData.of(o).resolve().map(d -> d.state().bends(Element.AIR)).orElse(false)).size();
+                o -> o != p && o.isAlive() && !o.isSpectator() && BenderData.of(o).resolve().map(d -> d.state().bends(Element.AIR)).orElse(false)).size();
     }
 
     /** The ground under a point (a down ray from it, 8 blocks), else the point itself. */
@@ -169,7 +169,8 @@ public final class Tornado {
             }
             Vec3 l = p.getLookAngle();
             Vec3 h = new Vec3(l.x, 0, l.z).lengthSqr() < 1e-6 ? Vec3.ZERO : new Vec3(l.x, 0, l.z).normalize();
-            double vy = p.horizontalCollision ? CLIMB_SPEED : Math.max(-0.3, Math.min(0.3, l.y * 0.4)); // ascends near-vertical faces
+            // Climbs only while pressed against a face; in open air it glides level or down, never up.
+            double vy = p.horizontalCollision ? CLIMB_SPEED : Math.max(-0.3, Math.min(0.0, l.y * 0.4));
             AirMotion.velocity(p, new Vec3(h.x * RIDE_SPEED, vy, h.z * RIDE_SPEED));
             p.fallDistance = 0f;
             if (age % 5 == 0) {

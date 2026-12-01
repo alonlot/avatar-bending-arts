@@ -65,4 +65,23 @@ class CreatureLootTablesTest {
         assertEquals("minecraft:entity", root.get("type").getAsString());
         assertEquals(0, root.getAsJsonArray("pools").size(), "the winged lemur drops nothing (ruling C-6)");
     }
+
+    @Test
+    void armadilloLionDropsOneOrTwoPlatesAndCatOwlsZeroToTwoFeathers() throws IOException {
+        var lion = JsonParser.parseString(Files.readString(LOOT.resolve("armadillo_lion.json"))).getAsJsonObject();
+        var plate = lion.getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject();
+        assertEquals("avatarbending:armadillo_lion_plate", plate.get("name").getAsString());
+        var count = plate.getAsJsonArray("functions").get(0).getAsJsonObject().getAsJsonObject("count");
+        assertEquals(1, count.get("min").getAsInt());
+        assertEquals(2, count.get("max").getAsInt());
+        assertTrue(Files.readString(LOOT.resolve("armadillo_lion.json")).contains("minecraft:leather"));
+        String owl = Files.readString(LOOT.resolve("cat_owl.json"));
+        Matcher m = ITEM.matcher(owl);
+        while (m.find()) assertEquals("minecraft:feather", m.group(1));
+        var feather = JsonParser.parseString(owl).getAsJsonObject().getAsJsonArray("pools").get(0).getAsJsonObject()
+                .getAsJsonArray("entries").get(0).getAsJsonObject().getAsJsonArray("functions").get(0).getAsJsonObject()
+                .getAsJsonObject("count");
+        assertEquals(0, feather.get("min").getAsInt());
+        assertEquals(2, feather.get("max").getAsInt());
+    }
 }

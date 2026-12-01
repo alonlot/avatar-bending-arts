@@ -5,27 +5,33 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
-- HANDOVER (2026-12-01, coordinator cost rule): this session stops after F-14; a fresh fire session
-  continues from here. lane-fire is merged into dev up to 69c3bbf5.
-  F-14 (dragon glow drawn with RenderType.eyes renders as BLACK RECTANGLES since the VFX toolkit):
-  FIXED (5a45cf71): vanilla BlendMode caches lastApplied; the glow/haze/mesh shaders left it on their
-  own mode, so the eyes shader re-applied alpha blend over additive. GlowPipeline.resetBlendTracking()
-  in the finally of GlowPipeline.process() and VfxDrawQueue.flush(). Seen in game: soft halos, no
-  black shapes; avatar_state still renders right. Unit green, GameTests 1211/1211 (agent's branch).
-  The NPC lane's entityTranslucentEmissive workaround in AvatarGlowClient is no longer needed.
-  OPEN, in order (Token-efficient mode: Sonnet coding, max 3 record rounds per ability):
-  1. Fire Whip (coordinator review of fire_whip_primary_tap.jpg): the lash body is a thin pale-yellow
-     streak, not a thick orange-red rope of fire, and reads as a light trail over the head; the crack
-     is not visible in any frame; the hand flames at impact look like vanilla flame particles. (Its
-     "2-tick windup" is the recorder's TAP take, by design; the long windup is in primary_full.)
-  2. Dragon head (lofted): rounder and joined, horns visible, but at rite distance eyes/mane do not
-     read and Ran's head looks lumpy (over the 3-round cap).
-  3. Flame Knives: slash still a modest flash at recorder distance; Heat Touch block glow unseen in
-     game (no block in reach in the take: a stage with a block in reach is needed).
-  4. Blazing Ring: after the burst the ground fires still read as vanilla fire (8 cells).
+- 2026-12-01 (second fire session, token-efficient mode). lane-fire merged origin/dev 05b154b5.
+  DONE this block (Sonnet coding, Opus review of every contact sheet):
+  - Fire Whip (2 rounds): thick orange-red rope arcing forward to the target, 0.4 s cock-back on the
+    release clip (strikeSeconds 0.4, lash spawned on the strike), visible crack at the tip, toolkit
+    sprites at the hands. Commits 85c9df0c, 826648ac, 47227a29.
+  - Blazing Ring (2 rounds): no vanilla fire blocks; ring-owned BlazingRingFlamesConstruct ground
+    flames (100 ticks, burn creatures in them); burst no longer washes out the caster. e52a4ba6.
+  - Flame Knives (3 rounds): orange-red diagonal crescent replaces the square card; ember sprites;
+    Heat Touch take uses the wall_ahead stage. e52a4ba6, cd308943.
+  Note: VfxRamp gained wire ids 24-27 (WHIP_*); shared toolkit file, watch for id clashes on merge.
+  OPEN, in order (max 3 record rounds per ability):
+  1. Dragon head (lofted): at rite distance eyes/mane do not read, Ran's head lumpy (over the cap).
+  2. Blazing Ring: lingering flames are dense with a pinkish halo; scorch decal not visible.
+  3. Flame Knives: crescent small at recorder distance; Heat Touch glow mostly hidden behind the
+     caster (camera side); a take aimed so the contact point faces the camera is needed.
+  4. Tap windups of other signature moves are still 2 ticks (same finding as the whip): consider the
+     whip's strike-beat pattern for Fire Fists charged / Lightning / Blazing Ring.
   5. FireBreathing construct-missing flake: diagnostics in place (firstBreath()); root cause unknown.
-  6. Air Walk float: pinned by tests only (the take lands on the stage mobs before the hand-off).
-  7. Flame Shield: neutral pose while the placed shield burns (acceptable, by ruling).
+  6. Air Walk float: pinned by tests only. 7. Flame Shield neutral pose while burning (by ruling).
+  GameTests: air airScattersSnowLayers... failed 2x: a RAIL item from earth ChuteLiftPadGameTests
+  landed in the neighbouring plot (proven by an item dump). Fixed: 4503f34a (chute test removes its
+  rails without a drop), 842cab2b (air test checks only its own volume). Then green twice in a row:
+  1282/1282. Flakes seen once each, not diagnosed: earth rockcolumndegradesunderconstructsonly and
+  slabshacklesearthsinkingforcesthetargetdown ("nothing drops", probably the same neighbour-item
+  class), air theshieldsendsanotherbenderscurrentaway.
+  READY TO MERGE reported for this block. NEXT SESSION: start at OPEN item 1 (or 4 if the head stays
+  over the cap).
 - PAUSED (coordinator order, 2026-11-30 ~22:20). lane-fire = 0ed092ea + this note; merged in dev up
   to 5a8436b4 (0ed092ea is docs only: the roster review).
   DONE: all 13 families + holds + charged Fire Fists + rite + dragon tube/glow + flakes (wall fire,
@@ -241,3 +247,16 @@ VFX findings (sent to the coordinator, vfx-engine lane):
   rite distance eyes/mane do not read and Ran's head looks lumpy. Over the 3-round cap: open finding.
 - F-14 REPRODUCED: the dragon glow (RenderType.eyes) renders as black rectangles since the VFX
   toolkit merge, on the old renderer too. Sonnet agent on it.
+
+## Fire Whip look pass (2026-12-01)
+Ruling: the release clip has its own 0.4 s cock-back (strikeSeconds 0.4 for the root, server spawns the lash on the strike via DelayedCasts; barrage unchanged at 0 - cost if wrong: a barrage with no anticipation beat). Lash is a three-ribbon rope (body, wider outer layer starting behind the fist, wobbling licks), belly of the drawn arc moved to mid-lash and capped in height, crack enlarged (flash, glow orb, ring, spark burst, starburst; smaller per tip for the barrage), all default flame-sprite emitters at hands/along the lash replaced with ember/spark glow sprites. Evidence: docs/superpowers/evidence/fire/fire_whip_{primary_tap,primary_full,modifier_tap}.jpg. Judgement: in the recordings the lash leaves the hand, arcs forward over and out to the target with an orange halo and yellow-white core, and a large white-yellow flash plus sparks shows at the tip; the core still reads more yellow than red and the rope could be thicker. Open: tune the rope colour/width further if the lane wants more red.
+Round 2 (colour only): rope layers use dedicated single-hue ramps WHIP_BODY #FF6A1A, WHIP_OUTER #D8300F (brightness 1.3, solid), WHIP_LICKS red-orange and a WHIP_CORE ribbon a quarter of the body width on the first two thirds; blue fire keeps its ramp. Recording reads orange-red with a thin pale core.
+
+## Blazing Ring / Flame Knives look pass (2026-12-01)
+Ruling: Blazing Ring places NO vanilla fire blocks; its ground fire is a ring-owned construct that
+burns creatures standing in it (cost if wrong: the ring no longer ignites the world).
+Judgement (evidence/fire/blazing_ring_primary_tap.jpg): caster readable inside the orange-red burst
+at 0.3 s; afterwards upright orange-red toolkit flame tongues linger ~5 s, no vanilla fire or dark
+smoke. Too dense and a pinkish outer halo; scorch decal not seen.
+Judgement (evidence/fire/flame_knives_primary_tap.jpg): a clear orange-red crescent with a hot edge
+for ~5 ticks in front of the hand; reads as a fire blade, but small at recorder distance.

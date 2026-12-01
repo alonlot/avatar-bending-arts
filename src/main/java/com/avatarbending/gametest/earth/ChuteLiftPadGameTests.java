@@ -62,7 +62,7 @@ public class ChuteLiftPadGameTests {
             helper.assertTrue(cart.getDeltaMovement().horizontalDistance() < 0.01D,
                     "the parked cart must be at rest, speed " + cart.getDeltaMovement().horizontalDistance());
             helper.assertFalse(ChuteLiftTracker.isTracked(cart), "a parked cart is no longer tracked");
-            helper.succeed();
+            finish(helper);
         });
     }
 
@@ -81,8 +81,36 @@ public class ChuteLiftPadGameTests {
             helper.assertTrue(cart.blockPosition().equals(helper.absolutePos(LOWER_RAIL)),
                     "only an earthbender's RAISE or WAVE pulse may lift a cart");
             helper.assertFalse(ChuteLiftTracker.isTracked(cart), "nothing was launched, nothing is tracked");
-            helper.succeed();
+            finish(helper);
         });
+    }
+
+    /**
+     * Ends the test without leaving loose rails: clearing the plot afterwards would pop each rail
+     * as an item that lands in a neighbouring plot, where another test's "nothing drops" sees it.
+     * The rails go first with no neighbour update (so no drop), then any item in the plot is discarded.
+     */
+    private static void finish(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (BlockPos rel : RAIL_CELLS) {
+            BlockPos abs = helper.absolutePos(rel);
+            if (level.getBlockState(abs).is(Blocks.RAIL)) level.setBlock(abs, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, EarthTestSupport.arena(helper).inflate(2))
+                .forEach(net.minecraft.world.entity.Entity::discard);
+        helper.succeed();
+    }
+
+    private static final java.util.List<BlockPos> RAIL_CELLS = railCells();
+
+    private static java.util.List<BlockPos> railCells() {
+        java.util.List<BlockPos> cells = new java.util.ArrayList<>();
+        cells.add(LOWER_RAIL);
+        cells.add(new BlockPos(2, 2, 5));
+        cells.add(new BlockPos(3, 3, 5));
+        cells.add(new BlockPos(4, 3, 5));
+        for (int x = 5; x <= 10; x++) cells.add(new BlockPos(x, 4, 5));
+        return cells;
     }
 
     private static void buildRamp(GameTestHelper helper) {

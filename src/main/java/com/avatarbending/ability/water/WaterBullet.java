@@ -10,6 +10,7 @@ import com.avatarbending.entity.water.WaterConstructs;
 import com.avatarbending.entity.water.WaterMassConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct.Kind;
+import com.avatarbending.entity.water.WaterWardConstruct;
 import com.avatarbending.registry.WaterEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -63,6 +64,18 @@ public final class WaterBullet extends WaterAbility {
     protected void run(AbilityContext ctx, WaterCast.Power power) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
+        WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
+        if (variant() == AbilityVariant.MODIFIER) {
+            WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.8f); // spec 7: every R press
+        }
+        // The palms draw in and press out: the shot leaves on the clip's strike beat, not at the key
+        // press (ruling T9-5 applied to the bullet).
+        WaterStrikes.onStrike(player, id(), () -> shoot(ctx, power), refundOnDrop(ctx));
+    }
+
+    private void shoot(AbilityContext ctx, WaterCast.Power power) {
+        ServerPlayer player = ctx.player();
+        ServerLevel level = player.serverLevel();
         WaterBulletRules.Input input = switch (variant()) {
             case PRIMARY -> WaterBulletRules.Input.L;
             case MODIFIER -> WaterBulletRules.Input.R;
@@ -71,10 +84,6 @@ public final class WaterBullet extends WaterAbility {
         WaterMassConstruct held = input == WaterBulletRules.Input.SHIFT ? null : WaterConstructs.heldMass(player);
         WaterBulletRules.Shot shot = WaterBulletRules.shotFor(input, held != null && held.phase() == WaterPhase.ICE,
                 held(ctx));
-        WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.7f);
-        if (shot.ice() && input == WaterBulletRules.Input.R) {
-            WaterSoundCues.play(level, player.position(), WaterSoundCues.Cue.ICE_FREEZE, 0.8f); // spec 7: every R press
-        }
 
         float heldSize = Float.NaN;
         Vec3 hands = WaterProjectileConstruct.muzzle(player, player.getLookAngle());
@@ -82,7 +91,7 @@ public final class WaterBullet extends WaterAbility {
             if (held != null) {
                 heldSize = held.size();
                 held.discard(); // compressed into the shot
-            } else {
+            } else if (!spendRing(player)) { // #12: a ring of water is a firing platform - no source drawn
                 BlockPos source = WaterSources.nearestDrawable(player, WaterSources.DRAW_RADIUS);
                 if (source != null && WaterWorldEdit.drawSource(level, player, source,
                         StreamTheWater.faceToward(player, source), WaterWorldEdit.budget(1))) {
@@ -94,6 +103,14 @@ public final class WaterBullet extends WaterAbility {
         WaterPhase phase = shot.ice() ? WaterPhase.ICE : WaterPhase.LIQUID;
         WaterProjectileConstruct p = fire(player, ctx.abilityId(), kindOf(shot), phase, size, power);
         ctx.vfx().play(WaterProjectileVfx.muzzle(hands, p.velocity(), phase, size));
+    }
+
+    /** Water Rings (#12) "a firing platform": the bullet spends one of the bender's rings as its water. */
+    private static boolean spendRing(ServerPlayer player) {
+        for (WaterWardConstruct ring : WaterConstructs.ownedBy(player, WaterWardConstruct.class)) {
+            if (ring.kind() == WaterWardConstruct.Kind.RINGS && ring.spendRing()) return true;
+        }
+        return false;
     }
 
     static Kind kindOf(WaterBulletRules.Shot shot) {

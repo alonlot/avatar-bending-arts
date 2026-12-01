@@ -34,6 +34,8 @@ public final class WaterAbilities {
         out.addAll(WaterBullet.variants());
         out.addAll(WaterWhip.variants());
         out.addAll(WaterShield.variants());
+        out.addAll(WaterSpout.variants());
+        out.addAll(WaterRings.variants());
         out.addAll(IceClaws.variants());
         out.addAll(IceBreath.variants());
         out.addAll(WaterCloak.variants());

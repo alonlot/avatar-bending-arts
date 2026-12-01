@@ -117,8 +117,73 @@ def koi_bucket():
     for x in range(3, 13):
         px[x, 3] = (96, 98, 106, 255) if x in (3, 12) else px[x, 3]
     save("koi_bucket", img)
+def _claw_shape(px, ox, oy, scale=1.0):
+    """A curved ivory claw: a thick root at the bottom-left sweeping up into a point at the top-right."""
+    for k in range(int(13 * scale)):
+        t = k / (13 * scale)
+        cx = ox + 2 + 9 * scale * t
+        cy = oy + 13 * scale - 11 * scale * math.sin(t * math.pi / 2)
+        r = (2.6 * (1 - t) + 0.5) * scale
+        for y in range(16):
+            for x in range(16):
+                if (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r:
+                    light = 0.75 + 0.25 * t
+                    base = (236, 226, 198) if y + 0.5 < cy else (196, 180, 146)
+                    px[x, y] = tuple(int(v * light) for v in base) + (255,)
+
+
+    """One huge digging claw with a tuft of brown fur at its root."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    _claw_shape(px, 0, 0)
+    for (x, y) in ((1, 12), (2, 13), (1, 14), (3, 14), (2, 15), (0, 13), (3, 12)):
+        px[x, y] = (110, 76, 48, 255)
+
+
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for i in range(10):  # haft, bottom-left to the middle
+        x, y = 1 + i, 14 - i
+        px[x, y] = (122, 88, 52, 255)
+        if x + 1 < 16:
+            px[x + 1, y] = (92, 64, 36, 255)
+    for (dx, dy) in ((0, 0), (2, -1), (-1, 2)):
+        for k in range(6):
+            x, y = 9 + dx + k // 2, 6 + dy - k
+            if 0 <= x < 16 and 0 <= y < 16:
+                px[x, y] = (236, 226, 198, 255) if k > 1 else (200, 184, 150, 255)
+    for (x, y) in ((8, 7), (9, 7), (8, 8), (10, 8), (9, 9)):  # leather lashing
+        px[x, y] = (90, 52, 30, 255)
+
+
+def armadillo_lion_plate():
+    """A curved armour plate of an armadillo lion: three overlapping brown-grey bands, a pale
+    rim on each band's upper edge and a dark seam under it, a tuft of sandy fur at one end."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            # an arched shield: inside an ellipse, flattened at the bottom
+            dx, dy = (x + 0.5 - 8) / 7.2, (y + 0.5 - 9.5) / 6.0
+            if dx * dx + dy * dy > 1.0 or y > 13:
+                continue
+            band = (y + int(1.2 * dx * dx * 3)) // 4      # bands curve with the arch
+            k = (y + int(1.2 * dx * dx * 3)) % 4
+            base = (132, 118, 103)
+            if k == 0:
+                base = (172, 160, 142)                    # light catching the band's edge
+            elif k == 3:
+                base = (84, 74, 64)                       # seam
+            shade = 0.9 + 0.1 * (1 - abs(dx)) - 0.04 * band
+            px[x, y] = tuple(int(v * shade) for v in base) + (255,)
+    for (x, y) in ((2, 13), (3, 14), (4, 13), (12, 13), (13, 14), (11, 14)):
+        px[x, y] = (214, 176, 119, 255)
+    save("armadillo_lion_plate", outline(img, (58, 50, 42, 255)))
+
+
 if __name__ == "__main__":
     bison_fur()
     koi_bucket()
     polar_bear_dog_pelt()
     rhino_horn()
+    armadillo_lion_plate()

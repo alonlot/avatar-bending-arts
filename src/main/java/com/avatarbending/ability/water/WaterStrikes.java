@@ -23,7 +23,7 @@ import java.util.List;
  *
  * <p>Server thread only; the queue is bounded ({@value #MAX_PENDING}, overflow runs at once rather
  * than dropping a paid-for cast) and discarded when the server stops. A queued strike whose bender
- * died, left or changed dimension in the meantime is dropped.
+ * died, left or changed dimension in the meantime is dropped, and its cost refunded.
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class WaterStrikes {
@@ -31,7 +31,7 @@ public final class WaterStrikes {
     /** No strike waits longer than this (a mis-authored clip time cannot freeze a cast). */
     public static final int MAX_DELAY_TICKS = 40;
 
-    private record Pending(ServerPlayer player, ServerLevel level, long due, Runnable task) {}
+    private record Pending(ServerPlayer player, ServerLevel level, long due, Runnable task, Runnable onDropped) {}
 
     private static final List<Pending> QUEUE = new ArrayList<>();
 
@@ -44,6 +44,16 @@ public final class WaterStrikes {
 
     /** Runs {@code task} on the strike of {@code abilityId}, or now when it has no strike delay. */
     public static void onStrike(ServerPlayer player, String abilityId, Runnable task) {
+        onStrike(player, abilityId, task, () -> {});
+    }
+
+    /**
+     * As {@link #onStrike(ServerPlayer, String, Runnable)}, and {@code onDropped} runs INSTEAD of
+     * {@code task} when the strike is dropped (the bender died, was removed or changed dimension
+     * before the beat): the cast already cost chi and cooldown, so the caller gives them back
+     * ({@link WaterAbility#refundOnDrop}). Exactly one of the two runs, once.
+     */
+    public static void onStrike(ServerPlayer player, String abilityId, Runnable task, Runnable onDropped) {
         int delay = strikeTicks(abilityId);
         if (delay <= 0) {
             task.run();
@@ -51,7 +61,7 @@ public final class WaterStrikes {
         }
         synchronized (QUEUE) {
             if (QUEUE.size() < MAX_PENDING) {
-                QUEUE.add(new Pending(player, player.serverLevel(), player.serverLevel().getGameTime() + delay, task));
+                QUEUE.add(new Pending(player, player.serverLevel(), player.serverLevel().getGameTime() + delay, task, onDropped));
                 return;
             }
         }
@@ -74,7 +84,14 @@ public final class WaterStrikes {
             }
         }
         for (Pending p : due) {
-            if (p.player().isRemoved() || !p.player().isAlive() || p.player().level() != p.level()) continue;
+            if (p.player().isRemoved() || !p.player().isAlive() || p.player().level() != p.level()) {
+                try {
+                    p.onDropped().run();
+                } catch (RuntimeException e) {
+                    AvatarBending.LOGGER.error("A dropped water strike could not be refunded", e);
+                }
+                continue;
+            }
             try {
                 p.task().run();
             } catch (RuntimeException e) {

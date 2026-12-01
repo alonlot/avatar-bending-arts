@@ -212,3 +212,20 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Owner usage 10:53: 69% (66% 08:57, 67% 09:19) -> ~1.5%/h for 5 lanes + coordinator (range 1.0-2.1).
 - Batch 2 MERGED: lane-fire c070cd58 + lane-earth 7a88b51f (ShowcaseRoster/Test append-only conflict kept both
   sides; one bracket fix). Unit green, GameTests 1315/1315.
+- 12:45 Batch 3 MERGED: lane-creatures 4fe25f38, lane-water 0c1c6be2 (ShowcaseRoster/Stage append-only conflicts:
+  kept both + water's drill wall), lane-earth 3cfe8134 (Earthquake Stomp family). Unit green. GameTests: 1 KNOWN
+  failure, consistent 2/2 on the merge: StreamAndBulletGameTests.holdLIsAWaveLikeBlastThatShovesAndDrenchesNeighbours
+  (free-willed bystander zombie / plot position; owner lane-water, fix sent). Air flakes seen on the creatures-only
+  merge: theShieldsEndsAnotherBendersCurrentAway 2/2, airScattersSnowLayersOneAtATime 1/2 (owner lane-air, sent);
+  both passed on the final run.
+- Fresh sessions: water session_01RfGAotCTKJq61sXy6LWh9d (12:00, Task 14), earth-2 session_01RfGAouxP2hw3QTWSPL4F1b
+  (12:13, READY f7790fb7 Gauntlet+Mire+Sand Spout at 12:39 -> batch 4), earth-3 session_01RfGAosoALzdsNzy8TgV996 (12:40).
+- 13:25 Batch 4 MERGED: lane-earth f7790fb7 (Gauntlet + Mire + Sand Spout), lane-air 01d87e94 (air-area review fixes,
+  5 position-independent air tests), lane-fire e4a06944 (whip rope/cock-back/crack, Blazing Ring flames, knives,
+  chute rail drop fix; AirWorldEditGameTests conflict: kept the air lane's own-volume check). Unit green; GameTests
+  1 failure: water snowballNeedsSnowAndChillsItsTarget (no water code in the batch; owner lane-water, sent).
+  Gauntlet spot check: rock gauntlet grows over ~1.8 s charge, lunge punch hits; noisy floating earth specks over
+  the caster, lunge not a clear horse stance, gauntlet a plain block -> final review list.
+- Owner usage 13:03: 70% -> ~0.8%/h since the fresh sessions; STOP at 77% expected ~22:00 UTC.
+- Fresh sessions: fire-2 session_01RfGAot2YzrEv3szBjvGWZj (13:04, windups first), air-2 session_01RfGAovwmbmptBhCtuV5odt
+  (READY 27e9af2d at 13:15 -> batch 5), air-3 session_01RfGAosDkRTDhnMbp1e67fT (13:16, two READY groups allowed).

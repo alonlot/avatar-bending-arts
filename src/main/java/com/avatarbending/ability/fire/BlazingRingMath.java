@@ -31,11 +31,23 @@ public final class BlazingRingMath {
     /** Blocks per tick of outward push (before knockback resistance). */
     public static final double SWEEP_KNOCKBACK = 0.6;
     public static final double SWEEP_LIFT = 0.4;
-    /** Fires left on the ground, evenly spaced on the sweep's edge. */
-    public static final int FIRE_POINTS = 8; // tamed: the expanding ring of fire is the show, the embers are an aftermath
+    /** Ground flames left on the edge of the sweep, evenly spaced (no vanilla fire blocks are placed). */
+    public static final int FIRE_POINTS = 8; // tamed: the expanding ring of fire is the show, the flames are an aftermath
     /** Equal to {@link #FIRE_POINTS}: the cap bounds the work of one cast without leaving the ring
      *  lopsided (a smaller cap than points would burn only the first arc of it). */
-    public static final int FIRE_BLOCK_BUDGET = FIRE_POINTS;
+    public static final int GROUND_FLAME_CAP = FIRE_POINTS;
+    /** How long a ground flame burns, ticks (about what the fire blocks it replaced lasted). */
+    public static final int GROUND_FLAME_LIFE_TICKS = 100;
+    /** A ground flame hurts what stands in it once per this many ticks. */
+    public static final int GROUND_FLAME_PULSE_TICKS = 20;
+    /** Damage of one pulse, before the caster's scaling. */
+    public static final float GROUND_FLAME_DAMAGE = 1.0f;
+    /** Seconds on fire a pulse that landed gives. */
+    public static final int GROUND_FLAME_IGNITE_SECONDS = 3;
+    /** Horizontal reach of a ground flame (a creature's box this close to its centre is in it). */
+    public static final double GROUND_FLAME_RADIUS = 0.9;
+    /** Height of the burning column above the ground. */
+    public static final double GROUND_FLAME_HEIGHT = 1.6;
 
     // ---- R: the suspended circle -------------------------------------------------------------
 

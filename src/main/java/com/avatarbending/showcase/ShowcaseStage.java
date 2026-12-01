@@ -101,6 +101,7 @@ public final class ShowcaseStage {
         int y0 = floorY(level);
         ShowcaseMobilityStage.resetCaster(player); // air mobility: no ride or hover carried into the next take
         environment(level);
+        if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
         clearEntities(level, y0);
         buildArena(level, y0);
         // Creature takes (creatures lane): no dummies, the creature is the subject.
@@ -109,6 +110,7 @@ public final class ShowcaseStage {
         if (GearTakes.isGearTake(take)) return GearStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
+        if (ShowcaseRoster.PROFILE_DRILL_WALL.equals(take.profile())) drillWall(level, y0);
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
@@ -159,6 +161,12 @@ public final class ShowcaseStage {
         level.setWeatherParameters(1_000_000, 0, false, false);
     }
 
+    /** Real rain (the stage is a plains superflat under open sky): the weather cycle is off, so it stays. */
+    private static void rain(ServerLevel level) {
+        level.setWeatherParameters(0, 1_000_000, true, false);
+        level.setRainLevel(1f);
+    }
+
     private static AABB arenaBox(int y0) {
         int r = HALF + MARGIN;
         return new AABB(-r, y0 - 2, -r, r, y0 + CLEAR_HEIGHT, r);
@@ -200,6 +208,16 @@ public final class ShowcaseStage {
         pillar(level, p, CASTER_X - 9, CASTER_Z + 14, y0, 6, Blocks.POLISHED_BLACKSTONE_BRICKS);
         for (int x = -5; x <= 5; x++) {
             pillar(level, p, CASTER_X + x, CASTER_Z + 15, y0, x % 5 == 0 ? 3 : 2, Blocks.STONE_BRICKS);
+        }
+    }
+
+    /** A 3 x 3 x 3 stone block four blocks ahead on the line of fire (the water drill's target). */
+    private static void drillWall(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = -1; x <= 1; x++) {
+            for (int z = 4; z <= 6; z++) {
+                for (int y = 1; y <= 3; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + z), Blocks.STONE.defaultBlockState());
+            }
         }
     }
 

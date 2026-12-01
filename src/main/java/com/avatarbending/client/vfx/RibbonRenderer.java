@@ -3,6 +3,7 @@ package com.avatarbending.client.vfx;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.client.vfx.VfxDrawQueue.Style;
+import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.primitive.vfx.BoltPaths;
 import com.avatarbending.primitive.vfx.Flicker;
 import com.avatarbending.primitive.vfx.StripMesh;
@@ -79,6 +80,12 @@ public final class RibbonRenderer {
                 renderWind(trail, segments, partialTick, view, time);
             } else if (MeshPainter.isElectric(trail.rampKind)) {
                 renderBolt(trail, segments, partialTick, view, time);
+            } else if (MeshPainter.isLiquid(trail.rampKind)) {
+                renderWater(trail, segments, partialTick, view, time, false);
+            } else if (trail.rampKind == VfxRamp.ICE) {
+                renderWater(trail, segments, partialTick, view, time, true);
+            } else if (trail.rampKind == VfxRamp.VAPOR) {
+                renderMist(trail, segments, partialTick, view, time);
             } else {
                 renderFlame(trail, segments, partialTick, view, time);
             }
@@ -128,6 +135,80 @@ public final class RibbonRenderer {
         for (int i = 0; i < n; i++) hw[i] *= 4.0;
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FLAME, Style.GLOW_ONLY), view, pts, hw, alpha, n,
                 scroll, 0.4f, r, g, b, Math.min(1f, a * 0.3f));
+    }
+
+    /**
+     * Water and ice (the water look pass): the water texture scrolled along the ribbon, three
+     * layers - a lacy foam edge a little wider than the body, the body itself in the ramp's blue
+     * with its current lines, and a narrow bright core. Liquid is drawn LIQUID (it covers what is
+     * behind it, keeps its colour and never blooms: water is not a light); ice is a paler, crisper
+     * body with a thin additive glint line on top, the only part that blooms.
+     */
+    private static void renderWater(RibbonTrail trail, int segments, float partialTick, View view, double time,
+                                    boolean ice) {
+        int n = segments + 1;
+        double[] centers = trail.centers();
+        double[] halfWidths = trail.halfWidths();
+        float life = lifeAlpha(trail, partialTick);
+        double[] pts = new double[n * 3];
+        System.arraycopy(centers, 0, pts, 0, n * 3);
+        double[] hw = new double[n];
+        float[] alpha = new float[n];
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) segments;
+            double wave = 1.0 + 0.1 * Flicker.flicker(time * 4 + t * 5, trail.seed);
+            hw[i] = halfWidths[i] * 2.0 * wave;
+            // Full through the middle, thin at the very ends (the ramp's own alpha is for particles).
+            alpha[i] = (float) Math.min(1.0, Math.sin(Math.PI * t + 1e-4) * 2.2);
+        }
+        float scroll = (float) (-time * 1.7 + (trail.seed & 255) / 64.0);
+        float a = Math.min(1f, life * Math.min(1.5f, trail.brightness) * 1.15f);
+        VfxTextures.Palette pal = VfxTextures.palette(trail.rampKind);
+        float[] body = ice ? new float[] {0.80f, 0.94f, 1.0f} : lift(pal.body(), 1.35f);
+        float[] core = ice ? new float[] {1f, 1f, 1f} : lift(pal.hot(), 1.25f);
+        VfxDrawQueue.Style style = ice ? Style.BODY : Style.LIQUID;
+        // Foam edge: wider than the body, scrolling faster.
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FOAM, ice ? Style.SOFT : Style.LIQUID), view, pts,
+                scaled(hw, 1.15), alpha, n, scroll * 1.5f + 0.2f, 0.7f, 0.95f, 0.98f, 1f, Math.min(1f, a * (ice ? 0.8f : 0.85f)));
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, style), view, pts, hw, alpha, n,
+                scroll, 0.5f, body[0], body[1], body[2], a);
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, style), view, pts, scaled(hw, 0.42), alpha, n,
+                scroll * 1.7f + 0.37f, 0.8f, core[0], core[1], core[2], Math.min(1f, a * 0.95f));
+        if (ice) {
+            // A thin cold glint down the middle: the only bloom a stream of ice has.
+            StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, Style.GLOW), view, pts, scaled(hw, 0.42 * 0.55), alpha, n,
+                    scroll * 2.2f, 1f, 0.8f, 0.95f, 1f, Math.min(1f, a * 0.5f));
+        }
+    }
+
+    private static double[] scaled(double[] hw, double k) {
+        double[] out = new double[hw.length];
+        for (int i = 0; i < hw.length; i++) out[i] = hw[i] * k;
+        return out;
+    }
+
+    /** Mist: a wide, soft, slow ribbon of the ramp's grey-white. */
+    private static void renderMist(RibbonTrail trail, int segments, float partialTick, View view, double time) {
+        int n = segments + 1;
+        double[] centers = trail.centers();
+        double[] halfWidths = trail.halfWidths();
+        float life = lifeAlpha(trail, partialTick);
+        double[] pts = new double[n * 3];
+        System.arraycopy(centers, 0, pts, 0, n * 3);
+        double[] hw = new double[n];
+        float[] alpha = new float[n];
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) segments;
+            hw[i] = halfWidths[i] * 3.2;
+            alpha[i] = (float) Math.sin(Math.PI * t + 1e-4);
+        }
+        float scroll = (float) (-time * 0.8 + (trail.seed & 255) / 64.0);
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FOAM, Style.SOFT), view, pts, hw, alpha, n,
+                scroll, 0.6f, 0.92f, 0.95f, 1f, Math.min(1f, life * 0.8f));
+    }
+
+    private static float[] lift(float[] c, float k) {
+        return new float[] {Math.min(1f, c[0] * k), Math.min(1f, c[1] * k), Math.min(1f, c[2] * k)};
     }
 
     /**

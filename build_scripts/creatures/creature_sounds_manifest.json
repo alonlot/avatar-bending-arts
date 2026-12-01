@@ -594,6 +594,176 @@
         "actual_seconds": 0.6
       },
       "success": true
+    },
+    {
+      "name": "creature.armadillo_lion.roar",
+      "prompt": "A huge armoured lion-like predator's ferocious roar: a deep chesty lion roar with a gravelly rattle of armour plates at the end, threatening and loud. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 2.2,
+      "loop": false,
+      "file": "sounds/creatures/armadillo_lion/roar.ogg",
+      "attempts": 1,
+      "character_cost": "12",
+      "bytes": 24320,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.2
+      },
+      "success": true
+    },
+    {
+      "name": "creature.armadillo_lion.growl",
+      "prompt": "A big armoured lion's low rumbling growl while stalking prey: a soft menacing purr-growl, deep and patient. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.8,
+      "loop": false,
+      "file": "sounds/creatures/armadillo_lion/growl.ogg",
+      "attempts": 1,
+      "character_cost": "10",
+      "bytes": 17250,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.76
+      },
+      "success": true
+    },
+    {
+      "name": "creature.armadillo_lion.roll",
+      "prompt": "A heavy armoured ball rolling fast over hard dry ground: a rumbling clatter of plates, crunching gravel and a rising rush. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/creatures/armadillo_lion/roll.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "bytes": 24885,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true
+    },
+    {
+      "name": "creature.armadillo_lion.hurt",
+      "prompt": "A large armoured lion's short pained snarl and grunt. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/creatures/armadillo_lion/hurt.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "bytes": 11690,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true
+    },
+    {
+      "name": "creature.armadillo_lion.death",
+      "prompt": "A great armoured lion's last weakening roar fading into a heavy breath and a clatter of plates settling. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 2.2,
+      "loop": false,
+      "file": "sounds/creatures/armadillo_lion/death.ogg",
+      "attempts": 1,
+      "character_cost": "12",
+      "bytes": 22711,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.2
+      },
+      "success": true
+    },
+    {
+      "name": "creature.cat_owl.hoot",
+      "prompt": "An owl's soft hollow hoot at night, two calls, with a faint cat-like purring trill in the second one; distant forest night, gentle. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.8,
+      "loop": false,
+      "file": "sounds/creatures/cat_owl/hoot.ogg",
+      "attempts": 1,
+      "character_cost": "10",
+      "bytes": 18175,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.76
+      },
+      "success": true
+    },
+    {
+      "name": "creature.cat_owl.screech",
+      "prompt": "A small owl-cat's sharp screeching meow: a cat's yowl blended with an owl's raspy screech, short and startled. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/creatures/cat_owl/screech.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "bytes": 14198,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true
+    },
+    {
+      "name": "creature.cat_owl.flap",
+      "prompt": "A medium owl taking off: three or four soft feathered wing beats, muffled whooshes, nearly silent. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/creatures/cat_owl/flap.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "bytes": 13029,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true
+    },
+    {
+      "name": "creature.cat_owl.hurt",
+      "prompt": "A small owl-cat's short pained mew-squawk. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 0.5,
+      "loop": false,
+      "file": "sounds/creatures/cat_owl/hurt.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "bytes": 8523,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.48
+      },
+      "success": true
+    },
+    {
+      "name": "creature.cat_owl.death",
+      "prompt": "A small owl-cat's weak falling mew that fades out. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/creatures/cat_owl/death.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "bytes": 12311,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true
     }
   ],
   "runs": [
@@ -747,6 +917,34 @@
         "requests": 4,
         "retries_of_failures": 0,
         "credits": 18
+      }
+    },
+    {
+      "cues": [
+        "creature.armadillo_lion.roar"
+      ],
+      "stats": {
+        "requests": 1,
+        "retries_of_failures": 0,
+        "credits": 12
+      }
+    },
+    {
+      "cues": [
+        "creature.armadillo_lion.growl",
+        "creature.armadillo_lion.roll",
+        "creature.armadillo_lion.hurt",
+        "creature.armadillo_lion.death",
+        "creature.cat_owl.hoot",
+        "creature.cat_owl.screech",
+        "creature.cat_owl.flap",
+        "creature.cat_owl.hurt",
+        "creature.cat_owl.death"
+      ],
+      "stats": {
+        "requests": 9,
+        "retries_of_failures": 0,
+        "credits": 65
       }
     }
   ]

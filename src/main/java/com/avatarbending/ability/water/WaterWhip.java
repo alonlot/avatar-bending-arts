@@ -83,7 +83,7 @@ public final class WaterWhip extends WaterAbility {
                 case MODIFIER -> iceWhip(ctx, power);
                 case SHIFT -> kick(ctx, power);
             }
-        });
+        }, refundOnDrop(ctx));
     }
 
     /** The lead palm (right hand), a little below and beside the eye. */
