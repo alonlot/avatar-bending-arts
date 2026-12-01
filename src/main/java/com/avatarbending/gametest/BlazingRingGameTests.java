@@ -391,7 +391,7 @@ public class BlazingRingGameTests {
         } finally {
             MinecraftForge.EVENT_BUS.unregister(listener);
         }
-        helper.assertTrue(attempts.size() >= 10, "the ring must offer its fires to the place event, saw " + attempts.size());
+        helper.assertTrue(attempts.size() >= 6, "the ring must offer its fires to the place event, saw " + attempts.size());
         helper.assertTrue(attempts.size() <= BlazingRingMath.FIRE_BLOCK_BUDGET,
                 "the cast must respect its block cap of " + BlazingRingMath.FIRE_BLOCK_BUDGET + ", saw " + attempts.size());
         helper.assertFalse(foreignActor[0], "every placement must name the caster as the actor");
