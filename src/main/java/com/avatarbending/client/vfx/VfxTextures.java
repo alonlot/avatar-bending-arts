@@ -30,6 +30,7 @@ public final class VfxTextures {
     public static final ResourceLocation DECAL_CHAR = tex("decal_char");
     public static final ResourceLocation DECAL_CHAR_GLOW = tex("decal_char_glow");
     public static final ResourceLocation DECAL_HEAT = tex("decal_heat");
+    public static final ResourceLocation DECAL_HEAT_MID = tex("decal_heat_mid");
     public static final ResourceLocation DECAL_HEAT_CORE = tex("decal_heat_core");
     public static final ResourceLocation DECAL_FROST = tex("decal_frost");
     public static final ResourceLocation DECAL_WET = tex("decal_wet");

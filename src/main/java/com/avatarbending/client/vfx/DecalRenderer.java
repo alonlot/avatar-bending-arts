@@ -152,18 +152,28 @@ public final class DecalRenderer {
         return age >= CHAR_GLOW_TICKS ? 0f : (float) (1.0 - age / CHAR_GLOW_TICKS);
     }
 
-    /** A heated spot: halo and core, both additive light, cooling from yellow-white to dull red. */
+    /**
+     * A heated spot, painted over the stone (opaque-ish, so it never washes out to white): a
+     * red-orange disc with a soft rim, an orange disc inside it and a small yellow-white core that
+     * is gone by 40 % of the life. It cools to a dull red and fades with the decal's alpha.
+     */
     private static void renderHeat(Live l, double age, float alpha) {
         float t = (float) Math.min(1.0, age / l.lifetime);
-        float k = (float) Math.pow(t, 0.8);
-        MeshSink halo = VfxDrawQueue.sink(VfxTextures.DECAL_HEAT, Style.GLOW);
-        MeshSink core = VfxDrawQueue.sink(VfxTextures.DECAL_HEAT_CORE, Style.GLOW);
+        float cool = Math.min(1f, t / 0.75f);
+        MeshSink base = VfxDrawQueue.sink(VfxTextures.DECAL_HEAT, Style.DECAL);
+        MeshSink mid = VfxDrawQueue.sink(VfxTextures.DECAL_HEAT_MID, Style.DECAL);
+        float coreA = Math.max(0f, 1f - t / 0.4f);
+        MeshSink core = coreA > 0.01f ? VfxDrawQueue.sink(VfxTextures.DECAL_HEAT_CORE, Style.DECAL) : null;
         for (Piece p : l.pieces) {
             for (int i = 0; i < 4; i++) {
-                halo.vertex(p.corners[i * 3], p.corners[i * 3 + 1], p.corners[i * 3 + 2], p.uvs[i * 2], p.uvs[i * 2 + 1],
-                        1.0f - 0.55f * k, 0.42f - 0.34f * k, 0.08f - 0.05f * k, 0.8f * alpha);
-                core.vertex(p.corners[i * 3], p.corners[i * 3 + 1], p.corners[i * 3 + 2], p.uvs[i * 2], p.uvs[i * 2 + 1],
-                        1.0f - 0.3f * k, 0.95f - 0.75f * k, 0.55f - 0.5f * k, (1.0f - 0.5f * k) * alpha);
+                base.vertex(p.corners[i * 3], p.corners[i * 3 + 1], p.corners[i * 3 + 2], p.uvs[i * 2], p.uvs[i * 2 + 1],
+                        0.85f - 0.35f * cool, 0.16f - 0.11f * cool, 0.04f, 0.9f * alpha);
+                mid.vertex(p.corners[i * 3], p.corners[i * 3 + 1], p.corners[i * 3 + 2], p.uvs[i * 2], p.uvs[i * 2 + 1],
+                        1.0f - 0.3f * cool, 0.5f - 0.4f * cool, 0.06f, 0.95f * alpha);
+                if (core != null) {
+                    core.vertex(p.corners[i * 3], p.corners[i * 3 + 1], p.corners[i * 3 + 2], p.uvs[i * 2], p.uvs[i * 2 + 1],
+                            1.0f, 0.9f - 0.3f * t, 0.45f - 0.3f * t, coreA * alpha);
+                }
             }
         }
     }

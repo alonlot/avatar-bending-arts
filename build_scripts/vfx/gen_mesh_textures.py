@@ -240,7 +240,9 @@ def decal_heat():
     n = va.periodic_noise(size, size, 5, 5, 91, octaves=3)
     halo = va.smoothstep(0.95, 0.15, r * (1.0 + 0.25 * (n - 0.5))) ** 1.4
     save('decal_heat', np.ones_like(r), halo, clamp=True)
-    core = np.exp(-(r / 0.38) ** 2) * (0.85 + 0.15 * n)
+    mid = va.smoothstep(0.72, 0.30, r * (1.0 + 0.2 * (n - 0.5)))
+    save('decal_heat_mid', np.ones_like(r), mid, clamp=True)
+    core = np.exp(-(r / 0.3) ** 2) * (0.85 + 0.15 * n)
     return save('decal_heat_core', np.ones_like(r), np.clip(core, 0, 1), clamp=True)
 
 

@@ -142,7 +142,7 @@ public final class FlameKnivesVfx {
         VfxSpec.Builder b = VfxSpec.builder();
         if (touched != null) {
             Vec3 n = normal != null && normal.lengthSqr() > 1e-9 ? normal : new Vec3(0, 1, 0);
-            b.decal(touched, n, 0.38f, com.avatarbending.primitive.DecalKind.HEAT, HEAT_SPOT_TICKS);
+            b.decal(touched, n, 0.5f, com.avatarbending.primitive.DecalKind.HEAT, HEAT_SPOT_TICKS);
             Vec3 off = touched.add(n.scale(0.08));
             b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, off).radius(0.35f).lifetime(4).ramp(ramp).intensity(1.0f));
             b.emitter(VfxSpec.Emitter.sphere(off, 0.2f).sprite(VfxSprite.EMBER.id()).count(8).speed(0.03f).scale(0.8f).lifetime(18).ramp(ramp));
