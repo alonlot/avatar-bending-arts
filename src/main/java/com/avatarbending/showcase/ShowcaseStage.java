@@ -139,6 +139,7 @@ public final class ShowcaseStage {
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
                     new ItemStack(com.avatarbending.registry.EarthItems.WAR_HAMMER.get()));
         }
+        if (ShowcaseRoster.PROFILE_LIGHTNING_INCOMING.equals(take.profile())) LightningStage.stage(player, level, placement); // fire lane
         if (WaterScenes.owns(take.profile())) return WaterScenes.apply(player, take, placement); // water lane
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
