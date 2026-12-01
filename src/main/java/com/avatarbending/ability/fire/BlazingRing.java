@@ -11,6 +11,7 @@ import com.avatarbending.entity.fire.BlazingRingFlamesConstruct;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.sound.FireCues;
 import com.avatarbending.sound.FireShouts;
 import net.minecraft.core.BlockPos;
@@ -84,12 +85,15 @@ public class BlazingRing implements ServerAbility {
 
     /**
      * Seconds into {@code blazing_ring_release} at which the kicking leg is fully extended and the
-     * spin well under way: the beat the sweep "lands". Only the CLIENT's effect is held back to
-     * this beat; the damage is resolved by the server at the instant of the cast (never delayed).
-     * Whole ticks (3).
+     * spin well under way: the beat the sweep "lands". The release opens with a 0.3 s chamber (crouch,
+     * the leg tucked, the torso wound, the head leading), then snaps out in 3 ticks; the SERVER
+     * resolves the sweep (damage, knockback, ground flames) on this beat via {@code DelayedCasts}, and
+     * the client holds the cast flare until it. Whole ticks (9). Must match the clip's SWEEP keyframe.
      */
-    public static final float STRIKE_SECONDS = 0.15f;
-    /** Same for {@code blazing_ring_sun_warrior_release}: the raised arm arrives (4 ticks). */
+    public static final float STRIKE_SECONDS = 0.45f;
+    /** {@link #STRIKE_SECONDS} in server ticks (as {@code AnimationBinding.strikeTicks} rounds it). */
+    public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
+    /** Same for {@code blazing_ring_sun_warrior_release}: the raised arm arrives (4 ticks). The circle is spawned in the cast tick. */
     public static final float SUN_STRIKE_SECONDS = 0.2f;
 
     @Override public String id() { return ID; }
@@ -123,11 +127,28 @@ public class BlazingRing implements ServerAbility {
     public void execute(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
+        // The cast tick settles chi and cooldown (AbilityCaster); the sweep itself waits for the
+        // release clip's strike beat, after the chamber. The kicker's position is read THEN.
+        // Everything the cast decides (stance/sun/tier scaling, blue fire) is fixed NOW.
+        float damage = FireDamage.scale(player, ctx.state(), BlazingRingMath.SWEEP_DAMAGE);
+        float flameDamage = FireDamage.scale(player, ctx.state(), BlazingRingMath.GROUND_FLAME_DAMAGE);
+        // Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus.
+        VfxRamp ramp = FirePassives.rampFor(ctx.state());
+        DelayedCasts.schedule(player.server, STRIKE_TICKS, player, () -> {
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            sweep(level, player, damage, flameDamage, ramp);
+        });
+
+        // A player-emitter play at cast time is the cast start (R29): it carries the release clip
+        // (the client holds the flare itself until the strike beat).
+        ctx.vfx().play(BlazingRingVfx.sweep(player.position(), ramp));
+    }
+
+    /** The kick's effect, on the strike beat: the hurt sweep, the ground flames, the cue and the kiai. */
+    private static void sweep(ServerLevel level, ServerPlayer player, float damage, float flameDamage, VfxRamp ramp) {
         Vec3 centre = player.position();
         Vec3 waist = centre.add(0, 0.9, 0);
 
-        // Same stance/sun/tier scaling for every creature this one kick sweeps: computed once.
-        float damage = FireDamage.scale(player, ctx.state(), BlazingRingMath.SWEEP_DAMAGE);
         DamageSource source = FireDamage.source(player);
 
         double r = BlazingRingMath.SWEEP_RADIUS;
@@ -150,12 +171,7 @@ public class BlazingRing implements ServerAbility {
             target.hurtMarked = true; // a player target only receives velocity if it is flagged
         }
 
-        // Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus.
-        VfxRamp ramp = FirePassives.rampFor(ctx.state());
-        igniteRing(level, player, centre, waist,
-                FireDamage.scale(player, ctx.state(), BlazingRingMath.GROUND_FLAME_DAMAGE), ramp);
-        // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
-        ctx.vfx().play(BlazingRingVfx.sweep(centre, ramp));
+        igniteRing(level, player, centre, waist, flameDamage, ramp);
 
         // Layered vanilla (fire spec section 7): a blaze shot at 0.7 pitch over a fire flare.
         FireCues.play(level, player, "blazing_ring.cast");
