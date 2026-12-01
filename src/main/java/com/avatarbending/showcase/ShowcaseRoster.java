@@ -50,15 +50,20 @@ public final class ShowcaseRoster {
     /** Earth ground deep enough for a full-height raise (Rock Column's 3-block column needs 4 below). */
     public static final String PROFILE_EARTH_DEEP = "earth_deep";
 
-    private static final Map<String, String> PROFILES = Map.of(
-            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
-            "avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED,
-            "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
-            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
-            "avatarbending:rock_column", PROFILE_EARTH_DEEP,
-            "avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP,
-            "avatarbending:ice_sled_ramp", PROFILE_WALL_AHEAD,       // water-s2: ramp and hooks need a wall
-            "avatarbending:ice_spear_anchor", PROFILE_WALL_AHEAD);   // water-s2: the anchor is planted in a wall
+    private static final Map<String, String> PROFILES = Map.ofEntries(
+            // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
+            Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD),
+            Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
+            Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),
+            Map.entry("avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING),
+            Map.entry("avatarbending:rock_column", PROFILE_EARTH_DEEP),
+            Map.entry("avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP),
+            Map.entry("avatarbending:ice_sled_ramp", PROFILE_WALL_AHEAD),   // water-s2: ramp and hooks need a wall
+            Map.entry("avatarbending:ice_spear_anchor", PROFILE_WALL_AHEAD),   // water-s2: the anchor is planted in a wall
+            Map.entry("avatarbending:wind_run_wall", PROFILE_WALL_AHEAD),
+            Map.entry("avatarbending:wind_run_water", ShowcaseMotion.PROFILE_WATER_AHEAD),
+            Map.entry("avatarbending:air_scooter_passenger", ShowcaseMotion.PROFILE_CLOSE_DUMMY),
+            Map.entry("avatarbending:air_scooter_wheel", ShowcaseMotion.PROFILE_TIMBER_AHEAD));
 
     private ShowcaseRoster() {}
 
@@ -77,6 +82,7 @@ public final class ShowcaseRoster {
         /** {@code run/showcase/<familyDir>/<variantDir>/}. */
         public String familyDir() {
             // NPC/Avatar lane scenes (NpcScenes) record under run/showcase/scene_<name>/.
+            if (ShowcaseMotion.PROFILE_FLIGHT.equals(profile)) return "air_flight"; // air mobility: not an ability
             return profile.startsWith(NpcScenes.PREFIX) ? "scene_" + profile.substring(NpcScenes.PREFIX.length())
                     : AbilityRegistry.shortId(family);
         }
@@ -106,6 +112,13 @@ public final class ShowcaseRoster {
         if (!t.contains(",") && CreatureTakes.isCreatureTarget(t)) return CreatureTakes.build(t);
         // Air gear takes (append-only): air_gear, air_glider, air_tattoo, air_items.
         if (!t.contains(",") && GearTakes.isGearTarget(t)) return GearTakes.build(t);
+        if (t.equals("air_flight") || t.equals(ShowcaseMotion.FLIGHT_TAKE)) { // air mobility: unassisted flight (R-FLIGHT)
+            if (registry.get("avatarbending:air_spout").isPresent()) {
+                out.add(new Take("avatarbending:air_spout", ShowcaseMotion.FLIGHT_TAKE, AbilityVariant.PRIMARY, "tap",
+                        TAP_TICKS, ShowcaseMotion.PROFILE_FLIGHT, Element.AIR));
+            }
+            return out;
+        }
         if (t.contains(",")) { // a comma list: each part in order, a take listed twice played once
             for (String part : t.split(",")) {
                 for (Take take : build(registry, part)) if (!out.contains(take)) out.add(take);

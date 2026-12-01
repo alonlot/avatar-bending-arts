@@ -8,6 +8,9 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeMod;
 
@@ -62,6 +65,30 @@ public final class AirMotion {
         AttributeInstance a = e.getAttribute(attribute);
         AttributeModifier m = a == null ? null : a.getModifier(id);
         return m == null ? 0.0 : m.getAmount();
+    }
+
+    /**
+     * Y of the first collision or liquid surface under {@code e}'s feet within {@code maxDrop}
+     * blocks (a spout stands on water too), or the feet's own y when there is none.
+     */
+    public static double groundBelow(Entity e, double maxDrop) {
+        Vec3 feet = e.position();
+        BlockHitResult hit = e.level().clip(new ClipContext(feet.add(0, 0.01, 0), feet.add(0, -maxDrop, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, e));
+        return hit.getType() == HitResult.Type.MISS ? feet.y : hit.getLocation().y;
+    }
+
+    /**
+     * True when a solid wall stands right in front of {@code e} along {@code heading} (its box,
+     * nudged {@code reach} blocks that way, would collide). The server cannot rely on
+     * {@code horizontalCollision} for a player: once the client is pressed against a wall it sends
+     * no further movement into it, so the server never sees the collision.
+     */
+    public static boolean wallAhead(Entity e, Vec3 heading, double reach) {
+        Vec3 h = new Vec3(heading.x, 0, heading.z);
+        if (h.lengthSqr() < 1e-8) return false;
+        net.minecraft.world.phys.AABB box = e.getBoundingBox().deflate(0.02, 0.05, 0.02).move(h.normalize().scale(reach));
+        return !e.level().noCollision(e, box);
     }
 
     public static void velocity(Entity e, Vec3 v) {

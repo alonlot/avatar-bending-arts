@@ -96,6 +96,7 @@ public final class ShowcaseStage {
     public static Placement stage(ServerPlayer player, ShowcaseRoster.Take take) {
         ServerLevel level = player.serverLevel();
         int y0 = floorY(level);
+        ShowcaseMobilityStage.resetCaster(player); // air mobility: no ride or hover carried into the next take
         environment(level);
         clearEntities(level, y0);
         buildArena(level, y0);
@@ -108,7 +109,9 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
+        ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
+        ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
