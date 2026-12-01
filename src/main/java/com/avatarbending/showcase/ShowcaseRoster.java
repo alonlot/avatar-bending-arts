@@ -47,6 +47,8 @@ public final class ShowcaseRoster {
     /** A wall right ahead under a stone ceiling, caster looking up: magnetization walks up it and onto the ceiling. */
     public static final String PROFILE_WALL_AND_CEILING = "wall_and_ceiling";
 
+    /** A slab of ice right ahead in the line of fire: ice tunneling melts a passage through it (water #13 shift). */
+    public static final String PROFILE_ICE_WALL = "ice_wall";
     /** A wall between the caster and the dummies, a sheep behind it and a hollow under the floor (earth #12). */
     public static final String PROFILE_SEISMIC_WALL = "seismic_wall";
     /** A hollow under the floor right beneath the caster (earth #12 cavity probe). */
@@ -106,6 +108,7 @@ public final class ShowcaseRoster {
     private static final Map<String, String> PROFILES = Map.ofEntries(
             // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
             Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
+            Map.entry("avatarbending:phase_change_tunnel", PROFILE_ICE_WALL),
             Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
             Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),

@@ -89,7 +89,7 @@ public final class WaterAnimations {
             Map.entry("water_rings", 0.8f),
             Map.entry("water_rings_razor", 0.5f),
             Map.entry("water_rings_suspend_rain", 1.2f),
-            Map.entry("phase_change", 0.55f),
+            Map.entry("phase_change", 0.8f),
             Map.entry("phase_change_counter", 1.15f),   // beat 2 of Pakku's counter: the palm freezes the sheet
             Map.entry("phase_change_tunnel", 0.65f),
             Map.entry("healing", 0.6f),

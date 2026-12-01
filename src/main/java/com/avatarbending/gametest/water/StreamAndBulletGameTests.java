@@ -282,12 +282,22 @@ public class StreamAndBulletGameTests {
     public static void holdLIsAWaveLikeBlastThatShovesAndDrenchesNeighbours(GameTestHelper h) {
         ordinaryDay(h);
         floor(h, Blocks.STONE);
+        // Own the whole cell: clear terrain above (no falling blocks, no stray water) and roof it,
+        // so no zombie can be sunburnt and health only changes through the wave.
+        for (int x = 0; x < WIDTH; x++) for (int z = 0; z < DEPTH; z++) {
+            for (int y = 1; y <= 5; y++) h.setBlock(x, y, z, Blocks.AIR);
+            h.setBlock(x, 6, z, Blocks.STONE);
+        }
         pool(h, 6, 1, 7, 2);
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "water_bullet");
         // Free-willed, so the shove really moves them (a NoAI mob never travels).
         Zombie struck = h.spawn(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
+        struck.setPersistenceRequired();
+        // The bystander is fixed in place: it cannot wander out of the splash before the blast arrives.
         Zombie beside = h.spawn(EntityType.ZOMBIE, new BlockPos(4, 1, 8));
+        beside.setNoAi(true);
+        beside.setPersistenceRequired();
         double struckZ = struck.getZ();
         // Furthest +Z reached: a hurt zombie turns and walks back toward its attacker afterwards.
         double[] furthest = {struckZ};
@@ -405,9 +415,12 @@ public class StreamAndBulletGameTests {
         h.assertFalse(cast(warm, warmState, "water_bullet_snowball", 0f), "no snow, no cold: the snowball is refused");
 
         setInnerBiome(h, "minecraft:snowy_plains");
-        ServerPlayer cold = caster(h, 6, 1, 4, 0f, 0f);
+        // The gate reads the biome at the caster's feet through vanilla's zoomed lookup, which can pick a
+        // neighbouring 4x4x4 cell at the box edge (z=4): stand on a spot that really resolves to the biome.
+        BlockPos spot = WaterWorldEditGameTests.spotIn(h, "minecraft:snowy_plains", null);
+        ServerPlayer cold = caster(h, spot.getX(), 1, spot.getZ(), 0f, 0f);
         BenderState coldState = water(cold, MasteryTier.NOVICE, "water_bullet");
-        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 1, 7));
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(spot.getX(), 1, spot.getZ() + 3)); // a husk: the sun never burns it
         float before = zombie.getHealth();
         boolean allowed = cast(cold, coldState, "water_bullet_snowball", 0f);
         setInnerBiome(h, original); // the biome only matters to the gate
