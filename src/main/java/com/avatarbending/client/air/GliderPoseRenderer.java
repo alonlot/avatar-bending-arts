@@ -70,7 +70,8 @@ public final class GliderPoseRenderer {
         pushed = false;
         if (event.isCanceled()) return;     // LOWEST: nobody cancels after us, so Post will follow
         Player player = event.getEntity();
-        if (GliderController.heldOpenGlider(player).isPresent()) {
+        if (GliderController.heldOpenGlider(player).isPresent()
+                || GliderFoldHold.holding(player.getId(), player.level().getGameTime())) {
             PlayerModel<AbstractClientPlayer> model = event.getRenderer().getModel();
             model.rightArmPose = GLIDER_HOLD;
             model.leftArmPose = GLIDER_HOLD;

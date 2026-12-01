@@ -14,6 +14,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.common.Tags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
@@ -114,7 +116,16 @@ public final class AirScooter {
     @Nullable
     static Entity passengerFor(ServerPlayer p) {
         Entity e = Targeting.raycastEntity(p, PASSENGER_REACH);
-        return e instanceof LivingEntity && e.isAlive() && !e.isPassenger() && !e.isVehicle() ? e : null;
+        return e instanceof LivingEntity && e.isAlive() && !e.isPassenger() && !e.isVehicle() && mayCarry(p, e) ? e : null;
+    }
+
+    /** Players only if air may affect them (or they are allied), never creative or spectator; mobs only if liftable and no boss. */
+    public static boolean mayCarry(ServerPlayer p, Entity e) {
+        if (e instanceof Player other) {
+            if (other.isCreative() || other.isSpectator()) return false;
+            return AirForce.mayAffect(p, other) || p.isAlliedTo(other);
+        }
+        return AirForce.liftable(e) && !e.getType().is(Tags.EntityTypes.BOSSES);
     }
 
     /**
