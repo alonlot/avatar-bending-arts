@@ -306,3 +306,6 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   faefc044 (water 20 PASS / 18 WEAK / 9 FAIL: several staging gaps; ice sled has no sled, ice breath steam covers the
   camera 7.5 s, water cloak ice spears no tips, ice spear leaves before the kick). ALL FOUR final reviews done:
   68 PASS / 64 WEAK / 25 FAIL over the ability takes. Water fix session waits for an owner usage reading (<= 77%).
+- 21:54 Batch 12 MERGED: lane-air 19a9daa2 (air review 9 FAIL rows fixed: now 5 PASS / 4 WEAK; air_spout spot check
+  PASS: full column ground-to-feet for the whole hover). Unit green; GameTests 1 known failure: fire smokescreen
+  (fire-fix group 2).
