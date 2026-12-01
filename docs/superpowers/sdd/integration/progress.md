@@ -275,3 +275,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   Spot check sand_spout_primary_full_caster: PASS (1.8 s swirling windup, caster lifted on a whirling sand cone,
   rides ~4 s, set down safely); noisy square sand specks. sand_spout_modifier_tap (compaction): camera far too far on
   the sand stage, scene tiny -> recorder framing finding for the final review.
+- 19:45 Owner usage 75% at 19:44 (~0.5%/h with 1-2 lanes). Safety STOP moved 21:15 -> 22:45 UTC (trigger
+  trig_01Xn3JyskNv92zVeBMFo6m8Q). New fresh sessions: earth-6 session_01RfGAovqXZQ4Y1gFRzXCFJd (T20 + earth gear WIPs),
+  creatures-2 session_01RfGAoumoYXddxHS3vBVKwf (armadillo lion ball, cat owl wings). ACTIVE for the STOP: earth-b2,
+  earth-6, creatures-2.
