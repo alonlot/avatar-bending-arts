@@ -362,3 +362,22 @@ their items/blocks are on dev). JSON merge rule: take dev's file + only keys thi
  8. Later: origin/lane-earth-gear-wip-trial-rewards, origin/lane-earth-gear-wip-armor-polish.
 Badgermole ruling (coordinator): residents stay in the chamber (no corridor change).
 Worktree /home/user/wt-wave can be removed (merged).
+
+## RESUME POINT (2026-12-01 ~12:15) - after READY for Earthquake Stomp
+lane-earth 3cfe8134 = READY sent (Earthquake Stomp family + dev). Verified on that tip: unit 2347/0, GameTests
+1334/1334. Local work branch in the session was `earth-work` (pushed to lane-earth); worktree /home/user/wt-es
+(branch earth-es-fin) is merged and can be removed.
+WIP reviews of all four branches: docs/superpowers/sdd/phase-3/wip-reviews.md (read it before briefing).
+Controller judgement of the stomp sheets: tap impact reads (rocks burst, husks launched high); dust after ~1.2 s is
+heavy brown blobs hiding the ground (source not found in 3 rounds); stance is a lunge, not a horse stance;
+fissure trench reads only as dark spots from the wide camera. Carried to the polish task.
+Next, in order (one Sonnet implementer each, one Gradle build at a time, one READY per family):
+ 1. Earth Gauntlet from origin/lane-earth-b-wip-gauntlet. It ALSO brings Mire and Sand Spout (not on dev): merge
+    the branch, remove the two MUTATION dropResources lines, resolve 7 conflicts, test, re-record gauntlet
+    (sheets missing), and check Mire/Sand Spout sheets exist. Ask the coordinator nothing; report READY naming all
+    three families if they come together.
+ 2. Metalbending (t18): revert EarthMatter NEVER change, delete creeping-metal coordinate hack, isMetal in
+    Metal.aimed, shards consumed (plan), conflicts, tests, record.
+ 3. Earth Armor (t19): BadgermoleLessonEvent listener (P-5) + GameTests (EarthArmorAbilityGameTests), record.
+ 4. Polish: Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record, Stomp dust/stance/
+    fissure close take. 5. Sand Spout ride. 6. T20. 7. gear WIPs (trial-rewards, armor-polish).
