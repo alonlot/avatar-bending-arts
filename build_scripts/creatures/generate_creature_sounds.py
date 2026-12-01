@@ -72,6 +72,60 @@ CUES = {
     "creature.flying_bison.bond": cue(
         "A giant fluffy creature's happy contented rumble: a warm deep purring groan that rises at the "
         "end, affectionate.", 2.0),
+    # ---------------------------------------------------------------- ostrich horse (spec 3.4)
+    "creature.ostrich_horse.ambient": cue(
+        "A big flightless bird crossed with a horse calling: a honking squawk that breaks into a short "
+        "whinny, bright and a little comical.", 1.4),
+    "creature.ostrich_horse.hurt": cue("A large bird-horse's sharp pained squawk, short.", 0.8),
+    "creature.ostrich_horse.death": cue(
+        "A large bird-horse's falling dying squawk that trails into a breathy wheeze.", 1.6),
+    "creature.ostrich_horse.angry": cue(
+        "An angry big bird-horse: a hissing squawk and a stamping snort, warning.", 1.2),
+    # ---------------------------------------------------------------- polar bear dog (spec 3.5)
+    "creature.polar_bear_dog.ambient": cue(
+        "A huge friendly bear-sized dog's deep booming woof, two barks, warm and loyal.", 1.3),
+    "creature.polar_bear_dog.hurt": cue("A giant dog's short pained yelp, deep.", 0.7),
+    "creature.polar_bear_dog.death": cue("A giant dog-bear's long sad whine fading into a sigh.", 1.8),
+    "creature.polar_bear_dog.angry": cue(
+        "A huge bear-dog's low rumbling growl with bared teeth, menacing.", 1.6),
+    # ---------------------------------------------------------------- komodo rhino (spec 3.7)
+    "creature.komodo_rhino.ambient": cue(
+        "A huge armoured lizard-rhino's heavy snort and a low throaty rumble, reptilian and massive.", 1.6),
+    "creature.komodo_rhino.hurt": cue("A massive reptile's grunting hiss of pain, short.", 0.8),
+    "creature.komodo_rhino.death": cue("A massive reptile's long collapsing groan and a final hiss.", 2.0),
+    "creature.komodo_rhino.angry": cue(
+        "A war beast's loud bellowing roar: a deep reptilian bellow with a rattling hiss.", 1.6),
+    "creature.komodo_rhino.charge": cue(
+        "A charging armoured beast slamming horn-first into a target: heavy pounding steps, a crunching "
+        "thud of impact and a grunt.", 1.3),
+    # ---------------------------------------------------------------- eel hound (spec 3.6)
+    "creature.eel_hound.ambient": cue(
+        "A sleek sea creature's whistling chirp: a seal-like bark blended with a bright dolphin whistle, "
+        "playful, slightly wet.", 1.4),
+    "creature.eel_hound.hurt": cue("A seal-like sea creature's short pained bark-squeal.", 0.7),
+    "creature.eel_hound.death": cue("A sea creature's fading mournful whistle and a last wet gurgle.", 1.8),
+    "creature.eel_hound.leap": cue(
+        "A large sleek sea animal bursting out of the water in a leap: a rushing splash, spray and a "
+        "slap of water as it dives back in.", 1.5),
+    # ---------------------------------------------------------------- turtle duck (spec 3.9)
+    "creature.turtle_duck.ambient": cue("A small duck's soft content quack-quack, gentle and round.", 0.9),
+    "creature.turtle_duck.peep": cue("A tiny duckling's high soft peeping, two or three peeps.", 0.8),
+    "creature.turtle_duck.hurt": cue("A small duck's startled squawk.", 0.5),
+    "creature.turtle_duck.death": cue("A small duck's weak falling quack.", 0.8),
+    # ---------------------------------------------------------------- winged lemur (spec 3.2)
+    "creature.winged_lemur.ambient": cue(
+        "A small big-eared lemur-like creature chittering: quick curious high-pitched chirps and clicks, "
+        "playful and cute, like a lemur crossed with a bat.", 1.3),
+    "creature.winged_lemur.happy": cue(
+        "A small lemur-like creature's happy trill: a bright warbling rolling chirp that rises, delighted, "
+        "affectionate.", 1.0),
+    "creature.winged_lemur.hurt": cue(
+        "A small lemur-like creature's sharp startled screech: one short shrill squeal.", 0.6),
+    "creature.winged_lemur.death": cue(
+        "A small lemur-like creature's sad falling squeak that fades into a soft whimper.", 1.2),
+    "creature.winged_lemur.flap": cue(
+        "Two quick soft flaps of small furry membrane wings: a light leathery flutter and a puff of air, "
+        "no feathers, no bird.", 0.6),
 }
 
 

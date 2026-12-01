@@ -2522,5 +2522,239 @@
         "name": "avatarbending:earth/earth.gate.trial_complete"
       }
     ]
+  },
+  "creature.ostrich_horse.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.ostrich_horse.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/ostrich_horse/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.ostrich_horse.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.ostrich_horse.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/ostrich_horse/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.ostrich_horse.death": {
+    "subtitle": "subtitles.avatarbending.creature.ostrich_horse.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/ostrich_horse/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.ostrich_horse.angry": {
+    "subtitle": "subtitles.avatarbending.creature.ostrich_horse.angry",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/ostrich_horse/angry",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.polar_bear_dog.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.polar_bear_dog.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/polar_bear_dog/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.polar_bear_dog.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.polar_bear_dog.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/polar_bear_dog/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.polar_bear_dog.death": {
+    "subtitle": "subtitles.avatarbending.creature.polar_bear_dog.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/polar_bear_dog/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.polar_bear_dog.angry": {
+    "subtitle": "subtitles.avatarbending.creature.polar_bear_dog.angry",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/polar_bear_dog/angry",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.komodo_rhino.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.komodo_rhino.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/komodo_rhino/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.komodo_rhino.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.komodo_rhino.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/komodo_rhino/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.komodo_rhino.death": {
+    "subtitle": "subtitles.avatarbending.creature.komodo_rhino.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/komodo_rhino/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.komodo_rhino.angry": {
+    "subtitle": "subtitles.avatarbending.creature.komodo_rhino.angry",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/komodo_rhino/angry",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.komodo_rhino.charge": {
+    "subtitle": "subtitles.avatarbending.creature.komodo_rhino.charge",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/komodo_rhino/charge",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.eel_hound.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.eel_hound.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/eel_hound/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.eel_hound.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.eel_hound.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/eel_hound/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.eel_hound.death": {
+    "subtitle": "subtitles.avatarbending.creature.eel_hound.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/eel_hound/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.eel_hound.leap": {
+    "subtitle": "subtitles.avatarbending.creature.eel_hound.leap",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/eel_hound/leap",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.turtle_duck.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.turtle_duck.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/turtle_duck/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.turtle_duck.peep": {
+    "subtitle": "subtitles.avatarbending.creature.turtle_duck.peep",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/turtle_duck/peep",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.turtle_duck.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.turtle_duck.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/turtle_duck/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.turtle_duck.death": {
+    "subtitle": "subtitles.avatarbending.creature.turtle_duck.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/turtle_duck/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.happy": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.happy",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/happy",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.death": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.flap": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.flap",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/flap",
+        "volume": 1.0
+      }
+    ]
   }
 }
