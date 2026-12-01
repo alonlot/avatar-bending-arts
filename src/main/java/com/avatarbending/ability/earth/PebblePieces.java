@@ -44,6 +44,7 @@ final class PebblePieces {
         CompoundTag tag = base(base, block);
         tag.put("transformation", transform(0.02f, 0.02f, yawRadians));
         piece.load(tag);
+        PebbleExpiry.mark(piece, level.getGameTime() + EarthGauntletEarthWriting.PIECE_TICKS);
         level.addFreshEntity(piece);
         return piece;
     }

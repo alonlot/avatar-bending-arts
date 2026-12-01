@@ -214,6 +214,11 @@ public class EarthGauntletGameTests {
             h.assertTrue(xs.length - (cut + 1) == PebbleFont.layout("H").size() && cut + 1 == PebbleFont.layout("I").size(),
                     "the H lies to the writer's left of the I (west is the writer's right)");
             h.assertTrue(noBlocksAbove(h), "no world block is changed");
+            long now = h.getLevel().getGameTime();
+            h.assertTrue(pieces.stream().allMatch(p -> {
+                long expiry = com.avatarbending.ability.earth.PebbleExpiry.expiryOf(p);
+                return expiry > now && expiry <= now + EarthGauntletEarthWriting.PIECE_TICKS;
+            }), "every piece is tagged with an expiry game time so a stopped server cannot leave it behind");
             h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(5, 4, 6), new BlockPos(8, 4, 8),
                     new BlockPos(11, 4, 10)) == 0, "nothing drops");
         });
