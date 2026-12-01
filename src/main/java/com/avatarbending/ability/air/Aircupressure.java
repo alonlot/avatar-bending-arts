@@ -82,7 +82,7 @@ public final class Aircupressure {
     }
 
     /** One bullet along {@code dir}: thin, fast, a small hit, a pressure-point stagger. */
-    static AirProjectileConstruct.Params bullet(Vec3 dir, float range, float damage, float power) {
+    public static AirProjectileConstruct.Params bullet(Vec3 dir, float range, float damage, float power) {
         return AirProjectileConstruct.Params.builder(dir)
                 .speed(BULLET_SPEED).range(range).hitRadius(0.15f).size(0.08f, 0.08f).damage(damage)
                 .knockback(0.15f, 0f).offBalance(STAGGER_TICKS).hit(AirLinks.Hit.GUST)

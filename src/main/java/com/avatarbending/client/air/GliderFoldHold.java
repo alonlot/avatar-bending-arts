@@ -33,6 +33,17 @@ public final class GliderFoldHold {
         return false;
     }
 
+    /** Whether the fold hold still applies to {@code entityId} at {@code gameTime}; never records or removes anything. */
+    public static synchronized boolean holding(int entityId, long gameTime) {
+        return holding(LAST_OPEN, entityId, gameTime);
+    }
+
+    static boolean holding(Int2LongOpenHashMap seen, int entityId, long gameTime) {
+        if (!seen.containsKey(entityId)) return false;
+        long since = gameTime - seen.get(entityId);
+        return since >= 0 && since <= HOLD_TICKS;
+    }
+
     public static synchronized void clear() {
         LAST_OPEN.clear();
     }

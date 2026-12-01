@@ -129,6 +129,7 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
         if (ShowcaseRoster.PROFILE_FUNNEL_FEED.equals(take.profile())) funnelFeed(level, y0); // air lane
         if (ShowcaseRoster.PROFILE_ARROWS_INCOMING.equals(take.profile())) arrowsIncoming(level, y0); // air lane
+        if (ShowcaseRoster.PROFILE_BULLETS_INCOMING.equals(take.profile())) bulletsIncoming(level, y0); // air lane
         if (ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
                     new ItemStack(com.avatarbending.registry.EarthItems.WAR_HAMMER.get()));
@@ -276,6 +277,29 @@ public final class ShowcaseStage {
             arrow.setDeltaMovement(-v0, 0, 0);
             arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
             level.addFreshEntity(arrow);
+        }
+    }
+
+    /**
+     * A rival's air bullets for the catch (air lane): a staged owner (a fake player, so the bullets are another
+     * bender's) fires a bullet every 2 ticks from the caster's left-front at the point just in front of its eye,
+     * from 14 ticks after staging for 60 ticks, so the palm's 6-tick window meets some whenever the press lands.
+     * They carry no damage: the take is about the catch.
+     */
+    private static void bulletsIncoming(ServerLevel level, int y0) {
+        net.minecraft.world.entity.player.Player rival = net.minecraftforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("showcase-rival".getBytes()), "rival"));
+        Vec3 from = new Vec3(CASTER_X + 0.5 + 6, y0 + 2.4, CASTER_Z + 0.5 + 4);
+        Vec3 aim = new Vec3(CASTER_X + 0.5, y0 + 2.4, CASTER_Z + 0.5 + 1.2);
+        Vec3 dir = aim.subtract(from).normalize();
+        var id = new net.minecraft.resources.ResourceLocation(AvatarBending.MODID, "aircupressure");
+        for (int t = 14; t <= 74; t += 2) {
+            EarthScheduler.schedule(level, t, () -> {
+                if (!(rival instanceof ServerPlayer fake)) return;
+                fake.moveTo(from.x, from.y - fake.getEyeHeight(), from.z);
+                com.avatarbending.entity.air.AirProjectileConstruct.launch(fake, id, from,
+                        com.avatarbending.ability.air.Aircupressure.bullet(dir, 8f, 0f, 0.6f));
+            });
         }
     }
 
