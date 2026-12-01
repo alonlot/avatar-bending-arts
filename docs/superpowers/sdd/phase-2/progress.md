@@ -408,43 +408,12 @@ check that NOTHING has happened at the press (pool still 4 sources and no mass; 
 there) - nothing was weakened.
 Verified: `test` 2000 tests, 0 failures, 0 skipped (WaterLookTest: 10 new); GameTests: see the counts line at the end of this section.
 
-### Evidence (WaterLook): recorded with `SHOWCASE_GRADLE_LOCK=... build_scripts/showcase/run_showcase.sh avatarbending:stream_the_water,avatarbending:water_bullet,avatarbending:water_whip,avatarbending:water_shield` (16 takes, all ok), three passes; sheets read with the image tool.
-Files in docs/superpowers/evidence/water/ (all replaced): stream_the_water.jpg (caster close-up), stream_the_water_wide.jpg,
-water_bullet.jpg, water_bullet_ice.jpg (new: R), water_bullet_flight.jpg (flight frames of tap / blast / ice slug),
-water_whip{,_tap,_ice,_kick}.jpg, water_shield{,_tap,_ice_wall,_sphere}.jpg.
-First pass (what I fixed): the held mass sat in a 2-block white haze (mist at 1.2 blocks per puff) and read as a dark
-"eyeball" (shading too dark at the centre); ribbons at 1.0 wide drew the whip as a 2-block leaf with white comb teeth (foam
-texture too coarse) and the stream as a lens around the caster; the ice flash blew out the frame.
-
-**Stream the Water** (judgement): BEFORE the held mass was a flat blue jelly ball with specks too small to see. AFTER the
-draw (strike beat, 0.65 s after the key, visible in the sheet) is a textured water ribbon from the pool into the hand with a
-foam-ringed splash ring and a crown of spray at the pool; the held mass is a lit blue globe (lighter top, darker belly,
-sky-pale rim) with white window-highlight spots at its upper left, and blue spray droplets about a third of a block big
-bead off it and fall to the floor, readable in every frame at the recorder's distance. Weak: the globe is still a fairly
-dark, soft blue ball rather than a bright glassy one (the specular is spots, not a sheen); the droplets pile up as a blue
-confetti at the feet in the long hold; the draw's splash is busy because the recorder's pool is right at the caster's feet;
-the held ICE chunk and the R / shift takes are NOT seen (a fresh stage holds nothing to freeze or return), only the same
-crystal code on the ice slug.
-**Water Bullet** (judgement): BEFORE the flight lived 4-6 ticks as a small teardrop, the impact was a few small particles
-and the ice slug a small pale shard. AFTER the shot leaves with a spray burst and a thick foam-edged tail of water behind a
-dark blue teardrop (flight montage, row 1), the blast is a broad scrolling-water body with a long spray tail and splashes
-the length of the floor with a foam ring, spray crown and a grey puff (contact sheet), and the ice slug is a white-blue
-streak with a faceted cyan crystal head (row 3), shattering into chips, sparks and a frost puff at the zombie. Weak: the
-head of the slug is still small and the streak is more white than icy; at 7 blocks the splash on a creature is a spray
-cloud, the ring and the wet / frost mark are not readable on the floor; the muzzle leaves a grey haze for about a second;
-the snowball (shift) was refused again (no snow on the stage) so it is unseen.
-**Water Whip** (judgement): BEFORE a thin, pale arc. AFTER the lash is a bright blue, scrolling water ribbon with a white
-foam edge from the palm to the target, spray along it, a ring and spray at the crack and a spray cloud as it throws the
-zombie; the kick is a low wave sweeping the floor with a splash where it ends; the ice whip adds a bright burst at the
-frozen tip and the zombie is hauled in. Weak: the first frames of a lash fade in pale; the ice third of the ribbon is not
-distinguishable from the water third at this distance; the burst at the ice tip is a white blob rather than crystals; no
-frost mark is visible.
-**Water Shield** (judgement): BEFORE two thin rings. AFTER the disc is a luminous, wavy standing lens of scrolling water with
-a foam rim (the compressed one a dense lens; the tapped one, seen from the side, a thin streak that sheds spray and drops), the sphere a turning cage of braided water bands, and the
-ice wall rises with a white flash, a frost ring spreading over the floor, cyan frost on its face and floor, tumbling cyan
-chips and a cold mist, then stands as translucent ice. Weak: the camera shake and the decal fades cannot be judged from
-stills (unit-tested only); the wall's ice is still the vanilla block; the sphere is busy and hides the caster at
-Master scale; no projectile was in the arena so the parry splash is unseen.
+### Evidence (WaterLook), review-fix pass (lane-water-look): `run_showcase.sh avatarbending:stream_the_water,avatarbending:water_bullet,avatarbending:water_whip,avatarbending:water_shield` (16 takes, all ok), ONE record round; contact.png / contact_caster.png read with the image tool
+Reviewed fixes in this pass: the liquid highlight is a translucent alpha-blended quad (alpha capped at 0.5, never additive, so water cannot reach the bloom buffer; only ice glints and frost stay additive); a strike dropped before its beat (caster dead / removed / other dimension) refunds the exact chi the caster took (`ChiPool.lastSpent`) and clears the cooldown (`WaterStrikes.onStrike(..., onDropped)`, `WaterAbility.refundOnDrop`); ice `shed()` adds its mist emitter only on the ticks it puffs. Intended second-press behaviour (tested): a press inside the cooldown is refused and costs nothing; if the cooldown has elapsed before the first strike lands, both paid presses land once each (Stream: one held mass of volume 2). The draw re-looks for its source at strike time (`nearestDrawable` runs in the strike task; tested). Files replaced in docs/superpowers/evidence/water/: stream_the_water(.jpg caster close-up, _wide), water_bullet, water_bullet_ice, water_whip{,_tap,_ice,_kick}, water_shield{,_tap,_ice_wall,_sphere}; water_bullet_flight.jpg is the previous pass's montage and was NOT re-made.
+**Stream the Water** (judgement, from stream_the_water.jpg / _wide.jpg): the draw arrives on its beat as a spray-ringed burst at the pool and a blue globe in the lead hand; the held mass is a glossy blue ball with a small pale highlight spot (a wash, no white-out, not glowing) and blue droplets beading off it and falling to the feet. Weak: in the 8 s hold the droplets pile up into a blue confetti round the feet; the ribbon itself is only visible for a few frames at the recorder's frame rate (the sheet's 3 frames per tick sample it at the very start), so the stream's flow is judged mainly from the earlier pass; the held ICE chunk, R and shift are not seen (a fresh stage holds nothing to freeze or return).
+**Water Bullet** (judgement, water_bullet.jpg / _ice.jpg): L full: a dark-blue teardrop with a foam-edged spray tail leaves the hands, a broad splash runs the length of the floor and the zombie is thrown; R: a white-blue streak with a faceted head flies and frost-white chips and a cold puff mark the impact on the zombie. Weak: the ice streak reads more white than icy and its head is small at this distance; the muzzle leaves a grey haze for about a second; the splash on the creature is a spray cloud with no readable ring or wet mark on the floor; the snowball (shift) is refused on the snowless stage and is unseen.
+**Water Whip** (judgement, water_whip*.jpg): the lash is a bright scrolling-water ribbon with a white foam edge from the palm out over the target (a long blue lens in the full hold), spray where it lands and the zombie is thrown; no highlight artefacts. Weak: the first frames of a lash are pale; the ice whip (R) and the kick (shift) sheets were produced but I only looked at the full-hold sheet in detail this pass, so ice-vs-water distinction on the whip and the kick wave are not re-judged here; no frost mark is visible.
+**Water Shield** (judgement, water_shield*.jpg): the full disc is a standing wavy lens of scrolling water with a white foam rim, hanging steadily at an arm's length and ending in a drop shower; the R ice wall rises with a white flash, a ring on the floor and chips, then stands as a pale translucent block column that shows the obelisk through it. Weak: the wall's ice is the vanilla ice block (no frost texture work), and its flash is still a large white blob in one frame; the sphere (shift) sheet was not re-read this pass; camera shake and decal fades cannot be judged from stills; no projectile was in the arena so the parry splash is unseen.
 ## RESUME POINT (lane-water, coordinator PAUSE 2026-11-30 ~22:15)
 lane-water HEAD 68d7ae45 (pushed). Done and merged to dev by the coordinator: fix batch, sound set
 (2B T1+14), 74 Tai Chi clips + WaterAnimations, Task 8 (stream, bullet, projectile + 3D water/ice
