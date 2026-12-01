@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "avatarbending:block/incense_burner"
+    },
+    "lit=true": {
+      "model": "avatarbending:block/incense_burner"
+    }
+  }
+}

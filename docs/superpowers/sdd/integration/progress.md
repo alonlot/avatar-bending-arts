@@ -136,3 +136,42 @@ lane-water-gear b3735d16 (2B Tasks 7-8), lane-water-s3 d1591497, vfx-polish 34fa
 Integration fix: S3 ids joined WaterChargeUsageTest; S3's flag test moved to the in-memory override.
 Open: two parallel test overrides for bloodbending (BloodbendingSwitch, WaterConfig.override...) -> lane-water to unify.
 Local agent vfx-fixes (Sonnet): F-14 eyes layer under glow, F-15 self-anchored effects, knife slash.
+
+## PAUSED by the owner (2026-11-30 ~22:20 UTC) - RESUME POINT
+- origin/dev = c0700944 (last tested + pushed: unit green, GameTests 1 known failure slabShackles... owned by lane-earth-b).
+- Local dev was 7 merges ahead, NOT tested: lane-water-s2 d855f48, lane-water-s3 c4305421, lane-air 2f949192,
+  lane-earth-a 8f84ba9c, lane-creatures c109a00, lane-water-world a973cbd7, lane-air-world dc9eb264
+  (compile was green). Saved on branch claude/untitled-session-7kly2k. On resume: run test + runGameTestServer
+  on that tip, fix, then fast-forward dev to it.
+- All 17 cloud lanes interrupted and told to commit WIP, write their resume point and stop. Local agent
+  vfx-fixes (Sonnet; F-14 eyes under glow, F-15 forEntity self, knife slash) was stopped before pushing:
+  restart it. Scheduled check-ins deleted.
+- Open findings to hand out on resume: fire roster VFX findings from lane-fire (black opaque ash specks,
+  Blazing Ring vs vanilla fire, Fire Whip straight beam (spec wants an arc ending in a crack), small knives,
+  recorder does not clear particles between takes); lane-air's 6 foundation review majors (fix in flight on
+  lane-air); lane-earth-b slab shackles drop tests; water: Task 13/14/17/18 + WaterLook; earth: Stomp, Gauntlet,
+  Sand Spout ride, Earth Armor, Dust Cloud, Seismic Sense, Metalbending; air: mobility + area families merge.
+
+## Owner request: slower but token-efficient workflow on resume
+Proposed: 4-5 cloud sessions instead of 17 (one per element + one for NPC/creatures/world polish), each
+coding only through Sonnet sub-agents, at most one Opus review per family; coordinator check-ins every
+60-90 min instead of 25-40; batch merges (one test run per batch); lanes report only READY/BLOCKED (no
+status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of reading many.
+
+### Pause confirmations (22:20 UTC) - corrections to the resume point
+- DO NOT keep lane-earth-a 8f84ba9c (Earth Wave) in the pending merge set: on lane-earth-a it makes
+  SlabShacklesGameTests.slabShacklesEarthSinkingForcesTheTargetDown fail 2/2; earth-a is finding the root
+  cause. On resume: rebuild the pending set without it (or wait for earth-a's fix).
+- AIR RENDERER: keep client/air/AirCurrentRenderer for AIR_PROJECTILE (lane-air); lane-air-area's switch to
+  ConstructVfxRenderer drops every air packet's body. Keep air-area's AIR_FUNNEL / AIR_VORTEX lines.
+- Ready but unmerged: lane-earth-gear b41418b5 (Task 5 kit, Si Wong polish, 20 gear cues; green 1055/1055).
+- Do NOT merge past these (WIP, unverified): lane-npc-avatar past 088d2232 (72403848 water NPCs WIP);
+  lane-water-world past a973cbd7 (4a11400a WIP); lane-creatures past c109a00 (960f3a0 WIP).
+- WIP branches (unreviewed, review with one sonnet reviewer each before use): lane-water-t13, lane-water-look,
+  wg-task-11-12, lane-water-world-vfx-wip, lane-air-wip-gtfix, lane-earth-b-wip-gauntlet (incl. slab-shackles
+  sealed-box test fix 85ba2554), earth-a-es (Earthquake Stomp), lane-earth-wip-t18 (Metalbending),
+  lane-earth-wip-t19 (Earth Armor + lesson listener), lane-earth-gear-wip-armor-polish,
+  lane-earth-gear-wip-trial-rewards (BadgermoleTrialRewards.grant), lane-fire-wip-dragon-head,
+  lane-fire-wip-generator-flake; lane-air-area 8fdea457 WIP (last verified db8ca0e5).
+- Open question from lane-earth-gear: the badgermole (3.2 x 2.4) cannot walk the 3-wide maze corridors.
+  Decide: residents stay in the chamber (current), widen corridors to 4, or shrink the mole.

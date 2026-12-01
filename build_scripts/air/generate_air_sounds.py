@@ -64,7 +64,7 @@ ABILITY_CUES = {
         "impact: gust hits a body",
         "A blunt soft thump of compressed air hitting a person and bursting outward into a short "
         "whooshing gust, cloth flapping once.", 0.8),
-    "air_channel_loop": cue(["air_blast_push", "breath_of_wind", "air_shield"],
+    "air_channel_loop": cue(["air_blast_push", "breath_of_wind", "air_shield", "yangchen_suffocation"],
         "sustained wind loop",
         "A steady strong rushing wind pushed from open palms, smooth constant airflow with a soft "
         "whistle on top, seamless loop.", 3.0, loop=True),

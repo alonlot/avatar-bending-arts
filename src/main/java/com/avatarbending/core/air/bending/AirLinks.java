@@ -141,6 +141,15 @@ public final class AirLinks {
         AirCues.play(level, at, cueFor(abilityId, familyId, phase), SoundSource.PLAYERS);
     }
 
+    /**
+     * The LOOP cue a travelling current of {@code abilityId} hums while it flies (Air Ball's
+     * flight loop), or empty when neither the id nor its family has its own loop row: a current
+     * without one is a single release whoosh, never the vanilla loop stand-in.
+     */
+    public static Optional<String> flightLoopCue(String abilityId) {
+        return AirCueTable.beatCue(abilityId, familyOf(abilityId), AirCueTable.Beat.LOOP);
+    }
+
     /** The family root of a registered id (itself for a root or an unknown id). */
     public static String familyOf(String abilityId) {
         return Abilities.REGISTRY.familyRoot(abilityId).map(Ability::id).orElse(abilityId);

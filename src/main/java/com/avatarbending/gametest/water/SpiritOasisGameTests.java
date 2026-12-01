@@ -63,6 +63,7 @@ public class SpiritOasisGameTests {
     }
 
     private static void placeThreshold(GameTestHelper helper) {
+        WaterWorldTestSupport.sealedArena(helper);
         WaterWorldTestSupport.floor(helper, 12, 12, Blocks.GRASS_BLOCK);
         helper.setBlock(THRESHOLD, WaterWorldBlocks.MOON_GATE_THRESHOLD.get());
     }
@@ -180,6 +181,7 @@ public class SpiritOasisGameTests {
     @GameTest(template = WaterWorldTestSupport.ARENA, batch = BATCH_KOI)
     public static void harmingAKoiStripsWaterbendingUntilTheNextFullMoon(GameTestHelper helper) {
         helper.setDayTime(OTHER_NIGHT);
+        WaterWorldTestSupport.sealedArena(helper);
         WaterWorldTestSupport.floor(helper, 12, 12, Blocks.STONE);
         SpiritKoi koi = helper.spawn(WaterWorldEntities.SPIRIT_KOI.get(), new BlockPos(5, 1, 5));
         ServerPlayer player = WaterWorldTestSupport.waterBender(helper, MasteryTier.NOVICE);
@@ -200,6 +202,7 @@ public class SpiritOasisGameTests {
 
     @GameTest(template = WaterWorldTestSupport.ARENA, timeoutTicks = 120, batch = BATCH)
     public static void theKoiCircleThePond(GameTestHelper helper) {
+        WaterWorldTestSupport.sealedArena(helper);
         WaterWorldTestSupport.floor(helper, 16, 16, Blocks.STONE);
         SpiritKoi koi = helper.spawn(WaterWorldEntities.SPIRIT_KOI.get(), new BlockPos(8, 1, 8));
         koi.setCircle(3.0f, 0f);

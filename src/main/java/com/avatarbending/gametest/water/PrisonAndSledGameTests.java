@@ -1,0 +1,216 @@
+package com.avatarbending.gametest.water;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.water.ArmBinding;
+import com.avatarbending.core.BenderState;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.water.IceMeltData;
+import com.avatarbending.core.water.IcePrisonRules;
+import com.avatarbending.entity.water.CreepingIceConstruct;
+import com.avatarbending.entity.water.IceSledConstruct;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+
+import static com.avatarbending.gametest.water.WaterGameTestSupport.*;
+
+/**
+ * #8 Ice Prison and #9 Ice Sled (Plan D Task 12), every cast through {@code AbilityCaster.tryCast}:
+ * creeping ice races to the target freezing the water on its path and locks the feet in real ice;
+ * the dome seals a real ice shell; full encasement puts ice on every side and binds the arms; the ice
+ * line raises columns one after another and throws whoever stands in it. Ice Sled: the bender rides a
+ * sled that freezes a lane across water; the ramp climbs a wall with hooks above on a sheer face;
+ * mist-stepping works arm-bound and freezes ice under the feet; the prison is refused arm-bound. Own
+ * batch with its own restore (R-INT-6).
+ */
+@GameTestHolder(AvatarBending.MODID)
+@PrefixGameTestTemplate(false)
+public class PrisonAndSledGameTests {
+    public static final String BATCH_PRISON_SLED = "water_prison_sled";
+
+    private PrisonAndSledGameTests() {}
+
+    @AfterBatch(batch = BATCH_PRISON_SLED)
+    public static void afterBatch(ServerLevel level) {
+        level.setDayTime(ordinaryDayTime());
+        level.setWeatherParameters(6000, 0, false, false);
+        level.setRainLevel(0f);
+        level.setThunderLevel(0f);
+        IceMeltData.get(level).clear();
+    }
+
+    // ------------------------------------------------------------------ #8 Ice Prison
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void creepingIceFreezesThePathAndLocksTheFeet(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        // A raised stone path at y=1 along x=2, crossed by a two-block water channel at z 4..5.
+        for (int z = 0; z <= 10; z++) h.setBlock(2, 1, z, z == 4 || z == 5 ? Blocks.WATER : Blocks.STONE);
+        for (int z = 4; z <= 5; z++) {
+            h.setBlock(1, 1, z, Blocks.STONE);
+            h.setBlock(3, 1, z, Blocks.STONE);
+        }
+        pool(h, 6, 1, 7, 2);
+        ServerPlayer caster = caster(h, 2, 2, 1, 0f, 10f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 2, 8));
+        h.assertTrue(cast(caster, state, "ice_prison", 0f), "the creeping ice must be accepted");
+        List<CreepingIceConstruct> ice = inTest(h, CreepingIceConstruct.class);
+        h.assertTrue(ice.size() == 1 && ice.get(0).kind() == CreepingIceConstruct.Kind.CREEP, "creeping ice sets off");
+        h.succeedWhen(() -> {
+            h.assertTrue(h.getBlockState(new BlockPos(2, 1, 4)).is(Blocks.ICE)
+                    && h.getBlockState(new BlockPos(2, 1, 5)).is(Blocks.ICE), "the water on the path must freeze");
+            MobEffectInstance slow = zombie.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            h.assertTrue(slow != null && slow.getAmplifier() >= 5, "the target's feet must be locked");
+            int shackles = countBlocks(h, Blocks.ICE, new BlockPos(1, 2, 7), new BlockPos(3, 2, 9));
+            h.assertTrue(shackles >= 3, "ice shackles round the feet, got " + shackles);
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void icePrisonEncasesTheTargetAndBindsItsArms(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 6, 1, 7, 2);
+        ServerPlayer caster = caster(h, 2, 1, 1, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
+        h.assertTrue(cast(caster, state, "ice_prison_encase", 0f), "R must be accepted");
+        BlockPos[] shell = {new BlockPos(1, 1, 6), new BlockPos(3, 1, 6), new BlockPos(2, 1, 5), new BlockPos(2, 1, 7),
+                new BlockPos(1, 2, 6), new BlockPos(3, 2, 6), new BlockPos(2, 2, 5), new BlockPos(2, 2, 7), new BlockPos(2, 3, 6)};
+        for (BlockPos p : shell) h.assertTrue(h.getBlockState(p).is(Blocks.ICE), "the prison must be ice at " + p);
+        h.assertTrue(h.getBlockState(new BlockPos(2, 1, 6)).isAir() && h.getBlockState(new BlockPos(2, 2, 6)).isAir(),
+                "the prisoner's own cells stay free");
+        h.assertTrue(ArmBinding.isBound(zombie), "full encasement binds the arms (spec 2.1)");
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void heldIcePrisonSealsADome(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 13, 1, 14, 2);
+        ServerPlayer caster = caster(h, 7, 1, 1, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(7, 1, 7));
+        h.assertTrue(cast(caster, state, "ice_prison", 1f), "hold L must be accepted");
+        int walls = countBlocks(h, Blocks.ICE, new BlockPos(5, 1, 5), new BlockPos(9, 4, 9));
+        h.assertTrue(walls == IcePrisonRules.dome().size(), "the dome must be whole, real ice: " + walls + " of "
+                + IcePrisonRules.dome().size());
+        h.assertTrue(h.getBlockState(new BlockPos(7, 4, 7)).is(Blocks.ICE), "and sealed overhead");
+        h.assertTrue(h.getBlockState(new BlockPos(7, 1, 7)).isAir(), "never inside the target");
+        h.assertTrue(zombie.isAlive(), "a dome holds, it does not kill");
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void iceLineRaisesTwistingColumnsAndThrows(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 6, 1, 7, 2);
+        ServerPlayer caster = caster(h, 2, 1, 0, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 5));
+        float before = zombie.getHealth();
+        h.assertTrue(cast(caster, state, "ice_prison_line", 0f), "shift must be accepted");
+        h.succeedWhen(() -> {
+            int columns = 0;
+            for (int z = 2; z <= 9; z++) if (h.getBlockState(new BlockPos(2, 1, z)).is(Blocks.ICE)) columns++;
+            h.assertTrue(columns >= 6, "a row of ice columns along the line, got " + columns);
+            h.assertTrue(h.getBlockState(new BlockPos(2, 2, 3)).is(Blocks.ICE), "columns are at least two high");
+            h.assertTrue(zombie.getHealth() < before, "the creature in the line is struck");
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void armsBoundThePrisonFailsButMistSteppingWorks(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 6, 1, 7, 2);
+        ServerPlayer caster = caster(h, 2, 3, 2, 0f, 0f); // standing on nothing, two blocks above the floor
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_sled", "ice_prison");
+        ArmBinding.bind(caster, 200);
+        h.assertFalse(cast(caster, state, "ice_prison", 0f), "the prison needs arms: refused while bound");
+        h.assertTrue(cast(caster, state, "ice_sled_mist_step", 0f), "the lower body can bend: allowed while arm-bound");
+        List<IceSledConstruct> mist = inTest(h, IceSledConstruct.class);
+        h.assertTrue(mist.size() == 1 && mist.get(0).kind() == IceSledConstruct.Kind.MIST_STEP, "mist-stepping");
+        h.succeedWhen(() -> h.assertTrue(h.getBlockState(new BlockPos(2, 2, 2)).is(Blocks.ICE),
+                "a pillar of ice must form under the footfall"));
+    }
+
+    // ------------------------------------------------------------------ #9 Ice Sled
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void iceRampClimbsTheWallWithHooksAbove(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 6, 1, 7, 2);
+        for (int x = 1; x <= 3; x++) for (int y = 1; y <= 5; y++) h.setBlock(x, y, 7, Blocks.STONE);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_sled");
+        h.assertTrue(cast(caster, state, "ice_sled_ramp", 0f), "R must be accepted");
+        // Gap of 4 air columns (z 3..6): the wall is 5 high, so 4 steps (z 6 top at y 4 .. z 3 top at y 1).
+        h.assertTrue(h.getBlockState(new BlockPos(2, 4, 6)).is(Blocks.ICE), "the top step stands against the wall");
+        h.assertTrue(h.getBlockState(new BlockPos(2, 1, 3)).is(Blocks.ICE), "the bottom step starts near the bender");
+        h.assertTrue(h.getBlockState(new BlockPos(2, 2, 3)).isAir(), "steps descend: the first step is one block high");
+        h.assertTrue(h.getBlockState(new BlockPos(2, 2, 4)).is(Blocks.ICE) && h.getBlockState(new BlockPos(2, 3, 4)).isAir(),
+                "a stair, not a wall");
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void aSheerWallGetsIceHooks(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 6, 1, 7, 2);
+        for (int x = 1; x <= 3; x++) for (int y = 1; y <= 5; y++) h.setBlock(x, y, 4, Blocks.STONE);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_sled");
+        h.assertTrue(cast(caster, state, "ice_sled_ramp", 0f), "R must be accepted");
+        // One air column (z 3): one step at y 1, then hooks at y 3 and y 5 on the face.
+        h.assertTrue(h.getBlockState(new BlockPos(2, 1, 3)).is(Blocks.ICE), "one step");
+        h.assertTrue(h.getBlockState(new BlockPos(2, 3, 3)).is(Blocks.ICE) && h.getBlockState(new BlockPos(2, 5, 3)).is(Blocks.ICE),
+                "ice hooks every second block up the sheer face");
+        h.assertTrue(h.getBlockState(new BlockPos(2, 4, 3)).isAir(), "hooks, not a column");
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)
+    public static void iceSledCarriesTheBenderAndFreezesALaneAcrossWater(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        // Stone at y=1 everywhere along the lane except a water crossing at z 4..7; a wall at z 11.
+        for (int z = 0; z <= 11; z++) for (int x = 0; x <= 4; x++) {
+            boolean water = z >= 4 && z <= 7 && x >= 1 && x <= 3;
+            h.setBlock(x, 1, z, water ? Blocks.WATER : Blocks.STONE);
+        }
+        for (int x = 0; x <= 4; x++) h.setBlock(x, 2, 11, Blocks.STONE);
+        pool(h, 8, 1, 9, 2);
+        ServerPlayer caster = caster(h, 2, 2, 1, 0f, 0f);
+        BenderState state = water(caster, MasteryTier.ADEPT, "ice_sled");
+        h.assertTrue(cast(caster, state, "ice_sled", 0f), "L must be accepted");
+        h.assertTrue(caster.getVehicle() instanceof IceSledConstruct, "the bender rides the sled");
+        Vec3 start = caster.position();
+        h.succeedWhen(() -> {
+            h.assertTrue(countBlocks(h, Blocks.ICE, new BlockPos(1, 1, 4), new BlockPos(3, 1, 7)) >= 3,
+                    "the sled must lay an ice lane across the water");
+            h.assertTrue(caster.position().z - start.z > 4 || inTest(h, IceSledConstruct.class).isEmpty(),
+                    "and carry the bender across");
+            h.assertTrue(inTest(h, IceSledConstruct.class).isEmpty(), "and shatter at the wall");
+        });
+    }
+}

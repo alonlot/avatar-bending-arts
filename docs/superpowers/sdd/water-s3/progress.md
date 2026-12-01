@@ -140,5 +140,22 @@ of the bloodbending flag test to `WaterConfig.overrideBloodbendingEnabled`; it f
 that test is another lane's file; waiting for the owner's / coordinator's decision. Until then the
 flag test still uses `.set()` (against the new LANE_RULES).
 
+## Bloodbending pose rework (coordinator review: caster pose too plain)
+Sonnet sub-agent (owner rule): 7f23a338 reworked the 4 bloodbending clips (hunched, braced-back
+puppeteer, raised elbows, step-eased alternating elbow jerks, head twitches; loop 1.6 s held through
+the grip), 3f42c198 made the victim jerky (moves on 2 of 6 ticks, frozen between; head pitch yank;
+JUnit red-first shown). Unit 1972/0; GameTests 971, only the known calmWearsOff failed.
+Re-recorded and read (fixed camera): the bender now holds a strained, deeply hunched claw pose
+with braced legs for the whole hold and relaxes at the end - unmistakably not Tai Chi; strings and
+blood beads read; the marionette walks the dummy into the others and forces strikes. Limit: the
+rig has no fingers, so the "claw" is arms and hunch only; the hunch may be slightly overdone.
+
+## Integration (coordinator, dev after d1591497)
+The coordinator merged lane-water-s3 d1591497 with lane-water into dev (1047/1047) and made the two
+integration fixes there: my 8 ids joined lane-water's WaterChargeUsageTest, and the bloodbending flag
+test uses `WaterConfig.overrideBloodbendingEnabled`. Branch `lane-water-s3-merge-wip` is obsolete.
+After merging that dev into this branch (with the pose rework): unit green, GameTests All 1047 passed.
+
 ## RESUME POINT
-Tasks 15 and 16 complete and reported READY TO MERGE. Next polish candidates: F1-F3.
+Tasks 15 and 16 complete, bloodbending pose rework done; reported READY TO MERGE and free for
+more water tasks. Polish candidates: F2 (liquids mass look, now lane-water's), F3 (golem crack overlay).
