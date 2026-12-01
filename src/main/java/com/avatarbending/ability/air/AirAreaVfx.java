@@ -203,22 +203,28 @@ public final class AirAreaVfx {
         Vec3 d = flat(heading);
         float hw = Math.max(0.3f, Math.min(4f, halfWidth));
         float h = Math.max(0.5f, Math.min(4f, height));
-        // A compressed human-shaped blast: a stronger front wall, two trailing walls that thin out behind,
-        // a dense streak/wisp fill of the body box and a dust skid at the foot. Translucent, not a slab.
-        return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(0.15)).axis(d).radius(hw).length(h)
-                        .lifetime(6).ramp(VfxRamp.AIR).intensity(2.2f + 0.8f * p))
-                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(-0.4)).axis(d).radius(hw * 0.92f).length(h * 0.96f)
-                        .lifetime(6).ramp(VfxRamp.AIR_STREAK).intensity(1.1f + 0.5f * p))
-                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(-0.9)).axis(d).radius(hw * 0.8f).length(h * 0.85f)
-                        .lifetime(6).ramp(VfxRamp.AIR_STREAK).intensity(0.55f + 0.3f * p))
-                .emitter(VfxSpec.Emitter.point(Vec3.ZERO).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius(hw).count(5 + Math.round(1 * p)).speed(0.05f).scale(1.5f).lifetime(8))
-                .emitter(VfxSpec.Emitter.point(new Vec3(0, h * 0.15, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .radius(hw * 0.8f).count(4).speed(0.03f).scale(1.6f).lifetime(10))
-                .emitter(VfxSpec.Emitter.point(new Vec3(0, -h * 0.45, 0)).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
-                        .radius(hw).count(5).speed(0.1f).scale(2.2f).lifetime(16))
-                .build();
+        // A compressed human-shaped blast. The anchor is the body's centre, but a WALL mesh stands on its
+        // origin and rises `length` above it, so the curtains are lowered by half the height: foot to head.
+        // The body box (2*hw wide, h tall) is packed with fast streaks and wisps at three heights, with a
+        // dust skid at the foot; the trailing walls thin out behind.
+        float foot = -h / 2f;
+        float row = Math.max(0f, h / 2f - hw);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(0.15).add(0, foot, 0)).axis(d).radius(hw).length(h)
+                        .lifetime(6).ramp(VfxRamp.AIR).intensity(2.6f + 0.8f * p))
+                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(-0.35).add(0, foot, 0)).axis(d).radius(hw * 0.95f).length(h * 0.97f)
+                        .lifetime(6).ramp(VfxRamp.AIR_STREAK).intensity(1.6f + 0.5f * p))
+                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(-0.8).add(0, foot, 0)).axis(d).radius(hw * 0.85f).length(h * 0.9f)
+                        .lifetime(6).ramp(VfxRamp.AIR_STREAK).intensity(0.9f + 0.3f * p))
+                .emitter(VfxSpec.Emitter.point(new Vec3(0, -row, 0)).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(hw).count(6).speed(0.04f).scale(1.6f).lifetime(8))
+                .emitter(VfxSpec.Emitter.point(Vec3.ZERO).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .radius(hw).count(6).speed(0.03f).scale(1.8f).lifetime(8))
+                .emitter(VfxSpec.Emitter.point(new Vec3(0, row, 0)).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(hw).count(6).speed(0.04f).scale(1.6f).lifetime(8))
+                .emitter(VfxSpec.Emitter.point(new Vec3(0, -h * 0.5, 0)).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
+                        .radius(hw).count(5).speed(0.1f).scale(2.2f).lifetime(16));
+        return b.build();
     }
 
     /**

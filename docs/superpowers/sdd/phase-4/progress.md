@@ -328,3 +328,47 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Known non-air GameTest failures on the last run: BadgermoleGameTests.calmWearsOff (earth).
 - Polish list: landing-fold wings render at the feet; packet visible only ~2 ticks; shield busy close up;
   first-person/left-hand item transforms unseen; acu subtle; sounds never heard (no audio device).
+
+## SESSION 4 (2026-12-01, RESUME, token-efficient mode; lane-air is the only air lane)
+- Merged origin/dev 2fd08ec3, lane-air-mobility abe6776b (14,19,20,24,26), lane-air-area db8ca0e5 (15,16,17,21,23).
+  Conflicts: ShowcaseRoster profiles union (Map.ofEntries, >10 pairs), ShowcaseStage staging union, AirAbilities
+  bootstrap union (AirFlight poses last), AirConstructRenderers (AIR_PROJECTILE keeps AirCurrentRenderer; air-area's
+  AIR_FUNNEL/AIR_VORTEX kept), lang union (no duplicate keys).
+- Review-fix GameTests fixed f5d58d08 (networked named players; pvp enabled around foe controls).
+- Verified f5d58d08: JUnit 2280/0; runGameTestServer all air pass, 1 non-air failure (earth slabShacklesEarth
+  SinkingForcesTheTargetDown). READY TO MERGE sent.
+- All 17 families / 43 ids now on lane-air. Next: air-area WIP 8fdea457 review fixes 1-12 (sonnet agent, in flight);
+  then evidence for aircupressure/air_blades/yangchen and re-record the mobility/area families once on this tree
+  (max 3 rounds each); then Task 27 integration (4C hooks from lane-air-world on dev) and Task 28 final review.
+- Coordinator: flake AirShieldGameTests.theShieldSendsAnotherBendersCurrentAway failed once on lane-npc-avatar; make it position/timing independent (queued for the next Shield touch).
+
+## RESUME POINT (session 4 end, 2026-12-01 ~10:40; coordinator context-size rule: fresh air session continues)
+- Last verified + READY: f5d58d08 (merged into dev by the coordinator): all 17 air families / 43 ids, JUnit 2280/0,
+  all air GameTests pass (1 earth failure, earth-owned).
+- On lane-air AFTER f5d58d08, NOT green: 0dd66305 + 4d4adad0 = air-area review findings 1-12 (from WIP 8fdea457,
+  finished by a sonnet agent; per-item break-lines in the test `// Red if:` comments, none proven red yet).
+  Verified 4d4adad0: JUnit green; runGameTestServer 3 failures:
+  1. DirectedFunnelGameTests.aSecondShotAtTheSameTargetHurtsAndPushesAgain - "and knocks back, max z 93.55 now 93.55"
+     (the cow is hit but never moves; push now AirForce.along(axis,0.6,0.2) - check the push is applied after the
+     hurt (hurt knockback/i-frames?), or that mayAffect/creditPush does not refuse the cow).
+  2. TornadoGameTests.aHeldCastIsAStaticVortexThatTrapsAndDisorients - "inBox=0, v=(127.5,-59,957.95) husk=(112.5,-60,
+     947.5) r=4.5": the vortex is placed ~15 blocks from the husk: a test geometry/aim problem (caster look vector or
+     relative positions), not the confusion code.
+  3. AirWorldEditGameTests.airScattersSnowLayersOneAtATimeButNotSnowBlocks - flaky ("no snowballs drop"; passed in
+     2 of 4 runs): make it position/timing independent (drops collected by AABB around the block, wait succeedWhen).
+  Also flaky: AirShieldGameTests.theShieldSendsAnotherBendersCurrentAway (coordinator report) - same treatment.
+- NEXT TASKS in order: (1) sonnet agent fixes the 3 tests above (+ shield flake), one runGameTestServer, READY TO
+  MERGE; (2) record + judge (max 3 rounds each) aircupressure, air_blades, yangchen_suffocation, then re-record the
+  mobility (wind_run, air_scooter, air_spout, spiritual_projection, air_flight) and area (air_bomb, breath_of_wind,
+  directed_funnel, tornado, concussive_wake) families on the merged tree; evidence JPEGs under
+  docs/superpowers/evidence/air/; (3) Task 27 integration: replace the // 4C-SEAM stand-ins in core/air/bending/
+  AirLinks with lane-air-world's real hooks (now on dev: world/air/AirTempleHooks etc.), roster test for all 43 ids;
+  (4) Task 28 whole-lane review (one Opus reviewer), fix, READY.
+- Open polish: landing-fold wings render at the feet; packet visible ~2 ticks; shield busy close up; first-person /
+  left-hand item transforms unseen; mobility looks still in AirMobilityVfx (could move to AirLook per AIRLOOK.md);
+  sounds never heard (no audio device).
+- WIP branches: lane-air-wip-gtfix (done, merged), origin/lane-air-area 8fdea457 (done via 0dd66305/4d4adad0),
+  origin/lane-air-mobility (merged). Agent worktrees under .claude/worktrees may remain locked; safe to remove.
+- Process: token-efficient mode (LANE_RULES): sonnet coding agents only, one Gradle build at a time, max 3
+  record rounds per ability, only READY/BLOCKED messages. Brief template: session scratchpad IMPLEMENTER_BRIEF.md
+  (now also committed at docs/superpowers/sdd/phase-4/IMPLEMENTER_BRIEF.md).

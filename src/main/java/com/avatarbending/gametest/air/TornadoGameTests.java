@@ -75,12 +75,9 @@ public class TornadoGameTests {
         helper.runAfterDelay(strike(Tornado.ID) + 2, () -> {
             AirVortexConstruct v = vortices(helper, p).get(0);
             helper.assertTrue(v.mode() == AirVortexConstruct.Mode.STATIC, "a held air vortex");
-            Husk h = EntityType.HUSK.create(helper.getLevel());
-            h.moveTo(v.getX() + 1, v.getY(), v.getZ());
-            h.removeFreeWill();
-            helper.getLevel().addFreshEntity(h);
+            Husk h = helper.spawnWithNoFreeWill(EntityType.HUSK, v.blockPosition().east().subtract(helper.absolutePos(BlockPos.ZERO))); // GameTestHelper.relativePos mirrors the offset about the plot origin (it applies a 180 turn), so the offset is taken by hand
             helper.runAfterDelay(30, () -> {
-                helper.assertTrue(h.hasEffect(MobEffects.CONFUSION), "disoriented");
+                helper.assertTrue(h.hasEffect(MobEffects.CONFUSION), "disoriented: ticks=" + v.tickCount + " inBox=" + helper.getLevel().getEntities(v, v.getBoundingBox().inflate(8)).size() + " vortex removed=" + v.isRemoved() + " v=" + v.position() + " husk=" + h.position() + " r=" + v.radius() + " hp=" + h.getHealth() + " effects=" + h.getActiveEffects());
                 helper.assertTrue(Math.hypot(h.getX() - v.getX(), h.getZ() - v.getZ()) <= v.radius() + 0.5, "trapped inside");
                 helper.succeed();
             });
@@ -100,6 +97,80 @@ public class TornadoGameTests {
         tickChannels(p, s, 2);
         helper.assertTrue(p.getDeltaMovement().y == Tornado.CLIMB_SPEED, "ascends a near-vertical face");
         helper.succeed();
+    }
+
+    // Red if: in Tornado.RideChannel.tick the free-flight vy clamp's upper bound goes back to 0.3 (looking up climbs open air).
+    @GameTest(template = "empty", batch = BATCH)
+    public static void lookingStraightUpInOpenAirDoesNotClimb(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = caster(helper, 3, 1, 3, 0f, -90f);
+        BenderState s = freshAirState(MasteryTier.ADEPT, Tornado.ID);
+        cast(p, s, Tornado.RIDE, 0f);
+        tickChannels(p, s, strike(Tornado.RIDE) + 2);
+        helper.assertTrue(p.getDeltaMovement().y <= 0.0, "no free flight upward, vy " + p.getDeltaMovement().y);
+        helper.succeed();
+    }
+
+    // Red if: Tornado.otherAirbendersNear drops its `!o.isSpectator()` test.
+    @GameTest(template = "empty", batch = BATCH)
+    public static void aSpectatingAirbenderDoesNotMergeATornado(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = caster(helper, 7, 1, 1, 0f, 0f);
+        ServerPlayer ghost = AirTestSupport.placedPlayer(helper, 9, 1, 1, 0f, 0f);
+        AirTestSupport.makeAirBender(ghost);
+        helper.getLevel().addNewPlayer(ghost); // otherAirbendersNear only sees players in the level
+        ghost.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        BenderState st = freshAirState(MasteryTier.ADEPT, Tornado.ID);
+        cast(p, st, Tornado.MERGE, 0f);
+        helper.runAfterDelay(strike(Tornado.MERGE) + 2, () -> {
+            AirVortexConstruct v = vortices(helper, p).get(0);
+            float spectated = v.radius();
+            v.discard();
+            if (spectated > Tornado.TAP_RADIUS + 1e-4) helper.getLevel().removePlayerImmediately(ghost, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            helper.assertTrue(Math.abs(spectated - Tornado.TAP_RADIUS) < 1e-4, "a spectator is not a partner, radius " + spectated);
+            ghost.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // control: the same airbender awake does merge
+            st.cooldowns().clear();
+            cast(p, st, Tornado.MERGE, 0f);
+            helper.runAfterDelay(strike(Tornado.MERGE) + 2, () -> {
+                float awake = vortices(helper, p).get(0).radius();
+                helper.getLevel().removePlayerImmediately(ghost, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+                helper.assertTrue(awake > Tornado.TAP_RADIUS + 0.1f, "control: an awake partner merges, radius " + awake);
+                helper.succeed();
+            });
+        });
+    }
+
+    // Red if: AirVortexConstruct stops saving/restoring its used block-edit count ("Edits").
+    @GameTest(template = "empty", batch = BATCH)
+    public static void aReloadedVortexKeepsItsSpentEditBudget(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = caster(helper, 7, 1, 1, 0f, 0f);
+        AirVortexConstruct v = AirVortexConstruct.spawn(p, new net.minecraft.resources.ResourceLocation(Tornado.ID),
+                helper.absoluteVec(new net.minecraft.world.phys.Vec3(7.5, 1, 4.5)), AirVortexConstruct.Mode.STATIC,
+                net.minecraft.world.phys.Vec3.ZERO, 0, 3f, 5f, 100, 0f);
+        net.minecraft.nbt.CompoundTag tag = v.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        tag.putInt("Edits", 7);
+        v.load(tag);
+        helper.assertTrue(v.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getInt("Edits") == 7, "the spent count survives a reload");
+        v.discard();
+        helper.succeed();
+    }
+
+    // Red if: AirVortexConstruct stops setting `born` / saving "Born" (the birth burst would replay on every reload).
+    @GameTest(template = "empty", batch = BATCH)
+    public static void aVortexRemembersItWasBornSoAReloadDoesNotReplayIt(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = caster(helper, 7, 1, 1, 0f, 0f);
+        AirVortexConstruct v = AirVortexConstruct.spawn(p, new net.minecraft.resources.ResourceLocation(Tornado.ID),
+                helper.absoluteVec(new net.minecraft.world.phys.Vec3(7.5, 1, 4.5)), AirVortexConstruct.Mode.STATIC,
+                net.minecraft.world.phys.Vec3.ZERO, 0, 3f, 5f, 100, 0f);
+        helper.assertTrue(!v.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getBoolean("Born"), "control: not born before its first tick");
+        helper.runAfterDelay(3, () -> {
+            boolean born = v.saveWithoutId(new net.minecraft.nbt.CompoundTag()).getBoolean("Born");
+            v.discard();
+            helper.assertTrue(born, "after ticking the birth effect is spent and saved");
+            helper.succeed();
+        });
     }
 
     // Red if: Tornado.mergeScale returns 1.5f + ... (a solo hurricane would be enlarged).
