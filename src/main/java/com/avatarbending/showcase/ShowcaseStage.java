@@ -110,6 +110,7 @@ public final class ShowcaseStage {
         if (GearTakes.isGearTake(take)) return GearStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         if (ShowcaseRoster.PROFILE_DRILL_WALL.equals(take.profile())) drillWall(level, y0);
+        if (ShowcaseRoster.PROFILE_ICE_WALL.equals(take.profile())) iceWall(level, y0);
         if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
@@ -205,6 +206,16 @@ public final class ShowcaseStage {
         for (int x = -1; x <= 1; x++) {
             for (int z = 4; z <= 6; z++) {
                 for (int y = 1; y <= 3; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + z), Blocks.STONE.defaultBlockState());
+            }
+        }
+    }
+
+    /** A 5 wide, 3 high, 6 deep slab of ice from three blocks ahead: ice tunneling bores through it (water #13). */
+    private static void iceWall(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = -2; x <= 2; x++) {
+            for (int z = 3; z <= 8; z++) {
+                for (int y = 1; y <= 3; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + z), Blocks.ICE.defaultBlockState());
             }
         }
     }

@@ -526,3 +526,29 @@ EXACT NEXT STEPS:
 3. Then review + use wg-task-11-12 and lane-water-world-vfx-wip.
 Rules: token-efficient mode (LANE_RULES); coding by sonnet sub-agents; one Gradle build at a time via
 /home/user/gradle_shared.sh; coordinator messages only "READY TO MERGE ..." or "BLOCKED: ...".
+
+## 2D Task 14 (lane-water): #13 Phase Change (phase_change, _counter, _tunnel)
+Ids phase_change (L), phase_change_counter (R), phase_change_tunnel (shift); one line in WaterAbilities. Files:
+PhaseChange, PhaseChangeVfx (all the visuals), core/water/CounterOrbit (pure carry-round geometry + unit test),
+WaterProjectileConstruct.hold/isHeld (counter carries the seized projectile once round its new owner, <=45 ticks),
+PhaseChangeGameTests (13), lang keys, showcase staging (ice slab profile for the tunnel, a stand-in's mass for
+the counter, an owned mass for L). Animation clips and strike times already existed (WS-2 -> WS-4 -> WS-5 in
+water_clips.py: head, feet, sink, hip keyed, counter 2.4 s, strike 1.15 s); not changed.
+Deviations from the spec text: (1) effects land on the clip strike beat (WaterStrikes), the counter's SEIZE is
+immediate (an incoming construct will not wait), state change + send-back + rite completion on the beat;
+(2) the counter holds/carries a projectile for the 23 ticks between (new hold state), the spec had it instant;
+(3) the counter's rite completion runs on the beat whether or not something was seized; (4) PhaseChange.variants()
+(not family()) per ruling T8-1; (5) usesCharge false (presses). R-D2: the unlearned counter is reachable only
+through direct tryCast (WaterCastGate.permitsUnlearned + WaterPlanHooks.rite); real play learns Phase Change at
+the rite (SpiritOasisRite.arm teaches it), the CastRules waive overload is not relied on.
+Tests: unit 2370 / 0 failed; GameTests 1363 / 0 failed (full run, no flake tripped). Red-first: the GameTests were
+written before the code but the first build was green on compile only; guards were broken afterwards and each went
+red on its own line: requestPhase instead of setPhaseNow (rephases-instantly, cycles, leaves-others-alone),
+transferTo removed (steals, circles, rite-counter), permitsUnlearned true (counterIsRefusedUnlearnedWithoutTheRite),
+permitsUnlearned false (counterCompletesAnArmedRite, rite-counter), then restored. Rite tests use a stub Rite that
+delegates other players to the previous hook (tests of one batch run side by side) plus one with the real
+SpiritOasisRite.arm. A single-namespace trick gives a 1-minute GameTest loop (temporary pctest holder + namespace
++ copied empty.nbt; reverted, not committed).
+Not done: not recorded (lead does); the showcase counter take stages a held enemy MASS, because a flying bullet
+cannot wait for the recorder's cast, so the take shows the seize and re-phase but not the orbit of a projectile;
+the pinwheel has no showcase take (needs a raised ward). Cone uses the spec's 10 blocks / 35 degrees.

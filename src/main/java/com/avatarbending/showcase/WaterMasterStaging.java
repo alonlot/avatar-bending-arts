@@ -3,7 +3,15 @@ package com.avatarbending.showcase;
 import com.avatarbending.config.WaterConfig;
 import com.avatarbending.core.water.LunarCalendar;
 import com.avatarbending.core.water.LunarEclipseSchedule;
+import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.entity.water.WaterConstruct;
+import com.avatarbending.entity.water.WaterMassConstruct;
+import com.avatarbending.registry.WaterEntities;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -43,6 +51,7 @@ public final class WaterMasterStaging {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
             case "avatarbending:bloodbending" -> bloodbending(level, player);
+            case "avatarbending:phase_change" -> phaseChange(level, player, take);
             default -> { }
         }
     }
@@ -104,6 +113,27 @@ public final class WaterMasterStaging {
         if (take.abilityId().endsWith("_liquids")) {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.POTION));
         }
+    }
+
+    /**
+     * Phase Change: L needs something of the caster's to re-phase (a mass hovering at the hand); the
+     * counter needs an enemy water construct in front (a mass held by a stand-in bender four blocks
+     * ahead, facing the caster: a flying bullet could not wait for the recorder's cast). The tunnel's
+     * ice slab is {@code ShowcaseStage.iceWall}.
+     */
+    private static void phaseChange(ServerLevel level, ServerPlayer player, ShowcaseRoster.Take take) {
+        ResourceLocation id = new ResourceLocation(take.abilityId());
+        if (take.abilityId().endsWith("_tunnel")) return;
+        ServerPlayer owner = player;
+        if (take.abilityId().endsWith("_counter")) {
+            owner = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "Tide"));
+            Vec3 at = player.position().add(0, 0, 4);
+            owner.moveTo(at.x, at.y, at.z, 180f, 0f);
+        }
+        Vec3 pos = owner.position().add(0, 1.2, 0);
+        WaterMassConstruct mass = WaterConstruct.spawnFor(level, WaterEntities.WATER_MASS.get(), owner, id, pos,
+                WaterMassConstruct.LIFE_TICKS, WaterPhase.LIQUID, 1.4f);
+        mass.setVolume(4);
     }
 
     private static void bloodbending(ServerLevel level, ServerPlayer player) {
