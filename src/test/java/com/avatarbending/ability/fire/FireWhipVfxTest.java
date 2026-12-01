@@ -114,7 +114,7 @@ class FireWhipVfxTest {
         VfxSpec.Ribbon body = spec.ribbons().get(0), outer = spec.ribbons().get(1), licks = spec.ribbons().get(2);
         assertTrue(body.width() >= 0.6f, "a visible rope, not a streak: " + body.width());
         assertTrue(outer.width() > body.width() && licks.width() < body.width());
-        assertTrue(outer.brightness() < body.brightness(), "the outer layer is the darker, redder one");
+        assertTrue(outer.brightness() >= body.brightness(), "the outer layer carries the saturated orange-red; the body stays dim so the layers do not wash out to white");
         assertEquals(outer.points().size(), body.points().size() + 1, "the outer layer starts behind the fist");
         assertTrue(FireVfxAssert.flames(spec).isEmpty(), "the lash sheds soft glow sprites, not flame particles");
         assertTrue(FireVfxAssert.flames(FireWhipVfx.cast(ORIGIN, new Vec3(0, 0, 1), VfxRamp.FIRE)).isEmpty(),

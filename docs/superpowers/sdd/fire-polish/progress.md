@@ -241,3 +241,6 @@ VFX findings (sent to the coordinator, vfx-engine lane):
   rite distance eyes/mane do not read and Ran's head looks lumpy. Over the 3-round cap: open finding.
 - F-14 REPRODUCED: the dragon glow (RenderType.eyes) renders as black rectangles since the VFX
   toolkit merge, on the old renderer too. Sonnet agent on it.
+
+## Fire Whip look pass (2026-12-01)
+Ruling: the release clip has its own 0.4 s cock-back (strikeSeconds 0.4 for the root, server spawns the lash on the strike via DelayedCasts; barrage unchanged at 0 - cost if wrong: a barrage with no anticipation beat). Lash is a three-ribbon rope (body, wider outer layer starting behind the fist, wobbling licks), belly of the drawn arc moved to mid-lash and capped in height, crack enlarged (flash, glow orb, ring, spark burst, starburst; smaller per tip for the barrage), all default flame-sprite emitters at hands/along the lash replaced with ember/spark glow sprites. Evidence: docs/superpowers/evidence/fire/fire_whip_{primary_tap,primary_full,modifier_tap}.jpg. Judgement: in the recordings the lash leaves the hand, arcs forward over and out to the target with an orange halo and yellow-white core, and a large white-yellow flash plus sparks shows at the tip; the core still reads more yellow than red and the rope could be thicker. Open: tune the rope colour/width further if the lane wants more red.

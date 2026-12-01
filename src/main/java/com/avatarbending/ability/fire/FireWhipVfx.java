@@ -44,7 +44,7 @@ public final class FireWhipVfx {
     /** The lash is drawn this much thicker than its hit width: a rope of fire, not a wire. */
     static final float LASH_THICKNESS = 2.4f;
     /** The outer, red layer of the rope is this much wider than its body, the licks this much narrower. */
-    static final float OUTER_WIDTH = 1.7f, LICK_WIDTH = 0.5f;
+    static final float OUTER_WIDTH = 2.0f, LICK_WIDTH = 0.5f;
 
     private FireWhipVfx() {}
 
@@ -97,10 +97,10 @@ public final class FireWhipVfx {
                 points.add(new Vec3(pt[0] - origin.x, pt[1] - origin.y, pt[2] - origin.z));
             }
             float body = (width + p * 0.15f) * LASH_THICKNESS;
-            spec.ribbon(new VfxSpec.Ribbon(points, body, RIBBON_LIFE_TICKS, ramp, 1.2f));
+            spec.ribbon(new VfxSpec.Ribbon(points, body, RIBBON_LIFE_TICKS, ramp, 0.7f));
             spec.ribbon(new VfxSpec.Ribbon(withLeadIn(points), Math.min(16f, body * OUTER_WIDTH), RIBBON_LIFE_TICKS,
-                    ramp, 0.75f));
-            spec.ribbon(new VfxSpec.Ribbon(licks(points, lashIndex), body * LICK_WIDTH, RIBBON_LIFE_TICKS, ramp, 1.4f));
+                    ramp, 0.8f));
+            spec.ribbon(new VfxSpec.Ribbon(licks(points, lashIndex), body * LICK_WIDTH, RIBBON_LIFE_TICKS, ramp, 0.6f));
             lashIndex++;
 
             for (int index : EMBER_POINTS) {
@@ -186,21 +186,24 @@ public final class FireWhipVfx {
         float p = clamp(power);
         VfxSpec.Builder spec = VfxSpec.builder();
         boolean glow = tips.size() * 3 <= VfxSpec.MAX_MESHES;
+        // A barrage cracks several tips at once: each is smaller and dimmer so they do not white out the view.
+        float size = tips.size() > 1 ? 0.4f : 1f;
+        float glare = tips.size() > 1 ? 0.5f : 1f;
         for (Vec3 tip : tips) {
-            spec.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius(2.2f + p * 0.8f).lifetime(CRACK_LIFE_TICKS).ramp(ramp)
-                    .intensity(3f));
+            spec.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius((2.2f + p * 0.8f) * size).lifetime(CRACK_LIFE_TICKS).ramp(ramp)
+                    .intensity(3f * glare));
             if (glow) {
-                spec.mesh(VfxSpec.Mesh.of(MeshKind.ORB, tip).radius(0.8f + p * 0.3f).lifetime(CRACK_LIFE_TICKS - 1)
-                        .ramp(ramp).intensity(2.5f));
+                spec.mesh(VfxSpec.Mesh.of(MeshKind.ORB, tip).radius((0.8f + p * 0.3f) * size).lifetime(CRACK_LIFE_TICKS - 1)
+                        .ramp(ramp).intensity(2.5f * glare));
             }
             if (spec.build().meshes().size() < VfxSpec.MAX_MESHES) {
-                spec.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, tip).axis(new Vec3(0, 1, 0)).radius(1.8f + p * 0.8f)
-                        .length(0.5f).lifetime(CRACK_LIFE_TICKS).ramp(ramp).intensity(2.5f));
+                spec.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, tip).axis(new Vec3(0, 1, 0)).radius((1.8f + p * 0.8f) * size)
+                        .length(0.5f).lifetime(CRACK_LIFE_TICKS).ramp(ramp).intensity(2.5f * glare));
             }
             // A radial burst of sparks, a starburst sprite and a few embers: the snap of the whip.
             spec.emitter(VfxSpec.Emitter.sphere(tip, 0.1f).sprite(VfxSprite.SPARK.id()).count(14 + Math.round(p * 6f))
                     .speed(0.5f).lifetime(CRACK_LIFE_TICKS).ramp(ramp));
-            spec.emitter(VfxSpec.Emitter.point(tip).sprite(VfxSprite.FLASH.id()).count(2).scale(3.5f + p)
+            spec.emitter(VfxSpec.Emitter.point(tip).sprite(VfxSprite.FLASH.id()).count(2).scale((3.5f + p) * size)
                     .speed(0f).lifetime(CRACK_LIFE_TICKS - 1).ramp(ramp));
             spec.emitter(VfxSpec.Emitter.sphere(tip, 0.1f).sprite(VfxSprite.EMBER.id()).count(6 + Math.round(p * 4f))
                     .speed(0.16f).lifetime(CRACK_LIFE_TICKS + 4).ramp(ramp));
