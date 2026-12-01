@@ -281,3 +281,6 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   earth-6, creatures-2.
 - 19:53 Owner: safety STOP +3 h -> 01:45 UTC (03:45 Israel time), trigger trig_014g5NBopZkpV21wzv9Gt5En. No new
   sessions after 22:45 UTC; immediate STOP if the owner reports >= 79%. Owner works in Israel time (UTC+2).
+- 19:55 Owner: going a little over 80% is OK -> ceiling ~81%; STOP stays 01:45 UTC (03:45 Israel). Final review
+  started early for fire: session_01RfGAosEJexq3y3YKSyybCT (read-only, branch review-fire, findings in
+  docs/superpowers/sdd/final-review/fire.md). ACTIVE for the STOP: earth-b2, earth-6, creatures-2, review-fire.
