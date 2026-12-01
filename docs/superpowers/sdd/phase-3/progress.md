@@ -582,3 +582,23 @@ then the fire flake FireBreathingGameTests.aSmokeScreenKeepsMobsFromHoldingTheCa
   red_sandstone, deepslate -> cobbled_deepslate, stone/ores -> stone, gravel -> andesite), used by ArmorPlatesLayer;
   plating clip deeper horse (roll 62, knee -28, spread 2.0). Judgement (1 round): PASS, brown rock plates and helmet
   @36-52.67. Caveats: low contrast on the dirt stage; earth_armor modifier/shift/meteor-fall sheets still old (grey).
+Verified on a1b27067 (le-polish merged + grit test case moved below the new 0.45 ceiling; the agent had left it
+unrun): ./gradlew test green (2515). runGameTestServer: 1520/1521 in two runs, the only failure both times is the
+fire-lane FireBreathingGameTests.aSmokescreenKeepsMobsFromHoldingTheCasterEvenWhenTheyTryAgain ("must have forgotten
+the caster as its last attacker"). In this session it failed in 3 of 4 full runs (also before Group 2, on 41cde49f)
+and passed once (dc4b6c3e): no earth code touches mob targeting; it is a timing-dependent check (smoke scan every
+2 ticks vs fixed retell/check delays). Report to the fire lane; it is no longer a rare flake.
+
+## RESUME POINT (2026-12-01 ~22:50 UTC, after the second READY of this lane-earth session)
+lane-earth tip = the commit after this ledger (branch pushed from local le-work). No WIP branches; local worktree
+branches le-metal-armor and le-polish are merged (can be deleted).
+Final review earth.md: 20 PASS / 17 WEAK / 0 FAIL; earth_gauntlet and earth_armor rows re-judged with findings.
+Open findings: Gauntlet sheath reads as a flat brown slab at the hips, not a shaped fist (wants a rounded knuckle
+block held forward of the hip); earth_armor modifier/shift/meteor-fall sheets still show old grey plates
+(re-record); Earth Writing R glyph looks like K, caster out of the 3/4 frame; Slab Shackles reads as a stone tent,
+refusal not recorded; Metal Armor plates light/small, pink glints linger, upright skate pose; fire flake above.
+Next, in order (one Sonnet implementer each, one Gradle build at a time, max 3 rounds): remaining WEAK rows of
+earth.md: Earth Fists dust + horse stance, Earthquake Stomp dust, Rock Gloves stone hands, Earth Wall tap width +
+crossed-forearm pose, Rock Shield impact dust, Etching stage clear + upright pose, Slab Shackles cuffs, Mire wet
+look / thick mud / mudbending blob, Ground Shift slide, Rock Shoes, Dust Stepping walk, Sand Compaction,
+Metalbending ironshard fan + grapple cable, Tunneling surface camera, Stair folding ramp.
