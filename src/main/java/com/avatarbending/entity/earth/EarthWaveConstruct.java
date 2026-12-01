@@ -102,6 +102,8 @@ public class EarthWaveConstruct extends BendingConstruct {
     private double risen;
     private Direction face = Direction.NORTH;
     @Nullable private BlockPos ledge;
+    /** Elevator: the cell the chunk was taken from (where it goes back to when it is not set as a ledge). */
+    @Nullable private BlockPos source;
 
     public EarthWaveConstruct(EntityType<? extends EarthWaveConstruct> type, Level level) {
         super(type, level);
@@ -172,6 +174,7 @@ public class EarthWaveConstruct extends BendingConstruct {
                     w.liftTotal = height;
                     w.face = face;
                     w.ledge = chunkCell.above(height);
+                    w.source = chunkCell.immutable();
                     w.earthAbilityId = abilityId;
                     w.face(new Vec3(face.getStepX(), 0, face.getStepZ()));
                 });
@@ -393,11 +396,26 @@ public class EarthWaveConstruct extends BendingConstruct {
         discard();
     }
 
+    /**
+     * The elevator's chunk goes back: a falling rock that settles into the ground while the bender is
+     * about, and straight back into the hole it was taken from when they are gone (logged out, removed).
+     */
     private void dropChunk(ServerLevel level) {
         ServerPlayer owner = owner();
-        if (owner == null) return;
+        if (owner == null) {
+            putBack(level);
+            return;
+        }
         EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), owner,
                 new Vec3(getX(), getY() + crestTop() - 1.0, getZ()), carried(), earthAbilityId, 200);
+    }
+
+    /** Ownerless restore of the taken chunk: its source cell, or the first free cell above it. */
+    private void putBack(ServerLevel level) {
+        if (source == null) return;
+        for (int up = 0; up <= 3; up++) {
+            if (EarthWorldEdit.restoreUnowned(level, source.above(up), carried())) return;
+        }
     }
 
     /** Surge end: it crashes into a two-high berm of real earth, three wide, across its path. */
@@ -458,11 +476,16 @@ public class EarthWaveConstruct extends BendingConstruct {
     private void arrive(ServerLevel level) {
         ServerPlayer owner = owner();
         boolean placed = false;
-        if (owner != null && ledge != null) {
-            try (EarthEditSession s = EarthWorldEdit.begin(level, owner, earthAbilityId, 4)) {
-                placed = s.place(ledge, carried(), Direction.UP) == EarthEditSession.Outcome.EDITED;
+        if (ledge != null) {
+            if (owner != null) {
+                try (EarthEditSession s = EarthWorldEdit.begin(level, owner, earthAbilityId, 4)) {
+                    placed = s.place(ledge, carried(), Direction.UP) == EarthEditSession.Outcome.EDITED;
+                }
+            } else {
+                placed = EarthWorldEdit.restoreUnowned(level, ledge, carried());
             }
         }
+        if (!placed) putBack(level); // never leave the hole the chunk was taken from
         Entity rider = getFirstPassenger();
         ejectPassengers();
         Vec3 top = new Vec3(getX(), baseY + liftTotal + crestTop(), getZ());

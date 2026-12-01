@@ -55,11 +55,11 @@ public class EarthWaveOutwardSurge extends EarthAbility {
         float damage = EarthRules.scaled(DAMAGE, release);
         String id = id();
         EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.9f, 1.1f);
-        EarthScheduler.schedule(level, PUSH_TICKS, () -> push(player, level, id, length, damage));
+        EarthScheduler.schedule(level, PUSH_TICKS, player.getUUID(), () -> push(player, level, id, length, damage));
     }
 
     private static void push(ServerPlayer player, ServerLevel level, String abilityId, int length, float damage) {
-        if (player.isRemoved() || player.level() != level || !player.isAlive()) return;
+        if (!EarthWave.casterLive(player, level)) return;
         Vec3 dir = EarthTargets.horizontalLook(player);
         BlockPos ground = EarthTargets.groundUnder(player, EarthWave.GROUND_DEPTH + 2);
         BlockState state = ground == null ? EarthWave.groundState(player) : level.getBlockState(ground);

@@ -74,7 +74,11 @@ public class EarthWaveEarthElevator extends EarthAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         BlockHitResult hit = Targeting.raycastBlock(player, AIM_REACH);
-        if (hit.getType() == HitResult.Type.BLOCK && level.getBlockState(hit.getBlockPos()).is(BlockTags.STAIRS)) {
+        BlockPos standing = BlockPos.containing(player.getX(), player.getY() + 0.1, player.getZ());
+        // Standing against a climbable face is an elevator, whatever stairs are in view.
+        boolean againstFace = faceToClimb(level, standing, player.getDirection()) != null;
+        if (!againstFace && hit.getType() == HitResult.Type.BLOCK
+                && level.getBlockState(hit.getBlockPos()).is(BlockTags.STAIRS)) {
             List<BlockPos> flight = flight(level, hit.getBlockPos());
             if (!flight.isEmpty()) {
                 fold(player, level, flight);
@@ -93,12 +97,12 @@ public class EarthWaveEarthElevator extends EarthAbility {
         EarthWaveVfx.loosen(level, feet.below(), level.getBlockState(feet.below()));
         EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.9f, 0.8f);
         String id = id();
-        EarthScheduler.schedule(level, LIFT_TICKS, () -> lift(player, level, id, feet, face, height));
+        EarthScheduler.schedule(level, LIFT_TICKS, player.getUUID(), () -> lift(player, level, id, feet, face, height));
     }
 
     /** On the beat: the chunk under the feet is taken and grinds up the face with the bender on it. */
     static void lift(ServerPlayer player, ServerLevel level, String abilityId, BlockPos feet, Direction face, int height) {
-        if (player.isRemoved() || player.level() != level || !player.isAlive() || player.isPassenger()) return;
+        if (!EarthWave.casterLive(player, level) || player.isPassenger()) return;
         BlockPos chunkCell = feet.below();
         // The bender must still be standing there (a step away cancels the lift).
         if (!BlockPos.containing(player.getX(), player.getY() + 0.1, player.getZ()).equals(feet)) return;
@@ -180,20 +184,22 @@ public class EarthWaveEarthElevator extends EarthAbility {
     /** Folds the flight into slabs step by step, top first, on the fold clip's press. */
     private void fold(ServerPlayer player, ServerLevel level, List<BlockPos> flight) {
         String id = id();
-        EarthScheduler.schedule(level, 1, () -> AnimationSync.broadcastPhase(player, id, AnimationPhase.MODIFIER));
+        EarthScheduler.schedule(level, 1, player.getUUID(), () -> AnimationSync.broadcastPhase(player, id, AnimationPhase.MODIFIER));
         EarthSoundCues.play(level, Vec3.atCenterOf(flight.get(0)), familyPath(), "windup", 0.9f, 1.0f);
         List<BlockPos> done = new ArrayList<>();
+        List<BlockState> doneWas = new ArrayList<>();
         for (int i = 0; i < flight.size(); i++) {
             BlockPos step = flight.get(i);
             boolean last = i == flight.size() - 1;
-            EarthScheduler.schedule(level, FOLD_TICKS + i * FOLD_EVERY, () -> {
-                if (player.isRemoved() || player.level() != level) return;
+            EarthScheduler.schedule(level, FOLD_TICKS + i * FOLD_EVERY, player.getUUID(), () -> {
+                if (!EarthWave.casterLive(player, level)) return;
                 BlockState was = level.getBlockState(step);
                 Optional<BlockState> slab = EarthStates.folded(was);
                 if (slab.isPresent() && was.is(BlockTags.STAIRS)) {
                     try (EarthEditSession s = EarthWorldEdit.begin(level, player, id, 1)) {
                         if (s.convert(step, slab.get(), Direction.UP) == EarthEditSession.Outcome.EDITED) {
                             done.add(step);
+                            doneWas.add(was);
                             EarthWaveVfx.fold(level, step, was);
                             EarthSoundCues.play(level, Vec3.atCenterOf(step), "earth_wave", "impact", 0.6f,
                                     1.3f - 0.03f * done.size());
@@ -201,7 +207,7 @@ public class EarthWaveEarthElevator extends EarthAbility {
                     }
                 }
                 if (last && !done.isEmpty()) {
-                    EarthWaveVfx.folded(level, done, was);
+                    EarthWaveVfx.folded(level, done, doneWas);
                     EarthSoundCues.hero(level, Vec3.atCenterOf(done.get(done.size() - 1)), "earth_grind_loop", 0.7f, 1.2f);
                 }
             });

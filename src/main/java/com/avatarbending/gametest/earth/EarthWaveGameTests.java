@@ -7,7 +7,9 @@ import com.avatarbending.ability.earth.EarthWaveEarthElevator;
 import com.avatarbending.ability.earth.EarthWaveOutwardSurge;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.entity.earth.EarthWaveConstruct;
+import com.avatarbending.world.earth.EarthScheduler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -50,6 +52,17 @@ public class EarthWaveGameTests {
         return n;
     }
 
+    /**
+     * Test teardown: the casters are never added to the level, so nothing removes them. Cancel the
+     * caster's pending scheduler steps and discard whatever the test spawned, so nothing leaks into
+     * the next test's plot (a wave left riding crosses the arena and into its neighbours).
+     */
+    private static void finish(GameTestHelper h, ServerPlayer caster) {
+        EarthScheduler.cancelOwner(caster.getUUID());
+        for (EarthWaveConstruct w : waves(h)) w.discard();
+        for (var rock : EarthTestSupport.entities(h, EarthBlockConstruct.class)) rock.discard();
+    }
+
     private static List<EarthWaveConstruct> waves(GameTestHelper h) {
         return EarthTestSupport.entities(h, EarthWaveConstruct.class);
     }
@@ -83,6 +96,7 @@ public class EarthWaveGameTests {
             h.assertTrue(s.chi().get() < start[1] - 5f, "riding costs chi every tick: " + start[1] + " -> " + s.chi().get());
             h.assertTrue(total(h, Blocks.STONE) == stone && EarthTestSupport.count(h, Blocks.STONE, 5) == 0,
                     "earth skating leaves the ground as it was");
+            finish(h, caster);
             h.succeed();
         });
     }
@@ -101,6 +115,7 @@ public class EarthWaveGameTests {
             h.assertTrue(wave.lifeTicks() > 120, "a held wave rides 8 s, has " + wave.lifeTicks());
             h.assertTrue(wave.crestScale() > 1.4f, "and stands taller, scale " + wave.crestScale());
             h.assertTrue(wave.carried().is(Blocks.DIRT), "the crest is the ground's own block");
+            finish(h, caster);
             h.succeed();
         });
     }
@@ -122,6 +137,7 @@ public class EarthWaveGameTests {
             double y = h.relativeVec(wave.position()).y;
             h.assertTrue(h.relativeVec(wave.position()).z > 8 && Math.abs(y - 6.0) < 0.01,
                     "it rolled up onto the step: z " + h.relativeVec(wave.position()).z + " y " + y);
+            finish(h, caster);
             h.succeed();
         });
     }
@@ -145,6 +161,7 @@ public class EarthWaveGameTests {
             h.assertTrue(h.relativeVec(caster.position()).z < 9.0, "the rider stays on the near side of the wall");
             h.assertTrue(EarthTestSupport.at(h, 8, 5, 9).is(Blocks.STONE_BRICKS)
                     && EarthTestSupport.at(h, 8, 6, 9).is(Blocks.STONE_BRICKS), "the wall is untouched");
+            finish(h, caster);
             h.succeed();
         });
     }
@@ -164,6 +181,7 @@ public class EarthWaveGameTests {
             h.assertTrue(caster.hurt(EarthTestSupport.attackBy(h.getLevel(), husk), 1f), "setup: the blow lands");
             h.assertFalse(caster.isPassenger(), "concentration: any damage dismounts the rider");
             h.assertTrue(wave.isRemoved(), "and the wave falls apart");
+            finish(h, caster);
             h.succeed();
         });
     }
@@ -179,6 +197,7 @@ public class EarthWaveGameTests {
         h.runAtTickTime(RISEN + 2, () -> {
             h.assertFalse(caster.isPassenger(), "no wave rises out of a wooden floor");
             h.assertTrue(waves(h).isEmpty(), "nothing spawned");
+            finish(h, caster);
             h.succeed();
         });
     }
@@ -197,7 +216,8 @@ public class EarthWaveGameTests {
         h.assertTrue(total(h, Blocks.STONE) == stone && EarthTestSupport.count(h, Blocks.STONE, 5) == 0,
                 "the swell is particles and sound; it does not raise anything");
         h.assertFalse(caster.isPassenger(), "and the ride waits for the release");
-        h.succeed();
+        finish(h, caster);
+            h.succeed();
     }
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 60)
@@ -222,6 +242,7 @@ public class EarthWaveGameTests {
             h.assertTrue(EarthTestSupport.count(h, Blocks.STONE, 5) == 3 && EarthTestSupport.count(h, Blocks.STONE, 7) == 0,
                     "and nothing else rises, got " + EarthTestSupport.count(h, Blocks.STONE, 5));
             h.assertTrue(waves(h).isEmpty(), "the surge is spent");
+            finish(h, caster);
             h.succeed();
         });
     }
@@ -248,6 +269,7 @@ public class EarthWaveGameTests {
                         "a two-high berm even on shallow earth (x=" + x + ")");
             }
             h.assertTrue(total(h, Blocks.DIRT) == dirt, "material is conserved: the extra came out of a trench");
+            finish(h, caster);
             h.succeed();
         });
     }
@@ -277,6 +299,7 @@ public class EarthWaveGameTests {
             h.assertTrue(EarthTestSupport.at(h, 8, 5, 8).isAir() && EarthTestSupport.at(h, 8, 6, 8).isAir(),
                     "only the one chunk moved");
             h.assertTrue(waves(h).isEmpty(), "the elevator is gone");
+            finish(h, caster);
             h.succeed();
         });
     }
@@ -292,6 +315,7 @@ public class EarthWaveGameTests {
         h.runAtTickTime(EarthWaveEarthElevator.LIFT_TICKS + 5, () -> {
             h.assertFalse(caster.isPassenger(), "open ground: nothing to climb");
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 8).is(Blocks.STONE), "and the ground stays");
+            finish(h, caster);
             h.succeed();
         });
     }
@@ -319,6 +343,112 @@ public class EarthWaveGameTests {
             }
             h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).is(Blocks.STONE_BRICKS), "the flight's support stays");
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).is(Blocks.STONE), "and the ground underfoot is untouched");
+            finish(h, caster);
+            h.succeed();
+        });
+    }
+
+    /** Concentration also holds on the elevator: a blow mid-climb drops the rider, and the chunk goes back. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 100)
+    public static void earthWaveElevatorDamageEndsTheClimbAndTheChunkSettlesBack(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int x = 6; x <= 10; x++) {
+            for (int y = 5; y <= 9; y++) h.setBlock(x, y, 9, Blocks.STONE_BRICKS);
+        }
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 3f);
+        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "earth_wave");
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 5, 2));
+        EarthTestSupport.cast(caster, "earth_wave_earth_elevator", 0f);
+
+        h.runAtTickTime(EarthWaveEarthElevator.LIFT_TICKS + 6, () -> {
+            h.assertTrue(caster.getVehicle() instanceof EarthWaveConstruct, "setup: climbing");
+            EarthWaveConstruct lift = (EarthWaveConstruct) caster.getVehicle();
+            h.assertTrue(caster.hurt(EarthTestSupport.attackBy(h.getLevel(), husk), 1f), "setup: the blow lands");
+            h.assertFalse(caster.isPassenger(), "concentration: the blow dismounts the climber");
+            h.assertTrue(lift.isRemoved(), "and the elevator falls apart");
+        });
+        h.runAtTickTime(80, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 8).is(Blocks.STONE),
+                    "the chunk fell back into the hole it came from: " + EarthTestSupport.at(h, 8, 4, 8));
+            finish(h, caster);
+            h.succeed();
+        });
+    }
+
+    /** A bender who is gone (logged out, removed) leaves no hole: the elevator's chunk goes back without them. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 60)
+    public static void earthWaveElevatorChunkReturnsWhenTheOwnerIsGone(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int x = 6; x <= 10; x++) {
+            for (int y = 5; y <= 9; y++) h.setBlock(x, y, 9, Blocks.STONE_BRICKS);
+        }
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 3f);
+        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "earth_wave");
+        EarthTestSupport.cast(caster, "earth_wave_earth_elevator", 0f);
+
+        h.runAtTickTime(EarthWaveEarthElevator.LIFT_TICKS + 4, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 8).isAir(), "setup: the chunk was taken");
+            h.assertTrue(waves(h).size() == 1, "setup: the elevator is climbing");
+            caster.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            waves(h).get(0).collapse();
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 8).is(Blocks.STONE),
+                    "an ownerless collapse puts the chunk back, no permanent hole");
+            finish(h, caster);
+            h.succeed();
+        });
+    }
+
+    /** The same when the owner is gone and the elevator still reaches the top: the ledge is set, no hole stays. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 100)
+    public static void earthWaveElevatorArrivesWithoutItsOwnerAndSetsTheLedge(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int x = 6; x <= 10; x++) {
+            for (int y = 5; y <= 7; y++) h.setBlock(x, y, 9, Blocks.STONE_BRICKS);
+        }
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 3f);
+        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "earth_wave");
+        EarthTestSupport.cast(caster, "earth_wave_earth_elevator", 0f);
+
+        h.runAtTickTime(EarthWaveEarthElevator.LIFT_TICKS + 3, () -> {
+            h.assertTrue(waves(h).size() == 1, "setup: the elevator is climbing");
+            caster.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        });
+        h.runAtTickTime(70, () -> {
+            h.assertTrue(waves(h).isEmpty(), "the elevator is spent");
+            h.assertTrue(EarthTestSupport.at(h, 8, 7, 8).is(Blocks.STONE), "the chunk was set as the ledge");
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 8).isAir(), "conserving: it is the same chunk, not a copy");
+            finish(h, caster);
+            h.succeed();
+        });
+    }
+
+    /** A bender who is gone before the lift beat gets no wave and no taken ground (the windup does not outlive them). */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wave", timeoutTicks = 60)
+    public static void earthWaveWindupDiesWithItsCaster(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int x = 6; x <= 10; x++) {
+            for (int y = 5; y <= 7; y++) h.setBlock(x, y, 9, Blocks.STONE_BRICKS);
+        }
+        ServerPlayer wave = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 3f);
+        ServerPlayer lift = EarthTestSupport.caster(h, 4.5, 5, 8.5, 0f, 3f);
+        ServerPlayer surge = EarthTestSupport.caster(h, 12.5, 5, 2.5, 0f, 3f);
+        for (ServerPlayer p : List.of(wave, lift, surge)) EarthTestSupport.earthbender(p, MasteryTier.ADEPT, "earth_wave");
+        EarthTestSupport.cast(wave, "earth_wave", 0f);
+        EarthTestSupport.cast(lift, "earth_wave_earth_elevator", 0f);
+        EarthTestSupport.cast(surge, "earth_wave_outward_surge", 0f);
+
+        h.runAtTickTime(2, () -> {
+            wave.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);        // removed
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(                             // logged out
+                    new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(lift));
+            surge.setHealth(0f);                                                                 // dead
+        });
+        h.runAtTickTime(RISEN + 8, () -> {
+            h.assertTrue(waves(h).isEmpty(), "no wave, elevator or surge for a caster who is gone");
+            h.assertTrue(EarthTestSupport.at(h, 4, 4, 8).is(Blocks.STONE), "and no chunk was taken");
+            finish(h, wave);
+            finish(h, lift);
+            finish(h, surge);
             h.succeed();
         });
     }

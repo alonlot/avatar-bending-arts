@@ -251,8 +251,10 @@ public final class EarthWaveVfx {
     }
 
     /** The whole flight settled: a long dust fall along every folded step. */
-    public static void folded(ServerLevel level, List<BlockPos> steps, BlockState was) {
-        for (BlockPos p : steps) EarthParticles.dust(level, Vec3.atCenterOf(p).add(0, 0.1, 0), was, 4, 0.6);
+    public static void folded(ServerLevel level, List<BlockPos> steps, List<BlockState> was) {
+        for (int i = 0; i < steps.size(); i++) {
+            EarthParticles.dust(level, Vec3.atCenterOf(steps.get(i)).add(0, 0.1, 0), was.get(i), 4, 0.6);
+        }
     }
 
     // ------------------------------------------------------------------ VFX toolkit: shake and cracks

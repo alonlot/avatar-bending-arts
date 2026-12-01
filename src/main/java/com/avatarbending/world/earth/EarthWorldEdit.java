@@ -27,6 +27,20 @@ public final class EarthWorldEdit {
                 EarthConfig.capFor(path(abilityId), defaultCap), metalbender, mode());
     }
 
+    /**
+     * Puts a block the bender's own earlier journalled take removed back into the world when no
+     * actor is left to open a session (logged out, removed): into {@code pos} if it is free (air or
+     * replaceable, no block entity). It reverses a journalled take, so it adds no journal entry of
+     * its own (a REVERTING expiry of the take then finds the cell already restored and skips it).
+     */
+    public static boolean restoreUnowned(ServerLevel level, net.minecraft.core.BlockPos pos,
+                                         net.minecraft.world.level.block.state.BlockState state) {
+        if (!level.isInWorldBounds(pos) || !level.isLoaded(pos) || level.getBlockEntity(pos) != null) return false;
+        net.minecraft.world.level.block.state.BlockState old = level.getBlockState(pos);
+        if (!old.isAir() && !old.canBeReplaced()) return false;
+        return level.setBlock(pos, state, net.minecraft.world.level.block.Block.UPDATE_ALL);
+    }
+
     public static EarthConfig.WorldEditMode mode() {
         return EarthConfig.worldEdits(); // 3A accessor: falls back to PERMANENT before the config loads
     }

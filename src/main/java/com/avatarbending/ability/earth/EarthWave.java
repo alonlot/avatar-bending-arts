@@ -89,12 +89,12 @@ public class EarthWave extends EarthAbility {
         EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.9f, 0.9f + 0.2f * (1f - charge));
         if (release > 1f) EarthSoundCues.hero(level, player.position(), "earth_release", 1.0f, 1.0f);
         String id = id();
-        EarthScheduler.schedule(level, STRIKE_TICKS, () -> launch(player, level, id, life, charge));
+        EarthScheduler.schedule(level, STRIKE_TICKS, player.getUUID(), () -> launch(player, level, id, life, charge));
     }
 
     /** On the lift beat: the crest heaves up under the bender and the ride begins. */
     static void launch(ServerPlayer player, ServerLevel level, String abilityId, int life, float charge) {
-        if (player.isRemoved() || player.level() != level || !player.isAlive() || player.isPassenger()) return;
+        if (!casterLive(player, level) || player.isPassenger()) return;
         BlockPos ground = earthUnder(player);
         if (ground == null) {
             EarthWaveVfx.fizzle(level, player.position(), groundState(player));
@@ -105,6 +105,14 @@ public class EarthWave extends EarthAbility {
         EarthWaveVfx.launch(level, Vec3.atBottomCenterOf(ground.above()), state, wave.crestScale());
         EarthSoundCues.play(level, player.position(), "earth_wave", "release", 1.0f, charge >= 0.5f ? 0.8f : 1.0f);
         EarthSoundCues.hero(level, player.position(), "earth_grind_loop", 0.8f, 0.8f);
+    }
+
+    /**
+     * Whether a scheduled step may still act for {@code player}: alive, not removed, still in the
+     * same level and still connected (a bender who logged out or died during the windup gets no wave).
+     */
+    public static boolean casterLive(ServerPlayer player, ServerLevel level) {
+        return !player.isRemoved() && player.isAlive() && player.level() == level && !player.hasDisconnected();
     }
 
     /** The bendable ground the bender stands on (within {@link #GROUND_DEPTH}), or null. */
