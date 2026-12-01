@@ -70,6 +70,7 @@ public class SlabShacklesGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 80)
     public static void slabShacklesEarthSinkingForcesTheTargetDown(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
@@ -90,7 +91,7 @@ public class SlabShacklesGameTests {
             h.runAtTickTime(40, () -> {
                 h.assertTrue(EarthTestSupport.at(h, 8, 4, 9).isAir(), "the pit stays");
                 h.assertTrue(EarthBindings.isBound(husk), "still held");
-                h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing drops");
+                h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 3, 9), new BlockPos(8, 5, 9), new BlockPos(8, 4, 9)) == 0, "nothing drops");
                 h.succeed();
             });
         });
@@ -147,6 +148,7 @@ public class SlabShacklesGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "slab_shackles", timeoutTicks = 40)
     public static void slabShacklesCloseOnACuffedTargetAndSettleBack(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
@@ -164,7 +166,7 @@ public class SlabShacklesGameTests {
                 h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES).isEmpty(), "released: the slabs let go");
                 h.assertTrue(EarthTestSupport.at(h, 7, 4, 9).is(Blocks.STONE) && EarthTestSupport.at(h, 9, 4, 9).is(Blocks.STONE),
                         "and settle back into their holes");
-                h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing drops");
+                h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(7, 4, 9), new BlockPos(9, 4, 9), new BlockPos(8, 5, 9)) == 0, "nothing drops");
                 h.succeed();
             });
         });

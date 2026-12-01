@@ -392,8 +392,13 @@ public final class ShowcaseStage {
         com.avatarbending.world.earth.EarthStatuses.clearAll(player);
         ServerLevel level = player.serverLevel();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        seismicStage(level, take, y0, p);
         if (ShowcaseRoster.PROFILE_SLIDE_TO_WALL.equals(take.profile())) {
             for (int x = 0; x <= 3; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 5, y0, 6, Blocks.STONE_BRICKS);
+            return placed;
+        }
+        if (ShowcaseRoster.PROFILE_STAIRCASE_AHEAD.equals(take.profile())) {
+            staircaseAhead(level, y0);
             return placed;
         }
         if (ShowcaseRoster.PROFILE_WALL_AND_CEILING.equals(take.profile())) {
@@ -406,7 +411,62 @@ public final class ShowcaseStage {
             player.teleportTo(level, placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
             return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
         }
+        if (ShowcaseRoster.PROFILE_NEAR_DUMMY.equals(take.profile())) {
+            // Dust Cloud (Task 14): a still husk one block left of the caster's line, two ahead
+            // (the camera stands on the caster's right): inside the cloud and the storm's reach.
+            Mob husk = EntityType.HUSK.create(level);
+            if (husk != null) {
+                husk.moveTo(placed.x() + 1.0, y0 + 1, placed.z() + 2.0, 180f, 0f);
+                husk.setYHeadRot(180f);
+                husk.setYBodyRot(180f);
+                husk.setNoAi(true);
+                husk.setPersistenceRequired();
+                husk.setSilent(true);
+                for (EquipmentSlot slot : EquipmentSlot.values()) husk.setDropChance(slot, 0f);
+                level.addFreshEntity(husk);
+            }
+        }
         return placed;
+    }
+
+    // --- seismic sense staging (Plan 3B Task 16, appended) --------------------------------------
+
+    /** Hollow cells under the floor (the dirt layer below the arena's stone; bedrock under it). */
+    private static final int[][] SEISMIC_HOLLOW_AHEAD = {{1, 1}, {2, 1}, {3, 1}, {1, 2}, {2, 2}, {3, 2}, {2, 3}};
+    private static final int[][] SEISMIC_HOLLOW_BELOW = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {0, 0}, {1, 0},
+            {-1, 1}, {0, 1}, {1, 1}};
+
+    /**
+     * Seismic Sense (earth #12) needs something to feel that the eye cannot see: a stone-brick wall
+     * between the caster and the dummies (they are felt THROUGH it), a sheep behind the wall (a
+     * passive creature), and a small hollow under the floor ahead (a cavity); the probe's profile
+     * puts the hollow right under the caster's feet. Every take first refills those cells, so no
+     * other take inherits a hole.
+     */
+    private static void seismicStage(ServerLevel level, ShowcaseRoster.Take take, int y0, BlockPos.MutableBlockPos p) {
+        BlockState dirt = Blocks.DIRT.defaultBlockState();
+        for (int[] c : SEISMIC_HOLLOW_AHEAD) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), dirt);
+        for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), dirt);
+        BlockState air = Blocks.AIR.defaultBlockState();
+        if (take.profile().startsWith("seismic_")) {
+            // The caster's black floor mark is concrete, which no earthbender can feel through
+            // (3A: seismic sense fails off bendable ground); a dark bendable stone keeps the mark.
+            set(level, p.set(CASTER_X, y0, CASTER_Z), Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+        }
+        if (ShowcaseRoster.PROFILE_SEISMIC_WALL.equals(take.profile())) {
+            for (int x = -6; x <= 8; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 6, y0, 3, Blocks.STONE_BRICKS);
+            for (int[] c : SEISMIC_HOLLOW_AHEAD) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), air);
+            Mob sheep = EntityType.SHEEP.create(level);
+            if (sheep != null) {
+                sheep.moveTo(CASTER_X - 2 + 0.5, y0 + 1, CASTER_Z + 7 + 0.5, 200f, 0f);
+                sheep.setPersistenceRequired();
+                sheep.setSilent(true);
+                sheep.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+                level.addFreshEntity(sheep);
+            }
+        } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(take.profile())) {
+            for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), air);
+        }
     }
 
     /**
@@ -425,6 +485,25 @@ public final class ShowcaseStage {
                     set(level, p.set(x, y, z), ((x + z + y) % 3 == 0 ? Blocks.DIRT : Blocks.STONE).defaultBlockState());
                 }
             }
+        }
+    }
+
+    /**
+     * Earth Wave's stair folding (lane-earth-a): a three-wide stone-brick staircase climbing away
+     * from the caster - four steps from two blocks ahead, solid underneath, a landing at the top - so
+     * the caster's level look rests on it and the shift press folds the flight flat.
+     */
+    private static void staircaseAhead(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        BlockState stair = Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.SOUTH);
+        for (int x = CASTER_X - 1; x <= CASTER_X + 1; x++) {
+            for (int i = 0; i < 4; i++) {
+                int z = CASTER_Z + 2 + i;
+                for (int y = 1; y <= i; y++) set(level, p.set(x, y0 + y, z), Blocks.STONE_BRICKS.defaultBlockState());
+                set(level, p.set(x, y0 + i + 1, z), stair);
+            }
+            pillar(level, p, x, CASTER_Z + 6, y0, 4, Blocks.STONE_BRICKS);
         }
     }
 }

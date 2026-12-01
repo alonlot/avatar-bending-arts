@@ -47,6 +47,14 @@ public final class ShowcaseRoster {
     /** A wall right ahead under a stone ceiling, caster looking up: magnetization walks up it and onto the ceiling. */
     public static final String PROFILE_WALL_AND_CEILING = "wall_and_ceiling";
 
+    /** A wall between the caster and the dummies, a sheep behind it and a hollow under the floor (earth #12). */
+    public static final String PROFILE_SEISMIC_WALL = "seismic_wall";
+    /** A hollow under the floor right beneath the caster (earth #12 cavity probe). */
+    public static final String PROFILE_SEISMIC_HOLLOW = "seismic_hollow";
+    /** The plain stage with the caster on bendable stone (earth #12 truth-seeing reads dummy 1). */
+    public static final String PROFILE_SEISMIC_PLAIN = "seismic_plain";
+    /** A husk standing just ahead-left of the caster: inside the dust cloud and the storm (earth #10). */
+    public static final String PROFILE_NEAR_DUMMY = "near_dummy";
     /** Earth ground deep enough for a full-height raise (Rock Column's 3-block column needs 4 below). */
     public static final String PROFILE_EARTH_DEEP = "earth_deep";
 
@@ -89,7 +97,24 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:concussive_wake", PROFILE_CIRCLE),
             Map.entry("avatarbending:concussive_wake_wide", PROFILE_CIRCLE),
             Map.entry("avatarbending:directed_funnel", PROFILE_FUNNEL_FEED),
-            Map.entry("avatarbending:directed_funnel_returning", PROFILE_ARROWS_INCOMING));
+            Map.entry("avatarbending:directed_funnel_returning", PROFILE_ARROWS_INCOMING),
+            Map.entry("avatarbending:seismic_sense", PROFILE_SEISMIC_WALL),
+            Map.entry("avatarbending:seismic_sense_truth_seeing", PROFILE_SEISMIC_PLAIN),
+            Map.entry("avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW),
+            Map.entry("avatarbending:dust_cloud", PROFILE_NEAR_DUMMY),
+            Map.entry("avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY),
+            Map.entry("avatarbending:earth_wave_earth_elevator", PROFILE_WALL_AHEAD));
+
+    /**
+     * Earth Wave's stair folding (lane-earth-a): the same shift variant as the earth elevator, aimed
+     * at a stone-brick staircase climbing away from the caster. Recorded as an EXTRA tap take
+     * ({@code shift_tap_stairs}) next to the elevator's own take.
+     */
+    public static final String PROFILE_STAIRCASE_AHEAD = "staircase_ahead";
+
+    /** Variants with a second staging (one extra tap take each, its hold kind {@code tap_<suffix>}). */
+    private static final Map<String, String> EXTRA_TAKES = Map.of(
+            "avatarbending:earth_wave_earth_elevator", PROFILE_STAIRCASE_AHEAD);
 
     private ShowcaseRoster() {}
 
@@ -203,6 +228,13 @@ public final class ShowcaseRoster {
                 root.element()));
         if (ability.usesCharge()) {
             out.add(new Take(root.id(), ability.id(), ability.variant(), "full", FULL_TICKS, profile,
+                    root.element()));
+        }
+        String extra = EXTRA_TAKES.get(ability.id());
+        if (extra != null) {
+            String suffix = extra.endsWith("_ahead") ? extra.substring(0, extra.length() - "_ahead".length()) : extra;
+            if (suffix.equals("staircase")) suffix = "stairs";
+            out.add(new Take(root.id(), ability.id(), ability.variant(), "tap_" + suffix, TAP_TICKS, extra,
                     root.element()));
         }
     }
