@@ -205,3 +205,5 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   lane-npc-avatar went idle at 09:23 (749k); creatures moved to a FRESH session session_01RfGAouC13vCddbiafGUzt7
   on branch lane-creatures.
 - Owner usage 10:53: 69% (66% 08:57, 67% 09:19) -> ~1.5%/h for 5 lanes + coordinator (range 1.0-2.1).
+- Batch 2 MERGED: lane-fire c070cd58 + lane-earth 7a88b51f (ShowcaseRoster/Test append-only conflict kept both
+  sides; one bracket fix). Unit green, GameTests 1315/1315.
