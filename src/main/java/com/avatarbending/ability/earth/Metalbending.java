@@ -141,7 +141,7 @@ public class Metalbending extends EarthAbility {
             MetalbendingVfx.liftOff(player, level, source, take.state());
             metal = EarthBlockConstruct.create(level, EarthEntities.EARTH_BLOCK.get(), player,
                     Vec3.atBottomCenterOf(source), take.state(), id(), 100);
-            metal.damage(EarthRules.scaled(HURL_DAMAGE, release), 0.8 * release)
+            metal.bent().damage(EarthRules.scaled(HURL_DAMAGE, release), 0.8 * release)
                     .aimAt(EarthFists.aimed(player))
                     .rise(LIFT_TICKS, HURL_SPEED, Direction.UP, LIFT_HEIGHT);
             if (take.phantom()) metal.phantom();

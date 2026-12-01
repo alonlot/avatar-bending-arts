@@ -1,5 +1,6 @@
 package com.avatarbending.client.earth;
 
+import com.avatarbending.core.earth.MetalCrumple;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -61,9 +62,14 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
                 pose.mulPose(Axis.YP.rotationDegrees(Mth.sin(t * 0.21f) * 14f));
                 pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(t * 1.9f) * 2.5f));
             }
-            pose.translate(-s / 2.0, -s / 2.0, -s / 2.0);
-            pose.scale(s, s, s);
-            blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+            float bend = entity.bend();
+            if (bend >= MetalCrumple.CLEAN_BELOW) {
+                renderCrumpled(entity, state, bend, s, pose, buffers, light);
+            } else {
+                pose.translate(-s / 2.0, -s / 2.0, -s / 2.0);
+                pose.scale(s, s, s);
+                blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+            }
             pose.popPose();
             if (mode == EarthBlockConstruct.Mode.PLATFORM) {
                 float pw = w * 0.4f;
@@ -75,6 +81,24 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
             }
         }
         super.render(entity, yaw, partialTick, pose, buffers, light);
+    }
+
+    /** Bent metal: a squashed core and jagged folded plates, each the carried block's own model. */
+    private void renderCrumpled(EarthBlockConstruct entity, BlockState state, float bend, float s,
+                                PoseStack pose, MultiBufferSource buffers, int light) {
+        int seed = entity.getId();
+        for (int i = 0; i < MetalCrumple.PIECES; i++) {
+            float[] p = MetalCrumple.piece(i, bend, seed);
+            pose.pushPose();
+            pose.translate(p[0] * s, p[1] * s, p[2] * s);
+            pose.mulPose(Axis.YP.rotationDegrees(p[4]));
+            pose.mulPose(Axis.XP.rotationDegrees(p[3]));
+            pose.mulPose(Axis.ZP.rotationDegrees(p[5]));
+            pose.translate(-p[6] * s / 2.0, -p[7] * s / 2.0, -p[8] * s / 2.0);
+            pose.scale(p[6] * s, p[7] * s, p[8] * s);
+            blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
     }
 
     /**

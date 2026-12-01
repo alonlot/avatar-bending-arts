@@ -1,6 +1,7 @@
 package com.avatarbending.entity.earth;
 
 import com.avatarbending.core.earth.EarthLookMath;
+import com.avatarbending.core.earth.MetalCrumple;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.world.earth.EarthBindings;
@@ -76,6 +77,13 @@ public class EarthBlockConstruct extends BendingConstruct {
     private static final EntityDataAccessor<Boolean> DATA_HAND =
             SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BOOLEAN);
 
+    /** Deform progress 0..1 of pulled metal (0 = a clean cube); bent metal renders as a crumpled mass. */
+    private static final EntityDataAccessor<Float> DATA_BEND =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.FLOAT);
+    /** While rising, the bend grows to this much; in flight it tightens to full over this many ticks. */
+    static final float BEND_AT_LIFT = 0.65f;
+    static final int BEND_FLIGHT_TICKS = 8;
+
     private static final double FLY_GRAVITY = 0.02;
     private static final double FALL_GRAVITY = 0.08;
     static final double SHIELD_DISTANCE = 1.8;
@@ -98,6 +106,8 @@ public class EarthBlockConstruct extends BendingConstruct {
     private double riseHeight;
     private Vec3 riseDir = new Vec3(0, 1, 0);
     private float squeezeFrom;
+    /** Pulled metal that bends while it rises and flies (visual only). */
+    private boolean crumples;
     @Nullable private UUID attachedTo;
     @Nullable private Vec3 bombTarget;
     private boolean bombArmed;
@@ -191,6 +201,20 @@ public class EarthBlockConstruct extends BendingConstruct {
         this.squeezeFrom = clampScale(fromScale);
         setRenderScale(this.squeezeFrom);
         return this;
+    }
+
+    /** Marks this construct as metal being bent: it crumples while it rises and in flight (visual only). */
+    public EarthBlockConstruct bent() {
+        this.crumples = true;
+        return this;
+    }
+
+    /** Deform progress 0..1 (0 = clean cube). */
+    public float bend() { return this.entityData.get(DATA_BEND); }
+
+    private void setBend(float v) {
+        float q = Math.round(MetalCrumple.clamp01(v) * 50f) / 50f;
+        if (q != bend()) this.entityData.set(DATA_BEND, q);
     }
 
     public EarthBlockConstruct fly(Vec3 v) {
@@ -357,7 +381,10 @@ public class EarthBlockConstruct extends BendingConstruct {
         modeTicks++;
         switch (mode()) {
             case RISE -> tickRise();
-            case FLY -> tickFlight(FLY_GRAVITY, true);
+            case FLY -> {
+                if (crumples) setBend(MetalCrumple.flightProgress(BEND_AT_LIFT, modeTicks, BEND_FLIGHT_TICKS));
+                tickFlight(FLY_GRAVITY, true);
+            }
             case FALL -> tickFlight(FALL_GRAVITY, false);
             case SHIELD -> tickShield();
             case ATTACHED -> tickAttached();
@@ -377,6 +404,7 @@ public class EarthBlockConstruct extends BendingConstruct {
             float t = (float) easeOut((done + 1) / (double) riseTotal);
             setRenderScale(squeezeFrom + (1f - squeezeFrom) * t);
         }
+        if (crumples) setBend(MetalCrumple.riseProgress(done, riseTotal, BEND_AT_LIFT));
         EarthConstructVfx.rising((ServerLevel) level(), position(), carried(), done);
         if (--riseTicks > 0) return;
         ServerPlayer owner = owner();
@@ -693,6 +721,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         this.entityData.define(DATA_MODE, (byte) Mode.FALL.ordinal());
         this.entityData.define(DATA_SCALE, 1f);
         this.entityData.define(DATA_HAND, false);
+        this.entityData.define(DATA_BEND, 0f);
     }
 
     @Override
@@ -712,6 +741,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         if (tag.contains("EarthAbility")) abilityId = tag.getString("EarthAbility");
         setRenderScale(tag.contains("Scale") ? tag.getFloat("Scale") : 1f);
         this.entityData.set(DATA_HAND, tag.getBoolean("Hand"));
+        crumples = tag.getBoolean("Bent");
     }
 
     @Override
@@ -728,5 +758,6 @@ public class EarthBlockConstruct extends BendingConstruct {
         tag.putString("EarthAbility", abilityId);
         tag.putFloat("Scale", renderScale());
         tag.putBoolean("Hand", isHand());
+        tag.putBoolean("Bent", crumples);
     }
 }

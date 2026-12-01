@@ -3,6 +3,7 @@ package com.avatarbending.world.earth;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.network.ServerVfxEmitter;
+import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.EarthEntities;
@@ -53,7 +54,28 @@ public final class MetalbendingVfx {
 
     private static VfxSpec.Emitter.Builder flakes(Vec3 at, float radius, int count, float speed) {
         return VfxSpec.Emitter.sphere(at, radius).sprite(VfxSprite.DEBRIS.id()).count(count).speed(speed)
-                .scale(0.7f).lifetime(18).ramp(VfxRamp.SMOKE).emissive(0f);
+                .scale(0.5f).lifetime(9).ramp(VfxRamp.EARTH_STONE).emissive(0f);
+    }
+
+    /**
+     * Metal striking a creature or a face: a short, crisp ring of bright sparks and glints, a brief
+     * flash, a pinch of grey grit and (on a face) a small dent. Everything is gone in well under a
+     * second: no smoke, no dust ring. {@code normal} null means a creature (no mark).
+     */
+    public static void strike(ServerLevel level, Vec3 at, Vec3 normal, BlockState state, float mass) {
+        float p = Math.max(0f, Math.min(mass, 1f));
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 14 + Math.round(10 * p), 0.15, 0.15, 0.15, 0.45);
+        EarthParticles.chips(level, at, state, 6, 0.3);
+        Vec3 n = normal == null || normal.lengthSqr() < 1e-9 ? new Vec3(0, 1, 0) : normal.normalize();
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.55f + 0.35f * p).lifetime(3).ramp(VfxRamp.LIGHTNING))
+                .emitter(glints(at, 0.1f, 8 + Math.round(6 * p), 0.45f, 9))
+                .emitter(VfxSpec.Emitter.sphere(at, 0.1f).sprite(VfxSprite.SPARK.id()).count(6).speed(0.3f).lifetime(8)
+                        .ramp(VfxRamp.FIRE))
+                .emitter(flakes(at, 0.15f, 4, 0.18f));
+        if (p >= EarthLook.MIN_SHAKE_MASS) b.shake(at, 0.12f + 0.15f * p, 9f);
+        if (normal != null) b.decal(at.add(n.scale(0.01)), n, 0.25f + 0.2f * p, DecalKind.CRACK, 160);
+        EarthLook.play(level, at, b.build());
     }
 
     /** Where the bender's two closing hands meet: in front of the chest. */
@@ -90,7 +112,6 @@ public final class MetalbendingVfx {
         Vec3 c = Vec3.atCenterOf(src);
         EarthParticles.crumble(level, c, state, 24);
         EarthParticles.chips(level, c.add(0, 0.3, 0), state, 14, 0.3);
-        EarthParticles.ring(level, c.add(0, 0.05, 0), state, 0.9, 12);
         glint(p, c, 24, 0.5, 0.25);
         play(p, VfxSpec.builder().mesh(VfxSpec.Mesh.of(MeshKind.FLASH, c).radius(0.8f).lifetime(4).ramp(VfxRamp.LIGHTNING))
                 .emitter(glints(c, 0.4f, 10, 0.25f, 10)).emitter(flakes(c, 0.5f, 6, 0.1f)).build());
@@ -191,7 +212,6 @@ public final class MetalbendingVfx {
     public static void snap(ServerPlayer p, ServerLevel level, Vec3 feet, BlockState metal) {
         glint(p, feet.add(0, 0.3, 0), 36, 0.4, 0.4);
         EarthParticles.chips(level, feet.add(0, 0.2, 0), metal, 24, 0.3);
-        EarthParticles.ring(level, feet.add(0, 0.05, 0), metal, 0.8, 12);
         impact(p, feet.add(0, 0.3, 0), 1f, true);
     }
 
