@@ -302,3 +302,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (air 19 PASS / 15 WEAK / 9 FAIL; most FAILs are recorder staging gaps; air_spout column vanishes from @70) ->
   batch 11 in test. New: air-fix session_01RfGAovVnRDZV4rcBDti9JD, earth-fix session_01RfGAosf3hQkWWGu9itAPAK.
   ACTIVE for the 01:45 UTC STOP: fire-fix, review-water, air-fix, earth-fix.
+- 20:47 Batch 11 MERGED, FULLY GREEN (unit + 1521/1521): lane-creatures 5ca627e4, review-air 0529f9a1, review-water
+  faefc044 (water 20 PASS / 18 WEAK / 9 FAIL: several staging gaps; ice sled has no sled, ice breath steam covers the
+  camera 7.5 s, water cloak ice spears no tips, ice spear leaves before the kick). ALL FOUR final reviews done:
+  68 PASS / 64 WEAK / 25 FAIL over the ability takes. Water fix session waits for an owner usage reading (<= 77%).
