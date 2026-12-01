@@ -69,7 +69,7 @@ public final class WaterBullet extends WaterAbility {
         }
         // The palms draw in and press out: the shot leaves on the clip's strike beat, not at the key
         // press (ruling T9-5 applied to the bullet).
-        WaterStrikes.onStrike(player, id(), () -> shoot(ctx, power));
+        WaterStrikes.onStrike(player, id(), () -> shoot(ctx, power), refundOnDrop(ctx));
     }
 
     private void shoot(AbilityContext ctx, WaterCast.Power power) {

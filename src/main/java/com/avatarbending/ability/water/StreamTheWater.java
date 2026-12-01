@@ -81,7 +81,7 @@ public final class StreamTheWater extends WaterAbility {
                 // beat, not the instant the key goes down (ruling T9-5 applied to the draw).
                 ServerPlayer player = ctx.player();
                 WaterSoundCues.playFamily(player.serverLevel(), player.position(), FAMILY, "windup", 0.8f);
-                WaterStrikes.onStrike(player, id(), () -> draw(ctx, power));
+                WaterStrikes.onStrike(player, id(), () -> draw(ctx, power), refundOnDrop(ctx));
             }
             case MODIFIER -> freeze(ctx, power);
             case SHIFT -> giveBack(ctx);
