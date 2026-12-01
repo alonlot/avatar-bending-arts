@@ -109,7 +109,8 @@ public final class ShowcaseStage {
         // Air gear takes (append-only): no dummies, the gear is the subject.
         if (GearTakes.isGearTake(take)) return GearStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())
-                || ShowcaseRoster.PROFILE_WALL_TOUCH.equals(take.profile())) wallAhead(level, y0);
+                || ShowcaseRoster.PROFILE_WALL_TOUCH.equals(take.profile())
+                || ShowcaseRoster.PROFILE_WALL_SIDE.equals(take.profile())) wallAhead(level, y0);
         if (ShowcaseRoster.PROFILE_DRILL_WALL.equals(take.profile())) drillWall(level, y0);
         if (ShowcaseRoster.PROFILE_ICE_WALL.equals(take.profile())) iceWall(level, y0);
         if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane

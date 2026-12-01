@@ -167,6 +167,11 @@ public final class JetPropulsionMath {
     // ---- Wall Run ----------------------------------------------------------------------------
 
     public static final int WALL_RUN_TICKS = 16;
+
+    /** A wall run fires its foot jets on every step of this many ticks (the cast itself fires the first). */
+    public static final int WALL_BURST_PERIOD = 2;
+
+    public static boolean isWallBurstTick(int tick) { return tick >= 0 && tick % WALL_BURST_PERIOD == 0; }
     /** How far from the body centre a wall must be to start the run (blocks). */
     public static final double WALL_START_REACH = 1.2;
     /** How far the per-tick probe looks while running. */
