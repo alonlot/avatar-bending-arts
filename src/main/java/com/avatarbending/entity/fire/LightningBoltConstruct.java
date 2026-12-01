@@ -52,6 +52,8 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
 
     /** 0 = cast by a bender; 1 = sent back out by a redirection stance. */
     private int generation;
+    /** Set when a redirection stance turned this bolt away: its end is then not a ground strike. */
+    private boolean turnedAway;
 
     public LightningBoltConstruct(EntityType<? extends LightningBoltConstruct> type, Level level) {
         super(type, level);
@@ -98,14 +100,17 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
      */
     public boolean interceptedBy(LivingEntity target) {
         return target instanceof ServerPlayer defender
-                && LightningRedirectHandler.redirect(defender, getUUID(), generation);
+                && LightningRedirectHandler.redirect(defender, getUUID(), generation, getDeltaMovement());
     }
 
     @Override
     protected boolean damageOnce(LivingEntity target, Entity struck, float damage, DamageSource source) {
         // A turned-away strike is a refused hit: no damage, so FireProjectileConstruct.hitEntity
         // also skips the ignition; the bolt still ends in its impact burst.
-        if (interceptedBy(target)) return false;
+        if (interceptedBy(target)) {
+            turnedAway = true;
+            return false;
+        }
         return super.damageOnce(target, struck, damage, source);
     }
 
@@ -116,6 +121,9 @@ public class LightningBoltConstruct extends FireProjectileConstruct {
 
     @Override
     protected VfxSpec impactSpec(Vec3 at) {
+        // A strike the stance caught ends in the body arc (LightningVfx.absorb), not in a stroke from
+        // the sky and a blinding flash on top of the bender.
+        if (turnedAway) return LightningVfx.fizzle(at, params().power());
         return LightningVfx.impact(at, params().power());
     }
 

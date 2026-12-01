@@ -57,6 +57,46 @@ public final class LightningCurve {
     public static final float REDIRECT_HIT_RADIUS = 0.6f;
     public static final int REDIRECT_IGNITE_SECONDS = 3;
 
+    // ---- the body path (Iroh: in through one arm, through the stomach, out the other) ---------
+
+    /** Ticks the redirect's arc crackles through the body after a strike is turned away. */
+    public static final int ARC_TICKS = 16;
+    /** The arc is re-drawn (a new jagged shape) every this many ticks. */
+    public static final int ARC_PULSE_EVERY = 2;
+
+    /**
+     * The path the redirected charge takes through the bender's body, in the bender's local frame
+     * {@code {left, up, forward}} (blocks from the feet; forward is the look yaw): it enters at the
+     * RIGHT hand's fingertips, runs back along the forearm and upper arm to the shoulder, down the
+     * chest to the stomach (the lowest point, on the centre line), up the other side to the LEFT
+     * shoulder, along that arm and out of the LEFT hand's fingertips. First point = where the
+     * bolt comes in, last = where the new bolt leaves.
+     */
+    public static double[][] bodyPath() {
+        return new double[][] {
+                {-0.28, 1.50, 0.60},  // right fingertips (in)
+                {-0.30, 1.25, 0.30},  // right elbow
+                {-0.36, 1.38, 0.00},  // right shoulder
+                {-0.12, 1.15, 0.12},  // chest, right of centre
+                {0.00, 0.90, 0.14},   // stomach
+                {0.12, 1.15, 0.12},   // chest, left of centre
+                {0.36, 1.38, 0.00},   // left shoulder
+                {0.30, 1.25, 0.30},   // left elbow
+                {0.28, 1.50, 0.60}};  // left fingertips (out)
+    }
+
+    /** A bodyPath point in world space for a bender standing at the feet position looking along
+     *  {@code yawDegrees} (Minecraft yaw: 0 faces +Z, the bender's left is +X there). */
+    public static double[] toWorld(double[] local, double feetX, double feetY, double feetZ, double yawDegrees) {
+        double yaw = Math.toRadians(yawDegrees);
+        double leftX = Math.cos(yaw), leftZ = Math.sin(yaw);
+        double fwdX = -Math.sin(yaw), fwdZ = Math.cos(yaw);
+        return new double[] {
+                feetX + leftX * local[0] + fwdX * local[2],
+                feetY + local[1],
+                feetZ + leftZ * local[0] + fwdZ * local[2]};
+    }
+
     private LightningCurve() {}
 
     public static double range(float charge) {

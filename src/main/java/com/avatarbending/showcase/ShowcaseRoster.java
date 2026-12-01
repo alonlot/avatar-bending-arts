@@ -115,7 +115,11 @@ public final class ShowcaseRoster {
     /** A small snow drift beside the water pool, in plain sight: the snowball is refused with no snow to pack (water). */
     public static final String PROFILE_SNOW = "snow_drift";
 
+    /** A Fire Nation master hurls a real bolt at the caster once the redirection stance is up (fire lane). */
+    public static final String PROFILE_LIGHTNING_INCOMING = "lightning_incoming";
+
     private static final Map<String, String> PROFILES = Map.ofEntries(
+            Map.entry("avatarbending:lightning_redirect", PROFILE_LIGHTNING_INCOMING),
             // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
             Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
             Map.entry("avatarbending:water_bullet_snowball", PROFILE_SNOW),
