@@ -24,8 +24,14 @@ Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-eng
      whip's strike-beat pattern for Fire Fists charged / Lightning / Blazing Ring.
   5. FireBreathing construct-missing flake: diagnostics in place (firstBreath()); root cause unknown.
   6. Air Walk float: pinned by tests only. 7. Flame Shield neutral pose while burning (by ruling).
-  Non-fire GameTest failures seen once each this block: earth rockcolumndegradesunderconstructsonly,
-  air airscatterssnowlayersoneatatimebutnotsnowblocks (not touched by fire changes).
+  GameTests: air airScattersSnowLayers... failed 2x: a RAIL item from earth ChuteLiftPadGameTests
+  landed in the neighbouring plot (proven by an item dump). Fixed: 4503f34a (chute test removes its
+  rails without a drop), 842cab2b (air test checks only its own volume). Then green twice in a row:
+  1282/1282. Flakes seen once each, not diagnosed: earth rockcolumndegradesunderconstructsonly and
+  slabshacklesearthsinkingforcesthetargetdown ("nothing drops", probably the same neighbour-item
+  class), air theshieldsendsanotherbenderscurrentaway.
+  READY TO MERGE reported for this block. NEXT SESSION: start at OPEN item 1 (or 4 if the head stays
+  over the cap).
 - PAUSED (coordinator order, 2026-11-30 ~22:20). lane-fire = 0ed092ea + this note; merged in dev up
   to 5a8436b4 (0ed092ea is docs only: the roster review).
   DONE: all 13 families + holds + charged Fire Fists + rite + dragon tube/glow + flakes (wall fire,
