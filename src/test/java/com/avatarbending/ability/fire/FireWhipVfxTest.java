@@ -87,7 +87,10 @@ class FireWhipVfxTest {
         for (int i = 0; i < tips.size(); i++) {
             assertEquals(tips.get(i), flames.get(i).origin(), "a burst exactly at tip " + i);
         }
-        assertEquals(tips.size(), crack.meshes().size(), "a flash at every tip");
+        assertEquals(tips.size(), crack.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.FLASH).count(),
+                "a flash at every tip");
+        assertEquals(tips.size(), crack.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.SHOCKWAVE).count(),
+                "and a snap ring at every tip");
         assertEquals(1, crack.heatSources().size());
         assertTrue(FireWhipVfx.crack(List.of(), VfxRamp.FIRE, 0f).emitters().isEmpty(), "no tips, no burst");
     }

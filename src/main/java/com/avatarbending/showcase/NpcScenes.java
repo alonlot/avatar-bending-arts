@@ -36,7 +36,7 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class NpcScenes {
     public static final String PREFIX = "scene:";
-    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "avatar_state", "npc_teach");
+    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "npc_teach");
     /** Ticks a scene records after the take's release (the recorder's default follow is for one cast). */
     public static final int SCENE_TICKS = 180;
 
@@ -52,16 +52,19 @@ public final class NpcScenes {
         String scene = take.profile().substring(PREFIX.length());
         var level = player.serverLevel();
         switch (scene) {
-            case "npc_fight", "npc_fight_earth" -> {
+            case "npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air" -> {
                 NpcBenderEntity npc = (scene.equals("npc_fight") ? NpcEntities.FIRE_NATION_BENDER
+                        : scene.equals("npc_fight_water") ? NpcEntities.WATER_TRIBE_BENDER
+                        : scene.equals("npc_fight_air") ? NpcEntities.AIR_NOMAD_BENDER
                         : NpcEntities.EARTH_KINGDOM_BENDER).get().create(level);
                 if (npc == null) return;
                 npc.moveTo(at.x(), at.y(), at.z(), at.yaw(), 0f);
                 npc.setYHeadRot(at.yaw());
                 npc.setYBodyRot(at.yaw());
-                npc.configure(NpcRank.NAMED_MASTER, NpcRole.WARRIOR);
+                npc.configure(NpcRank.NAMED_MASTER, scene.equals("npc_fight_air") ? NpcRole.MONK : NpcRole.WARRIOR);
                 npc.setPersistenceRequired();
                 level.addFreshEntity(npc);
+                if (scene.equals("npc_fight_water")) placePool(level, at);
                 Mob target = level.getEntitiesOfClass(Mob.class, new AABB(at.x(), at.y(), at.z(), at.x(), at.y(), at.z()).inflate(30),
                         m -> !(m instanceof NpcBenderEntity)).stream().min((a, b) -> Double.compare(a.distanceTo(npc), b.distanceTo(npc))).orElse(null);
                 if (target != null) npc.setTarget(target);
@@ -119,6 +122,22 @@ public final class NpcScenes {
                 LESSONS.add(new Lesson(player, master, level.getGameTime() + 50));
             }
             default -> AvatarBending.LOGGER.warn("unknown showcase scene {}", scene);
+        }
+    }
+
+    /** A 2x2 pool of water sources sunk into the floor, one block to the side of the NPC's mark. */
+    private static void placePool(net.minecraft.server.level.ServerLevel level, ShowcaseStage.Placement at) {
+        double yaw = Math.toRadians(at.yaw());
+        double sideX = Math.cos(yaw);
+        double sideZ = Math.sin(yaw);
+        double fwdX = -Math.sin(yaw);
+        double fwdZ = Math.cos(yaw);
+        for (int along = 0; along < 2; along++) {
+            for (int forward = 0; forward < 2; forward++) {
+                var pos = net.minecraft.core.BlockPos.containing(at.x() + sideX * (2 + along) + fwdX * forward,
+                        at.y() - 1, at.z() + sideZ * (2 + along) + fwdZ * forward);
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+            }
         }
     }
 

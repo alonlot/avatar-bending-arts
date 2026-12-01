@@ -87,7 +87,10 @@ public abstract class BendingConstruct extends Entity {
         entity.configure(owner, abilityId, lifeTicks);
         entity.setPos(pos.x, pos.y, pos.z);
         beforeAdd.accept(entity);
-        level.addFreshEntity(entity);
+        if (!level.addFreshEntity(entity)) {
+            AvatarBending.LOGGER.warn("Construct {} for {} was refused by the level (UUID in use, removed or join event cancelled) at {}",
+                    type, abilityId, pos);
+        }
         return entity;
     }
 

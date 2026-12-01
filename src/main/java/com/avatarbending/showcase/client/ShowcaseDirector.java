@@ -147,6 +147,7 @@ public final class ShowcaseDirector {
         if (creatureSpec != null) ShowcaseCamera.frame(creatureSpec.camera());
         else if (gearSpec != null) ShowcaseCamera.frame(gearSpec.camera());
         else ShowcaseCamera.defaultFraming();
+        clearLeftovers();
         counter = 0;
         state = State.SETTLE;
     }
@@ -302,6 +303,13 @@ public final class ShowcaseDirector {
         }
     }
 
+    /** Drop particles left over from the previous take so the windup frames start clean. */
+    private static void clearLeftovers() {
+        Minecraft mc = Minecraft.getInstance();
+        // clearParticles() is private; setLevel() on the same level clears every particle and tracking emitter.
+        mc.particleEngine.setLevel(mc.level);
+    }
+
     private static void beginCapture(ShowcaseRoster.Take take) throws IOException {
         Path dir = outRoot().resolve(take.familyDir()).resolve(take.variantDir());
         recorder = new FrameRecorder(dir);
@@ -310,6 +318,7 @@ public final class ShowcaseDirector {
         windupTick = releaseTick = impactTick = -1;
         actionBar.clear();
         takeWallStart = System.currentTimeMillis();
+        clearLeftovers();
         if (LOCKSTEP && Minecraft.getInstance().hasSingleplayerServer()) {
             LockstepTimer.install().script(FRAMES_PER_TICK);
         }
