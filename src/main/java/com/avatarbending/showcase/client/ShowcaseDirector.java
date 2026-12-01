@@ -166,6 +166,10 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(roster.get(index).profile())) {
             // Cavity probe: higher and looking down, so the hollow cubes under the floor stay in frame.
             ShowcaseCamera.frame(new double[]{6.0, 4.6, 0.0, -0.5, 0.0, 3.0, 56.0});
+        } else if (ShowcaseRoster.PROFILE_METAL_SKATE.equals(roster.get(index).profile())) {
+            // Line skating: a pure side view, from the open left, from behind the caster so the camera never overtakes the stage wall at the strip end,
+            // following the slide: the caster stays in frame from the start of the strip to the end of the take.
+            ShowcaseCamera.frame(new double[]{-5.5, 1.8, -2.5, 0.0, 1.0, 0.8, 50.0});
         } else ShowcaseCamera.defaultFraming();
         WaterSceneClient.renderDistance(com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index))); // water lane
         clearLeftovers();
