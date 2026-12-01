@@ -92,9 +92,17 @@ public class AirReviewFixGameTests {
         creative.setGameMode(GameType.CREATIVE);
         PlayerTeam team = peaceTeam(helper, "airfix_m1", bender, mate);
         Vec3 shove = new Vec3(0, 0, 1);
-        boolean mateMoved = AirForce.push(bender, mate, shove, AirLinks.Hit.GUST);
-        boolean creativeMoved = AirForce.push(bender, creative, shove, AirLinks.Hit.GUST);
-        boolean foeMoved = AirForce.push(bender, foe, shove, AirLinks.Hit.GUST);
+        var server = helper.getLevel().getServer();
+        boolean pvpBefore = server.isPvpAllowed();
+        server.setPvpAllowed(true); // canHarmPlayer is false for everyone while pvp is off
+        boolean mateMoved, creativeMoved, foeMoved;
+        try {
+            mateMoved = AirForce.push(bender, mate, shove, AirLinks.Hit.GUST);
+            creativeMoved = AirForce.push(bender, creative, shove, AirLinks.Hit.GUST);
+            foeMoved = AirForce.push(bender, foe, shove, AirLinks.Hit.GUST);
+        } finally {
+            server.setPvpAllowed(pvpBefore);
+        }
         dropTeam(helper, team);
         helper.assertFalse(mateMoved, "a teammate (friendly fire off) is not pushed");
         helper.assertTrue(mate.getDeltaMovement().lengthSqr() < 1e-9, "and its motion is untouched");
@@ -115,9 +123,17 @@ public class AirReviewFixGameTests {
         ServerPlayer foe = AirTestSupport.namedPlayer(helper, "airfix_foe", 9, 1, 3, 0f, 0f);
         creative.setGameMode(GameType.CREATIVE);
         PlayerTeam team = peaceTeam(helper, "airfix_m1y", bender, mate);
-        boolean mateOk = YangchenSuffocation.mayDaze(bender, mate);
-        boolean creativeOk = YangchenSuffocation.mayDaze(bender, creative);
-        boolean foeOk = YangchenSuffocation.mayDaze(bender, foe);
+        var server = helper.getLevel().getServer();
+        boolean pvpBefore = server.isPvpAllowed();
+        server.setPvpAllowed(true); // canHarmPlayer is false for everyone while pvp is off
+        boolean mateOk, creativeOk, foeOk;
+        try {
+            mateOk = YangchenSuffocation.mayDaze(bender, mate);
+            creativeOk = YangchenSuffocation.mayDaze(bender, creative);
+            foeOk = YangchenSuffocation.mayDaze(bender, foe);
+        } finally {
+            server.setPvpAllowed(pvpBefore);
+        }
         dropTeam(helper, team);
         helper.assertFalse(mateOk, "teammate");
         helper.assertFalse(creativeOk, "creative");
