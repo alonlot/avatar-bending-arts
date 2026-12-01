@@ -356,3 +356,14 @@ Judgement (evidence in docs/superpowers/evidence/earth/earth_armor_*.jpg):
   `tunnelingGoesFullyUnderTheSurfaceEvenWithALumpAhead` pins it. The take was NOT re-recorded after the fix (recording cap).
 - Meteor fall: records correctly now (36-block perch, caster falls on camera, lands ~1.0 s after release); the landing
   dust still covers the caster for about a second.
+
+### Earth Armor round 3 (visual fixes, lane-earth)
+- Meteor fall landing: its own light variant (`EarthLook.meteorLand`): flat shockwave ring, flying rock chunks, a dust skirt that
+  lives 7 ticks, hard camera shake; the old impact/stomp/billow cloud is no longer used for it (the general earth blast is untouched).
+  On camera the caster is visible in the crater from touchdown; only brief small puffs remain; from ~1.1 s the crater rim hides the
+  body below the shoulders from the close-up angle.
+- Plating stance: the reduced-range scaling (0.62) started at 1.0 s worn and cut the leg splay mid-hold; it now starts after the
+  plating clip ends (`EarthArmorRule.RANGE_DELAY_TICKS` = 40). Held/clap/press sinks deepened. Crumbs halved (plate tear, clap,
+  converge trail, merge puffs). Stance reads wider and lower on camera but dust still partly covers 0.5-1.0 s.
+- Tunneling re-recorded after the round 2 fix: caster goes under at ~0.4 s and only a ground trail shows; the close-up camera then
+  sits inside the terrain, so the sheet shows a see-through cross-section with the caster visible; the pop-out is at the far wall.
