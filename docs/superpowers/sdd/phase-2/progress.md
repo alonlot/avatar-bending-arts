@@ -405,3 +405,61 @@ EXACT NEXT STEPS on RESUME:
 4. Merge origin/dev (S2 Tasks 10-12) into lane-water, then Task 14 (phase change; needs every
    construct 7-13 + ConeMath), then Task 17 (roster, eclipse sweep) and 18 (final verification).
 All new coding goes to sonnet sub-agents (owner rule); this session plans, reviews and integrates.
+
+## 2D Task 13 (lane-water-t13, 2026-12-01): #11 Water Spout, #12 Water Rings finished and verified
+Branch lane-water-t13 from 515e15d0 (WIP checkpoint over feature commit 320c3bbd). Commits: 1d3fbc6e merge of
+lane-water (dev 2fd08ec3 + S2/S3/world; en_us auto-merged with no duplicate keys; WaterChargeUsageTest = the union,
+dev's all-water set plus water_rings and water_spout), f0221161 (merge left BOOMERANG/FLOWER_STAR registered twice:
+dropped the copy), 4ce732ae (fixes + tests), the test commit for the maelstrom roof, and the renderer + evidence
+commit. Ids: water_spout, water_spout_drill, water_spout_maelstrom, water_rings, water_rings_razor,
+water_rings_suspend_rain.
+Review findings fixed: I1 the pillar recounts the water at its foot every 10 ticks (SpoutMath.cappedHeight; the
+hold's ask is kept as "Requested" and persisted) and lowers its cap, the bender sinks at 0.25 b/t, no water = the
+pillar ends. I2 GliderController.resetFloatingKick every tick the spout holds the bender (the glider's own
+reflection on aboveGroundTickCount). I3 WaterCastRules.Inputs.ringsPlatform (WaterRings.isFiringPlatform: rings up
+and the cast is water_bullet or a tap of water_rings) lifts the source requirement and takes no skin charge. I4
+an ended pillar (expiry, collapse, no water) puts Slow Falling on a bender more than 0.5 above the ground and
+clears the fall. I5 SuspendedRainConstruct spares the owner's and allies' projectiles (new WaterCast.isAlly: self,
+same scoreboard team, owned pet), holds at most 64, saves the held ids + original gravity flags, restores them on
+load, releases on any removal, and ends when its bender is offline. I6 a hold with rings up calls
+WaterWardConstruct.addRings (same entity, up to 3, life refreshed); the last ring spent dissolves with the expire VFX.
+Minors: SETTLE_TICKS is NOT dead (WaterConstructRenderer reads it): kept, javadoc fixed. Unused import removed.
+Maelstrom: needs 2 clear blocks above the aimed source, skips allies, 8 damage per body at most (bounded map).
+Drill extent persisted (clamped 0.5..16); the bore loop is now the public WaterSpout.bore. ShieldMath.ringsRadius
+exact values (1.45/1.70/1.95 and clamps); drillRefusedWithNothingToBore now looks up at -50 degrees and clears every
+cell within a block of the whole look line. Existing test fixed: spoutLiftsHoldsAndFollowsTheBender teleported the
+bender into the plot's stone lid (base+5 = lid), which re-based the pillar on the lid; it now stops 0.15 under the cap.
+Rulings: Ruling: a raised spout recounts at the pillar's foot (groundBelow), not at the bender's feet - cost if wrong:
+the cap would read the sky and the pillar would collapse at once. Ruling: allies are team members and own pets only
+(Healing's "not hostile" is a heal rule, not a damage rule) - cost if wrong: PvP maelstrom/rain hits team-less allies.
+Ruling: the gentle landing is Slow Falling (60 + 6/block ticks, max 600) not a custom tracker - cost if wrong: a
+visible potion icon is hidden but the effect shows in /effect; a fall longer than 100 blocks is not covered.
+Counts (full runs): unit 2228 passed 0 failed; GameTests 1239 passed 0 failed (known fire flake did not trip).
+Red-first (all fixes sabotaged at once, 13 new tests failed on exactly the lines expected, then restored):
+spoutLowersWhenTheBenderWalksOffTheWater "three sources lift one block, the cap fell to 3";
+spoutEndsGentlyWhenTheWaterIsAllBehind "no water under the foot: the pillar is gone";
+aHoveringBenderIsNeverKickedForFloating "reset, read 70"; anExpiringPillarLowersTheBenderGently "lowered with Slow
+Falling"; ringsAreAFiringPlatformWithNoWaterNearby "the bullet fires from a ring with no water near";
+aHoldWithRingsUpAddsToTheSameWard "the same ward, upgraded in place"; suspendingRainSparesOwnAndAlliedProjectiles
+"the bender's own arrow flies on, v=(0,0,0)"; suspendedRainPersistsItsHeldProjectilesAndLetsGo "restored, held 0";
+maelstromSparesAllies "the ally stays where it stood"; spoutNbtClampsAndKeepsTheDrillExtent "keeps its bore length,
+got 0.6"; drillStopsAtAVetoedBlock "bored 3"; drillStopsWhenTheBudgetRunsOut "got 4"; drillNeverBreaksWhatIsHarder
+ThanItsLimit "does not skip past it". maelstromNeedsAirAboveTheWater was NOT red in that run (a stone roof right on
+the water also blocks the aim ray); the roof moved to y+2, above the aim, and the test passes with the rule on; I did
+not re-run it with the rule off. NOT red-tested because the behaviour pre-existed: the offline-owner collapse and the
+NBT kind/height clamps (tests added as regression, the offline test only asserts the collapse).
+Evidence (docs/superpowers/evidence/water/<id>.jpg, six sheets, recorder run 1 plus a spout re-record). Judged from
+the actual images: SPOUT (round 2) reads as a translucent water column with two snaking strands wound round the
+bender's legs, spray at foot and crown, lifting them about three blocks above a small pool; round 1 had a thin,
+barely visible body, so the column was drawn 1.3x wider and more opaque (WaterBodyRenderer.COLUMN_GIRTH). It is a
+stubby pillar because the pool is small, not a tall tower. DRILL: a spinning translucent bit from the hands to the
+block, and a dark bored hole in the block afterwards; reads right. MAELSTROM: a wide turning funnel of dark blue
+water with foam on the pool, reads as a whirlpool. RINGS (hold, three): three separate tilted water tubes stacked
+waist/chest/overhead orbiting the bender with a bulging head circulating; from the wide camera they read as a loose
+spring more than as three crisp rings (wide radius 1.95, thin tubes, tilt wobble); acceptable, not great. RAZOR: one
+thin white-blue ice ring with teeth at waist height. SUSPEND RAIN: hanging ice-teardrop droplets fill the field
+around the bender and fade after the lifetime; the cast was accepted, so the stage was raining for the gate, but
+this sheet shows no falling rain before the cast, so "frozen rain" is seen, "rain being frozen" is not.
+Unverified: no recording of the halted-arrow D7 effect, of the gentle landing or of the rings as a firing platform
+(GameTests only); the stage's rain was not controlled by me; a projectile that is unloaded while the field holds it
+and is never reloaded near the field stays weightless (persisted ids only help when the field reloads).

@@ -237,6 +237,9 @@ final class WaterBodyRenderer {
         });
     }
 
+    /** The pillar is drawn this much wider than {@link com.avatarbending.core.water.SpoutMath#pillarRadius}: a body of water, not a thread. */
+    private static final double COLUMN_GIRTH = 1.3;
+
     /**
      * The spout: a translucent column of twisting, fluted water from the base (the render origin) up
      * {@code height} blocks, its axis wandering in a slow coil, with two strands of water wound up it
@@ -255,7 +258,7 @@ final class WaterBodyRenderer {
             double wander = 0.10 * (1 - 0.6 * f);
             double cx = wander * Math.cos(time * 0.22 + phase - f * 4.5);
             double cz = wander * Math.sin(time * 0.22 + phase - f * 4.5);
-            double radius = com.avatarbending.core.water.SpoutMath.pillarRadius(f) * (1 + 0.05 * Math.sin(f * 16 - time * 0.7));
+            double radius = COLUMN_GIRTH * com.avatarbending.core.water.SpoutMath.pillarRadius(f) * (1 + 0.05 * Math.sin(f * 16 - time * 0.7));
             for (int j = 0; j < cols; j++) {
                 double a = 2 * Math.PI * j / cols;
                 double r = radius * (1 + 0.20 * Math.cos(3 * a - f * 6.5 + time * 0.30 + phase));
@@ -266,7 +269,7 @@ final class WaterBodyRenderer {
             }
         }
         Vec3 mid = new Vec3(0, h * 0.5, 0);
-        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.66f);
+        drawLiquid(pose, buffers, light, pos, grid(rows, cols, false, false), mid, time, cam, 0.8f);
 
         // The coil: two strands of water winding up the pillar and round the bender's legs.
         double total = h + 1.0;
@@ -279,7 +282,7 @@ final class WaterBodyRenderer {
                 double f = (double) i / (steps - 1);
                 double y = f * total;
                 double a = time * 0.3 + phase + f * turns * 2 * Math.PI + k * Math.PI;
-                double rr = com.avatarbending.core.water.SpoutMath.pillarRadius(Math.min(1.0, y / h)) + 0.12 + 0.05 * f;
+                double rr = COLUMN_GIRTH * com.avatarbending.core.water.SpoutMath.pillarRadius(Math.min(1.0, y / h)) + 0.12 + 0.05 * f;
                 c[i][0] = rr * Math.cos(a);
                 c[i][1] = y;
                 c[i][2] = rr * Math.sin(a);
