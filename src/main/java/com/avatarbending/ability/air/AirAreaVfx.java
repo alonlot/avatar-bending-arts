@@ -248,17 +248,65 @@ public final class AirAreaVfx {
     // ------------------------------------------------------------------ vortex (Funnel returning wind, Tornado)
 
     /**
-     * A spinning column of air, ANCHORED (offsets from its foot): stacked translucent bands that
-     * spin and flare wider toward the top, vortex arcs orbiting between them, and grit dragged in a
-     * ring at the foot. Used by the tornado, the static air vortex, the ride and returning wind.
-     * Sustained.
+     * The tornado: a large, plainly visible spinning funnel, ANCHORED (offsets from its foot) and
+     * sustained. A dense grey-white body (narrow foot, wide top, two spinning layers wound opposite
+     * ways), five bands wound up it at higher intensity, vortex arcs and streaks climbing it in a
+     * spiral, grit lifted up the column and a thick dust and debris skirt at the foot. The VISUAL
+     * funnel flares {@link #FUNNEL_FLARE} times taller than {@code height} (the physics height the
+     * construct pushes entities within), so the top towers over what it can reach. Used by the
+     * travelling tornado and the static air vortex; the ride keeps the lighter {@link #rideVortex}
+     * (the bender stands inside it) and returning wind its own {@link #cyclone}.
      */
     public static VfxSpec vortex(float radius, float height, float power) {
         float p = clamp(power);
         float r = Math.max(0.4f, Math.min(8f, radius));
         float h = Math.max(1f, Math.min(16f, height));
-        // The funnel body: a translucent cone standing on its tip, wide at the top - one continuous
-        // column, not a stack of hoops - with two faint spinning bands inside it.
+        float vh = Math.min(16f, h * FUNNEL_FLARE);
+        float top = r * 1.55f;           // radius at the top of the visual funnel
+        float footFrac = 0.2f;           // foot radius as a fraction of the top
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(vh).radius(top)
+                        .arc(360f * footFrac).spin(1.3f).lifetime(8).ramp(VfxRamp.AIR).intensity(1.7f + 0.4f * p))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(vh * 0.94f).radius(top * 0.72f)
+                        .arc(360f * footFrac).spin(-1.8f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.5f + 0.4f * p));
+        float[] fs = {0.14f, 0.3f, 0.46f, 0.62f, 0.78f};
+        for (int i = 0; i < fs.length; i++) {
+            float f = fs[i];
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, vh * f + 0.05, 0)).axis(UP)
+                    .radius(top * (footFrac + (1f - footFrac) * f) * 1.04f).length(0.3f + 0.35f * f)
+                    .spin((i % 2 == 0 ? 2.6f : -3.1f)).lifetime(8)
+                    .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(1.8f + 0.4f * p));
+        }
+        // Vortex arcs wound round the body at three heights, each on the funnel's own radius.
+        for (float f : new float[]{0.25f, 0.5f, 0.8f}) {
+            AirVfx.swirlRing(b, new Vec3(0, vh * f, 0), top * (footFrac + (1f - footFrac) * f), p > 0.5f ? 3 : 2, 16);
+        }
+        // Streaks climbing the funnel in a spiral and grit thrown up its core.
+        b.emitter(VfxSpec.Emitter.cone(new Vec3(0, 0.3, 0), UP, 14f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(r * 0.6f).count(4).speed(0.3f).scale(2.2f).lifetime(18))
+                .emitter(VfxSpec.Emitter.ring(new Vec3(0, vh * 0.35f, 0), UP, top * 0.55f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(3).speed(0.2f).scale(2.0f).lifetime(12))
+                .emitter(VfxSpec.Emitter.ring(new Vec3(0, vh * 0.7f, 0), UP, top * 0.75f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(3).speed(0.25f).scale(2.2f).lifetime(12))
+                .emitter(VfxSpec.Emitter.cone(new Vec3(0, 0.2, 0), UP, 22f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
+                        .radius(r * 0.9f).count(5).speed(0.22f).scale(2.4f).lifetime(24))
+                .emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.25, 0), UP, r * 1.1f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
+                        .count(5).speed(0.1f).scale(3.0f).lifetime(24));
+        // The skirt: a thick ring of dust and debris dragged round the foot.
+        return AirVfx.dustSwirl(b, new Vec3(0, 0.15, 0), r * 2.6f, 6).build();
+    }
+
+    /** Visual height of the tornado funnel as a multiple of the height it pushes entities within. */
+    static final float FUNNEL_FLARE = 1.3f;
+
+    /**
+     * The ride's column, ANCHORED (offsets from the feet): the old light look, a translucent cone with
+     * two faint bands, so the rider stays visible inside it. Sustained.
+     */
+    public static VfxSpec rideVortex(float radius, float height, float power) {
+        float p = clamp(power);
+        float r = Math.max(0.4f, Math.min(8f, radius));
+        float h = Math.max(1f, Math.min(16f, height));
         VfxSpec.Builder b = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(h).radius(r * 1.35f)
                         .lifetime(8).ramp(VfxRamp.AIR).intensity(0.2f))
