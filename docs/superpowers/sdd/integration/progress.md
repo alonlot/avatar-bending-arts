@@ -246,6 +246,15 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Owner usage 15:12: 72% (~0.75%/h). STOP at 77% expected ~21:45 UTC.
 - Fresh: water-2 session_01RfGAovaeMzaXV77cdnbgdi (15:07, Tasks 17/18), air-4 session_01RfGAowb4SHrVYWS69ya9RN
   (15:17, WEAK looks + Task 28).
+- 16:10 lane-fire d29f4414 FAST-FORWARDED onto dev (it contains dev ad366a7c; lane-tested tree: JUnit 2449/2449,
+  GameTests 1461/1461): FireBreathing flake root cause (non-entity-accessible plot chunk), Blazing Ring/Knives round 1.
+- 16:28 lane-fire cb73e2d3 FAST-FORWARDED onto dev (lane-tested 1461/1461): Blazing Ring sparse flames + char decal,
+  Flame Knives 1.8x, Heat Touch side take + heat decal (DecalKind 4 CHAR, 5 HEAT). Fire open list empty except
+  over-cap looks (dragon mane texture etc.) -> final review. Fire slot reused: water world + gear session
+  session_01RfGAowXwAkj49WvCirHKLA (4a11400a + lane-water-world-vfx-wip, then wg-task-11-12).
+- Safety STOP scheduled 21:15 UTC (send_later) unless the owner reports < 75% after 19:30 UTC.
+- 16:46 lane-water eb0ddf48 FAST-FORWARDED onto dev (contains cb73e2d3; lane-tested unit 2452/0, GameTests 1466/1466):
+  Task 17 + phase_change L launch, tunnel bores in packed ice.
 - 17:10 Batch 7 MERGED: lane-air 6a0f54f2 (weak looks: tornado ride, directed funnel, breath tap, flight sheath PASS;
   spiritual projection WEAK, spot check agrees: small faint ghost, 2-tick windup). StreamAndBulletGameTests conflict:
   kept the water lane's (dev) version. Unit green; GameTests 1 failure: holdLIsAWaveLikeBlast... AGAIN (the water
