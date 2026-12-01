@@ -120,12 +120,20 @@ public final class AirLinks {
         return AirTempleHooks.onAirScooterActive(rider);
     }
 
+    /** Every wind chime within {@code r} horizontally / 4 vertically of {@code centre}. */
+    public static java.util.List<BlockPos> chimesNear(ServerLevel level, BlockPos centre, int r) {
+        java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(centre.offset(-r, -4, -r), centre.offset(r, 4, r))) {
+            if (level.getBlockState(p).getBlock() instanceof WindChimesBlock) out.add(p.immutable());
+        }
+        return out;
+    }
+
     /** Rings every wind chime within {@code r} horizontally / 4 vertically; returns how many rang. */
     public static int ringChimesNear(ServerLevel level, BlockPos centre, int r, ServerPlayer bender) {
         int rang = 0;
-        for (BlockPos p : BlockPos.betweenClosed(centre.offset(-r, -4, -r), centre.offset(r, 4, r))) {
-            if (level.getBlockState(p).getBlock() instanceof WindChimesBlock
-                    && WindChimesBlock.ringByAir(level, p.immutable(), bender)) rang++;
+        for (BlockPos p : chimesNear(level, centre, r)) {
+            if (WindChimesBlock.ringByAir(level, p, bender)) rang++;
         }
         return rang;
     }

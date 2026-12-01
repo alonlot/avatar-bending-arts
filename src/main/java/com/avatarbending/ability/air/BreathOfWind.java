@@ -87,7 +87,16 @@ public final class BreathOfWind {
         ServerPlayer p = c.player();
         c.atStrike(() -> {
             if (AirLinks.holdsWhistle(p)) AirLinks.blowWhistle(p, WHISTLE_RANGE);
-            else AirLinks.ringChimesNear(p.serverLevel(), p.blockPosition(), CHIME_RADIUS, p);
+            else {
+                var chimes = AirLinks.chimesNear(p.serverLevel(), p.blockPosition(), CHIME_RADIUS);
+                AirLinks.ringChimesNear(p.serverLevel(), p.blockPosition(), CHIME_RADIUS, p);
+                Vec3 mouth = c.mouth();
+                for (var pos : chimes.subList(0, Math.min(6, chimes.size()))) { // sound rings run to each chime, notes rise off it
+                    Vec3 at = Vec3.atCenterOf(pos);
+                    c.ctx().vfx().play(AirAreaVfx.chimeRings(mouth, at));
+                    p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, at.x, at.y + 0.6, at.z, 6, 0.3, 0.2, 0.3, 1.0);
+                }
+            }
             c.cue(AirLinks.Phase.RELEASE);
         });
         c.castLook(AirAreaVfx.amplify(c.mouth(), c.look()));

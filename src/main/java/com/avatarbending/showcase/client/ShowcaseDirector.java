@@ -156,6 +156,16 @@ public final class ShowcaseDirector {
             // on the ground plane only, so the whole funnel and its rider stay in frame.
             ShowcaseCamera.defaultFraming();
             ShowcaseCamera.frameTallRise(new double[]{12.0, 4.6, -2.0, 0.0, 4.6, 3.0, 70.0});
+        } else if (ShowcaseRoster.PROFILE_ARROWS_RACE.equals(roster.get(index).profile())
+                && roster.get(index).holdTicks() > ShowcaseRoster.TAP_TICKS) {
+            // Returning wind's race: farther back, so the 3.5-block cyclone is a third of the frame, not half of it,
+            // and the arrows that cross from the front are seen from the side.
+            ShowcaseCamera.frame(new double[]{9.5, 2.8, 2.5, 0.3, 1.5, 3.3, 52.0});
+        } else if ("avatarbending:air_spout".equals(roster.get(index).abilityId())) {
+            // Air Spout rises 6-10 blocks: farther back and level with the column's middle, the follow on the ground
+            // plane only, so the whole column from the ground to the caster's feet stays in frame for the whole hover.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frameTallRise(new double[]{12.0, 5.0, -1.0, 0.0, 5.0, 1.0, 70.0});
         } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(roster.get(index).profile())) {
             // Cavity probe: higher and looking down, so the hollow cubes under the floor stay in frame.
             ShowcaseCamera.frame(new double[]{6.0, 4.6, 0.0, -0.5, 0.0, 3.0, 56.0});
@@ -247,9 +257,23 @@ public final class ShowcaseDirector {
                     mc.player.setYRot(mc.player.getYRot()
                             + 360f * ShowcaseRoster.CIRCLE_LAPS / ShowcaseRoster.CIRCLE_HOLD_TICKS);
                     holdLeft--;
+                } else if (ShowcaseRoster.PROFILE_ARROWS_RACE.equals(take.profile())
+                        && take.holdTicks() > ShowcaseRoster.TAP_TICKS && holdLeft > 1) {
+                    // Air lane, Returning wind: race a tight circle at a sprint for the hold (RACE_LAPS whole laps,
+                    // radius about a block), ending facing the dummies, then the key goes up and the cyclone rises.
+                    mc.options.keyUp.setDown(true);
+                    mc.options.keySprint.setDown(true);
+                    mc.player.setYRot(mc.player.getYRot()
+                            + 360f * ShowcaseRoster.RACE_LAPS / ShowcaseRoster.RACE_HOLD_TICKS);
+                    holdLeft--;
                 } else if (--holdLeft <= 0) {
                     if (ShowcaseRoster.PROFILE_CIRCLE.equals(take.profile())) {
                         mc.options.keyUp.setDown(false);
+                        mc.player.setYRot(0f);
+                    }
+                    if (ShowcaseRoster.PROFILE_ARROWS_RACE.equals(take.profile()) && take.holdTicks() > ShowcaseRoster.TAP_TICKS) {
+                        mc.options.keyUp.setDown(false);
+                        mc.options.keySprint.setDown(false);
                         mc.player.setYRot(0f);
                     }
                     KeyBinds.BEND.setDown(false);

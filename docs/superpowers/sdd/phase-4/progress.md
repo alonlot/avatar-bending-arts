@@ -507,3 +507,24 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   seen in a take; first-person / left-hand item transforms unseen (needs a recorder take); recorder index header names the
   air_flight take "air_spout" (recorder-owned); possible water flake holdlisawavelikeblastthatshovesanddrenchesneighbours.
 - WIP branches: none.
+
+## Session 9 (final-review fixes, group 1: the 9 FAIL rows)
+- Merged origin/dev and origin/review-air (kept lane-air's re-recorded sheets). Sonnet implementer f38b468d..4c352c70:
+  staging profiles swipe_incoming, augment_thrown, funnel_placed, air_staff, chimes, levitate_load, arrows_race
+  (ShowcaseRoster/ShowcaseStage, append-only; directed_funnel_returning repointed to arrows_race); ShowcaseDirector
+  circle-run branch + per-take cameras (air_spout tall, returning wide); VFX: spoutColumn, funnelTurn, chimeRings,
+  stronger redirect catch / augment tail / staff crescent / catch ring, thinner 3.5-block cyclone.
+- Verdicts (judged by me on the sheets; rows updated in final-review/air.md): PASS air_swipe_redirect, aircupressure_catch,
+  air_spout, breath_of_wind_amplify, directed_funnel_aim. WEAK air_ball_levitate (3 rounds; chicken small, ball faint),
+  air_blades_staff (3 rounds; crescent thin), directed_funnel_returning (3 rounds; crouched 1-block circle, not a race),
+  air_pull_augment (1 round; arrows tiny). Air totals now 24 PASS / 19 WEAK / 0 FAIL.
+- Ruling: levitation with a load now flies 4.5 blocks, then hovers 55 ticks lifting the load 1.2 blocks, then lets go
+  (was: carried to full range) - cost if wrong: a levitated mob can no longer be ferried far.
+- Ruling: staged rival projectiles carry no damage, aircupressure staging bullets slower (0.9 b/t) - showcase only.
+- Verified by the agent after fc1a688a (4c352c70 = JPEGs only): JUnit 2509/0, runGameTestServer 1522/1522, no flakes.
+
+## RESUME POINT (session 9, after first READY)
+- Group 1 done. Next: group 2 = the 15 original WEAK rows of final-review/air.md (plus the 4 new WEAKs above if rounds remain;
+  pull_augment has 2 rounds left, the other three have none).
+- Open findings: as session 8, plus the four WEAKs above.
+- WIP branches: none.

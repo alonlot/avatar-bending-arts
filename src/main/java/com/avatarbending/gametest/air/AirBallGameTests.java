@@ -104,6 +104,36 @@ public class AirBallGameTests {
         });
     }
 
+    // Red if: AirProjectileConstruct.constructTick's hover branch (carryRun >= AirBall.CARRY_RUN -> hoverTick) is deleted:
+    // the sphere would fly on, drop its load at the end of its range and never hold it up.
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 160)
+    public static void levitateHoldsTheLoadUpInPlaceForSeveralSeconds(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = caster(helper, 2, 1, 1, 0f, 0f);
+        Chicken chicken = helper.spawnWithNoFreeWill(EntityType.CHICKEN, new BlockPos(2, 2, 3));
+        chicken.setNoGravity(true);
+        helper.assertTrue(cast(p, freshAirState(MasteryTier.NOVICE, AirBall.ID), AirBall.LEVITATE, 0f), "modifier variant");
+        int strike = strike(AirBall.LEVITATE);
+        double[] early = new double[3];
+        helper.runAfterDelay(strike + 12, () -> {
+            early[0] = chicken.getX(); early[1] = chicken.getY(); early[2] = chicken.getZ();
+            helper.assertTrue(balls(helper, p).size() == 1 && balls(helper, p).get(0).carriedEntity() == chicken,
+                    "the sphere has it");
+        });
+        helper.runAfterDelay(strike + 55, () -> {
+            helper.assertTrue(balls(helper, p).size() == 1 && balls(helper, p).get(0).carriedEntity() == chicken,
+                    "still held about two seconds later");
+            helper.assertTrue(Math.abs(chicken.getX() - early[0]) < 0.05 && Math.abs(chicken.getZ() - early[2]) < 0.05,
+                    "it hangs in place, not flying on: z " + chicken.getZ() + " vs " + early[2]);
+            helper.assertTrue(chicken.getY() > early[1] + 0.5, "and it has been lifted about a block, y " + chicken.getY()
+                    + " vs " + early[1]);
+        });
+        helper.runAfterDelay(strike + 100, () -> {
+            helper.assertTrue(balls(helper, p).isEmpty(), "the sphere has let go after the hover");
+            helper.succeed();
+        });
+    }
+
     // Red if: AirBall.isSmall returns true (any size rides the ball).
     @GameTest(template = "empty", batch = BATCH)
     public static void aPersonSizedMobIsNeverLevitated(GameTestHelper helper) {

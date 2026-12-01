@@ -65,6 +65,21 @@ class AirBallDefinitionTest {
     }
 
     @Test
+    void aSphereWithALoadFliesAShortWayThenHoldsItTwoToThreeSeconds() {
+        AirProjectileConstruct.Params lev = AirBall.levitation(NORTH, 0f, 1f);
+        AirProjectileConstruct.Params load = AirBall.carrying(NORTH, 0f, 1f);
+        assertEquals(0f, load.damage(), "still harmless");
+        assertEquals(lev.speed(), load.speed(), 1e-9, "the same slow sphere");
+        assertEquals(AirProjectileConstruct.Shape.BALL, load.shape());
+        assertTrue(load.halfWidth() > lev.halfWidth(), "big enough to hold the load inside");
+        assertTrue(AirBall.CARRY_RUN > 2.0 && AirBall.CARRY_RUN < load.range(), "it flies a little, well inside its range");
+        double hoverSeconds = AirBall.HOVER_TICKS / 20.0;
+        assertTrue(hoverSeconds >= 2.0 && hoverSeconds <= 3.0, "the hover lasts 2-3 s, was " + hoverSeconds);
+        assertTrue(AirBall.HOVER_LIFT >= 0.5 && AirBall.HOVER_LIFT <= 1.5, "the load is lifted about a block");
+        assertTrue(AirBall.HOVER_RISE_TICKS < AirBall.HOVER_TICKS, "the lift happens within the hover");
+    }
+
+    @Test
     void theStaffFocusScalesRangeAndDamage() {
         AirProjectileConstruct.Params bare = AirBall.ball(NORTH, 1f, 1f, 1f);
         AirProjectileConstruct.Params staff = AirBall.ball(NORTH, 1f, 1.5f, 1.25f);
