@@ -138,11 +138,17 @@ public final class Aircupressure {
     static void catchBullets(AirCast c) {
         float reach = c.radius(CATCH_REACH);
         boolean[] caughtOne = {false};
+        float[] refunded = {0f};
+        // What the catch itself cost: nothing in creative or the Avatar State (review M3).
+        float paid = c.player().getAbilities().instabuild || c.state().avatar().inAvatarState() ? 0f : c.entry().chi();
         for (int k = 0; k < CATCH_TICKS; k++) {
             AirStrikes.schedule(c.player(), c.strikeTicks() + k, () -> {
-                int caught = catchNow(c, reach);
+                int[] fed = {0};
+                int caught = catchNow(c, reach, fed);
                 if (caught > 0) {
-                    c.state().chi().refund(CATCH_REFUND * caught);
+                    float back = refundFor(fed[0], refunded[0], paid);
+                    refunded[0] += back;
+                    c.state().chi().refund(back);
                     if (!caughtOne[0]) {
                         caughtOne[0] = true;
                         c.cueAt(c.hand(), AirLinks.Phase.IMPACT);
@@ -153,13 +159,25 @@ public final class Aircupressure {
         c.castLook(AirVfx.acuPalm(c.hand(), c.look()));
     }
 
+    /**
+     * The chi a catch gives back for {@code bullets} more caught bullets: {@link #CATCH_REFUND} each,
+     * but never more than the catch itself cost over the whole cast (review M3: no chi from nothing).
+     */
+    static float refundFor(int bullets, float alreadyRefunded, float catchCost) {
+        float room = Math.max(0f, catchCost - Math.max(0f, alreadyRefunded));
+        return Math.min(room, CATCH_REFUND * Math.max(0, bullets));
+    }
+
     /** A palm catches air bullets and small packets, never a ball, a crescent, a blade or a wake. */
     static boolean catchable(AirProjectileConstruct.Shape shape) {
         return shape == AirProjectileConstruct.Shape.BULLET || shape == AirProjectileConstruct.Shape.PACKET;
     }
 
     /** Swallows every rival air current in front of the palm within {@code reach}; returns how many. */
-    static int catchNow(AirCast c, float reach) {
+    static int catchNow(AirCast c, float reach) { return catchNow(c, reach, new int[1]); }
+
+    /** As {@link #catchNow(AirCast, float)}; {@code paidOut[0]} receives how many of them carried paid chi (not creative / Avatar State). */
+    static int catchNow(AirCast c, float reach, int[] paidOut) {
         ServerPlayer p = c.player();
         Vec3 eye = p.getEyePosition();
         Vec3 look = p.getLookAngle();
@@ -169,10 +187,17 @@ public final class Aircupressure {
                         && b.position().distanceToSqr(eye) <= (double) reach * reach
                         && b.position().subtract(eye).dot(look) > 0);
         for (AirProjectileConstruct bullet : rivals) {
+            if (bullet.paidChi() && !alliedOwner(p, bullet)) paidOut[0]++;
             c.ctx().vfx().play(AirVfx.acuCatch(bullet.position(), eye.subtract(bullet.position())));
             bullet.swallow();
         }
         return rivals.size();
+    }
+
+    /** A teammate's bullet pays no chi to catch (review M3), when its owner can be found. */
+    private static boolean alliedOwner(ServerPlayer catcher, AirProjectileConstruct bullet) {
+        ServerPlayer owner = catcher.server.getPlayerList().getPlayer(bullet.ownerId());
+        return owner != null && owner.isAlliedTo(catcher);
     }
 
     private static float clamp(float v) { return Float.isNaN(v) ? 0f : Math.max(0f, Math.min(1f, v)); }

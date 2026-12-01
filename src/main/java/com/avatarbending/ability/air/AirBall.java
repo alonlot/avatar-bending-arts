@@ -112,7 +112,7 @@ public final class AirBall {
      * the look line (never a player), else the nearest loose item on it; null for an empty sphere.
      */
     @Nullable
-    static Entity pickLoad(ServerPlayer player, Vec3 at) {
+    public static Entity pickLoad(ServerPlayer player, Vec3 at) {
         ItemStack off = player.getOffhandItem();
         if (AirLinks.isFruitPie(off)) {
             ItemStack pie = off.split(1);
@@ -124,7 +124,8 @@ public final class AirBall {
         // The first creature in the look line: a big one (or a person) shields what stands behind it.
         LivingEntity target = Targeting.raycastEntity(player, LOAD_RANGE,
                 e -> e != player.getRootVehicle() && !player.isPassengerOfSameVehicle(e));
-        if (target != null && !(target instanceof Player) && isSmall(target.getBbWidth(), target.getBbHeight())) return target;
+        if (target != null && !(target instanceof Player) && AirForce.liftable(target)
+                && isSmall(target.getBbWidth(), target.getBbHeight())) return target;
         if (target != null) return null;
         Vec3 eye = player.getEyePosition();
         Vec3 end = Targeting.raycastBlock(player, LOAD_RANGE).getLocation();

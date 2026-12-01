@@ -106,6 +106,8 @@ class AirSwipeDefinitionTest {
         for (VfxSpec.Emitter e : f.emitters()) {
             assertTrue(e.baseCount() >= 1 && e.baseCount() <= 6, "sustained per-tick counts stay small");
         }
+        assertTrue(f.emitters().stream().noneMatch(e -> AirVfx.STREAK.equals(e.sprite())),
+                "no thin streak forks cluttering the crescent");
     }
 
     @Test

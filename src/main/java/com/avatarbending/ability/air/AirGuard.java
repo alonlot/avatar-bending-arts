@@ -9,6 +9,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -60,6 +62,23 @@ public final class AirGuard {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) { STEADIED.clear(); }
 
+    /** A player leaving or dying leaves no entry behind (review m7). */
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) { forget(event.getEntity().getUUID()); }
+
+    @SubscribeEvent
+    public static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) forget(p.getUUID());
+    }
+
+    static void forget(UUID id) { STEADIED.remove(id); }
+
+    /** Entries held (tests). */
+    public static int steadiedCount() { return STEADIED.size(); }
+
+    /** Marks {@code p}'s stance as having just taken a blow (tests; {@link #adjust} does this). */
+    public static void steady(ServerPlayer p) { STEADIED.put(p.getUUID(), p.server.getTickCount()); }
+
     /** The cocoon negates everything except /kill and the void (R4B-COCOON). */
     public static boolean blocks(ServerPlayer p, DamageSource source) {
         return raisedGuard(p, AirShield.CocoonChannel.class).isPresent()
@@ -76,7 +95,7 @@ public final class AirGuard {
         Optional<AirShield.StanceChannel> stance = raisedGuard(p, AirShield.StanceChannel.class);
         if (attacker instanceof LivingEntity l && l != p && stance.isPresent()) {
             stance.get().counter(p, l);
-            STEADIED.put(p.getUUID(), p.server.getTickCount());
+            steady(p);
             AirChannels.stop(p, null, AirChannel.Slot.GUARD, ChannelRules.EndReason.FINISHED);
             return amount * CUSHION;
         }

@@ -84,4 +84,28 @@ class ShowcaseRosterTest {
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "").isEmpty());
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, null).isEmpty());
     }
+
+    @Test
+    void airBombsPrimaryIsStagedOnALedgeItsVariantsAreNot() {
+        for (ShowcaseRoster.Take t : ShowcaseRoster.build(Abilities.REGISTRY, "air_bomb")) {
+            String expected = t.abilityId().equals("avatarbending:air_bomb")
+                    ? ShowcaseRoster.PROFILE_LEDGE : ShowcaseRoster.PROFILE_DEFAULT;
+            assertEquals(expected, t.profile(), t.toString());
+        }
+        assertEquals(6, ShowcaseRoster.build(Abilities.REGISTRY, "air_bomb").size(), "three charged variants, tap + full");
+    }
+
+    @Test
+    void concussiveWakeIsFilmedStandingAndAfterWalkingItsLaps() {
+        List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, "concussive_wake");
+        assertEquals(4, takes.size(), "two variants, a standing tap and a laps take each");
+        for (ShowcaseRoster.Take t : takes) {
+            if (t.holdKind().equals("laps")) {
+                assertEquals(ShowcaseRoster.PROFILE_CIRCLE, t.profile());
+                assertEquals(ShowcaseRoster.CIRCLE_HOLD_TICKS, t.holdTicks());
+            } else {
+                assertEquals(ShowcaseRoster.PROFILE_DEFAULT, t.profile());
+            }
+        }
+    }
 }

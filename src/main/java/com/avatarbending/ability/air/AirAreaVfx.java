@@ -1,0 +1,360 @@
+package com.avatarbending.ability.air;
+
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.MeshKind;
+import com.avatarbending.primitive.VfxRamp;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The looks of lane-air-area's families (Air Bomb, Breath of Wind, Directed Funnel, Tornado,
+ * Concussive Wake), as data (ruling AA-1: a separate class so lane-air's own appends to
+ * {@link AirVfx} never collide with these). Composed from the public {@link AirVfx} vocabulary
+ * (wisps, streaks, swirl rings, dust) plus the vfx-engine volume meshes ({@link MeshKind}) in the
+ * AIR ramps: pale, see-through white-blue air, sandy dust at the feet. Never fire: no embers, no
+ * heat. The base looks of {@link AirVfx} are not touched here.
+ *
+ * <p>Sustained (anchored) specs keep per-tick particle counts at 1..6 (VfxSpec contract); their
+ * offsets are from the anchor's feet. Pure apart from Vec3.
+ */
+public final class AirAreaVfx {
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+
+    private AirAreaVfx() {}
+
+    // ------------------------------------------------------------------ Air Bomb (4B Task 15)
+
+    /**
+     * Arming the bomb (the cast moment of the PRIMARY): air drawn in from all round to a tight
+     * ball between the crossed forearms at the chest. One-shot.
+     */
+    public static VfxSpec bombArm(Vec3 chest, float power) {
+        float p = clamp(power);
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(chest, 1.4f + 0.6f * p).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .count(14 + Math.round(10 * p)).speed(-0.09f).scale(0.9f).lifetime(14))
+                .emitter(VfxSpec.Emitter.sphere(chest, 1.2f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(8).speed(-0.12f).scale(0.7f).lifetime(9))
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, chest).radius(0.22f + 0.1f * p).lifetime(10)
+                        .ramp(VfxRamp.AIR).intensity(0.9f))
+                .build();
+    }
+
+    /**
+     * The armed bomb, ANCHORED to the bender: the compressed ball of air held at the chest,
+     * spinning, with wisps still being drawn into it, while the bender falls. Sustained.
+     */
+    public static VfxSpec bombArmed(float power) {
+        float p = clamp(power);
+        Vec3 chest = new Vec3(0, 1.15, 0);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, chest.add(0, -0.1, 0)).radius(0.2f + 0.08f * p).arc(180f).spin(3f)
+                        .lifetime(10).ramp(VfxRamp.AIR).intensity(0.5f))
+                .emitter(VfxSpec.Emitter.sphere(chest, 0.9f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .count(2).speed(-0.05f).scale(0.6f).lifetime(10));
+        return AirVfx.swirlRing(b, chest, 0.42f + 0.1f * p, 1, 10).build();
+    }
+
+    /**
+     * The landing blast: an outward current in ALL directions along the ground. A flat shockwave
+     * ring races out to {@code radius}, a low dome of air bursts and fades, wind streaks fly
+     * outward, a ring of dust is thrown up, and the ground shakes. {@code dome} = a full sphere
+     * (the standing explosion) instead of a low dome. One-shot.
+     */
+    public static VfxSpec bombBlast(Vec3 centre, float radius, float power, boolean sphere) {
+        float p = clamp(power);
+        float r = Math.max(1f, Math.min(16f, radius));
+        Vec3 ground = centre.add(0, 0.08, 0);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, ground).axis(UP).radius(r).length(1.0f + 0.8f * p)
+                        .lifetime(14).ramp(VfxRamp.AIR).intensity(1.6f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, ground.add(0, 0.7, 0)).axis(UP).radius(r * 0.75f)
+                        .length(0.35f + 0.3f * p).lifetime(9).ramp(VfxRamp.AIR_STREAK).intensity(1.1f))
+                // A faint, fast pressure front: seen for a few frames, never a glass bubble.
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, sphere ? centre.add(0, 1.0, 0) : ground)
+                        .radius(sphere ? r * 0.4f : r * 0.35f).arc(sphere ? 180f : 70f).spin(2.5f)
+                        .lifetime(5).ramp(VfxRamp.AIR_STREAK).intensity(0.22f))
+                .emitter(VfxSpec.Emitter.ring(ground.add(0, 0.3, 0), UP, 0.6f).sprite(AirVfx.STREAK)
+                        .ramp(VfxRamp.AIR_STREAK).count(30 + Math.round(20 * p)).speed(0.35f + 0.05f * r)
+                        .scale(1.3f + 0.5f * p).lifetime(12))
+                // Dust thrown up in a ring at the landing: a slanted fountain round the rim and a low skid cloud.
+                .emitter(VfxSpec.Emitter.ring(ground.add(0, 0.2, 0), UP, Math.min(r * 0.5f, 2.2f)).sprite(AirVfx.DUST)
+                        .ramp(VfxRamp.AIR_DUST).count(90 + Math.round(40 * p)).speed(0.45f + 0.04f * r)
+                        .scale(5.0f).lifetime(30))
+                .emitter(VfxSpec.Emitter.cone(ground.add(0, 0.1, 0), UP, 50f).sprite(AirVfx.DUST)
+                        .ramp(VfxRamp.AIR_DUST).radius(Math.min(r * 0.4f, 1.8f)).count(60).speed(0.4f + 0.03f * r)
+                        .scale(5.5f).lifetime(34))
+                .emitter(VfxSpec.Emitter.ring(ground.add(0, 0.4, 0), UP, 1.2f).sprite(AirVfx.DUST)
+                        .ramp(VfxRamp.AIR_DUST).count(40).speed(0.14f).scale(5.0f).lifetime(34))
+                .emitter(VfxSpec.Emitter.sphere(centre.add(0, 0.8, 0), 0.6f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .count(16 + Math.round(10 * p)).speed(0.18f + 0.03f * r).scale(1.4f).lifetime(14));
+        b.shake(centre, 0.2f + 0.3f * p + (sphere ? 0.15f : 0f), 8f + r);
+        return b.build();
+    }
+
+    /**
+     * The standing explosion's gather, ANCHORED to the bender during the clip's anticipation:
+     * everything drawn inward to the navel - a shrinking veil of wisps and a spinning core. Sustained.
+     */
+    public static VfxSpec explosionGather(float power) {
+        float p = clamp(power);
+        Vec3 navel = new Vec3(0, 0.95, 0);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, navel).radius(0.3f + 0.12f * p).lifetime(10)
+                        .ramp(VfxRamp.AIR).intensity(1.3f))
+                // Inward-rushing converging cones and a spinning band round the waist.
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, navel).axis(UP).radius(0.9f).length(0.35f).spin(3.5f)
+                        .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.7f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, navel.add(0, 0.3, 0)).axis(UP).radius(0.6f).length(0.3f).spin(-4f)
+                        .lifetime(8).ramp(VfxRamp.AIR).intensity(0.7f))
+                .emitter(VfxSpec.Emitter.sphere(navel, 2.6f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .count(6).speed(-0.16f).scale(1.6f).lifetime(14))
+                .emitter(VfxSpec.Emitter.sphere(navel, 2.4f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(6).speed(-0.2f).scale(1.5f).lifetime(11))
+                .emitter(VfxSpec.Emitter.ring(navel.add(0, -0.7, 0), UP, 2.2f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(4).speed(-0.2f).scale(1.4f).lifetime(10));
+        AirVfx.swirlRing(b, navel, 1.1f, 2, 12);
+        return AirVfx.dustSwirl(b, new Vec3(0, 0.1, 0), 3.0f, 4).build();
+    }
+
+    // ------------------------------------------------------------------ Breath of Wind (4B Task 16)
+
+    /** The mouth, as an offset from the feet, a little along the look. */
+    static Vec3 mouthOffset(Vec3 look) { return new Vec3(0, 1.5, 0).add(safe(look).scale(0.3)); }
+
+    /**
+     * The held breath, ANCHORED to the bender and re-aimed with update(): a see-through cone of
+     * rushing air from the mouth (a needle-thin jet, or the wide gale), streaks racing along it and
+     * wisps curling off its rim. Sustained.
+     */
+    public static VfxSpec breath(Vec3 look, float range, float halfAngle, boolean gale) {
+        Vec3 d = safe(look);
+        Vec3 mouth = mouthOffset(d);
+        Vec3 start = mouth.add(d.scale(gale ? 0.9 : 0.5)); // the cone opens ahead of the face: no glare at the lips
+        float r = Math.max(1f, Math.min(24f, range));
+        float half = Math.max(1f, Math.min(60f, halfAngle));
+        float far = (float) Math.min(16.0, Math.tan(Math.toRadians(half)) * r * (gale ? 0.8 : 0.5)) + (gale ? 0.3f : 0.06f);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(r * (gale ? 0.8f : 0.95f)).radius(far)
+                        .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(gale ? 0.22f : 0.35f))
+                .emitter(VfxSpec.Emitter.cone(mouth, d, half * 0.7f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(0.05f).count(gale ? 4 : 2).speed(Math.min(2.5f, r / 5f)).scale(gale ? 1.3f : 0.6f).lifetime(10))
+                .emitter(VfxSpec.Emitter.cone(mouth, d, half).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .radius(0.1f).count(gale ? 3 : 1).speed(Math.min(1.5f, r / 9f)).scale(gale ? 1.4f : 0.5f).lifetime(14));
+        if (gale) AirVfx.dustSwirl(b, new Vec3(0, 0.1, 0), 1.0f, 1);
+        return b.build();
+    }
+
+    /** The deep inhale's look at the release: air drawn into the mouth from in front. One-shot. */
+    public static VfxSpec inhale(Vec3 mouth, Vec3 look, float power) {
+        float p = clamp(power);
+        Vec3 d = safe(look);
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(mouth.add(d.scale(1.2)), 1.0f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .count(8 + Math.round(8 * p)).speed(-0.07f).scale(0.7f).lifetime(12))
+                .build();
+    }
+
+    /**
+     * Amplify: the whistle's (or chime's) note carried on the breath - three thin rings racing
+     * away from the mouth along the look, nearly invisible (the bison whistle is above hearing). One-shot.
+     */
+    public static VfxSpec amplify(Vec3 mouth, Vec3 look) {
+        Vec3 d = safe(look);
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int i = 0; i < 3; i++) {
+            b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, mouth.add(d.scale(0.6 + 1.4 * i))).axis(d)
+                    .radius(1.2f + 1.2f * i).length(0.12f).lifetime(10 + 4 * i).ramp(VfxRamp.AIR_STREAK).intensity(0.7f));
+        }
+        return b.emitter(VfxSpec.Emitter.cone(mouth, d, 8f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                .count(6).speed(1.2f).scale(0.6f).lifetime(10)).build();
+    }
+
+    /**
+     * Twisting wind (Yangchen's shout): the air round the head ripples outward in visible rings -
+     * two horizontal shockwaves at head and chest height and a vertical one ahead of the face -
+     * with streaks thrown out all round. One-shot.
+     */
+    public static VfxSpec twisting(Vec3 head, Vec3 look, float radius, float power) {
+        float p = clamp(power);
+        float r = Math.max(1f, Math.min(12f, radius));
+        Vec3 d = safe(look);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head).axis(UP).radius(r).length(0.35f + 0.2f * p)
+                        .lifetime(12).ramp(VfxRamp.AIR).intensity(1.3f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(0, -0.6, 0)).axis(UP).radius(r * 0.7f).length(0.25f)
+                        .lifetime(15).ramp(VfxRamp.AIR_STREAK).intensity(1.0f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(d.scale(0.5))).axis(d).radius(r * 0.5f).length(0.25f)
+                        .lifetime(10).ramp(VfxRamp.AIR_STREAK).intensity(1.0f))
+                .emitter(VfxSpec.Emitter.ring(head, UP, 0.5f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(24 + Math.round(12 * p)).speed(0.4f + 0.05f * r).scale(1.1f).lifetime(10));
+        b.shake(head, 0.12f + 0.1f * p, r + 4f);
+        return AirVfx.dustSwirl(b, head.add(0, -1.5, 0), r * 0.6f, 12).build();
+    }
+
+    // ------------------------------------------------------------------ Concussive Wake (4B Task 23)
+
+    /**
+     * The wake's body, ANCHORED to its current (the construct): a highly compressed curtain of air
+     * shaped like the bender - {@code halfWidth} each side, {@code height} tall - facing its line of
+     * travel, with streaks peeling off its edges. Sustained.
+     */
+    public static VfxSpec wakeBody(Vec3 heading, float halfWidth, float height, float power) {
+        float p = clamp(power);
+        Vec3 d = flat(heading);
+        float hw = Math.max(0.3f, Math.min(4f, halfWidth));
+        float h = Math.max(0.5f, Math.min(4f, height));
+        // A compressed human-shaped blast: a stronger front wall, two trailing walls that thin out behind,
+        // a dense streak/wisp fill of the body box and a dust skid at the foot. Translucent, not a slab.
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(0.15)).axis(d).radius(hw).length(h)
+                        .lifetime(6).ramp(VfxRamp.AIR).intensity(2.2f + 0.8f * p))
+                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(-0.4)).axis(d).radius(hw * 0.92f).length(h * 0.96f)
+                        .lifetime(6).ramp(VfxRamp.AIR_STREAK).intensity(1.1f + 0.5f * p))
+                .mesh(VfxSpec.Mesh.of(MeshKind.WALL, d.scale(-0.9)).axis(d).radius(hw * 0.8f).length(h * 0.85f)
+                        .lifetime(6).ramp(VfxRamp.AIR_STREAK).intensity(0.55f + 0.3f * p))
+                .emitter(VfxSpec.Emitter.point(Vec3.ZERO).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(hw).count(5 + Math.round(1 * p)).speed(0.05f).scale(1.5f).lifetime(8))
+                .emitter(VfxSpec.Emitter.point(new Vec3(0, h * 0.15, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .radius(hw * 0.8f).count(4).speed(0.03f).scale(1.6f).lifetime(10))
+                .emitter(VfxSpec.Emitter.point(new Vec3(0, -h * 0.45, 0)).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
+                        .radius(hw).count(5).speed(0.1f).scale(2.2f).lifetime(16))
+                .build();
+    }
+
+    /**
+     * The release: the full stop and the double-palm thrust down the tangent - a flat burst of air off
+     * both palms and a dust ring round the planted feet. One-shot (held to the strike keyframe).
+     */
+    public static VfxSpec wakeRelease(Vec3 palms, Vec3 dir, Vec3 feet, float power) {
+        float p = clamp(power);
+        Vec3 d = flat(dir);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, palms).axis(d).radius(0.9f + 0.6f * p).length(0.3f)
+                        .lifetime(8).ramp(VfxRamp.AIR).intensity(1.2f))
+                .emitter(VfxSpec.Emitter.cone(palms, d, 25f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(0.3f).count(10 + Math.round(10 * p)).speed(0.8f + 0.6f * p).scale(1.1f).lifetime(9))
+                .emitter(VfxSpec.Emitter.cone(palms, d, 35f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .radius(0.3f).count(8 + Math.round(6 * p)).speed(0.3f + 0.2f * p).scale(1.2f).lifetime(14));
+        b.shake(palms, 0.1f + 0.2f * p, 10f);
+        return AirVfx.dustSwirl(b, feet, 1.4f, 10 + Math.round(10 * p)).build();
+    }
+
+    // ------------------------------------------------------------------ vortex (Funnel returning wind, Tornado)
+
+    /**
+     * A spinning column of air, ANCHORED (offsets from its foot): stacked translucent bands that
+     * spin and flare wider toward the top, vortex arcs orbiting between them, and grit dragged in a
+     * ring at the foot. Used by the tornado, the static air vortex, the ride and returning wind.
+     * Sustained.
+     */
+    public static VfxSpec vortex(float radius, float height, float power) {
+        float p = clamp(power);
+        float r = Math.max(0.4f, Math.min(8f, radius));
+        float h = Math.max(1f, Math.min(16f, height));
+        // The funnel body: a translucent cone standing on its tip, wide at the top - one continuous
+        // column, not a stack of hoops - with two faint spinning bands inside it.
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(h).radius(r * 1.35f)
+                        .lifetime(8).ramp(VfxRamp.AIR).intensity(0.2f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(h * 0.85f).radius(r * 0.9f)
+                        .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.12f));
+        for (int i = 0; i < 2; i++) {
+            float f = 0.3f + 0.45f * i;
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h * f, 0)).axis(UP).radius(r * (0.45f + 0.8f * f))
+                    .length(h * 0.18f).spin(2.2f + 0.8f * i).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.3f));
+        }
+        AirVfx.vortexShell(b, Vec3.ZERO, r * 0.7f, h, 1.8f, p > 0.5f ? 2 : 1);
+        return AirVfx.dustSwirl(b, new Vec3(0, 0.15, 0), r * 1.3f, 2).build();
+    }
+
+    /**
+     * Returning wind round the bender, ANCHORED (offsets from the feet): NO cone body, so the caster
+     * stays clearly visible inside it. Three faint spinning bands, orbiting swirl arcs, wind streaks
+     * and a dust ring at the feet. Sustained.
+     */
+    public static VfxSpec cyclone(float radius, float height, float power) {
+        float p = clamp(power);
+        float r = Math.max(0.4f, Math.min(8f, radius));
+        float h = Math.max(1f, Math.min(16f, height));
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int i = 0; i < 3; i++) {
+            float f = 0.15f + 0.3f * i;
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h * f, 0)).axis(UP).radius(r * (0.8f + 0.5f * f))
+                    .length(h * 0.1f).spin((i % 2 == 0 ? 2.4f : -2.8f)).lifetime(8)
+                    .ramp(i == 1 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(0.25f));
+        }
+        AirVfx.vortexShell(b, Vec3.ZERO, r * 0.9f, h, 1.4f, p > 0.5f ? 2 : 1);
+        b.emitter(VfxSpec.Emitter.ring(new Vec3(0, h * 0.5f, 0), UP, r).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                .count(2).speed(0.15f).scale(1.1f).lifetime(10));
+        return AirVfx.dustSwirl(b, new Vec3(0, 0.15, 0), r * 1.5f, 3).build();
+    }
+
+    /** A vortex being born: a burst of dust and arcs at its foot. One-shot. */
+    public static VfxSpec vortexBirth(Vec3 foot, float radius, float power) {
+        float p = clamp(power);
+        float r = Math.max(0.4f, Math.min(8f, radius));
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, foot.add(0, 0.1, 0)).axis(UP).radius(r * 1.6f).length(0.4f)
+                        .lifetime(10).ramp(VfxRamp.AIR).intensity(1.0f));
+        AirVfx.swirlRing(b, foot.add(0, 0.6, 0), r, 10 + Math.round(8 * p), 14);
+        return AirVfx.dustSwirl(b, foot.add(0, 0.1, 0), r * 1.4f, 16 + Math.round(10 * p)).build();
+    }
+
+    // ------------------------------------------------------------------ Directed Funnel (4B Task 17)
+
+    /**
+     * The funnel's spiral barrel, ANCHORED to the funnel construct (its centre) and re-aimed with
+     * update(): a wide spinning mouth at the intake narrowing to the muzzle, spinning bands along
+     * the barrel, and streaks racing intake to muzzle. Sustained.
+     */
+    public static VfxSpec funnelBarrel(Vec3 axis, float length) {
+        Vec3 a = safe(axis);
+        float l = Math.max(1f, Math.min(8f, length));
+        Vec3 intake = a.scale(-l / 2), muzzle = a.scale(l / 2);
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, muzzle).axis(a.scale(-1)).length(l).radius(1.0f)
+                        .lifetime(8).ramp(VfxRamp.AIR).intensity(0.3f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, intake.add(a.scale(0.2))).axis(a).radius(0.9f).length(0.35f)
+                        .spin(3f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.8f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, Vec3.ZERO).axis(a).radius(0.6f).length(0.3f)
+                        .spin(-3.5f).lifetime(8).ramp(VfxRamp.AIR).intensity(0.7f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, muzzle.add(a.scale(-0.2))).axis(a).radius(0.35f).length(0.25f)
+                        .spin(4f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.9f))
+                .emitter(VfxSpec.Emitter.line(intake, muzzle).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(0.35f).count(3).speed(0.3f).scale(0.9f).lifetime(10))
+                .emitter(VfxSpec.Emitter.ring(intake, a, 0.9f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .count(2).speed(-0.05f).scale(0.9f).lifetime(10))
+                .build();
+    }
+
+    /** A shot leaving the muzzle: a ring of air blown off the end of the barrel. One-shot. */
+    public static VfxSpec funnelShot(Vec3 muzzle, Vec3 axis) {
+        Vec3 a = safe(axis);
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, muzzle).axis(a).radius(1.2f).length(0.25f)
+                        .lifetime(7).ramp(VfxRamp.AIR_STREAK).intensity(1.2f))
+                .emitter(VfxSpec.Emitter.cone(muzzle, a, 12f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(10).speed(1.0f).scale(1.0f).lifetime(8))
+                .build();
+    }
+
+    /** Both hands shape the spiral in front of the body: wisps gathered into a turning ring. One-shot. */
+    public static VfxSpec funnelShape(Vec3 centre, Vec3 axis) {
+        Vec3 a = safe(axis);
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre).axis(a).radius(0.7f).length(0.3f).spin(3f)
+                        .lifetime(12).ramp(VfxRamp.AIR).intensity(0.9f))
+                .emitter(VfxSpec.Emitter.sphere(centre, 1.2f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .count(12).speed(-0.08f).scale(0.8f).lifetime(12))
+                .build();
+    }
+
+    private static Vec3 flat(Vec3 v) {
+        Vec3 h = new Vec3(v.x, 0, v.z);
+        return h.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : h.normalize();
+    }
+
+    private static Vec3 safe(Vec3 v) { return v.lengthSqr() < 1e-8 ? UP : v.normalize(); }
+
+    private static float clamp(float v) { return Float.isNaN(v) ? 0f : Math.max(0f, Math.min(1f, v)); }
+}

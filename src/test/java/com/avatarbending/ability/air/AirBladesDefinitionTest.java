@@ -116,6 +116,18 @@ class AirBladesDefinitionTest {
     }
 
     @Test
+    void aBladeImpactIsASharpCutNotTheSoftBurst() {
+        VfxSpec i = AirVfx.bladeImpact(new Vec3(0, 1, -4), NORTH, 0.5f);
+        assertAir(i);
+        assertTrue(i.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.RING && m.length() <= 0.08f),
+                "a thin bright ring");
+        assertTrue(i.meshes().stream().noneMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.FLASH
+                || m.kind() == com.avatarbending.primitive.MeshKind.SHOCKWAVE), "none of the soft generic burst");
+        assertTrue(i.ribbons().size() >= 2, "two crossed slashes");
+        assertTrue(i.emitters().stream().anyMatch(e -> AirVfx.CRIT.equals(e.sprite())), "sparks along the cut");
+    }
+
+    @Test
     void aCutShowsASlashAndChips() {
         VfxSpec c = AirVfx.bladeCut(new Vec3(0.5, 2.5, -4.5), NORTH);
         assertAir(c);

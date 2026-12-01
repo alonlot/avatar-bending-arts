@@ -43,4 +43,9 @@ public final class ChannelRules {
         if (creative || !(drainPerTick > 0f)) return 0f;
         return drainPerTick;
     }
+
+    /** {@link #drainFor(float, boolean)}; the Avatar State spends no chi either (review M5). */
+    public static float drainFor(float drainPerTick, boolean creative, boolean avatarState) {
+        return avatarState ? 0f : drainFor(drainPerTick, creative);
+    }
 }
