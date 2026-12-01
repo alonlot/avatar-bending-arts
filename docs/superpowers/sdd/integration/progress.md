@@ -309,3 +309,5 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - 21:54 Batch 12 MERGED: lane-air 19a9daa2 (air review 9 FAIL rows fixed: now 5 PASS / 4 WEAK; air_spout spot check
   PASS: full column ground-to-feet for the whole hover). Unit green; GameTests 1 known failure: fire smokescreen
   (fire-fix group 2).
+- 22:23 Batch 13 MERGED, FULLY GREEN (unit + 1522/1522): lane-earth a035c5cf (earth review 3 FAIL rows -> PASS;
+  earth_writing spot check PASS: "EARTH" in dark stones, readable top-down; item-count flakes hardened).
