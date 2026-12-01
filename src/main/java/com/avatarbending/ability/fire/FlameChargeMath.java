@@ -29,7 +29,7 @@ public final class FlameChargeMath {
 
     /** Base damage of the charge (before FireDamage.scale); each creature is hit at most once. */
     public static final float IMPACT_DAMAGE = 6.0f;
-    public static final int IGNITE_SECONDS = 4;
+    public static final int IGNITE_SECONDS = 1;
     /** Creatures touching the caster's box grown by this much (blocks) along the path are hit. */
     public static final double PATH_INFLATE = 0.6;
     /** At the end of the dash, creatures within this radius of the caster are hit (impact burst). */
