@@ -5,6 +5,31 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- 2026-12-01 (fourth fire session). Merged origin/dev (d29f4414). DONE items 2, 3, 5. Coordinator
+  open list is now EMPTY except the over-cap findings below. NEXT SESSION: ask the coordinator for the
+  next family; candidates: OPEN item 1 leftovers (dragon head textures), charged Fire Fists cock-back
+  (weakest beat, item 4), item 6 (Air Walk float, tests only).
+  DONE item 5 (c416cfa1, f611108f): FireBreathing "construct missing" flake. Root cause (inferred,
+  not reproduced): a breath spawned into a plot chunk that is not entity-accessible is hidden from
+  getEntitiesOfClass although addFreshEntity succeeded (plots straddle chunk borders; same class as
+  the air fix 45405f49). Fix: AbilityGameTestSupport.holdPlotChunksLoaded / whenPlotHeld (region
+  ticket, 5-tick settle, counted with onEachTick: nested runAfterDelay crashed GameTestInfo) on all
+  15 breath-query tests, assertions unchanged (one timeout 60 -> 70 for the wait). Regression test
+  aBreathInAnUnheldChunkIsInvisibleToQueriesAndAHeldPlotShowsItsBreaths pins the mechanism only.
+  Open: AirShieldGameTests keeps its own copy of the helper; earth seismicSenseFeelsThroughWalls
+  failed once (likely the same plot-chunk class, not fire code).
+  DONE item 2 Blazing Ring (88939b0c, 7a5c2915; 2 rounds): sparse two-tongue ground flames, no pink
+  (the big soft emitters were the halo), burst kept off the caster (caster readable every tick in
+  blazing_ring_primary_tap_beat.jpg), scorch now visible: new DecalKind.CHAR (wire id 4) soft dark
+  blot with a 1.5 s ember rim (the old decal was never drawn: y + 0.02 put it inside air).
+  DONE item 3 Flame Knives (88939b0c, 7a5c2915, dbc299b4; 3 rounds): crescent drawn 1.8x (hit arc
+  unchanged), 7 ticks; Heat Touch take on its own profile wall_touch (side camera ~70 deg); heat
+  shows ON the block face: DecalKind.HEAT (wire id 5), alpha layers orange -> red over 2 s, embers.
+  Judgement (flame_knives_heat_touch.jpg): PASS: orange disc with a yellow core at the hand, orange-red
+  by +0.8 s, dull red by +1.2 s, gone at 2 s; caster fully readable. Over cap (minor): the disc is a
+  clean flat oval, reads a little like a sticker in its dull-red phase; no irregular edge.
+  NOTE for merge: DecalKind wire ids 4 (CHAR) and 5 (HEAT) are in the shared VFX toolkit; check for
+  clashes if another lane adds decal kinds.
 - 2026-12-01 (third fire session). Merged origin/dev 84c0f56f. Coordinator order: item 4, 1, 2, 3, 5.
   DONE item 4 (db6c492b code, 646da13a evidence): 0.3 s Northern Shaolin cock-back on charged Fire
   Fists (strike 0.4 s), Lightning (0.4 s) and Blazing Ring (0.45 s); server effects on the strike tick

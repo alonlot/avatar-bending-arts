@@ -25,7 +25,7 @@ class FlameKnivesVfxTest {
         assertEquals(3, spec.ribbons().size(), "outer, body and core layers");
         VfxSpec.Ribbon outer = spec.ribbons().get(0), body = spec.ribbons().get(1), core = spec.ribbons().get(2);
         assertEquals(FlameKnivesMath.SLASH_POINTS, outer.points().size(), "the outer layer spans the whole arc");
-        assertEquals(arc(), outer.points());
+        assertEquals(FlameKnivesVfx.enlarge(arc(), FlameKnivesVfx.SLASH_VISUAL_SCALE), outer.points(), "the blade is the hit arc drawn larger");
         assertTrue(body.points().size() < outer.points().size(), "the body stops short of the trailing end: it fades there");
         assertEquals(outer.points().get(outer.points().size() - 1), body.points().get(body.points().size() - 1),
                 "every layer reaches the leading edge");
@@ -38,15 +38,15 @@ class FlameKnivesVfxTest {
         assertEquals(VfxRamp.WHIP_CORE, core.ramp());
         for (VfxSpec.Ribbon r : spec.ribbons()) {
             assertFalse(r.isAnchorTrail(), "a one-shot play cannot carry an anchor trail");
-            assertTrue(r.lifetimeTicks() >= 4 && r.lifetimeTicks() <= 6, "lives 4-6 ticks: " + r.lifetimeTicks());
+            assertTrue(r.lifetimeTicks() >= 6 && r.lifetimeTicks() <= 8, "lives 6-8 ticks: " + r.lifetimeTicks());
         }
         // Sweep of 90-120 degrees seen from the caster's eye (0, 65.6, 0), about 1.5-2.7 blocks across.
         Vec3 eye = new Vec3(0, 65.6, 0);
-        Vec3 first = outer.points().get(0).subtract(eye), last = outer.points().get(outer.points().size() - 1).subtract(eye);
+        Vec3 first = arc().get(0).subtract(eye), last = arc().get(arc().size() - 1).subtract(eye); // the hit arc itself
         double degrees = Math.toDegrees(Math.acos(first.normalize().dot(last.normalize())));
         assertTrue(degrees >= 90 && degrees <= 120, "the blade sweeps 90-120 degrees, got " + degrees);
         double across = outer.points().get(0).distanceTo(outer.points().get(outer.points().size() - 1));
-        assertTrue(across >= 1.5 && across <= 2.7, "about 1.5-2 blocks across, got " + across);
+        assertTrue(across >= 1.5 * 1.6 && across <= 2.7 * 1.9, "1.6-1.9 times the hit arc across, got " + across);
         assertTrue(spec.meshes().isEmpty(), "no square card: no crescent, orb or flash mesh");
         assertFalse(spec.emitters().isEmpty());
         for (VfxSpec.Emitter e : spec.emitters()) {

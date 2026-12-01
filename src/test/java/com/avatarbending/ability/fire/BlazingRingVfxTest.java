@@ -90,7 +90,7 @@ class BlazingRingVfxTest {
         VfxSpec spec = BlazingRingVfx.groundScorch(FEET, BlazingRingMath.GROUND_FLAME_LIFE_TICKS);
         assertEquals(1, spec.decals().size());
         VfxSpec.Decal d = spec.decals().get(0);
-        assertEquals(com.avatarbending.primitive.DecalKind.SCORCH, d.kind());
+        assertEquals(com.avatarbending.primitive.DecalKind.CHAR, d.kind());
         assertEquals(UP, d.normal());
         assertEquals(BlazingRingMath.GROUND_FLAME_LIFE_TICKS, d.lifetimeTicks());
         VfxSpec smoke = BlazingRingVfx.groundSmoke(FEET);

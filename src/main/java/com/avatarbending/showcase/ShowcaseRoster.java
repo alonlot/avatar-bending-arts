@@ -35,6 +35,8 @@ public final class ShowcaseRoster {
     public static final String PROFILE_DEFAULT = "default";
     /** A tall wall right in front of the caster (Jet Propulsion's wall run needs a wall to climb). */
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
+    /** A wall ahead (as wall_ahead) filmed from behind the caster's right, so the touched face is in view. */
+    public static final String PROFILE_WALL_TOUCH = "wall_touch";
     /**
      * Earth Wall's rock shield (lane-earth-a): the staging lifts the caster's shield out of the
      * ground just as the take starts recording, so the take's press shows the second input - the
@@ -47,6 +49,8 @@ public final class ShowcaseRoster {
     /** A wall right ahead under a stone ceiling, caster looking up: magnetization walks up it and onto the ceiling. */
     public static final String PROFILE_WALL_AND_CEILING = "wall_and_ceiling";
 
+    /** A slab of ice right ahead in the line of fire: ice tunneling melts a passage through it (water #13 shift). */
+    public static final String PROFILE_ICE_WALL = "ice_wall";
     /** A wall between the caster and the dummies, a sheep behind it and a hollow under the floor (earth #12). */
     public static final String PROFILE_SEISMIC_WALL = "seismic_wall";
     /** A hollow under the floor right beneath the caster (earth #12 cavity probe). */
@@ -102,12 +106,16 @@ public final class ShowcaseRoster {
     /** Arrows fly in at the caster from its left, one every 16 ticks (air lane: returning wind sends them back). */
     public static final String PROFILE_ARROWS_INCOMING = "arrows_incoming";
 
+    /** Rival air bullets fly in at the caster's palm from its left front for a while (air lane: the catch swallows them). */
+    public static final String PROFILE_BULLETS_INCOMING = "bullets_incoming";
+
     /** A stone block three deep straight ahead in the line of fire: the water drill bores through it (water #11 R). */
     public static final String PROFILE_DRILL_WALL = "drill_wall";
 
     private static final Map<String, String> PROFILES = Map.ofEntries(
             // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
             Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
+            Map.entry("avatarbending:phase_change_tunnel", PROFILE_ICE_WALL),
             Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
             Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),
@@ -123,7 +131,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY),
             Map.entry("avatarbending:earth_wave_earth_elevator", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:wind_run_wall", PROFILE_WALL_AHEAD),
-            Map.entry("avatarbending:flame_knives_heat_touch", PROFILE_WALL_AHEAD), // fire: a block within the touch's reach
+            Map.entry("avatarbending:flame_knives_heat_touch", PROFILE_WALL_TOUCH), // fire: a block within the touch's reach
             Map.entry("avatarbending:wind_run_water", ShowcaseMotion.PROFILE_WATER_AHEAD),
             Map.entry("avatarbending:air_scooter_passenger", ShowcaseMotion.PROFILE_CLOSE_DUMMY),
             Map.entry("avatarbending:air_scooter_wheel", ShowcaseMotion.PROFILE_TIMBER_AHEAD),
@@ -132,6 +140,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:concussive_wake_wide", PROFILE_CIRCLE),
             Map.entry("avatarbending:directed_funnel", PROFILE_FUNNEL_FEED),
             Map.entry("avatarbending:directed_funnel_returning", PROFILE_ARROWS_INCOMING),
+            Map.entry("avatarbending:aircupressure_catch", PROFILE_BULLETS_INCOMING),
             Map.entry("avatarbending:earthquake_stomp", PROFILE_STOMP_NEAR),
             Map.entry("avatarbending:metalbending", PROFILE_METAL_HURL),
             Map.entry("avatarbending:metalbending_creeping_metal", PROFILE_METAL_RIPPLE),

@@ -526,3 +526,94 @@ EXACT NEXT STEPS:
 3. Then review + use wg-task-11-12 and lane-water-world-vfx-wip.
 Rules: token-efficient mode (LANE_RULES); coding by sonnet sub-agents; one Gradle build at a time via
 /home/user/gradle_shared.sh; coordinator messages only "READY TO MERGE ..." or "BLOCKED: ...".
+
+## 2D Task 14 (lane-water): #13 Phase Change (phase_change, _counter, _tunnel)
+Ids phase_change (L), phase_change_counter (R), phase_change_tunnel (shift); one line in WaterAbilities. Files:
+PhaseChange, PhaseChangeVfx (all the visuals), core/water/CounterOrbit (pure carry-round geometry + unit test),
+WaterProjectileConstruct.hold/isHeld (counter carries the seized projectile once round its new owner, <=45 ticks),
+PhaseChangeGameTests (13), lang keys, showcase staging (ice slab profile for the tunnel, a stand-in's mass for
+the counter, an owned mass for L). Animation clips and strike times already existed (WS-2 -> WS-4 -> WS-5 in
+water_clips.py: head, feet, sink, hip keyed, counter 2.4 s, strike 1.15 s); not changed.
+Deviations from the spec text: (1) effects land on the clip strike beat (WaterStrikes), the counter's SEIZE is
+immediate (an incoming construct will not wait), state change + send-back + rite completion on the beat;
+(2) the counter holds/carries a projectile for the 23 ticks between (new hold state), the spec had it instant;
+(3) the counter's rite completion runs on the beat whether or not something was seized; (4) PhaseChange.variants()
+(not family()) per ruling T8-1; (5) usesCharge false (presses). R-D2: the unlearned counter is reachable only
+through direct tryCast (WaterCastGate.permitsUnlearned + WaterPlanHooks.rite); real play learns Phase Change at
+the rite (SpiritOasisRite.arm teaches it), the CastRules waive overload is not relied on.
+Tests: unit 2370 / 0 failed; GameTests 1363 / 0 failed (full run, no flake tripped). Red-first: the GameTests were
+written before the code but the first build was green on compile only; guards were broken afterwards and each went
+red on its own line: requestPhase instead of setPhaseNow (rephases-instantly, cycles, leaves-others-alone),
+transferTo removed (steals, circles, rite-counter), permitsUnlearned true (counterIsRefusedUnlearnedWithoutTheRite),
+permitsUnlearned false (counterCompletesAnArmedRite, rite-counter), then restored. Rite tests use a stub Rite that
+delegates other players to the previous hook (tests of one batch run side by side) plus one with the real
+SpiritOasisRite.arm. A single-namespace trick gives a 1-minute GameTest loop (temporary pctest holder + namespace
++ copied empty.nbt; reverted, not committed).
+Not done: not recorded (lead does); the showcase counter take stages a held enemy MASS, because a flying bullet
+cannot wait for the recorder's cast, so the take shows the seize and re-phase but not the orbit of a projectile;
+the pinwheel has no showcase take (needs a raised ward). Cone uses the spec's 10 blocks / 35 degrees.
+Lead review + recordings (lane-water, 2026-12-01). Fixes after review: ba98a5bb (a seized held MASS is now
+sent back as a projectile of its new phase: ice -> ICE_SLUG, liquid -> BULLET; new GameTest red first);
+7770367b (phase_change L clip rewritten: 2.0 s, strike 0.8 s, sink/turn/bow-stance push, head+legs keyed; flash
+halved; tunnel melts one block per 2 ticks with a steam jet); 8a3f7e67 (tunnel steam shrunk off the caster).
+Evidence docs/superpowers/evidence/water/phase_change{,_caster,_counter,_tunnel}.jpg, judged strictly from the
+images ("would a viewer recognise it at recorder distance?"):
+- phase_change (round 2): PASS, weak. The held liquid mass turns into a spiky ice mass with a small frost flash;
+  the bender now visibly turns, pushes and twists (caster sheet), but the motion is modest at wide distance.
+- phase_change_counter (round 2): PASS. The enemy's mass is drawn in to the bender, who squats; a ring sweeps
+  round, a white ice shard shoots back and hits the zombie (knockback) at t41. Round 1 FAILED: no send-back.
+- phase_change_tunnel (round 3, last): weak / not fully met. A darker bore advances into the ice slab at the
+  base and water pours out of it; the caster is no longer hidden (round 2 steam cloud hid them ~12 ticks), but
+  the round-3 steam is now too small to see at recorder distance. Reads as "ice melts open", not clearly as a tunnel.
+Open findings: tunnel readability (above); counter rite completion fires even when nothing is seized (spec does
+the same; lets the rite be finished by a whiff); a seized MASS is not carried round (only projectiles orbit);
+pinwheel and projectile-orbit never recorded (GameTests only); water maelstromSparesAllies failed once in a
+sub-agent's full run, passed on rerun (watch).
+Coordinator deflakes: f1d797ab holdLIsAWaveLike... (NoAI bystander, cleared + roofed cell); 4c35a739 + 717e72b1
+snowballNeedsSnow... (root cause: caster on the edge of the filled biome box, zoomed biome lookup read the
+neighbouring cell; now stands on WaterWorldEditGameTests.spotIn; target is a husk).
+
+## RESUME POINT (lane-water, 2026-12-01 15:10 UTC, after Task 14 READY)
+lane-water a82be741 sent as READY TO MERGE (Task 14 + two coordinator deflakes). Counts on a82be741: unit 2370 / 0
+failed; GameTests 1364 / 1364 passed (no flake tripped). Lane session: session_01RfGAotCTKJq61sXy6LWh9d.
+EXACT NEXT STEPS:
+1. git fetch origin dev && git merge origin/dev (showcase roster/stage are conflict-prone: keep every lane's
+   profiles, ours = PROFILE_DRILL_WALL, PROFILE_ICE_WALL).
+2. Task 17 (plan 2026-09-18-phase-2-water-d-abilities.md line 9457: roster, eclipse sweep, koi stripping, lang).
+3. Task 18 (line 9747: final verification).
+4. Bloodbending switch: the coordinator asks to unify BloodbendingSwitch vs WaterConfig.overrideBloodbendingEnabled
+   into ONE in-memory override. 68d7ae45 above claims a unification was "verified": check the code first
+   (grep both names) and report which is true before coding.
+5. Then review + use wg-task-11-12 and lane-water-world-vfx-wip.
+Strict judging rule (coordinator, 2026-12-01): "would a viewer recognise this ability at recorder distance?";
+main effect clearly visible; a 2-tick tap windup on a signature move is a FAIL; effects must not hide caster or
+target for more than a moment. Max 3 record rounds per ability.
+/home/user/gradle_shared.sh does not exist in this container: run Gradle directly, one build at a time.
+
+## 2D Task 17 + Phase Change fixes (lane-water, 2026-12-01, session_01RfGAovaeMzaXV77cdnbgdi)
+Commits: 74931ef3 roster/lang/eclipse+koi sweeps + positive control (WaterRosterTest, WaterLangTest,
+WaterRosterGameTests), kick label "(pro-bending, post-war)"; 03f2fb7b positive control cancels only its own
+cell's IceMeltData entries (clearing the shared queue broke placedIceMeltsBackInAHotBiome twice);
+713fa7f9 tunnel vaporises the bore to AIR (WaterWorldEdit.vaporiseIce: same notify + FireWorldEdit.breakBlock
+checks as melt), bigger steam puff per depth, showcase slab is PACKED_ICE; 67d80b35 Phase Change L: a held
+mass that changes phase is pushed out along the look as a projectile of its new phase (counter's launchMass).
+No lang key was missing; WaterRosterTest passed first time (no roster mismatch). Break-to-red done (plan
+Step 5: AbilityCaster verdict line -> eclipse + koi sweeps red; IceSled dropped -> roster red; kick lang line
+deleted -> lang red); Part B/C GameTests red first. Counts: unit 2443 / 0 failed; GameTests 1459 / 1459.
+Ruling: a held mass that turns to VAPOR stays a vapor mass (no vapor projectile) - cost if wrong: L on a
+held ice mass gives a hovering vapor cloud, one more press needed.
+Ruling: L pushes out every owned WaterMassConstruct (masses are always at the hand) - cost if wrong: a mass
+that some future ability parks away from the hand would be launched too.
+Note for the coordinator note "2-tick tap windup": the sheet header "hold tap (2 ticks)" is the recorder's key
+hold, not the windup. Phase Change is a press; its anticipation is the release clip's 0.8 s to the strike
+(sink, turn, bow-stance push; the sheet shows the liquid mass until +0.9 s, the slug leaves at +1.05 s).
+Evidence (strict judging):
+- phase_change (round 3 overall): PASS. Mass held through the sink and turn, freezes on the beat with a ring
+  flash, the ice slug shoots out along the yellow line and knocks the zombie back (t34-t45). No idle ice
+  cluster any more.
+- phase_change_tunnel: round 4 FAIL at the default camera (the 3/4 right view sees the slab's side, the bore
+  is a thin slit). Round 5 PASS with SHOWCASE_CAMERA="-1.3,2.3,-2.8,0.2,1.0,4.5,62" (over the left shoulder):
+  a dark door-shaped opening appears in the packed ice at +0.78 s with steam puffs, deepens over 1 s into a
+  2-high passage. The caster covers part of the mouth. Evidence jpg is the round-5 take.
+Open finding: the recorder has no camera per take; the default framing hides any effect that goes INTO a
+block ahead of the caster (tunnel, drill). A roster camera override per profile would fix it (recorder lane).

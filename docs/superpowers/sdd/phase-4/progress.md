@@ -435,3 +435,75 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
     ride variant carries the caster. concussive_wake: clear spiral wake that hits and throws (laps variant same).
 - Findings (open, polish): recorder index header for air_flight says "air_spout" (make_media naming; recorder-owned);
   breath_of_wind_amplify / directed_funnel_aim barely visible (by design low-key); spiritual projection ghost faint.
+- Coordinator review of 7bfbc2a0: tornado was a FAIL (funnel almost invisible, 2-tick tap anticipation); my round-1
+  verdicts were too generous. Strict re-check of the other 9: PASS wind_run, air_scooter, air_spout, air_bomb,
+  concussive_wake; WEAK directed_funnel (funnel rings faint, only the hit reads), breath_of_wind tap (faint streak;
+  the full hold is good), spiritual_projection (ghost small), air_flight (only the pose reads).
+- Tornado fix 326ff419 (sonnet): AirAreaVfx.vortex rebuilt (two dense counter-spinning cones, 5 bands, climbing
+  streaks, grit, dust skirt; visual funnel 1.3x physics height), rideVortex keeps the old light look for the ride;
+  TAP_HEIGHT 4->6, VORTEX_HEIGHT 5->7; air_tornado_release 1.6 s -> 2.4 s, strike 0.95 s, opens with two
+  circle-walk steps and a spiral turn. Round 2 MY JUDGEMENT: PASS for tap and merge (tall bright banded column at
+  the targets, zombie lifted); full-hold takes show a big white mass cropped at the top-right of frame (camera, not
+  look); ride unchanged by design. Remaining: the body reads as a straight column more than a funnel (foot not
+  visibly narrow); dust skirt faint.
+- Task 27 e4ea7059 (sonnet, reviewed): AirLinks seams wired to AirTempleHooks / WindChimesBlock scan; no double
+  effects (AirLinks is the only ability path); AirRosterTest (4) and AirTempleIntegrationGameTests (6, red-proven by
+  sabotage of each hook). Plan assertions adapted to the real tree: lang contiguity -> every roster id has name +
+  .desc; AirCueTable.ROWS paths must be registered abilities.
+- Verified by the agents on 326ff419: JUnit 2397/0, runGameTestServer 1396/1396.
+
+## RESUME POINT (session 7, after READY of tornado fix + Task 27)
+- NEXT TASK: Task 28 whole-lane review (one Opus reviewer), fix by sonnet agents, test green, READY.
+- Open findings for Task 28: WEAK looks directed_funnel, breath_of_wind tap, spiritual_projection ghost, air_flight;
+  tornado body column-not-funnel, faint dust skirt, full-hold framing; aircupressure_catch real catch unseen; recorder
+  index header names air_flight take "air_spout" (recorder-owned); session 4 polish list.
+- WIP branches: none.
+
+## SESSION 8 (2026-12-01, fresh air session)
+- Merged origin/dev (6a6dc73e). Group 1 (strict re-check WEAK looks + coordinator: tornado_ride must read as riding a funnel),
+  sonnet agent, max 3 rounds; MY JUDGEMENT from the contact sheets:
+  - round 1 ec7f1b9e/796c8736: air_flight PASS (wind sheath + wake visible round the flier); directed_funnel PASS (horizontal
+    banded funnel visible its whole flight, target thrown); tornado body PASS (tapered funnel, stronger dust skirt);
+    breath_of_wind tap borderline (cone began ~1.5 blocks ahead); tornado_ride FAIL (waist-high bowl round a walking rider);
+    spiritual_projection FAIL (ghost a tiny white square, motes dominate, gone after ~3 s).
+  - round 2 d3e66572/9c6d8648: tornado_ride PASS - rider lifted 2.2 blocks (Tornado.RIDE_HEIGHT, pure rideVy; spec row 13
+    "widens until the feet leave the ground") above a funnel narrow at the ground, wide under the feet. breath tap PASS
+    (cone starts at the mouth). Spirit still WEAK.
+  - round 3 e35835cf/51ec630f: spirit ghost = translucent pale-blue player model (0.66 alpha, outline shell), motes removed;
+    showcase-only ShowcaseSpiritHold freezes the ghost by the first dummy. Verdict WEAK (max rounds reached): the ghost is
+    clearly a pale-blue humanoid beside the zombie for the whole take, but reads ~60% of the zombie's height (agent says
+    scale 1.0; unverified).
+  - GameTest lookingStraightUpInOpenAirDoesNotClimb replaced by theRiderIsLiftedAboveTheGroundNotWalkingOnIt plus
+    lookingStraightUpInOpenAirDoesNotClimbAboveTheRideHeight (agent: may pass trivially if tickChannels does not move
+    the player; JUnit theRideHoldsTheRiderAboveTheGroundSmoothly is the strong check).
+- Ruling: tornado ride lift (gameplay change, 2.2 blocks) - cost if wrong: the ride passes over low walls it used to hit.
+- Ruling: spirit ghost-hold exists only in the recorder (in play the camera follows the spirit) - cost if wrong: none for play.
+- Water GameTest snowballNeedsSnowAndChillsItsTarget failed twice (deterministic, plot-dependent: zoomed biome lookup put the
+  caster in a river cell). Sonnet fix 5c3f855e (test only: snowySpot picks a spot whose resolved biome is snowy_plains;
+  assertions unchanged). Flake seen once in an intermediate run: holdlisawavelikeblastthatshovesanddrenchesneighbours.
+- Verified on 5c3f855e: JUnit 2440/0, runGameTestServer 1447/1447.
+- Task 28 review written: docs/superpowers/sdd/phase-4/REVIEW_T28_lane-air.md (0 Critical, 2 Important, 7 Minor);
+  fix brief ready in session scratchpad (also below in the resume point).
+- Group 2 (Task 28): review REVIEW_T28_lane-air.md (opus; 6 old Majors verified fixed). Sonnet fix 077009f0 + 31e95e10,
+  reviewed by me (diff of AirChannels/AirScooter/AirForce/AirProjectileConstruct): I1 channels/listener use bends(AIR);
+  I2 AirScooter.mayCarry (players: not creative/spectator, mayAffect or allied; mobs: liftable, not forge:bosses);
+  m1 ownerless constructs/currents never touch players; m2 AirFlight.forget on element loss; m3 loop sound via
+  AirCues.playAttached; m6 cannonball skips own mount; m7 EditsSpent saved. Polish: P1 GliderFoldHold.holding() in the arm
+  pose; packet trail longer/brighter + palm puff (speed unchanged); shield eye-line ring thinned; P5 showcase profile
+  bullets_incoming for aircupressure_catch. 5 GameTests in AirReviewFixGameTests with break-lines; 1 JUnit.
+- Rulings (agent): I2 test calls mayCarry directly (raycast path unexercised); eye-line ring = y 1.4..2.3; staged rival
+  bullets damage 0; EditsSpent new NBT key (old saves get a full budget once) - costs as in the agent report, all low.
+- Ruling (lane): vortex/tornado sustained particle counts stay above the plan's <=6/tick rule (strict visibility wins for the
+  signature move) and END_ROD/server BLOCK particles stay - cost if wrong: client particle load on low-end machines.
+- aircupressure_catch evidence (1 round): WEAK - rival bullets are faint streaks at the caster, the catch ring small; a viewer
+  would not clearly see a catch. Next step if reopened: bigger/brighter staged bullet and catch ring, or a closer camera.
+- Verified by the agent on 077009f0: JUnit 2441/0, runGameTestServer 1452/1452 (31e95e10 adds only showcase staging + JPEG).
+
+## RESUME POINT (session 8, after second READY)
+- Air lane: Task 28 COMPLETE. No next task in the air plan; wait for coordinator direction.
+- Open findings: spiritual_projection ghost reads ~60% of zombie height (scale unverified); aircupressure_catch catch WEAK;
+  tornado ride funnel squat (wide bowl, ~2 blocks tall); new ride GameTest lookingStraightUpInOpenAirDoesNotClimbAboveTheRideHeight
+  may pass trivially (JUnit rideVy is the strong check); packet trail / shield eye ring / glider fold arm pose changes not
+  seen in a take; first-person / left-hand item transforms unseen (needs a recorder take); recorder index header names the
+  air_flight take "air_spout" (recorder-owned); possible water flake holdlisawavelikeblastthatshovesanddrenchesneighbours.
+- WIP branches: none.

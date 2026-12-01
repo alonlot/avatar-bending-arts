@@ -137,6 +137,21 @@ public final class WaterWorldEdit {
         return perform(level, actor, pos, face, budget, WaterEditRules.onMelt(classify(level, pos)), freeze);
     }
 
+    /**
+     * Ice boiled clean away to open air (Ice Tunneling: a passage must be open, not a water-filled
+     * bore). The same checks as {@link #melt}: a bending target is only notified, and the edit goes
+     * through the break routine (protection, border, the break event and the per-cast budget), so a
+     * refused edit leaves the ice. A pending melt entry for the cell is dropped.
+     */
+    public static boolean vaporiseIce(ServerLevel level, ServerPlayer actor, BlockPos pos, BlockEditBudget budget) {
+        if (notifyTarget(level, pos, actor, WaterPhase.VAPOR)) return true;
+        BlockState s = level.getBlockState(pos);
+        if (!s.is(BlockTags.ICE)) return false;
+        boolean ok = FireWorldEdit.breakBlock(level, actor, pos, s, budget);
+        if (ok) IceMeltData.get(level).cancel(pos);
+        return ok;
+    }
+
     private static boolean perform(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
                                    BlockEditBudget budget, WaterEditRules.Action action,
                                    PhaseChangeRules.Freeze freeze) {

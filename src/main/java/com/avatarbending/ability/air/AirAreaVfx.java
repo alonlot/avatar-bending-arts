@@ -129,17 +129,28 @@ public final class AirAreaVfx {
     public static VfxSpec breath(Vec3 look, float range, float halfAngle, boolean gale) {
         Vec3 d = safe(look);
         Vec3 mouth = mouthOffset(d);
-        Vec3 start = mouth.add(d.scale(gale ? 0.9 : 0.5)); // the cone opens ahead of the face: no glare at the lips
+        Vec3 start = gale ? mouth.add(d.scale(0.9)) : mouth; // the tap's cone starts at the lips: it reads as breath // the cone opens ahead of the face: no glare at the lips
         float r = Math.max(1f, Math.min(24f, range));
         float half = Math.max(1f, Math.min(60f, halfAngle));
         float far = (float) Math.min(16.0, Math.tan(Math.toRadians(half)) * r * (gale ? 0.8 : 0.5)) + (gale ? 0.3f : 0.06f);
+        // The tap's gust: a short visible cone (a scaled-down hold), whatever the needle-thin physics.
+        float tapLen = Math.min(r * 0.55f, 6.5f);
         VfxSpec.Builder b = VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(r * (gale ? 0.8f : 0.95f)).radius(far)
-                        .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(gale ? 0.22f : 0.35f))
-                .emitter(VfxSpec.Emitter.cone(mouth, d, half * 0.7f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius(0.05f).count(gale ? 4 : 2).speed(Math.min(2.5f, r / 5f)).scale(gale ? 1.3f : 0.6f).lifetime(10))
-                .emitter(VfxSpec.Emitter.cone(mouth, d, half).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .radius(0.1f).count(gale ? 3 : 1).speed(Math.min(1.5f, r / 9f)).scale(gale ? 1.4f : 0.5f).lifetime(14));
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(gale ? r * 0.8f : tapLen).radius(gale ? far : 1.15f)
+                        .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(gale ? 0.22f : 0.55f))
+                .emitter(VfxSpec.Emitter.cone(mouth, d, gale ? half * 0.7f : 16f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(0.05f).count(gale ? 4 : 5).speed(gale ? Math.min(2.5f, r / 5f) : 0.9f).scale(gale ? 1.3f : 1.2f).lifetime(10))
+                .emitter(VfxSpec.Emitter.cone(mouth, d, gale ? half : 22f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .radius(0.1f).count(gale ? 3 : 4).speed(gale ? Math.min(1.5f, r / 9f) : 0.45f).scale(gale ? 1.4f : 1.0f).lifetime(14));
+        if (!gale) {
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(tapLen * 0.8f).radius(0.8f).spin(2f)
+                    .lifetime(8).ramp(VfxRamp.AIR).intensity(0.5f));
+            for (int i = 1; i <= 2; i++) {
+                b.mesh(VfxSpec.Mesh.of(MeshKind.RING, start.add(d.scale(tapLen * 0.3 * i))).axis(d)
+                        .radius(0.3f + 0.28f * i).length(0.2f).spin(i % 2 == 0 ? 3f : -3f).lifetime(8)
+                        .ramp(VfxRamp.AIR_STREAK).intensity(0.9f));
+            }
+        }
         if (gale) AirVfx.dustSwirl(b, new Vec3(0, 0.1, 0), 1.0f, 1);
         return b.build();
     }
@@ -248,29 +259,97 @@ public final class AirAreaVfx {
     // ------------------------------------------------------------------ vortex (Funnel returning wind, Tornado)
 
     /**
-     * A spinning column of air, ANCHORED (offsets from its foot): stacked translucent bands that
-     * spin and flare wider toward the top, vortex arcs orbiting between them, and grit dragged in a
-     * ring at the foot. Used by the tornado, the static air vortex, the ride and returning wind.
-     * Sustained.
+     * The tornado: a large, plainly visible spinning funnel, ANCHORED (offsets from its foot) and
+     * sustained. A dense grey-white body (narrow foot, wide top, two spinning layers wound opposite
+     * ways), five bands wound up it at higher intensity, vortex arcs and streaks climbing it in a
+     * spiral, grit lifted up the column and a thick dust and debris skirt at the foot. The VISUAL
+     * funnel flares {@link #FUNNEL_FLARE} times taller than {@code height} (the physics height the
+     * construct pushes entities within), so the top towers over what it can reach. Used by the
+     * travelling tornado and the static air vortex; the ride keeps the lighter {@link #rideVortex}
+     * (the bender stands inside it) and returning wind its own {@link #cyclone}.
      */
     public static VfxSpec vortex(float radius, float height, float power) {
         float p = clamp(power);
         float r = Math.max(0.4f, Math.min(8f, radius));
         float h = Math.max(1f, Math.min(16f, height));
-        // The funnel body: a translucent cone standing on its tip, wide at the top - one continuous
-        // column, not a stack of hoops - with two faint spinning bands inside it.
+        float vh = Math.min(16f, h * FUNNEL_FLARE);
+        float top = r * 1.75f;           // radius at the top of the visual funnel
+        float footFrac = 0.09f;           // foot radius as a fraction of the top
         VfxSpec.Builder b = VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(h).radius(r * 1.35f)
-                        .lifetime(8).ramp(VfxRamp.AIR).intensity(0.2f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(h * 0.85f).radius(r * 0.9f)
-                        .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.12f));
-        for (int i = 0; i < 2; i++) {
-            float f = 0.3f + 0.45f * i;
-            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h * f, 0)).axis(UP).radius(r * (0.45f + 0.8f * f))
-                    .length(h * 0.18f).spin(2.2f + 0.8f * i).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.3f));
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(vh).radius(top)
+                        .arc(360f * footFrac).spin(1.3f).lifetime(8).ramp(VfxRamp.AIR).intensity(1.7f + 0.4f * p))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, 0.05, 0)).axis(UP).length(vh * 0.94f).radius(top * 0.72f)
+                        .arc(360f * footFrac).spin(-1.8f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.5f + 0.4f * p));
+        float[] fs = {0.14f, 0.3f, 0.46f, 0.62f, 0.78f};
+        for (int i = 0; i < fs.length; i++) {
+            float f = fs[i];
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, vh * f + 0.05, 0)).axis(UP)
+                    .radius(top * (footFrac + (1f - footFrac) * f) * 1.04f).length(0.3f + 0.35f * f)
+                    .spin((i % 2 == 0 ? 2.6f : -3.1f)).lifetime(8)
+                    .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(1.8f + 0.4f * p));
         }
-        AirVfx.vortexShell(b, Vec3.ZERO, r * 0.7f, h, 1.8f, p > 0.5f ? 2 : 1);
-        return AirVfx.dustSwirl(b, new Vec3(0, 0.15, 0), r * 1.3f, 2).build();
+        // Vortex arcs wound round the body at three heights, each on the funnel's own radius.
+        for (float f : new float[]{0.25f, 0.5f, 0.8f}) {
+            AirVfx.swirlRing(b, new Vec3(0, vh * f, 0), top * (footFrac + (1f - footFrac) * f), p > 0.5f ? 3 : 2, 16);
+        }
+        // Streaks climbing the funnel in a spiral and grit thrown up its core.
+        b.emitter(VfxSpec.Emitter.cone(new Vec3(0, 0.3, 0), UP, 14f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(r * 0.6f).count(4).speed(0.3f).scale(2.2f).lifetime(18))
+                .emitter(VfxSpec.Emitter.ring(new Vec3(0, vh * 0.35f, 0), UP, top * 0.55f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(3).speed(0.2f).scale(2.0f).lifetime(12))
+                .emitter(VfxSpec.Emitter.ring(new Vec3(0, vh * 0.7f, 0), UP, top * 0.75f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(3).speed(0.25f).scale(2.2f).lifetime(12))
+                .emitter(VfxSpec.Emitter.cone(new Vec3(0, 0.2, 0), UP, 22f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
+                        .radius(r * 0.9f).count(5).speed(0.22f).scale(2.4f).lifetime(24))
+                .emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.25, 0), UP, r * 1.1f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
+                        .count(5).speed(0.1f).scale(3.0f).lifetime(24));
+        // The skirt: a thick ring of dust and debris dragged round the foot, thrown out low and wide.
+        b.emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.12, 0), UP, r * 1.6f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
+                .count(6).speed(0.14f).scale(4.0f).lifetime(26));
+        return AirVfx.dustSwirl(b, new Vec3(0, 0.15, 0), r * 3.2f, 8).build();
+    }
+
+    /** Visual height of the tornado funnel as a multiple of the height it pushes entities within. */
+    static final float FUNNEL_FLARE = 1.3f;
+
+    /**
+     * The ride's funnel, ANCHORED (offsets from the rider's feet): the rider is held {@code Tornado.RIDE_HEIGHT}
+     * above the ground, so the whole funnel hangs BELOW them: a narrow foot on the ground widening to a
+     * spinning top just under the rider's feet, banded, with a dust skirt at the ground, and a light
+     * wind orbit round the rider. Scaled from the {@link #vortex} look. Sustained.
+     */
+    public static VfxSpec rideVortex(float radius, float height, float power) {
+        float p = clamp(power);
+        float r = Math.max(0.4f, Math.min(8f, radius));
+        float h = Math.max(1f, Math.min(16f, height));
+        float drop = (float) Tornado.RIDE_HEIGHT;   // ground is this far below the feet
+        float vh = drop - 0.05f;
+        float top = r * 1.45f;
+        float footFrac = 0.1f;
+        Vec3 foot = new Vec3(0, -drop, 0);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(UP).length(vh).radius(top)
+                        .arc(360f * footFrac).spin(1.6f).lifetime(8).ramp(VfxRamp.AIR).intensity(1.8f + 0.3f * p))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(UP).length(vh * 0.94f).radius(top * 0.74f)
+                        .arc(360f * footFrac).spin(-2.2f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.6f + 0.3f * p));
+        float[] fs = {0.15f, 0.35f, 0.55f, 0.75f, 0.97f};
+        for (int i = 0; i < fs.length; i++) {
+            float f = fs[i];
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, foot.add(0, vh * f, 0)).axis(UP)
+                    .radius(top * (footFrac + (1f - footFrac) * f) * 1.04f).length(0.25f + 0.2f * f)
+                    .spin(i % 2 == 0 ? 3.0f : -3.5f).lifetime(8)
+                    .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(1.9f + 0.3f * p));
+        }
+        // A light orbit round the rider's body, so the whole figure reads as carried by wind.
+        b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h * 0.2f, 0)).axis(UP).radius(r * 0.9f).length(h * 0.14f)
+                .spin(2.4f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.35f));
+        AirVfx.swirlRing(b, foot.add(0, vh * 0.55f, 0), top * 0.6f, 3, 14);
+        AirVfx.swirlRing(b, foot.add(0, vh * 0.9f, 0), top * 0.95f, 2, 14);
+        b.emitter(VfxSpec.Emitter.cone(foot.add(0, 0.1, 0), UP, 16f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(r * 0.3f).count(4).speed(0.3f).scale(2.0f).lifetime(14))
+                .emitter(VfxSpec.Emitter.ring(foot.add(0, 0.12, 0), UP, r * 1.4f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
+                        .count(6).speed(0.14f).scale(3.6f).lifetime(24));
+        return AirVfx.dustSwirl(b, foot.add(0, 0.15, 0), r * 3.0f, 7).build();
     }
 
     /**
@@ -317,19 +396,26 @@ public final class AirAreaVfx {
         Vec3 a = safe(axis);
         float l = Math.max(1f, Math.min(8f, length));
         Vec3 intake = a.scale(-l / 2), muzzle = a.scale(l / 2);
-        return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, muzzle).axis(a.scale(-1)).length(l).radius(1.0f)
-                        .lifetime(8).ramp(VfxRamp.AIR).intensity(0.3f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.RING, intake.add(a.scale(0.2))).axis(a).radius(0.9f).length(0.35f)
-                        .spin(3f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.8f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.RING, Vec3.ZERO).axis(a).radius(0.6f).length(0.3f)
-                        .spin(-3.5f).lifetime(8).ramp(VfxRamp.AIR).intensity(0.7f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.RING, muzzle.add(a.scale(-0.2))).axis(a).radius(0.35f).length(0.25f)
-                        .spin(4f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.9f))
-                .emitter(VfxSpec.Emitter.line(intake, muzzle).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius(0.35f).count(3).speed(0.3f).scale(0.9f).lifetime(10))
-                .emitter(VfxSpec.Emitter.ring(intake, a, 0.9f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .count(2).speed(-0.05f).scale(0.9f).lifetime(10))
+        // A horizontal funnel on its side: narrow at the caster's end, wide toward the target, two dense
+        // layers wound opposite ways and five spinning bands that grow along it.
+        float wide = 1.15f, narrow = 0.22f;
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, intake).axis(a).length(l).radius(wide)
+                        .arc(360f * narrow / wide).spin(1.5f).lifetime(8).ramp(VfxRamp.AIR).intensity(1.5f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, intake).axis(a).length(l * 0.95f).radius(wide * 0.72f)
+                        .arc(360f * narrow / wide).spin(-2.2f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.3f));
+        float[] fs = {0.12f, 0.3f, 0.5f, 0.7f, 0.9f};
+        for (int i = 0; i < fs.length; i++) {
+            float f = fs[i];
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, intake.add(a.scale(l * f))).axis(a)
+                    .radius((narrow + (wide - narrow) * f) * 1.05f).length(0.3f)
+                    .spin(i % 2 == 0 ? 3.2f : -3.8f).lifetime(8)
+                    .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(1.6f));
+        }
+        return b.emitter(VfxSpec.Emitter.line(intake, muzzle).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(0.4f).count(5).speed(0.4f).scale(1.3f).lifetime(10))
+                .emitter(VfxSpec.Emitter.ring(muzzle, a, wide).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .count(3).speed(0.1f).scale(1.0f).lifetime(10))
                 .build();
     }
 
@@ -337,10 +423,12 @@ public final class AirAreaVfx {
     public static VfxSpec funnelShot(Vec3 muzzle, Vec3 axis) {
         Vec3 a = safe(axis);
         return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, muzzle).axis(a).radius(1.2f).length(0.25f)
-                        .lifetime(7).ramp(VfxRamp.AIR_STREAK).intensity(1.2f))
-                .emitter(VfxSpec.Emitter.cone(muzzle, a, 12f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .count(10).speed(1.0f).scale(1.0f).lifetime(8))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, muzzle).axis(a).radius(1.8f).length(0.3f)
+                        .lifetime(9).ramp(VfxRamp.AIR_STREAK).intensity(1.6f))
+                .emitter(VfxSpec.Emitter.cone(muzzle, a, 14f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(18).speed(1.2f).scale(1.3f).lifetime(10))
+                .emitter(VfxSpec.Emitter.cone(muzzle, a, 25f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .count(8).speed(0.5f).scale(1.2f).lifetime(14))
                 .build();
     }
 
@@ -348,10 +436,12 @@ public final class AirAreaVfx {
     public static VfxSpec funnelShape(Vec3 centre, Vec3 axis) {
         Vec3 a = safe(axis);
         return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre).axis(a).radius(0.7f).length(0.3f).spin(3f)
-                        .lifetime(12).ramp(VfxRamp.AIR).intensity(0.9f))
-                .emitter(VfxSpec.Emitter.sphere(centre, 1.2f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .count(12).speed(-0.08f).scale(0.8f).lifetime(12))
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre).axis(a).radius(0.9f).length(0.35f).spin(3f)
+                        .lifetime(14).ramp(VfxRamp.AIR).intensity(1.4f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre.add(a.scale(0.6))).axis(a).radius(0.6f).length(0.3f).spin(-3.5f)
+                        .lifetime(14).ramp(VfxRamp.AIR_STREAK).intensity(1.4f))
+                .emitter(VfxSpec.Emitter.sphere(centre, 1.4f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
+                        .count(16).speed(-0.09f).scale(0.9f).lifetime(12))
                 .build();
     }
 

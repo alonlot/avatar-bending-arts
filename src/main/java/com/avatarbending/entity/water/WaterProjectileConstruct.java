@@ -5,6 +5,7 @@ import com.avatarbending.ability.water.WaterCast;
 import com.avatarbending.ability.water.WaterProjectileVfx;
 import com.avatarbending.ability.water.WaterSoundCues;
 import com.avatarbending.ability.water.WaterWorldEdit;
+import com.avatarbending.core.water.CounterOrbit;
 import com.avatarbending.core.water.PhaseChangeRules;
 import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.core.water.WaterPhase;
@@ -217,6 +218,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
     /** Counter-phase (#13 R) sends a stolen projectile back where its new owner looks; the range restarts. */
     public void redirect(Vec3 direction) {
         if (kind == null) return;
+        heldTicks = -1;
         remaining = kind.range();
         life = Math.max(life, ProjectileMath.lifeTicksFor(kind.range(), kind.speed(), LIFE_MARGIN));
         aim(direction);
@@ -232,6 +234,44 @@ public class WaterProjectileConstruct extends WaterConstruct {
         setDeltaMovement(velocity);
         setRot((float) (Mth.atan2(velocity.x, velocity.z) * (180.0 / Math.PI)),
                 (float) (Mth.atan2(velocity.y, velocity.horizontalDistance()) * (180.0 / Math.PI)));
+    }
+
+    /** Counter-phase carries a seized construct round its new bender for at most this many ticks. */
+    public static final int MAX_HOLD_TICKS = 45;
+    /** Ticks of the sweep itself (the rest is a settle while the bender's palm finishes). */
+    public static final int HOLD_SWEEP_TICKS = 20;
+
+    private int heldTicks = -1;
+    private Vec3 heldFrom = Vec3.ZERO;
+
+    /**
+     * Counter-phase (#13 R): stops the flight and carries the construct once round its (new) owner,
+     * drawing in ({@link CounterOrbit}), until {@link #redirect} sends it back or
+     * {@link #MAX_HOLD_TICKS} runs out and it is released along the owner's look.
+     */
+    public void hold() {
+        heldTicks = 0;
+        heldFrom = position();
+        velocity = Vec3.ZERO;
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    public boolean isHeld() { return heldTicks >= 0; }
+
+    private void tickHold(@Nullable ServerPlayer owner) {
+        if (owner == null || owner.level() != level()) {
+            discard();
+            return;
+        }
+        if (++heldTicks > MAX_HOLD_TICKS) {
+            redirect(owner.getLookAngle());
+            return;
+        }
+        life = Math.max(life, MAX_HOLD_TICKS - heldTicks + 5); // the carry never spends the flight
+        double[] p = CounterOrbit.position(owner.getX(), owner.getY(), owner.getZ(),
+                heldFrom.x, heldFrom.y, heldFrom.z, Math.min(1.0, heldTicks / (double) HOLD_SWEEP_TICKS));
+        setPos(p[0], p[1], p[2]);
+        setDeltaMovement(Vec3.ZERO);
     }
 
     /** The kind, or null before {@link #launch}. */
@@ -283,6 +323,10 @@ public class WaterProjectileConstruct extends WaterConstruct {
             return;
         }
         if (flight == null) flight = vfx().startAnchored(WaterProjectileVfx.flight(phase(), size()));
+        if (heldTicks >= 0) {
+            tickHold(owner);
+            return;
+        }
 
         Vec3 from = position();
         Vec3 step = velocity;
