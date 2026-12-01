@@ -31,6 +31,8 @@ public final class AirConstructRenderers {
         event.registerEntityRenderer(AirAbilityEntities.CLOUD_PLATFORM.get(), com.avatarbending.client.ConstructVfxRenderer::new); // air mobility: draws its anchored meshes
         event.registerEntityRenderer(AirAbilityEntities.SPIRIT_PROJECTION.get(), SpiritProjectionRenderer::new); // air mobility
         event.registerEntityRenderer(AirAbilityEntities.AIR_PROJECTILE.get(), AirCurrentRenderer::new);
+        event.registerEntityRenderer(AirAbilityEntities.AIR_FUNNEL.get(), com.avatarbending.client.ConstructVfxRenderer::new);
+        event.registerEntityRenderer(AirAbilityEntities.AIR_VORTEX.get(), com.avatarbending.client.ConstructVfxRenderer::new);
     }
 
     /** Renders nothing: the wind is a VFX-seam effect anchored to the entity. */

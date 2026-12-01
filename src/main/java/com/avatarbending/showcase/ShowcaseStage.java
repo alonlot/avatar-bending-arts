@@ -67,6 +67,9 @@ public final class ShowcaseStage {
     /** Dummies, relative to the caster block: (lateral x, forward z). +x is the caster's left. */
     private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
 
+    /** Height of the {@link ShowcaseRoster#PROFILE_LEDGE} ledge the caster stands on (air lane). */
+    public static final int LEDGE_HEIGHT = 4;
+
     private static int floorY = Integer.MIN_VALUE;
 
     private ShowcaseStage() {}
@@ -105,6 +108,7 @@ public final class ShowcaseStage {
         // Air gear takes (append-only): no dummies, the gear is the subject.
         if (GearTakes.isGearTake(take)) return GearStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
+        if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
@@ -113,6 +117,8 @@ public final class ShowcaseStage {
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
+        if (ShowcaseRoster.PROFILE_FUNNEL_FEED.equals(take.profile())) funnelFeed(level, y0); // air lane
+        if (ShowcaseRoster.PROFILE_ARROWS_INCOMING.equals(take.profile())) arrowsIncoming(level, y0); // air lane
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
@@ -209,6 +215,40 @@ public final class ShowcaseStage {
         }
     }
 
+    /** Air lane: a ledge under the caster's block and the one behind it; the caster walks off its front. */
+    private static void ledge(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int z = -1; z <= 0; z++) pillar(level, p, CASTER_X, CASTER_Z + z, y0, LEDGE_HEIGHT, Blocks.SMOOTH_SANDSTONE);
+    }
+
+    /** Air lane: three lumps of coal on the floor one block ahead, under a placed funnel's intake; never picked up. */
+    private static void funnelFeed(ServerLevel level, int y0) {
+        for (int i = 0; i < 3; i++) {
+            var coal = new net.minecraft.world.entity.item.ItemEntity(level, CASTER_X + 0.3 + 0.2 * i, y0 + 1.0,
+                    CASTER_Z + 1.4, new ItemStack(Items.COAL));
+            coal.setDeltaMovement(Vec3.ZERO);
+            coal.setNeverPickUp();
+            level.addFreshEntity(coal);
+        }
+    }
+
+    /**
+     * Air lane: arrows with no gravity fly in at the caster's chest from ten blocks to its left,
+     * arriving 48, 64, 80, 96 and 112 ticks after staging (speeds solved for the arrow's 0.99 drag),
+     * so some arrive while a cast is active whether it is a tap or a full hold.
+     */
+    private static void arrowsIncoming(ServerLevel level, int y0) {
+        double d = 10;
+        for (int t = 48; t <= 112; t += 16) {
+            double v0 = d * 0.01 / (1 - Math.pow(0.99, t));
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(level, CASTER_X + 0.5 + d, y0 + 2.2, CASTER_Z + 0.5);
+            arrow.setNoGravity(true);
+            arrow.setDeltaMovement(-v0, 0, 0);
+            arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+            level.addFreshEntity(arrow);
+        }
+    }
+
     private static void pillar(ServerLevel level, BlockPos.MutableBlockPos p, int x, int z, int y0,
                                int height, Block block) {
         for (int y = 1; y <= height; y++) set(level, p.set(x, y0 + y, z), block.defaultBlockState());
@@ -269,7 +309,9 @@ public final class ShowcaseStage {
         player.getInventory().clearContent();
         player.stopRiding();
         double x = CASTER_X + 0.5, y = y0 + 1, z = CASTER_Z + 0.5;
-        player.teleportTo(player.serverLevel(), x, y, z, 0f, CASTER_PITCH);
+        // The ledge lifts only the caster: the camera keeps framing the arena from the floor.
+        double standY = ShowcaseRoster.PROFILE_LEDGE.equals(take.profile()) ? y + LEDGE_HEIGHT : y;
+        player.teleportTo(player.serverLevel(), x, standY, z, 0f, CASTER_PITCH);
         player.setYHeadRot(0f);
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0f;

@@ -225,7 +225,18 @@ public final class ShowcaseDirector {
                         releaseTick = ticks;
                         state = State.FOLLOW;
                     }
+                } else if (ShowcaseRoster.PROFILE_CIRCLE.equals(take.profile()) && holdLeft > 1) {
+                    // Air lane: walk the Baguazhang circle during the hold, a whole number of laps,
+                    // so the caster ends facing the dummies again.
+                    mc.options.keyUp.setDown(true);
+                    mc.player.setYRot(mc.player.getYRot()
+                            + 360f * ShowcaseRoster.CIRCLE_LAPS / ShowcaseRoster.CIRCLE_HOLD_TICKS);
+                    holdLeft--;
                 } else if (--holdLeft <= 0) {
+                    if (ShowcaseRoster.PROFILE_CIRCLE.equals(take.profile())) {
+                        mc.options.keyUp.setDown(false);
+                        mc.player.setYRot(0f);
+                    }
                     KeyBinds.BEND.setDown(false);
                     releaseTick = ticks;
                     quiet = 0;
@@ -245,6 +256,10 @@ public final class ShowcaseDirector {
                 if (since == 3 && variantKey != null) {
                     variantKey.setDown(false);
                     variantKey = null;
+                }
+                // Air lane, ledge profile: step off the ledge after the release (Air Bomb lands from height).
+                if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) {
+                    mc.options.keyUp.setDown(since >= 6 && since < 14);
                 }
                 quiet = busy(mc) ? 0 : quiet + 1;
                 // NPC/Avatar lane scenes run a fixed length: an NPC fight is quiet between casts.

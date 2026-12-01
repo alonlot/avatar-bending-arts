@@ -49,6 +49,22 @@ public final class AirAbilityEntities {
                             .sized(0.3f, 0.3f).fireImmune().clientTrackingRange(4).updateInterval(1)
                             .build("air_projectile"));
 
+    /** {@code avatarbending:air_funnel}: Directed Funnel's spiral barrel (air-area lane). Static; tracked 4 chunks. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.air.AirFunnelConstruct>> AIR_FUNNEL =
+            ENTITY_TYPES.register("air_funnel", () ->
+                    EntityType.Builder.<com.avatarbending.entity.air.AirFunnelConstruct>of(
+                                    com.avatarbending.entity.air.AirFunnelConstruct::new, MobCategory.MISC)
+                            .sized(1.0f, 1.0f).fireImmune().clientTrackingRange(4).updateInterval(5)
+                            .build("air_funnel"));
+
+    /** {@code avatarbending:air_vortex}: a travelling tornado or a static air vortex (air-area lane). */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.air.AirVortexConstruct>> AIR_VORTEX =
+            ENTITY_TYPES.register("air_vortex", () ->
+                    EntityType.Builder.<com.avatarbending.entity.air.AirVortexConstruct>of(
+                                    com.avatarbending.entity.air.AirVortexConstruct::new, MobCategory.MISC)
+                            .sized(1.0f, 2.0f).fireImmune().clientTrackingRange(6).updateInterval(2)
+                            .build("air_vortex"));
+
     private AirAbilityEntities() {}
 
     public static void register(IEventBus modBus) { ENTITY_TYPES.register(modBus); }
