@@ -1,0 +1,139 @@
+package com.avatarbending.world.earth;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Every effect Earth Armor (#15) makes - plating, tunneling and meteor fall - in ONE class so the
+ * VFX toolkit can re-skin the ability here without touching its rules. Vanilla block particles of
+ * the actual block plus the shared {@link EarthLook} (dust rings, debris, shake, crack decals).
+ * The plates themselves are drawn on the body by the client (ArmorPlatesLayer).
+ *
+ * <p>Intent (earth spec #15): the armour is torn out of the ground and CLAPS on - four chunks rip
+ * up and spiral into the chest as the arms cross, a dust ring and a thump on the beat; tunneling
+ * is a dive into the floor leaving a dust wake - a heap of grit at the hole, and a creeping crack
+ * and dust above the bender while they pass under the surface - and a burst where they climb out;
+ * the meteor streaks down in a dust wake and lands with a big shock: shake, ring, plume, debris
+ * and a crater crack.
+ */
+public final class EarthArmorVfx {
+    /** Sound family of the armour (earth.earth_armor.*). */
+    public static final String FAMILY = "earth_armor";
+
+    private EarthArmorVfx() {}
+
+    // ------------------------------------------------------------------------- the armour
+
+    /** A plate torn out of the ground at {@code source} (its block {@code state}). */
+    public static void tearPlate(ServerLevel level, BlockPos source, BlockState state) {
+        Vec3 mouth = Vec3.atCenterOf(source).add(0, 0.5, 0);
+        EarthParticles.crumble(level, mouth, state, 14);
+        EarthParticles.chips(level, mouth.add(0, 0.2, 0), state, 8, 0.25);
+        EarthLook.tearOut(level, mouth, state, true, 0.55f);
+    }
+
+    /** The clap: the plates meet the body - a thump and dust ring at the feet, grit blown off the chest. */
+    public static void clap(ServerLevel level, ServerPlayer player, BlockState ground) {
+        Vec3 feet = player.position();
+        Vec3 chest = feet.add(0, 1.1, 0);
+        EarthParticles.chips(level, chest, ground, 24, 0.35);
+        EarthParticles.dust(level, chest, ground, 14, 0.5);
+        EarthParticles.ring(level, feet.add(0, 0.1, 0), ground, 1.3, 16);
+        EarthLook.stomp(level, feet, ground, 0.55f);
+        EarthLook.cloud(level, chest, ground, 0.9f, 4);
+    }
+
+    /** The armour sheds: grit and chips burst off the body as the plates fall away. */
+    public static void shed(ServerLevel level, ServerPlayer player, BlockState state) {
+        Vec3 chest = player.position().add(0, 1.0, 0);
+        EarthParticles.crumble(level, chest, state, 30);
+        EarthParticles.chips(level, chest, state, 20, 0.3);
+        EarthLook.cloud(level, chest, state, 0.8f, 4);
+    }
+
+    /** Fire strikes the plates: scorched grit flakes off where it hit. */
+    public static void fireHit(ServerLevel level, ServerPlayer player, BlockState state) {
+        Vec3 at = player.position().add(0, 1.0, 0);
+        EarthParticles.chips(level, at, state, 8, 0.15);
+        EarthParticles.dust(level, at, state, 5, 0.4);
+    }
+
+    // ------------------------------------------------------------------------- tunneling
+
+    /** The dive: a heap of grit and a ring where the bender goes in. */
+    public static void diveIn(ServerLevel level, Vec3 entry, BlockState ground) {
+        EarthParticles.crumble(level, entry, ground, 36);
+        EarthParticles.chips(level, entry.add(0, 0.2, 0), ground, 22, 0.35);
+        EarthParticles.ring(level, entry.add(0, 0.05, 0), ground, 1.2, 16);
+        EarthLook.tearOut(level, entry, ground, true, 0.8f);
+        EarthLook.cloud(level, entry.add(0, 0.5, 0), ground, 0.8f, 5);
+    }
+
+    /** A cell dug away ahead of the bender: its crumbs. */
+    public static void dug(ServerLevel level, BlockPos cell, BlockState state) {
+        EarthParticles.crumble(level, Vec3.atCenterOf(cell), state, 5);
+    }
+
+    /**
+     * The dust wake: dust drifting out of the hole behind the bender, and - while they pass within
+     * a few blocks under the surface - a dust trail and, every few ticks, a creeping crack in the
+     * ground right above them.
+     */
+    public static void wake(ServerLevel level, Vec3 bender, Vec3 mouth, BlockState mouthState, BlockPos surface,
+                            BlockState surfaceState, double depth, int tick) {
+        if (tick % 2 == 0) {
+            EarthLook.trail(level, mouth.add(0, 0.4, 0), new Vec3(0, 1, 0), mouthState, 0.45f);
+        }
+        if (depth > 0 && depth <= 6 && !surfaceState.isAir()) {
+            Vec3 above = new Vec3(bender.x, surface.getY() + 1.0, bender.z);
+            if (tick % 2 == 0) {
+                EarthParticles.dust(level, above, surfaceState, 3, 0.35);
+                EarthLook.trail(level, above.add(0, 0.2, 0), new Vec3(0, 1, 0), surfaceState, 0.5f);
+            }
+            if (tick % 6 == 0) EarthLook.tearOut(level, above, surfaceState, true, 0.2f);
+        }
+    }
+
+    /** The bender climbs out: a burst of earth where they break the surface. */
+    public static void emerge(ServerLevel level, Vec3 at, BlockState ground) {
+        EarthParticles.crumble(level, at, ground, 40);
+        EarthParticles.chips(level, at.add(0, 0.3, 0), ground, 26, 0.4);
+        EarthParticles.ring(level, at.add(0, 0.05, 0), ground, 1.4, 16);
+        EarthLook.tearOut(level, at, ground, true, 0.9f);
+        EarthLook.impact(level, at, new Vec3(0, 1, 0), ground, 0.3f);
+    }
+
+    // ------------------------------------------------------------------------- meteor fall
+
+    /** The takeoff: the bender is hurled down - a burst of dust in the air at the start. */
+    public static void meteorLaunch(ServerLevel level, Vec3 at, BlockState ground) {
+        EarthLook.cloud(level, at.add(0, 1.0, 0), ground, 0.9f, 6);
+        EarthParticles.chips(level, at.add(0, 1.0, 0), ground, 20, 0.4);
+    }
+
+    /** Every tick of the plummet: a dust-and-grit wake streaming up behind the falling bender. */
+    public static void meteorStreak(ServerLevel level, Vec3 at, Vec3 motion, BlockState ground) {
+        EarthLook.trail(level, at.add(0, 1.4, 0), motion, ground, 0.9f);
+        EarthLook.trail(level, at.add(0, 0.5, 0), motion, ground, 0.7f);
+        EarthParticles.chips(level, at.add(0, 1.0, 0), ground, 4, 0.15);
+    }
+
+    /**
+     * The landing: a huge shock - the camera slams, a dust ring races across the ground, a plume
+     * and debris burst, grit flies from the crater, and a crack runs out from it.
+     */
+    public static void meteorImpact(ServerLevel level, Vec3 feet, BlockState ground, float power) {
+        float p = Math.max(0f, Math.min(power, 1f));
+        EarthParticles.crumble(level, feet.add(0, 0.2, 0), ground, 40);
+        EarthParticles.chips(level, feet.add(0, 0.3, 0), ground, 40, 0.55);
+        EarthParticles.dust(level, feet.add(0, 0.4, 0), ground, 30, 1.2);
+        EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 2.4 + 1.6 * p, 16);
+        EarthParticles.ring(level, feet.add(0, 0.15, 0), ground, 1.2, 16);
+        EarthLook.impact(level, feet, new Vec3(0, 1, 0), ground, 1.0f + 1.5f * p);
+        EarthLook.stomp(level, feet, ground, 1.0f);
+        EarthLook.billow(level, feet, ground, 3.5f + 2.0f * p);
+    }
+}

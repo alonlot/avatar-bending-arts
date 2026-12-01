@@ -1,0 +1,209 @@
+"""Writes the Earth Armor player-animation clips (earth spec #15) the game loads.
+
+    python3 build_scripts/earth/generate_earth_armor_clips.py
+
+Output: src/main/resources/assets/avatarbending/player_animation/earth_armor_*.json
+
+Style (earth spec #15 row): "armour assembles in a wide crane stance, arms swept up then crossed hard
+over the chest as plates clap on; tunneling starts as a diving breaststroke into the floor; meteor
+fall lands in a full-depth horse stance, both fists driven into the ground." Hung Gar crane (hok
+kuen) for the armour, the dive for the tunnel, the deepest horse of the style for the landing.
+
+Cast clips:
+  earth_armor_windup        0.5 s  wide crane: weight on the left leg, the right knee lifted, both arms
+                                   swept up and out like wings (also meteor fall's windup).
+  earth_armor_plating       1.8 s  L: from the crane the arms sweep high, the lifted foot STAMPS down into
+                                   a horse and the arms are crossed hard over the chest at 0.5 s
+                                   (EarthArmor.STRIKE_SECONDS: the plates clap on, the server's plates
+                                   arrive on that beat), a shrug as they settle, then the guard.
+  earth_armor_dive_windup   0.4 s  R windup: knees bend, both hands join in front, the chin tucks.
+  earth_armor_tunneling     1.6 s  R: a diving breaststroke into the floor - hands joined forward, the
+                                   body folding head first and sinking, two strokes (sweep wide, pull
+                                   back to the hips).
+  earth_armor_meteor_fall   0.8 s  shift: both fists high overhead, then hurled down - a tuck that turns
+                                   into the dive.
+Sustained poses the client plays off the synced status (ClientEarthStatuses):
+  earth_armor_tunnel_swim   1.2 s  loop: the swimmer's glide through the rock, alternating kicks.
+  earth_armor_meteor_dive   0.8 s  loop: head down, both fists leading, the legs trailing and trembling.
+  earth_armor_meteor_land   2.0 s  played when the status ends on the ground: the full-depth horse
+                                   stance, both fists driven into the floor on the impact (0.0 s).
+
+Head and both legs are keyed in every clip, and every clip drops the body. Rig conventions: see
+generate_earth_fists_clips.py.
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import generate_earth_fists_clips as ef  # noqa: E402
+
+OUT = ef.OUT
+NEUTRAL = ef.NEUTRAL
+pose = ef.pose
+
+
+def crane(lift=-52, wings=104, sink=2.0, torso=(-5, 0), head=(-4, 0), pitch=-14):
+    """Wide crane: the right knee drawn up and out, the left leg planted a little bent, both arms up and
+    out like wings (roll `wings`), the chest open."""
+    return pose(right_leg=(lift, 16), left_leg=(-9, -10), spread=0.5, back=0.4, sink=sink, torso=torso, head=head,
+                right_arm=(pitch, wings), left_arm=(pitch, -wings))
+
+
+def horse(sink=2.6, torso=(10, 0), head=(8, 0), right_arm=(-62, -52), left_arm=(-62, 52), **kw):
+    return ef.horse(roll=38, knee=-17, spread=0.8, back=1.0, sink=sink, torso=torso, head=head,
+                    right_arm=right_arm, left_arm=left_arm, **kw)
+
+
+# --- the armour --------------------------------------------------------------------------------
+
+def windup():
+    """0.5 s: weight onto the left leg, the right knee floating up, the arms opening to wings."""
+    gather = pose(right_leg=(-14, 8), left_leg=(-6, -8), spread=0.3, back=0.3, sink=1.2, torso=(4, 0), head=(2, 0),
+                  right_arm=(-30, 40), left_arm=(-30, -40))
+    return ef.clip("earth_armor_windup", 0.5, [
+        (0.0, NEUTRAL, "easeOutCubic"),
+        (0.2, gather, "easeInOutSine"),
+        (0.5, crane(), None),
+    ])
+
+
+def plating():
+    """1.8 s, the clap at 0.5 s: crane (0) -> arms swept high overhead, chest up (0.25) -> the foot
+    stamps into the horse and the forearms slam crossed over the chest (0.5) -> held, pressed
+    harder (0.6) -> a shrug as the plates settle (0.8) -> arms drop to the armoured guard (1.2) ->
+    recover."""
+    high = crane(lift=-62, wings=150, sink=1.6, torso=(-12, 0), head=(-12, 0), pitch=-30)
+    clap = horse(sink=3.4, torso=(14, 0), head=(12, 0), right_arm=(-72, -58), left_arm=(-76, 58),
+                 right_arm_px=(0.8, 0, -1.2), left_arm_px=(-0.8, 0, -1.6))
+    press = horse(sink=3.8, torso=(16, 0), head=(14, 0), right_arm=(-76, -64), left_arm=(-80, 64),
+                  right_arm_px=(1.0, 0, -1.4), left_arm_px=(-1.0, 0, -1.8))
+    shrug = horse(sink=3.0, torso=(8, 0), head=(6, 0), right_arm=(-30, 22), left_arm=(-30, -22),
+                  right_arm_px=(0, -1.2, 0), left_arm_px=(0, -1.2, 0))
+    guard = horse(sink=2.4, torso=(6, 0), head=(4, 0), right_arm=(-52, 12), left_arm=(-52, -12))
+    return ef.clip("earth_armor_plating", 1.8, [
+        (0.0, crane(), "easeOutQuad"),
+        (0.25, high, "easeInExpo"),
+        (0.5, clap, "easeOutQuart"),
+        (0.6, press, "easeInOutSine"),
+        (0.8, shrug, "easeInOutCubic"),
+        (1.2, guard, "easeInOutSine"),
+        (1.8, NEUTRAL, None),
+    ])
+
+
+# --- tunneling ---------------------------------------------------------------------------------
+
+def dive_windup():
+    """0.4 s: knees bend, the hands join in front at the chest, the chin tucks - about to dive."""
+    ready = pose(right_leg=(-18, 10), left_leg=(-18, -10), spread=0.4, back=0.6, sink=2.0, torso=(18, 0),
+                 head=(16, 0), right_arm=(-84, -14), left_arm=(-84, 14))
+    return ef.clip("earth_armor_dive_windup", 0.4, [
+        (0.0, NEUTRAL, "easeOutSine"),
+        (0.4, ready, None),
+    ])
+
+
+def swim(arms, kick_r, kick_l, torso=58, sink=6.0, head=36):
+    """A swimmer folded forward over the hips: arms (pitch, roll) as given, legs trailing behind."""
+    return pose(right_leg=kick_r, left_leg=kick_l, spread=0.2, back=-0.5, sink=sink, torso=(torso, 0), head=(head, 0),
+                right_arm=arms[0], left_arm=arms[1])
+
+
+JOINED = ((-168, -4), (-168, 4))      # hands joined, stretched forward past the head
+WIDE = ((-100, 80), (-100, -80))      # breaststroke: swept wide
+PULLED = ((-24, 14), (-24, -14))      # pulled in to the hips
+
+
+def tunneling():
+    """1.6 s: stand -> fold into a dive, hands joined (0.25) -> deep, body sunk (0.45) -> stroke one:
+    sweep wide (0.7), pull back (0.9) -> glide (1.05) -> stroke two (1.25 wide, 1.4 pulled) -> glide."""
+    ready = pose(right_leg=(-18, 10), left_leg=(-18, -10), spread=0.4, back=0.6, sink=2.0, torso=(18, 0),
+                 head=(16, 0), right_arm=(-84, -14), left_arm=(-84, 14))
+    return ef.clip("earth_armor_tunneling", 1.6, [
+        (0.0, ready, "easeInCubic"),
+        (0.25, swim(JOINED, (10, 4), (4, -4), torso=42, sink=3.0, head=24), "easeOutQuad"),
+        (0.45, swim(JOINED, (20, 5), (14, -5), torso=62, sink=7.0, head=40), "easeInOutSine"),
+        (0.7, swim(WIDE, (26, 8), (8, -8), torso=64, sink=7.5, head=42), "easeInQuad"),
+        (0.9, swim(PULLED, (10, 6), (24, -6), torso=60, sink=7.0, head=38), "easeOutCubic"),
+        (1.05, swim(JOINED, (22, 5), (16, -5), torso=62, sink=7.0, head=40), "easeInOutSine"),
+        (1.25, swim(WIDE, (8, 8), (26, -8), torso=64, sink=7.5, head=42), "easeInQuad"),
+        (1.4, swim(PULLED, (24, 6), (10, -6), torso=60, sink=7.0, head=38), "easeInOutSine"),
+        (1.6, swim(JOINED, (20, 5), (14, -5), torso=62, sink=7.0, head=40), None),
+    ])
+
+
+def tunnel_swim():
+    """1.2 s loop: the swimmer's glide, hands joined ahead, a slow alternating kick and a small stroke."""
+    a = swim(JOINED, (24, 5), (12, -5), torso=62, sink=7.0, head=40)
+    b = swim(((-150, 30), (-150, -30)), (14, 5), (24, -5), torso=64, sink=7.4, head=42)
+    return ef.clip("earth_armor_tunnel_swim", 1.2, [
+        (0.0, a, "easeInOutSine"),
+        (0.6, b, "easeInOutSine"),
+        (1.2, a, None),
+    ], loop=True)
+
+
+# --- meteor fall ----------------------------------------------------------------------------------
+
+def meteor_fall():
+    """0.8 s: from the crane's high wings both fists are clenched overhead (0.2) and hurled down as the
+    body tucks head-first (0.5): the meteor pose."""
+    over = pose(right_leg=(-30, 10), left_leg=(-14, -10), spread=0.4, back=0.4, sink=1.6, torso=(-10, 0), head=(-14, 0),
+                right_arm=(-172, 8), left_arm=(-172, -8))
+    return ef.clip("earth_armor_meteor_fall", 0.8, [
+        (0.0, crane(), "easeInQuad"),
+        (0.2, over, "easeInExpo"),
+        (0.5, dive_pose(0), "easeOutQuad"),
+        (0.8, dive_pose(1), None),
+    ])
+
+
+def dive_pose(k):
+    """Head down, both fists leading, the legs trailing together; k 0/1 trembles the fists a little."""
+    return pose(right_leg=(26 + 4 * k, 5), left_leg=(22 - 4 * k, -5), spread=0.1, back=-0.4, sink=2.0, torso=(70, 0),
+                head=(46, 0), right_arm=(-168 + 6 * k, -6), left_arm=(-168 - 6 * k, 6))
+
+
+def meteor_dive():
+    """0.8 s loop: the plummet - fists leading, legs trailing and trembling."""
+    return ef.clip("earth_armor_meteor_dive", 0.8, [
+        (0.0, dive_pose(0), "easeInOutSine"),
+        (0.4, dive_pose(1), "easeInOutSine"),
+        (0.8, dive_pose(0), None),
+    ], loop=True)
+
+
+def meteor_land():
+    """2.0 s: the impact at 0.0 s - the full-depth horse stance, both fists driven down into the floor
+    ahead of the feet (0.0, overshooting deeper at 0.1) -> held in the crater, trembling (0.4-1.0) ->
+    the fists drawn up to the hips (1.4) -> rise."""
+    def fists(sink, torso=32, head=22, pitch=-24, roll=12):
+        return horse(sink=sink, torso=(torso, 0), head=(head, 0), right_arm=(pitch, roll), left_arm=(pitch, -roll),
+                     right_arm_px=(0.4, 0.6, -1.4), left_arm_px=(-0.4, 0.6, -1.4))
+    impact = fists(5.2)
+    deeper = fists(6.4, torso=36, head=26)
+    return ef.clip("earth_armor_meteor_land", 2.0, [
+        (0.0, impact, "easeOutBack"),
+        (0.1, deeper, "easeOutQuad"),
+        (0.4, fists(5.6), "easeInOutSine"),
+        (0.6, fists(5.9, head=24), "easeInOutSine"),
+        (1.0, fists(5.5), "easeInOutCubic"),
+        (1.4, horse(sink=3.4, torso=(12, 0), head=(6, 0), right_arm=(14, 8), left_arm=(14, -8)), "easeInOutSine"),
+        (2.0, NEUTRAL, None),
+    ])
+
+
+def main():
+    for data in (windup(), plating(), dive_windup(), tunneling(), tunnel_swim(), meteor_fall(), meteor_dive(),
+                 meteor_land()):
+        name = next(iter(data["animations"]))
+        path = os.path.join(OUT, name + ".json")
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(data, f, indent=2)
+            f.write("\n")
+        print("wrote", os.path.relpath(path, ef.ROOT))
+
+
+if __name__ == "__main__":
+    main()
