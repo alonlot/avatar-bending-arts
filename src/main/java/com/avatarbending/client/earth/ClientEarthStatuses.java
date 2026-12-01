@@ -150,8 +150,8 @@ public final class ClientEarthStatuses {
             int tunnel = count(TUNNEL_TICKS, id, e != null && EarthStatus.EARTH_TUNNELING.in(e.mask()));
             int meteor = count(METEOR_TICKS, id, e != null && EarthStatus.METEOR_FALL.in(e.mask()));
             boolean falling = e != null && EarthStatus.METEOR_FALL.in(e.mask());
-            if (METEOR_WAS.contains(id) && !falling) {
-                // The meteor has landed: a full-depth horse, both fists driven into the ground.
+            if (METEOR_WAS.contains(id) && !falling && player.onGround()) {
+                // The meteor has landed (only if it is on the ground: a cancelled dive in the air gets no landing): a full-depth horse, both fists driven into the ground.
                 LANDING.put(id, LANDING_TICKS);
                 POSING.put(id, EarthArmorMeteorFall.LAND_CLIP);
                 PlayerAnimDriver.play(player, new ResourceLocation(EarthArmorMeteorFall.LAND_CLIP), false);

@@ -1182,6 +1182,7 @@
   "entity.avatarbending.earth_shard": "Iron Shard",
   "message.avatarbending.earth.no_metal_path": "No unbroken metal runs to your target",
   "message.avatarbending.earth.no_metal": "You carry no metal to armor yourself with",
+  "message.avatarbending.earth.no_earth": "There is no earth here to wear",
   "message.avatarbending.earth.negated": "The earth does not answer: you are sealed in metal",
   "message.avatarbending.earth.inhibited": "Surveyors' chains bind your earthbending",
   "entity.avatarbending.rock_binding": "Earthbent Binding",

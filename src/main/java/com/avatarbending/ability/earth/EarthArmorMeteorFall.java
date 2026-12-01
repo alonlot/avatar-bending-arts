@@ -27,24 +27,33 @@ public class EarthArmorMeteorFall extends EarthAbility {
     public static final String CLIP = "avatarbending:earth_armor_meteor_fall";
     public static final String DIVE_CLIP = "avatarbending:earth_armor_meteor_dive";
     public static final String LAND_CLIP = "avatarbending:earth_armor_meteor_land";
+    public static final String TOO_LOW_KEY = "message.avatarbending.earth.meteor_too_low";
     static final int TICKS = 200;
 
     public EarthArmorMeteorFall() {
         super("earth_armor_meteor_fall", "earth_armor", AbilityVariant.SHIFT, MasteryTier.MASTER, 18f, 200);
     }
 
+    /** Too close to the ground: refused before chi or cooldown is spent. */
     @Override
-    protected void perform(AbilityContext ctx) {
-        ServerPlayer player = ctx.player();
+    public String precondition(ServerPlayer player) {
         BlockPos feet = BlockPos.containing(player.getX(), player.getY() + 0.1, player.getZ());
         for (int i = 1; i <= EarthArmorRule.METEOR_MIN_DROP; i++) {
             BlockPos below = feet.below(i);
             if (!player.level().getBlockState(below).getCollisionShape(player.level(), below).isEmpty()) {
-                if (player.connection != null) {
-                    player.displayClientMessage(Component.translatable("message.avatarbending.earth.meteor_too_low"), true);
-                }
-                return;
+                return TOO_LOW_KEY;
             }
+        }
+        return null;
+    }
+
+    @Override
+    protected void perform(AbilityContext ctx) {
+        ServerPlayer player = ctx.player();
+        String refusal = precondition(player);
+        if (refusal != null) {
+            if (player.connection != null) player.displayClientMessage(Component.translatable(refusal), true);
+            return;
         }
         EarthStatuses.clear(player, EarthStatus.ROCK_SHOES);
         EarthStatuses.clear(player, EarthStatus.MAGNETIZATION);

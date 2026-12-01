@@ -11,6 +11,7 @@ import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.world.earth.EarthArmorBehaviour;
 import com.avatarbending.world.earth.EarthArmorVfx;
 import com.avatarbending.world.earth.EarthCastContext;
+import com.avatarbending.world.earth.EarthCastGate;
 import com.avatarbending.world.earth.EarthEditSession;
 import com.avatarbending.world.earth.EarthScheduler;
 import com.avatarbending.world.earth.EarthSoundCues;
@@ -53,6 +54,19 @@ public class EarthArmor extends EarthAbility {
     }
 
     @Override
+    public boolean isToggleOff(ServerPlayer player) {
+        return EarthStatuses.has(player, EarthStatus.EARTH_ARMOR);
+    }
+
+    /** No bendable ground within reach: refused before chi or cooldown is spent. */
+    @Override
+    public String precondition(ServerPlayer player) {
+        try (EarthEditSession s = EarthWorldEdit.begin(player.serverLevel(), player, id(), 1)) {
+            return EarthTargets.bendableSurfaceAround(player, s, 3, 1).isEmpty() ? EarthCastGate.NO_EARTH_KEY : null;
+        }
+    }
+
+    @Override
     protected void perform(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
@@ -79,6 +93,7 @@ public class EarthArmor extends EarthAbility {
             }
         }
         if (shells.isEmpty()) {
+            // The gate's precondition normally refuses first; this is the race where the ground went away.
             EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.4f, 0.6f);
             return;
         }
