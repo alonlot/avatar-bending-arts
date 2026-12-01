@@ -150,6 +150,23 @@ def curtain_flame():
     return save('curtain_flame', value, alpha)
 
 
+def tongue():
+    """One flame tongue lying along U (u = 0 base, u = 1 tip), V across: for camera-facing cards
+    that give walls and rings volume from every angle (an edge-on curtain is just stripes)."""
+    w, h = 128, 64
+    x, y = va.grid(w, h)  # x: -1 base .. 1 tip, y: -1 .. 1 across
+    t = (x + 1) / 2
+    sway = 0.12 * np.sin(t * 5.0)
+    half = 0.85 * (1 - t) ** 0.8 * np.clip(t * 6, 0, 1) ** 0.5 + 0.02
+    d = np.abs(y - sway * t) - half
+    alpha = va.smooth_band(d, 0.06)
+    mid = va.smooth_band(d + 0.25 * half + 0.04, 0.05)
+    core_half = half * 0.45 * np.clip(1 - t / 0.75, 0, 1) ** 0.7
+    core = va.smooth_band(np.abs(y - sway * t) - core_half, 0.05)
+    value = 0.55 + 0.25 * mid + 0.2 * core
+    return save('tongue', value, alpha, clamp=True)
+
+
 def shockwave():
     w, h = 256, 32
     v = (np.arange(h) + 0.5) / h
@@ -196,6 +213,39 @@ def decal_scorch():
     return p
 
 
+def decal_char():
+    """Fire char: an irregular, soft-edged dark blot (no outline, no petals); a faint ember rim as its glow."""
+    size = 128
+    x, y = va.grid(size)
+    r = np.hypot(x, y)
+    n = va.periodic_noise(size, size, 4, 4, 81, octaves=3)
+    n2 = va.periodic_noise(size, size, 9, 9, 82, octaves=3)
+    rim = 0.56 + 0.34 * (n - 0.5) + 0.08 * (n2 - 0.5)
+    d = r - rim
+    alpha = va.smoothstep(0.16, -0.10, d) * (0.82 + 0.18 * n2)
+    alpha = alpha * va.smoothstep(1.0, 0.9, np.maximum(np.abs(x), np.abs(y)))
+    value = 0.05 + 0.08 * va.smoothstep(-0.30, 0.1, d) + 0.04 * n2
+    p = save('decal_char', value, alpha, clamp=True)
+    edge = np.exp(-((d + 0.02) / 0.09) ** 2) * (0.35 + 0.65 * n2)
+    galpha = np.clip(edge * 0.55, 0, 1) * (r < 0.95)
+    save('decal_char_glow', np.ones_like(r), galpha, clamp=True)
+    return p
+
+
+def decal_heat():
+    """A heated spot on a block face: a soft round halo and a small hot core (the renderer tints both)."""
+    size = 128
+    x, y = va.grid(size)
+    r = np.hypot(x, y)
+    n = va.periodic_noise(size, size, 5, 5, 91, octaves=3)
+    halo = va.smoothstep(0.95, 0.15, r * (1.0 + 0.25 * (n - 0.5))) ** 1.4
+    save('decal_heat', np.ones_like(r), halo, clamp=True)
+    mid = va.smoothstep(0.72, 0.30, r * (1.0 + 0.2 * (n - 0.5)))
+    save('decal_heat_mid', np.ones_like(r), mid, clamp=True)
+    core = np.exp(-(r / 0.3) ** 2) * (0.85 + 0.15 * n)
+    return save('decal_heat_core', np.ones_like(r), np.clip(core, 0, 1), clamp=True)
+
+
 def decal_frost():
     """Frost: six-fold crystal branches on a pale glaze; transparent border."""
     size = 128
@@ -227,7 +277,7 @@ def decal_frost():
 def main():
     os.makedirs(OUT, exist_ok=True)
     paths = [noise_flame(), strip_flame(), strip_bolt(), glow(), orb_body(), flash_tex(), crescent(),
-             curtain_flame(), shockwave(), decal_scorch(), decal_frost()]
+             curtain_flame(), tongue(), shockwave(), decal_scorch(), decal_char(), decal_heat(), decal_frost()]
     if len(sys.argv) > 1:
         va.contact_sheet(paths, sys.argv[1], cell=160, cols=4)
     print('wrote %d mesh textures' % len(paths))

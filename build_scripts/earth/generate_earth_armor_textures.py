@@ -18,6 +18,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from earth_garments import GARMENT_FOR, GARMENTS  # noqa: E402
 from earth_pixels import (ARM, ASSETS, BODY, HAT, HEAD, LEG, TEX_ARMOR, TEX_ITEM, emblem, faces,  # noqa: E402
                           fill_rect, grid, hline, item_model, new, put, ramp, save, shade, vline,
                           write_json)
@@ -25,6 +26,7 @@ from earth_pixels import (ARM, ASSETS, BODY, HAT, HEAD, LEG, TEX_ARMOR, TEX_ITEM
 OUTLINE = (30, 24, 20)
 GEO_PATH = os.path.join(ASSETS, 'headgear', 'earth_headgear.json')  # not geo/: GeckoLib parses that folder
 HEADGEAR_DIR = os.path.join(TEX_ARMOR, 'headgear')
+GARMENT_DIR = os.path.join(TEX_ARMOR, 'garments')
 CLEAR = (0, 0, 0, 0)
 
 
@@ -608,17 +610,20 @@ HEADGEAR = {
 TEX_SIZE = 64
 
 
-def pack(boxes):
-    """Shelf-pack each box's UV net (width 2d+2w, height d+h) into a 64x64 sheet."""
+def pack(boxes, tw=None, th=None):
+    """Shelf-pack each box's UV net (width 2d+2w, height d+h) into a tw x th sheet."""
+    tw = tw or TEX_SIZE
+    th = th or TEX_SIZE
     out = {}
     x = y = shelf = 0
-    for name, pos, size, infl in boxes:
-        w, h, d = size
+    for box in boxes:
+        name, size = box[0], box[2] if len(box) == 4 else box[3]
+        w, h, d = (int(v) for v in size)
         nw, nh = 2 * d + 2 * w, d + h
-        if x + nw > TEX_SIZE:
+        if x + nw > tw:
             x, y, shelf = 0, y + shelf, 0
-        if y + nh > TEX_SIZE or nw > TEX_SIZE:
-            raise ValueError('headgear UVs do not fit in %dx%d' % (TEX_SIZE, TEX_SIZE))
+        if y + nh > th or nw > tw:
+            raise ValueError('UVs do not fit in %dx%d' % (tw, th))
         out[name] = (x, y)
         x += nw
         shelf = max(shelf, nh)
@@ -1193,7 +1198,22 @@ def main():
         geo['styles'][style] = [
             {'name': n, 'uv': list(layout[n]), 'origin': list(pos), 'size': list(size), 'inflate': infl}
             for n, pos, size, infl in boxes]
+    for style, g in GARMENTS.items():
+        tw, th = g['texture']
+        layout = pack(g['boxes'], tw, th)
+        layouts[style] = layout
+        geo['styles'][style] = {'texture_size': [tw, th], 'boxes': [
+            {'name': n, 'part': part, 'uv': list(layout[n]), 'origin': list(pos), 'size': list(size),
+             'inflate': infl, 'mirror': mirror}
+            for n, part, pos, size, infl, mirror, _ in g['boxes']]}
     write_json(geo, GEO_PATH)
+
+    for (material, piece), style in GARMENT_FOR.items():
+        g = GARMENTS[style]
+        img = new(*g['texture'])
+        for n, part, pos, size, infl, mirror, painter in g['boxes']:
+            painter(img, box_faces(layouts[style][n], size), PALETTES[material])
+        save(img, HEADGEAR_DIR if g['slot'] == 'helmet' else GARMENT_DIR, style + '_' + material + '.png')
 
     for material, (body, headgear, pieces) in SETS.items():
         p = PALETTES[material]

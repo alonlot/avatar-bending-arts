@@ -187,4 +187,29 @@ public class EarthGearGameTests {
                 "the lockpick is for metal locks; a wooden door is opened by hand");
         helper.succeed();
     }
+
+    @GameTest(template = "empty", batch = "earth_gear")
+    public static void everyEarthItemIsInACreativeTab(GameTestHelper helper) {
+        int listed = 0;
+        for (var entry : EarthItems.ITEMS.getEntries()) {
+            var item = entry.get();
+            var tab = com.avatarbending.world.earth.EarthCreativeTabs.tabOf(item);
+            boolean ownedElsewhere = item instanceof net.minecraft.world.item.SpawnEggItem
+                    || entry.getId().getPath().startsWith("scroll_");
+            helper.assertTrue(ownedElsewhere == (tab == com.avatarbending.world.earth.EarthCreativeTabs.Tab.NONE),
+                    entry.getId() + " must be in exactly one creative tab (got " + tab + ")");
+            if (item instanceof ArmorItem) {
+                helper.assertTrue(tab == com.avatarbending.world.earth.EarthCreativeTabs.Tab.COMBAT, entry.getId() + ": armor is Combat");
+            }
+            if (!ownedElsewhere) listed++;
+        }
+        helper.assertTrue(com.avatarbending.world.earth.EarthCreativeTabs.tabOf(EarthItems.KAMA.get())
+                == com.avatarbending.world.earth.EarthCreativeTabs.Tab.TOOLS, "the kama is a farming tool");
+        helper.assertTrue(com.avatarbending.world.earth.EarthCreativeTabs.tabOf(EarthItems.EARTH_KINGDOM_COIN.get())
+                == com.avatarbending.world.earth.EarthCreativeTabs.Tab.INGREDIENTS, "coins are an ingredient");
+        helper.assertTrue(com.avatarbending.world.earth.EarthCreativeTabs.tabOf(EarthItems.JENNAMITE_CRYSTAL.get())
+                == com.avatarbending.world.earth.EarthCreativeTabs.Tab.BUILDING, "jennamite is a building block");
+        helper.assertTrue(listed >= 60, "every earth item is listed (" + listed + ")");
+        helper.succeed();
+    }
 }

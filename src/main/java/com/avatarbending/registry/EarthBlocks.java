@@ -1,13 +1,18 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.block.earth.QuicksandBlock;
+import com.avatarbending.block.earth.ThickMudBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import com.avatarbending.block.earth.BadgermoleTrialControllerBlock;
 import com.avatarbending.block.earth.ChuteLiftPadBlock;
 import com.avatarbending.block.earth.EarthAwakeningStoneBlock;
+import com.avatarbending.block.earth.EarthGlyphBlock;
 import com.avatarbending.block.earth.EarthbentGateBlock;
 import com.avatarbending.block.earth.JennamiteCrystalBlock;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -25,6 +30,16 @@ public final class EarthBlocks {
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, AvatarBending.MODID);
 
+    /** Plan 3B Mire (#7): earthbent quicksand - no floor, no item, drops nothing. */
+    public static final RegistryObject<Block> QUICKSAND = BLOCKS.register("quicksand",
+            () -> new QuicksandBlock(BlockBehaviour.Properties.copy(Blocks.MUD).noLootTable()
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false)));
+
+    /** Plan 3B Mire (#7): thick mud, sticky and slowing - no item, drops nothing. */
+    public static final RegistryObject<Block> THICK_MUD = BLOCKS.register("thick_mud",
+            () -> new ThickMudBlock(BlockBehaviour.Properties.copy(Blocks.MUD).speedFactor(0.35f)
+                    .jumpFactor(0.5f).noLootTable()));
     // ---- Plan 3C (world) ----------------------------------------------------------------------
 
     /** Ba Sing Se / Omashu gates and the palace doors: opened by earthbending only (P-19). */
@@ -54,6 +69,22 @@ public final class EarthBlocks {
                     .sound(SoundType.STONE)
                     .noLootTable()
                     .pushReaction(PushReaction.BLOCK)));
+
+    /** The badgermole cavern's trial controller: the den's centre floor block (earth spec 3). */
+    public static final RegistryObject<BadgermoleTrialControllerBlock> BADGERMOLE_TRIAL_CONTROLLER = BLOCKS.register(
+            "badgermole_trial_controller", () -> new BadgermoleTrialControllerBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.STONE)
+                    .noLootTable()
+                    .pushReaction(PushReaction.BLOCK)));
+
+    // ---- Plan 3B (abilities) ------------------------------------------------------------------
+
+    /** Earth Gauntlet's armed trap glyph (#4 earth etching): made only by earthbending, no item, no loot. */
+    public static final RegistryObject<Block> EARTH_GLYPH = BLOCKS.register("earth_glyph",
+            () -> new EarthGlyphBlock(BlockBehaviour.Properties.copy(Blocks.CHISELED_STONE_BRICKS).noLootTable()));
 
     private EarthBlocks() {}
 

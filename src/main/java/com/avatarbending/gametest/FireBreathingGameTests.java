@@ -31,6 +31,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.event.level.BlockEvent;
@@ -41,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import static com.avatarbending.gametest.AbilityGameTestSupport.whenPlotHeld;
 import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
 import static com.avatarbending.gametest.AbilityGameTestSupport.cast;
 import static com.avatarbending.gametest.AbilityGameTestSupport.freshFireState;
@@ -97,6 +99,48 @@ public class FireBreathingGameTests {
                 b -> caster.getUUID().equals(b.ownerId()));
     }
 
+    /**
+     * The one breath {@code caster} just cast. A bare {@code breathsOf(..).get(0)} once failed with "Index 0 out
+     * of bounds for length 0" right after an accepted cast; when the list is empty this fails with everything
+     * needed to tell "never spawned / refused" from "spawned and gone" from "the search missed it": every
+     * breath within 64 blocks, the chunk and entity-ticking state, the caster's position and the game time.
+     */
+    private static FireBreathConstruct firstBreath(GameTestHelper helper, ServerPlayer caster) {
+        List<FireBreathConstruct> found = breathsOf(helper, caster);
+        if (!found.isEmpty()) return found.get(0);
+        throw new AssertionError("no FireBreathConstruct owned by " + caster.getUUID() + " right after an accepted cast. "
+                + breathDiagnostics(helper, caster));
+    }
+
+    private static String breathDiagnostics(GameTestHelper helper, ServerPlayer caster) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos at = caster.blockPosition();
+        StringBuilder sb = new StringBuilder();
+        sb.append("gameTime=").append(level.getGameTime());
+        sb.append(", caster pos=").append(caster.position()).append(" removed=").append(caster.isRemoved());
+        sb.append(", plot origin=").append(origin);
+        sb.append(", caster chunk loaded=").append(level.hasChunkAt(at))
+                .append(" entityTicking=").append(level.isPositionEntityTicking(at));
+        sb.append(", plot chunks:");
+        for (int dx : new int[] {0, 7}) {
+            for (int dz : new int[] {0, 7}) {
+                BlockPos c = origin.offset(dx, 0, dz);
+                sb.append(" ").append(c.getX() >> 4).append(",").append(c.getZ() >> 4)
+                        .append("(loaded=").append(level.hasChunkAt(c))
+                        .append(" ticking=").append(level.isPositionEntityTicking(c)).append(")");
+            }
+        }
+        List<FireBreathConstruct> all = level.getEntitiesOfClass(FireBreathConstruct.class,
+                new AABB(at).inflate(64.0), b -> true);
+        sb.append(", breaths within 64 of the caster: ").append(all.size());
+        for (FireBreathConstruct b : all) {
+            sb.append(" [owner=").append(b.ownerId()).append(" pos=").append(b.position())
+                    .append(" removed=").append(b.isRemoved()).append(" age=").append(b.age()).append("]");
+        }
+        return sb.toString();
+    }
+
     /** Turns a (detached) caster to face {@code yaw} on the level: not ServerPlayer.lookAt, which NPEs without a connection. */
     private static void face(ServerPlayer caster, float yaw) {
         caster.setYRot(yaw);
@@ -137,25 +181,27 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void coneHurtsACreatureInFrontAndSetsItAlightAfterTheCast(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        LivingEntity target = husk(helper, 2, 5);
-        float start = target.getHealth();
-        int emissionsBefore = AnimationSync.vfxEmissions(caster);
+        whenPlotHeld(helper, () -> {
+            ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            LivingEntity target = husk(helper, 2, 5);
+            float start = target.getHealth();
+            int emissionsBefore = AnimationSync.vfxEmissions(caster);
 
-        helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
+            helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
 
-        List<FireBreathConstruct> breaths = breathsOf(helper, caster);
-        helper.assertTrue(breaths.size() == 1 && breaths.get(0).mode() == FireBreathMode.CONE,
-                "one cast must spawn one CONE construct, got " + breaths.size());
-        helper.assertTrue(target.getHealth() == start, "a breath is not instant: nothing is hurt in the tick it is cast");
-        helper.assertTrue(AnimationSync.vfxEmissions(caster) == emissionsBefore + 1,
-                "the cast must emit exactly one cast-time effect (it carries the release clip), got "
-                        + (AnimationSync.vfxEmissions(caster) - emissionsBefore));
+            List<FireBreathConstruct> breaths = breathsOf(helper, caster);
+            helper.assertTrue(breaths.size() == 1 && breaths.get(0).mode() == FireBreathMode.CONE,
+                    "one cast must spawn one CONE construct, got " + breaths.size());
+            helper.assertTrue(target.getHealth() == start, "a breath is not instant: nothing is hurt in the tick it is cast");
+            helper.assertTrue(AnimationSync.vfxEmissions(caster) == emissionsBefore + 1,
+                    "the cast must emit exactly one cast-time effect (it carries the release clip), got "
+                            + (AnimationSync.vfxEmissions(caster) - emissionsBefore));
 
-        helper.runAfterDelay(OVER_CONE, () -> {
-            helper.assertTrue(hurt(target, start), "the breath must hurt a creature in front of the caster");
-            helper.assertTrue(target.isOnFire(), "a creature the breath hurt must be set alight");
-            helper.succeed();
+            helper.runAfterDelay(OVER_CONE, () -> {
+                helper.assertTrue(hurt(target, start), "the breath must hurt a creature in front of the caster");
+                helper.assertTrue(target.isOnFire(), "a creature the breath hurt must be set alight");
+                helper.succeed();
+            });
         });
     }
 
@@ -198,23 +244,25 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void holdingLongerMakesTheConeWider(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer tapCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        ServerPlayer fullCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        LivingEntity tapTarget = husk(helper, 4, 6);
-        LivingEntity fullTarget = husk(helper, 10, 6);
-        float tapStart = tapTarget.getHealth(), fullStart = fullTarget.getHealth();
+        whenPlotHeld(helper, () -> {
+            ServerPlayer tapCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            ServerPlayer fullCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+            LivingEntity tapTarget = husk(helper, 4, 6);
+            LivingEntity fullTarget = husk(helper, 10, 6);
+            float tapStart = tapTarget.getHealth(), fullStart = fullTarget.getHealth();
 
-        helper.assertTrue(cast(tapCaster, master(), BREATH, 0f), "setup: the tap must be accepted");
-        helper.assertTrue(cast(fullCaster, master(), BREATH, 1f), "setup: the full charge must be accepted");
-        helper.assertTrue(breathsOf(helper, tapCaster).get(0).endRadius() == FireBreathCurve.CONE_BASE_RADIUS,
-                "a tap breath is the base width");
-        helper.assertTrue(breathsOf(helper, fullCaster).get(0).endRadius() == FireBreathCurve.CONE_CHARGED_RADIUS,
-                "a full charge reaches the charged width: the caster must receive the charge");
+            helper.assertTrue(cast(tapCaster, master(), BREATH, 0f), "setup: the tap must be accepted");
+            helper.assertTrue(cast(fullCaster, master(), BREATH, 1f), "setup: the full charge must be accepted");
+            helper.assertTrue(firstBreath(helper, tapCaster).endRadius() == FireBreathCurve.CONE_BASE_RADIUS,
+                    "a tap breath is the base width");
+            helper.assertTrue(firstBreath(helper, fullCaster).endRadius() == FireBreathCurve.CONE_CHARGED_RADIUS,
+                    "a full charge reaches the charged width: the caster must receive the charge");
 
-        helper.runAfterDelay(OVER_CONE, () -> {
-            helper.assertFalse(hurt(tapTarget, tapStart), "a tap cone must not reach a creature 2 blocks off its axis");
-            helper.assertTrue(hurt(fullTarget, fullStart), "a fully charged cone must");
-            helper.succeed();
+            helper.runAfterDelay(OVER_CONE, () -> {
+                helper.assertFalse(hurt(tapTarget, tapStart), "a tap cone must not reach a creature 2 blocks off its axis");
+                helper.assertTrue(hurt(fullTarget, fullStart), "a fully charged cone must");
+                helper.succeed();
+            });
         });
     }
 
@@ -228,33 +276,35 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theConeFollowsTheHeadButTheWallStaysWhereItWasBreathed(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer coneCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        ServerPlayer wallCaster = spawnCaster(helper, 10, 1, 2, 0f, 0f);
-        LivingEntity coneAhead = husk(helper, 2, 5), coneEast = husk(helper, 5, 2);
-        LivingEntity wallAhead = husk(helper, 10, 5), wallEast = husk(helper, 13, 2);
-        float[] start = {coneAhead.getHealth(), coneEast.getHealth(), wallAhead.getHealth(), wallEast.getHealth()};
+        whenPlotHeld(helper, () -> {
+            ServerPlayer coneCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            ServerPlayer wallCaster = spawnCaster(helper, 10, 1, 2, 0f, 0f);
+            LivingEntity coneAhead = husk(helper, 2, 5), coneEast = husk(helper, 5, 2);
+            LivingEntity wallAhead = husk(helper, 10, 5), wallEast = husk(helper, 13, 2);
+            float[] start = {coneAhead.getHealth(), coneEast.getHealth(), wallAhead.getHealth(), wallEast.getHealth()};
 
-        helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
-        helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
-        FireBreathConstruct cone = breathsOf(helper, coneCaster).get(0);
-        FireBreathConstruct wall = breathsOf(helper, wallCaster).get(0);
-        helper.assertTrue(wall.mode() == FireBreathMode.WALL, "the modifier variant must breathe a WALL");
+            helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
+            helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
+            FireBreathConstruct cone = firstBreath(helper, coneCaster);
+            FireBreathConstruct wall = firstBreath(helper, wallCaster);
+            helper.assertTrue(wall.mode() == FireBreathMode.WALL, "the modifier variant must breathe a WALL");
 
-        helper.runAfterDelay(4, () -> {
-            face(coneCaster, -90f); // east: yaw -90 looks along +X
-            face(wallCaster, -90f);
-        });
-        helper.runAfterDelay(6, () -> {
-            helper.assertTrue(cone.axis().x > 0.9, "the cone must have turned with the head, axis " + cone.axis());
-            helper.assertTrue(wall.axis().z > 0.9 && Math.abs(wall.axis().x) < 1e-6,
-                    "the wall must stay where it was breathed, axis " + wall.axis());
-        });
-        helper.runAfterDelay(OVER_WALL, () -> {
-            helper.assertTrue(hurt(coneAhead, start[0]), "setup: the cone hurts the creature it was first aimed at");
-            helper.assertTrue(hurt(coneEast, start[1]), "the cone follows the head and must hurt the creature to the east");
-            helper.assertTrue(hurt(wallAhead, start[2]), "the wall hurts the creature in front of it");
-            helper.assertFalse(hurt(wallEast, start[3]), "the wall does not turn: the creature to the east must be spared");
-            helper.succeed();
+            helper.runAfterDelay(4, () -> {
+                face(coneCaster, -90f); // east: yaw -90 looks along +X
+                face(wallCaster, -90f);
+            });
+            helper.runAfterDelay(6, () -> {
+                helper.assertTrue(cone.axis().x > 0.9, "the cone must have turned with the head, axis " + cone.axis());
+                helper.assertTrue(wall.axis().z > 0.9 && Math.abs(wall.axis().x) < 1e-6,
+                        "the wall must stay where it was breathed, axis " + wall.axis());
+            });
+            helper.runAfterDelay(OVER_WALL, () -> {
+                helper.assertTrue(hurt(coneAhead, start[0]), "setup: the cone hurts the creature it was first aimed at");
+                helper.assertTrue(hurt(coneEast, start[1]), "the cone follows the head and must hurt the creature to the east");
+                helper.assertTrue(hurt(wallAhead, start[2]), "the wall hurts the creature in front of it");
+                helper.assertFalse(hurt(wallEast, start[3]), "the wall does not turn: the creature to the east must be spared");
+                helper.succeed();
+            });
         });
     }
 
@@ -481,31 +531,33 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theWallLightsALineOfFireOnTheGroundAndTheConeDoesNot(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer wallCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        ServerPlayer coneCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+        whenPlotHeld(helper, () -> {
+            ServerPlayer wallCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            ServerPlayer coneCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
 
-        helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
-        helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
+            helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
+            helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
 
-        // The check is keyed to the BREATHS' OWN AGE, not to the test's tick count: a construct spawned in a
-        // freshly loaded test plot can start ticking a few ticks late, and a fixed delay then checked before
-        // the wall had lit its line (the old flake; vanilla burnout cannot be it: fire's first scheduled
-        // tick is 30+ ticks away). Once both breaths are past the front (FRONT_TICKS, when the line is
-        // lit) by three ticks, the same assertions run exactly once.
-        final int checkAge = FireBreathCurve.FRONT_TICKS + 3;
-        final boolean[] checked = {false};
-        helper.onEachTick(() -> {
-            if (checked[0]) return;
-            List<FireBreathConstruct> wall = breathsOf(helper, wallCaster), cone = breathsOf(helper, coneCaster);
-            if (wall.size() != 1 || cone.size() != 1
-                    || wall.get(0).age() < checkAge || cone.get(0).age() < checkAge) return;
-            checked[0] = true;
-            for (int z : new int[] {4, 5, 7}) {
-                helper.assertTrue(helper.getBlockState(new BlockPos(2, 1, z)).is(Blocks.FIRE),
-                        "the wall must light the ground at z=" + z + " (wall age " + wall.get(0).age() + ")");
-            }
-            helper.assertFalse(fireInColumns(helper, 7, 9), "a cone over open ground lights nothing");
-            helper.succeed();
+            // The check is keyed to the BREATHS' OWN AGE, not to the test's tick count: a construct spawned in a
+            // freshly loaded test plot can start ticking a few ticks late, and a fixed delay then checked before
+            // the wall had lit its line (the old flake; vanilla burnout cannot be it: fire's first scheduled
+            // tick is 30+ ticks away). Once both breaths are past the front (FRONT_TICKS, when the line is
+            // lit) by three ticks, the same assertions run exactly once.
+            final int checkAge = FireBreathCurve.FRONT_TICKS + 3;
+            final boolean[] checked = {false};
+            helper.onEachTick(() -> {
+                if (checked[0]) return;
+                List<FireBreathConstruct> wall = breathsOf(helper, wallCaster), cone = breathsOf(helper, coneCaster);
+                if (wall.size() != 1 || cone.size() != 1
+                        || wall.get(0).age() < checkAge || cone.get(0).age() < checkAge) return;
+                checked[0] = true;
+                for (int z : new int[] {4, 5, 7}) {
+                    helper.assertTrue(helper.getBlockState(new BlockPos(2, 1, z)).is(Blocks.FIRE),
+                            "the wall must light the ground at z=" + z + " (wall age " + wall.get(0).age() + ")");
+                }
+                helper.assertFalse(fireInColumns(helper, 7, 9), "a cone over open ground lights nothing");
+                helper.succeed();
+            });
         });
     }
 
@@ -518,21 +570,23 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void aConeEndsAfterTenTicksAndAWallAfterTwenty(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer cone = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        ServerPlayer wall = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        helper.assertTrue(cast(cone, master(), BREATH, 0f), "setup: the cone must be accepted");
-        helper.assertTrue(cast(wall, master(), WALL, 0f), "setup: the wall must be accepted");
+        whenPlotHeld(helper, () -> {
+            ServerPlayer cone = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            ServerPlayer wall = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+            helper.assertTrue(cast(cone, master(), BREATH, 0f), "setup: the cone must be accepted");
+            helper.assertTrue(cast(wall, master(), WALL, 0f), "setup: the wall must be accepted");
 
-        helper.runAfterDelay(6, () -> {
-            helper.assertTrue(breathsOf(helper, cone).size() == 1, "the cone must still be breathing at tick 6");
-        });
-        helper.runAfterDelay(FireBreathCurve.CONE_LIFE_TICKS + 3, () -> {
-            helper.assertTrue(breathsOf(helper, cone).isEmpty(), "the cone must be gone after its ten ticks");
-            helper.assertTrue(breathsOf(helper, wall).size() == 1, "the wall must outlast the cone");
-        });
-        helper.runAfterDelay(FireBreathCurve.WALL_LIFE_TICKS + 3, () -> {
-            helper.assertTrue(breathsOf(helper, wall).isEmpty(), "the wall must be gone after its twenty ticks");
-            helper.succeed();
+            helper.runAfterDelay(6, () -> {
+                helper.assertTrue(breathsOf(helper, cone).size() == 1, "the cone must still be breathing at tick 6");
+            });
+            helper.runAfterDelay(FireBreathCurve.CONE_LIFE_TICKS + 3, () -> {
+                helper.assertTrue(breathsOf(helper, cone).isEmpty(), "the cone must be gone after its ten ticks");
+                helper.assertTrue(breathsOf(helper, wall).size() == 1, "the wall must outlast the cone");
+            });
+            helper.runAfterDelay(FireBreathCurve.WALL_LIFE_TICKS + 3, () -> {
+                helper.assertTrue(breathsOf(helper, wall).isEmpty(), "the wall must be gone after its twenty ticks");
+                helper.succeed();
+            });
         });
     }
 
@@ -545,25 +599,27 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theWallHurtsEachCreatureExactlyOnceAndCarriesTheVariantId(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        LivingEntity target = husk(helper, 2, 4);
-        AttackLog log = logAttacksOn(target);
-        try {
-            helper.assertTrue(cast(caster, master(), WALL, 0f), "setup: the wall must be accepted");
-            helper.assertTrue(new ResourceLocation(WALL).equals(breathsOf(helper, caster).get(0).abilityId()),
-                    "the wall construct must carry the variant's ability id");
-        } catch (RuntimeException | Error e) {
-            log.close();
-            throw e;
-        }
-        helper.runAfterDelay(OVER_WALL, () -> {
+        whenPlotHeld(helper, () -> {
+            ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            LivingEntity target = husk(helper, 2, 4);
+            AttackLog log = logAttacksOn(target);
             try {
-                long hits = log.sources.stream().filter(s -> s.is(FireDamage.FIRE_BENDING)).count();
-                helper.assertTrue(hits == 1, "the creature must be attacked exactly once per wall, got " + hits);
-                helper.succeed();
-            } finally {
+                helper.assertTrue(cast(caster, master(), WALL, 0f), "setup: the wall must be accepted");
+                helper.assertTrue(new ResourceLocation(WALL).equals(firstBreath(helper, caster).abilityId()),
+                        "the wall construct must carry the variant's ability id");
+            } catch (RuntimeException | Error e) {
                 log.close();
+                throw e;
             }
+            helper.runAfterDelay(OVER_WALL, () -> {
+                try {
+                    long hits = log.sources.stream().filter(s -> s.is(FireDamage.FIRE_BENDING)).count();
+                    helper.assertTrue(hits == 1, "the creature must be attacked exactly once per wall, got " + hits);
+                    helper.succeed();
+                } finally {
+                    log.close();
+                }
+            });
         });
     }
 
@@ -583,53 +639,55 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theSmokescreenHurtsNobodyBlindsNoMobAndOnlyDropsTheCastersTargetWithinReach(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        wallOf(helper, Blocks.STONE, 0, 4, 6);
-        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        Mob inCloud = husk(helper, 2, 5);
-        Mob angryCow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(0, 1, 5));
-        Mob calmCow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(3, 1, 5));
-        Mob bystander = husk(helper, 4, 4);
-        Mob walled = husk(helper, 2, 8);
-        Mob outside = husk(helper, 7, 4);
-        // No AI here: a live husk's own target goals drop an unreachable/unseen target by themselves, which
-        // would make "keeps its target" meaningless. The live-AI behaviour is the next test's job.
-        for (Mob m : new Mob[] {inCloud, bystander, walled, outside}) m.setNoAi(true);
-        inCloud.setTarget(caster);
-        angryCow.setTarget(caster);
-        bystander.setTarget(calmCow);
-        walled.setTarget(caster);
-        outside.setTarget(caster);
-        float start = inCloud.getHealth();
-        AttackLog log = logAttacksOn(inCloud);
-        try {
-            helper.assertTrue(inCloud.getTarget() == caster && walled.getTarget() == caster, "setup: they target the caster");
-            helper.assertTrue(cast(caster, master(), SMOKE, 0f), "setup: the smokescreen must be accepted");
-            helper.assertTrue(breathsOf(helper, caster).get(0).mode() == FireBreathMode.SMOKE,
-                    "the shift variant must breathe SMOKE");
-        } catch (RuntimeException | Error e) {
-            log.close();
-            throw e;
-        }
-        helper.runAfterDelay(4, () -> {
+        whenPlotHeld(helper, () -> {
+            wallOf(helper, Blocks.STONE, 0, 4, 6);
+            ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            Mob inCloud = husk(helper, 2, 5);
+            Mob angryCow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(0, 1, 5));
+            Mob calmCow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(3, 1, 5));
+            Mob bystander = husk(helper, 4, 4);
+            Mob walled = husk(helper, 2, 8);
+            Mob outside = husk(helper, 7, 4);
+            // No AI here: a live husk's own target goals drop an unreachable/unseen target by themselves, which
+            // would make "keeps its target" meaningless. The live-AI behaviour is the next test's job.
+            for (Mob m : new Mob[] {inCloud, bystander, walled, outside}) m.setNoAi(true);
+            inCloud.setTarget(caster);
+            angryCow.setTarget(caster);
+            bystander.setTarget(calmCow);
+            walled.setTarget(caster);
+            outside.setTarget(caster);
+            float start = inCloud.getHealth();
+            AttackLog log = logAttacksOn(inCloud);
             try {
-                helper.assertTrue(inCloud.getTarget() != caster, "a monster in the cloud that was after the caster must lose the target");
-                helper.assertTrue(angryCow.getTarget() != caster, "so must any other mob, a cow included");
-                helper.assertTrue(bystander.getTarget() == calmCow, "a mob in the cloud that is after somebody else keeps its target");
-                helper.assertTrue(walled.getTarget() == caster, "smoke does not pass through a wall: the walled husk keeps its target");
-                helper.assertTrue(outside.getTarget() == caster, "a mob outside the cloud keeps its target");
-                for (Mob mob : new Mob[] {inCloud, angryCow, calmCow, bystander, walled, outside}) {
-                    helper.assertFalse(mob.hasEffect(MobEffects.BLINDNESS),
-                            "vanilla mobs ignore Blindness, so the smoke must not pretend to blind " + mob.getType());
-                }
-                helper.assertFalse(caster.hasEffect(MobEffects.BLINDNESS), "the caster must not be blinded by their own smoke");
-                helper.assertTrue(inCloud.getHealth() == start, "the smokescreen deals no damage");
-                helper.assertFalse(inCloud.isOnFire(), "and sets nothing alight");
-                helper.assertTrue(log.sources.isEmpty(), "and attacks nobody at all, saw " + log.sources.size());
-                helper.assertFalse(fireInColumns(helper, 0, 15), "and lights no block");
-                helper.succeed();
-            } finally {
+                helper.assertTrue(inCloud.getTarget() == caster && walled.getTarget() == caster, "setup: they target the caster");
+                helper.assertTrue(cast(caster, master(), SMOKE, 0f), "setup: the smokescreen must be accepted");
+                helper.assertTrue(firstBreath(helper, caster).mode() == FireBreathMode.SMOKE,
+                        "the shift variant must breathe SMOKE");
+            } catch (RuntimeException | Error e) {
                 log.close();
+                throw e;
             }
+            helper.runAfterDelay(4, () -> {
+                try {
+                    helper.assertTrue(inCloud.getTarget() != caster, "a monster in the cloud that was after the caster must lose the target");
+                    helper.assertTrue(angryCow.getTarget() != caster, "so must any other mob, a cow included");
+                    helper.assertTrue(bystander.getTarget() == calmCow, "a mob in the cloud that is after somebody else keeps its target");
+                    helper.assertTrue(walled.getTarget() == caster, "smoke does not pass through a wall: the walled husk keeps its target");
+                    helper.assertTrue(outside.getTarget() == caster, "a mob outside the cloud keeps its target");
+                    for (Mob mob : new Mob[] {inCloud, angryCow, calmCow, bystander, walled, outside}) {
+                        helper.assertFalse(mob.hasEffect(MobEffects.BLINDNESS),
+                                "vanilla mobs ignore Blindness, so the smoke must not pretend to blind " + mob.getType());
+                    }
+                    helper.assertFalse(caster.hasEffect(MobEffects.BLINDNESS), "the caster must not be blinded by their own smoke");
+                    helper.assertTrue(inCloud.getHealth() == start, "the smokescreen deals no damage");
+                    helper.assertFalse(inCloud.isOnFire(), "and sets nothing alight");
+                    helper.assertTrue(log.sources.isEmpty(), "and attacks nobody at all, saw " + log.sources.size());
+                    helper.assertFalse(fireInColumns(helper, 0, 15), "and lights no block");
+                    helper.succeed();
+                } finally {
+                    log.close();
+                }
+            });
         });
     }
 
@@ -647,44 +705,46 @@ public class FireBreathingGameTests {
     // (hunter/piglin target), `setLastHurtByMob(null)` (the hunter's last attacker, which a revenge
     // goal would re-acquire from) or `stopBeingAngry()` (the piglin's anger), or applies Blindness.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty", batch = "firebreathing", timeoutTicks = 60)
+    @GameTest(template = "empty", batch = "firebreathing", timeoutTicks = 70)
     public static void aSmokescreenKeepsMobsFromHoldingTheCasterEvenWhenTheyTryAgain(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        // spawnWithNoFreeWill clears the movement goals (it stays in the cloud) but leaves the TARGET goals live
-        // (a hurt-by revenge goal and a nearest-player goal): the part of a husk that re-acquires.
-        Mob hunter = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 1, 5));
-        ZombifiedPiglin piglin = helper.spawnWithNoFreeWill(EntityType.ZOMBIFIED_PIGLIN, new BlockPos(1, 1, 4));
-        Runnable retell = () -> {
-            hunter.setTarget(caster);
-            hunter.setLastHurtByMob(caster);
-            piglin.setTarget(caster);
-            piglin.setPersistentAngerTarget(caster.getUUID());
-            piglin.setRemainingPersistentAngerTime(400);
-        };
-        retell.run();
-        helper.assertTrue(hunter.getTarget() == caster && hunter.getLastHurtByMob() == caster
-                && piglin.getTarget() == caster && caster.getUUID().equals(piglin.getPersistentAngerTarget()),
-                "setup: both are after the caster");
+        whenPlotHeld(helper, () -> {
+            ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            // spawnWithNoFreeWill clears the movement goals (it stays in the cloud) but leaves the TARGET goals live
+            // (a hurt-by revenge goal and a nearest-player goal): the part of a husk that re-acquires.
+            Mob hunter = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 1, 5));
+            ZombifiedPiglin piglin = helper.spawnWithNoFreeWill(EntityType.ZOMBIFIED_PIGLIN, new BlockPos(1, 1, 4));
+            Runnable retell = () -> {
+                hunter.setTarget(caster);
+                hunter.setLastHurtByMob(caster);
+                piglin.setTarget(caster);
+                piglin.setPersistentAngerTarget(caster.getUUID());
+                piglin.setRemainingPersistentAngerTime(400);
+            };
+            retell.run();
+            helper.assertTrue(hunter.getTarget() == caster && hunter.getLastHurtByMob() == caster
+                    && piglin.getTarget() == caster && caster.getUUID().equals(piglin.getPersistentAngerTarget()),
+                    "setup: both are after the caster");
 
-        helper.assertTrue(cast(caster, master(), SMOKE, 0f), "setup: the smokescreen must be accepted");
+            helper.assertTrue(cast(caster, master(), SMOKE, 0f), "setup: the smokescreen must be accepted");
 
-        for (int t : new int[] {4, 8, 12}) {
-            helper.runAfterDelay(t, retell);
-            helper.runAfterDelay(t + 3L, () -> {
-                helper.assertTrue(hunter.getTarget() != caster,
-                        "the husk must not be holding the caster as its target " + 3 + " ticks after it re-acquired it");
-                helper.assertTrue(hunter.getLastHurtByMob() != caster, "and must have forgotten the caster as its last attacker");
-                helper.assertTrue(piglin.getTarget() != caster, "the piglin must have lost its target");
-                helper.assertTrue(piglin.getPersistentAngerTarget() == null && piglin.getRemainingPersistentAngerTime() == 0,
-                        "and must have stopped being angry at the caster");
-                helper.assertFalse(hunter.hasEffect(MobEffects.BLINDNESS) || piglin.hasEffect(MobEffects.BLINDNESS),
-                        "no mob is given a Blindness it would ignore");
+            for (int t : new int[] {4, 8, 12}) {
+                helper.runAfterDelay(t, retell);
+                helper.runAfterDelay(t + 3L, () -> {
+                    helper.assertTrue(hunter.getTarget() != caster,
+                            "the husk must not be holding the caster as its target " + 3 + " ticks after it re-acquired it");
+                    helper.assertTrue(hunter.getLastHurtByMob() != caster, "and must have forgotten the caster as its last attacker");
+                    helper.assertTrue(piglin.getTarget() != caster, "the piglin must have lost its target");
+                    helper.assertTrue(piglin.getPersistentAngerTarget() == null && piglin.getRemainingPersistentAngerTime() == 0,
+                            "and must have stopped being angry at the caster");
+                    helper.assertFalse(hunter.hasEffect(MobEffects.BLINDNESS) || piglin.hasEffect(MobEffects.BLINDNESS),
+                            "no mob is given a Blindness it would ignore");
+                });
+            }
+            helper.runAfterDelay(16, () -> {
+                breathsOf(helper, caster).forEach(b -> b.discard());
+                helper.succeed();
             });
-        }
-        helper.runAfterDelay(16, () -> {
-            breathsOf(helper, caster).forEach(b -> b.discard());
-            helper.succeed();
         });
     }
 
@@ -818,29 +878,31 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void aBreathOfAnOfflineOwnerHurtsNobodyAndEnds(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        LivingEntity target = husk(helper, 2, 5);
-        float start = target.getHealth();
-        AttackLog log = logAttacksOn(target);
-        try {
-            helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
-            helper.assertTrue(breathsOf(helper, caster).size() == 1, "setup: one breath must be alive");
-            caster.setRemoved(Entity.RemovalReason.DISCARDED); // the owner leaves
-        } catch (RuntimeException | Error e) {
-            log.close();
-            throw e;
-        }
-        helper.runAfterDelay(4, () -> {
+        whenPlotHeld(helper, () -> {
+            ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            LivingEntity target = husk(helper, 2, 5);
+            float start = target.getHealth();
+            AttackLog log = logAttacksOn(target);
             try {
-                helper.assertTrue(log.sources.isEmpty(),
-                        "an offline owner's breath must not attack anyone, saw " + log.sources.size() + " attack(s)");
-                helper.assertTrue(target.getHealth() == start, "the target must be unhurt");
-                helper.assertFalse(target.isOnFire(), "and not set alight");
-                helper.assertTrue(breathsOf(helper, caster).isEmpty(), "the ownerless breath must end");
-            } finally {
+                helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
+                helper.assertTrue(breathsOf(helper, caster).size() == 1, "setup: one breath must be alive");
+                caster.setRemoved(Entity.RemovalReason.DISCARDED); // the owner leaves
+            } catch (RuntimeException | Error e) {
                 log.close();
+                throw e;
             }
-            helper.succeed();
+            helper.runAfterDelay(4, () -> {
+                try {
+                    helper.assertTrue(log.sources.isEmpty(),
+                            "an offline owner's breath must not attack anyone, saw " + log.sources.size() + " attack(s)");
+                    helper.assertTrue(target.getHealth() == start, "the target must be unhurt");
+                    helper.assertFalse(target.isOnFire(), "and not set alight");
+                    helper.assertTrue(breathsOf(helper, caster).isEmpty(), "the ownerless breath must end");
+                } finally {
+                    log.close();
+                }
+                helper.succeed();
+            });
         });
     }
 
@@ -851,15 +913,17 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void aBreathOfADeadCasterHurtsNobodyAndEnds(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        LivingEntity target = husk(helper, 2, 5);
-        float start = target.getHealth();
-        helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
-        caster.setHealth(0f);
-        helper.runAfterDelay(4, () -> {
-            helper.assertTrue(target.getHealth() == start, "a dead caster's breath must not hurt anyone");
-            helper.assertTrue(breathsOf(helper, caster).isEmpty(), "and must end");
-            helper.succeed();
+        whenPlotHeld(helper, () -> {
+            ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            LivingEntity target = husk(helper, 2, 5);
+            float start = target.getHealth();
+            helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
+            caster.setHealth(0f);
+            helper.runAfterDelay(4, () -> {
+                helper.assertTrue(target.getHealth() == start, "a dead caster's breath must not hurt anyone");
+                helper.assertTrue(breathsOf(helper, caster).isEmpty(), "and must end");
+                helper.succeed();
+            });
         });
     }
 
@@ -873,35 +937,37 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void aBreathOfASpectatingOwnerHurtsNobodyAndEnds(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = newNetworkedServerPlayer(helper);
-        BlockPos abs = helper.absolutePos(new BlockPos(2, 1, 2));
-        caster.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0f, 0f);
-        ServerPlayer control = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        LivingEntity target = husk(helper, 2, 5);
-        LivingEntity controlTarget = husk(helper, 8, 5);
-        float start = target.getHealth(), controlStart = controlTarget.getHealth();
-        AttackLog log = logAttacksOn(target);
-        try {
-            helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
-            helper.assertTrue(cast(control, master(), BREATH, 0f), "setup: the control breath must be accepted");
-            helper.assertTrue(breathsOf(helper, caster).size() == 1, "setup: one breath must be alive");
-            caster.gameMode.changeGameModeForPlayer(GameType.SPECTATOR); // the owner becomes a spectator before its first tick
-            helper.assertTrue(caster.isSpectator(), "setup: the owner must be a spectator");
-        } catch (RuntimeException | Error e) {
-            log.close();
-            throw e;
-        }
-        helper.runAfterDelay(6, () -> {
+        whenPlotHeld(helper, () -> {
+            ServerPlayer caster = newNetworkedServerPlayer(helper);
+            BlockPos abs = helper.absolutePos(new BlockPos(2, 1, 2));
+            caster.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0f, 0f);
+            ServerPlayer control = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+            LivingEntity target = husk(helper, 2, 5);
+            LivingEntity controlTarget = husk(helper, 8, 5);
+            float start = target.getHealth(), controlStart = controlTarget.getHealth();
+            AttackLog log = logAttacksOn(target);
             try {
-                helper.assertTrue(log.sources.isEmpty(),
-                        "a spectating owner's breath must not attack anyone, saw " + log.sources.size() + " attack(s)");
-                helper.assertTrue(target.getHealth() == start && !target.isOnFire(), "the target must be unhurt and not alight");
-                helper.assertTrue(breathsOf(helper, caster).isEmpty(), "the breath of a spectator must end");
-                helper.assertTrue(hurt(controlTarget, controlStart), "control: an ordinary caster's breath hurts its husk");
-            } finally {
+                helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
+                helper.assertTrue(cast(control, master(), BREATH, 0f), "setup: the control breath must be accepted");
+                helper.assertTrue(breathsOf(helper, caster).size() == 1, "setup: one breath must be alive");
+                caster.gameMode.changeGameModeForPlayer(GameType.SPECTATOR); // the owner becomes a spectator before its first tick
+                helper.assertTrue(caster.isSpectator(), "setup: the owner must be a spectator");
+            } catch (RuntimeException | Error e) {
                 log.close();
+                throw e;
             }
-            helper.succeed();
+            helper.runAfterDelay(6, () -> {
+                try {
+                    helper.assertTrue(log.sources.isEmpty(),
+                            "a spectating owner's breath must not attack anyone, saw " + log.sources.size() + " attack(s)");
+                    helper.assertTrue(target.getHealth() == start && !target.isOnFire(), "the target must be unhurt and not alight");
+                    helper.assertTrue(breathsOf(helper, caster).isEmpty(), "the breath of a spectator must end");
+                    helper.assertTrue(hurt(controlTarget, controlStart), "control: an ordinary caster's breath hurts its husk");
+                } finally {
+                    log.close();
+                }
+                helper.succeed();
+            });
         });
     }
 
@@ -915,44 +981,46 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void aBreathWhoseOwnerIsInAnotherDimensionHurtsNobodyAndEnds(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        ServerPlayer control = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        LivingEntity target = husk(helper, 2, 5);
-        LivingEntity controlTarget = husk(helper, 8, 5);
-        float start = target.getHealth(), controlStart = controlTarget.getHealth();
-        ServerLevel home = helper.getLevel();
-        ServerLevel elsewhere = null;
-        for (ServerLevel candidate : home.getServer().getAllLevels()) {
-            if (candidate != home) {
-                elsewhere = candidate;
-                break;
+        whenPlotHeld(helper, () -> {
+            ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            ServerPlayer control = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+            LivingEntity target = husk(helper, 2, 5);
+            LivingEntity controlTarget = husk(helper, 8, 5);
+            float start = target.getHealth(), controlStart = controlTarget.getHealth();
+            ServerLevel home = helper.getLevel();
+            ServerLevel elsewhere = null;
+            for (ServerLevel candidate : home.getServer().getAllLevels()) {
+                if (candidate != home) {
+                    elsewhere = candidate;
+                    break;
+                }
             }
-        }
-        helper.assertTrue(elsewhere != null, "setup: the GameTest server must have a second dimension loaded");
-        AttackLog log = logAttacksOn(target);
-        try {
-            helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
-            helper.assertTrue(cast(control, master(), BREATH, 0f), "setup: the control breath must be accepted");
-            helper.assertTrue(breathsOf(helper, caster).size() == 1, "setup: one breath must be alive");
-            caster.setServerLevel(elsewhere); // the owner leaves the breath's dimension before its first tick
-            helper.assertTrue(caster.level() != home, "setup: the owner must be in another level");
-        } catch (RuntimeException | Error e) {
-            caster.setServerLevel(home);
-            log.close();
-            throw e;
-        }
-        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(elsewhere != null, "setup: the GameTest server must have a second dimension loaded");
+            AttackLog log = logAttacksOn(target);
             try {
-                helper.assertTrue(log.sources.isEmpty(),
-                        "an owner in another dimension must not have their breath attack anyone, saw " + log.sources.size() + " attack(s)");
-                helper.assertTrue(target.getHealth() == start && !target.isOnFire(), "the target must be unhurt and not alight");
-                helper.assertTrue(breathsOf(helper, caster).isEmpty(), "the breath must end");
-                helper.assertTrue(hurt(controlTarget, controlStart), "control: an owner in the same level hurts their husk");
-            } finally {
+                helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath must be accepted");
+                helper.assertTrue(cast(control, master(), BREATH, 0f), "setup: the control breath must be accepted");
+                helper.assertTrue(breathsOf(helper, caster).size() == 1, "setup: one breath must be alive");
+                caster.setServerLevel(elsewhere); // the owner leaves the breath's dimension before its first tick
+                helper.assertTrue(caster.level() != home, "setup: the owner must be in another level");
+            } catch (RuntimeException | Error e) {
                 caster.setServerLevel(home);
                 log.close();
+                throw e;
             }
-            helper.succeed();
+            helper.runAfterDelay(6, () -> {
+                try {
+                    helper.assertTrue(log.sources.isEmpty(),
+                            "an owner in another dimension must not have their breath attack anyone, saw " + log.sources.size() + " attack(s)");
+                    helper.assertTrue(target.getHealth() == start && !target.isOnFire(), "the target must be unhurt and not alight");
+                    helper.assertTrue(breathsOf(helper, caster).isEmpty(), "the breath must end");
+                    helper.assertTrue(hurt(controlTarget, controlStart), "control: an owner in the same level hurts their husk");
+                } finally {
+                    caster.setServerLevel(home);
+                    log.close();
+                }
+                helper.succeed();
+            });
         });
     }
 
@@ -1012,23 +1080,25 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theConesDamageGrowsWithTheChargeAndEveryHitIsScaledExactlyOnce(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer tapCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        ServerPlayer fullCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        ServerPlayer wallCaster = spawnCaster(helper, 13, 1, 2, 0f, 0f);
-        helper.assertTrue(cast(tapCaster, master(), BREATH, 0f), "setup: the tap must be accepted");
-        helper.assertTrue(cast(fullCaster, master(), BREATH, 1f), "setup: the full charge must be accepted");
-        helper.assertTrue(cast(wallCaster, master(), WALL, 1f), "setup: the wall must be accepted");
-        float tap = breathsOf(helper, tapCaster).get(0).damage();
-        float full = breathsOf(helper, fullCaster).get(0).damage();
-        float wall = breathsOf(helper, wallCaster).get(0).damage();
-        helper.assertTrue(tap == FireDamage.scale(tapCaster, false, FireBreathCurve.CONE_DAMAGE),
-                "a tap must be scale(4.0), got " + tap);
-        helper.assertTrue(full == FireDamage.scale(fullCaster, false, 2f * FireBreathCurve.CONE_DAMAGE),
-                "a full charge must be scale(8.0), got " + full);
-        helper.assertTrue(wall == FireDamage.scale(wallCaster, false, FireBreathCurve.WALL_DAMAGE),
-                "the wall ignores charge and is scale(4.0), got " + wall);
-        helper.assertTrue(full > tap, "holding must hit harder");
-        helper.succeed();
+        whenPlotHeld(helper, () -> {
+            ServerPlayer tapCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            ServerPlayer fullCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+            ServerPlayer wallCaster = spawnCaster(helper, 13, 1, 2, 0f, 0f);
+            helper.assertTrue(cast(tapCaster, master(), BREATH, 0f), "setup: the tap must be accepted");
+            helper.assertTrue(cast(fullCaster, master(), BREATH, 1f), "setup: the full charge must be accepted");
+            helper.assertTrue(cast(wallCaster, master(), WALL, 1f), "setup: the wall must be accepted");
+            float tap = firstBreath(helper, tapCaster).damage();
+            float full = firstBreath(helper, fullCaster).damage();
+            float wall = firstBreath(helper, wallCaster).damage();
+            helper.assertTrue(tap == FireDamage.scale(tapCaster, false, FireBreathCurve.CONE_DAMAGE),
+                    "a tap must be scale(4.0), got " + tap);
+            helper.assertTrue(full == FireDamage.scale(fullCaster, false, 2f * FireBreathCurve.CONE_DAMAGE),
+                    "a full charge must be scale(8.0), got " + full);
+            helper.assertTrue(wall == FireDamage.scale(wallCaster, false, FireBreathCurve.WALL_DAMAGE),
+                    "the wall ignores charge and is scale(4.0), got " + wall);
+            helper.assertTrue(full > tap, "holding must hit harder");
+            helper.succeed();
+        });
     }
 
     // ------------------------------------------------------------------
@@ -1041,25 +1111,63 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theSustainedEffectStopsWhenTheBreathExpiresOrItsOwnerLeaves(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer coneCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        ServerPlayer wallCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
-        helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
-        FireBreathConstruct cone = breathsOf(helper, coneCaster).get(0);
-        FireBreathConstruct wall = breathsOf(helper, wallCaster).get(0);
+        // Root cause of the old "Index 0 out of bounds" flake: a breath spawned into a chunk that is not
+        // entity-accessible is hidden from getEntitiesOfClass. Hold the plot, let the tickets promote, then cast.
+        whenPlotHeld(helper, () -> {
+            ServerPlayer coneCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            ServerPlayer wallCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+            helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
+            helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
+            FireBreathConstruct cone = firstBreath(helper, coneCaster);
+            FireBreathConstruct wall = firstBreath(helper, wallCaster);
 
-        helper.runAfterDelay(4, () -> {
-            helper.assertTrue(cone.effectRunning(), "the cone's sustained effect must be running while it breathes");
-            helper.assertTrue(wall.effectRunning(), "the wall's sustained effect must be running while it stands");
-            wallCaster.setRemoved(Entity.RemovalReason.DISCARDED); // the wall's owner leaves
+            helper.runAfterDelay(4, () -> {
+                helper.assertTrue(cone.effectRunning(), "the cone's sustained effect must be running while it breathes");
+                helper.assertTrue(wall.effectRunning(), "the wall's sustained effect must be running while it stands");
+                wallCaster.setRemoved(Entity.RemovalReason.DISCARDED); // the wall's owner leaves
+            });
+            helper.runAfterDelay(7, () -> {
+                helper.assertTrue(wall.isRemoved() && wall.effectStarted() && !wall.effectRunning(),
+                        "a wall whose owner left must be gone with its effect stopped");
+            });
+            helper.runAfterDelay(OVER_CONE, () -> {
+                helper.assertTrue(cone.isRemoved() && cone.effectStarted() && !cone.effectRunning(),
+                        "an expired cone must be gone with its effect stopped");
+                helper.succeed();
+            });
         });
-        helper.runAfterDelay(7, () -> {
-            helper.assertTrue(wall.isRemoved() && wall.effectStarted() && !wall.effectRunning(),
-                    "a wall whose owner left must be gone with its effect stopped");
-        });
-        helper.runAfterDelay(OVER_CONE, () -> {
-            helper.assertTrue(cone.isRemoved() && cone.effectStarted() && !cone.effectRunning(),
-                    "an expired cone must be gone with its effect stopped");
+    }
+
+    /**
+     * Pins the mechanism behind that flake. A breath cast where nobody holds the chunk (here a chunk a million
+     * blocks from the plot) is added ({@code addFreshEntity} accepts it) yet no entity query sees it. The plot's
+     * own chunks, held by {@link AbilityGameTestSupport#holdPlotChunksLoaded}, tick entities once the tickets have
+     * settled and a breath cast there is found at once. Red if the hold helper stops holding the plot.
+     */
+    @GameTest(template = "empty", batch = "firebreathing", timeoutTicks = 100)
+    public static void aBreathInAnUnheldChunkIsInvisibleToQueriesAndAHeldPlotShowsItsBreaths(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        BlockPos plot = helper.absolutePos(BlockPos.ZERO);
+        Vec3 far = new Vec3(plot.getX() + 1_000_000.5, plot.getY() + 1, plot.getZ() + 0.5);
+
+        ServerPlayer stray = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        stray.moveTo(far.x, far.y, far.z, 0f, 0f);
+        helper.assertTrue(cast(stray, master(), BREATH, 0f), "setup: the cast is accepted");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(FireBreathConstruct.class,
+                        new AABB(far, far).inflate(8.0)).isEmpty(),
+                "a breath in a chunk nobody holds must be hidden from the entity query");
+
+        whenPlotHeld(helper, () -> {
+            for (int x : new int[] {0, AbilityGameTestSupport.WIDTH}) {
+                for (int z : new int[] {0, AbilityGameTestSupport.DEPTH}) {
+                    BlockPos corner = helper.absolutePos(new BlockPos(x, 1, z));
+                    helper.assertTrue(helper.getLevel().isPositionEntityTicking(corner),
+                            "a held plot's chunk must tick entities at " + corner);
+                }
+            }
+            ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath is accepted");
+            helper.assertTrue(breathsOf(helper, caster).size() == 1, "a breath in a held plot must be found by the entity query");
             helper.succeed();
         });
     }
@@ -1073,31 +1181,33 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void breathSpendsChiBillsTheChargeHasACooldownAndNeedsMaster(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        BenderState state = master();
-        float chi0 = state.chi().get();
-        helper.assertTrue(cast(caster, state, BREATH, 0f), "setup: the first breath must be accepted");
-        helper.assertTrue(Math.abs((chi0 - state.chi().get()) - 12f) < 0.001f,
-                "an uncharged breath must cost exactly 12 chi, cost " + (chi0 - state.chi().get()));
-        float chi1 = state.chi().get();
-        helper.assertFalse(cast(caster, state, BREATH, 0f), "an immediate second breath must hit the cooldown");
-        helper.assertTrue(state.chi().get() == chi1, "a refused cast must not spend chi");
-        helper.assertFalse(state.cooldowns().isReady(BREATH), "the breath must be on cooldown");
-        helper.assertTrue(breathsOf(helper, caster).size() == 1, "a refused cast must not spawn a second breath");
+        whenPlotHeld(helper, () -> {
+            ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            BenderState state = master();
+            float chi0 = state.chi().get();
+            helper.assertTrue(cast(caster, state, BREATH, 0f), "setup: the first breath must be accepted");
+            helper.assertTrue(Math.abs((chi0 - state.chi().get()) - 12f) < 0.001f,
+                    "an uncharged breath must cost exactly 12 chi, cost " + (chi0 - state.chi().get()));
+            float chi1 = state.chi().get();
+            helper.assertFalse(cast(caster, state, BREATH, 0f), "an immediate second breath must hit the cooldown");
+            helper.assertTrue(state.chi().get() == chi1, "a refused cast must not spend chi");
+            helper.assertFalse(state.cooldowns().isReady(BREATH), "the breath must be on cooldown");
+            helper.assertTrue(breathsOf(helper, caster).size() == 1, "a refused cast must not spawn a second breath");
 
-        ServerPlayer charger = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        BenderState charged = master();
-        float chiC = charged.chi().get();
-        helper.assertTrue(cast(charger, charged, BREATH, 1f), "setup: a full charge must be accepted");
-        helper.assertTrue(Math.abs((chiC - charged.chi().get()) - 24f) < 0.001f,
-                "a full charge must be billed 12 * (1 + 1) = 24 chi, cost " + (chiC - charged.chi().get()));
+            ServerPlayer charger = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+            BenderState charged = master();
+            float chiC = charged.chi().get();
+            helper.assertTrue(cast(charger, charged, BREATH, 1f), "setup: a full charge must be accepted");
+            helper.assertTrue(Math.abs((chiC - charged.chi().get()) - 24f) < 0.001f,
+                    "a full charge must be billed 12 * (1 + 1) = 24 chi, cost " + (chiC - charged.chi().get()));
 
-        BenderState adept = freshFireState(MasteryTier.ADEPT, BREATH);
-        ServerPlayer other = spawnCaster(helper, 13, 1, 2, 0f, 0f);
-        float chiA = adept.chi().get();
-        helper.assertFalse(cast(other, adept, BREATH, 0f), "Fire Breathing is a Master ability: an Adept cast is refused");
-        helper.assertTrue(adept.chi().get() == chiA, "a refused cast must not spend chi");
-        helper.succeed();
+            BenderState adept = freshFireState(MasteryTier.ADEPT, BREATH);
+            ServerPlayer other = spawnCaster(helper, 13, 1, 2, 0f, 0f);
+            float chiA = adept.chi().get();
+            helper.assertFalse(cast(other, adept, BREATH, 0f), "Fire Breathing is a Master ability: an Adept cast is refused");
+            helper.assertTrue(adept.chi().get() == chiA, "a refused cast must not spend chi");
+            helper.succeed();
+        });
     }
 
     // ------------------------------------------------------------------

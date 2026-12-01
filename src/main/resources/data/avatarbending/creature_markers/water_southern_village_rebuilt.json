@@ -1,0 +1,40 @@
+{
+ "markers": [
+  {
+   "count": 1,
+   "id": "avatarbending:polar_bear_dog",
+   "x": 39,
+   "y": 1,
+   "z": 67
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:polar_bear_dog",
+   "x": 40,
+   "y": 1,
+   "z": 65
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:polar_bear_dog",
+   "x": 47,
+   "y": 1,
+   "z": 67
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:polar_bear_dog",
+   "x": 48,
+   "y": 1,
+   "z": 65
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:polar_bear_dog",
+   "x": 33,
+   "y": 4,
+   "z": 46
+  }
+ ],
+ "template": "avatarbending:water/southern_village_rebuilt"
+}

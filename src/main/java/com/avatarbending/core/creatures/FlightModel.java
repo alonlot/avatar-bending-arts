@@ -18,6 +18,12 @@ public final class FlightModel {
                          double maxDiveSpeed) {
         public static final Params FLYING_BISON =
                 new Params(0.62, 0.22, 0.18, 0.38, 0.34, 0.035, 0.07, 0.12, 0.9);
+        /**
+         * A swimming mount (the eel hound) in water: the same model with a NEGATIVE hover sink,
+         * so with no input it floats up to the surface; a quick, agile swimmer.
+         */
+        public static final Params EEL_HOUND_SWIM =
+                new Params(0.75, 0.2, 0.15, 0.3, 0.35, -0.04, 0.1, 0.14, 0.6);
     }
 
     /** Rider input: forward/strafe in [-1, 1] (vanilla zza/xxa), and the two vertical keys. */

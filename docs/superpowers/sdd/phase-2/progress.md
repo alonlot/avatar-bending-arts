@@ -205,3 +205,370 @@ RESUME POINT: next is 2D Task 8 (Stream the Water, Water Bullet, WaterProjectile
 docs/superpowers/sdd/water/ability-preamble.md; families may be split across sessions by the
 coordinator (proposal: S1 Tasks 8, 9, 13, 14, 17, 18; S2 Tasks 10, 11, 12 after Task 8; S3 Tasks
 15, 16 from now).
+
+## 2D Task 8 (lane-water, 2026-11-30): #1 Stream the Water, #2 Water Bullet, WaterProjectileConstruct
+Commits 595aa5e (projectile construct, VFX, pure rules, shared touches), de558a5 (both families,
+registration, lang, GameTests). Ids: stream_the_water, stream_the_water_freeze, stream_the_water_return,
+water_bullet, water_bullet_frozen, water_bullet_snowball. Verified on de558a5: `test` 1535 tests 0 failures
+0 skipped; `runGameTestServer` "All 611 required tests passed" (14 new, batch `water_stream_bullet`, own
+@AfterBatch restore). New JUnit: WaterProjectileRulesTest 6, WaterStreamRulesTest 4, WaterBulletRulesTest 4.
+Red-first (mutation -> failing line, each restored): seed=struck -> frozenBulletLeavesIceOnTheNearFaceOfAWall
+"the ice slug must leave ice in front of the wall at z=6"; no drawSource -> streamDraws... "a tap must take
+exactly one real source block, left 4"; no putBack -> shiftReturns... "shift must put every drawn block back,
+pool has 1" and aFrozenBolusGoesBackAsIce "...as ice, got water[level=1]"; muzzle guard off ->
+aShotFromAgainstAWall... "the slug must start on the caster's side of the wall, at z 320.1"; shatter off ->
+anIceSlugShatters... "the glass shattered, got glass"; blast splash off -> holdLIsAWaveLikeBlast... "the wave
+drenches the creature beside it too"; held-ice rule off -> aHeldIceBolusIsThrownAsAnIceSlug + JUnit
+aHeldIceBolusIsAlwaysThrownAsIce.
+Ruling: T8-1 the plan's static `family()` collides with Ability.family() (instance); the factories are
+`StreamTheWater.variants()` / `WaterBullet.variants()` - cost if wrong: later tasks rename one call each.
+Ruling: T8-2 drawMass/fire keep the plan signatures and gain overloads taking the casting abilityId (projectile
+impact/release cues and VFX packets use the casting family) - cost if wrong: none.
+Ruling: T8-3 "hold L: higher chi drain" = CastRules' charge billing (x2 at full hold); no per-tick upkeep on the
+held mass - cost if wrong: add an upkeep in WaterMassConstruct.waterTick.
+Ruling: T8-4 only the L variants declare usesCharge (R/shift are presses); ChargeUsageTest pins the two ids;
+subclasses read charge through WaterAbility.charge(ctx) so ChargeReaderGuardTest still pins the base only.
+Ruling: T8-5 WaterConstruct gained `usesConstructVfx()` (default true); the projectile runs its own anchored
+flight effect (anchor-trail ribbon, frost sparkle while ICE). VFX helpers WaterProjectileVfx / StreamTheWaterVfx
+use the engine's VfxSpec builders with WaterVfx.SPRITE + phase ramps (WaterVfx's "only class" note is no longer
+literal) - cost if wrong: move the builders into WaterVfx.
+Ruling: T8-6 WaterWorldEdit.placeIce also freezes FLOWING water (a returned bolus whose hole the pool ran into) -
+cost if wrong: one condition.
+Ruling: T8-7 shift returns the mass in its current phase (liquid -> sources, also into flowing water; ice ->
+melting ice; a cauldron level back into its cauldron); what cannot go back fills the skin; ice is never placed in
+a cell a living creature occupies - cost if wrong: small.
+Ruling: T8-8 R on a held mass caps its life at the owner's freeze lifetime (D1 short-lived) and an expiring ice
+bolus shatters without wetting; the held mass plays the family "loop" every 40 ticks - cost if wrong: none.
+Ruling: T8-9 Kind enum keeps the plan's seven kinds now (BULLET..ICE_DISC) with per-kind range, gravity,
+leavesIce, splashRadius; saves store the kind NAME; launch() sets life = ProjectileMath.lifeTicksFor(range, speed, 5)
+and re-applies the wall guard against the owner's eye - cost if wrong: later tasks tune constants.
+Ruling: T8-10 a gate-allowed draw that finds no visible block (skin, rain, condensation, or a source out of
+sight) still lifts one block's worth with no origin - cost if wrong: out-of-sight sources conjure 1 block.
+Shared-file edits: WaterAbilities.build +2 lines; WaterEntities +WATER_PROJECTILE; WaterConstructRenderers +1;
+en_us water block +21 keys (entity name, 6 ability names/descs, 9 hints); AbilityGameTestSupport.cullStrays
+widened to BendingConstruct (R-T1-6); ChargeUsageTest +2 ids; WaterPurityTest +3 pure classes.
+Flakes seen during the runs (not in the final run; none in Task 8 code paths): LightningGameTests
+aFullChargeHitsMuchHarderThanATap ("full 0.0", a FireProjectileConstruct, culled before this change too),
+FireBladeGameTests discSpendsChiAndKeepsItsOwnCooldown, and the bloodbending flag test (fixed by the
+controller's f72a59e).
+Unverified: nothing watched in game (no recorder run, no client); VFX, block-model ice slug, sounds and
+animation timing vs the projectile spawn (spawns at cast, the clip's strike is ~0.5 s later) are unseen.
+Owner/vehicle exclusion and multipart hits follow 1D's code but have no water GameTest (test casters are not in
+the level). Snowball impact on blocks and the blast's wider world splash are untested.
+
+### Evidence (water look pass, 2026-11-30): Stream the Water, Water Bullet
+Commits 95734e9 (3D bodies, hover orbit, synced kind/holder) plus 71e4555 (tuning). The recorder was
+run four times (`run_showcase.sh avatarbending:stream_the_water,avatarbending:water_bullet`, all takes ok).
+Files: docs/superpowers/evidence/water/stream_the_water.jpg (primary_full caster close-up),
+stream_the_water_wide.jpg, water_bullet.jpg (primary_full contact sheet), water_bullet_flight.jpg (flight
+frames picked from the takes, because the 20-frame contact sheet never samples the 4-6 tick flight).
+Ruling: LW-1 aHeldMassOrbitsItsOwnersHand encoded the old point 1.6 blocks ahead of the eyes; it now checks
+the HeldMassOrbit hover point (0.3 tolerance, was 0.8) and that the mass is within 1.1 of the lead shoulder -
+cost if wrong: one assertion.
+Ruling: LW-2 rendersAsBlock() is true for every projectile kind (each ice kind has its own crystal; the
+snowball is a snow clump), so no water projectile is particles-only any more - cost if wrong: none.
+
+**Stream the Water** (judgement): the held mass now reads as a body of water. In every frame after the draw,
+a deep-blue, translucent globe about 0.75 blocks across hangs beside the caster's right hand at chest height
+and drifts slowly round it. Its outline wobbles from frame to frame and a pale fresnel rim edges it. The thin
+hollow ribbon ring that used to orbit two blocks ahead is gone. Weak points: the surface looks fairly flat
+in the middle, and the water texture and specular glint barely show at the recorder's distance, so it reads
+more as "blue jelly ball" than "glossy". The shedding droplets are too small to see in the contact sheets.
+The freeze take (R) shows no ice: each take is staged fresh, so there is no held mass to freeze. The
+faceted ice chunk is therefore NOT seen in a recording; it uses the same crystal code as the ice slug, which
+is seen. Shift (return) likewise has nothing to return in its take.
+
+**Water Bullet** (judgement): in flight the L tap is a compact blue teardrop slug, round head forward and
+tapering tail, with a faint short spray streak. The full hold (blast) is a broad, wavy, flattened body of
+water, clearly bigger, and it visibly ripples between frames. R is a pale-cyan, jagged, faceted ice shard. The
+flat white disc of the old flight ribbon is gone. Weak points: the shots live only 4-6 ticks, so the contact
+sheet itself shows only the impact spray and the follow-through. The flight is only visible in
+water_bullet_flight.jpg. The ice slug is small (0.6-size shot, about 0.6 blocks long) and pale. The impact
+splash is still particles only. The snowball (shift) was refused on this stage ("There is no snow to pack"),
+so its snow-clump mesh is unseen. Darts, spears and discs have meshes but no caster yet, so they are unseen
+too.
+## 2D Task 9 (lane-water-t9, 2026-11-30): #3 Water Whip, #4 Water Shield, WaterWardConstruct, push and pull
+Branch lane-water-t9 from lane-water 5b32022. Commits c7b0847 (ShieldMath, WaterWhipRules + JUnit), b9b18c2
+(WaterWardConstruct, both families, VFX, registration, lang, GameTests), the strike-beat/VFX commit after the
+first recording, and the showcase-pool + evidence + ledger commit. Ids: water_whip, water_whip_ice,
+water_whip_kick, water_shield, water_shield_ice_wall, water_shield_sphere.
+What is real: L lash = a curved whip (belly bowed to the palm side, S-wave lift, crack on the aim line) that
+strikes the creature aimed at and half-strikes anything its body sweeps through (line of sight), splashes the
+block it cracks on; hold L reach 6 -> 10 and heavier. R = partial ice whip: the far third drawn as ice, the hit
+replaces the knockback with a haul toward the bender (WaterWhipRules.haul), slowness, frost. Shift = D6 water
+kick, arm-bound OK (existing gate), a low stream 8 blocks along the ground that stops at walls, hits each body
+once and douses fire. Shield L = WaterWardConstruct DISC tracking the crosshair, compression = the hold:
+>= 0.5 turns vanilla projectiles back (mirrored about the face, owner becomes the bender), swallows fiery ones
+and another bender's fire projectiles into steam (not lightning), absorbs another bender's water projectile;
+< 0.5 only slows them (fire passes). Every block opens push-and-pull (gate discount already existed; power
+x1.4 and window close already existed in WaterCast). R = standing wall of real ice (3x3, 5 wide at full-moon
+scale) where the disc stood (consumed) or 3 ahead, budgeted FireWorldEdit place events, never in a creature,
+D2 melt timer. Shift = SPHERE ward (r 2.2) turning attacks from every side. RINGS kind + sharpen()/spin()
+(razor damage, pinwheel return/shove) are in the construct for Tasks 13-14, untested here.
+Verified on the tip: see the final counts line below. New JUnit: ShieldMathTest 7, WaterWhipRulesTest 5.
+New GameTests: WhipAndShieldGameTests 16 (own batch water_whip_shield, @AfterBatch restore + melt clear).
+Red-first (mutation -> failing line, each restored):
+- ShieldMath.MIN_COMPRESSION=0 -> JUnit onlyACompressedShieldDeflects "expected <false> but was <true>",
+  anUncompressedShieldBarelySlowsAProjectile "a tap blocks little"; GameTests uncompressedShieldBlocksLittle
+  "the arrow must pass through the uncompressed disc", onlyACompressedShieldStopsTheFire "the hasty shield did
+  not stop the fire (spec #4 caveat)".
+- WaterWhipRules.lateral=0 -> theLashIsACurveNotABeam "the belly bows out by the bow, peak 0.0"; reach ignores
+  the charge -> holdingMakesALongerHeavierWhip "expected <10.0> but was <6.0>" and GameTest holdLIsALongerWhip
+  "hold L: a longer whip (reach 6.0) reaches it"; haul zero -> theFrozenEndHaulsTheTargetIn "toward the
+  bender, fast: 0.0".
+- no openPushPullWindow in the ward -> compressedShieldDeflectsAndOpensPushPull "a deflection opens the
+  push-and-pull window".
+- no setDeltaMovement in the ice whip -> iceWhipPullsTheTargetIn "...haul the target toward the bender,
+  v=(0.0, 0.0, 0.4000000059604645)" (the vanilla hit knockback pushes it AWAY - why the haul replaces it).
+- no occupied() check -> theIceWallNeverEntombsACreature "the wall stands round the pig, found 9".
+- kick fire douse off -> waterKickDousesFireAlongTheGround "the stream must douse the fire".
+- sphere faceNormal null -> sphereShieldDeflectsFromBehind "...attacks from behind are turned".
+- disc not consumed by R -> rFreezesTheShieldIntoARealIceWallThatMelts "the disc became the wall".
+- WaterCast push-pull damage = 1 -> theCounterAttackHitsHarder "the counter hits 1.4x, got 1.0" (and the
+  existing anOffensiveCastConsumesThePushPullWindowAndHitsHarder).
+- WaterStrikes.strikeTicks = 0 -> theIceWallNeverEntombsACreature "the wall sets on the clip's strike, not at
+  the press"; waterWhipLashesATarget failed on its setup line "Single Whip has a strike beat".
+Ruling: T9-1 factories are WaterWhip.variants() / WaterShield.variants() (T8-1); only the L variants declare
+usesCharge (ChargeUsageTest +water_whip, +water_shield) - so R's ice wall cannot read a hold: the plan's
+"5 wide when held" became "5 wide at full-moon construct scale (>= 1.5)" - cost if wrong: one condition.
+Ruling: T9-2 the ice whip's pull is WaterWhipRules.haul (speed grows with distance, lift 0.2-0.45, slack 1.5)
+SET as the target's velocity, not Targeting.tether ADDED: tether ramps from 0 at the slack and the vanilla hit
+knockback (+0.4 away) cancels it (red run above) - cost if wrong: none (tether stays available).
+Ruling: T9-3 whip and shield do not take source blocks: the gate requires a source in reach, the water "falls
+back" (only Stream/Bullet move real blocks, master 5.4); the ice wall's ice melts to air - cost if wrong:
+add a drawSource per cast.
+Ruling: T9-4 the disc and sphere absorb another bender's fire and water projectiles but never lightning; vanilla
+fireballs/AbstractHurtingProjectile are doused; a deflected vanilla projectile becomes the bender's (setOwner,
+"turn the attack around") unlike Flame Shield, which leaves the owner - cost if wrong: drop one line.
+Ruling: T9-5 NEW engine-adjacent class ability/water/WaterStrikes: the whip and the shield land on their
+release clip's strike beat (Abilities.ANIMATIONS.strikeTicks, capped 40) via a bounded server-tick queue
+(dropped if the bender dies/leaves/changes level, cleared on server stop). The first recording showed the lash
+hurting the zombie ~0.6 s before the whip was drawn (the client delays castStart VFX by the strike; the server
+did not). No VFX is played during the cast window, so 1C's fallback RELEASE broadcast drives the clip, and the
+strike-time VFX draws immediately - cost if wrong: Task 8's bullet/stream still act at the press (same
+mismatch, not changed here); other water families should route through WaterStrikes too.
+Ruling: T9-6 water_drop's quad is 0.22 x scale blocks, so the whip/ward VFX scales are multiplied by
+DROP_SCALE 2.6 (px()) and every sustained ward shape carries ring RIBBONS (loops of 20-24 points, swirling,
+wobble by compression); without them the sphere and disc were invisible at the recorder's distance. Task 8's
+projectile/mass VFX use the small scales and probably read weakly too (not changed) - cost if wrong: retune.
+Ruling: T9-7 WaterWardConstruct.rendersAsBlock() false (a frozen ward stays particles) and holdsWater() true
+(conductivity) - cost if wrong: none.
+Ruling: T9-8 recorder stage: water takes get a 2x2 water pool set into the floor on the caster's right, one
+block ahead (ShowcaseStage.waterSource, one line in stage()); without it every water take is refused for no
+source (recorder progress.md listed this gap) - cost if wrong: the recorder lane reshapes it.
+Shared-file edits: WaterAbilities.build +2 lines; WaterEntities +WATER_WARD (append); WaterConstructRenderers
++1 line; en_us water block +1 entity name +12 ability names/descs +8 hints (after water_bullet hints);
+ChargeUsageTest +2 ids; WaterPurityTest +ShieldMath, WaterWhipRules; showcase/ShowcaseStage +waterSource
+(recorder lane file, ledgered above). No 1D engine file touched.
+Evidence (recorded with build_scripts/showcase/run_showcase.sh water_whip,water_shield, shield L/R also with
+SHOWCASE_CAMERA="1.6,2.3,-4.2,-0.2,1.9,3.0,60" over the shoulder): docs/superpowers/evidence/water/
+water_whip{,_tap,_ice,_kick}.jpg, water_shield{,_tap,_ice_wall,_sphere}.jpg. Judgement: after the fix the lash
+and its hit land together on the Single Whip strike; the whip reads as an arcing ribbon of water with a
+droplet spray, not a beam (its sideways bow is mostly depth from the side camera, the S-lift carries the
+curve); the crack throws the zombie. The ice whip's far end frosts and the zombie is visibly hauled from 7 to
+about 3 blocks. The kick draws an arc off the foot and a low stream along the floor marks that knocks the
+zombie back. The compressed disc is a dense swirl of three rings facing the crosshair; the tapped disc is two
+thin wobbling rings shedding drops - it looks like it will not hold. The sphere is a shell of turning water
+bands around the bender. The ice wall rises as 3x3 real ice blocks at the strike with frost. Weak points: the
+whip's droplets are sparse against the sky, no projectile was in the arena so no deflection was watched, no
+sound heard (no audio device), the whip's crack is small at this distance.
+Unverified: deflection/absorb visuals (only GameTests), razor rings/pinwheel (Tasks 13-14), multiplayer
+viewers, a real player's first-person view of the disc.
+Final counts (tip incl. the showcase change): `test` 1629 tests, 0 failures, 0 skipped; `runGameTestServer`
+"All 699 required tests passed". The known fire flake FireBreathingGameTests.theWallLightsALineOfFire...
+("the wall must light the ground at z=4") failed in 2 of the 6 GameTest runs of this task (one mutation run,
+one full run) and passed on the re-run; nothing else flaked.
+Water ids declaring usesCharge after this task: stream_the_water, water_bullet, water_whip, water_shield
+(controller: these move to WaterChargeUsageTest at the next dev merge).
+
+## Water look pass on the VFX toolkit (lane-water-look, 2026-11-30)
+Branch `lane-water-look` from lane-water 3b43c511. `ability/water/WaterLook` is the single place water's look is
+decided (as `FireLook` is for fire); StreamTheWaterVfx, WaterProjectileVfx, WaterWhipVfx and WaterWardVfx compose it.
+Engine additions (all element-neutral, fire untouched): `strip_water` / `strip_foam` / `decal_wet` textures
+(`build_scripts/vfx/gen_water_textures.py`), `VfxDrawQueue.Style.LIQUID` (covers what is behind it, no white-hot band,
+never in the bloom buffer), `RibbonRenderer` draws WATER/HEALING/BLOOD ribbons as scrolling water with a foam edge and a
+bright core, ICE ribbons as crisp ice with a thin glint (the only bloom), VAPOR ribbons as soft mist; shockwave meshes in
+liquid ramps are splash rings; WET decals have their own patch, FROST decals are icy cyan (white vanished on pale stone).
+Bodies: `WaterBodyRenderer` lights the liquid sun-high with sky-pale fresnel and paints a window highlight (soft + hard
+white spot, camera-facing); ice facets each get their own value, a stronger specular and three twinkling corner glints;
+the ice slug is 0.6 x size (was 0.42), the held ice chunk has 6 crystals.
+Ruling: WL-1 spray (`avatarbending:spray`, 0.14 x scale blocks, scale 2.5) and mist (`avatarbending:mist`, scale 1.6)
+replace the 0.22 x scale `water_drop` sprite in the four families' one-shots and sustained looks; the ward's hovering
+ring particles keep it only where they must not fall - cost if wrong: retune one constant in WaterLook.
+Ruling: WL-2 water never glows (every liquid emitter emissive 0, LIQUID style, no GLOW layers); only ICE glints, frost
+flashes, ice-wall flash and shard sparks are emissive/bloomed - cost if wrong: one flag each.
+Ruling: WL-3 heavy impacts shake the camera lightly (`WaterLook.splash/shatter(heavy)`: blast and ice slug via
+`WaterProjectileVfx.impact(..., heavy)` from the construct, the ice wall as it sets: 0.28 / 16 blocks) - cost if wrong:
+drop the flag.
+Ruling: WL-4 (ruling T9-5 completed) Stream the Water's draw (L) and every Water Bullet variant now run their world
+action through `WaterStrikes.onStrike` (windup and ice-freeze SOUNDS stay at the press; refusals still happen at the gate
+at the press). Stream R / shift are unchanged (the freeze and the pour are not a strike). StreamAndBulletGameTests now
+wait `strike(name)` (strikeTicks + 2) before every assertion on the draw or the shot, and the two new first assertions
+check that NOTHING has happened at the press (pool still 4 sources and no mass; no projectile and the held mass still
+there) - nothing was weakened.
+Verified: `test` 2000 tests, 0 failures, 0 skipped (WaterLookTest: 10 new); GameTests: see the counts line at the end of this section.
+
+### Evidence (WaterLook), review-fix pass (lane-water-look): `run_showcase.sh avatarbending:stream_the_water,avatarbending:water_bullet,avatarbending:water_whip,avatarbending:water_shield` (16 takes, all ok), ONE record round; contact.png / contact_caster.png read with the image tool
+Reviewed fixes in this pass: the liquid highlight is a translucent alpha-blended quad (alpha capped at 0.5, never additive, so water cannot reach the bloom buffer; only ice glints and frost stay additive); a strike dropped before its beat (caster dead / removed / other dimension) refunds the exact chi the caster took (`ChiPool.lastSpent`) and clears the cooldown (`WaterStrikes.onStrike(..., onDropped)`, `WaterAbility.refundOnDrop`); ice `shed()` adds its mist emitter only on the ticks it puffs. Intended second-press behaviour (tested): a press inside the cooldown is refused and costs nothing; if the cooldown has elapsed before the first strike lands, both paid presses land once each (Stream: one held mass of volume 2). The draw re-looks for its source at strike time (`nearestDrawable` runs in the strike task; tested). Files replaced in docs/superpowers/evidence/water/: stream_the_water(.jpg caster close-up, _wide), water_bullet, water_bullet_ice, water_whip{,_tap,_ice,_kick}, water_shield{,_tap,_ice_wall,_sphere}; water_bullet_flight.jpg is the previous pass's montage and was NOT re-made.
+**Stream the Water** (judgement, from stream_the_water.jpg / _wide.jpg): the draw arrives on its beat as a spray-ringed burst at the pool and a blue globe in the lead hand; the held mass is a glossy blue ball with a small pale highlight spot (a wash, no white-out, not glowing) and blue droplets beading off it and falling to the feet. Weak: in the 8 s hold the droplets pile up into a blue confetti round the feet; the ribbon itself is only visible for a few frames at the recorder's frame rate (the sheet's 3 frames per tick sample it at the very start), so the stream's flow is judged mainly from the earlier pass; the held ICE chunk, R and shift are not seen (a fresh stage holds nothing to freeze or return).
+**Water Bullet** (judgement, water_bullet.jpg / _ice.jpg): L full: a dark-blue teardrop with a foam-edged spray tail leaves the hands, a broad splash runs the length of the floor and the zombie is thrown; R: a white-blue streak with a faceted head flies and frost-white chips and a cold puff mark the impact on the zombie. Weak: the ice streak reads more white than icy and its head is small at this distance; the muzzle leaves a grey haze for about a second; the splash on the creature is a spray cloud with no readable ring or wet mark on the floor; the snowball (shift) is refused on the snowless stage and is unseen.
+**Water Whip** (judgement, water_whip*.jpg): the lash is a bright scrolling-water ribbon with a white foam edge from the palm out over the target (a long blue lens in the full hold), spray where it lands and the zombie is thrown; no highlight artefacts. Weak: the first frames of a lash are pale; the ice whip (R) and the kick (shift) sheets were produced but I only looked at the full-hold sheet in detail this pass, so ice-vs-water distinction on the whip and the kick wave are not re-judged here; no frost mark is visible.
+**Water Shield** (judgement, water_shield*.jpg): the full disc is a standing wavy lens of scrolling water with a white foam rim, hanging steadily at an arm's length and ending in a drop shower; the R ice wall rises with a white flash, a ring on the floor and chips, then stands as a pale translucent block column that shows the obelisk through it. Weak: the wall's ice is the vanilla ice block (no frost texture work), and its flash is still a large white blob in one frame; the sphere (shift) sheet was not re-read this pass; camera shake and decal fades cannot be judged from stills; no projectile was in the arena so the parry splash is unseen.
+## RESUME POINT (lane-water, coordinator PAUSE 2026-11-30 ~22:15)
+lane-water HEAD 68d7ae45 (pushed). Done and merged to dev by the coordinator: fix batch, sound set
+(2B T1+14), 74 Tai Chi clips + WaterAnimations, Task 8 (stream, bullet, projectile + 3D water/ice
+body renderer), Task 9 (whip, shield, ward construct, WaterStrikes), test fixes (ice-melt lid,
+config race guard, rite restore). On lane-water since: dev merge e9f9c220 (S3 Tasks 15-16, gear)
+and 68d7ae45 (BloodbendingSwitch delegates to WaterConfig.overrideBloodbendingEnabled; written by
+a sonnet agent, its full test + GameTest run was NOT completed before the pause).
+In flight at the pause (all agents stopped, WIP pushed, nothing verified):
+- origin/lane-water-t13 515e15d0: Task 13 (water_spout/_drill/_maelstrom, water_rings/_razor/
+  _suspend_rain). 320c3bbd is the implementer's feature commit; 515e15d0 is uncommitted WIP on top
+  (spout VFX/renderer, ShieldMath). Unknown test state; recording not judged.
+- origin/lane-water-look 987fccda: WaterLook on the VFX toolkit (33a26574 glossier body + ice,
+  b0847f59 WaterLook adopted by stream/bullet/whip/ward, 5a8678a8 stream/bullet on the strike beat,
+  987fccda WIP: new evidence JPEGs + texture script). Unknown test state; new sheets not judged.
+- Open: BadgermoleGameTests.calmWearsOff (earth) failed 2/2 on lane-water 3b43c511 ("pacification
+  is timed"); not investigated yet.
+EXACT NEXT STEPS on RESUME:
+1. Run `test` + `runGameTestServer` on lane-water 68d7ae45 (via /home/user/gradle_shared.sh);
+   if calmWearsOff still fails, a sonnet agent investigates (earth test timing/plot dependence).
+2. Resume Task 13 in /home/user/aw-t13 (sonnet): finish, full tests, record + judge spout/rings.
+3. Resume WaterLook in /home/user/aw-look (sonnet): full tests, read the new sheets, iterate.
+4. Merge origin/dev (S2 Tasks 10-12) into lane-water, then Task 14 (phase change; needs every
+   construct 7-13 + ConeMath), then Task 17 (roster, eclipse sweep) and 18 (final verification).
+All new coding goes to sonnet sub-agents (owner rule); this session plans, reviews and integrates.
+
+## 2D Task 13 (lane-water-t13, 2026-12-01): #11 Water Spout, #12 Water Rings finished and verified
+Branch lane-water-t13 from 515e15d0 (WIP checkpoint over feature commit 320c3bbd). Commits: 1d3fbc6e merge of
+lane-water (dev 2fd08ec3 + S2/S3/world; en_us auto-merged with no duplicate keys; WaterChargeUsageTest = the union,
+dev's all-water set plus water_rings and water_spout), f0221161 (merge left BOOMERANG/FLOWER_STAR registered twice:
+dropped the copy), 4ce732ae (fixes + tests), the test commit for the maelstrom roof, and the renderer + evidence
+commit. Ids: water_spout, water_spout_drill, water_spout_maelstrom, water_rings, water_rings_razor,
+water_rings_suspend_rain.
+Review findings fixed: I1 the pillar recounts the water at its foot every 10 ticks (SpoutMath.cappedHeight; the
+hold's ask is kept as "Requested" and persisted) and lowers its cap, the bender sinks at 0.25 b/t, no water = the
+pillar ends. I2 GliderController.resetFloatingKick every tick the spout holds the bender (the glider's own
+reflection on aboveGroundTickCount). I3 WaterCastRules.Inputs.ringsPlatform (WaterRings.isFiringPlatform: rings up
+and the cast is water_bullet or a tap of water_rings) lifts the source requirement and takes no skin charge. I4
+an ended pillar (expiry, collapse, no water) puts Slow Falling on a bender more than 0.5 above the ground and
+clears the fall. I5 SuspendedRainConstruct spares the owner's and allies' projectiles (new WaterCast.isAlly: self,
+same scoreboard team, owned pet), holds at most 64, saves the held ids + original gravity flags, restores them on
+load, releases on any removal, and ends when its bender is offline. I6 a hold with rings up calls
+WaterWardConstruct.addRings (same entity, up to 3, life refreshed); the last ring spent dissolves with the expire VFX.
+Minors: SETTLE_TICKS is NOT dead (WaterConstructRenderer reads it): kept, javadoc fixed. Unused import removed.
+Maelstrom: needs 2 clear blocks above the aimed source, skips allies, 8 damage per body at most (bounded map).
+Drill extent persisted (clamped 0.5..16); the bore loop is now the public WaterSpout.bore. ShieldMath.ringsRadius
+exact values (1.45/1.70/1.95 and clamps); drillRefusedWithNothingToBore now looks up at -50 degrees and clears every
+cell within a block of the whole look line. Existing test fixed: spoutLiftsHoldsAndFollowsTheBender teleported the
+bender into the plot's stone lid (base+5 = lid), which re-based the pillar on the lid; it now stops 0.15 under the cap.
+Rulings: Ruling: a raised spout recounts at the pillar's foot (groundBelow), not at the bender's feet - cost if wrong:
+the cap would read the sky and the pillar would collapse at once. Ruling: allies are team members and own pets only
+(Healing's "not hostile" is a heal rule, not a damage rule) - cost if wrong: PvP maelstrom/rain hits team-less allies.
+Ruling: the gentle landing is Slow Falling (60 + 6/block ticks, max 600) not a custom tracker - cost if wrong: a
+visible potion icon is hidden but the effect shows in /effect; a fall longer than 100 blocks is not covered.
+Counts (full runs): unit 2228 passed 0 failed; GameTests 1239 passed 0 failed (known fire flake did not trip).
+Red-first (all fixes sabotaged at once, 13 new tests failed on exactly the lines expected, then restored):
+spoutLowersWhenTheBenderWalksOffTheWater "three sources lift one block, the cap fell to 3";
+spoutEndsGentlyWhenTheWaterIsAllBehind "no water under the foot: the pillar is gone";
+aHoveringBenderIsNeverKickedForFloating "reset, read 70"; anExpiringPillarLowersTheBenderGently "lowered with Slow
+Falling"; ringsAreAFiringPlatformWithNoWaterNearby "the bullet fires from a ring with no water near";
+aHoldWithRingsUpAddsToTheSameWard "the same ward, upgraded in place"; suspendingRainSparesOwnAndAlliedProjectiles
+"the bender's own arrow flies on, v=(0,0,0)"; suspendedRainPersistsItsHeldProjectilesAndLetsGo "restored, held 0";
+maelstromSparesAllies "the ally stays where it stood"; spoutNbtClampsAndKeepsTheDrillExtent "keeps its bore length,
+got 0.6"; drillStopsAtAVetoedBlock "bored 3"; drillStopsWhenTheBudgetRunsOut "got 4"; drillNeverBreaksWhatIsHarder
+ThanItsLimit "does not skip past it". maelstromNeedsAirAboveTheWater was NOT red in that run (a stone roof right on
+the water also blocks the aim ray); the roof moved to y+2, above the aim, and the test passes with the rule on; I did
+not re-run it with the rule off. NOT red-tested because the behaviour pre-existed: the offline-owner collapse and the
+NBT kind/height clamps (tests added as regression, the offline test only asserts the collapse).
+Evidence (docs/superpowers/evidence/water/<id>.jpg, six sheets, recorder run 1 plus a spout re-record). Judged from
+the actual images: SPOUT (round 2) reads as a translucent water column with two snaking strands wound round the
+bender's legs, spray at foot and crown, lifting them about three blocks above a small pool; round 1 had a thin,
+barely visible body, so the column was drawn 1.3x wider and more opaque (WaterBodyRenderer.COLUMN_GIRTH). It is a
+stubby pillar because the pool is small, not a tall tower. DRILL: a spinning translucent bit from the hands to the
+block, and a dark bored hole in the block afterwards; reads right. MAELSTROM: a wide turning funnel of dark blue
+water with foam on the pool, reads as a whirlpool. RINGS (hold, three): three separate tilted water tubes stacked
+waist/chest/overhead orbiting the bender with a bulging head circulating; from the wide camera they read as a loose
+spring more than as three crisp rings (wide radius 1.95, thin tubes, tilt wobble); acceptable, not great. RAZOR: one
+thin white-blue ice ring with teeth at waist height. SUSPEND RAIN: hanging ice-teardrop droplets fill the field
+around the bender and fade after the lifetime; the cast was accepted, so the stage was raining for the gate, but
+this sheet shows no falling rain before the cast, so "frozen rain" is seen, "rain being frozen" is not.
+Unverified: no recording of the halted-arrow D7 effect, of the gentle landing or of the rings as a firing platform
+(GameTests only); the stage's rain was not controlled by me; a projectile that is unloaded while the field holds it
+and is never reloaded near the field stays weightless (persisted ids only help when the field reloads).
+
+## RESUME POINT (lane-water, 2026-12-01, context handoff to a fresh water session)
+lane-water HEAD = the commit that adds this section, on top of 696add44 (pushed). Since the PAUSE resume point above:
+- 68d7ae45 bloodbending switch unification verified: full run on the dev 2fd08ec3 merge had no water failure.
+- Task 13 (water_spout + water_rings families, 6 ids) finished, reviewed, fixed, recorded: see "2D Task 13" above.
+- WaterLook finished (review I1-I4 fixed: alpha-capped liquid highlight, refund of chi/cooldown on a dropped
+  strike via WaterStrikes.onStrike(..., onDropped) + ChiPool.lastSpent, offline-owner/double-press GameTests).
+- 696add44 merges Task 13 into WaterLook. WaterBodyRenderer.drawLiquid(..., baseAlpha, glossy): every liquid body
+  keeps its own opacity and takes liquidColor shading; only the held mass gets the glossy rim + highlight.
+  drawIce gained a scale parameter (razor ring passes 0.5f: glint size there not seen in game).
+  ringsTurnAnArrowAndFeedTheBullet now waits strike("water_bullet")+1 (bullets fire on the strike beat).
+- Counts on 696add44: unit 2240 / 0 failed; GameTests 1245 / 0 failed on the third run.
+Open findings (not water code unless said):
+- earth SlabShackles slabShacklesEarthSinkingForcesTheTargetDown "nothing drops": 3 of 6 runs failed on lane-water-look.
+- air AirShieldGameTests.theShieldSendsAnotherBendersCurrentAway failed once ("dir (0,0,-1)"), passed on rerun.
+- fire theWallLightsALineOfFire, FlameCharge theDashKeepsPushing, earth BadgermoleGameTests.calmWearsOff: known flakes.
+- water look weaknesses (from the sheets): stream droplets pile at the feet in a long hold; ice bullet streak reads
+  white; ice wall is still the vanilla block with a white flash; rimShell still uses RenderType.eyes (additive);
+  held mass not re-seen after 696add44; rings read as a loose spring from the wide camera; suspend-rain sheet shows
+  frozen rain but not rain being frozen; halted-arrow, gentle landing, rings-as-platform seen only in GameTests.
+- Task 13 unit tests (SpoutMath recount, ringsRadius, ringsPlatform) and the maelstrom roof move were not run red.
+WIP / other branches: lane-water-t13 and lane-water-look are fully merged into lane-water (can be deleted).
+Not started, to review before use: water-gear `wg-task-11-12`; lane-water-world `lane-water-world-vfx-wip` (4a11400a).
+EXACT NEXT STEPS:
+1. Task 14 Phase Change (phase_change, _counter, _tunnel): needs constructs 7-13 + ConeMath (all on lane-water now).
+   Do not rely on the CastRules waive overload for real play (D-R2). One sonnet implementer, one review, <=3 record rounds.
+2. Task 17 (roster, eclipse sweep, koi stripping, lang), then Task 18 (final verification).
+3. Then review + use wg-task-11-12 and lane-water-world-vfx-wip.
+Rules: token-efficient mode (LANE_RULES); coding by sonnet sub-agents; one Gradle build at a time via
+/home/user/gradle_shared.sh; coordinator messages only "READY TO MERGE ..." or "BLOCKED: ...".
+
+## 2D Task 14 (lane-water): #13 Phase Change (phase_change, _counter, _tunnel)
+Ids phase_change (L), phase_change_counter (R), phase_change_tunnel (shift); one line in WaterAbilities. Files:
+PhaseChange, PhaseChangeVfx (all the visuals), core/water/CounterOrbit (pure carry-round geometry + unit test),
+WaterProjectileConstruct.hold/isHeld (counter carries the seized projectile once round its new owner, <=45 ticks),
+PhaseChangeGameTests (13), lang keys, showcase staging (ice slab profile for the tunnel, a stand-in's mass for
+the counter, an owned mass for L). Animation clips and strike times already existed (WS-2 -> WS-4 -> WS-5 in
+water_clips.py: head, feet, sink, hip keyed, counter 2.4 s, strike 1.15 s); not changed.
+Deviations from the spec text: (1) effects land on the clip strike beat (WaterStrikes), the counter's SEIZE is
+immediate (an incoming construct will not wait), state change + send-back + rite completion on the beat;
+(2) the counter holds/carries a projectile for the 23 ticks between (new hold state), the spec had it instant;
+(3) the counter's rite completion runs on the beat whether or not something was seized; (4) PhaseChange.variants()
+(not family()) per ruling T8-1; (5) usesCharge false (presses). R-D2: the unlearned counter is reachable only
+through direct tryCast (WaterCastGate.permitsUnlearned + WaterPlanHooks.rite); real play learns Phase Change at
+the rite (SpiritOasisRite.arm teaches it), the CastRules waive overload is not relied on.
+Tests: unit 2370 / 0 failed; GameTests 1363 / 0 failed (full run, no flake tripped). Red-first: the GameTests were
+written before the code but the first build was green on compile only; guards were broken afterwards and each went
+red on its own line: requestPhase instead of setPhaseNow (rephases-instantly, cycles, leaves-others-alone),
+transferTo removed (steals, circles, rite-counter), permitsUnlearned true (counterIsRefusedUnlearnedWithoutTheRite),
+permitsUnlearned false (counterCompletesAnArmedRite, rite-counter), then restored. Rite tests use a stub Rite that
+delegates other players to the previous hook (tests of one batch run side by side) plus one with the real
+SpiritOasisRite.arm. A single-namespace trick gives a 1-minute GameTest loop (temporary pctest holder + namespace
++ copied empty.nbt; reverted, not committed).
+Not done: not recorded (lead does); the showcase counter take stages a held enemy MASS, because a flying bullet
+cannot wait for the recorder's cast, so the take shows the seize and re-phase but not the orbit of a projectile;
+the pinwheel has no showcase take (needs a raised ward). Cone uses the spec's 10 blocks / 35 degrees.
+Lead review + recordings (lane-water, 2026-12-01). Fixes after review: ba98a5bb (a seized held MASS is now
+sent back as a projectile of its new phase: ice -> ICE_SLUG, liquid -> BULLET; new GameTest red first);
+7770367b (phase_change L clip rewritten: 2.0 s, strike 0.8 s, sink/turn/bow-stance push, head+legs keyed; flash
+halved; tunnel melts one block per 2 ticks with a steam jet); 8a3f7e67 (tunnel steam shrunk off the caster).
+Evidence docs/superpowers/evidence/water/phase_change{,_caster,_counter,_tunnel}.jpg, judged strictly from the
+images ("would a viewer recognise it at recorder distance?"):
+- phase_change (round 2): PASS, weak. The held liquid mass turns into a spiky ice mass with a small frost flash;
+  the bender now visibly turns, pushes and twists (caster sheet), but the motion is modest at wide distance.
+- phase_change_counter (round 2): PASS. The enemy's mass is drawn in to the bender, who squats; a ring sweeps
+  round, a white ice shard shoots back and hits the zombie (knockback) at t41. Round 1 FAILED: no send-back.
+- phase_change_tunnel (round 3, last): weak / not fully met. A darker bore advances into the ice slab at the
+  base and water pours out of it; the caster is no longer hidden (round 2 steam cloud hid them ~12 ticks), but
+  the round-3 steam is now too small to see at recorder distance. Reads as "ice melts open", not clearly as a tunnel.
+Open findings: tunnel readability (above); counter rite completion fires even when nothing is seized (spec does
+the same; lets the rite be finished by a whiff); a seized MASS is not carried round (only projectiles orbit);
+pinwheel and projectile-orbit never recorded (GameTests only); water maelstromSparesAllies failed once in a
+sub-agent's full run, passed on rerun (watch).
+Coordinator deflakes: f1d797ab holdLIsAWaveLike... (NoAI bystander, cleared + roofed cell); 4c35a739 + 717e72b1
+snowballNeedsSnow... (root cause: caster on the edge of the filled biome box, zoomed biome lookup read the
+neighbouring cell; now stands on WaterWorldEditGameTests.spotIn; target is a husk).

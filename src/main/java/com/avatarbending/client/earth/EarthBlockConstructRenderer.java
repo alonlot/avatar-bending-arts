@@ -1,5 +1,6 @@
 package com.avatarbending.client.earth;
 
+import com.avatarbending.core.earth.MetalCrumple;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -37,6 +38,11 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
     public void render(EarthBlockConstruct entity, float yaw, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int light) {
         BlockState state = entity.carried();
+        if (entity.isHand() && state.getRenderShape() == RenderShape.MODEL) {
+            renderHand(entity, partialTick, pose, buffers, light, state);
+            super.render(entity, yaw, partialTick, pose, buffers, light);
+            return;
+        }
         if (state.getRenderShape() == RenderShape.MODEL) {
             float w = entity.getBbWidth();
             float h = entity.getBbHeight();
@@ -56,9 +62,14 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
                 pose.mulPose(Axis.YP.rotationDegrees(Mth.sin(t * 0.21f) * 14f));
                 pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(t * 1.9f) * 2.5f));
             }
-            pose.translate(-s / 2.0, -s / 2.0, -s / 2.0);
-            pose.scale(s, s, s);
-            blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+            float bend = entity.bend();
+            if (bend >= MetalCrumple.CLEAN_BELOW) {
+                renderCrumpled(entity, state, bend, s, pose, buffers, light);
+            } else {
+                pose.translate(-s / 2.0, -s / 2.0, -s / 2.0);
+                pose.scale(s, s, s);
+                blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+            }
             pose.popPose();
             if (mode == EarthBlockConstruct.Mode.PLATFORM) {
                 float pw = w * 0.4f;
@@ -71,6 +82,81 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
         }
         super.render(entity, yaw, partialTick, pose, buffers, light);
     }
+
+    /** Bent metal: a squashed core and jagged folded plates, each the carried block's own model. */
+    private void renderCrumpled(EarthBlockConstruct entity, BlockState state, float bend, float s,
+                                PoseStack pose, MultiBufferSource buffers, int light) {
+        int seed = entity.getId();
+        s *= MetalCrumple.overallScale(bend);
+        for (int i = 0; i < MetalCrumple.PIECES; i++) {
+            float[] p = MetalCrumple.piece(i, bend, seed);
+            pose.pushPose();
+            pose.translate(p[0] * s, p[1] * s, p[2] * s);
+            pose.mulPose(Axis.YP.rotationDegrees(p[4]));
+            pose.mulPose(Axis.XP.rotationDegrees(p[3]));
+            pose.mulPose(Axis.ZP.rotationDegrees(p[5]));
+            pose.translate(-p[6] * s / 2.0, -p[7] * s / 2.0, -p[8] * s / 2.0);
+            pose.scale(p[6] * s, p[7] * s, p[8] * s);
+            blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+    }
+
+    /**
+     * A stone hand built of the carried block's own model so it reads as a hand and stays rock
+     * (P-15): wrist, palm slab, four fingers of different length and a thumb splayed to the side.
+     * Fingers lead the way the hand travels (rising: up; flying: at the target); when it is still
+     * (gripping) they follow the entity's yaw. Dimensions are in units of the construct's draw size.
+     */
+    private void renderHand(EarthBlockConstruct entity, float partialTick, PoseStack pose,
+                            MultiBufferSource buffers, int light, BlockState state) {
+        float u = entity.getBbWidth() * entity.renderScale() * HAND_SIZE;
+        double fx = entity.getX() - entity.xo, fy = entity.getY() - entity.yo, fz = entity.getZ() - entity.zo;
+        double flen = Math.sqrt(fx * fx + fy * fy + fz * fz);
+        float yawDeg = Mth.lerp(partialTick, entity.yRotO, entity.getYRot());
+        float pitchDeg = 0f;
+        if (flen > 0.03) {
+            yawDeg = (float) Math.toDegrees(Math.atan2(fx, fz));
+            pitchDeg = (float) Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, fy / flen))));
+        }
+        pose.pushPose();
+        pose.translate(0.0, entity.getBbHeight() / 2.0, 0.0);
+        pose.mulPose(Axis.YP.rotationDegrees(yawDeg));
+        pose.mulPose(Axis.XP.rotationDegrees(-pitchDeg));
+        // Slow clench: the fingers curl a few degrees as it flies.
+        float t = entity.tickCount + partialTick;
+        float curl = 6f + 4f * Mth.sin(t * 0.3f);
+        box(pose, buffers, light, state, u, 0, 0, -0.42, 0.26, 0.2, 0.3);          // wrist
+        box(pose, buffers, light, state, u, 0, 0, -0.14, 0.62, 0.22, 0.36);        // palm
+        double[] fxs = {-0.235, -0.078, 0.078, 0.235};
+        double[] fl = {0.34, 0.44, 0.40, 0.30};
+        for (int i = 0; i < 4; i++) {
+            pose.pushPose();
+            pose.translate(fxs[i] * u, 0.0, 0.04 * u);
+            pose.mulPose(Axis.XP.rotationDegrees(curl));
+            box(pose, buffers, light, state, u, 0, 0, fl[i] / 2.0, 0.13, 0.13, fl[i]);
+            pose.popPose();
+        }
+        pose.pushPose();
+        pose.translate(0.34 * u, 0.0, -0.2 * u);
+        pose.mulPose(Axis.YP.rotationDegrees(38f));
+        box(pose, buffers, light, state, u, 0, 0, 0.13, 0.14, 0.14, 0.3);          // thumb
+        pose.popPose();
+        pose.popPose();
+    }
+
+    /** One box of the hand, centred on (cx, cy, cz) with size (sx, sy, sz), all in units of {@code u}. */
+    private void box(PoseStack pose, MultiBufferSource buffers, int light, BlockState state, float u,
+                     double cx, double cy, double cz, double sx, double sy, double sz) {
+        pose.pushPose();
+        pose.translate((cx - sx / 2.0) * u, (cy - sy / 2.0) * u, (cz - sz / 2.0) * u);
+        pose.scale((float) (sx * u), (float) (sy * u), (float) (sz * u));
+        blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+    }
+
+    /** The hand's overall size relative to the construct's draw size: a hand wants to be bigger than the cube it replaces. */
+    private static final float HAND_SIZE = 2.1f;
 
     @Override
     public ResourceLocation getTextureLocation(EarthBlockConstruct entity) {

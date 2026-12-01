@@ -16,6 +16,24 @@ public final class AirAbilities {
     public static void bootstrap(AbilityRegistry registry, AnimationBinding animations) {
         CastGates.register(Element.AIR, new AirCastGuard()); // drift E7: channel re-press guard
         // One line per family, appended by Plan 4B Tasks 9-25, then AirFlight (Task 26).
+        AirBlast.register(registry, animations);
+        AirBall.register(registry, animations);
+        AirShield.register(registry, animations);
+        AirSwipe.register(registry, animations);
+        AirPull.register(registry, animations);
+        WindRun.register(registry, animations);
+        Aircupressure.register(registry, animations);
+        AirScooter.register(registry, animations);
+        AirSpout.register(registry, animations);
+        AirBlades.register(registry, animations);
+        SpiritualProjection.register(registry, animations);
+        YangchenSuffocation.register(registry, animations);
+        AirBomb.register(registry, animations);
+        BreathOfWind.register(registry, animations);
+        DirectedFunnel.register(registry, animations);
+        Tornado.register(registry, animations);
+        ConcussiveWake.register(registry, animations);
+        AirFlight.registerPoses(animations); // Task 26: not abilities, only the pose hooks (keep last)
     }
 
     /**

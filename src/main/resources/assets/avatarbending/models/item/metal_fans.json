@@ -1,6 +1,18 @@
 {
-  "parent": "minecraft:item/generated",
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
   "textures": {
-    "layer0": "avatarbending:item/metal_fans"
+    "particle": "avatarbending:item/metal_fans"
+  },
+  "base": {
+    "parent": "avatarbending:item/metal_fans_3d"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "avatarbending:item/metal_fans"
+      }
+    }
   }
 }

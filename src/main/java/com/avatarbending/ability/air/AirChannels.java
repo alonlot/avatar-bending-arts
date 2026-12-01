@@ -21,6 +21,7 @@ import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.sound.FireCues;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -216,7 +217,7 @@ public final class AirChannels {
             boolean sneaking = player.isShiftKeyDown();
             boolean sneakEdge = slot == AirChannel.Slot.MOVEMENT && r.sneakReleased && sneaking;
             if (!sneaking) r.sneakReleased = true;
-            float drain = ChannelRules.drainFor(r.drain, creative);
+            float drain = ChannelRules.drainFor(r.drain, creative, state.avatar().inAvatarState());
             EndReason why = ChannelRules.check(player.isAlive(), r.age, r.maxTicks, drain, state.chi().get(),
                     r.channel.endsOnRepress() && repressed(state, r), sneakEdge,
                     !r.equippedAtStart.equals(state.getEquipped()));
@@ -425,11 +426,25 @@ public final class AirChannels {
 
     /** A stopping server drops everything (channels hold players, levels and effect handles). */
     @SubscribeEvent
-    public static void onServerStopping(ServerStoppingEvent event) {
+    public static void onServerStopping(ServerStoppingEvent event) { shutdown(event.getServer()); }
+
+    /**
+     * What a stopping server does (review m6): every online bender's channels END properly (so a float
+     * grant, a gravity modifier or a held effect is undone before the player is saved), then the maps go.
+     */
+    public static void shutdown(MinecraftServer server) {
+        for (ServerPlayer p : new ArrayList<>(server.getPlayerList().getPlayers())) shutdownPlayer(p, stateOf(p));
+        AirMotion.forgetAll();
         RUNNING.clear();
         LAST_STAMP.clear();
         LAPS.clear();
         GUARDS.clear();
+    }
+
+    /** One online bender at server stop: channels end (their effects undone), motion grants and modifiers off. */
+    public static void shutdownPlayer(ServerPlayer p, @Nullable BenderState state) {
+        stopAll(p, state, EndReason.LOGOUT);
+        AirMotion.forget(p);
     }
 
     private static void forgetPlayer(UUID id) {

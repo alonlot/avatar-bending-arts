@@ -46,6 +46,22 @@ public final class EarthRules {
         return clamp(Math.round((6f + 8f * clamp01(charge)) * clampRelease(release)), 4, 16);
     }
 
+    /** Earthquake Stomp's quake radius: 5 on foot, +3 with a war hammer (Gow), scaled by the release. */
+    public static double stompRadius(boolean hammer, float release) {
+        return (5.0 + (hammer ? 3.0 : 0.0)) * clampRelease(release);
+    }
+
+    /** Fissure length with a war hammer in hand: three cells longer, never past 19. */
+    public static int fissureLength(float charge, float release, boolean hammer) {
+        int base = fissureLength(charge, release);
+        return hammer ? Math.min(19, base + 3) : base;
+    }
+
+    /** Earth bomb's blast radius: 3, doubled at the most by a full-Jing release. */
+    public static float bombRadius(float release) {
+        return 3f * Math.min(2f, clampRelease(release));
+    }
+
     /** Rock Column's rut stream: number of protrusions racing toward the target. */
     public static int rutSteps(float charge, float release) {
         return clamp(Math.round((4f + 8f * clamp01(charge)) * clampRelease(release)), 4, 12);

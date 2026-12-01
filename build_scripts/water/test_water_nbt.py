@@ -69,6 +69,25 @@ def main():
     assert [p['role'] for p in merged['agna_qela']] == ['guard', 'pakku'], merged
     assert merged['southern_village'][0] == {'x': 1, 'y': 2, 'z': 3, 'role': 'elder', 'facing': 'east'}
     expect_raises(lambda: W.npc_point([], 0, 0, 0, 'chief', 'up'), 'npc facing up')
+    pool = {}
+    W.fill(pool, 0, 0, 0, 4, 0, 4, 'minecraft:packed_ice')
+    W.fill(pool, 0, 1, 0, 4, 2, 4, 'minecraft:packed_ice')
+    for x in range(1, 4):
+        for z in range(1, 4):
+            W.water(pool, (x, 1, z))
+    W.assert_water_contained(pool, (5, 3, 5), 'closed pool')
+    edge = dict(pool)
+    W.fill(edge, 0, 1, 0, 0, 1, 4, 'minecraft:water')
+    expect_raises(lambda: W.assert_water_contained(edge, (5, 3, 5), 'edge'), 'water on the boundary')
+    hole = dict(pool)
+    del hole[(4, 1, 2)]
+    expect_raises(lambda: W.assert_water_contained(hole, (5, 3, 5), 'hole'), 'unlisted neighbour')
+    airy = dict(pool)
+    W.put(airy, (4, 1, 2), 'minecraft:air')
+    expect_raises(lambda: W.assert_water_contained(airy, (5, 3, 5), 'air'), 'air neighbour')
+    floorless = dict(pool)
+    del floorless[(2, 0, 2)]
+    expect_raises(lambda: W.assert_water_contained(floorless, (5, 3, 5), 'floor'), 'unlisted floor')
     print('water_nbt self-test OK')
 
 

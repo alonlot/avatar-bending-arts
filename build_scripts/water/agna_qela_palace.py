@@ -100,7 +100,10 @@ def plaza(b):
     for x in range(CX - 2, CX + 3):
         for z in (z0, z0 + 1):
             W.put(b, (x, 3, z), A.PACKED)
-            W.stair(b, (x, 2, z), A.STEP, 'south' if z == z0 else 'north', half='top')
+            if abs(x - CX) == 2:      # packed-ice abutments hold the moat water at the bridge sides
+                W.put(b, (x, 2, z), A.PACKED)
+            else:
+                W.stair(b, (x, 2, z), A.STEP, 'south' if z == z0 else 'north', half='top')
         for z in (z0 - 1,):
             W.put(b, (x, 3, z), 'minecraft:air')
     for z in range(17, 21):
@@ -253,6 +256,7 @@ def throne_hall(b):
     fx, fz = FALL
     W.water(b, (fx, 21, hz0 - 1))
     W.put(b, (fx, 22, hz0 - 1), A.BLUE)
+    W.seal_cell(b, (fx, 21, hz0 - 1), A.BLUE)
     for y in range(11, 21):
         W.put(b, (fx, y, fz - 1), 'minecraft:water', {'level': '8'})
     W.put(b, (fx, 21, fz - 1), 'minecraft:water', {'level': '1'})
@@ -309,6 +313,7 @@ def pipes(b):
         W.bone(b, (ax, 8, az), axis)
         W.bone(b, (bx, 8, bz), axis)
         W.water(b, (bx, 7, bz))
+        W.seal_cell(b, (bx, 7, bz), A.BLUE, below=False)    # a blue-ice spout cradle holds the source
         for y in range(3, 7):
             W.put(b, (bx, y, bz), 'minecraft:water', {'level': '8'})
         assert in_moat(bx, bz), (bx, bz)
@@ -427,6 +432,7 @@ def main():
     palace, pal_entities = palace_piece()
     W.auto_connect(palace)
     W.assert_no_melting(palace, 'palace')
+    W.assert_water_contained(palace, PALACE_SIZE, 'palace')
     check_palace(palace)
     W.assert_surfaces_lit(palace, PALACE_SIZE, 3, 3, 53, 34, 'palace moat', minimum=11,
                           water_only=True)

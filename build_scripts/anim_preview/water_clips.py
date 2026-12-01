@@ -505,12 +505,23 @@ READY13 = NEUTRAL.but(rf=("g", 3.0, -1.6), lf=("g", -2.6, 2.2), ra=(-58, -14, 0)
 clip("water_phase_change_windup", 0.9, [
     (0.0, NEUTRAL, "easeInOutSine"),
     (0.9, READY13, None)])
-clip("water_phase_change_release", 1.4, [
+# L: Tai Chi push. Anticipation (sink into the knees on a wide stance, weight back, turn away, both hands
+# draw a circle inward and the head follows), the push/turn on the beat (weight shifts into a bow stance, the
+# waist unwinds, palms press), then a long follow-through. 2.0 s, strike at 0.8 s.
+PC_SINK = READY13.but(rf=("g", 4.2, 0.0), lf=("g", -4.2, 0.0), hip=(-0.8, -2.0), lean=-5, tyaw=-30, sink=1.6,
+                      ra=(-40, -46, 18), la=(-28, -34, 14), head=(6, -22, 0))
+PC_CIRCLE = READY13.but(rf=("g", 3.8, 0.0), lf=("g", -3.8, 0.0), hip=(-0.4, -1.0), lean=-2, tyaw=-12, sink=1.4,
+                        ra=(-150, -8, 24), la=(-146, -4, 22), head=(-10, -8, 0), shrug=0.5)
+PC_PUSH = READY13.but(rf=("g", 3.0, -3.0), lf=("g", -2.6, 3.4), hip=(0.4, 1.6), lean=12, tyaw=26, sink=1.4,
+                      ra=(-92, 12, 0), la=(-90, 8, 0), head=(10, 16, 0))
+clip("water_phase_change_release", 2.0, [
     (0.0, READY13, "easeInOutSine"),
-    (0.3, READY13.but(ra=(-110, 14, 10), la=(-110, 14, 10), tyaw=0, hip=(0, -0.8), head=(-6, 0, 0), sink=0.2), "easeInOutSine"),
-    (0.55, READY13.but(ra=(-60, -20, 0), la=(-60, -20, 0), tyaw=0, hip=(0, 0.8), lean=6, head=(12, 0, 0), sink=1.4), "easeOutSine"),
-    (0.85, READY13.but(ra=(-48, -12, 4), la=(-48, -12, 4), tyaw=0, hip=(0, 0.4), lean=4, head=(10, 0, 0), sink=1.2), "easeInOutSine"),
-    (1.4, NEUTRAL, None)], strike=0.55)
+    (0.35, PC_SINK, "easeInOutCubic"),
+    (0.6, PC_CIRCLE, "easeInCubic"),
+    (0.8, PC_PUSH, "easeOutCubic"),
+    (1.2, PC_PUSH.but(hip=(0.2, 1.6), lean=8, tyaw=18, sink=1.4, ra=(-72, 22, 6), la=(-70, 18, 4), head=(8, 10, 0)),
+     "easeInOutSine"),
+    (2.0, NEUTRAL, None)], strike=0.8)
 WARDOFF13 = READY4.but(tyaw=-28, la=(-104, -40, 0), ra=(10, 0, 12), head=(0, -14, 0))
 SQUAT13 = SQUAT.but(la=(-66, -2, 0), head=(10, -6, 0))
 SLIDE13 = NEUTRAL.but(lf=("g", -2.2, 9.0), rf=("g", 3.0, 1.0), hip=(0.2, 5.6), lean=10, tyaw=-20, ra=(-30, 60, 20),
@@ -611,39 +622,50 @@ clip("water_plantbending_liquids_release", 1.3, [
 # 16 Bloodbending - rigid, abrupt marionette: claws, twitching fingers, elbows jerking up in short arcs,
 #    the whole body leaning back against the weight
 # ==========================================================================================================
-CLAW = dict(rf=("g", 4.2, -1.4), lf=("g", -3.6, 1.6), hip=(0.2, -1.4), lean=-9, sink=0.6)
-READY16 = NEUTRAL.but(ra=(-106, -10, 6), la=(-100, -10, 6), head=(14, 0, 4), shrug=0.6, **CLAW)
+# Hunched shoulders (tpitch, shrug, head down/forward) over hips thrown BACK (negative lean), wide braced stance,
+# forearms raised, hands hooked down like claws (arms high with the elbows out).
+CLAW = dict(rf=("g", 5.0, -1.6), lf=("g", -4.4, 1.8), hip=(0.2, -1.8), lean=-12, sink=1.0, tpitch=12)
+READY16 = NEUTRAL.but(ra=(-112, -14, 10), la=(-106, -14, 10), head=(26, 0, 4), head_fwd=1.0, shrug=1.0, **CLAW)
 clip("water_bloodbending_windup", 1.0, [
     (0.0, NEUTRAL, "easeOutExpo"),
-    (0.2, NEUTRAL.but(ra=(-60, -6, 4), la=(-20, 0, 4), head=(6, 0, 0), shrug=0.4, **CLAW), "step"),
-    (0.45, NEUTRAL.but(ra=(-62, -6, 4), la=(-22, 0, 4), head=(8, 0, 2), shrug=0.4, **CLAW), "easeOutExpo"),
-    (0.6, READY16.but(ra=(-112, -10, 6), la=(-96, -10, 6), head=(16, 0, 6)), "easeInOutQuad"),
-    (1.0, READY16, None)], offsets=RIGID)
-clip("water_bloodbending_charge_loop", 1.2, [
+    (0.2, NEUTRAL.but(ra=(-60, -6, 4), la=(-20, 0, 4), head=(8, 0, 0), shrug=0.5, tpitch=5, lean=-4, sink=0.4), "step"),
+    (0.45, NEUTRAL.but(ra=(-70, -8, 6), la=(-30, -4, 6), head=(12, 0, 2), shrug=0.6, tpitch=7, lean=-6, sink=0.6), "step"),
+    (0.6, READY16.but(ra=(-126, -14, 12), la=(-100, -14, 10), head=(30, 0, 6), lean=-14), "easeOutExpo"),
+    (0.75, READY16.but(ra=(-104, -14, 10), la=(-124, -14, 12), head=(24, 0, 2)), "step"),
+    (1.0, READY16, "step")], offsets=RIGID)
+_UP_R = dict(ra=(-128, -16, 12), head=(30, 0, 8), shrug=1.0, hip=(0.5, -1.9))
+_UP_L = dict(la=(-124, -16, 12), head=(30, 0, -6), shrug=1.0, hip=(-0.1, -1.9))
+clip("water_bloodbending_charge_loop", 1.6, [
     (0.0, READY16, "easeOutExpo"),
-    (0.1, READY16.but(ra=(-116, -12, 6), head=(14, 0, 7), hip=(0.4, -1.8)), "step"),
-    (0.35, READY16.but(ra=(-116, -12, 6), head=(14, 0, 7), hip=(0.4, -1.8)), "easeOutExpo"),
-    (0.45, READY16.but(la=(-112, -12, 6), ra=(-104, -10, 6), head=(15, 0, 2), hip=(0.0, -1.7)), "step"),
-    (0.8, READY16.but(la=(-112, -12, 6), ra=(-104, -10, 6), head=(15, 0, 2), hip=(0.0, -1.7)), "easeOutExpo"),
-    (0.9, READY16, "step"),
-    (1.2, READY16, None)], loop=True, offsets=RIGID)
+    (0.2, READY16.but(**_UP_R), "step"),
+    (0.3, READY16.but(ra=(-132, -16, 12), head=(32, 0, 8), shrug=1.0, hip=(0.5, -1.9)), "step"),
+    (0.45, READY16.but(ra=(-114, -14, 10), head=(24, 0, 2)), "easeOutExpo"),
+    (0.6, READY16.but(**_UP_L), "step"),
+    (0.7, READY16.but(la=(-128, -16, 12), head=(32, 0, -6), shrug=1.0, hip=(-0.1, -1.9)), "step"),
+    (0.85, READY16.but(la=(-108, -14, 10), head=(24, 0, 2)), "easeOutExpo"),
+    (1.0, READY16.but(ra=(-124, -16, 12), la=(-120, -16, 12), head=(34, 0, 4), lean=-14, tpitch=14), "step"),
+    (1.1, READY16.but(ra=(-124, -16, 12), la=(-120, -16, 12), head=(34, 0, 4), lean=-14, tpitch=14), "easeOutExpo"),
+    (1.2, READY16.but(ra=(-108, -14, 10), la=(-104, -14, 10), head=(22, 0, 8)), "step"),
+    (1.4, READY16.but(head=(28, 0, -4)), "step"),
+    (1.6, READY16, "step")], loop=True, offsets=RIGID)
+_REL = dict(lean=-16, tpitch=8, shrug=1.0)
 clip("water_bloodbending_release", 1.5, [
     (0.0, READY16, "easeOutExpo"),
-    (0.2, READY16.but(ra=(-134, -12, 8), la=(-128, -12, 8), lean=-13, head=(10, 0, 4), shrug=0.9), "step"),
-    (0.4, READY16.but(ra=(-134, -12, 8), la=(-128, -12, 8), lean=-13, head=(10, 0, 4), shrug=0.9), "easeOutExpo"),
-    (0.55, READY16.but(ra=(-152, -12, 8), la=(-146, -12, 8), lean=-16, head=(6, 0, 4), shrug=1.0), "step"),
-    (0.8, READY16.but(ra=(-152, -12, 8), la=(-146, -12, 8), lean=-16, head=(6, 0, 4), shrug=1.0), "easeOutExpo"),
-    (0.95, READY16.but(ra=(-64, -16, 6), la=(-60, -16, 6), lean=-18, hip=(0.2, -2.2), head=(18, 0, 6)), "easeInOutQuad"),
-    (1.5, NEUTRAL, None)], offsets=RIGID, strike=0.2)
+    (0.2, READY16.but(ra=(-138, -14, 12), la=(-132, -14, 12), lean=-15, head=(20, 0, 4)), "step"),
+    (0.4, READY16.but(ra=(-138, -14, 12), la=(-132, -14, 12), lean=-15, head=(20, 0, 4)), "easeOutExpo"),
+    (0.55, READY16.but(ra=(-156, -14, 12), la=(-150, -14, 12), head=(10, 0, 4), **_REL), "step"),
+    (0.8, READY16.but(ra=(-156, -14, 12), la=(-150, -14, 12), head=(10, 0, 4), **_REL), "easeOutExpo"),
+    (0.95, READY16.but(ra=(-64, -16, 6), la=(-60, -16, 6), lean=-18, hip=(0.2, -2.2), head=(18, 0, 6), tpitch=6), "step"),
+    (1.5, NEUTRAL, "easeOutExpo")], offsets=RIGID, strike=0.2)
 clip("water_bloodbending_marionette_release", 1.6, [
     (0.0, READY16, "easeOutExpo"),
-    (0.15, READY16.but(ra=(-150, -14, 8), la=(-84, -6, 4), roll=4, head=(12, 0, 10)), "step"),
-    (0.4, READY16.but(ra=(-150, -14, 8), la=(-84, -6, 4), roll=4, head=(12, 0, 10)), "easeOutExpo"),
-    (0.55, READY16.but(ra=(-84, -6, 4), la=(-150, -14, 8), roll=-4, head=(12, 0, -8)), "step"),
-    (0.8, READY16.but(ra=(-84, -6, 4), la=(-150, -14, 8), roll=-4, head=(12, 0, -8)), "easeOutExpo"),
-    (0.95, READY16.but(ra=(-140, -12, 8), la=(-140, -12, 8), lean=-14, head=(8, 0, 0), shrug=1.0), "step"),
-    (1.15, READY16.but(ra=(-140, -12, 8), la=(-140, -12, 8), lean=-14, head=(8, 0, 0), shrug=1.0), "easeInOutQuad"),
-    (1.6, NEUTRAL, None)], offsets=RIGID, strike=0.15)
+    (0.15, READY16.but(ra=(-154, -16, 12), la=(-90, -8, 6), roll=5, head=(24, 0, 10)), "step"),
+    (0.4, READY16.but(ra=(-154, -16, 12), la=(-90, -8, 6), roll=5, head=(24, 0, 10)), "easeOutExpo"),
+    (0.55, READY16.but(ra=(-90, -8, 6), la=(-154, -16, 12), roll=-5, head=(24, 0, -8)), "step"),
+    (0.8, READY16.but(ra=(-90, -8, 6), la=(-154, -16, 12), roll=-5, head=(24, 0, -8)), "easeOutExpo"),
+    (0.95, READY16.but(ra=(-146, -14, 12), la=(-146, -14, 12), lean=-15, head=(14, 0, 0)), "step"),
+    (1.15, READY16.but(ra=(-146, -14, 12), la=(-146, -14, 12), lean=-15, head=(14, 0, 0)), "easeOutExpo"),
+    (1.6, NEUTRAL, "easeOutExpo")], offsets=RIGID, strike=0.15)
 
 # loops not declared loop=True above are the Tai Chi ones: mark them
 for _n, _c in CLIPS.items():

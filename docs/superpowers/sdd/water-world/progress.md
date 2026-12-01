@@ -150,8 +150,33 @@ neighbouring oasis's koi). Config only via `BloodbendingSwitch`. Verified: water
 runs and on a run with 30 dummy tests shifting every plot; the only failure in all runs is the earth
 lane's `BadgermoleGameTests.calmWearsOff`, which fails the same way on clean origin/dev. Unit 1956/0.
 
-## RESUME POINT
-Plan 2C COMPLETE (Tasks 1-16). Open items above stay for later: re-run generate_water_loot.py when the
-rest of Plan B lands; re-render structures with Plan B blocks; D's deferred counterCompletesArmedRite;
-lane-water should adopt BloodbendingSwitch (or an equivalent) in WaterCastGate's tests; optional
-in-game capture of a generated structure (the recorder stages abilities only).
+## In-game check (recorder scenes, merged a0d19650)
+`showcase/WaterScenes` adds scene:water_healing, water_drill, water_rite, water_lock and
+water_view_<structure> for all six structures (driving the real trial code). Controller read the
+sheets (`evidence/water-world/ingame/`): the city in game matches its textured render (emblem wall,
+spike field, palace); the oasis reads well at night. Findings: (1) bay/canal water reaches the
+template edge and floods out on land -> containment fix (sonnet, lane-water-world); (2) trial and
+rite moments read weakly (thin lit-target ring, no awakening effect, static rite, small dark koi,
+subtle lock rise, dim hut) -> VFX polish (sonnet, worktree ww-vfx); (3) swamp skiffs and ice-dodging
+markers absent until Plan B lands; (4) on the flat recorder world the city's lowest two layers are
+cut (start_height -5 below y -64; worldgen in real terrain is tested OK); (5) the sheet header
+prints the default ability id for scenes.
+
+## RESUME POINT (PAUSED by coordinator/owner order, 2026-11-30)
+Done: Plan 2C complete and merged into dev (8ffd8c2); position-independence audit (a973cbd7,
+reported ready); recorder water scenes merged here (a0d19650).
+In flight when paused (both agents stopped, work committed as WIP, NOT built or tested):
+1. Water containment (lane-water-world 4a11400a): `water_nbt.assert_water_contained` + self-test,
+   and first fixes in agna_qela_palace.py / agna_qela_school.py (+ their regenerated pieces). Not yet
+   done: agna_qela.py (bay rim of pack ice, canals), spirit_oasis.py, canal_lock.py,
+   southern_village.py (lane ends); re-run all scripts; renders + `water_containment.jpg`; template
+   GameTests counts.
+2. Trial/rite VFX polish (branch origin/lane-water-world-vfx-wip = local ww-vfx, 6775d361):
+   WaterWorldVfx.java started; edits in AwakeningDrill, HealingHutTrial, SpiritOasisRite, SpiritKoi,
+   CanalLockStoneBlock. Uncompiled. Not merged into lane-water-world.
+EXACT NEXT STEP on RESUME: (a) dispatch a sonnet agent to finish item 1 on lane-water-world
+(brief: same as the stopped containment brief - every water cell contained, natural pack-ice rim,
+counts in structure-contracts.md, test + runGameTestServer, evidence JPEG); (b) then a sonnet agent
+to finish item 2 on ww-vfx (compile, record scene:water_drill/healing/rite/lock, read sheets,
+iterate, evidence `ingame/<scene>_vfx.jpg`), review, merge into lane-water-world, full test run,
+merge dev, report READY TO MERGE. Coding goes to sonnet sub-agents only (owner rule).

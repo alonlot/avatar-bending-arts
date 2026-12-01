@@ -31,6 +31,9 @@ public final class EarthSoundLayers {
     private EarthSoundLayers() {}
 
     public static List<Layer> of(String name) {
+        // The equipment lane's item, lesson and badgermole cues (MOMENTS) have their own generated
+        // primaries (ruling G-4): a stone-break stub layer under a coin's ting or a fan's clack is wrong.
+        if (EarthSoundNames.MOMENTS.contains(name)) return List.of();
         int dot = name.lastIndexOf('.');
         String cue = dot >= 0 ? name.substring(dot + 1) : name;
         return List.of(STUB_BY_CUE.getOrDefault(cue, STUB_DEFAULT));

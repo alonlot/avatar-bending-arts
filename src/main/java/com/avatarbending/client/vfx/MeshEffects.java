@@ -6,6 +6,7 @@ import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.SustainedEffects;
 import com.avatarbending.primitive.VfxQuality;
+import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.primitive.vfx.View;
 import com.avatarbending.vfx.VfxConfig;
 import net.minecraft.client.Minecraft;
@@ -165,6 +166,33 @@ public final class MeshEffects {
                 unindex(i);
             }
         }
+        if (DynamicLights.enabled()) {
+            for (Instance i : LIVE) offerLight(mc.level, i);
+        }
+        DynamicLights.apply(mc.level);
+    }
+
+    /** Fire and lightning meshes light their surroundings (see {@link DynamicLights}). */
+    private static void offerLight(ClientLevel level, Instance i) {
+        VfxSpec.Mesh m = i.mesh;
+        if (m.ramp() != VfxRamp.FIRE && m.ramp() != VfxRamp.BLUE_FIRE && m.ramp() != VfxRamp.LIGHTNING) return;
+        int lvl = com.avatarbending.primitive.vfx.LightPicker.levelFor(m.kind(), m.radius(), m.intensity());
+        if (lvl <= 0 || i.fade(0f) < 0.3f) return;
+        double x = m.origin().x, y = m.origin().y, z = m.origin().z;
+        if (i.anchorId != SustainedEffects.NO_ANCHOR) {
+            Entity e = level.getEntity(i.anchorId);
+            if (e == null) return;
+            x += e.getX();
+            y += e.getY();
+            z += e.getZ();
+        }
+        if (m.kind() == MeshKind.CONE && m.axis().lengthSqr() > 1e-9) {
+            Vec3 mid = m.axis().normalize().scale(m.length() * 0.5);
+            x += mid.x;
+            y += mid.y;
+            z += mid.z;
+        }
+        DynamicLights.offer(x, y, z, lvl);
     }
 
     /** Smooth effect time in seconds. */

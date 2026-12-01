@@ -38,7 +38,7 @@ CHROME_CANDIDATES = [
 ]
 CHROME = next((c for c in CHROME_CANDIDATES if c and os.path.isfile(c)), '')
 # Headless Chrome on a GPU-less / sandboxed session: SwiftShader gives a working WebGL context.
-CHROME_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+CHROME_ARGS = ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
 
 
 def _free_port(preferred):
@@ -74,6 +74,7 @@ def main():
     ap.add_argument('--hide', help='comma-separated block names to hide, e.g. water')
     ap.add_argument('--dist', type=float, help='camera distance override')
     ap.add_argument('--maxy', type=int, help='hide everything above this y')
+    ap.add_argument('--centre', help='x,y,z camera target in structure-local coords (tiled renders)')
     ap.add_argument('--w', type=int, help='canvas width')
     ap.add_argument('--h', type=int, help='canvas height')
     ap.add_argument('--suffix', default='', help='appended to each output file name')
@@ -110,7 +111,7 @@ def main():
             try:
                 for name in args.nbt:
                     params = {'nbt': name, 'yaw': args.yaw, 'pitch': args.pitch}
-                    for key in ('cut', 'hide', 'dist', 'maxy', 'w', 'h'):
+                    for key in ('cut', 'hide', 'dist', 'maxy', 'w', 'h', 'centre'):
                         if getattr(args, key) is not None:
                             params[key] = getattr(args, key)
                     url = 'http://127.0.0.1:%d/?%s' % (port, urllib.parse.urlencode(params))

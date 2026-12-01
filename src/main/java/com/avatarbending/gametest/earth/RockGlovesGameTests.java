@@ -97,6 +97,35 @@ public class RockGlovesGameTests {
         });
     }
 
+    /**
+     * When the grip ends the hands drop beside the creature they held, never into its cells: the
+     * stone must not entomb (suffocate) the target.
+     */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_gloves", timeoutTicks = 140)
+    public static void rockGlovesLandBesideTheTargetNotInsideIt(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "rock_gloves");
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 11));
+        EarthTestSupport.cast(caster, "rock_gloves", 0f);
+        h.runAtTickTime(120, () -> {
+            h.assertTrue(hands(h).isEmpty(), "setup: the grip has ended and the hands have landed");
+            h.assertTrue(stoneAboveFloor(h) == 2, "both hands still land as stone, got " + stoneAboveFloor(h));
+            for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
+                for (int y = 5; y <= 9; y++) {
+                    for (int z = 0; z < EarthTestSupport.SIZE_Z; z++) {
+                        if (!EarthTestSupport.at(h, x, y, z).is(Blocks.STONE)) continue;
+                        BlockPos abs = h.absolutePos(new BlockPos(x, y, z));
+                        h.assertFalse(new net.minecraft.world.phys.AABB(abs).intersects(husk.getBoundingBox()),
+                                "a hand landed inside the held creature at " + x + "," + y + "," + z);
+                    }
+                }
+            }
+            h.assertFalse(husk.isInWall(), "the held creature is not entombed");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = EarthTestSupport.ARENA, batch = "rock_gloves")
     public static void rockGlovesNeedEarthUnderfoot(GameTestHelper h) {
         EarthTestSupport.ground(h, Blocks.OAK_PLANKS, 4);
