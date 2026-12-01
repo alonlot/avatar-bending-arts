@@ -361,15 +361,34 @@ public final class WaterWorldVfx {
     /** The lock stone bent: a glow on the carved face. */
     public static VfxSpec lockBentSpec(Vec3 stone, Direction facing) {
         Vec3 n = new Vec3(facing.getStepX(), 0, facing.getStepZ());
+        Direction cw = facing.getClockWise();
+        Vec3 along = new Vec3(cw.getStepX(), 0, cw.getStepZ());
         Vec3 front = stone.add(n.scale(0.75));
-        return VfxSpec.builder()
-                .mesh(mesh(MeshKind.ORB, front, VfxRamp.HEALING, 70).radius(0.9f).intensity(1.8f))
-                .mesh(mesh(MeshKind.RING, front.add(n.scale(0.1)), VfxRamp.WATER, 70).axis(n).radius(1.4f).length(0.3f)
+        // the chamber runs 8 cells along the wall, 2 cells in: surges race from the stone's end to both gates
+        Vec3 mid = stone.add(n.scale(-2.0)).add(0, 0.35, 0);
+        Vec3 lowGate = mid.add(along.scale(-4.0));
+        Vec3 highGate = mid.add(along.scale(4.0));
+        VfxSpec.Builder b = VfxSpec.builder()
+                .mesh(mesh(MeshKind.ORB, front, VfxRamp.HEALING, 70).radius(1.0f).intensity(1.8f))
+                .mesh(mesh(MeshKind.RING, front.add(n.scale(0.1)), VfxRamp.WATER, 70).axis(n).radius(1.7f).length(0.35f)
                         .spin(0.5f).intensity(2f))
-                .mesh(mesh(MeshKind.SHOCKWAVE, front, VfxRamp.HEALING, 18).axis(n).radius(2.2f).length(0.5f).intensity(1.6f))
-                .emitter(motes(VfxSpec.Emitter.ring(front, n, 0.9f).emissive(1f).turbulence(0.02f),
-                        VfxSprite.EMBER, VfxRamp.HEALING, 14, 24, 0.9f, 0.01f))
-                .build();
+                .mesh(mesh(MeshKind.RING, front.add(n.scale(0.3)), VfxRamp.HEALING, 50).axis(n).radius(2.3f).length(0.2f)
+                        .spin(-0.6f).intensity(1.4f))
+                .mesh(mesh(MeshKind.SHOCKWAVE, front, VfxRamp.HEALING, 18).axis(n).radius(2.6f).length(0.5f).intensity(1.6f))
+                .mesh(mesh(MeshKind.SHOCKWAVE, mid.add(0, -0.2, 0), VfxRamp.WATER, 26).axis(UP).radius(3.2f).length(0.5f).intensity(1.5f))
+                .emitter(motes(VfxSpec.Emitter.ring(front, n, 1.2f).emissive(1f).turbulence(0.02f),
+                        VfxSprite.EMBER, VfxRamp.HEALING, 20, 28, 1.3f, 0.01f))
+                .emitter(motes(VfxSpec.Emitter.line(lowGate, highGate).radius(0.8f).emissive(0.4f).turbulence(0.04f),
+                        VfxSprite.SPRAY, VfxRamp.WATER, 40, 26, 1.8f, 0.2f))
+                .emitter(motes(VfxSpec.Emitter.line(lowGate, highGate).radius(0.9f).emissive(0.6f).turbulence(0.03f),
+                        VfxSprite.MIST, VfxRamp.VAPOR, 20, 30, 2.2f, 0.06f));
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 end = mid.add(along.scale(4.0 * side));
+            b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(mid, end, 0.35, 10), 0.8f, 36, VfxRamp.HEALING, 2.2f));
+            b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(mid.add(0, 0.2, 0.0), end.add(0, 0.2, 0), 0.5, 10), 0.4f, 36, VfxRamp.WATER, 2.6f));
+            b.mesh(mesh(MeshKind.SHOCKWAVE, end.add(0, 0.5, 0), VfxRamp.HEALING, 24).axis(along).radius(2.2f).length(0.5f).intensity(1.5f));
+        }
+        return b.build();
     }
 
     public static void lockBent(ServerLevel level, ServerPlayer player, BlockPos stone, Direction facing) {
@@ -382,7 +401,7 @@ public final class WaterWorldVfx {
             new VfxParticleOptions(VfxSprite.SPRAY, VfxRamp.WATER, 1.8f, 24, 0.04f, 0.4f);
 
     /** The most chamber cells that spray in one step (a layer can be dozens of cells). */
-    public static final int LOCK_SPRAY_CELLS = 10;
+    public static final int LOCK_SPRAY_CELLS = 21;
 
     /** Foam and spray at the chamber surface while a layer fills or drains; {@code cells} are the layer's cells. */
     public static void lockSurface(ServerLevel level, List<BlockPos> cells, boolean rising) {
@@ -391,8 +410,8 @@ public final class WaterWorldVfx {
         for (int i = 0; i < cells.size(); i += stride) {
             BlockPos c = cells.get(i);
             Vec3 at = new Vec3(c.getX() + 0.5, c.getY() + (rising ? 1.0 : 0.3), c.getZ() + 0.5);
-            sink.particles(level, FOAM, at, 4, new Vec3(0.35, 0.05, 0.35), 0.01);
-            sink.particles(level, SPRAY, at, 6, new Vec3(0.3, 0.1, 0.3), rising ? 0.14 : 0.06);
+            sink.particles(level, FOAM, at, 8, new Vec3(0.45, 0.05, 0.45), 0.02);
+            sink.particles(level, SPRAY, at, 12, new Vec3(0.4, 0.1, 0.4), rising ? 0.3 : 0.1);
         }
     }
 }
