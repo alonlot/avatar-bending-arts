@@ -4,7 +4,6 @@ import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.vfx.VfxSprite;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -28,7 +27,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class FlameChargeVfx {
 
-    private static final ResourceLocation LARGE_SMOKE = new ResourceLocation("minecraft", "large_smoke");
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     private FlameChargeVfx() {}
@@ -85,26 +83,38 @@ public final class FlameChargeVfx {
         return b.build();
     }
 
-    /** The burst where the dash ends (a wall, a creature, or the end of its run). */
+    /**
+     * The burst where the dash ends (a wall, a creature, or the end of its run): a compact flash and
+     * ball of fire at the impact point, a few sparks, and a brief light puff of smoke (about 8 ticks).
+     * Kept small so it never swallows the caster standing beside the point.
+     */
     public static VfxSpec impact(Vec3 at, VfxRamp ramp) {
-        VfxSpec.Builder b = VfxSpec.builder();
-        FireLook.impact(b, at, ramp, 1f, true);
-        return b
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, at.add(0, -0.8, 0)).axis(UP).radius(3.0f).length(0.8f)
-                        .lifetime(9).ramp(ramp))
-                .emitter(VfxSpec.Emitter.sphere(at, 1.1f)
-                        .count(28)
-                        .speed(0.16f)
-                        .scale(1.2f)
-                        .lifetime(14)
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.9f).lifetime(4).ramp(ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, at).radius(0.55f).lifetime(5).ramp(ramp).intensity(1.1f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, at.add(0, -0.8, 0)).axis(UP).radius(1.6f).length(0.5f)
+                        .lifetime(6).ramp(ramp))
+                .shake(at, 0.15f, 8f)
+                .emitter(VfxSpec.Emitter.sphere(at, 0.3f)
+                        .count(10)
+                        .speed(0.12f)
+                        .scale(1.0f)
+                        .lifetime(8)
                         .ramp(ramp))
-                .emitter(VfxSpec.Emitter.sphere(at, 0.5f)
-                        .sprite(LARGE_SMOKE)
-                        .count(6)
-                        .speed(0.05f)
-                        .lifetime(20)
+                .emitter(VfxSpec.Emitter.sphere(at, 0.1f).sprite(VfxSprite.SPARK.id())
+                        .count(8)
+                        .speed(0.3f)
+                        .scale(0.9f)
+                        .lifetime(8)
                         .ramp(ramp))
-                .heat(at, 0.9f)
+                .emitter(VfxSpec.Emitter.sphere(at, 0.2f).sprite(VfxSprite.SMOKE.id())
+                        .count(2)
+                        .speed(0.03f)
+                        .scale(0.8f)
+                        .lifetime(8)
+                        .ramp(VfxRamp.SMOKE)
+                        .emissive(0.4f))
+                .heat(at, 0.6f)
                 .build();
     }
 

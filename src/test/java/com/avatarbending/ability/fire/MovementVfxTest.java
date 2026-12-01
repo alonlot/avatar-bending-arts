@@ -122,4 +122,16 @@ class MovementVfxTest {
             assertFalse(spec.emitters().isEmpty());
         }
     }
+
+    @Test
+    void theImpactBurstIsSmallAndItsSmokeIsLightShortAndNotVanilla() {
+        VfxSpec spec = FlameChargeVfx.impact(AT, VfxRamp.FIRE);
+        for (VfxSpec.Emitter e : spec.emitters()) {
+            assertNotEquals("minecraft:large_smoke", e.sprite().toString(), "no vanilla pixel smoke on the impact");
+            assertTrue(e.lifetimeTicks() <= 10, "nothing of the burst lingers past half a second");
+            assertTrue(e.radius() <= 0.5f, "the burst sprays from a point, it does not engulf the caster");
+        }
+        assertTrue(spec.emitters().stream().anyMatch(e -> e.ramp() == VfxRamp.SMOKE), "a puff of smoke is kept");
+        assertTrue(FlameChargeMath.IGNITE_SECONDS <= 1, "the vanilla burn on a hit target stays short");
+    }
 }
