@@ -278,3 +278,50 @@ Exact next steps on RESUME:
  3. Sonnet: Earth Fists dust tuning (EarthLook overdone, halve and keep off the caster) + Rock Gloves hand legibility.
  4. T20 (roster, lang and sound-name guards, passives audit) last.
 Worktrees on this machine (ephemeral): /home/user/wt-t18, /home/user/wt-t19 hold the same WIP as the pushed branches.
+
+## RESUME POINT (2026-12-01 ~10:30) — for the fresh earth session (lane-earth is the ONLY earth lane)
+Rules: docs/superpowers/sdd/LANE_RULES.md "Token-efficient mode" + "Context size"; this session only plans/briefs/
+reviews/integrates; all coding by Agent sub-agents with model "sonnet"; one Gradle build at a time; max 3
+record-judge-fix rounds per ability; messages to the coordinator only READY TO MERGE / BLOCKED. Shared implementer
+brief: docs/superpowers/sdd/phase-3/ability-brief.md (update its "Items" paragraph: earth-gear/world lanes are paused,
+their items/blocks are on dev). JSON merge rule: take dev's file + only keys this lane added (never union).
+
+### State of lane-earth (tip = the commit after this ledger)
+- Contains dev 2fd08ec3 (merge 5f2cb827) + Earth Wave (merge of lane-earth-a c082927f; fixes 60cdd918) + the
+  position-independent drop checks for Slab Shackles and Rock Column (97ef58a9).
+- Verified by the Earth Wave implementer on 60cdd918: unit 2271/0; GameTests two full runs: every earth test passed;
+  one non-earth failure per run: `aircutsonlythewhitelistandneverstorage` (air, arena-wide "nothing drops") and
+  `theshieldsendsanotherbenderscurrentaway` — owned by other lanes, reported to the coordinator.
+- Sinking-test root cause (proved by logging every ItemEntity join for a full run): GameTest plots sit inside
+  natural terrain (a mineshaft at y -48..-39); clearing a plot drops rails/buttons/gravel/moss (111 items in the
+  slab_shackles batch window) and husk loot/neighbour strays land in the arena box, so arena-wide counts flake when
+  plot coordinates shift. Fix: itemIds(h) before the edit + newItemsNear(h, before, cells...) after. Shown red only
+  with a double mutation (drop suppression off AND breakRaw dropping resources); the raise-path tests (rock column
+  raise, gravel, constructs-only) did not go red under that mutation (not proven).
+- Earth families done on lane-earth: Earth Fists, Rock Column (from earth-a, via dev), Slab Shackles (earth-b, via
+  dev), Rock Gloves, Dust Cloud, Seismic Sense, Earth Wave; Earth Wall? check dev/lane-earth-a for earth_wall commits
+  (rock shield profile exists in ShowcaseRoster) before planning it.
+
+### Open findings (carry forward)
+- Earth Fists: EarthLook dust OVERDONE (halve, keep off the caster); stance moderate; held rock overlaps arms.
+- Rock Gloves: hands not legible as hands at recorder distance.
+- Dust Cloud: storm swirl ring not shown readable in stills.
+- Seismic Sense: cavity-probe cells at the frame's bottom edge; toe-tap lifted but not re-recorded; badgermole
+  lesson grant (BadgermoleLessonEvent listener) is in WIP t19, not merged.
+- Earth Wave: elevator source cell not saved to NBT (chunk lost over a reload); restoreUnowned bypasses mayInteract
+  and the place event (it reverses a journalled take); stair-folding take sheet not read by anyone.
+- Water flake: bloodbendingServerFlagRefusesEvenAtFullMoon (stale water config in run-gametest).
+- GameTest run takes ~14 min in this container.
+
+### Next tasks, in order (each: one Sonnet read-only reviewer for a WIP, then one Sonnet implementer; READY per family)
+ 1. Earthquake Stomp: origin/earth-a-es (WIP).
+ 2. Earth Gauntlet: origin/lane-earth-b-wip-gauntlet (includes sealed-box test fix 85ba2554).
+ 3. Metalbending: origin/lane-earth-wip-t18 (87c36388, base 502a6d23; unbuilt WIP; two evidence JPEGs).
+ 4. Earth Armor + BadgermoleLessonEvent listener (P-5: MASTER, seismic_sense + earth_armor, Blind Bandit flag):
+    origin/lane-earth-wip-t19 (b4680b3a; unbuilt WIP).
+ 5. Polish (one implementer): Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record.
+ 6. Sand Spout ride (check what lane-earth-b delivered for Sand Spout on dev first).
+ 7. T20: roster, lang and sound-name guards, passives audit.
+ 8. Later: origin/lane-earth-gear-wip-trial-rewards, origin/lane-earth-gear-wip-armor-polish.
+Badgermole ruling (coordinator): residents stay in the chamber (no corridor change).
+Worktree /home/user/wt-wave can be removed (merged).
