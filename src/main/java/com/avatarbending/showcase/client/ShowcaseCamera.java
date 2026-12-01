@@ -42,6 +42,8 @@ public final class ShowcaseCamera {
 
     /** Whether the follow also tracks the caster's height (off for a tall rise that must be seen from the ground). */
     private static boolean followVertical = true;
+    /** Set by {@link #frameFixed}: the camera keeps its place and the caster moves through the frame. */
+    private static boolean fixedFrame;
     private static boolean active;
     private static Vec3 anchor = Vec3.ZERO;
     private static float anchorYaw;
@@ -107,8 +109,15 @@ public final class ShowcaseCamera {
         fov = spec[6];
     }
 
+    /** A framing that stays where it is: the camera does not follow the caster (a run that must be seen crossing the stage). */
+    public static void frameFixed(double[] spec) {
+        frame(spec);
+        fixedFrame = true;
+    }
+
     /** Back to the ability framing (defaults or the -D override). */
     public static void defaultFraming() {
+        fixedFrame = false;
         followVertical = true;
         eye = DEFAULT_EYE.clone();
         look = DEFAULT_LOOK.clone();
@@ -132,7 +141,7 @@ public final class ShowcaseCamera {
     /** How far the camera has followed the caster this frame. */
     private static Vec3 follow(float partial) {
         net.minecraft.world.entity.Entity p = followed();
-        if (p == null) return Vec3.ZERO;
+        if (p == null || fixedFrame) return Vec3.ZERO;
         Vec3 pos = p.getPosition(partial);
         Vec3 d = pos.subtract(anchor);
         if (!followVertical) d = new Vec3(d.x, 0, d.z);

@@ -5,6 +5,7 @@ import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -134,16 +135,17 @@ public final class AirAreaVfx {
         Vec3 start = gale ? mouth.add(d.scale(0.9)) : mouth; // the tap's cone starts at the lips: it reads as breath // the cone opens ahead of the face: no glare at the lips
         float r = Math.max(1f, Math.min(24f, range));
         float half = Math.max(1f, Math.min(60f, halfAngle));
-        float far = (float) Math.min(16.0, Math.tan(Math.toRadians(half)) * r * (gale ? 0.8 : 0.5)) + (gale ? 0.3f : 0.06f);
+        float far = gale ? Math.min(3.0f, (float) (Math.tan(Math.toRadians(half)) * r * 0.5)) // a wide gust, 3 blocks across at the far end
+                : (float) Math.min(16.0, Math.tan(Math.toRadians(half)) * r * 0.5) + 0.06f;
         // The tap's gust: a short visible cone (a scaled-down hold), whatever the needle-thin physics.
         float tapLen = Math.min(r * 0.55f, 6.5f);
         VfxSpec.Builder b = VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(gale ? r * 0.8f : tapLen).radius(gale ? far : 1.15f)
-                        .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(gale ? 0.22f : 0.55f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(gale ? r * 0.7f : tapLen).radius(gale ? far : 1.15f)
+                        .lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(gale ? 0.32f : 0.55f))
                 .emitter(VfxSpec.Emitter.cone(mouth, d, gale ? half * 0.7f : 16f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius(0.05f).count(gale ? 4 : 5).speed(gale ? Math.min(2.5f, r / 5f) : 0.9f).scale(gale ? 1.3f : 1.2f).lifetime(10))
+                        .radius(0.05f).count(gale ? 5 : 5).speed(gale ? 1.0f : 0.9f).scale(gale ? 1.2f : 1.2f).lifetime(gale ? 8 : 10))
                 .emitter(VfxSpec.Emitter.cone(mouth, d, gale ? half : 22f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .radius(0.1f).count(gale ? 3 : 4).speed(gale ? Math.min(1.5f, r / 9f) : 0.45f).scale(gale ? 1.4f : 1.0f).lifetime(14));
+                        .radius(0.1f).count(gale ? 4 : 4).speed(gale ? 0.5f : 0.45f).scale(gale ? 1.2f : 1.0f).lifetime(gale ? 12 : 14));
         if (!gale) {
             b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, start).axis(d).length(tapLen * 0.8f).radius(0.8f).spin(2f)
                     .lifetime(8).ramp(VfxRamp.AIR).intensity(0.5f));
@@ -182,6 +184,20 @@ public final class AirAreaVfx {
                 .count(6).speed(1.2f).scale(0.6f).lifetime(10)).build();
     }
 
+    /** A later ring of the twisting wind, one-shot a few ticks after the first: another pair of rings grows out to {@code radius}. */
+    public static VfxSpec twistingWave(Vec3 head, float radius, float power) {
+        float p = clamp(power);
+        float r = Math.max(1f, Math.min(12f, radius));
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(0, -0.3, 0)).axis(UP).radius(r).length(0.4f + 0.2f * p)
+                        .lifetime(16).ramp(VfxRamp.AIR).intensity(1.6f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(0, -1.0, 0)).axis(UP).radius(r * 0.85f).length(0.3f)
+                        .lifetime(18).ramp(VfxRamp.AIR_STREAK).intensity(1.2f))
+                .emitter(VfxSpec.Emitter.ring(head.add(0, -0.5, 0), UP, 0.8f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(18).speed(0.35f + 0.05f * r).scale(1.2f).lifetime(12))
+                .build();
+    }
+
     /**
      * Twisting wind (Yangchen's shout): the air round the head ripples outward in visible rings -
      * two horizontal shockwaves at head and chest height and a vertical one ahead of the face -
@@ -193,9 +209,9 @@ public final class AirAreaVfx {
         Vec3 d = safe(look);
         VfxSpec.Builder b = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head).axis(UP).radius(r).length(0.35f + 0.2f * p)
-                        .lifetime(12).ramp(VfxRamp.AIR).intensity(1.3f))
+                        .lifetime(16).ramp(VfxRamp.AIR).intensity(1.6f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(0, -0.6, 0)).axis(UP).radius(r * 0.7f).length(0.25f)
-                        .lifetime(15).ramp(VfxRamp.AIR_STREAK).intensity(1.0f))
+                        .lifetime(18).ramp(VfxRamp.AIR_STREAK).intensity(1.0f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, head.add(d.scale(0.5))).axis(d).radius(r * 0.5f).length(0.25f)
                         .lifetime(10).ramp(VfxRamp.AIR_STREAK).intensity(1.0f))
                 .emitter(VfxSpec.Emitter.ring(head, UP, 0.5f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
@@ -237,7 +253,44 @@ public final class AirAreaVfx {
                         .radius(hw).count(6).speed(0.04f).scale(1.6f).lifetime(8))
                 .emitter(VfxSpec.Emitter.point(new Vec3(0, -h * 0.5, 0)).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
                         .radius(hw).count(5).speed(0.1f).scale(2.2f).lifetime(16));
+        // Seen from the side the curtain is edge-on: the body's outline is drawn too, tall arcs bowed forward in the
+        // plane of travel (foot to head, h high), so the wave reads as a body-sized silhouette from any angle.
+        for (float[] arc : new float[][] {{0.45f, 1f, 2.6f}, {-0.1f, 0.95f, 2.0f}, {-0.65f, 0.9f, 1.4f}}) {
+            List<Vec3> outline = new ArrayList<>(9);
+            for (int i = 0; i < 9; i++) {
+                float t = i / 8f * 2f - 1f; // foot -1 .. head +1
+                outline.add(new Vec3(0, t * h * 0.5f * arc[1], 0).add(d.scale(arc[0] + 0.5f * (1f - t * t))));
+            }
+            b.ribbon(new VfxSpec.Ribbon(outline, 0.2f + 0.1f * p, 6, VfxRamp.AIR, arc[2]));
+        }
         return b.build();
+    }
+
+    /**
+     * Concussive Wake's walked laps: the wind the walker drags behind it, one-shot every third tick while the laps are
+     * walked. It grows with each lap done ({@code laps} 0..3): a longer, wider ribbon trailing along {@code back}, a
+     * larger ring of vortex arcs round the feet, more grit.
+     */
+    public static VfxSpec wakeLapTrail(Vec3 feet, Vec3 back, int laps) {
+        int l = Math.max(0, Math.min(3, laps));
+        Vec3 d = flat(back);
+        float len = 1.6f + 1.2f * l;
+        float width = 0.18f + 0.1f * l;
+        List<Vec3> low = List.of(feet.add(0, 0.25, 0), feet.add(d.scale(len * 0.5)).add(0, 0.3, 0), feet.add(d.scale(len)).add(0, 0.45, 0));
+        List<Vec3> high = List.of(feet.add(0, 0.9, 0), feet.add(d.scale(len * 0.5)).add(0, 0.95, 0), feet.add(d.scale(len)).add(0, 1.1, 0));
+        VfxSpec.Builder b = VfxSpec.builder()
+                // the wake itself: a cone of compressed wind dragged behind the walker, longer and wider with every lap,
+                // and a ring on the floor that opens wider with every lap (meshes read at recorder distance; ribbons alone did not)
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, feet.add(0, 0.9, 0)).axis(d).length(len + 1.0f).radius(0.55f + 0.3f * l)
+                        .lifetime(10).ramp(VfxRamp.AIR_STREAK).intensity(0.5f + 0.15f * l))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet.add(0, 0.05, 0)).axis(UP).radius(1.1f + 0.9f * l).length(0.3f)
+                        .lifetime(14).ramp(VfxRamp.AIR).intensity(1.0f + 0.2f * l));
+        AirLook.windRibbon(b, low, width, 12, 1.4f + 0.3f * l);
+        AirLook.windRibbon(b, high, width * 0.8f, 12, 1.2f + 0.3f * l);
+        AirVfx.swirlRing(b, feet.add(0, 0.3, 0), 0.7f + 0.45f * l, 2 + l, 12);
+        b.emitter(VfxSpec.Emitter.cone(feet.add(0, 0.5, 0), d, 20f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                .radius(0.2f).count(3 + 2 * l).speed(0.25f).scale(1.0f + 0.2f * l).lifetime(10));
+        return AirVfx.dustSwirl(b, feet, 0.8f + 0.4f * l, 3 + 2 * l).build();
     }
 
     /**

@@ -902,17 +902,24 @@ public final class AirVfx {
     public static VfxSpec bladeFlight(float halfWidth, Vec3 heading, float power) {
         float p = clamp(power);
         Vec3 d = safe(heading);
-        float w = Math.max(0.3f, Math.min(4f, halfWidth));
-        List<Vec3> edge = crescentEdge(Vec3.ZERO, d, w, 9);
-        VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.12f + 0.1f * w, 0f, 0f)
-                .ribbon(new VfxSpec.Ribbon(edge, 0.07f + 0.04f * p, 4, VfxRamp.AIR, 1.5f));
         boolean staff = halfWidth > 0.8f; // the staff's reaping crescent: a wide bright echo ribbon behind the edge
+        // The bare-hand blade is drawn wider than its hitbox (a crescent about a block across) so it reads in flight.
+        float w = Math.max(0.3f, Math.min(4f, staff ? halfWidth : Math.max(halfWidth, 0.5f)));
+        List<Vec3> edge = crescentEdge(Vec3.ZERO, d, w, 9);
+        // A blade at 2.2 blocks a tick crosses the stage in a few ticks: its path stays drawn for 10 (a fast packet's pale trail lingers).
+        VfxSpec.Builder b = (staff ? streakTrail(VfxSpec.builder(), 0.12f + 0.1f * w, 0f, 0f)
+                : streakTrail(VfxSpec.builder(), 1.2f, 0f, 0f, 10, 16, 1.2f))
+                .ribbon(new VfxSpec.Ribbon(edge, (staff ? 0.07f : 0.1f) + 0.04f * p, staff ? 4 : 10, VfxRamp.AIR, staff ? 1.5f : 2.6f));
         if (staff) {
             b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 1.1f, 11), 0.38f, 8, VfxRamp.AIR, 2.0f));
+        } else { // a bright edge with a soft wake behind it, and a banked crescent body that a side view sees
+            AirLook.crescentBlade(b, Vec3.ZERO, d, safe(UP.add(side(d).scale(1.2))), 0.75f, 0.18f, 130f, 4, p);
+            b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.3), d, w * 1.1f, 9), 0.3f, 12, VfxRamp.AIR, 1.5f))
+                    .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.7), d, w * 1.2f, 9), 0.2f, 12, VfxRamp.AIR, 0.9f));
         }
         for (Vec3 tip : new Vec3[] {edge.get(0), edge.get(edge.size() - 1)}) {
             b.emitter(VfxSpec.Emitter.cone(tip, d, 4f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.03f)
-                    .count(staff ? 3 : 1).speed(0.3f).scale((staff ? 0.8f : 0.4f) + 0.2f * p).lifetime(staff ? 8 : 4));
+                    .count(staff ? 3 : 2).speed(0.3f).scale((staff ? 0.8f : 0.6f) + 0.2f * p).lifetime(staff ? 8 : 6));
         }
         return b.build();
     }

@@ -63,6 +63,10 @@ public final class BreathOfWind {
     /** CONSTANT: the twisting wind's reach and its stagger. */
     public static final float TWIST_RADIUS = 6f;
     static final int STAGGER_TICKS = 60;
+    /** CONSTANT: how hard the shout throws everyone near it off their feet (blocks/tick, outward). */
+    static final double STAGGER_PUSH = 0.55;
+    /** CONSTANT: the ticks after the strike at which the shout's later rings follow the first. */
+    static final int[] WAVE_TICKS = {4, 8};
 
     private BreathOfWind() {}
 
@@ -107,7 +111,7 @@ public final class BreathOfWind {
         float r = c.radius(TWIST_RADIUS);
         c.atStrike(() -> {
             for (LivingEntity e : Targeting.sphere(p.serverLevel(), p.position(), r, p)) {
-                AirForce.push(p, e, AirForce.radial(p.position(), e.position(), 0.3, 0.1), AirLinks.Hit.GUST);
+                AirForce.push(p, e, AirForce.radial(p.position(), e.position(), STAGGER_PUSH, 0.2), AirLinks.Hit.GUST);
                 if (!AirForce.mayAffect(p, e)) continue;
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
                 e.addEffect(new MobEffectInstance(MobEffects.CONFUSION, STAGGER_TICKS, 0));
@@ -115,6 +119,10 @@ public final class BreathOfWind {
             c.cue(AirLinks.Phase.RELEASE);
         });
         c.castLook(AirAreaVfx.twisting(c.eye(), c.look(), r, c.charge()));
+        for (int later : WAVE_TICKS) { // the rings go on growing outward: one more pair every few ticks
+            AirStrikes.schedule(p, c.strikeTicks() + later, () -> com.avatarbending.network.ServerVfxEmitter.forEntity(p, p, c.abilityId())
+                    .play(AirAreaVfx.twistingWave(p.getEyePosition(), r, c.charge()))); // a later ring, not a cast start
+        }
     }
 
     /**

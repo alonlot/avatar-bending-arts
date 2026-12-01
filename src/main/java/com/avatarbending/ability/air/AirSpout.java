@@ -60,6 +60,8 @@ public final class AirSpout {
     static final int BOARD_STEER_TICKS = 2;
     /** CONSTANT: a cloud platform lasts 30 s. */
     public static final int CLOUD_TICKS = 600;
+    /** CONSTANT: a cloud laid on a surface hangs this far above it (blocks): a platform, not a pile on the floor. */
+    public static final double CLOUD_LIFT = 1.2;
     /** CONSTANT: the way down after a spout or a board is soft for 3 s. */
     public static final int SOFT_LANDING_TICKS = 60;
     /** CONSTANT: block edits per spout at the column's foot (R-WORLD caps). */
@@ -129,10 +131,10 @@ public final class AirSpout {
         c.castLook(AirMobilityVfx.cloudGather(c.hand(), at.add(0, 0.25, 0)));
     }
 
-    /** Where the cloud goes: on top of the surface the bender looks at within 8 blocks, else 4 blocks out in mid-air. */
+    /** Where the cloud goes: {@link #CLOUD_LIFT} above the surface the bender looks at within 8 blocks, else 4 blocks out in mid-air. */
     static Vec3 cloudSpot(ServerPlayer p) {
         Targeting.SurfacePick pick = Targeting.surfacePick(p, 8);
-        if (pick != null) return new Vec3(pick.adjacent().getX() + 0.5, pick.adjacent().getY(), pick.adjacent().getZ() + 0.5);
+        if (pick != null) return new Vec3(pick.adjacent().getX() + 0.5, pick.adjacent().getY() + CLOUD_LIFT, pick.adjacent().getZ() + 0.5);
         return p.getEyePosition().add(p.getLookAngle().scale(4)).add(0, -0.25, 0);
     }
 

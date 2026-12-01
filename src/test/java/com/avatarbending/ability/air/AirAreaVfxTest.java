@@ -73,4 +73,47 @@ class AirAreaVfxTest {
         assertEquals(0, band.get(0).distanceTo(mouth), 0.5, "the band leaves the mouth");
         assertTrue(band.get(band.size() - 1).distanceTo(chime) < 0.4, "and arrives at the chime (the helix radius is 0.35)");
     }
+
+    @Test
+    void theWakeTrailGrowsWithEveryLapWalked() {
+        double[] reach = new double[4];
+        for (int laps = 0; laps <= 3; laps++) {
+            VfxSpec t = AirAreaVfx.wakeLapTrail(Vec3.ZERO, new Vec3(0, 0, -1), laps);
+            for (VfxSpec.Ribbon r : t.ribbons()) {
+                for (Vec3 pt : r.points()) reach[laps] = Math.max(reach[laps], pt.horizontalDistance());
+            }
+        }
+        for (int laps = 1; laps <= 3; laps++) assertTrue(reach[laps] > reach[laps - 1] + 0.5, "lap " + laps + " trails further: " + java.util.Arrays.toString(reach));
+    }
+
+    @Test
+    void theWakeBodyIsDrawnAsABodyTallOutlineSeenFromTheSide() {
+        VfxSpec body = AirAreaVfx.wakeBody(new Vec3(0, 0, 1), 0.5f, 2f, 1f);
+        long tall = body.ribbons().stream().filter(r -> {
+            double lo = r.points().stream().mapToDouble(v -> v.y).min().orElse(0), hi = r.points().stream().mapToDouble(v -> v.y).max().orElse(0);
+            return hi - lo >= 1.7;
+        }).count();
+        assertTrue(tall >= 3, "three body-tall outline arcs, found " + tall);
+    }
+
+    @Test
+    void theTwistingWindGoesOnRingingAndTheCloudIsSoftNotSquare() {
+        VfxSpec wave = AirAreaVfx.twistingWave(new Vec3(0, 1.6, 0), 5f, 1f);
+        assertTrue(wave.meshes().stream().anyMatch(m -> m.radius() >= 4.9f), "a later ring grows out to the shout's radius");
+        VfxSpec cloud = AirMobilityVfx.cloudPlatform(1.5f);
+        assertTrue(cloud.emitters().stream().noneMatch(e -> AirMobilityVfx.CLOUD.equals(e.sprite())),
+                "no hard-edged square cloud particles on the platform");
+    }
+
+    @Test
+    void theSpoutBoardIsAFlatSlabAboutOneAndAHalfBlocksByTwoThirds() {
+        VfxSpec board = AirMobilityVfx.board(new Vec3(0, 0, 1));
+        VfxSpec.Ribbon outline = board.ribbons().stream().filter(r -> !r.isAnchorTrail()).findFirst().orElseThrow();
+        double zLo = outline.points().stream().mapToDouble(v -> v.z).min().orElse(0), zHi = outline.points().stream().mapToDouble(v -> v.z).max().orElse(0);
+        double xLo = outline.points().stream().mapToDouble(v -> v.x).min().orElse(0), xHi = outline.points().stream().mapToDouble(v -> v.x).max().orElse(0);
+        assertEquals(1.5, zHi - zLo, 0.05, "1.5 blocks long along the heading");
+        assertEquals(0.6, xHi - xLo, 0.05, "0.6 blocks wide");
+        assertTrue(board.hasAnchorTrail(), "with a trail behind it");
+        assertTrue(outline.points().stream().allMatch(v -> v.y < 0), "under the soles");
+    }
 }

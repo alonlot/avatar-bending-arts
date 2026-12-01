@@ -136,9 +136,9 @@
      "rotation": {
       "0.0": {
        "vector": [
-        -152.0,
-        -4.0,
-        34.0
+        -2,
+        0,
+        10
        ],
        "easing": "easeInOutCubic"
       },
@@ -177,9 +177,9 @@
      "position": {
       "0.0": {
        "vector": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        0.4,
+        0
        ],
        "easing": "easeInOutCubic"
       },
@@ -220,9 +220,9 @@
      "rotation": {
       "0.0": {
        "vector": [
-        -152.0,
-        4.0,
-        -34.0
+        -2,
+        0,
+        -10
        ],
        "easing": "easeInOutCubic"
       },
@@ -261,9 +261,9 @@
      "position": {
       "0.0": {
        "vector": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        0.4,
+        0
        ],
        "easing": "easeInOutCubic"
       },

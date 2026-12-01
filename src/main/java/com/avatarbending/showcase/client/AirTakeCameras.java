@@ -11,6 +11,11 @@ import java.util.Optional;
 final class AirTakeCameras {
     private AirTakeCameras() {}
 
+    /** True when the take's camera keeps its place instead of following the caster. */
+    static boolean fixed(ShowcaseRoster.Take take) {
+        return "avatarbending:wind_run_water".equals(take.abilityId());
+    }
+
     static Optional<double[]> of(ShowcaseRoster.Take take) {
         boolean full = take.holdTicks() > ShowcaseRoster.TAP_TICKS;
         return switch (take.abilityId()) {
@@ -18,6 +23,10 @@ final class AirTakeCameras {
             case "avatarbending:tornado" -> full ? Optional.of(new double[]{14.0, 6.0, 5.0, 0.0, 3.5, 10.0, 66.0}) : Optional.empty();
             // the merged funnel peels off ahead and travels: both funnels and the nomad in one wide shot
             case "avatarbending:tornado_merge" -> Optional.of(new double[]{13.0, 5.0, 6.0, 0.0, 3.0, 8.0, 66.0});
+            // the run crosses the pool lengthways: a camera that does not follow, wide enough for the whole 15-block lane
+            case "avatarbending:wind_run_water" -> Optional.of(new double[]{12.0, 4.5, 9.5, 3.0, 0.8, 9.5, 64.0});
+            // the passenger stands behind the caster on the ball: from above and to the side both stay in view
+            case "avatarbending:air_scooter_passenger" -> Optional.of(new double[]{2.5, 8.0, 0.5, 0.0, 1.0, 0.8, 60.0});
             default -> Optional.empty();
         };
     }

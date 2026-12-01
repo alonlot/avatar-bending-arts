@@ -238,13 +238,19 @@ class AirClipJsonTest {
     }
 
     @Test
-    void theBreathOfWindInhaleRaisesBothArms() throws IOException {
-        // R4B-BREATH-ARMS (pose reference AA-7, section 6 item 5).
-        Map<String, Map<String, TreeMap<Double, Key>>> b = bones("air_breath_windup");
-        for (String arm : new String[] {"right_arm", "left_arm"}) {
-            double pitch = b.get(arm).get("rotation").lastEntry().getValue().v[0];
-            assertTrue(pitch <= -140, arm + " must be raised overhead on the inhale, pitch " + pitch);
+    void theBreathOfWindInhaleKeepsTheArmsDownAndRaisesTheChest() throws IOException {
+        // Air spec ability 8: "zero arm motion required, the air mirror of Fire Breathing - a deep inhale with the chest and
+        // shoulders rising" (the final review ruled for the spec over the show's raised arms, pose reference AA-7).
+        for (String clip : new String[] {"air_breath_windup", "air_breath_loop"}) {
+            Map<String, Map<String, TreeMap<Double, Key>>> b = bones(clip);
+            for (String arm : new String[] {"right_arm", "left_arm"}) {
+                for (Key k : b.get(arm).get("rotation").values()) {
+                    assertTrue(k.v[0] >= -20 && k.v[0] <= 10, clip + " " + arm + " stays down at the side, pitch " + k.v[0]);
+                }
+            }
         }
+        TreeMap<Double, Key> chest = bones("air_breath_loop").get("torso").get("rotation");
+        assertTrue(chest.values().stream().anyMatch(k -> k.v[0] <= -10), "the chest rises (leans up) on the inhale");
     }
 
     @Test

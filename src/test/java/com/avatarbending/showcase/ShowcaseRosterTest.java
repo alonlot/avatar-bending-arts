@@ -213,6 +213,9 @@ class ShowcaseRosterTest {
                 {"avatarbending:air_shield_stance", ShowcaseRoster.PROFILE_STANCE_BLOW},
                 {"avatarbending:air_pull_gather", ShowcaseRoster.PROFILE_ITEMS_SCATTERED},
                 {"avatarbending:tornado_merge", ShowcaseRoster.PROFILE_ALLY_FUNNEL},
+                {"avatarbending:air_spout_cloud", ShowcaseRoster.PROFILE_CLOUD_MOB},
+                {"avatarbending:breath_of_wind_twisting", ShowcaseRoster.PROFILE_SHOUT_NEAR},
+                {"avatarbending:spiritual_projection_seek", ShowcaseRoster.PROFILE_SPIRIT_BOND},
         };
         for (String[] row : staged) {
             List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, row[0]);

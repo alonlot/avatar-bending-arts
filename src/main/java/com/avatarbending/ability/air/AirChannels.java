@@ -308,6 +308,11 @@ public final class AirChannels {
             if (laps.sample(player.getX(), player.getZ())) {
                 AirLinks.playCue(player.level(), player.position(), LAP_FAMILY, LAP_FAMILY, AirLinks.Phase.PULSE);
             }
+            Vec3 moving = new Vec3(player.getX() - player.xo, 0, player.getZ() - player.zo); // this tick's step (the server's own velocity is not the walk)
+            if (player.tickCount % 3 == 0 && moving.lengthSqr() > 1e-4) { // the wind dragged along the walk grows with each lap
+                com.avatarbending.network.ServerVfxEmitter.forEntity(player, player, new ResourceLocation(LAP_FAMILY)) // not a cast start: it must not restart the clip
+                        .play(AirAreaVfx.wakeLapTrail(player.position(), new Vec3(-moving.x, 0, -moving.z), laps.laps()));
+            }
         }
     }
 

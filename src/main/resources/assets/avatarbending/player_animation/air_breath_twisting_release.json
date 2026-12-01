@@ -17,17 +17,17 @@
       },
       "0.2": {
        "vector": [
-        -22.0,
-        0.0,
-        0.0
+        -40,
+        0,
+        0
        ],
        "easing": "easeOutExpo"
       },
       "0.35": {
        "vector": [
-        0.0,
-        0.0,
-        0.0
+        16,
+        0,
+        0
        ],
        "easing": "linear"
       },
@@ -117,17 +117,17 @@
       },
       "0.2": {
        "vector": [
-        0.0,
-        0.0,
-        0.0
+        -14,
+        0,
+        0
        ],
        "easing": "easeOutExpo"
       },
       "0.35": {
        "vector": [
-        0.0,
-        0.0,
-        0.0
+        8,
+        0,
+        0
        ],
        "easing": "linear"
       },
@@ -160,17 +160,17 @@
      "rotation": {
       "0.0": {
        "vector": [
-        -152.0,
-        -4.0,
-        34.0
+        -2,
+        0,
+        10
        ],
        "easing": "easeInQuart"
       },
       "0.3": {
        "vector": [
-        -150.0,
-        24.0,
-        62.0
+        -6,
+        10,
+        30
        ],
        "easing": "easeOutExpo"
       },
@@ -209,17 +209,17 @@
      "position": {
       "0.0": {
        "vector": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        0.4,
+        0
        ],
        "easing": "easeInQuart"
       },
       "0.3": {
        "vector": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        0.4,
+        0
        ],
        "easing": "easeOutExpo"
       },
@@ -260,17 +260,17 @@
      "rotation": {
       "0.0": {
        "vector": [
-        -152.0,
-        4.0,
-        -34.0
+        -2,
+        0,
+        -10
        ],
        "easing": "easeInQuart"
       },
       "0.3": {
        "vector": [
-        -150.0,
-        -24.0,
-        -62.0
+        -6,
+        -10,
+        -30
        ],
        "easing": "easeOutExpo"
       },
@@ -309,17 +309,17 @@
      "position": {
       "0.0": {
        "vector": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        0.4,
+        0
        ],
        "easing": "easeInQuart"
       },
       "0.3": {
        "vector": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        0.4,
+        0
        ],
        "easing": "easeOutExpo"
       },
@@ -470,9 +470,9 @@
       },
       "0.25": {
        "vector": [
-        -14.0,
-        0.0,
-        0.0
+        -18,
+        0,
+        0
        ],
        "easing": "easeOutExpo"
       },

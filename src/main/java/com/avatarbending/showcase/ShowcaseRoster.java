@@ -135,6 +135,13 @@ public final class ShowcaseRoster {
     /** An Air Nomad stands beside a funnel of its own (air lane: the tornado merge takes both into one). */
     public static final String PROFILE_ALLY_FUNNEL = "ally_funnel";
 
+    /** A husk stands 3 blocks from the caster at its left front (air lane: the twisting wind's shout staggers it). */
+    public static final String PROFILE_SHOUT_NEAR = "shout_near";
+    /** A wolf the caster has tamed waits 10 blocks ahead (air lane: the seeking spirit drifts to its bond). */
+    public static final String PROFILE_SPIRIT_BOND = "spirit_bond";
+    /** A pig stands where the cloud will be laid (air lane: cloudbending's platform carries a creature). */
+    public static final String PROFILE_CLOUD_MOB = "cloud_mob";
+
     /** Rival air bullets fly in at the caster's palm from its left front for a while (air lane: the catch swallows them). */
     public static final String PROFILE_BULLETS_INCOMING = "bullets_incoming";
 
@@ -190,7 +197,10 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:air_shield", PROFILE_BLASTS_INCOMING),
             Map.entry("avatarbending:air_shield_stance", PROFILE_STANCE_BLOW),
             Map.entry("avatarbending:air_pull_gather", PROFILE_ITEMS_SCATTERED),
-            Map.entry("avatarbending:tornado_merge", PROFILE_ALLY_FUNNEL));
+            Map.entry("avatarbending:tornado_merge", PROFILE_ALLY_FUNNEL),
+            Map.entry("avatarbending:air_spout_cloud", PROFILE_CLOUD_MOB),
+            Map.entry("avatarbending:breath_of_wind_twisting", PROFILE_SHOUT_NEAR),
+            Map.entry("avatarbending:spiritual_projection_seek", PROFILE_SPIRIT_BOND));
 
     /**
      * Earth Wave's stair folding (lane-earth-a): the same shift variant as the earth elevator, aimed

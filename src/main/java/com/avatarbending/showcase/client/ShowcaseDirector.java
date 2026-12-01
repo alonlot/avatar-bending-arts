@@ -171,7 +171,8 @@ public final class ShowcaseDirector {
             ShowcaseCamera.frame(new double[]{6.0, 4.6, 0.0, -0.5, 0.0, 3.0, 56.0});
         } else if (AirTakeCameras.of(roster.get(index)).isPresent()) {
             ShowcaseCamera.defaultFraming();
-            ShowcaseCamera.frame(AirTakeCameras.of(roster.get(index)).get());
+            if (AirTakeCameras.fixed(roster.get(index))) ShowcaseCamera.frameFixed(AirTakeCameras.of(roster.get(index)).get());
+            else ShowcaseCamera.frame(AirTakeCameras.of(roster.get(index)).get());
         } else ShowcaseCamera.defaultFraming();
         WaterSceneClient.renderDistance(com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index))); // water lane
         clearLeftovers();

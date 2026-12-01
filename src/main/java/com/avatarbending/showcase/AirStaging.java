@@ -38,6 +38,9 @@ final class AirStaging {
         if (ShowcaseRoster.PROFILE_STANCE_BLOW.equals(profile)) stanceBlow(player, level, y0, take);
         if (ShowcaseRoster.PROFILE_ITEMS_SCATTERED.equals(profile)) itemsScattered(level, y0);
         if (ShowcaseRoster.PROFILE_ALLY_FUNNEL.equals(profile)) allyFunnel(level, y0);
+        if (ShowcaseRoster.PROFILE_CLOUD_MOB.equals(profile)) cloudMob(level, y0, take);
+        if (ShowcaseRoster.PROFILE_SHOUT_NEAR.equals(profile)) shoutNear(level, y0);
+        if (ShowcaseRoster.PROFILE_SPIRIT_BOND.equals(profile)) spiritBond(player, level, y0);
     }
 
     /** Ticks from the release to the strike keyframe of {@code abilityId}'s release clip. */
@@ -142,5 +145,56 @@ final class AirStaging {
         com.avatarbending.entity.air.AirVortexConstruct.spawn(ally.proxy(), id,
                 new Vec3(CASTER_X + 0.5 - 3.0, y0 + 1, CASTER_Z + 0.5 + 4.5),
                 com.avatarbending.entity.air.AirVortexConstruct.Mode.STATIC, Vec3.ZERO, 0, 1.6f, 6f, 400, 0.5f);
+    }
+
+    /**
+     * Cloudbending: once the cloud is laid (a few ticks after the strike) a pig is set on top of it, so the platform is
+     * seen carrying a creature.
+     */
+    private static void cloudMob(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        int at = release(take) + strikeTicks(take.abilityId());
+        EarthScheduler.schedule(level, at, () -> placePigOnCloud(level, y0, 12));
+    }
+
+    /** Looks for the cloud every 2 ticks (the press can land a tick or two either side of the estimate) and sets a pig on it. */
+    private static void placePigOnCloud(ServerLevel level, int y0, int triesLeft) {
+        var box = new net.minecraft.world.phys.AABB(CASTER_X - 12, y0, CASTER_Z - 12, CASTER_X + 12, y0 + 12, CASTER_Z + 16);
+        for (var cloud : level.getEntitiesOfClass(com.avatarbending.entity.air.CloudPlatformConstruct.class, box)) {
+            var pig = EntityType.PIG.create(level);
+            if (pig == null) return;
+            pig.moveTo(cloud.getX(), cloud.getBoundingBox().maxY + 0.05, cloud.getZ(), 90f, 0f);
+            pig.setNoAi(true);
+            pig.setPersistenceRequired();
+            pig.setSilent(true);
+            level.addFreshEntity(pig);
+            return;
+        }
+        if (triesLeft > 0) EarthScheduler.schedule(level, 2, () -> placePigOnCloud(level, y0, triesLeft - 1));
+    }
+
+    /** Twisting wind: a husk stands inside the shout's 6 blocks, at the caster's left front (away from the camera). */
+    private static void shoutNear(ServerLevel level, int y0) {
+        Mob mob = EntityType.HUSK.create(level);
+        if (mob == null) return;
+        mob.moveTo(CASTER_X + 0.5 + 1.8, y0 + 1, CASTER_Z + 0.5 + 3.0, 0f, 0f);
+        mob.setPersistenceRequired();
+        mob.setSilent(true);
+        mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        mob.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(0.0);
+        mob.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(CASTER_X + 0.5, y0 + 2, CASTER_Z + 0.5));
+        level.addFreshEntity(mob);
+    }
+
+    /** Seeking spirit: the caster's own tamed wolf stands 10 blocks ahead, toward the camera side of the dummies. */
+    private static void spiritBond(ServerPlayer player, ServerLevel level, int y0) {
+        var wolf = EntityType.WOLF.create(level);
+        if (wolf == null) return;
+        wolf.moveTo(CASTER_X + 0.5 - 2.5, y0 + 1, CASTER_Z + 0.5 + 9.0, 90f, 0f);
+        wolf.setOwnerUUID(player.getUUID());
+        wolf.setTame(true);
+        wolf.setNoAi(true);
+        wolf.setPersistenceRequired();
+        wolf.setSilent(true);
+        level.addFreshEntity(wolf);
     }
 }
