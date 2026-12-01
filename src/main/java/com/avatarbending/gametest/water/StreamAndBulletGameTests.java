@@ -282,12 +282,22 @@ public class StreamAndBulletGameTests {
     public static void holdLIsAWaveLikeBlastThatShovesAndDrenchesNeighbours(GameTestHelper h) {
         ordinaryDay(h);
         floor(h, Blocks.STONE);
+        // Own the whole cell: clear terrain above (no falling blocks, no stray water) and roof it,
+        // so no zombie can be sunburnt and health only changes through the wave.
+        for (int x = 0; x < WIDTH; x++) for (int z = 0; z < DEPTH; z++) {
+            for (int y = 1; y <= 5; y++) h.setBlock(x, y, z, Blocks.AIR);
+            h.setBlock(x, 6, z, Blocks.STONE);
+        }
         pool(h, 6, 1, 7, 2);
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "water_bullet");
         // Free-willed, so the shove really moves them (a NoAI mob never travels).
         Zombie struck = h.spawn(EntityType.ZOMBIE, new BlockPos(2, 1, 8));
+        struck.setPersistenceRequired();
+        // The bystander is fixed in place: it cannot wander out of the splash before the blast arrives.
         Zombie beside = h.spawn(EntityType.ZOMBIE, new BlockPos(4, 1, 8));
+        beside.setNoAi(true);
+        beside.setPersistenceRequired();
         double struckZ = struck.getZ();
         // Furthest +Z reached: a hurt zombie turns and walks back toward its attacker afterwards.
         double[] furthest = {struckZ};
