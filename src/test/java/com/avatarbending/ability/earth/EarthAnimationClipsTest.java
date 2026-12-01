@@ -3,6 +3,7 @@ package com.avatarbending.ability.earth;
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.ability.Ability;
 import com.avatarbending.core.Element;
+import com.avatarbending.core.earth.SeismicOverlayStyle;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -401,7 +402,7 @@ class EarthAnimationClipsTest {
     }
 
     @Test
-    void seismicSenseIsStillnessWithTheToeTapAsTheLegBeat() throws IOException {
+    void seismicSenseHoldsStillButItsCastsAreRootedStomps() throws IOException {
         // The held sense: only the breathing moves - head and legs are keyed but never move.
         JsonObject still = raw("seismic_sense_still").getAsJsonObject("bones");
         for (String bone : List.of("head", "right_leg", "left_leg")) {
@@ -410,24 +411,40 @@ class EarthAnimationClipsTest {
             }
         }
         assertTrue(range(still, "torso", "rotation", 0) > 0.5f, "the breath must lift the chest");
-        // The head stays level in every seismic clip except the probe's small listening tilt.
-        for (String clip : List.of("seismic_sense_windup", "seismic_sense_release", "seismic_sense_truth_seeing")) {
-            JsonObject bones = raw(clip).getAsJsonObject("bones");
-            assertEquals(0f, range(bones, "head", "rotation", 0), 1e-4f, clip + ": head level");
+        // The sense's windup hangs still: head level, arms hanging.
+        JsonObject windup = raw("seismic_sense_windup").getAsJsonObject("bones");
+        assertEquals(0f, range(windup, "head", "rotation", 0), 1e-4f, "windup: head level");
+        for (String arm : List.of("right_arm", "left_arm")) {
+            assertTrue(range(windup, arm, "rotation", 0) <= 6f, "windup: " + arm + " must hang still");
         }
-        // The release is a single toe-tap: the right leg lifts and comes down by the tap beat.
+        // The release is a real stomp: knee lift (a big leg swing), the landing keyed at the tap beat,
+        // the weight sinking and the head dipping, held longer than a tap.
         JsonObject release = raw("seismic_sense_release").getAsJsonObject("bones");
-        assertTrue(range(release, "right_leg", "rotation", 0) >= 5f, "the toe-tap is the leg beat");
+        assertTrue(range(release, "right_leg", "rotation", 0) >= 40f, "the knee lifts high before the stomp");
         String beat = String.valueOf(SeismicSenseToggle.TAP_SECONDS);
         assertTrue(release.getAsJsonObject("right_leg").getAsJsonObject("rotation").has(beat),
-                "the right leg must be keyed at the tap beat " + beat);
-        // Stillness: no arm swings in the sense's own clips (arms hang within a few degrees).
-        for (String clip : List.of("seismic_sense_windup", "seismic_sense_release", "seismic_sense_still")) {
-            JsonObject bones = raw(clip).getAsJsonObject("bones");
-            for (String arm : List.of("right_arm", "left_arm")) {
-                assertTrue(range(bones, arm, "rotation", 0) <= 6f, clip + ": " + arm + " must hang still");
-            }
-        }
+                "the right leg must be keyed at the stomp beat " + beat);
+        assertTrue(range(release, "body", "position", 1) >= 2.5f, "the weight drops into the stance");
+        assertTrue(range(release, "head", "rotation", 0) >= 10f, "the head dips with the stomp");
+        assertEquals(SeismicOverlayStyle.REVEAL_TOGGLE_TICKS, Math.round(SeismicSenseToggle.TAP_SECONDS * 20f),
+                "the overlay is revealed on the landing");
+        assertTrue(length("seismic_sense_release") >= 1.2f, "a stomp of over a second, not a tap");
+        // Truth-seeing plants the foot at 0.4 s and holds the stance through the read.
+        JsonObject truth = raw("seismic_sense_truth_seeing").getAsJsonObject("bones");
+        assertTrue(range(truth, "right_leg", "rotation", 0) >= 10f, "the foot is planted forward");
+        assertTrue(range(truth, "body", "position", 1) >= 1.5f, "the weight drops onto the planted foot");
+        assertTrue(length("seismic_sense_truth_seeing") >= 3.5f, "the stance is held through the read");
+        // The probe is the heaviest stomp.
+        JsonObject probe = raw("seismic_sense_cavity_probe").getAsJsonObject("bones");
+        assertTrue(range(probe, "right_leg", "rotation", 0) >= 50f, "a high knee lift");
+        assertTrue(range(probe, "body", "position", 1) >= 3.5f, "a heavy landing");
+        assertTrue(range(probe, "head", "rotation", 0) >= 15f, "the head tips down to listen");
+        assertEquals(SeismicOverlayStyle.REVEAL_PROBE_TICKS, 12, "the probe lands at 0.6 s");
+        assertTrue(probe.getAsJsonObject("right_leg").getAsJsonObject("rotation").has("0.6"), "keyed at the landing");
+    }
+
+    private static float length(String clip) throws IOException {
+        return raw(clip).get("animation_length").getAsFloat();
     }
 
     /**

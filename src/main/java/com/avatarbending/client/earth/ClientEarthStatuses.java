@@ -40,8 +40,8 @@ public final class ClientEarthStatuses {
     private static final Map<Integer, String> POSING = new HashMap<>();
     /** Client ticks each player's seismic sense has been on (entity id), for the stillness pose. */
     private static final Map<Integer, Integer> SEISMIC_TICKS = new HashMap<>();
-    /** The toe-tap release clip runs this long before the breathing stillness takes over. */
-    static final int SEISMIC_STILL_AFTER = 22;
+    /** The stomp release clip runs this long before the breathing stillness takes over. */
+    static final int SEISMIC_STILL_AFTER = 30;
 
     private ClientEarthStatuses() {}
 

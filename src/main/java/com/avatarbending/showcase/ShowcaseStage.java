@@ -609,20 +609,27 @@ public final class ShowcaseStage {
 
     /** Hollow cells under the floor (the dirt layer below the arena's stone; bedrock under it). */
     private static final int[][] SEISMIC_HOLLOW_AHEAD = {{1, 1}, {2, 1}, {3, 1}, {1, 2}, {2, 2}, {3, 2}, {2, 3}};
-    private static final int[][] SEISMIC_HOLLOW_BELOW = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {0, 0}, {1, 0},
-            {-1, 1}, {0, 1}, {1, 1}};
+    /**
+     * The probe's hollow: a 5 x 2 pocket two layers deep, 1-2 blocks ahead of the caster (inside the
+     * probe's 5 x 5 columns), so its cubes sit between the caster and the targets, in the camera's view
+     * and not under the caster's body. {x, z, layer below the floor row}.
+     */
+    private static final int[][] SEISMIC_HOLLOW_BELOW = {{-2, 1, 0}, {-1, 1, 0}, {0, 1, 0}, {1, 1, 0}, {2, 1, 0},
+            {-2, 2, 0}, {-1, 2, 0}, {0, 2, 0}, {1, 2, 0}, {2, 2, 0},
+            {-2, 1, 1}, {-1, 1, 1}, {0, 1, 1}, {1, 1, 1}, {2, 1, 1},
+            {-2, 2, 1}, {-1, 2, 1}, {0, 2, 1}, {1, 2, 1}, {2, 2, 1}};
 
     /**
      * Seismic Sense (earth #12) needs something to feel that the eye cannot see: a stone-brick wall
      * between the caster and the dummies (they are felt THROUGH it), a sheep behind the wall (a
      * passive creature), and a small hollow under the floor ahead (a cavity); the probe's profile
-     * puts the hollow right under the caster's feet. Every take first refills those cells, so no
+     * puts a wider hollow just ahead of the caster. Every take first refills those cells, so no
      * other take inherits a hole.
      */
     private static void seismicStage(ServerLevel level, ShowcaseRoster.Take take, int y0, BlockPos.MutableBlockPos p) {
         BlockState dirt = Blocks.DIRT.defaultBlockState();
         for (int[] c : SEISMIC_HOLLOW_AHEAD) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), dirt);
-        for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), dirt);
+        for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2 - c[2], CASTER_Z + c[1]), dirt);
         BlockState air = Blocks.AIR.defaultBlockState();
         if (take.profile().startsWith("seismic_")) {
             // The caster's black floor mark is concrete, which no earthbender can feel through
@@ -641,7 +648,7 @@ public final class ShowcaseStage {
                 level.addFreshEntity(sheep);
             }
         } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(take.profile())) {
-            for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), air);
+            for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2 - c[2], CASTER_Z + c[1]), air);
         }
     }
 

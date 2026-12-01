@@ -22,3 +22,4 @@ Judgement (lane, read the final sheets; 3 record rounds used, the round limit):
 - Stepping: reads (climb on thin pillars, stand on air); foot puffs small but visible.
 Open findings: dust cloud puffs too separate (want one rolling body); storm ring rotation not readable (try a longer
 take, a denser continuous ring of grit at one height, or a top-down camera); stance moderate, not a deep horse stance.
+Verified after merging origin/dev (ba3b41d1): unit 2460/0, GameTests 1473/1473, no flake in this run.

@@ -14,6 +14,7 @@ import com.avatarbending.world.earth.EarthSoundCues;
 import com.avatarbending.world.earth.EarthStatuses;
 import com.avatarbending.world.earth.SeismicScanner;
 import com.avatarbending.world.earth.SeismicSense;
+import com.avatarbending.world.earth.SeismicSenseVfx;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,8 +32,8 @@ import java.util.Optional;
  * within reach, so a heart that starts to race mid-question is caught. The subject's silhouette
  * beats at the read heart rate on the bender's overlay.
  *
- * <p>Animation: {@code seismic_sense_truth_seeing} - the stillness pose, head level, one palm
- * turned slowly toward the subject and held; feet never move.
+ * <p>Animation: {@code seismic_sense_truth_seeing} - the bare foot plants forward (landing at
+ * 0.4 s), the palm turned toward the ground, the stance held through the read.
  */
 public class SeismicSenseTruthSeeing extends EarthAbility {
     public static final String CLIP = "avatarbending:seismic_sense_truth_seeing";
@@ -53,6 +54,7 @@ public class SeismicSenseTruthSeeing extends EarthAbility {
             return;
         }
         if (!read(player, target)) return;
+        SeismicSenseVfx.footPlant(player.serverLevel(), player);
         ServerLevel level = player.serverLevel();
         for (int t = READ_PERIOD; t <= HOLD_TICKS; t += READ_PERIOD) {
             EarthScheduler.schedule(level, t, () -> {

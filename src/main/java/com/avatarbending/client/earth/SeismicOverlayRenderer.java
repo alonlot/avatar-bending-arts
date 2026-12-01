@@ -50,7 +50,6 @@ import java.util.List;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
 public final class SeismicOverlayRenderer {
     private static final int RING_SEGMENTS = 72;
-    private static final float RING_WIDTH = 0.4f;
     private static final float HALO_SCALE = 1.1f;
     private static final int FULL_BRIGHT = 0xF000F0;
 
@@ -78,7 +77,7 @@ public final class SeismicOverlayRenderer {
         SeismicFidelity fidelity = model.fidelity();
         float reach = SeismicOverlayStyle.ringReach(fidelity);
         float[] rings = model.active()
-                ? SeismicOverlayStyle.ringRadii(ClientSeismicState.ticksOn(), partial, reach) : new float[0];
+                ? SeismicOverlayStyle.ringRadii(ClientSeismicState.ticksOn() - SeismicOverlayStyle.REVEAL_TOGGLE_TICKS, partial, reach) : new float[0];
 
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
@@ -88,16 +87,36 @@ public final class SeismicOverlayRenderer {
             // 1. rings and cells (flat fills)
             VertexConsumer fill = buffers.getBuffer(SeismicRenderTypes.fill());
             float[] ringRgb = SeismicOverlayStyle.ringRgb(fidelity);
-            for (float r : rings) {
-                ring(pose, fill, feet.x, feet.y + 0.03, feet.z, r, RING_WIDTH, ringRgb,
-                        SeismicOverlayStyle.ringAlpha(r, reach));
-            }
             for (SeismicMarker m : markers) {
                 if (m.kind() != SeismicMarker.CAVITY || !m.finite()) continue;
                 float[] c = SeismicOverlayStyle.rgb(m.kind());
-                cube(pose, fill, SeismicOverlayStyle.bounds(m), c, 0.25f + 0.3f * breath);
+                cube(pose, fill, SeismicOverlayStyle.bounds(m), c, 0.4f + 0.3f * breath);
             }
             buffers.endBatch(SeismicRenderTypes.fill());
+
+            // 1b. ground rings, the stomp's shock ring and the heartbeat ripples: depth-tested, so the
+            // caster's own body and the walls cover them like painted ground
+            VertexConsumer ground = buffers.getBuffer(SeismicRenderTypes.fillDepth());
+            float gy = (float) feet.y + 0.06f;
+            for (float r : rings) {
+                if (r < 0.9f) continue;
+                ring(pose, ground, feet.x, gy, feet.z, r, SeismicOverlayStyle.ringWidth(r), ringRgb,
+                        SeismicOverlayStyle.ringAlpha(r, reach));
+            }
+            float stompAge = ClientSeismicState.stompAge(partial);
+            if (stompAge >= 0f && stompAge < SeismicOverlayStyle.STOMP_RING_TICKS) {
+                Vec3 o = ClientSeismicState.stompOrigin();
+                float r = SeismicOverlayStyle.stompRingRadius(stompAge, ClientSeismicState.stompReach());
+                float a = SeismicOverlayStyle.stompRingAlpha(stompAge);
+                ring(pose, ground, o.x, o.y + 0.07, o.z, r, Math.max(0.9f, 0.35f * r), ringRgb, 0.55f * a);
+                ring(pose, ground, o.x, o.y + 0.08, o.z, r, Math.max(0.35f, 0.12f * r), new float[]{1f, 0.95f, 0.8f}, a);
+            }
+            for (SeismicMarker m : markers) {
+                if (m.kind() == SeismicMarker.HEART && m.finite()) {
+                    heartbeatGround(pose, ground, feet, m, model.heartBpm(), ticks, partial);
+                }
+            }
+            buffers.endBatch(SeismicRenderTypes.fillDepth());
 
             // 2. creatures the client knows: their own bodies, flat and glowing, through walls
             SilhouetteBuffers bodies = new SilhouetteBuffers(buffers.getBuffer(SeismicRenderTypes.silhouette()));
@@ -144,6 +163,40 @@ public final class SeismicOverlayRenderer {
             }
         } finally {
             pose.popPose();
+        }
+    }
+
+    /**
+     * Truth-seeing on the ground: a faint ripple line from the caster's foot to the subject's feet that
+     * brightens with each beat, and two rings ("lub-dub") that pulse out from the subject's feet.
+     */
+    private static void heartbeatGround(PoseStack pose, VertexConsumer out, Vec3 feet, SeismicMarker m, int bpm,
+                                        int ticks, float partial) {
+        float[] pink = SeismicOverlayStyle.rgb(SeismicMarker.HEART);
+        float beat = SeismicOverlayStyle.heartbeat(bpm, ticks, partial);
+        double y = m.y() + 0.07;
+        Matrix4f mat = pose.last().pose();
+        double dx = m.x() - feet.x, dz = m.z() - feet.z;
+        double len = Math.hypot(dx, dz);
+        if (len > 1.5) {
+            double nx = -dz / len * 0.14, nz = dx / len * 0.14;
+            double sx = feet.x + dx / len * 0.9, sz = feet.z + dz / len * 0.9;
+            float a = 0.22f + 0.5f * beat;
+            vertex(out, mat, sx - nx, feet.y + 0.07, sz - nz, pink, a);
+            vertex(out, mat, sx + nx, feet.y + 0.07, sz + nz, pink, a);
+            vertex(out, mat, m.x() + nx, y, m.z() + nz, pink, a);
+            vertex(out, mat, m.x() - nx, y, m.z() - nz, pink, a);
+        }
+        float phase = SeismicOverlayStyle.beatPhase(bpm, ticks, partial);
+        float lub = SeismicOverlayStyle.beatRingProgress(phase, 0f, 0.3f);
+        float dub = SeismicOverlayStyle.beatRingProgress(phase, 0.22f, 0.3f);
+        if (lub >= 0f) {
+            float r = SeismicOverlayStyle.BEAT_RING_MIN + SeismicOverlayStyle.BEAT_RING_SPAN * lub;
+            ring(pose, out, m.x(), y, m.z(), r, 0.4f, pink, 1f - lub);
+        }
+        if (dub >= 0f) {
+            float r = SeismicOverlayStyle.BEAT_RING_MIN + 0.8f * SeismicOverlayStyle.BEAT_RING_SPAN * dub;
+            ring(pose, out, m.x(), y, m.z(), r, 0.3f, pink, 0.7f * (1f - dub));
         }
     }
 
