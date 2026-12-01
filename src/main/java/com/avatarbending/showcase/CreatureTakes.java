@@ -122,7 +122,8 @@ public final class CreatureTakes {
         // the owl takes are staged on a post: the stage's spot is the post top
         add(new Spec("cat_owl", "perch", 160, new double[]{1.3, 0.7, 1.9, 0.0, 0.35, 0.0, 40}, false, List.of()));
         add(new Spec("cat_owl", "sleep", 120, new double[]{1.3, 0.7, 1.9, 0.0, 0.35, 0.0, 40}, false, List.of()));
-        add(new Spec("cat_owl", "fly", 240, new double[]{-5.5, 1.2, 1.0, 0.0, 0.6, 1.0, 50}, false, List.of()));
+        add(new Spec("cat_owl", "fly", 240, new double[]{-3.0, 1.6, -2.5, 0.0, 1.0, 1.5, 52}, false, List.of()));
+        add(new Spec("cat_owl", "wings", 150, new double[]{0.5, 3.3, 1.6, 0.0, 1.45, 0.2, 50}, false, List.of()));
     }
 
     private CreatureTakes() {}

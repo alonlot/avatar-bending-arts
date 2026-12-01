@@ -459,13 +459,30 @@ public final class CreatureStage {
                 return owl;
             }
             case "fly" -> {
-                level.setDayTime(13000L); // night by the owl's clock, the sky still holding the dusk light
+                // startled by day (the owl's own day and night rules are untouched): awake and flying
+                // in good light, so the wing pattern reads
                 BlockPos other = owlPost(level, x, y, z + 8);
                 var owl = spawn(level, CreatureEntities.CAT_OWL.get(), x, oy, z, 0f);
-                owl.stayAwake(0);
-                owl.rest(60);
+                owl.stayAwake(1000);
+                owl.rest(40);
                 run(owl, t -> {
                     if (t == 25) owl.sendTo(other);
+                });
+                return owl;
+            }
+            case "wings" -> {
+                // held in flight in place close to the camera: beating, then gliding. Gravity is off and
+                // the owl is put back every tick; a downward motion (alternating a hair so it is
+                // re-sent each tick) makes the client play the glide.
+                var owl = spawn(level, CreatureEntities.CAT_OWL.get(), x, oy + 1.4, z, 0f);
+                owl.goalSelector.removeAllGoals(g -> true);
+                owl.stayAwake(1000);
+                owl.setNoGravity(true);
+                final double hy = oy + 1.4;
+                run(owl, t -> {
+                    owl.setPos(x, hy, z);
+                    if (t < 70) owl.setDeltaMovement(0, 0, 0);
+                    else owl.setDeltaMovement(0, (t % 2 == 0) ? -0.30 : -0.31, 0);
                 });
                 return owl;
             }
