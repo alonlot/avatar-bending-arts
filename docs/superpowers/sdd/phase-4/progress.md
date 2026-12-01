@@ -372,3 +372,22 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Process: token-efficient mode (LANE_RULES): sonnet coding agents only, one Gradle build at a time, max 3
   record rounds per ability, only READY/BLOCKED messages. Brief template: session scratchpad IMPLEMENTER_BRIEF.md
   (now also committed at docs/superpowers/sdd/phase-4/IMPLEMENTER_BRIEF.md).
+
+## SESSION 5 (2026-12-01, fresh air session)
+- Merged origin/dev twice (last 55ed1c4c, incl. lane-creatures). Sonnet agent fixed 45405f49 (test code only):
+  funnel 2nd shot (reset restored only z, cow embedded in floor; now full spawn pos), tornado (vanilla
+  GameTestHelper.relativePos mirrors offsets on unrotated plots; offset taken by hand), snow/air-cut (noItemsNear
+  scanned 16 blocks and saw neighbour plots' drops; now own footprint), shield current (packet across a chunk
+  border not seen by incomingNear; test holds plot chunks with a 40-tick ticket, waits 5 ticks; diagnostic kept).
+- Ruling: shield root cause (entity section not accessible across chunk border) is inferred, not proven - cost if
+  wrong: the flake recurs; its failure message now prints packet pos + incomingNear result.
+- Verified 01d87e94: JUnit 2340/0, runGameTestServer 1328/1328. READY TO MERGE sent.
+
+## RESUME POINT (session 5, after READY 01d87e94)
+- NEXT TASKS in order: (1) record + judge (max 3 rounds each) aircupressure, air_blades, yangchen_suffocation,
+  then re-record mobility (wind_run, air_scooter, air_spout, spiritual_projection, air_flight) and area (air_bomb,
+  breath_of_wind, directed_funnel, tornado, concussive_wake) on the merged tree; JPEGs under
+  docs/superpowers/evidence/air/; (2) Task 27 integration (replace // 4C-SEAM stand-ins in core/air/bending/AirLinks
+  with world/air/AirTempleHooks etc. from dev; roster test for all 43 ids); (3) Task 28 whole-lane review, fix, READY.
+- Watch: if theShieldSendsAnotherBendersCurrentAway fails again, read its diagnostic (added/pos/incoming).
+- Open polish list unchanged (see session 4 resume point).
