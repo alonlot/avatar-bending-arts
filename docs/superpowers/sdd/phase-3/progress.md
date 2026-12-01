@@ -570,3 +570,15 @@ the id-baseline + newItemsNear pattern (same strength for the ability's own cell
 Verified: ./gradlew test green (on 577a9535 + docs; later commits touch GameTest sources only); runGameTestServer
 1521/1521 green on dc4b6c3e (4th run). Runs before: dustStepping (fixed 5c1382db), earthWallShelter (fixed 41cde49f),
 then the fire flake FireBreathingGameTests.aSmokeScreenKeepsMobsFromHoldingTheCasterEvenWhenTheyTryAgain once (fire lane).
+
+## Group 2 (WEAK rows): Earth Gauntlet and Earth Armor polish (le-polish 4b77bfd1, e255f132, f68cb55a; merge 22211340)
+- Earth Gauntlet: clips regenerated (generate_earth_gauntlet_clips.py) with a deep horse stance on windup, charge
+  and release (the punch drives out of it, legs stay); charge grit only below the knee (0.45 block ceiling), half the
+  count, no upward speed (EarthGauntletGritTest); sheath confined to wrist..knuckles with cuff and knuckle studs,
+  1.3x, drawn in the ArmorRockLook rock (dirt -> packed mud). Judgement (3 rounds, final sheet read): specks off the
+  face PASS; stance deep PASS; gauntlet still reads as a flat brown slab at the hips covering the thighs @23-47 and
+  @61-70, not a shaped fist (open finding).
+- Earth Armor: new pure ArmorRockLook (dirt family -> packed_mud, mud -> mud_bricks, sand -> sandstone, red sand ->
+  red_sandstone, deepslate -> cobbled_deepslate, stone/ores -> stone, gravel -> andesite), used by ArmorPlatesLayer;
+  plating clip deeper horse (roll 62, knee -28, spread 2.0). Judgement (1 round): PASS, brown rock plates and helmet
+  @36-52.67. Caveats: low contrast on the dirt stage; earth_armor modifier/shift/meteor-fall sheets still old (grey).
