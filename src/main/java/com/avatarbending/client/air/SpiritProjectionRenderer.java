@@ -31,7 +31,7 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
      * stronger translucent pass rendered as a dark, near-opaque figure; the additive glow pass is the
      * spirit's real body (verified in the recorder at these values).
      */
-    private static final float R = 0.78f, G = 0.93f, B = 1.0f, ALPHA = 0.6f;
+    private static final float R = 0.62f, G = 0.82f, B = 1.0f, ALPHA = 0.5f;
     private final PlayerModel<Player> wide;
     private final PlayerModel<Player> slim;
 
@@ -48,7 +48,7 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
     private static ResourceLocation silhouette() {
         if (silhouette == null) {
             com.mojang.blaze3d.platform.NativeImage img = new com.mojang.blaze3d.platform.NativeImage(64, 64, false);
-            img.fillRect(0, 0, 64, 64, 0xFFFFFFFF);
+            img.fillRect(0, 0, 64, 64, 0xFFB4CEEC);
             silhouette = Minecraft.getInstance().getTextureManager().register("avatarbending_spirit_silhouette",
                     new net.minecraft.client.renderer.texture.DynamicTexture(img));
         }
@@ -94,14 +94,16 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
         ResourceLocation tex = silhouette();
         var vc = buffers.getBuffer(RenderType.entityTranslucentCull(tex));
         model.renderToBuffer(pose, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, R, G, B, ALPHA);
+        // The owner's own skin added lightly on top: face, clothes and limbs keep their shapes.
+        var skin = buffers.getBuffer(RenderType.eyes(getTextureLocation(spirit)));
+        model.renderToBuffer(pose, skin, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.30f, 0.42f, 0.55f, 1f);
         var glow = buffers.getBuffer(RenderType.eyes(tex));
-        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.30f, 0.46f, 0.62f, 1f);
         pose.scale(1.07f, 1.04f, 1.07f);
         pose.translate(0, -0.03, 0);
-        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.16f, 0.26f, 0.40f, 1f);
+        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.10f, 0.18f, 0.30f, 1f);
         pose.scale(1.1f, 1.05f, 1.1f);
         pose.translate(0, -0.03, 0);
-        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.07f, 0.13f, 0.22f, 1f);
+        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.05f, 0.09f, 0.16f, 1f);
         pose.popPose();
         super.render(spirit, yaw, partial, pose, buffers, light);
     }
