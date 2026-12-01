@@ -2,6 +2,8 @@ package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.fire.LegFormsMath;
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.server.AbilityCaster;
 import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
@@ -94,9 +96,7 @@ public class LegFormsGameTests {
 
     /** Casts the fire bomb and lets its beats (the dive, then the landing blast) come at once. */
     private static boolean castBomb(ServerPlayer caster, BenderState state) {
-        boolean ok = cast(caster, state, BOMB, 0f);
-        DelayedCasts.runAllPendingNow(caster);
-        return ok;
+        return cast(caster, state, BOMB, 0f); // cast() runs the delayed beats at once
     }
 
     /** The fires placed in the test's own floor row (y = 1), as relative positions. */
@@ -636,7 +636,9 @@ public class LegFormsGameTests {
         int emissionsBefore = AnimationSync.vfxEmissions(caster);
         List<DamageSource> sources;
         try (AttackLog log = logAttacksOn(west); AutoCloseable ignored = noVanillaKnockback(Set.of(west, east, far))) {
-            helper.assertTrue(cast(caster, state, BOMB, 0f), "setup: the fire bomb must be accepted");
+            // The shared cast() helper runs the delayed beats at once; this test pins WHEN, so it casts directly.
+            Abilities.bootstrap();
+            helper.assertTrue(AbilityCaster.tryCast(caster, state, BOMB, 0f), "setup: the fire bomb must be accepted");
             helper.assertTrue(caster.getDeltaMovement().y >= LegFormsMath.BOMB_HOP_SPEED - 1e-6,
                     "a grounded caster leaps first, got " + caster.getDeltaMovement());
             helper.assertTrue(west.getHealth() == westStart && east.getHealth() == eastStart,
