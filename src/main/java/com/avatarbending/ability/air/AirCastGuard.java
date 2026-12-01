@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class AirCastGuard implements CastGates.Gate {
     @Override
     public CastGates.Verdict check(ServerPlayer player, BenderState state, ServerAbility ability, float charge) {
+        if (AirStrikes.crowded(player)) return CastGates.Verdict.deny(null); // review m2: nothing is charged for a dropped strike
         return AirChannels.refuseRelease(player, state, ability.family())
                 ? CastGates.Verdict.deny(null)
                 : CastGates.Verdict.ALLOW;

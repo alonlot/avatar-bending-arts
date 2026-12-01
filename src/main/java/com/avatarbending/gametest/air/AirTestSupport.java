@@ -45,6 +45,16 @@ public final class AirTestSupport {
         return player;
     }
 
+    /** As {@link #placedPlayer} but with its own scoreboard name (for team tests). */
+    public static ServerPlayer namedPlayer(GameTestHelper helper, String name, int relX, int relY, int relZ,
+                                           float yaw, float pitch) {
+        ServerPlayer player = AbilityGameTestSupport.newNetworkedServerPlayer(helper, name);
+        BlockPos abs = helper.absolutePos(new BlockPos(relX, relY, relZ));
+        player.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, yaw, pitch);
+        player.setYHeadRot(yaw);
+        return player;
+    }
+
     public static BenderState makeAirBender(ServerPlayer player) {
         BenderState s = BenderData.of(player).resolve().orElseThrow().state();
         s.forceElement(Element.AIR);

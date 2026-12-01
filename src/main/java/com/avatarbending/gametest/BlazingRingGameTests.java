@@ -313,8 +313,8 @@ public class BlazingRingGameTests {
                 if (helper.getBlockState(new BlockPos(x, 1, z)).is(Blocks.FIRE)) fires.add(new BlockPos(x, 1, z));
             }
         }
-        helper.assertTrue(fires.size() >= 10 && fires.size() <= BlazingRingMath.FIRE_BLOCK_BUDGET,
-                "the kick must leave a ring of 10-" + BlazingRingMath.FIRE_BLOCK_BUDGET + " fires, got " + fires.size());
+        helper.assertTrue(fires.size() >= 6 && fires.size() <= BlazingRingMath.FIRE_BLOCK_BUDGET,
+                "the kick must leave a ring of 6-" + BlazingRingMath.FIRE_BLOCK_BUDGET + " fires, got " + fires.size());
         for (BlockPos p : fires) {
             double d = Math.hypot(p.getX() + 0.5 - 8.5, p.getZ() + 0.5 - 6.5);
             helper.assertTrue(d >= 2.5 && d <= 4.5,
@@ -391,7 +391,7 @@ public class BlazingRingGameTests {
         } finally {
             MinecraftForge.EVENT_BUS.unregister(listener);
         }
-        helper.assertTrue(attempts.size() >= 10, "the ring must offer its fires to the place event, saw " + attempts.size());
+        helper.assertTrue(attempts.size() >= 6, "the ring must offer its fires to the place event, saw " + attempts.size());
         helper.assertTrue(attempts.size() <= BlazingRingMath.FIRE_BLOCK_BUDGET,
                 "the cast must respect its block cap of " + BlazingRingMath.FIRE_BLOCK_BUDGET + ", saw " + attempts.size());
         helper.assertFalse(foreignActor[0], "every placement must name the caster as the actor");

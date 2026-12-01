@@ -164,10 +164,10 @@ CHAINS = [{
     # The airborne hold and its landing, chained by the client (not an AnimationClipSet slot). Listed
     # as a chain so the generator checks the loop closure, the hold -> land seam and the land's
     # neutral end; the release(@FLIGHT_HANDOFF) -> hold seam is pinned by MovementClipTest.
-    "windup": FLIGHT_HOLD, "loop": None, "releases": [FLIGHT_LAND], "signature": False,
+    "windup": FLIGHT_HOLD, "windup_loops": True, "loop": None, "releases": [FLIGHT_LAND], "signature": False,
     "airborne_ok": {"jet_propulsion_flight_hold", "jet_propulsion_flight_land"},
 }, {
     # The air walk's airborne hold and landing, likewise (release@AIR_WALK_STEPS -> hold seam: MovementClipTest).
-    "windup": AIR_WALK_HOLD, "loop": None, "releases": [AIR_WALK_LAND], "signature": False,
+    "windup": AIR_WALK_HOLD, "windup_loops": True, "loop": None, "releases": [AIR_WALK_LAND], "signature": False,
     "airborne_ok": {"jet_propulsion_air_walk_hold", "jet_propulsion_air_walk_land"},
 }]

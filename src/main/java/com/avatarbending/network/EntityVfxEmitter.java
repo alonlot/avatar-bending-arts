@@ -67,7 +67,12 @@ public final class EntityVfxEmitter implements VfxEmitter {
     private void send(Object msg) {
         if (!(anchor.level() instanceof ServerLevel level)) return;
         Net.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> anchor), msg);
-        if (owner != null && owner.connection != null && ownerNotTracking(level)) {
+        // F-15: TRACKING_ENTITY never includes the entity itself, so a player anchor (forEntity(p, p, id))
+        // must be sent its own copy explicitly - exactly once, and the owner branch below skips it.
+        if (anchor instanceof ServerPlayer self && self.connection != null) {
+            Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> self), msg);
+        }
+        if (owner != null && owner != anchor && owner.connection != null && ownerNotTracking(level)) {
             Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> owner), msg);
         }
     }

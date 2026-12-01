@@ -5,11 +5,11 @@ import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.air.AirForce;
 import com.avatarbending.ability.air.AirVfx;
 import com.avatarbending.ability.air.Aircupressure;
+import com.avatarbending.core.BenderData;
 import com.avatarbending.core.air.bending.AirDamage;
 import com.avatarbending.core.air.bending.AirLinks;
 import com.avatarbending.core.air.bending.ChannelLoop;
 import com.avatarbending.entity.BendingConstruct;
-import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.AirWorldEdit;
 import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.HitTracker;
@@ -29,6 +29,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -172,6 +173,10 @@ public class AirProjectileConstruct extends BendingConstruct {
     @Nullable private UUID carried;
     /** Whether the carried thing floated on its own before the ball took it (restored on release). */
     private boolean carriedNoGravity;
+    /** Persistent-data key on a carried thing: the gravity it had before any sphere took it (review M6). */
+    public static final String CARRY_KEY = "avatarbending.air_carry_nogravity";
+    /** Whether the caster paid chi for this current (review M3): a catch refunds only what was paid. */
+    private boolean paidChi = true;
     /** The flight LOOP cue ({@link AirLinks#flightLoopCue}), its re-play period, and the ticks flown. */
     @Nullable private String loopCue;
     private int loopPeriod;
@@ -193,13 +198,21 @@ public class AirProjectileConstruct extends BendingConstruct {
         BlockHitResult wall = level.clip(new ClipContext(eye, origin, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
         Vec3 start = wall.getType() == HitResult.Type.MISS ? origin : eye;
         int life = ProjectileMath.lifeTicksFor(params.range(), params.speed(), LIFE_MARGIN);
+        boolean paid = paysChi(owner);
         return BendingConstruct.spawn(level, AirAbilityEntities.AIR_PROJECTILE.get(), owner, abilityId, start, life, e -> {
             e.params = params;
+            e.paidChi = paid;
             e.remaining = params.range();
             e.edits = AirWorldEdit.budget(params.editBudget());
             e.syncLook();
             e.face(params.direction());
         });
+    }
+
+    /** Creative and Avatar State casters spend no chi, so what they throw carries none (review M3). */
+    private static boolean paysChi(ServerPlayer owner) {
+        return !owner.getAbilities().instabuild
+                && !BenderData.of(owner).resolve().map(d -> d.state().avatar().inAvatarState()).orElse(false);
     }
 
     @Nullable public Params params() { return params; }
@@ -241,12 +254,25 @@ public class AirProjectileConstruct extends BendingConstruct {
      * carried (no gravity between the ball's steps) and is synced to clients every tick, so a carried
      * pie or creature is seen riding the sphere, not stuttering after it.
      */
-    public void carry(Entity entity) {
+    public void carry(Entity entity) { tryCarry(entity); }
+
+    /**
+     * {@link #carry} that refuses a thing another sphere already carries (review M6: two spheres would
+     * record each other's no-gravity and leave it floating forever). The thing's own gravity is kept in
+     * its persistent data until a sphere lets it go. @return whether this sphere took it.
+     */
+    public boolean tryCarry(Entity entity) {
+        if (carried != null || entity.getPersistentData().contains(CARRY_KEY)) return false;
         this.carried = entity.getUUID();
         this.carriedNoGravity = entity.isNoGravity();
+        entity.getPersistentData().putBoolean(CARRY_KEY, carriedNoGravity);
         entity.setNoGravity(true);
         moveCarried();
+        return true;
     }
+
+    /** Whether the caster paid chi for this current: only then may a catch refund it (review M3). */
+    public boolean paidChi() { return paidChi; }
 
     /** The thing riding this current (Air Ball's levitation), if it is still in the level. */
     @Nullable public Entity carriedEntity() {
@@ -263,6 +289,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         remaining = params.range();
         int life = ProjectileMath.lifeTicksFor(params.range(), params.speed(), LIFE_MARGIN);
         if (newOwner != null) {
+            paidChi = false; // now someone else's: it carries no chi to refund
             ResourceLocation id = abilityId() != null ? abilityId() : new ResourceLocation(AvatarBending.MODID, "air_blast");
             configure(newOwner, id, life);
         } else {
@@ -390,7 +417,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         Entity root = candidate instanceof PartEntity<?> part ? part.getParent() : candidate;
         if (!root.isAlive() || root.isSpectator() || isOwner(root)) return false;
         if (root instanceof BendingConstruct) {
-            return params.deflects() && (root instanceof AirProjectileConstruct || root instanceof FireProjectileConstruct);
+            return params.deflects() && (root instanceof AirProjectileConstruct || AirForce.absorbable(root));
         }
         if (carried != null && carried.equals(root.getUUID())) return false;
         if (root instanceof LivingEntity) {
@@ -403,8 +430,10 @@ public class AirProjectileConstruct extends BendingConstruct {
 
     private void strike(ServerLevel level, @Nullable ServerPlayer owner, LivingEntity target, Entity struck) {
         if (!pushed.tryHit(target.getUUID())) return;
-        if (params.shape() == Shape.BULLET) target.invulnerableTime = 0; // every bullet of a burst lands (Tagah)
-        if (params.damage() > 0f && !damageOnce(target, struck, params.damage(), AirDamage.source(level, this, owner))) {
+        // Every bullet of a burst lands (Tagah): its damage type bypasses the hurt cooldown (review M2).
+        DamageSource source = params.shape() == Shape.BULLET ? AirDamage.bulletSource(level, this, owner)
+                : AirDamage.source(level, this, owner);
+        if (params.damage() > 0f && !damageOnce(target, struck, params.damage(), source)) {
             return; // a refused hit neither knocks back nor staggers
         }
         AirForce.push(owner, target, AirForce.along(params.direction(), params.knockback(), params.lift()), params.hit());
@@ -535,13 +564,23 @@ public class AirProjectileConstruct extends BendingConstruct {
 
     private void releaseCarried() {
         Entity e = carriedEntity();
-        if (e != null && params != null) {
+        if (e != null) {
             e.setNoGravity(carriedNoGravity);
-            e.setDeltaMovement(params.direction().scale(params.speed() * 0.4));
-            e.hasImpulse = true;
-            e.hurtMarked = true;
+            e.getPersistentData().remove(CARRY_KEY);
+            if (params != null) {
+                e.setDeltaMovement(params.direction().scale(params.speed() * 0.4));
+                e.hasImpulse = true;
+                e.hurtMarked = true;
+            }
         }
         carried = null;
+    }
+
+    /** A sphere that is killed or removed for good lets go of its load; a chunk unload saves it still carrying (review M6). */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!level().isClientSide && !reason.shouldSave()) releaseCarried();
+        super.remove(reason);
     }
 
     /** Impact effects, stop the flight effect, release the carried thing, remove - effects first. */
@@ -552,6 +591,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         // Burst on the near face, not inside the struck body (where the model hides it).
         Vec3 face = at.subtract(params.direction().scale(0.5));
         vfx().play(params.shape() == Shape.BULLET ? AirVfx.acuImpact(face, params.direction()) // a small burst at the point
+                : params.shape() == Shape.BLADE ? AirVfx.bladeImpact(face, params.direction(), params.power()) // a sharp cut
                 : AirVfx.impact(face, params.power()));
         ResourceLocation id = abilityId();
         if (id != null) {
@@ -583,6 +623,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         tag.putBoolean("Deflects", params.deflects()); tag.putInt("OffBalance", params.offBalanceTicks());
         tag.putString("Hit", params.hit().name()); tag.putString("Shape", params.shape().name()); tag.putFloat("Power", params.power());
         if (carried != null) { tag.putUUID("Carried", carried); tag.putBoolean("CarriedNoGravity", carriedNoGravity); }
+        tag.putBoolean("PaidChi", paidChi);
     }
 
     @Override
@@ -591,6 +632,7 @@ public class AirProjectileConstruct extends BendingConstruct {
         params = null;
         flight = null;
         carried = null;
+        paidChi = !tag.contains("PaidChi") || tag.getBoolean("PaidChi");
         if (!tag.contains("Speed", 99)) return;
         try {
             params = new Params(new Vec3(tag.getDouble("DirX"), tag.getDouble("DirY"), tag.getDouble("DirZ")),

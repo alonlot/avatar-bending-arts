@@ -47,15 +47,22 @@ public final class AirClientSetup {
         AirAppearanceLayer.verifyTextures();
     }
 
+    /** Open while the Open tag says so, plus a short hold after landing (see {@link GliderFoldHold}). */
+    private static float openProperty(net.minecraft.world.item.ItemStack stack,
+                                      net.minecraft.client.multiplayer.ClientLevel level,
+                                      net.minecraft.world.entity.LivingEntity entity, int seed) {
+        boolean tag = AirbenderStaffItem.isOpen(stack);
+        if (entity == null || level == null) return tag ? 1f : 0f;
+        return GliderFoldHold.showsOpen(tag, entity.getId(), level.getGameTime()) ? 1f : 0f;
+    }
+
     /** Task 11: drives the `open` override in the glider staff models (Task 10's gen_air_staff.py). */
     @SubscribeEvent
     public static void registerGliderProperty(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             ResourceLocation open = new ResourceLocation(AvatarBending.MODID, "open");
-            ItemProperties.register(AirItems.AIRBENDER_STAFF.get(), open,
-                    (stack, level, entity, seed) -> AirbenderStaffItem.isOpen(stack) ? 1f : 0f);
-            ItemProperties.register(AirItems.MECHANIST_GLIDER.get(), open,
-                    (stack, level, entity, seed) -> AirbenderStaffItem.isOpen(stack) ? 1f : 0f);
+            ItemProperties.register(AirItems.AIRBENDER_STAFF.get(), open, AirClientSetup::openProperty);
+            ItemProperties.register(AirItems.MECHANIST_GLIDER.get(), open, AirClientSetup::openProperty);
         });
     }
 }

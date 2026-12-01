@@ -29,6 +29,14 @@ import java.util.List;
 public final class AirStrikes {
     /** Upper bound on pending strikes on one server. */
     public static final int MAX_PENDING = 256;
+    /**
+     * Upper bound on pending strikes of one bender (review m2): one spammer cannot fill the global
+     * queue for everybody. The AIR cast gate ({@link AirCastGuard}) refuses a new cast, before any chi
+     * is spent, while {@link #crowded} - so a dropped strike never had its chi charged.
+     */
+    public static final int MAX_PER_BENDER = 32;
+    /** The most strikes one cast schedules (a five-bullet burst), kept free by {@link #crowded}. */
+    public static final int MAX_PER_CAST = 8;
     /** No release clip strikes later than this (AirClips: 2.5 s clips, strike at most 40% in). */
     public static final int MAX_DELAY_TICKS = 40;
 
@@ -49,6 +57,10 @@ public final class AirStrikes {
         }
         ServerLevel level = bender.serverLevel();
         synchronized (AirStrikes.class) {
+            if (pendingFor(bender) >= MAX_PER_BENDER) {
+                AvatarBending.LOGGER.warn("{} has {} air strikes pending: one was dropped", bender.getGameProfile().getName(), MAX_PER_BENDER);
+                return;
+            }
             if (QUEUE.size() >= MAX_PENDING) {
                 AvatarBending.LOGGER.error("Air strike queue is full ({}): a strike was dropped", MAX_PENDING);
                 return;
@@ -57,6 +69,16 @@ public final class AirStrikes {
             QUEUE.add(new Pending(bender, level, due, strike));
         }
     }
+
+    /** Strikes {@code bender} still has waiting. */
+    public static synchronized int pendingFor(ServerPlayer bender) {
+        int n = 0;
+        for (Pending p : QUEUE) if (p.bender() == bender) n++;
+        return n;
+    }
+
+    /** True when {@code bender} has no room for another cast's strikes: the cast gate refuses it. */
+    public static boolean crowded(ServerPlayer bender) { return pendingFor(bender) > MAX_PER_BENDER - MAX_PER_CAST; }
 
     /** Strikes still waiting (tests). */
     public static synchronized int pendingCount() { return QUEUE.size(); }

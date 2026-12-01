@@ -191,3 +191,16 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (lane had dev 2fd08ec3; unit green, GameTests 1213/1213 on the lane), so no re-run.
 - Owner usage report 08:57: 66% weekly (was ~15% when the parallel work started). Remaining budget to the
   owner's 80% target: ~14%. Plan: STOP all lanes when the owner reports 75%.
+
+## 10:07 check-in
+- Batch 1 MERGED (unit green, GameTests 1280/1280; dev updated): lane-npc-avatar 66e45afc (air NPCs), lane-fire 69c3bbf5, lane-air f5d58d08.
+  Known: SlabShacklesGameTests.slabShacklesEarthSinkingForcesTheTargetDown is position-dependent (fails on
+  lane-air and lane-fire without earth changes); lane-earth is fixing it.
+- Fire Whip spot check: arc + hit OK; thin pale streak (wants thick orange rope), 2-tick windup, no visible
+  crack, vanilla-looking hand flames -> sent to lane-fire.
+- Cost baseline 10:07 (cumulative cost_usd from get_session): water 103.6, earth 110.5, air 145.7, fire 101.7,
+  npc 57.1 = 518.6. Owner usage 67% at 09:19. Next owner reading + next baseline -> $ per weekly %.
+- Weekly limit resets Wed 2026-12-02 22:00 UTC.
+- Contexts 389k-749k tokens per lane: lanes now hand off to fresh sessions after each READY (LANE_RULES).
+  lane-npc-avatar went idle at 09:23 (749k); creatures moved to a FRESH session session_01RfGAouC13vCddbiafGUzt7
+  on branch lane-creatures.

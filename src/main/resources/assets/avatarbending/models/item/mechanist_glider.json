@@ -1,7 +1,19 @@
 {
-  "parent": "minecraft:item/handheld",
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
   "textures": {
-    "layer0": "avatarbending:item/mechanist_glider"
+    "particle": "avatarbending:item/mechanist_glider"
+  },
+  "base": {
+    "parent": "avatarbending:item/mechanist_glider_3d"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/handheld",
+      "textures": {
+        "layer0": "avatarbending:item/mechanist_glider"
+      }
+    }
   },
   "overrides": [
     {

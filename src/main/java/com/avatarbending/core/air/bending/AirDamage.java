@@ -20,7 +20,20 @@ public final class AirDamage {
     public static final ResourceKey<DamageType> AIR_BENDING = ResourceKey.create(
             Registries.DAMAGE_TYPE, new ResourceLocation(AvatarBending.MODID, "air_bending"));
 
+    /**
+     * Aircupressure's bullets (review M2): same look and death message, but tagged
+     * {@code minecraft:bypasses_cooldown}, so every bullet of a burst lands without anyone writing to
+     * the target's hurt cooldown by hand.
+     */
+    public static final ResourceKey<DamageType> AIR_BULLET = ResourceKey.create(
+            Registries.DAMAGE_TYPE, new ResourceLocation(AvatarBending.MODID, "air_bending_bullet"));
+
     private AirDamage() {}
+
+    public static DamageSource bulletSource(ServerLevel level, @Nullable Entity direct, @Nullable Entity causing) {
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(AIR_BULLET), direct, causing);
+    }
 
     public static DamageSource source(ServerLevel level, @Nullable Entity direct, @Nullable Entity causing) {
         return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)

@@ -41,19 +41,22 @@ public final class BlazingRingVfx {
         // Four rings, the outer ones denser, each already moving outward: together they read as one
         // ring racing out to the edge of the sweep.
         double[] radii = {0.8, 1.8, 2.8, BlazingRingMath.SWEEP_RADIUS - 0.2};
-        int[] counts = {10, 14, 18, 22};
+        int[] counts = {14, 20, 26, 32};
         for (int i = 0; i < radii.length; i++) {
             spec.emitter(VfxSpec.Emitter.ring(low, UP, (float) radii[i])
                     .count(counts[i])
                     .speed(0.12f)
-                    .scale(1.1f)
+                    .scale(1.8f)
                     .lifetime(SWEEP_LIFE_TICKS)
                     .ramp(ramp));
         }
         // VFX engine: the kick's ring as one expanding band of fire racing out along the ground,
         // a flash at the kicking foot, sparks and smoke thrown outward, and a jolt.
         spec.mesh(VfxSpec.Mesh.of(MeshKind.RING, low.subtract(0, 0.15, 0)).axis(UP)
-                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(2.0f).lifetime(14).ramp(ramp).intensity(1.8f))
+                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(2.4f).lifetime(14).ramp(ramp).intensity(2.8f))
+                // A second, waist-high band: thick and bright, the ring the eye follows.
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre.add(0, 0.7, 0)).axis(UP)
+                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(1.2f).lifetime(12).ramp(ramp).intensity(3.2f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius((float) BlazingRingMath.SWEEP_RADIUS + 0.4f)
                         .length(1.6f).lifetime(11).ramp(ramp).intensity(2f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low.add(0, 0.35, 0)).axis(UP)

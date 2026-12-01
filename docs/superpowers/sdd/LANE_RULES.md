@@ -105,3 +105,7 @@ The owner asked for slower progress that uses fewer tokens. Until the coordinato
 - Messages to the coordinator: only `READY TO MERGE <branch> <commit>: <what>` or `BLOCKED: <what>`,
   one or two lines. No status messages.
 - On a `STOP` message: finish or commit the current task as WIP, push, write the resume point, stop.
+- Context size (2026-12-01): every turn re-reads the whole session context, so a session at 600k tokens
+  costs ~5x more per turn than a fresh one. When you report READY for a family, also make sure your
+  progress.md resume point is complete (next task, open findings, WIP branches) and STOP after the
+  READY message. The coordinator starts a fresh session for the next family from that resume point.

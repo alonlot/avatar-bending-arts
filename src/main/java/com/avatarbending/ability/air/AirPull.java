@@ -178,12 +178,13 @@ public final class AirPull {
     }
 
     /** Loose items within {@code r} of {@code home}, and the small creatures (never a player) among them. */
-    static List<Entity> gatherable(ServerPlayer player, Vec3 home, float r) {
+    public static List<Entity> gatherable(ServerPlayer player, Vec3 home, float r) {
         ServerLevel level = player.serverLevel();
         List<Entity> out = new ArrayList<>();
         for (Entity e : AirForce.looseNear(level, home, r, player)) if (e instanceof ItemEntity) out.add(e);
         for (LivingEntity e : Targeting.sphere(level, home, r, player)) {
-            if (!(e instanceof Player) && e != player.getRootVehicle() && AirBall.isSmall(e.getBbWidth(), e.getBbHeight())) out.add(e);
+            if (!(e instanceof Player) && e != player.getRootVehicle() && AirForce.liftable(e)
+                    && AirBall.isSmall(e.getBbWidth(), e.getBbHeight())) out.add(e);
         }
         return out;
     }

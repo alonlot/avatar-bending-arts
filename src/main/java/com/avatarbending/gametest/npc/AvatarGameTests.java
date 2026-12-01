@@ -260,7 +260,8 @@ public class AvatarGameTests {
                 "facing " + net.minecraft.core.Direction.fromYRot(npc.getYRot()));
         helper.assertTrue(npc.isPersistenceRequired() && npc.hasRestriction(), "a settlement NPC must stay at its post");
         // The real marker files from the world lanes are loaded.
-        for (String template : java.util.List.of("avatarbending:earth/walled_town", "avatarbending:water/agna_qela")) {
+        for (String template : java.util.List.of("avatarbending:earth/walled_town", "avatarbending:water/agna_qela",
+                "avatarbending:air/summit_temple", "avatarbending:air/hanging_temple")) {
             var m = com.avatarbending.npc.SettlementMarkers.forTemplate(template);
             helper.assertTrue(m.isPresent() && !m.get().points().isEmpty(), "no markers loaded for " + template);
         }

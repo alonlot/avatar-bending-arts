@@ -76,7 +76,7 @@ public final class FireWhipVfx {
         Vec3 mid = null;
         for (double[][] arc : arcs) {
             List<Vec3> points = new ArrayList<>(arc.length);
-            for (double[] pt : arc) points.add(new Vec3(pt[0] - origin.x, pt[1] - origin.y, pt[2] - origin.z));
+            for (double[] pt : FireWhipGeometry.swingArc(arc)) points.add(new Vec3(pt[0] - origin.x, pt[1] - origin.y, pt[2] - origin.z));
             spec.ribbon(new VfxSpec.Ribbon(points, (width + p * 0.15f) * LASH_THICKNESS, RIBBON_LIFE_TICKS, ramp, 1.5f));
             for (int index : EMBER_POINTS) {
                 if (index >= points.size() - 1) continue;
@@ -114,7 +114,11 @@ public final class FireWhipVfx {
         VfxSpec.Builder spec = VfxSpec.builder();
         for (Vec3 tip : tips) {
             // The crack: a flash and sparks snapping off the tip.
-            spec.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius(0.7f + p * 0.5f).lifetime(4).ramp(ramp));
+            spec.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius(1.2f + p * 0.6f).lifetime(5).ramp(ramp).intensity(2f));
+            if (spec.build().meshes().size() < VfxSpec.MAX_MESHES) {
+                spec.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, tip).axis(new Vec3(0, 1, 0)).radius(1.1f + p * 0.5f)
+                        .length(0.4f).lifetime(6).ramp(ramp).intensity(2f));
+            }
             spec.emitter(VfxSpec.Emitter.sphere(tip, 0.1f).sprite(VfxSprite.SPARK.id()).count(6 + Math.round(p * 4f))
                     .speed(0.35f).lifetime(8).ramp(ramp));
             spec.emitter(VfxSpec.Emitter.sphere(tip, 0.1f)
