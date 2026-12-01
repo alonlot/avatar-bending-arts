@@ -105,6 +105,26 @@ public final class ShowcaseRoster {
     public static final String PROFILE_FUNNEL_FEED = "funnel_feed";
     /** Arrows fly in at the caster from its left, one every 16 ticks (air lane: returning wind sends them back). */
     public static final String PROFILE_ARROWS_INCOMING = "arrows_incoming";
+    /**
+     * Returning wind's take (air lane): the caster races {@link #RACE_LAPS} tight laps while the key is held (its full take
+     * holds {@link #RACE_HOLD_TICKS}), then the cyclone catches the arrows that fly in after the release.
+     */
+    public static final String PROFILE_ARROWS_RACE = "arrows_race";
+    public static final int RACE_LAPS = 3;
+    public static final int RACE_HOLD_TICKS = 80;
+
+    /** Rival air balls fly in at the caster's front-left, each inside the swipe's reach at the strike (air lane: the redirect). */
+    public static final String PROFILE_SWIPE_INCOMING = "swipe_incoming";
+    /** Arrows the caster has just thrown are in flight at the strike (air lane: Air Pull's augment speeds them). */
+    public static final String PROFILE_AUGMENT_THROWN = "augment_thrown";
+    /** A funnel owned by the caster hangs ahead of it, its mouth turned away (air lane: Directed Funnel's aim turns it). */
+    public static final String PROFILE_FUNNEL_PLACED = "funnel_placed";
+    /** The airbender staff is in the caster's main hand (air lane: Air Blades' staff crescent). */
+    public static final String PROFILE_AIR_STAFF = "air_staff";
+    /** Wind chimes hang on a frame a few blocks ahead (air lane: Breath of Wind's amplify rings them). */
+    public static final String PROFILE_CHIMES = "chimes";
+    /** A chicken stands on a block in the look line (air lane: Air Ball's levitation lifts it into the sphere). */
+    public static final String PROFILE_LEVITATE_LOAD = "levitate_load";
 
     /** Rival air bullets fly in at the caster's palm from its left front for a while (air lane: the catch swallows them). */
     public static final String PROFILE_BULLETS_INCOMING = "bullets_incoming";
@@ -143,14 +163,21 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:concussive_wake", PROFILE_CIRCLE),
             Map.entry("avatarbending:concussive_wake_wide", PROFILE_CIRCLE),
             Map.entry("avatarbending:directed_funnel", PROFILE_FUNNEL_FEED),
-            Map.entry("avatarbending:directed_funnel_returning", PROFILE_ARROWS_INCOMING),
+            Map.entry("avatarbending:directed_funnel_returning", PROFILE_ARROWS_RACE),
             Map.entry("avatarbending:aircupressure_catch", PROFILE_BULLETS_INCOMING),
             Map.entry("avatarbending:earthquake_stomp", PROFILE_STOMP_NEAR),
             Map.entry("avatarbending:metalbending", PROFILE_METAL_HURL),
             Map.entry("avatarbending:metalbending_creeping_metal", PROFILE_METAL_RIPPLE),
             Map.entry("avatarbending:metalbending_metal_armor", PROFILE_METAL_ARMOR),
             Map.entry("avatarbending:earth_armor_meteor_fall", PROFILE_METEOR_PERCH),
-            Map.entry("avatarbending:earth_armor_earth_tunneling", PROFILE_EARTH_DEEP)); // a dive needs rock to go under
+            Map.entry("avatarbending:earth_armor_earth_tunneling", PROFILE_EARTH_DEEP), // a dive needs rock to go under
+            // air lane: final-review staging (what each variant acts on must be in the take)
+            Map.entry("avatarbending:air_swipe_redirect", PROFILE_SWIPE_INCOMING),
+            Map.entry("avatarbending:air_pull_augment", PROFILE_AUGMENT_THROWN),
+            Map.entry("avatarbending:directed_funnel_aim", PROFILE_FUNNEL_PLACED),
+            Map.entry("avatarbending:air_blades_staff", PROFILE_AIR_STAFF),
+            Map.entry("avatarbending:breath_of_wind_amplify", PROFILE_CHIMES),
+            Map.entry("avatarbending:air_ball_levitate", PROFILE_LEVITATE_LOAD));
 
     /**
      * Earth Wave's stair folding (lane-earth-a): the same shift variant as the earth elevator, aimed
@@ -294,8 +321,8 @@ public final class ShowcaseRoster {
         out.add(new Take(root.id(), ability.id(), ability.variant(), "tap", TAP_TICKS, profile,
                 root.element()));
         if (ability.usesCharge()) {
-            out.add(new Take(root.id(), ability.id(), ability.variant(), "full", FULL_TICKS, profile,
-                    root.element()));
+            out.add(new Take(root.id(), ability.id(), ability.variant(), "full",
+                    PROFILE_ARROWS_RACE.equals(profile) ? RACE_HOLD_TICKS : FULL_TICKS, profile, root.element()));
         }
         String[] extra = EXTRA_TAKES.get(ability.id());
         if (extra != null) {
