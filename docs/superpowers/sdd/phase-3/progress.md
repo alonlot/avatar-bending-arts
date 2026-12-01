@@ -517,3 +517,33 @@ per family): Dust Cloud and Seismic Sense belong to lane-earth-b2 (skip). 1. Ear
 floating specks during the charge, lunge instead of horse stance, plain block gauntlet). 2. T20. 3. gear WIPs
 (trial-rewards, armor-polish). Then the older polish list: Earth Fists dust, Rock Gloves hands, Stomp
 dust/stance/fissure close take, Mire re-read, Earth Armor colour (brown rock) and stance depth.
+
+## T20 + earth gear WIPs (group 4, fcf8a832..dc1fd94b)
+T20 done (fcf8a832): EarthRosterTest pins the 37 earth ids / 14 family roots exactly as the plan's table (no
+differences, no lava id; also: nothing earth registered outside the table, the three Master gate ids present).
+EarthLangTest: every roster id has a name and .desc; 28 message/death keys used in earth code exist.
+EarthSoundCueNamesTest: argument parser over src/main/java, 183 EarthSoundCues.play/hero calls, unresolvable
+call shapes fail; no unregistered cue found. Passives audit (code read): ground/bare feet/spring regen, neutral
+jing + fleeing, metal enclosure, surveyors' chains, no precision penalty, bendable matter tags, earth smash,
+wave concentration, sand fuzz: all implemented and tested. Gap: EarthChiSampler.maxChiBonus (+10 max chi on
+spring) is never called (plan "Deferred").
+Gear WIP armor-polish merged (37754b54): 10 sets get generator garment styles (20 PNGs, headgear JSON);
+generators rerun, no diff (reproducible). Judgement (lane, strict, from the WIP's in-game evidence
+docs/superpowers/evidence/earth-gear/m6_*.jpg): PASS with caveats. Dai Li (black hat, dark green robe, gold
+badge) and Kyoshi Warrior (white face paint with red marks, gold headdress, green armour, red sash) are
+recognisable; army sets read as conical hats over lamellar; Metal Clan grey plate; farmer straw hat. Caveats:
+Kyoshi face paint is a flat square mask; helmets_from_above take shows only grass; Dai Li/Kyoshi/Metal Clan
+leggings and boots and the Metal Clan helmet keep the plain style.
+Gear WIP trial-rewards finished (dc1fd94b): BadgermoleTrialRewards.grant gives only the one coin purse, once
+per player (persistent flag trial_purse; full inventory drops it), called from EarthArmorLessonListener.onLesson;
+5 GameTests. Both WIP branches can be deleted.
+Tests: ./gradlew test green (2492); runGameTestServer 1519/1519 green, no flakes seen.
+
+## RESUME POINT (2026-12-01, after READY for T20 + gear WIPs)
+lane-earth tip = the commit after this ledger. No WIP branches (origin/lane-earth-gear-wip-* are merged).
+Open findings (new): spring max-chi bonus not applied (EarthChiSampler.maxChiBonus unused); armor caveats above.
+Next, in order (one Sonnet implementer each, ONE Gradle build at a time, max 3 record-judge rounds, one READY
+per family): Dust Cloud and Seismic Sense belong to lane-earth-b2 (skip). 1. Earth Gauntlet findings (noisy
+floating specks during the charge, lunge instead of horse stance, plain block gauntlet). Then the older polish
+list: Earth Fists dust, Rock Gloves hands, Stomp dust/stance/fissure close take, Mire re-read, Earth Armor
+colour (brown rock) and stance depth, tunneling surface camera, Sand Spout ride top/arms, metalbending findings.
