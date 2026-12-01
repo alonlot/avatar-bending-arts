@@ -279,3 +279,12 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   trig_01Xn3JyskNv92zVeBMFo6m8Q). New fresh sessions: earth-6 session_01RfGAovqXZQ4Y1gFRzXCFJd (T20 + earth gear WIPs),
   creatures-2 session_01RfGAoumoYXddxHS3vBVKwf (armadillo lion ball, cat owl wings). ACTIVE for the STOP: earth-b2,
   earth-6, creatures-2.
+- 19:53 Owner: safety STOP +3 h -> 01:45 UTC (03:45 Israel time), trigger trig_014g5NBopZkpV21wzv9Gt5En. No new
+  sessions after 22:45 UTC; immediate STOP if the owner reports >= 79%. Owner works in Israel time (UTC+2).
+- 19:55 Owner: going a little over 80% is OK -> ceiling ~81%; STOP stays 01:45 UTC (03:45 Israel). Final review
+  started early for fire: session_01RfGAosEJexq3y3YKSyybCT (read-only, branch review-fire, findings in
+  docs/superpowers/sdd/final-review/fire.md). ACTIVE for the STOP: earth-b2, earth-6, creatures-2, review-fire.
+- 20:02 review-fire 5ec13ba0 merged (docs + 4 re-recorded sheets): fire 12 PASS / 14 WEAK / 4 FAIL
+  (smokescreen hides caster, jet wall run shows no fire, fire bomb hidden by vanilla fire, lightning redirect has no
+  incoming bolt). New: fire-fix session_01RfGAowhhoJ6hp32BzpKvAZ (FAILs, then vanilla-fire/smoke WEAKs), review-air
+  session_01RfGAovuDKU3spsNRAPAera. ACTIVE for the 01:45 UTC STOP: earth-b2, earth-6, creatures-2, fire-fix, review-air.
