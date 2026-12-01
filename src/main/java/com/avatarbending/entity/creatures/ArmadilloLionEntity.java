@@ -297,10 +297,11 @@ public class ArmadilloLionEntity extends Animal {
                     hit = true;
                 }
                 blocked = horizontalCollision && phaseTicks > 3;
-                if (phaseTicks % 8 == 0) {
+                if (onGround()) {
+                    // ground dust kicked up behind the rolling ball, every tick
                     ((ServerLevel) level()).sendParticles(new net.minecraft.core.particles.BlockParticleOption(
                                     net.minecraft.core.particles.ParticleTypes.BLOCK, getBlockStateOn()),
-                            getX(), getY() + 0.1, getZ(), 6, 0.4, 0.05, 0.4, 0.05);
+                            getX() - rollDir.x * 0.5, getY() + 0.1, getZ() - rollDir.z * 0.5, 3, 0.35, 0.05, 0.35, 0.08);
                 }
             }
             default -> { }
