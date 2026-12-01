@@ -284,3 +284,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - 19:55 Owner: going a little over 80% is OK -> ceiling ~81%; STOP stays 01:45 UTC (03:45 Israel). Final review
   started early for fire: session_01RfGAosEJexq3y3YKSyybCT (read-only, branch review-fire, findings in
   docs/superpowers/sdd/final-review/fire.md). ACTIVE for the STOP: earth-b2, earth-6, creatures-2, review-fire.
+- 20:02 review-fire 5ec13ba0 merged (docs + 4 re-recorded sheets): fire 12 PASS / 14 WEAK / 4 FAIL
+  (smokescreen hides caster, jet wall run shows no fire, fire bomb hidden by vanilla fire, lightning redirect has no
+  incoming bolt). New: fire-fix session_01RfGAowhhoJ6hp32BzpKvAZ (FAILs, then vanilla-fire/smoke WEAKs), review-air
+  session_01RfGAovuDKU3spsNRAPAera. ACTIVE for the 01:45 UTC STOP: earth-b2, earth-6, creatures-2, fire-fix, review-air.
