@@ -540,6 +540,7 @@ public final class ShowcaseStage {
      */
     private static Placement earthStage(ServerPlayer player, ShowcaseRoster.Take take, int y0, Placement placed) {
         com.avatarbending.world.earth.EarthStatuses.clearAll(player);
+        com.avatarbending.world.earth.EarthScheduler.cancelAll(); // no stamp or dust beat of an earlier take
         ServerLevel level = player.serverLevel();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         seismicStage(level, take, y0, p);

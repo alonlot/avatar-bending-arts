@@ -56,6 +56,11 @@ public final class EarthScheduler {
         return before - PENDING.size();
     }
 
+    /** Drops every pending step (the recorder starts each take with a clean stage). */
+    public static void cancelAll() {
+        PENDING.clear();
+    }
+
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         cancelOwner(event.getEntity().getUUID());

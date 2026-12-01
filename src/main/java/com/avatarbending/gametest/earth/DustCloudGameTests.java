@@ -43,6 +43,19 @@ public class DustCloudGameTests {
         return EarthTestSupport.entities(h, DustStepConstruct.class);
     }
 
+    /**
+     * The floor up to {@code topY} AND clear air above it to the top of the arena: the plot sits under
+     * natural terrain, and gravel, sand or water above an open cell would fall into the test volume.
+     */
+    private static void ground(GameTestHelper h, net.minecraft.world.level.block.Block block, int topY) {
+        EarthTestSupport.ground(h, block, topY);
+        for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
+            for (int z = 0; z < EarthTestSupport.SIZE_Z; z++) {
+                for (int y = topY + 1; y < EarthTestSupport.SIZE_Y; y++) h.setBlock(x, y, z, Blocks.AIR);
+            }
+        }
+    }
+
     private static void ticks(ServerPlayer p, int n) {
         for (int i = 0; i < n; i++) EarthStatuses.tick(p);
     }
@@ -51,7 +64,7 @@ public class DustCloudGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud", timeoutTicks = 60)
     public static void dustCloudBlindsTheSightedOnly(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f); // facing +z
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 6));
@@ -87,8 +100,23 @@ public class DustCloudGameTests {
     }
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud", timeoutTicks = 60)
+    public static void dustCloudStampsBeforeItRises(GameTestHelper h) {
+        ground(h, Blocks.DIRT, 4);
+        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
+        h.assertTrue(EarthTestSupport.cast(caster, "dust_cloud", 0f), "the cast must be accepted");
+        int lastStamp = com.avatarbending.ability.earth.DustCloud.STAMP_TICKS[com.avatarbending.ability.earth.DustCloud.STAMP_TICKS.length - 1];
+        h.runAtTickTime(lastStamp - 3, () -> h.assertTrue(clouds(h).isEmpty(),
+                "the first stamps only kick dust at the foot: no cloud before the last stamp"));
+        h.runAtTickTime(lastStamp + 4, () -> {
+            h.assertTrue(clouds(h).size() == 1, "the cloud rolls up on the last stamp, got " + clouds(h).size());
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud", timeoutTicks = 60)
     public static void dustCloudHidesTheBenderFromCreatures(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
         ServerPlayer other = EarthTestSupport.caster(h, 2.5, 5, 14.5, 0f, 0f); // far outside the cloud
@@ -111,7 +139,7 @@ public class DustCloudGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud", timeoutTicks = 40)
     public static void dustCloudNeedsEarthUnderfoot(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.OAK_PLANKS, 4);
+        ground(h, Blocks.OAK_PLANKS, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 5));
@@ -127,7 +155,7 @@ public class DustCloudGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud")
     public static void summonTheStormAbradesWhoeverClosesIn(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.SAND, 4);
+        ground(h, Blocks.SAND, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
         LivingEntity near = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
@@ -153,7 +181,7 @@ public class DustCloudGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud")
     public static void summonTheStormNeedsEarthUnderfoot(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.OAK_PLANKS, 4);
+        ground(h, Blocks.OAK_PLANKS, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
         EarthTestSupport.cast(caster, "dust_cloud_summon_the_storm", 0f);
@@ -165,7 +193,7 @@ public class DustCloudGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud", timeoutTicks = 80)
     public static void dustSteppingRaisesAThinPillarToTheFoot(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.SANDSTONE, 4);
+        ground(h, Blocks.SANDSTONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 8, 4.5, 0f, 0f); // three blocks over the floor
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
         caster.setOnGround(false);
@@ -196,7 +224,7 @@ public class DustCloudGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud")
     public static void dustSteppingWalksOnAirAPillarPerStride(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 3.5, 8, 8.5, -90f, 0f); // facing +x
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
         caster.setOnGround(false);
@@ -229,7 +257,7 @@ public class DustCloudGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud")
     public static void dustSteppingNeedsEarthBelow(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ground(h, Blocks.STONE, 4);
         for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
             for (int z = 0; z < EarthTestSupport.SIZE_Z; z++) h.setBlock(x, 5, z, Blocks.OAK_PLANKS);
         }
@@ -251,7 +279,7 @@ public class DustCloudGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud")
     public static void dustSteppingEndsRockShoes(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud", "rock_gloves");
         EarthTestSupport.cast(caster, "rock_gloves_rock_shoes", 0f);

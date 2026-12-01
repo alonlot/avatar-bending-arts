@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>Animation: {@code dust_cloud_shimmy} - "a fast low shimmy, both feet stamping alternately, hands
  * shaking palm-down at hip height": a low, narrow horse; each foot is snatched up and slammed down on
  * the beats {@link #STAMP_TICKS} (the server raises a burst of dust under each stamp; the cloud
- * rises with the first and billows out over the rest), then the settle. Windup {@code dust_cloud_windup}.
+ * rolls up with the last and billows out), then the settle. Windup {@code dust_cloud_windup}.
  */
 public class DustCloud extends EarthAbility {
     public static final String WINDUP_CLIP = "avatarbending:dust_cloud_windup";
@@ -40,6 +40,8 @@ public class DustCloud extends EarthAbility {
     public static final float FIRST_STAMP_SECONDS = STAMP_TICKS[0] / 20f;
     /** The cloud stands this far ahead of the bender's feet (the bender is inside it: cover). */
     static final double AHEAD = 0.75;
+    /** Stamps 0-2 only kick dust at the foot; the cloud rolls up on the last one (index into {@link #STAMP_TICKS}). */
+    static final int CLOUD_RISES_ON_STAMP = 3;
 
     public DustCloud() {
         super("dust_cloud", "dust_cloud", AbilityVariant.PRIMARY, MasteryTier.ADEPT, 10f, 60);
@@ -64,12 +66,12 @@ public class DustCloud extends EarthAbility {
         EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.8f, 1.2f);
         for (int i = 0; i < STAMP_TICKS.length; i++) {
             final int n = i;
-            Vec3 stampAt = player.position().add(left.scale(n % 2 == 0 ? -0.25 : 0.25)).add(fwd.scale(0.2));
+            Vec3 stampAt = player.position().add(left.scale(n % 2 == 0 ? -0.4 : 0.4)).add(fwd.scale(0.1));
             EarthScheduler.schedule(level, STAMP_TICKS[i], () -> {
                 if (player.isRemoved()) return;
-                DustCloudVfx.stamp(level, stampAt, dust);
+                DustCloudVfx.stamp(level, stampAt, dust, n);
                 EarthSoundCues.play(level, stampAt, familyPath(), "impact", 0.8f, 0.75f + 0.08f * n);
-                if (n == 0) {
+                if (n == CLOUD_RISES_ON_STAMP) {
                     DustCloudConstruct.raise(level, EarthEntities.DUST_CLOUD.get(), player, id(), foot, dust, radius, life);
                     DustCloudVfx.billow(level, foot, dust, radius);
                     EarthSoundCues.play(level, foot, familyPath(), "release", 1.0f, 0.8f);

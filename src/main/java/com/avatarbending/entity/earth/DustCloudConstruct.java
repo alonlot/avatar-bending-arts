@@ -1,5 +1,6 @@
 package com.avatarbending.entity.earth;
 
+import com.avatarbending.core.earth.DustCloudLookMath;
 import com.avatarbending.core.earth.DustCloudRules;
 import com.avatarbending.core.earth.EarthStatus;
 import com.avatarbending.entity.BendingConstruct;
@@ -50,6 +51,8 @@ public class DustCloudConstruct extends BendingConstruct {
 
     private double radius = DustCloudRules.CLOUD_RADIUS;
     private int age;
+    /** Creatures inside the cloud (not its maker): the drawn dust thins round them so they stay readable. */
+    private List<Vec3> readable = List.of();
 
     public DustCloudConstruct(EntityType<? extends DustCloudConstruct> type, Level level) {
         super(type, level);
@@ -127,8 +130,9 @@ public class DustCloudConstruct extends BendingConstruct {
     protected void constructTick() {
         ServerLevel level = (ServerLevel) level();
         double r = currentRadius();
-        float fade = Math.min(1f, life / 30f);
-        DustCloudVfx.cloud(level, position(), carried(), r, DustCloudRules.CLOUD_HEIGHT, age, fade);
+        float fade = DustCloudLookMath.fade(life);
+        Player maker = ownerId() == null ? null : level.getPlayerByUUID(ownerId());
+        DustCloudVfx.cloud(level, position(), carried(), r, age, fade, maker == null ? null : maker.position(), readable);
         if (age % 50 == 25) EarthSoundCues.play(level, position(), "dust_cloud", "loop", 0.5f, 0.8f);
         if (age % DustCloudRules.BLIND_INTERVAL == 0) blindInside(level);
         age++;
@@ -137,12 +141,15 @@ public class DustCloudConstruct extends BendingConstruct {
     /** Blinds everyone inside it may blind; a blinded creature loses sight of its target. */
     private void blindInside(ServerLevel level) {
         UUID maker = ownerId();
+        List<Vec3> seen = new java.util.ArrayList<>();
         AABB box = new AABB(position(), position()).inflate(radius + 1, 0, radius + 1)
                 .expandTowards(0, DustCloudRules.CLOUD_HEIGHT + 1, 0).expandTowards(0, -1, 0);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, LivingEntity::isAlive)) {
+            if (contains(e) && !e.getUUID().equals(maker)) seen.add(e.position().add(0, e.getBbHeight() * 0.5, 0));
             if (!contains(e) || !blinds(e, maker)) continue;
             e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, DustCloudRules.BLIND_TICKS, 0, false, true));
         }
+        readable = seen;
         // Creatures near the cloud lose a target it hides from them (inside: blind; outside: cannot see in).
         for (Mob mob : level.getEntitiesOfClass(Mob.class, box.inflate(16), Mob::isAlive)) {
             LivingEntity t = mob.getTarget();
