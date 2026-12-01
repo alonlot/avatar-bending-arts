@@ -231,6 +231,7 @@ Open findings (honest):
 
 ## RESUME POINT
 
+- 2026-11-30: `templeChestsRollRegisteredScrollsOfTheirTierOnly` (AirWorldDataGameTests) rolls both temple chest tables 200x each from the server's LootDataManager; break-it (`scroll_tornado` added to hanging_temple_adept.json) went red ("rolled Master scroll avatarbending:scroll_tornado", 848 run, 4 failed: the two known bison tests, the older tier-split test, the new one); restored, green (848 run, 2 failed: only the known non-air `adrivenbisontakesoff...`, `acalledbisonflies...`).
 - 2026-11-30: branch created and pushed; drift check done (above).
 - fde07de: Task 1 tooling (air_nbt.py, tiled renderer), Task 11 and Task 12 structures (v1),
   worldgen JSON, NPC spawn points. NOT yet done for 11/12: the manifest/worldgen GameTest
@@ -324,3 +325,6 @@ Open findings (honest):
   batches pass; 2 required failures, both creatures-lane bison tests from dev.
 - RESUME: if resumed, see "Open findings". Next candidate work: in-client screenshots of a placed
   temple (recorder on dev), Hanging sanctuary enlargement, a sloped back for the hanging cliff.
+- Owner rule (coordinator, dev aa692d85, LANE_RULES "Process"): any further 4C work is coded by
+  Agent-tool sub-agents with model "sonnet"; this session only plans, briefs, reviews renders/diffs
+  and integrates. Plan 4C was reported READY TO MERGE (015a492) before the rule arrived.
