@@ -311,3 +311,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (fire-fix group 2).
 - 22:23 Batch 13 MERGED, FULLY GREEN (unit + 1522/1522): lane-earth a035c5cf (earth review 3 FAIL rows -> PASS;
   earth_writing spot check PASS: "EARTH" in dark stones, readable top-down; item-count flakes hardened).
+- 23:07 Batch 14 MERGED: lane-earth d8b810f7 (Earth Gauntlet deep horse stance + rock gauntlet, fist shape still WEAK;
+  Earth Armor brown rock plates, deeper stance). Unit green; GameTests 1 known failure: fire smokescreen (now frequent:
+  3 of 4 runs on lane-earth). 22:49: lane records show the weekly status "allowed_warning" -> no new sessions; fire-fix
+  told to fix the smokescreen root cause, report and STOP. Water review FAILs (9) wait for after the reset.
