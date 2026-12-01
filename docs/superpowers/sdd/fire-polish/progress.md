@@ -5,6 +5,27 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- HANDOVER (2026-12-01, coordinator cost rule): this session stops after F-14; a fresh fire session
+  continues from here. lane-fire is merged into dev up to 69c3bbf5.
+  F-14 (dragon glow drawn with RenderType.eyes renders as BLACK RECTANGLES since the VFX toolkit):
+  FIXED (5a45cf71): vanilla BlendMode caches lastApplied; the glow/haze/mesh shaders left it on their
+  own mode, so the eyes shader re-applied alpha blend over additive. GlowPipeline.resetBlendTracking()
+  in the finally of GlowPipeline.process() and VfxDrawQueue.flush(). Seen in game: soft halos, no
+  black shapes; avatar_state still renders right. Unit green, GameTests 1211/1211 (agent's branch).
+  The NPC lane's entityTranslucentEmissive workaround in AvatarGlowClient is no longer needed.
+  OPEN, in order (Token-efficient mode: Sonnet coding, max 3 record rounds per ability):
+  1. Fire Whip (coordinator review of fire_whip_primary_tap.jpg): the lash body is a thin pale-yellow
+     streak, not a thick orange-red rope of fire, and reads as a light trail over the head; the crack
+     is not visible in any frame; the hand flames at impact look like vanilla flame particles. (Its
+     "2-tick windup" is the recorder's TAP take, by design; the long windup is in primary_full.)
+  2. Dragon head (lofted): rounder and joined, horns visible, but at rite distance eyes/mane do not
+     read and Ran's head looks lumpy (over the 3-round cap).
+  3. Flame Knives: slash still a modest flash at recorder distance; Heat Touch block glow unseen in
+     game (no block in reach in the take: a stage with a block in reach is needed).
+  4. Blazing Ring: after the burst the ground fires still read as vanilla fire (8 cells).
+  5. FireBreathing construct-missing flake: diagnostics in place (firstBreath()); root cause unknown.
+  6. Air Walk float: pinned by tests only (the take lands on the stage mobs before the hand-off).
+  7. Flame Shield: neutral pose while the placed shield burns (acceptable, by ruling).
 - PAUSED (coordinator order, 2026-11-30 ~22:20). lane-fire = 0ed092ea + this note; merged in dev up
   to 5a8436b4 (0ed092ea is docs only: the roster review).
   DONE: all 13 families + holds + charged Fire Fists + rite + dragon tube/glow + flakes (wall fire,
