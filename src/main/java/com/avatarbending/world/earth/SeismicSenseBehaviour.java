@@ -2,6 +2,7 @@ package com.avatarbending.world.earth;
 
 import com.avatarbending.core.earth.SeismicFidelity;
 import com.avatarbending.core.earth.SeismicMarker;
+import com.avatarbending.core.earth.SeismicOverlayStyle;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.HashMap;
@@ -37,7 +38,8 @@ public final class SeismicSenseBehaviour implements StatusBehaviour {
         State s = new State();
         STATES.put(player.getUUID(), s);
         SeismicSenseVfx.toeTap(player.serverLevel(), player);
-        EarthSoundCues.play(player.serverLevel(), player.position(), "seismic_sense", "release", 0.35f, 0.85f);
+        EarthScheduler.schedule(player.serverLevel(), SeismicOverlayStyle.REVEAL_TOGGLE_TICKS, player.getUUID(),
+                () -> EarthSoundCues.play(player.serverLevel(), player.position(), "seismic_sense", "release", 0.35f, 0.85f));
         scan(player, s);
     }
 

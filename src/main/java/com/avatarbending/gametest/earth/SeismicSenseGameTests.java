@@ -2,6 +2,7 @@ package com.avatarbending.gametest.earth;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.gametest.AbilityGameTestSupport;
 import com.avatarbending.core.earth.EarthStatus;
 import com.avatarbending.core.earth.HeartRead;
 import com.avatarbending.core.earth.SeismicFidelity;
@@ -37,6 +38,22 @@ public class SeismicSenseGameTests {
 
     private SeismicSenseGameTests() {}
 
+    /**
+     * A closed, position-independent test cell: stone under the floor (sand cannot fall away), the
+     * volume the test flies or builds in cleared to air, a stone roof under any terrain above, and
+     * the floor of {@code ground} up to y=4.
+     */
+    private static void arena(GameTestHelper h, net.minecraft.world.level.block.Block ground) {
+        for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
+            for (int z = 0; z < EarthTestSupport.SIZE_Z; z++) {
+                h.setBlock(x, -1, z, Blocks.STONE);
+                for (int y = 5; y < EarthTestSupport.SIZE_Y - 1; y++) h.setBlock(x, y, z, Blocks.AIR);
+                h.setBlock(x, EarthTestSupport.SIZE_Y - 1, z, Blocks.STONE);
+            }
+        }
+        EarthTestSupport.ground(h, ground, 4);
+    }
+
     private static boolean sees(List<SeismicMarker> markers, LivingEntity e, byte kind) {
         for (SeismicMarker m : markers) {
             if (m.kind() == kind && Math.abs(m.x() - e.getX()) < 0.6 && Math.abs(m.z() - e.getZ()) < 0.6) return true;
@@ -46,7 +63,7 @@ public class SeismicSenseGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 40)
     public static void seismicSenseToggles(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h, Blocks.STONE);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.MASTER, "seismic_sense");
         h.assertTrue(EarthTestSupport.cast(caster, "seismic_sense", 0f), "L casts seismic sense");
@@ -62,103 +79,113 @@ public class SeismicSenseGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 20)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 40)
     public static void seismicSenseFeelsThroughWalls(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
-        for (int x = 0; x < 16; x++) {
-            for (int y = 5; y <= 9; y++) h.setBlock(x, y, 6, Blocks.STONE);
-        }
-        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
-        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
-        h.runAtTickTime(4, () -> {
-            SeismicFidelity f = EarthChiSampler.seismic(caster);
-            h.assertTrue(f == SeismicFidelity.FULL && f.radius() >= 7,
-                    "setup: barefoot on stone must be FULL fidelity reaching 7 blocks (3A), got " + f + " r=" + f.radius());
-            List<SeismicMarker> markers = SeismicScanner.scan(caster, f);
-            h.assertTrue(sees(markers, husk, SeismicMarker.HOSTILE),
-                    "seismic sense must feel a hostile creature behind a solid wall");
-            h.assertTrue(markers.stream().anyMatch(m -> m.entityId() == husk.getId()),
-                    "with entity detail the marker names the creature, so the client can draw its body");
-            h.succeed();
+        arena(h, Blocks.STONE);
+        AbilityGameTestSupport.whenPlotHeld(h, () -> {
+            for (int x = 0; x < 16; x++) {
+                for (int y = 5; y <= 9; y++) h.setBlock(x, y, 6, Blocks.STONE);
+            }
+            ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+            LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
+            h.runAtTickTime(AbilityGameTestSupport.PLOT_HELD_SETTLE_TICKS + 4, () -> {
+                SeismicFidelity f = EarthChiSampler.seismic(caster);
+                h.assertTrue(f == SeismicFidelity.FULL && f.radius() >= 7,
+                        "setup: barefoot on stone must be FULL fidelity reaching 7 blocks (3A), got " + f + " r=" + f.radius());
+                List<SeismicMarker> markers = SeismicScanner.scan(caster, f);
+                h.assertTrue(sees(markers, husk, SeismicMarker.HOSTILE),
+                        "seismic sense must feel a hostile creature behind a solid wall");
+                h.assertTrue(markers.stream().anyMatch(m -> m.entityId() == husk.getId()),
+                        "with entity detail the marker names the creature, so the client can draw its body");
+                h.succeed();
+            });
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 20)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 40)
     public static void seismicSenseIgnoresWhatDoesNotTouchTheGround(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
-        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
-        Mob floating = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 10, 8));
-        floating.setNoGravity(true);
-        LivingEntity standing = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 5, 8));
-        h.runAtTickTime(4, () -> {
-            List<SeismicMarker> markers = SeismicScanner.scan(caster, EarthChiSampler.seismic(caster));
-            h.assertTrue(sees(markers, standing, SeismicMarker.HOSTILE), "a creature on the ground is felt");
-            h.assertFalse(sees(markers, floating, SeismicMarker.HOSTILE), "a creature in the air makes no vibration");
-            h.succeed();
+        arena(h, Blocks.STONE);
+        AbilityGameTestSupport.whenPlotHeld(h, () -> {
+            ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+            Mob floating = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 10, 8));
+            floating.setNoGravity(true);
+            LivingEntity standing = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 5, 8));
+            h.runAtTickTime(AbilityGameTestSupport.PLOT_HELD_SETTLE_TICKS + 4, () -> {
+                List<SeismicMarker> markers = SeismicScanner.scan(caster, EarthChiSampler.seismic(caster));
+                h.assertTrue(sees(markers, standing, SeismicMarker.HOSTILE), "a creature on the ground is felt");
+                h.assertFalse(sees(markers, floating, SeismicMarker.HOSTILE), "a creature in the air makes no vibration");
+                h.succeed();
+            });
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 20)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 40)
     public static void seismicSenseBootsShortenTheRange(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
-        ServerPlayer barefoot = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
-        ServerPlayer booted = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
-        booted.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.LEATHER_BOOTS));
-        int degraded = SeismicFidelity.DEGRADED.radius();
-        int d = Math.min(SeismicFidelity.FULL.radius() - 1, 13);
-        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 5, 1 + d));
-        h.runAtTickTime(4, () -> {
-            SeismicFidelity fb = EarthChiSampler.seismic(booted);
-            h.assertTrue(fb == SeismicFidelity.DEGRADED, "setup: boots degrade seismic sense (3A), got " + fb);
-            boolean bareSees = sees(SeismicScanner.scan(barefoot, EarthChiSampler.seismic(barefoot)), husk, SeismicMarker.HOSTILE);
-            boolean bootSees = sees(SeismicScanner.scan(booted, fb), husk, SeismicMarker.HOSTILE);
-            h.assertTrue(bareSees, "barefoot, a creature " + d + " blocks away is felt");
-            h.assertTrue(bootSees == (d <= degraded), "with boots only within " + degraded + " blocks (d=" + d + ")");
-            h.succeed();
+        arena(h, Blocks.STONE);
+        AbilityGameTestSupport.whenPlotHeld(h, () -> {
+            ServerPlayer barefoot = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
+            ServerPlayer booted = EarthTestSupport.caster(h, 1.5, 5, 1.5, 0f, 0f);
+            booted.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.LEATHER_BOOTS));
+            int degraded = SeismicFidelity.DEGRADED.radius();
+            int d = Math.min(SeismicFidelity.FULL.radius() - 1, 13);
+            LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 5, 1 + d));
+            h.runAtTickTime(AbilityGameTestSupport.PLOT_HELD_SETTLE_TICKS + 4, () -> {
+                SeismicFidelity fb = EarthChiSampler.seismic(booted);
+                h.assertTrue(fb == SeismicFidelity.DEGRADED, "setup: boots degrade seismic sense (3A), got " + fb);
+                boolean bareSees = sees(SeismicScanner.scan(barefoot, EarthChiSampler.seismic(barefoot)), husk, SeismicMarker.HOSTILE);
+                boolean bootSees = sees(SeismicScanner.scan(booted, fb), husk, SeismicMarker.HOSTILE);
+                h.assertTrue(bareSees, "barefoot, a creature " + d + " blocks away is felt");
+                h.assertTrue(bootSees == (d <= degraded), "with boots only within " + degraded + " blocks (d=" + d + ")");
+                h.succeed();
+            });
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 20)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 40)
     public static void seismicSenseSandIsFuzzyAndHidesHearts(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.SAND, 4);
-        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
-        EarthTestSupport.earthbender(caster, MasteryTier.MASTER, "seismic_sense");
-        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 6));
-        h.runAtTickTime(4, () -> {
-            SeismicFidelity f = EarthChiSampler.seismic(caster);
-            List<SeismicMarker> markers = SeismicScanner.scan(caster, f);
-            h.assertTrue(markers.stream().anyMatch(m -> m.kind() == SeismicMarker.FUZZY), "on sand the creature is felt, fuzzily");
-            h.assertTrue(markers.stream().noneMatch(m -> m.kind() == SeismicMarker.HOSTILE), "with no entity detail");
-            h.assertTrue(markers.stream().allMatch(m -> m.entityId() == SeismicMarker.NO_ENTITY),
-                    "a sand blob carries no identity");
-            h.assertTrue(SeismicSense.readHeart(husk, f).isEmpty(), "lie detection is impossible on sand");
-            EarthTestSupport.cast(caster, "seismic_sense_truth_seeing", 0f);
-            h.assertTrue(SeismicSense.lastReading(caster).isEmpty(), "truth-seeing on sand records no reading");
-            h.succeed();
+        arena(h, Blocks.SAND);
+        AbilityGameTestSupport.whenPlotHeld(h, () -> {
+            ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+            EarthTestSupport.earthbender(caster, MasteryTier.MASTER, "seismic_sense");
+            LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 6));
+            h.runAtTickTime(AbilityGameTestSupport.PLOT_HELD_SETTLE_TICKS + 4, () -> {
+                SeismicFidelity f = EarthChiSampler.seismic(caster);
+                List<SeismicMarker> markers = SeismicScanner.scan(caster, f);
+                h.assertTrue(markers.stream().anyMatch(m -> m.kind() == SeismicMarker.FUZZY), "on sand the creature is felt, fuzzily");
+                h.assertTrue(markers.stream().noneMatch(m -> m.kind() == SeismicMarker.HOSTILE), "with no entity detail");
+                h.assertTrue(markers.stream().allMatch(m -> m.entityId() == SeismicMarker.NO_ENTITY),
+                        "a sand blob carries no identity");
+                h.assertTrue(SeismicSense.readHeart(husk, f).isEmpty(), "lie detection is impossible on sand");
+                EarthTestSupport.cast(caster, "seismic_sense_truth_seeing", 0f);
+                h.assertTrue(SeismicSense.lastReading(caster).isEmpty(), "truth-seeing on sand records no reading");
+                h.succeed();
+            });
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 20)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 40)
     public static void truthSeeingReadsAStressedHeart(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
-        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
-        EarthTestSupport.earthbender(caster, MasteryTier.MASTER, "seismic_sense");
-        LivingEntity stressed = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 6));
-        LivingEntity calm = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(14, 5, 14));
-        h.runAtTickTime(3, () -> {
-            stressed.hurt(h.getLevel().damageSources().generic(), 1f);
-            h.assertTrue(EarthTestSupport.cast(caster, "seismic_sense_truth_seeing", 0f), "R casts truth-seeing");
-            HeartRead.Reading r = SeismicSense.lastReading(caster).orElseThrow();
-            h.assertTrue(r.lying() && r.bpm() >= 100, "a freshly hurt heart races and reads as a lie: " + r);
-            HeartRead.Reading c = SeismicSense.readHeart(calm, SeismicFidelity.FULL).orElseThrow();
-            h.assertFalse(c.lying(), "a calm heart reads steady: " + c);
-            h.succeed();
+        arena(h, Blocks.STONE);
+        AbilityGameTestSupport.whenPlotHeld(h, () -> {
+            ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
+            EarthTestSupport.earthbender(caster, MasteryTier.MASTER, "seismic_sense");
+            LivingEntity stressed = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 6));
+            LivingEntity calm = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(14, 5, 14));
+            h.runAtTickTime(AbilityGameTestSupport.PLOT_HELD_SETTLE_TICKS + 3, () -> {
+                stressed.hurt(h.getLevel().damageSources().generic(), 1f);
+                h.assertTrue(EarthTestSupport.cast(caster, "seismic_sense_truth_seeing", 0f), "R casts truth-seeing");
+                HeartRead.Reading r = SeismicSense.lastReading(caster).orElseThrow();
+                h.assertTrue(r.lying() && r.bpm() >= 100, "a freshly hurt heart races and reads as a lie: " + r);
+                HeartRead.Reading c = SeismicSense.readHeart(calm, SeismicFidelity.FULL).orElseThrow();
+                h.assertFalse(c.lying(), "a calm heart reads steady: " + c);
+                h.succeed();
+            });
         });
     }
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 20)
     public static void seismicSenseMarksHollowsAndMetalBelow(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h, Blocks.STONE);
         h.setBlock(10, 2, 8, Blocks.AIR);
         h.setBlock(6, 4, 8, Blocks.IRON_BLOCK);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
@@ -180,7 +207,7 @@ public class SeismicSenseGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense")
     public static void cavityProbeFindsTheHollowBelow(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h, Blocks.STONE);
         h.setBlock(8, 1, 8, Blocks.AIR);
         h.setBlock(8, 2, 8, Blocks.AIR);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
@@ -195,7 +222,7 @@ public class SeismicSenseGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense")
     public static void cavityProbeReadsSolidGroundAsSolid(GameTestHelper h) {
-        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        arena(h, Blocks.STONE);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.MASTER, "seismic_sense");
 
@@ -204,5 +231,31 @@ public class SeismicSenseGameTests {
         h.assertTrue(SeismicSense.lastProbeDepth(caster).orElse(-99) == -1,
                 "no hollow in the arena's solid floor, got " + SeismicSense.lastProbeDepth(caster));
         h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "seismic_sense", timeoutTicks = 60)
+    public static void theStompEffectsLandAfterTheWindupWithoutDisturbingTheRules(GameTestHelper h) {
+        arena(h, Blocks.STONE);
+        AbilityGameTestSupport.whenPlotHeld(h, () -> {
+            h.setBlock(8, 2, 10, Blocks.AIR);
+            ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 0f);
+            EarthTestSupport.earthbender(caster, MasteryTier.MASTER, "seismic_sense");
+            LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 13));
+
+            h.assertTrue(EarthTestSupport.cast(caster, "seismic_sense", 0f), "L casts");
+            h.assertTrue(EarthStatuses.has(caster, EarthStatus.SEISMIC_SENSE), "the rules do not wait for the stomp");
+            EarthTestSupport.state(caster).cooldowns().clear();
+            h.assertTrue(EarthTestSupport.cast(caster, "seismic_sense_cavity_probe", 0f), "shift casts the probe");
+            h.assertTrue(SeismicSense.lastProbeDepth(caster).orElse(-99) == 3, "the probe's answer is immediate too");
+            EarthTestSupport.state(caster).cooldowns().clear();
+            h.assertTrue(EarthTestSupport.cast(caster, "seismic_sense_truth_seeing", 0f), "R casts truth-seeing");
+            h.assertTrue(SeismicSense.lastReading(caster).isPresent(), "the read is taken at once");
+            h.runAtTickTime(AbilityGameTestSupport.PLOT_HELD_SETTLE_TICKS + 20, () -> {
+                h.assertTrue(EarthStatuses.has(caster, EarthStatus.SEISMIC_SENSE), "the sense is still on after the stomps landed");
+                h.assertTrue(husk.isAlive(), "stomp effects hurt nobody");
+                EarthStatuses.clearAll(caster);
+                h.succeed();
+            });
+        });
     }
 }

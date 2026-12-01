@@ -20,10 +20,12 @@ public final class SeismicOverlayModel {
     private static final class Entry {
         final SeismicMarker marker;
         int ticksLeft;
+        int delay;
 
-        Entry(SeismicMarker marker, int ticksLeft) {
+        Entry(SeismicMarker marker, int ticksLeft, int delay) {
             this.marker = marker;
             this.ticksLeft = ticksLeft;
+            this.delay = delay;
         }
     }
 
@@ -37,6 +39,15 @@ public final class SeismicOverlayModel {
     }
 
     public void apply(boolean overlayActive, SeismicFidelity readWith, int bpm, int lifeTicks, List<SeismicMarker> markers) {
+        apply(overlayActive, readWith, bpm, lifeTicks, markers, 0);
+    }
+
+    /**
+     * As above; the new markers stay hidden for {@code delayTicks} client ticks (the caster's foot
+     * has not landed yet) and only then start their life.
+     */
+    public void apply(boolean overlayActive, SeismicFidelity readWith, int bpm, int lifeTicks, List<SeismicMarker> markers,
+                      int delayTicks) {
         active = overlayActive;
         if (overlayActive) fidelity = readWith == null ? SeismicFidelity.NONE : readWith;
         if (bpm > 0) heartBpm = Math.min(bpm, HeartRead.MAX_BPM);
@@ -48,13 +59,17 @@ public final class SeismicOverlayModel {
         int life = Math.max(1, Math.min(lifeTicks, SeismicMarker.MAX_LIFE_TICKS));
         for (SeismicMarker m : markers) {
             if (entries.size() >= MAX_STORED) entries.remove(0);
-            entries.add(new Entry(m, life));
+            entries.add(new Entry(m, life, Math.max(0, delayTicks)));
         }
     }
 
     public void tick() {
         for (Iterator<Entry> it = entries.iterator(); it.hasNext(); ) {
             Entry e = it.next();
+            if (e.delay > 0) {
+                e.delay--;
+                continue;
+            }
             if (--e.ticksLeft <= 0) it.remove();
         }
         boolean heart = false;
@@ -83,6 +98,7 @@ public final class SeismicOverlayModel {
         List<SeismicMarker> out = new ArrayList<>(entries.size());
         java.util.Set<Long> seen = new java.util.HashSet<>();
         for (int i = entries.size() - 1; i >= 0; i--) {
+            if (entries.get(i).delay > 0) continue;
             SeismicMarker m = entries.get(i).marker;
             if (!seen.add(key(m))) continue;
             out.add(m);

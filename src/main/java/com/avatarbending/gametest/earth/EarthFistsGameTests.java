@@ -30,6 +30,15 @@ public class EarthFistsGameTests {
 
     private EarthFistsGameTests() {}
 
+    /**
+     * Items that appeared since {@code before} near the arena's action line (the rock's column, the husk, the wall).
+     * Arena-wide counts also saw strays drifting in from neighbouring plots (flaky "nothing may drop").
+     */
+    private static int newDrops(GameTestHelper h, java.util.Set<java.util.UUID> before) {
+        return EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 4, 3), new BlockPos(8, 4, 6),
+                new BlockPos(8, 4, 9), new BlockPos(8, 4, 12));
+    }
+
     private static List<EarthBlockConstruct> rocks(GameTestHelper h) {
         return EarthTestSupport.entities(h, EarthBlockConstruct.class).stream()
                 .filter(c -> c.mode() != EarthBlockConstruct.Mode.CONVERGE).toList();
@@ -42,6 +51,7 @@ public class EarthFistsGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 80)
     public static void earthFistsTakesTheGroundAndStrikes(GameTestHelper h) {
+        java.util.Set<java.util.UUID> itemsBefore = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists");
@@ -60,7 +70,7 @@ public class EarthFistsGameTests {
                     && husk.getLastDamageSource().is(EarthDamage.EARTH_BENDING_PROJECTILE), "earth projectile damage");
             h.assertTrue(EarthTestSupport.count(h, Blocks.DIRT, 5) == dirtOnFloorBefore + 1,
                     "the rock must have landed and stayed as one real dirt block on the floor");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(newDrops(h, itemsBefore) == 0, "nothing may drop");
             h.succeed();
         });
     }
@@ -89,6 +99,7 @@ public class EarthFistsGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 100)
     public static void earthFistsCompressionMakesADenseRock(GameTestHelper h) {
+        java.util.Set<java.util.UUID> itemsBefore = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 35f);
         EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists");
@@ -112,7 +123,7 @@ public class EarthFistsGameTests {
         h.runAtTickTime(70, () -> {
             h.assertTrue(EarthTestSupport.count(h, Blocks.STONE, 5) + EarthTestSupport.count(h, Blocks.STONE, 4) >= 1,
                     "the dense rock must land and stay as a real stone block");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(newDrops(h, itemsBefore) == 0, "nothing may drop");
             h.succeed();
         });
     }
@@ -179,6 +190,7 @@ public class EarthFistsGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists")
     public static void earthFistsSmashShattersForeignRocksOnly(GameTestHelper h) {
+        java.util.Set<java.util.UUID> itemsBefore = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists");
@@ -196,7 +208,7 @@ public class EarthFistsGameTests {
         h.assertTrue(foreign.isRemoved(), "another earthbender's rock in front must be shattered");
         h.assertFalse(mine.isRemoved(), "your own construct is not smashed");
         h.runAtTickTime(5, () -> {
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "a shattered rock drops nothing");
+            h.assertTrue(newDrops(h, itemsBefore) == 0, "a shattered rock drops nothing");
             h.succeed();
         });
     }
@@ -287,6 +299,7 @@ public class EarthFistsGameTests {
      */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 120)
     public static void earthFistsHoldGathersAndSqueezesTheRockWhileTheKeyIsHeld(GameTestHelper h) {
+        java.util.Set<java.util.UUID> itemsBefore = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists").equip(FISTS);
@@ -327,7 +340,7 @@ public class EarthFistsGameTests {
                 "punched away on the strike beat"));
         h.runAtTickTime(90, () -> {
             h.assertTrue(husk.getHealth() < hp, "the dense rock must hit the target ahead");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(newDrops(h, itemsBefore) == 0, "nothing may drop");
             h.succeed();
         });
     }
@@ -335,6 +348,8 @@ public class EarthFistsGameTests {
     /** An abandoned hold leaves nothing hovering: the held rock drops and lands as a real block. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 100)
     public static void earthFistsAbandonedHoldDropsTheRock(GameTestHelper h) {
+        com.avatarbending.gametest.AbilityGameTestSupport.holdPlotChunksLoaded(h);
+        java.util.Set<java.util.UUID> itemsBefore = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists").equip(FISTS);
@@ -355,7 +370,7 @@ public class EarthFistsGameTests {
             BlockPos landed = hole[0] ? column[0].below() : column[0];
             h.assertTrue(h.getLevel().getBlockState(landed).is(Blocks.GRAVEL),
                     "the dropped rock lands as a real block at " + landed + " (hole under it: " + hole[0] + ")");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(newDrops(h, itemsBefore) == 0, "nothing may drop");
             h.succeed();
         });
     }
@@ -363,6 +378,7 @@ public class EarthFistsGameTests {
     /** R with nothing to break still visibly strikes: the ground in front crumbles (visual only). */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_fists", timeoutTicks = 60)
     public static void earthFistsSmashWithNothingToBreakStillStrikesTheGround(GameTestHelper h) {
+        java.util.Set<java.util.UUID> itemsBefore = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 3.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_fists");
@@ -379,7 +395,7 @@ public class EarthFistsGameTests {
         h.runAtTickTime(45, () -> {
             h.assertTrue(EarthTestSupport.count(h, Blocks.STONE, 4) == stoneBefore, "the pulse is visual: the ground stays");
             h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "the chunks have crumbled");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(newDrops(h, itemsBefore) == 0, "nothing may drop");
             h.succeed();
         });
     }

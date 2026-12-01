@@ -18,8 +18,8 @@ import net.minecraft.server.level.ServerPlayer;
  *
  * <p>Animation (the spec's declared exception to Hung Gar: absolute stillness): windup
  * {@code seismic_sense_windup} settles into the stance - feet flat and parallel, knees soft, arms
- * hanging, head level; release {@code seismic_sense_release} is the single toe-tap that begins it
- * (the leg beat), then stillness. While the sense is on and the bender stands still, the client
+ * hanging, head level; release {@code seismic_sense_release} is the stomp that begins it
+ * (knee lift, a rooted stomp at {@link #TAP_SECONDS}, follow-through), then stillness. While the sense is on and the bender stands still, the client
  * holds {@code seismic_sense_still}, in which only the breathing moves.
  */
 public class SeismicSenseToggle extends EarthAbility {
@@ -27,8 +27,8 @@ public class SeismicSenseToggle extends EarthAbility {
     public static final String RELEASE_CLIP = "avatarbending:seismic_sense_release";
     /** The breathing stillness the client holds while the sense is on (not part of a cast binding). */
     public static final String STILL_CLIP = "avatarbending:seismic_sense_still";
-    /** The toe-tap lands this far into the release clip. */
-    public static final float TAP_SECONDS = 0.35f;
+    /** The stomp lands this far into the release clip ({@code SeismicOverlayStyle.REVEAL_TOGGLE_TICKS}). */
+    public static final float TAP_SECONDS = 0.5f;
 
     public SeismicSenseToggle() {
         super("seismic_sense", "seismic_sense", AbilityVariant.PRIMARY, MasteryTier.MASTER, 4f, 10);

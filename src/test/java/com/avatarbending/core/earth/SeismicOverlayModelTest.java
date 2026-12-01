@@ -73,4 +73,18 @@ class SeismicOverlayModelTest {
         for (int k = 0; k < 5; k++) model.apply(true, 100, many);
         assertTrue(model.markers().size() <= SeismicOverlayModel.MAX_STORED);
     }
+
+    @Test
+    void markersWaitForTheFootToLandThenLiveTheirLife() {
+        SeismicOverlayModel model = new SeismicOverlayModel();
+        model.apply(true, SeismicFidelity.FULL, 0, 3, List.of(m(1)), 5);
+        assertTrue(model.markers().isEmpty(), "hidden while the foot is coming down");
+        for (int i = 0; i < 5; i++) model.tick();
+        assertEquals(1, model.markers().size(), "revealed on the landing");
+        model.tick();
+        model.tick();
+        assertEquals(1, model.markers().size());
+        model.tick();
+        assertTrue(model.markers().isEmpty(), "then it lives its own life");
+    }
 }

@@ -602,6 +602,7 @@ public final class ShowcaseStage {
      */
     private static Placement earthStage(ServerPlayer player, ShowcaseRoster.Take take, int y0, Placement placed) {
         com.avatarbending.world.earth.EarthStatuses.clearAll(player);
+        com.avatarbending.world.earth.EarthScheduler.cancelAll(); // no stamp or dust beat of an earlier take
         ServerLevel level = player.serverLevel();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         seismicStage(level, take, y0, p);
@@ -646,20 +647,30 @@ public final class ShowcaseStage {
 
     /** Hollow cells under the floor (the dirt layer below the arena's stone; bedrock under it). */
     private static final int[][] SEISMIC_HOLLOW_AHEAD = {{1, 1}, {2, 1}, {3, 1}, {1, 2}, {2, 2}, {3, 2}, {2, 3}};
-    private static final int[][] SEISMIC_HOLLOW_BELOW = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {0, 0}, {1, 0},
-            {-1, 1}, {0, 1}, {1, 1}};
+    /**
+     * The probe's hollow: a 2 x 3 pocket two layers deep on the caster's left (+x, toward the targets and
+     * away from the camera, which stands 6.5 blocks to the caster's right and low: nearer cells fall out of the
+     * bottom of the frame), inside the probe's 5 x 5 columns, so its cubes sit between the caster and the targets,
+     * in view and not under the caster's body. {x, z, layer below the floor row}.
+     */
+    private static final int[][] SEISMIC_HOLLOW_BELOW = {{1, 0, 0}, {2, 0, 0}, {1, 1, 0}, {2, 1, 0}, {1, 2, 0}, {2, 2, 0},
+            {1, 0, 1}, {2, 0, 1}, {1, 1, 1}, {2, 1, 1}, {1, 2, 1}, {2, 2, 1}};
 
     /**
      * Seismic Sense (earth #12) needs something to feel that the eye cannot see: a stone-brick wall
      * between the caster and the dummies (they are felt THROUGH it), a sheep behind the wall (a
      * passive creature), and a small hollow under the floor ahead (a cavity); the probe's profile
-     * puts the hollow right under the caster's feet. Every take first refills those cells, so no
+     * puts a wider hollow just ahead of the caster. Every take first refills those cells, so no
      * other take inherits a hole.
      */
     private static void seismicStage(ServerLevel level, ShowcaseRoster.Take take, int y0, BlockPos.MutableBlockPos p) {
         BlockState dirt = Blocks.DIRT.defaultBlockState();
         for (int[] c : SEISMIC_HOLLOW_AHEAD) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), dirt);
-        for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), dirt);
+        for (int x = -2; x <= 2; x++) { // the probe's whole 5 x 5 columns, two layers: refilled whatever an earlier take dug
+            for (int z = -2; z <= 2; z++) {
+                for (int layer = 0; layer <= 1; layer++) set(level, p.set(CASTER_X + x, y0 - 2 - layer, CASTER_Z + z), dirt);
+            }
+        }
         BlockState air = Blocks.AIR.defaultBlockState();
         if (take.profile().startsWith("seismic_")) {
             // The caster's black floor mark is concrete, which no earthbender can feel through
@@ -678,7 +689,7 @@ public final class ShowcaseStage {
                 level.addFreshEntity(sheep);
             }
         } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(take.profile())) {
-            for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), air);
+            for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2 - c[2], CASTER_Z + c[1]), air);
         }
     }
 

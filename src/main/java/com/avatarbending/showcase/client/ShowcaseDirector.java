@@ -156,6 +156,9 @@ public final class ShowcaseDirector {
             // on the ground plane only, so the whole funnel and its rider stay in frame.
             ShowcaseCamera.defaultFraming();
             ShowcaseCamera.frameTallRise(new double[]{12.0, 4.6, -2.0, 0.0, 4.6, 3.0, 70.0});
+        } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(roster.get(index).profile())) {
+            // Cavity probe: higher and looking down, so the hollow cubes under the floor stay in frame.
+            ShowcaseCamera.frame(new double[]{6.0, 4.6, 0.0, -0.5, 0.0, 3.0, 56.0});
         } else ShowcaseCamera.defaultFraming();
         WaterSceneClient.renderDistance(com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index))); // water lane
         clearLeftovers();

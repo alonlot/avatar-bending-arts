@@ -63,3 +63,12 @@ a pinch of grit, small dent decal, all under 0.5 s). Pulled metal (the lifted bl
 is marked bent: synced bend progress renders a squashed core plus folded plates (`MetalCrumple`).
 Judgement (primary_full, 2nd recording): the smoke wall is gone, caster and targets stay visible after the
 impact flash; the held and flying shards read as crumpled jagged iron. The whole-block pull is shown in primary_tap.
+
+## Seismic Sense polish (lane-earth-b2)
+Casts are now rooted stomps (release 1.4 s, landing 0.5 s; truth-seeing plants the foot at 0.4 s and holds 4 s; cavity probe
+heavy stomp landing at 0.6 s). Ruling: gameplay rules are unchanged and immediate; the CLIENT hides the overlay for the
+landing delay (SeismicOverlayStyle.REVEAL_*_TICKS) and the server dust/sound wait via EarthScheduler - cost if wrong: a
+cast's overlay appears 0.4-0.6 s after the key. Visuals: depth-tested wide shock ring from outside the caster's feet, bright
+cavity cubes, pink lub-dub rings at the target's feet plus a ground ripple line. Probe showcase hollow moved to the caster's
+left (toward the targets) with a higher camera so the cubes stay in frame. GameTests hold their plot (whenPlotHeld) and build a
+closed cell.

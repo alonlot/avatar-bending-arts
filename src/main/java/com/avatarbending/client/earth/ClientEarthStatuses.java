@@ -45,8 +45,8 @@ public final class ClientEarthStatuses {
     private static final Map<Integer, String> POSING = new HashMap<>();
     /** Client ticks each player's seismic sense has been on (entity id), for the stillness pose. */
     private static final Map<Integer, Integer> SEISMIC_TICKS = new HashMap<>();
-    /** The toe-tap release clip runs this long before the breathing stillness takes over. */
-    static final int SEISMIC_STILL_AFTER = 22;
+    /** The stomp release clip runs this long before the breathing stillness takes over. */
+    static final int SEISMIC_STILL_AFTER = 30;
     /** Client ticks each player's earth armour has been on (entity id): the plates' clap-on and the clips' reduced range. */
     private static final Map<Integer, Integer> ARMOUR_TICKS = new HashMap<>();
     /** The block each armoured player's plates are made of (taken from the ground under them when the armour appeared). */

@@ -82,4 +82,57 @@ class SeismicOverlayStyleTest {
         }
         assertTrue(max > 0.8f && min < 0.1f, "a visible thump between quiet spells");
     }
+
+    @Test
+    void theStompRingStartsOutsideTheCasterAndSpreadsThenFades() {
+        float reach = 8f;
+        assertEquals(SeismicOverlayStyle.STOMP_RING_START, SeismicOverlayStyle.stompRingRadius(0f, reach), 1e-6,
+                "it leaves outside the caster's feet, not from under the body");
+        assertTrue(SeismicOverlayStyle.STOMP_RING_START >= 0.9f);
+        assertEquals(reach, SeismicOverlayStyle.stompRingRadius(SeismicOverlayStyle.STOMP_RING_TICKS, reach), 1e-5);
+        assertEquals(reach, SeismicOverlayStyle.stompRingRadius(500f, reach), 1e-5, "never past the reach");
+        float prev = 0f;
+        for (int a = 0; a <= SeismicOverlayStyle.STOMP_RING_TICKS; a++) {
+            float r = SeismicOverlayStyle.stompRingRadius(a, reach);
+            assertTrue(r >= prev, "monotonic");
+            prev = r;
+        }
+        assertTrue(SeismicOverlayStyle.stompRingRadius(3f, reach) - 1f > (reach - 1f) * 0.3f, "fast out of the foot");
+        assertEquals(1f, SeismicOverlayStyle.stompRingAlpha(0f), 1e-6);
+        assertEquals(0f, SeismicOverlayStyle.stompRingAlpha(SeismicOverlayStyle.STOMP_RING_TICKS), 1e-6);
+        assertTrue(SeismicOverlayStyle.ringWidth(2f) >= 0.5f, "readable at recorder distance");
+        assertTrue(SeismicOverlayStyle.ringWidth(10f) > SeismicOverlayStyle.ringWidth(2f), "wider as it spreads");
+    }
+
+    @Test
+    void theHeartbeatRingsFollowTheBeatLubThenDub() {
+        // 60 bpm = one beat every 20 ticks.
+        assertEquals(0f, SeismicOverlayStyle.beatPhase(0, 7, 0f), 1e-6);
+        assertEquals(SeismicOverlayStyle.beatPhase(60, 3, 0f), SeismicOverlayStyle.beatPhase(60, 23, 0f), 1e-5, "periodic");
+        assertEquals(0.5f, SeismicOverlayStyle.beatPhase(60, 10, 0f), 1e-5);
+        // 120 bpm beats twice as often as 60 bpm.
+        assertEquals(SeismicOverlayStyle.beatPhase(120, 5, 0f), SeismicOverlayStyle.beatPhase(60, 10, 0f), 1e-5);
+        assertEquals(0f, SeismicOverlayStyle.beatRingProgress(0f, 0f, 0.3f), 1e-6, "the lub ring starts at the beat");
+        assertEquals(-1f, SeismicOverlayStyle.beatRingProgress(0.1f, 0.22f, 0.3f), "the dub has not started");
+        assertEquals(0.5f, SeismicOverlayStyle.beatRingProgress(0.37f, 0.22f, 0.3f), 1e-5);
+        assertEquals(-1f, SeismicOverlayStyle.beatRingProgress(0.6f, 0.22f, 0.3f), "and is gone again");
+        int lubTicks = 0, dubTicks = 0, both = 0;
+        for (int t = 0; t < 20; t++) {
+            float p = SeismicOverlayStyle.beatPhase(60, t, 0f);
+            boolean lub = SeismicOverlayStyle.beatRingProgress(p, 0f, 0.3f) >= 0f;
+            boolean dub = SeismicOverlayStyle.beatRingProgress(p, 0.22f, 0.3f) >= 0f;
+            if (lub) lubTicks++;
+            if (dub) dubTicks++;
+            if (lub && dub) both++;
+        }
+        assertEquals(6, lubTicks, "a lub ring lives 0.3 of the beat");
+        assertEquals(6, dubTicks, "and so does the dub");
+        assertTrue(both >= 1 && both < 6, "the dub starts while the lub is still spreading");
+    }
+
+    @Test
+    void revealDelaysMatchTheStompLandings() {
+        assertTrue(SeismicOverlayStyle.REVEAL_HEART_TICKS < SeismicOverlayStyle.REVEAL_TOGGLE_TICKS);
+        assertTrue(SeismicOverlayStyle.REVEAL_TOGGLE_TICKS < SeismicOverlayStyle.REVEAL_PROBE_TICKS);
+    }
 }

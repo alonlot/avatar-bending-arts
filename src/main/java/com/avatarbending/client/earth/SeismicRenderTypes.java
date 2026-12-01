@@ -56,6 +56,25 @@ public final class SeismicRenderTypes {
     private static final RenderType SILHOUETTE = RenderType.create("avatarbending_seismic_silhouette",
             DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 16384, false, false, fillState(true));
 
+    /** Depth-tested translucent quads: ground rings and ripples, hidden by the caster's own body and by walls. */
+    private static final RenderType FILL_DEPTH = RenderType.create("avatarbending_seismic_fill_depth",
+            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 8192, false, false,
+            RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionColorShader))
+                    .setTransparencyState(new RenderStateShard.TransparencyStateShard("avatarbending_seismic_ground",
+                            () -> {
+                                RenderSystem.enableBlend();
+                                RenderSystem.defaultBlendFunc();
+                            },
+                            () -> {
+                                RenderSystem.disableBlend();
+                                RenderSystem.defaultBlendFunc();
+                            }))
+                    .setDepthTestState(new RenderStateShard.DepthTestStateShard("lequal", 515))
+                    .setWriteMaskState(new RenderStateShard.WriteMaskStateShard(true, false))
+                    .setCullState(new RenderStateShard.CullStateShard(false))
+                    .createCompositeState(false));
+
     private static final RenderType LINES = RenderType.create("avatarbending_seismic_lines",
             DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES, 4096, false, false,
             RenderType.CompositeState.builder()
@@ -70,6 +89,10 @@ public final class SeismicRenderTypes {
 
     public static RenderType fill() {
         return FILL;
+    }
+
+    public static RenderType fillDepth() {
+        return FILL_DEPTH;
     }
 
     public static RenderType silhouette() {
