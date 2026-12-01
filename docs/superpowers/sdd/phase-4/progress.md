@@ -328,3 +328,15 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Known non-air GameTest failures on the last run: BadgermoleGameTests.calmWearsOff (earth).
 - Polish list: landing-fold wings render at the feet; packet visible only ~2 ticks; shield busy close up;
   first-person/left-hand item transforms unseen; acu subtle; sounds never heard (no audio device).
+
+## SESSION 4 (2026-12-01, RESUME, token-efficient mode; lane-air is the only air lane)
+- Merged origin/dev 2fd08ec3, lane-air-mobility abe6776b (14,19,20,24,26), lane-air-area db8ca0e5 (15,16,17,21,23).
+  Conflicts: ShowcaseRoster profiles union (Map.ofEntries, >10 pairs), ShowcaseStage staging union, AirAbilities
+  bootstrap union (AirFlight poses last), AirConstructRenderers (AIR_PROJECTILE keeps AirCurrentRenderer; air-area's
+  AIR_FUNNEL/AIR_VORTEX kept), lang union (no duplicate keys).
+- Review-fix GameTests fixed f5d58d08 (networked named players; pvp enabled around foe controls).
+- Verified f5d58d08: JUnit 2280/0; runGameTestServer all air pass, 1 non-air failure (earth slabShacklesEarth
+  SinkingForcesTheTargetDown). READY TO MERGE sent.
+- All 17 families / 43 ids now on lane-air. Next: air-area WIP 8fdea457 review fixes 1-12 (sonnet agent, in flight);
+  then evidence for aircupressure/air_blades/yangchen and re-record the mobility/area families once on this tree
+  (max 3 rounds each); then Task 27 integration (4C hooks from lane-air-world on dev) and Task 28 final review.
