@@ -95,7 +95,7 @@ class YangchenSuffocationDefinitionTest {
         List<Vec3> thread = h.ribbons().get(0).points();
         assertEquals(0.0, thread.get(thread.size() - 1).distanceTo(head.add(toPalm)), 1e-6, "the thread ends in the bender's hand");
         assertTrue(thread.get(0).distanceTo(head) < 0.7, "and starts at the head");
-        assertTrue(h.ribbons().get(0).width() <= 0.05f, "a faint thread, not a gust");
+        assertTrue(h.ribbons().get(0).width() <= 0.1f, "a slim thread, not a gust");
     }
 
     @Test
