@@ -129,7 +129,7 @@ public final class AirAreaVfx {
     public static VfxSpec breath(Vec3 look, float range, float halfAngle, boolean gale) {
         Vec3 d = safe(look);
         Vec3 mouth = mouthOffset(d);
-        Vec3 start = mouth.add(d.scale(gale ? 0.9 : 0.5)); // the cone opens ahead of the face: no glare at the lips
+        Vec3 start = gale ? mouth.add(d.scale(0.9)) : mouth; // the tap's cone starts at the lips: it reads as breath // the cone opens ahead of the face: no glare at the lips
         float r = Math.max(1f, Math.min(24f, range));
         float half = Math.max(1f, Math.min(60f, halfAngle));
         float far = (float) Math.min(16.0, Math.tan(Math.toRadians(half)) * r * (gale ? 0.8 : 0.5)) + (gale ? 0.3f : 0.06f);
@@ -313,41 +313,43 @@ public final class AirAreaVfx {
     static final float FUNNEL_FLARE = 1.3f;
 
     /**
-     * The ride's funnel, ANCHORED (offsets from the feet): a small dense banded funnel under the rider,
-     * a narrow foot on the ground flaring to a wide spinning top at the rider's shins (so the rider
-     * stands on the funnel, upper body in the clear), a skirt of dust at the ground and a light wind
-     * orbit round the rider. Scaled from the {@link #vortex} look. Sustained.
+     * The ride's funnel, ANCHORED (offsets from the rider's feet): the rider is held {@code Tornado.RIDE_HEIGHT}
+     * above the ground, so the whole funnel hangs BELOW them: a narrow foot on the ground widening to a
+     * spinning top just under the rider's feet, banded, with a dust skirt at the ground, and a light
+     * wind orbit round the rider. Scaled from the {@link #vortex} look. Sustained.
      */
     public static VfxSpec rideVortex(float radius, float height, float power) {
         float p = clamp(power);
         float r = Math.max(0.4f, Math.min(8f, radius));
         float h = Math.max(1f, Math.min(16f, height));
-        float vh = Math.min(1.6f, h * 0.6f);   // the funnel itself: knee height and a bit
-        float top = r * 1.3f;
-        float footFrac = 0.12f;
+        float drop = (float) Tornado.RIDE_HEIGHT;   // ground is this far below the feet
+        float vh = drop - 0.05f;
+        float top = r * 1.45f;
+        float footFrac = 0.1f;
+        Vec3 foot = new Vec3(0, -drop, 0);
         VfxSpec.Builder b = VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, -0.05, 0)).axis(UP).length(vh).radius(top)
-                        .arc(360f * footFrac).spin(1.6f).lifetime(8).ramp(VfxRamp.AIR).intensity(1.7f + 0.3f * p))
-                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, new Vec3(0, -0.05, 0)).axis(UP).length(vh * 0.94f).radius(top * 0.74f)
-                        .arc(360f * footFrac).spin(-2.2f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.5f + 0.3f * p));
-        float[] fs = {0.25f, 0.5f, 0.75f, 0.98f};
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(UP).length(vh).radius(top)
+                        .arc(360f * footFrac).spin(1.6f).lifetime(8).ramp(VfxRamp.AIR).intensity(1.8f + 0.3f * p))
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(UP).length(vh * 0.94f).radius(top * 0.74f)
+                        .arc(360f * footFrac).spin(-2.2f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(1.6f + 0.3f * p));
+        float[] fs = {0.15f, 0.35f, 0.55f, 0.75f, 0.97f};
         for (int i = 0; i < fs.length; i++) {
             float f = fs[i];
-            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, vh * f - 0.05, 0)).axis(UP)
-                    .radius(top * (footFrac + (1f - footFrac) * f) * 1.04f).length(0.22f + 0.2f * f)
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, foot.add(0, vh * f, 0)).axis(UP)
+                    .radius(top * (footFrac + (1f - footFrac) * f) * 1.04f).length(0.25f + 0.2f * f)
                     .spin(i % 2 == 0 ? 3.0f : -3.5f).lifetime(8)
-                    .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(1.8f + 0.3f * p));
+                    .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(1.9f + 0.3f * p));
         }
-        // A light orbit round the rider's body: swirl arcs and a faint band, so the whole figure reads as carried by wind.
-        b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h * 0.55f, 0)).axis(UP).radius(r * 0.95f).length(h * 0.16f)
-                .spin(2.4f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.4f));
-        AirVfx.swirlRing(b, new Vec3(0, vh * 0.55f, 0), top * 0.6f, 3, 14);
-        AirVfx.swirlRing(b, new Vec3(0, h * 0.5f, 0), r * 0.9f, 1, 14);
-        b.emitter(VfxSpec.Emitter.cone(new Vec3(0, 0.1, 0), UP, 18f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius(r * 0.4f).count(3).speed(0.25f).scale(1.8f).lifetime(14))
-                .emitter(VfxSpec.Emitter.ring(new Vec3(0, 0.12, 0), UP, r * 1.4f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
+        // A light orbit round the rider's body, so the whole figure reads as carried by wind.
+        b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h * 0.2f, 0)).axis(UP).radius(r * 0.9f).length(h * 0.14f)
+                .spin(2.4f).lifetime(8).ramp(VfxRamp.AIR_STREAK).intensity(0.35f));
+        AirVfx.swirlRing(b, foot.add(0, vh * 0.55f, 0), top * 0.6f, 3, 14);
+        AirVfx.swirlRing(b, foot.add(0, vh * 0.9f, 0), top * 0.95f, 2, 14);
+        b.emitter(VfxSpec.Emitter.cone(foot.add(0, 0.1, 0), UP, 16f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .radius(r * 0.3f).count(4).speed(0.3f).scale(2.0f).lifetime(14))
+                .emitter(VfxSpec.Emitter.ring(foot.add(0, 0.12, 0), UP, r * 1.4f).sprite(AirVfx.DUST).ramp(VfxRamp.AIR_DUST)
                         .count(6).speed(0.14f).scale(3.6f).lifetime(24));
-        return AirVfx.dustSwirl(b, new Vec3(0, 0.15, 0), r * 3.0f, 7).build();
+        return AirVfx.dustSwirl(b, foot.add(0, 0.15, 0), r * 3.0f, 7).build();
     }
 
     /**

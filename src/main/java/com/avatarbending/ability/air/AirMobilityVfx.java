@@ -308,9 +308,9 @@ public final class AirMobilityVfx {
         // motes of light, so the ghost reads at recorder distance and leaves a trail.
         return VfxSpec.builder()
                 .ribbon(VfxSpec.Ribbon.anchorTrail(12, 0.7f, 14, VfxRamp.AIR, 1.2f))
-                .emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.9, 0), 0.6f).sprite(END_ROD).count(3).speed(0.015f).lifetime(22))
+                .emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.9, 0), 0.6f).sprite(END_ROD).count(1).speed(0.015f).lifetime(14))
                 .emitter(VfxSpec.Emitter.line(new Vec3(0, 0.1, 0), new Vec3(0, 1.7, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                        .radius(0.3f).count(3).speed(0.02f).scale(1.2f).lifetime(18))
+                        .radius(0.3f).count(2).speed(0.02f).scale(1.2f).lifetime(18))
                 .emitter(VfxSpec.Emitter.line(new Vec3(0, 0.2, 0), new Vec3(0, 1.5, 0)).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
                         .radius(0.35f).count(2).speed(0.04f).scale(1.0f).lifetime(14))
                 .build();
@@ -322,7 +322,7 @@ public final class AirMobilityVfx {
      */
     public static VfxSpec spiritLeave(Vec3 feet) {
         return VfxSpec.builder()
-                .emitter(VfxSpec.Emitter.cone(feet.add(0, 1.0, 0), UP, 20f).sprite(END_ROD).radius(0.3f).count(12)
+                .emitter(VfxSpec.Emitter.cone(feet.add(0, 1.0, 0), UP, 20f).sprite(END_ROD).radius(0.3f).count(4)
                         .speed(0.06f).lifetime(24))
                 .emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), UP, 0.7f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
                         .count(10).speed(0.01f).scale(1.0f).lifetime(20))
