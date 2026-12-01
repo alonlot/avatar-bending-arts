@@ -441,11 +441,13 @@ public class SpoutAndRingsGameTests {
     public static void maelstromNeedsAirAboveTheWater(GameTestHelper h) {
         arena(h);
         pool(h, 1, 4, 7, 10);
-        for (int x = 0; x <= 8; x++) for (int z = 3; z <= 11; z++) h.setBlock(x, 2, z, Blocks.STONE); // a roof right on the water
+        // A roof two blocks over the water: above the caster's line of sight (eye height 2.6), so the
+        // aimed source is still found, and only the open-water rule can refuse the cast.
+        for (int x = 0; x <= 8; x++) for (int z = 3; z <= 11; z++) h.setBlock(x, 3, z, Blocks.STONE);
         ServerPlayer caster = caster(h, 4, 1, 1, 0f, 30f);
         BenderState state = water(caster, MasteryTier.ADEPT, "water_spout");
         float chi = state.chi().get();
-        h.assertFalse(cast(caster, state, "water_spout_maelstrom", 0f), "a roofed pool is not open water");
+        h.assertFalse(cast(caster, state, "water_spout_maelstrom", 0f), "a pool with a roof two blocks over it is not open water");
         h.assertTrue(state.chi().get() == chi, "a refusal spends nothing");
         h.succeed();
     }
