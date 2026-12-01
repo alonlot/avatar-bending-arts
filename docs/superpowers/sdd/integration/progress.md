@@ -290,3 +290,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   session_01RfGAovuDKU3spsNRAPAera. ACTIVE for the 01:45 UTC STOP: earth-b2, earth-6, creatures-2, fire-fix, review-air.
 - 20:08 lane-earth 6dbdc360 FAST-FORWARDED onto dev (contains 0844dcf5; lane-tested 1519/1519): T20 (roster, lang and
   sound-cue guards, passives audit), earth gear armor polish (10 sets), Badgermole trial grants the coin purse once.
+- 20:09 lane-earth-b2 READY f0635b9b (Seismic Sense polish + Dust Cloud c182630a + dust-stepping/seismic/Earth Fists
+  deflakes) -> batch 10 in test (ShowcaseDirector conflict: kept both camera cases). Final reviews started:
+  review-earth session_01RfGAouVy3sXyrGDDarhCFQ, review-water session_01RfGAotynLVzSffa5BfKVsc.
+  ACTIVE for the 01:45 UTC STOP: creatures-2, fire-fix, review-air, review-earth, review-water.
