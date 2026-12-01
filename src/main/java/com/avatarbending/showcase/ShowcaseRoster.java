@@ -107,9 +107,13 @@ public final class ShowcaseRoster {
     /** A stone block three deep straight ahead in the line of fire: the water drill bores through it (water #11 R). */
     public static final String PROFILE_DRILL_WALL = "drill_wall";
 
+    /** A small snow drift beside the water pool, in plain sight: the snowball is refused with no snow to pack (water). */
+    public static final String PROFILE_SNOW = "snow_drift";
+
     private static final Map<String, String> PROFILES = Map.ofEntries(
             // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
             Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
+            Map.entry("avatarbending:water_bullet_snowball", PROFILE_SNOW),
             Map.entry("avatarbending:phase_change_tunnel", PROFILE_ICE_WALL),
             Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
