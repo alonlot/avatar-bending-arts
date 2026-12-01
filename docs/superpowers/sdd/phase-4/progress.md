@@ -416,3 +416,22 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   (3) Task 28 whole-lane review (one Opus reviewer), fix, READY.
 - Open findings: aircupressure_catch real catch unseen (showcase stages no rival bullet); polish list of session 4.
 - WIP branches: none.
+
+## SESSION 7 (2026-12-01, fresh air session)
+- origin/dev already merged (no change at e736166a). Re-recorded mobility + area families on this tree, round 1, all
+  PASS (my judgement from the index sheets + air_bomb_shockwave contact):
+  - wind_run: forward lean run with streaks behind; wall variant runs up the wall to the top; water variant runs on
+    the pool surface. air_scooter: small white ball under the feet carries the caster; passenger variant carries the
+    husk; wheel variant is a large vertical ring that cuts through leaves and hits a mob. air_spout: pale column lifts
+    the caster high; levitation leaves swirl puffs while hovering; cloud variant builds a cloud puff at the targets.
+    spiritual_projection: caster sits in meditation, a pale ghost figure goes to the target with a sparkle trail
+    (ghost small/faint at 8 blocks). air_flight: rigid upward launch, small curl at +30 (thin look, matches the
+    show's quiet flight). 
+  - air_bomb: leap from the pillar, landing dust plume and debris, mobs knocked; shockwave variant: landing rings +
+    dust burst at +1.65 s (index frame +30 misses it; contact sheet air_bomb_landing.jpg). breath_of_wind: full hold
+    is a wide pale gust that pushes both mobs; amplify is a sound effect (faint arcs, no chimes in the scene: correct);
+    twisting shows outward ground rings (stagger not visible as such). directed_funnel: funnel rings, zombie hurt and
+    thrown; returning variant big arcs. tornado: jump kick then a pale vortex at the targets that lifts the zombie;
+    ride variant carries the caster. concussive_wake: clear spiral wake that hits and throws (laps variant same).
+- Findings (open, polish): recorder index header for air_flight says "air_spout" (make_media naming; recorder-owned);
+  breath_of_wind_amplify / directed_funnel_aim barely visible (by design low-key); spiritual projection ghost faint.
