@@ -51,8 +51,19 @@ public final class IceDodgingRuns {
         return RUNS.containsKey(player);
     }
 
+    /** Collisions counted so far in the player's open run, or -1 without one. */
+    public static int collisions(UUID player) {
+        Run run = RUNS.get(player);
+        return run == null ? -1 : run.collisions;
+    }
+
     public static void forget(UUID player) {
         RUNS.remove(player);
+    }
+
+    /** Drops every open run (server stop). */
+    public static void clearAll() {
+        RUNS.clear();
     }
 
     public static void recordDamage(ServerPlayer player, float amount) {

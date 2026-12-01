@@ -17,6 +17,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -141,6 +142,92 @@ public class IceDodgingGameTests {
         h.assertTrue(IceDodgingRuns.observe(player, boat) == IceDodgingRuns.Outcome.NONE,
                 "a marker more than two blocks away does not start a run");
         h.assertFalse(IceDodgingRuns.isRunning(player.getUUID()), "no run");
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_GEAR_2)
+    public static void aFinishMarkerAloneStartsNothingAndGivesNoMark(GameTestHelper h) {
+        floor(h, Blocks.STONE);
+        h.setBlock(new BlockPos(1, 1, 10), WaterBlocks.ICE_DODGING_FINISH.get());
+        Boat boat = h.spawn(EntityType.BOAT, new BlockPos(2, 1, 10));
+        ServerPlayer player = named(h, "wt-dodge-finish", 2, 1, 10, 0f, 0f);
+        h.assertTrue(IceDodgingRuns.observe(player, boat) == IceDodgingRuns.Outcome.NONE,
+                "a finish marker without a started run does nothing");
+        h.assertFalse(IceDodgingRuns.isRunning(player.getUUID()), "no run");
+        h.assertTrue(WaterProfiles.get(player).getIceDodgingMark().isEmpty(), "no mark");
+        h.assertFalse(WaterProfiles.get(player).isWaterSkinGranted(), "no skin");
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_GEAR_2)
+    public static void aRunLeftOpenPastTheTimeoutIsCancelled(GameTestHelper h) {
+        Boat boat = laneWithBoat(h);
+        ServerPlayer player = named(h, "wt-dodge-timeout", 2, 1, 2, 0f, 0f);
+        IceDodgingRuns.observe(player, boat);
+        h.assertTrue(IceDodgingRuns.isRunning(player.getUUID()), "setup: started");
+        ServerLevelData data = (ServerLevelData) h.getLevel().getLevelData();
+        long before = data.getGameTime();
+        data.setGameTime(before + IceDodgingRuns.TIMEOUT_TICKS + 1);
+        try {
+            moveBoat(h, boat, 2, 1, 10);
+            h.assertTrue(IceDodgingRuns.observe(player, boat) == IceDodgingRuns.Outcome.CANCELLED,
+                    "a run older than the timeout is cancelled, even at the finish marker");
+        } finally {
+            data.setGameTime(before);
+        }
+        h.assertFalse(IceDodgingRuns.isRunning(player.getUUID()), "no run is left behind");
+        h.assertTrue(WaterProfiles.get(player).getIceDodgingMark().isEmpty(), "no mark for a timed-out run");
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_GEAR_2)
+    public static void aCollisionCountsOnlyOnTheRisingEdge(GameTestHelper h) {
+        Boat boat = laneWithBoat(h);
+        ServerPlayer player = named(h, "wt-dodge-edge", 2, 1, 2, 0f, 0f);
+        IceDodgingRuns.observe(player, boat);
+        h.assertTrue(IceDodgingRuns.collisions(player.getUUID()) == 0, "setup: no collisions");
+        boat.horizontalCollision = true;
+        IceDodgingRuns.observe(player, boat);
+        IceDodgingRuns.observe(player, boat); // still scraping the same wall
+        h.assertTrue(IceDodgingRuns.collisions(player.getUUID()) == 1, "a held collision counts once");
+        boat.horizontalCollision = false;
+        IceDodgingRuns.observe(player, boat);
+        boat.horizontalCollision = true;
+        IceDodgingRuns.observe(player, boat);
+        h.assertTrue(IceDodgingRuns.collisions(player.getUUID()) == 2, "a fresh hit counts again");
+        IceDodgingRuns.forget(player.getUUID());
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_GEAR_2)
+    public static void aSlowCleanRunPaintsTheMarkOfTheTrustedWithItsRider(GameTestHelper h) {
+        Boat boat = laneWithBoat(h);
+        ServerPlayer player = named(h, "wt-dodge-trusted", 2, 1, 2, 0f, 0f);
+        IceDodgingRuns.observe(player, boat);
+        ServerLevelData data = (ServerLevelData) h.getLevel().getLevelData();
+        long before = data.getGameTime();
+        data.setGameTime(before + 300); // far over par (the short lane's par is the 40-tick floor)
+        try {
+            moveBoat(h, boat, 2, 1, 10);
+            h.assertTrue(IceDodgingRuns.observe(player, boat) == IceDodgingRuns.Outcome.FINISHED, "the run completes");
+        } finally {
+            data.setGameTime(before);
+        }
+        h.assertTrue("trusted".equals(WaterProfiles.get(player).getIceDodgingMark()),
+                "slow, clean and unhurt is the Mark of the Trusted, got '" + WaterProfiles.get(player).getIceDodgingMark() + "'");
+        h.assertTrue(Math.abs(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE).getValue() - 0.1) < 1e-6,
+                "the Trusted rider applies through a real run");
+        h.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_GEAR_2)
+    public static void stoppingTheServerClearsOpenRuns(GameTestHelper h) {
+        Boat boat = laneWithBoat(h);
+        ServerPlayer player = named(h, "wt-dodge-stop", 2, 1, 2, 0f, 0f);
+        IceDodgingRuns.observe(player, boat);
+        h.assertTrue(IceDodgingRuns.isRunning(player.getUUID()), "setup: started");
+        IceDodgingRuns.clearAll(); // what IceDodgingEvents.onServerStopping calls
+        h.assertFalse(IceDodgingRuns.isRunning(player.getUUID()), "the static run map is emptied");
         h.succeed();
     }
 }

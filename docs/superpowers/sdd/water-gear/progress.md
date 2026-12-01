@@ -158,6 +158,25 @@ This session only plans, briefs, reviews diffs/contact sheets and integrates. AL
 tests, asset scripts, fixes) goes to sub-agents with model "sonnet". Wave C agents (started before)
 finish as they are; every later implementer is sonnet.
 
+### Tasks 11-12: ice dodging course + forehead mark (finished from the WIP commit 5c73a9d7)
+- Built the WIP (it compiled as written). Fixes: IceDodgingScoring.choose no longer awards Wise to an
+  all-zero run (slow, bumpy, unhurt): Wise needs a score above 0, the fallback is Trusted (the plan names
+  none); IceDodgingRuns.clearAll() wired to ServerStoppingEvent; IceDodgingRuns.collisions(UUID) accessor.
+- Tests: IceDodgingScoringTest (+ all-zero case), SIceDodgingMarkPacketTest (new, unit: round trip,
+  unknown id, over-long refused); GameTests added: finish marker alone, TIMEOUT_TICKS cancel, collision
+  rising edge, Trusted mark + rider through a run, server stop clears runs. Unit 2461/0.
+  GameTests: 1484 run, 1 failure, the earth `duststeppingraisesathinpillartothefoot` (not this lane); every
+  IceDodging and mark-sync test passed.
+- RED proofs (plan Step 8), on the unit packet test: removing sanitizeMarkId from decode fails
+  anUnknownMarkDecodesToNoMark; replacing readUtf(MAX_MARK_LENGTH) with readUtf() fails
+  anOverlongMarkIsRefusedByTheBoundedDecoder. Both restored.
+- Evidence: evidence/water-gear/ice_dodging_marks.jpg (gearphoto scenes ice_dodging_{wise,brave,trusted}):
+  start/finish markers on the ice lane, and the three marks on the forehead, front and three-quarter.
+  Judgement: marks read clearly on the forehead above the eyes, distinct shapes (Wise a diamond with a
+  light centre, Brave a slanted band, Trusted a flat band), no z-fighting; markers read as a banner
+  and bone post on an ice base with a blue water glyph. The mark is small at normal distance (it is one
+  forehead strip), visible but not loud.
+
 ## RESUME POINT (PAUSED by the coordinator / owner order, 2026-11-30 ~22:15)
 Do nothing until the coordinator says RESUME.
 - Done on lane-water-gear (HEAD after this commit; last code merge 3b1875a5): water skin + real

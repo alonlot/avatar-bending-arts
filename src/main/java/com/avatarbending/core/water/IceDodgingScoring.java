@@ -52,13 +52,14 @@ public final class IceDodgingScoring {
         return clamp01(1f - (float) collisions / TRUSTED_ZERO_AT_COLLISIONS);
     }
 
-    /** Highest score wins; ties go Brave, then Wise, then Trusted. */
+    /** Highest score wins; ties go Brave, then Wise, then Trusted; an all-zero score is Trusted, never Wise. */
     public static Mark choose(long ticks, long par, float damageTaken, int collisions) {
         float brave = braveScore(damageTaken);
         float wise = wiseScore(ticks, par);
         float trusted = trustedScore(collisions);
         if (brave >= wise && brave >= trusted && brave > 0f) return Mark.BRAVE;
-        if (wise >= trusted) return Mark.WISE;
+        // An all-zero run (slow, many bumps, no damage) earns no leadership: Trusted is the fallback.
+        if (wise > 0f && wise >= trusted) return Mark.WISE;
         return Mark.TRUSTED;
     }
 

@@ -6,6 +6,7 @@ import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -62,5 +63,11 @@ public final class IceDodgingEvents {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         IceDodgingRuns.forget(event.getEntity().getUUID());
+    }
+
+    /** Runs are in-memory statics: a stopping server (or a singleplayer world swap) must not leak them. */
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        IceDodgingRuns.clearAll();
     }
 }

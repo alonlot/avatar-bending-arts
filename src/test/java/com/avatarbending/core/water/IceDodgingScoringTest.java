@@ -43,6 +43,14 @@ class IceDodgingScoringTest {
     }
 
     @Test
+    void aTerribleRunWithNothingToItsNameIsNotWise() {
+        // very slow, many collisions, no damage: every score is 0
+        assertEquals(0f, IceDodgingScoring.wiseScore(500, PAR));
+        assertEquals(0f, IceDodgingScoring.trustedScore(9));
+        assertEquals(IceDodgingScoring.Mark.TRUSTED, IceDodgingScoring.choose(500, PAR, 0f, 9));
+    }
+
+    @Test
     void scoresAreClampedToTheUnitRange() {
         assertEquals(1f, IceDodgingScoring.wiseScore(10, PAR));
         assertEquals(0f, IceDodgingScoring.wiseScore(500, PAR));
