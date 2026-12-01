@@ -420,7 +420,7 @@ public class StreamAndBulletGameTests {
         BlockPos spot = WaterWorldEditGameTests.spotIn(h, "minecraft:snowy_plains", null);
         ServerPlayer cold = caster(h, spot.getX(), 1, spot.getZ(), 0f, 0f);
         BenderState coldState = water(cold, MasteryTier.NOVICE, "water_bullet");
-        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(spot.getX(), 1, spot.getZ() + 3));
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(spot.getX(), 1, spot.getZ() + 3)); // a husk: the sun never burns it
         float before = zombie.getHealth();
         boolean allowed = cast(cold, coldState, "water_bullet_snowball", 0f);
         setInnerBiome(h, original); // the biome only matters to the gate
