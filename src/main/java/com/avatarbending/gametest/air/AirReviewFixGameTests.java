@@ -448,4 +448,112 @@ public class AirReviewFixGameTests {
         helper.assertTrue(AirGuard.steadiedCount() == base, "death removes its entry");
         helper.succeed();
     }
+
+    // ---------------------------------------------------------------- T28 review (I1, I2, m1, m2)
+
+    private static BenderState waterAvatarWithAir(String... families) {
+        BenderState s = freshAirState(MasteryTier.ADEPT, families);
+        s.forceElement(com.avatarbending.core.Element.WATER); // born water, learned air as an Avatar
+        s.avatar().setAvatar(true);
+        s.avatar().openElement(com.avatarbending.core.Element.AIR);
+        s.avatar().setExtraTier(com.avatarbending.core.Element.AIR, MasteryTier.ADEPT);
+        return s;
+    }
+
+    // I1. Red if: AirChannels.tickPlayer's `!state.bends(Element.AIR)` goes back to `state.getElement() != Element.AIR`.
+    @GameTest(template = "empty", batch = BATCH)
+    public static void anAvatarWithAirAsAnExtraElementKeepsItsSpoutPastFiveTicks(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 3, 1, 3, 0f, 0f);
+        BenderState s = waterAvatarWithAir(com.avatarbending.ability.air.AirSpout.ID);
+        helper.assertTrue(cast(p, s, com.avatarbending.ability.air.AirSpout.ID, 0f), "the column rises");
+        tickChannels(p, s, 6);
+        helper.assertTrue(AirChannels.isRunning(p, AirChannel.Slot.MOVEMENT), "still running after 6 ticks");
+        AirChannels.shutdownPlayer(p, s);
+        AirMotion.forget(p);
+        helper.succeed();
+    }
+
+    // I1 (shield). Red if: the same `bends(Element.AIR)` guard in AirChannels.onPlayerTick is reverted (the listener then never ticks it).
+    @GameTest(template = "empty", batch = BATCH)
+    public static void anAvatarWithAirAsAnExtraElementKeepsItsShield(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 3, 1, 3, 0f, 0f);
+        BenderState s = waterAvatarWithAir(com.avatarbending.ability.air.AirShield.ID);
+        helper.assertTrue(cast(p, s, com.avatarbending.ability.air.AirShield.ID, 0f), "the shield rises");
+        tickChannels(p, s, 6);
+        helper.assertTrue(AirChannels.isRunning(p, AirChannel.Slot.GUARD), "the shield channel is alive after 6 ticks");
+        AirChannels.shutdownPlayer(p, s);
+        helper.succeed();
+    }
+
+    // I2. Red if: AirScooter.mayCarry's player branch is dropped (any living thing is then mounted).
+    @GameTest(template = "empty", batch = BATCH)
+    public static void theScooterRefusesCreativePvpOffPlayersAndBossesButCarriesAFoeAndAPig(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer bender = AirTestSupport.namedPlayer(helper, "airfix_bender", 3, 1, 3, 0f, 0f);
+        ServerPlayer creative = AirTestSupport.namedPlayer(helper, "airfix_creative", 5, 1, 3, 0f, 0f);
+        ServerPlayer foe = AirTestSupport.namedPlayer(helper, "airfix_foe", 7, 1, 3, 0f, 0f);
+        ServerPlayer mate = AirTestSupport.namedPlayer(helper, "airfix_mate", 9, 1, 3, 0f, 0f);
+        creative.setGameMode(GameType.CREATIVE);
+        LivingEntity pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(11, 1, 3));
+        LivingEntity wither = helper.spawnWithNoFreeWill(EntityType.WITHER, new BlockPos(13, 1, 3));
+        PlayerTeam team = peaceTeam(helper, "airfix_i2", bender, mate);
+        var server = helper.getLevel().getServer();
+        boolean pvpBefore = server.isPvpAllowed();
+        server.setPvpAllowed(true);
+        boolean creativeOk, foeOk, mateOk;
+        try {
+            creativeOk = com.avatarbending.ability.air.AirScooter.mayCarry(bender, creative);
+            foeOk = com.avatarbending.ability.air.AirScooter.mayCarry(bender, foe);
+            mateOk = com.avatarbending.ability.air.AirScooter.mayCarry(bender, mate);
+        } finally {
+            server.setPvpAllowed(pvpBefore);
+        }
+        dropTeam(helper, team);
+        helper.assertFalse(creativeOk, "a creative player is never carried");
+        helper.assertTrue(foeOk, "control: a pvp-on foe may be");
+        helper.assertTrue(mateOk, "an allied teammate may be carried");
+        helper.assertTrue(com.avatarbending.ability.air.AirScooter.mayCarry(bender, pig), "control: a pig");
+        helper.assertFalse(com.avatarbending.ability.air.AirScooter.mayCarry(bender, wither), "a Wither is a boss: refused");
+        helper.succeed();
+    }
+
+    // m1. Red if: the `bender == null && target instanceof Player` line of AirForce.mayAffect is deleted.
+    @GameTest(template = "empty", batch = BATCH)
+    public static void anOwnerlessConstructNeverAffectsAPlayerButMovesAPig(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer victim = AirTestSupport.namedPlayer(helper, "airfix_victim", 3, 1, 3, 0f, 0f);
+        LivingEntity pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 1, 3));
+        var server = helper.getLevel().getServer();
+        boolean pvpBefore = server.isPvpAllowed();
+        server.setPvpAllowed(true);
+        boolean player, mob;
+        try {
+            player = AirForce.mayAffect(null, victim);
+            mob = AirForce.mayAffect(null, pig);
+        } finally {
+            server.setPvpAllowed(pvpBefore);
+        }
+        helper.assertFalse(player, "no owner: a player is never affected");
+        helper.assertTrue(mob, "control: a mob is");
+        helper.succeed();
+    }
+
+    // m2. Red if: the `AirFlight.forget(player)` call in AirChannels.tickPlayer's not-air branch is deleted.
+    @GameTest(template = "empty", batch = BATCH)
+    public static void aFlightPoseEndsWhenTheElementCheckFails(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = AirTestSupport.placedPlayer(helper, 3, 1, 3, 0f, 0f);
+        BenderState s = freshAirState(MasteryTier.ADEPT);
+        AirMotion.grantFloat(p, FloatGrants.Reason.FLIGHT);
+        p.getAbilities().flying = true;
+        com.avatarbending.ability.air.AirFlight.poses(p);
+        helper.assertTrue(com.avatarbending.ability.air.AirFlight.isShowing(p, com.avatarbending.ability.air.AirClips.FLIGHT_POSE), "setup: pose showing");
+        s.forceElement(com.avatarbending.core.Element.FIRE);
+        AirChannels.tickPlayer(p, s);
+        helper.assertFalse(com.avatarbending.ability.air.AirFlight.isShowing(p, com.avatarbending.ability.air.AirClips.FLIGHT_POSE), "the pose is cleared");
+        AirMotion.forget(p);
+        helper.succeed();
+    }
 }

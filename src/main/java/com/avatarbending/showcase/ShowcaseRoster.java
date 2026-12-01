@@ -104,6 +104,9 @@ public final class ShowcaseRoster {
     /** Arrows fly in at the caster from its left, one every 16 ticks (air lane: returning wind sends them back). */
     public static final String PROFILE_ARROWS_INCOMING = "arrows_incoming";
 
+    /** Rival air bullets fly in at the caster's palm from its left front for a while (air lane: the catch swallows them). */
+    public static final String PROFILE_BULLETS_INCOMING = "bullets_incoming";
+
     /** A stone block three deep straight ahead in the line of fire: the water drill bores through it (water #11 R). */
     public static final String PROFILE_DRILL_WALL = "drill_wall";
 
@@ -135,6 +138,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:concussive_wake_wide", PROFILE_CIRCLE),
             Map.entry("avatarbending:directed_funnel", PROFILE_FUNNEL_FEED),
             Map.entry("avatarbending:directed_funnel_returning", PROFILE_ARROWS_INCOMING),
+            Map.entry("avatarbending:aircupressure_catch", PROFILE_BULLETS_INCOMING),
             Map.entry("avatarbending:earthquake_stomp", PROFILE_STOMP_NEAR),
             Map.entry("avatarbending:metalbending", PROFILE_METAL_HURL),
             Map.entry("avatarbending:metalbending_creeping_metal", PROFILE_METAL_RIPPLE),

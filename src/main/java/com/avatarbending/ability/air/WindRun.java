@@ -237,7 +237,7 @@ public final class WindRun {
             }
             p.resetFallDistance();
             for (LivingEntity t : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(0.8),
-                    e -> e != p && e.isAlive() && !e.isSpectator())) {
+                    e -> e != p && e.isAlive() && !e.isSpectator() && AirForce.mayAffect(p, e))) {
                 t.hurt(AirDamage.source(p), damage);
                 AirForce.push(p, t, AirForce.along(dir, 1.5, 0.4), AirLinks.Hit.GUST);
                 Vec3 at = t.getBoundingBox().getCenter();

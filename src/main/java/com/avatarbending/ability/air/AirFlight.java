@@ -104,6 +104,14 @@ public final class AirFlight {
         }
     }
 
+    /** The element check failed: ends a showing flight pose and its aura at once (RECOVER for every viewer). */
+    static void forget(ServerPlayer p) {
+        UUID id = p.getUUID();
+        if (FLIGHT_SHOWN.remove(id)) AnimationSync.broadcastPhase(p, AirClips.FLIGHT_POSE, AnimationPhase.RECOVER);
+        VfxHandle aura = AURA.remove(id);
+        if (aura != null) aura.stop();
+    }
+
     /** Whether {@code pose} is showing for {@code p} (GameTests). Only the flight pose is broadcast here. */
     public static boolean isShowing(ServerPlayer p, String pose) {
         return AirClips.FLIGHT_POSE.equals(pose) && FLIGHT_SHOWN.contains(p.getUUID());

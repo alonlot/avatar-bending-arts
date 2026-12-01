@@ -484,3 +484,26 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Verified on 5c3f855e: JUnit 2440/0, runGameTestServer 1447/1447.
 - Task 28 review written: docs/superpowers/sdd/phase-4/REVIEW_T28_lane-air.md (0 Critical, 2 Important, 7 Minor);
   fix brief ready in session scratchpad (also below in the resume point).
+- Group 2 (Task 28): review REVIEW_T28_lane-air.md (opus; 6 old Majors verified fixed). Sonnet fix 077009f0 + 31e95e10,
+  reviewed by me (diff of AirChannels/AirScooter/AirForce/AirProjectileConstruct): I1 channels/listener use bends(AIR);
+  I2 AirScooter.mayCarry (players: not creative/spectator, mayAffect or allied; mobs: liftable, not forge:bosses);
+  m1 ownerless constructs/currents never touch players; m2 AirFlight.forget on element loss; m3 loop sound via
+  AirCues.playAttached; m6 cannonball skips own mount; m7 EditsSpent saved. Polish: P1 GliderFoldHold.holding() in the arm
+  pose; packet trail longer/brighter + palm puff (speed unchanged); shield eye-line ring thinned; P5 showcase profile
+  bullets_incoming for aircupressure_catch. 5 GameTests in AirReviewFixGameTests with break-lines; 1 JUnit.
+- Rulings (agent): I2 test calls mayCarry directly (raycast path unexercised); eye-line ring = y 1.4..2.3; staged rival
+  bullets damage 0; EditsSpent new NBT key (old saves get a full budget once) - costs as in the agent report, all low.
+- Ruling (lane): vortex/tornado sustained particle counts stay above the plan's <=6/tick rule (strict visibility wins for the
+  signature move) and END_ROD/server BLOCK particles stay - cost if wrong: client particle load on low-end machines.
+- aircupressure_catch evidence (1 round): WEAK - rival bullets are faint streaks at the caster, the catch ring small; a viewer
+  would not clearly see a catch. Next step if reopened: bigger/brighter staged bullet and catch ring, or a closer camera.
+- Verified by the agent on 077009f0: JUnit 2441/0, runGameTestServer 1452/1452 (31e95e10 adds only showcase staging + JPEG).
+
+## RESUME POINT (session 8, after second READY)
+- Air lane: Task 28 COMPLETE. No next task in the air plan; wait for coordinator direction.
+- Open findings: spiritual_projection ghost reads ~60% of zombie height (scale unverified); aircupressure_catch catch WEAK;
+  tornado ride funnel squat (wide bowl, ~2 blocks tall); new ride GameTest lookingStraightUpInOpenAirDoesNotClimbAboveTheRideHeight
+  may pass trivially (JUnit rideVy is the strong check); packet trail / shield eye ring / glider fold arm pose changes not
+  seen in a take; first-person / left-hand item transforms unseen (needs a recorder take); recorder index header names the
+  air_flight take "air_spout" (recorder-owned); possible water flake holdlisawavelikeblastthatshovesanddrenchesneighbours.
+- WIP branches: none.
