@@ -405,9 +405,12 @@ public class StreamAndBulletGameTests {
         h.assertFalse(cast(warm, warmState, "water_bullet_snowball", 0f), "no snow, no cold: the snowball is refused");
 
         setInnerBiome(h, "minecraft:snowy_plains");
-        ServerPlayer cold = caster(h, 6, 1, 4, 0f, 0f);
+        // The biome lookup is zoomed (it can resolve to a neighbouring 4x4x4 cell), so where the
+        // snowy cell really reaches depends on the plot: stand where it resolves, near the pool.
+        BlockPos stand = snowySpot(h);
+        ServerPlayer cold = caster(h, stand.getX(), 1, stand.getZ(), 0f, 0f);
         BenderState coldState = water(cold, MasteryTier.NOVICE, "water_bullet");
-        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 1, 7));
+        Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(stand.getX(), 1, stand.getZ() + 3));
         float before = zombie.getHealth();
         boolean allowed = cast(cold, coldState, "water_bullet_snowball", 0f);
         setInnerBiome(h, original); // the biome only matters to the gate
@@ -421,6 +424,19 @@ public class StreamAndBulletGameTests {
             h.assertTrue(before - zombie.getHealth() <= 2f, "only a little: " + (before - zombie.getHealth()));
             h.assertTrue(zombie.getTicksFrozen() > 0, "and chills the target");
         }).thenSucceed();
+    }
+
+    /** A y=1 spot in the inner box, within the source scan of the pool at x 1..2, whose resolved biome is snowy plains. */
+    private static BlockPos snowySpot(GameTestHelper h) {
+        for (int x = 4; x <= 7; x++) {
+            for (int z = 4; z <= 7; z++) {
+                BlockPos rel = new BlockPos(x, 1, z);
+                boolean snowy = h.getLevel().getBiome(h.absolutePos(rel)).unwrapKey()
+                        .map(k -> k.location().toString().equals("minecraft:snowy_plains")).orElse(false);
+                if (snowy) return rel;
+            }
+        }
+        throw new IllegalStateException("setup: no snowy_plains spot in the inner box near the pool");
     }
 
     // ------------------------------------------------------------------ dropped strikes (I2 / I3)
