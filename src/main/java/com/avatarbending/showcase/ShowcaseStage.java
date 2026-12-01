@@ -114,13 +114,18 @@ public final class ShowcaseStage {
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
+        if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
+        if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
+        if (take.family().equals("avatarbending:earth_gauntlet")) earthGauntletStage(level, y0, take);
         if (ShowcaseRoster.PROFILE_STOMP_NEAR.equals(take.profile()) || ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
             spawnStompNeighbours(level, y0);
         }
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
+        if (take.family().equals("avatarbending:mire") && take.abilityId().equals("avatarbending:mire")
+                && take.holdKind().equals("tap")) placement = dropFromHeight(player, placement);
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
         if (ShowcaseRoster.PROFILE_FUNNEL_FEED.equals(take.profile())) funnelFeed(level, y0); // air lane
         if (ShowcaseRoster.PROFILE_ARROWS_INCOMING.equals(take.profile())) arrowsIncoming(level, y0); // air lane
@@ -349,6 +354,25 @@ public final class ShowcaseStage {
         }
     }
 
+    /**
+     * Earth Gauntlet (#4): a melee art, so for L / hold the first dummy steps up to arm's length (2 blocks
+     * ahead); the concrete distance marks are not earth, so the line of fire is plain smooth stone (etching
+     * and writing work on the ground in front of a level look); for the R take the stone right ahead is
+     * already carved (a claim sigil) so the take shows the second etch arming a trap glyph.
+     */
+    private static void earthGauntletStage(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        for (int d = 1; d <= 12; d++) {
+            set(level, new BlockPos(CASTER_X, y0, CASTER_Z + d), Blocks.SMOOTH_STONE.defaultBlockState());
+        }
+        if (take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY) {
+            for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
+                if (mob.getType() == EntityType.ZOMBIE) mob.moveTo(CASTER_X + 0.5, y0 + 1, CASTER_Z + 2.5, 180f, 0f);
+            }
+        } else if (take.variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
+            set(level, new BlockPos(CASTER_X, y0, CASTER_Z + 1), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        }
+    }
+
     private static Placement caster(ServerPlayer player, ShowcaseRoster.Take take, int y0) {
         player.setGameMode(GameType.CREATIVE);
         player.getAbilities().flying = false;
@@ -383,6 +407,70 @@ public final class ShowcaseStage {
         BenderCapability.sync(player);
         AvatarBending.LOGGER.info("Showcase staged {} ({}) at {},{},{}", take.label(), take.abilityId(), x, y, z);
         return new Placement(x, y, z, 0f, CASTER_PITCH);
+    }
+
+    // ---- per-family staging (append-only, keyed by family id; see the earth-b brief) ----
+
+    /**
+     * Mire (#7) mires soil and sand only: a grass-and-dirt patch (two deep) from just behind the
+     * caster to past the dummies, so quicksand, thick mud and the mud bolus have ground to work.
+     */
+    private static void soilPatch(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 4; x <= CASTER_X + 5; x++) {
+            for (int z = CASTER_Z - 2; z <= CASTER_Z + 12; z++) {
+                set(level, p.set(x, y0, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.DIRT.defaultBlockState());
+            }
+        }
+    }
+
+    /**
+     * Sand Spout (#11) bends sand only: a sand patch (two deep) from just behind the caster to past
+     * the dummies, so the spout can rise under a dummy, the ridden spout can travel and then slump
+     * at the patch's far edge, and compaction has sand to pull.
+     */
+    private static void sandPatch(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 4; x <= CASTER_X + 5; x++) {
+            for (int z = CASTER_Z - 2; z <= CASTER_Z + 12; z++) {
+                set(level, p.set(x, y0, z), Blocks.SAND.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.SANDSTONE.defaultBlockState());
+            }
+        }
+    }
+
+    /** Height (blocks) the Mire soft-landing take starts at, on a glass block removed under the caster. */
+    private static final int DROP_HEIGHT = 9;
+    /** Without lockstep (wall-clock capture) the perch goes this many ticks after staging instead. */
+    private static final int DROP_FALLBACK_TICKS = 30;
+
+    /**
+     * Mire's soft landing needs a FALLING caster (the roster has no such input): the L tap take
+     * stands the caster on one glass block {@link #DROP_HEIGHT} up and removes it on the first
+     * server tick of the capture (lockstep turns on at capture start), so the caster has fallen
+     * about 4 blocks (fall distance over Mire's 3) when the director's tap lands 12 ticks later.
+     */
+    private static Placement dropFromHeight(ServerPlayer player, Placement at) {
+        ServerLevel level = player.serverLevel();
+        BlockPos perch = BlockPos.containing(at.x(), at.y() + DROP_HEIGHT - 1, at.z());
+        level.setBlock(perch, Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
+        player.teleportTo(level, at.x(), perch.getY() + 1, at.z(), at.yaw(), at.pitch());
+        player.setDeltaMovement(Vec3.ZERO);
+        player.fallDistance = 0f;
+        removePerchAtCapture(level, perch, 0);
+        return new Placement(at.x(), perch.getY() + 1, at.z(), at.yaw(), at.pitch());
+    }
+
+    private static void removePerchAtCapture(ServerLevel level, BlockPos perch, int waited) {
+        com.avatarbending.world.earth.EarthScheduler.schedule(level, 1, () -> {
+            if (!Lockstep.isActive() && waited < DROP_FALLBACK_TICKS) {
+                removePerchAtCapture(level, perch, waited + 1);
+                return;
+            }
+            if (level.getBlockState(perch).is(Blocks.GLASS)) level.setBlock(perch, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            AvatarBending.LOGGER.info("Showcase: soft-landing perch removed after {} ticks (lockstep {})", waited, Lockstep.isActive());
+        });
     }
 
     /**
@@ -443,6 +531,7 @@ public final class ShowcaseStage {
         ServerLevel level = player.serverLevel();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         seismicStage(level, take, y0, p);
+        metalStage(player, level, take, y0, p);
         if (ShowcaseRoster.PROFILE_SLIDE_TO_WALL.equals(take.profile())) {
             for (int x = 0; x <= 3; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 5, y0, 6, Blocks.STONE_BRICKS);
             return placed;
@@ -554,6 +643,44 @@ public final class ShowcaseStage {
                 set(level, p.set(x, y0 + i + 1, z), stair);
             }
             pillar(level, p, x, CASTER_Z + 6, y0, 4, Blocks.STONE_BRICKS);
+        }
+    }
+
+    // --- metalbending staging (Plan 3B Task 18, appended) --------------------------------------
+
+    /**
+     * Metalbending (earth #13) needs metal the plain stage lacks. The hurl profile puts iron blocks
+     * on the caster's left (the camera's background) and iron in the pack; creeping metal inlays an
+     * unbroken iron strip in the floor from under the caster to the first dummy; armor puts ingots
+     * (iron and meteorite) in the pack; the grapple profile gives a cable spool and a wall of stone
+     * brick ahead; the skate profile gives a spool, a long iron strip and no dummies in the way.
+     * Every take rebuilds the arena first, so none inherits another's metal.
+     */
+    private static void metalStage(ServerPlayer player, ServerLevel level, ShowcaseRoster.Take take, int y0,
+                                   BlockPos.MutableBlockPos p) {
+        String profile = take.profile();
+        if (!profile.startsWith("metal_")) return;
+        BlockState iron = Blocks.IRON_BLOCK.defaultBlockState();
+        if (ShowcaseRoster.PROFILE_METAL_HURL.equals(profile)) {
+            for (int[] c : new int[][]{{1, 2}, {2, 3}, {-1, 3}, {3, 1}}) {
+                set(level, p.set(CASTER_X + c[0], y0 + 1, CASTER_Z + c[1]), iron);
+            }
+            player.getInventory().add(new ItemStack(Items.IRON_INGOT, 3));
+            player.getInventory().add(new ItemStack(Items.IRON_NUGGET, 12));
+        } else if (ShowcaseRoster.PROFILE_METAL_RIPPLE.equals(profile)) {
+            for (int z = 0; z <= 7; z++) set(level, p.set(CASTER_X, y0, CASTER_Z + z), iron);
+        } else if (ShowcaseRoster.PROFILE_METAL_ARMOR.equals(profile)) {
+            player.getInventory().add(new ItemStack(Items.IRON_INGOT, 2));
+            player.getInventory().add(new ItemStack(com.avatarbending.registry.EarthItems.METEORITE_INGOT.get(), 1));
+        } else if (ShowcaseRoster.PROFILE_METAL_GRAPPLE.equals(profile)) {
+            player.getInventory().setItem(0, new ItemStack(com.avatarbending.registry.EarthItems.METAL_CABLE_SPOOL.get()));
+            player.getInventory().selected = 0;
+            for (int x = -3; x <= 3; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 11, y0, 7, Blocks.STONE_BRICKS);
+        } else if (ShowcaseRoster.PROFILE_METAL_SKATE.equals(profile)) {
+            player.getInventory().setItem(0, new ItemStack(com.avatarbending.registry.EarthItems.METAL_CABLE_SPOOL.get()));
+            player.getInventory().selected = 0;
+            for (int z = 0; z <= 13; z++) set(level, p.set(CASTER_X, y0, CASTER_Z + z), iron);
+            for (Entity e : level.getEntities((Entity) null, arenaBox(y0), e -> e instanceof Mob)) e.discard();
         }
     }
 }

@@ -1,10 +1,14 @@
 package com.avatarbending.ability.fire;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The look of Blazing Ring as data (Plan 1D Task 9); builds {@link VfxSpec}s only, nothing here
@@ -22,6 +26,9 @@ import net.minecraft.world.phys.Vec3;
  *       sparks lifting off the band and held heat. Particle sprites are camera-facing, so the flat
  *       ring reads from any angle (unlike a flat ribbon, which would be edge-on at eye level).</li>
  *   <li>{@link #fizzle}: R - the circle collapsing inward when it runs out.</li>
+ *   <li>{@link #groundFlame}, {@link #groundScorch}, {@link #groundSmoke}: L - one lingering ground
+ *       flame of the kick (anchored soft flame sprites and ribbon tongues in saturated orange-red,
+ *       a scorched glowing decal, soft smoke), owned by the ring: no vanilla fire block.</li>
  * </ul>
  * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller reads
  * {@code FirePassives.rampFor}).
@@ -37,39 +44,93 @@ public final class BlazingRingVfx {
 
     public static VfxSpec sweep(Vec3 centre, VfxRamp ramp) {
         Vec3 low = centre.add(0, 0.2, 0);
+        // Saturated orange and red layers (the Fire Whip's), not the FIRE ramp's white-hot core: the
+        // caster stands inside the burst and must stay readable. Blue fire keeps its own ramp.
+        boolean blue = ramp == VfxRamp.BLUE_FIRE;
+        VfxRamp body = blue ? ramp : VfxRamp.WHIP_BODY;
+        VfxRamp outer = blue ? ramp : VfxRamp.WHIP_OUTER;
         VfxSpec.Builder spec = VfxSpec.builder();
-        // Four rings, the outer ones denser, each already moving outward: together they read as one
-        // ring racing out to the edge of the sweep.
-        double[] radii = {0.8, 1.8, 2.8, BlazingRingMath.SWEEP_RADIUS - 0.2};
-        int[] counts = {14, 20, 26, 32};
+        // Three rings, none near the caster, each already moving outward fast: together they read as
+        // one wall racing out to the edge of the sweep.
+        double[] radii = {1.8, 2.8, BlazingRingMath.SWEEP_RADIUS - 0.2};
+        int[] counts = {12, 20, 28};
         for (int i = 0; i < radii.length; i++) {
             spec.emitter(VfxSpec.Emitter.ring(low, UP, (float) radii[i])
                     .count(counts[i])
-                    .speed(0.12f)
-                    .scale(1.8f)
-                    .lifetime(SWEEP_LIFE_TICKS)
-                    .ramp(ramp));
+                    .speed(0.24f)
+                    .scale(1.5f)
+                    .lifetime(SWEEP_LIFE_TICKS - 4)
+                    .ramp(i % 2 == 0 ? outer : body));
         }
-        // VFX engine: the kick's ring as one expanding band of fire racing out along the ground,
-        // a flash at the kicking foot, sparks and smoke thrown outward, and a jolt.
+        // The kick's ring as one expanding band of orange-red fire along the ground and a second at
+        // waist height, short-lived so the wall leaves the caster at once; a ground shockwave; sparks
+        // and soft smoke thrown outward; and a jolt. Modest intensity: no flash on the caster.
         spec.mesh(VfxSpec.Mesh.of(MeshKind.RING, low.subtract(0, 0.15, 0)).axis(UP)
-                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(2.4f).lifetime(14).ramp(ramp).intensity(2.8f))
-                // A second, waist-high band: thick and bright, the ring the eye follows.
+                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(1.8f).lifetime(10).ramp(outer).intensity(1.7f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre.add(0, 0.7, 0)).axis(UP)
-                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(1.2f).lifetime(12).ramp(ramp).intensity(3.2f))
+                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(1.0f).lifetime(9).ramp(body).intensity(1.8f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius((float) BlazingRingMath.SWEEP_RADIUS + 0.4f)
-                        .length(1.6f).lifetime(11).ramp(ramp).intensity(2f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low.add(0, 0.35, 0)).axis(UP)
-                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(0.5f).lifetime(8).ramp(ramp))
-                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, centre.add(0, 0.4, 0)).radius(1.1f).lifetime(4).ramp(ramp))
-                .emitter(VfxSpec.Emitter.ring(low, UP, 1.2f).sprite(VfxSprite.SPARK.id()).count(14).speed(0.4f)
-                        .lifetime(9).ramp(ramp))
+                        .length(1.4f).lifetime(8).ramp(outer).intensity(1.3f))
+                .emitter(VfxSpec.Emitter.ring(low, UP, 2.2f).sprite(VfxSprite.SPARK.id()).count(14).speed(0.5f)
+                        .lifetime(9).ramp(body))
                 .emitter(VfxSpec.Emitter.ring(low, UP, (float) BlazingRingMath.SWEEP_RADIUS - 0.5f)
-                        .sprite(VfxSprite.SMOKE.id()).count(6).speed(0.06f).scale(1.1f).lifetime(30)
+                        .sprite(VfxSprite.SMOKE.id()).count(3).speed(0.06f).scale(0.8f).lifetime(24)
                         .ramp(VfxRamp.SMOKE).emissive(0f))
-                .shake(centre, 0.22f, 12f);
-        spec.heat(centre.add(0, 0.5, 0), 0.6f);
+                .shake(centre, 0.2f, 12f);
+        spec.heat(centre.add(0, 0.5, 0), 0.25f);
         return spec.build();
+    }
+
+    /** The saturated orange and red layers of a ground flame (blue fire keeps its own ramp). */
+    private static VfxRamp flameBody(VfxRamp ramp) { return ramp == VfxRamp.BLUE_FIRE ? ramp : VfxRamp.WHIP_BODY; }
+    private static VfxRamp flameOuter(VfxRamp ramp) { return ramp == VfxRamp.BLUE_FIRE ? ramp : VfxRamp.WHIP_OUTER; }
+    private static VfxRamp flameCore(VfxRamp ramp) { return ramp == VfxRamp.BLUE_FIRE ? ramp : VfxRamp.WHIP_CORE; }
+
+    /**
+     * One lingering ground flame, an ANCHORED sustained effect (offsets from the flame construct,
+     * which stands on the ground): soft flame sprites licking up in two layers, three ribbon tongues
+     * with a thin hot core, and a few embers. No vanilla fire, no vanilla particle.
+     */
+    public static VfxSpec groundFlame(VfxRamp ramp) {
+        VfxSpec.Builder spec = VfxSpec.builder();
+        for (int i = 0; i < 3; i++) {
+            double a = i * 2.0944 + 0.4;
+            Vec3 base = new Vec3(Math.cos(a) * 0.3, 0.05, Math.sin(a) * 0.3);
+            List<Vec3> tongue = new ArrayList<>(5);
+            for (int k = 0; k < 5; k++) {
+                double t = k / 4.0;
+                double sway = 0.14 * Math.sin(t * 3.4 + i * 1.9);
+                tongue.add(new Vec3(base.x * (1 - 0.6 * t) + sway, base.y + t * (0.95 + 0.2 * i),
+                        base.z * (1 - 0.6 * t) - sway * 0.7));
+            }
+            spec.ribbon(new VfxSpec.Ribbon(tongue, 0.5f, 8, flameOuter(ramp), 1.2f));
+            spec.ribbon(new VfxSpec.Ribbon(tongue.subList(0, 4), 0.28f, 8, flameBody(ramp), 1.0f));
+        }
+        spec.ribbon(new VfxSpec.Ribbon(List.of(new Vec3(0, 0.05, 0), new Vec3(0.02, 0.35, 0), new Vec3(0, 0.7, 0.02)),
+                0.1f, 8, flameCore(ramp), 1.0f));
+        spec.emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.3, 0), 0.4f).count(1).speed(0.012f).scale(1.9f)
+                .lifetime(10).ramp(flameOuter(ramp)));
+        spec.emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.45, 0), 0.25f).count(1).speed(0.015f).scale(1.3f)
+                .lifetime(8).ramp(flameBody(ramp)));
+        spec.emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.4, 0), 0.3f).sprite(VfxSprite.EMBER.id()).count(1)
+                .speed(0.03f).scale(0.6f).lifetime(14).ramp(flameBody(ramp)));
+        spec.heat(new Vec3(0, 0.4, 0), 0.15f);
+        return spec.build();
+    }
+
+    /** The scorched ground under a flame: a glowing mark that cools over {@code lifeTicks}. World space. */
+    public static VfxSpec groundScorch(Vec3 ground, int lifeTicks) {
+        return VfxSpec.builder()
+                .decal(ground.add(0, 0.02, 0), UP, 0.9f, DecalKind.SCORCH, Math.max(1, Math.min(VfxSpec.MAX_DECAL_TICKS, lifeTicks)))
+                .build();
+    }
+
+    /** A soft puff of smoke off a ground flame (world space), played once per pulse. */
+    public static VfxSpec groundSmoke(Vec3 ground) {
+        return VfxSpec.builder()
+                .emitter(VfxSpec.Emitter.sphere(ground.add(0, 0.8, 0), 0.25f).sprite(VfxSprite.SMOKE.id()).count(1)
+                        .speed(0.02f).scale(0.55f).lifetime(20).ramp(VfxRamp.SMOKE).emissive(0f))
+                .build();
     }
 
     public static VfxSpec conjure(Vec3 ringCentre, VfxRamp ramp) {

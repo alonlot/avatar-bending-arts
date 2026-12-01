@@ -91,7 +91,9 @@ class FireWhipDefinitionTest {
         assertEquals("avatarbending:fire_whip_barrage_release", barrage.release(),
                 "a barrage cast's packet carries the VARIANT id, so it needs its own release binding");
         assertEquals("avatarbending:fire_whip_windup", barrage.windup());
-        assertEquals(0, Abilities.ANIMATIONS.strikeTicks(WHIP), "the server-side lash is never delayed");
-        assertEquals(0, Abilities.ANIMATIONS.strikeTicks(BARRAGE));
+        assertEquals(com.avatarbending.ability.fire.FireWhip.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks(WHIP),
+                "the lash leaves on the release clip's strike beat, after the cock-back");
+        assertEquals(8, com.avatarbending.ability.fire.FireWhip.STRIKE_TICKS, "0.4 s of anticipation");
+        assertEquals(0, Abilities.ANIMATIONS.strikeTicks(BARRAGE), "the barrage clip has no anticipation beat");
     }
 }

@@ -5,6 +5,7 @@ import com.avatarbending.entity.earth.DustCloudConstruct;
 import com.avatarbending.entity.earth.DustStepConstruct;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.entity.earth.EarthWaveConstruct;
+import com.avatarbending.entity.earth.SandSpoutConstruct;
 import com.avatarbending.entity.earth.LargeEarthCoinEntity;
 import com.avatarbending.entity.earth.LessonCoinEntity;
 import com.avatarbending.entity.earth.BadgermoleEntity;
@@ -65,6 +66,13 @@ public final class EarthEntities {
                     .sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(1)
                     .build(AvatarBending.MODID + ":rock_binding"));
 
+    /** Plan 3B Sand Spout (#11): the whirling sand column, ridden or lifting (SandSpoutConstruct). */
+    public static final RegistryObject<EntityType<SandSpoutConstruct>> SAND_SPOUT =
+            ENTITIES.register("sand_spout", () -> EntityType.Builder
+                    .<SandSpoutConstruct>of(SandSpoutConstruct::new, MobCategory.MISC)
+                    .sized(0.9f, 0.9f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":sand_spout"));
+
     private EarthEntities() {}
 
     /** Plan 3D Task 7 (P-9): the large earth coin - wall section, tower piece, vehicle, thrown shot. */
@@ -84,4 +92,9 @@ public final class EarthEntities {
     public static final RegistryObject<EntityType<SurveyorsChainsEntity>> SURVEYORS_CHAINS = ENTITIES.register("surveyors_chains",
             () -> EntityType.Builder.<SurveyorsChainsEntity>of(SurveyorsChainsEntity::new, MobCategory.MISC)
                     .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(2).build("avatarbending:surveyors_chains"));
+    /** Plan 3B Task 18: ironshard-cloud shards and creeping-metal lumps (an EarthBlockConstruct drawn at a quarter block). */
+    public static final RegistryObject<EntityType<EarthBlockConstruct>> EARTH_SHARD = ENTITIES.register("earth_shard",
+            () -> EntityType.Builder.<EarthBlockConstruct>of(EarthBlockConstruct::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":earth_shard"));
 }

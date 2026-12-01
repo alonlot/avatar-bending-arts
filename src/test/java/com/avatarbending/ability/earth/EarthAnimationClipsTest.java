@@ -85,6 +85,8 @@ class EarthAnimationClipsTest {
         });
         // Earth Wave's ride and elevator poses: played by the client off the synced vehicle.
         for (String pose : EarthWave.POSE_CLIPS) put(pose, true);
+        // Line skating's pose: held by the client while the LINE_SKATING status is on.
+        put(Metalbending.LINE_SKATING_CLIP, true);
     }
 
     private static void put(String id, boolean loop) {
@@ -151,6 +153,27 @@ class EarthAnimationClipsTest {
     }
 
     @Test
+    void earthGauntletBindsItsFiveClipsAndTheStraightLandsOnTheStrikeBeat() throws IOException {
+        assertTrue(CLIPS.keySet().containsAll(List.of("earth_gauntlet_windup", "earth_gauntlet_charge_loop",
+                "earth_gauntlet_release", "earth_gauntlet_etching", "earth_gauntlet_writing")),
+                "Earth Gauntlet's five clips: " + CLIPS.keySet());
+        assertTrue(CLIPS.get("earth_gauntlet_charge_loop"), "both gauntlets: the chambered fists are the held loop");
+        JsonObject arm = raw("earth_gauntlet_release").getAsJsonObject("bones").getAsJsonObject("right_arm");
+        String beat = String.valueOf(EarthGauntlet.STRIKE_SECONDS);
+        assertTrue(arm.getAsJsonObject("rotation").has(beat), "the straight is keyed at the strike beat " + beat);
+        float pitch = arm.getAsJsonObject("rotation").getAsJsonObject(beat).getAsJsonArray("vector").get(0).getAsFloat();
+        assertTrue(pitch < -75f && pitch > -95f, "a straight at full extension, pitch " + pitch);
+        float elbow = arm.getAsJsonObject("position").getAsJsonObject(beat).getAsJsonArray("vector").get(1).getAsFloat();
+        assertTrue(elbow < 0f, "the elbow is dropped (shoulder lowered) at the strike, y " + elbow);
+        // Etching: two fingers trace across the ground: the arm sweeps (yaw) while pointing down.
+        JsonObject etch = raw("earth_gauntlet_etching").getAsJsonObject("bones").getAsJsonObject("right_arm")
+                .getAsJsonObject("rotation");
+        float from = etch.getAsJsonObject("0.25").getAsJsonArray("vector").get(1).getAsFloat();
+        float to = etch.getAsJsonObject("0.75").getAsJsonArray("vector").get(1).getAsFloat();
+        assertTrue(to - from > 30f, "the tracing sweeps across the body: yaw " + from + " -> " + to);
+    }
+
+    @Test
     void slabShacklesBindsItsFourClipsAndTheBeatsMatchTheServer() throws IOException {
         assertTrue(CLIPS.keySet().containsAll(List.of("slab_shackles_windup", "slab_shackles_sink_loop",
                 "slab_shackles_release", "slab_shackles_shackles")), "Slab Shackles' four clips: " + CLIPS.keySet());
@@ -176,6 +199,35 @@ class EarthAnimationClipsTest {
         assertTrue(CLIPS.keySet().containsAll(List.of("earthquake_stomp_windup", "earthquake_stomp_charge_loop",
                 "earthquake_stomp_release", "earthquake_stomp_fissure", "earthquake_stomp_hammer",
                 "earthquake_stomp_earth_bomb")), "Earthquake Stomp's six clips are bound: " + CLIPS.keySet());
+    }
+
+    @Test
+    void mireUsesItsChurnClipsAndEveryVariantHasItsOwnRelease() {
+        assertTrue(CLIPS.keySet().containsAll(List.of("mire_windup", "mire_churn_loop", "mire_release",
+                "mire_thick_mud", "mire_mudbending")), "Mire's five clips: " + CLIPS.keySet());
+        assertEquals(Boolean.TRUE, CLIPS.get("mire_churn_loop"), "the churn is the hold loop");
+        assertEquals("avatarbending:mire_thick_mud",
+                Abilities.ANIMATIONS.get("avatarbending:mire_thick_mud").orElseThrow().release());
+        assertEquals("avatarbending:mire_mudbending",
+                Abilities.ANIMATIONS.get("avatarbending:mire_mudbending").orElseThrow().release());
+        assertEquals(MireMudbending.LIFT_TICKS, Abilities.ANIMATIONS.strikeTicks("avatarbending:mire_mudbending"),
+                "the bolus leaves on the push beat");
+    }
+
+    /** Spec #7: wrists rolling in small ALTERNATING circles - the two arms move in opposition in the loop. */
+    @Test
+    void theMireChurnRollsTheTwoArmsInOpposition() throws IOException {
+        JsonObject bones = raw("mire_churn_loop").getAsJsonObject("bones");
+        JsonObject right = bones.getAsJsonObject("right_arm").getAsJsonObject("rotation");
+        JsonObject left = bones.getAsJsonObject("left_arm").getAsJsonObject("rotation");
+        int opposed = 0;
+        for (Map.Entry<String, JsonElement> kf : right.entrySet()) {
+            float rp = kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(0).getAsFloat();
+            float lp = left.getAsJsonObject(kf.getKey()).getAsJsonArray("vector").get(0).getAsFloat();
+            assertTrue(rp > -90f && rp < -30f && lp > -90f && lp < -30f, "palms stay low and forward over the ground: " + kf.getKey());
+            if (Math.abs(rp - lp) > 6f) opposed++;
+        }
+        assertTrue(opposed >= 4, "the arms must circle half a turn apart, opposed keys: " + opposed);
     }
 
     @Test
@@ -205,6 +257,7 @@ class EarthAnimationClipsTest {
             for (Map.Entry<String, JsonElement> kf : body.getAsJsonObject("position").entrySet()) {
                 lowest = Math.min(lowest, kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(1).getAsFloat());
             }
+            if (path.startsWith("sand_spout_")) continue; // spec #11: deliberately NOT Hung Gar (see sandSpout... below)
             assertTrue(lowest <= -1.5f, path + ": a rooted horse stance drops the body at least 1.5 px, lowest " + lowest);
         }
     }
@@ -251,7 +304,8 @@ class EarthAnimationClipsTest {
                     }
                 }
             } else if (e.getKey().endsWith("_release") || e.getKey().endsWith("_smash")) {
-                assertTrue(length >= 0.8f && length <= 1.2f, e.getKey() + " release length " + length);
+                // up to 1.5 s: a release may hold its follow-through before a slow recovery (Mire)
+                assertTrue(length >= 0.8f && length <= 1.5f, e.getKey() + " release length " + length);
             }
         }
     }
@@ -308,6 +362,32 @@ class EarthAnimationClipsTest {
                 "smash must key the right arm at its strike beat");
     }
 
+    @Test
+    void metalbendingClipsSqueezeBeforeTheyShove() throws IOException {
+        Abilities.bootstrap();
+        assertTrue(CLIPS.keySet().containsAll(List.of("metalbending_windup", "metalbending_charge_loop",
+                "metalbending_release", "metalbending_creeping_metal", "metalbending_metal_armor",
+                "metalbending_line_skating")), CLIPS.keySet().toString());
+        // The shove leaves on the release clip's beat: both arms level (pitch -90) exactly then.
+        JsonObject bones = raw("metalbending_release").getAsJsonObject("bones");
+        String beat = String.valueOf(Metalbending.STRIKE_SECONDS);
+        for (String arm : List.of("right_arm", "left_arm")) {
+            JsonObject rot = bones.getAsJsonObject(arm).getAsJsonObject("rotation");
+            assertTrue(rot.has(beat), arm + " must be keyed at the shove beat " + beat);
+            assertEquals(-90f, rot.getAsJsonObject(beat).getAsJsonArray("vector").get(0).getAsFloat(), 1e-4f,
+                    "a flat two-handed shove: " + arm + " level at the beat");
+            // The squeeze before it: the hands close inward (roll falls through zero) well before the beat.
+            float open = rot.getAsJsonObject("0.0").getAsJsonArray("vector").get(2).getAsFloat();
+            float clench = rot.getAsJsonObject("0.4").getAsJsonArray("vector").get(2).getAsFloat();
+            assertTrue(Math.abs(open - clench) >= 15f, arm + " must visibly close before the shove: " + open + " -> " + clench);
+        }
+        for (String clip : List.of("metalbending_creeping_metal", "metalbending_metal_armor")) {
+            assertTrue(raw(clip).getAsJsonObject("bones").getAsJsonObject("right_arm").getAsJsonObject("rotation").size() >= 6,
+                    clip + ": a slow squeeze and then the move needs many keys");
+        }
+        assertEquals(Metalbending.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks("avatarbending:metalbending"));
+    }
+
     /** Largest absolute value a channel of {@code bone} takes over the clip, per vector component. */
     private static float range(JsonObject bones, String bone, String channel, int axis) {
         JsonObject frames = bones.getAsJsonObject(bone).getAsJsonObject(channel);
@@ -348,5 +428,45 @@ class EarthAnimationClipsTest {
                 assertTrue(range(bones, arm, "rotation", 0) <= 6f, clip + ": " + arm + " must hang still");
             }
         }
+    }
+
+    /**
+     * Earth spec #11: Sand Spout is "deliberately not Hung Gar" - weight high (the body never sinks,
+     * it rises onto the toes), and both arms describe long spirals (big swings of both shoulder
+     * pitch and roll through the loop).
+     */
+    @Test
+    void sandSpoutClipsKeepTheWeightHighAndSpiralTheArms() throws IOException {
+        assertTrue(CLIPS.keySet().containsAll(List.of("sand_spout_windup", "sand_spout_spiral_loop",
+                "sand_spout_release", "sand_spout_compaction")), "Sand Spout's four clips: " + CLIPS.keySet());
+        for (String path : CLIPS.keySet()) {
+            if (!path.startsWith("sand_spout_")) continue;
+            JsonObject body = raw(path).getAsJsonObject("bones").getAsJsonObject("body").getAsJsonObject("position");
+            float lowest = 0f;
+            float highest = 0f;
+            for (Map.Entry<String, JsonElement> kf : body.entrySet()) {
+                float y = kf.getValue().getAsJsonObject().getAsJsonArray("vector").get(1).getAsFloat();
+                lowest = Math.min(lowest, y);
+                highest = Math.max(highest, y);
+            }
+            assertTrue(lowest >= -0.3f, path + ": weight high - the body never sinks into a stance, lowest " + lowest);
+            assertTrue(highest >= 0.5f, path + ": the body rises onto the toes, highest " + highest);
+        }
+        for (String arm : List.of("right_arm", "left_arm")) {
+            JsonObject rot = raw("sand_spout_spiral_loop").getAsJsonObject("bones").getAsJsonObject(arm)
+                    .getAsJsonObject("rotation");
+            float pMin = 999f, pMax = -999f, rMin = 999f, rMax = -999f;
+            for (Map.Entry<String, JsonElement> kf : rot.entrySet()) {
+                var v = kf.getValue().getAsJsonObject().getAsJsonArray("vector");
+                pMin = Math.min(pMin, v.get(0).getAsFloat());
+                pMax = Math.max(pMax, v.get(0).getAsFloat());
+                rMin = Math.min(rMin, Math.abs(v.get(2).getAsFloat()));
+                rMax = Math.max(rMax, Math.abs(v.get(2).getAsFloat()));
+            }
+            assertTrue(pMax - pMin >= 90f && rMax - rMin >= 50f,
+                    arm + " must describe a long spiral: pitch swing " + (pMax - pMin) + ", roll swing " + (rMax - rMin));
+        }
+        assertEquals(SandSpoutCompaction.LIFT_TICKS, Abilities.ANIMATIONS.strikeTicks("avatarbending:sand_spout_compaction"),
+                "the compacted stone leaves on the push beat");
     }
 }

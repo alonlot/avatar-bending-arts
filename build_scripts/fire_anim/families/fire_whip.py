@@ -1,8 +1,8 @@
 """Fire Whip (ability 6). Spec row: big circular arc from the shoulder, torso whipping through, real
 follow-through; FA-2 (deep lunge, rear fist at the head, lead arm in a crescent low to high).
 Northern Shaolin read: the windup circles the lash arm down and across, then back up and out
-into the deep lunge with the torso wound; the hold breathes. The release drives the arm through
-low-forward and up across the body by tick 3 (the lash's EXTEND_TICKS, the full-length beat),
+into the deep lunge with the torso wound; the hold breathes. The release first cocks back for 0.4 s (the anticipation), then drives the arm through
+low-forward and up across the body three ticks after the strike beat (the lash's EXTEND_TICKS),
 and the torso keeps whipping on past the strike before a long recovery. The barrage throws both
 arms out in a wide V, sweeps them in across and throws a second, wider V.
 
@@ -41,17 +41,24 @@ LOW = Pose(ra=(-38, 16, 0), la=(-142, 0, -32), torso=(10, 4, 0), head=(14, 2, 0)
 CRACK = Pose(ra=(-145, -60, 0), la=(-138, 0, -32), torso=(14, -45, 0), head=(18, -22, 0), **bow(42, 37, 15))
 FOLLOW = CRACK.but(ra=(-92, -92, 0), la=(-70, 30, -10), torso=(18, -66, 0), head=(14, -28, 0), **bow(44, 38, 16))
 
-RELEASE = Clip("fire_whip_release", 1.2, [
-    # the arm accelerates from behind the shoulder; the torso snaps first
-    (0.0, WOUND, {"*": "easeInQuad", "torso": "easeOutExpo", "head": "easeOutExpo"}),
-    (0.1, LOW, "linear"),
-    (0.15, CRACK, {"*": "easeOutCirc", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
+# The strike beat of the release (seconds): the server spawns the lash here (FireWhip.STRIKE_SECONDS)
+# and the arm sweeps through low -> across over the next three ticks (the lash's unfurl).
+COCK = Pose(ra=(112, 52, 36), la=(-160, 0, -38), torso=(10, 58, 0), head=(8, -12, 0), **bow(34, 40, 15))
+
+RELEASE = Clip("fire_whip_release", 1.6, [
+    # anticipation: the lash arm loads far back behind the shoulder, the torso winds further, the weight
+    # sinks onto the rear leg and the head turns to the target (Northern Shaolin: cock, then explode)
+    (0.0, WOUND, {"*": "easeInOutSine", "torso": "easeOutCubic", "head": "easeOutCubic"}),
+    # the strike: the arm accelerates from behind the shoulder; the torso snaps first
+    (0.4, COCK, {"*": "easeInQuad", "torso": "easeOutExpo", "head": "easeOutExpo"}),
+    (0.5, LOW, "linear"),
+    (0.55, CRACK, {"*": "easeOutCirc", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
     # follow-through: the torso whips on past the strike, the arm carries across and down
-    (0.35, FOLLOW, "easeInOutSine"),
+    (0.75, FOLLOW, "easeInOutSine"),
     # recoil: the head snaps back up as the body unwinds
-    (0.7, FOLLOW.but(ra=(-52, -50, 0), la=(-30, 10, -6), torso=(8, -30, 0), head=(-8, -10, 0), **bow(28, 25, 10)),
+    (1.1, FOLLOW.but(ra=(-52, -50, 0), la=(-30, 10, -6), torso=(8, -30, 0), head=(-8, -10, 0), **bow(28, 25, 10)),
      "easeInOutCubic"),
-    (1.2, NEUTRAL, None),
+    (1.6, NEUTRAL, None),
 ])
 
 V1 = Pose(ra=(-90, 45, 0), la=(-90, -45, 0), torso=(12, -20, 0), head=(16, -6, 0), **bow(40, 35, 18))

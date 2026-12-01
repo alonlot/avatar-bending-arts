@@ -58,6 +58,17 @@ public final class ShowcaseRoster {
     /** Earth ground deep enough for a full-height raise (Rock Column's 3-block column needs 4 below). */
     public static final String PROFILE_EARTH_DEEP = "earth_deep";
 
+    /** Iron blocks beside the caster to lift and shove, with iron in the pack for the shard cloud (earth #13). */
+    public static final String PROFILE_METAL_HURL = "metal_hurl";
+    /** An unbroken iron strip in the floor from the caster to the first dummy (earth #13 creeping metal). */
+    public static final String PROFILE_METAL_RIPPLE = "metal_ripple";
+    /** Iron and meteorite ingots in the pack (earth #13 metal armor). */
+    public static final String PROFILE_METAL_ARMOR = "metal_armor";
+    /** A cable spool in hand and a tall wall ahead to grapple to (earth #13). */
+    public static final String PROFILE_METAL_GRAPPLE = "metal_grapple";
+    /** A cable spool in hand on a long iron strip with no dummies in the way (earth #13 line skating). */
+    public static final String PROFILE_METAL_SKATE = "metal_skate";
+
     /**
      * Earthquake Stomp (lane-earth-a): two extra dummies right beside the caster, inside a plain stomp's
      * 5-block radius (the stage's own dummies stand 7 or more ahead, out of it).
@@ -110,6 +121,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY),
             Map.entry("avatarbending:earth_wave_earth_elevator", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:wind_run_wall", PROFILE_WALL_AHEAD),
+            Map.entry("avatarbending:flame_knives_heat_touch", PROFILE_WALL_AHEAD), // fire: a block within the touch's reach
             Map.entry("avatarbending:wind_run_water", ShowcaseMotion.PROFILE_WATER_AHEAD),
             Map.entry("avatarbending:air_scooter_passenger", ShowcaseMotion.PROFILE_CLOSE_DUMMY),
             Map.entry("avatarbending:air_scooter_wheel", ShowcaseMotion.PROFILE_TIMBER_AHEAD),
@@ -118,7 +130,10 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:concussive_wake_wide", PROFILE_CIRCLE),
             Map.entry("avatarbending:directed_funnel", PROFILE_FUNNEL_FEED),
             Map.entry("avatarbending:directed_funnel_returning", PROFILE_ARROWS_INCOMING),
-            Map.entry("avatarbending:earthquake_stomp", PROFILE_STOMP_NEAR));
+            Map.entry("avatarbending:earthquake_stomp", PROFILE_STOMP_NEAR),
+            Map.entry("avatarbending:metalbending", PROFILE_METAL_HURL),
+            Map.entry("avatarbending:metalbending_creeping_metal", PROFILE_METAL_RIPPLE),
+            Map.entry("avatarbending:metalbending_metal_armor", PROFILE_METAL_ARMOR));
 
     /**
      * Earth Wave's stair folding (lane-earth-a): the same shift variant as the earth elevator, aimed
@@ -127,9 +142,14 @@ public final class ShowcaseRoster {
      */
     public static final String PROFILE_STAIRCASE_AHEAD = "staircase_ahead";
 
-    /** Variants with a second staging (one extra tap take each, its hold kind {@code tap_<suffix>}). */
-    private static final Map<String, String> EXTRA_TAKES = Map.of(
-            "avatarbending:earth_wave_earth_elevator", PROFILE_STAIRCASE_AHEAD);
+    /**
+     * Variants with a second staging (one extra tap take each): {@code ability id -> {hold kind label,
+     * profile}}. Metalbending's L is a grapple and its shift is line skating only with a cable spool held.
+     */
+    private static final Map<String, String[]> EXTRA_TAKES = Map.of(
+            "avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD},
+            "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
+            "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE});
 
     private ShowcaseRoster() {}
 
@@ -258,12 +278,9 @@ public final class ShowcaseRoster {
             out.add(new Take(root.id(), ability.id(), ability.variant(), "full", FULL_TICKS, profile,
                     root.element()));
         }
-        String extra = EXTRA_TAKES.get(ability.id());
+        String[] extra = EXTRA_TAKES.get(ability.id());
         if (extra != null) {
-            String suffix = extra.endsWith("_ahead") ? extra.substring(0, extra.length() - "_ahead".length()) : extra;
-            if (suffix.equals("staircase")) suffix = "stairs";
-            out.add(new Take(root.id(), ability.id(), ability.variant(), "tap_" + suffix, TAP_TICKS, extra,
-                    root.element()));
+            out.add(new Take(root.id(), ability.id(), ability.variant(), extra[0], TAP_TICKS, extra[1], root.element()));
         }
     }
 }

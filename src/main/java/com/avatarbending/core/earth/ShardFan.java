@@ -1,0 +1,46 @@
+package com.avatarbending.core.earth;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** The ironshard cloud's fan (Kuvira): {@code count} unit directions spread evenly in yaw about the look. */
+public final class ShardFan {
+    public static final int MAX_SHARDS = 12;
+    /** Shards of a cast cloud. */
+    public static final int CLOUD = 6;
+
+    private ShardFan() {}
+
+    public static List<double[]> directions(float yawDeg, float pitchDeg, int count, float spreadDeg) {
+        int n = Math.max(1, Math.min(count, MAX_SHARDS));
+        float spread = Float.isFinite(spreadDeg) ? Math.max(0f, Math.min(spreadDeg, 90f)) : 0f;
+        float yaw0 = Float.isFinite(yawDeg) ? yawDeg : 0f;
+        float pitch0 = Float.isFinite(pitchDeg) ? pitchDeg : 0f;
+        List<double[]> out = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            double offset = n == 1 ? 0 : -spread / 2.0 + spread * i / (n - 1);
+            double yaw = Math.toRadians(yaw0 + offset);
+            double pitch = Math.toRadians(pitch0);
+            // Minecraft look vector: x = -sin(yaw)cos(pitch), y = -sin(pitch), z = cos(yaw)cos(pitch)
+            out.add(new double[]{-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)});
+        }
+        return out;
+    }
+
+    /**
+     * How wide the cloud is while the hold gathers it: tight when the first shard comes loose,
+     * opening to {@code full} degrees as the hold nears its end ({@code t} 0..1, eased).
+     */
+    public static float gatherSpread(float t, float full) {
+        float c = Float.isFinite(t) ? Math.max(0f, Math.min(t, 1f)) : 0f;
+        float eased = c * c * (3f - 2f * c);
+        return Math.max(0f, Math.min(full, 90f)) * (0.25f + 0.75f * eased);
+    }
+
+    /** How many of the cloud's shards have come loose {@code t} (0..1) of the way through the hold. */
+    public static int gathered(float t, int total) {
+        int n = Math.max(1, Math.min(total, MAX_SHARDS));
+        float c = Float.isFinite(t) ? Math.max(0f, Math.min(t, 1f)) : 0f;
+        return Math.max(1, Math.min(n, 1 + (int) (c * n)));
+    }
+}

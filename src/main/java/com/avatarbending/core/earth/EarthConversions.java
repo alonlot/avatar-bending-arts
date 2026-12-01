@@ -46,7 +46,8 @@ public final class EarthConversions {
             Map.entry("minecraft:andesite", "minecraft:polished_andesite"),
             Map.entry("minecraft:granite", "minecraft:polished_granite"),
             Map.entry("minecraft:diorite", "minecraft:polished_diorite"),
-            Map.entry("minecraft:tuff", "minecraft:chiseled_stone_bricks"));
+            Map.entry("minecraft:tuff", "minecraft:chiseled_stone_bricks"),
+            Map.entry("minecraft:smooth_stone", "minecraft:chiseled_stone_bricks"));
 
     private static final Set<String> ETCHED = Set.copyOf(ETCH.values());
 

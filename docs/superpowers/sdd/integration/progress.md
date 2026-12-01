@@ -220,3 +220,21 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   both passed on the final run.
 - Fresh sessions: water session_01RfGAotCTKJq61sXy6LWh9d (12:00, Task 14), earth-2 session_01RfGAouxP2hw3QTWSPL4F1b
   (12:13, READY f7790fb7 Gauntlet+Mire+Sand Spout at 12:39 -> batch 4), earth-3 session_01RfGAosoALzdsNzy8TgV996 (12:40).
+- 13:25 Batch 4 MERGED: lane-earth f7790fb7 (Gauntlet + Mire + Sand Spout), lane-air 01d87e94 (air-area review fixes,
+  5 position-independent air tests), lane-fire e4a06944 (whip rope/cock-back/crack, Blazing Ring flames, knives,
+  chute rail drop fix; AirWorldEditGameTests conflict: kept the air lane's own-volume check). Unit green; GameTests
+  1 failure: water snowballNeedsSnowAndChillsItsTarget (no water code in the batch; owner lane-water, sent).
+  Gauntlet spot check: rock gauntlet grows over ~1.8 s charge, lunge punch hits; noisy floating earth specks over
+  the caster, lunge not a clear horse stance, gauntlet a plain block -> final review list.
+- Owner usage 13:03: 70% -> ~0.8%/h since the fresh sessions; STOP at 77% expected ~22:00 UTC.
+- Fresh sessions: fire-2 session_01RfGAot2YzrEv3szBjvGWZj (13:04, windups first), air-2 session_01RfGAovwmbmptBhCtuV5odt
+  (READY 27e9af2d at 13:15 -> batch 5), air-3 session_01RfGAosDkRTDhnMbp1e67fT (13:16, two READY groups allowed).
+- 14:22 Batch 5 MERGED: lane-air 7bfbc2a0 (mobility + area re-recorded), lane-earth 7713f177 (Metalbending),
+  lane-fire 6d0e325c (0.3 s anticipation on charged Fire Fists / Lightning / Blazing Ring taps; dragon heads).
+  Unit green; GameTests 1 known failure: water snowballNeedsSnowAndChillsItsTarget (lane-water).
+  Spot checks: tornado.jpg FAIL (funnel nearly invisible, 2-tick tap windup) -> air-3; air_spout acceptable;
+  metalbending_primary_full: throw reads, but frame-filling smoke after impact and the metal never deforms -> earth-4.
+  Ruling: tap anticipation 0.3-0.4 s accepted for responsiveness; the long show windups live in held/charged
+  variants - cost if wrong: re-time taps later. Strict-judging rule added to LANE_RULES.
+- Fresh: earth-4 session_01RfGAownggh3kpMqPB6tQBf (14:00, metal fix + Earth Armor), fire-3
+  session_01RfGAouodw5oNL2odxWEByY (14:02, items 2/3/5).
