@@ -5,7 +5,6 @@ import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.vfx.VfxSprite;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -21,8 +20,9 @@ import net.minecraft.world.phys.Vec3;
  *       angle.</li>
  *   <li>{@link #dropkick}: a bright streak along the dive and a cone of flame thrown out ahead of
  *       the feet.</li>
- *   <li>{@link #fireBomb}: the downward thrust going off: a ring racing out along the ground, a
- *       burst above the landing spot and heavy smoke.</li>
+ *   <li>{@link #launch}, {@link #dive}, {@link #fireBomb}: the fire bomb's take-off, the downward
+ *       thrust and the landing: shockwave rings racing out along the ground, a char mark and a
+ *       short puff of smoke (no vanilla fire, nothing tall over the caster).</li>
  * </ul>
  * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller reads
  * {@code FirePassives.rampFor}).
@@ -30,7 +30,6 @@ import net.minecraft.world.phys.Vec3;
 public final class LegFormsVfx {
 
     private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final ResourceLocation LARGE_SMOKE = new ResourceLocation("minecraft", "large_smoke");
 
     private LegFormsVfx() {}
 
@@ -101,31 +100,60 @@ public final class LegFormsVfx {
                 .build();
     }
 
-    /** @param centre the blast centre, on the surface it goes off against */
+    /** The take-off of the fire bomb: a small flat puff at the feet, nothing over the body. */
+    public static VfxSpec launch(Vec3 feet, VfxRamp ramp) {
+        Vec3 low = feet.add(0, 0.1, 0);
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius(1.4f).length(0.3f).lifetime(6).ramp(ramp))
+                .emitter(VfxSpec.Emitter.ring(low, UP, 0.6f).count(8).speed(0.12f).scale(0.9f).lifetime(8).ramp(ramp))
+                .heat(low, 0.4f)
+                .build();
+    }
+
+    /**
+     * The dive: the legs thrown straight down, a streak of fire running down from the feet and a
+     * cone of flame under them (all below the body).
+     *
+     * @param feet where the caster is when the dive starts
+     */
+    public static VfxSpec dive(Vec3 feet, VfxRamp ramp) {
+        Vec3 down = new Vec3(0, -1, 0);
+        Vec3 from = feet.add(0, 1.0, 0);
+        Vec3 to = feet.add(0, -1.8, 0);
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.CONE, feet.add(0, 0.2, 0)).axis(down).length(2.2f).radius(0.6f)
+                        .lifetime(4).ramp(ramp).intensity(1.2f))
+                .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 0.0, 6), 0.35f, 6, ramp, 2.0f))
+                .emitter(VfxSpec.Emitter.cone(feet, down, 25f).count(14).speed(0.3f).scale(1.0f).lifetime(8).ramp(ramp))
+                .heat(feet, 0.5f)
+                .build();
+    }
+
+    /**
+     * The landing: a flash at the ground, two flat shockwave rings racing out along it to the edge
+     * of the blast, a low ring of embers, a char mark and a short puff of smoke (under half a
+     * second). Everything hugs the ground so the caster stays in view.
+     *
+     * @param centre the blast centre, on the surface it goes off against
+     */
     public static VfxSpec fireBomb(Vec3 centre, VfxRamp ramp) {
-        Vec3 low = centre.add(0, 0.15, 0);
-        VfxSpec.Builder b = VfxSpec.builder();
-        FireLook.impact(b, centre.add(0, 0.6, 0), ramp, 1f, true);
-        return b
-                // VFX engine: the downward bomb - a ground blast ring, a dome of fire and a scorch.
-                // A standing ring of fire racing out over the blast (taller than the ground fire it lights).
-                .mesh(VfxSpec.Mesh.of(MeshKind.RING, low).axis(UP).radius((float) LegFormsMath.BOMB_RADIUS + 0.5f)
-                        .length(2.2f).lifetime(14).ramp(ramp).intensity(1.8f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius((float) LegFormsMath.BOMB_RADIUS + 1f)
-                        .length(1.2f).lifetime(11).ramp(ramp).intensity(1.5f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, low).axis(UP).radius((float) LegFormsMath.BOMB_RADIUS * 0.6f)
-                        .arc(90f).lifetime(8).ramp(ramp))
-                .decal(centre.add(0, 0.01, 0), UP, (float) Math.min(4.0, LegFormsMath.BOMB_RADIUS * 0.7),
-                        DecalKind.SCORCH, FireLook.SCORCH_TICKS)
-                .emitter(VfxSpec.Emitter.ring(low, UP, (float) (LegFormsMath.BOMB_RADIUS - 0.3))
-                        .count(24).speed(0.14f).scale(1.2f).lifetime(12).ramp(ramp))
-                .emitter(VfxSpec.Emitter.ring(low, UP, (float) (LegFormsMath.BOMB_RADIUS * 0.5))
-                        .count(12).speed(0.1f).scale(1.0f).lifetime(12).ramp(ramp))
-                .emitter(VfxSpec.Emitter.sphere(centre.add(0, 0.6, 0), 0.6f)
-                        .count(20).speed(0.15f).scale(1.2f).lifetime(14).ramp(ramp))
-                .emitter(VfxSpec.Emitter.sphere(centre.add(0, 0.5, 0), 0.8f)
-                        .sprite(VfxSprite.SMOKE.id()).count(8).speed(0.05f).scale(1.4f).lifetime(34)
-                        .ramp(VfxRamp.SMOKE).emissive(0f))
+        Vec3 low = centre.add(0, 0.12, 0);
+        float r = (float) LegFormsMath.BOMB_RADIUS;
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, centre.add(0, 0.2, 0)).radius(1.1f).lifetime(3).ramp(ramp))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius(r + 0.8f).length(0.7f)
+                        .lifetime(10).ramp(ramp).intensity(1.7f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low.add(0, 0.05, 0)).axis(UP).radius(r * 0.65f).length(0.5f)
+                        .lifetime(7).ramp(ramp).intensity(1.3f))
+                .decal(centre.add(0, 0.01, 0), UP, (float) Math.min(4.0, LegFormsMath.BOMB_RADIUS * 0.8),
+                        DecalKind.CHAR, FireLook.SCORCH_TICKS)
+                .shake(centre, 0.3f, 12f)
+                .emitter(VfxSpec.Emitter.ring(low, UP, r - 0.3f)
+                        .count(24).speed(0.16f).scale(1.0f).lifetime(10).ramp(ramp))
+                .emitter(VfxSpec.Emitter.ring(low, UP, r * 0.5f).sprite(VfxSprite.SPARK.id())
+                        .count(14).speed(0.3f).scale(0.9f).lifetime(8).ramp(ramp))
+                .emitter(VfxSpec.Emitter.ring(low, UP, r * 0.8f).sprite(VfxSprite.SMOKE.id())
+                        .count(4).speed(0.04f).scale(1.0f).lifetime(9).ramp(VfxRamp.SMOKE).emissive(0f))
                 .heat(centre.add(0, 0.5, 0), 0.9f)
                 .build();
     }

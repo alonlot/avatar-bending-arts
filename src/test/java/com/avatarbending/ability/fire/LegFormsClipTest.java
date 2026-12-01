@@ -310,12 +310,26 @@ class LegFormsClipTest {
     }
 
     @Test
+    void theBombLeapsTucksAndDivesBeforeItStamps() throws IOException {
+        var bomb = load(BOMB);
+        var y = bomb.get("body").get("position");
+        double beat = seconds(LegFormsFireBomb.STRIKE_SECONDS);
+        double apex = y.entrySet().stream().filter(e -> e.getKey() < beat).mapToDouble(e -> e.getValue()[1]).max().orElseThrow();
+        assertTrue(apex >= 3.0, "the body rises before the stamp, apex " + apex);
+        assertTrue(beat >= 0.4, "a long anticipation: the stamp comes at least 0.4 s into the clip");
+        assertTrue(bomb.get("right_leg").get("rotation").get(0.2)[0] <= -60.0, "knees tucked in the leap");
+        assertTrue(bomb.get("right_arm").get("rotation").get(0.3)[0] <= -150.0, "arms thrown overhead at the top");
+    }
+
+    @Test
     void theAbilityRegistersItsBeatsAgainstTheRightIds() {
         Abilities.bootstrap();
         assertEquals(4, Abilities.ANIMATIONS.strikeTicks(LegForms.ID));
         assertEquals(4, Abilities.ANIMATIONS.strikeTicks(LegForms.SPIRAL_ANIMATION_ID));
         assertEquals(3, Abilities.ANIMATIONS.strikeTicks(LegFormsDropkick.ID));
-        assertEquals(3, Abilities.ANIMATIONS.strikeTicks(LegFormsFireBomb.ID));
+        assertEquals(10, Abilities.ANIMATIONS.strikeTicks(LegFormsFireBomb.ID));
+        assertEquals(LegFormsFireBomb.IMPACT_TICKS, Abilities.ANIMATIONS.strikeTicks(LegFormsFireBomb.ID),
+                "the blast goes off on the clip's strike beat");
 
         var root = Abilities.ANIMATIONS.get(LegForms.ID).orElseThrow();
         assertEquals("avatarbending:" + WINDUP, root.windup());
