@@ -162,7 +162,7 @@ public final class AirScooter {
         @Override
         public boolean tick(ServerPlayer p, int age) {
             if (ball == null || ball.isRemoved() || p.getVehicle() != ball) return false; // got off
-            if (age % 10 == 0) AirLinks.scooterActive(p); // the invention path (4C seam)
+            if (age % 10 == 0) AirLinks.scooterActive(p); // the invention path
             if (mode == AirScooterConstruct.Mode.WHEEL) {
                 cutAhead(p, age);
                 if (age % REAIM_TICKS == 0) ball.showLook(look(p));
