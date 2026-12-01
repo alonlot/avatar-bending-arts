@@ -12,7 +12,19 @@ Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-eng
   Judgement (evidence/fire/*_beat.jpg, per-tick strips): ring and lightning read clearly (crouch and
   chamber, arm over head then point; effect after the pose). Charged fists weakest: the cock is mostly
   a body turn with low arms; flash one tick after palms out. JUnit 2402/2402, GameTests 1379/1379.
-  NEXT: item 1 (dragon head), then 2, 3, 5.
+  DONE item 1 (2d54a739, 3 record rounds): dragon heads re-shaped (lofted skull, open jaw, slit
+  eyes, brow, long swept horns, 7-blade fan mane, waving whiskers; Shaw mane gold). Strict judgement
+  (evidence/fire/ran_shaw_rite_frame.jpg, ran_shaw_head_close.jpg): PASS on recognition (two serpent
+  dragons, red and blue, clearly visible circling the offerer); heads now have a silhouette, horns
+  and mane read, Ran's blob gone. OPEN (over cap): mane blades show a wicker cross-hatch texture;
+  horns read as grey ridged drill bits; eyes are flat squares; one of Ran's whiskers hangs as a
+  straight yellow line to the floor (looks like a defect); Ran's head features still hard to separate.
+  GameTests after item 1: 1378/1379, only failure = the known dev water failure
+  StreamAndBulletGameTests.holdLIsAWaveLikeBlast... (passed in the item 4 run; not fire code).
+  New coordinator rule (strict judging): Blazing Ring FAILS "effects must not hide the caster": the
+  ring hides the caster fully at +10..+11 and partly to +15 (blazing_ring_primary_tap_beat.jpg). Fix in
+  item 2 with the lingering-flame density.
+  READY reported for group 1 (items 4 + 1). NEXT SESSION: items 2 + 3 (group 2), then item 5.
 - 2026-12-01 (second fire session, token-efficient mode). lane-fire merged origin/dev 05b154b5.
   DONE this block (Sonnet coding, Opus review of every contact sheet):
   - Fire Whip (2 rounds): thick orange-red rope arcing forward to the target, 0.4 s cock-back on the
