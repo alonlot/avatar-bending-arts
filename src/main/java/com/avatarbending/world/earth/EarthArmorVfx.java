@@ -30,20 +30,20 @@ public final class EarthArmorVfx {
     /** A plate torn out of the ground at {@code source} (its block {@code state}). */
     public static void tearPlate(ServerLevel level, BlockPos source, BlockState state) {
         Vec3 mouth = Vec3.atCenterOf(source).add(0, 0.5, 0);
-        EarthParticles.crumble(level, mouth, state, 14);
-        EarthParticles.chips(level, mouth.add(0, 0.2, 0), state, 8, 0.25);
-        EarthLook.tearOut(level, mouth, state, true, 0.55f);
+        // Kept light: four plates tear at once and the dust must not hide the body they fly to.
+        EarthParticles.crumble(level, mouth, state, 5);
+        EarthParticles.chips(level, mouth.add(0, 0.2, 0), state, 5, 0.25);
+        EarthLook.tearOut(level, mouth, state, true, 0.2f);
     }
 
     /** The clap: the plates meet the body - a thump and dust ring at the feet, grit blown off the chest. */
     public static void clap(ServerLevel level, ServerPlayer player, BlockState ground) {
         Vec3 feet = player.position();
         Vec3 chest = feet.add(0, 1.1, 0);
-        EarthParticles.chips(level, chest, ground, 24, 0.35);
-        EarthParticles.dust(level, chest, ground, 14, 0.5);
-        EarthParticles.ring(level, feet.add(0, 0.1, 0), ground, 1.3, 16);
-        EarthLook.stomp(level, feet, ground, 0.55f);
-        EarthLook.cloud(level, chest, ground, 0.9f, 4);
+        EarthParticles.chips(level, chest, ground, 12, 0.35);
+        EarthParticles.dust(level, feet.add(0, 0.3, 0), ground, 5, 0.4);
+        EarthParticles.ring(level, feet.add(0, 0.1, 0), ground, 1.2, 10);
+        EarthLook.stomp(level, feet, ground, 0.3f);
     }
 
     /** The armour sheds: grit and chips burst off the body as the plates fall away. */

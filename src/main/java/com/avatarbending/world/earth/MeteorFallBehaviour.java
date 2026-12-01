@@ -1,6 +1,7 @@
 package com.avatarbending.world.earth;
 
 import com.avatarbending.core.earth.EarthArmorRule;
+import com.avatarbending.core.earth.EarthStatus;
 import com.avatarbending.primitive.Targeting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,6 +35,9 @@ public final class MeteorFallBehaviour implements StatusBehaviour {
     public static final double FALL_SPEED = 1.8;
 
     private static final Map<UUID, BlockState> GROUND = new HashMap<>();
+    /** Where each dive began and whether the bender has left the ground since (the landing fallback below). */
+    private static final Map<UUID, Double> START_Y = new HashMap<>();
+    private static final java.util.Set<UUID> AIRBORNE = new java.util.HashSet<>();
 
     @Override
     public void start(ServerPlayer player, float magnitude) {
@@ -45,12 +49,24 @@ public final class MeteorFallBehaviour implements StatusBehaviour {
         ServerLevel level = player.serverLevel();
         BlockState ground = groundBelow(player);
         GROUND.put(player.getUUID(), ground);
+        START_Y.put(player.getUUID(), player.getY());
+        AIRBORNE.remove(player.getUUID());
         EarthArmorVfx.meteorLaunch(level, player.position(), ground);
     }
 
     @Override
     public void tick(ServerPlayer player, float magnitude) {
-        if (player.onGround()) return;
+        if (player.onGround()) {
+            // A bender who cannot take fall damage (creative, mayfly) never gets the fall event: the landing
+            // is found here instead, once the dive has really left the ground and come back to it.
+            if (AIRBORNE.remove(player.getUUID())) {
+                double from = START_Y.getOrDefault(player.getUUID(), player.getY());
+                EarthStatuses.clear(player, EarthStatus.METEOR_FALL);
+                impact(player, (float) Math.max(0, from - player.getY()), magnitude);
+            }
+            return;
+        }
+        AIRBORNE.add(player.getUUID());
         Vec3 v = player.getDeltaMovement();
         if (v.y > -FALL_SPEED) {
             player.setDeltaMovement(v.x, -FALL_SPEED, v.z);
@@ -66,6 +82,8 @@ public final class MeteorFallBehaviour implements StatusBehaviour {
     @Override
     public void end(ServerPlayer player) {
         GROUND.remove(player.getUUID());
+        START_Y.remove(player.getUUID());
+        AIRBORNE.remove(player.getUUID());
     }
 
     /** The first bendable ground under the bender within 64 blocks, else stone (the colour of the dust). */

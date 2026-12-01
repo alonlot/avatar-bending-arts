@@ -281,6 +281,28 @@ public class EarthArmorAbilityGameTests {
     }
 
     @GameTest(template = EarthTestSupport.ARENA, batch = BATCH, timeoutTicks = 60)
+    public static void meteorFallLandsForABenderWhoNeverGetsTheFallEvent(GameTestHelper h) {
+        stage(h, Blocks.STONE, 1);
+        ServerPlayer p = EarthTestSupport.caster(h, 8.5, 9, 8.5, 0f, 0f);
+        EarthTestSupport.earthbender(p, MasteryTier.MASTER, "earth_armor");
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 2, 11));
+        EarthTestSupport.cast(p, "earth_armor_meteor_fall", 0f);
+        h.assertTrue(EarthStatuses.has(p, EarthStatus.METEOR_FALL), "diving");
+        p.setOnGround(false);
+        EarthStatuses.tick(p);
+        h.assertTrue(EarthStatuses.has(p, EarthStatus.METEOR_FALL), "still diving in the air");
+        // Creative benders get no fall event: the landing is found by the status tick.
+        Vec3 ground = h.absoluteVec(new Vec3(8.5, 2, 8.5));
+        p.setPos(ground.x, ground.y, ground.z);
+        p.setOnGround(true);
+        EarthStatuses.tick(p);
+        h.assertFalse(EarthStatuses.has(p, EarthStatus.METEOR_FALL), "the dive ends on touching the ground");
+        h.assertTrue(husk.getHealth() < husk.getMaxHealth(), "and the impact hurts the neighbour");
+        h.assertTrue(EarthTestSupport.at(h, 8, 1, 8).isAir(), "and digs the crater");
+        h.succeed();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = BATCH, timeoutTicks = 60)
     public static void meteorFallDoesNotReachDistantEntities(GameTestHelper h) {
         stage(h, Blocks.STONE, 1);
         ServerPlayer p = EarthTestSupport.caster(h, 8.5, 9, 3.5, 0f, 0f);
