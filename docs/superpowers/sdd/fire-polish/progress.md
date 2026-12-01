@@ -5,6 +5,14 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- 2026-12-01 (third fire session). Merged origin/dev 84c0f56f. Coordinator order: item 4, 1, 2, 3, 5.
+  DONE item 4 (db6c492b code, 646da13a evidence): 0.3 s Northern Shaolin cock-back on charged Fire
+  Fists (strike 0.4 s), Lightning (0.4 s) and Blazing Ring (0.45 s); server effects on the strike tick
+  via DelayedCasts. Lightning redirect and Sun Warrior circle stay instant (guard / not a strike).
+  Judgement (evidence/fire/*_beat.jpg, per-tick strips): ring and lightning read clearly (crouch and
+  chamber, arm over head then point; effect after the pose). Charged fists weakest: the cock is mostly
+  a body turn with low arms; flash one tick after palms out. JUnit 2402/2402, GameTests 1379/1379.
+  NEXT: item 1 (dragon head), then 2, 3, 5.
 - 2026-12-01 (second fire session, token-efficient mode). lane-fire merged origin/dev 05b154b5.
   DONE this block (Sonnet coding, Opus review of every contact sheet):
   - Fire Whip (2 rounds): thick orange-red rope arcing forward to the target, 0.4 s cock-back on the
