@@ -342,3 +342,17 @@ Judgement (evidence in docs/superpowers/evidence/earth/earth_armor_*.jpg):
   because a creative caster never gets the fall event (fixed since, unverified by eye); the second recording raced the
   perch removal (the caster was already on the floor, "too close to the ground", sheet kept as
   earth_armor_shift_tap_refused.jpg). Staging now waits for the capture (400 ticks). Needs one re-record: OPEN.
+
+### Earth Armor round 2 (visual fixes, lane-earth)
+- Plating clip: short load, a heavy stamp at 0.3 s into a deep horse (thighs near horizontal, torso upright, fists
+  chambered), forearms crossed at 0.5 s while the legs stay rooted, held to 1.1 s, slow rise. Dust: tear and clap
+  reduced to a few crumbs and one low puff (no cloud sprites). Worn plates are dark rock (cobbled deepslate, blackstone
+  on a deepslate floor) plus a helmet with a visor slit.
+- Tunneling: root causes found by tracing the swim (not by eye): (1) a lump at the feet ahead (the stage's source blocks)
+  made the cast skip the dive, so the swim was a one-tick horizontal scrape at the surface; (2) the swim ended the tick
+  the dive did, because the lookahead cells were all already dug and "no solid ahead" meant "come up". Now the dive runs
+  until the feet are 2.9 blocks below the start surface (head under it), only a wall at head height skips it, and the
+  swim comes up only when open air that this swim did not dig lies ahead. GameTest
+  `tunnelingGoesFullyUnderTheSurfaceEvenWithALumpAhead` pins it. The take was NOT re-recorded after the fix (recording cap).
+- Meteor fall: records correctly now (36-block perch, caster falls on camera, lands ~1.0 s after release); the landing
+  dust still covers the caster for about a second.

@@ -13,6 +13,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -44,6 +45,9 @@ public final class EarthTunnelingBehaviour implements StatusBehaviour {
         Vec3 mouth;
         BlockState mouthState;
         int ticks;
+        double surfaceY;
+        /** Cells this cast dug: air we made ourselves is not "open sky ahead". */
+        final Set<BlockPos> dugCells = new HashSet<>();
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -61,11 +65,14 @@ public final class EarthTunnelingBehaviour implements StatusBehaviour {
         return s == null ? 0 : s.dug;
     }
 
-    /** A cast from open ground (standing, nothing solid straight ahead at the feet) dives into it. */
+    /**
+     * A cast from the ground dives into it, unless the bender faces a wall (something solid at head height
+     * straight ahead): that is burrowed into level. A low lump or step at the feet does not stop the dive.
+     */
     private static boolean diveWanted(ServerPlayer player) {
         if (!player.onGround()) return false;
         Vec3 look = player.getLookAngle();
-        BlockPos ahead = BlockPos.containing(player.getX() + look.x * 0.9, player.getY() + 0.1, player.getZ() + look.z * 0.9);
+        BlockPos ahead = BlockPos.containing(player.getX() + look.x * 0.9, player.getY() + 1.5, player.getZ() + look.z * 0.9);
         BlockState s = player.level().getBlockState(ahead);
         return s.isAir() || s.getCollisionShape(player.level(), ahead).isEmpty();
     }
@@ -81,7 +88,9 @@ public final class EarthTunnelingBehaviour implements StatusBehaviour {
         ServerLevel level = player.serverLevel();
         Set<BlockPos> cells = new LinkedHashSet<>();
         AABB body = player.getBoundingBox().deflate(0.1, 0.1, 0.1);
-        for (double reach : new double[]{0.45, 0.9}) {
+        // Three strides ahead: the dive digs ahead-and-down, so the level swim that follows must look past the
+        // cells the dive already took or the swim would end (and pop out) the tick the dive does.
+        for (double reach : new double[]{0.45, 0.9, 1.35}) {
             AABB swept = body.move(dir.scale(reach));
             for (BlockPos c : BlockPos.betweenClosed(BlockPos.containing(swept.minX, swept.minY, swept.minZ),
                     BlockPos.containing(swept.maxX, swept.maxY, swept.maxZ))) {
@@ -93,11 +102,28 @@ public final class EarthTunnelingBehaviour implements StatusBehaviour {
         return cells;
     }
 
+    /** True when the stretch ahead holds air that was not dug by this swim: the bender has reached open air. */
+    private static boolean openAirAhead(ServerPlayer player, Vec3 dir, State s) {
+        ServerLevel level = player.serverLevel();
+        AABB body = player.getBoundingBox().deflate(0.1, 0.1, 0.1);
+        for (double reach : new double[]{0.45, 0.9, 1.35}) {
+            AABB swept = body.move(dir.scale(reach));
+            for (BlockPos c : BlockPos.betweenClosed(BlockPos.containing(swept.minX, swept.minY, swept.minZ),
+                    BlockPos.containing(swept.maxX, swept.maxY, swept.maxZ))) {
+                BlockState state = level.getBlockState(c);
+                boolean empty = state.isAir() || state.getCollisionShape(level, c).isEmpty();
+                if (empty && !s.dugCells.contains(c)) return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public void start(ServerPlayer player, float magnitude) {
         State s = new State();
         s.diveLeft = diveWanted(player) ? EarthArmorRule.DIVE_TICKS : 0;
         s.mouth = player.position();
+        s.surfaceY = player.getY();
         BlockPos under = BlockPos.containing(player.getX(), player.getY() - 0.2, player.getZ());
         s.mouthState = player.level().getBlockState(under);
         STATES.put(player.getUUID(), s);
@@ -116,6 +142,8 @@ public final class EarthTunnelingBehaviour implements StatusBehaviour {
         ServerLevel level = player.serverLevel();
         int cap = EarthConfig.capFor("earth_armor_earth_tunneling", EarthArmorRule.DEFAULT_DIG_CAP);
         s.ticks++;
+        // The dive ends once the whole body is under the surface it started on, not after a fixed time.
+        if (s.diveLeft > 0 && player.getY() <= s.surfaceY - EarthArmorRule.DIVE_DEPTH) s.diveLeft = 0;
         boolean diving = s.diveLeft > 0;
         Vec3 dir = heading(player, diving, s.climbing);
         Set<BlockPos> cells = solidCells(player, dir);
@@ -129,6 +157,7 @@ public final class EarthTunnelingBehaviour implements StatusBehaviour {
                     EarthEditSession.Outcome o = session.remove(cell, Direction.UP);
                     if (o == EarthEditSession.Outcome.EDITED) {
                         s.dug++;
+                        s.dugCells.add(cell.immutable());
                         s.underground = true;
                         EarthArmorVfx.dug(level, cell, state);
                     } else {
@@ -148,7 +177,7 @@ public final class EarthTunnelingBehaviour implements StatusBehaviour {
             EarthStatuses.clear(player, EarthStatus.EARTH_TUNNELING);
             return;
         }
-        if (cells.isEmpty() && !diving) {
+        if (cells.isEmpty() && !diving && openAirAhead(player, dir, s)) {
             // Nothing solid ahead: the bender has come up (or never had earth to swim in). While the
             // opening dive is still going the body is simply on its way down to the next layer.
             if (s.underground) emerge(player, s, dir);

@@ -24,7 +24,10 @@ public final class EarthArmorRule {
     /** Tunneling: blocks per tick the bender drifts along the heading. */
     public static final double DRIFT = 0.3;
     /** Tunneling: the first ticks of a cast made from open ground are a dive into the floor. */
-    public static final int DIVE_TICKS = 12;
+    public static final int DIVE_TICKS = 18;
+    /** Tunneling: the dive goes on until the feet are this far below the surface the cast started on (the head
+     *  then stays about a tenth of a block under it), so the swimmer is never seen half out of the ground. */
+    public static final double DIVE_DEPTH = 2.9;
     /** Tunneling: the dive's heading, 55 degrees below the horizon. */
     public static final double DIVE_DOWN = 0.82;
     public static final double DIVE_ALONG = 0.57;

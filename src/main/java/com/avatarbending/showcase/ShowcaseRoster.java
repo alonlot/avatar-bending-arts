@@ -136,7 +136,8 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:metalbending", PROFILE_METAL_HURL),
             Map.entry("avatarbending:metalbending_creeping_metal", PROFILE_METAL_RIPPLE),
             Map.entry("avatarbending:metalbending_metal_armor", PROFILE_METAL_ARMOR),
-            Map.entry("avatarbending:earth_armor_meteor_fall", PROFILE_METEOR_PERCH));
+            Map.entry("avatarbending:earth_armor_meteor_fall", PROFILE_METEOR_PERCH),
+            Map.entry("avatarbending:earth_armor_earth_tunneling", PROFILE_EARTH_DEEP)); // a dive needs rock to go under
 
     /**
      * Earth Wave's stair folding (lane-earth-a): the same shift variant as the earth elevator, aimed

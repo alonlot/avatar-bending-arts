@@ -12,10 +12,10 @@ kuen) for the armour, the dive for the tunnel, the deepest horse of the style fo
 Cast clips:
   earth_armor_windup        0.8 s  wide crane: heavy weight shift onto the left leg, the right knee lifted, both
                                    arms swept up and out like wings, a pre-stomp load (also meteor fall's windup).
-  earth_armor_plating       1.8 s  L: from the crane the arms sweep high, the lifted foot STAMPS down into
-                                   a horse and the arms are crossed hard over the chest at 0.5 s
-                                   (EarthArmor.STRIKE_SECONDS: the plates clap on, the server's plates
-                                   arrive on that beat), a shrug as they settle, then the guard.
+  earth_armor_plating       1.8 s  L: a short load (knee up, arms swept up), a heavy stamp at 0.3 s into a DEEP horse
+                                   (thighs near horizontal, torso upright, fists chambered), forearms crossed hard
+                                   at 0.5 s (EarthArmor.STRIKE_SECONDS: the plates clap on), the stance held
+                                   rooted to 1.1 s, then a slow rise.
   earth_armor_dive_windup   0.5 s  R windup: a horse-stance squat, knees bend, both hands join in front, the chin tucks.
   earth_armor_tunneling     1.6 s  R: a diving breaststroke into the floor - hands joined forward, the
                                    body folding head first and sinking, two strokes (sweep wide, pull
@@ -74,26 +74,38 @@ def windup():
     ])
 
 
+def deep(sink=0.8, torso=(2, 0), head=(0, 0), **kw):
+    """The deep Hung Gar horse: thighs near horizontal (the legs splayed hard outward and a little forward, the
+    hips dropped nearly half a block), torso upright, head level. Used by the plating."""
+    return ef.horse(roll=55, knee=-24, spread=1.6, back=1.6, sink=sink, torso=torso, head=head, **kw)
+
+
 def plating():
-    """1.8 s, the clap at 0.5 s: crane (0) -> arms swept high overhead, chest up (0.25) -> the foot
-    stamps into the horse and the forearms slam crossed over the chest (0.5) -> held, pressed
-    harder (0.6) -> a shrug as the plates settle (0.8) -> arms drop to the armoured guard (1.2) ->
-    recover."""
-    high = crane(lift=-62, wings=150, sink=1.6, torso=(-12, 0), head=(-12, 0), pitch=-30)
-    clap = horse(sink=3.4, torso=(14, 0), head=(12, 0), right_arm=(-72, -58), left_arm=(-76, 58),
-                 right_arm_px=(0.8, 0, -1.2), left_arm_px=(-0.8, 0, -1.6))
-    press = horse(sink=3.8, torso=(16, 0), head=(14, 0), right_arm=(-76, -64), left_arm=(-80, 64),
-                  right_arm_px=(1.0, 0, -1.4), left_arm_px=(-1.0, 0, -1.8))
-    shrug = horse(sink=3.0, torso=(8, 0), head=(6, 0), right_arm=(-30, 22), left_arm=(-30, -22),
-                  right_arm_px=(0, -1.2, 0), left_arm_px=(0, -1.2, 0))
-    guard = horse(sink=2.4, torso=(6, 0), head=(4, 0), right_arm=(-52, 12), left_arm=(-52, -12))
+    """1.8 s, the clap at 0.5 s: a short load (0.2: the right knee drawn up, both arms swept up, the torso only
+    a degree or two off upright) -> a heavy STAMP into the deep horse (0.3, fists chambered at the hips, a
+    little overshoot deeper) -> forearms slammed crossed over the chest while the legs stay rooted (0.5, the
+    plates clap on) -> held, pressed harder (0.65-1.1) -> a slow rise through a guard to standing (1.8)."""
+    load = pose(right_leg=(-54, 14), left_leg=(-10, -10), spread=0.6, back=0.5, sink=1.4, torso=(-3, 0),
+                head=(-3, 0), right_arm=(-26, 118), left_arm=(-26, -118))
+    stamp = deep(sink=1.8, right_arm=ef.HIP_CHAMBER_R, left_arm=ef.HIP_CHAMBER_L,
+                 right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0, 1.4))
+    clap = deep(sink=1.2, right_arm=(-72, -58), left_arm=(-76, 58),
+                right_arm_px=(0.8, 0, -1.2), left_arm_px=(-0.8, 0, -1.6))
+    press = deep(sink=1.5, torso=(3, 0), head=(1, 0), right_arm=(-76, -64), left_arm=(-80, 64),
+                 right_arm_px=(1.0, 0, -1.4), left_arm_px=(-1.0, 0, -1.8))
+    held = deep(sink=1.0, right_arm=ef.HIP_CHAMBER_R, left_arm=ef.HIP_CHAMBER_L,
+                right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0, 1.4))
+    rising = ef.horse(roll=40, knee=-17, spread=0.9, back=1.0, sink=1.2, torso=(4, 0), head=(2, 0),
+                      right_arm=(-48, 14), left_arm=(-48, -14))
     return ef.clip("earth_armor_plating", 1.8, [
-        (0.0, crane(), "easeOutQuad"),
-        (0.25, high, "easeInExpo"),
+        (0.0, pose(right_leg=(-34, 12), left_leg=(-6, -8), spread=0.4, back=0.3, sink=0.8, torso=(-1, 0),
+                   head=(-1, 0), right_arm=(-12, 80), left_arm=(-12, -80)), "easeOutQuad"),
+        (0.2, load, "easeInExpo"),
+        (0.3, stamp, "easeOutBack"),
         (0.5, clap, "easeOutQuart"),
-        (0.6, press, "easeInOutSine"),
-        (0.8, shrug, "easeInOutCubic"),
-        (1.2, guard, "easeInOutSine"),
+        (0.65, press, "easeInOutSine"),
+        (1.1, held, "easeInOutCubic"),
+        (1.45, rising, "easeInOutSine"),
         (1.8, NEUTRAL, None),
     ])
 

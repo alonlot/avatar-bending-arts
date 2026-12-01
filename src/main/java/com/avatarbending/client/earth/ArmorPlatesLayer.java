@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.api.distmarker.Dist;
@@ -28,8 +29,8 @@ import net.minecraftforge.fml.common.Mod;
  * both thighs, knees and shins, so the armour reads as stone plates strapped round the bender
  * and follows every pose of every clip. They clap on with a small overshoot a beat after the cast
  * ({@link EarthArmorRule#plateScale}, in step with the plating clip's cross-chest beat). The
- * material is the block under the bender's feet when the armour appeared (plates are torn from
- * that ground), see {@link ClientEarthStatuses#armourMaterial}.
+ * plates are drawn as dark rock (see {@link #rock}) with a visored helmet, whatever ground they were torn from,
+ * see {@link ClientEarthStatuses#armourMaterial}.
  */
 public final class ArmorPlatesLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     /** A plate box in the part's own model space, in pixels: centre (x, y, z) and size (x, y, z). */
@@ -46,6 +47,16 @@ public final class ArmorPlatesLayer extends RenderLayer<AbstractClientPlayer, Pl
             new Plate(0, 2.6, -4.1, 3.2, 3.2, 1.4),   // raised sternum ridge
             new Plate(-4.7, 1.0, 0, 1.8, 2.4, 4.6),   // right collar
             new Plate(4.7, 1.0, 0, 1.8, 2.4, 4.6),    // left collar
+    };
+    /** Helmet in the head's model space (y runs down, the face looks to -z): a cap, a brow and a jaw guard with a
+     *  visor slit between them at eye height, both cheeks and the back. */
+    static final Plate[] HEAD = {
+            new Plate(0, -6.9, 0, 9.4, 3.2, 9.4),     // cap
+            new Plate(0, -4.9, -4.5, 9.0, 1.4, 1.2),  // brow (the slit lies under it)
+            new Plate(0, -1.4, -4.5, 9.0, 2.8, 1.2),  // jaw guard
+            new Plate(-4.5, -3.2, 0, 1.2, 5.6, 9.0),  // right cheek
+            new Plate(4.5, -3.2, 0, 1.2, 5.6, 9.0),   // left cheek
+            new Plate(0, -3.2, 4.5, 9.0, 5.6, 1.2),   // back
     };
     static final Plate[] RIGHT_ARM = {
             new Plate(-1.0, -0.8, 0, 6.6, 3.6, 6.6),  // pauldron
@@ -76,14 +87,26 @@ public final class ArmorPlatesLayer extends RenderLayer<AbstractClientPlayer, Pl
         if (!ClientEarthStatuses.has(id, EarthStatus.EARTH_ARMOR) || player.isInvisible()) return;
         float scale = EarthArmorRule.plateScale(ClientEarthStatuses.armourTicks(id) + partialTick);
         if (scale <= 0f) return;
-        BlockState state = ClientEarthStatuses.armourMaterial(id);
-        if (state.getRenderShape() != RenderShape.MODEL) return;
+        BlockState source = ClientEarthStatuses.armourMaterial(id);
+        if (source.getRenderShape() != RenderShape.MODEL) return;
+        BlockState state = rock(source);
         PlayerModel<AbstractClientPlayer> m = getParentModel();
+        plates(pose, buffers, light, state, m.head, HEAD, scale);
         plates(pose, buffers, light, state, m.body, TORSO, scale);
         plates(pose, buffers, light, state, m.rightArm, RIGHT_ARM, scale);
         plates(pose, buffers, light, state, m.leftArm, LEFT_ARM, scale);
         plates(pose, buffers, light, state, m.rightLeg, LEG, scale);
         plates(pose, buffers, light, state, m.leftLeg, LEG, scale);
+    }
+
+    /**
+     * The worn plates are always dark rock so they stand out of the ground they were torn from (dirt, sand and
+     * stone floors alike): cobbled deepslate, or blackstone when the source already is deepslate.
+     */
+    static BlockState rock(BlockState source) {
+        boolean dark = source.is(Blocks.DEEPSLATE) || source.is(Blocks.COBBLED_DEEPSLATE)
+                || source.is(Blocks.POLISHED_DEEPSLATE) || source.is(Blocks.DEEPSLATE_BRICKS);
+        return (dark ? Blocks.BLACKSTONE : Blocks.COBBLED_DEEPSLATE).defaultBlockState();
     }
 
     private void plates(PoseStack pose, MultiBufferSource buffers, int light, BlockState state, ModelPart part,

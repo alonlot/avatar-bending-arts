@@ -206,6 +206,28 @@ public class EarthArmorAbilityGameTests {
         h.succeed();
     }
 
+    /** A low lump at the feet ahead (the stage's source blocks) must not turn the dive into a surface scrape. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = BATCH, timeoutTicks = 60)
+    public static void tunnelingGoesFullyUnderTheSurfaceEvenWithALumpAhead(GameTestHelper h) {
+        stage(h, Blocks.STONE, 8);
+        h.setBlock(8, 9, 4, Blocks.DIRT);
+        ServerPlayer p = EarthTestSupport.caster(h, 8.5, 9, 3.5, 0f, 0f);
+        EarthTestSupport.earthbender(p, MasteryTier.MASTER, "earth_armor");
+        double startY = p.getY();
+        h.assertTrue(EarthTestSupport.cast(p, "earth_armor_earth_tunneling", 0f), "tunneling casts");
+        StringBuilder trace = new StringBuilder();
+        int steps = 0;
+        for (; steps < 20 && EarthStatuses.has(p, EarthStatus.EARTH_TUNNELING); steps++) {
+            swimStep(p);
+            trace.append(String.format(" %.2f", startY - p.getY()));
+        }
+        h.assertTrue(EarthStatuses.has(p, EarthStatus.EARTH_TUNNELING),
+                "still swimming after twenty ticks; ended at step " + steps + ", dug " + EarthTunnelingBehaviour.dug(p) + ", depths" + trace);
+        h.assertTrue(p.getY() <= startY - 2.8, "the feet are nearly three blocks down, was " + (startY - p.getY()));
+        h.assertTrue(p.getBoundingBox().maxY <= startY, "and the head is under the surface, top at " + (p.getBoundingBox().maxY - startY));
+        h.succeed();
+    }
+
     @GameTest(template = EarthTestSupport.ARENA, batch = BATCH, timeoutTicks = 60)
     public static void tunnelingRefusesObsidian(GameTestHelper h) {
         stage(h, Blocks.OBSIDIAN, 8);
