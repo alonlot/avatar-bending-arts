@@ -62,7 +62,8 @@ public final class StreamTheWaterVfx {
     /**
      * The sustained look of the held mass, re-sent every 2 ticks, around the glossy body the
      * renderer draws: droplets shedding off its skin (big enough to see), a few flung round with the
-     * swirl, drips off the bottom and a breath of mist; ice is a glint of frost and cold mist.
+     * swirl and drips off the bottom (no mist: a haze round a body of water reads as fog); ice is
+     * a glint of frost with an occasional puff of cold mist, vapour a mist.
      */
     public static VfxSpec heldMass(Vec3 center, float size, WaterPhase phase, int tick) {
         float s = clampSize(size);

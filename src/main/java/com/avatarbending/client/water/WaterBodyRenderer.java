@@ -132,8 +132,10 @@ final class WaterBodyRenderer {
 
     /**
      * A soft white hot-spot and a small hard one on the surface facing the light and the camera, as
-     * camera-facing additive quads: the specular the vertex shell is too coarse to carry at
-     * fighting distance.
+     * camera-facing quads: the specular the vertex shell is too coarse to carry at fighting
+     * distance. Water is not a light: these are ordinary translucent (alpha-blended, never additive)
+     * quads whose alpha is capped at {@link #HIGHLIGHT_MAX_ALPHA}, so the highlight tints the body
+     * toward white but cannot exceed it and never reaches the bloom buffer. Only ice glints are additive.
      */
     private static void highlight(MultiBufferSource buffers, Matrix4f m, Matrix3f nm, Vec3 centre, double radius,
                                   Vec3 cam, float strength) {
@@ -146,13 +148,29 @@ final class WaterBodyRenderer {
         right = right.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : right.normalize();
         Vec3 up = right.cross(toCam).normalize();
         Vec3 at = centre.add(n.scale(radius * 0.93)).add(toCam.scale(0.01));
-        VertexConsumer glow = buffers.getBuffer(RenderType.eyes(GLOW_TEX));
-        quad(glow, m, nm, at, right, up, (float) radius * 0.55f, 0.5f * strength, toCam);
-        quad(glow, m, nm, at.add(right.scale(radius * 0.04)).add(up.scale(radius * 0.03)).add(toCam.scale(0.005)),
-                right, up, (float) radius * 0.2f, 1f * strength, toCam);
+        VertexConsumer spot = buffers.getBuffer(RenderType.entityTranslucent(GLOW_TEX));
+        float cap = HIGHLIGHT_MAX_ALPHA * strength;
+        spotQuad(spot, m, nm, at, right, up, (float) radius * 0.55f, 0.45f * cap, toCam);
+        spotQuad(spot, m, nm, at.add(right.scale(radius * 0.04)).add(up.scale(radius * 0.03)).add(toCam.scale(0.005)),
+                right, up, (float) radius * 0.2f, cap, toCam);
         // A smaller echo on the opposite rim (the ground's bounce light).
         Vec3 echo = centre.add(n.scale(-radius * 0.8)).add(toCam.scale(0.01));
-        quad(glow, m, nm, echo, right, up, (float) radius * 0.22f, 0.22f * strength, toCam);
+        spotQuad(spot, m, nm, echo, right, up, (float) radius * 0.22f, 0.25f * cap, toCam);
+    }
+
+    /** Most opaque a liquid highlight gets: a pale wash over the water, never a white-out. */
+    static final float HIGHLIGHT_MAX_ALPHA = 0.5f;
+
+    /** A highlight quad: pale blue-white, alpha-blended (the texture's own alpha is the falloff). */
+    private static void spotQuad(VertexConsumer vc, Matrix4f m, Matrix3f nm, Vec3 at, Vec3 right, Vec3 up, float half,
+                                 float alpha, Vec3 normal) {
+        float[][] c = {{-1, -1, 0, 1}, {1, -1, 1, 1}, {1, 1, 1, 0}, {-1, 1, 0, 0}};
+        for (float[] k : c) {
+            Vec3 p = at.add(right.scale(k[0] * half)).add(up.scale(k[1] * half));
+            vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(0.9f, 0.96f, 1f, Math.min(HIGHLIGHT_MAX_ALPHA, alpha))
+                    .uv(k[2], k[3]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0)
+                    .normal(nm, (float) normal.x, (float) normal.y, (float) normal.z).endVertex();
+        }
     }
 
     private static void quad(VertexConsumer vc, Matrix4f m, Matrix3f nm, Vec3 at, Vec3 right, Vec3 up, float half,

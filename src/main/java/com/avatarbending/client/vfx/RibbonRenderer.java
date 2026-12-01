@@ -168,21 +168,23 @@ public final class RibbonRenderer {
         float[] core = ice ? new float[] {1f, 1f, 1f} : lift(pal.hot(), 1.25f);
         VfxDrawQueue.Style style = ice ? Style.BODY : Style.LIQUID;
         // Foam edge: wider than the body, scrolling faster.
-        for (int i = 0; i < n; i++) hw[i] *= 1.15;
-        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FOAM, ice ? Style.SOFT : Style.LIQUID), view, pts, hw, alpha, n,
-                scroll * 1.5f + 0.2f, 0.7f, 0.95f, 0.98f, 1f, Math.min(1f, a * (ice ? 0.8f : 0.85f)));
-        for (int i = 0; i < n; i++) hw[i] /= 1.15;
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_FOAM, ice ? Style.SOFT : Style.LIQUID), view, pts,
+                scaled(hw, 1.15), alpha, n, scroll * 1.5f + 0.2f, 0.7f, 0.95f, 0.98f, 1f, Math.min(1f, a * (ice ? 0.8f : 0.85f)));
         StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, style), view, pts, hw, alpha, n,
                 scroll, 0.5f, body[0], body[1], body[2], a);
-        for (int i = 0; i < n; i++) hw[i] *= 0.42;
-        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, style), view, pts, hw, alpha, n,
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, style), view, pts, scaled(hw, 0.42), alpha, n,
                 scroll * 1.7f + 0.37f, 0.8f, core[0], core[1], core[2], Math.min(1f, a * 0.95f));
         if (ice) {
             // A thin cold glint down the middle: the only bloom a stream of ice has.
-            for (int i = 0; i < n; i++) hw[i] *= 0.55;
-            StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, Style.GLOW), view, pts, hw, alpha, n,
+            StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, Style.GLOW), view, pts, scaled(hw, 0.42 * 0.55), alpha, n,
                     scroll * 2.2f, 1f, 0.8f, 0.95f, 1f, Math.min(1f, a * 0.5f));
         }
+    }
+
+    private static double[] scaled(double[] hw, double k) {
+        double[] out = new double[hw.length];
+        for (int i = 0; i < hw.length; i++) out[i] = hw[i] * k;
+        return out;
     }
 
     /** Mist: a wide, soft, slow ribbon of the ramp's grey-white. */

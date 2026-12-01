@@ -167,7 +167,7 @@ public final class WaterLook {
 
     /**
      * The sustained look around a held body of water: droplets beading and shedding off its skin
-     * (big enough to see), a few flung round with the swirl, drips off the bottom and and nothing
+     * (big enough to see), a few flung round with the swirl, drips off the bottom and nothing
      * more (a haze of mist around a body reads as fog); ice is a sparkle of glints and cold mist instead.
      */
     public static VfxSpec.Builder shed(VfxSpec.Builder b, Vec3 center, float radius, WaterPhase phase, float size,
@@ -176,10 +176,14 @@ public final class WaterLook {
         double a = tick * 0.21;
         Vec3 normal = new Vec3(Math.sin(a) * 0.6, 1, Math.cos(a) * 0.6).normalize();
         if (phase == WaterPhase.ICE) {
-            return b.emitter(glints(VfxSpec.Emitter.sphere(center, radius * 1.05f), 1.3f)
-                            .count(n(1 + s)).speed(0.01f).lifetime(8))
-                    .emitter(mist(VfxSpec.Emitter.sphere(center, radius * 1.2f), MIST_SCALE * 0.7f)
-                            .count(tick % 3 == 0 ? 1 : 0).speed(0.012f).lifetime(14));
+            b.emitter(glints(VfxSpec.Emitter.sphere(center, radius * 1.05f), 1.3f)
+                    .count(n(1 + s)).speed(0.01f).lifetime(8));
+            // The cold breath is one puff every third tick: no empty emitter on the others.
+            if (tick % 3 == 0) {
+                b.emitter(mist(VfxSpec.Emitter.sphere(center, radius * 1.2f), MIST_SCALE * 0.7f)
+                        .count(1).speed(0.012f).lifetime(14));
+            }
+            return b;
         }
         if (phase == WaterPhase.VAPOR) {
             return b.emitter(mist(VfxSpec.Emitter.sphere(center, radius * 1.1f), MIST_SCALE)
