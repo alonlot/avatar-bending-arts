@@ -103,7 +103,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW),
             Map.entry("avatarbending:dust_cloud", PROFILE_NEAR_DUMMY),
             Map.entry("avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY),
-            Map.entry("avatarbending:earth_wave_earth_elevator", PROFILE_WALL_AHEAD)));
+            Map.entry("avatarbending:earth_wave_earth_elevator", PROFILE_WALL_AHEAD));
 
     /**
      * Earth Wave's stair folding (lane-earth-a): the same shift variant as the earth elevator, aimed
