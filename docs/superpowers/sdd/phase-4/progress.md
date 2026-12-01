@@ -523,8 +523,28 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Ruling: staged rival projectiles carry no damage, aircupressure staging bullets slower (0.9 b/t) - showcase only.
 - Verified by the agent after fc1a688a (4c352c70 = JPEGs only): JUnit 2509/0, runGameTestServer 1522/1522, no flakes.
 
-## RESUME POINT (session 9, after first READY)
-- Group 1 done. Next: group 2 = the 15 original WEAK rows of final-review/air.md (plus the 4 new WEAKs above if rounds remain;
-  pull_augment has 2 rounds left, the other three have none).
-- Open findings: as session 8, plus the four WEAKs above.
+## Session 9, group 2 (the 15 original WEAK rows)
+- Sonnet implementer a3e5891a..68816cc8: new showcase/AirStaging.java + showcase/client/AirTakeCameras.java (rival blasts,
+  scattered items, Air Nomad ally with a funnel, pig on cloud, tamed wolf bond, wide/top-down/fixed cameras); ShowcaseRoster/
+  ShowcaseStage append-only; ShowcaseCamera fixed-frame mode. VFX: shield hold dome, gatherPull ribbons, gale cone, twisting
+  rings, blade crescent, wake lap trail + body outline, soft raised cloud, board slab, water-run wake, brighter ghost.
+- Verdicts (mine, rows updated): PASS air_shield, air_pull_gather, tornado, concussive_wake, wind_run_water. WEAK (3 rounds
+  each, findings + next step in final-review/air.md): air_shield_stance, tornado_merge, breath_of_wind, breath_of_wind_twisting,
+  air_blades, air_spout_cloud, air_spout_levitation, air_scooter_passenger, spiritual_projection, spiritual_projection_seek.
+  Air totals now 29 PASS / 14 WEAK / 0 FAIL.
+- Rulings (gameplay): wind_run water keeps the runner's own step (was zeroing it: players trod water) - cost if wrong: water
+  run speed differs from land run; Air Nomad NPCs within 8 blocks count as tornado-merge partners and other benders' standing
+  funnels within 8 blocks are absorbed - cost if wrong: NPC funnels vanish near a player's merge; cloud hangs 1.2 blocks over
+  its surface (CLOUD_LIFT); twisting wind push 0.3 -> 0.55 with rings at +4/+8 ticks; breath clips arms down (old raised-arms
+  clip test replaced by an arms-down test); AirBladesDefinitionTest edge width window 0.1-0.15 (review asked 0.12).
+- Verified by the agent after 68816cc8: JUnit 2516/0; runGameTestServer 1525: one run failed
+  FireBreathingGameTests.aSmokescreenKeepsMobsFromHoldingTheCasterEvenWhenTheyTryAgain (fire test, untouched), the rerun on the
+  same code passed 1525/1525. Reported as a flake, not investigated.
+
+## RESUME POINT (session 9, after second READY)
+- Air final review: 0 FAIL left. Next if reopened: the 14 WEAK rows in docs/superpowers/sdd/final-review/air.md (each has a
+  "Next:" step; most used 3 rounds). Cheapest wins: air_blades + air_blades_staff (one thicker crescent mesh fixes both),
+  spiritual_projection_seek (seek target: bond before nearest mob), air_scooter_passenger (side camera), air_spout_cloud (opacity).
+- Open findings: as session 8 plus the WEAKs; possible fire flake aSmokescreenKeepsMobsFromHoldingTheCaster...;
+  ghost scale 1:1 claimed by the agent, unverified in an image.
 - WIP branches: none.
