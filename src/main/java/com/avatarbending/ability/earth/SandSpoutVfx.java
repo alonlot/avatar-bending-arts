@@ -42,21 +42,22 @@ public final class SandSpoutVfx {
      */
     public static VfxSpec column(Vec3 base, float height, int tick) {
         VfxSpec.Builder b = VfxSpec.builder();
-        int n = Math.max(6, Math.min(24, Math.round(height * 4)));
-        for (int arm = 0; arm < 2; arm++) {
+        int n = Math.max(8, Math.min(28, Math.round(height * 4)));
+        for (int arm = 0; arm < 3; arm++) {
             List<Vec3> pts = new ArrayList<>(n);
             for (int i = 0; i < n; i++) {
                 double f = i / (double) (n - 1);
-                double y = f * (height + 0.3);
-                double r = 0.75 + 0.25 * Math.sin(f * 5.0 + tick * 0.2) + (f < 0.2 ? (0.2 - f) * 2.0 : 0.0);
-                double a = tick * 0.5 + arm * Math.PI + f * height * 1.6;
+                double y = f * (height + 0.2);
+                // hugging the funnel's own skin, a little outside it, turning faster the higher it climbs
+                double r = SandSpoutShape.width((float) f) / 2.0 + 0.3;
+                double a = tick * 0.55 + arm * (Math.PI * 2.0 / 3.0) + f * height * 1.3;
                 pts.add(base.add(Math.cos(a) * r, y, Math.sin(a) * r));
             }
-            b.ribbon(new VfxSpec.Ribbon(pts, 0.22f, 4, SAND, 0.9f));
+            b.ribbon(new VfxSpec.Ribbon(pts, 0.28f, 4, SAND, 0.95f));
         }
-        if ((tick & 3) == 0) {
-            b.emitter(VfxSpec.Emitter.ring(base.add(0, 0.15, 0), new Vec3(0, 1, 0), 1.1f)
-                    .sprite(VfxSprite.DUST.id()).count(6).speed(0.05f).scale(1.4f).lifetime(24).ramp(SAND).emissive(0f));
+        if ((tick & 1) == 0) {
+            b.emitter(VfxSpec.Emitter.ring(base.add(0, 0.15, 0), new Vec3(0, 1, 0), 1.6f)
+                    .sprite(VfxSprite.DUST.id()).count(8).speed(0.06f).scale(1.6f).lifetime(24).ramp(SAND).emissive(0f));
         }
         return b.build();
     }
@@ -116,27 +117,43 @@ public final class SandSpoutVfx {
     // ---------------------------------------------------------------- vanilla block particles (P-14)
 
     /**
-     * One tick of a standing spout: two spiral streams of grains climbing the column (they turn
-     * with the column's spin), a dust skirt at the foot, a spray off the top.
+     * One tick of a standing spout: three spiral streams of grains climbing the whole column on the
+     * funnel's own skin (they turn with the column's spin and ring it every half block of height),
+     * a ring of sand drawn in along the ground toward the foot, a skirt of dust there and a spray off
+     * the top. {@code draw} turns the inflow on (a slumping spout
+     * lets go of it).
      */
     public static void whirl(ServerLevel level, Vec3 base, float height, BlockState sand, int tick) {
+        whirl(level, base, height, sand, tick, true);
+    }
+
+    public static void whirl(ServerLevel level, Vec3 base, float height, BlockState sand, int tick, boolean draw) {
         BlockParticleOption grain = new BlockParticleOption(ParticleTypes.BLOCK, sand);
-        int rings = Math.max(2, Math.min(6, Math.round(height)));
+        int rings = Math.max(3, Math.min(14, Math.round(height * 1.6f)));
         double spin = tick * 0.55;
         for (int i = 0; i < rings; i++) {
             double y = height * (i + (tick % 3) / 3.0) / rings;
-            double r = 0.55 + 0.25 * Math.sin(y * 0.9 + tick * 0.2);
-            for (int arm = 0; arm < 2; arm++) {
-                double a = spin + y * 1.4 + arm * Math.PI;
+            double r = SandSpoutShape.width((float) (y / Math.max(0.1, height))) / 2.0 + 0.25;
+            for (int arm = 0; arm < 3; arm++) {
+                double a = spin + y * 1.3 + arm * (Math.PI * 2.0 / 3.0);
                 double x = base.x + Math.cos(a) * r;
                 double z = base.z + Math.sin(a) * r;
-                // tangential speed: the grains are thrown round the column, slightly upward
-                double vx = -Math.sin(a) * 0.25;
-                double vz = Math.cos(a) * 0.25;
-                level.sendParticles(grain, x, base.y + y, z, 0, vx, 0.6, vz, 0.35);
+                // tangential speed: the grains are thrown round the column, upward
+                double vx = -Math.sin(a) * 0.3;
+                double vz = Math.cos(a) * 0.3;
+                level.sendParticles(grain, x, base.y + y, z, 0, vx, 0.7, vz, 0.4);
             }
         }
-        if ((tick & 1) == 0) EarthParticles.dust(level, base.add(0, 0.15, 0), sand, 4, 0.8);
+        if (draw) {
+            // sand drawn in off the ground toward the foot
+            for (int k = 0; k < 8; k++) {
+                double a = tick * 0.35 + k * (Math.PI / 4.0);
+                double r = 2.6 + 0.4 * Math.sin(tick * 0.5 + k);
+                level.sendParticles(grain, base.x + Math.cos(a) * r, base.y + 0.15, base.z + Math.sin(a) * r, 0,
+                        -Math.cos(a) * 0.5 - Math.sin(a) * 0.25, 0.08, -Math.sin(a) * 0.5 + Math.cos(a) * 0.25, 0.5);
+            }
+        }
+        if ((tick & 1) == 0) EarthParticles.dust(level, base.add(0, 0.15, 0), sand, 5, 1.0);
         if (tick % 3 == 0) EarthParticles.crumble(level, base.add(0, height + 0.2, 0), sand, 4);
     }
 

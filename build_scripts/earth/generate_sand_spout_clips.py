@@ -26,18 +26,19 @@ from generate_earth_fists_clips import NEUTRAL, OUT, ROOT, clip, pose  # noqa: E
 RISE = 0.9  # px the body is lifted onto the toes (pose(sink=-RISE))
 
 
-def spiral(phase, reach=1.0, rise=RISE, height=-95.0, lean=-3.0, step=7.0):
-    """Both arms on their big circles at `phase` (0..1), the left a quarter-turn behind the right.
-    `height`: the circles' centre pitch; `reach`: their size; `step`: the light alternating foot lift."""
+def spiral(phase, reach=1.0, rise=RISE, height=-95.0, lean=-3.0, step=7.0, lag=math.pi / 2, nod=4.0):
+    """Both arms on their big circles at `phase` (0..1), the left `lag` behind the right.
+    `height`: the circles' centre pitch; `reach`: their size; `step`: the light alternating foot lift;
+    `nod`: how far the head dips and lifts with the circle."""
     a = 2 * math.pi * phase
-    b = a - math.pi / 2
+    b = a - lag
     rp = height + 55 * reach * math.sin(a)
     rr = 55 + 35 * reach * math.cos(a)
     lp = height + 55 * reach * math.sin(b)
     lr = 55 + 35 * reach * math.cos(b)
     yaw = 18 * math.sin(a)
     return pose(right_leg=(-step * max(0.0, math.sin(a)), 5), left_leg=(-step * max(0.0, -math.sin(a)), -5),
-                spread=0.1, torso=(lean, yaw), head=(-6 + 4 * math.cos(a), 0.8 * yaw),
+                spread=0.1, torso=(lean, yaw), head=(-6 + nod * math.cos(a), 0.8 * yaw),
                 right_arm=(rp, rr), left_arm=(lp, -lr),
                 right_arm_px=(0, 0, -0.4), left_arm_px=(0, 0, -0.4), sink=-rise)
 
@@ -53,14 +54,23 @@ def windup():
     ])
 
 
+def ride_spiral(phase):
+    """The ride's pose: feet together on the top of the column, both arms on very large circles
+    (forward, overhead, out wide and down) half a turn apart so one is always sweeping up while the
+    other sweeps down, the torso and head turning and nodding with them, the body bobbing on the toes."""
+    bob = 0.2 * math.sin(4 * math.pi * phase)
+    return spiral(phase, reach=1.45, rise=RISE + bob, height=-95.0, lean=-4.0, step=2.0, lag=math.pi, nod=9.0)
+
+
 def spiral_loop():
-    """1.2 s loop: one long, unbroken circle of both arms with the torso turning under them."""
+    """1.0 s loop (the ride): one long, unbroken pair of huge arm circles, half a turn apart, feet
+    together, the torso turning under them."""
     keys = []
-    steps = 12
+    steps = 20
     for i in range(steps + 1):
-        t = i / steps * 1.2
-        keys.append((round(t, 4), spiral(i / steps), "easeInOutSine" if i < steps else None))
-    return clip("sand_spout_spiral_loop", 1.2, keys, loop=True)
+        t = i / steps * 1.0
+        keys.append((round(t, 4), ride_spiral(i / steps), "easeInOutSine" if i < steps else None))
+    return clip("sand_spout_spiral_loop", 1.0, keys, loop=True)
 
 
 def release():

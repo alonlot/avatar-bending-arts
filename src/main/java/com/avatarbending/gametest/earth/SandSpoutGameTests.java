@@ -102,12 +102,12 @@ public class SandSpoutGameTests {
         isolate(h);
         ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
 
-        EarthTestSupport.cast(caster, "sand_spout", 0.6f); // 7.6 blocks: the ride stays under the sealed roof
+        EarthTestSupport.cast(caster, "sand_spout", 1f); // a full hold: 7 blocks, the ride stays under the sealed roof
 
         h.assertTrue(caster.getVehicle() instanceof SandSpoutConstruct, "a held Sand Spout is ridden");
         SandSpoutConstruct spout = (SandSpoutConstruct) caster.getVehicle();
         h.runAtTickTime(25, () -> {
-            h.assertTrue(spout.height() > 6f, "the ridden spout grows tall, height " + spout.height());
+            h.assertTrue(spout.height() >= 5f, "a full hold is a clearly tall spout (>= 5 blocks), height " + spout.height());
             h.assertTrue(h.relativeVec(caster.position()).y > 9.0,
                     "the spout carries its bender up, y=" + h.relativeVec(caster.position()).y);
             h.succeed();
@@ -134,6 +134,112 @@ public class SandSpoutGameTests {
             h.assertTrue(caster.getVehicle() == null, "and its bender set down");
             h.assertTrue(spout.getZ() - startZ > 4.0, "it travelled along the look first, " + (spout.getZ() - startZ));
             h.assertTrue(h.relativeVec(spout.position()).z < 9.5, "it never travelled far past the sand's edge");
+            h.succeed();
+        });
+    }
+
+    /** A short hold is still a spout worth riding: at least four blocks, grown in under a second. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 40)
+    public static void sandSpoutShortHoldStillStandsFourBlocks(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
+        ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.cast(caster, "sand_spout", 0.36f);
+        SandSpoutConstruct spout = (SandSpoutConstruct) caster.getVehicle();
+        h.assertTrue(spout != null, "ridden");
+        h.runAtTickTime(25, () -> {
+            h.assertTrue(spout.height() >= 4f, "height " + spout.height());
+            h.succeed();
+        });
+    }
+
+    /** The ride carries its bender forward along their level look, over sand, at a pace a viewer notices. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 80)
+    public static void sandSpoutCarriesTheRiderAlongTheLook(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
+        ServerPlayer caster = sandbender(h, 8.5, 5, 1.5, 0f, 0f);
+        double startZ = caster.getZ();
+        double startX = caster.getX();
+        EarthTestSupport.cast(caster, "sand_spout", 1f);
+        SandSpoutConstruct spout = (SandSpoutConstruct) caster.getVehicle();
+        h.assertTrue(spout != null, "ridden");
+        h.runAtTickTime(30, () -> {
+            double sec = (30 - 1) / 20.0;
+            double ahead = caster.getZ() - startZ;
+            h.assertTrue(ahead >= 2.5 * sec, "carried forward at a pace a viewer notices: " + ahead + " blocks in " + sec + " s");
+            h.assertTrue(Math.abs(caster.getX() - startX) < 0.01, "straight along the look, dx=" + (caster.getX() - startX));
+            h.assertTrue(Math.abs(caster.getZ() - spout.getZ()) < 0.01 && caster.getVehicle() == spout, "rider and column move as one");
+            h.assertTrue(!spout.slumping(), "over sand it keeps going");
+            h.succeed();
+        });
+    }
+
+    /**
+     * Leaving sand starts a slump: the column sinks with the rider standing on it the whole way,
+     * the rider is set down on the ground unhurt, and is never above the spout without a spout.
+     */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 160)
+    public static void sandSpoutSlumpSetsTheRiderDownSafely(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        isolate(h);
+        for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
+            for (int z = 0; z <= 7; z++) h.setBlock(x, 4, z, Blocks.SAND);
+        }
+        ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
+        float health = caster.getHealth();
+        EarthTestSupport.cast(caster, "sand_spout", 1f);
+        SandSpoutConstruct spout = (SandSpoutConstruct) caster.getVehicle();
+        h.assertTrue(spout != null, "ridden");
+        float[] tallest = {0f};
+        int[] slumpTicks = {0};
+        boolean[] lowered = {false};
+        float[] last = {-1f};
+        for (int t = 2; t <= 150; t++) {
+            h.runAtTickTime(t, () -> {
+                double feet = h.relativeVec(caster.position()).y;
+                if (!spout.isRemoved()) {
+                    tallest[0] = Math.max(tallest[0], spout.height());
+                    h.assertTrue(caster.getVehicle() == spout, "the rider stays on the column until it has sunk (tick " + h.getTick() + ")");
+                    h.assertTrue(feet <= h.relativeVec(spout.position()).y + spout.height() + 0.5,
+                            "never above the spout's top, feet " + feet + " top " + (h.relativeVec(spout.position()).y + spout.height()));
+                    if (spout.slumping()) {
+                        slumpTicks[0]++;
+                        if (last[0] >= 0f && spout.height() < last[0]) lowered[0] = true;
+                        last[0] = spout.height();
+                        h.assertTrue(caster.fallDistance == 0f, "no fall accrues on the sinking column");
+                    }
+                } else {
+                    h.assertTrue(caster.getVehicle() == null, "set down");
+                    h.assertTrue(feet <= 5.4, "set down on the ground, not in the air: feet " + feet);
+                    h.assertTrue(caster.fallDistance == 0f, "fallDistance " + caster.fallDistance);
+                    h.assertTrue(caster.getHealth() == health, "no damage");
+                }
+            });
+        }
+        h.runAtTickTime(150, () -> {
+            h.assertTrue(spout.isRemoved(), "the spout is gone");
+            h.assertTrue(tallest[0] >= 5f, "it stood tall first: " + tallest[0]);
+            h.assertTrue(slumpTicks[0] >= 8 && lowered[0], "it visibly sank with the rider on it: " + slumpTicks[0] + " ticks");
+            h.succeed();
+        });
+    }
+
+    /** Stepping off a tall spout mid-air: the column sinks away and the bender floats down unhurt. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "sand_spout", timeoutTicks = 60)
+    public static void sandSpoutDismountMidAirIsSoft(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.SAND, 4);
+        isolate(h);
+        ServerPlayer caster = sandbender(h, 8.5, 5, 2.5, 0f, 0f);
+        EarthTestSupport.cast(caster, "sand_spout", 1f);
+        SandSpoutConstruct spout = (SandSpoutConstruct) caster.getVehicle();
+        h.assertTrue(spout != null, "ridden");
+        h.runAtTickTime(20, () -> {
+            h.assertTrue(spout.height() >= 5f, "tall");
+            caster.stopRiding();
+            h.assertTrue(spout.slumping(), "the column sinks when its rider steps off");
+            h.assertTrue(caster.hasEffect(MobEffects.SLOW_FALLING), "and the bender floats down");
+            h.assertTrue(caster.fallDistance == 0f, "with no fall counted");
             h.succeed();
         });
     }

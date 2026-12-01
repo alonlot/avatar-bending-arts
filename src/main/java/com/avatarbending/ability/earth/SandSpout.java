@@ -49,8 +49,6 @@ public class SandSpout extends EarthAbility {
     static final double RANGE = 12.0;
     static final float LIFT_HEIGHT = 3f;
     static final int LIFT_LIFE = 40;
-    static final float RIDE_MIN = 4f;
-    static final float RIDE_SPAN = 6f;
 
     public SandSpout() {
         super("sand_spout", "sand_spout", AbilityVariant.PRIMARY, MasteryTier.ADEPT, 14f, 60);
@@ -75,7 +73,7 @@ public class SandSpout extends EarthAbility {
                 return;
             }
             float charge = Math.min(1f, ctx.charge());
-            float height = Math.min(SandSpoutConstruct.MAX_HEIGHT, (RIDE_MIN + RIDE_SPAN * charge) * boost);
+            float height = SandSpoutShape.rideHeight(charge, release);
             int life = EarthRules.scaledTicks(100 + Math.round(100 * charge), release, 400);
             BlockState sand = level.getBlockState(ground);
             SandSpoutVfx.erupt(level, player.position(), sand);
