@@ -454,3 +454,33 @@ it reads as a small jagged crushed clump, in the close-up as a folded shard ball
 Open: the block does not visibly fold while still in its socket (ticks 16-21 of the tap take); no cable
 variant (P-24); sparks small and pale at distance. Tests: unit green; GameTests only the known water flake
 snowballNeedsSnowAndChillsItsTarget.
+
+## Earth Armor (group 2, 3 rounds, aeabd58a..f7530a1a; details in earth-a/progress.md)
+Done: WIP t19 merged; BadgermoleLessonEvent listener (P-5: MASTER, seismic_sense + earth_armor, Blind Bandit,
+idempotent); ServerAbility.precondition (no earth / too low: nothing spent); shedding during cooldown;
+EarthArmorAbilityGameTests (15); tunnel dive/swim bugs fixed; creative meteor landing fixed; Hung Gar clips
+regenerated (0.8 s windup, stamp into horse); dark rock plates + helmet; meteor fall own light landing.
+Judgement (lane, strict, round 3): armor PASS with caveats (dark plates and helmet read clearly against the
+floor; stance wider and lower but not clearly deep, crumbs still cover the legs 0.5-1.0 s). Meteor fall PASS
+(fall reads as a dive, ring + chunks + crater, caster visible; grey trail puffs linger high in the air).
+Tunneling NOT verified by eye: the showcase camera follows the caster under the ground from +0.8 s and shows
+terrain cross-sections; the GameTest proves the body is under the surface.
+Open findings: tunneling take needs a fixed surface camera (recorder staging); armor horse stance depth;
+visor slit too small to see; the 2-tick showcase tap never shows the 0.8 s windup.
+
+## RESUME POINT (2026-12-01, after READY for Metalbending polish + Earth Armor)
+lane-earth tip = the commit after this ledger. origin/lane-earth-wip-t19 is fully merged (branch can be deleted).
+Open findings (new): metalbending: no visible fold while the block is still in its socket; no cable variant
+(P-24); sparks small at distance. Earth Armor: see the section above. Older: metal armor not visible as
+armor after forming; line-skating camera ends on wall; metal stance not horse stance.
+Next, in order (one Sonnet implementer each, ONE Gradle build at a time, max 3 record-judge rounds, one READY
+per family):
+ 1. Dust Cloud: storm swirl look (re-record, judge).
+ 2. Seismic Sense: re-record and judge.
+ 3. Earth Gauntlet findings: noisy floating earth specks over the caster during the charge; a lunge instead
+    of a horse stance; the gauntlet renders as a plain block (make it a shaped rock gauntlet).
+ 4. Sand Spout ride.
+ 5. T20.
+ 6. gear WIPs (trial-rewards, armor-polish).
+ Then the older polish list: Earth Fists dust, Rock Gloves hands, Stomp dust/stance/fissure close take,
+ Mire/Sand Spout re-read.
