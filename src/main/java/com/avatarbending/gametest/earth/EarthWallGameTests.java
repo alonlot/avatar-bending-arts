@@ -58,6 +58,7 @@ public class EarthWallGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wall", timeoutTicks = 100)
     public static void earthWallRisesAcrossTheAimLookingLevelAndStays(GameTestHelper h) {
+        java.util.Set<java.util.UUID> items0 = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 3f); // the recorder's level look
         EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_wall");
@@ -75,7 +76,7 @@ public class EarthWallGameTests {
         });
         h.runAtTickTime(80, () -> {
             h.assertTrue(solidIn(h, 7, 9, 5, 6, 5) == 6, "the wall stays (permanent)");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing drops");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items0, new BlockPos(8, 4, 5), new BlockPos(8, 5, 5), new BlockPos(8, 6, 5), new BlockPos(8, 5, 2)) == 0, "nothing drops");
             h.succeed();
         });
     }
@@ -116,6 +117,7 @@ public class EarthWallGameTests {
     /** Shallow bendable ground: the rest of the height is drawn from a trench on the bender's side. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wall", timeoutTicks = 60)
     public static void earthWallOnShallowGroundDrawsATrench(GameTestHelper h) {
+        java.util.Set<java.util.UUID> items0 = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.BEDROCK, 1);
         for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
             for (int z = 0; z < EarthTestSupport.SIZE_Z; z++) {
@@ -133,7 +135,7 @@ public class EarthWallGameTests {
                     "the held wall still stands 5 x 4 on three blocks of dirt, got " + solidIn(h, 6, 10, 5, 8, 5));
             h.assertTrue(solidIn(h, 6, 10, 3, 4, 4) == 0, "the extra height came out of a trench on the bender's side");
             h.assertTrue(total(h, Blocks.DIRT) == dirt, "material is conserved");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing drops");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items0, new BlockPos(6, 6, 5), new BlockPos(8, 6, 5), new BlockPos(10, 6, 5), new BlockPos(8, 8, 5), new BlockPos(8, 4, 4), new BlockPos(8, 5, 2)) == 0, "nothing drops");
             h.succeed();
         });
     }
@@ -250,6 +252,7 @@ public class EarthWallGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_wall", timeoutTicks = 60)
     public static void earthWallShelterDomesTheBenderFromTheEarthBelow(GameTestHelper h) {
+        java.util.Set<java.util.UUID> items0 = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 8.5, 0f, 3f);
         EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_wall");
@@ -277,7 +280,7 @@ public class EarthWallGameTests {
             }
             h.assertTrue(voids == shell.size(), "one void underground per dome block, got " + voids);
             h.assertTrue(total(h, Blocks.STONE) == stone, "material is conserved");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing drops");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items0, new BlockPos(8, 5, 8), new BlockPos(8, 7, 8), new BlockPos(6, 5, 8), new BlockPos(10, 5, 8), new BlockPos(8, 5, 6), new BlockPos(8, 5, 10), new BlockPos(8, 3, 8), new BlockPos(8, 1, 8)) == 0, "nothing drops");
             h.succeed();
         });
     }

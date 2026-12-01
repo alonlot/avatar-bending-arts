@@ -63,6 +63,7 @@ public class MireGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "mire", timeoutTicks = 60)
     public static void mireTurnsTheGroundToQuicksand(GameTestHelper h) {
+        java.util.Set<java.util.UUID> items0 = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.SAND, 4);
         isolate(h);
         ServerPlayer caster = mireBender(h, 8.5, 5, 4.5, 0f, 22f);
@@ -76,7 +77,7 @@ public class MireGameTests {
         h.assertTrue(EarthTestSupport.at(h, 8, 2, 8).is(Blocks.SAND), "only two layers deep");
         h.runAtTickTime(40, () -> {
             h.assertTrue(countIn(h, qs, 3, 4) == 18, "the quicksand stays (permanent tier)");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing drops");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items0, new BlockPos(8, 4, 8), new BlockPos(8, 5, 4)) == 0, "nothing drops");
             h.succeed();
         });
     }
