@@ -65,8 +65,6 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
     public void render(SunDragonEntity dragon, float entityYaw, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int packedLight) {
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(dragon)));
-        VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(
-                dragon.variant() == SunDragonEntity.SHAW ? SHAW_BODY : RAN_BODY));
         int light = LightTexture.FULL_BRIGHT;
         Vec3 origin = new Vec3(Mth.lerp(partialTick, dragon.xo, dragon.getX()),
                 Mth.lerp(partialTick, dragon.yo, dragon.getY()), Mth.lerp(partialTick, dragon.zo, dragon.getZ()));
@@ -78,7 +76,7 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         pose.mulPose(Axis.XP.rotationDegrees(pitch));
         pose.scale(SCALE, SCALE, SCALE);
-        head(pose, vc, body, light, dragon.tickCount + partialTick);
+        head(pose, vc, buffers, dragon.variant() == SunDragonEntity.SHAW ? SHAW_BODY : RAN_BODY, light, dragon.tickCount + partialTick);
         pose.popPose();
 
         // The body: ONE continuous tube mesh through points spaced by DISTANCE along the head's path
@@ -88,6 +86,8 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
         Vec3[] points = bodyPoints(dragon, origin, partialTick);
         Vec3 headBack = origin.subtract(lookDir(yaw, pitch).scale(0.35));
         points[0] = headBack;
+        VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(
+                dragon.variant() == SunDragonEntity.SHAW ? SHAW_BODY : RAN_BODY));
         tube(pose, body, light, points, origin);
         ridgeAndLegs(pose, vc, light, points, origin, dragon.tickCount + partialTick);
         glow(pose, buffers, points, origin, dragon.variant() == SunDragonEntity.SHAW);
@@ -329,9 +329,9 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx / len, ny / len, 0f).endVertex();
     }
 
-    private static void head(PoseStack pose, VertexConsumer vc, VertexConsumer body, int light, float t) {
-        // rounded skull and snout: one lofted mesh in the body's scales, so head and body read as one surface
-        loft(pose, body, light, SKULL);
+    private static void head(PoseStack pose, VertexConsumer vc, MultiBufferSource buffers, ResourceLocation bodyTex, int light, float t) {
+        // All parts in the horn/eye texture are written first; the lofted skull and jaw (body texture) come last,
+        // because requesting the second buffer ends the first one.
         // brow ridges and glowing eyes on the sides of the skull, sitting on its surface
         for (int s = -1; s <= 1; s += 2) {
             float bx = skullSide(0.15f, 0.12f), ex = skullSide(0.08f, 0.17f), px = skullSide(0.10f, 0.19f);
@@ -339,13 +339,6 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
             box(pose, vc, light, s > 0 ? ex - 0.02f : -ex - 0.025f, 0.03f, 0.12f, s > 0 ? ex + 0.025f : -ex + 0.02f, 0.13f, 0.24f, EYE, EYE);
             box(pose, vc, light, s > 0 ? px : -px - 0.035f, 0.065f, 0.15f, s > 0 ? px + 0.035f : -px, 0.115f, 0.2f, PUPIL, PUPIL);
         }
-        // lower jaw, a lofted shape hinged under the skull, opening and closing slowly
-        float open = 8f + 10f * Mth.sin(t * 0.15f);
-        pose.pushPose();
-        pose.translate(0, -0.13f, 0.2f);
-        pose.mulPose(Axis.XP.rotationDegrees(open));
-        loft(pose, body, light, JAW);
-        pose.popPose();
         // horns sweeping back
         for (int s = -1; s <= 1; s += 2) {
             pose.pushPose();
@@ -372,6 +365,16 @@ public class SunDragonRenderer extends EntityRenderer<SunDragonEntity> {
             box(pose, vc, light, -0.06f, 0f, -0.55f, 0.06f, 0.05f, 0f, MANE, MANE);
             pose.popPose();
         }
+        VertexConsumer body = buffers.getBuffer(RenderType.entityCutoutNoCull(bodyTex));
+        // rounded skull and snout: one lofted mesh in the body's scales, so head and body read as one surface
+        loft(pose, body, light, SKULL);
+        // lower jaw, a lofted shape hinged under the skull, opening and closing slowly
+        float open = 8f + 10f * Mth.sin(t * 0.15f);
+        pose.pushPose();
+        pose.translate(0, -0.13f, 0.2f);
+        pose.mulPose(Axis.XP.rotationDegrees(open));
+        loft(pose, body, light, JAW);
+        pose.popPose();
     }
 
     private static void legs(PoseStack pose, VertexConsumer vc, int light, float w, float t) {
