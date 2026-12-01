@@ -130,7 +130,9 @@ public final class WaterMasterStaging {
             Vec3 at = player.position().add(0, 0, 4);
             owner.moveTo(at.x, at.y, at.z, 180f, 0f);
         }
+        // Held out ahead of the chest, not at the body, so the frost burst never covers the bender.
         Vec3 pos = owner.position().add(0, 1.2, 0);
+        if (!take.abilityId().endsWith("_counter")) pos = pos.add(owner.getLookAngle().scale(1.6));
         WaterMassConstruct mass = WaterConstruct.spawnFor(level, WaterEntities.WATER_MASS.get(), owner, id, pos,
                 WaterMassConstruct.LIFE_TICKS, WaterPhase.LIQUID, 1.4f);
         mass.setVolume(4);

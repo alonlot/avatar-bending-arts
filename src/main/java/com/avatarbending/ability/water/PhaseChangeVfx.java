@@ -38,9 +38,9 @@ public final class PhaseChangeVfx {
     /** Liquid to ice: a white flash, a shockwave of cold, glints and chips flung out, frost mist. */
     static VfxSpec frostBurst(Vec3 at, float p) {
         return VfxSpec.builder()
-                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.6f + 0.5f * p).lifetime(5).ramp(VfxRamp.ICE))
-                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, at).axis(UP).radius(1.0f + 0.8f * p).length(0.4f)
-                        .lifetime(8).ramp(VfxRamp.ICE))
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.3f + 0.25f * p).lifetime(3).ramp(VfxRamp.ICE))
+                .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, at).axis(UP).radius(0.8f + 0.6f * p).length(0.3f)
+                        .lifetime(4).ramp(VfxRamp.ICE))
                 .emitter(WaterLook.glints(VfxSpec.Emitter.sphere(at, 0.2f), 1.7f)
                         .count(WaterLook.n(14 + 10 * p)).speed(0.3f).lifetime(14))
                 .emitter(WaterLook.chips(VfxSpec.Emitter.sphere(at, 0.3f), WaterLook.CHIP_SCALE)
@@ -119,18 +119,37 @@ public final class PhaseChangeVfx {
                 .build();
     }
 
-    /** Ice tunneling: along the bored passage the ice sweats, drips and steams as it melts into water. */
+    /**
+     * Ice tunneling: a jet of steam streams out along the bored passage and billows from its mouth
+     * (white on blue, so the bore reads at a distance), with drips and glints along the walls.
+     */
     public static VfxSpec tunnel(Vec3 from, Vec3 to) {
         Vec3 mid = from.add(to).scale(0.5);
+        Vec3 axis = from.subtract(to);
+        Vec3 out = axis.lengthSqr() < 1e-6 ? UP : WaterLook.unit(axis);
+        Vec3 mouth = from.add(out.scale(0.7));
         return VfxSpec.builder()
+                .emitter(WaterLook.mist(VfxSpec.Emitter.line(from, to).radius(0.35f), WaterLook.MIST_SCALE * 1.6f)
+                        .count(WaterLook.n(40)).speed(0.12f).lifetime(22).turbulence(0.04f))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.cone(mouth, out, 30f), WaterLook.MIST_SCALE * 2.0f)
+                        .count(WaterLook.n(44)).speed(0.3f).lifetime(24).turbulence(0.05f))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(mouth, out, 18f), VfxRamp.VAPOR,
+                        WaterLook.SPRAY_SCALE).count(WaterLook.n(30)).speed(0.4f).lifetime(18))
                 .emitter(WaterLook.chips(VfxSpec.Emitter.line(from, to).radius(0.5f), WaterLook.CHIP_SCALE)
-                        .count(WaterLook.n(16)).speed(0.06f).lifetime(16))
-                .emitter(WaterLook.spray(VfxSpec.Emitter.line(from, to).radius(0.5f), VfxRamp.WATER,
-                        WaterLook.SPRAY_SCALE * 1.2f).count(WaterLook.n(26)).speed(0.05f).lifetime(22))
-                .emitter(WaterLook.mist(VfxSpec.Emitter.line(from, to).radius(0.6f), WaterLook.MIST_SCALE)
-                        .count(WaterLook.n(10)).speed(0.05f).lifetime(26).turbulence(0.05f))
+                        .count(WaterLook.n(10)).speed(0.06f).lifetime(16))
                 .emitter(WaterLook.glints(VfxSpec.Emitter.sphere(mid, 1.2f), 1.4f).count(WaterLook.n(6))
                         .speed(0.02f).lifetime(12))
+                .build();
+    }
+
+    /** One block of the bore letting go: a puff of steam and a ripple at the melt front. */
+    public static VfxSpec meltFront(Vec3 at, Vec3 out) {
+        Vec3 o = WaterLook.unit(out);
+        return VfxSpec.builder()
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(at, 0.5f), WaterLook.MIST_SCALE * 1.4f)
+                        .count(WaterLook.n(8)).speed(0.1f).lifetime(18).turbulence(0.05f))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(at, o, 40f), VfxRamp.WATER, WaterLook.SPRAY_SCALE)
+                        .count(WaterLook.n(8)).speed(0.14f).lifetime(14))
                 .build();
     }
 

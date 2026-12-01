@@ -505,12 +505,23 @@ READY13 = NEUTRAL.but(rf=("g", 3.0, -1.6), lf=("g", -2.6, 2.2), ra=(-58, -14, 0)
 clip("water_phase_change_windup", 0.9, [
     (0.0, NEUTRAL, "easeInOutSine"),
     (0.9, READY13, None)])
-clip("water_phase_change_release", 1.4, [
+# L: Tai Chi push. Anticipation (sink into the knees on a wide stance, weight back, turn away, both hands
+# draw a circle inward and the head follows), the push/turn on the beat (weight shifts into a bow stance, the
+# waist unwinds, palms press), then a long follow-through. 2.0 s, strike at 0.8 s.
+PC_SINK = READY13.but(rf=("g", 4.2, 0.0), lf=("g", -4.2, 0.0), hip=(-0.8, -2.0), lean=-5, tyaw=-30, sink=1.6,
+                      ra=(-40, -46, 18), la=(-28, -34, 14), head=(6, -22, 0))
+PC_CIRCLE = READY13.but(rf=("g", 3.8, 0.0), lf=("g", -3.8, 0.0), hip=(-0.4, -1.0), lean=-2, tyaw=-12, sink=1.4,
+                        ra=(-150, -8, 24), la=(-146, -4, 22), head=(-10, -8, 0), shrug=0.5)
+PC_PUSH = READY13.but(rf=("g", 3.0, -3.0), lf=("g", -2.6, 3.4), hip=(0.4, 1.6), lean=12, tyaw=26, sink=1.4,
+                      ra=(-92, 12, 0), la=(-90, 8, 0), head=(10, 16, 0))
+clip("water_phase_change_release", 2.0, [
     (0.0, READY13, "easeInOutSine"),
-    (0.3, READY13.but(ra=(-110, 14, 10), la=(-110, 14, 10), tyaw=0, hip=(0, -0.8), head=(-6, 0, 0), sink=0.2), "easeInOutSine"),
-    (0.55, READY13.but(ra=(-60, -20, 0), la=(-60, -20, 0), tyaw=0, hip=(0, 0.8), lean=6, head=(12, 0, 0), sink=1.4), "easeOutSine"),
-    (0.85, READY13.but(ra=(-48, -12, 4), la=(-48, -12, 4), tyaw=0, hip=(0, 0.4), lean=4, head=(10, 0, 0), sink=1.2), "easeInOutSine"),
-    (1.4, NEUTRAL, None)], strike=0.55)
+    (0.35, PC_SINK, "easeInOutCubic"),
+    (0.6, PC_CIRCLE, "easeInCubic"),
+    (0.8, PC_PUSH, "easeOutCubic"),
+    (1.2, PC_PUSH.but(hip=(0.2, 1.6), lean=8, tyaw=18, sink=1.4, ra=(-72, 22, 6), la=(-70, 18, 4), head=(8, 10, 0)),
+     "easeInOutSine"),
+    (2.0, NEUTRAL, None)], strike=0.8)
 WARDOFF13 = READY4.but(tyaw=-28, la=(-104, -40, 0), ra=(10, 0, 12), head=(0, -14, 0))
 SQUAT13 = SQUAT.but(la=(-66, -2, 0), head=(10, -6, 0))
 SLIDE13 = NEUTRAL.but(lf=("g", -2.2, 9.0), rf=("g", 3.0, 1.0), hip=(0.2, 5.6), lean=10, tyaw=-20, ra=(-30, 60, 20),

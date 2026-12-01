@@ -203,24 +203,40 @@ public final class PhaseChange extends WaterAbility {
         BlockHitResult hit = Targeting.lookBlock(player, 8);
         if (hit.getType() != HitResult.Type.BLOCK || !level.getBlockState(hit.getBlockPos()).is(BlockTags.ICE)) return;
         Direction inward = hit.getDirection().getOpposite();
-        BlockEditBudget budget = WaterWorldEdit.budget(TUNNEL_DEPTH * 2);
-        int bored = 0;
-        for (int d = 0; d < TUNNEL_DEPTH; d++) {
-            BlockPos p = hit.getBlockPos().relative(inward, d);
-            boolean any = false;
-            for (BlockPos q : new BlockPos[]{p, p.below()}) {
-                if (level.getBlockState(q).is(BlockTags.ICE)) {
-                    any |= WaterWorldEdit.melt(level, player, q, hit.getDirection(), budget, power.freeze());
-                }
-            }
-            if (!any) break;
-            bored = d + 1;
-        }
-        if (bored == 0) return;
+        // Look down the bore first: the steam jet streams along its whole length while the melt advances.
+        int reach = 0;
+        while (reach < TUNNEL_DEPTH && isIce(level, hit.getBlockPos().relative(inward, reach))) reach++;
+        if (reach == 0) return;
         Vec3 from = Vec3.atCenterOf(hit.getBlockPos());
-        Vec3 to = from.add(Vec3.atLowerCornerOf(inward.getNormal()).scale(bored - 1));
+        Vec3 to = from.add(Vec3.atLowerCornerOf(inward.getNormal()).scale(reach - 1));
         ctx.vfx().play(PhaseChangeVfx.tunnel(from, to));
         WaterSoundCues.play(level, hit.getLocation(), WaterSoundCues.Cue.IMPACT, 1f);
         WaterSoundCues.play(level, hit.getLocation(), WaterSoundCues.Cue.STEAM, 0.6f);
+        tunnelStep(ctx, level, player, power, hit.getBlockPos(), hit.getDirection(), 0, TUNNEL_STEP_TICKS);
+    }
+
+    private static boolean isIce(ServerLevel level, BlockPos p) {
+        return level.getBlockState(p).is(BlockTags.ICE) || level.getBlockState(p.below()).is(BlockTags.ICE);
+    }
+
+    /** Ticks between one block-deep step of the bore and the next (the melt advances from the mouth inward). */
+    public static final int TUNNEL_STEP_TICKS = 2;
+
+    /** Melts the passage at depth {@code d} (the hit block and the one below) and schedules the next depth. */
+    private static void tunnelStep(AbilityContext ctx, ServerLevel level, ServerPlayer player, WaterCast.Power power,
+                                   BlockPos mouth, Direction face, int d, int gap) {
+        if (d >= TUNNEL_DEPTH || player.isRemoved() || player.serverLevel() != level) return;
+        Direction inward = face.getOpposite();
+        BlockEditBudget budget = WaterWorldEdit.budget(2);
+        BlockPos p = mouth.relative(inward, d);
+        boolean any = false;
+        for (BlockPos q : new BlockPos[]{p, p.below()}) {
+            if (level.getBlockState(q).is(BlockTags.ICE)) {
+                any |= WaterWorldEdit.melt(level, player, q, face, budget, power.freeze());
+            }
+        }
+        if (!any) return;
+        ctx.vfx().play(PhaseChangeVfx.meltFront(Vec3.atCenterOf(p), Vec3.atLowerCornerOf(face.getNormal())));
+        StrikeTimer.schedule(level, gap, () -> tunnelStep(ctx, level, player, power, mouth, face, d + 1, gap));
     }
 }

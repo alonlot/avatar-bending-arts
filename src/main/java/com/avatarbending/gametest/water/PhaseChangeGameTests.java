@@ -275,7 +275,8 @@ public class PhaseChangeGameTests {
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.MASTER, "phase_change");
         h.assertTrue(cast(caster, state, "phase_change_tunnel", 0f), "shift must be accepted");
-        h.startSequence().thenExecuteAfter(strike("phase_change_tunnel"), () -> {
+        // the melt advances one block deep every com.avatarbending.ability.water.PhaseChange.TUNNEL_STEP_TICKS from the strike beat
+        h.startSequence().thenExecuteAfter(strike("phase_change_tunnel") + 6 * com.avatarbending.ability.water.PhaseChange.TUNNEL_STEP_TICKS, () -> {
             for (int z = 4; z <= 9; z++) {
                 h.assertTrue(h.getBlockState(new BlockPos(2, 2, z)).is(Blocks.WATER)
                         && h.getBlockState(new BlockPos(2, 1, z)).is(Blocks.WATER), "a two-high water passage at z=" + z);
