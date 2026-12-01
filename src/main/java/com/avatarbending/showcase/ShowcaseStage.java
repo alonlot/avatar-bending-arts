@@ -63,6 +63,9 @@ public final class ShowcaseStage {
     public static final int CASTER_X = 0;
     public static final int CASTER_Z = -6;
     public static final float CASTER_PITCH = 3f;
+    /** The note the earth-writing takes spell, and how far ahead the caster looks at the floor. */
+    public static final String WRITING_TEXT = "EARTH";
+    private static final double WRITING_AIM = 6.0;
 
     /** Dummies, relative to the caster block: (lateral x, forward z). +x is the caster's left. */
     private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
@@ -121,10 +124,14 @@ public final class ShowcaseStage {
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
         if (take.family().equals("avatarbending:earth_gauntlet")) earthGauntletStage(level, y0, take);
+        if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
+                || ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(take.profile())) writingFloor(level, y0);
         if (ShowcaseRoster.PROFILE_STOMP_NEAR.equals(take.profile()) || ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
             spawnStompNeighbours(level, y0);
         }
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
+        if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
+                || ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(take.profile())) placement = writingNote(player, placement);
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
         if (take.family().equals("avatarbending:mire") && take.abilityId().equals("avatarbending:mire")
                 && take.holdKind().equals("tap")) placement = dropFromHeight(player, placement);
@@ -426,6 +433,27 @@ public final class ShowcaseStage {
             }
         } else if (take.variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
             set(level, new BlockPos(CASTER_X, y0, CASTER_Z + 1), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        }
+    }
+
+    /** Earth writing: a named note in the offhand, and the look pitched down at the floor {@link #WRITING_AIM} ahead. */
+    private static Placement writingNote(ServerPlayer player, Placement placed) {
+        ItemStack note = new ItemStack(Items.PAPER);
+        note.setHoverName(net.minecraft.network.chat.Component.literal(WRITING_TEXT));
+        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, note);
+        float pitch = (float) Math.toDegrees(Math.atan2(1.62, WRITING_AIM));
+        player.teleportTo(player.serverLevel(), placed.x(), placed.y(), placed.z(), placed.yaw(), pitch);
+        player.setYHeadRot(placed.yaw());
+        return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), pitch);
+    }
+
+    /** A plain pale floor under the writing, so the dark pieces are the only pattern on it. */
+    private static void writingFloor(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 6; x <= CASTER_X + 6; x++) {
+            for (int z = CASTER_Z + 3; z <= CASTER_Z + 8; z++) {
+                set(level, p.set(x, y0, z), Blocks.SMOOTH_QUARTZ.defaultBlockState());
+            }
         }
     }
 

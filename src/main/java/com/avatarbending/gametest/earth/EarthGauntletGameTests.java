@@ -2,6 +2,7 @@ package com.avatarbending.gametest.earth;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.block.earth.EarthGlyphBlock;
+import com.avatarbending.ability.earth.EarthGauntletEarthWriting;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.PebbleFont;
 import com.avatarbending.entity.earth.RockBindingConstruct;
@@ -16,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -186,8 +188,8 @@ public class EarthGauntletGameTests {
         h.succeedWhen(() -> h.assertTrue(EarthBindings.isBound(husk), "a creature landing on the glyph is cuffed"));
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet", timeoutTicks = 60)
-    public static void earthWritingRaisesTheTextInPebbles(GameTestHelper h) {
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet", timeoutTicks = 520)
+    public static void earthWritingLaysPebblePiecesAndLeavesNothing(GameTestHelper h) {
         arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 22f);
         EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_gauntlet");
@@ -197,26 +199,43 @@ public class EarthGauntletGameTests {
 
         var before = EarthTestSupport.itemIds(h);
         EarthTestSupport.cast(caster, "earth_gauntlet_earth_writing", 0f);
-        h.assertTrue(raisedPebbles(h) == 0, "the letters rise as they are written, not all at once");
+        h.assertTrue(pieces(h).isEmpty(), "the letters appear as they are written, not all at once");
 
         h.runAtTickTime(4 + 3 + 3, () -> {
             int expected = PebbleFont.layout("HI").size();
-            h.assertTrue(raisedPebbles(h) == expected,
-                    "every lit pebble of 'HI' must be raised from the ground: expected " + expected + ", got " + raisedPebbles(h));
+            var pieces = pieces(h);
+            h.assertTrue(pieces.size() == expected,
+                    "one small piece per lit cell of 'HI': expected " + expected + ", got " + pieces.size());
+            // The writer faces south (+z): its right hand is west, so the first letter has the larger x.
+            double[] xs = pieces.stream().mapToDouble(Display.BlockDisplay::getX).sorted().toArray();
+            int cut = 0; // the largest gap between neighbouring pieces separates the two letters
+            for (int i = 1; i < xs.length; i++) if (xs[i] - xs[i - 1] > xs[cut + 1] - xs[cut]) cut = i - 1;
+            // 'I' (9 pieces) has the smaller x, 'H' (11) the larger: reading left to right runs toward -x.
+            h.assertTrue(xs.length - (cut + 1) == PebbleFont.layout("H").size() && cut + 1 == PebbleFont.layout("I").size(),
+                    "the H lies to the writer's left of the I (west is the writer's right)");
+            h.assertTrue(noBlocksAbove(h), "no world block is changed");
             h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(5, 4, 6), new BlockPos(8, 4, 8),
                     new BlockPos(11, 4, 10)) == 0, "nothing drops");
+        });
+        h.runAtTickTime(EarthGauntletEarthWriting.PIECE_TICKS + 20, () -> {
+            h.assertTrue(pieces(h).isEmpty(), "every piece crumbles away after its time");
+            h.assertTrue(noBlocksAbove(h), "nothing is left behind");
             h.succeed();
         });
     }
 
-    private static int raisedPebbles(GameTestHelper h) {
-        int raised = 0;
-        // inside the sealing walls only
+    private static java.util.List<Display.BlockDisplay> pieces(GameTestHelper h) {
+        return h.getLevel().getEntitiesOfClass(Display.BlockDisplay.class,
+                new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(0, 0, 0)),
+                        h.absolutePos(new BlockPos(EarthTestSupport.SIZE_X, 12, EarthTestSupport.SIZE_Z))));
+    }
+
+    private static boolean noBlocksAbove(GameTestHelper h) {
         for (int x = 1; x < EarthTestSupport.SIZE_X - 1; x++) {
             for (int z = 1; z < EarthTestSupport.SIZE_Z - 1; z++) {
-                if (!EarthTestSupport.at(h, x, 5, z).isAir()) raised++;
+                if (!EarthTestSupport.at(h, x, 5, z).isAir()) return false;
             }
         }
-        return raised;
+        return true;
     }
 }

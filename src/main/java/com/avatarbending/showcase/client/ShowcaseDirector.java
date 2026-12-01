@@ -151,6 +151,13 @@ public final class ShowcaseDirector {
         else if (ShowcaseRoster.PROFILE_WALL_TOUCH.equals(roster.get(index).profile())) {
             // Behind the caster's right shoulder: the wall face the hand touches is turned to the camera.
             ShowcaseCamera.frame(new double[]{3.5, 1.6, -1.2, 0.0, 1.3, 1.0, 42.0});
+        } else if (ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(roster.get(index).profile())) {
+            // Straight down over the text (the aim point is 6 ahead, the text reaches back 1.3): the top row
+            // is the top of the frame, so the letters read as written.
+            ShowcaseCamera.frame(new double[]{0.0, 6.5, 4.5, 0.0, 0.0, 5.35, 44.0});
+        } else if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(roster.get(index).profile())) {
+            // High behind the caster's right shoulder, looking down the line at the text and the dummy beyond it.
+            ShowcaseCamera.frame(new double[]{3.2, 4.2, -0.8, 0.0, 0.0, 5.6, 55.0});
         } else if ("avatarbending:sand_spout".equals(roster.get(index).family())) {
             // The ridden spout stands 4-7 blocks tall and travels: farther back and higher, the follow
             // on the ground plane only, so the whole funnel and its rider stay in frame.
