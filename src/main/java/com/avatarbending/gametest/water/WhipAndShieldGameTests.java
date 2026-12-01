@@ -19,6 +19,7 @@ import com.avatarbending.core.water.WaterPassives;
 import com.avatarbending.core.water.WaterWhipRules;
 import com.avatarbending.ability.water.WaterWorldEdit;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
+import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterWardConstruct;
 import com.avatarbending.gametest.AbilityGameTestSupport;
 import com.avatarbending.primitive.VfxRamp;
@@ -441,5 +442,35 @@ public class WhipAndShieldGameTests {
             clearWards(h);
             h.succeed();
         });
+    }
+
+    // Dropped strikes (I2): the bender is removed before the beat; nothing lands and the cast is refunded.
+    private static void droppedStrikeRefunds(GameTestHelper h, String name) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 2, 5, 3, 6);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 30f);
+        BenderState state = water(caster, MasteryTier.NOVICE, name);
+        String id = WaterAbilityIds.id(name);
+        float chi0 = state.chi().get();
+        h.assertTrue(cast(caster, state, name, 0f), "the cast must be accepted");
+        h.assertTrue(state.chi().get() < chi0 && state.cooldowns().remaining(id) > 0, "setup: the cast cost chi and cooldown");
+        caster.discard();
+        h.runAfterDelay(strike(name), () -> {
+            h.assertTrue(inTest(h, WaterConstruct.class).isEmpty(), "no construct may exist");
+            h.assertTrue(state.chi().get() == chi0, "the chi must be refunded: " + state.chi().get() + " of " + chi0);
+            h.assertTrue(state.cooldowns().remaining(id) == 0, "the cooldown must be cleared");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
+    public static void aDroppedWhipLashIsRefunded(GameTestHelper h) {
+        droppedStrikeRefunds(h, "water_whip");
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_WHIP_SHIELD)
+    public static void aDroppedWardIsRefunded(GameTestHelper h) {
+        droppedStrikeRefunds(h, "water_shield");
     }
 }

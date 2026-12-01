@@ -92,11 +92,14 @@ public final class CreatureStage {
             case "turtle_duck" -> turtleDuck(level, spec, x, y, z);
             case "koi" -> koi(level, x, y, z);
             case "winged_lemur" -> lemur(level, player, spec, x, y, z);
+            case "armadillo_lion" -> armadilloLion(level, spec, x, y, z);
+            case "cat_owl" -> catOwl(level, spec, x, y, z);
             default -> throw new IllegalArgumentException("no staging for " + spec.species());
         };
         AvatarBending.LOGGER.info("Showcase staged creature take {} ({}) at {},{},{}", take.label(),
                 subject.getType().getDescriptionId(), x, y, z);
-        return new ShowcaseStage.Placement(x, y, z, 0f, 0f);
+        double lift = spec.species().equals("cat_owl") ? OWL_POST_HEIGHT : 0;
+        return new ShowcaseStage.Placement(x, y + lift, z, 0f, 0f);
     }
 
     private static <T extends Mob> T spawn(ServerLevel level, EntityType<T> type, double x, double y, double z, float yaw) {
@@ -382,6 +385,92 @@ public final class CreatureStage {
     /** The lemur's real fetch goal, re-added after the stage clears its goals. */
     private static net.minecraft.world.entity.ai.goal.Goal newFetchGoal(WingedLemurEntity l) {
         return WingedLemurEntity.fetchGoal(l);
+    }
+
+    // ------------------------------------------------------------------ wild creatures (spec 3.8, 3.11)
+
+    private static com.avatarbending.entity.creatures.ArmadilloLionEntity armadilloLion(ServerLevel level,
+            CreatureTakes.Spec spec, double x, double y, double z) {
+        var lion = spawn(level, CreatureEntities.ARMADILLO_LION.get(), x, y, z, 0f);
+        lion.goalSelector.removeAllGoals(g -> true);
+        // the attack takes run across the open floor toward -X (the staged frame's right), clear of
+        // the arena's pillars and back wall
+        switch (spec.action()) {
+            case "idle" -> run(lion, t -> { });
+            case "roar_roll" -> {
+                // a husk that stands its ground (it keeps its AI so the hit can knock it back)
+                lion.moveTo(x, y, z + 2, 90f, 0f);
+                lion.setYBodyRot(90f);
+                lion.setYHeadRot(90f);
+                var husk = spawn(level, EntityType.HUSK, x - 10, y, z + 2, 270f);
+                husk.goalSelector.removeAllGoals(g -> true);
+                husk.targetSelector.removeAllGoals(g -> true);
+                husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+                husk.setSilent(true);
+                run(lion, t -> {
+                    if (t == 20) lion.hunt(husk);
+                });
+            }
+            case "move" -> {
+                // a walk that turns into the low stalk when it spots a sheep ahead, ending in a roar
+                lion.moveTo(x + 8, y, z + 2, 90f, 0f);
+                var sheep = spawn(level, EntityType.SHEEP, x - 17, y, z + 2, 270f);
+                sheep.goalSelector.removeAllGoals(g -> true);
+                sheep.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+                run(lion, t -> {
+                    if (t > 10 && t < 55) lion.getMoveControl().setWantedPosition(x - 4, y, z + 2, 1.0);
+                    if (t == 55) lion.hunt(sheep);
+                });
+            }
+            default -> throw new IllegalArgumentException("no armadillo lion action " + spec.action());
+        }
+        return lion;
+    }
+
+    /** Height of the owl's post (a log under leaves): the owl sits on top of it. */
+    private static final int OWL_POST_HEIGHT = 2;
+
+    private static BlockPos owlPost(ServerLevel level, double x, double y, double z) {
+        BlockPos base = BlockPos.containing(x, y, z);
+        level.setBlock(base, Blocks.SPRUCE_LOG.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(base.above(), Blocks.SPRUCE_LEAVES.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), Block.UPDATE_CLIENTS);
+        return base.above();
+    }
+
+    private static com.avatarbending.entity.creatures.CatOwlEntity catOwl(ServerLevel level, CreatureTakes.Spec spec,
+                                                                          double x, double y, double z) {
+        BlockPos top = owlPost(level, x, y, z);
+        double oy = top.getY() + 1.0;
+        switch (spec.action()) {
+            case "perch" -> {
+                var owl = spawn(level, CreatureEntities.CAT_OWL.get(), x, oy, z, 20f);
+                owl.goalSelector.removeAllGoals(g -> true);
+                owl.stayAwake(1000);
+                run(owl, t -> {
+                    if (t == 70) owl.playAmbientSound();
+                });
+                return owl;
+            }
+            case "sleep" -> {
+                var owl = spawn(level, CreatureEntities.CAT_OWL.get(), x, oy, z, 20f);
+                owl.goalSelector.removeAllGoals(g -> true);
+                run(owl, t -> { });
+                return owl;
+            }
+            case "fly" -> {
+                level.setDayTime(13000L); // night by the owl's clock, the sky still holding the dusk light
+                BlockPos other = owlPost(level, x, y, z + 8);
+                var owl = spawn(level, CreatureEntities.CAT_OWL.get(), x, oy, z, 0f);
+                owl.stayAwake(0);
+                owl.rest(60);
+                run(owl, t -> {
+                    if (t == 25) owl.sendTo(other);
+                });
+                return owl;
+            }
+            default -> throw new IllegalArgumentException("no cat owl action " + spec.action());
+        }
     }
 
     @SubscribeEvent

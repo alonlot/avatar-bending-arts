@@ -1,0 +1,106 @@
+{
+ "markers": [
+  {
+   "count": 1,
+   "id": "avatarbending:flying_bison",
+   "x": 30,
+   "y": 39,
+   "z": 58
+  },
+  {
+   "babies": 1,
+   "count": 1,
+   "id": "avatarbending:flying_bison",
+   "x": 33,
+   "y": 39,
+   "z": 52
+  },
+  {
+   "babies": 1,
+   "count": 1,
+   "id": "avatarbending:flying_bison",
+   "x": 33,
+   "y": 39,
+   "z": 65
+  },
+  {
+   "babies": 1,
+   "count": 1,
+   "id": "avatarbending:flying_bison",
+   "x": 35,
+   "y": 39,
+   "z": 59
+  },
+  {
+   "count": 3,
+   "id": "avatarbending:koi",
+   "x": 60,
+   "y": 23,
+   "z": 142
+  },
+  {
+   "count": 3,
+   "id": "avatarbending:koi",
+   "x": 68,
+   "y": 23,
+   "z": 144
+  },
+  {
+   "count": 3,
+   "id": "avatarbending:koi",
+   "x": 60,
+   "y": 47,
+   "z": 118
+  },
+  {
+   "count": 3,
+   "id": "avatarbending:koi",
+   "x": 68,
+   "y": 47,
+   "z": 120
+  },
+  {
+   "count": 3,
+   "id": "avatarbending:koi",
+   "x": 76,
+   "y": 47,
+   "z": 120
+  },
+  {
+   "count": 3,
+   "id": "avatarbending:koi",
+   "x": 84,
+   "y": 47,
+   "z": 119
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:winged_lemur",
+   "x": 58,
+   "y": 36,
+   "z": 128
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:winged_lemur",
+   "x": 64,
+   "y": 36,
+   "z": 130
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:winged_lemur",
+   "x": 76,
+   "y": 36,
+   "z": 131
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:winged_lemur",
+   "x": 85,
+   "y": 36,
+   "z": 129
+  }
+ ],
+ "template": "avatarbending:air/summit_temple"
+}

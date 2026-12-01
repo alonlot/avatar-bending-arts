@@ -212,3 +212,11 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Owner usage 10:53: 69% (66% 08:57, 67% 09:19) -> ~1.5%/h for 5 lanes + coordinator (range 1.0-2.1).
 - Batch 2 MERGED: lane-fire c070cd58 + lane-earth 7a88b51f (ShowcaseRoster/Test append-only conflict kept both
   sides; one bracket fix). Unit green, GameTests 1315/1315.
+- 12:45 Batch 3 MERGED: lane-creatures 4fe25f38, lane-water 0c1c6be2 (ShowcaseRoster/Stage append-only conflicts:
+  kept both + water's drill wall), lane-earth 3cfe8134 (Earthquake Stomp family). Unit green. GameTests: 1 KNOWN
+  failure, consistent 2/2 on the merge: StreamAndBulletGameTests.holdLIsAWaveLikeBlastThatShovesAndDrenchesNeighbours
+  (free-willed bystander zombie / plot position; owner lane-water, fix sent). Air flakes seen on the creatures-only
+  merge: theShieldsEndsAnotherBendersCurrentAway 2/2, airScattersSnowLayersOneAtATime 1/2 (owner lane-air, sent);
+  both passed on the final run.
+- Fresh sessions: water session_01RfGAotCTKJq61sXy6LWh9d (12:00, Task 14), earth-2 session_01RfGAouxP2hw3QTWSPL4F1b
+  (12:13, READY f7790fb7 Gauntlet+Mire+Sand Spout at 12:39 -> batch 4), earth-3 session_01RfGAosoALzdsNzy8TgV996 (12:40).

@@ -2,6 +2,8 @@ package com.avatarbending.ability.water;
 
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.primitive.DecalKind;
+import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -51,7 +53,7 @@ public final class WaterWardVfx {
         for (int i = 0; i < bands; i++) {
             double wobble = (0.04 + 0.16 * loose) * radii[i];
             b.ribbon(new VfxSpec.Ribbon(loop(center, basis, radii[i], 20, age * (0.35 - 0.1 * i) + i, wobble, 3 + i),
-                    0.12f + 0.22f * c, 4, ramp, 0.7f + 0.3f * c));
+                    0.2f + 0.3f * c, 4, ramp, 0.85f + 0.3f * c));
         }
         // Two spokes spinning in the disc plane: the circular parry.
         for (int k = 0; k < 2; k++) {
@@ -84,12 +86,12 @@ public final class WaterWardVfx {
                 .count(n(3)).speed(0.03f).scale(px(0.5f)).lifetime(10));
         // The shell: an equator and three meridians of flowing water, their planes turning round the bender.
         b.ribbon(new VfxSpec.Ribbon(loop(center, basis(new Vec3(0, 1, 0)), r, 24, age * 0.2, 0.06 * r, 4),
-                0.22f, 4, ramp, 0.85f));
+                0.28f, 4, ramp, 1f));
         for (int k = 0; k < 3; k++) {
             double a = age * 0.12 + k * Math.PI / 3;
             Vec3 axis = new Vec3(Math.cos(a), 0.25, Math.sin(a)).normalize();
             b.ribbon(new VfxSpec.Ribbon(loop(center, basis(axis), r, 24, age * 0.25 + k, 0.05 * r, 3),
-                    0.18f, 4, ramp, 0.75f));
+                    0.22f, 4, ramp, 0.95f));
         }
         return b.build();
     }
@@ -106,7 +108,7 @@ public final class WaterWardVfx {
                     .count(n(razor ? 5 : 7)).speed(0f).scale(px(razor ? 0.35f : 0.6f)).lifetime(razor ? 5 : 7)
                     .emissive(razor ? 0.45f : 0f));
             b.ribbon(new VfxSpec.Ribbon(loop(center.add(0, heights[i], 0), basis(tilt.normalize()), r, 24,
-                    age * 0.3 + i, razor ? 0.0 : 0.05 * r, 4), razor ? 0.1f : 0.24f, 4, ramp, razor ? 1.5f : 0.85f));
+                    age * 0.3 + i, razor ? 0.0 : 0.05 * r, 4), razor ? 0.16f : 0.3f, 4, ramp, razor ? 1.5f : 1f));
         }
         return b.build();
     }
@@ -130,31 +132,41 @@ public final class WaterWardVfx {
     public static VfxSpec forming(Vec3 center, double radius, WaterPhase phase) {
         float r = (float) clampR(radius);
         return VfxSpec.builder()
-                .emitter(drop(VfxSpec.Emitter.sphere(center, r * 1.2f), WaterVfx.ramp(phase))
-                        .count(n(30)).speed(-0.08f).scale(px(0.6f)).lifetime(12))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.sphere(center, r * 1.2f), WaterVfx.ramp(phase),
+                        WaterLook.SPRAY_SCALE).count(n(30)).speed(-0.08f).lifetime(12))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(center, r * 1.1f), WaterLook.MIST_SCALE)
+                        .count(6).speed(-0.03f).lifetime(16))
                 .build();
     }
 
     /** A projectile turned back off the face whose outward normal is {@code normal}. */
     public static VfxSpec parry(Vec3 at, Vec3 normal, WaterPhase phase) {
         Vec3 n = unit(normal, new Vec3(0, 1, 0));
+        VfxSpec.Builder b = VfxSpec.builder();
+        // A splash off the face of the ward (no mark: it floats in the air).
+        b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, at.add(n.scale(0.05))).axis(n).radius(1.0f).length(0.45f)
+                .lifetime(8).ramp(WaterVfx.ramp(phase)));
         VfxRamp ramp = WaterVfx.ramp(phase);
-        return VfxSpec.builder()
-                .emitter(drop(VfxSpec.Emitter.cone(at, n, 50f), ramp).count(n(22)).speed(0.3f).scale(px(0.5f)).lifetime(14))
-                .emitter(drop(VfxSpec.Emitter.ring(at, n, 0.45f), ramp).count(n(16)).speed(0.14f).scale(px(0.55f)).lifetime(12))
-                .emitter(drop(VfxSpec.Emitter.sphere(at, 0.2f), ramp).count(n(12)).speed(0.1f).scale(px(0.6f)).lifetime(14))
-                .build();
+        b.emitter(WaterLook.spray(VfxSpec.Emitter.cone(at, n, 50f), ramp, WaterLook.SPRAY_SCALE)
+                        .count(n(24)).speed(0.3f).lifetime(16))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.ring(at, n, 0.45f), ramp, WaterLook.SPRAY_SCALE)
+                        .count(n(16)).speed(0.14f).lifetime(14))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.sphere(at, 0.2f), ramp, WaterLook.SPRAY_SCALE * 1.2f)
+                        .count(n(12)).speed(0.1f).lifetime(16));
+        if (phase == WaterPhase.ICE) {
+            b.emitter(WaterLook.glints(VfxSpec.Emitter.sphere(at, 0.2f), 1.5f).count(n(10)).speed(0.3f).lifetime(12));
+        }
+        return b.build();
     }
 
     /** Fire swallowed by the water: a hiss of steam. */
     public static VfxSpec douse(Vec3 at) {
         return VfxSpec.builder()
-                .emitter(drop(VfxSpec.Emitter.sphere(at, 0.4f), VfxRamp.VAPOR)
-                        .count(n(24)).speed(0.06f).scale(px(1.3f)).lifetime(30).turbulence(0.08f))
-                .emitter(drop(VfxSpec.Emitter.cone(at, new Vec3(0, 1, 0), 30f), VfxRamp.VAPOR)
-                        .count(n(12)).speed(0.12f).scale(px(1.0f)).lifetime(26).turbulence(0.06f))
-                .emitter(drop(VfxSpec.Emitter.sphere(at, 0.25f), VfxRamp.WATER)
-                        .count(n(10)).speed(0.12f).scale(px(0.5f)).lifetime(12))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(at, 0.4f), WaterLook.MIST_SCALE * 1.5f)
+                        .count(n(14)).speed(0.06f).lifetime(30).turbulence(0.08f))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.cone(at, new Vec3(0, 1, 0), 30f), WaterLook.MIST_SCALE * 1.3f)
+                        .count(n(10)).speed(0.12f).lifetime(28))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.sphere(at, 0.25f)).count(n(10)).speed(0.12f).lifetime(14))
                 .build();
     }
 
@@ -163,44 +175,54 @@ public final class WaterWardVfx {
         float r = (float) clampR(radius);
         VfxRamp ramp = WaterVfx.ramp(phase);
         return VfxSpec.builder()
-                .emitter(drop(VfxSpec.Emitter.sphere(center, r), ramp).count(n(34)).speed(0.04f).scale(px(0.6f)).lifetime(18))
-                .emitter(drop(VfxSpec.Emitter.cone(center, new Vec3(0, -1, 0), 40f), ramp)
-                        .count(n(18)).speed(0.15f).scale(px(0.5f)).lifetime(18))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.sphere(center, r), ramp, WaterLook.SPRAY_SCALE)
+                        .count(n(34)).speed(0.04f).lifetime(20))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(center, new Vec3(0, -1, 0), 40f), ramp,
+                        WaterLook.SPRAY_SCALE).count(n(18)).speed(0.15f).lifetime(18))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(center, r * 0.9f), WaterLook.MIST_SCALE)
+                        .count(6).speed(0.02f).lifetime(24))
                 .build();
     }
 
     /**
-     * R: the shield's water climbs into place and freezes - water sheeting up each column, a frost
-     * burst in every block, splinters thrown off the face toward {@code facing}, a cold mist.
+     * R: the shield's water climbs into place and freezes - water sheeting up the wall, a flash of
+     * frost, glints and chips in every block, a frost ring and frost marks on the floor and on the
+     * wall's face, a cold mist, and a light shake as it sets.
      */
     public static VfxSpec iceWall(List<BlockPos> blocks, Vec3 facing) {
         VfxSpec.Builder b = VfxSpec.builder();
         Vec3 f = unit(facing, new Vec3(0, 0, 1));
+        if (blocks.isEmpty()) return b.build();
         int emitters = 0;
         for (BlockPos p : blocks) {
-            if (emitters >= VfxSpec.MAX_EMITTERS - 6) break;
+            if (emitters >= 10) break;
             Vec3 c = Vec3.atCenterOf(p);
-            b.emitter(drop(VfxSpec.Emitter.sphere(c, 0.55f), VfxRamp.ICE)
-                    .count(n(10)).speed(0.05f).scale(px(0.5f)).lifetime(22).emissive(0.35f));
+            b.emitter(WaterLook.glints(VfxSpec.Emitter.sphere(c, 0.55f), 1.5f).count(n(6)).speed(0.06f).lifetime(18));
             emitters++;
         }
-        if (!blocks.isEmpty()) {
-            BlockPos first = blocks.get(0);
-            BlockPos last = blocks.get(blocks.size() - 1);
-            Vec3 bottom = Vec3.atBottomCenterOf(first);
-            Vec3 top = Vec3.atBottomCenterOf(last).add(0, 1, 0);
-            Vec3 mid = bottom.add(top).scale(0.5);
-            // Water sheeting up the wall, then the cold mist and splinters off its face.
-            b.emitter(drop(VfxSpec.Emitter.line(bottom, new Vec3(bottom.x, top.y, bottom.z)).radius(0.5f), VfxRamp.WATER)
-                    .count(n(24)).speed(0.1f).scale(px(0.6f)).lifetime(10));
-            b.emitter(drop(VfxSpec.Emitter.line(new Vec3(top.x, bottom.y, top.z), top).radius(0.5f), VfxRamp.WATER)
-                    .count(n(24)).speed(0.1f).scale(px(0.6f)).lifetime(10));
-            b.emitter(drop(VfxSpec.Emitter.cone(mid, f, 60f), VfxRamp.ICE)
-                    .count(n(26)).speed(0.25f).scale(px(0.4f)).lifetime(16).emissive(0.3f));
-            b.emitter(drop(VfxSpec.Emitter.sphere(mid, 1.6f), VfxRamp.VAPOR)
-                    .count(n(20)).speed(0.02f).scale(px(1.3f)).lifetime(34).turbulence(0.06f));
-            b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(bottom, top, 0.3, 6), 0.6f, 10, VfxRamp.ICE, 1.3f));
-        }
+        BlockPos first = blocks.get(0);
+        BlockPos last = blocks.get(blocks.size() - 1);
+        Vec3 bottom = Vec3.atBottomCenterOf(first);
+        Vec3 top = Vec3.atBottomCenterOf(last).add(0, 1, 0);
+        Vec3 mid = bottom.add(top).scale(0.5);
+        Vec3 up = new Vec3(0, 1, 0);
+        // Water sheeting up the wall, a ribbon of it, then the shatter-bright set.
+        b.ribbon(WaterLook.ribbon(VfxSpec.Ribbon.arc(bottom, top, 0.3, 6), 0.5f, 12, WaterPhase.ICE, 1.3f));
+        b.emitter(WaterLook.spray(VfxSpec.Emitter.line(bottom, new Vec3(bottom.x, top.y, bottom.z)).radius(0.6f))
+                .count(n(22)).speed(0.1f).lifetime(12));
+        b.emitter(WaterLook.chips(VfxSpec.Emitter.cone(mid, f, 60f), WaterLook.CHIP_SCALE)
+                .count(n(22)).speed(0.25f).lifetime(20));
+        b.emitter(WaterLook.glints(VfxSpec.Emitter.cone(mid, f, 70f), 1.6f).count(n(18)).speed(0.3f).lifetime(14));
+        b.emitter(WaterLook.mist(VfxSpec.Emitter.sphere(mid, 1.6f), WaterLook.MIST_SCALE * 1.1f)
+                .count(n(7)).speed(0.03f).lifetime(30));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, mid.add(f.scale(0.6))).radius(1.0f).lifetime(6).ramp(VfxRamp.ICE));
+        // The frost spreads over the floor in front of the wall and over its face.
+        Vec3 floor = bottom.add(f.scale(1.1));
+        WaterLook.frost(b, floor, up, 1.4f);
+        b.decal(bottom.add(f.scale(0.5)).add(0, 0.5, 0), f, 0.9f, DecalKind.FROST, WaterLook.FROST_TICKS);
+        b.decal(mid.add(f.scale(0.5)), f, 1.3f, DecalKind.FROST, WaterLook.FROST_TICKS);
+        b.decal(top.add(f.scale(0.5)).add(0, -0.5, 0), f, 0.9f, DecalKind.FROST, WaterLook.FROST_TICKS);
+        b.shake(mid, 0.28f, 16f);
         return b.build();
     }
 

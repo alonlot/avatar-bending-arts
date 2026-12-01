@@ -70,5 +70,17 @@ public final class CreatureEntities {
                     .clientTrackingRange(10)
                     .build("winged_lemur"));
 
+    /** Spec 3.8. Hitbox 1.4 x 1.3: the desert predator that rolls in an armoured ball. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.creatures.ArmadilloLionEntity>> ARMADILLO_LION =
+            ENTITIES.register("armadillo_lion", () -> EntityType.Builder
+                    .<com.avatarbending.entity.creatures.ArmadilloLionEntity>of(com.avatarbending.entity.creatures.ArmadilloLionEntity::new, MobCategory.CREATURE)
+                    .sized(1.4f, 1.3f).clientTrackingRange(10).build("armadillo_lion"));
+
+    /** Spec 3.11. Hitbox 0.5 x 0.75: the nocturnal forest flier (ambient). */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.creatures.CatOwlEntity>> CAT_OWL =
+            ENTITIES.register("cat_owl", () -> EntityType.Builder
+                    .<com.avatarbending.entity.creatures.CatOwlEntity>of(com.avatarbending.entity.creatures.CatOwlEntity::new, MobCategory.AMBIENT)
+                    .sized(0.5f, 0.75f).clientTrackingRange(8).build("cat_owl"));
+
     private CreatureEntities() {}
 }

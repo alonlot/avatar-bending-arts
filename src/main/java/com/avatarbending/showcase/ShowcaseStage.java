@@ -101,6 +101,7 @@ public final class ShowcaseStage {
         int y0 = floorY(level);
         ShowcaseMobilityStage.resetCaster(player); // air mobility: no ride or hover carried into the next take
         environment(level);
+        if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
         clearEntities(level, y0);
         buildArena(level, y0);
         // Creature takes (creatures lane): no dummies, the creature is the subject.
@@ -109,16 +110,24 @@ public final class ShowcaseStage {
         if (GearTakes.isGearTake(take)) return GearStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
+        if (ShowcaseRoster.PROFILE_DRILL_WALL.equals(take.profile())) drillWall(level, y0);
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
+        if (ShowcaseRoster.PROFILE_STOMP_NEAR.equals(take.profile()) || ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
+            spawnStompNeighbours(level, y0);
+        }
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
         if (ShowcaseRoster.PROFILE_FUNNEL_FEED.equals(take.profile())) funnelFeed(level, y0); // air lane
         if (ShowcaseRoster.PROFILE_ARROWS_INCOMING.equals(take.profile())) arrowsIncoming(level, y0); // air lane
+        if (ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new ItemStack(com.avatarbending.registry.EarthItems.WAR_HAMMER.get()));
+        }
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
@@ -145,6 +154,12 @@ public final class ShowcaseStage {
         // VFX work: AVATARBENDING_SHOWCASE_NIGHT=1 stages at midnight (to judge glow and dynamic light).
         level.setDayTime("1".equals(System.getenv("AVATARBENDING_SHOWCASE_NIGHT")) ? 18000L : 6000L);
         level.setWeatherParameters(1_000_000, 0, false, false);
+    }
+
+    /** Real rain (the stage is a plains superflat under open sky): the weather cycle is off, so it stays. */
+    private static void rain(ServerLevel level) {
+        level.setWeatherParameters(0, 1_000_000, true, false);
+        level.setRainLevel(1f);
     }
 
     private static AABB arenaBox(int y0) {
@@ -188,6 +203,16 @@ public final class ShowcaseStage {
         pillar(level, p, CASTER_X - 9, CASTER_Z + 14, y0, 6, Blocks.POLISHED_BLACKSTONE_BRICKS);
         for (int x = -5; x <= 5; x++) {
             pillar(level, p, CASTER_X + x, CASTER_Z + 15, y0, x % 5 == 0 ? 3 : 2, Blocks.STONE_BRICKS);
+        }
+    }
+
+    /** A 3 x 3 x 3 stone block four blocks ahead on the line of fire (the water drill's target). */
+    private static void drillWall(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = -1; x <= 1; x++) {
+            for (int z = 4; z <= 6; z++) {
+                for (int y = 1; y <= 3; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + z), Blocks.STONE.defaultBlockState());
+            }
         }
     }
 
@@ -296,6 +321,31 @@ public final class ShowcaseStage {
         for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
             mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                     net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
+        }
+    }
+
+    /**
+     * Earthquake Stomp staging (lane-earth-a): two husks on the caster's left, inside a plain stomp's radius,
+     * clear of the fissure's line and of the front-right camera's view of the heel.
+     */
+    private static void spawnStompNeighbours(ServerLevel level, int y0) {
+        int[][] spots = {{3, 3}, {4, 1}};
+        for (int[] spot : spots) {
+            Mob mob = EntityType.HUSK.create(level);
+            if (mob == null) continue;
+            mob.moveTo(CASTER_X + spot[0] + 0.5, y0 + 1, CASTER_Z + spot[1] + 0.5, 180f, 0f);
+            mob.setYHeadRot(180f);
+            mob.setYBodyRot(180f);
+            mob.setPersistenceRequired();
+            mob.setSilent(true);
+            mob.setCanPickUpLoot(false);
+            mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+            mob.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(0.0);
+            var reinforce = mob.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE);
+            if (reinforce != null) reinforce.setBaseValue(0.0);
+            for (EquipmentSlot slot : EquipmentSlot.values()) mob.setDropChance(slot, 0f);
+            mob.setCustomName(net.minecraft.network.chat.Component.literal("near dummy"));
+            level.addFreshEntity(mob);
         }
     }
 

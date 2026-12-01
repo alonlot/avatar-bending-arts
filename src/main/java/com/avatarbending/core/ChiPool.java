@@ -24,8 +24,17 @@ public class ChiPool {
     public boolean spend(float cost) {
         if (!canSpend(cost)) return false;
         current -= cost;
+        lastSpent = cost;
         return true;
     }
+
+    private float lastSpent;
+
+    /**
+     * What the most recent successful {@link #spend} took, so a cast that is dropped after paying
+     * (a queued strike whose bender died) can give back exactly what it cost. Not saved or synced.
+     */
+    public float lastSpent() { return lastSpent; }
 
     public void refund(float amount) {
         current = Math.min(max, current + Math.max(0f, amount));

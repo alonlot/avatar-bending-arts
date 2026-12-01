@@ -28,6 +28,9 @@ public final class VfxTextures {
     public static final ResourceLocation DECAL_SCORCH = tex("decal_scorch");
     public static final ResourceLocation DECAL_SCORCH_GLOW = tex("decal_scorch_glow");
     public static final ResourceLocation DECAL_FROST = tex("decal_frost");
+    public static final ResourceLocation DECAL_WET = tex("decal_wet");
+    public static final ResourceLocation STRIP_WATER = tex("strip_water");
+    public static final ResourceLocation STRIP_FOAM = tex("strip_foam");
     // Wind (AirLook; build_scripts/vfx/gen_wind_textures.py): streaky white cores in darker feathers.
     public static final ResourceLocation WIND_BAND = tex("wind_band");
     public static final ResourceLocation WIND_FLOW = tex("wind_flow");

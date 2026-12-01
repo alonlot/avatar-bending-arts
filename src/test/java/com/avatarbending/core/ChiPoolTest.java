@@ -96,4 +96,16 @@ class ChiPoolTest {
         pool.setFraction(-1f);
         assertEquals(0f, pool.get(), 0.001f);
     }
+
+    @Test
+    void lastSpentIsWhatTheLatestSuccessfulSpendTookAndAFailedSpendLeavesItAlone() {
+        ChiPool pool = new ChiPool(10f);
+        assertEquals(0f, pool.lastSpent(), 0f);
+        assertTrue(pool.spend(4f));
+        assertEquals(4f, pool.lastSpent(), 0f);
+        assertFalse(pool.spend(50f));
+        assertEquals(4f, pool.lastSpent(), 0f);
+        pool.refund(pool.lastSpent());
+        assertEquals(10f, pool.get(), 0.001f);
+    }
 }

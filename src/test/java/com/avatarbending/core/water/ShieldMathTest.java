@@ -30,6 +30,16 @@ class ShieldMathTest {
     }
 
     @Test
+    void ringsRadiusExactValues() {
+        assertEquals(1.45, ShieldMath.ringsRadius(1), 1e-9);
+        assertEquals(1.70, ShieldMath.ringsRadius(2), 1e-9);
+        assertEquals(1.95, ShieldMath.ringsRadius(3), 1e-9);
+        assertEquals(1.45, ShieldMath.ringsRadius(0), 1e-9, "fewer than one ring counts as one");
+        assertEquals(1.45, ShieldMath.ringsRadius(-7), 1e-9);
+        assertEquals(1.95, ShieldMath.ringsRadius(9), 1e-9, "more than three counts as three");
+    }
+
+    @Test
     void segmentSphereIntersection() {
         assertTrue(ShieldMath.segmentHitsSphere(0, 0, -5, 0, 0, 5, 0, 0, 0, 1));
         assertFalse(ShieldMath.segmentHitsSphere(3, 0, -5, 3, 0, 5, 0, 0, 0, 1));

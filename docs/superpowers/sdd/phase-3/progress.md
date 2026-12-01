@@ -279,6 +279,43 @@ Exact next steps on RESUME:
  4. T20 (roster, lang and sound-name guards, passives audit) last.
 Worktrees on this machine (ephemeral): /home/user/wt-t18, /home/user/wt-t19 hold the same WIP as the pushed branches.
 
+## Earthquake Stomp (branch earth-es-fin, merge of origin/earth-a-es onto lane-earth + dev)
+Done: merged the WIP (7 conflicts resolved keeping every HEAD hook; en_us.json = HEAD + the 7 stomp keys only); fixes:
+(a) hammer + hold: the hammer swing is announced from `perform` and noteVfxEmitted makes CUseAbilityPacket broadcast
+nothing more, so a hammer hold already played the hammer clip, never the heel FISSURE_CLIP; now proved through the real
+begin/release packets (GameTest `...HammerHoldPlaysTheHammerClipNotTheHeelFissure`: bare hold = no emission so the
+server sends CHARGED_RELEASE; hammer hold = exactly one emission). (b) drop checks are itemIds + newItemsNear over the
+dug cells, every test floor sealed with a barrier lid (`floor()`). (c) the reflection check on chargingTick is dropped
+(the GameTest ChargeFeedback covers behaviour). (d) fissure targets use the shared rule (alive, not the caster, not
+spectator; the tap already used Targeting.sphere). (e) per-cell fissure tasks stop when the caster is removed/dead, the
+session still closes. (f) a fissure over nothing bendable now fizzles visibly; test: chi and cooldown equal a working
+cast's (earth never refunds). Red shown (temporary mutations, restored): dropping noteVfxEmitted turned the hammer tap
+and hammer-hold tests red; removing the caster guard turned `...StopsWhenTheCasterIsGone` red; a bomb that refunds its
+chi on fizzle turned the fizzle test red ("spent 0.0"); a dirt item popped after the session closed turned both fissure
+drop checks red (an item popped inside the open session is swallowed by EditDropSuppression, so that first mutation
+stayed green and proved nothing). The first fizzle test asserted a flat 10 chi and failed with 20 (a full hold costs
+more); it now compares against a working cast. No test/red for (d) (spectators cannot be placed in a GameTest level).
+Counts: unit 2347/0 (before the final VFX trim), GameTests 1333/1334 (the one failure is air: theshieldsendsanotherbenderscurrentaway); the stomp class has 20 GameTests.
+Rulings: Ruling: armor stands are NOT exempted - no sibling (Rock Column, Slab Shackles, Earth Wave) exempts them, the
+shared rule is alive/!spectator/!caster - cost if wrong: stands get hurt by a stomp. Ruling: earth casts never refund
+a fizzle - siblings spend chi and cooldown - cost if wrong: a fizzled stomp is a free retry.
+Judgement (3 record rounds; sheets docs/superpowers/evidence/earth/earthquake_stomp_*.jpg):
+- Stomp tap: a raised-knee kick/lunge, then a heavy burst: rocks hop out in rings, both near husks are thrown clear
+  off the ground (red hit flash), a dark crack decal under the heel. It reads as a quake, but the pose is more of a
+  forward kick than a deep rooted horse stance, the windup of a tap is very short, and the brown dust cloud swallows the
+  frame for about 1.5 s after (trimmed three times; the remaining puffs do not come from the emitters I tuned).
+- Fissure (hold): a long creeping-debris windup at the planted heel (honest and legible), then a deep lunge-point; dark
+  slits and grit race down the line and the far husks are launched; from the wide camera the trench itself is a dotted
+  dark line, not a clearly open crack, and the stance is a bow lunge rather than a horse stance.
+- Hammer tap: the best take: overhead two-handed swing with a visible hammer, heavy slam, debris and rock hops,
+  four husks thrown; the dust cloud is again large. Hammer hold: same hammer clip (no heel clip), long windup, a
+  fissure line and thrown husks (confirms fix a visually).
+- Earth bomb: reads clearly: a rock torn out of the ground in front, carried up over the head, thrown, a crater and
+  dust on landing, husks thrown high; the strongest take.
+Open findings: dust cloud on tap/hammer still too heavy and slow to clear (source not located); the fissure trench is
+hard to see at the recorder distance (needs a close or low camera take); the heel stance is a lunge, not a deep horse
+stance (clip pose work); armor stands are hurt like by every earth sibling.
+
 ## RESUME POINT (2026-12-01 ~10:30) — for the fresh earth session (lane-earth is the ONLY earth lane)
 Rules: docs/superpowers/sdd/LANE_RULES.md "Token-efficient mode" + "Context size"; this session only plans/briefs/
 reviews/integrates; all coding by Agent sub-agents with model "sonnet"; one Gradle build at a time; max 3

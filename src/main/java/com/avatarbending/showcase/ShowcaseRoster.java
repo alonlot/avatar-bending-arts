@@ -59,6 +59,16 @@ public final class ShowcaseRoster {
     public static final String PROFILE_EARTH_DEEP = "earth_deep";
 
     /**
+     * Earthquake Stomp (lane-earth-a): two extra dummies right beside the caster, inside a plain stomp's
+     * 5-block radius (the stage's own dummies stand 7 or more ahead, out of it).
+     */
+    public static final String PROFILE_STOMP_NEAR = "stomp_near";
+    /** Earthquake Stomp with a war hammer in the caster's hands (the hammer's reach covers dummy 1). */
+    public static final String PROFILE_WAR_HAMMER = "war_hammer";
+    /** Target name of the hammer takes (family earthquake_stomp, recorded under its own folder). */
+    public static final String TARGET_STOMP_HAMMER = "earthquake_stomp_hammer";
+
+    /**
      * The caster stands on a ledge {@code ShowcaseStage.LEDGE_HEIGHT} blocks up and walks off it after
      * the release (air lane: Air Bomb's PRIMARY only detonates on a landing from height).
      */
@@ -79,8 +89,12 @@ public final class ShowcaseRoster {
     /** Arrows fly in at the caster from its left, one every 16 ticks (air lane: returning wind sends them back). */
     public static final String PROFILE_ARROWS_INCOMING = "arrows_incoming";
 
+    /** A stone block three deep straight ahead in the line of fire: the water drill bores through it (water #11 R). */
+    public static final String PROFILE_DRILL_WALL = "drill_wall";
+
     private static final Map<String, String> PROFILES = Map.ofEntries(
             // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
+            Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
             Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
             Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),
@@ -89,6 +103,12 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP),
             Map.entry("avatarbending:ice_sled_ramp", PROFILE_WALL_AHEAD),   // water-s2: ramp and hooks need a wall
             Map.entry("avatarbending:ice_spear_anchor", PROFILE_WALL_AHEAD),   // water-s2: the anchor is planted in a wall
+            Map.entry("avatarbending:seismic_sense", PROFILE_SEISMIC_WALL),
+            Map.entry("avatarbending:seismic_sense_truth_seeing", PROFILE_SEISMIC_PLAIN),
+            Map.entry("avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW),
+            Map.entry("avatarbending:dust_cloud", PROFILE_NEAR_DUMMY),
+            Map.entry("avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY),
+            Map.entry("avatarbending:earth_wave_earth_elevator", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:wind_run_wall", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:wind_run_water", ShowcaseMotion.PROFILE_WATER_AHEAD),
             Map.entry("avatarbending:air_scooter_passenger", ShowcaseMotion.PROFILE_CLOSE_DUMMY),
@@ -98,12 +118,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:concussive_wake_wide", PROFILE_CIRCLE),
             Map.entry("avatarbending:directed_funnel", PROFILE_FUNNEL_FEED),
             Map.entry("avatarbending:directed_funnel_returning", PROFILE_ARROWS_INCOMING),
-            Map.entry("avatarbending:seismic_sense", PROFILE_SEISMIC_WALL),
-            Map.entry("avatarbending:seismic_sense_truth_seeing", PROFILE_SEISMIC_PLAIN),
-            Map.entry("avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW),
-            Map.entry("avatarbending:dust_cloud", PROFILE_NEAR_DUMMY),
-            Map.entry("avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY),
-            Map.entry("avatarbending:earth_wave_earth_elevator", PROFILE_WALL_AHEAD));
+            Map.entry("avatarbending:earthquake_stomp", PROFILE_STOMP_NEAR));
 
     /**
      * Earth Wave's stair folding (lane-earth-a): the same shift variant as the earth elevator, aimed
@@ -132,6 +147,7 @@ public final class ShowcaseRoster {
                        int holdTicks, String profile, Element element) {
         /** {@code run/showcase/<familyDir>/<variantDir>/}. */
         public String familyDir() {
+            if (PROFILE_WAR_HAMMER.equals(profile)) return TARGET_STOMP_HAMMER; // the hammer takes get their own folder
             // NPC/Avatar lane scenes (NpcScenes) record under run/showcase/scene_<name>/.
             if (ShowcaseMotion.PROFILE_FLIGHT.equals(profile)) return "air_flight"; // air mobility: not an ability
             return profile.startsWith(NpcScenes.PREFIX) ? "scene_" + profile.substring(NpcScenes.PREFIX.length())
@@ -156,6 +172,18 @@ public final class ShowcaseRoster {
                     && registry.get("avatarbending:fire_fists").isPresent()) {
                 out.add(new Take("avatarbending:fire_fists", "avatarbending:fire_fists", AbilityVariant.PRIMARY,
                         "tap", TAP_TICKS, NpcScenes.PREFIX + scene, Element.FIRE));
+            }
+            return out;
+        }
+        // Earthquake Stomp with a war hammer (earth lane): the root's tap and hold, the hammer in hand.
+        String bare = t.startsWith("avatarbending:") ? t.substring("avatarbending:".length()) : t;
+        if (bare.equals(TARGET_STOMP_HAMMER)) {
+            Optional<Ability> root = registry.get("avatarbending:earthquake_stomp");
+            if (root.isPresent()) {
+                out.add(new Take(root.get().id(), root.get().id(), AbilityVariant.PRIMARY, "tap", TAP_TICKS,
+                        PROFILE_WAR_HAMMER, root.get().element()));
+                out.add(new Take(root.get().id(), root.get().id(), AbilityVariant.PRIMARY, "full", FULL_TICKS,
+                        PROFILE_WAR_HAMMER, root.get().element()));
             }
             return out;
         }

@@ -48,12 +48,15 @@ public final class WaterCastRules {
      * @param familyName          id path of its family root, e.g. {@code water_whip}
      * @param lunarCostMultiplier {@code WaterChiConditions.costMultiplier} for the caster now
      * @param pushPullOpen        the caster's push-and-pull window is open (spec 2.1)
+     * @param ringsPlatform       the caster's rings are up and this cast spends one as its water
+     *                            (Water Bullet, or a tap of Water Rings): no source needed (#12)
      */
     public record Inputs(String abilityName, String familyName, boolean eclipse,
                          boolean eclipseStripped, boolean armsBound, SourceReport sources,
                          boolean coldBiome, boolean raining, boolean holdingBendableLiquid,
                          boolean bloodbendingEnabled, boolean fullMoonNight,
-                         float lunarCostMultiplier, boolean pushPullOpen) {}
+                         float lunarCostMultiplier, boolean pushPullOpen,
+                         boolean ringsPlatform) {}
 
     public record Decision(boolean allowed, String denyKey, float costMultiplier,
                            boolean consumeSkinCharge) {
@@ -86,7 +89,7 @@ public final class WaterCastRules {
         boolean consumeSkin = false;
         if (WaterAbilityIds.PLANTBENDING_LIQUIDS.equals(name)) {
             if (!in.holdingBendableLiquid()) return Decision.deny(DENY_NO_LIQUID);
-        } else if (!SOURCE_FREE_FAMILIES.contains(family)) {
+        } else if (!SOURCE_FREE_FAMILIES.contains(family) && !in.ringsPlatform()) {
             boolean fromPlants = "plantbending".equals(family) && kinds.contains(SourceKind.PLANT);
             if (!fromPlants && !WaterSourceRules.canDraw(family, in.sources())) {
                 return Decision.deny(DENY_NO_SOURCE);
