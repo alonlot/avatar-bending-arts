@@ -268,3 +268,9 @@ at 0.3 s; afterwards upright orange-red toolkit flame tongues linger ~5 s, no va
 smoke. Too dense and a pinkish outer halo; scorch decal not seen.
 Judgement (evidence/fire/flame_knives_primary_tap.jpg): a clear orange-red crescent with a hot edge
 for ~5 ticks in front of the hand; reads as a fire blade, but small at recorder distance.
+
+### Dragon head pass 2 (2026-12-01)
+Head rebuilt for readability: lofted skull/snout kept, lower jaw opens wider, big pale-gold eyes with dark slit pupils,
+brow ridges, two long tapering horns (longer than the head, back and up), a fan of 7 flat mane blades flaring wider than
+the neck, two long waving whiskers. Tube-mane tufts and fins near the neck removed (they made Ran lumpy). Shaw's mane colour
+changed to gold so it contrasts with the sky. Glow rendered correctly in all 3 recordings (no black rectangles seen).
