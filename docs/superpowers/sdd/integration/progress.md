@@ -207,3 +207,5 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - 10:25 lane-fire READY c070cd58 (F-14 GlowPipeline blend reset; 1211/1211) - queued for batch 2. Old fire
   session (session_01RfGAotKXiTF8iZ6X5WRmap, final cost ~101.7 USD + last turns) stopped; FRESH fire session
   session_01RfGAowC4q5nR8MpGirvzLw on lane-fire (Fire Whip findings first).
+- 10:38 lane-air BLOCKED at 41158506 (air-area review fixes 1-12; 2 air GameTests fail + 1 snow flake): do not
+  merge past f5d58d08. Old air session stopped; FRESH air session session_01RfGAouTr4N4nGExEuYiVje on lane-air.
