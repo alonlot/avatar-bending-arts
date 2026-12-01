@@ -28,6 +28,7 @@ public final class RockGlovesVfx {
         EarthParticles.crumble(level, mouth, state, 12);
         EarthParticles.dust(level, mouth, state, 6, 0.35);
         EarthParticles.ring(level, mouth.add(0, 0.05, 0), state, 0.7, 8);
+        EarthLook.tearOut(level, mouth, state, true, 0.35f);
     }
 
     /** The palms push the hands away: a crack of chips off each hand. */
@@ -45,6 +46,7 @@ public final class RockGlovesVfx {
     public static void shoesForm(ServerLevel level, Vec3 feet, BlockState ground) {
         EarthParticles.crumble(level, feet.add(0, 0.25, 0), ground, 14);
         EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 0.6, 10);
+        EarthLook.tearOut(level, feet.add(0, 0.05, 0), ground, true, 0.3f);
     }
 
     /** Sliding on rock shoes: a grinding wake behind the heels every tick. */
@@ -53,6 +55,7 @@ public final class RockGlovesVfx {
         EarthParticles.dust(level, heel, ground, 4, 0.18);
         EarthParticles.chips(level, heel, ground, 3, 0.12);
         if (tick % 3 == 0) EarthParticles.ring(level, heel, ground, 0.4, 6);
+        if (tick % 2 == 0) EarthLook.trail(level, heel.add(0, 0.2, 0), dir, ground, 0.2f);
     }
 
     /** Running up into a wall: the shoes bite in with a spray of the wall's grit. */
@@ -65,6 +68,7 @@ public final class RockGlovesVfx {
     public static void spring(ServerLevel level, Vec3 feet, BlockState ground) {
         EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 1.0, 12);
         EarthParticles.dust(level, feet, ground, 8, 0.4);
+        EarthLook.stomp(level, feet, ground, 0.4f);
     }
 
     /** Held on a wall or ceiling: grit trickles from the contact every few ticks. */

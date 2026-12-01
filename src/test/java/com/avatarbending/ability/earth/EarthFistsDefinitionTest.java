@@ -43,4 +43,24 @@ class EarthFistsDefinitionTest {
         AnimationClipSet smash = Abilities.ANIMATIONS.get("avatarbending:earth_fists_earth_smash").orElseThrow();
         assertEquals(EarthFistsEarthSmash.SMASH_CLIP, smash.release());
     }
+
+    /**
+     * Earth smash casts no VfxSpec through its context, so the release path falls back to a RELEASE
+     * phase; that phase must resolve to the smash's OWN chop clip (animationIdFor names the variant),
+     * not the family root's punch.
+     */
+    @Test
+    void theSmashCastResolvesToItsOwnReleaseClipWithoutAnyEmissionWorkaround() {
+        Abilities.bootstrap();
+        String root = "avatarbending:earth_fists";
+        String smash = "avatarbending:earth_fists_earth_smash";
+        assertEquals(com.avatarbending.primitive.AnimationPhase.RELEASE,
+                com.avatarbending.primitive.CastAnimationRules.phaseAfterRelease(true, false));
+        assertEquals(smash, Abilities.ANIMATIONS.animationIdFor(smash, root));
+        assertEquals(EarthFistsEarthSmash.SMASH_CLIP, Abilities.ANIMATIONS.clipFor(
+                Abilities.ANIMATIONS.animationIdFor(smash, root),
+                Abilities.ANIMATIONS.releasePhase(smash, 0f)).orElseThrow());
+        assertEquals(EarthFists.RELEASE_CLIP, Abilities.ANIMATIONS.clipFor(root,
+                com.avatarbending.primitive.AnimationPhase.RELEASE).orElseThrow(), "the root keeps its punch");
+    }
 }

@@ -119,6 +119,13 @@ public final class Net {
                 com.avatarbending.network.earth.SEarthStatusPacket::decode,
                 com.avatarbending.network.earth.SEarthStatusPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // Plan 3B Task 16 (earth) - appended. Seismic sense overlay, server to client only;
+        // bounded decoder (marker count, lifetime, kinds, finite coordinates).
+        CHANNEL.registerMessage(id++, com.avatarbending.network.earth.SSeismicSensePacket.class,
+                com.avatarbending.network.earth.SSeismicSensePacket::encode,
+                com.avatarbending.network.earth.SSeismicSensePacket::decode,
+                com.avatarbending.network.earth.SSeismicSensePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         // VFX polish - appended: a player's public fire look (blue fire) for observers.
         CHANNEL.registerMessage(id++, SFireLookPacket.class,
                 SFireLookPacket::encode, SFireLookPacket::decode, SFireLookPacket::handle,

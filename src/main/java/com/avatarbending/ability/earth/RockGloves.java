@@ -99,6 +99,7 @@ public class RockGloves extends EarthAbility {
                         .grab(EarthRules.scaledTicks(GRAB_TICKS, release, MAX_GRIP_TICKS))
                         .grip(GRIP_SIDE * -side, GRIP_HEIGHT)
                         .scaled(HAND_SCALE)
+                        .hand(player.getYRot())
                         .aimAt(target)
                         .rise(LIFT_TICKS, HAND_SPEED, Direction.UP, LIFT_HEIGHT);
                 if (take.phantom()) hand.phantom();

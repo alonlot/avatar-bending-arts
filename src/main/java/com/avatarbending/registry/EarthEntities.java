@@ -1,7 +1,10 @@
 package com.avatarbending.registry;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.entity.earth.DustCloudConstruct;
+import com.avatarbending.entity.earth.DustStepConstruct;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.entity.earth.EarthWaveConstruct;
 import com.avatarbending.entity.earth.LargeEarthCoinEntity;
 import com.avatarbending.entity.earth.LessonCoinEntity;
 import com.avatarbending.entity.earth.BadgermoleEntity;
@@ -35,6 +38,26 @@ public final class EarthEntities {
             () -> EntityType.Builder.<BadgermoleEntity>of(BadgermoleEntity::new, MobCategory.CREATURE)
                     .sized(3.2f, 2.4f).clientTrackingRange(10).build("avatarbending:badgermole"));
 
+    /** Plan 3B Task 14: a raised dust cloud (drawn only by its dust particles). */
+    public static final RegistryObject<EntityType<DustCloudConstruct>> DUST_CLOUD =
+            ENTITIES.register("dust_cloud", () -> EntityType.Builder
+                    .<DustCloudConstruct>of(DustCloudConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(20)
+                    .build(AvatarBending.MODID + ":dust_cloud"));
+
+    /** Plan 3B Task 14: a thin dust-stepping pillar (drawn from its base up to the bender's foot). */
+    public static final RegistryObject<EntityType<DustStepConstruct>> DUST_STEP =
+            ENTITIES.register("dust_step", () -> EntityType.Builder
+                    .<DustStepConstruct>of(DustStepConstruct::new, MobCategory.MISC)
+                    .sized(0.3f, 0.3f).clientTrackingRange(8).updateInterval(20)
+                    .build(AvatarBending.MODID + ":dust_step"));
+
+    /** Plan 3B Task 12: the ridden earth wave, the outward surge and the earth elevator (EarthWaveConstruct). */
+    public static final RegistryObject<EntityType<EarthWaveConstruct>> EARTH_WAVE =
+            ENTITIES.register("earth_wave", () -> EntityType.Builder
+                    .<EarthWaveConstruct>of(EarthWaveConstruct::new, MobCategory.MISC)
+                    .sized(1.4f, 0.8f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":earth_wave"));
     /** Plan 3B Task 10: the rock of an earth binding - cuffs, the sinking collar, arm slabs (RockBindingConstruct). */
     public static final RegistryObject<EntityType<RockBindingConstruct>> ROCK_BINDING =
             ENTITIES.register("rock_binding", () -> EntityType.Builder
