@@ -146,7 +146,10 @@ public final class ShowcaseDirector {
         gearSpec = GearTakes.spec(roster.get(index)).orElse(null);
         if (creatureSpec != null) ShowcaseCamera.frame(creatureSpec.camera());
         else if (gearSpec != null) ShowcaseCamera.frame(gearSpec.camera());
-        else ShowcaseCamera.defaultFraming();
+        else if (ShowcaseRoster.PROFILE_WALL_TOUCH.equals(roster.get(index).profile())) {
+            // Behind the caster's right shoulder: the wall face the hand touches is turned to the camera.
+            ShowcaseCamera.frame(new double[]{4.5, 1.8, -1.5, 0.0, 1.3, 1.0, 38.0});
+        } else ShowcaseCamera.defaultFraming();
         clearLeftovers();
         counter = 0;
         state = State.SETTLE;

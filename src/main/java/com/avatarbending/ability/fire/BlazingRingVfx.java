@@ -53,12 +53,12 @@ public final class BlazingRingVfx {
         // Three rings, none near the caster, each already moving outward fast: together they read as
         // one wall racing out to the edge of the sweep.
         double[] radii = {1.8, 2.8, BlazingRingMath.SWEEP_RADIUS - 0.2};
-        int[] counts = {12, 20, 28};
+        int[] counts = {6, 10, 14};
         for (int i = 0; i < radii.length; i++) {
             spec.emitter(VfxSpec.Emitter.ring(low, UP, (float) radii[i])
                     .count(counts[i])
                     .speed(0.24f)
-                    .scale(1.5f)
+                    .scale(0.9f)
                     .lifetime(SWEEP_LIFE_TICKS - 4)
                     .ramp(i % 2 == 0 ? outer : body));
         }
@@ -66,12 +66,12 @@ public final class BlazingRingVfx {
         // waist height, short-lived so the wall leaves the caster at once; a ground shockwave; sparks
         // and soft smoke thrown outward; and a jolt. Modest intensity: no flash on the caster.
         spec.mesh(VfxSpec.Mesh.of(MeshKind.RING, low.subtract(0, 0.15, 0)).axis(UP)
-                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(1.8f).lifetime(10).ramp(outer).intensity(1.7f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre.add(0, 0.7, 0)).axis(UP)
-                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(1.0f).lifetime(9).ramp(body).intensity(1.8f))
+                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(0.8f).lifetime(10).ramp(outer).intensity(1.2f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, centre.add(0, 0.5, 0)).axis(UP)
+                        .radius((float) BlazingRingMath.SWEEP_RADIUS).length(0.4f).lifetime(8).ramp(body).intensity(0.9f))
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, low).axis(UP).radius((float) BlazingRingMath.SWEEP_RADIUS + 0.4f)
                         .length(1.4f).lifetime(8).ramp(outer).intensity(1.3f))
-                .emitter(VfxSpec.Emitter.ring(low, UP, 2.2f).sprite(VfxSprite.SPARK.id()).count(14).speed(0.5f)
+                .emitter(VfxSpec.Emitter.ring(low, UP, 2.2f).sprite(VfxSprite.SPARK.id()).count(8).speed(0.5f)
                         .lifetime(9).ramp(body))
                 .emitter(VfxSpec.Emitter.ring(low, UP, (float) BlazingRingMath.SWEEP_RADIUS - 0.5f)
                         .sprite(VfxSprite.SMOKE.id()).count(3).speed(0.06f).scale(0.8f).lifetime(24)
@@ -93,35 +93,34 @@ public final class BlazingRingVfx {
      */
     public static VfxSpec groundFlame(VfxRamp ramp) {
         VfxSpec.Builder spec = VfxSpec.builder();
-        for (int i = 0; i < 3; i++) {
-            double a = i * 2.0944 + 0.4;
-            Vec3 base = new Vec3(Math.cos(a) * 0.3, 0.05, Math.sin(a) * 0.3);
-            List<Vec3> tongue = new ArrayList<>(5);
-            for (int k = 0; k < 5; k++) {
-                double t = k / 4.0;
-                double sway = 0.14 * Math.sin(t * 3.4 + i * 1.9);
-                tongue.add(new Vec3(base.x * (1 - 0.6 * t) + sway, base.y + t * (0.95 + 0.2 * i),
-                        base.z * (1 - 0.6 * t) - sway * 0.7));
+        // Sparse, separate upright tongues: a red-orange outer sheet, an orange body and a thin
+        // yellow-white base core; no big soft sprites (their additive overlap reads pink).
+        for (int i = 0; i < 2; i++) {
+            double a = i * Math.PI + 0.6;
+            Vec3 base = new Vec3(Math.cos(a) * 0.14, 0.04, Math.sin(a) * 0.14);
+            double h = 0.75 + 0.25 * i;
+            List<Vec3> tongue = new ArrayList<>(4);
+            for (int k = 0; k < 4; k++) {
+                double t = k / 3.0;
+                double sway = 0.06 * Math.sin(t * 3.0 + i * 1.9);
+                tongue.add(new Vec3(base.x * (1 - 0.8 * t) + sway, base.y + t * h, base.z * (1 - 0.8 * t) - sway * 0.7));
             }
-            spec.ribbon(new VfxSpec.Ribbon(tongue, 0.5f, 8, flameOuter(ramp), 1.2f));
-            spec.ribbon(new VfxSpec.Ribbon(tongue.subList(0, 4), 0.28f, 8, flameBody(ramp), 1.0f));
+            spec.ribbon(new VfxSpec.Ribbon(tongue, 0.3f, 8, flameOuter(ramp), 1.0f));
+            spec.ribbon(new VfxSpec.Ribbon(tongue.subList(0, 3), 0.17f, 8, flameBody(ramp), 0.9f));
         }
-        spec.ribbon(new VfxSpec.Ribbon(List.of(new Vec3(0, 0.05, 0), new Vec3(0.02, 0.35, 0), new Vec3(0, 0.7, 0.02)),
-                0.1f, 8, flameCore(ramp), 1.0f));
-        spec.emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.3, 0), 0.4f).count(1).speed(0.012f).scale(1.9f)
-                .lifetime(10).ramp(flameOuter(ramp)));
-        spec.emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.45, 0), 0.25f).count(1).speed(0.015f).scale(1.3f)
-                .lifetime(8).ramp(flameBody(ramp)));
+        spec.ribbon(new VfxSpec.Ribbon(List.of(new Vec3(0, 0.04, 0), new Vec3(0.01, 0.22, 0)),
+                0.09f, 8, flameCore(ramp), 0.9f));
         spec.emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.4, 0), 0.3f).sprite(VfxSprite.EMBER.id()).count(1)
-                .speed(0.03f).scale(0.6f).lifetime(14).ramp(flameBody(ramp)));
+                .speed(0.03f).scale(0.5f).lifetime(14).ramp(flameBody(ramp)));
         spec.heat(new Vec3(0, 0.4, 0), 0.15f);
         return spec.build();
     }
 
-    /** The scorched ground under a flame: a glowing mark that cools over {@code lifeTicks}. World space. */
+    /** {@code ground} is the surface point (the top face of the block under the flame), as the decal renderer expects.
+     *  The scorched ground under a flame: a glowing mark that cools over {@code lifeTicks}. World space. */
     public static VfxSpec groundScorch(Vec3 ground, int lifeTicks) {
         return VfxSpec.builder()
-                .decal(ground.add(0, 0.02, 0), UP, 0.9f, DecalKind.SCORCH, Math.max(1, Math.min(VfxSpec.MAX_DECAL_TICKS, lifeTicks)))
+                .decal(ground, UP, 0.9f, DecalKind.SCORCH, Math.max(1, Math.min(VfxSpec.MAX_DECAL_TICKS, lifeTicks)))
                 .build();
     }
 

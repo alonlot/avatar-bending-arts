@@ -31,7 +31,9 @@ public final class FlameKnivesVfx {
     private FlameKnivesVfx() {}
 
     /** The slash blade lives this many ticks (the release clip's cut is about 2 ticks). */
-    static final int SLASH_LIFE_TICKS = 5;
+    static final int SLASH_LIFE_TICKS = 7;
+    /** The blade is drawn this much larger than the hit arc (length and width): it must read at recorder distance. */
+    static final double SLASH_VISUAL_SCALE = 1.8;
 
     /**
      * The slash along {@code arc} (caster side first, see {@link FlameKnivesMath#slashArc}): a thin
@@ -41,15 +43,16 @@ public final class FlameKnivesVfx {
      * edge), and a thin hot core only along the leading half. A few toolkit sparks and embers are shed
      * along it. Blue fire keeps its own ramp for every layer.
      */
-    public static VfxSpec slash(List<Vec3> arc, VfxRamp ramp) {
+    public static VfxSpec slash(List<Vec3> hitArc, VfxRamp ramp) {
         VfxSpec.Builder b = VfxSpec.builder();
-        if (arc.size() >= 2) {
+        if (hitArc.size() >= 2) {
+            List<Vec3> arc = enlarge(hitArc, SLASH_VISUAL_SCALE);
             boolean blue = ramp == VfxRamp.BLUE_FIRE;
             int n = arc.size();
-            b.ribbon(new VfxSpec.Ribbon(arc, 0.62f, SLASH_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_OUTER, 1.0f));
-            b.ribbon(new VfxSpec.Ribbon(arc.subList(n > 3 ? 1 : 0, n), 0.36f, SLASH_LIFE_TICKS,
+            b.ribbon(new VfxSpec.Ribbon(arc, 0.62f * (float) SLASH_VISUAL_SCALE, SLASH_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_OUTER, 1.0f));
+            b.ribbon(new VfxSpec.Ribbon(arc.subList(n > 3 ? 1 : 0, n), 0.36f * (float) SLASH_VISUAL_SCALE, SLASH_LIFE_TICKS,
                     blue ? ramp : VfxRamp.WHIP_BODY, 0.9f));
-            b.ribbon(new VfxSpec.Ribbon(arc.subList(Math.max(0, Math.min(n - 2, n / 2)), n), 0.07f, SLASH_LIFE_TICKS,
+            b.ribbon(new VfxSpec.Ribbon(arc.subList(Math.max(0, Math.min(n - 2, n / 2)), n), 0.1f, SLASH_LIFE_TICKS,
                     blue ? ramp : VfxRamp.WHIP_CORE, 0.7f));
             VfxRamp spark = blue ? ramp : VfxRamp.WHIP_BODY;
             b.emitter(VfxSpec.Emitter.line(arc.get(0), arc.get(arc.size() - 1)).radius(0.15f)
@@ -127,8 +130,9 @@ public final class FlameKnivesVfx {
         VfxSpec.Builder b = VfxSpec.builder();
         if (touched != null) {
             Vec3 up = new Vec3(0, 1, 0);
-            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, touched).radius(0.55f).lifetime(18).ramp(ramp).intensity(2.2f));
-            b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, touched).axis(up).radius(1.1f).length(0.5f).lifetime(14)
+            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, touched).radius(0.8f).lifetime(24).ramp(ramp).intensity(2f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, touched).radius(1.1f).lifetime(10).ramp(ramp).intensity(1.5f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, touched).axis(up).radius(1.3f).length(0.5f).lifetime(20)
                     .ramp(ramp).intensity(2f));
             b.emitter(VfxSpec.Emitter.sphere(touched, 0.3f).sprite(VfxSprite.EMBER.id()).count(8).speed(0.03f).scale(1.0f).lifetime(18).ramp(ramp));
             b.heat(touched, 0.7f);
@@ -151,6 +155,14 @@ public final class FlameKnivesVfx {
             FireLook.smokeWisps(b, block, 0.4f, 3);
         }
         return b.build();
+    }
+
+    /** The arc scaled about its middle point (the blade drawn bigger than the swing it stands for). */
+    static List<Vec3> enlarge(List<Vec3> arc, double k) {
+        Vec3 mid = arc.get(arc.size() / 2);
+        List<Vec3> out = new ArrayList<>(arc.size());
+        for (Vec3 p : arc) out.add(mid.add(p.subtract(mid).scale(k)));
+        return out;
     }
 
     /** Converts the pure slash points to {@link Vec3}s. */
