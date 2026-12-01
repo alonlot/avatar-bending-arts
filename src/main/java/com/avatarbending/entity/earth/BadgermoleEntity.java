@@ -1,5 +1,14 @@
 package com.avatarbending.entity.earth;
 
+import com.avatarbending.entity.creatures.BadgermoleTrialActor;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import com.avatarbending.core.earth.VibrationSense;
 import com.avatarbending.registry.EarthSounds;
 import net.minecraft.core.BlockPos;
@@ -40,7 +49,7 @@ import java.util.UUID;
  * its cavern, the teacher of the neutral-jing trial (circle and lead orders from the trial
  * service). Not rideable (P-7: the mount is Phase 5) and never spawned naturally.
  */
-public class BadgermoleEntity extends PathfinderMob implements GeoEntity {
+public class BadgermoleEntity extends PathfinderMob implements GeoEntity, BadgermoleTrialActor {
     public static final String ANIM_IDLE = "animation.badgermole.idle";
     public static final String ANIM_WALK = "animation.badgermole.walk";
     public static final String ANIM_CALM = "animation.badgermole.calm";
@@ -64,6 +73,10 @@ public class BadgermoleEntity extends PathfinderMob implements GeoEntity {
     @Nullable private BlockPos home;
     @Nullable private UUID circleTarget;
     @Nullable private BlockPos leadPad;
+    /** The pads still to lead to after {@link #leadPad} (BadgermoleTrialActor#leadRoute). */
+    private final ArrayDeque<BlockPos> route = new ArrayDeque<>();
+    /** Every pad this mole has stamped while leading, in order (read by the trial and the tests). */
+    private final List<BlockPos> stamped = new ArrayList<>();
 
     public BadgermoleEntity(EntityType<? extends BadgermoleEntity> type, Level level) {
         super(type, level);
@@ -130,6 +143,43 @@ public class BadgermoleEntity extends PathfinderMob implements GeoEntity {
     public void setHome(BlockPos home) { this.home = home.immutable(); }
     @Nullable public UUID getCircleTarget() { return circleTarget; }
     public void setCircleTarget(@Nullable UUID player) { this.circleTarget = player; if (player != null) setTarget(null); }
+    /**
+     * BadgermoleTrialActor (lane-earth-world's cavern trial, beat 3 "copy the badgermoles"): walk the
+     * route pad by pad and stamp on each one ({@link BadgermoleLeadGoal}). A new route replaces the old.
+     */
+    @Override
+    public void leadRoute(List<BlockPos> pads) {
+        route.clear();
+        for (BlockPos pad : pads) route.add(pad.immutable());
+        setLeadPad(route.poll());
+    }
+
+    /** BadgermoleTrialActor: calm (music) and so willing to lead right now. */
+    @Override
+    public boolean isPacified() {
+        return isPacified(level().getGameTime());
+    }
+
+    /** Stamps the current lead pad (animation, sound, dust of the pad's block) and moves on to the next. */
+    public void stampLeadPad() {
+        BlockPos pad = leadPad;
+        if (pad == null) return;
+        stamped.add(pad);
+        triggerAnim("main", TRIGGER_STAMP);
+        if (level() instanceof ServerLevel server) {
+            EarthSounds.play(server, null, pad.getX() + 0.5, pad.getY() + 1.0, pad.getZ() + 0.5,
+                    EarthSounds.BADGERMOLE_STAMP, SoundSource.NEUTRAL, 1.2f, 0.8f);
+            server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, server.getBlockState(pad)),
+                    pad.getX() + 0.5, pad.getY() + 1.05, pad.getZ() + 0.5, 24, 0.6, 0.05, 0.6, 0.1);
+        }
+        setLeadPad(route.poll());
+    }
+
+    /** The pads stamped so far while leading, oldest first. */
+    public List<BlockPos> stampedPads() {
+        return Collections.unmodifiableList(stamped);
+    }
+
     @Nullable public BlockPos getLeadPad() { return leadPad; }
     public void setLeadPad(@Nullable BlockPos pad) { this.leadPad = pad == null ? null : pad.immutable(); if (pad != null) setTarget(null); }
 

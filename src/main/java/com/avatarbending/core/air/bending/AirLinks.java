@@ -11,12 +11,14 @@ import com.avatarbending.core.air.AirEncounters;
 import com.avatarbending.core.air.SpiritualAwareness;
 import com.avatarbending.core.air.SpiritualAwarenessHandler;
 import com.avatarbending.core.air.StaffFocus;
+import com.avatarbending.block.air.WindChimesBlock;
 import com.avatarbending.core.sound.AirCueTable;
 import com.avatarbending.core.sound.SoundCue;
 import com.avatarbending.item.air.AirFocus;
 import com.avatarbending.item.air.BisonWhistleItem;
 import com.avatarbending.item.air.FruitPieItem;
 import com.avatarbending.sound.AirCues;
+import com.avatarbending.world.air.AirTempleHooks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,11 +37,11 @@ import java.util.Optional;
  * The ONE place Plan 4B names Plan 4A and Plan 4C types (ruling R4B-PREREQ). If their names drift,
  * only this file changes. MC-aware adapter (like core/fire/FireDamage). Every hook is server-side.
  *
- * <p>Plan 4C is not merged yet (ruling R-4C-SEAMS): its hooks are neutral seams marked
- * {@code // 4C-SEAM} (return false / 0) and Plan 4B Task 27 wires the real ones.
+ * <p>The temple hooks (blocks, airball, scooter witness, chimes) delegate to the world lane's
+ * {@link AirTempleHooks} and {@link WindChimesBlock}; there are no seams left.
  */
 public final class AirLinks {
-    /** 4C's straw/door classification (ruling R4B-SPIRAL); mapped onto AirTempleHooks.AirHit by 4C. */
+    /** 4C's straw/door classification (ruling R4B-SPIRAL); mapped by name onto AirTempleHooks.AirHit. */
     public enum Hit { GUST, SUSTAINED, SPIRAL }
     public enum FocusStat { RANGE, RADIUS, DAMAGE }
     /** A sound beat of an ability; same names as {@link AirCueTable.Beat}. */
@@ -103,24 +105,29 @@ public final class AirLinks {
 
     // ---- Plan 4C Task 9: temple hooks (called after 4B's own validation) ----
 
-    /** 4C AirTempleHooks.onAirHitsBlock (doors, straw, bells). Neutral until 4C merges. */
+    /** AirTempleHooks.onAirHitsBlock (doors, straw, bells, gate panels). True when a mechanism consumed the hit. */
     public static boolean templeBlock(ServerLevel level, BlockPos pos, ServerPlayer bender, float power, Hit kind, Vec3 dir) {
-        return false; // 4C-SEAM
+        return AirTempleHooks.onAirHitsBlock(level, pos, bender, power, AirTempleHooks.AirHit.valueOf(kind.name()), dir);
     }
 
-    /** 4C AirTempleHooks.onAirHitsEntity (airball, gliders on stands). Neutral until 4C merges. */
+    /** AirTempleHooks.onAirHitsEntity (the airball). True when a mechanism took the push. */
     public static boolean templeEntity(Entity target, Vec3 impulse, ServerPlayer bender) {
-        return false; // 4C-SEAM
+        return AirTempleHooks.onAirHitsEntity(target, impulse, bender);
     }
 
-    /** The invention path (spec 4 stage 2): call every 10 ticks while the scooter is ridden. Neutral until 4C merges. */
+    /** The invention path (spec 4 stage 2): call every 10 ticks while the scooter is ridden. */
     public static boolean scooterActive(ServerPlayer rider) {
-        return false; // 4C-SEAM
+        return AirTempleHooks.onAirScooterActive(rider);
     }
 
-    /** Rings every wind chime within {@code r} horizontally / 4 vertically; returns how many rang. Neutral until 4C merges. */
+    /** Rings every wind chime within {@code r} horizontally / 4 vertically; returns how many rang. */
     public static int ringChimesNear(ServerLevel level, BlockPos centre, int r, ServerPlayer bender) {
-        return 0; // 4C-SEAM
+        int rang = 0;
+        for (BlockPos p : BlockPos.betweenClosed(centre.offset(-r, -4, -r), centre.offset(r, 4, r))) {
+            if (level.getBlockState(p).getBlock() instanceof WindChimesBlock
+                    && WindChimesBlock.ringByAir(level, p.immutable(), bender)) rang++;
+        }
+        return rang;
     }
 
     // ---- Sound (ruling R-SOUND-4B: 4B's own AirCueTable) ----
@@ -139,6 +146,15 @@ public final class AirLinks {
     public static void playCue(Level level, Vec3 at, String abilityId, String familyId, Phase phase) {
         if (level.isClientSide()) return;
         AirCues.play(level, at, cueFor(abilityId, familyId, phase), SoundSource.PLAYERS);
+    }
+
+    /**
+     * The LOOP cue a travelling current of {@code abilityId} hums while it flies (Air Ball's
+     * flight loop), or empty when neither the id nor its family has its own loop row: a current
+     * without one is a single release whoosh, never the vanilla loop stand-in.
+     */
+    public static Optional<String> flightLoopCue(String abilityId) {
+        return AirCueTable.beatCue(abilityId, familyOf(abilityId), AirCueTable.Beat.LOOP);
     }
 
     /** The family root of a registered id (itself for a root or an unknown id). */

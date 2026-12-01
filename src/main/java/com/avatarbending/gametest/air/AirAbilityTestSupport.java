@@ -62,4 +62,25 @@ public final class AirAbilityTestSupport {
         AABB box = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(40);
         return helper.getLevel().getEntitiesOfClass(type, box, c -> owner.getUUID().equals(c.ownerId()));
     }
+
+    /** A networked player whose OWN capability state is the air state (the temple hooks read it through AirAccess). */
+    public static ServerPlayer networkedAirCaster(GameTestHelper helper, int x, int y, int z, float yaw, float pitch) {
+        ServerPlayer p = AbilityGameTestSupport.newNetworkedServerPlayer(helper);
+        BlockPos abs = helper.absolutePos(new BlockPos(x, y, z));
+        p.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, yaw, pitch);
+        p.setYHeadRot(yaw);
+        return p;
+    }
+
+    /** Configures {@code player}'s capability state like {@link #freshAirState} and returns it. */
+    public static BenderState capabilityAirState(ServerPlayer player, MasteryTier tier, String... families) {
+        BenderState s = com.avatarbending.core.BenderData.of(player).resolve().orElseThrow().state();
+        BenderState fresh = freshAirState(tier, families);
+        s.forceElement(Element.AIR);
+        s.setTier(MasteryTier.MASTER); // let learn() through; the real tier is set below
+        for (String id : fresh.getLearned()) s.learn(id, Element.AIR, MasteryTier.NOVICE);
+        if (!fresh.getEquipped().isEmpty()) s.equip(fresh.getEquipped());
+        s.setTier(tier);
+        return s;
+    }
 }

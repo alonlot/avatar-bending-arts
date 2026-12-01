@@ -49,10 +49,17 @@ public final class VfxDrawQueue {
         BODY(0.55f, 1.0f, 0.4f, true, false),
         /** Softer body for smoke-like or wide layers. */
         SOFT(0.25f, 0.6f, 0.25f, true, false),
+        /** Water: covers what is behind it, keeps its own colour (no white-hot band) and never blooms. */
+        LIQUID(0.92f, 0.0f, 0.0f, true, false),
         /** Pure light: additive, blooms fully. */
         GLOW(0.0f, 1.0f, 0.55f, true, false),
         /** Only into the bloom buffer (extra halo around a hot core); invisible without bloom. */
-        GLOW_ONLY(0.0f, 1.0f, 0.5f, false, false);
+        GLOW_ONLY(0.0f, 1.0f, 0.5f, false, false),
+        /** Moving air (AirLook): mostly painted over the scene so a pale band still reads against a
+         *  bright sky or a pale floor, never white-hot, almost no bloom (air is not light). */
+        WIND(0.72f, 0.0f, 0.05f, true, false),
+        /** Fainter wind layers (inner shells, ghosts, puffs). */
+        WIND_SOFT(0.45f, 0.0f, 0.03f, true, false);
 
         final float opacity, hotCore, glow;
         final boolean main;
@@ -91,14 +98,20 @@ public final class VfxDrawQueue {
             d[i] = (float) (x - camX);
             d[i + 1] = (float) (y - camY);
             d[i + 2] = (float) (z - camZ);
-            d[i + 3] = r;
-            d[i + 4] = g;
-            d[i + 5] = b;
-            d[i + 6] = a;
+            // Clamped: the vertex colour is stored as bytes, and a value above 1 would wrap around
+            // (an intensity-boosted alpha of 1.6 would come out as 0.6).
+            d[i + 3] = clamp01(r);
+            d[i + 4] = clamp01(g);
+            d[i + 5] = clamp01(b);
+            d[i + 6] = clamp01(a);
             d[i + 7] = u;
             d[i + 8] = v;
             size = i + 9;
         }
+    }
+
+    private static float clamp01(float f) {
+        return f < 0f ? 0f : (f > 1f ? 1f : f);
     }
 
     private static final Map<Key, Batch> BATCHES = new HashMap<>();
@@ -201,6 +214,7 @@ public final class VfxDrawQueue {
             RenderSystem.disableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.disablePolygonOffset();
+            GlowPipeline.resetBlendTracking();
             for (Batch b : ORDER) b.size = 0;
             ORDER.clear();
             queuedVertices = 0;
@@ -268,7 +282,7 @@ public final class VfxDrawQueue {
             if (vanilla.COLOR_MODULATOR != null) vanilla.COLOR_MODULATOR.set(1f, 1f, 1f, 1f);
             vanilla.apply();
             RenderSystem.enableBlend();
-            if (style == Style.DECAL) {
+            if (style == Style.DECAL || style == Style.LIQUID) {
                 RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             } else {
                 RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);

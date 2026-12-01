@@ -54,11 +54,27 @@ public enum VfxRamp {
     HEALING(19, com.avatarbending.primitive.water.WaterRamps.HEALING),
     BLOOD(20, com.avatarbending.primitive.water.WaterRamps.BLOOD),
 
+    // Earth (wire ids 4-7 are earth's): dust, debris and smoke tinted like the block. Stops in primitive/earth/EarthRamps.
+    EARTH_DIRT(4, com.avatarbending.primitive.earth.EarthRamps.DIRT),
+    EARTH_STONE(5, com.avatarbending.primitive.earth.EarthRamps.STONE),
+    EARTH_DARK(6, com.avatarbending.primitive.earth.EarthRamps.DARK),
+    EARTH_SAND(7, com.avatarbending.primitive.earth.EarthRamps.SAND),
+
     // Plan 4B air (ruling R4B-RAMP, drift E23). Wire ids 8-15 are reserved for air; earth takes 4-7.
     // Stop tables live in primitive/air/AirRamps.
     AIR(10, com.avatarbending.primitive.air.AirRamps.AIR),
     AIR_STREAK(11, com.avatarbending.primitive.air.AirRamps.AIR_STREAK),
-    AIR_DUST(12, com.avatarbending.primitive.air.AirRamps.AIR_DUST);
+    AIR_DUST(12, com.avatarbending.primitive.air.AirRamps.AIR_DUST),
+
+    // Plan 2D water (Task 15): plantbending swamp ramp.
+    SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),
+
+    // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
+    // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.
+    WHIP_BODY(24, solid(1.00f, 0.416f, 0.10f)),
+    WHIP_OUTER(25, solid(0.847f, 0.188f, 0.059f)),
+    WHIP_LICKS(26, solid(0.93f, 0.26f, 0.07f)),
+    WHIP_CORE(27, solid(1.00f, 0.93f, 0.62f));
 
     private final int wireId;
     private final ColorRamp ramp;
@@ -76,5 +92,14 @@ public enum VfxRamp {
     public static VfxRamp byWireId(int id) {
         for (VfxRamp r : values()) if (r.wireId == id) return r;
         return null;
+    }
+
+    /** A single-hue ramp with FIRE's alpha envelope. */
+    private static ColorRamp solid(float r, float g, float b) {
+        return new ColorRamp(
+                new ColorRamp.Stop(0.00f, r, g, b, 0.00f),
+                new ColorRamp.Stop(0.10f, r, g, b, 0.95f),
+                new ColorRamp.Stop(0.55f, r, g, b, 0.90f),
+                new ColorRamp.Stop(1.00f, r, g, b, 0.00f));
     }
 }

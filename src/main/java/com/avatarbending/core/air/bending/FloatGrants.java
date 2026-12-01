@@ -51,4 +51,10 @@ public final class FloatGrants {
         reasons.remove(player);
         return turnedOnByUs.remove(player);
     }
+
+    /** Forgets everyone (a stopping server). */
+    public void clearAll() {
+        reasons.clear();
+        turnedOnByUs.clear();
+    }
 }

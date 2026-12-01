@@ -3,13 +3,13 @@ package com.avatarbending.block.earth;
 import com.avatarbending.world.earth.ChuteLiftTracker;
 import com.avatarbending.world.earth.EarthPulseKind;
 import com.avatarbending.world.earth.EarthPulseReceiver;
+import com.avatarbending.registry.EarthSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
@@ -84,7 +84,8 @@ public class ChuteLiftPadBlock extends Block implements EarthPulseReceiver {
             ChuteLiftTracker.track(level, cart);
         }
         if (!carts.isEmpty()) {
-            level.playSound(null, pos, SoundEvents.RAVAGER_STEP, SoundSource.BLOCKS, 1.0F, 0.7F);
+            EarthSounds.play(level, null, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D,
+                    EarthSounds.get("earth.world.chute_launch"), SoundSource.BLOCKS, 1.2F, 1.0F);
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
                     pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 12, 0.4D, 0.1D, 0.4D, 0.08D);
         }

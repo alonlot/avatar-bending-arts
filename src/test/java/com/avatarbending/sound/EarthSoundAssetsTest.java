@@ -26,8 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The generated earth sounds (build_scripts/earth/generate_earth_sounds.py) agree with their manifest,
  * which is this test's oracle: every successful cue has a mono 44.1 kHz OGG Vorbis file and a
  * {@code sounds.json} event; every ability cue name ({@link EarthSoundNames} families x cues + extras)
- * resolves to a file that exists; no earth OGG is an orphan. Names owned by Plans 3C/3D
- * ({@code MOMENTS}, the badgermole and jing-gate hero cues) are not required yet.
+ * resolves to a file that exists; no earth OGG is an orphan. World cues (Plan 3C) and the equipment
+ * lane's {@code MOMENTS} (Plan 3D) are required too; the jing-gate hero cue is not yet.
  */
 class EarthSoundAssetsTest {
 
@@ -61,6 +61,8 @@ class EarthSoundAssetsTest {
         List<String> out = new ArrayList<>();
         for (String f : EarthSoundNames.FAMILIES) for (String c : EarthSoundNames.CUES) out.add(EarthSoundNames.family(f, c));
         out.addAll(EarthSoundNames.EXTRA);
+        out.addAll(EarthSoundNames.WORLD);
+        out.addAll(EarthSoundNames.MOMENTS);   // the equipment lane's item, lesson and badgermole cues (G-4)
         return out;
     }
 

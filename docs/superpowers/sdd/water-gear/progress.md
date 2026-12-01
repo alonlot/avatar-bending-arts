@@ -48,6 +48,8 @@ Weak: the jaw blade reads as a toothed bone blade more than a jaw; the club's ho
 | 3e85919 | Task 8 foods + swamp skiff (wg-task-8: 12096ed) | branch: unit 1804/0, GameTests 816/816; RED: 6 breaks each failed its own test |
 | 16337b66 | Task 7 tangle mine + portable pump (wg-task-7: bb23da3) | unit 1804/0, GameTests 821/821; RED: 7 breaks each failed its own test |
 | b3735d16 | origin/dev merge | unit 1962/0; GameTests 953: earth BadgermoleGameTests.calmWearsOff fails twice (earth-gear batch isolation: a note block in a neighbour test re-pacifies), earthFists once; no 2B failure. READY sent |
+| 4909178d | Task 9 Spirit Oasis spring + vial (wg-task-9: b493b02e) | unit 1962/0; GameTests 957: only earth calmWearsOff (known, not 2B); RED: 5 breaks each failed its own test |
+| 3b1875a5 | Task 10 betrothal (wg-task-10: e9c6c007) | unit 1965/0; GameTests 963: only earth calmWearsOff (known); RED: 7 breaks each failed its own test |
 
 Judgement (provisions, evidence/water-gear/provisions.jpg): four foods distinct at 16 px (prunes on
 bone dish, loaf, noodle bowl with chopsticks, cookies); skiff clearly not vanilla: dark wet planks,
@@ -56,6 +58,17 @@ Judgement (devices, evidence/water-gear/devices.jpg): mines float half-submerged
 burst covers a mob in splash/kelp/green stink with no block damage; the pump clears a fire ring and
 leaves a fire 9 blocks away; pump model reads as stave tank, blue band, spout, bone lever. Weak: the
 16 px mine icon is busy; the 3D net reads a bit like a checker up close.
+
+Judgement (Spirit Oasis, evidence/water-gear/spirit_oasis.jpg): at night the spring reads as a small
+mossy stone basin with a pale glowing surface, sparkles and light; the vial (corked flask, silver-blue
+fill) is clear in frames, hotbar and hand; the revive burst (glow + end-rod sparkles) is visible. Weak:
+the surface glow is a lit texture, subtle at distance.
+
+Judgement (betrothal, evidence/water-gear/betrothal.jpg, betrothal_icons.jpg): necklace = blue ribbon U
+with bone bead and carved pale stone; three motifs distinct (square swirl, moon disc, waves) and the
+armband reads as a blue cord ring with a lashed stone. Weak: the wave motif is closest to a scribble;
+held/worn the items are flat sprites (no worn-necklace layer: open polish item); bond particles not
+photographed (needs two players).
 
 ## Rulings
 - Ruling WG-S1: palette ids renamed to the ids 2D already plays on dev (impact_slap->impact,
@@ -118,7 +131,13 @@ leaves a fire 9 blocks away; pump model reads as stave tank, blue band, spout, b
 - Ruling WG-30 (Task 9): the spring is a 14/16 basin, noOcclusion, light 12, sparkle particles;
   placed as one block-state-free block - cost if wrong: 2C placement tweak.
 
+- Ruling WG-31..33 (Task 10): icons in icons/betrothal.py; armband carries the same three motifs;
+  flat models with an avatarbending:motif override (Task 13 must never write betrothal_*.json);
+  BATCH_GEAR_2 "water_gear_2" added (water_gear was at 38) - cost if wrong: none / one tuple.
+
 ## Open findings
+- Polish (not blocking): a worn betrothal necklace render layer (canon: always worn) does not exist;
+  the ocean-wave motif reads weakly at 16 px.
 - Pump is not in the mineable/axe tag (shared tag file); Task 13 may add it with "replace": false.
 - Flaky (not 2B code, reported to coordinator 4bbacda): bloodbending-config GameTests failed once in 3
   runs (suspect WaterConfig set() vs Forge async config reload); FireBreathing sustained-effect once.
@@ -139,8 +158,21 @@ This session only plans, briefs, reviews diffs/contact sheets and integrates. AL
 tests, asset scripts, fixes) goes to sub-agents with model "sonnet". Wave C agents (started before)
 finish as they are; every later implementer is sonnet.
 
-## RESUME POINT
-HEAD b3735d16 (READY sent): skin, catalog, Tasks 2-8 done. Running: wg-task-9 (Spirit Oasis spring +
-vial, sonnet, display :95). Next (all sonnet): Task 10 (betrothal), Tasks 11+12 (ice dodging + mark),
-Task 13 (recipes, remaining art, asset completeness; must not overwrite the 3D models listed in
-WG-9/WG-21/WG-22 or any icon module texture). Task 14 is lane-water's.
+## RESUME POINT (PAUSED by the coordinator / owner order, 2026-11-30 ~22:15)
+Do nothing until the coordinator says RESUME.
+- Done on lane-water-gear (HEAD after this commit; last code merge 3b1875a5): water skin + real
+  WaterPlanHooks.skin(); catalog merged into lane-water's (21 gear cues in ITEM_AND_CULTURE);
+  Tasks 2-10 merged. Last full run at 3b1875a5: unit 1965/0, GameTests 963 with only the earth
+  calmWearsOff failure (earth-gear batch isolation, reported). Last READY sent: b3735d16 (Tasks 2-8);
+  Tasks 9-10 merged after it, NOT yet reported READY.
+- In flight when paused: Tasks 11+12 (ice dodging + forehead mark), sonnet implementer STOPPED
+  mid-work. Its uncommitted tree was saved as WIP commit 5c73a9d7 on branch wg-task-11-12 (pushed to
+  origin). UNTESTED, never built by me, no evidence images, no report.
+- Exact next step on RESUME: (1) `git fetch origin && git merge origin/dev` on lane-water-gear;
+  (2) start a sonnet implementer on branch wg-task-11-12 (from origin/wg-task-11-12, then merge
+  lane-water-gear) to finish Tasks 11+12 per implementer-brief.md: review the WIP diff first, finish,
+  test (unit + GameTests), RED proofs, evidence (marker block, three marks on the player), report;
+  (3) merge it, full tests, push, READY TO MERGE covering Tasks 9-12; (4) sonnet implementer for
+  Task 13 (recipes, remaining art, asset-completeness test; must not overwrite 3D models of WG-9,
+  WG-21, WG-22, betrothal_*.json or icon-module textures); (5) optional polish: worn betrothal
+  necklace layer, wave motif. Task 14 is lane-water's.

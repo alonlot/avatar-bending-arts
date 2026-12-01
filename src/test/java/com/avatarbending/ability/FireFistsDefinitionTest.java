@@ -58,9 +58,16 @@ class FireFistsDefinitionTest {
         assertEquals(90f, strike.rightArmRoll(), 1.0e-4f, "the corkscrew is complete at the strike");
         assertFistInFront(strike, "tap");
 
-        // ...and the charged blast's palms land on the same beat (the same spawn delay serves both).
+        // ...and the charged blast's palms land on their own, later beat: the double palm opens with a
+        // 0.3 s cock-back, so the charged spawn delay is CHARGED_STRIKE_SECONDS, not the tap's.
+        assertEquals(Math.round(FireFistsAnimation.CHARGED_STRIKE_SECONDS * 20f), FireFists.CHARGED_LAUNCH_DELAY_TICKS);
+        assertEquals(8, FireFists.CHARGED_LAUNCH_DELAY_TICKS, "0.3 s cock-back, then the 2-tick thrust");
+        assertEquals(FireFists.CHARGED_LAUNCH_DELAY_TICKS, FireFists.launchDelayTicks(1f));
+        assertEquals(FireFists.CHARGED_LAUNCH_DELAY_TICKS, FireFists.launchDelayTicks(FireFistsCurve.FULL_CHARGE));
+        assertEquals(FireFists.LAUNCH_DELAY_TICKS, FireFists.launchDelayTicks(0f), "the tap jab keeps its snappy 2 ticks");
+        assertEquals(FireFists.LAUNCH_DELAY_TICKS, FireFists.launchDelayTicks(FireFistsCurve.FULL_CHARGE - 0.01f));
         FireFistsAnimation.Pose palms =
-                FireFistsAnimation.chargedReleasePoseAt(FireFistsAnimation.STRIKE_SECONDS);
+                FireFistsAnimation.chargedReleasePoseAt(FireFistsAnimation.CHARGED_STRIKE_SECONDS);
         assertTrue(palms.rightArmPitch() <= -88f, "charged: the palms are out on the strike beat");
         assertFistInFront(palms, "charged");
     }

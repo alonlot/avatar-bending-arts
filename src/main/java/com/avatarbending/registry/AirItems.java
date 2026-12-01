@@ -110,4 +110,7 @@ public final class AirItems {
             () -> new AirbenderStaffItem(new Item.Properties(), AirbenderStaffItem.Variant.MECHANIST_GLIDER));
 
     private AirItems() {}
+    // ==== Plan 4C ====
+    public static final RegistryObject<Item> AIRBALL = ITEMS.register("airball",
+            () -> new Item(new Item.Properties().stacksTo(16)));
 }

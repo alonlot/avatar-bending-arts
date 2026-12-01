@@ -72,7 +72,7 @@ public final class AirTechnique implements ServerAbility {
         if (offensive()) AirLinks.markAttacked(player);
         float attachment = AirLinks.attachment(player);
         if (!player.getAbilities().instabuild) {
-            ctx.state().cooldowns().set(id(), AirCastGate.cooldownTicks(cooldownTicks(), attachment, roll(player)));
+            ctx.state().cooldowns().set(id(), cooldownFor(ctx.state().avatar().inAvatarState(), cooldownTicks(), attachment, roll(player)));
         }
         AirCast cast = new AirCast(ctx, entry, strikeTicks());
         if (AirCastGate.misfires(attachment, ctx.charge(), roll(player))) {
@@ -80,6 +80,16 @@ public final class AirTechnique implements ServerAbility {
             return;
         }
         body.run(cast);
+    }
+
+    /**
+     * The cooldown the cast re-sets (review M5): in the Avatar State the engine already runs
+     * cooldowns at a quarter, and the re-set keeps that quarter (stretched by the band) rather than
+     * overwriting it with the full base.
+     */
+    public static int cooldownFor(boolean avatarState, int base, float attachment, float roll) {
+        int effective = avatarState ? Math.max(1, base / 4) : base;
+        return AirCastGate.cooldownTicks(effective, attachment, roll);
     }
 
     private static float roll(ServerPlayer player) {

@@ -10,6 +10,7 @@ import com.avatarbending.core.water.WaterProfile;
 import com.avatarbending.core.water.WaterProfiles;
 import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterConstructs;
+import com.avatarbending.core.water.HeldMassOrbit;
 import com.avatarbending.entity.water.WaterMassConstruct;
 import com.avatarbending.registry.WaterEntities;
 import net.minecraft.core.BlockPos;
@@ -202,9 +203,15 @@ public class WaterConstructGameTests {
         WaterMassConstruct mass = spawnMass(h, caster, 400);
         mass.setPos(mass.getX() + 5, mass.getY(), mass.getZ());
         h.runAfterDelay(3, () -> {
-            Vec3 hand = caster.getEyePosition().add(caster.getLookAngle().scale(1.6));
-            double d = mass.position().add(0, mass.size() * 0.5, 0).distanceTo(hand);
-            h.assertTrue(d < 0.8, "the mass must have come back to the lead hand, off by " + d);
+            // Beside the lead hand at chest height (HeldMassOrbit), not parked ahead of the eyes.
+            Vec3 centre = mass.position().add(0, mass.size() * 0.5, 0);
+            Vec3 hover = WaterMassConstruct.hoverPosition(caster, caster.position(), caster.getYRot(),
+                    mass.tickCount, mass.size()).add(0, mass.size() * 0.5, 0);
+            double d = centre.distanceTo(hover);
+            h.assertTrue(d < 0.3, "the mass must have come back to the lead hand, off by " + d);
+            double[] s = HeldMassOrbit.leadShoulder(caster.getYRot(), true);
+            double fromShoulder = centre.distanceTo(caster.position().add(s[0], s[1], s[2]));
+            h.assertTrue(fromShoulder < 1.1, "it hangs right beside the lead hand, " + fromShoulder + " from the shoulder");
             mass.discard();
             h.succeed();
         });

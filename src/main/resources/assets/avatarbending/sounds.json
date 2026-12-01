@@ -2442,5 +2442,576 @@
         "name": "avatarbending:fire_shouts/fire_breathing_low"
       }
     ]
+  },
+  "earth.world.gate_open": {
+    "subtitle": "subtitles.avatarbending.earth.world.gate_open",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.world.gate_open"
+      }
+    ]
+  },
+  "earth.world.gate_close": {
+    "subtitle": "subtitles.avatarbending.earth.world.gate_close",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.world.gate_close"
+      }
+    ]
+  },
+  "earth.world.chute_launch": {
+    "subtitle": "subtitles.avatarbending.earth.world.chute_launch",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.world.chute_launch"
+      }
+    ]
+  },
+  "earth.world.awakening": {
+    "subtitle": "subtitles.avatarbending.earth.world.awakening",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.world.awakening"
+      }
+    ]
+  },
+  "earth.gate.torch_snuff": {
+    "subtitle": "subtitles.avatarbending.earth.gate.torch_snuff",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.gate.torch_snuff"
+      }
+    ]
+  },
+  "earth.gate.trial_begin": {
+    "subtitle": "subtitles.avatarbending.earth.gate.trial_begin",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.gate.trial_begin"
+      }
+    ]
+  },
+  "earth.gate.jing_full": {
+    "subtitle": "subtitles.avatarbending.earth.gate.jing_full",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.gate.jing_full"
+      }
+    ]
+  },
+  "earth.gate.match": {
+    "subtitle": "subtitles.avatarbending.earth.gate.match",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.gate.match"
+      }
+    ]
+  },
+  "earth.gate.trial_fail": {
+    "subtitle": "subtitles.avatarbending.earth.gate.trial_fail",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.gate.trial_fail"
+      }
+    ]
+  },
+  "earth.gate.trial_complete": {
+    "subtitle": "subtitles.avatarbending.earth.gate.trial_complete",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.gate.trial_complete"
+      }
+    ]
+  },
+  "earth.item.large_coin_place": {
+    "subtitle": "subtitles.avatarbending.earth.item.large_coin_place",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.item.large_coin_place"
+      }
+    ]
+  },
+  "earth.item.large_coin_hurl": {
+    "subtitle": "subtitles.avatarbending.earth.item.large_coin_hurl",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.item.large_coin_hurl"
+      }
+    ]
+  },
+  "earth.item.large_coin_impact": {
+    "subtitle": "subtitles.avatarbending.earth.item.large_coin_impact",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.item.large_coin_impact"
+      }
+    ]
+  },
+  "earth.item.war_fan_throw": {
+    "subtitle": "subtitles.avatarbending.earth.item.war_fan_throw",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.item.war_fan_throw"
+      }
+    ]
+  },
+  "earth.item.war_fan_catch": {
+    "subtitle": "subtitles.avatarbending.earth.item.war_fan_catch",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.item.war_fan_catch"
+      }
+    ]
+  },
+  "earth.item.chains_throw": {
+    "subtitle": "subtitles.avatarbending.earth.item.chains_throw",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.item.chains_throw"
+      }
+    ]
+  },
+  "earth.item.chains_bind": {
+    "subtitle": "subtitles.avatarbending.earth.item.chains_bind",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.item.chains_bind"
+      }
+    ]
+  },
+  "earth.item.wrist_shield_lock": {
+    "subtitle": "subtitles.avatarbending.earth.item.wrist_shield_lock",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.item.wrist_shield_lock"
+      }
+    ]
+  },
+  "earth.item.bracelet_tremble": {
+    "subtitle": "subtitles.avatarbending.earth.item.bracelet_tremble",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.item.bracelet_tremble"
+      }
+    ]
+  },
+  "earth.item.lockpick": {
+    "subtitle": "subtitles.avatarbending.earth.item.lockpick",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.item.lockpick"
+      }
+    ]
+  },
+  "earth.item.jennamite_creep": {
+    "subtitle": "subtitles.avatarbending.earth.item.jennamite_creep",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.item.jennamite_creep"
+      }
+    ]
+  },
+  "earth.lesson.coin_lift": {
+    "subtitle": "subtitles.avatarbending.earth.lesson.coin_lift",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.lesson.coin_lift"
+      }
+    ]
+  },
+  "earth.lesson.coin_drop": {
+    "subtitle": "subtitles.avatarbending.earth.lesson.coin_drop",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.lesson.coin_drop"
+      }
+    ]
+  },
+  "earth.lesson.coin_mastered": {
+    "subtitle": "subtitles.avatarbending.earth.lesson.coin_mastered",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.lesson.coin_mastered"
+      }
+    ]
+  },
+  "earth.badgermole.ambient": {
+    "subtitle": "subtitles.avatarbending.earth.badgermole.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.badgermole.ambient"
+      }
+    ]
+  },
+  "earth.badgermole.hurt": {
+    "subtitle": "subtitles.avatarbending.earth.badgermole.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.badgermole.hurt"
+      }
+    ]
+  },
+  "earth.badgermole.death": {
+    "subtitle": "subtitles.avatarbending.earth.badgermole.death",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.badgermole.death"
+      }
+    ]
+  },
+  "earth.badgermole.sniff": {
+    "subtitle": "subtitles.avatarbending.earth.badgermole.sniff",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.badgermole.sniff"
+      }
+    ]
+  },
+  "earth.badgermole.pacified": {
+    "subtitle": "subtitles.avatarbending.earth.badgermole.pacified",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.badgermole.pacified"
+      }
+    ]
+  },
+  "earth.badgermole.stamp": {
+    "subtitle": "subtitles.avatarbending.earth.badgermole.stamp",
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.badgermole.stamp"
+      }
+    ]
+  },
+  "earth.hero.badgermole_rumble": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.badgermole.ambient"
+      }
+    ]
+  },
+  "creature.ostrich_horse.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.ostrich_horse.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/ostrich_horse/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.ostrich_horse.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.ostrich_horse.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/ostrich_horse/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.ostrich_horse.death": {
+    "subtitle": "subtitles.avatarbending.creature.ostrich_horse.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/ostrich_horse/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.ostrich_horse.angry": {
+    "subtitle": "subtitles.avatarbending.creature.ostrich_horse.angry",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/ostrich_horse/angry",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.polar_bear_dog.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.polar_bear_dog.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/polar_bear_dog/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.polar_bear_dog.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.polar_bear_dog.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/polar_bear_dog/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.polar_bear_dog.death": {
+    "subtitle": "subtitles.avatarbending.creature.polar_bear_dog.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/polar_bear_dog/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.polar_bear_dog.angry": {
+    "subtitle": "subtitles.avatarbending.creature.polar_bear_dog.angry",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/polar_bear_dog/angry",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.komodo_rhino.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.komodo_rhino.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/komodo_rhino/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.komodo_rhino.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.komodo_rhino.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/komodo_rhino/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.komodo_rhino.death": {
+    "subtitle": "subtitles.avatarbending.creature.komodo_rhino.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/komodo_rhino/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.komodo_rhino.angry": {
+    "subtitle": "subtitles.avatarbending.creature.komodo_rhino.angry",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/komodo_rhino/angry",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.komodo_rhino.charge": {
+    "subtitle": "subtitles.avatarbending.creature.komodo_rhino.charge",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/komodo_rhino/charge",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.eel_hound.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.eel_hound.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/eel_hound/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.eel_hound.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.eel_hound.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/eel_hound/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.eel_hound.death": {
+    "subtitle": "subtitles.avatarbending.creature.eel_hound.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/eel_hound/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.eel_hound.leap": {
+    "subtitle": "subtitles.avatarbending.creature.eel_hound.leap",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/eel_hound/leap",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.turtle_duck.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.turtle_duck.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/turtle_duck/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.turtle_duck.peep": {
+    "subtitle": "subtitles.avatarbending.creature.turtle_duck.peep",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/turtle_duck/peep",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.turtle_duck.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.turtle_duck.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/turtle_duck/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.turtle_duck.death": {
+    "subtitle": "subtitles.avatarbending.creature.turtle_duck.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/turtle_duck/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.ambient": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.ambient",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.happy": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.happy",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/happy",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.death": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.winged_lemur.flap": {
+    "subtitle": "subtitles.avatarbending.creature.winged_lemur.flap",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/winged_lemur/flap",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.armadillo_lion.roar": {
+    "subtitle": "subtitles.avatarbending.creature.armadillo_lion.roar",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/armadillo_lion/roar",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.armadillo_lion.growl": {
+    "subtitle": "subtitles.avatarbending.creature.armadillo_lion.growl",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/armadillo_lion/growl",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.armadillo_lion.roll": {
+    "subtitle": "subtitles.avatarbending.creature.armadillo_lion.roll",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/armadillo_lion/roll",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.armadillo_lion.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.armadillo_lion.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/armadillo_lion/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.armadillo_lion.death": {
+    "subtitle": "subtitles.avatarbending.creature.armadillo_lion.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/armadillo_lion/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.cat_owl.hoot": {
+    "subtitle": "subtitles.avatarbending.creature.cat_owl.hoot",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/cat_owl/hoot",
+        "volume": 0.8
+      }
+    ]
+  },
+  "creature.cat_owl.screech": {
+    "subtitle": "subtitles.avatarbending.creature.cat_owl.screech",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/cat_owl/screech",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.cat_owl.flap": {
+    "subtitle": "subtitles.avatarbending.creature.cat_owl.flap",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/cat_owl/flap",
+        "volume": 0.5
+      }
+    ]
+  },
+  "creature.cat_owl.hurt": {
+    "subtitle": "subtitles.avatarbending.creature.cat_owl.hurt",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/cat_owl/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.cat_owl.death": {
+    "subtitle": "subtitles.avatarbending.creature.cat_owl.death",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/cat_owl/death",
+        "volume": 1.0
+      }
+    ]
   }
 }

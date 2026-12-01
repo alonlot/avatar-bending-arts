@@ -39,10 +39,16 @@ git worktree the controller names. Work only there. Do not push, merge, rebase o
   metal_groan_ping,earth_grind_loop,sand_hiss}`. Do NOT generate audio. Vary pitch/volume per variant in code.
 - Lang keys in `en_us.json` inside the contiguous earth block only.
 - Items or blocks from Plans 3C/3D (gate block, chute pad, war hammer, sandbender helmet, cable spool, meteorite
-  ingot) are OWNED by other lanes (`lane-earth-world` = 3C, `lane-earth-gear` = 3D) and use the fixed names in
-  `docs/superpowers/sdd/phase-3/interfaces.md`. Do NOT create them. If the controller merged them into your base,
-  use them. If not, implement everything else, keep the item/block-dependent branch behind the fixed name with a
-  `// needs <lane>` note only where it would not compile, and list the deferred GameTest in your report.
+  ingot): lane-earth-world and lane-earth-gear are PAUSED and their items/blocks are on dev, so they are in your
+  base. Use them by the fixed names in `docs/superpowers/sdd/phase-3/interfaces.md` (grep `registry/Earth*.java`
+  for the real field names). Do not create new item/block registrations unless the controller says so.
+
+## Recording (every ability)
+`build_scripts/showcase/run_showcase.sh <ability id>` (see `docs/superpowers/sdd/recorder/progress.md`; headless:
+`Xvfb :99 -screen 0 1280x720x24 &`, DISPLAY=:99, LIBGL_ALWAYS_SOFTWARE=1, GALLIUM_DRIVER=llvmpipe). A recording is
+a Gradle client run: never at the same time as another Gradle process. READ each contact sheet with your image
+tool and describe honestly what it shows. Commit the sheets as JPEG (quality ~80, width <= 1600 px) at
+`docs/superpowers/evidence/earth/<ability>.jpg`. At most 3 record-judge-fix rounds per ability.
 
 ## Shared files (merge-friendly only)
 `en_us.json` (earth block), `ability/earth/EarthAbilities.java` (one line per ability), `registry/Earth*.java`
@@ -50,9 +56,9 @@ git worktree the controller names. Work only there. Do not push, merge, rebase o
 `client/ConstructRenderers.java` or the VFX toolkit. Report every shared-file touch.
 
 ## Build and test
-At most ONE Gradle process at a time from you (another implementer runs in parallel).
+At most ONE Gradle process at a time (only one implementer runs at a time).
 - Unit: `./gradlew test --console=plain --max-workers=2`.
-- GameTests: `./gradlew runGameTestServer --console=plain --max-workers=2` (~3-4 min; grep the log for `failed!`
+- GameTests: `./gradlew runGameTestServer --console=plain --max-workers=2` (~14 min; grep the log for `failed!`
   and `required tests passed`). Both must be green at the end. Known fire flake:
   `FireBreathingGameTests.theWallLightsALineOfFire...` - report it if seen, never hide it. Never skip, disable or
   weaken a test.
@@ -62,12 +68,11 @@ Specific paths only (never `git add -A`; never build/, run/, run-gametest/, .gra
 `git -c user.email=noreply@anthropic.com -c user.name=Claude commit`, and end the message with exactly:
 
     Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-    Claude-Session: https://claude.ai/code/session_01RfGAowAGgbGuNuAFWjjQ2n
+    Claude-Session: https://claude.ai/code/session_01RfGAowwPK4eKWXq9GEejBW
 
 No model names in code, comments or docs. All art and audio original.
 
 ## Report (final message)
 Commits (hash + subject); unit and GameTest counts; which tests you showed red and how; every Ruling; every
 shared-file touch; every input/variant implemented (and any NOT implemented, with the reason); clip names and
-lengths; sound cues used; what you could not verify (visuals stay unseen until the recorder exists - never claim
-visual quality you have not seen); open concerns.
+lengths; sound cues used; what you could not verify (never claim visual quality you have not seen in an image); open concerns.

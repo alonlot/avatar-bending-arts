@@ -1,0 +1,69 @@
+package com.avatarbending.core.water;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Spec #11: "hold L: greater height - capped by available water, per canon". */
+class SpoutMathTest {
+    @Test
+    void heightIsCappedByAvailableWater() {
+        assertEquals(2, SpoutMath.height(6, 1f));
+        assertEquals(5, SpoutMath.height(15, 1f));
+        assertTrue(SpoutMath.height(6, 1f) < SpoutMath.height(60, 1f));
+    }
+
+    @Test
+    void heightIsCappedByTheHoldAndByTheMaximum() {
+        assertEquals(3, SpoutMath.height(1000, 0f), "a tap asks for three blocks");
+        assertEquals(SpoutMath.MAX_HEIGHT, SpoutMath.height(1000, 1f));
+        assertTrue(SpoutMath.height(1000, 0.5f) > SpoutMath.height(1000, 0f));
+    }
+
+    @Test
+    void noWaterNoSpout() {
+        assertEquals(0, SpoutMath.height(0, 1f));
+        assertEquals(0, SpoutMath.height(SpoutMath.WATER_PER_BLOCK - 1, 1f));
+        assertEquals(0, SpoutMath.height(-5, 1f));
+    }
+
+    @Test
+    void aBadChargeIsATap() {
+        assertEquals(3, SpoutMath.height(1000, Float.NaN));
+    }
+
+    @Test
+    void aRecountOnlyEverLowersTheRequestedHeight() {
+        int requested = SpoutMath.requestedHeight(1f);
+        assertEquals(SpoutMath.MAX_HEIGHT, requested);
+        assertEquals(5, SpoutMath.cappedHeight(requested, 15));
+        assertEquals(1, SpoutMath.cappedHeight(requested, 3), "three sources left: one block");
+        assertEquals(0, SpoutMath.cappedHeight(requested, 2), "too little water: no pillar");
+        assertEquals(3, SpoutMath.cappedHeight(SpoutMath.requestedHeight(0f), 1000), "never above the ask");
+        assertEquals(SpoutMath.height(15, 1f), SpoutMath.cappedHeight(SpoutMath.requestedHeight(1f), 15));
+    }
+
+    @Test
+    void theMaelstromPullsHarderTowardTheEyeAndNotAtAllOutsideIt() {
+        assertTrue(SpoutMath.pull(1, 6) > SpoutMath.pull(5, 6));
+        assertEquals(0, SpoutMath.pull(6.5, 6));
+        assertEquals(0, SpoutMath.pull(Double.NaN, 6));
+        assertTrue(SpoutMath.swirl(3, 6) > 0 && SpoutMath.swirl(3, 6) < SpoutMath.pull(3, 6));
+    }
+
+    @Test
+    void theMaelstromIsAsWideAsItsPoolAndNoWiderThanTheCap() {
+        assertTrue(SpoutMath.maelstromRadius(12) < SpoutMath.maelstromRadius(100));
+        assertEquals(2.2, SpoutMath.maelstromRadius(0), 1e-9, "a puddle still turns");
+        assertEquals(5.5, SpoutMath.maelstromRadius(100000), 1e-9);
+        assertTrue(SpoutMath.maelstromReach(3) > 3, "the pull reaches past the rim");
+        assertEquals(8.0, SpoutMath.maelstromReach(50), 1e-9);
+    }
+
+    @Test
+    void theCoilTightensUpTheColumnAndTheFootFlares() {
+        assertTrue(SpoutMath.coilRadius(0) > SpoutMath.coilRadius(1));
+        assertTrue(SpoutMath.pillarRadius(0) > SpoutMath.pillarRadius(0.5));
+        assertTrue(SpoutMath.pillarRadius(1) > SpoutMath.pillarRadius(0.7));
+    }
+}

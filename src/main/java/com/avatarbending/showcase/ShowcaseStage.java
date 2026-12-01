@@ -67,6 +67,9 @@ public final class ShowcaseStage {
     /** Dummies, relative to the caster block: (lateral x, forward z). +x is the caster's left. */
     private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
 
+    /** Height of the {@link ShowcaseRoster#PROFILE_LEDGE} ledge the caster stands on (air lane). */
+    public static final int LEDGE_HEIGHT = 4;
+
     private static int floorY = Integer.MIN_VALUE;
 
     private ShowcaseStage() {}
@@ -96,18 +99,47 @@ public final class ShowcaseStage {
     public static Placement stage(ServerPlayer player, ShowcaseRoster.Take take) {
         ServerLevel level = player.serverLevel();
         int y0 = floorY(level);
+        ShowcaseMobilityStage.resetCaster(player); // air mobility: no ride or hover carried into the next take
         environment(level);
+        if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
         clearEntities(level, y0);
         buildArena(level, y0);
         // Creature takes (creatures lane): no dummies, the creature is the subject.
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
-        if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
+        // Air gear takes (append-only): no dummies, the gear is the subject.
+        if (GearTakes.isGearTake(take)) return GearStage.stage(player, take, y0);
+        if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())
+                || ShowcaseRoster.PROFILE_WALL_TOUCH.equals(take.profile())) wallAhead(level, y0);
+        if (ShowcaseRoster.PROFILE_DRILL_WALL.equals(take.profile())) drillWall(level, y0);
+        if (ShowcaseRoster.PROFILE_ICE_WALL.equals(take.profile())) iceWall(level, y0);
+        if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
         if (take.element() == Element.EARTH) earthGround(level, y0);
+        if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
+        if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
+        if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
+        if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
+        ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
+        if (take.family().equals("avatarbending:earth_gauntlet")) earthGauntletStage(level, y0, take);
+        if (ShowcaseRoster.PROFILE_STOMP_NEAR.equals(take.profile()) || ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
+            spawnStompNeighbours(level, y0);
+        }
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
+        ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
+        if (take.family().equals("avatarbending:mire") && take.abilityId().equals("avatarbending:mire")
+                && take.holdKind().equals("tap")) placement = dropFromHeight(player, placement);
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
+        if (ShowcaseRoster.PROFILE_FUNNEL_FEED.equals(take.profile())) funnelFeed(level, y0); // air lane
+        if (ShowcaseRoster.PROFILE_ARROWS_INCOMING.equals(take.profile())) arrowsIncoming(level, y0); // air lane
+        if (ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new ItemStack(com.avatarbending.registry.EarthItems.WAR_HAMMER.get()));
+        }
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
+        if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
+        WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
+        if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
         return placement;
     }
 
@@ -126,8 +158,15 @@ public final class ShowcaseStage {
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
         // A killed dummy drops nothing: loot on the floor is clutter, and it would read as activity.
         rules.getRule(GameRules.RULE_DOMOBLOOT).set(false, level.getServer());
-        level.setDayTime(6000L);
+        // VFX work: AVATARBENDING_SHOWCASE_NIGHT=1 stages at midnight (to judge glow and dynamic light).
+        level.setDayTime("1".equals(System.getenv("AVATARBENDING_SHOWCASE_NIGHT")) ? 18000L : 6000L);
         level.setWeatherParameters(1_000_000, 0, false, false);
+    }
+
+    /** Real rain (the stage is a plains superflat under open sky): the weather cycle is off, so it stays. */
+    private static void rain(ServerLevel level) {
+        level.setWeatherParameters(0, 1_000_000, true, false);
+        level.setRainLevel(1f);
     }
 
     private static AABB arenaBox(int y0) {
@@ -174,12 +213,81 @@ public final class ShowcaseStage {
         }
     }
 
+    /** A 3 x 3 x 3 stone block four blocks ahead on the line of fire (the water drill's target). */
+    private static void drillWall(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = -1; x <= 1; x++) {
+            for (int z = 4; z <= 6; z++) {
+                for (int y = 1; y <= 3; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + z), Blocks.STONE.defaultBlockState());
+            }
+        }
+    }
+
+    /** A 5 wide, 3 high, 6 deep slab of ice from three blocks ahead: ice tunneling bores through it (water #13). */
+    private static void iceWall(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = -2; x <= 2; x++) {
+            for (int z = 3; z <= 8; z++) {
+                for (int y = 1; y <= 3; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + z), Blocks.ICE.defaultBlockState());
+            }
+        }
+    }
+
     private static void wallAhead(ServerLevel level, int y0) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         // Straight ahead and to the caster's left only: a wall on its right would stand between the
         // camera and the caster.
         for (int x = 0; x <= 2; x++) {
             pillar(level, p, CASTER_X + x, CASTER_Z + 1, y0, 5, Blocks.STONE_BRICKS);
+        }
+    }
+
+    /**
+     * Water lane: every water ability manipulates a source, so water takes get a 3x4 pool of water
+     * source blocks sunk into the floor just ahead of the caster on its left (+X, the camera's
+     * background side, clear of the line of fire at x = 0), within draw range and in plain sight.
+     */
+    private static void waterPool(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X + 1; x <= CASTER_X + 3; x++) {
+            for (int z = CASTER_Z - 1; z <= CASTER_Z + 2; z++) {
+                set(level, p.set(x, y0, z), Blocks.WATER.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+            }
+        }
+    }
+
+    /** Air lane: a ledge under the caster's block and the one behind it; the caster walks off its front. */
+    private static void ledge(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int z = -1; z <= 0; z++) pillar(level, p, CASTER_X, CASTER_Z + z, y0, LEDGE_HEIGHT, Blocks.SMOOTH_SANDSTONE);
+    }
+
+    /** Air lane: three lumps of coal on the floor one block ahead, under a placed funnel's intake; never picked up. */
+    private static void funnelFeed(ServerLevel level, int y0) {
+        for (int i = 0; i < 3; i++) {
+            var coal = new net.minecraft.world.entity.item.ItemEntity(level, CASTER_X + 0.3 + 0.2 * i, y0 + 1.0,
+                    CASTER_Z + 1.4, new ItemStack(Items.COAL));
+            coal.setDeltaMovement(Vec3.ZERO);
+            coal.setNeverPickUp();
+            level.addFreshEntity(coal);
+        }
+    }
+
+    /**
+     * Air lane: arrows with no gravity fly in at the caster's chest from ten blocks to its left,
+     * arriving 48, 64, 80, 96 and 112 ticks after staging (speeds solved for the arrow's 0.99 drag),
+     * so some arrive while a cast is active whether it is a tap or a full hold.
+     */
+    private static void arrowsIncoming(ServerLevel level, int y0) {
+        double d = 10;
+        for (int t = 48; t <= 112; t += 16) {
+            double v0 = d * 0.01 / (1 - Math.pow(0.99, t));
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(level, CASTER_X + 0.5 + d, y0 + 2.2, CASTER_Z + 0.5);
+            arrow.setNoGravity(true);
+            arrow.setDeltaMovement(-v0, 0, 0);
+            arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+            level.addFreshEntity(arrow);
         }
     }
 
@@ -217,6 +325,66 @@ public final class ShowcaseStage {
         }
     }
 
+    /**
+     * Slab Shackles (#6): the line-of-fire mark under the first dummy is concrete, which is not earth,
+     * so it becomes smooth stone (earth sinking digs straight down under the target); for the R take
+     * every dummy is already slowed (canon: the arm slabs only land on a rooted, downed or slowed
+     * target; the roster cannot chain two casts in one take).
+     */
+    private static void slabShacklesStage(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        set(level, new BlockPos(CASTER_X + DUMMIES[0][0], y0, CASTER_Z + DUMMIES[0][1]),
+                Blocks.SMOOTH_STONE.defaultBlockState());
+        if (take.variant() != com.avatarbending.ability.AbilityVariant.MODIFIER) return;
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
+            mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
+        }
+    }
+
+    /**
+     * Earthquake Stomp staging (lane-earth-a): two husks on the caster's left, inside a plain stomp's radius,
+     * clear of the fissure's line and of the front-right camera's view of the heel.
+     */
+    private static void spawnStompNeighbours(ServerLevel level, int y0) {
+        int[][] spots = {{3, 3}, {4, 1}};
+        for (int[] spot : spots) {
+            Mob mob = EntityType.HUSK.create(level);
+            if (mob == null) continue;
+            mob.moveTo(CASTER_X + spot[0] + 0.5, y0 + 1, CASTER_Z + spot[1] + 0.5, 180f, 0f);
+            mob.setYHeadRot(180f);
+            mob.setYBodyRot(180f);
+            mob.setPersistenceRequired();
+            mob.setSilent(true);
+            mob.setCanPickUpLoot(false);
+            mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+            mob.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(0.0);
+            var reinforce = mob.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE);
+            if (reinforce != null) reinforce.setBaseValue(0.0);
+            for (EquipmentSlot slot : EquipmentSlot.values()) mob.setDropChance(slot, 0f);
+            mob.setCustomName(net.minecraft.network.chat.Component.literal("near dummy"));
+            level.addFreshEntity(mob);
+        }
+    }
+
+    /**
+     * Earth Gauntlet (#4): a melee art, so for L / hold the first dummy steps up to arm's length (2 blocks
+     * ahead); the concrete distance marks are not earth, so the line of fire is plain smooth stone (etching
+     * and writing work on the ground in front of a level look); for the R take the stone right ahead is
+     * already carved (a claim sigil) so the take shows the second etch arming a trap glyph.
+     */
+    private static void earthGauntletStage(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        for (int d = 1; d <= 12; d++) {
+            set(level, new BlockPos(CASTER_X, y0, CASTER_Z + d), Blocks.SMOOTH_STONE.defaultBlockState());
+        }
+        if (take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY) {
+            for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
+                if (mob.getType() == EntityType.ZOMBIE) mob.moveTo(CASTER_X + 0.5, y0 + 1, CASTER_Z + 2.5, 180f, 0f);
+            }
+        } else if (take.variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
+            set(level, new BlockPos(CASTER_X, y0, CASTER_Z + 1), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        }
+    }
+
     private static Placement caster(ServerPlayer player, ShowcaseRoster.Take take, int y0) {
         player.setGameMode(GameType.CREATIVE);
         player.getAbilities().flying = false;
@@ -227,7 +395,9 @@ public final class ShowcaseStage {
         player.getInventory().clearContent();
         player.stopRiding();
         double x = CASTER_X + 0.5, y = y0 + 1, z = CASTER_Z + 0.5;
-        player.teleportTo(player.serverLevel(), x, y, z, 0f, CASTER_PITCH);
+        // The ledge lifts only the caster: the camera keeps framing the arena from the floor.
+        double standY = ShowcaseRoster.PROFILE_LEDGE.equals(take.profile()) ? y + LEDGE_HEIGHT : y;
+        player.teleportTo(player.serverLevel(), x, standY, z, 0f, CASTER_PITCH);
         player.setYHeadRot(0f);
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0f;
@@ -249,6 +419,70 @@ public final class ShowcaseStage {
         BenderCapability.sync(player);
         AvatarBending.LOGGER.info("Showcase staged {} ({}) at {},{},{}", take.label(), take.abilityId(), x, y, z);
         return new Placement(x, y, z, 0f, CASTER_PITCH);
+    }
+
+    // ---- per-family staging (append-only, keyed by family id; see the earth-b brief) ----
+
+    /**
+     * Mire (#7) mires soil and sand only: a grass-and-dirt patch (two deep) from just behind the
+     * caster to past the dummies, so quicksand, thick mud and the mud bolus have ground to work.
+     */
+    private static void soilPatch(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 4; x <= CASTER_X + 5; x++) {
+            for (int z = CASTER_Z - 2; z <= CASTER_Z + 12; z++) {
+                set(level, p.set(x, y0, z), Blocks.GRASS_BLOCK.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.DIRT.defaultBlockState());
+            }
+        }
+    }
+
+    /**
+     * Sand Spout (#11) bends sand only: a sand patch (two deep) from just behind the caster to past
+     * the dummies, so the spout can rise under a dummy, the ridden spout can travel and then slump
+     * at the patch's far edge, and compaction has sand to pull.
+     */
+    private static void sandPatch(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 4; x <= CASTER_X + 5; x++) {
+            for (int z = CASTER_Z - 2; z <= CASTER_Z + 12; z++) {
+                set(level, p.set(x, y0, z), Blocks.SAND.defaultBlockState());
+                set(level, p.set(x, y0 - 1, z), Blocks.SANDSTONE.defaultBlockState());
+            }
+        }
+    }
+
+    /** Height (blocks) the Mire soft-landing take starts at, on a glass block removed under the caster. */
+    private static final int DROP_HEIGHT = 9;
+    /** Without lockstep (wall-clock capture) the perch goes this many ticks after staging instead. */
+    private static final int DROP_FALLBACK_TICKS = 30;
+
+    /**
+     * Mire's soft landing needs a FALLING caster (the roster has no such input): the L tap take
+     * stands the caster on one glass block {@link #DROP_HEIGHT} up and removes it on the first
+     * server tick of the capture (lockstep turns on at capture start), so the caster has fallen
+     * about 4 blocks (fall distance over Mire's 3) when the director's tap lands 12 ticks later.
+     */
+    private static Placement dropFromHeight(ServerPlayer player, Placement at) {
+        ServerLevel level = player.serverLevel();
+        BlockPos perch = BlockPos.containing(at.x(), at.y() + DROP_HEIGHT - 1, at.z());
+        level.setBlock(perch, Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
+        player.teleportTo(level, at.x(), perch.getY() + 1, at.z(), at.yaw(), at.pitch());
+        player.setDeltaMovement(Vec3.ZERO);
+        player.fallDistance = 0f;
+        removePerchAtCapture(level, perch, 0);
+        return new Placement(at.x(), perch.getY() + 1, at.z(), at.yaw(), at.pitch());
+    }
+
+    private static void removePerchAtCapture(ServerLevel level, BlockPos perch, int waited) {
+        com.avatarbending.world.earth.EarthScheduler.schedule(level, 1, () -> {
+            if (!Lockstep.isActive() && waited < DROP_FALLBACK_TICKS) {
+                removePerchAtCapture(level, perch, waited + 1);
+                return;
+            }
+            if (level.getBlockState(perch).is(Blocks.GLASS)) level.setBlock(perch, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            AvatarBending.LOGGER.info("Showcase: soft-landing perch removed after {} ticks (lockstep {})", waited, Lockstep.isActive());
+        });
     }
 
     /**
@@ -308,8 +542,14 @@ public final class ShowcaseStage {
         com.avatarbending.world.earth.EarthStatuses.clearAll(player);
         ServerLevel level = player.serverLevel();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        seismicStage(level, take, y0, p);
+        metalStage(player, level, take, y0, p);
         if (ShowcaseRoster.PROFILE_SLIDE_TO_WALL.equals(take.profile())) {
             for (int x = 0; x <= 3; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 5, y0, 6, Blocks.STONE_BRICKS);
+            return placed;
+        }
+        if (ShowcaseRoster.PROFILE_STAIRCASE_AHEAD.equals(take.profile())) {
+            staircaseAhead(level, y0);
             return placed;
         }
         if (ShowcaseRoster.PROFILE_WALL_AND_CEILING.equals(take.profile())) {
@@ -322,6 +562,137 @@ public final class ShowcaseStage {
             player.teleportTo(level, placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
             return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), LOOK_UP_PITCH);
         }
+        if (ShowcaseRoster.PROFILE_NEAR_DUMMY.equals(take.profile())) {
+            // Dust Cloud (Task 14): a still husk one block left of the caster's line, two ahead
+            // (the camera stands on the caster's right): inside the cloud and the storm's reach.
+            Mob husk = EntityType.HUSK.create(level);
+            if (husk != null) {
+                husk.moveTo(placed.x() + 1.0, y0 + 1, placed.z() + 2.0, 180f, 0f);
+                husk.setYHeadRot(180f);
+                husk.setYBodyRot(180f);
+                husk.setNoAi(true);
+                husk.setPersistenceRequired();
+                husk.setSilent(true);
+                for (EquipmentSlot slot : EquipmentSlot.values()) husk.setDropChance(slot, 0f);
+                level.addFreshEntity(husk);
+            }
+        }
         return placed;
+    }
+
+    // --- seismic sense staging (Plan 3B Task 16, appended) --------------------------------------
+
+    /** Hollow cells under the floor (the dirt layer below the arena's stone; bedrock under it). */
+    private static final int[][] SEISMIC_HOLLOW_AHEAD = {{1, 1}, {2, 1}, {3, 1}, {1, 2}, {2, 2}, {3, 2}, {2, 3}};
+    private static final int[][] SEISMIC_HOLLOW_BELOW = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {0, 0}, {1, 0},
+            {-1, 1}, {0, 1}, {1, 1}};
+
+    /**
+     * Seismic Sense (earth #12) needs something to feel that the eye cannot see: a stone-brick wall
+     * between the caster and the dummies (they are felt THROUGH it), a sheep behind the wall (a
+     * passive creature), and a small hollow under the floor ahead (a cavity); the probe's profile
+     * puts the hollow right under the caster's feet. Every take first refills those cells, so no
+     * other take inherits a hole.
+     */
+    private static void seismicStage(ServerLevel level, ShowcaseRoster.Take take, int y0, BlockPos.MutableBlockPos p) {
+        BlockState dirt = Blocks.DIRT.defaultBlockState();
+        for (int[] c : SEISMIC_HOLLOW_AHEAD) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), dirt);
+        for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), dirt);
+        BlockState air = Blocks.AIR.defaultBlockState();
+        if (take.profile().startsWith("seismic_")) {
+            // The caster's black floor mark is concrete, which no earthbender can feel through
+            // (3A: seismic sense fails off bendable ground); a dark bendable stone keeps the mark.
+            set(level, p.set(CASTER_X, y0, CASTER_Z), Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+        }
+        if (ShowcaseRoster.PROFILE_SEISMIC_WALL.equals(take.profile())) {
+            for (int x = -6; x <= 8; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 6, y0, 3, Blocks.STONE_BRICKS);
+            for (int[] c : SEISMIC_HOLLOW_AHEAD) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), air);
+            Mob sheep = EntityType.SHEEP.create(level);
+            if (sheep != null) {
+                sheep.moveTo(CASTER_X - 2 + 0.5, y0 + 1, CASTER_Z + 7 + 0.5, 200f, 0f);
+                sheep.setPersistenceRequired();
+                sheep.setSilent(true);
+                sheep.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+                level.addFreshEntity(sheep);
+            }
+        } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(take.profile())) {
+            for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), air);
+        }
+    }
+
+    /**
+     * Rock Column staging (lane-earth-a): a raise conserves material and keeps the column joined to
+     * the ground, so a 3-block column needs 4 bendable blocks below the surface. The superflat
+     * world has only two dirt layers and bedrock under the 2-deep earth field; this refills the
+     * field's columns down to the world floor (stone, the bedrock layer included) every take, which
+     * also restores the hidden voids a previous raise left underground.
+     */
+    private static void earthDeep(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int bottom = level.getMinBuildHeight();
+        for (int x = CASTER_X - 6; x <= CASTER_X + 6; x++) {
+            for (int z = CASTER_Z - 3; z <= CASTER_Z + 13; z++) {
+                for (int y = Math.max(bottom, y0 - 5); y <= y0 - 2; y++) {
+                    set(level, p.set(x, y, z), ((x + z + y) % 3 == 0 ? Blocks.DIRT : Blocks.STONE).defaultBlockState());
+                }
+            }
+        }
+    }
+
+    /**
+     * Earth Wave's stair folding (lane-earth-a): a three-wide stone-brick staircase climbing away
+     * from the caster - four steps from two blocks ahead, solid underneath, a landing at the top - so
+     * the caster's level look rests on it and the shift press folds the flight flat.
+     */
+    private static void staircaseAhead(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        BlockState stair = Blocks.STONE_BRICK_STAIRS.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.SOUTH);
+        for (int x = CASTER_X - 1; x <= CASTER_X + 1; x++) {
+            for (int i = 0; i < 4; i++) {
+                int z = CASTER_Z + 2 + i;
+                for (int y = 1; y <= i; y++) set(level, p.set(x, y0 + y, z), Blocks.STONE_BRICKS.defaultBlockState());
+                set(level, p.set(x, y0 + i + 1, z), stair);
+            }
+            pillar(level, p, x, CASTER_Z + 6, y0, 4, Blocks.STONE_BRICKS);
+        }
+    }
+
+    // --- metalbending staging (Plan 3B Task 18, appended) --------------------------------------
+
+    /**
+     * Metalbending (earth #13) needs metal the plain stage lacks. The hurl profile puts iron blocks
+     * on the caster's left (the camera's background) and iron in the pack; creeping metal inlays an
+     * unbroken iron strip in the floor from under the caster to the first dummy; armor puts ingots
+     * (iron and meteorite) in the pack; the grapple profile gives a cable spool and a wall of stone
+     * brick ahead; the skate profile gives a spool, a long iron strip and no dummies in the way.
+     * Every take rebuilds the arena first, so none inherits another's metal.
+     */
+    private static void metalStage(ServerPlayer player, ServerLevel level, ShowcaseRoster.Take take, int y0,
+                                   BlockPos.MutableBlockPos p) {
+        String profile = take.profile();
+        if (!profile.startsWith("metal_")) return;
+        BlockState iron = Blocks.IRON_BLOCK.defaultBlockState();
+        if (ShowcaseRoster.PROFILE_METAL_HURL.equals(profile)) {
+            for (int[] c : new int[][]{{1, 2}, {2, 3}, {-1, 3}, {3, 1}}) {
+                set(level, p.set(CASTER_X + c[0], y0 + 1, CASTER_Z + c[1]), iron);
+            }
+            player.getInventory().add(new ItemStack(Items.IRON_INGOT, 3));
+            player.getInventory().add(new ItemStack(Items.IRON_NUGGET, 12));
+        } else if (ShowcaseRoster.PROFILE_METAL_RIPPLE.equals(profile)) {
+            for (int z = 0; z <= 7; z++) set(level, p.set(CASTER_X, y0, CASTER_Z + z), iron);
+        } else if (ShowcaseRoster.PROFILE_METAL_ARMOR.equals(profile)) {
+            player.getInventory().add(new ItemStack(Items.IRON_INGOT, 2));
+            player.getInventory().add(new ItemStack(com.avatarbending.registry.EarthItems.METEORITE_INGOT.get(), 1));
+        } else if (ShowcaseRoster.PROFILE_METAL_GRAPPLE.equals(profile)) {
+            player.getInventory().setItem(0, new ItemStack(com.avatarbending.registry.EarthItems.METAL_CABLE_SPOOL.get()));
+            player.getInventory().selected = 0;
+            for (int x = -3; x <= 3; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 11, y0, 7, Blocks.STONE_BRICKS);
+        } else if (ShowcaseRoster.PROFILE_METAL_SKATE.equals(profile)) {
+            player.getInventory().setItem(0, new ItemStack(com.avatarbending.registry.EarthItems.METAL_CABLE_SPOOL.get()));
+            player.getInventory().selected = 0;
+            for (int z = 0; z <= 13; z++) set(level, p.set(CASTER_X, y0, CASTER_Z + z), iron);
+            for (Entity e : level.getEntities((Entity) null, arenaBox(y0), e -> e instanceof Mob)) e.discard();
+        }
     }
 }

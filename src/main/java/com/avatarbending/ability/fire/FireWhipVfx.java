@@ -35,12 +35,18 @@ public final class FireWhipVfx {
 
     private static final int RIBBON_LIFE_TICKS = 6;
     private static final int EMBER_LIFE_TICKS = 8;
-    private static final int CRACK_LIFE_TICKS = 10;
+    private static final int CRACK_LIFE_TICKS = 6;
     /** Arc point indices (of {@link FireWhipCurve#ARC_POINTS}) that shed embers, besides the tip. */
-    private static final int[] EMBER_POINTS = {2, 4, 6};
+    private static final int[] EMBER_POINTS = {2, 5};
+    /** Points of the licks ribbon (the client splines through them). */
+    private static final int LICK_POINTS = 17;
 
-    /** The lash is drawn this much thicker than its hit width: a whip of fire, not a wire. */
-    static final float LASH_THICKNESS = 1.8f;
+    /** The lash is drawn this much thicker than its hit width: a rope of fire, not a wire. */
+    static final float LASH_THICKNESS = 2.4f;
+    /** The outer, red layer of the rope is this much wider than its body, the licks this much narrower. */
+    static final float OUTER_WIDTH = 2.0f, LICK_WIDTH = 0.5f;
+    /** The hot core is a quarter of the body's width. */
+    static final float CORE_WIDTH = 0.25f;
 
     private FireWhipVfx() {}
 
@@ -48,15 +54,15 @@ public final class FireWhipVfx {
         VfxSpec.Builder b = VfxSpec.builder();
         FireLook.windup(b, shoulder, ramp, 0.5f);
         return b
-                .emitter(VfxSpec.Emitter.sphere(shoulder, 0.15f)
-                        .count(6)
+                .emitter(VfxSpec.Emitter.sphere(shoulder, 0.15f).sprite(VfxSprite.EMBER.id())
+                        .count(5)
                         .speed(0.05f)
-                        .scale(0.8f)
+                        .scale(0.9f)
                         .lifetime(EMBER_LIFE_TICKS)
                         .ramp(ramp))
-                .emitter(VfxSpec.Emitter.cone(shoulder, forward, 20f)
-                        .count(6)
-                        .speed(0.14f)
+                .emitter(VfxSpec.Emitter.cone(shoulder, forward, 20f).sprite(VfxSprite.SPARK.id())
+                        .count(4)
+                        .speed(0.2f)
                         .scale(0.9f)
                         .lifetime(EMBER_LIFE_TICKS)
                         .ramp(ramp))
@@ -66,36 +72,69 @@ public final class FireWhipVfx {
 
     /**
      * The lash(es) drawn along {@code arcs} (world-space polylines from the shoulder out, each at
-     * least 2 points), as offsets from {@code origin} (the construct's position).
+     * least 2 points), as offsets from {@code origin} (the construct's position), fully unfurled.
      *
      * @param width ribbon width in blocks (before the {@code power} thickening)
      */
     public static VfxSpec lash(Vec3 origin, List<double[][]> arcs, VfxRamp ramp, float power, float width) {
+        return lash(origin, arcs, ramp, power, width, 1.0);
+    }
+
+    /**
+     * As {@link #lash(Vec3, List, VfxRamp, float, float)}, drawn {@code fraction} (0-1) of the way
+     * through its unfurl. Each lash is a ROPE of three ribbons: the body (first; exactly the lash's
+     * curve through the tip), a wider, darker outer layer that starts a little behind the hand so
+     * the rope is thick from the fist on, and a thinner licks ribbon that wobbles around the body
+     * like flame tongues. The hot yellow-white core is the renderer's narrow inner layer.
+     */
+    public static VfxSpec lash(Vec3 origin, List<double[][]> arcs, VfxRamp ramp, float power, float width,
+                               double fraction) {
         float p = clamp(power);
         VfxSpec.Builder spec = VfxSpec.builder();
         Vec3 mid = null;
+        int lashIndex = 0;
         for (double[][] arc : arcs) {
             List<Vec3> points = new ArrayList<>(arc.length);
-            for (double[] pt : arc) points.add(new Vec3(pt[0] - origin.x, pt[1] - origin.y, pt[2] - origin.z));
-            spec.ribbon(new VfxSpec.Ribbon(points, (width + p * 0.15f) * LASH_THICKNESS, RIBBON_LIFE_TICKS, ramp, 1.5f));
+            for (double[] pt : FireWhipGeometry.swingArc(arc, fraction)) {
+                points.add(new Vec3(pt[0] - origin.x, pt[1] - origin.y, pt[2] - origin.z));
+            }
+            float body = (width + p * 0.15f) * LASH_THICKNESS;
+            boolean blue = ramp == VfxRamp.BLUE_FIRE;
+            // Saturated orange body, a solid deep red-orange outer layer, red-orange licks and a thin hot
+            // core on the first two thirds (blue fire keeps its own ramp for every layer).
+            spec.ribbon(new VfxSpec.Ribbon(points, body, RIBBON_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_BODY, 1.0f));
+            spec.ribbon(new VfxSpec.Ribbon(withLeadIn(points), Math.min(16f, body * OUTER_WIDTH), RIBBON_LIFE_TICKS,
+                    blue ? ramp : VfxRamp.WHIP_OUTER, 1.3f));
+            spec.ribbon(new VfxSpec.Ribbon(points.subList(0, Math.max(2, points.size() * 2 / 3)), body * CORE_WIDTH,
+                    RIBBON_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_CORE, 1.0f));
+            if (arcs.size() * 4 <= VfxSpec.MAX_RIBBONS) {
+                spec.ribbon(new VfxSpec.Ribbon(licks(points, lashIndex), body * LICK_WIDTH, RIBBON_LIFE_TICKS,
+                        blue ? ramp : VfxRamp.WHIP_LICKS, 1.0f));
+            }
+            lashIndex++;
+
             for (int index : EMBER_POINTS) {
                 if (index >= points.size() - 1) continue;
                 spec.emitter(VfxSpec.Emitter.point(points.get(index))
-                        .radius(0.1f)
-                        .count(1)
+                        .sprite(VfxSprite.EMBER.id())
+                        .radius(0.12f)
+                        .count(1 + Math.round(p))
                         .speed(0.02f)
                         .scale(0.8f)
                         .lifetime(EMBER_LIFE_TICKS)
                         .ramp(ramp));
             }
             Vec3 tip = points.get(points.size() - 1);
-            // VFX engine: a small burning knot at the lash's tip (the ribbon itself is textured flame).
-            if (spec.build().meshes().size() < VfxSpec.MAX_MESHES) {
-                spec.mesh(VfxSpec.Mesh.of(MeshKind.ORB, tip).radius(0.14f + p * 0.08f).lifetime(RIBBON_LIFE_TICKS)
-                        .ramp(ramp).intensity(1.1f));
+            // A soft glow at the hand (the rope's root) and a burning knot at the tip.
+            if (spec.build().meshes().size() + 2 <= VfxSpec.MAX_MESHES) {
+                spec.mesh(VfxSpec.Mesh.of(MeshKind.ORB, points.get(0)).radius(0.2f + p * 0.05f)
+                        .lifetime(RIBBON_LIFE_TICKS).ramp(ramp).intensity(1.1f));
+                spec.mesh(VfxSpec.Mesh.of(MeshKind.ORB, tip).radius(0.2f + p * 0.1f).lifetime(RIBBON_LIFE_TICKS)
+                        .ramp(ramp).intensity(1.3f));
             }
             // The hot core at the tip.
             spec.emitter(VfxSpec.Emitter.point(tip)
+                    .sprite(VfxSprite.EMBER.id())
                     .radius(0.06f)
                     .count(2 + Math.round(p * 2f))
                     .speed(0.01f)
@@ -108,24 +147,85 @@ public final class FireWhipVfx {
         return spec.build();
     }
 
-    /** The crack at each tip (world positions) when the lash(es) reach full length. */
+    /** {@code points} with one extra point a short way behind the first, along its opposite heading. */
+    private static List<Vec3> withLeadIn(List<Vec3> points) {
+        Vec3 first = points.get(0);
+        Vec3 heading = points.get(1).subtract(first);
+        double chord = points.get(points.size() - 1).subtract(first).length();
+        double back = Math.min(0.9, Math.max(0.3, chord * 0.12));
+        Vec3 lead = heading.lengthSqr() < 1e-9 ? first : first.subtract(heading.normalize().scale(back));
+        List<Vec3> out = new ArrayList<>(points.size() + 1);
+        out.add(lead);
+        out.addAll(points);
+        return out;
+    }
+
+    /**
+     * A ribbon that weaves around the body: {@link #LICK_POINTS} samples of the curve pushed
+     * sideways and up/down by a wave whose amplitude is zero at the hand and the tip, so the rope
+     * looks like it is made of flame tongues. Deterministic (phase from the lash's index).
+     */
+    private static List<Vec3> licks(List<Vec3> points, int lashIndex) {
+        int last = points.size() - 1;
+        List<Vec3> out = new ArrayList<>(LICK_POINTS);
+        for (int i = 0; i < LICK_POINTS; i++) {
+            double t = i / (double) (LICK_POINTS - 1);
+            double scaled = t * last;
+            int seg = Math.min(last - 1, (int) Math.floor(scaled));
+            double local = scaled - seg;
+            Vec3 a = points.get(seg), b = points.get(seg + 1);
+            Vec3 pos = a.add(b.subtract(a).scale(local));
+            Vec3 d = b.subtract(a);
+            Vec3 u = d.cross(new Vec3(0, 1, 0));
+            if (u.lengthSqr() < 1e-9) u = d.cross(new Vec3(1, 0, 0));
+            u = u.lengthSqr() < 1e-9 ? new Vec3(1, 0, 0) : u.normalize();
+            Vec3 v = d.lengthSqr() < 1e-9 ? new Vec3(0, 1, 0) : d.cross(u).normalize();
+            double amp = 0.16 * Math.sin(Math.PI * t);
+            double phase = lashIndex * 1.7 + t * 17.0;
+            out.add(pos.add(u.scale(amp * Math.sin(phase))).add(v.scale(amp * Math.cos(phase * 1.3))));
+        }
+        return out;
+    }
+
+    /**
+     * The crack at each tip (world positions) when the lash(es) reach full length: a big flash
+     * with a hot glow, a snap ring and a radial burst of sparks that reads at several blocks, for
+     * about {@value #CRACK_LIFE_TICKS} ticks.
+     */
     public static VfxSpec crack(List<Vec3> tips, VfxRamp ramp, float power) {
         float p = clamp(power);
         VfxSpec.Builder spec = VfxSpec.builder();
+        boolean glow = tips.size() * 3 <= VfxSpec.MAX_MESHES;
+        // A barrage cracks several tips at once: each is smaller and dimmer so they do not white out the view.
+        float size = tips.size() > 1 ? 0.4f : 1f;
+        float glare = tips.size() > 1 ? 0.5f : 1f;
         for (Vec3 tip : tips) {
-            // The crack: a flash and sparks snapping off the tip.
-            spec.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius(0.7f + p * 0.5f).lifetime(4).ramp(ramp));
-            spec.emitter(VfxSpec.Emitter.sphere(tip, 0.1f).sprite(VfxSprite.SPARK.id()).count(6 + Math.round(p * 4f))
-                    .speed(0.35f).lifetime(8).ramp(ramp));
+            spec.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius((2.2f + p * 0.8f) * size).lifetime(CRACK_LIFE_TICKS).ramp(ramp)
+                    .intensity(3f * glare));
+            if (glow) {
+                spec.mesh(VfxSpec.Mesh.of(MeshKind.ORB, tip).radius((0.8f + p * 0.3f) * size).lifetime(CRACK_LIFE_TICKS - 1)
+                        .ramp(ramp).intensity(2.5f * glare));
+            }
+            if (spec.build().meshes().size() < VfxSpec.MAX_MESHES) {
+                spec.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, tip).axis(new Vec3(0, 1, 0)).radius((1.8f + p * 0.8f) * size)
+                        .length(0.5f).lifetime(CRACK_LIFE_TICKS).ramp(ramp).intensity(2.5f * glare));
+            }
+            // A radial burst of sparks, a starburst sprite and a few embers: the snap of the whip.
+            spec.emitter(VfxSpec.Emitter.sphere(tip, 0.1f).sprite(VfxSprite.SPARK.id()).count(14 + Math.round(p * 6f))
+                    .speed(0.5f).lifetime(CRACK_LIFE_TICKS).ramp(ramp));
+            spec.emitter(VfxSpec.Emitter.point(tip).sprite(VfxSprite.FLASH.id()).count(2).scale((3.5f + p) * size)
+                    .speed(0f).lifetime(CRACK_LIFE_TICKS - 1).ramp(ramp));
+            spec.emitter(VfxSpec.Emitter.sphere(tip, 0.1f).sprite(VfxSprite.EMBER.id()).count(6 + Math.round(p * 4f))
+                    .speed(0.16f).lifetime(CRACK_LIFE_TICKS + 4).ramp(ramp));
             spec.emitter(VfxSpec.Emitter.sphere(tip, 0.1f)
-                    .count(8 + Math.round(p * 6f))
+                    .count(3 + Math.round(p * 3f))
                     .speed(0.12f)
                     .scale(1.1f + p * 0.4f)
                     .lifetime(CRACK_LIFE_TICKS)
                     .ramp(ramp));
         }
         if (!tips.isEmpty()) {
-            spec.heat(tips.get(tips.size() / 2), 0.6f);
+            spec.heat(tips.get(tips.size() / 2), 0.8f);
             spec.shake(tips.get(tips.size() / 2), 0.08f + p * 0.1f, 8f);
         }
         return spec.build();

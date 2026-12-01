@@ -116,19 +116,21 @@ public class EarthArmorGameTests {
             throw new IllegalStateException(e);
         }
         int sculpted = 0;
+        int garments = 0;
         for (var entry : ForgeRegistries.ITEMS.getEntries()) {
-            if (!(entry.getValue() instanceof EarthArmorItem armor) || armor.headgear() == null) continue;
-            sculpted++;
-            helper.assertTrue(styles.has(armor.headgear()), "no geometry for style " + armor.headgear());
-            String tex = armor.getArmorTexture(new ItemStack(armor), null, EquipmentSlot.HEAD, null);
+            if (!(entry.getValue() instanceof EarthArmorItem armor) || armor.style() == null) continue;
+            if (armor.headgear() != null) sculpted++; else garments++;
+            helper.assertTrue(styles.has(armor.style()), "no geometry for style " + armor.style());
+            String tex = armor.getArmorTexture(new ItemStack(armor), null, armor.getEquipmentSlot(), null);
             ResourceLocation loc = new ResourceLocation(tex);
-            helper.assertTrue(resource("/assets/" + loc.getNamespace() + "/" + loc.getPath()), "missing headgear texture " + tex);
+            helper.assertTrue(resource("/assets/" + loc.getNamespace() + "/" + loc.getPath()), "missing sculpted texture " + tex);
         }
-        // six conical army helmets, the Dai Li hat, the Kyoshi headdress, the straw hat
-        helper.assertTrue(sculpted == 9, "expected 9 sculpted helmets, found " + sculpted);
+        // six conical army helmets, the Dai Li hat, the Kyoshi headdress, the straw hat, the sandbender hood
+        helper.assertTrue(sculpted == 10, "expected 10 sculpted helmets, found " + sculpted);
+        helper.assertTrue(garments >= 1, "sculpted garments (the sandbender robe, ...), found " + garments);
         helper.assertTrue(((EarthArmorItem) EarthItems.DAI_LI_HELMET.get()).headgear().equals("dai_li_hat"), "Dai Li hat style");
-        helper.assertTrue(((EarthArmorItem) EarthItems.SI_WONG_SANDBENDER_HELMET.get()).headgear() == null,
-                "the sandbender wrap is a flat-textured head piece");
+        helper.assertTrue("sandbender_hood".equals(((EarthArmorItem) EarthItems.SI_WONG_SANDBENDER_HELMET.get()).headgear()),
+                "the sandbender wears a hood with goggles");
         helper.succeed();
     }
 

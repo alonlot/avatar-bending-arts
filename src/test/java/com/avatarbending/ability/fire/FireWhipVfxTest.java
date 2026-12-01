@@ -28,11 +28,11 @@ class FireWhipVfxTest {
     }
 
     @Test
-    void theLashIsOneRibbonPerArcAsOffsetsFromTheConstruct() {
+    void theLashIsARopeOfThreeRibbonsPerArcTheFirstBeingTheExactCurveAsOffsetsFromTheConstruct() {
         List<double[][]> arcs = arcs(1);
         VfxSpec spec = FireWhipVfx.lash(ORIGIN, arcs, VfxRamp.FIRE, 0f, 0.3f);
 
-        assertEquals(1, spec.ribbons().size());
+        assertEquals(4, spec.ribbons().size(), "body, outer layer, core and licks");
         VfxSpec.Ribbon ribbon = spec.ribbons().get(0);
         assertFalse(ribbon.isAnchorTrail(), "the lash draws its own curve, not the entity's path");
         assertEquals(FireWhipCurve.ARC_POINTS, ribbon.points().size());
@@ -46,7 +46,9 @@ class FireWhipVfxTest {
     @Test
     void theBarrageFitsTheSpecCapsAndDrawsOneRibbonPerLash() {
         VfxSpec spec = FireWhipVfx.lash(ORIGIN, arcs(FireWhipCurve.BARRAGE_LASHES), VfxRamp.FIRE, 0f, 0.22f);
-        assertEquals(FireWhipCurve.BARRAGE_LASHES, spec.ribbons().size());
+        assertEquals(FireWhipCurve.BARRAGE_LASHES * 3, spec.ribbons().size(), "body, outer and core per lash (licks dropped to fit the cap)");
+        assertTrue(spec.ribbons().size() <= VfxSpec.MAX_RIBBONS);
+        assertTrue(spec.meshes().size() <= VfxSpec.MAX_MESHES);
         assertTrue(spec.emitters().size() <= VfxSpec.MAX_EMITTERS);
         assertFalse(spec.emitters().isEmpty());
         assertEquals(1, spec.heatSources().size());
@@ -70,7 +72,8 @@ class FireWhipVfxTest {
         for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
             VfxSpec lash = FireWhipVfx.lash(ORIGIN, arcs(3), ramp, 0.5f, 0.3f);
             FireVfxAssert.followsRamp(lash, ramp);
-            lash.ribbons().forEach(r -> assertEquals(ramp, r.ramp()));
+            lash.ribbons().forEach(r -> assertTrue(ramp == VfxRamp.BLUE_FIRE ? r.ramp() == ramp
+                    : r.ramp().name().startsWith("WHIP_"), "ribbon ramp " + r.ramp()));
             VfxSpec cast = FireWhipVfx.cast(ORIGIN, new Vec3(0, 0, 1), ramp);
             FireVfxAssert.followsRamp(cast, ramp);
             VfxSpec crack = FireWhipVfx.crack(List.of(new Vec3(0, 65, 8)), ramp, 0.5f);
@@ -87,7 +90,10 @@ class FireWhipVfxTest {
         for (int i = 0; i < tips.size(); i++) {
             assertEquals(tips.get(i), flames.get(i).origin(), "a burst exactly at tip " + i);
         }
-        assertEquals(tips.size(), crack.meshes().size(), "a flash at every tip");
+        assertEquals(tips.size(), crack.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.FLASH).count(),
+                "a flash at every tip");
+        assertEquals(tips.size(), crack.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.SHOCKWAVE).count(),
+                "and a snap ring at every tip");
         assertEquals(1, crack.heatSources().size());
         assertTrue(FireWhipVfx.crack(List.of(), VfxRamp.FIRE, 0f).emitters().isEmpty(), "no tips, no burst");
     }
@@ -102,5 +108,34 @@ class FireWhipVfxTest {
         }
         assertFalse(cast.hasAnchorTrail(), "a one-shot play cannot carry an anchor trail");
         assertDoesNotThrow(() -> FireWhipVfx.cast(ORIGIN, new Vec3(0, 1, 0), VfxRamp.FIRE), "a vertical look is fine");
+    }
+
+    @Test
+    void theRopeIsThickWithAWiderRedOuterLayerAndNoVanillaStyleFlames() {
+        VfxSpec spec = FireWhipVfx.lash(ORIGIN, arcs(1), VfxRamp.FIRE, 0f, 0.3f);
+        VfxSpec.Ribbon body = spec.ribbons().get(0), outer = spec.ribbons().get(1), core = spec.ribbons().get(2),
+                licks = spec.ribbons().get(3);
+        assertEquals(body.width() * 0.25f, core.width(), 1e-4f, "the hot core is a quarter of the body");
+        assertTrue(core.points().size() < body.points().size(), "and only on the first part of the length");
+        assertTrue(body.width() >= 0.6f, "a visible rope, not a streak: " + body.width());
+        assertTrue(outer.width() > body.width() && licks.width() < body.width());
+        assertTrue(outer.brightness() >= body.brightness(), "the outer layer carries the saturated orange-red; the body stays dim so the layers do not wash out to white");
+        assertEquals(outer.points().size(), body.points().size() + 1, "the outer layer starts behind the fist");
+        assertTrue(FireVfxAssert.flames(spec).isEmpty(), "the lash sheds soft glow sprites, not flame particles");
+        assertTrue(FireVfxAssert.flames(FireWhipVfx.cast(ORIGIN, new Vec3(0, 0, 1), VfxRamp.FIRE)).isEmpty(),
+                "nor does the cast flare at the hands");
+    }
+
+    @Test
+    void theCrackIsABigBrightFlashWithASparkBurstAndARingThatLastsAFewTicks() {
+        VfxSpec crack = FireWhipVfx.crack(List.of(new Vec3(0, 65, 8)), VfxRamp.FIRE, 0f);
+        VfxSpec.Mesh flash = crack.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.FLASH)
+                .findFirst().orElseThrow();
+        assertTrue(flash.radius() >= 2f && flash.intensity() >= 2.5f, "readable from 6-8 blocks");
+        assertTrue(flash.lifetimeTicks() >= 4 && flash.lifetimeTicks() <= 6);
+        assertTrue(crack.emitters().stream().anyMatch(e -> e.sprite().equals(com.avatarbending.vfx.VfxSprite.SPARK.id())
+                && e.baseCount() >= 12), "a radial spark burst");
+        assertTrue(crack.emitters().stream().anyMatch(e -> e.sprite().equals(com.avatarbending.vfx.VfxSprite.FLASH.id())),
+                "a starburst sprite");
     }
 }

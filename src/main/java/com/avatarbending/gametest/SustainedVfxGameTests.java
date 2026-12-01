@@ -127,6 +127,20 @@ public class SustainedVfxGameTests {
         helper.succeed();
     }
 
+    /** F-15: anchor == owner (a networked player emitting about itself) takes the self-send path once. */
+    @GameTest(template = "empty", batch = "sustainedvfx")
+    public static void constructEmitterWithPlayerAnchorSendsToSelf(GameTestHelper helper) {
+        AbilityGameTestSupport.buildFloor(helper, Blocks.STONE);
+        ServerPlayer self = AbilityGameTestSupport.newNetworkedServerPlayer(helper);
+        VfxEmitter vfx = ServerVfxEmitter.forEntity(self, self, FIRE_FISTS);
+        vfx.play(worldSpec(self.position()));
+        VfxHandle h = vfx.startAnchored(anchoredSpec());
+        h.update(anchoredSpec());
+        h.stop();
+        helper.assertTrue(h.isStopped(), "handle must stop");
+        helper.succeed();
+    }
+
     /** Anchor trails need an anchor: the server rejects them in a one-shot play and in a
      *  world-space start, loudly, at cast time. */
     @GameTest(template = "empty", batch = "sustainedvfx")

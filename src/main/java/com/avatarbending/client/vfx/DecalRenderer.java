@@ -144,6 +144,40 @@ public final class DecalRenderer {
         LIVE.clear();
     }
 
+    /** A dull orange: the faint ember rim of a char. */
+    private static final float[] DULL_EMBER = {0.75f, 0.28f, 0.07f};
+    private static final double CHAR_GLOW_TICKS = 30;
+
+    private static float charGlow(double age) {
+        return age >= CHAR_GLOW_TICKS ? 0f : (float) (1.0 - age / CHAR_GLOW_TICKS);
+    }
+
+    /**
+     * A heated spot, painted over the stone (opaque-ish, so it never washes out to white): a
+     * red-orange disc with a soft rim, an orange disc inside it and a small yellow-white core that
+     * is gone by 40 % of the life. It cools to a dull red and fades with the decal's alpha.
+     */
+    private static void renderHeat(Live l, double age, float alpha) {
+        float t = (float) Math.min(1.0, age / l.lifetime);
+        float cool = Math.min(1f, t / 0.75f);
+        MeshSink base = VfxDrawQueue.sink(VfxTextures.DECAL_HEAT, Style.DECAL);
+        MeshSink mid = VfxDrawQueue.sink(VfxTextures.DECAL_HEAT_MID, Style.DECAL);
+        float coreA = Math.max(0f, 1f - t / 0.4f);
+        MeshSink core = coreA > 0.01f ? VfxDrawQueue.sink(VfxTextures.DECAL_HEAT_CORE, Style.DECAL) : null;
+        for (Piece p : l.pieces) {
+            for (int i = 0; i < 4; i++) {
+                base.vertex(p.corners[i * 3], p.corners[i * 3 + 1], p.corners[i * 3 + 2], p.uvs[i * 2], p.uvs[i * 2 + 1],
+                        0.85f - 0.35f * cool, 0.16f - 0.11f * cool, 0.04f, 0.9f * alpha);
+                mid.vertex(p.corners[i * 3], p.corners[i * 3 + 1], p.corners[i * 3 + 2], p.uvs[i * 2], p.uvs[i * 2 + 1],
+                        1.0f - 0.3f * cool, 0.5f - 0.4f * cool, 0.06f, 0.95f * alpha);
+                if (core != null) {
+                    core.vertex(p.corners[i * 3], p.corners[i * 3 + 1], p.corners[i * 3 + 2], p.uvs[i * 2], p.uvs[i * 2 + 1],
+                            1.0f, 0.9f - 0.3f * t, 0.45f - 0.3f * t, coreA * alpha);
+                }
+            }
+        }
+    }
+
     /** Queues every live decal for this frame (called by {@link VfxFrame}). */
     static void render(float partialTick) {
         if (LIVE.isEmpty()) return;
@@ -155,16 +189,29 @@ public final class DecalRenderer {
             if (alpha <= 0.003f) continue;
             ResourceLocation tex = switch (l.kind) {
                 case SCORCH, CRACK -> VfxTextures.DECAL_SCORCH;
-                case FROST, WET -> VfxTextures.DECAL_FROST;
+                case CHAR -> VfxTextures.DECAL_CHAR;
+                case HEAT -> VfxTextures.DECAL_HEAT;
+                case FROST -> VfxTextures.DECAL_FROST;
+                case WET -> VfxTextures.DECAL_WET;
             };
+            // A wet patch darkens the block with a blue-grey, frost is an icy cyan (white vanishes on pale stone).
+            if (l.kind == DecalKind.HEAT) {
+                renderHeat(l, age, alpha);
+                continue;
+            }
+            float cr = l.kind == DecalKind.WET ? 0.2f : l.kind == DecalKind.FROST ? 0.62f : 1f;
+            float cg = l.kind == DecalKind.WET ? 0.3f : l.kind == DecalKind.FROST ? 0.86f : l.kind == DecalKind.CHAR ? 0.8f : 1f;
+            float cb = l.kind == DecalKind.WET ? 0.45f : l.kind == DecalKind.CHAR ? 0.6f : 1f;
             MeshSink sink = VfxDrawQueue.sink(tex, Style.DECAL);
-            float glow = l.kind == DecalKind.SCORCH ? DecalMath.glow(age) : 0f;
-            MeshSink glowSink = glow > 0.01f ? VfxDrawQueue.sink(VfxTextures.DECAL_SCORCH_GLOW, Style.GLOW) : null;
-            float[] hot = ember.body();
+            float glow = l.kind == DecalKind.SCORCH ? DecalMath.glow(age)
+                    : l.kind == DecalKind.CHAR ? charGlow(age) : 0f;
+            MeshSink glowSink = glow > 0.01f ? VfxDrawQueue.sink(
+                    l.kind == DecalKind.CHAR ? VfxTextures.DECAL_CHAR_GLOW : VfxTextures.DECAL_SCORCH_GLOW, Style.GLOW) : null;
+            float[] hot = l.kind == DecalKind.CHAR ? DULL_EMBER : ember.body();
             for (Piece p : l.pieces) {
                 for (int i = 0; i < 4; i++) {
                     sink.vertex(p.corners[i * 3], p.corners[i * 3 + 1], p.corners[i * 3 + 2],
-                            p.uvs[i * 2], p.uvs[i * 2 + 1], 1f, 1f, 1f, alpha);
+                            p.uvs[i * 2], p.uvs[i * 2 + 1], cr, cg, cb, alpha);
                 }
                 if (glowSink != null) {
                     for (int i = 0; i < 4; i++) {

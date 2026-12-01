@@ -187,3 +187,270 @@ the hands fly and clamp the zombie, but when the grip ends the two stone blocks 
 entomb it (suffocation): must land beside the target. The hands are small cubes, not hand-shaped (needs the VFX
 toolkit). Rock shoes: the slide-to-wall cling reads; ceiling hang only GameTest-verified.
 Verified after the merge (lane-earth): unit 1758/0, GameTests 750/750.
+
+### Tasks 16-17 — Seismic Sense — DONE b94b4f9b, a70d361d, 8330a8f0, 9296f635 (merged 502a6d23)
+L toggle (EarthStatus.SEISMIC_SENSE, scan every 10 ticks, fidelity from 3A), R truth-seeing (3 s held read, heart
+rate + "lying?"), shift cavity probe; SeismicOverlayRenderer (no depth test, felt creatures re-rendered in a flat
+colour through walls, amber rings, cavity/metal cubes), SeismicSoundDucker (0.25 volume, music not ducked); 5 clips.
+Worktree counts: unit 1791/0, GameTests 759/759.
+Judgement (controller, from seismic_sense_primary_tap.jpg): accepted. Two red hostiles and a green sheep read
+clearly through a 3-block wall, a blue cavity under the floor ahead, amber rings sweep from the feet, the caster stays
+still. Weak: the cavity-probe cells sit at the frame's bottom edge; the toe-tap was hard to see (lifted after the last
+recording, unrecorded); rings draw over the caster (HUD-like); the badgermole-lesson grant is not wired yet (waits for
+lane-earth-world's BadgermoleLessonEvent).
+Rulings adopted: no depth test via own render shard; silhouettes are the entity's own model in a flat-colour buffer;
+music/records are not ducked; R is a 3 s read started by one cast; cavity scan radius 8, depth 2-12; probe/sense do
+nothing on unbendable ground (showcase caster mark -> polished deepslate for seismic profiles).
+Water flake (water lane, reported): WaterCastPathGameTests.bloodbendingServerFlagRefusesEvenAtFullMoon fails while a
+stale run-gametest/world/serverconfig/avatarbending-water-server.toml holds enabled=false written by that test.
+
+### Owner rule (2026-11-30 21:01): this session plans, briefs, reviews and integrates only; all coding by Sonnet
+sub-agents. Task 18 Metalbending started on Sonnet in /home/user/wt-t18 (base 502a6d23).
+### Task 14 — Dust Cloud (#10) — DONE (branch earth-t14; plus the Rock Gloves landing fix)
+L dust cloud (four alternating stamps, a cloud of the ground's own dust raised a step ahead, billows out, hangs 8 s,
+blinds everyone in it but its maker / seismic sense / sandbender goggles; creatures lose and cannot pick a target it
+hides), R summon the storm (timed status: grit band round the bender, 1.5 dmg + blindness flash to anything within
+2.5 every 0.5 s), shift dust-stepping (timed status: four climbing strides into the air, then walk on air; a thin
+pillar of the ground shoots up under each stride and one stands under the feet while still; sneak to sink).
+Clips: dust_cloud_windup 0.4, dust_cloud_shimmy 1.6 (stamps 0.25/0.55/0.85/1.15 s = server dust beats),
+dust_cloud_storm 1.8, dust_cloud_step_windup 0.4, dust_cloud_dust_stepping 2.0 (plants every 0.5 s = pillar beats),
+loops dust_cloud_step_walk 1.2 / dust_cloud_step_float 2.0 (ClientDustStepping). Unit 1767/0, GameTests 760/760.
+Ruling: L-E5 dust cloud body = vanilla coloured dust (DustParticleOptions) tinted with the ground block's map colour,
+  plus the block's own falling dust and crumbs (P-14 reading for the one ability whose subject IS dust) - cost if
+  wrong: swap DustCloudVfx.puffs for falling dust only.
+Ruling: L-E6 dust-stepping holds the bender by EarthGravity (grip NONE) while bendable ground lies within 24 below;
+  pillars (DustStepConstruct) are visual constructs that never become blocks, not colliders (a collider spawned a
+  round trip after the client moved drops the bender through it) - cost if wrong: a collider step instead.
+Ruling: L-E7 Si Wong goggles protect any wearer (a mob in the sandbender helmet too), players through
+  EarthArmorEffects.immuneToDustBlind - cost if wrong: one predicate line.
+Ruling: L-E8 dust comes from the bendable block underfoot or the nearest bendable ground within 2 (DustGround) - one
+  paving tile does not stop the ground shaking - cost if wrong: casts work beside a non-earth tile.
+Ruling: L-E9 a landing construct never resolves into a cell a living creature's box reaches into: it moves to the
+  nearest free supported cell within 2 beside it, else crumbles (fixes rock-glove hands entombing the target) - cost
+  if wrong: a rock may land a block off where it struck.
+Judgement (implementer, from the 4th recording, docs/superpowers/evidence/earth/dust_cloud_*.jpg): dust-stepping
+reads - the bender climbs four strides into the air with thin smooth-stone pillars shooting up under the feet, then
+stands on air on one thin pillar, upright, arms out. The shimmy reads as a low crouch with a stamping knee. The cloud
+is a dense grainy grey wall of dust that hangs the full 8 s, but it reads as a streaky pixel curtain rather than a
+soft billowing cloud, and on every take dust only ever appears AHEAD of the caster (the storm's ring shows only its
+forward arc beside the husk; nothing renders behind or beside the bender) - suspected particle culling against the
+caster's own view in the recorder, NOT verified. The storm's abrasion is visible (husk flashes red every 0.5 s);
+the swirl itself does not read. Rock Gloves re-recorded: both hands land on the floor beside the zombie, which
+stays free.
+
+### EarthLook visual pass (branch earth-look, base 788e2d5b)
+`world/earth/EarthLook` (documented usage javadoc): tearOut, trail, impact, stomp, cloud, cloudBody, billow, swirl, all sent as one VfxSpec (SPlayVfxPacket, caster -1, NEAR 64) with the block's dust colour via four new earth ramps (VfxRamp EARTH_DIRT/STONE/DARK/SAND, wire ids 4-7, nearest-colour match of the block's map colour). Pure maths: core/earth/EarthLookMath (shake by mass/radius, grains). Rock Gloves hands are drawn as palm+4 fingers+thumb of the block's own model (DATA_HAND). Earth smash no longer broadcasts its own RELEASE (animationIdFor resolves its clip; test added).
+Judgement (3 recordings, sheets read): Earth Fists - dust no longer thin: ring, plume and brown smoke clouds read on the pale floor, camera shake not visible in stills; strong improvement, maybe slightly heavy. Dust Cloud - now soft lobed billowing puffs (not a grainy curtain), hangs ~8 s; still dense/opaque and swallows the frame from the caster side; the storm's swirl ring was not isolated in the stills (not claimed). Rock Gloves - dust restrained and hands visible in flight/grip only briefly; the hand shape is NOT clearly legible as a hand at recorder distance (a flat slab with finger bumps at best): unresolved, needs a close-up take or the hands held longer before launch.
+Base facts: unit 1 pre-existing failure (AbilityLangTest stale key scroll_bloodbending), GameTests base 962/963 (calmwearsoff); after: unit 2003 passed + the same 1, GameTests 961/963 (calmwearsoff, acalledbisonfliestoitscaller - bison distance test, unrelated).
+
+### Integration 2026-11-30 ~22:00 (controller)
+- Dust Cloud (T14) merged 0a60670a; Rock Gloves entomb fix 1cff3b6 verified on camera (hands land beside the zombie).
+- EarthLook pass merged (71cf9763): world/earth/EarthLook (tearOut, trail, impact, stomp, cloud, swirl), earth ramps in
+  primitive/VfxRamp ids 4-7, Rock Gloves hand-shaped render (DATA_HAND), smash release-clip workaround removed.
+  Judgement (controller, from the new sheets): Dust Cloud now reads as a soft billowing brown cloud (accepted). Earth
+  Fists is now OVERDONE: brown puffs swallow the caster and the rock through charge and release; halve the amount,
+  smaller and shorter-lived, kept off the caster. Rock Gloves hands still do not read as hands at recorder distance.
+- Merge error found and fixed: a key-union resolution of en_us.json resurrected item.avatarbending.scroll_bloodbending,
+  which lane-npc-avatar had deleted (AbilityLangTest red). Rule for future JSON resolutions: take dev's file and add
+  only keys this lane created; never union keys dev deleted.
+- origin/dev merged again d09beffb (lane-earth-a Rock Column, lane-earth-b Slab Shackles, badgermole trial with
+  BadgermoleLessonEvent, water/fire/npc work). ShowcaseRoster.PROFILES converted to Map.ofEntries (11 profiles).
+- Running: T18 Metalbending (wt-t18, base 502a6d23), T19 Earth Armor + BadgermoleLessonEvent listener (wt-t19, base
+  d09beffb; its step-0 run verifies this merge). Next: Earth Fists dust tuning + Rock Gloves hand close-up, then T20.
+
+## RESUME POINT (2026-11-30 ~22:20, PAUSED by coordinator/owner order)
+Branch lane-earth at the commit after this one (6c46800a + this ledger). Earth sound catalog, Tasks 2-5, Earth Fists
+fix, T13 Rock Gloves, T14 Dust Cloud, T16-17 Seismic Sense and the EarthLook pass are merged here.
+NOT verified on this tip: the last full test run was on 0a60670a's components separately (T14 worktree: unit 1767,
+GT 760; EarthLook base 788e2d5b: unit 1997 + 1 stale-key failure, now fixed; GT 962/963, badgermole calmwearsoff owned
+by lane-earth-world). Merge d09beffb (origin/dev) dropped one Net.java line; fixed by cherry-pick 6c46800a. No READY
+was sent for d09beffb..tip.
+In flight when paused (both sub-agents stopped; work saved, NOT built or verified):
+- T18 Metalbending: branch lane-earth-wip-t18 (87c36388, base 502a6d23): gameplay/clips/staging partly done, two
+  evidence JPEGs (modifier) exist; Sonnet implementer had not reported.
+- T19 Earth Armor + BadgermoleLessonEvent listener: branch lane-earth-wip-t19 (b4680b3a, base d09beffb + 6255728e):
+  classes written, not built; the lesson listener status unknown.
+Exact next steps on RESUME:
+ 1. Run `./gradlew test` and `./gradlew runGameTestServer` on lane-earth tip (verify d09beffb + 6c46800a); then send
+    READY TO MERGE for it.
+ 2. New Sonnet implementers continue T18 from lane-earth-wip-t18 and T19 from lane-earth-wip-t19 (worktrees from those
+    branches; merge lane-earth into them first; read their WIP diff; finish, test, record, judge).
+ 3. Sonnet: Earth Fists dust tuning (EarthLook overdone, halve and keep off the caster) + Rock Gloves hand legibility.
+ 4. T20 (roster, lang and sound-name guards, passives audit) last.
+Worktrees on this machine (ephemeral): /home/user/wt-t18, /home/user/wt-t19 hold the same WIP as the pushed branches.
+
+## Earthquake Stomp (branch earth-es-fin, merge of origin/earth-a-es onto lane-earth + dev)
+Done: merged the WIP (7 conflicts resolved keeping every HEAD hook; en_us.json = HEAD + the 7 stomp keys only); fixes:
+(a) hammer + hold: the hammer swing is announced from `perform` and noteVfxEmitted makes CUseAbilityPacket broadcast
+nothing more, so a hammer hold already played the hammer clip, never the heel FISSURE_CLIP; now proved through the real
+begin/release packets (GameTest `...HammerHoldPlaysTheHammerClipNotTheHeelFissure`: bare hold = no emission so the
+server sends CHARGED_RELEASE; hammer hold = exactly one emission). (b) drop checks are itemIds + newItemsNear over the
+dug cells, every test floor sealed with a barrier lid (`floor()`). (c) the reflection check on chargingTick is dropped
+(the GameTest ChargeFeedback covers behaviour). (d) fissure targets use the shared rule (alive, not the caster, not
+spectator; the tap already used Targeting.sphere). (e) per-cell fissure tasks stop when the caster is removed/dead, the
+session still closes. (f) a fissure over nothing bendable now fizzles visibly; test: chi and cooldown equal a working
+cast's (earth never refunds). Red shown (temporary mutations, restored): dropping noteVfxEmitted turned the hammer tap
+and hammer-hold tests red; removing the caster guard turned `...StopsWhenTheCasterIsGone` red; a bomb that refunds its
+chi on fizzle turned the fizzle test red ("spent 0.0"); a dirt item popped after the session closed turned both fissure
+drop checks red (an item popped inside the open session is swallowed by EditDropSuppression, so that first mutation
+stayed green and proved nothing). The first fizzle test asserted a flat 10 chi and failed with 20 (a full hold costs
+more); it now compares against a working cast. No test/red for (d) (spectators cannot be placed in a GameTest level).
+Counts: unit 2347/0 (before the final VFX trim), GameTests 1333/1334 (the one failure is air: theshieldsendsanotherbenderscurrentaway); the stomp class has 20 GameTests.
+Rulings: Ruling: armor stands are NOT exempted - no sibling (Rock Column, Slab Shackles, Earth Wave) exempts them, the
+shared rule is alive/!spectator/!caster - cost if wrong: stands get hurt by a stomp. Ruling: earth casts never refund
+a fizzle - siblings spend chi and cooldown - cost if wrong: a fizzled stomp is a free retry.
+Judgement (3 record rounds; sheets docs/superpowers/evidence/earth/earthquake_stomp_*.jpg):
+- Stomp tap: a raised-knee kick/lunge, then a heavy burst: rocks hop out in rings, both near husks are thrown clear
+  off the ground (red hit flash), a dark crack decal under the heel. It reads as a quake, but the pose is more of a
+  forward kick than a deep rooted horse stance, the windup of a tap is very short, and the brown dust cloud swallows the
+  frame for about 1.5 s after (trimmed three times; the remaining puffs do not come from the emitters I tuned).
+- Fissure (hold): a long creeping-debris windup at the planted heel (honest and legible), then a deep lunge-point; dark
+  slits and grit race down the line and the far husks are launched; from the wide camera the trench itself is a dotted
+  dark line, not a clearly open crack, and the stance is a bow lunge rather than a horse stance.
+- Hammer tap: the best take: overhead two-handed swing with a visible hammer, heavy slam, debris and rock hops,
+  four husks thrown; the dust cloud is again large. Hammer hold: same hammer clip (no heel clip), long windup, a
+  fissure line and thrown husks (confirms fix a visually).
+- Earth bomb: reads clearly: a rock torn out of the ground in front, carried up over the head, thrown, a crater and
+  dust on landing, husks thrown high; the strongest take.
+Open findings: dust cloud on tap/hammer still too heavy and slow to clear (source not located); the fissure trench is
+hard to see at the recorder distance (needs a close or low camera take); the heel stance is a lunge, not a deep horse
+stance (clip pose work); armor stands are hurt like by every earth sibling.
+
+## RESUME POINT (2026-12-01 ~10:30) — for the fresh earth session (lane-earth is the ONLY earth lane)
+Rules: docs/superpowers/sdd/LANE_RULES.md "Token-efficient mode" + "Context size"; this session only plans/briefs/
+reviews/integrates; all coding by Agent sub-agents with model "sonnet"; one Gradle build at a time; max 3
+record-judge-fix rounds per ability; messages to the coordinator only READY TO MERGE / BLOCKED. Shared implementer
+brief: docs/superpowers/sdd/phase-3/ability-brief.md (update its "Items" paragraph: earth-gear/world lanes are paused,
+their items/blocks are on dev). JSON merge rule: take dev's file + only keys this lane added (never union).
+
+### State of lane-earth (tip = the commit after this ledger)
+- Contains dev 2fd08ec3 (merge 5f2cb827) + Earth Wave (merge of lane-earth-a c082927f; fixes 60cdd918) + the
+  position-independent drop checks for Slab Shackles and Rock Column (97ef58a9).
+- Verified by the Earth Wave implementer on 60cdd918: unit 2271/0; GameTests two full runs: every earth test passed;
+  one non-earth failure per run: `aircutsonlythewhitelistandneverstorage` (air, arena-wide "nothing drops") and
+  `theshieldsendsanotherbenderscurrentaway` — owned by other lanes, reported to the coordinator.
+- Sinking-test root cause (proved by logging every ItemEntity join for a full run): GameTest plots sit inside
+  natural terrain (a mineshaft at y -48..-39); clearing a plot drops rails/buttons/gravel/moss (111 items in the
+  slab_shackles batch window) and husk loot/neighbour strays land in the arena box, so arena-wide counts flake when
+  plot coordinates shift. Fix: itemIds(h) before the edit + newItemsNear(h, before, cells...) after. Shown red only
+  with a double mutation (drop suppression off AND breakRaw dropping resources); the raise-path tests (rock column
+  raise, gravel, constructs-only) did not go red under that mutation (not proven).
+- Earth families done on lane-earth: Earth Fists, Rock Column (from earth-a, via dev), Slab Shackles (earth-b, via
+  dev), Rock Gloves, Dust Cloud, Seismic Sense, Earth Wave; Earth Wall? check dev/lane-earth-a for earth_wall commits
+  (rock shield profile exists in ShowcaseRoster) before planning it.
+
+### Open findings (carry forward)
+- Earth Fists: EarthLook dust OVERDONE (halve, keep off the caster); stance moderate; held rock overlaps arms.
+- Rock Gloves: hands not legible as hands at recorder distance.
+- Dust Cloud: storm swirl ring not shown readable in stills.
+- Seismic Sense: cavity-probe cells at the frame's bottom edge; toe-tap lifted but not re-recorded; badgermole
+  lesson grant (BadgermoleLessonEvent listener) is in WIP t19, not merged.
+- Earth Wave: elevator source cell not saved to NBT (chunk lost over a reload); restoreUnowned bypasses mayInteract
+  and the place event (it reverses a journalled take); stair-folding take sheet not read by anyone.
+- Water flake: bloodbendingServerFlagRefusesEvenAtFullMoon (stale water config in run-gametest).
+- GameTest run takes ~14 min in this container.
+
+### Next tasks, in order (each: one Sonnet read-only reviewer for a WIP, then one Sonnet implementer; READY per family)
+ 1. Earthquake Stomp: origin/earth-a-es (WIP).
+ 2. Earth Gauntlet: origin/lane-earth-b-wip-gauntlet (includes sealed-box test fix 85ba2554).
+ 3. Metalbending: origin/lane-earth-wip-t18 (87c36388, base 502a6d23; unbuilt WIP; two evidence JPEGs).
+ 4. Earth Armor + BadgermoleLessonEvent listener (P-5: MASTER, seismic_sense + earth_armor, Blind Bandit flag):
+    origin/lane-earth-wip-t19 (b4680b3a; unbuilt WIP).
+ 5. Polish (one implementer): Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record.
+ 6. Sand Spout ride (check what lane-earth-b delivered for Sand Spout on dev first).
+ 7. T20: roster, lang and sound-name guards, passives audit.
+ 8. Later: origin/lane-earth-gear-wip-trial-rewards, origin/lane-earth-gear-wip-armor-polish.
+Badgermole ruling (coordinator): residents stay in the chamber (no corridor change).
+Worktree /home/user/wt-wave can be removed (merged).
+
+## RESUME POINT (2026-12-01 ~12:15) - after READY for Earthquake Stomp
+lane-earth 3cfe8134 = READY sent (Earthquake Stomp family + dev). Verified on that tip: unit 2347/0, GameTests
+1334/1334. Local work branch in the session was `earth-work` (pushed to lane-earth); worktree /home/user/wt-es
+(branch earth-es-fin) is merged and can be removed.
+WIP reviews of all four branches: docs/superpowers/sdd/phase-3/wip-reviews.md (read it before briefing).
+Controller judgement of the stomp sheets: tap impact reads (rocks burst, husks launched high); dust after ~1.2 s is
+heavy brown blobs hiding the ground (source not found in 3 rounds); stance is a lunge, not a horse stance;
+fissure trench reads only as dark spots from the wide camera. Carried to the polish task.
+Next, in order (one Sonnet implementer each, one Gradle build at a time, one READY per family):
+ 1. Earth Gauntlet from origin/lane-earth-b-wip-gauntlet. It ALSO brings Mire and Sand Spout (not on dev): merge
+    the branch, remove the two MUTATION dropResources lines, resolve 7 conflicts, test, re-record gauntlet
+    (sheets missing), and check Mire/Sand Spout sheets exist. Ask the coordinator nothing; report READY naming all
+    three families if they come together.
+ 2. Metalbending (t18): revert EarthMatter NEVER change, delete creeping-metal coordinate hack, isMetal in
+    Metal.aimed, shards consumed (plan), conflicts, tests, record.
+ 3. Earth Armor (t19): BadgermoleLessonEvent listener (P-5) + GameTests (EarthArmorAbilityGameTests), record.
+ 4. Polish: Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record, Stomp dust/stance/
+    fissure close take. 5. Sand Spout ride. 6. T20. 7. gear WIPs (trial-rewards, armor-polish).
+
+## Earth Gauntlet + Mire + Sand Spout (2026-12-01) - merged from origin/lane-earth-b-wip-gauntlet
+Merge eb7f0397 (8 conflicts, both sides kept; SlabShackles/Charge* tests take the lane-earth side; duplicate
+slab_shackles entries removed), the two `// MUTATION` dropResources lines removed, merge fallout fix d15a5061,
+evidence 69a732a6. Verified on 69a732a6: unit 2364/0, GameTests 1363/1363 (no air flake in this run).
+Judgement (1 record round; sheets docs/superpowers/evidence/earth/earth_gauntlet_*.jpg, read by the lane):
+- Primary tap: a short straight punch, a rock chunk flies, the near husk is thrown far back. Reads as a heavy hit;
+  the rock sheath on the fist is not visible at recorder distance and the projectile is small.
+- Primary full (hold): long windup with debris gathering at both fists, then the punch launches the husk out of
+  frame. The best take of the family.
+- Earth etching (modifier): the caster bends forward and grit scrapes over a square sigil on the ground. Reads as
+  an engraved mark. Two faults: a sigil is already on the ground before the cast (leftover of an earlier take in
+  the stage), and the pose bows forward, not the spec's still upright two-finger pose.
+- Earth writing (shift): dirt and stone pebbles rise out of the floor at range around the target. From the oblique
+  recorder camera the letters are NOT legible as letters (a top-down take is needed to prove the PebbleFont).
+Mire and Sand Spout: sheets came with the branch (mire_*, sand_spout_*); not re-read this round, and possibly
+recorded before the recorder camera fix (dev aaea13af).
+
+## RESUME POINT (2026-12-01, after READY for Earth Gauntlet + Mire + Sand Spout)
+lane-earth tip = the commit after this ledger (contains 69a732a6). Branch origin/lane-earth-b-wip-gauntlet is
+fully merged. Open findings added: gauntlet fist sheath not visible; etching stage leftover sigil + bowed pose;
+writing letters not proven legible (record a top-down take); Mire/Sand Spout sheets not re-read after the camera fix.
+Next, in order (one Sonnet implementer each, one Gradle build at a time, one READY per family):
+ 1. Metalbending (origin/lane-earth-wip-t18, review in wip-reviews.md): revert EarthMatter NEVER change, delete
+    creeping-metal coordinate hack, isMetal in Metal.aimed, shards consumed (plan), conflicts, tests, record.
+ 2. Earth Armor (origin/lane-earth-wip-t19): BadgermoleLessonEvent listener (P-5) + GameTests, record.
+ 3. Polish: Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record, Stomp dust/stance/
+    fissure close take, Gauntlet findings above, Mire/Sand Spout re-read. 4. Sand Spout ride. 5. T20.
+ 6. gear WIPs (trial-rewards, armor-polish).
+
+## Metalbending (2026-12-01) - merged from origin/lane-earth-wip-t18
+Merge 3e18ced5 (9 additive conflicts, both sides kept; ShowcaseRoster EXTRA_TAKES became a {label, profile} map),
+review fixes e49621f7 (EarthMatter reverted: P-13 holds; coordinate hack deleted; Metal.aimed needs isMetal; cloud
+gated on isMetalbender; ripple end checked against the target; grapple re-checks the spool), test fixes 6707d655,
+33ab4951 (shard counts filter by owner; cloud tests in batch metalbending_shards), VFX + evidence dca931ac.
+Verified on dca931ac (implementer): unit 2379/0, GameTests 1382/1382, no flake in that run.
+Red once: isMetal removed from Metal.aimed -> ironshardCloudDoesNotShatterAimedStone failed; reverted.
+Rulings: shards/ingots/nuggets consumed (plan); armor ingots stay carried (P-24); armor cap 4 was already enforced
+(test added); armor modifier cleanup already via EarthStatusTicker (GameTest added); grapple has no visible cable
+(P-24 deferred) - cost if wrong: feel only.
+Judgement (1 record round; lane read primary_full, modifier_tap, shift_tap; implementer read all 12):
+- Primary tap: squeeze glint, iron block lifts and shoves, zombie knocked back. Reads.
+- Primary full (cloud): iron cubes gather at the hand during the hold and fly at release; it reads as a cluster,
+  not a fan. After impact the grey dust covers the whole scene for >1 s and hides the targets (overdone).
+- Creeping metal (modifier): iron strip, a ripple of rising metal lumps runs to the target, snap on hit. Best take;
+  the dust after impact is again heavy.
+- Metal armor (shift): plates and sparkles converge on the caster, then dust and glint; NO armor stays visible on
+  the body. Fails the "looks like the show" bar for the formed-armor state.
+- Grapple (primary + spool): only the pull toward the wall reads; no cable. Line skating (shift + spool): reads,
+  but the camera ends on the wall.
+- Stance: forward lean, not a clear horse stance.
+
+## RESUME POINT (2026-12-01, after READY for Metalbending)
+lane-earth tip = the commit after this ledger (contains dca931ac). origin/lane-earth-wip-t18 fully merged; worktree
+/home/user/wt-metal (branch earth-metal) is merged and can be removed.
+Open findings added: metalbending post-impact dust overdone (cloud, creeping metal); metal armor not visible as
+armor after forming; grapple cable missing (P-24); line-skating camera ends on wall; metal stance not horse stance.
+Next, in order (one Sonnet implementer each, one Gradle build at a time, one READY per family):
+ 1. Earth Armor (origin/lane-earth-wip-t19, review in wip-reviews.md): BadgermoleLessonEvent listener (P-5:
+    MASTER, seismic_sense + earth_armor, Blind Bandit flag) + EarthArmorAbilityGameTests, record.
+ 2. Polish: Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record, Stomp dust/stance/
+    fissure close take, Gauntlet findings, Mire/Sand Spout re-read, Metalbending findings above (one shared fix
+    for the earth impact dust density is likely). 3. Sand Spout ride. 4. T20.
+ 5. gear WIPs (trial-rewards, armor-polish).
+
+## Metalbending polish (group 1, 2 rounds, a7f802d6..a87c6986)
+Judgement (lane, strict): smoke wall gone. Metal hits are now a short white flash, sparks, iron chips and a
+small dent decal (MetalbendingVfx.strike; earth constructs unchanged); caster and targets stay visible.
+Pulled metal crumples (MetalCrumple, synced bend 0..1, 8 solid pieces, shrinks to 0.66): in the full frame
+it reads as a small jagged crushed clump, in the close-up as a folded shard ball. Moderate pass, not dramatic.
+Open: the block does not visibly fold while still in its socket (ticks 16-21 of the tap take); no cable
+variant (P-24); sparks small and pale at distance. Tests: unit green; GameTests only the known water flake
+snowballNeedsSnowAndChillsItsTarget.

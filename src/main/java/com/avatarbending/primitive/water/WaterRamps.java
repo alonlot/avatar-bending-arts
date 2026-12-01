@@ -39,5 +39,12 @@ public final class WaterRamps {
             new Stop(0.15f, 0.45f, 0.02f, 0.05f, 0.80f),
             new Stop(1.00f, 0.20f, 0.00f, 0.02f, 0.00f));
 
+    /** Plantbending: swamp green - the Foggy Swamp's water is green, and so are its vines. */
+    public static final ColorRamp SWAMP = new ColorRamp(
+            new Stop(0.00f, 0.55f, 0.80f, 0.35f, 0.00f),
+            new Stop(0.12f, 0.32f, 0.62f, 0.20f, 0.90f),
+            new Stop(0.65f, 0.20f, 0.42f, 0.14f, 0.75f),
+            new Stop(1.00f, 0.15f, 0.28f, 0.10f, 0.00f));
+
     private WaterRamps() {}
 }

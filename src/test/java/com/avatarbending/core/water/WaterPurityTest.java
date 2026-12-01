@@ -28,8 +28,13 @@ class WaterPurityTest {
             "WaterPhase", "LunarCalendar", "LunarEclipseSchedule", "LunarWatch", "WaterIds",
             "WaterSourceRules", "WaterChiConditions", "WaterPassives", "WaterProgression",
             "HeldWaterTracker", "PhaseChangeRules", "MeltTimer", "WaterEditRules", "WaterProfile", "MeltQueue",
+            "WaterProjectileRules", "WaterStreamRules", "WaterBulletRules", "HeldMassOrbit", "ShieldMath",
+            "WaterWhipRules",
             // Plan 2B (drift D-16)
-            "SkiffRules", "IceDodgingScoring");
+            "SkiffRules", "BetrothalRules", "IceDodgingScoring",
+            // Plan 2D Tasks 10-12 (lane-water-s2)
+            "ConeMath", "CondensationRules", "WaterCloakRules", "IceSpearRules",
+            "IcePrisonRules", "IceSledRules");
 
     private static final List<byte[]> FORBIDDEN = List.of(
             "net/minecraft".getBytes(StandardCharsets.UTF_8),

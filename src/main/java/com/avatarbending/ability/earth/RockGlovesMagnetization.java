@@ -34,6 +34,7 @@ public class RockGlovesMagnetization extends EarthAbility {
     protected void perform(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         EarthStatuses.clear(player, EarthStatus.ROCK_SHOES);
+        EarthStatuses.clear(player, EarthStatus.DUST_STEPPING);
         EarthStatuses.apply(player, EarthStatus.MAGNETIZATION,
                 EarthRules.scaledTicks(DURATION, EarthCastContext.release(player), MAX_DURATION), 1f);
         EarthSoundCues.play(player.serverLevel(), player.position(), familyPath(), "windup", 0.8f, 0.9f);

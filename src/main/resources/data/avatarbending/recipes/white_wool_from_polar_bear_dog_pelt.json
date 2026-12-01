@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [{"item": "avatarbending:polar_bear_dog_pelt"}],
+  "result": {"item": "minecraft:white_wool", "count": 2}
+}

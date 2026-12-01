@@ -19,7 +19,7 @@ class WaterCastRulesTest {
                                             boolean fullMoon, float lunarCost, boolean pushPull) {
         return new WaterCastRules.Inputs(name, WaterAbilityIds.familyOf(name).root(), eclipse,
                 stripped, armsBound, new SourceReport(kinds, kinds.isEmpty() ? -1 : 2.0), cold,
-                raining, liquid, bloodOn, fullMoon, lunarCost, pushPull);
+                raining, liquid, bloodOn, fullMoon, lunarCost, pushPull, false);
     }
 
     /** Everything favourable: a pool nearby, day, clear sky, config on. */
@@ -141,5 +141,17 @@ class WaterCastRulesTest {
                 false, POOL, false, false, false, true, true, lunar, true));
         assertEquals(lunar * WaterPassives.pushPullCostMultiplier(true), attack.costMultiplier(), 1e-6);
         assertEquals(lunar, guard.costMultiplier(), 1e-6);
+    }
+
+    @Test
+    void ringsAsAFiringPlatformNeedNoSource() {
+        WaterCastRules.Inputs noWater = in("water_bullet", false, false, false, NOTHING, false, false, false,
+                true, false, 1f, false);
+        assertEquals(WaterCastRules.DENY_NO_SOURCE, WaterCastRules.decide(noWater).denyKey(), "setup: no water, no rings");
+        WaterCastRules.Inputs withRings = new WaterCastRules.Inputs(noWater.abilityName(), noWater.familyName(), false,
+                false, false, noWater.sources(), false, false, false, true, false, 1f, false, true);
+        WaterCastRules.Decision d = WaterCastRules.decide(withRings);
+        assertTrue(d.allowed(), "a ring is the water: " + d.denyKey());
+        assertFalse(d.consumeSkinCharge(), "and no skin charge is taken");
     }
 }

@@ -3,7 +3,9 @@ package com.avatarbending.ability.water;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.ability.ServerAbility;
+import com.avatarbending.core.BenderCapability;
 import com.avatarbending.core.Element;
+import net.minecraft.server.level.ServerPlayer;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.core.water.WaterPhase;
@@ -69,8 +71,32 @@ public abstract class WaterAbility implements ServerAbility {
         run(ctx, power);
     }
 
+    /**
+     * What to run when this cast's queued strike is dropped ({@link WaterStrikes}): gives back the
+     * chi this cast just cost (as the caster took it, gate multiplier included; nothing in creative or the Avatar
+     * State, which paid none) and clears this ability's cooldown. Call it from {@link #run}, on the
+     * tick the caster charged the cast.
+     */
+    protected final Runnable refundOnDrop(AbilityContext ctx) {
+        ServerPlayer player = ctx.player();
+        boolean free = player.getAbilities().instabuild || ctx.state().avatar().inAvatarState();
+        float cost = free ? 0f : ctx.state().chi().lastSpent(); // exactly what the caster just took
+        return () -> {
+            ctx.state().chi().refund(cost);
+            ctx.state().cooldowns().set(id(), 0);
+            if (player.connection != null && !player.isRemoved()) BenderCapability.sync(player);
+        };
+    }
+
     protected abstract void run(AbilityContext ctx, WaterCast.Power power);
 
     /** Spec "hold L": a charge at or above {@link WaterCast#HOLD_THRESHOLD}. */
     protected static boolean held(AbilityContext ctx) { return ctx.charge() >= WaterCast.HOLD_THRESHOLD; }
+
+    /**
+     * The cast's effective charge, 0 (tap) to 1 (full hold), for water families that scale with it
+     * (Stream's draw count). The one place water reads {@code AbilityContext.charge()} besides
+     * {@link #held}, so 1D's ChargeReaderGuardTest keeps pinning this base class only.
+     */
+    protected static float charge(AbilityContext ctx) { return ctx.charge(); }
 }

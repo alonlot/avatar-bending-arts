@@ -1,0 +1,161 @@
+package com.avatarbending.entity.water;
+
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.ability.water.IceSledVfx;
+import com.avatarbending.ability.water.WaterCast;
+import com.avatarbending.ability.water.WaterSoundCues;
+import com.avatarbending.ability.water.WaterWorldEdit;
+import com.avatarbending.core.water.IceSledRules;
+import com.avatarbending.core.water.PhaseChangeRules;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * #9 Ice Sled. Canon: <i>ice sled</i>, <i>slip over ice</i>, <i>water gliding</i>,
+ * <i>mist-stepping</i>.
+ * <ul>
+ *   <li>{@link Kind#SLED}: a sled / surfboard of ice the bender rides (a server-driven vehicle,
+ *       vanilla collision and gravity). It runs where the rider looks, slips faster over ice, and
+ *       freezes the water ahead of it into a short-lived lane - Katara's surfboard at the Serpent's
+ *       Pass. Running into a wall shatters it; the rider stepping off (sneak) ends it.</li>
+ *   <li>{@link Kind#MIST_STEP}: rides along with the bender; whenever the bender is off the ground
+ *       over air or water, a short-lived ice pillar forms under the next footfall
+ *       ({@value IceSledRules#MIST_ICE_TICKS} ticks) - the waterbending derivative of the Flying Opera
+ *       Company's dust-stepping.</li>
+ * </ul>
+ */
+public class IceSledConstruct extends WaterConstruct {
+    public enum Kind { SLED, MIST_STEP }
+
+    private static final String FAMILY = "ice_sled";
+    private static final double GRAVITY = 0.08;
+
+    private Kind kind = Kind.SLED;
+    private double fall;
+    private int steps;
+
+    public IceSledConstruct(EntityType<? extends IceSledConstruct> type, Level level) {
+        super(type, level);
+    }
+
+    public void setup(Kind kind) { this.kind = kind == null ? Kind.SLED : kind; }
+
+    public Kind kind() { return kind; }
+
+    /** Ice pillars placed by mist-stepping so far. */
+    public int steps() { return steps; }
+
+    /** The sled is a flat ice board (drawn as ice); mist-stepping is only cold vapour. */
+    @Override public boolean rendersAsBlock() { return kind == Kind.SLED; }
+
+    @Override
+    public double getPassengersRidingOffset() { return getBbHeight(); }
+
+    @Override
+    protected boolean canAddPassenger(Entity passenger) { return kind == Kind.SLED && getPassengers().isEmpty(); }
+
+    @Override
+    protected void waterTick(@Nullable ServerPlayer owner) {
+        if (owner == null || owner.level() != level()) {
+            collapse();
+            return;
+        }
+        if (kind == Kind.MIST_STEP) mistStep((ServerLevel) level(), owner);
+        else sled((ServerLevel) level(), owner);
+    }
+
+    private void sled(ServerLevel level, ServerPlayer owner) {
+        if (tickCount > 2 && !hasPassenger(owner)) {
+            crack(level);
+            return;
+        }
+        PhaseChangeRules.Freeze freeze = WaterCast.freezeOf(owner);
+        Vec3 heading = Vec3.directionFromRotation(0, owner.getYRot());
+        BlockState under = level.getBlockState(blockPosition().below());
+        double speed = IceSledRules.speed(under.is(BlockTags.ICE));
+        // Freeze the water ahead and under the sled into a lane before moving onto it.
+        for (BlockPos p : new BlockPos[] {blockPosition().below(), BlockPos.containing(position().add(heading.scale(1.2))).below()}) {
+            BlockState s = level.getBlockState(p);
+            if (s.is(Blocks.WATER) && s.getFluidState().isSource() && level.getBlockState(p.above()).isAir()) {
+                WaterWorldEdit.placeIce(level, owner, p, Direction.UP, WaterWorldEdit.budget(1), freeze, false,
+                        IceSledRules.LANE_ICE_TICKS);
+            }
+        }
+        fall = onGround() ? 0 : Math.max(-2, fall - GRAVITY);
+        Vec3 move = heading.scale(speed).add(0, onGround() ? -0.05 : fall, 0);
+        moveByDelta(move);
+        owner.fallDistance = 0;
+        if (horizontalCollision) {
+            crack(level);
+            return;
+        }
+        if (tickCount % 2 == 0) vfx().play(IceSledVfx.spray(position(), heading, speed));
+        if (tickCount % 20 == 1) WaterSoundCues.play(level, position(), WaterSoundCues.Cue.SLED, 0.6f);
+        if (tickCount % 40 == 1) WaterSoundCues.playFamily(level, position(), FAMILY, "loop", 0.4f);
+    }
+
+    private void mistStep(ServerLevel level, ServerPlayer owner) {
+        setPos(owner.getX(), owner.getY(), owner.getZ());
+        if (owner.onGround()) return;
+        BlockPos below = BlockPos.containing(owner.getX(), owner.getY() - 0.5, owner.getZ());
+        BlockState s = level.getBlockState(below);
+        if (!s.isAir() && !(s.is(Blocks.WATER))) return;
+        if (WaterWorldEdit.placeIce(level, owner, below, Direction.UP, WaterWorldEdit.budget(1), WaterCast.freezeOf(owner),
+                false, IceSledRules.MIST_ICE_TICKS)) {
+            steps++;
+            vfx().play(IceSledVfx.step(Vec3.atCenterOf(below).add(0, 0.5, 0)));
+            WaterSoundCues.play(level, Vec3.atCenterOf(below), WaterSoundCues.Cue.ICE_FREEZE, 0.4f);
+        }
+    }
+
+    private void crack(ServerLevel level) {
+        vfx().play(IceSledVfx.crash(position().add(0, 0.2, 0)));
+        WaterSoundCues.play(level, position(), WaterSoundCues.Cue.ICE_SHATTER, 0.8f);
+        ejectPassengers();
+        discard();
+    }
+
+    @Override
+    protected void onExpire() {
+        if (kind == Kind.SLED && level() instanceof ServerLevel server) {
+            vfx().play(IceSledVfx.crash(position().add(0, 0.2, 0)));
+            WaterSoundCues.play(server, position(), WaterSoundCues.Cue.ICE_SHATTER, 0.6f);
+            ejectPassengers();
+        }
+    }
+
+    @Override
+    protected VfxSpec vfxSpec() {
+        return IceSledVfx.mist(position()); // MIST_STEP (VAPOR); the block-drawn sled sends its own spray
+    }
+
+    @Override
+    public void tick() {
+        ServerPlayer owner = level().isClientSide ? null : waterOwner();
+        if (owner != null && kind == Kind.SLED) setYRot(owner.getYRot());
+        super.tick();
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        kind = tag.getInt("Kind") == 1 ? Kind.MIST_STEP : Kind.SLED;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Kind", kind.ordinal());
+    }
+}
