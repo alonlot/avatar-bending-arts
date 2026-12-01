@@ -253,3 +253,5 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   over-cap looks (dragon mane texture etc.) -> final review. Fire slot reused: water world + gear session
   session_01RfGAowXwAkj49WvCirHKLA (4a11400a + lane-water-world-vfx-wip, then wg-task-11-12).
 - Safety STOP scheduled 21:15 UTC (send_later) unless the owner reports < 75% after 19:30 UTC.
+- 16:46 lane-water eb0ddf48 FAST-FORWARDED onto dev (contains cb73e2d3; lane-tested unit 2452/0, GameTests 1466/1466):
+  Task 17 + phase_change L launch, tunnel bores in packed ice.
