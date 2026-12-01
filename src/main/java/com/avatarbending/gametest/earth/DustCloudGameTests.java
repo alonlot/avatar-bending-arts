@@ -6,6 +6,7 @@ import com.avatarbending.core.earth.DustCloudRules;
 import com.avatarbending.core.earth.EarthStatus;
 import com.avatarbending.entity.earth.DustCloudConstruct;
 import com.avatarbending.entity.earth.DustStepConstruct;
+import com.avatarbending.gametest.AbilityGameTestSupport;
 import com.avatarbending.registry.EarthItems;
 import com.avatarbending.world.earth.DustSteppingBehaviour;
 import com.avatarbending.world.earth.EarthStatuses;
@@ -192,68 +193,73 @@ public class DustCloudGameTests {
 
     // ------------------------------------------------------------------ dust-stepping (shift)
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud", timeoutTicks = 80)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud", timeoutTicks = 100)
     public static void dustSteppingRaisesAThinPillarToTheFoot(GameTestHelper h) {
         ground(h, Blocks.SANDSTONE, 4);
-        ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 8, 4.5, 0f, 0f); // three blocks over the floor
-        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
-        caster.setOnGround(false);
-        h.assertTrue(EarthTestSupport.cast(caster, "dust_cloud_dust_stepping", 0f), "the cast must be accepted");
-        h.assertTrue(DustSteppingBehaviour.climbing(caster), "the cast climbs into the air");
+        AbilityGameTestSupport.whenPlotHeld(h, () -> {
+            int items0 = EarthTestSupport.itemEntities(h); // neighbour plots' stray items are not ours
+            ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 8, 4.5, 0f, 0f); // three blocks over the floor
+            EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
+            caster.setOnGround(false);
+            h.assertTrue(EarthTestSupport.cast(caster, "dust_cloud_dust_stepping", 0f), "the cast must be accepted");
+            h.assertTrue(DustSteppingBehaviour.climbing(caster), "the cast climbs into the air");
 
-        ticks(caster, DustCloudRules.CLIMB_STRIDE_TICKS);
+            ticks(caster, DustCloudRules.CLIMB_STRIDE_TICKS);
 
-        h.assertTrue(caster.isNoGravity(), "earth holds the bender up");
-        List<DustStepConstruct> steps = pillars(h);
-        h.assertTrue(steps.size() == 1, "one pillar for the first stride, got " + steps.size());
-        DustStepConstruct step = steps.get(0);
-        double floorTop = h.absolutePos(new BlockPos(0, 5, 0)).getY();
-        h.assertTrue(Math.abs(step.getY() - floorTop) < 0.01, "the pillar stands on the floor, base at " + step.getY());
-        double top = step.getY() + step.height();
-        h.assertTrue(top > caster.getY() - 0.01 && top < caster.getY() + 0.5,
-                "and reaches up to the foot: top " + top + ", feet " + caster.getY());
-        h.assertTrue(step.carried().is(Blocks.SANDSTONE), "made of the ground's own block");
-        for (int y = 5; y <= 9; y++) {
-            h.assertTrue(EarthTestSupport.count(h, Blocks.SANDSTONE, y) == 0, "no real block is placed (y " + y + ")");
-        }
-        h.runAtTickTime(DustStepConstruct.LIFE + 5, () -> {
-            h.assertTrue(step.isRemoved(), "the pillar sinks away");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "and leaves nothing behind");
-            h.succeed();
+            h.assertTrue(caster.isNoGravity(), "earth holds the bender up");
+            List<DustStepConstruct> steps = pillars(h);
+            h.assertTrue(steps.size() == 1, "one pillar for the first stride, got " + steps.size());
+            DustStepConstruct step = steps.get(0);
+            double floorTop = h.absolutePos(new BlockPos(0, 5, 0)).getY();
+            h.assertTrue(Math.abs(step.getY() - floorTop) < 0.01, "the pillar stands on the floor, base at " + step.getY());
+            double top = step.getY() + step.height();
+            h.assertTrue(top > caster.getY() - 0.01 && top < caster.getY() + 0.5,
+                    "and reaches up to the foot: top " + top + ", feet " + caster.getY());
+            h.assertTrue(step.carried().is(Blocks.SANDSTONE), "made of the ground's own block");
+            for (int y = 5; y <= 9; y++) {
+                h.assertTrue(EarthTestSupport.count(h, Blocks.SANDSTONE, y) == 0, "no real block is placed (y " + y + ")");
+            }
+            h.runAtTickTime(AbilityGameTestSupport.PLOT_HELD_SETTLE_TICKS + DustStepConstruct.LIFE + 5, () -> {
+                h.assertTrue(step.isRemoved(), "the pillar sinks away");
+                h.assertTrue(EarthTestSupport.itemEntities(h) == items0, "and leaves nothing behind");
+                h.succeed();
+            });
         });
     }
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud")
     public static void dustSteppingWalksOnAirAPillarPerStride(GameTestHelper h) {
         ground(h, Blocks.STONE, 4);
-        ServerPlayer caster = EarthTestSupport.caster(h, 3.5, 8, 8.5, -90f, 0f); // facing +x
-        EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
-        caster.setOnGround(false);
-        EarthTestSupport.cast(caster, "dust_cloud_dust_stepping", 0f);
-        ticks(caster, DustCloudRules.CLIMB_TICKS + 1);
-        h.assertFalse(DustSteppingBehaviour.climbing(caster), "setup: the climb is over");
-        int afterClimb = pillars(h).size();
-        h.assertTrue(afterClimb == DustCloudRules.CLIMB_STRIDES, "a pillar under each climbing stride, got " + afterClimb);
+        AbilityGameTestSupport.whenPlotHeld(h, () -> {
+            ServerPlayer caster = EarthTestSupport.caster(h, 3.5, 8, 8.5, -90f, 0f); // facing +x
+            EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
+            caster.setOnGround(false);
+            EarthTestSupport.cast(caster, "dust_cloud_dust_stepping", 0f);
+            ticks(caster, DustCloudRules.CLIMB_TICKS + 1);
+            h.assertFalse(DustSteppingBehaviour.climbing(caster), "setup: the climb is over");
+            int afterClimb = pillars(h).size();
+            h.assertTrue(afterClimb == DustCloudRules.CLIMB_STRIDES, "a pillar under each climbing stride, got " + afterClimb);
 
-        // Walk 0.2 blocks a tick along +x for 16 ticks (3.2 blocks): about four strides at the cadence.
-        for (int i = 0; i < 16; i++) {
-            caster.setPos(caster.getX() + 0.2, caster.getY(), caster.getZ());
+            // Walk 0.2 blocks a tick along +x for 16 ticks (3.2 blocks): about four strides at the cadence.
+            for (int i = 0; i < 16; i++) {
+                caster.setPos(caster.getX() + 0.2, caster.getY(), caster.getZ());
+                EarthStatuses.tick(caster);
+            }
+            int walked = pillars(h).size() - afterClimb;
+            h.assertTrue(walked >= 2 && walked <= 3, "a pillar per stride at an unhurried cadence, got " + walked);
+            h.assertTrue(caster.isNoGravity(), "the bender walks on air");
+
+            caster.setShiftKeyDown(true);
             EarthStatuses.tick(caster);
-        }
-        int walked = pillars(h).size() - afterClimb;
-        h.assertTrue(walked >= 2 && walked <= 3, "a pillar per stride at an unhurried cadence, got " + walked);
-        h.assertTrue(caster.isNoGravity(), "the bender walks on air");
+            h.assertFalse(caster.isNoGravity(), "sneaking lets the bender sink");
+            caster.setShiftKeyDown(false);
+            EarthStatuses.tick(caster);
+            h.assertTrue(caster.isNoGravity(), "letting go of sneak stands them on air again");
 
-        caster.setShiftKeyDown(true);
-        EarthStatuses.tick(caster);
-        h.assertFalse(caster.isNoGravity(), "sneaking lets the bender sink");
-        caster.setShiftKeyDown(false);
-        EarthStatuses.tick(caster);
-        h.assertTrue(caster.isNoGravity(), "letting go of sneak stands them on air again");
-
-        EarthStatuses.clear(caster, EarthStatus.DUST_STEPPING);
-        h.assertFalse(caster.isNoGravity(), "when dust-stepping ends gravity comes back");
-        h.succeed();
+            EarthStatuses.clear(caster, EarthStatus.DUST_STEPPING);
+            h.assertFalse(caster.isNoGravity(), "when dust-stepping ends gravity comes back");
+            h.succeed();
+        });
     }
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud")

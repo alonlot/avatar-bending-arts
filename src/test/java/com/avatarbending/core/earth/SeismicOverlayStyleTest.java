@@ -111,7 +111,7 @@ class SeismicOverlayStyleTest {
         assertEquals(SeismicOverlayStyle.beatPhase(60, 3, 0f), SeismicOverlayStyle.beatPhase(60, 23, 0f), 1e-5, "periodic");
         assertEquals(0.5f, SeismicOverlayStyle.beatPhase(60, 10, 0f), 1e-5);
         // 120 bpm beats twice as often as 60 bpm.
-        assertEquals(SeismicOverlayStyle.beatPhase(120, 20, 0f), SeismicOverlayStyle.beatPhase(60, 10, 0f), 1e-5);
+        assertEquals(SeismicOverlayStyle.beatPhase(120, 5, 0f), SeismicOverlayStyle.beatPhase(60, 10, 0f), 1e-5);
         assertEquals(0f, SeismicOverlayStyle.beatRingProgress(0f, 0f, 0.3f), 1e-6, "the lub ring starts at the beat");
         assertEquals(-1f, SeismicOverlayStyle.beatRingProgress(0.1f, 0.22f, 0.3f), "the dub has not started");
         assertEquals(0.5f, SeismicOverlayStyle.beatRingProgress(0.37f, 0.22f, 0.3f), 1e-5);
