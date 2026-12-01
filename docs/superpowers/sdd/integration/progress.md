@@ -248,3 +248,8 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (15:17, WEAK looks + Task 28).
 - 16:10 lane-fire d29f4414 FAST-FORWARDED onto dev (it contains dev ad366a7c; lane-tested tree: JUnit 2449/2449,
   GameTests 1461/1461): FireBreathing flake root cause (non-entity-accessible plot chunk), Blazing Ring/Knives round 1.
+- 16:28 lane-fire cb73e2d3 FAST-FORWARDED onto dev (lane-tested 1461/1461): Blazing Ring sparse flames + char decal,
+  Flame Knives 1.8x, Heat Touch side take + heat decal (DecalKind 4 CHAR, 5 HEAT). Fire open list empty except
+  over-cap looks (dragon mane texture etc.) -> final review. Fire slot reused: water world + gear session
+  session_01RfGAowXwAkj49WvCirHKLA (4a11400a + lane-water-world-vfx-wip, then wg-task-11-12).
+- Safety STOP scheduled 21:15 UTC (send_later) unless the owner reports < 75% after 19:30 UTC.
