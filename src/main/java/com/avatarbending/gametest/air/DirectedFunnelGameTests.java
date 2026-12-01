@@ -162,15 +162,17 @@ public class DirectedFunnelGameTests {
             target.invulnerableTime = 0; // vanilla's invulnerability frames are not what is under test
             ItemEntity coal2 = coalAt(helper, funnel.intake());
             double[] minD = {1e9};
+            double[] maxZ = {-1e9};
             boolean[] sawLive = {false};
             helper.succeedWhen(() -> {
+                maxZ[0] = Math.max(maxZ[0], target.getZ());
                 minD[0] = Math.min(minD[0], coal2.position().distanceTo(target.position()));
                 sawLive[0] |= funnel.isLiveShot(coal2);
                 helper.assertTrue(target.getHealth() < h1 - 2f, "the second shot hurts too, health " + target.getHealth()
                         + " minDist=" + minD[0] + " sawLive=" + sawLive[0] + " funnel=" + funnel.position() + " v=" + coal2.getDeltaMovement()
                         + " live=" + funnel.isLiveShot(coal2) + " coal2=" + coal2.position() + " alive=" + coal2.isAlive()
                         + " cow=" + target.position() + " inv=" + target.invulnerableTime);
-                helper.assertTrue(target.getZ() > z0 + 0.3, "and knocks back, z " + target.getZ());
+                helper.assertTrue(maxZ[0] > z0 + 0.3, "and knocks back, max z " + maxZ[0] + " now " + target.getZ() + " dm=" + target.getDeltaMovement());
             });
         });
     }

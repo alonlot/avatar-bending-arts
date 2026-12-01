@@ -111,7 +111,7 @@ public class AirFunnelConstruct extends BendingConstruct {
                 // Each shot strikes once (it is spent below), so no construct-lifetime dedupe: a later shot at the
                 // same target hurts again once vanilla's invulnerability frames allow, and always knocks back.
                 if (AirForce.mayAffect(owner, target)) target.hurt(AirDamage.source(level, this, owner), SHOT_DAMAGE);
-                AirForce.push(owner, target, AirForce.along(e.getDeltaMovement(), 0.6, 0.2), AirLinks.Hit.SPIRAL);
+                AirForce.push(owner, target, AirForce.along(axis, 0.6, 0.2), AirLinks.Hit.SPIRAL); // along the barrel: a coal sliding on the floor has already slowed to a crawl
                 shot.setValue(0); // spent on the first thing it struck
                 break;
             }
