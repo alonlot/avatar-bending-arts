@@ -259,3 +259,6 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   spiritual projection WEAK, spot check agrees: small faint ghost, 2-tick windup). StreamAndBulletGameTests conflict:
   kept the water lane's (dev) version. Unit green; GameTests 1 failure: holdLIsAWaveLikeBlast... AGAIN (the water
   deflake a82be741 is not sufficient; owner lane-water, sent).
+- 17:28 Batch 8 MERGED, FULLY GREEN (unit + 1472/1472): lane-air ce69fbee (Task 28 whole-lane review + fixes; catch
+  look WEAK ledgered). Air lane done except WEAK looks (spiritual projection ghost, aircupressure catch) -> final review.
+  Free slot -> second earth lane session_01RfGAosXRJvJYRZs1QzYKoq on lane-earth-b2 (Dust Cloud, Seismic Sense).
