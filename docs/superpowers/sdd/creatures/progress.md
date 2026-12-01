@@ -4,16 +4,11 @@ Branch `lane-creatures` from `origin/dev` c747596 (2026-11-30, cloud session, Li
 Spec: `docs/superpowers/specs/2026-11-30-creatures-design.md`.
 Plan: `docs/superpowers/plans/2026-11-30-creatures.md`.
 
-## Resume point (resumed 2026-12-01, session_01RfGAouC13vCddbiafGUzt7)
-State: head 57dd5a5 = 960f3a0 + origin/dev merge. 960f3a0 (docs only) reviewed: claims correct, kept.
-Badgermole entity is the earth lane's (`EarthEntities`); `BadgermoleLessonEvent`/`BadgermoleTrialActor`
-in entity/creatures are earth-world interfaces, not creature code.
-In flight: (a) full `test` + `runGameTestServer` on 57dd5a5; (b) sub-agent branch `creatures-markers`
-MERGED (7a609ed, reviewed: transform = vanilla calculateRelativePosition, all 8 templates in pools;
-JUnit + 1221 GameTests green on the branch).
-Polish round merged (96d48e3, judgement under Evidence). Head ec6682e (with dev) GREEN: test 2301/0,
-GameTests "All 1288 required tests passed". Reported READY TO MERGE.
-After that: owl wings and lion ball (open findings); re-record the other creatures after aaea13af.
+## Resume point (2026-12-01 20:40 UTC, session_01RfGAoumoYXddxHS3vBVKwf)
+State: lane-creatures = origin/dev 7fee232 + lion ball / owl wings group (8e37e4a, e1a9c6f, + scale
+reset fix). JUnit green; GameTests: see the READY message. Reported READY TO MERGE; this session stops.
+Next (fresh session): re-record the other creatures after aaea13af (mount, eel, turtle duck takes need
+tighter framing); stepped slab bodies (bison, badgermole). Open findings below.
 
 ## How to work on a creature
 - Model/texture/animations: `python3 build_scripts/creatures/<species>.py` (uses `creature_model.py`);
@@ -169,9 +164,26 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
   ears, whiskers intact; the folded wings hang out and down to the perch and read as crutch legs
   (a new defect).
 
+- **Lion ball and owl wings (2026-12-01, session_01RfGAoumoYXddxHS3vBVKwf, 3 record rounds each).**
+  Armadillo lion (`armadillo_lion_roar_roll.jpg`): the ball is now a round sphere (diameter 19) of
+  staggered, tilted armour plates closed at the poles, a mane fringe and a paw pad at one seam; it
+  grows out of the shrinking lion (tick 37), rolls with ground dust behind it (ticks 44-55) and opens
+  back into the lion (tick 60). A viewer recognises "rolled into an armoured ball and rolls": PASS.
+  Weak: the ball is small in the wide take, rather dark, the spin reads only in motion, the tail wrap
+  and nose are not visible at take distance. Cat owl perch (`cat_owl_perch.jpg`): the folded wings
+  now hug the egg body as narrow side panels, nothing reaches the perch: the "crutch legs" are gone,
+  PASS; weak: from the front they read as dark side panels more than feathers. New take
+  `creature:cat_owl:wings` (`cat_owl_wings.jpg`, owl held in flight, high 3/4): broad, long, barred
+  wings out of the shoulders, deep downstroke, tips curling on the upstroke, then a steady glide:
+  reads as owl wings, PASS; the four primary fingers read as stepped tips, the pale underside is
+  hardly seen. Fly take (`cat_owl_fly.jpg`): now at noon (the owl startled awake, rules unchanged)
+  and closer; spread wings visible in a few frames, the owl is still small and sits on the post for
+  most of the take: weak evidence, the wings take carries the judgement.
+
 ## Open findings
-- Armadillo lion ball reads as a wheel/drum (needs a lumpy sphere with the tail and mane folded in).
-- Cat owl folded wings splay down to the perch like legs; they should lie against the body.
+- Armadillo lion ball: fixed (sphere); still small/dark in the wide take, spin readable only in motion.
+- Cat owl: wings fixed; the fly take keeps the owl small and perched most of the time (needs a
+  chase camera); primary fingers read as stepped tips.
 - Markers (and settlement rows) spawn when a player is within ~48 blocks of a start; a marker in a
   big structure (summit temple) can fall in a chunk that is not loaded yet. Not seen to fail; watch it.
 - Every creature's body made of stacked slabs reads as stepped from the side (bison, badgermole).

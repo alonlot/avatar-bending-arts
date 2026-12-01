@@ -49,6 +49,7 @@ public class ArmadilloLionModel extends HierarchicalModel<ArmadilloLionEntity> {
     public void setupAnim(ArmadilloLionEntity lion, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
+        ball.xScale = ball.yScale = ball.zScale = 1f;   // growBall scales it; resetPose may not reset scale
         boolean curled = lion.isCurled();
         ball.visible = curled;
         body.visible = !curled;
