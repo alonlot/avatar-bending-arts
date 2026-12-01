@@ -42,8 +42,10 @@ public class AirWorldEditGameTests {
     private AirWorldEditGameTests() {}
 
     private static boolean noItemsNear(GameTestHelper h) {
-        return h.getLevel().getEntitiesOfClass(ItemEntity.class,
-                new AABB(h.absolutePos(BlockPos.ZERO)).inflate(16)).isEmpty();
+        // This test's own volume only (absolutePos mirrors x/z, so span both corners): items of a
+        // neighbouring plot are not this test's concern.
+        AABB own = new AABB(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(12, 6, 12))).inflate(1);
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, own).isEmpty();
     }
 
     @GameTest(template = "empty", batch = BATCH)
