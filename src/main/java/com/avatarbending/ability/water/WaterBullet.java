@@ -10,6 +10,7 @@ import com.avatarbending.entity.water.WaterConstructs;
 import com.avatarbending.entity.water.WaterMassConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct.Kind;
+import com.avatarbending.entity.water.WaterWardConstruct;
 import com.avatarbending.registry.WaterEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -90,7 +91,7 @@ public final class WaterBullet extends WaterAbility {
             if (held != null) {
                 heldSize = held.size();
                 held.discard(); // compressed into the shot
-            } else {
+            } else if (!spendRing(player)) { // #12: a ring of water is a firing platform - no source drawn
                 BlockPos source = WaterSources.nearestDrawable(player, WaterSources.DRAW_RADIUS);
                 if (source != null && WaterWorldEdit.drawSource(level, player, source,
                         StreamTheWater.faceToward(player, source), WaterWorldEdit.budget(1))) {
@@ -102,6 +103,14 @@ public final class WaterBullet extends WaterAbility {
         WaterPhase phase = shot.ice() ? WaterPhase.ICE : WaterPhase.LIQUID;
         WaterProjectileConstruct p = fire(player, ctx.abilityId(), kindOf(shot), phase, size, power);
         ctx.vfx().play(WaterProjectileVfx.muzzle(hands, p.velocity(), phase, size));
+    }
+
+    /** Water Rings (#12) "a firing platform": the bullet spends one of the bender's rings as its water. */
+    private static boolean spendRing(ServerPlayer player) {
+        for (WaterWardConstruct ring : WaterConstructs.ownedBy(player, WaterWardConstruct.class)) {
+            if (ring.kind() == WaterWardConstruct.Kind.RINGS && ring.spendRing()) return true;
+        }
+        return false;
     }
 
     static Kind kindOf(WaterBulletRules.Shot shot) {

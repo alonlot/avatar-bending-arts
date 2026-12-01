@@ -119,6 +119,23 @@ public final class WaterEntities {
                             com.avatarbending.entity.water.WaterWardConstruct::new, MobCategory.MISC)
                     .sized(1.0f, 1.0f).clientTrackingRange(4).updateInterval(1).build("water_ward"));
 
+    /**
+     * {@code avatarbending:water_spout}: #11's coiling pillar and maelstrom (kind and height synced).
+     * Tracked 4 chunks, updated every tick (it follows the rising bender).
+     */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.WaterSpoutConstruct>> WATER_SPOUT =
+            ENTITIES.register("water_spout", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.WaterSpoutConstruct>of(
+                            com.avatarbending.entity.water.WaterSpoutConstruct::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f).clientTrackingRange(4).updateInterval(1).build("water_spout"));
+
+    /** {@code avatarbending:suspended_rain}: #12 shift's field of frozen droplets (D7). Tracked 4 chunks. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.SuspendedRainConstruct>> SUSPENDED_RAIN =
+            ENTITIES.register("suspended_rain", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.SuspendedRainConstruct>of(
+                            com.avatarbending.entity.water.SuspendedRainConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(4).updateInterval(2).build("suspended_rain"));
+
     // ---- Plan B Task 8: the Foggy Swamp skiff (vanilla boat size and tracking range) ----
     public static final RegistryObject<EntityType<SwampSkiffEntity>> SWAMP_SKIFF = ENTITIES.register("swamp_skiff",
             () -> EntityType.Builder.<SwampSkiffEntity>of(SwampSkiffEntity::new, MobCategory.MISC)
