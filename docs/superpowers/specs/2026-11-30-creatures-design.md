@@ -35,7 +35,7 @@ Warrior rite belong to the fire lane (`lane-fire`) and are not in this roster.
 | 7 | **Komodo rhino** | Fire | heavy cavalry mount; mounted charge rams and knocks back; fire immune | `badlands`, `wooded_badlands`, `eroded_badlands`, `savanna_plateau` | caldera town stables, fire army camps |
 | 8 | **Armadillo lion** | Earth (wild) | dangerous predator: stalks, roars, curls into an armoured ball and rolls at prey | `desert`, `windswept_gravelly_hills`, `stony_peaks` (rare, solitary) | none (a threat on the roads) |
 | 9 | **Turtle duck** | all | passive pond bird; ducklings ride on the mother's shell; feeding with bread | `river`, `swamp`, `cherry_grove`, `flower_forest`, `plains` ponds | palace ponds, temple ponds, Ba Sing Se gardens |
-| 10 | **Koi** | Water / Air | temple-pond fish; two moon/ocean patterns that can circle an anchor | `river` (rare), and rivers that cross `cherry_grove` and `flower_forest` | air temple koi ponds; Spirit Oasis pair (water world lane places them) |
+| 10 | **Koi** | Water / Air | temple-pond fish; four patterns, can circle an anchor | `river` (rare), and rivers that cross `cherry_grove` and `flower_forest` | air temple koi ponds |
 | 11 | **Cat owl** | all | nocturnal ambient flier: perches, hoots, hunts small prey at night | `taiga`, `old_growth_spruce_taiga`, `dark_forest`, `birch_forest` | none |
 | 12 | **Hog monkey** (stretch) | Earth | ambient tree-dwelling forager; steals food from chests left open nearby | `jungle`, `bamboo_jungle` | none |
 
@@ -102,7 +102,13 @@ Size is the `EntityType` hitbox (width x height, blocks). Health in half-hearts.
   shoulder, eat.
 - **Sounds.** chitter (ambient), happy trill (fed, fetch delivered), screech (hurt), death.
 
-### 3.3 Badgermole (earth)
+### 3.3 Badgermole (earth) - SUPERSEDED
+
+Coordinator ruling (dev merge log, 2026-11-30 20:47): the earth-gear lane's
+`EarthEntities.BADGERMOLE` is the one badgermole; this lane does not build one. The design below
+was built once (branch `creatures-badgermole`, commit 06ef3d7: tunnelling mount, surface paving,
+debris clearing, `BadgermoleLessonEvent`, claw pick, 6 sounds) and removed again; it is kept here
+and in git history as a source for the earth lanes.
 
 - **Look.** Earth spec: enormous, blind, brown fur, one white stripe between two black ones down the
   back, white mask-like patches on the face, huge digging claws, no visible eyes. 2.4 x 1.8.
@@ -194,12 +200,12 @@ Size is the `EntityType` hitbox (width x height, blocks). Health in half-hearts.
 ### 3.10 Koi (water / air)
 
 - **Look.** Long-bodied carp with flowing fins and barbels. Patterns: red-white, gold, black-white
-  (*ocean*), white with a black forehead mark (*moon*). 0.6 x 0.3.
+  (`black_white`), white with a black crown mark (`white_crown`). 0.6 x 0.3.
 - **Function.** Schooling fish (`AbstractSchoolingFish`), bucketable (`koi_bucket`); koi drop
   nothing when killed, temple fish are not food (ruling C-8). An
   optional **circling anchor** (`AnchorX/Y/Z`, `Radius` in NBT) makes a koi swim a fixed circle,
-  which is what the water world lane uses for the Spirit Oasis pair; the eclipse consequence of
-  harming them is the water lane's (it can read `KoiEntity.isCircling()`).
+  which other lanes can reuse (`KoiEntity.isCircling()`). These are ordinary koi; `KoiModel`,
+  `KoiRenderer` and the circling anchor are reusable by the water world lane for its spirit pair.
 - **Sounds.** vanilla fish flop and swim (no new cue).
 
 ### 3.11 Cat owl (all)
@@ -270,8 +276,7 @@ steals bread from players who drop it. Drops nothing.
 - **Earth world lane:** two adult badgermoles in the badgermole cavern (listen for
   `BadgermoleLessonEvent`), one tame badgermole by the Earth Rumble ring, ostrich horses in town
   stables, turtle ducks in palace ponds.
-- **Water world lane:** the Spirit Oasis koi pair (`moon` and `ocean` patterns, circling anchor),
-  polar bear dogs in the Southern village, eel hounds at the ice city docks.
+- **Water world lane:** polar bear dogs in the Southern village, eel hounds at the ice city docks.
 - **Fire lanes:** komodo rhinos in caldera town stables. The dragons are `lane-fire`'s.
 - **Air ability/gear lane:** this lane edits `BisonWhistleItem.use` by one call into
   `BisonBond.callFrom(...)` (the reserved `BondedBison` key becomes live).

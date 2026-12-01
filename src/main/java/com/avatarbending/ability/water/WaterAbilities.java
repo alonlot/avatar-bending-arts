@@ -30,6 +30,16 @@ public final class WaterAbilities {
     static List<WaterAbility> build() {
         List<WaterAbility> out = new ArrayList<>();
         // One line per family is appended by Tasks 8-16, in contract order.
+        out.addAll(StreamTheWater.variants());
+        out.addAll(WaterBullet.variants());
+        out.addAll(WaterWhip.variants());
+        out.addAll(WaterShield.variants());
+        out.addAll(IceClaws.variants());
+        out.addAll(IceBreath.variants());
+        out.addAll(WaterCloak.variants());
+        out.addAll(IceSpear.variants());
+        out.addAll(IcePrison.variants());
+        out.addAll(IceSled.variants());
         out.addAll(Healing.variants());
         out.addAll(Plantbending.variants());
         out.addAll(Bloodbending.variants());

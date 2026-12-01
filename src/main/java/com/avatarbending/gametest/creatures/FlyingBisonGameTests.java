@@ -44,6 +44,18 @@ public class FlyingBisonGameTests {
         return b;
     }
 
+    /**
+     * Leaves nothing behind: discards item entities this test dropped and the given entities (some
+     * stand outside the plot, where the framework's cleanup does not reach). Other lanes' GameTests
+     * assert that no items lie near their plots.
+     */
+    static void tidy(GameTestHelper helper, net.minecraft.world.entity.Entity... extra) {
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO),
+                helper.absolutePos(new BlockPos(16, 8, 12))).inflate(2, 200, 2);
+        for (ItemEntity item : helper.getLevel().getEntitiesOfClass(ItemEntity.class, box)) item.discard();
+        for (net.minecraft.world.entity.Entity e : extra) if (e != null) e.discard();
+    }
+
     private static void feed(FlyingBisonEntity b, ServerPlayer p, int times) {
         for (int i = 0; i < times; i++) b.feedTrust(p, new ItemStack(Items.APPLE, 1));
     }
@@ -108,6 +120,7 @@ public class FlyingBisonGameTests {
                 "death releases the bond");
         helper.assertTrue(second.tryBond(player), "after the first bison dies, a new bond is possible");
         BisonBond.get(helper.getLevel().getServer()).release(second.getUUID());
+        tidy(helper);
         helper.succeed();
     }
 
@@ -154,6 +167,7 @@ public class FlyingBisonGameTests {
                 "brought to the arrival ring (horizontal " + horizontal + ")");
         helper.assertTrue(far.isFlying(), "it arrives flying");
         BisonBond.get(helper.getLevel().getServer()).release(far.getUUID());
+        tidy(helper, far);
         helper.succeed();
     }
 
@@ -230,6 +244,7 @@ public class FlyingBisonGameTests {
             b.setTestDriven(false, null);
             b.ejectPassengers();
             BisonBond.get(helper.getLevel().getServer()).release(b.getUUID());
+            tidy(helper, b);
             helper.succeed();
         });
     }
@@ -238,6 +253,9 @@ public class FlyingBisonGameTests {
     public static void aCalledBisonFliesToItsCaller(GameTestHelper helper) {
         int y = AbilityGameTestSupport.relYAboveSurface(helper, 8, 6, 1);
         for (int x = 0; x <= 15; x++) for (int z = 0; z <= 11; z++) helper.setBlock(new BlockPos(x, y - 1, z), Blocks.STONE);
+        // The bison flies the whole plot: clear the air volume so terrain above a moved plot cannot block it.
+        for (int x = 0; x <= 15; x++) for (int z = 0; z <= 11; z++) for (int dy = 0; dy <= 16; dy++)
+            helper.setBlock(new BlockPos(x, y + dy, z), Blocks.AIR);
         ServerPlayer player = AirTestSupport.placedPlayer(helper, 1, y, 1, 0f, 0f);
         FlyingBisonEntity b = helper.spawn(CreatureEntities.FLYING_BISON.get(), new BlockPos(14, y + 10, 10));
         b.tryBond(player);
@@ -247,6 +265,7 @@ public class FlyingBisonGameTests {
             double after = b.distanceTo(player);
             helper.assertTrue(after < before - 5 && after < 9, "the bison came to its caller (" + before + " -> " + after + ")");
             BisonBond.get(helper.getLevel().getServer()).release(b.getUUID());
+            tidy(helper, b);
             helper.succeed();
         });
     }
@@ -283,6 +302,7 @@ public class FlyingBisonGameTests {
                     i -> i.getItem().is(CreatureItems.BISON_FUR.get())).size();
             helper.assertTrue(nearAdult == 1, "the adult sheds one tuft (" + nearAdult + ")");
             helper.assertTrue(nearCalf == 0, "the calf sheds none");
+            tidy(helper, adult, calf);
             helper.succeed();
         });
     }

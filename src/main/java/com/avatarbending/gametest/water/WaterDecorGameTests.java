@@ -29,6 +29,7 @@ public class WaterDecorGameTests {
 
     @GameTest(template = WaterWorldTestSupport.ARENA, batch = BATCH)
     public static void waterDecorBlocksDropThemselves(GameTestHelper helper) {
+        WaterWorldTestSupport.sealedArena(helper);
         List<RegistryObject<Block>> decor = List.of(WaterWorldBlocks.CARVED_ICE_WAVE, WaterWorldBlocks.CARVED_ICE_MOON,
                 WaterWorldBlocks.CARVED_ICE_ANCESTOR, WaterWorldBlocks.TOTEM_POLE, WaterWorldBlocks.MOON_GATE_ARC);
         int x = 1;

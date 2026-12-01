@@ -443,6 +443,282 @@
         ],
         "inflate": 0.0
       }
-    ]
+    ],
+    "sandbender_hood": {
+      "texture_size": [
+        64,
+        64
+      ],
+      "boxes": [
+        {
+          "name": "face_cloth",
+          "part": "head",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -4,
+            -8,
+            -4
+          ],
+          "size": [
+            8,
+            8,
+            8
+          ],
+          "inflate": 0.6,
+          "mirror": false
+        },
+        {
+          "name": "hood",
+          "part": "head",
+          "uv": [
+            32,
+            0
+          ],
+          "origin": [
+            -4,
+            -8,
+            -4
+          ],
+          "size": [
+            8,
+            8,
+            8
+          ],
+          "inflate": 1.4,
+          "mirror": false
+        },
+        {
+          "name": "drape",
+          "part": "head",
+          "uv": [
+            0,
+            16
+          ],
+          "origin": [
+            -4,
+            -2,
+            4
+          ],
+          "size": [
+            8,
+            6,
+            1
+          ],
+          "inflate": 0.3,
+          "mirror": false
+        },
+        {
+          "name": "strap",
+          "part": "head",
+          "uv": [
+            18,
+            16
+          ],
+          "origin": [
+            -4,
+            -5,
+            -4
+          ],
+          "size": [
+            8,
+            2,
+            8
+          ],
+          "inflate": 1.0,
+          "mirror": false
+        },
+        {
+          "name": "lens_r",
+          "part": "head",
+          "uv": [
+            50,
+            16
+          ],
+          "origin": [
+            -3.8,
+            -5.6,
+            -6.2
+          ],
+          "size": [
+            3,
+            3,
+            1
+          ],
+          "inflate": 0.15,
+          "mirror": false
+        },
+        {
+          "name": "lens_l",
+          "part": "head",
+          "uv": [
+            0,
+            26
+          ],
+          "origin": [
+            0.8,
+            -5.6,
+            -6.2
+          ],
+          "size": [
+            3,
+            3,
+            1
+          ],
+          "inflate": 0.15,
+          "mirror": false
+        },
+        {
+          "name": "bridge",
+          "part": "head",
+          "uv": [
+            8,
+            26
+          ],
+          "origin": [
+            -0.8,
+            -4.6,
+            -5.8
+          ],
+          "size": [
+            2,
+            1,
+            1
+          ],
+          "inflate": 0.0,
+          "mirror": false
+        }
+      ]
+    },
+    "sandbender_robe": {
+      "texture_size": [
+        64,
+        64
+      ],
+      "boxes": [
+        {
+          "name": "torso",
+          "part": "body",
+          "uv": [
+            0,
+            0
+          ],
+          "origin": [
+            -4,
+            0,
+            -2
+          ],
+          "size": [
+            8,
+            12,
+            4
+          ],
+          "inflate": 1.0,
+          "mirror": false
+        },
+        {
+          "name": "shawl",
+          "part": "body",
+          "uv": [
+            0,
+            16
+          ],
+          "origin": [
+            -8,
+            -0.6,
+            -3
+          ],
+          "size": [
+            16,
+            3,
+            6
+          ],
+          "inflate": 0.3,
+          "mirror": false
+        },
+        {
+          "name": "sash",
+          "part": "body",
+          "uv": [
+            0,
+            25
+          ],
+          "origin": [
+            -4,
+            8,
+            -2
+          ],
+          "size": [
+            8,
+            2,
+            4
+          ],
+          "inflate": 1.3,
+          "mirror": false
+        },
+        {
+          "name": "skirt",
+          "part": "body",
+          "uv": [
+            24,
+            25
+          ],
+          "origin": [
+            -4,
+            11,
+            -2
+          ],
+          "size": [
+            8,
+            6,
+            4
+          ],
+          "inflate": 1.2,
+          "mirror": false
+        },
+        {
+          "name": "sleeve_r",
+          "part": "right_arm",
+          "uv": [
+            48,
+            25
+          ],
+          "origin": [
+            -3,
+            -2,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "inflate": 1.0,
+          "mirror": false
+        },
+        {
+          "name": "sleeve_l",
+          "part": "left_arm",
+          "uv": [
+            0,
+            41
+          ],
+          "origin": [
+            -1,
+            -2,
+            -2
+          ],
+          "size": [
+            4,
+            12,
+            4
+          ],
+          "inflate": 1.0,
+          "mirror": true
+        }
+      ]
+    }
   }
 }

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "avatarbending:block/master_seat_side",
+    "top": "avatarbending:block/master_seat_top",
+    "side": "avatarbending:block/master_seat_side"
+  }
+}
