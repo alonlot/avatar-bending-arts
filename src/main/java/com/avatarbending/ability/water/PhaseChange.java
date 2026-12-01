@@ -5,12 +5,15 @@ import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.water.ConeMath;
 import com.avatarbending.core.water.PhaseChangeRules;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.core.water.WaterBulletRules;
 import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterConstructs;
+import com.avatarbending.entity.water.WaterMassConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct;
 import com.avatarbending.entity.water.WaterWardConstruct;
 import com.avatarbending.primitive.BlockEditBudget;
 import com.avatarbending.primitive.Targeting;
+import com.avatarbending.registry.WaterEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -34,7 +37,10 @@ import java.util.List;
  *   <li>R: counter-phase. The nearest enemy water construct in front of you (10 blocks, 35 degrees)
  *       is seized the moment you cast: it is yours and is carried once round you (Tai Chi's circular
  *       receive, {@link WaterProjectileConstruct#hold}). On the strike beat the palm changes its state
- *       and pushes it back out along your look. When the Spirit Oasis rite is armed for you, the
+ *       and pushes it back out along your look: a projectile is redirected, a held mass is spent into a
+ *       projectile of its new phase (ice slug or water bullet) fired along your look. Other constructs
+ *       (wards, clouds, anything that cannot move) are only re-phased, never thrown. The mass is not
+ *       carried round the bender first (it just hovers at the new owner's hand until the strike). When the Spirit Oasis rite is armed for you, the
  *       counter completes it through {@link WaterPlanHooks#rite()}.</li>
  *   <li>shift: ice tunneling, the ice ahead melts into a two-high swimmable passage (6 deep); while a
  *       shield or rings are raised, the water pinwheel instead.</li>
@@ -147,11 +153,33 @@ public final class PhaseChange extends WaterAbility {
                 Vec3 look = player.getLookAngle();
                 projectile.redirect(look);
                 ctx.vfx().play(PhaseChangeVfx.sendBack(at, look, projectile.phase()));
+            } else if (seized.isAlive() && seized instanceof WaterMassConstruct mass) {
+                launchMass(ctx, power, mass);
             }
             WaterSoundCues.playFamily(level, seized.position(), FAMILY, "release", 1.1f);
         }
         WaterPlanHooks.Rite rite = WaterPlanHooks.rite();
         if (rite.isRiteArmed(level, player)) rite.completeCounter(level, player);
+    }
+
+    /**
+     * A seized held mass is spent into a projectile of its (new) phase, fired from the counter-caster's
+     * hands along their look: ice becomes an ice slug, liquid a water bullet, at the mass's size.
+     */
+    private static void launchMass(AbilityContext ctx, WaterCast.Power power, WaterMassConstruct mass) {
+        ServerPlayer player = ctx.player();
+        WaterPhase phase = mass.phase() == WaterPhase.ICE ? WaterPhase.ICE : WaterPhase.LIQUID;
+        WaterProjectileConstruct.Kind kind = phase == WaterPhase.ICE
+                ? WaterProjectileConstruct.Kind.ICE_SLUG : WaterProjectileConstruct.Kind.BULLET;
+        float size = Math.min(mass.size(), 1.2f);
+        Vec3 at = mass.position().add(0, mass.size() * 0.5, 0);
+        mass.discard();
+        Vec3 look = player.getLookAngle();
+        WaterProjectileConstruct p = WaterConstruct.spawnFor(player.serverLevel(), WaterEntities.WATER_PROJECTILE.get(),
+                player, ctx.abilityId(), WaterProjectileConstruct.muzzle(player, look),
+                WaterProjectileConstruct.LIFE_TICKS, phase, size);
+        p.launch(kind, look, power.damage(kind.baseDamage()) * WaterBulletRules.massFactor(size));
+        ctx.vfx().play(PhaseChangeVfx.sendBack(at, look, phase));
     }
 
     // ------------------------------------------------------------------ shift: tunnel / pinwheel

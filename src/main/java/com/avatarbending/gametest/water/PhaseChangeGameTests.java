@@ -159,6 +159,36 @@ public class PhaseChangeGameTests {
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_PHASE)
+    public static void counterPhaseSendsASeizedHeldMassBackAsAProjectile(GameTestHelper h) {
+        arena(h);
+        pool(h, 12, 8, 13, 10);
+        ServerPlayer attacker = caster(h, 8, 1, 11, 180f, 0f);
+        ServerPlayer master = caster(h, 8, 1, 4, 0f, 0f);
+        BenderState a = water(attacker, MasteryTier.NOVICE, "stream_the_water");
+        BenderState m = water(master, MasteryTier.MASTER, "phase_change");
+        h.assertTrue(cast(attacker, a, "stream_the_water", 0f), "the enemy draws a mass");
+        double[] first = {0};
+        h.startSequence().thenExecuteAfter(strike("stream_the_water"), () -> {
+            h.assertTrue(inTest(h, WaterMassConstruct.class).size() == 1, "setup: one enemy mass");
+            h.assertTrue(cast(master, m, "phase_change_counter", 0f), "R must be accepted");
+            h.assertTrue(inTest(h, WaterMassConstruct.class).get(0).isOwnedBy(master), "the mass is seized at once");
+        }).thenExecuteAfter(strike("phase_change_counter"), () -> {
+            h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "the mass is spent into the launch");
+            List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
+            h.assertTrue(shots.size() == 1, "one projectile, found " + shots.size());
+            WaterProjectileConstruct p = shots.get(0);
+            h.assertTrue(p.isOwnedBy(master), "owned by the counter-caster");
+            h.assertTrue(p.phase() == WaterPhase.ICE, "in the new phase");
+            h.assertTrue(p.velocity().dot(master.getLookAngle()) > 0, "flying along the look: " + p.velocity());
+            first[0] = p.distanceTo(master);
+        }).thenExecuteAfter(1, () -> {
+            List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
+            h.assertTrue(shots.size() == 1, "still flying ");
+            h.assertTrue(shots.get(0).distanceTo(master) > first[0] + 1, "it keeps moving away from the master");
+        }).thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_PHASE)
     public static void aHeldConstructCirclesTheBender(GameTestHelper h) {
         arena(h);
         pool(h, 12, 3, 13, 5);
