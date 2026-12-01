@@ -43,7 +43,7 @@ public final class FlameKnivesMath {
     /** The arc sweeps this many degrees to each side of the look vector. */
     public static final double SLASH_HALF_SWEEP_DEGREES = 50.0;
     /** The slash starts this far above and ends this far below the eye line (a chop, not a flat sweep). */
-    public static final double SLASH_DROP = 0.45;
+    public static final double SLASH_DROP = 1.1;
 
     /**
      * The knife-hand slash as {@link #SLASH_POINTS} world-space points {@code {x, y, z}}, first the

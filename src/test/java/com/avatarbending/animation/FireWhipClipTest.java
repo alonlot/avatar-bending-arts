@@ -1,5 +1,6 @@
 package com.avatarbending.animation;
 
+import com.avatarbending.ability.fire.FireWhip;
 import com.avatarbending.ability.fire.FireWhipCurve;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -33,6 +34,8 @@ class FireWhipClipTest {
             List.of("right_arm", "left_arm", "torso", "right_leg", "left_leg", "head", "body");
     private static final Set<String> KNOWN_EASES = FireClipStyleTest.LOADER_EASES;
     private static final double EPS = 1e-6;
+    /** The release clip's strike beat: the lash is spawned here, after the cock-back. */
+    private static final double STRIKE_BEAT = Double.parseDouble(Double.toString(FireWhip.STRIKE_TICKS / 20.0));
 
     private record Key(double[] v, String easing) {}
 
@@ -67,6 +70,11 @@ class FireWhipClipTest {
             }
             return new Clip(name, anim.get("animation_length").getAsDouble(), anim.get("loop").getAsBoolean(), bones);
         }
+    }
+
+    /** When the lash reaches full length: the strike beat plus its unfurl. */
+    private static double fullLength() {
+        return seconds(FireWhip.STRIKE_TICKS + FireWhipCurve.EXTEND_TICKS);
     }
 
     /** A tick count as the seconds the JSON writes it. */
@@ -218,13 +226,13 @@ class FireWhipClipTest {
     @Test
     void theLashReleaseSweepsTheLeadArmLowToHighAcrossTheBodyAndTheTorsoFollowsThrough() throws Exception {
         Clip release = load(RELEASE);
-        double strike = seconds(FireWhipCurve.EXTEND_TICKS);
+        double strike = fullLength();
         assertTrue(release.bones.get("right_arm").get("rotation").containsKey(strike),
                 "the lead arm has a keyframe at the tick the lash reaches full length (" + strike + " s)");
 
         // FA-2: "lead arm swung low and across with a big crescent sweeping from low to high".
         double[] startArm = release.first("right_arm", "rotation");
-        double[] low = release.at("right_arm", "rotation", 0.1);
+        double[] low = release.at("right_arm", "rotation", seconds(FireWhip.STRIKE_TICKS + 2));
         double[] strikeArm = release.at("right_arm", "rotation", strike);
         assertTrue(startArm[0] > 0, "starts drawn back");
         assertTrue(low[0] < 0 && low[0] > -90, "passes through low-forward, pitch " + low[0]);
@@ -233,33 +241,41 @@ class FireWhipClipTest {
 
         // Real follow-through: the torso keeps turning after the strike, then recovers.
         double[] torsoAtStrike = release.at("torso", "rotation", strike);
-        double[] torsoLater = release.at("torso", "rotation", 0.35);
+        double[] torsoLater = release.at("torso", "rotation", seconds(FireWhip.STRIKE_TICKS + 7));
         assertTrue(torsoAtStrike[1] <= -25, "the right shoulder is through at the strike, yaw " + torsoAtStrike[1]);
         assertTrue(torsoLater[1] <= torsoAtStrike[1] - 15, "the torso whips on well past the strike (follow-through)");
         assertEquals(45.0, release.first("torso", "rotation")[1], EPS, "from a wound-back torso");
         assertTrue(torsoAtStrike[1] <= -35, "a strike turn of at least 35 degrees (reads in game), yaw " + torsoAtStrike[1]);
         assertTrue(torsoLater[1] - release.first("torso", "rotation")[1] <= -100,
                 "the torso swings through a big arc (wound +45 to past -55)");
-        assertTrue(release.at("right_arm", "rotation", 0.35)[1] < strikeArm[1], "the arm carries on across after the crack");
+        assertTrue(release.at("right_arm", "rotation", seconds(FireWhip.STRIKE_TICKS + 7))[1] < strikeArm[1], "the arm carries on across after the crack");
     }
 
     @Test
     void theLashSnapsInFromADeepLungeWithTheHeadFollowingAndAFullSecondOfFollowThrough() throws Exception {
         Clip windup = load(WINDUP), release = load(RELEASE);
-        double strike = seconds(FireWhipCurve.EXTEND_TICKS);
+        double strike = fullLength();
         assertTrue(windup.length >= 0.8, "long anticipation: the windup circles the arm before it winds");
-        assertEquals("easeOutExpo", release.bones.get("torso").get("rotation").get(0.0).easing(), "the torso snaps first");
-        assertTrue(release.bones.get("right_arm").get("rotation").get(0.0).easing().startsWith("easeIn"),
+        assertEquals("easeOutExpo", release.bones.get("torso").get("rotation").get(STRIKE_BEAT).easing(), "the torso snaps first");
+        assertTrue(release.bones.get("right_arm").get("rotation").get(STRIKE_BEAT).easing().startsWith("easeIn"),
                 "the arm accelerates out from behind the shoulder");
+        // The Northern Shaolin anticipation: a 0.4 s cock-back before the strike beat.
+        double[] cockArm = release.at("right_arm", "rotation", STRIKE_BEAT), woundArm = release.first("right_arm", "rotation");
+        assertTrue(cockArm[0] > woundArm[0] && cockArm[1] > woundArm[1], "the lash arm loads further back behind the shoulder");
+        assertTrue(release.at("torso", "rotation", STRIKE_BEAT)[1] > release.first("torso", "rotation")[1], "the torso winds further");
+        assertTrue(release.at("right_leg", "rotation", STRIKE_BEAT)[0] > release.first("right_leg", "rotation")[0],
+                "the weight sinks onto the rear leg");
+        assertTrue(release.at("head", "rotation", STRIKE_BEAT)[1] < release.first("head", "rotation")[1],
+                "the head turns to the target");
         double[] lead = release.at("left_leg", "rotation", strike), rear = release.at("right_leg", "rotation", strike);
         assertTrue(lead[0] <= -35 && rear[0] >= 35, "a deep bow stance at the crack, legs " + lead[0] + " / " + rear[0]);
         assertTrue(Math.abs(lead[0]) > Math.abs(windup.last("left_leg", "rotation")[0]), "the lunge deepens into the crack");
         double[] head = release.at("head", "rotation", strike);
         assertTrue(head[0] >= 15 && head[1] <= -15, "the chin tucks and the eyes follow the arm across (15+ degrees)");
         assertTrue(windup.last("head", "rotation")[1] >= 15, "from looking back along the wound arm");
-        assertTrue(release.at("head", "rotation", 0.7)[0] < 0, "the head snaps back up on the recoil");
+        assertTrue(release.at("head", "rotation", seconds(FireWhip.STRIKE_TICKS + 14))[0] < 0, "the head snaps back up on the recoil");
         assertTrue(release.at("torso", "rotation", strike)[0] >= 10, "the torso leans into the crack");
-        assertTrue(release.length >= 1.0, "a big arc: crack in 3 ticks, then a long follow-through and recovery");
+        assertTrue(release.length >= 1.5, "a 0.4 s cock-back, the crack, then a long follow-through and recovery");
         Clip loop = load(LOOP);
         assertFalse(java.util.Arrays.equals(loop.at("torso", "rotation", 0.5), loop.first("torso", "rotation")),
                 "the hold breathes: the torso moves inside the loop");
@@ -281,7 +297,7 @@ class FireWhipClipTest {
         assertEquals(-90.0, left[0], 5.0, "left arm forward at about shoulder height");
         assertTrue(right[1] > 30, "right arm swept out to the right (positive yaw)");
         assertTrue(left[1] < -30, "left arm swept out to the left (negative yaw)");
-        assertTrue(Math.abs(barrage.at("torso", "rotation", strike)[1]) < Math.abs(load(RELEASE).at("torso", "rotation", strike)[1]),
+        assertTrue(Math.abs(barrage.at("torso", "rotation", strike)[1]) < Math.abs(load(RELEASE).at("torso", "rotation", fullLength())[1]),
                 "the torso only half-turns for the barrage");
     }
 }
