@@ -151,8 +151,9 @@ public final class PhaseChangeVfx {
     public static VfxSpec meltFront(Vec3 at, Vec3 out) {
         Vec3 o = WaterLook.unit(out);
         return VfxSpec.builder()
-                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(at, 0.3f), WaterLook.MIST_SCALE * 0.45f)
-                        .count(WaterLook.n(8)).speed(0.05f).lifetime(8).turbulence(0.03f))
+                // A puff of steam at each new depth: the ice is boiled away, not melted to water.
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(at, 0.5f), WaterLook.MIST_SCALE * 0.7f)
+                        .count(WaterLook.n(14)).speed(0.06f).lifetime(14).turbulence(0.03f))
                 .emitter(WaterLook.spray(VfxSpec.Emitter.cone(at, o.scale(-1), 40f), VfxRamp.WATER,
                         WaterLook.SPRAY_SCALE * 0.8f).count(WaterLook.n(8)).speed(0.08f).lifetime(8))
                 .build();

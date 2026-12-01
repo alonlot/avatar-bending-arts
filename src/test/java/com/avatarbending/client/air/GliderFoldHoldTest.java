@@ -25,4 +25,14 @@ class GliderFoldHoldTest {
         assertFalse(GliderFoldHold.showsOpen(seen, false, 1, 51));
         assertTrue(GliderFoldHold.showsOpen(seen, false, 2, 51));
     }
+
+    @Test
+    void holdingIsReadOnlyAndFollowsTheSameWindow() {
+        Int2LongOpenHashMap seen = new Int2LongOpenHashMap();
+        assertFalse(GliderFoldHold.holding(seen, 3, 10), "never open: not holding");
+        GliderFoldHold.showsOpen(seen, true, 3, 10);
+        assertTrue(GliderFoldHold.holding(seen, 3, 10 + GliderFoldHold.HOLD_TICKS));
+        assertFalse(GliderFoldHold.holding(seen, 3, 10 + GliderFoldHold.HOLD_TICKS + 1));
+        assertTrue(seen.containsKey(3), "holding() never removes the entry");
+    }
 }

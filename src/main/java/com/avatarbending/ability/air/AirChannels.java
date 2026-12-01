@@ -18,7 +18,7 @@ import com.avatarbending.core.sound.SoundCue;
 import com.avatarbending.core.sound.SoundLayer;
 import com.avatarbending.network.AnimationSync;
 import com.avatarbending.primitive.AnimationPhase;
-import com.avatarbending.sound.FireCues;
+import com.avatarbending.sound.AirCues;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -199,11 +199,12 @@ public final class AirChannels {
         observeCharge(player, state);
         UUID id = player.getUUID();
         holdGuards(player, state);
-        if (state.getElement() != Element.AIR) {
+        if (!state.bends(Element.AIR)) {
             if (RUNNING.containsKey(id) || AirMotion.hasAnyFloat(player)) {
                 stopAll(player, state, EndReason.NOT_AIR);
                 AirMotion.forget(player);
             }
+            AirFlight.forget(player);
             return;
         }
         AirFlight.tick(player);
@@ -331,10 +332,7 @@ public final class AirChannels {
     private static void emitLoop(ServerPlayer player, Running r) {
         ServerLevel level = r.loopLevel;
         if (level == null || r.loop == null) return;
-        for (SoundLayer layer : r.loop.layers()) {
-            FireCues.resolve(layer.soundId()).ifPresent(e ->
-                    level.playSound(null, player, e, SoundSource.PLAYERS, layer.volume(), layer.pitch()));
-        }
+        AirCues.playAttached(level, player, r.loop.name(), SoundSource.PLAYERS);
         loopsPlayed++;
     }
 
@@ -394,7 +392,7 @@ public final class AirChannels {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         BenderData.of(player).ifPresent(data -> {
             UUID id = player.getUUID();
-            if (data.state().getElement() == Element.AIR || RUNNING.containsKey(id) || GUARDS.containsKey(id)
+            if (data.state().bends(Element.AIR) || RUNNING.containsKey(id) || GUARDS.containsKey(id)
                     || AirMotion.hasAnyFloat(player)) {
                 tickPlayer(player, data.state());
             }

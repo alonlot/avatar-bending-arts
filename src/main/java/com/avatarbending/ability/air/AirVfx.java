@@ -88,10 +88,16 @@ public final class AirVfx {
 
     /** ANCHORED, sustained: the ribbon a travelling current draws behind itself and the curls it sheds. */
     public static VfxSpec.Builder streakTrail(VfxSpec.Builder b, float width, float jitter, float power) {
+        return streakTrail(b, width, jitter, power, 6, 10, 0.85f);
+    }
+
+    /** As above with the ribbon's history, fade envelope and brightness given: a fast packet lives 2-3 ticks, so its pale trail lingers. */
+    static VfxSpec.Builder streakTrail(VfxSpec.Builder b, float width, float jitter, float power,
+                                       int historyTicks, int fadeTicks, float brightness) {
         float p = clamp(power);
         return b
                 // A band of wind lines (the wind_strip texture: parallel lines with gaps, never a sheet) along the real path.
-                .ribbon(VfxSpec.Ribbon.anchorTrail(6, trailWidth(width), 10, VfxRamp.AIR, 0.85f))
+                .ribbon(VfxSpec.Ribbon.anchorTrail(historyTicks, trailWidth(width), fadeTicks, VfxRamp.AIR, brightness))
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO).sprite(WISP).ramp(VfxRamp.AIR).radius(Math.max(0f, Math.min(2f, jitter)))
                         .count(1 + Math.round(p)).speed(0.03f).scale(0.35f + 0.25f * p).lifetime(12));
     }
@@ -184,6 +190,9 @@ public final class AirVfx {
         VfxSpec.Builder b = puffLook(VfxSpec.builder(), limb, d, Math.max(p, heavy ? 0.7f : 0.3f));
         AirLook.compressedRing(b, limb.add(d.scale(0.45)), d, heavy ? 0.6f : 0.4f, heavy ? 0.16f : 0.11f, 7);
         AirLook.puff(b, limb.add(d.scale(0.2)), heavy ? 0.55f : 0.35f, 7);
+        // a pale puff that hangs at the palms after the packet has gone, so the release reads
+        b.emitter(VfxSpec.Emitter.sphere(limb.add(d.scale(0.3)), heavy ? 0.3f : 0.2f).sprite(WISP).ramp(VfxRamp.AIR)
+                .count(heavy ? 8 : 6).speed(0.02f).scale(heavy ? 0.9f : 0.55f).lifetime(16));
         swirlRing(b, limb, heavy ? 0.35f : 0.22f, heavy ? 6 : 4, 8);
         // the ring of compressed air the packet punches through, square to the strike
         b.emitter(VfxSpec.Emitter.ring(limb.add(d.scale(0.35)), d, heavy ? 0.3f : 0.18f).sprite(WISP).ramp(VfxRamp.AIR)
@@ -235,7 +244,10 @@ public final class AirVfx {
         float p = clamp(power);
         float hw = Math.max(0f, Math.min(4f, halfWidth));
         Vec3 d = safe(heading);
-        VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.2f + hw + 0.2f * p, 0.1f + 0.5f * hw, p);
+        // The packet is fast (2-3 ticks of flight): a wider, brighter, longer-lived trail so the flight still reads.
+        VfxSpec.Builder b = shape == AirProjectileConstruct.Shape.PACKET
+                ? streakTrail(VfxSpec.builder(), 0.5f + hw + 0.2f * p, 0.1f + 0.5f * hw, p, 10, 18, 1.2f)
+                : streakTrail(VfxSpec.builder(), 0.2f + hw + 0.2f * p, 0.1f + 0.5f * hw, p);
         float core;
         int arcs;
         switch (shape) {
@@ -402,7 +414,9 @@ public final class AirVfx {
         VfxSpec.Builder b = AirLook.vortexShell(VfxSpec.builder(), new Vec3(0, 0.05, 0), UP, r, 90f, 0.55f + 0.3f * p, 8, p);
         for (double s : SHIELD_DOME_RINGS) {
             float ringR = (float) Math.max(0.35, r * Math.sqrt(1.0 - s * s));
-            swirlRing(b, new Vec3(0, 0.1 + r * s, 0), ringR, s < 0.9 && p > 0.5f ? 2 : 1, 14);
+            // the ring that passes the caster's eye line (y 1.4 - 2.3) stays thin: a single arc, shorter lived
+            boolean eyeLine = 0.1 + r * s > 1.4 && 0.1 + r * s < 2.3;
+            swirlRing(b, new Vec3(0, 0.1 + r * s, 0), ringR, !eyeLine && s < 0.9 && p > 0.5f ? 2 : 1, eyeLine ? 8 : 14);
         }
         b.emitter(VfxSpec.Emitter.ring(f.scale(r * 0.8).add(0, 1.0, 0), f, r * 0.5f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
                 .count(2).speed(0.10f).scale(0.9f + 0.3f * p).lifetime(8));
