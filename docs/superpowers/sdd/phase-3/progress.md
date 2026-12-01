@@ -484,3 +484,36 @@ per family):
  6. gear WIPs (trial-rewards, armor-polish).
  Then the older polish list: Earth Fists dust, Rock Gloves hands, Stomp dust/stance/fissure close take,
  Mire/Sand Spout re-read.
+
+## Sand Spout ride (group 3, 2 rounds, e63fc032..8f4d11ba)
+Done: ridden height 4 (short hold) .. 7 (full hold) blocks (SandSpoutShape, Jing boost, cap 12); funnel renderer
+(thin twisted slabs on a helix, foot 0.45 wide, top 1.2), three spiral sand streams, intake ring at the foot, a
+whirl of sand round the rider's feet; travel 4 blocks/s along the look over sand; the column slumps when the
+ground ahead is not sand and sinks with the rider on it (0.22 b/t, rider stays a passenger, fallDistance 0;
+mid-air dismount gets Slow Falling); new spiral loop clip (1.2 s, both arms on large circles, half a turn
+apart); showcase sand patch long enough for a ~4 s ride ending at the stone, farther camera (frameTallRise).
+GameTests: full hold >= 5 high, short hold 4, carried along the look, slump sets the rider down safely (checked
+every tick), soft mid-air dismount; sandCompactionThrowsAHardenedProjectile made position-independent (plot
+chunks held, items counted only inside the plot: EarthTestSupport.itemsInsidePlot). Stale *_front sheets removed.
+Judgement (lane, strict, round 2): PASS with caveats. Wide view: a tall, clearly twisting sand funnel, about 7
+blocks, with the rider standing on top; it travels toward the dummies and sinks with the rider at the edge of
+the sand; the caster is never hidden. A viewer would recognise the Si Wong sand spout. Caster close-up: the sand
+whirl round the feet reads; the top under the feet still reads partly as a cluster of chunky tilted slabs (less
+than round 1); the arms move to clearly different places (forward, low, crossed, behind) but never sweep
+overhead, so the "large circles" read only moderately.
+Tests: ./gradlew test green; runGameTestServer 1514/1514 green (round 1 run had one air failure,
+asmokescreenkeepsmobsfromholdingthecasterevenwhentheytryagain, "must have forgotten the caster as its last
+attacker"; not seen again in round 2; possible flake, air lane).
+
+## RESUME POINT (2026-12-01, after READY for Sand Spout ride)
+lane-earth tip = the commit after this ledger. No WIP branches from this group.
+Open findings (new): Sand Spout ride top still partly reads as chunky slabs in the close-up; the ride loop arms do
+not go overhead. Coordinator notes: Earth Armor plates are dark grey stone, the show's are brown rock; the
+tunneling take needs a fixed surface camera; armor horse stance depth still shallow.
+Older open findings: see the Earth Armor and Metalbending sections above (metal fold in socket, cable P-24, small
+sparks, metal armor not visible as armor, line-skating camera, metal stance).
+Next, in order (one Sonnet implementer each, ONE Gradle build at a time, max 3 record-judge rounds, one READY
+per family): Dust Cloud and Seismic Sense belong to lane-earth-b2 (skip). 1. Earth Gauntlet findings (noisy
+floating specks during the charge, lunge instead of horse stance, plain block gauntlet). 2. T20. 3. gear WIPs
+(trial-rewards, armor-polish). Then the older polish list: Earth Fists dust, Rock Gloves hands, Stomp
+dust/stance/fissure close take, Mire re-read, Earth Armor colour (brown rock) and stance depth.
