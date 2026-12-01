@@ -5,6 +5,7 @@ import com.avatarbending.entity.earth.DustCloudConstruct;
 import com.avatarbending.entity.earth.DustStepConstruct;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.entity.earth.EarthWaveConstruct;
+import com.avatarbending.entity.earth.SandSpoutConstruct;
 import com.avatarbending.entity.earth.LargeEarthCoinEntity;
 import com.avatarbending.entity.earth.LessonCoinEntity;
 import com.avatarbending.entity.earth.BadgermoleEntity;
@@ -64,6 +65,13 @@ public final class EarthEntities {
                     .<RockBindingConstruct>of(RockBindingConstruct::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(1)
                     .build(AvatarBending.MODID + ":rock_binding"));
+
+    /** Plan 3B Sand Spout (#11): the whirling sand column, ridden or lifting (SandSpoutConstruct). */
+    public static final RegistryObject<EntityType<SandSpoutConstruct>> SAND_SPOUT =
+            ENTITIES.register("sand_spout", () -> EntityType.Builder
+                    .<SandSpoutConstruct>of(SandSpoutConstruct::new, MobCategory.MISC)
+                    .sized(0.9f, 0.9f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":sand_spout"));
 
     private EarthEntities() {}
 

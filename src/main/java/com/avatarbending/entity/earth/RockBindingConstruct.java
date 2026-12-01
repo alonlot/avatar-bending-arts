@@ -25,7 +25,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The visible rock of an earth binding (earth spec #6 <i>rock cuff</i>, <i>earth sinking</i>,
@@ -43,10 +45,15 @@ import java.util.UUID;
 public class RockBindingConstruct extends BendingConstruct {
 
     public enum Shape {
-        CUFFS, SINK, SINK_DEEP, SHACKLES;
+        CUFFS, SINK, SINK_DEEP, SHACKLES,
+        /** Earth Gauntlet (#4): rock sheathing the bender's right fist / both fists (drawn by a player layer). */
+        GAUNTLET, GAUNTLETS;
 
         /** The sinking collars stay at the surface while the body goes down; the others ride the feet. */
         public boolean atSurface() { return this == SINK || this == SINK_DEEP; }
+
+        /** A gauntlet sheathes the bender's own fists: no binding holds it, its life does. */
+        public boolean gauntlet() { return this == GAUNTLET || this == GAUNTLETS; }
     }
 
     private static final EntityDataAccessor<BlockState> DATA_STATE =
@@ -112,9 +119,49 @@ public class RockBindingConstruct extends BendingConstruct {
         return e instanceof LivingEntity living ? living : null;
     }
 
+    /**
+     * Client side only: the live gauntlet construct on each bender (entity id -> construct), filled by
+     * the construct's own client tick, read by the player layer that draws the rock on the arms.
+     */
+    private static final Map<Integer, RockBindingConstruct> CLIENT_GAUNTLETS = new ConcurrentHashMap<>();
+
+    /** The gauntlet rock on the bender with this entity id, if any (client side). */
+    @Nullable
+    public static RockBindingConstruct clientGauntletOn(int entityId) {
+        RockBindingConstruct c = CLIENT_GAUNTLETS.get(entityId);
+        if (c != null && c.isRemoved()) {
+            CLIENT_GAUNTLETS.remove(entityId, c);
+            return null;
+        }
+        return c;
+    }
+
+    /** Ticks this construct has left to live (a held gauntlet is refreshed every tick of the hold). */
+    public RockBindingConstruct live(int ticks) {
+        this.life = Math.max(1, ticks);
+        return this;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide && shape().gauntlet()) CLIENT_GAUNTLETS.put(targetEntityId(), this);
+    }
+
+    @Override
+    public void onRemovedFromWorld() {
+        super.onRemovedFromWorld();
+        CLIENT_GAUNTLETS.remove(targetEntityId(), this);
+    }
+
     @Override
     protected void constructTick() {
         LivingEntity t = target();
+        if (shape().gauntlet()) {
+            if (t == null || !t.isAlive()) { letGo(); return; }
+            setPos(t.getX(), t.getY(), t.getZ());
+            return;
+        }
         if (t == null || !t.isAlive() || !EarthBindings.isBound(t)) {
             letGo();
             return;
@@ -137,7 +184,7 @@ public class RockBindingConstruct extends BendingConstruct {
     private void letGoEffects() {
         if (!(level() instanceof ServerLevel level)) return;
         BlockState state = carried();
-        Vec3 c = position().add(0, shape() == Shape.SHACKLES ? 1.0 : 0.3, 0);
+        Vec3 c = position().add(0, shape() == Shape.SHACKLES || shape().gauntlet() ? 1.1 : 0.3, 0);
         EarthParticles.crumble(level, c, state, 14);
         EarthParticles.dust(level, c, state, 8, 0.5);
         if (returnsTo.isEmpty()) return;

@@ -362,3 +362,51 @@ their items/blocks are on dev). JSON merge rule: take dev's file + only keys thi
  8. Later: origin/lane-earth-gear-wip-trial-rewards, origin/lane-earth-gear-wip-armor-polish.
 Badgermole ruling (coordinator): residents stay in the chamber (no corridor change).
 Worktree /home/user/wt-wave can be removed (merged).
+
+## RESUME POINT (2026-12-01 ~12:15) - after READY for Earthquake Stomp
+lane-earth 3cfe8134 = READY sent (Earthquake Stomp family + dev). Verified on that tip: unit 2347/0, GameTests
+1334/1334. Local work branch in the session was `earth-work` (pushed to lane-earth); worktree /home/user/wt-es
+(branch earth-es-fin) is merged and can be removed.
+WIP reviews of all four branches: docs/superpowers/sdd/phase-3/wip-reviews.md (read it before briefing).
+Controller judgement of the stomp sheets: tap impact reads (rocks burst, husks launched high); dust after ~1.2 s is
+heavy brown blobs hiding the ground (source not found in 3 rounds); stance is a lunge, not a horse stance;
+fissure trench reads only as dark spots from the wide camera. Carried to the polish task.
+Next, in order (one Sonnet implementer each, one Gradle build at a time, one READY per family):
+ 1. Earth Gauntlet from origin/lane-earth-b-wip-gauntlet. It ALSO brings Mire and Sand Spout (not on dev): merge
+    the branch, remove the two MUTATION dropResources lines, resolve 7 conflicts, test, re-record gauntlet
+    (sheets missing), and check Mire/Sand Spout sheets exist. Ask the coordinator nothing; report READY naming all
+    three families if they come together.
+ 2. Metalbending (t18): revert EarthMatter NEVER change, delete creeping-metal coordinate hack, isMetal in
+    Metal.aimed, shards consumed (plan), conflicts, tests, record.
+ 3. Earth Armor (t19): BadgermoleLessonEvent listener (P-5) + GameTests (EarthArmorAbilityGameTests), record.
+ 4. Polish: Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record, Stomp dust/stance/
+    fissure close take. 5. Sand Spout ride. 6. T20. 7. gear WIPs (trial-rewards, armor-polish).
+
+## Earth Gauntlet + Mire + Sand Spout (2026-12-01) - merged from origin/lane-earth-b-wip-gauntlet
+Merge eb7f0397 (8 conflicts, both sides kept; SlabShackles/Charge* tests take the lane-earth side; duplicate
+slab_shackles entries removed), the two `// MUTATION` dropResources lines removed, merge fallout fix d15a5061,
+evidence 69a732a6. Verified on 69a732a6: unit 2364/0, GameTests 1363/1363 (no air flake in this run).
+Judgement (1 record round; sheets docs/superpowers/evidence/earth/earth_gauntlet_*.jpg, read by the lane):
+- Primary tap: a short straight punch, a rock chunk flies, the near husk is thrown far back. Reads as a heavy hit;
+  the rock sheath on the fist is not visible at recorder distance and the projectile is small.
+- Primary full (hold): long windup with debris gathering at both fists, then the punch launches the husk out of
+  frame. The best take of the family.
+- Earth etching (modifier): the caster bends forward and grit scrapes over a square sigil on the ground. Reads as
+  an engraved mark. Two faults: a sigil is already on the ground before the cast (leftover of an earlier take in
+  the stage), and the pose bows forward, not the spec's still upright two-finger pose.
+- Earth writing (shift): dirt and stone pebbles rise out of the floor at range around the target. From the oblique
+  recorder camera the letters are NOT legible as letters (a top-down take is needed to prove the PebbleFont).
+Mire and Sand Spout: sheets came with the branch (mire_*, sand_spout_*); not re-read this round, and possibly
+recorded before the recorder camera fix (dev aaea13af).
+
+## RESUME POINT (2026-12-01, after READY for Earth Gauntlet + Mire + Sand Spout)
+lane-earth tip = the commit after this ledger (contains 69a732a6). Branch origin/lane-earth-b-wip-gauntlet is
+fully merged. Open findings added: gauntlet fist sheath not visible; etching stage leftover sigil + bowed pose;
+writing letters not proven legible (record a top-down take); Mire/Sand Spout sheets not re-read after the camera fix.
+Next, in order (one Sonnet implementer each, one Gradle build at a time, one READY per family):
+ 1. Metalbending (origin/lane-earth-wip-t18, review in wip-reviews.md): revert EarthMatter NEVER change, delete
+    creeping-metal coordinate hack, isMetal in Metal.aimed, shards consumed (plan), conflicts, tests, record.
+ 2. Earth Armor (origin/lane-earth-wip-t19): BadgermoleLessonEvent listener (P-5) + GameTests, record.
+ 3. Polish: Earth Fists dust, Rock Gloves hands, Dust Cloud storm swirl, Seismic re-record, Stomp dust/stance/
+    fissure close take, Gauntlet findings above, Mire/Sand Spout re-read. 4. Sand Spout ride. 5. T20.
+ 6. gear WIPs (trial-rewards, armor-polish).
