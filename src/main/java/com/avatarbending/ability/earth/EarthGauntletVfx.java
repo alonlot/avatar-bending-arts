@@ -17,14 +17,14 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Every particle Earth Gauntlet (#4) emits, in ONE class (LB-1). P-14: the actual block's vanilla
  * crumbs and dust only; the rock on the fists is {@code RockBindingConstruct} GAUNTLET(S), drawn on
- * the arms by {@code EarthGauntletLayer} (P-15), the pebbles and glyphs are real blocks.
+ * the arms by {@code EarthGauntletLayer} (P-15), the glyphs are real blocks, the writing pebbles are small block display pieces.
  *
  * <p>Intent (earth spec #4): the rock climbs out of the ground onto the fist (a column of grit from
  * the feet to the hand, a dust ring at the feet); the punch lands with a crunch of chips and a dust
  * burst, heavier with both gauntlets (a crack ring under the target); etching is quiet and precise -
  * a thin line of dust drawn across the stone without touching it, then a small spit of chips as the
- * mark bites in, and a dark flare when a glyph is armed; earth writing raises each pebble with a pop
- * of grit, letter by letter.
+ * mark bites in, and a dark flare when a glyph is armed; earth writing sets each pebble piece down with a
+ * puff of dust, letter by letter.
  */
 final class EarthGauntletVfx {
     private EarthGauntletVfx() {}
@@ -38,17 +38,34 @@ final class EarthGauntletVfx {
         return p.position().add(0, 1.05, 0).add(flat.scale(0.45)).add(side);
     }
 
-    /** The hold: grit climbing from the ground onto the fists, a dust ring at the feet. */
+    /** Grit never rises above the elbow: this many blocks above the feet at most (clear of the chest, face and head). */
+    static final double GRIT_CEILING = 0.45;
+
+    /** Grit count while holding: about half the old density. */
+    static int gritCount(float charge) {
+        return 1 + Math.round(1.5f * charge);
+    }
+
+    /** {@code y} limited to the grit ceiling above {@code feetY}. */
+    static double belowElbow(double feetY, double y) {
+        return Math.min(y, feetY + GRIT_CEILING);
+    }
+
+    /** The hold: grit climbing from the ground onto the fists (kept below the elbow), a dust ring at the feet. */
     static void gathering(ServerLevel level, ServerPlayer p, BlockState rock, float charge, int held) {
         Vec3 feet = p.position().add(0, 0.05, 0);
         for (boolean right : new boolean[]{true, false}) {
             Vec3 hand = fist(p, right);
+            hand = new Vec3(hand.x, belowElbow(p.getY(), hand.y - 0.5), hand.z);
             double t = (held % 6) / 6.0;
             Vec3 along = feet.add(hand.subtract(feet).scale(t));
-            EarthParticles.crumble(level, along, rock, 3 + Math.round(3 * charge));
-            EarthParticles.dust(level, hand, rock, 2, 0.12);
+            // zero speed: the crumbs sit and fall instead of being thrown up past the face
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(
+                    net.minecraft.core.particles.ParticleTypes.BLOCK, rock),
+                    along.x, along.y, along.z, gritCount(charge), 0.15, 0.03, 0.15, 0.0);
+            if ((held & 3) == 0) EarthParticles.dust(level, hand, rock, 1, 0.08);
         }
-        if (held % 4 == 0) EarthParticles.ring(level, feet, rock, 0.7 + 0.3 * charge, 8);
+        if (held % 8 == 0) EarthParticles.ring(level, feet, rock, 0.7 + 0.3 * charge, 8);
     }
 
     /** The rock forms on the fist at the cast: a burst of grit at the hand(s) and a ring at the feet. */
@@ -104,11 +121,14 @@ final class EarthGauntletVfx {
 
     // ------------------------------------------------------------------ earth writing
 
-    /** A pebble pops up out of the ground. */
-    static void pebble(ServerLevel level, BlockPos raised, BlockState rock) {
-        Vec3 c = Vec3.atCenterOf(raised);
-        EarthParticles.crumble(level, c.add(0, 0.5, 0), rock, 5);
-        EarthParticles.dust(level, c.add(0, -0.4, 0), rock, 3, 0.4);
+    /** A pebble piece pops up out of the ground. */
+    static void pebble(ServerLevel level, Vec3 base, BlockState floor) {
+        EarthParticles.dust(level, base.add(0, 0.05, 0), floor, 2, 0.12);
+    }
+
+    /** A piece of writing crumbles away. */
+    static void crumbleAway(ServerLevel level, Vec3 base, BlockState piece) {
+        EarthParticles.crumble(level, base.add(0, 0.1, 0), piece, 3);
     }
 
     /** Nothing to bend: a little dust at the bender's feet. */
@@ -168,7 +188,7 @@ final class EarthGauntletVfx {
         int n = 0;
         for (BlockPos p : raised) {
             if (n++ >= 8) break;
-            b.emitter(VfxSpec.Emitter.sphere(Vec3.atCenterOf(p).add(0, 0.6, 0), 0.3f).sprite(VfxSprite.DUST.id())
+            b.emitter(VfxSpec.Emitter.sphere(Vec3.atCenterOf(p).add(0, -0.3, 0), 0.25f).sprite(VfxSprite.DUST.id())
                     .count(3).speed(0.04f).scale(0.9f).lifetime(20).ramp(VfxRamp.SMOKE).emissive(0f));
         }
         return b.build();

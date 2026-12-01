@@ -298,3 +298,20 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (earth 17 PASS / 17 WEAK / 3 FAIL: earth writing unreadable, slab shackles no slabs visible, metal armor nothing
   stays on the body). Unit green; GameTests 1 known failure: fire aSmokescreenKeepsMobsFromHoldingTheCaster...
   (owner fire-fix session, group 2).
+- 20:38 lane-creatures READY 5ca627e4 (armadillo lion ball: spot check PASS; cat owl wings) + review-air 0529f9a1
+  (air 19 PASS / 15 WEAK / 9 FAIL; most FAILs are recorder staging gaps; air_spout column vanishes from @70) ->
+  batch 11 in test. New: air-fix session_01RfGAovVnRDZV4rcBDti9JD, earth-fix session_01RfGAosf3hQkWWGu9itAPAK.
+  ACTIVE for the 01:45 UTC STOP: fire-fix, review-water, air-fix, earth-fix.
+- 20:47 Batch 11 MERGED, FULLY GREEN (unit + 1521/1521): lane-creatures 5ca627e4, review-air 0529f9a1, review-water
+  faefc044 (water 20 PASS / 18 WEAK / 9 FAIL: several staging gaps; ice sled has no sled, ice breath steam covers the
+  camera 7.5 s, water cloak ice spears no tips, ice spear leaves before the kick). ALL FOUR final reviews done:
+  68 PASS / 64 WEAK / 25 FAIL over the ability takes. Water fix session waits for an owner usage reading (<= 77%).
+- 21:54 Batch 12 MERGED: lane-air 19a9daa2 (air review 9 FAIL rows fixed: now 5 PASS / 4 WEAK; air_spout spot check
+  PASS: full column ground-to-feet for the whole hover). Unit green; GameTests 1 known failure: fire smokescreen
+  (fire-fix group 2).
+- 22:23 Batch 13 MERGED, FULLY GREEN (unit + 1522/1522): lane-earth a035c5cf (earth review 3 FAIL rows -> PASS;
+  earth_writing spot check PASS: "EARTH" in dark stones, readable top-down; item-count flakes hardened).
+- 23:07 Batch 14 MERGED: lane-earth d8b810f7 (Earth Gauntlet deep horse stance + rock gauntlet, fist shape still WEAK;
+  Earth Armor brown rock plates, deeper stance). Unit green; GameTests 1 known failure: fire smokescreen (now frequent:
+  3 of 4 runs on lane-earth). 22:49: lane records show the weekly status "allowed_warning" -> no new sessions; fire-fix
+  told to fix the smokescreen root cause, report and STOP. Water review FAILs (9) wait for after the reset.

@@ -151,6 +151,18 @@ public final class ShowcaseDirector {
         else if (ShowcaseRoster.PROFILE_WALL_TOUCH.equals(roster.get(index).profile())) {
             // Behind the caster's right shoulder: the wall face the hand touches is turned to the camera.
             ShowcaseCamera.frame(new double[]{3.5, 1.6, -1.2, 0.0, 1.3, 1.0, 42.0});
+        } else if (ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(roster.get(index).profile())) {
+            // Straight down over the text (the aim point is 6 ahead, the text reaches back 1.3): the top row
+            // is the top of the frame, so the letters read as written.
+            ShowcaseCamera.frame(new double[]{0.0, 6.5, 4.5, 0.0, 0.0, 5.35, 44.0});
+        } else if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(roster.get(index).profile())) {
+            // High behind the caster's right shoulder, looking down the line at the text and the dummy beyond it.
+            ShowcaseCamera.frame(new double[]{3.2, 4.2, -0.8, 0.0, 0.0, 5.6, 55.0});
+        } else if ("avatarbending:slab_shackles".equals(roster.get(index).family())
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
+            // The shackled dummy stands 4 ahead: from the front right, close, with the caster still in frame
+            // at the left edge, so the two slabs clamping its arms read at full size.
+            ShowcaseCamera.frame(new double[]{3.8, 1.8, -1.2, 0.3, 1.1, 2.2, 50.0});
         } else if ("avatarbending:sand_spout".equals(roster.get(index).family())) {
             // The ridden spout stands 4-7 blocks tall and travels: farther back and higher, the follow
             // on the ground plane only, so the whole funnel and its rider stay in frame.
@@ -173,6 +185,10 @@ public final class ShowcaseDirector {
             ShowcaseCamera.defaultFraming();
             if (AirTakeCameras.fixed(roster.get(index))) ShowcaseCamera.frameFixed(AirTakeCameras.of(roster.get(index)).get());
             else ShowcaseCamera.frame(AirTakeCameras.of(roster.get(index)).get());
+        } else if (ShowcaseRoster.PROFILE_METAL_SKATE.equals(roster.get(index).profile())) {
+            // Line skating: a pure side view, from the open left, from behind the caster so the camera never overtakes the stage wall at the strip end,
+            // following the slide: the caster stays in frame from the start of the strip to the end of the take.
+            ShowcaseCamera.frame(new double[]{-5.5, 1.8, -2.5, 0.0, 1.0, 0.8, 50.0});
         } else ShowcaseCamera.defaultFraming();
         WaterSceneClient.renderDistance(com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index))); // water lane
         clearLeftovers();

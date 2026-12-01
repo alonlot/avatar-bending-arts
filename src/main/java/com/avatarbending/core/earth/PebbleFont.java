@@ -16,7 +16,32 @@ public final class PebbleFont {
     public static final int SPACING = 1;
     public static final int MAX_CHARS = 12;
 
+    /** Distance between two neighbouring pebble cells, blocks: a letter is about one block wide. */
+    public static final double PITCH = 0.32;
+
     public record Cell(int col, int row) {}
+
+    /**
+     * Where a cell lies on the ground, in blocks, relative to the text's anchor: {@code right} along the
+     * writer's right hand (centred on the text), {@code forward} away from the writer (the top row, row 0,
+     * is the farthest, so the text reads left to right and upright for the writer, and from above).
+     */
+    public record Offset(double right, double forward) {}
+
+    /** The ground offset of {@code cell} in a text of {@code chars} characters; the top row sits at forward 0. */
+    public static Offset offsetOf(Cell cell, int chars) {
+        double half = (widthOf(chars) - 1) / 2.0;
+        return new Offset((cell.col() - half) * PITCH, -cell.row() * PITCH);
+    }
+
+    /** How far the text reaches toward the writer from its anchor, blocks. */
+    public static double depth() {
+        return (HEIGHT - 1) * PITCH;
+    }
+
+    public static int widthOf(int chars) {
+        return chars <= 0 ? 0 : chars * (WIDTH + SPACING) - SPACING;
+    }
 
     private static final Map<Character, String[]> GLYPHS = new HashMap<>();
 

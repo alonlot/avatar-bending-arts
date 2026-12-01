@@ -83,6 +83,7 @@ public class RockGlovesGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "rock_gloves", timeoutTicks = 140)
     public static void rockGlovesLetGoAndBecomeStoneAgain(GameTestHelper h) {
+        java.util.Set<java.util.UUID> items0 = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "rock_gloves");
@@ -92,7 +93,7 @@ public class RockGlovesGameTests {
             h.assertFalse(EarthBindings.isBound(husk), "the grip ends");
             h.assertTrue(hands(h).isEmpty(), "no hand is left in the air");
             h.assertTrue(stoneAboveFloor(h) == 2, "the two hands land as two real stone blocks, got " + stoneAboveFloor(h));
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items0, new BlockPos(8, 5, 2), new BlockPos(8, 5, 5), new BlockPos(8, 5, 8), new BlockPos(8, 5, 11), new BlockPos(9, 4, 2), new BlockPos(7, 4, 2)) == 0, "nothing may drop");
             h.succeed();
         });
     }

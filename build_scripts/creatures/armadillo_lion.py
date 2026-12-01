@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from creature_model import Model, hexc, mix, shade, smooth_noise3, hash_noise, edge_factor  # noqa: E402
 from anim_util import kf, loop_channel, sin, slab_body, is_lower_ledge  # noqa: E402
 
-M = Model("armadillo_lion", "ArmadilloLion", (256, 160))
+M = Model("armadillo_lion", "ArmadilloLion", (256, 192))
 
 # ---------------------------------------------------------------- geometry (units, +y down)
 LEG_H = 9
@@ -90,28 +90,52 @@ M.bone("tail_tip", "tail", pivot=(0, 0, 3.5), rot=(-15, 0, 0))
 M.box("tail_tip", (-2.5, -2.5, 0), (5, 5, 3), tag="plate")
 M.box("tail_tip", (-1.5, -1.5, 2.5), (3, 3, 3), tag="plate")
 
-# the curled ball: an ellipsoid of plate bands. Each band is a ring of plates (one child bone per
-# angle, rotated about the roll axis x), the rings stepping in toward the poles. The plates stand
-# on a hub, a tail tip and a peek of mane break the surface, so it reads as a curled animal.
-BALL_R = 8.5
-BALL_RX = 9.0
-RING_N = 14
-SLICES = [(-7.5, 2), (-5.5, 2), (-3.0, 3), (0.0, 3), (3.0, 3), (5.5, 2), (7.5, 2)]
+# the curled ball: a true sphere of overlapping armour plates. Bands of plates run round the roll
+# axis (x); each band is a ring of plate bones (one per angle), the radius shrinking toward the poles
+# so the ends close in; odd bands are staggered half a plate against their neighbours. Every plate
+# is tilted a little about its leading edge so its trailing edge stands proud (shingle steps).
+# A small cap plate closes each pole. Tail wrap, mane fringe, nose and paw pads break the outline
+# only a little at one seam.
+BALL_R = 9.5
+RING_N = 16
+SLICES = [(-8.5, 1), (-7.5, 1), (-6, 2), (-4, 2), (-2, 2), (0, 2), (2, 2), (4, 2), (6, 2), (7.5, 1), (8.5, 1)]
+TILT = 11.0
 M.bone("ball", "base", pivot=(0, -BALL_R, 0))
 for k in range(RING_N):
     M.bone(f"ball_ring_{k}", "ball", pivot=(0, 0, 0), rot=(360.0 * k / RING_N, 0, 0))
-for (xc, wd) in SLICES:
-    r = BALL_R * math.sqrt(max(0.0, 1 - (xc / BALL_RX) ** 2))
-    tang = max(2, math.ceil(2 * math.pi * r / RING_N) + 1)
-    thick = max(2, min(4, round(r)))
+    M.bone(f"ball_ringb_{k}", "ball", pivot=(0, 0, 0), rot=(360.0 * (k + 0.5) / RING_N, 0, 0))
+# the core: rotated slabs filling the middle so no sky shows between the plates
+for j in range(4):
+    M.bone(f"ball_core_{j}", "ball", pivot=(0, 0, 0), rot=(22.5 * j, 0, 0))
+    M.box(f"ball_core_{j}", (-6.5, -3.6, -3.6), (13, 7, 7), tag="ball_core")
+for si, (xc, sw) in enumerate(SLICES):
+    r = BALL_R * math.sqrt(max(0.0, 1 - ((abs(xc) + sw / 4) / BALL_R) ** 2))
+    tang = max(2, math.ceil(2 * math.pi * r / RING_N * 1.18))
+    thick = max(2, min(4, round(r * 0.45)))
     for k in range(RING_N):
-        M.box(f"ball_ring_{k}", (xc - wd / 2, -r, -tang / 2), (wd, thick, tang), tag="ball")
-M.bone("ball_tail", "ball", pivot=(0, 0, 0), rot=(200, 0, 0))               # the tail tip's seam
-M.box("ball_tail", (-2.5, -BALL_R - 1.5, -2.5), (5, 3, 5), tag="plate")
-M.box("ball_tail", (-1.5, -BALL_R - 3.0, -1.5), (3, 2, 3), tag="plate")
-M.bone("ball_mane", "ball", pivot=(0, 0, 0), rot=(-95, 0, 0))              # mane peeking from the curl
-M.box("ball_mane", (-5, -BALL_R - 1.5, -3), (10, 3, 6), tag="ball_mane")
-M.box("ball_mane", (-3, -BALL_R - 2.5, -2), (6, 1, 4), tag="ball_mane")
+        ring = f"ball_ring{'b' if si % 2 else ''}_{k}"
+        pb = f"ball_plate_{si}_{k}"
+        M.bone(pb, ring, pivot=(xc, -r, -tang / 2), rot=(TILT, 0, 0))
+        tag = "ball_dark" if k == 0 else ("ball_light" if k % 2 == 1 else "ball_mid")
+        M.box(pb, (-sw / 2, 0, 0), (sw, thick, tang), tag=tag)
+for sx in (1, -1):                                                           # pole caps
+    M.box("ball", ((9.0 if sx > 0 else -10.0), -1.5, -1.5), (1, 3, 3), tag="ball_cap")
+M.bone("ball_tail", "ball", pivot=(0, 0, 0), rot=(205, 0, 0))               # the tail tip at the seam
+M.box("ball_tail", (-2.0, -BALL_R - 1.2, -2.0), (4, 3, 4), tag="plate")
+M.box("ball_tail", (-1.0, -BALL_R - 2.4, -1.0), (2, 2, 2), tag="plate")
+for j in range(9):                                                           # the tail wraps a band
+    M.bone(f"ball_wrap_{j}", "ball", pivot=(0, 0, 0), rot=(205 - 22.5 * (j + 1), 0, 0))
+    M.box(f"ball_wrap_{j}", (-5.5, -BALL_R - 0.9, -2.5), (3, 2, 5), tag="ball_wrap")
+M.bone("ball_mane", "ball", pivot=(0, 0, 0), rot=(-100, 0, 0))             # mane fringe from one seam
+M.box("ball_mane", (-5, -BALL_R - 1.8, -3), (10, 3, 6), tag="ball_mane")
+M.box("ball_mane", (-3, -BALL_R - 2.8, -2), (6, 1, 4), tag="ball_mane")
+M.box("ball_mane", (-7, -BALL_R - 1.0, -2), (2, 2, 4), tag="ball_mane")
+M.box("ball_mane", (5, -BALL_R - 1.0, -2), (2, 2, 4), tag="ball_mane")
+M.bone("ball_nose", "ball", pivot=(0, 0, 0), rot=(-72, 0, 0))               # a nose tip peeks out
+M.box("ball_nose", (-1.5, -BALL_R - 0.8, -1.5), (3, 2, 3), tag="ball_nose")
+for sx in (1, -1):                                                           # two paw pads
+    M.bone(f"ball_paw_{'p' if sx > 0 else 'n'}", "ball", pivot=(0, 0, 0), rot=(-130, 0, 0))
+    M.box(f"ball_paw_{'p' if sx > 0 else 'n'}", ((3.0 if sx > 0 else -6.0), -BALL_R - 0.8, -1.5), (3, 2, 3), tag="paw")
 
 # ---------------------------------------------------------------- texture
 FUR = hexc("d6b077")
@@ -255,25 +279,28 @@ def painter(p, n, box, face, s, t):
         return c + (255,)
     if tag == "plate":
         return plate(p, n, s, t, w, h, face) + (255,)
-    if tag == "ball":
-        # a plate of a band ring: dark seams along both band edges, a pale rim inside them, scute
-        # dots, lit from above by the surface normal so the ball reads round
-        c = mix(PLATE, PLATE_DARK, 0.3 * smooth_noise3(p, 2.0, seed=41))
+    if tag in ("ball_mid", "ball_light", "ball_dark", "ball_core", "ball_cap", "ball_wrap"):
+        base = {"ball_mid": mix(PLATE, PLATE_LIGHT, 0.3), "ball_light": mix(PLATE_LIGHT, FUR_LIGHT, 0.25), "ball_dark": mix(PLATE_DARK, MANE, 0.55),
+                "ball_core": PLATE_DARK, "ball_cap": PLATE, "ball_wrap": mix(PLATE, FUR, 0.3)}[tag]
+        c = mix(base, PLATE_DARK, 0.18 * smooth_noise3(p, 2.0, seed=41))
+        if tag == "ball_core":
+            return shade(c, 0.8) + (255,)
         if face in ("top", "bottom"):
-            if s < 0.14 or s > 0.86:
-                c = PLATE_DARK
-            elif s < 0.28 or s > 0.72:
-                c = mix(c, PLATE_LIGHT, 0.35)
-            if t < 0.1 or t > 0.9:
-                c = shade(c, 0.78)
-            if hash_noise(int(t * 6), int(s * 4), seed=7) > 0.8:
+            if t > 0.84:
+                c = shade(c, 0.55)                          # leading edge tucked under the plate before
+            elif t < 0.2:
+                c = mix(c, PLATE_LIGHT, 0.45)               # the proud trailing edge catches the light
+            if s < 0.1 or s > 0.9:
+                c = shade(c, 0.7)
+            if hash_noise(int(s * w), int(t * d), seed=7) > 0.86:
                 c = shade(c, 0.88)
-        if abs(n[0]) > 0.5:
-            r = math.hypot(p[1] - (24 - BALL_R), p[2])
-            c = mix(PLATE_DARK, PLATE, 0.45 + 0.1 * ((r % 3.0) < 1.5))
-        # no baked light: the ball spins, the game's own shading lights it
-        c = shade(c, 1.12 - 0.25 * (abs(p[0]) / BALL_RX) ** 2)
+        elif face == "south":
+            c = shade(c, 0.6)                           # the step below the trailing edge
+        else:
+            c = shade(c, 0.72)
         return c + (255,)
+    if tag == "ball_nose":
+        return NOSE + (255,)
     if tag == "ball_mane":
         return mane(p, n) + (255,)
     return (255, 0, 255, 255)
@@ -377,10 +404,10 @@ M.anim("curl", CURL, False, curl_channels(False))
 M.anim("uncurl", CURL, False, curl_channels(True))
 
 # roll: the ball spins forward (top toward the front) and bounces a little on the plates
-ROLL = 0.4
+ROLL = 0.34   # one revolution per pi * diameter of travel at 0.55 blocks per tick
 M.anim("roll", ROLL, True, {
     "ball": {"rotation": [kf(ROLL * k / 8, (360 * k / 8, 0, 0), "linear") for k in range(9)],
-             "position": loop_channel(ROLL, 4, lambda ph: (0, 0.5 * abs(sin(ph, 0, 2)), 0))},
+             "position": loop_channel(ROLL, 4, lambda ph: (0, -0.6 * abs(sin(ph, 0, 2)), 0))},
 })
 
 

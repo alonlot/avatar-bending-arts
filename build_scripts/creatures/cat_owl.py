@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from creature_model import Model, hexc, mix, shade, smooth_noise3, hash_noise  # noqa: E402
 from anim_util import kf, loop_channel, sin, slab_body, is_lower_ledge  # noqa: E402
 
-M = Model("cat_owl", "CatOwl", (128, 160))
+M = Model("cat_owl", "CatOwl", (128, 224))
 
 # ---------------------------------------------------------------- geometry (units, +y down)
 # The owl is small: it is modelled at K times its size (K texels per unit, so the cat face, the
@@ -63,15 +63,36 @@ bone("eyelids", "head", pivot=(0, 0, 0))
 for sx in (1, -1):
     box("eyelids", ((0.5 if sx > 0 else -3.0), -4.3, -3.6), (2.5, 3, 0), tag="lid")
 
-# folded wings on the sides of the body: a broad barred shoulder panel and a longer primary tip that
-# hangs back and inward, so the two tips cross a little behind the tail base
-for side, sx in (("left", 1), ("right", -1)):
+# wings. Each wing is modelled spread out sideways (the flight shape): an inner panel, a mid panel
+# and four separated primary fingers. The default pose is the FOLDED wing: the root bone swings the
+# hanging wing back along the flank, the segments bend so it lies flat against the body and the
+# primaries cross over the tail. The fly, glide and pounce animations unfold it with deltas, and
+# counter-rotate the root against the body's pitch so a spread wing stays horizontal.
+FOLD_BACK = 58.0     # root x rotation: the hanging wing swept back along the flank
+INNER_L, MID_L = 4.2, 3.7
+FINGER_L = (3.0, 3.6, 3.4, 2.6)
+FINGER_Z = (-2.0, -0.2, 1.6, 3.4)
+FINGER_FAN = (-10, -3.5, 3.5, 10)      # in-plane fan, the front finger swept forward
+WING_SIDES = (("left", 1), ("right", -1))
+WING_ROOTS, WING_JOINTS = [], []
+for side, sx in WING_SIDES:
     w = f"wing_{side}"
-    bone(w, "body", pivot=(sx * 4.6, -5.8, 0.3))
-    box(w, ((-0.5 if sx > 0 else -1.5), 0, -3.2), (2, 4.5, 6.4), tag="wing")
-    bone(f"{w}_tip", w, pivot=(sx * 0.5, 4.2, 0.3), rot=(18, 0, -sx * 14))
-    box(f"{w}_tip", ((-0.5 if sx > 0 else -1.0), 0, -2.6), (1.5, 5, 5.2), tag="primary")
-    box(f"{w}_tip", ((-0.25 if sx > 0 else -0.75), 4.5, -1.8), (1, 2, 3.6), tag="primary")
+    root = f"wing_root_{side}"
+    WING_ROOTS.append(root)
+    bone(root, "body", pivot=(sx * 5.3, -5.6, -0.8), rot=(FOLD_BACK, 0, 0))
+    bone(w, root, rot=(0, 0, sx * 90))
+    xo = 0 if sx > 0 else -INNER_L
+    box(w, (xo, -0.5, -3.4), (INNER_L, 1, 8.0), tag="wing")
+    bone(f"{w}_mid", w, pivot=(sx * INNER_L, 0, 0), rot=(0, -sx * 14, sx * 14))
+    xo = 0 if sx > 0 else -MID_L
+    box(f"{w}_mid", (xo, -0.5, -3.0), (MID_L, 1, 7.0), tag="wing")
+    bone(f"{w}_tip", f"{w}_mid", pivot=(sx * MID_L, 0, 0.1), rot=(0, 0, sx * 26))
+    WING_JOINTS += [f"{w}_mid", f"{w}_tip"]
+    for i in range(4):
+        f = f"{w}_finger_{i}"
+        bone(f, f"{w}_tip", pivot=(0, 0, FINGER_Z[i]), rot=(0, sx * FINGER_FAN[i], 0))
+        xo = 0 if sx > 0 else -FINGER_L[i]
+        box(f, (xo, -0.5, -1.0), (FINGER_L[i], 1, 2.0), tag="primary")
 
 bone("tail", "body", pivot=(0, -1.5, 2.5), rot=(-70, 0, 0))
 box("tail", (-1, -1, 0), (2, 2, 5), tag="tail")
@@ -189,15 +210,36 @@ def painter(p, n, box, face, s, t):
             c = PUPIL   # the closed eye's line
         return c + (255,)
     if tag in ("wing", "primary"):
-        # darker than the body, boldly barred across, pale feather edges toward the tips
-        c = mix(FEATHER_DARK, FEATHER, 0.25 + 0.3 * smooth_noise3(p, 1.5, seed=17))
-        c = bars(c, y * 1.0 + 0.4 * p[2], 1.6, 0.7, STRIPE, 0.85)
-        if tag == "primary":
+        # spread-wing paint: boldly barred dark and light across the top, a paler underside with
+        # fine bars, pale feather tips; u runs shoulder (0) to tip (1) over the whole wing
+        right = "_right" in bone
+        u = (1 - s) if right else s
+        if face in ("north", "south", "west", "east"):
+            u = 0.5
+        if tag == "wing":
+            if "_mid" in bone:
+                d0, dl = INNER_L, MID_L
+            else:
+                d0, dl = 0.0, INNER_L
+            along = d0 + u * dl
+        else:
+            along = INNER_L + MID_L + u * 3.4
+        c = mix(FEATHER_DARK, FEATHER, 0.35 + 0.35 * smooth_noise3(p, 1.5, seed=17))
+        if face == "bottom":
+            c = mix(CHEST, DISC, 0.3 + 0.3 * smooth_noise3(p, 1.2, seed=19))
+            if (along % 1.8) < 0.45:
+                c = mix(c, FEATHER, 0.55)
+        elif face == "top":
+            if (along % 1.8) < 0.8:
+                c = mix(c, STRIPE, 0.8)
+            else:
+                c = mix(c, DISC, 0.18)
+            if tag == "primary" and u > 0.8:
+                c = mix(c, CHEST, 0.6)               # pale feather tips
+            if t > 0.88:
+                c = mix(c, CHEST, 0.4)               # pale trailing edge
+        else:
             c = shade(c, 0.85)
-            if face in ("bottom", "south") or t > 0.85:
-                c = mix(c, CHEST, 0.35)
-        elif face in ("west", "east") and (int(p[2] * 0.7) % 2 == 0):
-            c = shade(c, 0.88)
         return c + (255,)
     if tag == "tail":
         c = feather(p, n)
@@ -250,48 +292,88 @@ M.anim("sleep", SLEEP, True, {
     "ear_right": {"rotation": loop_channel(SLEEP, 2, lambda ph: (0, 0, 20))},
 })
 
-# fly: body tipped forward, legs trailing, deep round wing beats with the tips lagging behind
-FLY = 0.5
-M.anim("fly", FLY, True, {
+def rest_rot(name):
+    return M.bones[name].rot
+
+
+def drot(name, absolute):
+    """The animation delta that puts `name` at the absolute rotation (the default pose is the fold)."""
+    return tuple(a - r for a, r in zip(absolute, rest_rot(name)))
+
+
+def wing_channels(length, n, pitch_of, flap_of, tips_of, loop=True):
+    """Channels for both wings: the root cancels the body's pitch (so the spread wing is horizontal),
+    the shoulder flaps, the mid and tip bend (tips_of gives the bend, + droops the tip)."""
+    ch = {}
+    for side, sx in WING_SIDES:
+        w = f"wing_{side}"
+        ch[f"wing_root_{side}"] = {"rotation": loop_channel(length, n, lambda ph: drot(f"wing_root_{side}", (-pitch_of(ph), 0, 0)))}
+        ch[w] = {"rotation": loop_channel(length, n, lambda ph, sx=sx, w=w: drot(w, (0, 0, sx * flap_of(ph))))}
+        ch[f"{w}_mid"] = {"rotation": loop_channel(length, n, lambda ph, sx=sx, w=w: drot(f"{w}_mid", (0, 0, sx * tips_of(ph))))}
+        ch[f"{w}_tip"] = {"rotation": loop_channel(length, n, lambda ph, sx=sx, w=w: drot(f"{w}_tip", (0, 0, sx * 0.8 * tips_of(ph))))}
+        for i in range(4):
+            f = f"{w}_finger_{i}"
+            ch[f] = {"rotation": loop_channel(length, n, lambda ph, f=f, sx=sx: drot(f, (0, sx * FINGER_FAN[int(f[-1])] * 1.3, 0)))}
+    return ch
+
+
+# fly: body tipped forward, legs trailing, deep slow wing beats: the wings are held out sideways and
+# horizontal, sweep far down below the body line, then rise with the tips folding a little
+FLY = 0.9
+fly = wing_channels(FLY, 12, lambda ph: 60,
+                    lambda ph: 6 + 58 * sin(ph),
+                    lambda ph: -26 * math.cos(2 * math.pi * ph) + 4)
+fly.update({
     "body": {"rotation": loop_channel(FLY, 8, lambda ph: (60, 0, 0)),
              "position": loop_channel(FLY, 8, lambda ph: (0, 1.0 * K * sin(ph, 0.25), 0))},
     "head": {"rotation": loop_channel(FLY, 4, lambda ph: (-55, 0, 0))},
-    "wing_left": {"rotation": loop_channel(FLY, 8, lambda ph: wing("wing_left", -95 + 55 * sin(ph)))},
-    "wing_right": {"rotation": loop_channel(FLY, 8, lambda ph: wing("wing_right", -95 + 55 * sin(ph)))},
-    "wing_left_tip": {"rotation": loop_channel(FLY, 8, lambda ph: wing("wing_left", 25 * sin(ph, -0.15)))},
-    "wing_right_tip": {"rotation": loop_channel(FLY, 8, lambda ph: wing("wing_right", 25 * sin(ph, -0.15)))},
     "leg_left": {"rotation": loop_channel(FLY, 2, lambda ph: (70, 0, 0)), "position": loop_channel(FLY, 2, lambda ph: (0, 2 * K, 2 * K))},
     "leg_right": {"rotation": loop_channel(FLY, 2, lambda ph: (70, 0, 0)), "position": loop_channel(FLY, 2, lambda ph: (0, 2 * K, 2 * K))},
     "tail": {"rotation": loop_channel(FLY, 8, lambda ph: (55 + 6 * sin(ph), 0, 0))},
     "tail_tip": {"rotation": loop_channel(FLY, 8, lambda ph: (-20 + 8 * sin(ph, 0.2), 0, 0))},
 })
+M.anim("fly", FLY, True, fly)
 
-# glide: wings held out, a slow wobble, the tail steering
+# glide: the wings held out broad and steady, a slow wobble, the tail steering
 GLIDE = 2.0
-M.anim("glide", GLIDE, True, {
+glide = wing_channels(GLIDE, 8, lambda ph: 55,
+                      lambda ph: 6 + 3 * sin(ph),
+                      lambda ph: -4)
+glide.update({
     "body": {"rotation": loop_channel(GLIDE, 8, lambda ph: (55, 0, 6 * sin(ph))),
              "position": loop_channel(GLIDE, 8, lambda ph: (0, 0.5 * K * sin(ph), 0))},
     "head": {"rotation": loop_channel(GLIDE, 8, lambda ph: (-50, 10 * sin(ph, 0.1), 0))},
-    "wing_left": {"rotation": loop_channel(GLIDE, 8, lambda ph: wing("wing_left", -92 + 5 * sin(ph)))},
-    "wing_right": {"rotation": loop_channel(GLIDE, 8, lambda ph: wing("wing_right", -92 - 5 * sin(ph)))},
-    "wing_left_tip": {"rotation": loop_channel(GLIDE, 4, lambda ph: wing("wing_left", 8))},
-    "wing_right_tip": {"rotation": loop_channel(GLIDE, 4, lambda ph: wing("wing_right", 8))},
     "leg_left": {"rotation": loop_channel(GLIDE, 2, lambda ph: (70, 0, 0)), "position": loop_channel(GLIDE, 2, lambda ph: (0, 2 * K, 2 * K))},
     "leg_right": {"rotation": loop_channel(GLIDE, 2, lambda ph: (70, 0, 0)), "position": loop_channel(GLIDE, 2, lambda ph: (0, 2 * K, 2 * K))},
     "tail": {"rotation": loop_channel(GLIDE, 8, lambda ph: (55, 12 * sin(ph), 0))},
 })
+M.anim("glide", GLIDE, True, glide)
 
 # pounce: wings flung up and back, talons thrown forward, then the strike
 POUNCE = 0.7
-M.anim("pounce", POUNCE, False, {
+BODY_POUNCE = {0: 0, 0.2: -25, 0.4: 20, 0.7: 0}
+WING_POUNCE = {0: None, 0.2: -85, 0.4: 35, 0.7: None}   # shoulder flap (None = folded)
+pounce = {
     "body": {"rotation": [kf(0, (0, 0, 0)), kf(0.2, (-25, 0, 0)), kf(0.4, (20, 0, 0), "linear"), kf(0.7, (0, 0, 0))]},
     "head": {"rotation": [kf(0, (0, 0, 0)), kf(0.2, (20, 0, 0)), kf(0.4, (30, 0, 0)), kf(0.7, (0, 0, 0))]},
-    "wing_left": {"rotation": [kf(0, wing("wing_left", 0)), kf(0.2, wing("wing_left", -160)), kf(0.4, wing("wing_left", -70), "linear"), kf(0.7, wing("wing_left", 0))]},
-    "wing_right": {"rotation": [kf(0, wing("wing_right", 0)), kf(0.2, wing("wing_right", -160)), kf(0.4, wing("wing_right", -70), "linear"), kf(0.7, wing("wing_right", 0))]},
     "leg_left": {"rotation": [kf(0, (0, 0, 0)), kf(0.2, (-60, 0, 0)), kf(0.4, (-20, 0, 0)), kf(0.7, (0, 0, 0))]},
     "leg_right": {"rotation": [kf(0, (0, 0, 0)), kf(0.2, (-60, 0, 0)), kf(0.4, (-20, 0, 0)), kf(0.7, (0, 0, 0))]},
     "tail": {"rotation": [kf(0, (0, 0, 0)), kf(0.2, (40, 0, 0)), kf(0.7, (0, 0, 0))]},
-})
+}
+for side, sx in WING_SIDES:
+    w = f"wing_{side}"
+    def keys(name, spread_abs, interp_at=0.4):
+        out = []
+        for t in (0, 0.2, 0.4, 0.7):
+            fl = WING_POUNCE[t]
+            v = (0, 0, 0) if fl is None else drot(name, spread_abs(fl, t))
+            out.append(kf(t, v, "linear" if t == 0.4 else "catmullrom"))
+        return out
+    pounce[f"wing_root_{side}"] = {"rotation": keys(f"wing_root_{side}", lambda fl, t: (-BODY_POUNCE[t], 0, 0))}
+    pounce[w] = {"rotation": keys(w, lambda fl, t, sx=sx: (0, 0, sx * fl))}
+    pounce[f"{w}_mid"] = {"rotation": keys(f"{w}_mid", lambda fl, t, sx=sx: (0, 0, sx * (-12)))}
+    pounce[f"{w}_tip"] = {"rotation": keys(f"{w}_tip", lambda fl, t, sx=sx: (0, 0, sx * (-10)))}
+M.anim("pounce", POUNCE, False, pounce)
 
 
 if __name__ == "__main__":

@@ -8,8 +8,8 @@ Same rig, conventions and connected-figure maths as generate_earth_fists_clips.p
 from it): splayed, forward-angled legs on the knee-less rig, the body dropped by what the legs lose, head keyed.
 
 Style (earth spec #4 animation reference; pose reference 3.2 "tiger claw"):
-  * windup      - the gauntlet forms as a tiger-claw grab pulled in to the ribs; canon keeps the gauntlet
-                  stance mobile, so a short bow stance (lead leg forward, rear leg back), torso cocked.
+  * windup      - the gauntlet forms as a tiger-claw grab pulled in to the ribs while the stance sinks into
+                  a deep, wide horse stance (feet wide, knees out, hips low), torso square.
   * charge_loop - both gauntlets: both fists chambered at the ribs, forearms tense, the stance sinking and
                   tightening (hold).
   * release     - a short, hard, close-range straight with the elbow dropped (full extension at 0.25 s, the
@@ -28,9 +28,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from generate_earth_fists_clips import NEUTRAL, OUT, ROOT, clip, horse  # noqa: E402
 
 
-def bow(depth=1.0, **kw):
-    """A short, mobile bow stance: lead (left) leg forward, rear (right) leg back, both a little splayed."""
-    return horse(right_leg=(14 * depth, 10), left_leg=(-26 * depth, -12), spread=0.4, back=0.4, **kw)
+def deep(depth=1.0, **kw):
+    """Sei ping ma, deep: feet wide, knees pushed well out, hips low (depth scales the sink into it)."""
+    return horse(roll=54 + 4 * (depth - 1), knee=-25, spread=1.6, back=1.6, **kw)
 
 
 def upright(**kw):
@@ -39,11 +39,12 @@ def upright(**kw):
 
 
 def windup():
-    """0.5 s: the right hand reaches forward as a tiger claw (0.2), then rips back to the ribs, the torso cocking."""
-    reach = bow(depth=0.7, torso=(6, -8), head=(10, 6), sink=0.6,
-                right_arm=(-72, 6), left_arm=(-34, -10), right_arm_px=(0, 0, -1.0), left_arm_px=(0, 0, -0.4))
-    ribs = bow(depth=1.0, torso=(5, -18), head=(10, 14), sink=1.2,
-               right_arm=(32, 16), left_arm=(-46, -12), right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0, -0.6))
+    """0.5 s: the right hand reaches forward as a tiger claw (0.2), then rips back to the ribs while the stance
+    sinks into the deep horse, the torso square."""
+    reach = deep(torso=(6, 0), head=(8, 0), sink=1.4,
+                 right_arm=(-72, 6), left_arm=(-40, -10), right_arm_px=(0, 0, -1.0), left_arm_px=(0, 0, -0.4))
+    ribs = deep(torso=(5, 0), head=(8, 0), sink=2.0,
+                right_arm=(16, 14), left_arm=(16, -14), right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0, 1.4))
     return clip("earth_gauntlet_windup", 0.5, [
         (0.0, NEUTRAL, "easeOutQuad"),
         (0.2, reach, "easeInExpo"),
@@ -52,13 +53,14 @@ def windup():
 
 
 def charge_loop():
-    """1.0 s loop: both fists chambered at the ribs, forearms tense; the stance squeezes lower, trembles, eases."""
-    def chamber(pitch, sink, head, roll=38, knee=-18):
-        return horse(roll=roll, knee=knee, spread=0.7, torso=(5, 0), head=(head, 0), sink=sink,
+    """1.0 s loop: both fists chambered at the ribs, forearms tense, head up; the deep horse squeezes lower,
+    trembles, eases."""
+    def chamber(pitch, sink, roll=56, knee=-26):
+        return horse(roll=roll, knee=knee, spread=1.7, back=1.7, torso=(4, 0), head=(6, 0), sink=sink,
                      right_arm=(pitch, 16), left_arm=(pitch, -16), right_arm_px=(0, 0, 1.3), left_arm_px=(0, 0, 1.3))
-    easy = chamber(28, 1.3, 12)
-    tense = chamber(36, 1.9, 16, roll=40, knee=-20)
-    tremor = chamber(37, 2.0, 17, roll=40.5, knee=-20.5)
+    easy = chamber(14, 2.0)
+    tense = chamber(18, 2.8, roll=58, knee=-27)
+    tremor = chamber(19, 2.9, roll=58.5, knee=-27.5)
     return clip("earth_gauntlet_charge_loop", 1.0, [
         (0.0, easy, "easeInQuart"),
         (0.45, tense, None),
@@ -69,16 +71,16 @@ def charge_loop():
 
 
 def release():
-    """0.8 s: chambered and cocked -> short straight, elbow dropped, shoulders square, other fist to the hip (0.25)
-    -> impact hold -> follow-through -> recover."""
-    cocked = bow(depth=1.0, torso=(5, -18), head=(10, 14), sink=1.2,
-                 right_arm=(32, 16), left_arm=(-46, -12), right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0, -0.6))
-    strike = bow(depth=1.25, torso=(9, 8), head=(2, 0), sink=2.0,
-                 right_arm=(-84, 0), left_arm=(30, -14), right_arm_px=(0.4, 0.8, -2.0), left_arm_px=(0, 0, 1.2))
-    impact = bow(depth=1.3, torso=(10, 9), head=(3, 0), sink=2.2,
-                 right_arm=(-82, 0), left_arm=(30, -14), right_arm_px=(0.4, 0.9, -1.8), left_arm_px=(0, 0, 1.2))
-    follow = bow(depth=1.1, torso=(7, 4), head=(5, 0), sink=1.6,
-                 right_arm=(-70, 4), left_arm=(24, -12), right_arm_px=(0.2, 0.6, -1.0), left_arm_px=(0, 0, 1.0))
+    """0.8 s: chambered in the deep horse -> a short straight driven from the hips, the elbow dropped, shoulders
+    square, the other fist to the hip (0.25) -> impact hold -> follow-through -> recover. The legs never move."""
+    cocked = deep(torso=(5, 0), head=(6, 0), sink=2.0,
+                  right_arm=(16, 14), left_arm=(16, -14), right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0, 1.4))
+    strike = deep(depth=1.1, torso=(8, 10), head=(2, 0), sink=2.6,
+                  right_arm=(-84, 0), left_arm=(30, -14), right_arm_px=(0.4, 0.8, -2.0), left_arm_px=(0, 0, 1.2))
+    impact = deep(depth=1.1, torso=(9, 11), head=(3, 0), sink=2.8,
+                  right_arm=(-82, 0), left_arm=(30, -14), right_arm_px=(0.4, 0.9, -1.8), left_arm_px=(0, 0, 1.2))
+    follow = deep(torso=(7, 5), head=(5, 0), sink=2.2,
+                  right_arm=(-70, 4), left_arm=(24, -12), right_arm_px=(0.2, 0.6, -1.0), left_arm_px=(0, 0, 1.0))
     return clip("earth_gauntlet_release", 0.8, [
         (0.0, cocked, "easeInExpo"),
         (0.25, strike, "easeOutBounce"),

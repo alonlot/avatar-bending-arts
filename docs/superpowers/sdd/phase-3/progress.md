@@ -547,3 +547,58 @@ per family): Dust Cloud and Seismic Sense belong to lane-earth-b2 (skip). 1. Ear
 floating specks during the charge, lunge instead of horse stance, plain block gauntlet). Then the older polish
 list: Earth Fists dust, Rock Gloves hands, Stomp dust/stance/fissure close take, Mire re-read, Earth Armor
 colour (brown rock) and stance depth, tunneling surface camera, Sand Spout ride top/arms, metalbending findings.
+
+## Final-review FAIL rows (lane-earth, 2026-12-01 evening session)
+Merged origin/dev (lane-earth-b2 Seismic Sense, Dust Cloud). Three Sonnet implementers, lane judged every sheet.
+- Earth Writing (b24e5588, 39d289a7): pebble pieces are flat BlockDisplay stones (no world blocks), dark on light
+  floors / calcite on dark, 0.32 pitch (letter ~1 x 1.6 blocks), letter by letter with puffs, 20 s life, tagged with
+  an expiry so pieces left by a server stop are dropped on load. Takes: shift_tap (3/4) and new tap_topdown.
+  Judgement: PASS, "EARTH" readable @42-172 in both. Caveats: R glyph looks like K; caster mostly out of the 3/4 frame.
+- Metal Armor (74001ef4): ArmorPlatesLayer draws iron plates (chest/back, belt, pauldrons, bracers, knees, shins)
+  for the whole METAL_ARMOR status with a clap-on overshoot (MetalArmorRule.plateScale). Skate take: side-rear camera.
+  Judgement: PASS, plates on the body @33-52.67; caster in frame for the whole skate. Caveats: plates light/small,
+  pink glints linger, upright skate pose.
+- Slab Shackles (577a9535): tall stepped stone wedges rise, clap at tick 11 with crumb rings, stay locked on the
+  target, crumble on release; a free target gets a visible SHACKLES_FAIL (slabs stop short, crumble). Take roots the
+  target in cuffs first; staged Slowness (the blue swirls) removed; closer camera. Judgement: PASS, clap @21-25,
+  held to @110, crumble @116-122. Caveat: reads as a stone tent shoulder-to-knee more than arm slabs.
+- Review file rows updated; totals 20 PASS / 17 WEAK / 0 FAIL.
+Flakes seen (not caused by these changes, fixed as a class): runGameTestServer failed once on
+dustSteppingRaisesAThinPillarToTheFoot and once on earthWallShelterDomesTheBenderFromTheEarthBelow, both whole-arena
+item counts hit by neighbour-plot strays. 5c1382db and 41cde49f move all 9 remaining earth whole-arena item checks to
+the id-baseline + newItemsNear pattern (same strength for the ability's own cells).
+Verified: ./gradlew test green (on 577a9535 + docs; later commits touch GameTest sources only); runGameTestServer
+1521/1521 green on dc4b6c3e (4th run). Runs before: dustStepping (fixed 5c1382db), earthWallShelter (fixed 41cde49f),
+then the fire flake FireBreathingGameTests.aSmokeScreenKeepsMobsFromHoldingTheCasterEvenWhenTheyTryAgain once (fire lane).
+
+## Group 2 (WEAK rows): Earth Gauntlet and Earth Armor polish (le-polish 4b77bfd1, e255f132, f68cb55a; merge 22211340)
+- Earth Gauntlet: clips regenerated (generate_earth_gauntlet_clips.py) with a deep horse stance on windup, charge
+  and release (the punch drives out of it, legs stay); charge grit only below the knee (0.45 block ceiling), half the
+  count, no upward speed (EarthGauntletGritTest); sheath confined to wrist..knuckles with cuff and knuckle studs,
+  1.3x, drawn in the ArmorRockLook rock (dirt -> packed mud). Judgement (3 rounds, final sheet read): specks off the
+  face PASS; stance deep PASS; gauntlet still reads as a flat brown slab at the hips covering the thighs @23-47 and
+  @61-70, not a shaped fist (open finding).
+- Earth Armor: new pure ArmorRockLook (dirt family -> packed_mud, mud -> mud_bricks, sand -> sandstone, red sand ->
+  red_sandstone, deepslate -> cobbled_deepslate, stone/ores -> stone, gravel -> andesite), used by ArmorPlatesLayer;
+  plating clip deeper horse (roll 62, knee -28, spread 2.0). Judgement (1 round): PASS, brown rock plates and helmet
+  @36-52.67. Caveats: low contrast on the dirt stage; earth_armor modifier/shift/meteor-fall sheets still old (grey).
+Verified on a1b27067 (le-polish merged + grit test case moved below the new 0.45 ceiling; the agent had left it
+unrun): ./gradlew test green (2515). runGameTestServer: 1520/1521 in two runs, the only failure both times is the
+fire-lane FireBreathingGameTests.aSmokescreenKeepsMobsFromHoldingTheCasterEvenWhenTheyTryAgain ("must have forgotten
+the caster as its last attacker"). In this session it failed in 3 of 4 full runs (also before Group 2, on 41cde49f)
+and passed once (dc4b6c3e): no earth code touches mob targeting; it is a timing-dependent check (smoke scan every
+2 ticks vs fixed retell/check delays). Report to the fire lane; it is no longer a rare flake.
+
+## RESUME POINT (2026-12-01 ~22:50 UTC, after the second READY of this lane-earth session)
+lane-earth tip = the commit after this ledger (branch pushed from local le-work). No WIP branches; local worktree
+branches le-metal-armor and le-polish are merged (can be deleted).
+Final review earth.md: 20 PASS / 17 WEAK / 0 FAIL; earth_gauntlet and earth_armor rows re-judged with findings.
+Open findings: Gauntlet sheath reads as a flat brown slab at the hips, not a shaped fist (wants a rounded knuckle
+block held forward of the hip); earth_armor modifier/shift/meteor-fall sheets still show old grey plates
+(re-record); Earth Writing R glyph looks like K, caster out of the 3/4 frame; Slab Shackles reads as a stone tent,
+refusal not recorded; Metal Armor plates light/small, pink glints linger, upright skate pose; fire flake above.
+Next, in order (one Sonnet implementer each, one Gradle build at a time, max 3 rounds): remaining WEAK rows of
+earth.md: Earth Fists dust + horse stance, Earthquake Stomp dust, Rock Gloves stone hands, Earth Wall tap width +
+crossed-forearm pose, Rock Shield impact dust, Etching stage clear + upright pose, Slab Shackles cuffs, Mire wet
+look / thick mud / mudbending blob, Ground Shift slide, Rock Shoes, Dust Stepping walk, Sand Compaction,
+Metalbending ironshard fan + grapple cable, Tunneling surface camera, Stair folding ramp.
