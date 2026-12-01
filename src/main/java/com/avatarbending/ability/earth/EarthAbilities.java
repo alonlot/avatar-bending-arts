@@ -92,6 +92,20 @@ public final class EarthAbilities {
         EarthStatuses.register(EarthStatus.SUMMON_THE_STORM, new SummonTheStormBehaviour());
         EarthStatuses.register(EarthStatus.DUST_STEPPING, new DustSteppingBehaviour());
         RockColumn.register(registry, animations);
+
+        // Earth Wave (#8, Task 12): ride the wave, outward surge, earth elevator / stair folding.
+        EarthWave wave = new EarthWave();
+        EarthWaveOutwardSurge surge = new EarthWaveOutwardSurge();
+        EarthWaveEarthElevator elevator = new EarthWaveEarthElevator();
+        registry.register(wave);
+        registry.register(surge);
+        registry.register(elevator);
+        animations.register(wave.id(), new AnimationClipSet(EarthWave.WINDUP_CLIP, EarthWave.CHARGE_LOOP_CLIP,
+                EarthWave.RELEASE_CLIP, EarthWaveOutwardSurge.SURGE_CLIP), EarthWave.STRIKE_SECONDS);
+        animations.register(surge.id(), new AnimationClipSet(EarthWave.WINDUP_CLIP, null,
+                EarthWaveOutwardSurge.SURGE_CLIP, null), EarthWaveOutwardSurge.STRIKE_SECONDS);
+        animations.register(elevator.id(), new AnimationClipSet(EarthWave.WINDUP_CLIP, null,
+                EarthWaveEarthElevator.ELEVATOR_CLIP, EarthWaveEarthElevator.FOLD_CLIP), EarthWaveEarthElevator.STRIKE_SECONDS);
         // Plan 3B Task 10: Slab Shackles (#6) - rock cuffs / earth sinking (hold) / slab shackles (R).
         SlabShacklesBootstrap.register(registry, animations);
     }

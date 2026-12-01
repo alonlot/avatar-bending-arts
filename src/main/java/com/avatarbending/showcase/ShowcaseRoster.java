@@ -70,8 +70,20 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY),
             Map.entry("avatarbending:rock_column", PROFILE_EARTH_DEEP),
             Map.entry("avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP),
+            Map.entry("avatarbending:earth_wave_earth_elevator", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:ice_sled_ramp", PROFILE_WALL_AHEAD),       // water-s2: ramp and hooks need a wall
             Map.entry("avatarbending:ice_spear_anchor", PROFILE_WALL_AHEAD));   // water-s2: the anchor is planted in a wall
+
+    /**
+     * Earth Wave's stair folding (lane-earth-a): the same shift variant as the earth elevator, aimed
+     * at a stone-brick staircase climbing away from the caster. Recorded as an EXTRA tap take
+     * ({@code shift_tap_stairs}) next to the elevator's own take.
+     */
+    public static final String PROFILE_STAIRCASE_AHEAD = "staircase_ahead";
+
+    /** Variants with a second staging (one extra tap take each, its hold kind {@code tap_<suffix>}). */
+    private static final Map<String, String> EXTRA_TAKES = Map.of(
+            "avatarbending:earth_wave_earth_elevator", PROFILE_STAIRCASE_AHEAD);
 
     private ShowcaseRoster() {}
 
@@ -170,6 +182,13 @@ public final class ShowcaseRoster {
                 root.element()));
         if (ability.usesCharge()) {
             out.add(new Take(root.id(), ability.id(), ability.variant(), "full", FULL_TICKS, profile,
+                    root.element()));
+        }
+        String extra = EXTRA_TAKES.get(ability.id());
+        if (extra != null) {
+            String suffix = extra.endsWith("_ahead") ? extra.substring(0, extra.length() - "_ahead".length()) : extra;
+            if (suffix.equals("staircase")) suffix = "stairs";
+            out.add(new Take(root.id(), ability.id(), ability.variant(), "tap_" + suffix, TAP_TICKS, extra,
                     root.element()));
         }
     }

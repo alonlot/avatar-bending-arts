@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.earth.DustCloudConstruct;
 import com.avatarbending.entity.earth.DustStepConstruct;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.entity.earth.EarthWaveConstruct;
 import com.avatarbending.entity.earth.LargeEarthCoinEntity;
 import com.avatarbending.entity.earth.LessonCoinEntity;
 import com.avatarbending.entity.earth.BadgermoleEntity;
@@ -50,6 +51,13 @@ public final class EarthEntities {
                     .<DustStepConstruct>of(DustStepConstruct::new, MobCategory.MISC)
                     .sized(0.3f, 0.3f).clientTrackingRange(8).updateInterval(20)
                     .build(AvatarBending.MODID + ":dust_step"));
+
+    /** Plan 3B Task 12: the ridden earth wave, the outward surge and the earth elevator (EarthWaveConstruct). */
+    public static final RegistryObject<EntityType<EarthWaveConstruct>> EARTH_WAVE =
+            ENTITIES.register("earth_wave", () -> EntityType.Builder
+                    .<EarthWaveConstruct>of(EarthWaveConstruct::new, MobCategory.MISC)
+                    .sized(1.4f, 0.8f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":earth_wave"));
     /** Plan 3B Task 10: the rock of an earth binding - cuffs, the sinking collar, arm slabs (RockBindingConstruct). */
     public static final RegistryObject<EntityType<RockBindingConstruct>> ROCK_BINDING =
             ENTITIES.register("rock_binding", () -> EntityType.Builder
