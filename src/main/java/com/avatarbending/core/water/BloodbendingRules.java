@@ -30,6 +30,15 @@ public final class BloodbendingRules {
     /** "Twitch": the body jerks every this many ticks (rigid and abrupt, never flowing). */
     public static final int TWITCH_PERIOD_TICKS = 6;
 
+    /** The grip moves the body only on the first {@link #JERK_ON_TICKS} of every {@link #TWITCH_PERIOD_TICKS} ticks. */
+    public static final int JERK_ON_TICKS = 2;
+    /** On a beat tick the hold's pull is scaled up by this much (average speed stays close to the smooth pull). */
+    public static final double JERK_PULL_SCALE = 2.8;
+    /** Marionette step speed multiplier on a beat tick (the body is frozen between beats). */
+    public static final double MARIONETTE_BEAT_SCALE = 2.7;
+    /** Head pitch kick (degrees) on a twitch tick, alternating sign. */
+    public static final float HEAD_JERK_DEGREES = 7f;
+
     private BloodbendingRules() {}
 
     public static boolean resists(boolean targetIsPlayer, boolean targetIsWaterBender, boolean targetIsMaster) {
@@ -67,5 +76,15 @@ public final class BloodbendingRules {
     /** True on the ticks the held body jerks. */
     public static boolean twitchDue(int age) {
         return age > 0 && age % TWITCH_PERIOD_TICKS == 0;
+    }
+
+    /** True on the beat ticks the grip moves the body (2 of every 6); it hangs frozen on the others. */
+    public static boolean jerkOn(int age) {
+        return Math.floorMod(age, TWITCH_PERIOD_TICKS) < JERK_ON_TICKS;
+    }
+
+    /** The hold's pull on a beat tick: {@link #pull} scaled by {@link #JERK_PULL_SCALE}, still at most {@link #MAX_PULL} long. */
+    public static double[] jerkPull(double gapX, double gapY, double gapZ) {
+        return pull(gapX * JERK_PULL_SCALE, gapY * JERK_PULL_SCALE, gapZ * JERK_PULL_SCALE);
     }
 }

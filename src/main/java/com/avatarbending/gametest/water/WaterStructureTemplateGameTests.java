@@ -253,6 +253,7 @@ public class WaterStructureTemplateGameTests {
     /** The real lock piece rises, and its risen surface stays liquid under snowy-plains rules. */
     @GameTest(template = "water/pieces/canal_lock", timeoutTicks = 200, batch = BATCH_LOCK)
     public static void canalLockRisesInTheRealTemplate(GameTestHelper helper) {
+        WaterWorldTestSupport.seal(helper, false);
         BlockPos stone = WaterWorldTestSupport.findOne(helper, s -> s.is(WaterWorldBlocks.CANAL_LOCK_STONE.get()), "lock stone");
         Direction facing = helper.getBlockState(stone).getValue(HorizontalDirectionalBlock.FACING);
         ServerPlayer bender = WaterWorldTestSupport.waterBender(helper, MasteryTier.NOVICE);
@@ -308,6 +309,7 @@ public class WaterStructureTemplateGameTests {
     @GameTest(template = "water/pieces/pakku_school", timeoutTicks = AwakeningTrialGameTests.DRILL_TIMEOUT,
             batch = BATCH_SCHOOL)
     public static void awakeningDrillPassesInThePakkuSchoolTemplate(GameTestHelper helper) {
+        WaterWorldTestSupport.seal(helper, false);
         BlockPos lectern = WaterWorldTestSupport.findOne(helper, s -> s.is(WaterWorldBlocks.MASTERS_LECTERN.get()), "lectern");
         List<BlockPos> targets = WaterWorldTestSupport.findAll(helper, s -> s.getBlock() instanceof TrainingTargetBlock);
         ServerPlayer student = WaterWorldTestSupport.player(helper);
@@ -321,6 +323,7 @@ public class WaterStructureTemplateGameTests {
 
     @GameTest(template = "water/pieces/healing_hut", batch = BATCH_HUT)
     public static void healingTrialPassesInTheHutTemplate(GameTestHelper helper) {
+        WaterWorldTestSupport.seal(helper, false);
         BlockPos head = WaterWorldTestSupport.findOne(helper, s -> s.is(WaterWorldBlocks.CHI_PATH_MANNEQUIN.get()), "mannequin");
         ServerPlayer adept = WaterWorldTestSupport.waterBender(helper, MasteryTier.ADEPT);
         helper.useBlock(head, adept);
@@ -352,6 +355,7 @@ public class WaterStructureTemplateGameTests {
     /** Snowy-plains rules at every surface of the real oasis: no freezing water, no settling snow. */
     @GameTest(template = "water/pieces/spirit_oasis", timeoutTicks = 200, batch = BATCH_OASIS)
     public static void spiritOasisNeverFreezesOrSnows(GameTestHelper helper) {
+        WaterWorldTestSupport.seal(helper, false);
         Biome snowy = snowyPlains(helper);
         ServerLevel level = helper.getLevel();
         Map<Long, BlockPos> tops = new HashMap<>();
@@ -383,9 +387,11 @@ public class WaterStructureTemplateGameTests {
 
     @GameTest(template = "water/pieces/spirit_oasis", batch = BATCH_OASIS)
     public static void spiritOasisTemplateSpawnsTuiAndLa(GameTestHelper helper) {
+        WaterWorldTestSupport.seal(helper, false);
         BlockPos threshold = WaterWorldTestSupport.findOne(helper,
                 s -> s.is(WaterWorldBlocks.MOON_GATE_THRESHOLD.get()), "threshold");
-        List<SpiritKoi> koi = helper.getEntities(WaterWorldEntities.SPIRIT_KOI.get(), threshold, 30);
+        // Only this plot's own koi: a radius search from the threshold would reach a neighbouring plot's pond.
+        List<SpiritKoi> koi = helper.getLevel().getEntitiesOfClass(SpiritKoi.class, WaterWorldTestSupport.bounds(helper));
         helper.assertTrue(koi.size() == 2, "Tui and La both swim in the pond, found " + koi.size());
         helper.assertTrue(koi.stream().anyMatch(k -> k.getVariant() == SpiritKoi.TUI)
                 && koi.stream().anyMatch(k -> k.getVariant() == SpiritKoi.LA), "one white Tui, one black La");
@@ -396,6 +402,7 @@ public class WaterStructureTemplateGameTests {
     @GameTest(template = "water/pieces/spirit_oasis", batch = BATCH_OASIS_MOON)
     public static void spiritOasisThresholdAcceptsAFullMoonOffering(GameTestHelper helper) {
         helper.setDayTime(SpiritOasisGameTests.FULL_MOON_NIGHT);
+        WaterWorldTestSupport.seal(helper, false);
         BlockPos threshold = WaterWorldTestSupport.findOne(helper,
                 s -> s.is(WaterWorldBlocks.MOON_GATE_THRESHOLD.get()), "threshold");
         helper.assertTrue(helper.getBlockState(threshold.above()).isAir() || helper.getBlockState(threshold.above()).is(Blocks.LIGHT),

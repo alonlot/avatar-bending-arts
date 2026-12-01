@@ -1,0 +1,28 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "marker": "pole_cap"
+      },
+      "apply": {
+        "model": "avatarbending:block/pole_cap"
+      }
+    },
+    {
+      "when": {
+        "marker": "wind_ring"
+      },
+      "apply": {
+        "model": "avatarbending:block/wind_ring"
+      }
+    },
+    {
+      "when": {
+        "marker": "track_gate"
+      },
+      "apply": {
+        "model": "avatarbending:block/track_gate"
+      }
+    }
+  ]
+}

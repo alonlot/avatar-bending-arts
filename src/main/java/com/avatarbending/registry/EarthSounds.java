@@ -54,6 +54,11 @@ public final class EarthSounds {
     public static final RegistryObject<SoundEvent> BADGERMOLE_SNIFF = get("earth.badgermole.sniff");
     public static final RegistryObject<SoundEvent> BADGERMOLE_PACIFIED = get("earth.badgermole.pacified");
     public static final RegistryObject<SoundEvent> BADGERMOLE_STAMP = get("earth.badgermole.stamp");
+    public static final RegistryObject<SoundEvent> WAR_FAN_THROW = get("earth.item.war_fan_throw");
+    public static final RegistryObject<SoundEvent> WAR_FAN_CATCH = get("earth.item.war_fan_catch");
+    public static final RegistryObject<SoundEvent> CHAINS_THROW = get("earth.item.chains_throw");
+    public static final RegistryObject<SoundEvent> CHAINS_BIND = get("earth.item.chains_bind");
+    public static final RegistryObject<SoundEvent> WRIST_SHIELD_LOCK = get("earth.item.wrist_shield_lock");
 
     private EarthSounds() {}
 

@@ -26,6 +26,40 @@ public final class WaterEntities {
                     .<WaterMassConstruct>of(WaterMassConstruct::new, MobCategory.MISC)
                     .sized(0.8f, 0.8f).clientTrackingRange(4).updateInterval(1).build("water_mass"));
 
+    /** {@code avatarbending:vapor_cloud}: #10's freezing mist and steam screen (particles only). */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.VaporCloudConstruct>> VAPOR_CLOUD =
+            ENTITIES.register("vapor_cloud", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.VaporCloudConstruct>of(
+                            com.avatarbending.entity.water.VaporCloudConstruct::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f).clientTrackingRange(4).updateInterval(4).build("vapor_cloud"));
+
+    /** {@code avatarbending:ice_gauntlet}: #5 shift's ice sheath riding the lead hand. Updated every tick. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.IceGauntletConstruct>> ICE_GAUNTLET =
+            ENTITIES.register("ice_gauntlet", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.IceGauntletConstruct>of(
+                            com.avatarbending.entity.water.IceGauntletConstruct::new, MobCategory.MISC)
+                    .sized(0.4f, 0.4f).clientTrackingRange(4).updateInterval(1).build("ice_gauntlet"));
+
+    /** {@code avatarbending:water_cloak}: #6's cloak and octopus tendrils riding the bender's back. Updated every tick. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.WaterCloakConstruct>> WATER_CLOAK =
+            ENTITIES.register("water_cloak", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.WaterCloakConstruct>of(
+                            com.avatarbending.entity.water.WaterCloakConstruct::new, MobCategory.MISC)
+                    .sized(0.6f, 0.6f).clientTrackingRange(4).updateInterval(1).build("water_cloak"));
+
+    /** {@code avatarbending:creeping_ice}: #8's creeping ice and ice line, travelling along the ground. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.CreepingIceConstruct>> CREEPING_ICE =
+            ENTITIES.register("creeping_ice", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.CreepingIceConstruct>of(
+                            com.avatarbending.entity.water.CreepingIceConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.2f).clientTrackingRange(4).updateInterval(1).build("creeping_ice"));
+
+    /** {@code avatarbending:ice_sled}: #9's ridden sled and the mist-stepping follower. Updated every tick. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.water.IceSledConstruct>> ICE_SLED =
+            ENTITIES.register("ice_sled", () -> EntityType.Builder
+                    .<com.avatarbending.entity.water.IceSledConstruct>of(
+                            com.avatarbending.entity.water.IceSledConstruct::new, MobCategory.MISC)
+                    .sized(1.0f, 0.3f).clientTrackingRange(4).updateInterval(1).build("ice_sled"));
     // ---- Plan B Task 6: thrown weapons. updateInterval(1): the boomerang turns every tick and the
     // client must see it; the flower star flies straight like a snowball. Tracking range in chunks.
     public static final RegistryObject<EntityType<BoomerangEntity>> BOOMERANG = ENTITIES.register("boomerang",

@@ -1587,12 +1587,472 @@
       },
       "success": true,
       "check": "ok"
+    },
+    {
+      "name": "earth.item.large_coin_place",
+      "abilities": [
+        "large_earth_coin"
+      ],
+      "beat": "a ten-foot stone coin set down",
+      "prompt": "A huge heavy stone disc dropped upright onto packed earth, a deep solid thud with a short grinding settle and a few pebbles. Sound effect for a fantasy martial-arts game, realistic foley, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.item.large_coin_place.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 12916,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.item.large_coin_hurl",
+      "abilities": [
+        "large_earth_coin"
+      ],
+      "beat": "a ten-foot stone coin hurled",
+      "prompt": "A massive stone wheel launched and spinning through the air, a deep low rushing whoosh with a rolling rumble. Sound effect for a fantasy martial-arts game, realistic foley, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.item.large_coin_hurl.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 12500,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.item.large_coin_impact",
+      "abilities": [
+        "large_earth_coin"
+      ],
+      "beat": "a thrown stone coin crashes in",
+      "prompt": "A huge stone disc slamming into the ground and a wall, a booming crack and crunching rubble. Sound effect for a fantasy martial-arts game, realistic foley, no voice, no music.",
+      "duration": 1.3,
+      "loop": false,
+      "file": "sounds/earth/earth.item.large_coin_impact.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 16588,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.28
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.item.war_fan_throw",
+      "abilities": [
+        "metal_war_fan"
+      ],
+      "beat": "a steel war fan thrown",
+      "prompt": "A folding steel fan snapped open and thrown, a sharp metallic shing and a fast whirring spin through the air. Sound effect for a fantasy martial-arts game, realistic foley, no voice, no music.",
+      "duration": 0.9,
+      "loop": false,
+      "file": "sounds/earth/earth.item.war_fan_throw.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 11858,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.88
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.item.war_fan_catch",
+      "abilities": [
+        "metal_war_fan"
+      ],
+      "beat": "a returning war fan caught",
+      "prompt": "A spinning steel fan caught in a gloved hand and snapped shut, a crisp metal clack. Sound effect for a fantasy martial-arts game, realistic foley, no voice, no music.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/earth/earth.item.war_fan_catch.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 11347,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.item.chains_throw",
+      "abilities": [
+        "surveyors_chains"
+      ],
+      "beat": "chains flung from a sleeve",
+      "prompt": "Iron chains with weights flung out of a wide silk sleeve, a rattling whip of links through the air. Sound effect for a fantasy martial-arts game, realistic foley, no voice, no music.",
+      "duration": 0.9,
+      "loop": false,
+      "file": "sounds/earth/earth.item.chains_throw.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 12811,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.88
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.item.chains_bind",
+      "abilities": [
+        "surveyors_chains"
+      ],
+      "beat": "chains wrap a target",
+      "prompt": "Heavy iron chains wrapping tight around a body and cinching, rattling links and a hard clank of the weights. Sound effect for a fantasy martial-arts game, realistic foley, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.item.chains_bind.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 14457,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.item.wrist_shield_lock",
+      "abilities": [
+        "wrist_shield"
+      ],
+      "beat": "a wrist shield snaps open",
+      "prompt": "A small round metal shield springing open from a bracer and locking, a quick sliding scrape and a firm metallic click. Sound effect for a fantasy martial-arts game, realistic foley, no voice, no music.",
+      "duration": 0.6,
+      "loop": false,
+      "file": "sounds/earth/earth.item.wrist_shield_lock.ogg",
+      "attempts": 1,
+      "character_cost": "3",
+      "loop_flag_sent": false,
+      "bytes": 9551,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.item.bracelet_tremble",
+      "abilities": [
+        "meteorite_bracelet"
+      ],
+      "beat": "meteorite metal trembles",
+      "prompt": "A small dark metal bracelet faintly trembling and humming, a soft high resonant metallic vibration with a tiny rattle. Very soft and subtle, no voice, no music.",
+      "duration": 1.4,
+      "loop": false,
+      "file": "sounds/earth/earth.item.bracelet_tremble.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "loop_flag_sent": false,
+      "bytes": 19406,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.36
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.item.lockpick",
+      "abilities": [
+        "meteorite_ingot"
+      ],
+      "beat": "a metal lock bent open",
+      "prompt": "A lump of metal bending and squeezing into a keyhole, a short strained metallic creak then a lock clicking open. Sound effect for a fantasy martial-arts game, realistic foley, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.item.lockpick.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 14167,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.item.jennamite_creep",
+      "abilities": [
+        "jennamite"
+      ],
+      "beat": "crystal creeping",
+      "prompt": "Glassy crystal slowly growing and crackling, faint brittle ticks and a soft glassy creak. Very soft and subtle, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.item.jennamite_creep.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 17294,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.lesson.coin_lift",
+      "abilities": [
+        "coin_lesson"
+      ],
+      "beat": "a coin lifts on its own",
+      "prompt": "A small copper coin rising off the ground on its own, a faint metallic ting and a thin trembling ring. Very soft and subtle, no voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/earth/earth.lesson.coin_lift.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 14175,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.lesson.coin_drop",
+      "abilities": [
+        "coin_lesson"
+      ],
+      "beat": "the coin falls",
+      "prompt": "A small copper coin falling onto hard ground, a bright clink and a short rolling rattle. Sound effect for a fantasy martial-arts game, realistic foley, no voice, no music.",
+      "duration": 0.7,
+      "loop": false,
+      "file": "sounds/earth/earth.lesson.coin_drop.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11783,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.68
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.lesson.coin_mastered",
+      "abilities": [
+        "coin_lesson"
+      ],
+      "beat": "the metal answers",
+      "prompt": "A copper coin humming in the air then a clear resonant metallic chime that slowly fades, calm and satisfying. Very soft and subtle, no voice, no music.",
+      "duration": 1.6,
+      "loop": false,
+      "file": "sounds/earth/earth.lesson.coin_mastered.ogg",
+      "attempts": 1,
+      "character_cost": "9",
+      "loop_flag_sent": false,
+      "bytes": 20739,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.badgermole.ambient",
+      "abilities": [
+        "badgermole"
+      ],
+      "beat": "badgermole snuffling",
+      "prompt": "Deep slow snuffling and a low rumbling breath, heavy claws shifting in soil. Creature sound effect for a fantasy game: a giant blind burrowing mammal the size of an elephant, part badger part mole, no human voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/earth/earth.badgermole.ambient.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 23313,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.badgermole.hurt",
+      "abilities": [
+        "badgermole"
+      ],
+      "beat": "badgermole hurt",
+      "prompt": "A deep pained grunt and a short rumbling growl. Creature sound effect for a fantasy game: a giant blind burrowing mammal the size of an elephant, part badger part mole, no human voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/earth/earth.badgermole.hurt.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11529,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.badgermole.death",
+      "abilities": [
+        "badgermole"
+      ],
+      "beat": "badgermole dies",
+      "prompt": "A long deep groan fading to a heavy exhale and the thud of a huge body settling into dirt. Creature sound effect for a fantasy game: a giant blind burrowing mammal the size of an elephant, part badger part mole, no human voice, no music.",
+      "duration": 2.0,
+      "loop": false,
+      "file": "sounds/earth/earth.badgermole.death.ogg",
+      "attempts": 1,
+      "character_cost": "11",
+      "loop_flag_sent": false,
+      "bytes": 23802,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 2.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.badgermole.sniff",
+      "abilities": [
+        "badgermole"
+      ],
+      "beat": "badgermole sniffs",
+      "prompt": "Three quick wet sniffs from a huge snout pressed to the ground. Creature sound effect for a fantasy game: a giant blind burrowing mammal the size of an elephant, part badger part mole, no human voice, no music.",
+      "duration": 0.8,
+      "loop": false,
+      "file": "sounds/earth/earth.badgermole.sniff.ogg",
+      "attempts": 1,
+      "character_cost": "4",
+      "loop_flag_sent": false,
+      "bytes": 11643,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 0.8
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.badgermole.pacified",
+      "abilities": [
+        "badgermole"
+      ],
+      "beat": "badgermole calmed by music",
+      "prompt": "A deep contented rumbling purr and a long relaxed sigh. Creature sound effect for a fantasy game: a giant blind burrowing mammal the size of an elephant, part badger part mole, no human voice, no music.",
+      "duration": 1.6,
+      "loop": false,
+      "file": "sounds/earth/earth.badgermole.pacified.ogg",
+      "attempts": 1,
+      "character_cost": "9",
+      "loop_flag_sent": false,
+      "bytes": 19314,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.badgermole.stamp",
+      "abilities": [
+        "badgermole"
+      ],
+      "beat": "badgermole stamps",
+      "prompt": "A colossal clawed foot slamming down on packed earth, a deep ground-shaking thump with scattering gravel. Creature sound effect for a fantasy game: a giant blind burrowing mammal the size of an elephant, part badger part mole, no human voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.badgermole.stamp.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 14471,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
     }
   ],
   "stats_last_run": {
-    "requests": 9,
+    "requests": 19,
     "retries_of_failures": 0,
-    "credits": 96
+    "credits": 120
   },
   "note": "credits = sum of character-cost response headers of the last run"
 }

@@ -44,4 +44,24 @@ class BloodbendingRulesTest {
         assertTrue(BloodbendingRules.twitchDue(BloodbendingRules.TWITCH_PERIOD_TICKS));
         assertFalse(BloodbendingRules.twitchDue(0));
     }
+
+    @Test
+    void theGripMovesTheBodyOnTwoOfEverySixTicks() {
+        int on = 0;
+        for (int age = 0; age < 60; age++) if (BloodbendingRules.jerkOn(age)) on++;
+        assertEquals(20, on);
+        assertTrue(BloodbendingRules.jerkOn(6));
+        assertTrue(BloodbendingRules.jerkOn(7));
+        assertFalse(BloodbendingRules.jerkOn(8));
+        assertFalse(BloodbendingRules.jerkOn(11));
+    }
+
+    @Test
+    void aJerkPullIsStrongerThanTheSmoothPullButStillCapped() {
+        double[] smooth = BloodbendingRules.pull(0.5, 0, 0);
+        double[] jerk = BloodbendingRules.jerkPull(0.5, 0, 0);
+        assertTrue(jerk[0] > smooth[0]);
+        double[] far = BloodbendingRules.jerkPull(30, 0, 0);
+        assertEquals(BloodbendingRules.MAX_PULL, far[0], 1e-9);
+    }
 }

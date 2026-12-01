@@ -101,6 +101,8 @@ public final class ShowcaseStage {
         buildArena(level, y0);
         // Creature takes (creatures lane): no dummies, the creature is the subject.
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
+        // Air gear takes (append-only): no dummies, the gear is the subject.
+        if (GearTakes.isGearTake(take)) return GearStage.stage(player, take, y0);
         if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
@@ -110,6 +112,7 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
+        if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
         WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
         if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
         return placement;
