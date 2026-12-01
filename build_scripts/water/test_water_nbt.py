@@ -88,6 +88,16 @@ def main():
     floorless = dict(pool)
     del floorless[(2, 0, 2)]
     expect_raises(lambda: W.assert_water_contained(floorless, (5, 3, 5), 'floor'), 'unlisted floor')
+    waterlogged = dict(pool)
+    W.put(waterlogged, (2, 2, 2), 'minecraft:stone_brick_slab', {'type': 'bottom', 'waterlogged': 'true'})
+    del waterlogged[(3, 2, 2)]
+    expect_raises(lambda: W.assert_water_contained(waterlogged, (5, 3, 5), 'waterlogged'),
+                  'waterlogged slab with open sides')
+    kerb = dict(pool)
+    W.put(kerb, (4, 1, 2), 'minecraft:smooth_quartz_slab', {'type': 'bottom'})
+    expect_raises(lambda: W.assert_water_contained(kerb, (5, 3, 5), 'kerb'), 'slab neighbour leaks')
+    W.put(kerb, (4, 1, 2), 'minecraft:quartz_block')
+    W.assert_water_contained(kerb, (5, 3, 5), 'full block kerb')
     print('water_nbt self-test OK')
 
 

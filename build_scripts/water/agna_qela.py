@@ -317,6 +317,7 @@ def pipe(c, x, z_face, y, lower_surface):
     W.bone(c.b, (x, y + 1, z_face + 1), 'z')
     W.water(c.b, (x, y, z_face + 1))
     c.put((x, y, z_face), A.BLUE)
+    W.seal_cell(c.b, (x, y, z_face + 1), A.BLUE, below=False)    # a blue-ice cradle holds the source
     for yy in range(lower_surface + 1, y):
         c.put((x, yy, z_face + 1), WATER, {'level': '8'})
     assert c.canal.get((x, z_face + 1)) == lower_surface
@@ -333,6 +334,7 @@ def cliff_fall(c, x, z, toward, lower_surface, height):
             p = (src[0] + s * abs(fz), height + dy, src[2] + s * abs(fx))
             c.put(p, A.BLUE)
     c.put((x, height, z), WATER, {'level': '1'})
+    W.seal_cell(c.b, src, A.BLUE)                       # back and floor of the notch hold the source
     for y in range(lower_surface + 1, height):
         c.put((x, y, z), WATER, {'level': '8'})
 
@@ -954,6 +956,7 @@ def main():
     dark = patch_water_light(c)
     assert not dark, 'unlit water surfaces would freeze: %s' % dark[:8]
     W.assert_no_melting(b, 'agna_qela')
+    W.assert_water_contained(b, SIZE, 'agna_qela')
     assert sum(1 for v in b.values() if v[0] == 'avatarbending:canal_lock_stone') == 1
     W.assert_at_least(b, 'agna_qela', 'minecraft:bone_block', 300)
     W.assert_at_least(b, 'agna_qela', 'minecraft:blue_ice', 200)
