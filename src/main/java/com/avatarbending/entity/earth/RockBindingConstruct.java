@@ -193,7 +193,6 @@ public class RockBindingConstruct extends BendingConstruct {
         try (EarthEditSession s = EarthWorldEdit.begin(level, owner, abilityPath, returnsTo.size())) {
             for (BlockPos hole : returnsTo) {
                 if (!level.getBlockState(hole).isAir()) continue;
-                net.minecraft.world.level.block.Block.dropResources(state, level, hole); // MUTATION: a drop
                 if (s.place(hole, state, Direction.UP) == EarthEditSession.Outcome.EDITED) {
                     EarthParticles.ring(level, Vec3.atCenterOf(hole).add(0, 0.55, 0), state, 0.7, 8);
                 }

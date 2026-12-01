@@ -84,7 +84,6 @@ public class EarthGauntletEarthWriting extends EarthAbility {
                         BlockPos ground = EarthTargets.groundBelow(level, at.above(2), 4);
                         if (ground == null) continue;
                         BlockState rock = level.getBlockState(ground);
-                        net.minecraft.world.level.block.Block.dropResources(rock, level, ground); // MUTATION: a drop
                         if (s.raise(ground, Direction.UP, 1) > 0) {
                             EarthGauntletVfx.pebble(level, ground.above(), rock);
                             raised.add(ground.above());
