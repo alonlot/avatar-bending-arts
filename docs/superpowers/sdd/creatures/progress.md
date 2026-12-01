@@ -11,7 +11,8 @@ in entity/creatures are earth-world interfaces, not creature code.
 In flight: (a) full `test` + `runGameTestServer` on 57dd5a5; (b) sub-agent branch `creatures-markers`
 MERGED (7a609ed, reviewed: transform = vanilla calculateRelativePosition, all 8 templates in pools;
 JUnit + 1221 GameTests green on the branch).
-Polish round merged (96d48e3, judgement under Evidence). Next: full green on the head; READY TO MERGE.
+Polish round merged (96d48e3, judgement under Evidence). Head ec6682e (with dev) GREEN: test 2301/0,
+GameTests "All 1288 required tests passed". Reported READY TO MERGE.
 After that: owl wings and lion ball (open findings); re-record the other creatures after aaea13af.
 
 ## How to work on a creature
