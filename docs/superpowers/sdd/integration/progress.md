@@ -262,3 +262,5 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - 17:28 Batch 8 MERGED, FULLY GREEN (unit + 1472/1472): lane-air ce69fbee (Task 28 whole-lane review + fixes; catch
   look WEAK ledgered). Air lane done except WEAK looks (spiritual projection ghost, aircupressure catch) -> final review.
   Free slot -> second earth lane session_01RfGAosXRJvJYRZs1QzYKoq on lane-earth-b2 (Dust Cloud, Seismic Sense).
+- 18:20 lane-water-world debd73b9 FAST-FORWARDED onto dev (contains ba3b41d1; lane-tested unit 2459/0, GameTests
+  1472/1472): all water templates' water contained (agna_qela, both southern villages), trial/rite VFX finished.
