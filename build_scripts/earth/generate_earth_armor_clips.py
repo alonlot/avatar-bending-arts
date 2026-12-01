@@ -77,7 +77,7 @@ def windup():
 def deep(sink=0.8, torso=(2, 0), head=(0, 0), **kw):
     """The deep Hung Gar horse: thighs near horizontal (the legs splayed hard outward and a little forward, the
     hips dropped nearly half a block), torso upright, head level. Used by the plating."""
-    return ef.horse(roll=55, knee=-24, spread=1.6, back=1.6, sink=sink, torso=torso, head=head, **kw)
+    return ef.horse(roll=62, knee=-28, spread=2.0, back=2.0, sink=sink, torso=torso, head=head, **kw)
 
 
 def plating():
@@ -87,13 +87,13 @@ def plating():
     plates clap on) -> held, pressed harder (0.65-1.1) -> a slow rise through a guard to standing (1.8)."""
     load = pose(right_leg=(-54, 14), left_leg=(-10, -10), spread=0.6, back=0.5, sink=1.4, torso=(-3, 0),
                 head=(-3, 0), right_arm=(-26, 118), left_arm=(-26, -118))
-    stamp = deep(sink=1.8, right_arm=ef.HIP_CHAMBER_R, left_arm=ef.HIP_CHAMBER_L,
+    stamp = deep(sink=2.8, right_arm=ef.HIP_CHAMBER_R, left_arm=ef.HIP_CHAMBER_L,
                  right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0, 1.4))
-    clap = deep(sink=1.8, right_arm=(-72, -58), left_arm=(-76, 58),
+    clap = deep(sink=2.6, right_arm=(-72, -58), left_arm=(-76, 58),
                 right_arm_px=(0.8, 0, -1.2), left_arm_px=(-0.8, 0, -1.6))
-    press = deep(sink=2.0, torso=(3, 0), head=(1, 0), right_arm=(-76, -64), left_arm=(-80, 64),
+    press = deep(sink=2.8, torso=(3, 0), head=(1, 0), right_arm=(-76, -64), left_arm=(-80, 64),
                  right_arm_px=(1.0, 0, -1.4), left_arm_px=(-1.0, 0, -1.8))
-    held = deep(sink=1.8, right_arm=ef.HIP_CHAMBER_R, left_arm=ef.HIP_CHAMBER_L,
+    held = deep(sink=2.6, right_arm=ef.HIP_CHAMBER_R, left_arm=ef.HIP_CHAMBER_L,
                 right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0, 1.4))
     rising = ef.horse(roll=40, knee=-17, spread=0.9, back=1.0, sink=1.2, torso=(4, 0), head=(2, 0),
                       right_arm=(-48, 14), left_arm=(-48, -14))
