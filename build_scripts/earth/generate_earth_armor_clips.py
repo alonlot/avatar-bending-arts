@@ -89,11 +89,11 @@ def plating():
                 head=(-3, 0), right_arm=(-26, 118), left_arm=(-26, -118))
     stamp = deep(sink=1.8, right_arm=ef.HIP_CHAMBER_R, left_arm=ef.HIP_CHAMBER_L,
                  right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0, 1.4))
-    clap = deep(sink=1.2, right_arm=(-72, -58), left_arm=(-76, 58),
+    clap = deep(sink=1.8, right_arm=(-72, -58), left_arm=(-76, 58),
                 right_arm_px=(0.8, 0, -1.2), left_arm_px=(-0.8, 0, -1.6))
-    press = deep(sink=1.5, torso=(3, 0), head=(1, 0), right_arm=(-76, -64), left_arm=(-80, 64),
+    press = deep(sink=2.0, torso=(3, 0), head=(1, 0), right_arm=(-76, -64), left_arm=(-80, 64),
                  right_arm_px=(1.0, 0, -1.4), left_arm_px=(-1.0, 0, -1.8))
-    held = deep(sink=1.0, right_arm=ef.HIP_CHAMBER_R, left_arm=ef.HIP_CHAMBER_L,
+    held = deep(sink=1.8, right_arm=ef.HIP_CHAMBER_R, left_arm=ef.HIP_CHAMBER_L,
                 right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0, 1.4))
     rising = ef.horse(roll=40, knee=-17, spread=0.9, back=1.0, sink=1.2, torso=(4, 0), head=(2, 0),
                       right_arm=(-48, 14), left_arm=(-48, -14))

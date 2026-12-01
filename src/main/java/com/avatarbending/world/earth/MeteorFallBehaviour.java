@@ -111,7 +111,7 @@ public final class MeteorFallBehaviour implements StatusBehaviour {
                 for (int dz = -1; dz <= 1; dz++) {
                     BlockPos p = under.offset(dx, 0, dz);
                     if (s.canBend(p)) {
-                        EarthParticles.crumble(level, Vec3.atCenterOf(p), level.getBlockState(p), 4);
+                        EarthParticles.crumble(level, Vec3.atCenterOf(p), level.getBlockState(p), 2);
                         s.remove(p, Direction.UP);
                     }
                 }

@@ -30,9 +30,9 @@ class EarthArmorRuleTest {
     @Test
     void theClipsReachLessOnceThePlatesHaveSettled() {
         assertEquals(1f, EarthArmorRule.rangeScale(0), 1e-6, "the assembly clip plays at full range");
-        assertEquals(1f, EarthArmorRule.rangeScale(EarthArmorRule.ASSEMBLE_TICKS + 10), 1e-6);
+        assertEquals(1f, EarthArmorRule.rangeScale(EarthArmorRule.RANGE_DELAY_TICKS), 1e-6);
         assertEquals(EarthArmorRule.RANGE_WHILE_ARMOURED, EarthArmorRule.rangeScale(200), 1e-6);
-        float mid = EarthArmorRule.rangeScale(EarthArmorRule.ASSEMBLE_TICKS + 15);
+        float mid = EarthArmorRule.rangeScale(EarthArmorRule.RANGE_DELAY_TICKS + 5);
         assertTrue(mid < 1f && mid > EarthArmorRule.RANGE_WHILE_ARMOURED, "eased in: " + mid);
     }
 

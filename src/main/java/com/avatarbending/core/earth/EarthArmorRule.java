@@ -20,6 +20,8 @@ public final class EarthArmorRule {
     public static final float RANGE_WHILE_ARMOURED = 0.62f;
     /** Ticks the plates take to clap on after the cast (the plating clip's cross-chest beat). */
     public static final int ASSEMBLE_TICKS = 10;
+    /** The plating clip (about 1.8 s) plays at full range; the reduced range only starts once it is over. */
+    public static final int RANGE_DELAY_TICKS = 40;
 
     /** Tunneling: blocks per tick the bender drifts along the heading. */
     public static final double DRIFT = 0.3;
@@ -59,11 +61,11 @@ public final class EarthArmorRule {
 
     /**
      * Clip range scale for a bender who has worn the armour for {@code ticksWorn}: the plates take
-     * {@link #ASSEMBLE_TICKS} + 10 ticks to settle (the assembly clip itself is exempt), then the
+     * {@link #RANGE_DELAY_TICKS} ticks to settle (the whole plating clip is exempt), then the
      * limbs reach only {@link #RANGE_WHILE_ARMOURED} of the way; eased in over 10 ticks.
      */
     public static float rangeScale(int ticksWorn) {
-        int settled = ticksWorn - ASSEMBLE_TICKS - 10;
+        int settled = ticksWorn - RANGE_DELAY_TICKS;
         if (settled <= 0) return 1f;
         float t = Math.min(1f, settled / 10f);
         return 1f + (RANGE_WHILE_ARMOURED - 1f) * t;

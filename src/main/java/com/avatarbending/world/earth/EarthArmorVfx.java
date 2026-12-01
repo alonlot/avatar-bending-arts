@@ -31,14 +31,13 @@ public final class EarthArmorVfx {
     public static void tearPlate(ServerLevel level, BlockPos source, BlockState state) {
         Vec3 mouth = Vec3.atCenterOf(source).add(0, 0.5, 0);
         // Kept very light: four plates tear at once and nothing may hide the body they fly to.
-        EarthParticles.crumble(level, mouth, state, 2);
-        EarthParticles.chips(level, mouth.add(0, 0.2, 0), state, 1, 0.2);
+        EarthParticles.crumble(level, mouth, state, 1);
     }
 
     /** The clap: the plates meet the body - a few chunks off the chest and one low puff at the feet. */
     public static void clap(ServerLevel level, ServerPlayer player, BlockState ground) {
         Vec3 feet = player.position();
-        EarthParticles.chips(level, feet.add(0, 1.1, 0), ground, 4, 0.3);
+        EarthParticles.chips(level, feet.add(0, 1.1, 0), ground, 2, 0.3);
         EarthParticles.dust(level, feet.add(0, 0.1, 0), ground, 1, 0.5);
         EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 0.9, 6);
     }
@@ -119,18 +118,14 @@ public final class EarthArmorVfx {
     }
 
     /**
-     * The landing: a huge shock - the camera slams, a dust ring races across the ground, a plume
-     * and debris burst, grit flies from the crater, and a crack runs out from it.
+     * The landing: short and crisp so the bender stays in view - the camera slams, a flat shockwave
+     * ring races over the ground, rock chunks fly, grit sprays from the crater and a low skirt of dust
+     * hugs the floor for a few ticks. No standing cloud.
      */
     public static void meteorImpact(ServerLevel level, Vec3 feet, BlockState ground, float power) {
         float p = Math.max(0f, Math.min(power, 1f));
-        EarthParticles.crumble(level, feet.add(0, 0.2, 0), ground, 30);
-        EarthParticles.chips(level, feet.add(0, 0.3, 0), ground, 30, 0.55);
-        EarthParticles.dust(level, feet.add(0, 0.4, 0), ground, 12, 1.0);
-        EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 2.4 + 1.6 * p, 16);
-        EarthParticles.ring(level, feet.add(0, 0.15, 0), ground, 1.2, 16);
-        EarthLook.impact(level, feet, new Vec3(0, 1, 0), ground, 1.0f + 1.5f * p);
-        EarthLook.stomp(level, feet, ground, 1.0f);
-        EarthLook.billow(level, feet, ground, 2.0f + 1.0f * p);
+        EarthParticles.chips(level, feet.add(0, 0.3, 0), ground, 26, 0.5);
+        EarthParticles.crumble(level, feet.add(0, 0.2, 0), ground, 14);
+        EarthLook.meteorLand(level, feet, ground, p);
     }
 }

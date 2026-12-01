@@ -167,6 +167,25 @@ public final class EarthLook {
         play(level, feet, b.build());
     }
 
+    /**
+     * The meteor landing: a flat shockwave ring, rock chunks flying out and up, and a dust skirt at
+     * foot height that is gone within about 8 ticks; a hard camera shake. Nothing stands above the knees.
+     */
+    public static void meteorLand(ServerLevel level, Vec3 feet, BlockState ground, float power) {
+        if (ground.isAir()) return;
+        float p = EarthLookMath.clamp01(power);
+        VfxRamp ramp = rampFor(level, feet, ground);
+        VfxSpec.Builder b = VfxSpec.builder();
+        b.emitter(VfxSpec.Emitter.ring(feet.add(0, 0.1, 0), UP, 0.4f).sprite(VfxSprite.DUST.id())
+                .count(10).speed(0.22f + 0.08f * p).scale(1.3f).lifetime(7).ramp(ramp).emissive(0f));
+        b.emitter(VfxSpec.Emitter.cone(feet.add(0, 0.2, 0), UP, 55f).sprite(VfxSprite.DEBRIS.id())
+                .count(14).speed(0.3f + 0.1f * p).scale(1.8f).lifetime(22).ramp(ramp).emissive(0f));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, feet.add(0, 0.06, 0)).axis(UP).radius(2.6f + 1.4f * p)
+                .length(0.3f).lifetime(8).ramp(ramp).intensity(0.9f));
+        b.shake(feet, 0.55f + 0.3f * p, 14f);
+        play(level, feet, b.build());
+    }
+
     // ------------------------------------------------------------------------- dust cloud
 
     /**
