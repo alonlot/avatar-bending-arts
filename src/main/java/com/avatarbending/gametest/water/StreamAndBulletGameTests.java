@@ -9,6 +9,7 @@ import com.avatarbending.core.water.WaterAbilityIds;
 import com.avatarbending.core.water.PhaseChangeRules;
 import com.avatarbending.core.water.WaterDamage;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.entity.water.WaterConstruct;
 import com.avatarbending.entity.water.WaterMassConstruct;
 import com.avatarbending.entity.water.WaterProjectileConstruct;
 import com.avatarbending.gametest.AbilityGameTestSupport;
@@ -55,6 +56,15 @@ public class StreamAndBulletGameTests {
     /** Ticks after a cast by which its strike has landed (the clip's strike beat, plus a tick of slack). */
     static int strike(String name) {
         return WaterStrikes.strikeTicks(WaterAbilityIds.id(name)) + 2;
+    }
+
+    /**
+     * Ticks after a cast at which a FAST shot (1.5-1.8 blocks per tick) has been in flight for one
+     * step: the strike beat plus one tick. {@link #strike} (plus two) lets an ice slug or a snowball
+     * reach a wall or a target 3-4 blocks away and be gone before the check looks for it in flight.
+     */
+    static int inFlight(String name) {
+        return WaterStrikes.strikeTicks(WaterAbilityIds.id(name)) + 1;
     }
 
     private static int poolWater(GameTestHelper h) {
@@ -307,7 +317,7 @@ public class StreamAndBulletGameTests {
         ServerPlayer caster = caster(h, 2, 1, 3, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "water_bullet");
         h.assertTrue(cast(caster, state, "water_bullet_frozen", 0f), "R must be accepted");
-        h.startSequence().thenExecuteAfter(strike("water_bullet_frozen"), () -> {
+        h.startSequence().thenExecuteAfter(inFlight("water_bullet_frozen"), () -> {
             List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
             h.assertTrue(shots.size() == 1 && shots.get(0).phase() == WaterPhase.ICE
                     && shots.get(0).kind() == WaterProjectileConstruct.Kind.ICE_SLUG, "R throws an ice slug");
@@ -344,18 +354,18 @@ public class StreamAndBulletGameTests {
         ordinaryDay(h);
         floor(h, Blocks.STONE);
         linePool(h);
-        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 30f);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.NOVICE, "stream_the_water", "water_bullet");
         h.assertTrue(cast(caster, state, "stream_the_water", 0f), "draw");
         h.startSequence().thenExecuteAfter(strike("stream_the_water"), () -> {
             h.assertTrue(cast(caster, state, "stream_the_water_freeze", 0f), "R");
         }).thenExecuteAfter(PhaseChangeRules.NOVICE_FREEZE.setTicks() + 2, () -> {
             h.assertTrue(cast(caster, state, "water_bullet", 0f), "L");
-        }).thenExecuteAfter(strike("water_bullet"), () -> {
+        }).thenExecuteAfter(inFlight("water_bullet"), () -> {
             List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
             h.assertTrue(shots.size() == 1 && shots.get(0).phase() == WaterPhase.ICE
                     && shots.get(0).kind() == WaterProjectileConstruct.Kind.ICE_SLUG,
-                    "a frozen bolus is thrown as an ice slug");
+                    "a frozen bolus is thrown as an ice slug, shots in flight: " + shots.size());
             h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "the bolus left the hands");
             shots.forEach(WaterProjectileConstruct::discard);
         }).thenSucceed();
@@ -402,7 +412,7 @@ public class StreamAndBulletGameTests {
         boolean allowed = cast(cold, coldState, "water_bullet_snowball", 0f);
         setInnerBiome(h, original); // the biome only matters to the gate
         h.assertTrue(allowed, "in a snowy biome the snowball is allowed");
-        h.startSequence().thenExecuteAfter(strike("water_bullet_snowball"), () -> {
+        h.startSequence().thenExecuteAfter(inFlight("water_bullet_snowball"), () -> {
             List<WaterProjectileConstruct> shots = inTest(h, WaterProjectileConstruct.class);
             h.assertTrue(shots.size() == 1 && shots.get(0).kind() == WaterProjectileConstruct.Kind.SNOWBALL,
                     "a snowball is in flight");
@@ -411,5 +421,85 @@ public class StreamAndBulletGameTests {
             h.assertTrue(before - zombie.getHealth() <= 2f, "only a little: " + (before - zombie.getHealth()));
             h.assertTrue(zombie.getTicksFrozen() > 0, "and chills the target");
         }).thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ dropped strikes (I2 / I3)
+
+    /** A cast whose bender is removed before the strike beat: nothing lands, and the cast is refunded. */
+    private static void droppedStrikeRefunds(GameTestHelper h, String name, String family) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 2, 5, 3, 6);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 30f);
+        BenderState state = water(caster, MasteryTier.NOVICE, family);
+        String id = WaterAbilityIds.id(name);
+        float chi0 = state.chi().get();
+        h.assertTrue(cast(caster, state, name, 0f), "the cast must be accepted");
+        h.assertTrue(state.chi().get() < chi0 && state.cooldowns().remaining(id) > 0, "setup: the cast cost chi and cooldown");
+        caster.discard(); // gone before the beat
+        h.runAfterDelay(strike(name), () -> {
+            h.assertTrue(poolWater(h) == 4, "the pool must be unchanged, has " + poolWater(h));
+            h.assertTrue(inTest(h, WaterConstruct.class).isEmpty(), "no mass, projectile or ward may exist");
+            h.assertTrue(state.chi().get() == chi0, "the chi must be refunded: " + state.chi().get() + " of " + chi0);
+            h.assertTrue(state.cooldowns().remaining(id) == 0, "the cooldown must be cleared");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_NOVICE)
+    public static void aDroppedStreamDrawIsRefundedAndTakesNothing(GameTestHelper h) {
+        droppedStrikeRefunds(h, "stream_the_water", "stream_the_water");
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_NOVICE)
+    public static void aDroppedBulletShotIsRefundedAndLeavesNothing(GameTestHelper h) {
+        droppedStrikeRefunds(h, "water_bullet", "water_bullet");
+    }
+
+    /**
+     * Intended behaviour of a second press before the first strike lands: the cooldown refuses it
+     * (one draw, one cost); if the cooldown has elapsed in the meantime (a strike beat longer than the
+     * cooldown) both presses are paid for and BOTH land, once each, into the one held mass.
+     */
+    @GameTest(template = TEMPLATE, batch = BATCH_NOVICE)
+    public static void aSecondPressBeforeTheStrikeIsRefusedOnCooldownElseLandsOnce(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 2, 5, 3, 6);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 30f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "stream_the_water");
+        String id = WaterAbilityIds.id("stream_the_water");
+        h.assertTrue(cast(caster, state, "stream_the_water", 0f), "the first press is accepted");
+        float afterFirst = state.chi().get();
+        h.assertFalse(cast(caster, state, "stream_the_water", 0f), "a second press on the cooldown is refused");
+        h.assertTrue(state.chi().get() == afterFirst, "a refused press costs nothing");
+        state.cooldowns().set(id, 0); // the cooldown elapsed before the beat
+        h.assertTrue(cast(caster, state, "stream_the_water", 0f), "a press after the cooldown is accepted");
+        h.runAfterDelay(strike("stream_the_water"), () -> {
+            List<WaterMassConstruct> masses = inTest(h, WaterMassConstruct.class);
+            h.assertTrue(masses.size() == 1 && masses.get(0).volume() == 2,
+                    "both paid presses land exactly once into one held mass of two");
+            h.assertTrue(poolWater(h) == 2, "exactly two sources were drawn, left " + poolWater(h));
+            h.succeed();
+        });
+    }
+
+    /** The draw looks for its source on the strike beat: a block removed in the meantime is not drawn. */
+    @GameTest(template = TEMPLATE, batch = BATCH_NOVICE)
+    public static void theDrawRechecksTheSourceAtTheStrike(GameTestHelper h) {
+        ordinaryDay(h);
+        floor(h, Blocks.STONE);
+        pool(h, 2, 5, 2, 5);
+        ServerPlayer caster = caster(h, 2, 1, 2, 0f, 30f);
+        BenderState state = water(caster, MasteryTier.NOVICE, "stream_the_water");
+        h.assertTrue(cast(caster, state, "stream_the_water", 0f), "the cast is accepted with a source in reach");
+        h.setBlock(new BlockPos(2, 1, 5), Blocks.STONE); // the source is gone before the beat
+        h.runAfterDelay(strike("stream_the_water"), () -> {
+            for (WaterMassConstruct m : inTest(h, WaterMassConstruct.class)) {
+                h.assertTrue(m.origins().isEmpty(), "no origin may be recorded for a block that no longer exists");
+            }
+            h.assertTrue(h.getBlockState(new BlockPos(2, 1, 5)).is(Blocks.STONE), "the replaced block is untouched");
+            h.succeed();
+        });
     }
 }
