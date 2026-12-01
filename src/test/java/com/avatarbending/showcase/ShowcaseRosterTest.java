@@ -79,6 +79,19 @@ class ShowcaseRosterTest {
     }
 
     @Test
+    void metalbendingIsStagedWithMetalAndRecordsTheSpoolTakes() {
+        List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, "metalbending");
+        List<String> labels = takes.stream().map(t -> t.abilityId() + "/" + t.variantDir() + "/" + t.profile()).toList();
+        assertTrue(labels.contains("avatarbending:metalbending/primary_tap/" + ShowcaseRoster.PROFILE_METAL_HURL), labels.toString());
+        assertTrue(labels.contains("avatarbending:metalbending/primary_full/" + ShowcaseRoster.PROFILE_METAL_HURL), labels.toString());
+        assertTrue(labels.contains("avatarbending:metalbending/primary_tap_spool/" + ShowcaseRoster.PROFILE_METAL_GRAPPLE), labels.toString());
+        assertTrue(labels.contains("avatarbending:metalbending_creeping_metal/modifier_tap/" + ShowcaseRoster.PROFILE_METAL_RIPPLE), labels.toString());
+        assertTrue(labels.contains("avatarbending:metalbending_metal_armor/shift_tap/" + ShowcaseRoster.PROFILE_METAL_ARMOR), labels.toString());
+        assertTrue(labels.contains("avatarbending:metalbending_metal_armor/shift_tap_spool/" + ShowcaseRoster.PROFILE_METAL_SKATE), labels.toString());
+        assertEquals(new java.util.HashSet<>(labels).size(), labels.size(), "every take records to its own directory");
+    }
+
+    @Test
     void unknownTargetsAreEmpty() {
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "no_such_ability").isEmpty());
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "").isEmpty());

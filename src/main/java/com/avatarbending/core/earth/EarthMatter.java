@@ -33,7 +33,7 @@ public final class EarthMatter {
         return switch (b) {
             case BENDABLE -> true;
             case METAL -> metalbender;
-            case NEVER -> false;
+            case NEVER -> metalbender;
         };
     }
 }

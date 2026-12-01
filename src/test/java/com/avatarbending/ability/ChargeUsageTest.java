@@ -41,7 +41,8 @@ class ChargeUsageTest {
                 "avatarbending:jet_propulsion",    // JetPropulsionMath.flightTicks    // FireWhipCurve: reach
                 "avatarbending:lightning",         // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
                 "avatarbending:mire",              // EarthRules.held: hold = a wider 5x5 quicksand patch
-                "avatarbending:sand_spout"),       // EarthRules.held: hold = the ridden spout; charge = its height and life
+                "avatarbending:sand_spout",       // EarthRules.held: hold = the ridden spout; charge = its height and life
+                "avatarbending:metalbending"),     // EarthRules.held: hold = the ironshard cloud
                 declared);
     }
 }
