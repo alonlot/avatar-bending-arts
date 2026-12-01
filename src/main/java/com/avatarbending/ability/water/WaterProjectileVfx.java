@@ -1,0 +1,111 @@
+package com.avatarbending.ability.water;
+
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.primitive.VfxRamp;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The whole look of a thrown body of water or ice ({@code WaterProjectileConstruct}: #2's bullet,
+ * blast, ice slug and snowball now; darts, spears and discs later), as data in ONE place so the
+ * VFX engine lane can re-skin it. Built on {@link WaterLook}'s spray, mist, glints, splash and shatter.
+ * <ul>
+ *   <li>{@link #flight}: ANCHORED sustained effect (offsets from the projectile) around the body the
+ *       renderer draws ({@code client/water/WaterConstructRenderer}: a teardrop glob, a broad
+ *       wavy blast, an ice shard). Liquid: droplets shedding off the skin, a spray trail densest
+ *       right behind the body, mist, drips and a thin short streak. Ice: frost glinting on the
+ *       skin, a frost-sparkle trail, a thin cold mist and a thin short ice streak. Per-tick counts are
+ *       small (sustained bases are particles per client tick).</li>
+ *   <li>{@link #impact}: one-shot splash (crown ring on the struck face, spray cone thrown back
+ *       off it, a heavy droplet burst) or shatter (shards, frost puff, spray).</li>
+ *   <li>{@link #muzzle}: the compress beat at the hands as the shot leaves (water drawn inward,
+ *       then out; ice crystallising).</li>
+ *   <li>{@link #fizzle}: what is left when it runs out of range.</li>
+ * </ul>
+ */
+public final class WaterProjectileVfx {
+    private static final int TRAIL_TICKS = 3;
+
+    private WaterProjectileVfx() {}
+
+    public static VfxSpec flight(WaterPhase phase, float size) {
+        float s = clampSize(size);
+        VfxSpec.Builder b = WaterLook.flight(VfxSpec.builder(), phase, s);
+        if (phase == WaterPhase.ICE) {
+            // A cold streak behind the shard (the body is the mesh, not this ribbon).
+            return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.14f + 0.1f * s), 8,
+                    VfxRamp.ICE, 1.1f)).build();
+        }
+        if (phase == WaterPhase.VAPOR) return b.build();
+        // A thick tail of water behind the body, foam-edged and scrolling.
+        return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, Math.min(16f, 0.2f + 0.13f * s), 8,
+                VfxRamp.WATER, 1f)).build();
+    }
+
+    /**
+     * One-shot impact at {@code at}. {@code away} points back out of the struck surface (the hit
+     * face's normal, or the reverse of the flight for a creature); it shapes the spray, the crown
+     * and the ring. Liquid splashes ({@link WaterLook#splash}), ice shatters ({@link WaterLook#shatter}).
+     */
+    public static VfxSpec impact(Vec3 at, Vec3 away, WaterPhase phase, float size) {
+        return impact(at, away, phase, size, false);
+    }
+
+    /** {@link #impact(Vec3, Vec3, WaterPhase, float)}; {@code heavy} (a blast, an ice slug) shakes the camera. */
+    public static VfxSpec impact(Vec3 at, Vec3 away, WaterPhase phase, float size, boolean heavy) {
+        float power = (clampSize(size) - 0.4f) / 2.4f;
+        return WaterLook.impact(VfxSpec.builder(), at, away, phase, power, heavy).build();
+    }
+
+    /** The compress-and-drive beat at the hands, played as the shot leaves. */
+    public static VfxSpec muzzle(Vec3 hands, Vec3 direction, WaterPhase phase, float size) {
+        float s = clampSize(size);
+        Vec3 d = unit(direction);
+        WaterPhase p = phase == WaterPhase.ICE ? WaterPhase.ICE : WaterPhase.LIQUID;
+        VfxRamp ramp = WaterVfx.ramp(p);
+        VfxSpec.Builder b = VfxSpec.builder()
+                // Water pulled in tight between the palms (negative speed: inward).
+                .emitter(p == WaterPhase.ICE
+                        ? WaterLook.glints(VfxSpec.Emitter.sphere(hands, 0.4f + 0.15f * s), 1.5f)
+                                .count(n(12 + 6 * s)).speed(-0.05f).lifetime(10)
+                        : WaterLook.spray(VfxSpec.Emitter.sphere(hands, 0.4f + 0.15f * s))
+                                .count(n(16 + 8 * s)).speed(-0.05f).lifetime(10))
+                // Driven out along the push.
+                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(hands, d, 16f), ramp, WaterLook.SPRAY_SCALE)
+                        .count(n(14 + 6 * s)).speed(0.45f).lifetime(12))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.cone(hands, d, 25f), WaterLook.MIST_SCALE)
+                        .count(2).speed(0.14f).lifetime(10))
+                .ribbon(WaterLook.ribbon(VfxSpec.Ribbon.arc(hands, hands.add(d.scale(1.8)), 0.08, 5),
+                        0.3f + 0.15f * s, 6, p, 1.1f));
+        return b.build();
+    }
+
+    public static VfxSpec fizzle(Vec3 at, WaterPhase phase, float size) {
+        float s = clampSize(size);
+        VfxSpec.Builder b = VfxSpec.builder();
+        if (phase == WaterPhase.ICE) {
+            b.emitter(WaterLook.chips(VfxSpec.Emitter.sphere(at, 0.12f * s), WaterLook.CHIP_SCALE)
+                    .count(n(10 + 4 * s)).speed(0.07f).lifetime(18))
+                    .emitter(WaterLook.glints(VfxSpec.Emitter.sphere(at, 0.12f * s), 1.4f).count(n(6)).speed(0.1f)
+                            .lifetime(12));
+        } else if (phase != WaterPhase.VAPOR) {
+            b.emitter(WaterLook.spray(VfxSpec.Emitter.sphere(at, 0.12f * s)).count(n(10 + 4 * s)).speed(0.08f)
+                    .lifetime(18));
+        }
+        return b.emitter(WaterLook.mist(VfxSpec.Emitter.sphere(at, 0.2f * s), WaterLook.MIST_SCALE)
+                .count(n(4 + 2 * s)).speed(0.025f).lifetime(22)).build();
+    }
+
+    private static int n(float count) {
+        return Math.max(1, Math.min(WaterVfx.MAX_BASE_COUNT, Math.round(count)));
+    }
+
+    private static float clampSize(float size) {
+        return Float.isFinite(size) ? Math.max(0.2f, Math.min(4f, size)) : 1f;
+    }
+
+    private static Vec3 unit(Vec3 v) {
+        if (v == null || !Double.isFinite(v.lengthSqr()) || v.lengthSqr() < 1e-12) return new Vec3(0, 1, 0);
+        return v.normalize();
+    }
+}

@@ -192,14 +192,129 @@ Plan: `docs/superpowers/plans/2026-09-18-phase-3-earth-d-equipment.md`. Spec aut
   two reds were known flakes owned by other lanes (EarthWorldEditGameTests scheduled-tick drops,
   WaterCastPathGameTests bloodbending flag), both listed in integration/progress.md.
 
+### M5a — Tasks 9 and 10: trial model, cavern geometry, the coin lesson (2026-11-30)
+- Task 9: `NeutralJingTrialModel` (pure state machine: 3600 still ticks + full Jing, then follow-and-match
+  5 of 8 pads; fail = attack / bending / forcing, 200-tick cooldown) and `BadgermoleCavernGeometry`.
+  Ruling G-12: cell pitch 5 (4-wide corridors; maze 41 x 41; chamber 19 x 19; pads on a radius-6 ring,
+  >= 4 apart) because the giant badgermole is 3.2 wide; new JUnit `corridorsAreWideEnoughForTheGiantBadgermole`.
+  JUnit all green. Fail-first: stillness never broken -> `movingRestartsTheWaitButIsNotAFailure` red.
+- Task 10: `CoinLessonModel` (+JUnit), `LessonCoinEntity` (`EarthEntities.LESSON_COIN`, drawn by
+  `ThrownItemRenderer` as the coin item), `CoinPurseItem` (`EarthItems.COIN_PURSE`), `world.earth.CoinLesson`;
+  sound handles COIN_LIFT / COIN_DROP / COIN_MASTERED and `METAL_GROAN_PING = hero("metal_groan_ping")`
+  (lane-earth's cue, only referenced). Purse icon by `generate_coin_purse_texture.py`.
+- GameTests `CoinLessonGameTests` (4, batch `earth_coin_lesson`) green; the run's only red was the known
+  water flake. Fail-first: eligibility check removed -> `onlyALatentMetalbenderMayBegin` red; touch distance
+  disabled -> `touchingACoinBreaksTheHold` red; exactly 2 reds; restored.
+- Evidence: `m5_coin_lesson.jpg` (read): the green purse with the gold emblem in a frame and the hotbar,
+  three copper lesson coins held in the air in front of the player. Weak: the coins are flat item
+  billboards, not 3D discs.
+
+### M4 thrown kit — Plan 3D Task 5: war fans, surveyors' chains, wrist shields (2026-11-30)
+- `METAL_WAR_FAN` (`MetalWarFanItem`, a `SwordItem`: iron + 2; use throws it) + `MetalWarFanEntity` (no gravity,
+  12 ticks out or until it hits, 6 damage, then back through blocks to the thrower's eyes, caught within 1.5 into the
+  inventory; drops as an item if the thrower is gone or after 100 ticks). `SURVEYORS_CHAINS` (stack 4, 10-tick
+  cooldown) + `SurveyorsChainsEntity` (2 damage, Slowness II 100 ticks, a player is `SurveyorsChains.bind`-ed so 3B's
+  existing `EarthCastGate` refuses earthbending for `INHIBIT_TICKS`; the chains drop where they land). `WRIST_SHIELD`
+  (`WristShieldItem extends ShieldItem`, 250 durability, lock sound on raise, plain item name) + `WristShieldFormation`
+  (LivingHurtEvent: 2+ raised shields within 1.6 blocks horizontally halve projectile damage for every player there,
+  from any side). `EarthEntities.METAL_WAR_FAN / SURVEYORS_CHAINS`; five `EarthSounds` handles (names already in
+  MOMENTS; no sounds.json edit, G-4: the client logs "missing sound" until lane-earth generates them); lang via
+  `earth_gear_lang.py` (items, entities, three tooltips).
+- Client (G-7 boundary kept): `client/earth/EarthThrownKitClient` (own Dist.CLIENT MOD-bus class): `ThrownKitRenderer`
+  draws the thrown item's 3D hand model spinning (fan: banked 28 degrees, whirling like a discus; chains: end over end
+  like a bola), and the `blocking` item property for the wrist shield (vanilla registers it for the vanilla shield only).
+- Art: `build_scripts/earth/generate_earth_kit_textures.py`. Fan: one painter draws the 16x16 icon and a 32x32 open fan
+  (144 degrees of gold pleats on iron ribs, green lacquer border, bright sharpened steel edge, green cord grip, bronze
+  rivet); in hand / in flight the 32x32 sprite is extruded into box elements (one per pixel run). Chains: dark Dai Li
+  iron links held mid-swing with an octagonal weight at each end (weapon-script transforms). Wrist shield: two models
+  in the vanilla shield's item frame (vanilla `shield.json` / `shield_blocking.json` transforms): retracted = a small
+  gold-rimmed bracer plate on a lacquered cuff; raised = the full plate (green lacquer, gold rim, gold seams between
+  the leaves that slide out, gold boss), round alpha-cut faces over a stepped gold core (as G-9). 64x64 `earth_kit_parts.png`.
+- Ruling G-13 (numbered G-12 on the sub-agent branch): a `forge:item_layers` base inside `forge:separate_transforms` ignored its display transforms in game
+  (first-person fan unchanged between scale 0.68 and 0.5); the generator extrudes the sprite into elements instead —
+  cost if wrong: none (same look).
+- Harness: `GearShowcase` gains `use true|false` (hold / release the use key: throws, raises a shield). Scene
+  `build_scripts/earth/scenes/earth_gear_thrown_kit.txt`; mid-flight shots summon fans owned (UUID) by a stand with
+  `Life:-100000` so they hover on the outbound leg, and chains with NoGravity; real throws are shot 3 ticks after `use`.
+- Tests: `EarthThrownKitGameTests` (7, batch `earth_kit`): fan cuts a villager for exactly 6 and is back in the
+  thrower's hand (not dropped); a missed fan flies > 12 blocks, turns and is caught; a fan whose thrower is gone drops;
+  thrown chains bind an in-level earthbender (Slowness II, chains dropped, `AbilityCaster.cast` refused with
+  `INHIBITED_KEY`, no chi spent) and the binding is gone after `INHIBIT_TICKS`; thrown chains slow a mob; a raised wrist
+  shield (vanilla 5-tick raise via `doTick`) blocks a frontal shot and takes wear, not a shot from behind; two raised
+  shields halve a projectile for the man behind them and for the bearers, not a blow, not a far player, and not with
+  one shield (real LivingHurtEvent path, in-level networked players). `./gradlew test` 1757 green; GameTests 782/782.
+- Fail-first (restored after each): run A, 3 breaks, exactly 5 red: fan never caught (`catchBy` skipped) ->
+  `warFanStrikesAndReturns...`, `aMissedFanFliesOut...`; chains entity not calling `SurveyorsChains.bind` ->
+  `thrownChainsBindAnEarthbender...`; `FORMATION_MIN_SHIELDS = 1` -> `twoRaisedWristShields...` ("one raised shield is
+  not a formation"), `aRaisedWristShieldBlocks...` ("a shot from behind"). Run B, 3 breaks: drop-on-lost-thrower removed
+  -> `aFanWithNoThrowerLeftFallsAsAnItem`; projectile check removed from the formation -> `twoRaised...` ("not a blow");
+  Slowness I instead of II -> both chains tests. Run B also turned the NPC lane's `aMovementCastMovesTheNpcBody` and
+  `noviceNpcFightsATarget...` red (as did my first run, when the chains tests crashed on a detached thrower's cooldown
+  packet): a failed GameTest stops its scheduled cleanup, so the in-level earthbender leaked into later batches. The
+  chains test now removes its players before rethrowing (`guarded`); the same Slowness break re-run gave exactly the 2
+  chains reds + the listed `EarthWorldEditGameTests` scheduled-tick flake, the NPC tests green.
+- Evidence: `docs/superpowers/evidence/earth-gear/m4_thrown_kit.jpg` (in game, read). Judgement: in frames the three
+  icons read at a glance (open gold fan with steel edge and green grip; dark chain hanging in a U between two iron
+  weights; round green shield with gold rim and boss). A Kyoshi Warrior stand holds the fan open in front of her, grip
+  in the fist, gold pleats and green border visible; the Dai Li agent holds the chain mid-swing with the weights at both
+  ends. In flight the fans are banked spinning gold discs, the chains tumble end over end, and real throws from first
+  person show the fan whirling away and the chains flying. Raised, the wrist shield shows its full gold-rimmed green
+  face beside a Kyoshi katana in third person and its strapped back in first person, like a vanilla shield.
+- Weak points: the retracted bracer is barely visible (a small plate seen edge-on in third person, off-screen in first
+  person); the raised shield in first person shows only its dark back; the first-person fan still fills the bottom
+  right corner; the in-flight fan is small and edge-on from directly behind; no formation picture (one player in the
+  harness); no sounds until lane-earth's catalog has the five cues; Kyoshi fans open wider in the show than these 144 degrees.
+
+
+### M5b — coordinator rulings applied, Task 13 loot, Task 5 merged (2026-11-30)
+- Rulings received late (queued 18:25-20:41): cavern structure + trial controller + BadgermoleLessonEvent /
+  BadgermoleTrialActor belong to lane-earth-world; seismic sense from the lesson to lane-earth; the
+  badgermole STAYS here (stop reversed at 20:32). Done: BadgermoleEntity implements BadgermoleTrialActor
+  (cherry-picked earth-world's 339262d); `calmWearsOff` made deterministic (music tests in single-test batches);
+  reported 0246359a. Task 9's pure model is offered to earth-world's controller; this lane builds no controller.
+- Task 5 sub-branch merged (`m4_thrown_kit.jpg` read: gold Kyoshi fan, green-gold wrist shield, Dai Li
+  chains; weak: the chains read as a rigid staff with weights). Its ruling renumbered G-13.
+- Task 13 loot: `append_equipment_loot.py` appends one equipment pool to `earth_town_novice`,
+  `earth_omashu_adept`, `earth_rumble_adept` as TEXT before the closing bracket (earth-world's hand-written
+  formatting untouched; result parsed and checked); idempotent. Ruling G-14: `earth_scrolls_*` are scroll-only
+  catalog tables, skipped. `EarthLootPoolsTest` (JUnit 3) + `EarthLootGameTests` (tables load). Fail-first:
+  belt removed from the rumble pool -> `daiLiKitAndTheBeltAreLootableUntilTheirNpcsExist` red; restored.
+- Suites: unit green; GameTests 958/958.
+
+### M6a — armor polish: garment system + Si Wong (coordinator request 18:54) (2026-11-30)
+- Garment system: `EarthArmorItem.style()` works for any slot; `client.earth.EarthHeadgear` builds a
+  `HumanoidModel` per style whose boxes hang on any humanoid part (head/body/arms/legs, vanilla poses,
+  optional mirror) with a per-style texture size. Styles live in `build_scripts/earth/earth_garments.py`
+  (geometry + per-box painters), written to the same `headgear/earth_headgear.json`; chest/legs/boots
+  textures go to `textures/models/armor/garments/<style>_<material>.png`.
+- Si Wong: helmet `sandbender_hood` (face cloth layer, loose hood open at the face with a rolled rim,
+  rust-brown fringed tail down the back, leather goggle strap, two big brass-rimmed smoked lenses with
+  a glint and a bridge); chest `sandbender_robe` (folded robe with crossed collar, rust-brown wrapped
+  shawl over both shoulders, green sash, fringed robe skirt over the thighs, sleeves wrapped from the
+  elbow). Leggings and foot wraps stay on the vanilla model.
+- Iterations from close-ups (`make_armor_closeups.py`): elbow flares removed (read as mittens), the
+  shawl's front fringe removed (read as teeth under the chin), a rust second cloth added for value contrast.
+- Evidence `m6_si_wong_polish.jpg` (read: front, three-quarter, side, back). Judgement: now reads as a
+  hooded desert raider with big goggles at a glance, much stronger than M1's flat tan box. Weak: the
+  torso front is still plain apart from the collar and sash; the hood from the side is a tall block.
+- `EarthArmorGameTests.sculptedHelmetsHaveGeometryAndTexture` now counts 10 sculpted helmets plus garments.
+  Unit green; GameTests 958/958.
+
+### M7 — gear sound cues in lane-earth's catalog (ruling G-4) (2026-11-30)
+- 20 cues generated ONCE each with ElevenLabs through lane-earth's `generate_earth_sounds.py` (key via the
+  proxy, `ELEVENLABS_KEY_VIA_PROXY=1`): `earth.item.*` (11: large coin place/hurl/impact, war fan
+  throw/catch, chains throw/bind, wrist shield lock, bracelet tremble, lockpick, jennamite creep),
+  `earth.lesson.*` (3), `earth.badgermole.*` (6). Pipeline proven on one cue first (3 credits), then 19
+  (120 credits); 0 retries; all mono 44.1 kHz OGG within tolerance. Manifest updated (oracle).
+- `sounds.json`: 20 entries with subtitles (lang via earth_gear_lang.py) + `earth.hero.badgermole_rumble`
+  aliased to the badgermole ambient (no extra credits, like lane-earth's hero aliases).
+  `neutral_jing_gate` stays for lane-earth-world (trial owner).
+- `EarthSoundLayers.of`: MOMENTS names get no stub stone layer (they have their own primaries); ability
+  cues untouched. New JUnit `EarthGearSoundLayersTest`. `EarthSoundAssetsTest` oracle now includes MOMENTS.
+- Not verified by ear: the container has no audio device. Checked by format, length and the oracle only.
+- Fail-first: an item OGG removed -> `EarthSoundAssetsTest` 2 reds; restored. Unit green; GameTests 1055/1055.
+
 ## RESUME POINT
-M1 (3b1b9a7) and M2 (5e7a5a1) reported READY. M3 badgermole merged and scaled; reporting READY.
-Done: Tasks 2, 3, 4, 6, 7, 8 (+ M1 items). Not done, in order:
- 1. Task 5: metal war fans (thrown + returned), surveyors' chains (thrown entity calling `SurveyorsChains.bind`),
-    retractable wrist shields + Kyoshi shield-wall formation (`WristShieldFormation`, rules already in
-    EarthEquipmentRules).
- 2. Task 9 (NeutralJingTrialModel, pure TDD), Task 10 (coin lesson + LessonCoinEntity), Task 11 (badgermole
-    cavern structure: >=4-wide passages for the 3.2-wide mole, G-11), Task 12 (trial service, reward).
- 3. Task 13 loot: after lane-earth-world lands `loot_tables/chests/earth_*.json` (D-10); creative tabs now.
- 4. Gear cues into lane-earth's catalog (G-4): after merging lane-earth, check its manifest; the 2 gear hero
-    cues `badgermole_rumble`, `neutral_jing_gate` only if lane-earth has not made them.
+Next: the armor polish pass the coordinator asked for (18:54): Si Wong first (hooded head wrap silhouette
+with extra geometry, face cloth, BIG round dark goggles, darker sash, visible folds and fringes, higher
+detail shading), then the same bar on the other ten sets; re-render with close-ups. Gear cues DONE (M7).

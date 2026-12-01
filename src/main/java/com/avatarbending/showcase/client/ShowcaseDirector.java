@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.Abilities;
 import com.avatarbending.client.KeyBinds;
 import com.avatarbending.showcase.CreatureTakes;
+import com.avatarbending.showcase.GearTakes;
 import com.avatarbending.showcase.Lockstep;
 import com.avatarbending.showcase.ShowcaseNet;
 import com.avatarbending.showcase.ShowcaseRoster;
@@ -142,8 +143,14 @@ public final class ShowcaseDirector {
         ShowcaseCamera.lock(stagedAt, m.yaw());
         // Creature takes (creatures lane): the take's own framing; the subject is found while settling.
         creatureSpec = CreatureTakes.spec(roster.get(index)).orElse(null);
+        gearSpec = GearTakes.spec(roster.get(index)).orElse(null);
         if (creatureSpec != null) ShowcaseCamera.frame(creatureSpec.camera());
-        else ShowcaseCamera.defaultFraming();
+        else if (gearSpec != null) ShowcaseCamera.frame(gearSpec.camera());
+        else if (ShowcaseRoster.PROFILE_WALL_TOUCH.equals(roster.get(index).profile())) {
+            // Behind the caster's right shoulder: the wall face the hand touches is turned to the camera.
+            ShowcaseCamera.frame(new double[]{3.5, 1.6, -1.2, 0.0, 1.3, 1.0, 42.0});
+        } else ShowcaseCamera.defaultFraming();
+        clearLeftovers();
         counter = 0;
         state = State.SETTLE;
     }
@@ -190,7 +197,7 @@ public final class ShowcaseDirector {
                 }
             }
             case PREROLL -> {
-                if (creatureSpec != null && ticks >= PREROLL_TICKS) {
+                if ((creatureSpec != null || gearSpec != null) && ticks >= PREROLL_TICKS) {
                     windupTick = ticks;
                     holdLeft = take.holdTicks();
                     state = State.HOLD;
@@ -208,14 +215,32 @@ public final class ShowcaseDirector {
                 }
             }
             case HOLD -> {
-                if (creatureSpec != null) {
+                if (gearSpec != null) {
+                    driveGear(mc, gearSpec, take.holdTicks() - holdLeft);
+                    if (--holdLeft <= 0) {
+                        releaseKeys();
+                        releaseTick = ticks;
+                        state = State.FOLLOW;
+                    }
+                } else if (creatureSpec != null) {
                     driveCreature(mc, creatureSpec, take.holdTicks() - holdLeft);
                     if (--holdLeft <= 0) {
                         releaseKeys();
                         releaseTick = ticks;
                         state = State.FOLLOW;
                     }
+                } else if (ShowcaseRoster.PROFILE_CIRCLE.equals(take.profile()) && holdLeft > 1) {
+                    // Air lane: walk the Baguazhang circle during the hold, a whole number of laps,
+                    // so the caster ends facing the dummies again.
+                    mc.options.keyUp.setDown(true);
+                    mc.player.setYRot(mc.player.getYRot()
+                            + 360f * ShowcaseRoster.CIRCLE_LAPS / ShowcaseRoster.CIRCLE_HOLD_TICKS);
+                    holdLeft--;
                 } else if (--holdLeft <= 0) {
+                    if (ShowcaseRoster.PROFILE_CIRCLE.equals(take.profile())) {
+                        mc.options.keyUp.setDown(false);
+                        mc.player.setYRot(0f);
+                    }
                     KeyBinds.BEND.setDown(false);
                     releaseTick = ticks;
                     quiet = 0;
@@ -224,6 +249,10 @@ public final class ShowcaseDirector {
             }
             case FOLLOW -> {
                 long since = ticks - releaseTick;
+                if (gearSpec != null) {
+                    if (since >= GearTakes.TAIL) endTake(take);
+                    return;
+                }
                 if (creatureSpec != null) {
                     if (since >= CreatureTakes.TAIL) endTake(take);
                     return;
@@ -232,13 +261,18 @@ public final class ShowcaseDirector {
                     variantKey.setDown(false);
                     variantKey = null;
                 }
+                // Air lane, ledge profile: step off the ledge after the release (Air Bomb lands from height).
+                if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) {
+                    mc.options.keyUp.setDown(since >= 6 && since < 14);
+                }
                 quiet = busy(mc) ? 0 : quiet + 1;
                 // NPC/Avatar lane scenes run a fixed length: an NPC fight is quiet between casts.
                 if (take.profile().startsWith(com.avatarbending.showcase.NpcScenes.PREFIX)) {
                     int length = com.avatarbending.showcase.FireScenes.owns(take.profile()) // fire lane: the whole rite
                             ? com.avatarbending.showcase.FireScenes.SCENE_TICKS : com.avatarbending.showcase.NpcScenes.SCENE_TICKS;
                     if (since >= length) endTake(take);
-                } else if ((since >= MIN_FOLLOW && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
+                } else if ((since >= Math.max(MIN_FOLLOW, com.avatarbending.showcase.ShowcaseMotion.minFollow(take.abilityId(), take.holdKind()))
+                        && quiet >= QUIET_TAIL) || since >= MAX_FOLLOW) endTake(take);
             }
             default -> { }
         }
@@ -272,6 +306,13 @@ public final class ShowcaseDirector {
         }
     }
 
+    /** Drop particles left over from the previous take so the windup frames start clean. */
+    private static void clearLeftovers() {
+        Minecraft mc = Minecraft.getInstance();
+        // clearParticles() is private; setLevel() on the same level clears every particle and tracking emitter.
+        mc.particleEngine.setLevel(mc.level);
+    }
+
     private static void beginCapture(ShowcaseRoster.Take take) throws IOException {
         Path dir = outRoot().resolve(take.familyDir()).resolve(take.variantDir());
         recorder = new FrameRecorder(dir);
@@ -280,6 +321,7 @@ public final class ShowcaseDirector {
         windupTick = releaseTick = impactTick = -1;
         actionBar.clear();
         takeWallStart = System.currentTimeMillis();
+        clearLeftovers();
         if (LOCKSTEP && Minecraft.getInstance().hasSingleplayerServer()) {
             LockstepTimer.install().script(FRAMES_PER_TICK);
         }
@@ -436,6 +478,7 @@ public final class ShowcaseDirector {
         ShowcaseCamera.unlock();
         ShowcaseCamera.defaultFraming();
         creatureSpec = null;
+        gearSpec = null;
         recorder = null;
         state = State.IDLE;
         if (savedCamera != null) {
@@ -483,7 +526,50 @@ public final class ShowcaseDirector {
         mc.options.keyLeft.setDown(false);
         mc.options.keyRight.setDown(false);
         mc.options.keyJump.setDown(false);
+        mc.options.keySprint.setDown(false);
         com.avatarbending.client.creatures.CreatureClient.MOUNT_DESCEND.setDown(false);
+        mc.options.keyUse.setDown(false); // air gear takes
+    }
+
+    // ---- air gear takes (append-only) ----------------------------------------------------------
+    private static GearTakes.Spec gearSpec;
+
+    /** Mouse-like turn: the same call a mouse movement makes, so prediction and the model see a real turn. */
+    private static void turnBy(Minecraft mc, float yawDelta, float pitchTarget, boolean pitchToo) {
+        float dp = pitchToo ? pitchTarget - mc.player.getXRot() : 0f;
+        mc.player.turn(yawDelta / 0.15, dp / 0.15);
+    }
+
+    /** One scripted tick of a gear take, t = ticks since the performance began. */
+    private static void driveGear(Minecraft mc, GearTakes.Spec spec, int t) {
+        switch (spec.action()) {
+            case "glider" -> {
+                // snap the wings open (sneak + use, one click), then launch (use, one click), then steer.
+                if (t <= 1) mc.player.getInventory().selected = 0; // the saved world remembers the last run's slot
+                mc.options.keyShift.setDown(t >= 0 && t < 8);
+                mc.options.keyUse.setDown(t == 3 || t == 14);
+                if (t < 16) { turnBy(mc, 0f, 0f, true); return; }
+                float pitch = 12f;
+                float yawRate = (t >= 40 && t < 85) ? 2.0f : 0f; // a right turn: 90 degrees, away from the camera
+                float dp = Math.max(-3f, Math.min(3f, pitch - mc.player.getXRot()));
+                mc.player.turn(yawRate / 0.15, dp / 0.15);
+            }
+            case "tattoo", "tattoo_head" -> {
+                turnBy(mc, 360f / spec.ticks(), 0f, true);
+                mc.player.yBodyRot = mc.player.getYRot();
+                mc.player.yBodyRotO = mc.player.yRotO;
+            }
+            case "items" -> {
+                if (t <= 1) mc.player.getInventory().selected = 0; // the saved world remembers the last run's slot
+                if (t == 60) KeyMapping.click(mc.options.keyHotbarSlots[1].getKey()); // slot 2: the closed staff
+                mc.options.keyUse.setDown(t >= 105 && t < 145); // hold use: the closed staff spins
+                float yawRate = t < 100 ? 0.6f : 0f;
+                turnBy(mc, yawRate, 0f, true);
+                mc.player.yBodyRot = mc.player.getYRot();
+                mc.player.yBodyRotO = mc.player.yRotO;
+            }
+            default -> { }
+        }
     }
 
     // ---- creature takes (creatures lane, append-only) ----------------------------------------
@@ -513,12 +599,21 @@ public final class ShowcaseDirector {
         mc.options.keyLeft.setDown(keys.contains("left"));
         mc.options.keyRight.setDown(keys.contains("right"));
         mc.options.keyJump.setDown(keys.contains("jump"));
+        mc.options.keySprint.setDown(keys.contains("sprint"));
         com.avatarbending.client.creatures.CreatureClient.MOUNT_DESCEND.setDown(keys.contains("descend"));
         CreatureTakes.segmentAt(spec, t).ifPresent(g -> {
             mc.player.setYRot(mc.player.getYRot() + g.yawRate());
             mc.player.setXRot(g.pitch());
         });
     }
+
+    /** The take being recorded, or null (air mobility: {@link ShowcaseMotionDriver}). */
+    public static ShowcaseRoster.Take currentTake() {
+        return state == State.IDLE || index >= roster.size() ? null : roster.get(index);
+    }
+
+    /** Client ticks since the bend key was released in the current take, or -1 outside FOLLOW. */
+    public static long ticksSinceRelease() { return state == State.FOLLOW ? ticks - releaseTick : -1; }
 
     static void log(String msg, Object... args) { AvatarBending.LOGGER.info("[showcase] " + msg, args); }
 }

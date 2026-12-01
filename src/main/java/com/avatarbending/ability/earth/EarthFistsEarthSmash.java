@@ -4,8 +4,6 @@ import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
-import com.avatarbending.network.AnimationSync;
-import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.world.earth.EarthBindings;
@@ -82,11 +80,6 @@ public class EarthFistsEarthSmash extends EarthAbility {
         EarthFistsVfx.smash(level, player.position(), eye.add(look.scale(1.5)), ground);
         EarthSoundCues.play(level, player.position(), familyPath(), "release", 1.0f, shattered > 0 ? 0.75f : 0.85f);
         pulse(level, player);
-        // The engine's no-VFX fallback after a cast names the FAMILY ROOT (the held key), which would
-        // play Earth Fists' punch for R. Earth smash starts its own chop clip under its own id and
-        // marks the cast's animation as started, so that fallback stays silent.
-        AnimationSync.broadcastPhase(player, id(), AnimationPhase.RELEASE);
-        AnimationSync.noteVfxEmitted(player);
     }
 
     /** Earth under {@code at} (or one cell to either side) that an earthbender could move; null if none. */

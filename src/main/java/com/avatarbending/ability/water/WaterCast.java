@@ -16,6 +16,8 @@ import com.avatarbending.core.water.WaterProfiles;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -104,6 +106,17 @@ public final class WaterCast {
         float yaw = (r.nextFloat() * 2f - 1f) * spreadDegrees;
         float pitch = (r.nextFloat() * 2f - 1f) * spreadDegrees;
         return look.yRot((float) Math.toRadians(yaw)).xRot((float) Math.toRadians(pitch)).normalize();
+    }
+
+    /**
+     * Whether {@code other} is on the bender's side: the bender, a body on the same scoreboard team,
+     * or a pet they own. Area effects (maelstrom, suspending rain) never touch these.
+     */
+    public static boolean isAlly(@org.jetbrains.annotations.Nullable ServerPlayer bender, Entity other) {
+        if (bender == null || other == null) return false;
+        if (other == bender || other.getUUID().equals(bender.getUUID())) return true;
+        if (other.isAlliedTo(bender)) return true;
+        return other instanceof TamableAnimal pet && pet.isOwnedBy(bender);
     }
 
     private static float clamp(float v, float lo, float hi) { return Math.max(lo, Math.min(hi, v)); }

@@ -4,7 +4,7 @@ import com.avatarbending.ability.Abilities;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
-import com.avatarbending.entity.fire.FireProjectileConstruct;
+import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.server.AbilityCaster;
 import com.avatarbending.server.DelayedCasts;
 import com.mojang.authlib.GameProfile;
@@ -130,12 +130,13 @@ public final class AbilityGameTestSupport {
     private static void cullStrays(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
         if (FOOTPRINTS.isEmpty()) return;
-        for (FireProjectileConstruct fireball
-                : level.getEntities(EntityTypeTest.forClass(FireProjectileConstruct.class), e -> true)) {
-            UUID owner = fireball.ownerId();
+        // R-T1-6: every construct (fire, water, ...), so a missed water projectile is contained too.
+        for (BendingConstruct construct
+                : level.getEntities(EntityTypeTest.forClass(BendingConstruct.class), e -> true)) {
+            UUID owner = construct.ownerId();
             double[] box = owner == null ? null : FOOTPRINTS.get(owner);
-            if (box != null && isOutsideFootprint(fireball.getX(), fireball.getZ(), box)) {
-                fireball.discard();
+            if (box != null && isOutsideFootprint(construct.getX(), construct.getZ(), box)) {
+                construct.discard();
             }
         }
         // Air (4B drift E28): a separate, air-only loop. Never widen the fire loop above to every
@@ -153,6 +154,44 @@ public final class AbilityGameTestSupport {
     private static boolean isOutsideFootprint(double x, double z, double[] box) {
         return x < box[0] || x > box[1] || z < box[2] || z > box[3];
     }
+
+    /** A short-lived ticket type: the chunks it names are held entity-ticking for a few ticks, then released by themselves. */
+    private static final net.minecraft.server.level.TicketType<BlockPos> PLOT_HELD =
+            net.minecraft.server.level.TicketType.create("avatarbending_test_plot_held",
+                    java.util.Comparator.comparingLong(BlockPos::asLong), 40);
+
+    /**
+     * Holds the chunks of {@code helper}'s whole plot entity-ticking for about 40 ticks. A plot can straddle chunk
+     * borders wherever it lands, and nothing but the structure placement keeps those chunks alive: an entity added
+     * to a chunk that is not entity-accessible is hidden from every entity query (getEntitiesOfClass finds nothing,
+     * although {@code addFreshEntity} succeeded). A test that queries what it just spawned calls this, then waits
+     * {@link #PLOT_HELD_SETTLE_TICKS} ticks before it spawns anything (the tickets are promoted on the next ticks).
+     */
+    public static void holdPlotChunksLoaded(GameTestHelper helper) {
+        BlockPos a = helper.absolutePos(BlockPos.ZERO);
+        BlockPos b = helper.absolutePos(new BlockPos(WIDTH, 5, DEPTH));
+        for (int cx = Math.min(a.getX(), b.getX()) >> 4; cx <= Math.max(a.getX(), b.getX()) >> 4; cx++) {
+            for (int cz = Math.min(a.getZ(), b.getZ()) >> 4; cz <= Math.max(a.getZ(), b.getZ()) >> 4; cz++) {
+                helper.getLevel().getChunkSource().addRegionTicket(PLOT_HELD, new net.minecraft.world.level.ChunkPos(cx, cz), 3, a);
+            }
+        }
+    }
+
+    /**
+     * Holds the plot's chunks (see {@link #holdPlotChunksLoaded}) and runs {@code body} once they have settled. It
+     * counts ticks with {@code onEachTick} and does NOT use {@code runAfterDelay}: a delayed callback that itself
+     * registers another delay modifies the framework's delay map while it iterates it, which can crash the server.
+     */
+    public static void whenPlotHeld(GameTestHelper helper, Runnable body) {
+        holdPlotChunksLoaded(helper);
+        int[] ticks = {0};
+        helper.onEachTick(() -> {
+            if (++ticks[0] == PLOT_HELD_SETTLE_TICKS) body.run();
+        });
+    }
+
+    /** Ticks to wait after {@link #holdPlotChunksLoaded} before spawning into the plot. */
+    public static final int PLOT_HELD_SETTLE_TICKS = 5;
 
     public static void buildFloor(GameTestHelper helper, Block material) {
         // Entities left in this slot by an earlier batch's test (batches reuse the same grid
@@ -284,8 +323,13 @@ public final class AbilityGameTestSupport {
      * headlessly (see the class Javadoc).
      */
     public static ServerPlayer newNetworkedServerPlayer(GameTestHelper helper) {
+        return newNetworkedServerPlayer(helper, "avatarbending-test");
+    }
+
+    /** As above with its own scoreboard name (teams key on the name, so distinct players need distinct names). */
+    public static ServerPlayer newNetworkedServerPlayer(GameTestHelper helper, String name) {
         var level = helper.getLevel();
-        var profile = new GameProfile(UUID.randomUUID(), "avatarbending-test");
+        var profile = new GameProfile(UUID.randomUUID(), name);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, profile);
         containProjectilesOf(helper, player);
         // The constructor wires itself onto both sides: it sets player.connection to itself

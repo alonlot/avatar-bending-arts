@@ -134,7 +134,15 @@ public final class FireFistsAnimation {
     public static final float RELEASE_SECONDS = 1.0f;
     public static final float CHARGE_LOOP_SECONDS = 1.5f;
     /** The fully charged double-palm thrust (spec: "Charged: ... then a double-palm thrust"). */
-    public static final float CHARGED_RELEASE_SECONDS = 1.2f;
+    public static final float CHARGED_RELEASE_SECONDS = 1.5f;
+    /**
+     * Seconds into the CHARGED_RELEASE clip at which both palms are fully out: the release opens with
+     * a 0.3 s cock-back (the hips wind further, the stance sinks, the fists draw to the waist, the
+     * head turns to the target), then the 2-tick thrust. The server spawns the charged blast exactly
+     * this many ticks after the cast ({@code FireFists.CHARGED_LAUNCH_DELAY_TICKS}). A tap keeps the
+     * snappy {@link #STRIKE_SECONDS}.
+     */
+    public static final float CHARGED_STRIKE_SECONDS = 0.4f;
 
     /**
      * Seconds into the RELEASE clip (and the CHARGED_RELEASE clip) at which the blow lands: the
@@ -357,15 +365,17 @@ public final class FireFistsAnimation {
 
         // --- charged release (a full charge, picked by the server's CHARGED_RELEASE phase): from the
         // same horse-stance chamber the hips snap square and BOTH palms drive straight out on the
-        // same 2-tick strike, the stance sinks deeper; the blast kicks both arms up, the push is
-        // held, both fists rip back to the waist (overshooting), then a long settle ---
+        // same 2-tick strike (after a 0.3 s cock-back), the stance sinks deeper; the blast kicks both arms
+        // up, the push is held, both fists rip back to the waist (overshooting), then a long settle ---
         build(Clip.CHARGED_RELEASE,
-                key(0.0f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), expo, expo),
-                key(0.05f, -72f, 0f, -72f, 0f, -6f, horse(34f), circ, circ),
-                key(STRIKE_SECONDS, -92f, 0f, -92f, 0f, 0f, horse(36f), back, sine),
-                key(0.2f, -106f, 0f, -106f, 0f, 0f, horse(36f), sine, sine),
-                key(0.45f, -94f, 0f, -94f, 0f, 0f, horse(35f), back, sine),
-                key(0.65f, cp, cr, cp, -cr, -8f, horse(30f), sine, sine),
+                key(0.0f, cp, cr, cp, -cr, WOUND_YAW, horse(HORSE_ROLL_DEG), circ, circ),
+                // anticipation: the cock-back (fists drawn to the waist, hips wound further, stance sunk)
+                key(0.3f, 44f, 8f, 44f, -8f, WOUND_YAW - 18f, horse(40f), expo, expo),
+                key(0.35f, -72f, 0f, -72f, 0f, -6f, horse(34f), circ, circ),
+                key(CHARGED_STRIKE_SECONDS, -92f, 0f, -92f, 0f, 0f, horse(36f), back, sine),
+                key(0.5f, -106f, 0f, -106f, 0f, 0f, horse(36f), sine, sine),
+                key(0.75f, -94f, 0f, -94f, 0f, 0f, horse(35f), back, sine),
+                key(0.95f, cp, cr, cp, -cr, -8f, horse(30f), sine, sine),
                 key(CHARGED_RELEASE_SECONDS, 0f, 0f, 0f, 0f, 0f, horse(0f), Ease.LINEAR, Ease.LINEAR));
     }
 

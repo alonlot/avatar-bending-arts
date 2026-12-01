@@ -4,6 +4,7 @@ import com.avatarbending.AvatarBending;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.server.IntegratedServer;
@@ -46,7 +47,8 @@ import java.util.stream.Stream;
  * <p>Scene directives, one per line ({@code #} starts a comment):
  * {@code cmd <server command>}, {@code wait <client ticks>}, {@code frames <rendered frames>},
  * {@code camera first|third_back|third_front}, {@code hidegui true|false}, {@code fov <degrees>},
- * {@code slot <0-8>}, {@code shot <name>}, {@code quit}.
+ * {@code slot <0-8>}, {@code use true|false} (hold / release the use key), {@code shot <name>},
+ * {@code quit}.
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
 public final class GearShowcase {
@@ -181,6 +183,13 @@ public final class GearShowcase {
                 case "hidegui" -> mc.options.hideGui = Boolean.parseBoolean(arg);
                 case "fov" -> mc.options.fov().set(Integer.parseInt(arg));
                 case "slot" -> { if (mc.player != null) mc.player.getInventory().selected = Integer.parseInt(arg); }
+                case "use" -> {
+                    // Holds (true) or releases (false) the use key, as a player right-clicking:
+                    // throws a thrown weapon, raises a shield until released.
+                    boolean down = Boolean.parseBoolean(arg);
+                    KeyMapping.set(mc.options.keyUse.getKey(), down);
+                    if (down) KeyMapping.click(mc.options.keyUse.getKey());
+                }
                 case "shot" -> {
                     // Taken at the end of a later frame, once chunks are compiled (bounded wait).
                     mc.getToasts().clear();

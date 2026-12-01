@@ -2,6 +2,16 @@ package com.avatarbending.showcase;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.creatures.FlyingBisonEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
+import com.avatarbending.entity.creatures.WingedLemurEntity;
 import com.avatarbending.registry.CreatureEntities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,6 +58,15 @@ public final class CreatureStage {
                 e -> e.getType().getDescriptionId().startsWith("entity.avatarbending.") && e instanceof Mob)) {
             old.discard();
         }
+        // an earlier eel hound take's pool reaches one block below what the arena reset restores
+        net.minecraft.core.BlockPos.MutableBlockPos q = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int dx = -8; dx <= 8; dx++) for (int dz = -13; dz <= 17; dz++) {
+            player.serverLevel().setBlock(q.set(ShowcaseStage.CASTER_X + dx, y0 - 2, ShowcaseStage.CASTER_Z + dz),
+                    net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2);
+            // (an early version of the pool dug through the bedrock; restore it)
+            player.serverLevel().setBlock(q.set(ShowcaseStage.CASTER_X + dx, y0 - 3, ShowcaseStage.CASTER_Z + dz),
+                    net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState(), 2);
+        }
         CreatureTakes.Spec spec = CreatureTakes.spec(take).orElseThrow(
                 () -> new IllegalArgumentException("no creature take " + take.profile()));
         ServerLevel level = player.serverLevel();
@@ -66,11 +85,21 @@ public final class CreatureStage {
 
         Mob subject = switch (spec.species()) {
             case "flying_bison" -> bison(level, player, spec, x, y, z);
+            case "ostrich_horse" -> mount(level, player, spec, CreatureEntities.OSTRICH_HORSE.get(), x, y, z);
+            case "polar_bear_dog" -> mount(level, player, spec, CreatureEntities.POLAR_BEAR_DOG.get(), x, y, z);
+            case "komodo_rhino" -> mount(level, player, spec, CreatureEntities.KOMODO_RHINO.get(), x, y, z);
+            case "eel_hound" -> eelHound(level, player, spec, x, y, z);
+            case "turtle_duck" -> turtleDuck(level, spec, x, y, z);
+            case "koi" -> koi(level, x, y, z);
+            case "winged_lemur" -> lemur(level, player, spec, x, y, z);
+            case "armadillo_lion" -> armadilloLion(level, spec, x, y, z);
+            case "cat_owl" -> catOwl(level, spec, x, y, z);
             default -> throw new IllegalArgumentException("no staging for " + spec.species());
         };
         AvatarBending.LOGGER.info("Showcase staged creature take {} ({}) at {},{},{}", take.label(),
                 subject.getType().getDescriptionId(), x, y, z);
-        return new ShowcaseStage.Placement(x, y, z, 0f, 0f);
+        double lift = spec.species().equals("cat_owl") ? OWL_POST_HEIGHT : 0;
+        return new ShowcaseStage.Placement(x, y + lift, z, 0f, 0f);
     }
 
     private static <T extends Mob> T spawn(ServerLevel level, EntityType<T> type, double x, double y, double z, float yaw) {
@@ -153,6 +182,295 @@ public final class CreatureStage {
             default -> throw new IllegalArgumentException("no bison action " + spec.action());
         }
         return b;
+    }
+
+    // ------------------------------------------------------------------ the nation mounts
+
+    private static <T extends com.avatarbending.entity.creatures.CreatureMount> T mount(ServerLevel level,
+            ServerPlayer player, CreatureTakes.Spec spec, EntityType<T> type, double x, double y, double z) {
+        T m = spawn(level, type, x, y, z, 0f);
+        m.setAge(0);
+        m.goalSelector.removeAllGoals(g -> true);
+        m.targetSelector.removeAllGoals(g -> true);
+        switch (spec.action()) {
+            case "idle" -> run(m, t -> {
+                if (t == 50) m.level().broadcastEntityEvent(m, com.avatarbending.entity.creatures.CreatureMount.EVENT_CALL);
+                if (t == 100) m.level().broadcastEntityEvent(m, com.avatarbending.entity.creatures.CreatureMount.EVENT_ATTACK);
+            });
+            case "move" -> {
+                m.moveTo(x, y, z - 7, 0f, 0f);
+                run(m, t -> {
+                    if (t > 10) m.getMoveControl().setWantedPosition(x, y, z + 8, 1.0);
+                });
+            }
+            case "ride", "charge" -> {
+                m.tameWithName(player);
+                m.equipSaddle(null);
+                player.startRiding(m, true);
+                if (spec.action().equals("charge")) {
+                    for (int i = 0; i < 3; i++) {
+                        net.minecraft.world.entity.monster.Husk target = spawn(level, EntityType.HUSK, x + (i - 1) * 1.2, y, z + 11 + i * 0.6, 180f);
+                        target.setNoAi(true);
+                        target.setSilent(true);
+                    }
+                }
+                run(m, t -> { });
+            }
+            default -> throw new IllegalArgumentException("no mount action " + spec.action());
+        }
+        return m;
+    }
+
+    // ------------------------------------------------------------------ eel hound
+
+    /** A pool in the arena floor: x -7..7, z -12..16 around the stage spot, three blocks deep, over the bedrock. */
+    private static void pool(ServerLevel level, double x, double y, double z) {
+        int y0 = (int) Math.floor(y) - 1;
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int dx = -7; dx <= 7; dx++) for (int dz = -12; dz <= 16; dz++) {
+            int bx = (int) Math.floor(x) + dx, bz = (int) Math.floor(z) + dz;
+            boolean rim = dx == -7 || dx == 7 || dz == -12 || dz == 16;
+            // the superflat world's bedrock is 3 blocks under the floor: never dig through it
+            for (int dy = -2; dy <= 0; dy++) {
+                level.setBlock(p.set(bx, y0 + dy, bz), rim ? net.minecraft.world.level.block.Blocks.PRISMARINE_BRICKS.defaultBlockState()
+                        : net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    private static com.avatarbending.entity.creatures.EelHoundEntity eelHound(ServerLevel level, ServerPlayer player,
+            CreatureTakes.Spec spec, double x, double y, double z) {
+        pool(level, x, y, z);
+        var h = spawn(level, CreatureEntities.EEL_HOUND.get(), x, y - 1.4, z, 0f);
+        h.setAge(0);
+        switch (spec.action()) {
+            case "idle" -> {
+                h.goalSelector.removeAllGoals(g -> true);
+                h.moveTo(x + 9.5, y, z + 2, 270f, 0f); // resting on the floor beside the pool
+                run(h, t -> {
+                    if (t == 40) level.broadcastEntityEvent(h, com.avatarbending.entity.creatures.EelHoundEntity.EVENT_CALL);
+                });
+            }
+            case "swim" -> {
+                h.goalSelector.removeAllGoals(g -> true);
+                run(h, t -> {
+                    double a = t * 0.045;
+                    h.getMoveControl().setWantedPosition(x + Math.sin(a) * 4.5, y - 1.8 + Math.sin(a * 2) * 0.5,
+                            z + 2 - Math.cos(a) * 9, 1.6);
+                });
+            }
+            case "ride" -> {
+                h.goalSelector.removeAllGoals(g -> true);
+                h.tame(player);
+                h.setSaddled(true);
+                player.startRiding(h, true);
+                run(h, t -> { });
+            }
+            default -> throw new IllegalArgumentException("no eel hound action " + spec.action());
+        }
+        return h;
+    }
+
+    // ------------------------------------------------------------------ pond fauna
+
+    private static com.avatarbending.entity.creatures.TurtleDuckEntity turtleDuck(ServerLevel level, CreatureTakes.Spec spec,
+                                                                                double x, double y, double z) {
+        if (spec.action().equals("idle")) {
+            var d = spawn(level, CreatureEntities.TURTLE_DUCK.get(), x, y, z, 30f);
+            d.setAge(0);
+            d.goalSelector.removeAllGoals(g -> true);
+            run(d, t -> {
+                if (t == 60) level.broadcastEntityEvent(d, com.avatarbending.entity.creatures.TurtleDuckEntity.EVENT_DABBLE);
+            });
+            return d;
+        }
+        pool(level, x, y, z);
+        var mother = spawn(level, CreatureEntities.TURTLE_DUCK.get(), x, y - 0.2, z, 0f);
+        mother.setAge(0);
+        mother.goalSelector.removeAllGoals(g -> true);
+        for (int i = 0; i < 3; i++) {
+            var duckling = spawn(level, CreatureEntities.TURTLE_DUCK.get(), x + 0.6 * (i - 1), y - 0.2, z - 0.8, 0f);
+            duckling.setAge(-24000);
+            duckling.goalSelector.removeAllGoals(g -> true);
+        }
+        run(mother, t -> mother.getMoveControl().setWantedPosition(x + Math.sin(t * 0.03) * 2.5, y - 0.2,
+                z + 2 - Math.cos(t * 0.03) * 2.5, 0.8));
+        return mother;
+    }
+
+    private static com.avatarbending.entity.creatures.KoiEntity koi(ServerLevel level, double x, double y, double z) {
+        pool(level, x, y, z);
+        com.avatarbending.entity.creatures.KoiEntity first = null;
+        var patterns = com.avatarbending.entity.creatures.KoiEntity.Pattern.values();
+        for (int i = 0; i < patterns.length; i++) {
+            var k = spawn(level, CreatureEntities.KOI.get(), x + 0.8 * i - 1.2, y - 1.6, z + (i % 2), 0f);
+            k.setPattern(patterns[i]);
+            k.setCirclingAnchor(net.minecraft.core.BlockPos.containing(x, y - 2, z + 1), 1.4 + 0.5 * i);
+            if (first == null) first = k;
+        }
+        run(first, t -> { });
+        return first;
+    }
+
+    // ------------------------------------------------------------------ winged lemur
+
+    private static WingedLemurEntity lemur(ServerLevel level, ServerPlayer player, CreatureTakes.Spec spec,
+                                           double x, double y, double z) {
+        WingedLemurEntity l = spawn(level, CreatureEntities.WINGED_LEMUR.get(), x, y, z, 0f);
+        l.setAge(0);
+        l.goalSelector.removeAllGoals(g -> true);
+        switch (spec.action()) {
+            case "idle" -> run(l, t -> {
+                if (t == 95) level.broadcastEntityEvent(l, WingedLemurEntity.EVENT_EAT);
+            });
+            case "move" -> {
+                // a six-block pillar: the lemur leaps off the top and glides down across the arena
+                int bx = net.minecraft.util.Mth.floor(x), bz = net.minecraft.util.Mth.floor(z) - 2;
+                for (int i = 0; i < 6; i++) {
+                    level.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx, (int) y + i, bz),
+                            net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
+                }
+                l.moveTo(bx + 0.5, y + 6, bz + 0.5, 0f, 0f);
+                Vec3[] landed = {null};
+                run(l, t -> {
+                    if (t < 50) {
+                        l.setYRot(0f);
+                        l.setYBodyRot(0f);
+                        l.setYHeadRot(0f);
+                    }
+                    if (t == 50) l.leap(new Vec3(0, 0, 1), 0.3);
+                    if (t == 85) l.flap();
+                    if (t == 92) l.flap();
+                    if (l.onGround() && t > 60 && landed[0] == null) {
+                        landed[0] = l.position();
+                    }
+                    if (landed[0] != null && t < 170) {
+                        // a few hops on after landing, then it stops
+                        l.getMoveControl().setWantedPosition(landed[0].x + 0.5, y, landed[0].z + 3.0, 1.0);
+                    }
+                });
+            }
+            case "fetch" -> {
+                player.setGameMode(GameType.CREATIVE);
+                player.teleportTo(level, x - 1.5, y, z - 1.0, 0f, 10f);
+                l.tame(player);
+                l.moveTo(x, y, z, 0f, 0f);
+                net.minecraft.world.entity.item.ItemEntity apple = new net.minecraft.world.entity.item.ItemEntity(
+                        level, x + 1.0, y, z + 5.0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.APPLE));
+                apple.setDeltaMovement(Vec3.ZERO);
+                level.addFreshEntity(apple);
+                run(l, t -> {
+                    if (t == 50) l.goalSelector.addGoal(3, newFetchGoal(l)); // after the recording starts
+                    // the creative player would pick the fruit up at once: keep it on the floor for the camera
+                    for (net.minecraft.world.entity.item.ItemEntity e : level.getEntitiesOfClass(
+                            net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(12))) {
+                        e.setPickUpDelay(40);
+                    }
+                });
+            }
+            case "shoulder" -> {
+                player.setGameMode(GameType.CREATIVE);
+                player.teleportTo(level, x, y, z, 0f, 0f);
+                l.tame(player);
+                l.moveTo(x + 1.0, y, z, 0f, 0f);
+                run(l, t -> {
+                    if (t >= 2 && t < 40 && !l.isRemoved() && player.onGround()) l.setEntityOnShoulder(player);
+                });
+            }
+            default -> throw new IllegalArgumentException("no lemur action " + spec.action());
+        }
+        return l;
+    }
+
+    /** The lemur's real fetch goal, re-added after the stage clears its goals. */
+    private static net.minecraft.world.entity.ai.goal.Goal newFetchGoal(WingedLemurEntity l) {
+        return WingedLemurEntity.fetchGoal(l);
+    }
+
+    // ------------------------------------------------------------------ wild creatures (spec 3.8, 3.11)
+
+    private static com.avatarbending.entity.creatures.ArmadilloLionEntity armadilloLion(ServerLevel level,
+            CreatureTakes.Spec spec, double x, double y, double z) {
+        var lion = spawn(level, CreatureEntities.ARMADILLO_LION.get(), x, y, z, 0f);
+        lion.goalSelector.removeAllGoals(g -> true);
+        // the attack takes run across the open floor toward -X (the staged frame's right), clear of
+        // the arena's pillars and back wall
+        switch (spec.action()) {
+            case "idle" -> run(lion, t -> { });
+            case "roar_roll" -> {
+                // a husk that stands its ground (it keeps its AI so the hit can knock it back)
+                lion.moveTo(x, y, z + 2, 90f, 0f);
+                lion.setYBodyRot(90f);
+                lion.setYHeadRot(90f);
+                var husk = spawn(level, EntityType.HUSK, x - 10, y, z + 2, 270f);
+                husk.goalSelector.removeAllGoals(g -> true);
+                husk.targetSelector.removeAllGoals(g -> true);
+                husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+                husk.setSilent(true);
+                run(lion, t -> {
+                    if (t == 20) lion.hunt(husk);
+                });
+            }
+            case "move" -> {
+                // a walk that turns into the low stalk when it spots a sheep ahead, ending in a roar
+                lion.moveTo(x + 8, y, z + 2, 90f, 0f);
+                var sheep = spawn(level, EntityType.SHEEP, x - 17, y, z + 2, 270f);
+                sheep.goalSelector.removeAllGoals(g -> true);
+                sheep.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+                run(lion, t -> {
+                    if (t > 10 && t < 55) lion.getMoveControl().setWantedPosition(x - 4, y, z + 2, 1.0);
+                    if (t == 55) lion.hunt(sheep);
+                });
+            }
+            default -> throw new IllegalArgumentException("no armadillo lion action " + spec.action());
+        }
+        return lion;
+    }
+
+    /** Height of the owl's post (a log under leaves): the owl sits on top of it. */
+    private static final int OWL_POST_HEIGHT = 2;
+
+    private static BlockPos owlPost(ServerLevel level, double x, double y, double z) {
+        BlockPos base = BlockPos.containing(x, y, z);
+        level.setBlock(base, Blocks.SPRUCE_LOG.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(base.above(), Blocks.SPRUCE_LEAVES.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), Block.UPDATE_CLIENTS);
+        return base.above();
+    }
+
+    private static com.avatarbending.entity.creatures.CatOwlEntity catOwl(ServerLevel level, CreatureTakes.Spec spec,
+                                                                          double x, double y, double z) {
+        BlockPos top = owlPost(level, x, y, z);
+        double oy = top.getY() + 1.0;
+        switch (spec.action()) {
+            case "perch" -> {
+                var owl = spawn(level, CreatureEntities.CAT_OWL.get(), x, oy, z, 20f);
+                owl.goalSelector.removeAllGoals(g -> true);
+                owl.stayAwake(1000);
+                run(owl, t -> {
+                    if (t == 70) owl.playAmbientSound();
+                });
+                return owl;
+            }
+            case "sleep" -> {
+                var owl = spawn(level, CreatureEntities.CAT_OWL.get(), x, oy, z, 20f);
+                owl.goalSelector.removeAllGoals(g -> true);
+                run(owl, t -> { });
+                return owl;
+            }
+            case "fly" -> {
+                level.setDayTime(13000L); // night by the owl's clock, the sky still holding the dusk light
+                BlockPos other = owlPost(level, x, y, z + 8);
+                var owl = spawn(level, CreatureEntities.CAT_OWL.get(), x, oy, z, 0f);
+                owl.stayAwake(0);
+                owl.rest(60);
+                run(owl, t -> {
+                    if (t == 25) owl.sendTo(other);
+                });
+                return owl;
+            }
+            default -> throw new IllegalArgumentException("no cat owl action " + spec.action());
+        }
     }
 
     @SubscribeEvent

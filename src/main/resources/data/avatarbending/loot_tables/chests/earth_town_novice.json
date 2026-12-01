@@ -23,6 +23,140 @@
         { "type": "minecraft:item", "name": "minecraft:iron_nugget", "weight": 2,
           "functions": [ { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 5 } } ] }
       ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+      },
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_kingdom_coin",
+          "weight": 10,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 8
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:pai_sho_rock_tile",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:conical_straw_hat",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_farmer_chestplate",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_farmer_leggings",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_farmer_boots",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:kama",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_army_spear",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_army_axe",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:war_hammer",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_army_bender_helmet",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_army_bender_chestplate",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_army_bender_leggings",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_army_nonbender_helmet",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_army_nonbender_chestplate",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_army_nonbender_leggings",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:earth_army_nonbender_boots",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:kyoshi_warrior_helmet",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:kyoshi_warrior_chestplate",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:metal_war_fan",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:wrist_shield",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:kyoshi_katana",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 25
+        }
+      ]
     }
   ]
 }

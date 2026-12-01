@@ -1,0 +1,137 @@
+"""Writes the five Earth Gauntlet player-animation clips (Hung Gar, earth spec #4) the game loads.
+
+    python build_scripts/earth/generate_earth_gauntlet_clips.py
+
+Output: src/main/resources/assets/avatarbending/player_animation/earth_gauntlet_{windup,charge_loop,release,etching,writing}.json
+
+Same rig, conventions and connected-figure maths as generate_earth_fists_clips.py (pose/horse/clip imported
+from it): splayed, forward-angled legs on the knee-less rig, the body dropped by what the legs lose, head keyed.
+
+Style (earth spec #4 animation reference; pose reference 3.2 "tiger claw"):
+  * windup      - the gauntlet forms as a tiger-claw grab pulled in to the ribs; canon keeps the gauntlet
+                  stance mobile, so a short bow stance (lead leg forward, rear leg back), torso cocked.
+  * charge_loop - both gauntlets: both fists chambered at the ribs, forearms tense, the stance sinking and
+                  tightening (hold).
+  * release     - a short, hard, close-range straight with the elbow dropped (full extension at 0.25 s, the
+                  server's strike beat), the other fist snapped back to the hip, follow-through, recover.
+  * etching (R) - "a still, upright pose, wrist loose, two fingers tracing in the air over the ground":
+                  head down, the right arm points at the ground and sweeps across in three strokes, a small
+                  flick as the mark bites in.
+  * writing (shift) - the same tracing pose, two longer back-and-forth lines (the letters), then both palms
+                  lift to raise the pebbles.
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from generate_earth_fists_clips import NEUTRAL, OUT, ROOT, clip, horse  # noqa: E402
+
+
+def bow(depth=1.0, **kw):
+    """A short, mobile bow stance: lead (left) leg forward, rear (right) leg back, both a little splayed."""
+    return horse(right_leg=(14 * depth, 10), left_leg=(-26 * depth, -12), spread=0.4, back=0.4, **kw)
+
+
+def upright(**kw):
+    """The etching stance: nearly upright, knees soft, feet a little apart."""
+    return horse(roll=12, knee=-8, spread=0.2, back=0.3, **kw)
+
+
+def windup():
+    """0.5 s: the right hand reaches forward as a tiger claw (0.2), then rips back to the ribs, the torso cocking."""
+    reach = bow(depth=0.7, torso=(6, -8), head=(10, 6), sink=0.6,
+                right_arm=(-72, 6), left_arm=(-34, -10), right_arm_px=(0, 0, -1.0), left_arm_px=(0, 0, -0.4))
+    ribs = bow(depth=1.0, torso=(5, -18), head=(10, 14), sink=1.2,
+               right_arm=(32, 16), left_arm=(-46, -12), right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0, -0.6))
+    return clip("earth_gauntlet_windup", 0.5, [
+        (0.0, NEUTRAL, "easeOutQuad"),
+        (0.2, reach, "easeInExpo"),
+        (0.5, ribs, None),
+    ])
+
+
+def charge_loop():
+    """1.0 s loop: both fists chambered at the ribs, forearms tense; the stance squeezes lower, trembles, eases."""
+    def chamber(pitch, sink, head, roll=38, knee=-18):
+        return horse(roll=roll, knee=knee, spread=0.7, torso=(5, 0), head=(head, 0), sink=sink,
+                     right_arm=(pitch, 16), left_arm=(pitch, -16), right_arm_px=(0, 0, 1.3), left_arm_px=(0, 0, 1.3))
+    easy = chamber(28, 1.3, 12)
+    tense = chamber(36, 1.9, 16, roll=40, knee=-20)
+    tremor = chamber(37, 2.0, 17, roll=40.5, knee=-20.5)
+    return clip("earth_gauntlet_charge_loop", 1.0, [
+        (0.0, easy, "easeInQuart"),
+        (0.45, tense, None),
+        (0.5, tremor, None),
+        (0.55, tense, "easeInOutSine"),
+        (1.0, easy, None),
+    ], loop=True)
+
+
+def release():
+    """0.8 s: chambered and cocked -> short straight, elbow dropped, shoulders square, other fist to the hip (0.25)
+    -> impact hold -> follow-through -> recover."""
+    cocked = bow(depth=1.0, torso=(5, -18), head=(10, 14), sink=1.2,
+                 right_arm=(32, 16), left_arm=(-46, -12), right_arm_px=(0, 0, 1.4), left_arm_px=(0, 0, -0.6))
+    strike = bow(depth=1.25, torso=(9, 8), head=(2, 0), sink=2.0,
+                 right_arm=(-84, 0), left_arm=(30, -14), right_arm_px=(0.4, 0.8, -2.0), left_arm_px=(0, 0, 1.2))
+    impact = bow(depth=1.3, torso=(10, 9), head=(3, 0), sink=2.2,
+                 right_arm=(-82, 0), left_arm=(30, -14), right_arm_px=(0.4, 0.9, -1.8), left_arm_px=(0, 0, 1.2))
+    follow = bow(depth=1.1, torso=(7, 4), head=(5, 0), sink=1.6,
+                 right_arm=(-70, 4), left_arm=(24, -12), right_arm_px=(0.2, 0.6, -1.0), left_arm_px=(0, 0, 1.0))
+    return clip("earth_gauntlet_release", 0.8, [
+        (0.0, cocked, "easeInExpo"),
+        (0.25, strike, "easeOutBounce"),
+        (0.35, impact, None),
+        (0.5, follow, "easeInOutCubic"),
+        (0.8, NEUTRAL, None),
+    ])
+
+
+def tracing(yaw, pitch=-42, head=(28, 0), lift=False):
+    if lift:
+        return upright(torso=(2, 0), head=(12, 0), sink=1.3,
+                       right_arm=(-72, 12), left_arm=(-64, -12), right_arm_px=(0, -0.4, -0.6), left_arm_px=(0, -0.4, -0.6))
+    return upright(torso=(6, 0), head=(head[0], head[1]), sink=1.3,
+                   right_arm=(pitch, 4), left_arm=(8, -6), right_arm_yaw=yaw)
+
+
+def etching():
+    """1.2 s: head down, two fingers point at the ground and trace three strokes across it (0.25 - 0.75),
+    a small flick as the mark bites in (0.9), recover."""
+    return clip("earth_gauntlet_etching", 1.2, [
+        (0.0, NEUTRAL, "easeInOutSine"),
+        (0.25, tracing(-26, head=(28, -10)), "easeInOutSine"),
+        (0.5, tracing(0, pitch=-46, head=(30, 0)), "easeInOutSine"),
+        (0.75, tracing(26, head=(28, 10)), "easeOutQuad"),
+        (0.9, tracing(20, pitch=-54, head=(30, 8)), "easeInOutCubic"),
+        (1.2, NEUTRAL, None),
+    ])
+
+
+def writing():
+    """1.4 s: two long tracing lines across the body (the letters, 0.2 - 0.85), then both palms lift (1.05) to
+    raise the pebbles, recover."""
+    return clip("earth_gauntlet_writing", 1.4, [
+        (0.0, NEUTRAL, "easeInOutSine"),
+        (0.2, tracing(-32, pitch=-54, head=(22, -12)), "easeInOutSine"),
+        (0.45, tracing(28, pitch=-54, head=(22, 10)), "easeInOutQuad"),
+        (0.65, tracing(-26, pitch=-46, head=(24, -10)), "easeInOutSine"),
+        (0.85, tracing(28, pitch=-46, head=(24, 10)), "easeOutCubic"),
+        (1.05, tracing(0, lift=True), "easeInOutCubic"),
+        (1.4, NEUTRAL, None),
+    ])
+
+
+def main():
+    for data in (windup(), charge_loop(), release(), etching(), writing()):
+        name = next(iter(data["animations"]))
+        path = os.path.join(OUT, name + ".json")
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(data, f, indent=2)
+            f.write("\n")
+        print("wrote", os.path.relpath(path, ROOT))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "avatarbending:block/presiding_master_top",
+    "bottom": "avatarbending:block/presiding_master_side",
+    "side": "avatarbending:block/presiding_master_side"
+  }
+}
