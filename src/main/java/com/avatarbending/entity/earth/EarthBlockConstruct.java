@@ -428,6 +428,7 @@ public class EarthBlockConstruct extends BendingConstruct {
     }
 
     private void tickHeld() {
+        if (crumples) setBend(BEND_AT_LIFT * 0.8f);
         if (launchIn > 0) {
             if (--launchIn > 0) return;
             ServerPlayer owner = owner();
