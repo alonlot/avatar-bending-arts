@@ -56,9 +56,11 @@ public final class AbilityCaster {
         boolean eclipse = ability.element() == Element.FIRE && FireChiSampler.isEclipseNow(player.serverLevel());
         // User rule: in creative mode bending costs no chi and has no cooldown.
         boolean freeCasting = player.getAbilities().instabuild;
+        // Taking off a lasting effect (worn armor) is allowed during the cooldown and spends nothing.
+        boolean toggleOff = ability.isToggleOff(player);
         // R-T1-3: an element gate may waive learned/equipped (water's rite counter; server seam only).
         boolean waiveFamily = CastGates.permitsUnlearned(player, state, ability);
-        Refusal refusal = CastRules.check(state, ability, eclipse, freeCasting, waiveFamily);
+        Refusal refusal = CastRules.check(state, ability, eclipse, freeCasting || toggleOff, waiveFamily);
         if (refusal == Refusal.ON_COOLDOWN) {
             return CastResult.onCooldown(ability, state.cooldowns().remaining(ability.id()));
         }
@@ -72,7 +74,7 @@ public final class AbilityCaster {
         if (!verdict.allowed()) return CastResult.gateDenied(ability, verdict.denyKey());
         float cost = CastRules.chiCost(ability, charge) * verdict.costMultiplier();
         float have = state.chi().get();
-        if (!freeCasting) {
+        if (!freeCasting && !toggleOff) {
             // NPC/Avatar spec 3.2: in the Avatar State no chi is spent and cooldowns run at a quarter.
             boolean avatarState = state.avatar().inAvatarState();
             if (!avatarState && !state.chi().spend(cost)) return CastResult.notEnoughChi(ability, cost, have);

@@ -149,5 +149,7 @@ public final class EarthAbilities {
                 MetalbendingMetalArmor.CLIP, null), MetalbendingMetalArmor.STRIKE_SECONDS);
         EarthStatuses.register(EarthStatus.METAL_ARMOR, new com.avatarbending.world.earth.MetalArmorBehaviour());
         EarthStatuses.register(EarthStatus.LINE_SKATING, new com.avatarbending.world.earth.LineSkatingBehaviour());
+        // Plan 3B Task 19: Earth Armor (#15) - earth armor (L), earth tunneling (R), meteor fall (shift).
+        EarthArmorBootstrap.register(registry, animations);
     }
 }

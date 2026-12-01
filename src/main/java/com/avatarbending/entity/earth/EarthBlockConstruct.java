@@ -530,7 +530,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         }
         Vec3 step = delta.scale(1.0 / convergeTicks--);
         setPos(getX() + step.x, getY() + step.y, getZ() + step.z);
-        if ((modeTicks & 1) == 0) EarthConstructVfx.trail((ServerLevel) level(), centre(), delta, carried(), modeTicks, mass());
+        if ((modeTicks & 3) == 0) EarthConstructVfx.trail((ServerLevel) level(), centre(), delta, carried(), modeTicks, mass());
     }
 
     private void applyImpact(LivingEntity target) {

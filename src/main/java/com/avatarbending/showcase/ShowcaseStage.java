@@ -128,6 +128,8 @@ public final class ShowcaseStage {
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
         if (take.family().equals("avatarbending:mire") && take.abilityId().equals("avatarbending:mire")
                 && take.holdKind().equals("tap")) placement = dropFromHeight(player, placement);
+        // Meteor fall must still be 3+ blocks up at the tap: wait for the capture much longer than Mire does.
+        if (ShowcaseRoster.PROFILE_METEOR_PERCH.equals(take.profile())) placement = dropFromHeight(player, placement, 400, METEOR_PERCH_HEIGHT);
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
         if (ShowcaseRoster.PROFILE_FUNNEL_FEED.equals(take.profile())) funnelFeed(level, y0); // air lane
         if (ShowcaseRoster.PROFILE_ARROWS_INCOMING.equals(take.profile())) arrowsIncoming(level, y0); // air lane
@@ -480,6 +482,8 @@ public final class ShowcaseStage {
 
     /** Height (blocks) the Mire soft-landing take starts at, on a glass block removed under the caster. */
     private static final int DROP_HEIGHT = 9;
+    /** Meteor fall's perch: high enough that the plummet fills the take before the landing. */
+    private static final int METEOR_PERCH_HEIGHT = 36;
     /** Without lockstep (wall-clock capture) the perch goes this many ticks after staging instead. */
     private static final int DROP_FALLBACK_TICKS = 30;
 
@@ -490,20 +494,30 @@ public final class ShowcaseStage {
      * about 4 blocks (fall distance over Mire's 3) when the director's tap lands 12 ticks later.
      */
     private static Placement dropFromHeight(ServerPlayer player, Placement at) {
+        return dropFromHeight(player, at, DROP_FALLBACK_TICKS);
+    }
+
+    /** As above; {@code fallback} is how many ticks to wait for the capture before the perch goes anyway. */
+    private static Placement dropFromHeight(ServerPlayer player, Placement at, int fallback) {
+        return dropFromHeight(player, at, fallback, DROP_HEIGHT);
+    }
+
+    /** As above, from a perch {@code height} blocks up (meteor fall needs a long plummet on camera). */
+    private static Placement dropFromHeight(ServerPlayer player, Placement at, int fallback, int height) {
         ServerLevel level = player.serverLevel();
-        BlockPos perch = BlockPos.containing(at.x(), at.y() + DROP_HEIGHT - 1, at.z());
+        BlockPos perch = BlockPos.containing(at.x(), at.y() + height - 1, at.z());
         level.setBlock(perch, Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
         player.teleportTo(level, at.x(), perch.getY() + 1, at.z(), at.yaw(), at.pitch());
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0f;
-        removePerchAtCapture(level, perch, 0);
+        removePerchAtCapture(level, perch, 0, fallback);
         return new Placement(at.x(), perch.getY() + 1, at.z(), at.yaw(), at.pitch());
     }
 
-    private static void removePerchAtCapture(ServerLevel level, BlockPos perch, int waited) {
+    private static void removePerchAtCapture(ServerLevel level, BlockPos perch, int waited, int fallback) {
         com.avatarbending.world.earth.EarthScheduler.schedule(level, 1, () -> {
-            if (!Lockstep.isActive() && waited < DROP_FALLBACK_TICKS) {
-                removePerchAtCapture(level, perch, waited + 1);
+            if (!Lockstep.isActive() && waited < fallback) {
+                removePerchAtCapture(level, perch, waited + 1, fallback);
                 return;
             }
             if (level.getBlockState(perch).is(Blocks.GLASS)) level.setBlock(perch, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);

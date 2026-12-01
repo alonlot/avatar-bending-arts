@@ -89,9 +89,9 @@ public final class EarthConstructVfx {
 
     /** A small chunk arriving in a compression gather. */
     public static void merged(ServerLevel level, Vec3 at, BlockState state) {
-        EarthParticles.chips(level, at, state, 12, 0.15);
+        EarthParticles.chips(level, at, state, 6, 0.15);
         if (metal(level, at, state)) return;
-        EarthParticles.dust(level, at, state, 6, 0.2);
+        EarthParticles.dust(level, at, state, 3, 0.2);
     }
 
     /** Earth bomb detonation on the ground. */

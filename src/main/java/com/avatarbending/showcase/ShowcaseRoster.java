@@ -68,6 +68,8 @@ public final class ShowcaseRoster {
     public static final String PROFILE_METAL_RIPPLE = "metal_ripple";
     /** Iron and meteorite ingots in the pack (earth #13 metal armor). */
     public static final String PROFILE_METAL_ARMOR = "metal_armor";
+    /** Meteor fall (earth #15 shift) needs a drop of 3+ blocks: the caster is let fall from a perch like Mire's soft landing. */
+    public static final String PROFILE_METEOR_PERCH = "meteor_perch";
     /** A cable spool in hand and a tall wall ahead to grapple to (earth #13). */
     public static final String PROFILE_METAL_GRAPPLE = "metal_grapple";
     /** A cable spool in hand on a long iron strip with no dummies in the way (earth #13 line skating). */
@@ -142,7 +144,9 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:earthquake_stomp", PROFILE_STOMP_NEAR),
             Map.entry("avatarbending:metalbending", PROFILE_METAL_HURL),
             Map.entry("avatarbending:metalbending_creeping_metal", PROFILE_METAL_RIPPLE),
-            Map.entry("avatarbending:metalbending_metal_armor", PROFILE_METAL_ARMOR));
+            Map.entry("avatarbending:metalbending_metal_armor", PROFILE_METAL_ARMOR),
+            Map.entry("avatarbending:earth_armor_meteor_fall", PROFILE_METEOR_PERCH),
+            Map.entry("avatarbending:earth_armor_earth_tunneling", PROFILE_EARTH_DEEP)); // a dive needs rock to go under
 
     /**
      * Earth Wave's stair folding (lane-earth-a): the same shift variant as the earth elevator, aimed

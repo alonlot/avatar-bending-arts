@@ -59,6 +59,6 @@ public final class PlayerAnimSetup {
 
     private static IAnimation createLayer(AbstractClientPlayer player) {
         // The head keys of a clip add to the look direction instead of replacing it.
-        return new ModifierLayer<>(null, new AdditiveHeadModifier());
+        return new ModifierLayer<>(null, new AdditiveHeadModifier(), new ReducedRangeModifier(player));
     }
 }
