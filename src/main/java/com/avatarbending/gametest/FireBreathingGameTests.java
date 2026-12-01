@@ -31,6 +31,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.event.level.BlockEvent;
@@ -41,6 +42,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import static com.avatarbending.gametest.AbilityGameTestSupport.PLOT_HELD_SETTLE_TICKS;
+import static com.avatarbending.gametest.AbilityGameTestSupport.holdPlotChunksLoaded;
 import static com.avatarbending.gametest.AbilityGameTestSupport.buildFloor;
 import static com.avatarbending.gametest.AbilityGameTestSupport.cast;
 import static com.avatarbending.gametest.AbilityGameTestSupport.freshFireState;
@@ -1083,25 +1086,65 @@ public class FireBreathingGameTests {
     @GameTest(template = "empty", batch = "firebreathing")
     public static void theSustainedEffectStopsWhenTheBreathExpiresOrItsOwnerLeaves(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer coneCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
-        ServerPlayer wallCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
-        helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
-        FireBreathConstruct cone = firstBreath(helper, coneCaster);
-        FireBreathConstruct wall = firstBreath(helper, wallCaster);
+        // Root cause of the old "Index 0 out of bounds" flake: a breath spawned into a chunk that is not
+        // entity-accessible is hidden from getEntitiesOfClass. Hold the plot, let the tickets promote, then cast.
+        holdPlotChunksLoaded(helper);
+        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+            ServerPlayer coneCaster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            ServerPlayer wallCaster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+            helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
+            helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
+            FireBreathConstruct cone = firstBreath(helper, coneCaster);
+            FireBreathConstruct wall = firstBreath(helper, wallCaster);
 
-        helper.runAfterDelay(4, () -> {
-            helper.assertTrue(cone.effectRunning(), "the cone's sustained effect must be running while it breathes");
-            helper.assertTrue(wall.effectRunning(), "the wall's sustained effect must be running while it stands");
-            wallCaster.setRemoved(Entity.RemovalReason.DISCARDED); // the wall's owner leaves
+            helper.runAfterDelay(4, () -> {
+                helper.assertTrue(cone.effectRunning(), "the cone's sustained effect must be running while it breathes");
+                helper.assertTrue(wall.effectRunning(), "the wall's sustained effect must be running while it stands");
+                wallCaster.setRemoved(Entity.RemovalReason.DISCARDED); // the wall's owner leaves
+            });
+            helper.runAfterDelay(7, () -> {
+                helper.assertTrue(wall.isRemoved() && wall.effectStarted() && !wall.effectRunning(),
+                        "a wall whose owner left must be gone with its effect stopped");
+            });
+            helper.runAfterDelay(OVER_CONE, () -> {
+                helper.assertTrue(cone.isRemoved() && cone.effectStarted() && !cone.effectRunning(),
+                        "an expired cone must be gone with its effect stopped");
+                helper.succeed();
+            });
         });
-        helper.runAfterDelay(7, () -> {
-            helper.assertTrue(wall.isRemoved() && wall.effectStarted() && !wall.effectRunning(),
-                    "a wall whose owner left must be gone with its effect stopped");
-        });
-        helper.runAfterDelay(OVER_CONE, () -> {
-            helper.assertTrue(cone.isRemoved() && cone.effectStarted() && !cone.effectRunning(),
-                    "an expired cone must be gone with its effect stopped");
+    }
+
+    /**
+     * Pins the mechanism behind that flake. A breath cast where nobody holds the chunk (here a chunk a million
+     * blocks from the plot) is added ({@code addFreshEntity} accepts it) yet no entity query sees it. The plot's
+     * own chunks, held by {@link AbilityGameTestSupport#holdPlotChunksLoaded}, tick entities once the tickets have
+     * settled and a breath cast there is found at once. Red if the hold helper stops holding the plot.
+     */
+    @GameTest(template = "empty", batch = "firebreathing", timeoutTicks = 100)
+    public static void aBreathInAnUnheldChunkIsInvisibleToQueriesAndAHeldPlotShowsItsBreaths(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        BlockPos plot = helper.absolutePos(BlockPos.ZERO);
+        Vec3 far = new Vec3(plot.getX() + 1_000_000.5, plot.getY() + 1, plot.getZ() + 0.5);
+
+        ServerPlayer stray = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        stray.moveTo(far.x, far.y, far.z, 0f, 0f);
+        helper.assertTrue(cast(stray, master(), BREATH, 0f), "setup: the cast is accepted");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(FireBreathConstruct.class,
+                        new AABB(far, far).inflate(8.0)).isEmpty(),
+                "a breath in a chunk nobody holds must be hidden from the entity query");
+
+        holdPlotChunksLoaded(helper);
+        helper.runAfterDelay(PLOT_HELD_SETTLE_TICKS, () -> {
+            for (int x : new int[] {0, AbilityGameTestSupport.WIDTH}) {
+                for (int z : new int[] {0, AbilityGameTestSupport.DEPTH}) {
+                    BlockPos corner = helper.absolutePos(new BlockPos(x, 1, z));
+                    helper.assertTrue(helper.getLevel().isPositionEntityTicking(corner),
+                            "a held plot's chunk must tick entities at " + corner);
+                }
+            }
+            ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+            helper.assertTrue(cast(caster, master(), BREATH, 0f), "setup: the breath is accepted");
+            helper.assertTrue(breathsOf(helper, caster).size() == 1, "a breath in a held plot must be found by the entity query");
             helper.succeed();
         });
     }
