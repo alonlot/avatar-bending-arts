@@ -20,9 +20,8 @@ import net.minecraft.world.phys.Vec3;
  *       a body cone of embers and a fast narrow core streaming out of the mouth, plus held heat.
  *       Re-sent while the breath follows the head or its front is still advancing; emitter
  *       directions are not rotated with the entity, so a re-aim is an update.</li>
- *   <li>{@link #cloud}: the smokescreen as an ANCHORED sustained effect: real occluding smoke
- *       ({@code minecraft:large_smoke}, which ignores ramps) plus a grey ember haze, filling the
- *       cloud's sphere.</li>
+ *   <li>{@link #cloud}: the smokescreen as an ANCHORED sustained effect: soft grey smoke
+ *       puffs in a small low sphere ahead of the caster, emitted for about a third of a second.</li>
  * </ul>
  * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller
  * reads {@code FirePassives.rampFor}: orange unless the Master opted in to blue fire).
@@ -37,7 +36,7 @@ public final class FireBreathVfx {
     private static final int BODY_LIFE_TICKS = 7;
     private static final int CORE_LIFE_TICKS = 8;
     private static final int CAST_LIFE_TICKS = 10;
-    private static final int SMOKE_LIFE_TICKS = 40;
+    private static final int SMOKE_LIFE_TICKS = 9;
     /** Below this reach there is no flame to speak of (a wall at the mouth). */
     private static final double MIN_REACH = 0.1;
 
@@ -117,17 +116,19 @@ public final class FireBreathVfx {
                 .build();
     }
 
-    /** The smoke cloud: {@code centre} is an offset from the construct, {@code radius} the cloud's. */
+    /**
+     * The smoke puff: {@code centre} is an offset from the construct, {@code radius} the puff's. Soft grey
+     * smoke sprites only (no vanilla pixel smoke, no ember sprites: those read as drops), short lived.
+     */
     public static VfxSpec cloud(Vec3 centre, double radius) {
         float r = (float) Math.max(0.5, radius);
         return VfxSpec.builder()
-                .emitter(VfxSpec.Emitter.sphere(centre, r * 0.6f)
-                        .sprite(VfxSprite.SMOKE.id()).count(6).speed(0.01f).scale(2.6f).lifetime(SMOKE_LIFE_TICKS)
+                .emitter(VfxSpec.Emitter.sphere(centre, r * 0.55f)
+                        .sprite(VfxSprite.SMOKE.id()).count(4).speed(0.02f).scale(1.9f).lifetime(SMOKE_LIFE_TICKS)
                         .ramp(VfxRamp.SMOKE).emissive(0f))
-                .emitter(VfxSpec.Emitter.sphere(centre, r * 0.6f)
-                        .sprite(LARGE_SMOKE).count(1).speed(0.01f).lifetime(SMOKE_LIFE_TICKS))
                 .emitter(VfxSpec.Emitter.sphere(centre, r * 0.8f)
-                        .count(3).speed(0.01f).scale(2.0f).lifetime(SMOKE_LIFE_TICKS).ramp(VfxRamp.SMOKE))
+                        .sprite(VfxSprite.SMOKE.id()).count(2).speed(0.02f).scale(1.5f).lifetime(SMOKE_LIFE_TICKS)
+                        .ramp(VfxRamp.SMOKE).emissive(0f))
                 .build();
     }
 

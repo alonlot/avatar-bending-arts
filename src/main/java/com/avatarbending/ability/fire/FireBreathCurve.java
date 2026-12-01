@@ -77,6 +77,14 @@ public final class FireBreathCurve {
     public static final double SMOKE_RADIUS = 4.0;
     /** The cloud's centre is this far ahead of the caster's eye (less if a wall is nearer). */
     public static final double SMOKE_FORWARD = 2.0;
+    /** The DRAWN puff emits this many ticks (then its last puffs fade): about a second of smoke in all. */
+    public static final int SMOKE_VISUAL_TICKS = 6;
+    /** The drawn puff's radius, smaller than the gameplay cloud's so it never swallows the caster. */
+    public static final double SMOKE_VISUAL_RADIUS = 2.0;
+    /** The drawn puff sits this much further ahead than the gameplay centre. */
+    public static final double SMOKE_VISUAL_AHEAD = 1.6;
+    /** And this much lower (blocks), near the ground in front of the caster. */
+    public static final double SMOKE_VISUAL_DROP = 1.0;
     /** The cloud never sits closer than this to a wall it is breathed against. */
     public static final double SMOKE_WALL_MARGIN = 0.3;
     /**
