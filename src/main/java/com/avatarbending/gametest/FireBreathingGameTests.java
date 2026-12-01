@@ -6,6 +6,7 @@ import com.avatarbending.ability.fire.FireBreathMode;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
+import com.avatarbending.entity.fire.BlazingRingFlamesConstruct;
 import com.avatarbending.entity.fire.FireBreathConstruct;
 import com.avatarbending.network.AnimationSync;
 import com.avatarbending.primitive.VfxRamp;
@@ -522,13 +523,15 @@ public class FireBreathingGameTests {
     }
 
     // ------------------------------------------------------------------
-    // R: the wall lights a line of fire on the ground along its length (a cone does not). On the
-    // floor the wall's points fall at 1.5, 3.0 and 4.5 blocks from the mouth: blocks z=4, 5 and 7 of its
-    // column. The cone's lane stays dark.
-    // Red if the line loop is dropped or limited to the wrong mode (the wall lane is dark / the cone
-    // lane burns), or groundSpot stops finding the ground under an eye-height point.
+    // R: the wall lights a line of fire on the ground along its length (a cone does not). The fire is
+    // construct-owned ground flames (no vanilla fire block): on the floor the wall's points fall at 1.5,
+    // 3.0 and 4.5 blocks from the mouth: blocks z=4, 5 and 7 of its column. The cone's lane stays dark.
+    // Once the breath is over a husk planted in a flame is hurt and set alight by the flame, and no
+    // vanilla fire block appears at any point.
+    // Red if the line loop is dropped or limited to the wrong mode (no flame in the wall lane / a flame in
+    // the cone lane), a vanilla fire block is placed again, or the flames stop burning what stands in them.
     // ------------------------------------------------------------------
-    @GameTest(template = "empty", batch = "firebreathing")
+    @GameTest(template = "empty", batch = "firebreathing", timeoutTicks = 200)
     public static void theWallLightsALineOfFireOnTheGroundAndTheConeDoesNot(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         whenPlotHeld(helper, () -> {
@@ -538,25 +541,40 @@ public class FireBreathingGameTests {
             helper.assertTrue(cast(wallCaster, master(), WALL, 0f), "setup: the wall must be accepted");
             helper.assertTrue(cast(coneCaster, master(), BREATH, 0f), "setup: the cone must be accepted");
 
-            // The check is keyed to the BREATHS' OWN AGE, not to the test's tick count: a construct spawned in a
-            // freshly loaded test plot can start ticking a few ticks late, and a fixed delay then checked before
-            // the wall had lit its line (the old flake; vanilla burnout cannot be it: fire's first scheduled
-            // tick is 30+ ticks away). Once both breaths are past the front (FRONT_TICKS, when the line is
-            // lit) by three ticks, the same assertions run exactly once.
+            // Keyed to the breaths' own age (a construct spawned in a freshly loaded plot can start ticking
+            // late): once both are FRONT_TICKS + 3 old the flame assertions run exactly once.
             final int checkAge = FireBreathCurve.FRONT_TICKS + 3;
-            final boolean[] checked = {false};
+            final boolean[] flamesChecked = {false};
+            final LivingEntity[] victim = {null};
+            final float[] victimStart = {0f};
             helper.onEachTick(() -> {
-                if (checked[0]) return;
-                List<FireBreathConstruct> wall = breathsOf(helper, wallCaster), cone = breathsOf(helper, coneCaster);
-                if (wall.size() != 1 || cone.size() != 1
-                        || wall.get(0).age() < checkAge || cone.get(0).age() < checkAge) return;
-                checked[0] = true;
-                for (int z : new int[] {4, 5, 7}) {
-                    helper.assertTrue(helper.getBlockState(new BlockPos(2, 1, z)).is(Blocks.FIRE),
-                            "the wall must light the ground at z=" + z + " (wall age " + wall.get(0).age() + ")");
+                helper.assertFalse(fireInColumns(helper, 0, 10), "no vanilla fire block, ever (the flames are construct-owned)");
+                if (!flamesChecked[0]) {
+                    List<FireBreathConstruct> wall = breathsOf(helper, wallCaster), cone = breathsOf(helper, coneCaster);
+                    if (wall.size() != 1 || cone.size() != 1
+                            || wall.get(0).age() < checkAge || cone.get(0).age() < checkAge) return;
+                    flamesChecked[0] = true;
+                    List<BlazingRingFlamesConstruct> flames = helper.getLevel().getEntitiesOfClass(
+                            BlazingRingFlamesConstruct.class, new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(64.0),
+                            f -> wallCaster.getUUID().equals(f.ownerId()));
+                    helper.assertTrue(flames.size() == 3, "the wall must stand exactly three ground flames, got " + flames.size());
+                    java.util.Set<BlockPos> want = new java.util.HashSet<>();
+                    for (int z : new int[] {4, 5, 7}) want.add(helper.absolutePos(new BlockPos(2, 1, z)));
+                    java.util.Set<BlockPos> got = new java.util.HashSet<>();
+                    for (BlazingRingFlamesConstruct f : flames) {
+                        helper.assertTrue(f.abilityId().equals(new ResourceLocation(WALL)), "the flames belong to the wall");
+                        got.add(f.blockPosition());
+                    }
+                    helper.assertTrue(got.equals(want), "the flames stand on the floor at z=4, 5 and 7 of the wall's lane, got " + got);
+                    return;
                 }
-                helper.assertFalse(fireInColumns(helper, 7, 9), "a cone over open ground lights nothing");
-                helper.succeed();
+                if (victim[0] == null) {
+                    if (!breathsOf(helper, wallCaster).isEmpty()) return; // wait until the breath itself is over
+                    victim[0] = husk(helper, 2, 5);
+                    victimStart[0] = victim[0].getHealth();
+                    return;
+                }
+                if (victim[0].getHealth() < victimStart[0] && victim[0].isOnFire()) helper.succeed();
             });
         });
     }
@@ -613,7 +631,9 @@ public class FireBreathingGameTests {
             }
             helper.runAfterDelay(OVER_WALL, () -> {
                 try {
-                    long hits = log.sources.stream().filter(s -> s.is(FireDamage.FIRE_BENDING)).count();
+                    // The breath's own hits (the wall's ground flames pulse on their own clock and are counted apart).
+                    long hits = log.sources.stream().filter(s -> s.is(FireDamage.FIRE_BENDING)
+                            && s.getDirectEntity() instanceof FireBreathConstruct).count();
                     helper.assertTrue(hits == 1, "the creature must be attacked exactly once per wall, got " + hits);
                     helper.succeed();
                 } finally {

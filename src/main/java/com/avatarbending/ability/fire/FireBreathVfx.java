@@ -37,6 +37,8 @@ public final class FireBreathVfx {
     private static final int CORE_LIFE_TICKS = 8;
     private static final int CAST_LIFE_TICKS = 10;
     private static final int SMOKE_LIFE_TICKS = 9;
+    /** Height of the wall's standing sheet. */
+    private static final float SHEET_HEIGHT = 2.4f;
     /** Below this reach there is no flame to speak of (a wall at the mouth). */
     private static final double MIN_REACH = 0.1;
 
@@ -88,6 +90,7 @@ public final class FireBreathVfx {
                 FireBreathGeometry.halfAngleDegrees(length, FireBreathCurve.MOUTH_RADIUS, endRadius)));
         float speed = (float) Math.max(0.05, r / BODY_LIFE_TICKS);
         boolean wall = mode == FireBreathMode.WALL;
+        if (wall) return wallSheet(mouth, dir, r, endRadius, ramp);
         double endNow = endRadius * (r / Math.max(r, length)) + FireBreathCurve.MOUTH_RADIUS;
         return VfxSpec.builder()
                 // The breath itself (VFX engine): a churning cone of flame from the mouth to the
@@ -114,6 +117,38 @@ public final class FireBreathVfx {
                         .count(1).speed(0.05f).scale(1.2f).lifetime(26).ramp(VfxRamp.SMOKE).emissive(0f))
                 .heat(mouth.add(dir.scale(r * 0.4)), 0.5f + p * 0.3f)
                 .build();
+    }
+
+    /**
+     * The wall of breath: a flat, wide, standing sheet of flame across the aim, at the flame's front
+     * (and a thinner one behind it), plus a low jet from the mouth. It is a sheet, not a cone, so it
+     * does not swallow what stands in front of it; its fire on the ground is owned by the wall's
+     * ground flames, and no smoke is drawn.
+     */
+    private static VfxSpec wallSheet(Vec3 mouth, Vec3 dir, double reach, double endRadius, VfxRamp ramp) {
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        Vec3 n = flat.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : flat.normalize();
+        Vec3 u = new Vec3(-n.z, 0, n.x);
+        double hw = Math.max(0.5, endRadius * Math.min(1.0, reach / FireBreathCurve.WALL_LENGTH));
+        double foot = -1.3; // from the mouth down to about the caster's feet
+        float h = SHEET_HEIGHT;
+        VfxSpec.Builder spec = VfxSpec.builder();
+        for (int i = 0; i < 2; i++) {
+            double back = i == 0 ? 0.0 : 0.9;
+            Vec3 at = mouth.add(dir.scale(reach)).subtract(n.scale(back)).add(0, foot, 0);
+            spec.mesh(VfxSpec.Mesh.of(MeshKind.WALL, at).axis(n).radius((float) hw * (i == 0 ? 1f : 0.9f))
+                    .length(h * (i == 0 ? 1f : 0.85f)).lifetime(6).ramp(ramp).intensity(i == 0 ? 1.0f : 0.7f));
+        }
+        double[] heights = {0.2, 0.9, 1.6, 2.2};
+        for (double y : heights) {
+            Vec3 c = mouth.add(dir.scale(reach)).add(0, foot + y, 0);
+            spec.emitter(VfxSpec.Emitter.line(c.subtract(u.scale(hw)), c.add(u.scale(hw)))
+                    .count(3).speed(0.01f).scale(1.2f).lifetime(BODY_LIFE_TICKS).turbulence(0.03f).ramp(ramp));
+        }
+        spec.emitter(VfxSpec.Emitter.cone(mouth, dir, 10f).count(4)
+                .speed((float) Math.max(0.05, reach / BODY_LIFE_TICKS)).scale(1.0f).lifetime(BODY_LIFE_TICKS).ramp(ramp));
+        spec.heat(mouth.add(dir.scale(reach)).add(0, foot + 1.0, 0), 0.6f);
+        return spec.build();
     }
 
     /**
