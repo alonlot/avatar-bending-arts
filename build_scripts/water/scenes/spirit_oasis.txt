@@ -1,0 +1,56 @@
+# Spirit Oasis spring and vial (Plan 2B Task 9): the spring at night (its glow, sparkle), the vial in
+# frames and hand, and the revival burst.
+/time set 18000
+/gamerule sendCommandFeedback false
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/weather clear
+/kill @e[type=!player]
+/fill -8 -61 -10 20 -61 10 minecraft:grass_block
+/fill -8 -60 -10 20 -50 10 minecraft:air
+# a low mossy-stone ring around the spring (no flowing water: the spring is the pool)
+/fill 2 -60 -3 8 -60 3 minecraft:mossy_stone_bricks hollow
+/fill 3 -60 -2 7 -60 2 minecraft:air
+/setblock 5 -60 0 avatarbending:spirit_oasis_spring
+/setblock 5 -60 -3 minecraft:air
+/setblock 5 -60 -2 minecraft:stone_brick_stairs
+/setblock 13 -60 -1 minecraft:stone_bricks
+/setblock 13 -59 -1 minecraft:stone_bricks
+/setblock 13 -60 1 minecraft:stone_bricks
+/setblock 13 -59 1 minecraft:stone_bricks
+/summon item_frame 12 -59 -1 {Facing:4b,Item:{id:"avatarbending:spirit_oasis_vial",Count:1b}}
+/summon item_frame 12 -59 1 {Facing:4b,Item:{id:"avatarbending:spirit_oasis_spring",Count:1b}}
+/item replace entity @s weapon.mainhand with avatarbending:spirit_oasis_vial
+/tp @s 5.5 -59.4 -5.5 0 14
+hud off
+view first
+wait 160
+shot spring_front_night
+/tp @s 8.5 -57 -4 40 35
+wait 20
+shot spring_angle_night
+/tp @s 5.5 -57.5 -1.8 0 60
+wait 20
+shot spring_close_top
+/tp @s 9.5 -59.4 0 -90 5
+wait 20
+shot vial_frames
+hud on
+/tp @s 5.5 -59.4 -5.5 0 14
+wait 20
+shot vial_fp_hand
+hud off
+view front
+wait 10
+shot vial_tp_hand
+view third
+/tp @s 5.5 -60 -4.5 180 15
+/item replace entity @s weapon.mainhand with air
+/gamemode survival
+/give @s avatarbending:spirit_oasis_vial
+/damage @s 100 minecraft:generic
+wait 3
+shot revive_burst_a
+wait 8
+shot revive_burst_b
+quit

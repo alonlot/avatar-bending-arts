@@ -45,6 +45,31 @@ Judgement (village weapons, evidence/water-gear/village_weapons.jpg): five disti
 hook notch, toothed jaw blade, curved scimitar, toothed machete, blue-headed axe); flat sprites in hand.
 Weak: the jaw blade reads as a toothed bone blade more than a jaw; the club's hook is ~4 px.
 
+| 3e85919 | Task 8 foods + swamp skiff (wg-task-8: 12096ed) | branch: unit 1804/0, GameTests 816/816; RED: 6 breaks each failed its own test |
+| 16337b66 | Task 7 tangle mine + portable pump (wg-task-7: bb23da3) | unit 1804/0, GameTests 821/821; RED: 7 breaks each failed its own test |
+| b3735d16 | origin/dev merge | unit 1962/0; GameTests 953: earth BadgermoleGameTests.calmWearsOff fails twice (earth-gear batch isolation: a note block in a neighbour test re-pacifies), earthFists once; no 2B failure. READY sent |
+| 4909178d | Task 9 Spirit Oasis spring + vial (wg-task-9: b493b02e) | unit 1962/0; GameTests 957: only earth calmWearsOff (known, not 2B); RED: 5 breaks each failed its own test |
+| 3b1875a5 | Task 10 betrothal (wg-task-10: e9c6c007) | unit 1965/0; GameTests 963: only earth calmWearsOff (known); RED: 7 breaks each failed its own test |
+
+Judgement (provisions, evidence/water-gear/provisions.jpg): four foods distinct at 16 px (prunes on
+bone dish, loaf, noodle bowl with chopsticks, cookies); skiff clearly not vanilla: dark wet planks,
+moss, vine lashings, seen beside a vanilla raft. Weak: moss a little noisy; hull geometry is vanilla raft.
+Judgement (devices, evidence/water-gear/devices.jpg): mines float half-submerged with trailing kelp; the
+burst covers a mob in splash/kelp/green stink with no block damage; the pump clears a fire ring and
+leaves a fire 9 blocks away; pump model reads as stave tank, blue band, spout, bone lever. Weak: the
+16 px mine icon is busy; the 3D net reads a bit like a checker up close.
+
+Judgement (Spirit Oasis, evidence/water-gear/spirit_oasis.jpg): at night the spring reads as a small
+mossy stone basin with a pale glowing surface, sparkles and light; the vial (corked flask, silver-blue
+fill) is clear in frames, hotbar and hand; the revive burst (glow + end-rod sparkles) is visible. Weak:
+the surface glow is a lit texture, subtle at distance.
+
+Judgement (betrothal, evidence/water-gear/betrothal.jpg, betrothal_icons.jpg): necklace = blue ribbon U
+with bone bead and carved pale stone; three motifs distinct (square swirl, moon disc, waves) and the
+armband reads as a blue cord ring with a lashed stone. Weak: the wave motif is closest to a scribble;
+held/worn the items are flat sprites (no worn-necklace layer: open polish item); bond particles not
+photographed (needs two players).
+
 ## Rulings
 - Ruling WG-S1: palette ids renamed to the ids 2D already plays on dev (impact_slap->impact,
   ice_creep->creeping_ice, ice_scrape_loop->sled, steam_hiss->steam, plant_rustle->plant) - cost if
@@ -88,7 +113,32 @@ Weak: the jaw blade reads as a toothed bone blade more than a jaw; the club's ho
   WaterMeleeItem, axe on WHALE_TOOTH tier, disarm cooldown only when something was hooked - cost
   if wrong: one icon / one base class / one argument.
 
+- Ruling WG-18..23 (Task 7): custom burst instead of Level.explode (no block damage, snare lands);
+  Slowness IV snare + zero horizontal motion; mine set on the water surface when aimed at water; 3D
+  mine everywhere but GUI slots (Task 13 must not write tangle_mine*.json); block art driver
+  generate_water_block_textures.py over blocks/*.py (Task 13 adds modules there, never writes
+  portable_water_pump*.json); pump FACING + barrel hitbox - cost if wrong: constants/one method.
+- Ruling WG-24..27 (Task 8): food chi for anyone who bends water (the Avatar too); warmth deadline in
+  persistent data root (ends on death); SwampSkiffRenderer with own texture on the raft geometry;
+  .tooltip lines for foods and skiff - cost if wrong: one line each.
+
+- Ruling WG-28 (Task 9): Plan 2C already owns SpiritOasisGameTests (the rite), moon_gate_threshold
+  and an oasis structure that places avatarbending:spirit_oasis_spring by NAME (pending Plan B); 2B
+  registers spirit_oasis_spring and spirit_oasis_vial with exactly those ids; the plan's test class is
+  renamed SpiritVialGameTests - cost if wrong: one class rename.
+- Ruling WG-29 (Task 9): the vial has no enchant glint (purple glint turned the water violet); EPIC
+  rarity marks it - cost if wrong: one method.
+- Ruling WG-30 (Task 9): the spring is a 14/16 basin, noOcclusion, light 12, sparkle particles;
+  placed as one block-state-free block - cost if wrong: 2C placement tweak.
+
+- Ruling WG-31..33 (Task 10): icons in icons/betrothal.py; armband carries the same three motifs;
+  flat models with an avatarbending:motif override (Task 13 must never write betrothal_*.json);
+  BATCH_GEAR_2 "water_gear_2" added (water_gear was at 38) - cost if wrong: none / one tuple.
+
 ## Open findings
+- Polish (not blocking): a worn betrothal necklace render layer (canon: always worn) does not exist;
+  the ocean-wave motif reads weakly at 16 px.
+- Pump is not in the mineable/axe tag (shared tag file); Task 13 may add it with "replace": false.
 - Flaky (not 2B code, reported to coordinator 4bbacda): bloodbending-config GameTests failed once in 3
   runs (suspect WaterConfig set() vs Forge async config reload); FireBreathing sustained-effect once.
 - 2D-owned (lane-water): I1 `WaterCastGate` still decides "has a skin" by item id and
@@ -108,8 +158,41 @@ This session only plans, briefs, reviews diffs/contact sheets and integrates. AL
 tests, asset scripts, fixes) goes to sub-agents with model "sonnet". Wave C agents (started before)
 finish as they are; every later implementer is sonnet.
 
-## RESUME POINT
-HEAD 4bbacda (READY sent): skin, catalog, Tasks 2-6 done. Wave C running: wg-task-7 (tangle mine +
-pump, display :96), wg-task-8 (foods + skiff, display :95). Next: D = Task 9 + Task 10;
-E = Tasks 11+12 + Task 13 (Task 13 must not overwrite bone_spear*/wolf_shield*/boomerang.json or
-any icon module texture). Task 14 is lane-water's.
+### Tasks 11-12: ice dodging course + forehead mark (finished from the WIP commit 5c73a9d7)
+- Built the WIP (it compiled as written). Fixes: IceDodgingScoring.choose no longer awards Wise to an
+  all-zero run (slow, bumpy, unhurt): Wise needs a score above 0, the fallback is Trusted (the plan names
+  none); IceDodgingRuns.clearAll() wired to ServerStoppingEvent; IceDodgingRuns.collisions(UUID) accessor.
+- Tests: IceDodgingScoringTest (+ all-zero case), SIceDodgingMarkPacketTest (new, unit: round trip,
+  unknown id, over-long refused); GameTests added: finish marker alone, TIMEOUT_TICKS cancel, collision
+  rising edge, Trusted mark + rider through a run, server stop clears runs. Unit 2461/0.
+  GameTests: 1484 run, 1 failure, the earth `duststeppingraisesathinpillartothefoot` (not this lane); every
+  IceDodging and mark-sync test passed.
+- RED proofs (plan Step 8), on the unit packet test: removing sanitizeMarkId from decode fails
+  anUnknownMarkDecodesToNoMark; replacing readUtf(MAX_MARK_LENGTH) with readUtf() fails
+  anOverlongMarkIsRefusedByTheBoundedDecoder. Both restored.
+- Evidence: evidence/water-gear/ice_dodging_marks.jpg (gearphoto scenes ice_dodging_{wise,brave,trusted}):
+  start/finish markers on the ice lane, and the three marks on the forehead, front and three-quarter.
+  Judgement: marks read clearly on the forehead above the eyes, distinct shapes (Wise a diamond with a
+  light centre, Brave a slanted band, Trusted a flat band), no z-fighting; markers read as a banner
+  and bone post on an ice base with a blue water glyph. The mark is small at normal distance (it is one
+  forehead strip), visible but not loud.
+
+## RESUME POINT (2026-12-01, after READY TO MERGE of Tasks 9-12)
+- Done: Tasks 2-12 on lane-water-gear. Tasks 11-12 (ice dodging course, forehead mark) finished from
+  WIP 5c73a9d7: all-zero run no longer earns Wise (Trusted), RUNS cleared on server stop, new tests
+  (timeout, finish-only, collision edge, Trusted run, packet decode); RED proofs done on the JUnit
+  packet test (sanitize, readUtf bound). Evidence `evidence/water-gear/ice_dodging_marks.jpg`; lead
+  judgement: the three marks are clearly visible on the forehead and look different (diamond / slanted
+  band / flat band), no z-fighting; markers read as banner posts on an ice base. Marks are small at
+  normal distance.
+- Tests at the READY commit (dev merged): unit 2469/0, GameTests all 1495 required passed. Earlier
+  runs that day each had ONE different non-water failure that passed in the other runs (flakes in
+  other lanes): DustCloudGameTests.dustSteppingRaisesAThinPillarToTheFoot,
+  a smoke-screen test (asmokescreenkeepsmobsfromholdingthecasterevenwhentheytryagain),
+  SeismicSenseFeelsThroughWalls (seen on lane-water-world).
+- WIP branches: none (wg-task-11-12 is merged and may be deleted).
+- Open: the Brave-mark path (survival + /damage during a run) is unit/GameTest-covered but not checked
+  in a client; the plan's GameTest RED proof for the packet bound was done on JUnit only.
+- Next step for a fresh session: merge origin/dev; Task 13 (recipes, remaining art, asset-completeness
+  test; must not overwrite the 3D models of WG-9, WG-21, WG-22, betrothal_*.json or icon-module
+  textures); optional polish: worn betrothal necklace layer, wave motif. Task 14 is lane-water's.
