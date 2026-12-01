@@ -9,8 +9,8 @@ State: head 57dd5a5 = 960f3a0 + origin/dev merge. 960f3a0 (docs only) reviewed: 
 Badgermole entity is the earth lane's (`EarthEntities`); `BadgermoleLessonEvent`/`BadgermoleTrialActor`
 in entity/creatures are earth-world interfaces, not creature code.
 In flight: (a) full `test` + `runGameTestServer` on 57dd5a5; (b) sub-agent branch `creatures-markers`
-(old worktree branch was lost; re-briefed from scratch): `creature_markers/*.json` from the earth,
-water and air marker sources, loader `CreatureMarkers`, populated once per start.
+MERGED (7a609ed, reviewed: transform = vanilla calculateRelativePosition, all 8 templates in pools;
+JUnit + 1221 GameTests green on the branch).
 Next: review + merge markers; re-record armadillo lion and cat owl after the recorder camera fix and
 polish (lion ball and face, owl box body), max 3 rounds; full green; READY TO MERGE.
 
@@ -159,6 +159,8 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
   frames are dark; the pounce animation is defined but no take shows a hunt.
 
 ## Open findings
+- Markers (and settlement rows) spawn when a player is within ~48 blocks of a start; a marker in a
+  big structure (summit temple) can fall in a chunk that is not loaded yet. Not seen to fail; watch it.
 - Every creature's body made of stacked slabs reads as stepped from the side (bison, badgermole).
 - The mount, eel and turtle duck takes need a re-recording pass with tighter framing.
 - Lemur: vanilla ticks every-tick goals on odd ticks without `canContinueToUse`; the fetch goal
