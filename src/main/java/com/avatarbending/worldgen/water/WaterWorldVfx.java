@@ -8,6 +8,7 @@ import com.avatarbending.primitive.DecalKind;
 import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.vfx.VfxParticleOptions;
+import com.avatarbending.core.water.SpiritOasisRules;
 import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -96,13 +97,13 @@ public final class WaterWorldVfx {
         Vec3 dir = horizontal(c, center(lectern));
         Vec3 front = c.add(dir.scale(0.85)).add(0, 0.05, 0);
         return VfxSpec.builder()
-                .mesh(mesh(MeshKind.ORB, front, VfxRamp.HEALING, beatTicks).radius(0.5f).intensity(1.6f))
+                .mesh(mesh(MeshKind.ORB, front, VfxRamp.HEALING, beatTicks).radius(0.7f).intensity(1.6f))
                 .mesh(mesh(MeshKind.RING, front.add(dir.scale(0.1)), VfxRamp.WATER, beatTicks)
-                        .axis(dir).radius(0.8f).length(0.28f).spin(0.4f).intensity(2f))
+                        .axis(dir).radius(1.1f).length(0.28f).spin(0.4f).intensity(2f))
                 .mesh(mesh(MeshKind.RING, front.add(dir.scale(0.28)), VfxRamp.HEALING, beatTicks)
-                        .axis(dir).radius(1.0f).length(0.14f).spin(-0.5f).intensity(1.4f))
+                        .axis(dir).radius(1.4f).length(0.14f).spin(-0.5f).intensity(1.4f))
                 .emitter(motes(VfxSpec.Emitter.ring(front, dir, 0.8f).emissive(1f).turbulence(0.02f),
-                        VfxSprite.EMBER, VfxRamp.HEALING, 10, 16, 0.8f, 0.01f))
+                        VfxSprite.EMBER, VfxRamp.HEALING, 18, 20, 1.3f, 0.01f))
                 .build();
     }
 
@@ -174,7 +175,7 @@ public final class WaterWorldVfx {
                 .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 0.12, 7), 0.34f, 90, VfxRamp.HEALING, 2.4f))
                 .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(from, to, 0.12, 7), 0.16f, 90, VfxRamp.ICE, 3f))
                 .emitter(motes(VfxSpec.Emitter.line(from, to).radius(0.1f).emissive(1f).turbulence(0.02f),
-                        VfxSprite.EMBER, VfxRamp.HEALING, 10, 24, 0.8f, 0.01f))
+                        VfxSprite.EMBER, VfxRamp.HEALING, 22, 30, 1.3f, 0.01f))
                 .mesh(mesh(MeshKind.FLASH, to, VfxRamp.HEALING, 8).radius(0.8f).intensity(1f))
                 .build();
     }
@@ -227,17 +228,33 @@ public final class WaterWorldVfx {
 
     // ------------------------------------------------------------------------ the Spirit Oasis
 
-    /** The offering: a pillar of moonlight on the threshold and a shimmer ring on the pond. */
+    /** Which offering effect a rite verdict gets: the full pillar only when the rite arms. */
+    public enum OfferingEffect { FULL, SMALL }
+
+    public static OfferingEffect offeringEffectFor(SpiritOasisRules.RiteVerdict verdict) {
+        return verdict == SpiritOasisRules.RiteVerdict.ARMED ? OfferingEffect.FULL : OfferingEffect.SMALL;
+    }
+
+    /** The full offering: a pillar of moonlight on the threshold and a shimmer ring on the pond. */
     public static VfxSpec offeringSpec(BlockPos threshold, @Nullable Vec3 pond, double pondRadius) {
+        return offeringSpec(threshold, pond, pondRadius, OfferingEffect.FULL);
+    }
+
+    public static VfxSpec offeringSpec(BlockPos threshold, @Nullable Vec3 pond, double pondRadius, OfferingEffect effect) {
         Vec3 base = center(threshold).add(0, -0.3, 0);
-        VfxSpec.Builder b = VfxSpec.builder()
-                .mesh(mesh(MeshKind.RING, base, VfxRamp.ICE, 140).axis(UP).radius(0.55f).length(11f).intensity(1.7f))
-                .mesh(mesh(MeshKind.RING, base, VfxRamp.HEALING, 140).axis(UP).radius(1.05f).length(9f).spin(0.1f).intensity(0.8f))
-                .mesh(mesh(MeshKind.RING, base, VfxRamp.HEALING, 120).axis(UP).radius(0.3f).length(12f).intensity(2f))
-                .mesh(mesh(MeshKind.FLASH, base.add(0, 0.8, 0), VfxRamp.ICE, 18).radius(2.4f).intensity(1.4f))
-                .emitter(motes(VfxSpec.Emitter.ring(base.add(0, 0.2, 0), UP, 0.8f).emissive(1f).turbulence(0.02f),
-                        VfxSprite.EMBER, VfxRamp.ICE, 26, 50, 0.9f, 0.05f));
-        if (pond != null) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        if (effect == OfferingEffect.FULL) {
+            b.mesh(mesh(MeshKind.RING, base, VfxRamp.ICE, 80).axis(UP).radius(0.4f).length(11f).intensity(0.9f))
+                    .mesh(mesh(MeshKind.RING, base, VfxRamp.HEALING, 80).axis(UP).radius(0.8f).length(9f).spin(0.1f).intensity(0.5f))
+                    .mesh(mesh(MeshKind.RING, base, VfxRamp.HEALING, 70).axis(UP).radius(0.22f).length(12f).intensity(1.0f))
+                    .mesh(mesh(MeshKind.FLASH, base.add(0, 0.8, 0), VfxRamp.ICE, 10).radius(1.5f).intensity(0.8f));
+        } else {
+            b.mesh(mesh(MeshKind.RING, base, VfxRamp.ICE, 40).axis(UP).radius(0.45f).length(3f).intensity(0.9f))
+                    .mesh(mesh(MeshKind.FLASH, base.add(0, 0.8, 0), VfxRamp.ICE, 10).radius(1.2f).intensity(0.9f));
+        }
+        b.emitter(motes(VfxSpec.Emitter.ring(base.add(0, 0.2, 0), UP, 0.8f).emissive(1f).turbulence(0.02f),
+                VfxSprite.EMBER, VfxRamp.ICE, effect == OfferingEffect.FULL ? 26 : 10, 50, 0.9f, 0.05f));
+        if (pond != null && effect == OfferingEffect.FULL) {
             Vec3 surface = pond.add(0, 0.55, 0);
             float r = (float) Math.max(1.5, pondRadius);
             b.mesh(mesh(MeshKind.SHOCKWAVE, surface, VfxRamp.HEALING, 70).axis(UP).radius(r + 0.4f).length(0.5f).intensity(1.8f))
@@ -249,17 +266,18 @@ public final class WaterWorldVfx {
         return b.build();
     }
 
-    public static void offering(ServerLevel level, ServerPlayer player, BlockPos threshold) {
+    public static void offering(ServerLevel level, ServerPlayer player, BlockPos threshold,
+                                SpiritOasisRules.RiteVerdict verdict) {
         SpiritKoi koi = nearestKoi(level, center(threshold));
         Vec3 pond = koi == null ? null : koi.center();
         double radius = koi == null ? 2.5 : koi.radius();
-        play(player, offeringSpec(threshold, pond, radius));
+        play(player, offeringSpec(threshold, pond, radius, offeringEffectFor(verdict)));
     }
 
     /** The rite armed: a brief bloom pulse of moonlight over the threshold. */
     public static VfxSpec riteArmedSpec(Vec3 at) {
         return VfxSpec.builder()
-                .mesh(mesh(MeshKind.FLASH, at, VfxRamp.ICE, 16).radius(4.2f).intensity(1.8f))
+                .mesh(mesh(MeshKind.FLASH, at, VfxRamp.ICE, 12).radius(2.8f).intensity(1.1f))
                 .mesh(mesh(MeshKind.SHELL, at, VfxRamp.HEALING, 22).radius(1.8f).arc(180f).intensity(1.1f))
                 .mesh(mesh(MeshKind.SHOCKWAVE, at.add(0, -0.9, 0), VfxRamp.ICE, 24).axis(UP).radius(4.5f).length(0.6f).intensity(1.6f))
                 .build();
@@ -305,13 +323,13 @@ public final class WaterWorldVfx {
     // ------------------------------------------------------------------------ Tui and La
 
     private static final ParticleOptions TUI_MOTE =
-            new VfxParticleOptions(VfxSprite.EMBER, VfxRamp.ICE, 0.7f, 30, 0.01f, 1f);
+            new VfxParticleOptions(VfxSprite.EMBER, VfxRamp.ICE, 1.1f, 30, 0.01f, 1f);
     private static final ParticleOptions TUI_MIST =
-            new VfxParticleOptions(VfxSprite.MIST, VfxRamp.HEALING, 0.9f, 30, 0.01f, 0.9f);
+            new VfxParticleOptions(VfxSprite.MIST, VfxRamp.HEALING, 1.3f, 30, 0.01f, 0.9f);
     private static final ParticleOptions LA_MOTE =
-            new VfxParticleOptions(VfxSprite.SMOKE, VfxRamp.SMOKE, 0.55f, 30, 0.01f, 0f);
+            new VfxParticleOptions(VfxSprite.SMOKE, VfxRamp.SMOKE, 1.0f, 30, 0.01f, 0.35f);
     private static final ParticleOptions LA_MIST =
-            new VfxParticleOptions(VfxSprite.MIST, VfxRamp.BLOOD, 0.8f, 26, 0.01f, 0f);
+            new VfxParticleOptions(VfxSprite.MIST, VfxRamp.BLOOD, 1.2f, 26, 0.01f, 0.3f);
 
     /** How often (ticks) a koi leaves a puff of its glow on the water. */
     public static final int KOI_TRAIL_PERIOD = 3;
@@ -320,8 +338,8 @@ public final class WaterWorldVfx {
     public static void koiTrail(ServerLevel level, SpiritKoi koi) {
         Vec3 at = koi.position().add(0, 0.25, 0);
         boolean tui = koi.getVariant() == SpiritKoi.TUI;
-        sink.particles(level, tui ? TUI_MOTE : LA_MOTE, at, 1, new Vec3(0.12, 0.05, 0.12), 0.002);
-        sink.particles(level, tui ? TUI_MIST : LA_MIST, at.add(0, 0.1, 0), 1, new Vec3(0.2, 0.02, 0.2), 0.0);
+        sink.particles(level, tui ? TUI_MOTE : LA_MOTE, at, 3, new Vec3(0.12, 0.05, 0.12), 0.002);
+        sink.particles(level, tui ? TUI_MIST : LA_MIST, at.add(0, 0.1, 0), 2, new Vec3(0.2, 0.02, 0.2), 0.0);
     }
 
     @Nullable
@@ -345,8 +363,8 @@ public final class WaterWorldVfx {
         Vec3 n = new Vec3(facing.getStepX(), 0, facing.getStepZ());
         Vec3 front = stone.add(n.scale(0.75));
         return VfxSpec.builder()
-                .mesh(mesh(MeshKind.ORB, front, VfxRamp.HEALING, 70).radius(0.6f).intensity(1.8f))
-                .mesh(mesh(MeshKind.RING, front.add(n.scale(0.1)), VfxRamp.WATER, 70).axis(n).radius(0.9f).length(0.3f)
+                .mesh(mesh(MeshKind.ORB, front, VfxRamp.HEALING, 70).radius(0.9f).intensity(1.8f))
+                .mesh(mesh(MeshKind.RING, front.add(n.scale(0.1)), VfxRamp.WATER, 70).axis(n).radius(1.4f).length(0.3f)
                         .spin(0.5f).intensity(2f))
                 .mesh(mesh(MeshKind.SHOCKWAVE, front, VfxRamp.HEALING, 18).axis(n).radius(2.2f).length(0.5f).intensity(1.6f))
                 .emitter(motes(VfxSpec.Emitter.ring(front, n, 0.9f).emissive(1f).turbulence(0.02f),
@@ -359,9 +377,9 @@ public final class WaterWorldVfx {
     }
 
     private static final ParticleOptions FOAM =
-            new VfxParticleOptions(VfxSprite.MIST, VfxRamp.VAPOR, 1.5f, 24, 0.03f, 0.2f);
+            new VfxParticleOptions(VfxSprite.MIST, VfxRamp.VAPOR, 2.2f, 30, 0.03f, 0.4f);
     private static final ParticleOptions SPRAY =
-            new VfxParticleOptions(VfxSprite.SPRAY, VfxRamp.WATER, 1.3f, 20, 0.04f, 0.2f);
+            new VfxParticleOptions(VfxSprite.SPRAY, VfxRamp.WATER, 1.8f, 24, 0.04f, 0.4f);
 
     /** The most chamber cells that spray in one step (a layer can be dozens of cells). */
     public static final int LOCK_SPRAY_CELLS = 10;
@@ -373,8 +391,8 @@ public final class WaterWorldVfx {
         for (int i = 0; i < cells.size(); i += stride) {
             BlockPos c = cells.get(i);
             Vec3 at = new Vec3(c.getX() + 0.5, c.getY() + (rising ? 1.0 : 0.3), c.getZ() + 0.5);
-            sink.particles(level, FOAM, at, 2, new Vec3(0.35, 0.05, 0.35), 0.01);
-            sink.particles(level, SPRAY, at, 3, new Vec3(0.3, 0.1, 0.3), rising ? 0.14 : 0.06);
+            sink.particles(level, FOAM, at, 4, new Vec3(0.35, 0.05, 0.35), 0.01);
+            sink.particles(level, SPRAY, at, 6, new Vec3(0.3, 0.1, 0.3), rising ? 0.14 : 0.06);
         }
     }
 }

@@ -72,10 +72,11 @@ public final class SpiritOasisRite {
         level.sendParticles(ParticleTypes.GLOW, threshold.getX() + 0.5, threshold.getY() + 1.0,
                 threshold.getZ() + 0.5, 20, 0.4, 0.6, 0.4, 0.02);
         WaterTrials.play(level, threshold, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f);
-        WaterWorldVfx.offering(level, player, threshold);
+        SpiritOasisRules.RiteVerdict verdict = verdict(player, profile);
+        WaterWorldVfx.offering(level, player, threshold, verdict);
         WaterTrials.say(player, "offering_blessed");
 
-        switch (verdict(player, profile)) {
+        switch (verdict) {
             case ARMED -> {
                 if (teachAndArm(level, player)) {
                     WaterWorldVfx.riteArmed(level, player, threshold);
