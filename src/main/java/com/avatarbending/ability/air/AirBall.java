@@ -44,6 +44,16 @@ public final class AirBall {
     public static final String LEVITATE = "avatarbending:air_ball_levitate";
     /** CONSTANT: how far ahead the levitation looks for its load. */
     static final float LOAD_RANGE = 8f;
+    /**
+     * CONSTANT: a levitation sphere that carries a load flies this far (blocks), then hovers with it for
+     * {@link #HOVER_TICKS} (2.75 s), lifting it {@link #HOVER_LIFT} blocks over the first {@link #HOVER_RISE_TICKS}.
+     */
+    public static final double CARRY_RUN = 4.5;
+    public static final int HOVER_TICKS = 55;
+    public static final double HOVER_LIFT = 0.9;
+    public static final int HOVER_RISE_TICKS = 20;
+    /** CONSTANT: half size of a sphere that wraps a load: big enough to hold a chicken-sized body. */
+    static final float CARRY_SIZE = 0.55f;
     /** CONSTANT: block edits per cast (R-WORLD caps). */
     static final int EDIT_BUDGET = 4;
     /** CONSTANT: a launched pie cannot be picked up for this long (it is meant to fly). */
@@ -83,6 +93,16 @@ public final class AirBall {
                 .build();
     }
 
+    /** The sphere that wraps a load: the levitation's numbers, a little larger so the load sits inside it. */
+    static AirProjectileConstruct.Params carrying(Vec3 dir, float charge, float rangeMul) {
+        float p = clamp(charge);
+        return AirProjectileConstruct.Params.builder(dir)
+                .speed(0.6).range((12f + 6f * p) * rangeMul).hitRadius(0.3f).size(CARRY_SIZE, CARRY_SIZE)
+                .damage(0f).knockback(0.4f, 0.2f).hit(AirLinks.Hit.SPIRAL)
+                .shape(AirProjectileConstruct.Shape.BALL).power(Math.max(0.3f, p))
+                .build();
+    }
+
     // ------------------------------------------------------------------ bodies
 
     static void ball(AirCast c) {
@@ -100,7 +120,7 @@ public final class AirBall {
             Vec3 at = c.hand();
             Entity load = pickLoad(c.player(), at);
             AirProjectileConstruct sphere = AirProjectileConstruct.launch(c.player(), c.abilityId(), at,
-                    levitation(c.look(), p, c.range(1f)));
+                    load != null ? carrying(c.look(), p, c.range(1f)) : levitation(c.look(), p, c.range(1f)));
             if (load != null) sphere.carry(load);
             c.cue(AirLinks.Phase.RELEASE);
         });
