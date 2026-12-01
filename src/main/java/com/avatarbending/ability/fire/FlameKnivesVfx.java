@@ -33,10 +33,10 @@ public final class FlameKnivesVfx {
     public static VfxSpec slash(List<Vec3> arc, VfxRamp ramp) {
         VfxSpec.Builder b = VfxSpec.builder();
         if (arc.size() >= 2) {
-            b.ribbon(new VfxSpec.Ribbon(arc, 0.45f, 11, ramp, 1.6f));
+            b.ribbon(new VfxSpec.Ribbon(arc, 0.9f, 12, ramp, 2.2f));
             // VFX engine: the knife-hand burns - a small hot orb at the leading hand - and the cut
             // throws sparks.
-            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, arc.get(arc.size() - 1)).radius(0.16f).lifetime(6).ramp(ramp));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, arc.get(arc.size() - 1)).radius(0.3f).lifetime(8).ramp(ramp).intensity(1.6f));
             // The cut itself: a short crescent of fire in the stroke's plane.
             Vec3 start = arc.get(0), mid = arc.get(arc.size() / 2), end = arc.get(arc.size() - 1);
             Vec3 normal = mid.subtract(start).cross(end.subtract(start));
@@ -45,11 +45,11 @@ public final class FlameKnivesVfx {
             if (normal.lengthSqr() > 1e-8 && bulge.lengthSqr() > 1e-6) {
                 // Sized to read on screen (a knife-hand slash is small in the world): at least 1.3 blocks
                 // of radius, centred behind the stroke so its middle sits on the stroke.
-                double radius = Math.max(1.3, start.distanceTo(end) * 0.8);
+                double radius = Math.max(1.8, start.distanceTo(end) * 0.9);
                 Vec3 c = mid.subtract(bulge.normalize().scale(radius));
                 b.mesh(VfxSpec.Mesh.of(MeshKind.CRESCENT, c).axis(normal.normalize()).side(bulge)
-                        .radius((float) Math.min(4.0, radius + 0.2)).length(0.8f).arc(100f).lifetime(12)
-                        .ramp(ramp).intensity(1.3f));
+                        .radius((float) Math.min(4.0, radius + 0.3)).length(1.5f).arc(115f).lifetime(14)
+                        .ramp(ramp).intensity(2.4f));
             }
             b.emitter(VfxSpec.Emitter.line(arc.get(0), arc.get(arc.size() - 1)).radius(0.15f)
                     .sprite(VfxSprite.SPARK.id()).count(5).speed(0.25f).lifetime(8).ramp(ramp));
@@ -112,7 +112,27 @@ public final class FlameKnivesVfx {
 
     /** The heat-touch glow at {@code hand}, plus sparks at {@code block} when {@code changed}. */
     public static VfxSpec touch(Vec3 hand, Vec3 block, boolean changed, VfxRamp ramp) {
+        return touch(hand, block, changed, null, ramp);
+    }
+
+    /**
+     * As {@link #touch(Vec3, Vec3, boolean, VfxRamp)}, plus a visible glowing heat on the touched
+     * spot {@code touched} (the ray's hit point; null when nothing was in reach): a hot orb, a ring
+     * spreading over the surface and embers lifting off it - drawn whether or not the block changed.
+     */
+    public static VfxSpec touch(Vec3 hand, Vec3 block, boolean changed, Vec3 touched, VfxRamp ramp) {
         VfxSpec.Builder b = VfxSpec.builder();
+        if (touched != null) {
+            Vec3 up = new Vec3(0, 1, 0);
+            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, touched).radius(0.55f).lifetime(18).ramp(ramp).intensity(2.2f));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, touched).axis(up).radius(1.1f).length(0.5f).lifetime(14)
+                    .ramp(ramp).intensity(2f));
+            b.emitter(VfxSpec.Emitter.sphere(touched, 0.3f).count(8).speed(0.03f).scale(1.0f).lifetime(18).ramp(ramp));
+            b.heat(touched, 0.7f);
+        } else {
+            // Nothing in reach: the glowing hand itself stays visibly hot.
+            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, hand).radius(0.4f).lifetime(14).ramp(ramp).intensity(2.2f));
+        }
         FireLook.windup(b, hand, ramp, 1f);
         b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, hand).radius(0.6f).lifetime(4).ramp(ramp));
         b.emitter(VfxSpec.Emitter.point(hand)

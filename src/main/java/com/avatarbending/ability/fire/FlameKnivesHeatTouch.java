@@ -56,7 +56,8 @@ public class FlameKnivesHeatTouch implements ServerAbility {
 
         VfxRamp ramp = FlameKnives.rampFor(ctx);
         Vec3 hand = player.getEyePosition().add(player.getLookAngle().scale(0.8)).add(0, -0.4, 0);
-        ctx.vfx().play(FlameKnivesVfx.touch(hand, blockCentre, changed, ramp));
+        ctx.vfx().play(FlameKnivesVfx.touch(hand, blockCentre, changed,
+                hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : null, ramp));
 
         FireCues.play(level, player, "flame_knives_heat_touch.cast");
         if (changed) {

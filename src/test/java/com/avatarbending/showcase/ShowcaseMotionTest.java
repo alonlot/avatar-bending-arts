@@ -1,0 +1,72 @@
+package com.avatarbending.showcase;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The recorder's scripted movement for air mobility takes (dev tooling). */
+class ShowcaseMotionTest {
+    @Test
+    void aWindRunTakeRunsOnACircleAfterTheRelease() {
+        assertFalse(ShowcaseMotion.at("avatarbending:wind_run", "tap", -1).any(), "nothing before the release");
+        ShowcaseMotion.Input in = ShowcaseMotion.at("avatarbending:wind_run", "tap", 10);
+        assertTrue(in.forward() && in.sprint(), "running");
+        assertTrue(in.yawDelta() > 0, "turning right: the camera side, clear of the dummies");
+        assertFalse(ShowcaseMotion.at("avatarbending:wind_run", "tap", 200).any(), "lets go at the end");
+    }
+
+    @Test
+    void theHeldWindRunAimsAndRecastsForTheCannonball() {
+        boolean pressed = false, aimed = false;
+        for (long t = 0; t < 80; t++) {
+            ShowcaseMotion.Input in = ShowcaseMotion.at("avatarbending:wind_run", "full", t);
+            pressed |= in.bend();
+            aimed |= in.aim();
+            if (in.bend()) assertTrue(in.aim(), "the recast is aimed at a dummy");
+        }
+        assertTrue(pressed && aimed);
+        assertFalse(ShowcaseMotion.at("avatarbending:wind_run", "tap", 28).bend(), "a tap run never recasts");
+    }
+
+    @Test
+    void theHeldScooterStandsStillToLevitate() {
+        for (long t = 0; t < 200; t++) assertFalse(ShowcaseMotion.at("avatarbending:air_scooter", "full", t).forward());
+        assertTrue(ShowcaseMotion.at("avatarbending:air_scooter", "tap", 10).forward());
+    }
+
+    @Test
+    void unscriptedTakesAreLeftAlone() {
+        assertFalse(ShowcaseMotion.scripted("avatarbending:fire_fists"));
+        assertFalse(ShowcaseMotion.at("avatarbending:fire_fists", "tap", 10).any());
+        assertEquals(0, ShowcaseMotion.minFollow("avatarbending:fire_fists", "tap"));
+        assertTrue(ShowcaseMotion.minFollow("avatarbending:air_spout", "tap") > 40, "a hover is recorded long enough");
+    }
+
+    @Test
+    void theFlightTakeDoubleTapsJumpThenFliesAndComesDown() {
+        boolean jumpEdge = false, flewForward = false, sank = false;
+        int presses = 0;
+        boolean was = false;
+        for (long t = 0; t < 120; t++) {
+            ShowcaseMotion.Input in = ShowcaseMotion.at(ShowcaseMotion.FLIGHT_TAKE, "tap", t);
+            if (in.jump() && !was) presses++;
+            was = in.jump();
+            flewForward |= in.forward();
+            sank |= in.sneak();
+        }
+        assertTrue(presses >= 2, "a double tap of jump (vanilla take-off), presses " + presses);
+        assertTrue(flewForward && sank, "flies on, then comes down");
+        assertTrue(ShowcaseMotion.minFollow(ShowcaseMotion.FLIGHT_TAKE, "tap") >= 100);
+    }
+
+    @Test
+    void theRosterBuildsOneFlightTake() {
+        com.avatarbending.ability.Abilities.bootstrap();
+        var takes = ShowcaseRoster.build(com.avatarbending.ability.Abilities.REGISTRY, "air_flight");
+        assertEquals(1, takes.size());
+        assertEquals(ShowcaseMotion.PROFILE_FLIGHT, takes.get(0).profile());
+        assertEquals("air_flight", takes.get(0).familyDir());
+    }
+}

@@ -7,6 +7,7 @@ import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.List;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -90,8 +91,10 @@ class YangchenSuffocationDefinitionTest {
         Vec3 dir = toPalm.normalize();
         assertTrue(h.emitters().stream().anyMatch(e -> AirVfx.STREAK.equals(e.sprite()) && e.speed() > 0f
                 && e.axis().normalize().dot(dir) > 0.99), "air streams OUT of the head toward the palm");
-        Vec3 palmEnd = h.ribbons().get(0).points().get(0);
-        assertEquals(0.0, palmEnd.distanceTo(head.add(toPalm)), 1e-6, "the thread reaches the bender's hand");
+        // Ribbons flow first point -> last (AirLook): the thread starts at the head and ENDS in the hand.
+        List<Vec3> thread = h.ribbons().get(0).points();
+        assertEquals(0.0, thread.get(thread.size() - 1).distanceTo(head.add(toPalm)), 1e-6, "the thread ends in the bender's hand");
+        assertTrue(thread.get(0).distanceTo(head) < 0.7, "and starts at the head");
         assertTrue(h.ribbons().get(0).width() <= 0.05f, "a faint thread, not a gust");
     }
 

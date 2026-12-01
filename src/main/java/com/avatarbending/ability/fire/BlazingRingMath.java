@@ -32,7 +32,7 @@ public final class BlazingRingMath {
     public static final double SWEEP_KNOCKBACK = 0.6;
     public static final double SWEEP_LIFT = 0.4;
     /** Fires left on the ground, evenly spaced on the sweep's edge. */
-    public static final int FIRE_POINTS = 12;
+    public static final int FIRE_POINTS = 8; // tamed: the expanding ring of fire is the show, the embers are an aftermath
     /** Equal to {@link #FIRE_POINTS}: the cap bounds the work of one cast without leaving the ring
      *  lopsided (a smaller cap than points would burn only the first arc of it). */
     public static final int FIRE_BLOCK_BUDGET = FIRE_POINTS;
