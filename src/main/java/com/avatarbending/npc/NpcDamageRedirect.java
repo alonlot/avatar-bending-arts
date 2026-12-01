@@ -28,7 +28,16 @@ public final class NpcDamageRedirect {
         if (npc.isRemoved() || event.getEntity().level() != npc.level()) return;
         Entity direct = source.getDirectEntity() == proxy ? npc : source.getDirectEntity();
         DamageSource redirected = new DamageSource(source.typeHolder(), direct, npc);
-        event.getEntity().hurt(redirected, event.getAmount());
+        float amount = event.getAmount();
+        // Air Nomads are pacifist (canon): their bending hurts but never kills.
+        if (npc.nation() == NpcNation.AIR_NOMADS) amount = pacifistAmount(amount, event.getEntity().getHealth());
+        if (amount <= 0f) return;
+        event.getEntity().hurt(redirected, amount);
+    }
+
+    /** Damage clamped so the target keeps at least 1 health (never negative). */
+    static float pacifistAmount(float amount, float targetHealth) {
+        return Math.max(0f, Math.min(amount, targetHealth - 1f));
     }
 
     private static NpcCasterProxy proxyOf(DamageSource source) {

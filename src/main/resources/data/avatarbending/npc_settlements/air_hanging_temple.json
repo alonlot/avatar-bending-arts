@@ -1,0 +1,166 @@
+{
+ "template": "avatarbending:air/hanging_temple",
+ "nation": "air",
+ "points": [
+  {
+   "marker": "monk_elder_anointing",
+   "x": 56,
+   "y": 82,
+   "z": 35,
+   "facing": "south",
+   "rank": "NAMED_MASTER",
+   "role": "MONK",
+   "name": "npc.avatarbending.name.master_tenrin"
+  },
+  {
+   "marker": "monk_librarian",
+   "x": 23,
+   "y": 81,
+   "z": 30,
+   "facing": "south",
+   "rank": "MASTER",
+   "role": "SAGE",
+   "name": ""
+  },
+  {
+   "marker": "monk_librarian",
+   "x": 23,
+   "y": 81,
+   "z": 40,
+   "facing": "south",
+   "rank": "MASTER",
+   "role": "SAGE",
+   "name": ""
+  },
+  {
+   "marker": "monk_pai_sho",
+   "x": 72,
+   "y": 81,
+   "z": 30,
+   "facing": "south",
+   "rank": "MASTER",
+   "role": "SAGE",
+   "name": ""
+  },
+  {
+   "marker": "monk_pai_sho",
+   "x": 80,
+   "y": 81,
+   "z": 38,
+   "facing": "south",
+   "rank": "MASTER",
+   "role": "SAGE",
+   "name": ""
+  },
+  {
+   "marker": "zephyr_yard_meditators",
+   "x": 34,
+   "y": 65,
+   "z": 48,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "zephyr_yard_meditators",
+   "x": 44,
+   "y": 65,
+   "z": 56,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "airball_players",
+   "x": 74,
+   "y": 65,
+   "z": 50,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "airball_players",
+   "x": 68,
+   "y": 65,
+   "z": 56,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "echo_chamber_monk",
+   "x": 40,
+   "y": 65,
+   "z": 13,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "statue_hall_keeper",
+   "x": 64,
+   "y": 65,
+   "z": 15,
+   "facing": "south",
+   "rank": "MASTER",
+   "role": "SAGE",
+   "name": ""
+  },
+  {
+   "marker": "gallery_monks",
+   "x": 44,
+   "y": 51,
+   "z": 25,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "gallery_monks",
+   "x": 70,
+   "y": 51,
+   "z": 25,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "bridge_watch",
+   "x": 86,
+   "y": 51,
+   "z": 32,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "sanctuary_guardian",
+   "x": 22,
+   "y": 81,
+   "z": 14,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "meditation_circle",
+   "x": 50,
+   "y": 97,
+   "z": 54,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  }
+ ]
+}

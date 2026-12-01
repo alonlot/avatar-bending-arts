@@ -225,6 +225,11 @@ public class WaterWorldEditGameTests {
         BlockPos waterRel = spotIn(h, "minecraft:desert", null);
         BlockPos airRel = spotIn(h, "minecraft:desert", waterRel);
         pool(h, waterRel.getX(), waterRel.getZ(), waterRel.getX(), waterRel.getZ());
+        // Location independence: the plot sits under natural terrain, and the melt's block update
+        // let terrain gravel fall into the cell (seen: ice -> water at t1205 -> gravel at t1213).
+        // A stone lid over both cells keeps any falling block out; the melt itself is unchanged.
+        h.setBlock(waterRel.above(), Blocks.STONE);
+        h.setBlock(airRel.above(), Blocks.STONE);
         BlockPos air = h.absolutePos(airRel);
         BlockPos water = h.absolutePos(waterRel);
         float temperature = WaterWorldEdit.temperatureAt(level, air);
@@ -236,12 +241,23 @@ public class WaterWorldEditGameTests {
         h.assertTrue(WaterWorldEdit.placeIce(level, actor, air, Direction.UP, budget, ADEPT, false, WaterWorldEdit.NO_CAP), "ice into air");
         h.assertTrue(WaterWorldEdit.placeIce(level, actor, water, Direction.UP, budget, ADEPT, false, WaterWorldEdit.NO_CAP), "ice into water");
 
+        // Every change of the water spot's state with its tick, reported if the check fails.
+        java.util.List<String> history = new java.util.ArrayList<>();
+        long start = level.getGameTime();
+        h.onEachTick(() -> {
+            String now = h.getBlockState(waterRel).toString();
+            if (history.isEmpty() || !history.get(history.size() - 1).endsWith(now)) {
+                history.add("t" + (level.getGameTime() - start) + " " + now);
+            }
+        });
         h.runAfterDelay(delay + 2L * IceMeltTicker.PERIOD_TICKS + 5, () -> {
             boolean airBack = h.getBlockState(airRel).isAir();
             boolean waterBack = h.getBlockState(waterRel).is(Blocks.WATER);
             setInnerBiome(h, original);
             h.assertTrue(airBack, "ice placed in air must melt back to air");
-            h.assertTrue(waterBack, "ice that froze a source must melt back to a water source");
+            h.assertTrue(waterBack, "ice that froze a source must melt back to a water source (delay "
+                    + delay + ", sky " + level.canSeeSky(water) + ", light " + level.getMaxLocalRawBrightness(water)
+                    + ", history " + history + ")");
             h.succeed();
         });
     }

@@ -98,6 +98,51 @@ public final class FireWhipGeometry {
         return pts;
     }
 
+    /** How far (as a fraction of the chord) the DRAWN lash swings out of the straight line. */
+    public static final double SWING_FRACTION = 0.34;
+
+    /** {@link #swingArc(double[][], double)} of a fully unfurled lash. */
+    public static double[][] swingArc(double[][] arc) {
+        return swingArc(arc, 1.0);
+    }
+
+    /**
+     * The lash as drawn (never as hit-tested): the same endpoints and point count as {@code arc},
+     * bowed into a big arc - up and out to the side the gameplay curve bulges - whose belly sits
+     * about mid-lash, so the rope leaves the hand, arcs over and out and lands on the target
+     * instead of hanging over the caster's head. While it unfurls ({@code fraction} below 1) the
+     * bow is deeper: the whip is thrown up and over first and flattens out toward the target.
+     * Endpoints are exact; a degenerate chord returns a copy.
+     */
+    public static double[][] swingArc(double[][] arc, double fraction) {
+        int n = arc.length;
+        double[][] out = new double[n][];
+        for (int i = 0; i < n; i++) out[i] = arc[i].clone();
+        if (n < 3) return out;
+        double[] a = arc[0], b = arc[n - 1];
+        double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+        double chord = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (!(chord > 1e-6)) return out;
+        double h = Math.hypot(dx, dz);
+        double[] perp = h > 1e-6 ? new double[] {dz / h, 0, -dx / h} : new double[] {1, 0, 0};
+        double[] mid = arc[n / 2];
+        double lateral = (mid[0] - (a[0] + dx * 0.5)) * perp[0] + (mid[2] - (a[2] + dz * 0.5)) * perp[2];
+        double side = lateral < 0 ? -1 : 1;
+        double f1 = Math.max(0.0, Math.min(1.0, fraction));
+        double bow = SWING_FRACTION * chord * (1.0 + 0.6 * (1.0 - f1));
+        // Cap the rise: a long lash must not climb out of sight above the caster.
+        double rise = Math.min(1.0, 3.2 / Math.max(1e-6, bow));
+        for (int i = 1; i < n - 1; i++) {
+            double f = i / (double) (n - 1);
+            double belly = Math.sin(Math.PI * Math.pow(f, 0.9)); // peaks a little past mid, 0 at both ends
+            double o = bow * belly;
+            out[i][0] += (perp[0] * side * 0.8) * o;
+            out[i][1] += 0.55 * o * rise;
+            out[i][2] += (perp[2] * side * 0.8) * o;
+        }
+        return out;
+    }
+
     /**
      * Whether the lash polyline {@code points} passes within {@code radius} of the box
      * {@code boxMin..boxMax}: any segment of it enters the box inflated by {@code radius} on every

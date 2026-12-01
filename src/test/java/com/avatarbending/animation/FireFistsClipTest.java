@@ -1,5 +1,6 @@
 package com.avatarbending.animation;
 
+import com.avatarbending.ability.fire.FireFistsAnimation;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ class FireFistsClipTest {
             List.of("right_arm", "left_arm", "torso", "right_leg", "left_leg", "head", "body");
     private static final double EPS = 1e-6;
     private static final double STRIKE = 0.1;   // FireFistsAnimation.STRIKE_SECONDS (2 ticks)
+    private static final double CHARGED_STRIKE = 0.4;   // FireFistsAnimation.CHARGED_STRIKE_SECONDS: a 0.3 s cock-back, then 2 ticks
 
     private record Key(double[] v, String easing) {}
 
@@ -116,19 +118,36 @@ class FireFistsClipTest {
     @Test
     void theChargedReleaseDrivesBothPalmsOutSquareWithAChinTuckAndARecoilSnap() throws Exception {
         Clip charged = load(CHARGED);
-        double[] ra = charged.at("right_arm", "rotation", STRIKE), la = charged.at("left_arm", "rotation", STRIKE);
+        double[] ra = charged.at("right_arm", "rotation", CHARGED_STRIKE), la = charged.at("left_arm", "rotation", CHARGED_STRIKE);
         assertArrayEquals(ra, la, EPS, "both palms identical on the strike: a double-palm thrust");
         assertTrue(ra[0] <= -88, "fully extended, pitch " + ra[0]);
-        double[] torso = charged.at("torso", "rotation", STRIKE);
+        double[] torso = charged.at("torso", "rotation", CHARGED_STRIKE);
         assertEquals(0.0, torso[1], EPS, "square to the target");
         assertTrue(torso[0] >= 15, "leaning 15+ into the thrust, pitch " + torso[0]);
-        double chin = charged.at("head", "rotation", STRIKE)[0];
+        double chin = charged.at("head", "rotation", CHARGED_STRIKE)[0];
         assertTrue(chin >= 15, "chin tucked behind the palms, pitch " + chin);
-        assertTrue(chin - charged.at("head", "rotation", 0.2)[0] >= 20, "the head snaps back with the blast");
-        assertEquals("easeOutBack", charged.track("right_arm", "rotation").get(STRIKE).easing,
+        assertTrue(chin - charged.at("head", "rotation", 0.5)[0] >= 20, "the head snaps back with the blast");
+        assertEquals("easeOutBack", charged.track("right_arm", "rotation").get(CHARGED_STRIKE).easing,
                 "the blast kicks the arms up with an overshoot");
-        assertEquals(0.0, charged.at("right_leg", "rotation", STRIKE)[0], EPS, "a horse stance: feet level");
-        assertTrue(charged.at("right_leg", "rotation", STRIKE)[2] >= 34, "and deep");
+        assertEquals(0.0, charged.at("right_leg", "rotation", CHARGED_STRIKE)[0], EPS, "a horse stance: feet level");
+        assertTrue(charged.at("right_leg", "rotation", CHARGED_STRIKE)[2] >= 34, "and deep");
+    }
+
+    @Test
+    void theChargedReleaseOpensWithAThreeTenthsSecondCockBackBeforeTheThrust() throws Exception {
+        Clip charged = load(CHARGED);
+        double cock = 0.3;
+        assertEquals(CHARGED_STRIKE, FireFistsAnimation.CHARGED_STRIKE_SECONDS, 1e-6, "the test's beat is the Java constant");
+        assertTrue(charged.track("right_arm", "rotation").containsKey(cock), "a keyed cock pose at 0.3 s");
+        double[] hold = charged.at("right_arm", "rotation", 0.0), cockArm = charged.at("right_arm", "rotation", cock);
+        assertTrue(cockArm[0] > hold[0] + 8, "the fists draw further back to the waist, pitch " + cockArm[0]);
+        assertTrue(charged.at("torso", "rotation", cock)[1] > charged.at("torso", "rotation", 0.0)[1] + 10,
+                "the hips wind further before the thrust");
+        assertTrue(charged.at("right_leg", "rotation", cock)[2] > charged.at("right_leg", "rotation", 0.0)[2] + 4,
+                "the stance sinks deeper into the cock");
+        assertTrue(charged.at("head", "rotation", cock)[1] <= -10, "the head turns to the target");
+        assertEquals("easeOutExpo", charged.track("right_arm", "rotation").get(cock).easing, "the thrust leaves the cock explosively");
+        assertTrue(CHARGED_STRIKE - cock <= 0.1 + EPS, "the thrust itself is still a 2-tick snap");
     }
 
     @Test

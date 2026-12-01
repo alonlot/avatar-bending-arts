@@ -201,8 +201,27 @@ public final class GlowPipeline {
             RenderSystem.enableDepthTest();
             RenderSystem.depthMask(true);
             main.bindWrite(true);
+            resetBlendTracking();
         }
     }
+
+    /**
+     * Vanilla's {@code BlendMode.apply} remembers the last shader blend it applied and skips an equal one.
+     * Vanilla's additive {@code RenderType.eyes} relies on that: its shader JSON says srcalpha/1-srcalpha,
+     * the render type sets additive first, and the shader's apply is a no-op only while the remembered
+     * mode is that same translucent one. Our own shaders (bloom, vfx mesh) have other blend modes and
+     * leave the memory on one of them, so the next frame's eyes shader re-applied alpha blending over
+     * the additive func and every eyes sprite drew as an opaque black rectangle (finding F-14). Flipping
+     * through an opaque and then the vanilla translucent mode puts the memory back where vanilla has it.
+     */
+    public static void resetBlendTracking() {
+        new com.mojang.blaze3d.shaders.BlendMode().apply();
+        new com.mojang.blaze3d.shaders.BlendMode(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_FUNC_ADD).apply();
+        RenderSystem.disableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    private static final int GL_SRC_ALPHA = 770, GL_ONE_MINUS_SRC_ALPHA = 771, GL_FUNC_ADD = 32774;
 
     private static void blur(TextureTarget from, TextureTarget to, float dx, float dy) {
         ShaderInstance blur = VfxShaders.bloomBlur();

@@ -100,8 +100,10 @@ class LightningDefinitionTest {
         assertEquals("avatarbending:lightning_redirect_release", redirect.release(),
                 "a stance cast's packet carries the VARIANT id, so it needs its own release binding");
         assertNull(redirect.loop(), "the stance never charges");
-        for (String id : new String[] {BOLT, REDIRECT}) {
-            assertEquals(0, Abilities.ANIMATIONS.strikeTicks(id), "the server-side bolt is never delayed: " + id);
-        }
+        assertEquals(com.avatarbending.ability.fire.Lightning.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks(BOLT),
+                "the bolt leaves on the release clip's strike beat, after the gathering cock");
+        assertEquals(8, com.avatarbending.ability.fire.Lightning.STRIKE_TICKS, "0.4 s: a 0.3 s cock then the point");
+        assertEquals(0, Abilities.ANIMATIONS.strikeTicks(REDIRECT),
+                "the redirect stance is an instant guard (a bolt may already be in flight): never delayed");
     }
 }

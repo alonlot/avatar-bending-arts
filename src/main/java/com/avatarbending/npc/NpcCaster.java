@@ -22,6 +22,7 @@ public final class NpcCaster {
         NpcCasterProxy proxy = npc.proxy();
         CastResult result = AbilityCaster.cast(proxy, npc.state(), abilityId, charge);
         if (npc.getRemainingFireTicks() > fireBefore) npc.setRemainingFireTicks(fireBefore);
+        proxy.pushOffhandIntoBody();
         proxy.pushIntoBody(); // a movement cast moves the NPC, not the proxy (ruling N-2, revised)
         proxy.syncFromBody();
 

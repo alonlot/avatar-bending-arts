@@ -1,0 +1,29 @@
+{
+  "templates": [
+    "avatarbending:air/hanging_temple",
+    "avatarbending:air/summit_temple"
+  ],
+  "blocks": [
+    "avatarbending:air_ambience",
+    "avatarbending:air_door",
+    "avatarbending:air_door_bellows",
+    "avatarbending:air_door_lock",
+    "avatarbending:air_insignia",
+    "avatarbending:air_nomad_banner",
+    "avatarbending:airball_goal",
+    "avatarbending:bagua_centre",
+    "avatarbending:gate_panel",
+    "avatarbending:incense_burner",
+    "avatarbending:master_seat",
+    "avatarbending:meditation_mat",
+    "avatarbending:moon_peach_crop",
+    "avatarbending:presiding_master",
+    "avatarbending:sand_painting",
+    "avatarbending:straw_bundle",
+    "avatarbending:straw_burner",
+    "avatarbending:trial_checkpoint",
+    "avatarbending:trial_hazard",
+    "avatarbending:trial_mat",
+    "avatarbending:wind_chimes"
+  ]
+}

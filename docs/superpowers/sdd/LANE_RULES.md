@@ -92,3 +92,26 @@ Several cloud sessions and agents work on this mod at the same time. The coordin
 - Commit messages end with the two trailer lines the coordinator uses
   (`Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and the `Claude-Session:` line of
   YOUR session). No model names in code, comments or docs. All art and audio original.
+
+## Token-efficient mode (owner rule, 2026-12-01)
+The owner asked for slower progress that uses fewer tokens. Until the coordinator says otherwise:
+- Only 5 lanes run: lane-water, lane-earth, lane-air, lane-fire, lane-npc-avatar. All other lanes stay
+  paused; their open work is handed to the lane of the same element (see the lane's resume message).
+- Coding only by sub-agents with `model: "sonnet"`. One review per ability family (Opus: the lane itself
+  or one reviewer sub-agent), not one per task. At most ONE Gradle build at a time per session.
+- Watch every ability, but at most 3 record-judge-fix rounds per ability; if it is still wrong, write the
+  finding in progress.md and go on.
+- Judge strictly (coordinator spot checks 2026-12-01 found PASS verdicts on an invisible tornado and a
+  frame-filling smoke cloud): for each take ask "would a viewer recognise this ability from the show in this
+  frame?" The main effect must be clearly visible at recorder distance; a 2-tick tap windup on a signature
+  move is a FAIL; effects must not hide the caster or target for more than a moment.
+- Read files with grep / line ranges, not whole large files. Do not paste logs into messages.
+- Messages to the coordinator: only `READY TO MERGE <branch> <commit>: <what>` or `BLOCKED: <what>`,
+  one or two lines. No status messages.
+- On a `STOP` message: finish or commit the current task as WIP, push, write the resume point, stop.
+- Context size (2026-12-01): every turn re-reads the whole session context, so a session at 600k tokens
+  costs ~5x more per turn than a fresh one. When you report READY for a family, also make sure your
+  progress.md resume point is complete (next task, open findings, WIP branches) and STOP after the
+  READY message. The coordinator starts a fresh session for the next family from that resume point.
+  Exception (13:16): a session whose groups are small may send up to TWO READY reports when its brief
+  says so; then it stops.

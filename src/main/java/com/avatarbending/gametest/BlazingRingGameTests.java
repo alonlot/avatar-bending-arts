@@ -6,6 +6,7 @@ import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.entity.fire.BlazingRingConstruct;
+import com.avatarbending.entity.fire.BlazingRingFlamesConstruct;
 import com.avatarbending.network.AnimationSync;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.registry.FireEntities;
@@ -83,6 +84,13 @@ public class BlazingRingGameTests {
     private static List<BlazingRingConstruct> circlesOf(GameTestHelper helper, ServerPlayer caster) {
         AABB wide = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(64.0);
         return helper.getLevel().getEntitiesOfClass(BlazingRingConstruct.class, wide,
+                c -> caster.getUUID().equals(c.ownerId()));
+    }
+
+    /** The live ground flames left by {@code caster}'s kick (owner-filtered: tests of one batch share a level). */
+    private static List<BlazingRingFlamesConstruct> flamesOf(GameTestHelper helper, ServerPlayer caster) {
+        AABB wide = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(64.0);
+        return helper.getLevel().getEntitiesOfClass(BlazingRingFlamesConstruct.class, wide,
                 c -> caster.getUUID().equals(c.ownerId()));
     }
 
@@ -294,11 +302,10 @@ public class BlazingRingGameTests {
     }
 
     // ------------------------------------------------------------------
-    // L: the ring of fire on the ground. Open stone floor: at least 10 of the 12 ring points ignite
-    // (adjacent points can share a block), all at the edge of the sweep (2.5-4.5 blocks from the
-    // caster, never in the middle), none inside the kicked area's centre.
-    // Red if: BlazingRing.igniteRing is dropped, or seeds pos.below() as the plan did (the floor is
-    // never air: zero fires), or the radius / budget change (count / distance).
+    // L: the ring of flames on the ground. Open stone floor: 6-8 ring-owned ground flames at the edge of
+    // the sweep (2.5-4.5 blocks from the caster, never in the middle), each on the floor, with the ring's
+    // id and the caster as owner, and NO vanilla fire block anywhere.
+    // Red if: BlazingRing.igniteRing is dropped, a fire block is placed again, or the radius / cap change.
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "blazingring")
     public static void kickLeavesARingOfFireAtTheEdgeOfTheSweep(GameTestHelper helper) {
@@ -307,36 +314,31 @@ public class BlazingRingGameTests {
 
         helper.assertTrue(cast(caster, novice(), RING, 0f), "setup: the kick must be accepted");
 
-        List<BlockPos> fires = new ArrayList<>();
-        for (int x = 0; x < AbilityGameTestSupport.WIDTH; x++) {
-            for (int z = 0; z < AbilityGameTestSupport.DEPTH; z++) {
-                if (helper.getBlockState(new BlockPos(x, 1, z)).is(Blocks.FIRE)) fires.add(new BlockPos(x, 1, z));
-            }
-        }
-        helper.assertTrue(fires.size() >= 10 && fires.size() <= BlazingRingMath.FIRE_BLOCK_BUDGET,
-                "the kick must leave a ring of 10-" + BlazingRingMath.FIRE_BLOCK_BUDGET + " fires, got " + fires.size());
-        for (BlockPos p : fires) {
-            double d = Math.hypot(p.getX() + 0.5 - 8.5, p.getZ() + 0.5 - 6.5);
+        List<BlazingRingFlamesConstruct> flames = flamesOf(helper, caster);
+        helper.assertTrue(flames.size() >= 6 && flames.size() <= BlazingRingMath.GROUND_FLAME_CAP,
+                "the kick must leave 6-" + BlazingRingMath.GROUND_FLAME_CAP + " ground flames, got " + flames.size());
+        Vec3 centre = helper.absoluteVec(new Vec3(8.5, 1, 6.5));
+        double floorTop = helper.absolutePos(new BlockPos(0, 1, 0)).getY();
+        for (BlazingRingFlamesConstruct f : flames) {
+            double d = Math.hypot(f.getX() - centre.x, f.getZ() - centre.z);
             helper.assertTrue(d >= 2.5 && d <= 4.5,
-                    "every fire must be on the edge of the sweep, but " + p + " is " + d + " from the caster");
+                    "every flame must be on the edge of the sweep, but one is " + d + " from the caster");
+            helper.assertTrue(Math.abs(f.getY() - floorTop) < 0.01, "a flame stands on the floor, got y " + f.getY());
+            helper.assertTrue(f.abilityId() != null && RING.equals(f.abilityId().toString()), "carries the ring's id");
+            helper.assertTrue(f.damage() > 0f, "a configured flame");
         }
-        helper.assertTrue(fireBlocksInTestArea(helper) == fires.size(), "no fire above or below the floor row");
+        helper.assertTrue(fireBlocksInTestArea(helper) == 0, "the ring places no vanilla fire block");
+        flames.forEach(BlazingRingFlamesConstruct::discard);
         helper.succeed();
     }
 
     // ------------------------------------------------------------------
-    // L: ground fire is vetoable and capped. Every placement is offered to Forge's place event with the
-    // CASTER as the actor; a listener that cancels them all leaves no fire; the attempts never exceed
-    // the budget.
-    // Red if the ring bypasses FireWorldEdit (no event is seen / the fire stays), loses the actor,
-    // or the budget is removed (attempts > cap).
-    // ------------------------------------------------------------------
-    // L: the kick's ring of fire respects cover. A two-high stone wall stands at x = 10 across the whole
+    // L: the kick's ring of flames respects cover. A two-high stone wall stands at x = 10 across the whole
     // test floor, 1.5 blocks east of the caster at (8,1,6) (centre x 8.5, kick radius 3.5). The ground
     // spots east of the wall (x = 11, 12) have no cover-free line from the caster's waist and must stay
-    // unlit; the open west side is lit (so the cast demonstrably ran).
-    // Red if BlazingRing.igniteRing loses its `clear(level, player, waist, spot)` check: the spots
-    // behind the wall are lit through it.
+    // without a flame; the open west side has flames (so the cast demonstrably ran).
+    // Red if BlazingRing.igniteRing loses its `clear(level, player, waist, spot)` check: flames
+    // appear behind the wall.
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "blazingring")
     public static void kickFireIsNotLitBehindAWall(GameTestHelper helper) {
@@ -348,40 +350,38 @@ public class BlazingRingGameTests {
 
         helper.assertTrue(cast(caster, novice(), RING, 0f), "setup: the kick must be accepted");
 
+        double wallX = helper.absoluteVec(new Vec3(10, 0, 0)).x;
         long west = 0, behindWall = 0;
-        for (int x = 0; x < AbilityGameTestSupport.WIDTH; x++) {
-            for (int y = 0; y < 6; y++) {
-                for (int z = 0; z < AbilityGameTestSupport.DEPTH; z++) {
-                    if (!helper.getBlockState(new BlockPos(x, y, z)).is(Blocks.FIRE)) continue;
-                    if (x < 10) west++;
-                    if (x > 10) behindWall++;
-                }
-            }
+        for (BlazingRingFlamesConstruct f : flamesOf(helper, caster)) {
+            if (f.getX() < wallX) west++;
+            if (f.getX() > wallX + 1) behindWall++;
+            f.discard();
         }
-        helper.assertTrue(west > 0, "control: the open side of the ring must be lit");
-        helper.assertTrue(behindWall == 0, "no fire may be lit behind the wall, found " + behindWall);
+        helper.assertTrue(west > 0, "control: the open side of the ring must have flames");
+        helper.assertTrue(behindWall == 0, "no flame may stand behind the wall, found " + behindWall);
         helper.succeed();
     }
 
     // ------------------------------------------------------------------
+    // L: the kick places no block at all. A place-event listener on the test floor sees nothing; the
+    // cap holds (at most GROUND_FLAME_CAP flames); a cancelling listener cannot remove the flames
+    // (there is no block to veto: they are the ring's own).
+    // Red if the ring goes back to FireWorldEdit.ignite (an event is seen / fire blocks appear) or the
+    // cap is removed.
+    // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "blazingring")
-    public static void kickFireIsVetoableCappedAndAttributedToTheCaster(GameTestHelper helper) {
+    public static void kickPlacesNoBlocksAndRespectsItsFlameCap(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 6, 0f, 0f);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         List<BlockPos> attempts = new ArrayList<>();
-        boolean[] foreignActor = {false};
         Consumer<BlockEvent.EntityPlaceEvent> listener = e -> {
-            // Only placements on this test's own floor row: GameTests of one batch share a level.
+            // Only placements in this test's own area: GameTests of one batch share a level.
             BlockPos p = e.getPos();
-            boolean mine = p.getY() == origin.getY() + 1
-                    && p.getX() >= origin.getX() && p.getX() < origin.getX() + AbilityGameTestSupport.WIDTH
-                    && p.getZ() >= origin.getZ() && p.getZ() < origin.getZ() + AbilityGameTestSupport.DEPTH;
+            boolean mine = p.getX() >= origin.getX() && p.getX() < origin.getX() + AbilityGameTestSupport.WIDTH
+                    && p.getZ() >= origin.getZ() && p.getZ() < origin.getZ() + AbilityGameTestSupport.DEPTH
+                    && p.getY() >= origin.getY() && p.getY() < origin.getY() + 6;
             if (!mine) return;
-            if (e.getEntity() != caster) {
-                foreignActor[0] = true;
-                return;
-            }
             attempts.add(p.immutable());
             e.setCanceled(true);
         };
@@ -391,12 +391,81 @@ public class BlazingRingGameTests {
         } finally {
             MinecraftForge.EVENT_BUS.unregister(listener);
         }
-        helper.assertTrue(attempts.size() >= 10, "the ring must offer its fires to the place event, saw " + attempts.size());
-        helper.assertTrue(attempts.size() <= BlazingRingMath.FIRE_BLOCK_BUDGET,
-                "the cast must respect its block cap of " + BlazingRingMath.FIRE_BLOCK_BUDGET + ", saw " + attempts.size());
-        helper.assertFalse(foreignActor[0], "every placement must name the caster as the actor");
-        helper.assertTrue(fireBlocksInTestArea(helper) == 0, "a vetoed ring must leave no fire at all");
+        helper.assertTrue(attempts.isEmpty(), "the kick must place no block, saw " + attempts.size() + " place events");
+        helper.assertTrue(fireBlocksInTestArea(helper) == 0, "no vanilla fire block");
+        List<BlazingRingFlamesConstruct> flames = flamesOf(helper, caster);
+        helper.assertTrue(flames.size() >= 6 && flames.size() <= BlazingRingMath.GROUND_FLAME_CAP,
+                "6-" + BlazingRingMath.GROUND_FLAME_CAP + " flames stand, got " + flames.size());
+        flames.forEach(BlazingRingFlamesConstruct::discard);
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------------
+    // L: the ground flames burn. A husk 4 blocks east of the caster (outside the kick itself, inside the
+    // flame at the edge of the sweep) is hurt by the flame with fire-bending damage that names the caster
+    // (direct entity: the flame) and is set alight; a husk far from every flame is untouched. A flame
+    // whose hit is refused (a claim mod cancels the attack) does not ignite either.
+    // Red if BlazingRingFlamesConstruct stops pulsing (health / fire), loses the owner or the damage
+    // type, ignites without a landed hit, or the radius no longer reaches a creature in the flame.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "blazingring", timeoutTicks = 100)
+    public static void groundFlamesBurnWhatStandsInThem(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 8, 1, 6, 0f, 0f);
+        LivingEntity inFlame = husk(helper, 12, 6);
+        LivingEntity refused = husk(helper, 4, 6); // the flame at the west edge (angle 180)
+        LivingEntity far = husk(helper, 8, 0);     // 6 blocks from the caster: outside the kick, near no flame
+        AttackLog log = logAttacksOn(inFlame);
+        AttackLog blocked = blockAttacksOn(refused);
+        try {
+            helper.assertTrue(cast(caster, novice(), RING, 0f), "setup: the kick must be accepted");
+        } catch (RuntimeException | Error e) {
+            log.close();
+            blocked.close();
+            throw e;
+        }
+        helper.runAfterDelay(8, () -> {
+            try {
+                helper.assertTrue(inFlame.getHealth() < inFlame.getMaxHealth(), "a creature in the flame is hurt");
+                helper.assertTrue(inFlame.isOnFire(), "a creature in the flame is set alight");
+                DamageSource source = log.sources.stream().filter(s -> s.is(FireDamage.FIRE_BENDING)).findFirst()
+                        .orElseThrow(() -> new IllegalStateException("no fire-bending attack on the creature in the flame"));
+                helper.assertTrue(source.getEntity() == caster, "the causing entity must be the owner");
+                helper.assertTrue(source.getDirectEntity() instanceof BlazingRingFlamesConstruct,
+                        "the direct entity must be the flame");
+                helper.assertTrue(source.is(DamageTypeTags.IS_FIRE), "must be in minecraft:is_fire");
+                helper.assertTrue(blocked.sources.stream().anyMatch(s -> s.is(FireDamage.FIRE_BENDING)),
+                        "control: the flame attacked the creature whose hit is refused");
+                helper.assertFalse(refused.isOnFire(), "a refused hit must not ignite (M1)");
+                helper.assertTrue(far.getHealth() == far.getMaxHealth() && !far.isOnFire(),
+                        "a creature far from every flame is untouched");
+                flamesOf(helper, caster).forEach(BlazingRingFlamesConstruct::discard);
+                helper.succeed();
+            } finally {
+                log.close();
+                blocked.close();
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // L: a ground flame burns for its life, then goes out (no fire block is left behind).
+    // Red if the life is not GROUND_FLAME_LIFE_TICKS (alive / gone checks).
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "blazingring", timeoutTicks = 200)
+    public static void groundFlamesGoOutAfterTheirLife(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 8, 1, 6, 0f, 0f);
+        helper.assertTrue(cast(caster, novice(), RING, 0f), "setup: the kick must be accepted");
+        helper.assertTrue(!flamesOf(helper, caster).isEmpty(), "setup: flames stand");
+        helper.runAfterDelay(BlazingRingMath.GROUND_FLAME_LIFE_TICKS / 2, () -> {
+            helper.assertTrue(!flamesOf(helper, caster).isEmpty(), "the flames still burn halfway through their life");
+            helper.runAfterDelay(BlazingRingMath.GROUND_FLAME_LIFE_TICKS / 2 + 4, () -> {
+                helper.assertTrue(flamesOf(helper, caster).isEmpty(), "the flames are out after their life");
+                helper.assertTrue(fireBlocksInTestArea(helper) == 0, "nothing is left burning");
+                helper.succeed();
+            });
+        });
     }
 
     // ==================================================================

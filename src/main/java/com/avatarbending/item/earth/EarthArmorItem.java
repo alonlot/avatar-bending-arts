@@ -18,17 +18,30 @@ import org.jetbrains.annotations.Nullable;
  */
 public class EarthArmorItem extends ArmorItem {
     @Nullable
-    private final String headgear;
+    private final String style;
 
-    public EarthArmorItem(ArmorMaterial material, Type type, Properties properties, @Nullable String headgear) {
+    /** {@code style}: the sculpted model style of this piece (any slot), or null for vanilla's model. */
+    public EarthArmorItem(ArmorMaterial material, Type type, Properties properties, @Nullable String style) {
         super(material, type, properties);
-        this.headgear = type == Type.HELMET ? headgear : null;
+        this.style = style;
     }
 
-    /** The sculpted headgear style, or null for a flat-textured piece. */
+    /** The sculpted model style of this piece, or null for a flat-textured piece on vanilla's model. */
+    @Nullable
+    public String style() {
+        return style;
+    }
+
+    /** The sculpted headgear style (helmets only), or null. */
     @Nullable
     public String headgear() {
-        return headgear;
+        return getType() == Type.HELMET ? style : null;
+    }
+
+    /** The garment texture path (chest, leggings and boots styles). */
+    public static String garmentTexture(String style, String materialName) {
+        String path = materialName.contains(":") ? materialName.substring(materialName.indexOf(':') + 1) : materialName;
+        return "avatarbending:textures/models/armor/garments/" + style + "_" + path + ".png";
     }
 
     /** The headgear texture path for a material id such as {@code avatarbending:dai_li}. */
@@ -40,9 +53,8 @@ public class EarthArmorItem extends ArmorItem {
     @Override
     @Nullable
     public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, @Nullable String type) {
-        if (headgear != null && slot == EquipmentSlot.HEAD) {
-            return headgearTexture(headgear, getMaterial().getName());
-        }
-        return null;
+        if (style == null || slot != getEquipmentSlot()) return null;
+        return getType() == Type.HELMET ? headgearTexture(style, getMaterial().getName())
+                : garmentTexture(style, getMaterial().getName());
     }
 }

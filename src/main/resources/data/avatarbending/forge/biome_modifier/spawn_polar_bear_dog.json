@@ -1,0 +1,5 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["minecraft:snowy_plains", "minecraft:snowy_taiga", "minecraft:ice_spikes", "minecraft:snowy_beach", "minecraft:frozen_river"],
+  "spawners": {"type": "avatarbending:polar_bear_dog", "weight": 4, "minCount": 1, "maxCount": 3}
+}

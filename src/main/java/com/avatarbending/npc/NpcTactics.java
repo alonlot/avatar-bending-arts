@@ -104,5 +104,69 @@ public final class NpcTactics {
         // NPC aiming at its target can use (a tap needs the aim on the ground).
         row("earth_fists", Role.RANGED, 2, 14, 16, 0.7f);
         row("earth_fists_earth_smash", Role.STRIKE, 0, 4, 14, 0f);
+
+        // --- Water (Tai Chi): every id registered on dev by WaterAbilities ------------------------
+        // Tai Chi is unhurried: windups are longer than fire's and the NPC drifts in a slow arc
+        // (NpcBendGoal.footwork). Water is bent from a real source: a water-skin in the offhand
+        // (NpcBenderEntity.ensureWaterSkin) or water blocks within the gate's 8-block scan; the gate
+        // itself is never bypassed. Aim is the NPC's look direction, which NpcBendGoal.fire points at
+        // the target's chest.
+        // Stream the Water only holds a drawn mass in the hand and Water Bullet / Whip already draw
+        // their own water, so the three ids are never worth a combat turn: REACTION (never chosen).
+        row("stream_the_water", Role.REACTION, 0, 8, 10, 0f);
+        row("stream_the_water_freeze", Role.REACTION, 0, 8, 10, 0f);
+        row("stream_the_water_return", Role.REACTION, 0, 8, 6, 0f); // only puts water back / fills the skin
+        // Water Bullet: a driven jet (L) and a thrown ice slug (R).
+        row("water_bullet", Role.RANGED, 3, 18, 10, 0f);
+        row("water_bullet_frozen", Role.RANGED, 4, 16, 12, 0f);
+        // The snowball needs snow, ice or a cold biome at the caster: not a combat staple.
+        row("water_bullet_snowball", Role.REACTION, 2, 14, 6, 0f);
+        // Water Whip: the lash reaches 6 (tap) to 10 (hold); the ice whip hauls a target in from 12.
+        row("water_whip", Role.STRIKE, 2, 7, 12, 0.3f);
+        row("water_whip_ice", Role.RANGED, 4, 11, 14, 0f);
+        row("water_whip_kick", Role.STRIKE, 1, 6, 8, 0f);
+        // Water Shield: a disc ward, a three-block ice wall and a full sphere; defence only.
+        row("water_shield", Role.DEFENSE, 0, 20, 8, 0f);
+        row("water_shield_ice_wall", Role.DEFENSE, 3, 20, 12, 0f);
+        row("water_shield_sphere", Role.DEFENSE, 0, 20, 10, 0f);
+        // Healing: the glove heals the caster, so in combat it is scored as HEAL (chosen when hurt).
+        row("healing", Role.HEAL, 0, 30, 14, 0.5f);
+        // healing_ally heals whatever is looked at (any non-hostile body, a pig target included), so
+        // the combat scorer must never pick it: NpcHealAllyGoal casts it deliberately, aimed at a hurt
+        // ally. Cleanse only matters with a debuff to remove, so it is not a combat choice either.
+        row("healing_ally", Role.REACTION, 0, 8, 14, 0.5f);
+        row("healing_cleanse", Role.REACTION, 0, 8, 8, 0f);
+        // Plantbending: seize binds the target with the plants around it (16 blocks along the gaze).
+        row("plantbending", Role.CONTROL, 3, 14, 14, 0f);
+        // Drain withers nearby plants for water (a refill, no damage) and liquids bends a held
+        // potion: neither does anything to an enemy, so never a combat choice.
+        row("plantbending_drain", Role.REACTION, 0, 8, 10, 0f);
+        row("plantbending_liquids", Role.REACTION, 0, 8, 6, 0f);
+        // Bloodbending and bloodbending_marionette deliberately have NO row. Canon: the Water Tribe
+        // forbids it (only Hama, a renegade, learned it). An id with no row is never cast by an NPC,
+        // and NpcBendGoal.options() and NpcCaster callers only use rows, so an NPC can never cast it.
+
+        // --- Air (Baguazhang): every id registered on dev by AirAbilities with a working body -------
+        // Air Nomads are pacifist: NpcDamageRedirect never lets an Air Nomad NPC's bending kill.
+        // No movement ids (wind_run, air_scooter, air_spout, ...) are registered yet, so no
+        // Role.MOVEMENT rows; add them when AirAbilities registers them.
+        row("air_blast", Role.RANGED, 2, 14, 8, 0.5f);
+        row("air_blast_kick", Role.STRIKE, 0, 3.5f, 8, 0f);
+        row("air_blast_push", Role.CONTROL, 1, 8, 6, 0f);
+        row("air_ball", Role.RANGED, 3, 16, 10, 0.4f);
+        row("air_ball_levitate", Role.CONTROL, 2, 10, 10, 0f);
+        row("air_shield", Role.DEFENSE, 0, 20, 6, 0f);
+        row("air_shield_stance", Role.DEFENSE, 0, 4, 6, 0f);
+        row("air_shield_cocoon", Role.DEFENSE, 0, 20, 10, 0f);
+        row("air_swipe", Role.RANGED, 2, 12, 8, 0.4f);
+        row("air_swipe_redirect", Role.REACTION, 0, 12, 6, 0f); // only meaningful against a projectile
+        row("air_pull", Role.CONTROL, 3, 14, 8, 0f);
+        row("air_pull_augment", Role.REACTION, 0, 12, 6, 0f);   // boosts the caster's own thrown things
+        row("air_pull_gather", Role.REACTION, 0, 8, 8, 0f);     // gathers loose items
+        row("aircupressure", Role.RANGED, 3, 14, 10, 0.5f);
+        row("aircupressure_catch", Role.REACTION, 0, 4, 6, 0f);  // catches rival air bullets
+        row("air_blades", Role.RANGED, 3, 16, 10, 0.5f);
+        row("air_blades_staff", Role.STRIKE, 0, 5, 8, 0f);
+        row("yangchen_suffocation", Role.CONTROL, 2, 10, 16, 0f); // non-lethal hold only
     }
 }

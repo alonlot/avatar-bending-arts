@@ -126,3 +126,123 @@ badgermole, lane-creatures does not build one), lane-water-gear 4bbacda (2B Task
 Unit green; GameTests 2 known failures with owners: BadgermoleGameTests.calmWearsOff (lane-earth-gear),
 aDrivenBisonTakesOff... (lane-creatures). Air splits started: lane-air-mobility session_01RfGAosMNKLLtspTtRBNmSv,
 lane-air-area session_01RfGAowTYkC5nVWzgQnBeqE. VFX agent continues on `vfx-polish` (local).
+
+## 21:56 merges (dev fully green: unit + GameTests 1047/1047)
+lane-earth-gear 0246359a (calmWearsOff fix; its duplicate trial model removed per ruling), lane-water
+60421b9 (2D Tasks 8-9, body renderer, config/ice-melt fixes), lane-npc-avatar 088d2232 (Avatar State on
+the toolkit; scroll tiers = rosters; air bracket families ADEPT), lane-earth-a 07b46e5c (Rock Column),
+lane-earth-b e623691 (Slab Shackles), lane-fire 5a8436b4 (scaled dragons, re-recorded fire),
+lane-water-gear b3735d16 (2B Tasks 7-8), lane-water-s3 d1591497, vfx-polish 34fa34f.
+Integration fix: S3 ids joined WaterChargeUsageTest; S3's flag test moved to the in-memory override.
+Open: two parallel test overrides for bloodbending (BloodbendingSwitch, WaterConfig.override...) -> lane-water to unify.
+Local agent vfx-fixes (Sonnet): F-14 eyes layer under glow, F-15 self-anchored effects, knife slash.
+
+## PAUSED by the owner (2026-11-30 ~22:20 UTC) - RESUME POINT
+- origin/dev = c0700944 (last tested + pushed: unit green, GameTests 1 known failure slabShackles... owned by lane-earth-b).
+- Local dev was 7 merges ahead, NOT tested: lane-water-s2 d855f48, lane-water-s3 c4305421, lane-air 2f949192,
+  lane-earth-a 8f84ba9c, lane-creatures c109a00, lane-water-world a973cbd7, lane-air-world dc9eb264
+  (compile was green). Saved on branch claude/untitled-session-7kly2k. On resume: run test + runGameTestServer
+  on that tip, fix, then fast-forward dev to it.
+- All 17 cloud lanes interrupted and told to commit WIP, write their resume point and stop. Local agent
+  vfx-fixes (Sonnet; F-14 eyes under glow, F-15 forEntity self, knife slash) was stopped before pushing:
+  restart it. Scheduled check-ins deleted.
+- Open findings to hand out on resume: fire roster VFX findings from lane-fire (black opaque ash specks,
+  Blazing Ring vs vanilla fire, Fire Whip straight beam (spec wants an arc ending in a crack), small knives,
+  recorder does not clear particles between takes); lane-air's 6 foundation review majors (fix in flight on
+  lane-air); lane-earth-b slab shackles drop tests; water: Task 13/14/17/18 + WaterLook; earth: Stomp, Gauntlet,
+  Sand Spout ride, Earth Armor, Dust Cloud, Seismic Sense, Metalbending; air: mobility + area families merge.
+
+## Owner request: slower but token-efficient workflow on resume
+Proposed: 4-5 cloud sessions instead of 17 (one per element + one for NPC/creatures/world polish), each
+coding only through Sonnet sub-agents, at most one Opus review per family; coordinator check-ins every
+60-90 min instead of 25-40; batch merges (one test run per batch); lanes report only READY/BLOCKED (no
+status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of reading many.
+
+### Pause confirmations (22:20 UTC) - corrections to the resume point
+- DO NOT keep lane-earth-a 8f84ba9c (Earth Wave) in the pending merge set: on lane-earth-a it makes
+  SlabShacklesGameTests.slabShacklesEarthSinkingForcesTheTargetDown fail 2/2; earth-a is finding the root
+  cause. On resume: rebuild the pending set without it (or wait for earth-a's fix).
+- AIR RENDERER: keep client/air/AirCurrentRenderer for AIR_PROJECTILE (lane-air); lane-air-area's switch to
+  ConstructVfxRenderer drops every air packet's body. Keep air-area's AIR_FUNNEL / AIR_VORTEX lines.
+- Ready but unmerged: lane-earth-gear b41418b5 (Task 5 kit, Si Wong polish, 20 gear cues; green 1055/1055).
+- Do NOT merge past these (WIP, unverified): lane-npc-avatar past 088d2232 (72403848 water NPCs WIP);
+  lane-water-world past a973cbd7 (4a11400a WIP); lane-creatures past c109a00 (960f3a0 WIP).
+- WIP branches (unreviewed, review with one sonnet reviewer each before use): lane-water-t13, lane-water-look,
+  wg-task-11-12, lane-water-world-vfx-wip, lane-air-wip-gtfix, lane-earth-b-wip-gauntlet (incl. slab-shackles
+  sealed-box test fix 85ba2554), earth-a-es (Earthquake Stomp), lane-earth-wip-t18 (Metalbending),
+  lane-earth-wip-t19 (Earth Armor + lesson listener), lane-earth-gear-wip-armor-polish,
+  lane-earth-gear-wip-trial-rewards (BadgermoleTrialRewards.grant), lane-fire-wip-dragon-head,
+  lane-fire-wip-generator-flake; lane-air-area 8fdea457 WIP (last verified db8ca0e5).
+- Open question from lane-earth-gear: the badgermole (3.2 x 2.4) cannot walk the 3-wide maze corridors.
+  Decide: residents stay in the chamber (current), widen corridors to 4, or shrink the mole.
+
+## RESUMED 2026-12-01 (token-efficient mode, LANE_RULES.md)
+- Pending set rebuilt WITHOUT lane-earth-a 8f84ba9c (merges re-created with the same trees minus Earth Wave)
+  + lane-earth-gear b41418b5. Unit green, GameTests 1210/1210. dev fast-forwarded to 2fd08ec3.
+  (The session branch was force-updated to drop the old Earth Wave merge; nothing else lost.)
+- 5 lanes resumed with briefs: water (+ water-gear/world WIP later, bloodbending switch unify), earth (absorbs
+  earth-a/b WIP, Earth Wave root cause, then Dust Cloud, Seismic Sense, Sand Spout ride, T20), air (foundation
+  majors, then air-mobility + air-area), fire (VFX findings + F-14/F-15/knife slash + recorder particle clear),
+  npc-avatar (water/air NPC rows + creatures leftovers). All other lanes stay paused.
+- Ruling: badgermole residents stay in the chamber (default; owner did not object) - cost if wrong: corridor
+  rework later.
+- Usage cap: the coordinator cannot see the weekly %; the owner reports it, STOP to all lanes at 70% reported.
+- 08:58 merged lane-npc-avatar 397b94e3 (water NPCs). Merge tree = lane's tested tree + this file only
+  (lane had dev 2fd08ec3; unit green, GameTests 1213/1213 on the lane), so no re-run.
+- Owner usage report 08:57: 66% weekly (was ~15% when the parallel work started). Remaining budget to the
+  owner's 80% target: ~14%. Plan: STOP all lanes when the owner reports 75%.
+
+## 10:07 check-in
+- Batch 1 MERGED (unit green, GameTests 1280/1280; dev updated): lane-npc-avatar 66e45afc (air NPCs), lane-fire 69c3bbf5, lane-air f5d58d08.
+  Known: SlabShacklesGameTests.slabShacklesEarthSinkingForcesTheTargetDown is position-dependent (fails on
+  lane-air and lane-fire without earth changes); lane-earth is fixing it.
+- Fire Whip spot check: arc + hit OK; thin pale streak (wants thick orange rope), 2-tick windup, no visible
+  crack, vanilla-looking hand flames -> sent to lane-fire.
+- Cost baseline 10:07 (cumulative cost_usd from get_session): water 103.6, earth 110.5, air 145.7, fire 101.7,
+  npc 57.1 = 518.6. Owner usage 67% at 09:19. Next owner reading + next baseline -> $ per weekly %.
+- Weekly limit resets Wed 2026-12-02 22:00 UTC.
+- Contexts 389k-749k tokens per lane: lanes now hand off to fresh sessions after each READY (LANE_RULES).
+  lane-npc-avatar went idle at 09:23 (749k); creatures moved to a FRESH session session_01RfGAouC13vCddbiafGUzt7
+  on branch lane-creatures.
+- 10:25 lane-fire READY c070cd58 (F-14 GlowPipeline blend reset; 1211/1211) - queued for batch 2. Old fire
+  session (session_01RfGAotKXiTF8iZ6X5WRmap, final cost ~101.7 USD + last turns) stopped; FRESH fire session
+  session_01RfGAowC4q5nR8MpGirvzLw on lane-fire (Fire Whip findings first).
+- 10:38 lane-air BLOCKED at 41158506 (air-area review fixes 1-12; 2 air GameTests fail + 1 snow flake): do not
+  merge past f5d58d08. Old air session stopped; FRESH air session session_01RfGAouTr4N4nGExEuYiVje on lane-air.
+- Owner usage 10:53: 69% (66% 08:57, 67% 09:19) -> ~1.5%/h for 5 lanes + coordinator (range 1.0-2.1).
+- Batch 2 MERGED: lane-fire c070cd58 + lane-earth 7a88b51f (ShowcaseRoster/Test append-only conflict kept both
+  sides; one bracket fix). Unit green, GameTests 1315/1315.
+- 12:45 Batch 3 MERGED: lane-creatures 4fe25f38, lane-water 0c1c6be2 (ShowcaseRoster/Stage append-only conflicts:
+  kept both + water's drill wall), lane-earth 3cfe8134 (Earthquake Stomp family). Unit green. GameTests: 1 KNOWN
+  failure, consistent 2/2 on the merge: StreamAndBulletGameTests.holdLIsAWaveLikeBlastThatShovesAndDrenchesNeighbours
+  (free-willed bystander zombie / plot position; owner lane-water, fix sent). Air flakes seen on the creatures-only
+  merge: theShieldsEndsAnotherBendersCurrentAway 2/2, airScattersSnowLayersOneAtATime 1/2 (owner lane-air, sent);
+  both passed on the final run.
+- Fresh sessions: water session_01RfGAotCTKJq61sXy6LWh9d (12:00, Task 14), earth-2 session_01RfGAouxP2hw3QTWSPL4F1b
+  (12:13, READY f7790fb7 Gauntlet+Mire+Sand Spout at 12:39 -> batch 4), earth-3 session_01RfGAosoALzdsNzy8TgV996 (12:40).
+- 13:25 Batch 4 MERGED: lane-earth f7790fb7 (Gauntlet + Mire + Sand Spout), lane-air 01d87e94 (air-area review fixes,
+  5 position-independent air tests), lane-fire e4a06944 (whip rope/cock-back/crack, Blazing Ring flames, knives,
+  chute rail drop fix; AirWorldEditGameTests conflict: kept the air lane's own-volume check). Unit green; GameTests
+  1 failure: water snowballNeedsSnowAndChillsItsTarget (no water code in the batch; owner lane-water, sent).
+  Gauntlet spot check: rock gauntlet grows over ~1.8 s charge, lunge punch hits; noisy floating earth specks over
+  the caster, lunge not a clear horse stance, gauntlet a plain block -> final review list.
+- Owner usage 13:03: 70% -> ~0.8%/h since the fresh sessions; STOP at 77% expected ~22:00 UTC.
+- Fresh sessions: fire-2 session_01RfGAot2YzrEv3szBjvGWZj (13:04, windups first), air-2 session_01RfGAovwmbmptBhCtuV5odt
+  (READY 27e9af2d at 13:15 -> batch 5), air-3 session_01RfGAosDkRTDhnMbp1e67fT (13:16, two READY groups allowed).
+- 14:22 Batch 5 MERGED: lane-air 7bfbc2a0 (mobility + area re-recorded), lane-earth 7713f177 (Metalbending),
+  lane-fire 6d0e325c (0.3 s anticipation on charged Fire Fists / Lightning / Blazing Ring taps; dragon heads).
+  Unit green; GameTests 1 known failure: water snowballNeedsSnowAndChillsItsTarget (lane-water).
+  Spot checks: tornado.jpg FAIL (funnel nearly invisible, 2-tick tap windup) -> air-3; air_spout acceptable;
+  metalbending_primary_full: throw reads, but frame-filling smoke after impact and the metal never deforms -> earth-4.
+  Ruling: tap anticipation 0.3-0.4 s accepted for responsiveness; the long show windups live in held/charged
+  variants - cost if wrong: re-time taps later. Strict-judging rule added to LANE_RULES.
+- Fresh: earth-4 session_01RfGAownggh3kpMqPB6tQBf (14:00, metal fix + Earth Armor), fire-3
+  session_01RfGAouodw5oNL2odxWEByY (14:02, items 2/3/5).
+- 15:35 Batch 6 MERGED, FULLY GREEN (unit + GameTests 1460/1460): lane-water a82be741 (Task 14 Phase Change +
+  deflakes of the wave and snowball tests; ShowcaseRoster/Stage conflict: kept dev's EXTRA_TAKES form + ice wall),
+  lane-earth a6af5b1f (metal strike + crumpling metal: spot check PASS), lane-air 73eec19a (tornado funnel: spot check
+  PASS for primary, ride still faint; Task 27). phase_change spot check: readable water->ice; 2-tick tap windup, ice
+  cluster idles ~7 s, tunnel weak -> water resume point.
+- Owner usage 15:12: 72% (~0.75%/h). STOP at 77% expected ~21:45 UTC.
+- Fresh: water-2 session_01RfGAovaeMzaXV77cdnbgdi (15:07, Tasks 17/18), air-4 session_01RfGAowb4SHrVYWS69ya9RN
+  (15:17, WEAK looks + Task 28).

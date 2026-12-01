@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "avatarbending:block/presiding_master"
+    },
+    "facing=south": {
+      "model": "avatarbending:block/presiding_master",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "avatarbending:block/presiding_master",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "avatarbending:block/presiding_master",
+      "y": 90
+    }
+  }
+}

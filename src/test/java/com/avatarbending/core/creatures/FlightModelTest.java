@@ -76,4 +76,13 @@ class FlightModelTest {
         assertFalse(FlightModel.shouldLand(true, -0.1, new Input(0, 0, true, false)));
         assertFalse(FlightModel.shouldLand(true, 0.3, Input.NONE));
     }
+
+    @Test
+    void aSwimmerFloatsUpWithNoInput() {
+        double[] v = {0, 0, 0};
+        for (int i = 0; i < 80; i++) {
+            v = FlightModel.step(v[0], v[1], v[2], Input.NONE, 0, 0, Params.EEL_HOUND_SWIM);
+        }
+        assertTrue(v[1] > 0.03, "buoyant, got " + v[1]);
+    }
 }

@@ -3,6 +3,7 @@ package com.avatarbending.registry;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.entity.StilettoEntity;
 import com.avatarbending.entity.fire.BlazingRingConstruct;
+import com.avatarbending.entity.fire.BlazingRingFlamesConstruct;
 import com.avatarbending.entity.fire.FireBladeDiscConstruct;
 import com.avatarbending.entity.fire.FireBreathConstruct;
 import com.avatarbending.entity.fire.FireDartConstruct;
@@ -77,6 +78,20 @@ public final class FireEntities {
                             .clientTrackingRange(4)
                             .updateInterval(20)
                             .build("blazing_ring_construct"));
+
+    /**
+     * {@code avatarbending:blazing_ring_flames}: one lingering ground flame of Blazing Ring's kick
+     * (a stationary {@code BendingConstruct} that stands where a fire block would have; tracked like
+     * the ring, fire immune).
+     */
+    public static final RegistryObject<EntityType<BlazingRingFlamesConstruct>> BLAZING_RING_FLAMES =
+            ENTITY_TYPES.register("blazing_ring_flames", () ->
+                    EntityType.Builder.<BlazingRingFlamesConstruct>of(BlazingRingFlamesConstruct::new, MobCategory.MISC)
+                            .sized(0.5f, 0.5f)
+                            .fireImmune()
+                            .clientTrackingRange(4)
+                            .updateInterval(20)
+                            .build("blazing_ring_flames"));
 
     /**
      * {@code avatarbending:fire_dart}: one dart of Fireball Barrage (Task 7), a

@@ -1,7 +1,9 @@
 package com.avatarbending.client.earth;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.earth.Metalbending;
 import com.avatarbending.ability.earth.RockGloves;
+import com.avatarbending.ability.earth.SeismicSenseToggle;
 import com.avatarbending.client.anim.PlayerAnimDriver;
 import com.avatarbending.core.earth.EarthGrip;
 import com.avatarbending.core.earth.EarthStatus;
@@ -26,7 +28,8 @@ import java.util.Set;
  * the sustained Dai Li poses that follow from them: a bender held on a wall or ceiling by rock
  * shoes hangs still (spine straight, head level), one held by magnetization walks the wall level
  * out from it or stands on the ceiling upside down. The pose loops until the grip ends, then fades
- * back to neutral. Client thread only.
+ * back to neutral. A bender whose seismic sense is on and who stands still holds the breathing
+ * stillness of {@code seismic_sense_still} (earth spec #12). Client thread only.
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID, value = Dist.CLIENT)
 public final class ClientEarthStatuses {
@@ -35,6 +38,10 @@ public final class ClientEarthStatuses {
     private static final Map<Integer, Entry> BY_ENTITY = new HashMap<>();
     /** The pose clip this class is playing on each player (entity id), so it only ends its own. */
     private static final Map<Integer, String> POSING = new HashMap<>();
+    /** Client ticks each player's seismic sense has been on (entity id), for the stillness pose. */
+    private static final Map<Integer, Integer> SEISMIC_TICKS = new HashMap<>();
+    /** The toe-tap release clip runs this long before the breathing stillness takes over. */
+    static final int SEISMIC_STILL_AFTER = 22;
 
     private ClientEarthStatuses() {}
 
@@ -56,6 +63,7 @@ public final class ClientEarthStatuses {
     /** The sustained pose for a player's statuses and grip, or null. */
     @Nullable
     static String poseFor(int mask, EarthGrip grip) {
+        if (EarthStatus.LINE_SKATING.in(mask)) return Metalbending.LINE_SKATING_CLIP;
         if (grip == EarthGrip.NONE) return null;
         if (EarthStatus.MAGNETIZATION.in(mask)) {
             return grip == EarthGrip.CEILING ? RockGloves.CEILING_WALK_CLIP : RockGloves.WALL_WALK_CLIP;
@@ -64,6 +72,23 @@ public final class ClientEarthStatuses {
             return grip == EarthGrip.CEILING ? RockGloves.CEILING_HANG_CLIP : RockGloves.WALL_HANG_CLIP;
         }
         return null;
+    }
+
+    /**
+     * Seismic sense (earth spec #12): "thereafter only the breathing moves" - once the toe-tap has
+     * played, a bender with the sense on who is standing still holds the breathing stillness loop;
+     * walking (or the sense ending) lets it go.
+     */
+    @Nullable
+    static String seismicPose(int mask, int ticksOn, boolean standingStill) {
+        return EarthStatus.SEISMIC_SENSE.in(mask) && ticksOn >= SEISMIC_STILL_AFTER && standingStill
+                ? SeismicSenseToggle.STILL_CLIP : null;
+    }
+
+    private static boolean standingStill(AbstractClientPlayer player) {
+        double dx = player.getX() - player.xo;
+        double dz = player.getZ() - player.zo;
+        return player.onGround() && dx * dx + dz * dz < 1.0E-4 && !player.isShiftKeyDown();
     }
 
     @SubscribeEvent
@@ -80,6 +105,12 @@ public final class ClientEarthStatuses {
             seen.add(id);
             Entry e = BY_ENTITY.get(id);
             String want = e == null ? null : poseFor(e.mask(), e.grip());
+            if (e != null && EarthStatus.SEISMIC_SENSE.in(e.mask())) {
+                int on = SEISMIC_TICKS.merge(id, 1, Integer::sum);
+                if (want == null) want = seismicPose(e.mask(), on, standingStill(player));
+            } else {
+                SEISMIC_TICKS.remove(id);
+            }
             String now = POSING.get(id);
             if (want == null) {
                 if (now != null) {
@@ -92,6 +123,7 @@ public final class ClientEarthStatuses {
             }
         }
         POSING.keySet().retainAll(seen);
+        SEISMIC_TICKS.keySet().retainAll(seen);
     }
 
     @SubscribeEvent
@@ -107,5 +139,6 @@ public final class ClientEarthStatuses {
     private static void clear() {
         BY_ENTITY.clear();
         POSING.clear();
+        SEISMIC_TICKS.clear();
     }
 }

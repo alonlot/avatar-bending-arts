@@ -314,13 +314,13 @@ class FireFistsAnimationTest {
     // ---- the charged release: the spec's double-palm thrust from the deep horse stance ----
 
     @Test
-    void theChargedReleaseIsADoublePalmThrustFromTheHorseStanceOnTheSameStrikeBeat() {
+    void theChargedReleaseIsADoublePalmThrustFromTheHorseStanceAfterAThreeTenthsSecondCockBack() {
         float[] hold = channels(FireFistsAnimation.windupPoseAt(FireFistsAnimation.WINDUP_SECONDS));
         float[] start = channels(FireFistsAnimation.chargedReleasePoseAt(0f));
         for (int i = 0; i < hold.length; i++) {
             assertEquals(hold[i], start[i], 1e-4f, "windup end == charged release start on " + channelNames()[i]);
         }
-        FireFistsAnimation.Pose strike = FireFistsAnimation.chargedReleasePoseAt(FireFistsAnimation.STRIKE_SECONDS);
+        FireFistsAnimation.Pose strike = FireFistsAnimation.chargedReleasePoseAt(FireFistsAnimation.CHARGED_STRIKE_SECONDS);
         assertTrue(strike.rightArmPitch() <= -88f && strike.leftArmPitch() <= -88f,
                 "BOTH palms fully extended on the strike beat: " + strike.rightArmPitch() + "/" + strike.leftArmPitch());
         assertEquals(0f, strike.rightArmRoll(), 0.01f, "palms, not a corkscrew");
@@ -329,15 +329,20 @@ class FireFistsAnimationTest {
         assertHorseStance(strike, "charged strike");
         assertTrue(strike.rightLegRoll() > FireFistsAnimation.chargedReleasePoseAt(0f).rightLegRoll(),
                 "the horse stance sinks deeper into the thrust");
-        assertEquals(Ease.EASE_OUT_EXPO, keyAt(Clip.CHARGED_RELEASE, Channel.RIGHT_ARM_PITCH, 0f).ease(), "explosive");
+        assertEquals(Ease.EASE_OUT_EXPO, keyAt(Clip.CHARGED_RELEASE, Channel.RIGHT_ARM_PITCH, 0.3f).ease(), "explosive out of the cock");
+        assertEquals(0.4f, FireFistsAnimation.CHARGED_STRIKE_SECONDS, 0f, "0.3 s cock-back + a 2-tick thrust");
+        FireFistsAnimation.Pose cock = FireFistsAnimation.chargedReleasePoseAt(0.3f), hold0 = FireFistsAnimation.chargedReleasePoseAt(0f);
+        assertTrue(cock.rightArmPitch() > hold0.rightArmPitch() + 8f, "the fists draw further back at the cock");
+        assertTrue(Math.abs(cock.torsoYaw()) > Math.abs(hold0.torsoYaw()) + 10f, "the hips wind further at the cock");
+        assertTrue(cock.rightLegRoll() > hold0.rightLegRoll(), "the stance sinks deeper at the cock");
         // both arms move as one through the whole thrust and its recoil
-        for (float t = 0f; t <= 0.45f + 1e-6f; t += 0.01f) {
+        for (float t = 0f; t <= 0.75f + 1e-6f; t += 0.01f) {
             FireFistsAnimation.Pose p = FireFistsAnimation.chargedReleasePoseAt(t);
             assertEquals(p.rightArmPitch(), p.leftArmPitch(), 0.01f, "t=" + t + ": a DOUBLE-palm thrust");
         }
-        assertTrue(FireFistsAnimation.chargedReleasePoseAt(0.2f).rightArmPitch() < strike.rightArmPitch() - 10f,
+        assertTrue(FireFistsAnimation.chargedReleasePoseAt(0.5f).rightArmPitch() < strike.rightArmPitch() - 10f,
                 "the blast kicks both arms up");
-        FireFistsAnimation.Pose home = FireFistsAnimation.chargedReleasePoseAt(0.65f);
+        FireFistsAnimation.Pose home = FireFistsAnimation.chargedReleasePoseAt(0.95f);
         assertChambered(home.rightArmPitch(), home.rightArmRoll(), true, "charged snap-back right");
         assertChambered(home.leftArmPitch(), home.leftArmRoll(), false, "charged snap-back left");
         for (float c : channels(FireFistsAnimation.chargedReleasePoseAt(FireFistsAnimation.CHARGED_RELEASE_SECONDS))) {

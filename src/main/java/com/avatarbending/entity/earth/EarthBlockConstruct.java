@@ -1,5 +1,7 @@
 package com.avatarbending.entity.earth;
 
+import com.avatarbending.core.earth.EarthLookMath;
+import com.avatarbending.core.earth.MetalCrumple;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.world.earth.EarthBindings;
@@ -71,6 +73,17 @@ public class EarthBlockConstruct extends BendingConstruct {
     private static final EntityDataAccessor<Float> DATA_SCALE =
             SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.FLOAT);
 
+    /** Drawn as a stone hand (palm, four fingers, thumb, all of the carried block) instead of one cube. */
+    private static final EntityDataAccessor<Boolean> DATA_HAND =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BOOLEAN);
+
+    /** Deform progress 0..1 of pulled metal (0 = a clean cube); bent metal renders as a crumpled mass. */
+    private static final EntityDataAccessor<Float> DATA_BEND =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.FLOAT);
+    /** While rising, the bend grows to this much; in flight it tightens to full over this many ticks. */
+    static final float BEND_AT_LIFT = 0.65f;
+    static final int BEND_FLIGHT_TICKS = 8;
+
     private static final double FLY_GRAVITY = 0.02;
     private static final double FALL_GRAVITY = 0.08;
     static final double SHIELD_DISTANCE = 1.8;
@@ -93,6 +106,8 @@ public class EarthBlockConstruct extends BendingConstruct {
     private double riseHeight;
     private Vec3 riseDir = new Vec3(0, 1, 0);
     private float squeezeFrom;
+    /** Pulled metal that bends while it rises and flies (visual only). */
+    private boolean crumples;
     @Nullable private UUID attachedTo;
     @Nullable private Vec3 bombTarget;
     private boolean bombArmed;
@@ -186,6 +201,20 @@ public class EarthBlockConstruct extends BendingConstruct {
         this.squeezeFrom = clampScale(fromScale);
         setRenderScale(this.squeezeFrom);
         return this;
+    }
+
+    /** Marks this construct as metal being bent: it crumples while it rises and in flight (visual only). */
+    public EarthBlockConstruct bent() {
+        this.crumples = true;
+        return this;
+    }
+
+    /** Deform progress 0..1 (0 = clean cube). */
+    public float bend() { return this.entityData.get(DATA_BEND); }
+
+    private void setBend(float v) {
+        float q = Math.round(MetalCrumple.clamp01(v) * 50f) / 50f;
+        if (q != bend()) this.entityData.set(DATA_BEND, q);
     }
 
     public EarthBlockConstruct fly(Vec3 v) {
@@ -284,6 +313,16 @@ public class EarthBlockConstruct extends BendingConstruct {
         return this;
     }
 
+    /** Draws this construct as a stone hand, fingers along its travel (or {@code yaw} when still). */
+    public EarthBlockConstruct hand(float yaw) {
+        this.entityData.set(DATA_HAND, true);
+        setYRot(yaw);
+        this.yRotO = yaw;
+        return this;
+    }
+
+    public boolean isHand() { return this.entityData.get(DATA_HAND); }
+
     /** True while the rock is held and not yet released. */
     public boolean heldUnreleased() {
         return mode() == Mode.HELD && launchIn <= 0;
@@ -304,6 +343,9 @@ public class EarthBlockConstruct extends BendingConstruct {
     private void setMode(Mode mode) { this.entityData.set(DATA_MODE, (byte) mode.ordinal()); }
 
     public float renderScale() { return clampScale(this.entityData.get(DATA_SCALE)); }
+
+    /** Blocks-worth of rock this construct is (a full block 1; see EarthLookMath): sets how hard it thumps. */
+    public float mass() { return EarthLookMath.massOfScale(renderScale()); }
 
     private void setRenderScale(float s) { this.entityData.set(DATA_SCALE, clampScale(s)); }
 
@@ -339,7 +381,10 @@ public class EarthBlockConstruct extends BendingConstruct {
         modeTicks++;
         switch (mode()) {
             case RISE -> tickRise();
-            case FLY -> tickFlight(FLY_GRAVITY, true);
+            case FLY -> {
+                if (crumples) setBend(MetalCrumple.flightProgress(BEND_AT_LIFT, modeTicks, BEND_FLIGHT_TICKS));
+                tickFlight(FLY_GRAVITY, true);
+            }
             case FALL -> tickFlight(FALL_GRAVITY, false);
             case SHIELD -> tickShield();
             case ATTACHED -> tickAttached();
@@ -359,6 +404,7 @@ public class EarthBlockConstruct extends BendingConstruct {
             float t = (float) easeOut((done + 1) / (double) riseTotal);
             setRenderScale(squeezeFrom + (1f - squeezeFrom) * t);
         }
+        if (crumples) setBend(MetalCrumple.riseProgress(done, riseTotal, BEND_AT_LIFT));
         EarthConstructVfx.rising((ServerLevel) level(), position(), carried(), done);
         if (--riseTicks > 0) return;
         ServerPlayer owner = owner();
@@ -382,6 +428,7 @@ public class EarthBlockConstruct extends BendingConstruct {
     }
 
     private void tickHeld() {
+        if (crumples) setBend(BEND_AT_LIFT * 0.8f);
         if (launchIn > 0) {
             if (--launchIn > 0) return;
             ServerPlayer owner = owner();
@@ -405,7 +452,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         velocity = velocity.add(0, -gravity, 0);
         if (!hits) velocity = new Vec3(velocity.x * 0.9, velocity.y, velocity.z * 0.9);
         if (hits) {
-            EarthConstructVfx.trail(level, centre(), carried(), modeTicks);
+            EarthConstructVfx.trail(level, centre(), velocity, carried(), modeTicks, mass());
             AABB swept = getBoundingBox().expandTowards(velocity).inflate(0.15);
             DamageSource source = EarthDamage.projectile(level, this, owner());
             List<LivingEntity> struck = hitOnce(swept, damage, source);
@@ -461,6 +508,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         Vec3 delta = above.subtract(position());
         if (delta.length() < 0.8) {
             bombArmed = true;
+            setPos(above.x, above.y, above.z); // snap over the target (the last step is under 0.8): it comes down true
             fly(new Vec3(0, -1.6, 0));
             return;
         }
@@ -482,7 +530,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         }
         Vec3 step = delta.scale(1.0 / convergeTicks--);
         setPos(getX() + step.x, getY() + step.y, getZ() + step.z);
-        if ((modeTicks & 1) == 0) EarthConstructVfx.trail((ServerLevel) level(), centre(), carried(), modeTicks);
+        if ((modeTicks & 1) == 0) EarthConstructVfx.trail((ServerLevel) level(), centre(), delta, carried(), modeTicks, mass());
     }
 
     private void applyImpact(LivingEntity target) {
@@ -500,7 +548,7 @@ public class EarthBlockConstruct extends BendingConstruct {
             }
         }
         ServerLevel level = (ServerLevel) level();
-        EarthConstructVfx.hitEntity(level, target.position().add(0, target.getBbHeight() / 2.0, 0), carried());
+        EarthConstructVfx.hitEntity(level, target.position().add(0, target.getBbHeight() / 2.0, 0), carried(), mass());
         EarthSoundCues.play(level, target.position(), EarthSoundCues.familyOf(abilityId), "impact", 0.9f, 1.0f);
     }
 
@@ -538,18 +586,65 @@ public class EarthBlockConstruct extends BendingConstruct {
         if (resolveAt(target, face)) discard(); else crumble();
     }
 
-    /** Places the carried block at (or just above) {@code landing}; false when it must crumble instead. */
+    /**
+     * Places the carried block at (or just above) {@code landing}, or - when a creature stands
+     * there - in the nearest free cell beside it ({@link #landingCell}); false when it must crumble
+     * instead.
+     */
     private boolean resolveAt(BlockPos landing, Direction face) {
         ServerLevel level = (ServerLevel) level();
         ServerPlayer owner = owner();
         if (!resolves || owner == null) return false;
         try (EarthEditSession session = EarthWorldEdit.begin(level, owner, abilityId, 2)) {
-            BlockPos target = session.isPlaceable(landing) ? landing : landing.above();
+            BlockPos target = landingCell(session, landing);
+            if (target == null) return false;
             if (session.place(target, carried(), face) != EarthEditSession.Outcome.EDITED) return false;
-            EarthConstructVfx.landed(level, Vec3.atCenterOf(target), carried());
+            EarthConstructVfx.landed(level, Vec3.atCenterOf(target), carried(), mass());
             EarthSoundCues.play(level, Vec3.atCenterOf(target), EarthSoundCues.familyOf(abilityId), "impact", 0.8f, 0.9f);
             return true;
         }
+    }
+
+    /** How far beside a creature a landing block may be moved (cells, each horizontal axis). */
+    static final int BESIDE_REACH = 2;
+
+    /**
+     * Where a landing block resolves: {@code landing} (or the cell above it when {@code landing}
+     * holds a block), but never a cell that any living creature's box intersects - stone resolving
+     * inside a creature entombs it (a rock-glove grip ending used to bury its target). Such a
+     * landing moves to the nearest free, supported cell beside it on the same level (within
+     * {@link #BESIDE_REACH}, nearest to where the construct came down); null when there is none,
+     * and the construct crumbles.
+     */
+    @Nullable
+    private BlockPos landingCell(EarthEditSession session, BlockPos landing) {
+        if (freeFor(session, landing)) return landing;
+        if (!session.isPlaceable(landing) && freeFor(session, landing.above())) return landing.above();
+        BlockPos best = null;
+        double bestDist = Double.POSITIVE_INFINITY;
+        for (int dx = -BESIDE_REACH; dx <= BESIDE_REACH; dx++) {
+            for (int dz = -BESIDE_REACH; dz <= BESIDE_REACH; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                BlockPos c = landing.offset(dx, 0, dz);
+                if (!freeFor(session, c)) continue;
+                BlockPos below = c.below();
+                if (level().getBlockState(below).getCollisionShape(level(), below).isEmpty()) continue;
+                double ddx = c.getX() + 0.5 - getX();
+                double ddz = c.getZ() + 0.5 - getZ();
+                double d = ddx * ddx + ddz * ddz;
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = c;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Placeable, and no living creature's box reaches into the cell. */
+    private boolean freeFor(EarthEditSession session, BlockPos pos) {
+        return session.isPlaceable(pos)
+                && level().getEntitiesOfClass(LivingEntity.class, new AABB(pos), LivingEntity::isAlive).isEmpty();
     }
 
     /** Earth bomb impact: area knockdown and a 3x3 crater; returns where the bomb block settles. */
@@ -579,7 +674,7 @@ public class EarthBlockConstruct extends BendingConstruct {
     public void crumble() {
         if (isRemoved()) return;
         if (level() instanceof ServerLevel level) {
-            EarthConstructVfx.shattered(level, centre(), carried());
+            EarthConstructVfx.shattered(level, centre(), carried(), mass());
         }
         discard();
     }
@@ -588,12 +683,12 @@ public class EarthBlockConstruct extends BendingConstruct {
     protected void onExpire() {
         if (!(level() instanceof ServerLevel level)) return;
         if (mode() == Mode.PLATFORM || mode() == Mode.CONVERGE || !resolves) {
-            EarthConstructVfx.shattered(level, centre(), carried());
+            EarthConstructVfx.shattered(level, centre(), carried(), mass());
             return;
         }
         BlockPos ground = EarthTargets.groundBelow(level, blockPosition(), 8);
         if (ground == null || !resolveAt(ground.above(), Direction.UP)) {
-            EarthConstructVfx.shattered(level, centre(), carried());
+            EarthConstructVfx.shattered(level, centre(), carried(), mass());
         }
     }
 
@@ -626,6 +721,8 @@ public class EarthBlockConstruct extends BendingConstruct {
         this.entityData.define(DATA_STATE, Blocks.STONE.defaultBlockState());
         this.entityData.define(DATA_MODE, (byte) Mode.FALL.ordinal());
         this.entityData.define(DATA_SCALE, 1f);
+        this.entityData.define(DATA_HAND, false);
+        this.entityData.define(DATA_BEND, 0f);
     }
 
     @Override
@@ -644,6 +741,8 @@ public class EarthBlockConstruct extends BendingConstruct {
         resolves = tag.getBoolean("Resolves") && saved != Mode.CONVERGE;
         if (tag.contains("EarthAbility")) abilityId = tag.getString("EarthAbility");
         setRenderScale(tag.contains("Scale") ? tag.getFloat("Scale") : 1f);
+        this.entityData.set(DATA_HAND, tag.getBoolean("Hand"));
+        crumples = tag.getBoolean("Bent");
     }
 
     @Override
@@ -659,5 +758,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         tag.putBoolean("Resolves", resolves);
         tag.putString("EarthAbility", abilityId);
         tag.putFloat("Scale", renderScale());
+        tag.putBoolean("Hand", isHand());
+        tag.putBoolean("Bent", crumples);
     }
 }

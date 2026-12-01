@@ -130,3 +130,57 @@ the levels at low resolution and starting at 1/4 halved it. Most of what remains
 full-screen work (clearing the glow buffer, one full-screen add, the haze's copy) that a real GPU
 does in well under a millisecond. The recorder's own baseline (before this branch) was 24-30 render
 fps for the same takes.
+
+## Round 2: `vfx-polish` (from vfx-engine 13a2677 + dev)
+
+Built:
+- Weak families made louder: barrage darts (orb 0.3+, thicker trails), knife slash (a long-lived
+  1.3+ block crescent and a thicker ribbon; heat touch gets a full windup orb and a flash), the kick
+  ring (one-shot RING 2 blocks tall racing outward, brighter shockwave), leg forms (bigger somersault
+  crescent, a standing ring over the fire bomb).
+- Walls and rings get camera-facing flame "tongue cards" (`MeshPainter.tongues`, texture
+  `textures/vfx/tongue.png`): an edge-on wall now reads as flames, not stripes.
+- Windup: the hand orb grows to ~0.36; Lightning gathers with a crackling arc between the hands, a
+  second arc swinging round the body, white-blue orbs at both hands and sparks
+  (`ChargeEmberCue.glow`).
+- Blue fire for OTHER players: `SFireLookPacket` (entity id + blue flag) sent to the player and all
+  trackers whenever it changes (`FireLookSync.onSync`, hooked into `BenderCapability.sync`) and to a
+  player who starts tracking someone; the client keeps it in `RemoteFireLook`. Server effects already
+  carried their own ramp; this fixes the client-drawn windup cue.
+- Dynamic light without a dependency: `DynamicLights` places CLIENT-ONLY vanilla light blocks in air
+  cells at the brightest fire/lightning meshes (max 6, moved only when an effect crosses a block),
+  picked by the pure, tested `LightPicker`; config `dynamicLights`, off at Low.
+- Bug found and fixed: vertex colours above 1 (intensity-boosted alphas) wrapped around as bytes;
+  `VfxDrawQueue` now clamps.
+- Recorder switches (dev only): `AVATARBENDING_SHOWCASE_NIGHT=1` (midnight stage).
+- `TOOLKIT.md`: the guide for element lanes.
+
+Rulings:
+- Ruling V-7: Dynamic light = client-side light blocks, not a lightmap hack. Cost if wrong: every
+  light move re-lights and re-meshes one chunk section on the client (capped at 6 lights, moved per
+  block crossed); a real block the server places there replaces it and is never touched.
+- Ruling V-8: Ground-fire ignition timing was NOT delayed (it is gameplay, covered by GameTests);
+  the ring geometry was made taller and brighter instead.
+
+Evidence (`evidence/polish/`, read with the image tool): day sheets of barrage, knives, blazing
+ring, leg forms, flame shield, fire fists, lightning, breathing; night sheets of fire fists,
+breathing, knives, shield; `lightning_gathering_closeup.jpg`.
+- Barrage: thicker orange trails with balls at their heads; reads as a volley now.
+- Blazing ring: the kick's ring shows as tall flame tongues above the ground fire; the Sun Warrior
+  ring is volumetric. Leg forms: big somersault crescent; the fire bomb's ring of tongues shows.
+- Flame wall: reads as a wall of flames from the side (was stripes).
+- Lightning: arcs crackle between and around the hands during the hold (close-up).
+- Night: the floor round the caster, the fireball and the breath lights up (dynamic light works);
+  breath and shield look their best at night.
+- Still weak: the knife slash crescent lies in the slash's (mostly horizontal) plane and is seen
+  nearly edge-on from the recorder camera; the heat touch is small.
+- CAVEAT: every sheet in `evidence/` (both rounds) was taken BEFORE the recorder camera fix lane-air
+  found (ShowcaseCamera set the angles only through ComputeCameraAngles, so billboards and particles
+  faced the player's own view, not the recorder camera). Camera-facing sprites in the sheets
+  (flame particles, streaks, tongue cards, orbs' billboards) were turned the wrong way; the "thin
+  vertical flame columns" and some edge-on looks are likely partly that bug. Re-record after the fix.
+
+Tests (vfx-polish 6dbde63 + ledger): `./gradlew test` 1930 tests, 0 failures. `runGameTestServer`:
+all fire/VFX tests pass; 2 failures, both pre-existing on dev and outside this lane
+(`BadgermoleGameTests.calmwearsoff`, `FlyingBisonGameTests.adrivenbisontakesoffclimbsthensinksandlands`):
+the coordinator's own dev merge runs m13/m14 show the same two.

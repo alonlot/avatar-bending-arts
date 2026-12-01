@@ -37,11 +37,65 @@ class BlazingRingVfxTest {
     @Test
     void everyPartHonoursTheRamp() {
         for (VfxRamp ramp : new VfxRamp[] {VfxRamp.FIRE, VfxRamp.BLUE_FIRE}) {
-            FireVfxAssert.followsRamp(BlazingRingVfx.sweep(FEET, ramp), ramp);
+            FireVfxAssert.followsLayeredRamp(BlazingRingVfx.sweep(FEET, ramp), ramp);
+            FireVfxAssert.followsLayeredRamp(BlazingRingVfx.groundFlame(ramp), ramp);
+            FireVfxAssert.followsLayeredRamp(BlazingRingVfx.groundSmoke(FEET), ramp);
             FireVfxAssert.followsRamp(BlazingRingVfx.conjure(FEET, ramp), ramp);
             FireVfxAssert.followsRamp(BlazingRingVfx.suspended(ramp), ramp);
             FireVfxAssert.followsRamp(BlazingRingVfx.fizzle(FEET, ramp), ramp);
         }
+    }
+
+    @Test
+    void theBurstLeavesTheCasterReadable() {
+        VfxSpec spec = BlazingRingVfx.sweep(FEET, VfxRamp.FIRE);
+        for (VfxSpec.Emitter e : spec.emitters()) {
+            if (e.shape() == EmitterShape.RING) {
+                assertTrue(e.radius() >= 1.5f, "no flame ring starts on the caster: " + e.radius());
+                if (e.sprite().equals(VfxSpec.FLAME_EMBER)) assertTrue(e.speed() >= 0.2f, "the wall leaves fast");
+            }
+        }
+        for (VfxSpec.Mesh m : spec.meshes()) {
+            assertNotEquals(com.avatarbending.primitive.MeshKind.FLASH, m.kind(), "no flash on the caster");
+            assertTrue(m.intensity() <= 2.0f, "bloom stays low: " + m.kind() + " " + m.intensity());
+            assertTrue(m.lifetimeTicks() <= 10, "the wall is short-lived: " + m.kind());
+        }
+        spec.heatSources().forEach(h -> assertTrue(h.intensity() <= 0.3f, "haze near the caster stays low"));
+        assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.RING
+                && m.origin().y < FEET.y + 0.5), "a band of fire at ground height");
+        assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.RING
+                && m.origin().y >= FEET.y + 0.5), "a band of fire at waist height");
+    }
+
+    @Test
+    void aGroundFlameIsAnAnchoredToolkitFlameWithNoVanillaParticle() {
+        VfxSpec spec = BlazingRingVfx.groundFlame(VfxRamp.FIRE);
+        assertFalse(spec.ribbons().isEmpty(), "ribbon tongues");
+        assertFalse(spec.emitters().isEmpty(), "soft flame sprites");
+        assertTrue(spec.ribbons().stream().noneMatch(VfxSpec.Ribbon::isAnchorTrail));
+        for (VfxSpec.Ribbon r : spec.ribbons()) {
+            r.points().forEach(p -> assertTrue(p.length() < 2.0, "anchor-relative offsets, not world positions"));
+        }
+        for (VfxSpec.Emitter e : spec.emitters()) {
+            boolean toolkit = e.sprite().equals(VfxSpec.FLAME_EMBER)
+                    || com.avatarbending.vfx.VfxSprite.byId(e.sprite()) != null;
+            assertTrue(toolkit, "no vanilla particle: " + e.sprite());
+            assertTrue(e.baseCount() <= 3, "sustained bases are per client tick: keep them small");
+        }
+        assertFalse(spec.heatSources().isEmpty());
+    }
+
+    @Test
+    void theScorchIsAGlowingDecalThatLastsAsLongAsTheFlame() {
+        VfxSpec spec = BlazingRingVfx.groundScorch(FEET, BlazingRingMath.GROUND_FLAME_LIFE_TICKS);
+        assertEquals(1, spec.decals().size());
+        VfxSpec.Decal d = spec.decals().get(0);
+        assertEquals(com.avatarbending.primitive.DecalKind.CHAR, d.kind());
+        assertEquals(UP, d.normal());
+        assertEquals(BlazingRingMath.GROUND_FLAME_LIFE_TICKS, d.lifetimeTicks());
+        VfxSpec smoke = BlazingRingVfx.groundSmoke(FEET);
+        assertTrue(smoke.emitters().stream().allMatch(e -> e.sprite().equals(
+                com.avatarbending.vfx.VfxSprite.SMOKE.id())), "toolkit soft smoke, never vanilla large smoke");
     }
 
     @Test

@@ -1,0 +1,33 @@
+{
+ "markers": [
+  {
+   "count": 1,
+   "id": "avatarbending:badgermole",
+   "x": 50,
+   "y": 8,
+   "z": 50
+  },
+  {
+   "count": 2,
+   "id": "avatarbending:turtle_duck",
+   "x": 24,
+   "y": 55,
+   "z": 88
+  },
+  {
+   "count": 2,
+   "id": "avatarbending:turtle_duck",
+   "x": 32,
+   "y": 55,
+   "z": 88
+  },
+  {
+   "count": 2,
+   "id": "avatarbending:turtle_duck",
+   "x": 83,
+   "y": 55,
+   "z": 75
+  }
+ ],
+ "template": "avatarbending:earth/earth_rumble"
+}

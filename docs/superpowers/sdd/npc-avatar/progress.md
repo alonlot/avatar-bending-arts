@@ -5,25 +5,31 @@ Plan: `docs/superpowers/plans/2026-11-30-npc-avatar.md`
 
 ## Resume point
 
-Milestones A (fire NPC framework), B (Caldera Town roster, fire patrols), C (Avatar path, Avatar
-State, energybending, Lion Turtle) and D (scrolls for every family, teaching) are implemented with
-JUnit + GameTests. Next:
-1. Barks: DONE (43/43 lines, 1.1 MB, manifest `build_scripts/npc/npc_barks_manifest.json` is the
-   oracle of `NpcBarkResourcesTest`). Not listened to: no audio playback in this container.
-2. Recorder evidence: done with `origin/recorder` merged. Scenes `scene:npc_fight` and
-   `scene:avatar_state` (`showcase/NpcScenes.java`, small hooks in ShowcaseRoster/Stage/Director):
-   `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:avatar_state`.
-3. Milestone E: earth started (Earth Fists + Earth Smash rows, GameTest, recorder scene
-   `scene:npc_fight_earth`). Water and air: add rows as their abilities reach dev.
-   Clips (`npc_<nation>_guard|hit|bark`), skins and roster entities already exist for all four.
-4. Settlements: DONE for earth and water via the world lanes' markers. `build_scripts/npc/build_settlement_markers.py`
-   converts earth-world `npc_spawns/*.json` and water-world `npc_points.json` into
-   `data/avatarbending/npc_settlements/*.json` (role -> rank/role table in the script); SettlementPopulator
-   places them per jigsaw piece with its origin and rotation (GameTest
-   `settlementMarkersArePlacedWithThePiecesRotation`). Re-run the script when a world lane adds markers.
-   Air: `air_npc_spawns/*.json` is still only on lane-air-world; map it when it reaches dev.
-   Canon characters named by markers (chief_arnook, pakku, princess_yue) become ORIGINAL NPCs
-   (Chief of the Northern Tribe, Master Sedna, an unnamed noble). Caldera Town keeps its roster row.
+PAUSED 2026-11-30 ~22:10 by owner order (relayed by the coordinator). Resume only on the
+coordinator's RESUME.
+
+Done and merged into dev (088d2232): fire and earth NPCs, settlements from earth/water markers,
+the Avatar (path, Avatar State on the VFX toolkit, energybending), scrolls with tiers pinned to the
+element rosters, 43 Fish Audio barks, recorder scenes and evidence. Process: all coding goes to
+sonnet sub-agents; the lane owner plans, briefs, reviews and integrates.
+
+In flight (WIP commit on lane-npc-avatar, NOT reviewed, NOT compiled, NOT tested): water NPCs, written
+by a sonnet sub-agent that was stopped mid-task by the pause. Files: npc/NpcTactics (water rows),
+npc/NpcCaster and npc/NpcCasterProxy (water source for the proxy), npc/NpcBenderEntity, new
+npc/NpcHealAllyGoal, new gametest/npc/NpcWaterBenderGameTests, showcase/NpcScenes (npc_fight_water).
+
+Exact next steps on RESUME:
+1. Review the WIP diff (`git show` of the WIP commit) against the water brief: no bloodbending rows,
+   water source handling must respect WaterCastGate (no gate bypass), healer goal, GameTests.
+   Finish or fix it through a sonnet sub-agent; run `./gradlew compileJava`, `test`,
+   `runGameTestServer`; record `scene:npc_fight_water` and judge the contact sheet.
+2. Merge origin/dev (it now has lane-air-world's markers in data/avatarbending/air_npc_spawns/*.json,
+   format: {template, grade_y, spawns: {group_name: [[x,y,z], ...]}}). Extend
+   build_scripts/npc/build_settlement_markers.py to map the air groups (monk_*, elder, ...) to
+   AIR_NOMADS ranks/roles, skip creature groups, regenerate data/avatarbending/npc_settlements, and
+   extend the marker GameTest to cover an air template (sonnet sub-agent).
+3. Air NPC tactics rows when Air Blast/Ball/Shield/Swipe/Pull reach dev.
+4. Drop the F-14/F-15 workarounds when the vfx-fixes branch lands, if wanted.
 
 ## What exists (code map)
 
@@ -101,6 +107,16 @@ GameTests 800 / 800 (dev merged 2026-11-30 20:10, settlement markers).
   `aDrivenBisonTakesOffClimbsThenSinksAndLands` (creatures) fail on this branch AND on a clean
   origin/dev worktree (same two, every run); dev documents them as position-sensitive tests exposed by
   the earth-gear merge. Not this lane's code; 798/800 otherwise green.
+- F-16: After merging dev 49d0da98: `calmWearsOff` and `aDrivenBisonTakesOffClimbsThenSinksAndLands`
+  (creatures) fail on this branch AND on a clean origin/dev worktree; `aCalledBisonFliesToItsCaller`
+  failed once on this branch only (creatures, likely flaky). Not this lane's code.
+- F-14: After the VFX toolkit merge, `RenderType.eyes` layers on players rendered dark/invisible
+  (likely the glow pipeline's state around entity batches). Worked around by drawing the Avatar glow
+  layer with `entityTranslucentEmissive`. Reported to the coordinator for the vfx-engine lane (vanilla
+  spider/enderman eyes may be affected too - not verified).
+- F-15: `ServerVfxEmitter.forEntity(player, player, id)` (anchor == owner) never reaches the owner's
+  own client (`ownerNotTracking` is false for oneself, and TRACKING_ENTITY excludes self). Worked
+  around with the player emitter `new ServerVfxEmitter(player, id)`. Reported to the coordinator.
 - F-11: Civilian roles (merchant, farmer, townsfolk, child, noble, ...) wear the nation's soldier/
   warrior skins: no civilian skins yet. They do not bend or fight.
 - F-12: Flake seen once (1 of 2 runs): `LightningGameTests.aFullChargeHitsMuchHarderThanATap` (full 0.0).
@@ -119,6 +135,29 @@ GameTests 800 / 800 (dev merged 2026-11-30 20:10, settlement markers).
 
 ## Evidence judgements
 
+- Water NPC fight (`npc_fight_water.jpg`; Water Tribe named master, water skin + 2x2 pool): water
+  bullets splash on the dummies (t56, t134) and water whips lash (t95, t173); the dummies are hit and
+  knocked back. Reads as a water fight; effects are small at this camera distance. Harness artefact
+  (F-17): the recording player still carries an Avatar State from an earlier take saved in the
+  showcase world (stray motes, "The Avatar State fades"); the fight scenes should reset the player's
+  Avatar data. Water work: WIP reviewed and finished by one sonnet agent (2 bugs fixed: healer learned
+  a bare id; healers had no water skin), reviewed by the lane owner.
+
+Re-recorded after the recorder camera rotation fix (dev aaea13af; earlier sheets had particle
+billboards facing the wrong way):
+- Avatar State (`avatar_state.jpg`): with billboards facing correctly the client accent particles were
+  far too dense (blocky cloud puffs hid the body); a sonnet sub-agent cut them to light accents
+  (one cloud puff per 3 ticks, one spiral mote per tick, one glow mote per 2 ticks). Now the body,
+  the energy shell and the blazing eyes read clearly; a few motes still collect at the shell's upper
+  left (minor). Reviewed by the lane owner.
+- NPC fire fight (`npc_fight.jpg`): fire streams, fireballs, a fire wall and lightning (t143); the master
+  moves through the arena. Good.
+- Earth fight (`npc_fight_earth.jpg`): rocks lifted, thrown and shattering into dust; rooted master. Good.
+- Teaching (`npc_teach.jpg`): gesture, then the demonstration burst at t65. Good.
+
+Process: since 2026-11-30 21:01 (LANE_RULES, owner rule) all coding is delegated to sonnet sub-agents;
+the lane owner plans, briefs, reviews diffs and contact sheets, and integrates.
+
 Recorder scenes: `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:avatar_state,scene:npc_teach`.
 
 - NPC fight (`npc_fight.jpg`, `npc_fight_caster.jpg`; 9 s, Fire Nation named master vs three armoured
@@ -130,7 +169,14 @@ Recorder scenes: `build_scripts/showcase/run_showcase.sh scene:npc_fight,scene:a
   Rejected earlier takes: (1) static master that never moved; (2) footwork walked it into its own
   fire wall and the step-out rule ran it off-camera while burning. Remaining weakness: fire lingers on
   the arena floor for the whole take (fire lane's wall behaviour, not NPC code).
-- Avatar State, front camera (`avatar_state.jpg`, `avatar_state_closeup.jpg`; recorded with
+- Avatar State with the VFX toolkit's TRUE BLOOM (`avatar_state.jpg`, `avatar_state_closeup.jpg` = an
+  awakening sequence t18-28 plus t135): the awakening is a blinding white flash with radial rays and a
+  camera shake (t20-23), then a crackling electric energy shell (SHELL mesh, LIGHTNING ramp) surrounds
+  the Avatar for the whole state over a floor shockwave; the eyes are hot white cores with real bloom
+  halos (toolkit glowSprite), the forehead arrow glows, a translucent aura hugs the body. The fake
+  bloom sprites were removed. Weakness: the shell is strong enough to veil the body a little; the
+  spinning foot ring is hidden under it. Earlier take with the toolkit: no meshes at all (F-15) and a
+  dark body (F-14), both fixed. Previous judgement (fake bloom): front camera ( recorded with
   `SHOWCASE_CAMERA="1.4,1.9,4.2,0,1.55,0,46" build_scripts/showcase/run_showcase.sh scene:avatar_state`):
   facing the camera, the eyes and face blaze white, the body glows and light spills onto the floor
   around the feet for the whole take. This closes the "head turned away" weakness. Previous judgement:

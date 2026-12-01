@@ -1,0 +1,340 @@
+package com.avatarbending.gametest.earth;
+
+import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.Abilities;
+import com.avatarbending.ability.earth.RockColumn;
+import com.avatarbending.core.MasteryTier;
+import com.avatarbending.entity.earth.EarthBlockConstruct;
+import com.avatarbending.world.earth.EarthConfig;
+import com.avatarbending.world.earth.EarthDamage;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Plan 3B Task 6: Rock Column (#2) through the real AbilityCaster. Every input is also cast with
+ * the caster looking almost level (pitch 3, the recorder's camera), the case the first Earth Fists
+ * recording failed.
+ *
+ * <p>Deferred (needs lane-earth-world's {@code EarthBlocks.CHUTE_LIFT_PAD}, not in this base, ruling
+ * EA-1): {@code rockColumnAtAChutePadLaunchesTheCart} - the plan's test, verbatim from Plan 3B
+ * Task 6 Step 4, is added by whoever merges 3C. The ability already offers the struck block to
+ * {@code EarthPulses.deliver(..., RAISE)} before raising anything.
+ */
+@GameTestHolder(AvatarBending.MODID)
+@PrefixGameTestTemplate(false)
+public class RockColumnGameTests {
+    private static final float LEVEL = 3f;
+    /** One tick after the column stands. */
+    private static final int STOOD = RockColumn.ERUPT_TICKS + 1;
+
+    private RockColumnGameTests() {}
+
+    private static ServerPlayer bender(GameTestHelper h, double x, double z, float pitch) {
+        ServerPlayer caster = EarthTestSupport.caster(h, x, 5, z, 0f, pitch);
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "rock_column");
+        return caster;
+    }
+
+    private static long rising(GameTestHelper h) {
+        return EarthTestSupport.entities(h, EarthBlockConstruct.class).stream()
+                .filter(c -> c.mode() == EarthBlockConstruct.Mode.RISE && !c.resolves()).count();
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 100)
+    public static void rockColumnRaisesUnderTheTargetLookingLevelAndStays(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
+        float start = husk.getHealth();
+        double y0 = husk.getY();
+
+        h.assertTrue(EarthTestSupport.cast(caster, "rock_column", 0f), "cast accepted");
+
+        h.runAtTickTime(STOOD, () -> {
+            for (int y = 5; y <= 7; y++) {
+                h.assertTrue(EarthTestSupport.at(h, 8, y, 10).is(Blocks.STONE),
+                        "a real 3-block column must stand under the target at y=" + y);
+            }
+            h.assertTrue(husk.getHealth() < start, "the column must hurt the target");
+            h.assertTrue(husk.getLastDamageSource().is(EarthDamage.EARTH_BENDING)
+                    && !husk.getLastDamageSource().is(DamageTypeTags.IS_PROJECTILE), "a column is a blunt earth blow");
+            h.assertTrue(husk.getY() >= y0 + 2.9, "the target is carried to the top of the column, y " + husk.getY());
+            h.assertTrue(husk.getDeltaMovement().y > 0.5, "and launched, got " + husk.getDeltaMovement());
+            h.assertTrue(rising(h) == 0, "the rising rock became the column");
+        });
+        h.runAtTickTime(60, () -> {
+            for (int y = 5; y <= 7; y++) {
+                h.assertTrue(EarthTestSupport.at(h, 8, y, 10).is(Blocks.STONE), "the column stays, y=" + y);
+            }
+            h.assertTrue(EarthTestSupport.at(h, 8, 8, 10).isAir(), "exactly 3 tall at a plain release");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 4, 10), new BlockPos(8, 6, 10), new BlockPos(8, 8, 10)) == 0, "nothing may drop");
+            h.succeed();
+        });
+    }
+
+    /** The rock is seen pushing up out of the ground, carrying the target, before it stands on the beat. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 40)
+    public static void rockColumnIsSeenRisingBeforeItStandsOnTheBeat(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
+        double y0 = husk.getY();
+
+        EarthTestSupport.cast(caster, "rock_column", 0f);
+
+        h.assertTrue(rising(h) == 3, "three rocks wait in the ground to rise, got " + rising(h));
+        h.assertTrue(EarthTestSupport.at(h, 8, 5, 9).isAir(), "nothing stands before the uppercut");
+        h.runAtTickTime(RockColumn.ERUPT_TICKS - 1, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 9).isAir(), "the real column is not raised before the beat");
+            h.assertTrue(husk.getY() > y0 + 1.5, "the target rides the rising rock up, y " + husk.getY());
+        });
+        h.runAtTickTime(STOOD, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 7, 9).is(Blocks.DIRT), "the column stands on the beat");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 60)
+    public static void rockColumnGrowsOutOfAWallFace(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int x = 6; x <= 10; x++) {
+            for (int y = 5; y <= 9; y++) {
+                for (int z = 11; z <= 15; z++) h.setBlock(x, y, z, Blocks.STONE);
+            }
+        }
+        ServerPlayer caster = bender(h, 8.5, 4.5, 0f);
+
+        EarthTestSupport.cast(caster, "rock_column", 0f);
+
+        h.runAtTickTime(STOOD, () -> {
+            for (int z = 8; z <= 10; z++) {
+                h.assertTrue(EarthTestSupport.at(h, 8, 6, z).is(Blocks.STONE),
+                        "aimed at a wall on +Z the column must grow out of its face toward the bender (z=" + z + ")");
+            }
+            h.assertTrue(EarthTestSupport.at(h, 8, 6, 7).isAir(), "the column is exactly 3 long");
+            h.assertTrue(EarthTestSupport.at(h, 8, 7, 10).isAir(), "horizontal, not up");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 60)
+    public static void rockColumnGrowsDownOutOfACeiling(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        for (int x = 0; x < EarthTestSupport.SIZE_X; x++) {
+            for (int z = 6; z < EarthTestSupport.SIZE_Z; z++) {
+                for (int y = 10; y <= 13; y++) h.setBlock(x, y, z, Blocks.STONE);
+            }
+        }
+        ServerPlayer caster = bender(h, 8.5, 2.5, -30f);
+
+        EarthTestSupport.cast(caster, "rock_column", 0f);
+
+        h.runAtTickTime(STOOD, () -> {
+            for (int y = 7; y <= 9; y++) {
+                h.assertTrue(EarthTestSupport.at(h, 8, y, 8).is(Blocks.STONE),
+                        "aimed at a ceiling the column must hang down out of it (y=" + y + ")");
+            }
+            h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).isAir(), "the column is exactly 3 long");
+            h.succeed();
+        });
+    }
+
+    /** Looking level with no one in the aim: the ray reaches no block, the column rises under the aim. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 60)
+    public static void rockColumnLookingLevelAtOpenGroundRaisesUnderTheAim(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
+        EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
+        // Diagonal across the arena (yaw -45: +X and +Z) so the whole 16-block look ray stays inside it.
+        ServerPlayer caster = EarthTestSupport.caster(h, 0.5, 5, 0.5, -45f, LEVEL);
+        EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "rock_column");
+
+        h.assertTrue(EarthTestSupport.cast(caster, "rock_column", 0f), "cast accepted");
+
+        h.runAtTickTime(STOOD, () -> {
+            int c = (int) Math.floor(0.5 + RockColumn.LEVEL_REACH_BLOCKS / Math.sqrt(2.0));
+            for (int y = 5; y <= 7; y++) {
+                h.assertTrue(EarthTestSupport.at(h, c, y, c).is(Blocks.GRAVEL),
+                        "a column must rise from the ground under a level aim (" + c + "," + y + "," + c + ")");
+            }
+            h.assertTrue(EarthTestSupport.at(h, c, 8, c).isAir(), "3 tall");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(c, 6, c)) == 0, "nothing may drop (loose gravel is packed, never spilled)");
+            h.succeed();
+        });
+    }
+
+    /** A column of loose gravel over the raise's hidden void is packed where it would pour down. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 80)
+    public static void rockColumnOfLooseGravelStands(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
+        EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
+        h.setBlock(8, 0, 10, Blocks.BEDROCK); // the segment is exactly four deep: the void opens under gravel
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+        h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
+
+        EarthTestSupport.cast(caster, "rock_column", 0f);
+
+        h.runAtTickTime(50, () -> {
+            for (int y = 4; y <= 7; y++) {
+                h.assertTrue(!EarthTestSupport.at(h, 8, y, 10).isAir(), "the gravel column must still stand at y=" + y);
+            }
+            h.assertTrue(EarthTestSupport.at(h, 8, 7, 10).is(Blocks.GRAVEL), "its top is the gravel that was the floor");
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 10).is(Blocks.STONE), "the block over the void is packed to stone");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 6, 10)) == 0, "nothing may drop");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 80)
+    public static void rockColumnRutStreamRacesForwardLookingLevel(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+
+        EarthTestSupport.cast(caster, "rock_column", 1f);
+
+        h.runAtTickTime(4, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 4).is(Blocks.STONE), "the first protrusion is up (2 out)");
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 12).isAir(), "the stream races: far protrusions must not exist yet");
+        });
+        h.runAtTickTime(40, () -> {
+            int bumps = 0, ruts = 0, lumps = 0;
+            for (int z = 4; z <= 15; z++) {
+                if (EarthTestSupport.at(h, 8, 5, z).is(Blocks.STONE)) bumps++;
+                if (EarthTestSupport.at(h, 8, 4, z).isAir()) ruts++;
+                if (EarthTestSupport.at(h, 7, 5, z).is(Blocks.STONE) || EarthTestSupport.at(h, 9, 5, z).is(Blocks.STONE)) lumps++;
+            }
+            h.assertTrue(bumps >= 6, "a held Rock Column must leave a line of permanent protrusions, found " + bumps);
+            h.assertTrue(ruts >= 5, "and ruts between them, found " + ruts);
+            h.assertTrue(lumps >= 5 && EarthTestSupport.at(h, 7, 5, 7).is(Blocks.STONE) != EarthTestSupport.at(h, 7, 5, 9).is(Blocks.STONE),
+                    "each rut's earth is shoved aside, alternating sides, found " + lumps);
+            h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).isAir() && EarthTestSupport.at(h, 8, 6, 7).isAir(), "they are small: one block");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 5, 4), new BlockPos(8, 5, 6), new BlockPos(8, 5, 8), new BlockPos(8, 5, 10), new BlockPos(8, 5, 12)) == 0, "nothing may drop");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 60)
+    public static void rockColumnRutStreamReachesAndThrowsTheTarget(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 11));
+        float start = husk.getHealth();
+
+        EarthTestSupport.cast(caster, "rock_column", 0.5f);
+
+        h.runAtTickTime(30, () -> {
+            h.assertTrue(husk.getHealth() < start, "the stream must reach and strike the target");
+            h.assertTrue(husk.getLastDamageSource().is(EarthDamage.EARTH_BENDING), "earth damage");
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 11).is(Blocks.DIRT), "a protrusion under the target");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 60)
+    public static void rockColumnGroundShiftSlidesTheGroundAndShovesSideways(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 6));
+        double x0 = husk.getX();
+
+        h.assertTrue(EarthTestSupport.cast(caster, "rock_column_ground_shift", 0f), "cast accepted");
+
+        h.runAtTickTime(25, () -> {
+            h.assertTrue(husk.getX() < x0 - 0.5,
+                    "facing +Z the bender's right is -X: the target must be thrown that way, moved " + (husk.getX() - x0));
+            h.assertTrue(husk.hasEffect(MobEffects.CONFUSION), "ground shift disorients");
+            h.assertTrue(husk.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "and staggers");
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 6).isAir() && EarthTestSupport.at(h, 7, 5, 6).is(Blocks.STONE),
+                    "the ground under the target must really slide one block to the right");
+            for (int z = 4; z <= 12; z++) {
+                h.assertTrue(EarthTestSupport.at(h, 8, 4, z).isAir() && EarthTestSupport.at(h, 7, 5, z).is(Blocks.STONE),
+                        "the whole strip ahead slides right (z=" + z + ")");
+            }
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).is(Blocks.STONE), "never the ground the bender stands on");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 4, 6), new BlockPos(8, 4, 8), new BlockPos(8, 4, 10), new BlockPos(8, 4, 12)) == 0, "nothing may drop");
+            h.succeed();
+        });
+    }
+
+    /** The strip slides near to far over ticks (the ground is seen moving), not all at once. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 40)
+    public static void rockColumnGroundShiftSweepsOutward(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+
+        EarthTestSupport.cast(caster, "rock_column_ground_shift", 0f);
+
+        h.runAtTickTime(7, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 4).isAir(), "the near cell has slid");
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 11).is(Blocks.STONE), "the far cell has not yet");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 60)
+    public static void rockColumnDegradesUnderConstructsOnly(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
+        EarthTestSupport.ground(h, Blocks.STONE, 4);
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+        LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
+        float start = husk.getHealth();
+
+        EarthTestSupport.withWorldEdits(EarthConfig.WorldEditMode.CONSTRUCTS_ONLY,
+                () -> EarthTestSupport.cast(caster, "rock_column", 0f));
+
+        h.runAtTickTime(STOOD, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 10).isAir(), "constructs_only: no real column, even after the delay");
+            h.assertTrue(husk.getHealth() < start, "the target is still struck");
+            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).stream().anyMatch(c -> !c.resolves()),
+                    "the player still sees the rock heave (phantom constructs)");
+        });
+        h.runAtTickTime(STOOD + 20, () -> {
+            h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "the heave crumbled away");
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 10).isAir(), "and left nothing behind");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 5, 10)) == 0, "nothing may drop");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 40)
+    public static void rockColumnNeverRaisesUnbendableGround(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.BEDROCK, 4);
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+        h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
+
+        EarthTestSupport.cast(caster, "rock_column", 0f);
+
+        h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "no rock from bedrock");
+        h.runAtTickTime(STOOD, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 5, 10).isAir(), "bedrock is never raised");
+            h.succeed();
+        });
+    }
+
+    /** Holding the key shows feedback every tick and never edits the world or spawns anything. */
+    @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 20)
+    public static void rockColumnChargeFeedbackLeavesTheWorldAlone(GameTestHelper h) {
+        EarthTestSupport.ground(h, Blocks.DIRT, 4);
+        ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
+        h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
+        RockColumn charging = (RockColumn) Abilities.REGISTRY.get("avatarbending:rock_column").orElseThrow();
+        int before = EarthTestSupport.count(h, Blocks.DIRT, 4);
+
+        for (int t = 1; t <= 60; t++) charging.chargingTick(caster, t);
+
+        h.assertTrue(EarthTestSupport.count(h, Blocks.DIRT, 4) == before, "charging edits nothing");
+        h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "charging spawns no rock");
+        h.succeed();
+    }
+}
