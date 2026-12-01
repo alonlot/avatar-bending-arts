@@ -47,4 +47,15 @@ class TornadoDefinitionTest {
         assertTrue(Tornado.RIDE_SPEED > 0.3, "high-speed travel");
         assertTrue(Tornado.CLIMB_SPEED > 0.3, "ascends near-vertical drops");
     }
+
+    // Red if: Tornado.rideVy ignores RIDE_HEIGHT (the rider is not held above the ground).
+    @org.junit.jupiter.api.Test
+    void theRideHoldsTheRiderAboveTheGroundSmoothly() {
+        assertTrue(Tornado.RIDE_HEIGHT >= 2.0 && Tornado.RIDE_HEIGHT <= 2.5);
+        assertTrue(Tornado.rideVy(10, 10, false) > 0 && Tornado.rideVy(10, 10, false) <= 0.3 + 1e-9, "rises from the ground, capped");
+        assertEquals(0.0, Tornado.rideVy(10 + Tornado.RIDE_HEIGHT, 10, false), 1e-9);
+        assertTrue(Tornado.rideVy(10 + 5, 10, false) < 0, "sinks back to the ride height");
+        assertTrue(Tornado.rideVy(12, 10, false) < Tornado.rideVy(11, 10, false), "eases off as it nears the height");
+        assertEquals(Tornado.CLIMB_SPEED, Tornado.rideVy(12, 10, true), 0.0);
+    }
 }

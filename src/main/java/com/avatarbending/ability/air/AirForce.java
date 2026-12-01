@@ -64,6 +64,7 @@ public final class AirForce {
      * riding it with them, is never shoved either.
      */
     public static boolean mayAffect(@Nullable ServerPlayer bender, Entity target) {
+        if (bender == null && target instanceof Player) return false; // ownerless constructs never touch players (m1)
         if (target instanceof Player p) {
             if (p.isSpectator() || p.isCreative() || p.getAbilities().invulnerable) return false;
             if (bender != null && bender != p && !bender.canHarmPlayer(p)) return false;

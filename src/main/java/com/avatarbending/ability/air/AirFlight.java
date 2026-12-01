@@ -90,7 +90,9 @@ public final class AirFlight {
         if (now && !was) {
             FLIGHT_SHOWN.add(id);
             AnimationSync.broadcastPhase(p, AirClips.FLIGHT_POSE, AnimationPhase.LOOP);
-            AURA.put(id, ServerVfxEmitter.forEntity(p, p, FLIGHT_VFX_ID).startAnchored(AirMobilityVfx.flightAura()));
+            com.avatarbending.ability.VfxEmitter emitter = ServerVfxEmitter.forEntity(p, p, FLIGHT_VFX_ID);
+            emitter.play(AirMobilityVfx.flightLaunch(p.position())); // the launch burst
+            AURA.put(id, emitter.startAnchored(AirMobilityVfx.flightAura()));
         } else if (!now && was) {
             FLIGHT_SHOWN.remove(id);
             AnimationSync.broadcastPhase(p, AirClips.FLIGHT_POSE, AnimationPhase.RECOVER);
@@ -100,6 +102,14 @@ public final class AirFlight {
             VfxHandle aura = AURA.get(id);
             if (aura != null) aura.update(AirMobilityVfx.flightAura()); // renew the lease
         }
+    }
+
+    /** The element check failed: ends a showing flight pose and its aura at once (RECOVER for every viewer). */
+    static void forget(ServerPlayer p) {
+        UUID id = p.getUUID();
+        if (FLIGHT_SHOWN.remove(id)) AnimationSync.broadcastPhase(p, AirClips.FLIGHT_POSE, AnimationPhase.RECOVER);
+        VfxHandle aura = AURA.remove(id);
+        if (aura != null) aura.stop();
     }
 
     /** Whether {@code pose} is showing for {@code p} (GameTests). Only the flight pose is broadcast here. */
