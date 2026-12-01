@@ -33,6 +33,17 @@ class SpoutMathTest {
     }
 
     @Test
+    void aRecountOnlyEverLowersTheRequestedHeight() {
+        int requested = SpoutMath.requestedHeight(1f);
+        assertEquals(SpoutMath.MAX_HEIGHT, requested);
+        assertEquals(5, SpoutMath.cappedHeight(requested, 15));
+        assertEquals(1, SpoutMath.cappedHeight(requested, 3), "three sources left: one block");
+        assertEquals(0, SpoutMath.cappedHeight(requested, 2), "too little water: no pillar");
+        assertEquals(3, SpoutMath.cappedHeight(SpoutMath.requestedHeight(0f), 1000), "never above the ask");
+        assertEquals(SpoutMath.height(15, 1f), SpoutMath.cappedHeight(SpoutMath.requestedHeight(1f), 15));
+    }
+
+    @Test
     void theMaelstromPullsHarderTowardTheEyeAndNotAtAllOutsideIt() {
         assertTrue(SpoutMath.pull(1, 6) > SpoutMath.pull(5, 6));
         assertEquals(0, SpoutMath.pull(6.5, 6));

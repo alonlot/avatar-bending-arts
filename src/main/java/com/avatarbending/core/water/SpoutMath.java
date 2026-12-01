@@ -21,11 +21,20 @@ public final class SpoutMath {
 
     private SpoutMath() {}
 
-    public static int height(int waterBlocks, float charge) {
+    /** The height the hold asks for, before the water caps it ({@link #MIN_REQUEST} to {@link #MAX_HEIGHT}). */
+    public static int requestedHeight(float charge) {
         float c = Float.isFinite(charge) ? Math.max(0f, Math.min(1f, charge)) : 0f;
-        int requested = MIN_REQUEST + Math.round((MAX_HEIGHT - MIN_REQUEST) * c);
+        return MIN_REQUEST + Math.round((MAX_HEIGHT - MIN_REQUEST) * c);
+    }
+
+    /** The requested height, lowered to what {@code waterBlocks} of water can lift (0 when there is too little). */
+    public static int cappedHeight(int requested, int waterBlocks) {
         int available = Math.max(0, waterBlocks) / WATER_PER_BLOCK;
-        return Math.min(MAX_HEIGHT, Math.min(requested, available));
+        return Math.max(0, Math.min(MAX_HEIGHT, Math.min(requested, available)));
+    }
+
+    public static int height(int waterBlocks, float charge) {
+        return cappedHeight(requestedHeight(charge), waterBlocks);
     }
 
     /** The whirlpool's visible radius for {@code surfaceBlocks} of open water at its level: the pool's own size. */

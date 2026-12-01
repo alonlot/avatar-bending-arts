@@ -120,12 +120,24 @@ public class WaterWardConstruct extends WaterConstruct {
         if (kind() != Kind.RINGS || rings() <= 0) return false;
         int left = rings() - 1;
         if (left <= 0) {
+            onExpire(); // the last ring really ends the ward: it dissolves, it does not just vanish
             discard();
         } else {
             this.entityData.set(DATA_RINGS, left);
         }
         return true;
     }
+    /**
+     * #12 hold with rings already up: {@code more} rings join the orbit (never past 3) and the ward
+     * lives {@code lifeTicks} more from now at the least. Returns the ring count now.
+     */
+    public int addRings(int more, int lifeTicks) {
+        if (kind() != Kind.RINGS) return rings();
+        this.entityData.set(DATA_RINGS, Math.max(1, Math.min(3, rings() + Math.max(0, more))));
+        life = Math.max(life, lifeTicks);
+        return rings();
+    }
+
     public boolean isPinwheel() { return pinwheel; }
     /** Projectiles turned back, swallowed or absorbed (each one opened the push-and-pull window). */
     public int deflectedCount() { return deflected; }

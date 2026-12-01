@@ -11,7 +11,6 @@ import com.avatarbending.entity.water.WaterWardConstruct;
 import com.avatarbending.registry.WaterEntities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -24,7 +23,7 @@ import java.util.List;
  *       defensive (they turn projectiles like the shield and open push-and-pull) and a firing
  *       platform: with rings up, a tap of L launches one ring as a water projectile
  *       ({@link WaterBullet#fire} under this ability's id) and Water Bullet spends a ring instead of
- *       drawing a source. A hold re-forms the rings at the held count.</li>
+ *       drawing a source. A hold with rings up adds rings to the same ward (up to three).</li>
  *   <li>R: razor rings - the rings sharpen to ice and cut whoever is inside their reach (a launched
  *       razor ring is a spinning ice disc).</li>
  *   <li>shift: suspending rain (D7) - during rain every droplet nearby freezes in place and
@@ -73,6 +72,17 @@ public final class WaterRings extends WaterAbility {
         });
     }
 
+    /**
+     * #12 "a firing platform": with rings up, Water Bullet and a tap of Water Rings use a ring as
+     * their water, so those casts need no source nearby.
+     */
+    public static boolean isFiringPlatform(ServerPlayer player, String abilityName, float charge) {
+        boolean tap = RINGS.name().equals(abilityName) && charge < WaterCast.HOLD_THRESHOLD;
+        if (!tap && !"water_bullet".equals(abilityName)) return false;
+        WaterWardConstruct rings = ringsOf(player);
+        return rings != null && rings.rings() > 0;
+    }
+
     @Nullable
     static WaterWardConstruct ringsOf(ServerPlayer player) {
         for (WaterWardConstruct w : WaterConstructs.ownedBy(player, WaterWardConstruct.class)) {
@@ -90,8 +100,14 @@ public final class WaterRings extends WaterAbility {
             fireOne(ctx, power, rings);
             return;
         }
-        if (rings != null) rings.discard();
         int count = 1 + Math.round(2 * charge(ctx));
+        if (rings != null) {
+            // A hold with rings already up adds rings to the same ward (up to 3) instead of replacing it.
+            rings.addRings(count, RING_TICKS);
+            ctx.vfx().play(WaterWardVfx.forming(rings.position(), rings.radius(), rings.phase()));
+            WaterSoundCues.playFamily(level, rings.position(), FAMILY, "release", 0.8f);
+            return;
+        }
         WaterWardConstruct w = spawnRings(ctx, player, level, power, count);
         ctx.vfx().play(WaterWardVfx.forming(w.position(), w.radius(), WaterPhase.LIQUID));
         WaterSoundCues.playFamily(level, w.position(), FAMILY, "release", 0.8f);

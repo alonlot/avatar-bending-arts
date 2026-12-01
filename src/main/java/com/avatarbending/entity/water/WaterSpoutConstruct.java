@@ -1,8 +1,11 @@
 package com.avatarbending.entity.water;
 
 import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.ability.water.WaterCast;
 import com.avatarbending.ability.water.WaterSoundCues;
+import com.avatarbending.ability.water.WaterSpout;
 import com.avatarbending.ability.water.WaterSpoutVfx;
+import com.avatarbending.core.air.GliderController;
 import com.avatarbending.core.water.SpoutMath;
 import com.avatarbending.primitive.Targeting;
 import net.minecraft.core.BlockPos;
@@ -12,12 +15,18 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * #11: the water spout (a coiling pillar of water under the bender; it lifts them to its capped
@@ -39,6 +48,13 @@ public class WaterSpoutConstruct extends WaterConstruct {
     /** Blocks per tick the bender rises while the pillar is still growing under them. */
     public static final double RISE_SPEED = 0.35;
     private static final int LOOP_PERIOD_TICKS = 30;
+    /** The pillar recounts the water around its foot this often and lowers its cap to match. */
+    public static final int RECOUNT_PERIOD_TICKS = 10;
+    /** Blocks per tick a bender sinks when the pillar's cap drops below their feet. */
+    public static final double SINK_SPEED = 0.25;
+    /** A maelstrom batters one body for at most this much damage over its whole life. */
+    public static final float MAELSTROM_MAX_DAMAGE_PER_BODY = 8f;
+    private static final int MAX_TRACKED_BODIES = 64;
 
     private static final EntityDataAccessor<Integer> DATA_KIND =
             SynchedEntityData.defineId(WaterSpoutConstruct.class, EntityDataSerializers.INT);
@@ -46,7 +62,10 @@ public class WaterSpoutConstruct extends WaterConstruct {
             SynchedEntityData.defineId(WaterSpoutConstruct.class, EntityDataSerializers.FLOAT);
 
     private int maxHeight;
+    /** The height the cast asked for (the hold); the water around the foot may hold the pillar lower. */
+    private int requested = SpoutMath.MAX_HEIGHT;
     private double baseY;
+    private final Map<UUID, Float> battered = new HashMap<>();
 
     public WaterSpoutConstruct(EntityType<? extends WaterSpoutConstruct> type, Level level) {
         super(type, level);
@@ -60,8 +79,14 @@ public class WaterSpoutConstruct extends WaterConstruct {
     }
 
     public void setupSpout(int maxHeight, double baseY) {
+        setupSpout(maxHeight, baseY, SpoutMath.MAX_HEIGHT);
+    }
+
+    /** {@code requested} is the hold's ask; the recount never raises the pillar past it. */
+    public void setupSpout(int maxHeight, double baseY, int requested) {
         this.entityData.set(DATA_KIND, Kind.SPOUT.ordinal());
         this.maxHeight = Math.max(0, Math.min(SpoutMath.MAX_HEIGHT, maxHeight));
+        this.requested = Math.max(0, Math.min(SpoutMath.MAX_HEIGHT, requested));
         this.baseY = baseY;
         this.entityData.set(DATA_HEIGHT, 0.6f);
     }
@@ -121,11 +146,25 @@ public class WaterSpoutConstruct extends WaterConstruct {
         }
         baseY = groundBelow(level, owner, baseY);
         setPos(owner.getX(), baseY, owner.getZ());
+        // A hovering bender must not trip vanilla's "Flying is not enabled" kick (the glider does the same).
+        GliderController.resetFloatingKick(owner);
+        if (tickCount > 0 && tickCount % RECOUNT_PERIOD_TICKS == 0) {
+            // The pillar is only as tall as the water under its foot can hold: walking off the pool lowers it.
+            int water = WaterSpout.availableWaterAt(level, BlockPos.containing(owner.getX(), baseY, owner.getZ()));
+            maxHeight = Math.min(maxHeight, SpoutMath.cappedHeight(requested, water));
+            if (maxHeight <= 0) {
+                collapse();
+                return;
+            }
+        }
         double top = baseY + maxHeight;
         double feet = owner.getY();
         boolean blocked = ceilingAbove(level, owner);
         Vec3 v = owner.getDeltaMovement();
-        double vy = feet < top - 0.2 && !blocked ? RISE_SPEED : 0.0;
+        double vy;
+        if (feet < top - 0.2 && !blocked) vy = RISE_SPEED;
+        else if (feet > top + 0.3) vy = -SINK_SPEED; // the cap dropped under them: sink with the pillar
+        else vy = 0.0;
         owner.setDeltaMovement(v.x, vy, v.z);
         owner.resetFallDistance();
         owner.hurtMarked = true;
@@ -135,6 +174,27 @@ public class WaterSpoutConstruct extends WaterConstruct {
         if (tickCount % LOOP_PERIOD_TICKS == 1) {
             WaterSoundCues.playFamily(level, position(), "water_spout", "loop", 0.8f);
         }
+    }
+
+    /**
+     * The pillar ends (expiry, collapse, a recount that finds no water): a bender still in the air is
+     * lowered gently - the fall is cleared and Slow Falling lasts well past the longest drop - never dropped.
+     */
+    private void lowerOwnerGently() {
+        if (kind() != Kind.SPOUT || !(level() instanceof ServerLevel level)) return;
+        ServerPlayer owner = waterOwner();
+        if (owner == null || !owner.isAlive() || owner.level() != level) return;
+        double above = owner.getY() - baseY;
+        if (above < 0.5) return;
+        int ticks = Math.min(600, 60 + (int) Math.ceil(above * 6));
+        owner.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, ticks, 0, false, false));
+        owner.resetFallDistance();
+    }
+
+    @Override
+    public void collapse() {
+        lowerOwnerGently();
+        super.collapse();
     }
 
     /** The top of the first solid or liquid block under the bender's feet (within reach), else {@code fallback}. */
@@ -159,7 +219,7 @@ public class WaterSpoutConstruct extends WaterConstruct {
         Vec3 centre = position();
         double reach = SpoutMath.maelstromReach(maelstromRadius());
         for (LivingEntity e : Targeting.sphere(level, centre, reach, owner)) {
-            if (isOwnedBy(e)) continue;
+            if (isOwnedBy(e) || WaterCast.isAlly(owner, e)) continue;
             Vec3 to = centre.subtract(e.getX(), e.getY(), e.getZ());
             Vec3 flat = new Vec3(to.x, 0, to.z);
             double dist = flat.length();
@@ -171,11 +231,19 @@ public class WaterSpoutConstruct extends WaterConstruct {
             Vec3 push = inward.scale(pull).add(tangent.scale(swirl));
             e.setDeltaMovement(e.getDeltaMovement().add(push));
             e.hurtMarked = true;
-            if (tickCount % 10 == 0 && dist < 1.5) e.hurt(damageSource(), iceDamage(2f));
+            if (tickCount % 10 == 0 && dist < 1.5) batter(e);
         }
         if (tickCount % LOOP_PERIOD_TICKS == 1) {
             WaterSoundCues.playFamily(level, centre, "water_spout", "loop", 1f);
         }
+    }
+
+    /** One blow of the whirlpool, within the per-body cap (the map is bounded too). */
+    private void batter(LivingEntity e) {
+        float dealt = battered.getOrDefault(e.getUUID(), 0f);
+        float blow = Math.min(iceDamage(2f), MAELSTROM_MAX_DAMAGE_PER_BODY - dealt);
+        if (blow <= 0f || (!battered.containsKey(e.getUUID()) && battered.size() >= MAX_TRACKED_BODIES)) return;
+        if (e.hurt(damageSource(), blow)) battered.put(e.getUUID(), dealt + blow);
     }
 
     // ---- look ----------------------------------------------------------------------------------------
@@ -192,6 +260,7 @@ public class WaterSpoutConstruct extends WaterConstruct {
 
     @Override
     protected void onExpire() {
+        lowerOwnerGently();
         if (kind() != Kind.DRILL) {
             vfx().play(WaterSpoutVfx.collapse(position(), kind() == Kind.SPOUT ? columnHeight() : 1f, phase()));
         }
@@ -203,8 +272,17 @@ public class WaterSpoutConstruct extends WaterConstruct {
         Kind[] all = Kind.values();
         this.entityData.set(DATA_KIND, Math.max(0, Math.min(all.length - 1, tag.getInt("Kind"))));
         maxHeight = Math.max(0, Math.min(SpoutMath.MAX_HEIGHT, tag.getInt("MaxHeight")));
-        baseY = tag.getDouble("BaseY");
-        this.entityData.set(DATA_HEIGHT, kind() == Kind.MAELSTROM ? Math.max(1f, tag.getFloat("Extent")) : 0.6f);
+        requested = tag.contains("Requested") ? Math.max(0, Math.min(SpoutMath.MAX_HEIGHT, tag.getInt("Requested")))
+                : SpoutMath.MAX_HEIGHT;
+        double base = tag.getDouble("BaseY");
+        baseY = Double.isFinite(base) ? base : getY();
+        float extent = tag.getFloat("Extent");
+        if (!Float.isFinite(extent)) extent = 0.6f;
+        this.entityData.set(DATA_HEIGHT, switch (kind()) {
+            case MAELSTROM -> (float) Math.max(1.0, Math.min(MAELSTROM_RADIUS, extent));
+            case DRILL -> Math.max(0.5f, Math.min(16f, extent)); // the bore keeps its length across a reload
+            case SPOUT -> 0.6f;
+        });
     }
 
     @Override
@@ -212,6 +290,7 @@ public class WaterSpoutConstruct extends WaterConstruct {
         super.addAdditionalSaveData(tag);
         tag.putInt("Kind", kind().ordinal());
         tag.putInt("MaxHeight", maxHeight);
+        tag.putInt("Requested", requested);
         tag.putDouble("BaseY", baseY);
         tag.putFloat("Extent", columnHeight());
     }

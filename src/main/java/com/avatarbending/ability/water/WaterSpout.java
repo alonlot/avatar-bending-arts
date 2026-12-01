@@ -58,6 +58,8 @@ public final class WaterSpout extends WaterAbility {
     public static final double MAELSTROM_REACH = 12.0;
     /** The pool is measured over this many blocks either side of the aimed one. */
     static final int SURFACE_SCAN = 5;
+    /** A maelstrom needs this many clear blocks above its surface. */
+    static final int OPEN_ABOVE = 2;
     public static final String DENY_TOO_LITTLE_WATER = "message.avatarbending.water.spout_too_little";
     public static final String DENY_NO_MAELSTROM_WATER = "message.avatarbending.water.maelstrom_no_water";
     public static final String DENY_DRILL_NO_BLOCK = "message.avatarbending.water.drill_no_block";
@@ -75,8 +77,11 @@ public final class WaterSpout extends WaterAbility {
 
     /** Water available to lift a spout: nearby source blocks plus rain. */
     public static int availableWater(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
-        BlockPos feet = player.blockPosition();
+        return availableWaterAt(player.serverLevel(), player.blockPosition());
+    }
+
+    /** {@link #availableWater} around the pillar's foot {@code feet} (a raised spout recounts at its base). */
+    public static int availableWaterAt(ServerLevel level, BlockPos feet) {
         int water = WaterSources.countWater(level, feet, COUNT_RADIUS, COUNT_DOWN, COUNT_UP);
         if (level.isRainingAt(feet.above())) water += SpoutMath.RAIN_BONUS_WATER;
         return water;
@@ -114,6 +119,7 @@ public final class WaterSpout extends WaterAbility {
             if (near != null && level.getBlockState(near).is(Blocks.WATER)) at = near;
         }
         if (at == null || WaterSources.countWater(level, at, 3, 2, 0) < SpoutMath.MAELSTROM_MIN_WATER) return null;
+        if (!openAbove(level, at)) return null; // a whirlpool needs air above it, not a lid or deep water
         // The pool at that level: its sources' centroid and size.
         int n = 0;
         double sx = 0, sz = 0;
@@ -127,6 +133,16 @@ public final class WaterSpout extends WaterAbility {
         }
         Vec3 centre = n > 0 ? new Vec3(sx / n, at.getY() + 0.5, sz / n) : Vec3.atCenterOf(at);
         return new Spot(centre, SpoutMath.maelstromRadius(n));
+    }
+
+    /** Open water: the {@value #OPEN_ABOVE} blocks above the spot are air-like (no solid, no liquid). */
+    static boolean openAbove(ServerLevel level, BlockPos at) {
+        for (int i = 1; i <= OPEN_ABOVE; i++) {
+            BlockPos p = at.above(i);
+            net.minecraft.world.level.block.state.BlockState s = level.getBlockState(p);
+            if (!s.getCollisionShape(level, p).isEmpty() || !s.getFluidState().isEmpty()) return false;
+        }
+        return true;
     }
 
     @Override
@@ -153,9 +169,24 @@ public final class WaterSpout extends WaterAbility {
         }
         WaterSpoutConstruct spout = WaterConstruct.spawnFor(level, WaterEntities.WATER_SPOUT.get(), player,
                 ctx.abilityId(), player.position(), 100 + Math.round(100 * charge(ctx)), WaterPhase.LIQUID, power.scale());
-        spout.setupSpout(height, player.getY());
+        spout.setupSpout(height, player.getY(), SpoutMath.requestedHeight(charge(ctx)));
         ctx.vfx().play(WaterSpoutVfx.rise(player.position(), height, WaterPhase.LIQUID));
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", 1f);
+    }
+
+    /**
+     * The bore: from {@code start} along {@code inward}, up to {@link SpoutMath#DRILL_DEPTH} blocks,
+     * stopping at the first block the drill may not break (too hard, a fluid, a veto, an exhausted budget).
+     */
+    public static List<BlockPos> bore(ServerLevel level, ServerPlayer player, BlockPos start, Direction inward,
+                               BlockEditBudget budget) {
+        List<BlockPos> bored = new ArrayList<>();
+        for (int d = 0; d < SpoutMath.DRILL_DEPTH; d++) {
+            BlockPos pos = start.relative(inward, d);
+            if (!WaterWorldEdit.drillBreak(level, player, pos, budget)) break;
+            bored.add(pos);
+        }
+        return bored;
     }
 
     private static void drill(AbilityContext ctx, WaterCast.Power power) {
@@ -164,13 +195,7 @@ public final class WaterSpout extends WaterAbility {
         BlockHitResult hit = Targeting.lookBlock(player, DRILL_RANGE);
         if (hit.getType() != HitResult.Type.BLOCK) return;
         Direction inward = hit.getDirection().getOpposite();
-        BlockEditBudget budget = WaterWorldEdit.budget(SpoutMath.DRILL_DEPTH);
-        List<BlockPos> bored = new ArrayList<>();
-        for (int d = 0; d < SpoutMath.DRILL_DEPTH; d++) {
-            BlockPos pos = hit.getBlockPos().relative(inward, d);
-            if (!WaterWorldEdit.drillBreak(level, player, pos, budget)) break;
-            bored.add(pos);
-        }
+        List<BlockPos> bored = bore(level, player, hit.getBlockPos(), inward, WaterWorldEdit.budget(SpoutMath.DRILL_DEPTH));
         Vec3 hands = player.getEyePosition().add(player.getLookAngle().scale(0.6)).subtract(0, 0.45, 0);
         Vec3 end = bored.isEmpty() ? hit.getLocation()
                 : Vec3.atCenterOf(bored.get(bored.size() - 1)).add(Vec3.atLowerCornerOf(inward.getNormal()).scale(0.5));

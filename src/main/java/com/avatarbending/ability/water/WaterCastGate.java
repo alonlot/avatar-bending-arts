@@ -38,7 +38,7 @@ public final class WaterCastGate implements CastGates.Gate {
                 chi.eclipseStripped(), ArmBinding.isBound(player), sources, chi.coldBiome(),
                 chi.raining() || chi.snowing(), WaterSources.holdingBendableLiquid(player),
                 WaterConfig.bloodbendingEnabled(), LunarCalendar.isFullMoonNight(dayTime),
-                WaterChiConditions.costMultiplier(chi), WaterCast.pushPullOpen(player)));
+                WaterChiConditions.costMultiplier(chi), WaterCast.pushPullOpen(player), WaterRings.isFiringPlatform(player, water.name(), charge)));
         if (!d.allowed()) return deny(player, d.denyKey());
         if (water instanceof WaterSpout spout) {
             String refusal = spout.refusal(player, charge); // too little water, no block to bore, no open water
