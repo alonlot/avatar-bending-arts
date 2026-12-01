@@ -11,7 +11,7 @@ easeOutBack snap-back (overshooting the chamber) and a long settle to neutral. S
 camera (coordinator ruling: renderer-sized poses read mild in game): bow -40/+35 with roll 15, hip
 turn 65 deg, chin tuck 22. A cast at full charge plays fire_fists_charged_release instead (the
 server broadcasts CHARGED_RELEASE; AnimationBinding.releasePhase): the double-palm thrust from the
-same horse-stance chamber, on the same 2-tick strike.
+same horse-stance chamber, on a 2-tick strike after a 0.3 s cock-back (see CHARGED_STRIKE_SECONDS).
 
 THIS FILE HAS A JAVA MIRROR: com.avatarbending.ability.fire.FireFistsAnimation (used by FistAnchor
 and the charge embers) and the Python preview mirror build_scripts/anim_preview/fire_fists_pose.py.
@@ -28,7 +28,8 @@ WINDUP_SECONDS = 0.8
 CHARGE_LOOP_SECONDS = 1.5
 RELEASE_SECONDS = 1.0
 STRIKE_SECONDS = 0.1
-CHARGED_RELEASE_SECONDS = 1.2
+CHARGED_RELEASE_SECONDS = 1.5
+CHARGED_STRIKE_SECONDS = 0.4  # both palms fully out; the server spawns the charged blast here
 
 # Sized for the game camera (coordinator's in-game measurements: poses that look fine in the box
 # renderer read MILD in game), so every number here is deliberately large.
@@ -101,23 +102,27 @@ RELEASE = Clip("fire_fists_release", RELEASE_SECONDS, [
 ])
 
 # The fully charged blast (spec: "both fists chamber at the waist in a deep horse stance, then a
-# double-palm thrust"; pose doc FA-4): from the same horse-stance chamber, the hips snap square and
-# BOTH palms drive straight out on the same 2-tick strike, the stance sinks deeper, the chin tucks;
-# the blast kicks both arms up (recoil), the push is held, then both fists rip back and settle.
+# double-palm thrust"; pose doc FA-4): from the same horse-stance chamber a 0.3 s cock-back (the fists
+# draw tight to the waist, the hips wind further, the stance sinks, the head turns to the target), then
+# the hips snap square and BOTH palms drive straight out on CHARGED_STRIKE_SECONDS (2 ticks later), the
+# stance sinks deeper, the chin tucks; the blast kicks both arms up (recoil), the push is held, then
+# both fists rip back and settle.
 CHARGED_RELEASE = Clip("fire_fists_charged_release", CHARGED_RELEASE_SECONDS, [
-    (0.0, HOLD, ease("easeOutExpo", "easeOutExpo", "easeOutExpo")),
-    (0.05, pose((-72, 0, 0), (-72, 0, 0), (14, 6, 0), horse(34), (18, 0, 0)),
+    (0.0, HOLD, ease("easeOutCirc", "easeOutCirc", "easeInOutSine")),
+    (0.3, pose((44, 0, 8), (44, 0, -8), (6, WOUND_YAW + 18, 0), horse(40), (8, -16, 0)),
+     ease("easeOutExpo", "easeOutExpo", "easeOutExpo")),
+    (0.35, pose((-72, 0, 0), (-72, 0, 0), (14, 6, 0), horse(34), (18, 0, 0)),
      ease("easeOutCirc", "easeOutCirc", "easeOutCirc")),
-    (STRIKE_SECONDS, pose((-92, 0, 0), (-92, 0, 0), (20, 0, 0), horse(36), (22, 0, 0)),
+    (CHARGED_STRIKE_SECONDS, pose((-92, 0, 0), (-92, 0, 0), (20, 0, 0), horse(36), (22, 0, 0)),
      ease("easeOutBack", "easeInOutSine", "easeOutExpo")),
     # the blast kicks both arms up and rocks the head back
-    (0.2, pose((-106, 0, 0), (-106, 0, 0), (12, 0, 0), horse(36), (-4, 0, 0)),
+    (0.5, pose((-106, 0, 0), (-106, 0, 0), (12, 0, 0), horse(36), (-4, 0, 0)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
     # the push is held, leaning back in
-    (0.45, pose((-94, 0, 0), (-94, 0, 0), (16, 0, 0), horse(35), (14, 0, 0)),
+    (0.75, pose((-94, 0, 0), (-94, 0, 0), (16, 0, 0), horse(35), (14, 0, 0)),
      ease("easeOutBack", "easeInOutSine", "easeOutCubic")),
     # both fists rip back to the waist (overshooting the chamber)
-    (0.65, pose((CHAMBER_PITCH, 0, CHAMBER_ROLL), (CHAMBER_PITCH, 0, -CHAMBER_ROLL), (6, 8, 0), horse(30), (6, 0, 0)),
+    (0.95, pose((CHAMBER_PITCH, 0, CHAMBER_ROLL), (CHAMBER_PITCH, 0, -CHAMBER_ROLL), (6, 8, 0), horse(30), (6, 0, 0)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
     (CHARGED_RELEASE_SECONDS, NEUTRAL, None),
 ])

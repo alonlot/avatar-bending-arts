@@ -54,6 +54,20 @@ public class FireFists implements ServerAbility {
     public static final int LAUNCH_DELAY_TICKS =
             Math.round(FireFistsAnimation.STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
 
+    /**
+     * The same for a fully charged cast ({@link FireFistsCurve#isFullyCharged}): its release clip
+     * (the double-palm thrust) opens with a 0.3 s cock-back, so both palms land at
+     * {@link FireFistsAnimation#CHARGED_STRIKE_SECONDS} (8 ticks) and the blast leaves then. The tap
+     * jab keeps its 2-tick snap.
+     */
+    public static final int CHARGED_LAUNCH_DELAY_TICKS =
+            Math.round(FireFistsAnimation.CHARGED_STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
+
+    /** Server ticks between the cast and the spawn for a cast at {@code charge}. */
+    public static int launchDelayTicks(float charge) {
+        return FireFistsCurve.isFullyCharged(charge) ? CHARGED_LAUNCH_DELAY_TICKS : LAUNCH_DELAY_TICKS;
+    }
+
     @Override public String id() { return "avatarbending:fire_fists"; }
     @Override public Element element() { return Element.FIRE; }
     @Override public MasteryTier requiredTier() { return MasteryTier.NOVICE; }
@@ -75,8 +89,8 @@ public class FireFists implements ServerAbility {
         float damage = FireDamage.scale(player, ctx.state(), FireFistsCurve.damage(charge));
         var abilityId = ctx.abilityId();
         var level = player.serverLevel();
-        DelayedCasts.schedule(player.server, LAUNCH_DELAY_TICKS, player, () -> {
-            // The caster may have died, left or changed dimension in the two ticks: no fireball then.
+        DelayedCasts.schedule(player.server, launchDelayTicks(charge), player, () -> {
+            // The caster may have died, left or changed dimension in the meantime: no fireball then.
             if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
             var params = new FireProjectileConstruct.Params(
                     player.getLookAngle(),          // the aim at the moment the fist lands
@@ -97,6 +111,6 @@ public class FireFists implements ServerAbility {
         });
         // Animation: the release clip comes from the server's fallback RELEASE / CHARGED_RELEASE
         // phase, broadcast in THIS tick (this cast emits no player-emitter spec). The clip's fist
-        // lands LAUNCH_DELAY_TICKS later, the tick the fireball spawns, so the two arrive together.
+        // lands launchDelayTicks(charge) later (a charged cast cocks back first), the tick the fireball spawns, so the two arrive together.
     }
 }

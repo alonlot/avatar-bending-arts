@@ -5,6 +5,26 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- 2026-12-01 (third fire session). Merged origin/dev 84c0f56f. Coordinator order: item 4, 1, 2, 3, 5.
+  DONE item 4 (db6c492b code, 646da13a evidence): 0.3 s Northern Shaolin cock-back on charged Fire
+  Fists (strike 0.4 s), Lightning (0.4 s) and Blazing Ring (0.45 s); server effects on the strike tick
+  via DelayedCasts. Lightning redirect and Sun Warrior circle stay instant (guard / not a strike).
+  Judgement (evidence/fire/*_beat.jpg, per-tick strips): ring and lightning read clearly (crouch and
+  chamber, arm over head then point; effect after the pose). Charged fists weakest: the cock is mostly
+  a body turn with low arms; flash one tick after palms out. JUnit 2402/2402, GameTests 1379/1379.
+  DONE item 1 (2d54a739, 3 record rounds): dragon heads re-shaped (lofted skull, open jaw, slit
+  eyes, brow, long swept horns, 7-blade fan mane, waving whiskers; Shaw mane gold). Strict judgement
+  (evidence/fire/ran_shaw_rite_frame.jpg, ran_shaw_head_close.jpg): PASS on recognition (two serpent
+  dragons, red and blue, clearly visible circling the offerer); heads now have a silhouette, horns
+  and mane read, Ran's blob gone. OPEN (over cap): mane blades show a wicker cross-hatch texture;
+  horns read as grey ridged drill bits; eyes are flat squares; one of Ran's whiskers hangs as a
+  straight yellow line to the floor (looks like a defect); Ran's head features still hard to separate.
+  GameTests after item 1: 1378/1379, only failure = the known dev water failure
+  StreamAndBulletGameTests.holdLIsAWaveLikeBlast... (passed in the item 4 run; not fire code).
+  New coordinator rule (strict judging): Blazing Ring FAILS "effects must not hide the caster": the
+  ring hides the caster fully at +10..+11 and partly to +15 (blazing_ring_primary_tap_beat.jpg). Fix in
+  item 2 with the lingering-flame density.
+  READY reported for group 1 (items 4 + 1). NEXT SESSION: items 2 + 3 (group 2), then item 5.
 - 2026-12-01 (second fire session, token-efficient mode). lane-fire merged origin/dev 05b154b5.
   DONE this block (Sonnet coding, Opus review of every contact sheet):
   - Fire Whip (2 rounds): thick orange-red rope arcing forward to the target, 0.4 s cock-back on the
@@ -260,3 +280,9 @@ at 0.3 s; afterwards upright orange-red toolkit flame tongues linger ~5 s, no va
 smoke. Too dense and a pinkish outer halo; scorch decal not seen.
 Judgement (evidence/fire/flame_knives_primary_tap.jpg): a clear orange-red crescent with a hot edge
 for ~5 ticks in front of the hand; reads as a fire blade, but small at recorder distance.
+
+### Dragon head pass 2 (2026-12-01)
+Head rebuilt for readability: lofted skull/snout kept, lower jaw opens wider, big pale-gold eyes with dark slit pupils,
+brow ridges, two long tapering horns (longer than the head, back and up), a fan of 7 flat mane blades flaring wider than
+the neck, two long waving whiskers. Tube-mane tufts and fins near the neck removed (they made Ran lumpy). Shaw's mane colour
+changed to gold so it contrasts with the sky. Glow rendered correctly in all 3 recordings (no black rectangles seen).

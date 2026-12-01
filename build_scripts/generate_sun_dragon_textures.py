@@ -12,9 +12,9 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 
 PALETTES = {
     "ran": {"scale": (178, 32, 24), "scale_hi": (226, 74, 38), "belly": (240, 186, 92), "mane": (255, 214, 120),
-            "eye": (255, 240, 120), "dark": (70, 10, 8)},
-    "shaw": {"scale": (28, 70, 170), "scale_hi": (60, 130, 220), "belly": (206, 226, 240), "mane": (190, 236, 255),
-             "eye": (255, 240, 120), "dark": (10, 20, 60)},
+            "eye": (255, 250, 165), "dark": (70, 10, 8)},
+    "shaw": {"scale": (28, 70, 170), "scale_hi": (60, 130, 220), "belly": (206, 226, 240), "mane": (255, 196, 84),
+             "eye": (255, 250, 165), "dark": (10, 20, 60)},
 }
 
 

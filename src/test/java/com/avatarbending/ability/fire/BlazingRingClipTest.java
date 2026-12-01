@@ -241,7 +241,8 @@ class BlazingRingClipTest {
         assertTrue(right[2] >= 80.0 && left[2] <= -55.0, "the arms are flung wide for the spin");
         assertTrue(release.get("torso").get("rotation").get(beat)[1] <= -35.0, "the coiled torso unwinds hard into the sweep (yaw 35-50 reads in game)");
         assertTrue(release.get("head").get("rotation").get(beat)[0] >= 15.0, "chin tucked into the sweep (head offsets under 15 do not read in game)");
-        assertEquals("easeOutExpo", easingAt(RELEASE, "right_leg", "rotation", 0.0), "the kick snaps out");
+        assertEquals("easeOutExpo", easingAt(RELEASE, "right_leg", "rotation", 0.3),
+                "the kick snaps out of the chamber");
         double len = length(RELEASE);
         assertTrue(len >= 1.0 && len <= 2.5, "a signature move with its follow-through: 1-2.5 s, was " + len);
         // follow-through: it rises out of the sweep into a guard before recovering
@@ -251,12 +252,33 @@ class BlazingRingClipTest {
     }
 
     @Test
+    void theReleaseOpensWithAThreeTenthsSecondChamberBeforeTheSpinKick() throws IOException {
+        var release = load(RELEASE);
+        double chamber = 0.3, beat = seconds(BlazingRing.STRIKE_SECONDS);
+        assertEquals(0.15, beat - chamber, 1e-9, "the snap out of the chamber is 3 ticks");
+        double[] legStart = release.get("right_leg").get("rotation").firstEntry().getValue();
+        double[] leg = release.get("right_leg").get("rotation").get(chamber);
+        assertTrue(leg[0] <= -60.0 && legStart[0] > leg[0] + 40, "the sweeping leg is drawn up and tucked, pitch " + leg[0]);
+        assertTrue(release.get("left_leg").get("rotation").get(chamber)[0]
+                < release.get("left_leg").get("rotation").firstEntry().getValue()[0], "the weight sinks deeper onto the supporting leg");
+        assertTrue(release.get("body").get("position").get(chamber)[1]
+                < release.get("body").get("position").firstEntry().getValue()[1], "the body drops lower in the chamber");
+        assertTrue(release.get("torso").get("rotation").get(chamber)[1]
+                > release.get("torso").get("rotation").firstEntry().getValue()[1] + 10, "the torso winds further");
+        assertTrue(release.get("head").get("rotation").get(chamber)[1]
+                < release.get("head").get("rotation").firstEntry().getValue()[1] - 8, "the head turns first, leading the kick");
+        assertEquals(0.0, release.get("body").get("rotation").get(chamber)[1], 1e-9, "the spin has not started in the chamber");
+        assertEquals("easeOutExpo", easingAt(RELEASE, "torso", "rotation", chamber), "the torso snaps first");
+    }
+
+    @Test
     void theAbilityRegistersItsBeatsAndEveryClipAgainstTheRightIds() {
         Abilities.bootstrap();
         assertEquals(Math.round(BlazingRing.STRIKE_SECONDS * 20), Abilities.ANIMATIONS.strikeTicks(BlazingRing.ID));
         assertEquals(Math.round(BlazingRing.SUN_STRIKE_SECONDS * 20),
                 Abilities.ANIMATIONS.strikeTicks(BlazingRingSunWarrior.ID));
-        assertEquals(3, Abilities.ANIMATIONS.strikeTicks(BlazingRing.ID));
+        assertEquals(9, Abilities.ANIMATIONS.strikeTicks(BlazingRing.ID), "0.3 s chamber then a 3 tick snap");
+        assertEquals(BlazingRing.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks(BlazingRing.ID));
         assertEquals(4, Abilities.ANIMATIONS.strikeTicks(BlazingRingSunWarrior.ID));
 
         var root = Abilities.ANIMATIONS.get(BlazingRing.ID).orElseThrow();

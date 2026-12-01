@@ -23,7 +23,8 @@ WINDUP_SECONDS = 0.8
 RELEASE_SECONDS = 1.0
 CHARGE_LOOP_SECONDS = 1.5
 STRIKE_SECONDS = 0.1
-CHARGED_RELEASE_SECONDS = 1.2
+CHARGED_RELEASE_SECONDS = 1.5
+CHARGED_STRIKE_SECONDS = 0.4
 SHOULDER_RADIUS_PX = 5.0
 LEG_PX = 12.0
 
@@ -181,12 +182,13 @@ def _build_tracks():
             (0.5, cp, cr, cp, -cr, 8, bow, sine, sine),
             (RELEASE_SECONDS, 0, 0, 0, 0, 0, _horse(0), LINEAR, LINEAR)]),
         "fire_fists_charged_release": _build([
-            (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), expo, expo),
-            (0.05, -72, 0, -72, 0, -6, _horse(34), circ, circ),
-            (STRIKE_SECONDS, -92, 0, -92, 0, 0, _horse(36), back, sine),
-            (0.2, -106, 0, -106, 0, 0, _horse(36), sine, sine),
-            (0.45, -94, 0, -94, 0, 0, _horse(35), back, sine),
-            (0.65, cp, cr, cp, -cr, -8, _horse(30), sine, sine),
+            (0.0, cp, cr, cp, -cr, WOUND_YAW, _horse(HORSE_ROLL_DEG), circ, circ),
+            (0.3, 44, 8, 44, -8, WOUND_YAW - 18, _horse(40), expo, expo),
+            (0.35, -72, 0, -72, 0, -6, _horse(34), circ, circ),
+            (CHARGED_STRIKE_SECONDS, -92, 0, -92, 0, 0, _horse(36), back, sine),
+            (0.5, -106, 0, -106, 0, 0, _horse(36), sine, sine),
+            (0.75, -94, 0, -94, 0, 0, _horse(35), back, sine),
+            (0.95, cp, cr, cp, -cr, -8, _horse(30), sine, sine),
             (CHARGED_RELEASE_SECONDS, 0, 0, 0, 0, 0, _horse(0), LINEAR, LINEAR)]),
     }
 

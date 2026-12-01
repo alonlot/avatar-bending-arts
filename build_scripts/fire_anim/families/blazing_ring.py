@@ -1,7 +1,7 @@
 """Blazing Ring (ability 5): the low spin kick, a signature move. Northern Shaolin read: the windup
 steps wide, counter-twists, then drops into a crouch stance (pu bu: sitting on the left leg, the
 right leg stretched out to the side) with the torso coiled right-shoulder-back and the left hand
-reaching for the floor (FA-11 "spinning on one hand and foot"). The release snaps the sweeping leg
+reaching for the floor (FA-11 "spinning on one hand and foot"). The release first chambers (crouch, the sweeping leg tucked, torso wound, head leading, 0.3 s), then snaps the sweeping leg
 straight out and drives a full 360-degree front sweep with the body bone's yaw, low on the
 supporting leg, the arms flung wide; once round it rises into a left bow-stance guard. The Sun
 Warrior release lunges into FA-10: one palm raised overhead, the other arm level out to the side.
@@ -48,14 +48,25 @@ SWEEP_END = SWEEP.but(ra=(-10, 0, 88), la=(-25, 0, -65), torso=(20, -45, 0), hea
 GUARD = Pose(ra=(25, 0, 15), la=(-95, 0, -5), rl=(35, 0, 15), ll=(-40, 0, -15),
              torso=(14, 40, 0), head=(8, -20, 0))
 
-RELEASE = Clip("blazing_ring_release", 1.4, [
-    (0.0, COIL.but(body_rot=(0, 0, 0)), ease("easeOutExpo", body="linear", **ARMS_BACK)),
-    (0.15, SWEEP.but(body_rot=(0, -140, 0)), ease("easeInOutSine", body="easeOutQuad")),
+# The chamber (0.3 s, the anticipation): the body sinks onto the left leg, the sweeping (right) leg is
+# drawn up and tucked, the torso winds further right-shoulder-back, the arms cock wide and the head
+# turns to lead (it looks where the kick will go before the body follows). The body bone itself stays
+# square: the spin only ever turns one way.
+CHAMBER = Pose(ra=(55, 0, 88), la=(-68, 0, -28), rl=(-78, 0, 26), ll=(-62, 0, -14),
+               torso=(26, 62, 0), head=(14, -36, 0))
+
+RELEASE = Clip("blazing_ring_release", 1.7, [
+    (0.0, COIL.but(body_rot=(0, 0, 0)), ease("easeOutCubic", torso="easeOutExpo", head="easeOutExpo")),
+    # anticipation: crouch, chamber the leg, wind the torso, head leads (0.3 s)
+    (0.3, CHAMBER, ease("easeInQuad", right_leg="easeOutExpo", torso="easeOutExpo", head="easeOutExpo",
+                        body="easeInQuad", **ARMS_BACK)),
+    # the strike (STRIKE_SECONDS = 0.45 s): the leg snaps fully out and the spin is well under way
+    (0.45, SWEEP.but(body_rot=(0, -140, 0)), ease("easeInOutSine", body="easeOutQuad")),
     # a full turn, held at 360 by a 'step' key (360 == 0 on screen) so it never unwinds
-    (0.6, SWEEP_END.but(body_rot=(0, -360, 0)), ease("linear", body="step")),
-    (0.65, SWEEP_END, ease("easeInOutCubic", **ARMS_BACK)),
-    (0.95, GUARD, "easeInOutSine"),
-    (1.4, NEUTRAL, None),
+    (0.9, SWEEP_END.but(body_rot=(0, -360, 0)), ease("linear", body="step")),
+    (0.95, SWEEP_END, ease("easeInOutCubic", **ARMS_BACK)),
+    (1.25, GUARD, "easeInOutSine"),
+    (1.7, NEUTRAL, None),
 ])
 
 # FA-10: low bow-stance lunge, right palm raised overhead, left arm level out to its side; the torso
