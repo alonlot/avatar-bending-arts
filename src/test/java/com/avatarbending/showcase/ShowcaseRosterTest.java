@@ -168,4 +168,41 @@ class ShowcaseRosterTest {
             }
         }
     }
+
+    @Test
+    void returningWindIsFilmedRacingItsLapsAndTheTapKeepsTheStandingHold() {
+        List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, "avatarbending:directed_funnel_returning");
+        assertEquals(2, takes.size(), takes.toString());
+        for (ShowcaseRoster.Take t : takes) {
+            assertEquals(ShowcaseRoster.PROFILE_ARROWS_RACE, t.profile());
+            if (t.holdKind().equals("full")) {
+                assertEquals(ShowcaseRoster.RACE_HOLD_TICKS, t.holdTicks(), "the full take is the race");
+            } else {
+                assertEquals(ShowcaseRoster.TAP_TICKS, t.holdTicks());
+            }
+        }
+        assertTrue(ShowcaseRoster.RACE_LAPS >= 3 && ShowcaseRoster.RACE_LAPS <= 4, "3-4 laps (spec)");
+        // a sprint covers ~0.28 blocks/tick: the circle's radius is v / (turn per tick)
+        double turnPerTick = Math.toRadians(360.0 * ShowcaseRoster.RACE_LAPS / ShowcaseRoster.RACE_HOLD_TICKS);
+        double radius = 0.28 / turnPerTick;
+        assertTrue(radius > 0.5 && radius < 2.5, "a tight circle, radius " + radius);
+    }
+
+    @Test
+    void everyAirVariantThatActsOnSomethingIsStagedWithIt() {
+        String[][] staged = {
+                {"avatarbending:air_swipe_redirect", ShowcaseRoster.PROFILE_SWIPE_INCOMING},
+                {"avatarbending:air_pull_augment", ShowcaseRoster.PROFILE_AUGMENT_THROWN},
+                {"avatarbending:directed_funnel_aim", ShowcaseRoster.PROFILE_FUNNEL_PLACED},
+                {"avatarbending:air_blades_staff", ShowcaseRoster.PROFILE_AIR_STAFF},
+                {"avatarbending:breath_of_wind_amplify", ShowcaseRoster.PROFILE_CHIMES},
+                {"avatarbending:air_ball_levitate", ShowcaseRoster.PROFILE_LEVITATE_LOAD},
+                {"avatarbending:aircupressure_catch", ShowcaseRoster.PROFILE_BULLETS_INCOMING},
+        };
+        for (String[] row : staged) {
+            List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, row[0]);
+            assertFalse(takes.isEmpty(), row[0]);
+            for (ShowcaseRoster.Take t : takes) assertEquals(row[1], t.profile(), t.toString());
+        }
+    }
 }

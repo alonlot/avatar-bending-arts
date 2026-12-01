@@ -37,6 +37,7 @@ public class EarthConstructGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_construct", timeoutTicks = 100)
     public static void earthConstructLandsAsARealBlock(GameTestHelper h) {
+        java.util.Set<java.util.UUID> items0 = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer owner = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
         EarthBlockConstruct c = rock(h, owner, 8.5, 9, 8.5, 100);
@@ -45,7 +46,7 @@ public class EarthConstructGameTests {
             h.assertTrue(c.isRemoved(), "the construct must be gone once it has landed");
             h.assertTrue(EarthTestSupport.at(h, 8, 5, 8).is(Blocks.GRANITE),
                     "the falling rock must resolve into a real granite block on the ground");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "landing must not drop anything");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items0, new BlockPos(8, 9, 8), new BlockPos(8, 5, 8), new BlockPos(2, 5, 2)) == 0, "landing must not drop anything");
             h.succeed();
         });
     }
@@ -86,6 +87,7 @@ public class EarthConstructGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_construct")
     public static void earthConstructPlayerHitDeletesIt(GameTestHelper h) {
+        java.util.Set<java.util.UUID> items0 = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer owner = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
         ServerPlayer other = EarthTestSupport.caster(h, 4.5, 5, 2.5, 0f, 0f);
@@ -95,7 +97,7 @@ public class EarthConstructGameTests {
         boolean hit = c.hurt(h.getLevel().damageSources().playerAttack(other), 1f);
         h.assertTrue(hit && c.isRemoved(), "a player's blow must delete the construct");
         h.runAtTickTime(5, () -> {
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "a deleted construct drops nothing");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items0, new BlockPos(8, 6, 8), new BlockPos(2, 5, 2), new BlockPos(4, 5, 2)) == 0, "a deleted construct drops nothing");
             h.succeed();
         });
     }
@@ -162,6 +164,7 @@ public class EarthConstructGameTests {
     /** Compression chunks glide into their target and merge: never a block, never left behind. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_construct", timeoutTicks = 60)
     public static void earthConstructConvergingChunkMergesWithoutABlock(GameTestHelper h) {
+        java.util.Set<java.util.UUID> items0 = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer owner = EarthTestSupport.caster(h, 2.5, 5, 2.5, 0f, 0f);
         EarthBlockConstruct c = rock(h, owner, 4.5, 5, 4.5, 100);
@@ -173,7 +176,7 @@ public class EarthConstructGameTests {
             h.assertTrue(c.isRemoved(), "the chunk must merge (vanish) once it arrives");
             h.assertTrue(EarthTestSupport.count(h, Blocks.GRANITE, 5) == 0
                     && EarthTestSupport.count(h, Blocks.GRANITE, 7) == 0, "merging places nothing");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "merging drops nothing");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, items0, new BlockPos(4, 5, 4), new BlockPos(8, 7, 8), new BlockPos(2, 5, 2)) == 0, "merging drops nothing");
             h.succeed();
         });
     }

@@ -174,6 +174,9 @@ public class AirProjectileConstruct extends BendingConstruct {
     @Nullable private UUID carried;
     /** Whether the carried thing floated on its own before the ball took it (restored on release). */
     private boolean carriedNoGravity;
+    /** How far the sphere has flown with its load, and for how long it has hovered once it stopped (levitation). */
+    private double carryRun;
+    private int hover;
     /** Persistent-data key on a carried thing: the gravity it had before any sphere took it (review M6). */
     public static final String CARRY_KEY = "avatarbending.air_carry_nogravity";
     /** Whether the caster paid chi for this current (review M3): a catch refunds only what was paid. */
@@ -268,6 +271,10 @@ public class AirProjectileConstruct extends BendingConstruct {
         this.carriedNoGravity = entity.isNoGravity();
         entity.getPersistentData().putBoolean(CARRY_KEY, carriedNoGravity);
         entity.setNoGravity(true);
+        if (params != null) { // fly a short way, then hold the load up in the sphere (AirBall.HOVER_TICKS)
+            life = Math.max(life, ProjectileMath.lifeTicksFor(com.avatarbending.ability.air.AirBall.CARRY_RUN, params.speed(), LIFE_MARGIN)
+                    + com.avatarbending.ability.air.AirBall.HOVER_TICKS);
+        }
         moveCarried();
         return true;
     }
@@ -343,6 +350,10 @@ public class AirProjectileConstruct extends BendingConstruct {
         }
         if (flight == null) flight = vfx().startAnchored(flightSpec());
         humInFlight(level);
+        if (carried != null && carryRun >= com.avatarbending.ability.air.AirBall.CARRY_RUN && carriedEntity() != null) {
+            hoverTick();
+            return;
+        }
         ServerPlayer owner = owner();
 
         Vec3 from = position();
@@ -531,9 +542,25 @@ public class AirProjectileConstruct extends BendingConstruct {
         }
     }
 
+    /** The levitation holds its load in place and lifts it a little, for {@code AirBall.HOVER_TICKS}, then lets go. */
+    private void hoverTick() {
+        hover++;
+        if (hover > com.avatarbending.ability.air.AirBall.HOVER_TICKS) {
+            onExpire();
+            discard();
+            return;
+        }
+        double rise = hover <= com.avatarbending.ability.air.AirBall.HOVER_RISE_TICKS
+                ? com.avatarbending.ability.air.AirBall.HOVER_LIFT / com.avatarbending.ability.air.AirBall.HOVER_RISE_TICKS : 0;
+        setPos(getX(), getY() + rise, getZ());
+        setDeltaMovement(Vec3.ZERO);
+        moveCarried();
+    }
+
     private void advance(Vec3 to, double travelled) {
         setPos(to);
         remaining -= travelled;
+        if (carried != null) carryRun += travelled;
         moveCarried();
     }
 
@@ -625,7 +652,10 @@ public class AirProjectileConstruct extends BendingConstruct {
         tag.putBoolean("Deflects", params.deflects()); tag.putInt("OffBalance", params.offBalanceTicks());
         tag.putString("Hit", params.hit().name()); tag.putString("Shape", params.shape().name()); tag.putFloat("Power", params.power());
         tag.putInt("EditsSpent", edits.spent()); // a chunk reload must not refill the budget (m7)
-        if (carried != null) { tag.putUUID("Carried", carried); tag.putBoolean("CarriedNoGravity", carriedNoGravity); }
+        if (carried != null) {
+            tag.putUUID("Carried", carried); tag.putBoolean("CarriedNoGravity", carriedNoGravity);
+            tag.putDouble("CarryRun", carryRun); tag.putInt("Hover", hover);
+        }
         tag.putBoolean("PaidChi", paidChi);
     }
 
@@ -653,6 +683,8 @@ public class AirProjectileConstruct extends BendingConstruct {
         if (tag.hasUUID("Carried")) { // a reloaded levitation still lets go of its load (and its gravity)
             carried = tag.getUUID("Carried");
             carriedNoGravity = tag.getBoolean("CarriedNoGravity");
+            carryRun = tag.getDouble("CarryRun");
+            hover = tag.getInt("Hover");
         }
         syncLook();
         edits = AirWorldEdit.budget(params.editBudget());

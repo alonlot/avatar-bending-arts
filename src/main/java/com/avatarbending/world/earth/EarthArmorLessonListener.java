@@ -12,7 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * What the badgermole lesson grants (earth spec 3, phase ruling P-5): the student becomes a Master
  * earthbender, learns seismic sense and earth armor, and is marked as a Blind Bandit (sight through
- * the ground). Idempotent: a second lesson changes nothing.
+ * the ground). The lesson also hands out the one coin purse (BadgermoleTrialRewards). Idempotent: a second lesson changes nothing.
  */
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class EarthArmorLessonListener {
@@ -24,6 +24,7 @@ public final class EarthArmorLessonListener {
     @SubscribeEvent
     public static void onLesson(BadgermoleLessonEvent event) {
         teach(event.getPlayer());
+        BadgermoleTrialRewards.grant(event.getPlayer());
     }
 
     static void teach(ServerPlayer player) {

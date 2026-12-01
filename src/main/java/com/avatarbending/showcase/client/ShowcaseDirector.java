@@ -154,11 +154,40 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WALL_SIDE.equals(roster.get(index).profile())) {
             // Side-on from the caster's right: the wall is a thin slab beyond the runner, never in front of it.
             ShowcaseCamera.frame(new double[]{4.0, 2.2, 0.2, 0.0, 2.0, 0.9, 52.0});
+        } else if (ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(roster.get(index).profile())) {
+            // Straight down over the text (the aim point is 6 ahead, the text reaches back 1.3): the top row
+            // is the top of the frame, so the letters read as written.
+            ShowcaseCamera.frame(new double[]{0.0, 6.5, 4.5, 0.0, 0.0, 5.35, 44.0});
+        } else if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(roster.get(index).profile())) {
+            // High behind the caster's right shoulder, looking down the line at the text and the dummy beyond it.
+            ShowcaseCamera.frame(new double[]{3.2, 4.2, -0.8, 0.0, 0.0, 5.6, 55.0});
+        } else if ("avatarbending:slab_shackles".equals(roster.get(index).family())
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
+            // The shackled dummy stands 4 ahead: from the front right, close, with the caster still in frame
+            // at the left edge, so the two slabs clamping its arms read at full size.
+            ShowcaseCamera.frame(new double[]{3.8, 1.8, -1.2, 0.3, 1.1, 2.2, 50.0});
         } else if ("avatarbending:sand_spout".equals(roster.get(index).family())) {
             // The ridden spout stands 4-7 blocks tall and travels: farther back and higher, the follow
             // on the ground plane only, so the whole funnel and its rider stay in frame.
             ShowcaseCamera.defaultFraming();
             ShowcaseCamera.frameTallRise(new double[]{12.0, 4.6, -2.0, 0.0, 4.6, 3.0, 70.0});
+        } else if (ShowcaseRoster.PROFILE_ARROWS_RACE.equals(roster.get(index).profile())
+                && roster.get(index).holdTicks() > ShowcaseRoster.TAP_TICKS) {
+            // Returning wind's race: farther back, so the 3.5-block cyclone is a third of the frame, not half of it,
+            // and the arrows that cross from the front are seen from the side.
+            ShowcaseCamera.frame(new double[]{9.5, 2.8, 2.5, 0.3, 1.5, 3.3, 52.0});
+        } else if ("avatarbending:air_spout".equals(roster.get(index).abilityId())) {
+            // Air Spout rises 6-10 blocks: farther back and level with the column's middle, the follow on the ground
+            // plane only, so the whole column from the ground to the caster's feet stays in frame for the whole hover.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frameTallRise(new double[]{12.0, 5.0, -1.0, 0.0, 5.0, 1.0, 70.0});
+        } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(roster.get(index).profile())) {
+            // Cavity probe: higher and looking down, so the hollow cubes under the floor stay in frame.
+            ShowcaseCamera.frame(new double[]{6.0, 4.6, 0.0, -0.5, 0.0, 3.0, 56.0});
+        } else if (ShowcaseRoster.PROFILE_METAL_SKATE.equals(roster.get(index).profile())) {
+            // Line skating: a pure side view, from the open left, from behind the caster so the camera never overtakes the stage wall at the strip end,
+            // following the slide: the caster stays in frame from the start of the strip to the end of the take.
+            ShowcaseCamera.frame(new double[]{-5.5, 1.8, -2.5, 0.0, 1.0, 0.8, 50.0});
         } else ShowcaseCamera.defaultFraming();
         WaterSceneClient.renderDistance(com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index))); // water lane
         clearLeftovers();
@@ -247,9 +276,23 @@ public final class ShowcaseDirector {
                     mc.player.setYRot(mc.player.getYRot()
                             + 360f * ShowcaseRoster.CIRCLE_LAPS / ShowcaseRoster.CIRCLE_HOLD_TICKS);
                     holdLeft--;
+                } else if (ShowcaseRoster.PROFILE_ARROWS_RACE.equals(take.profile())
+                        && take.holdTicks() > ShowcaseRoster.TAP_TICKS && holdLeft > 1) {
+                    // Air lane, Returning wind: race a tight circle at a sprint for the hold (RACE_LAPS whole laps,
+                    // radius about a block), ending facing the dummies, then the key goes up and the cyclone rises.
+                    mc.options.keyUp.setDown(true);
+                    mc.options.keySprint.setDown(true);
+                    mc.player.setYRot(mc.player.getYRot()
+                            + 360f * ShowcaseRoster.RACE_LAPS / ShowcaseRoster.RACE_HOLD_TICKS);
+                    holdLeft--;
                 } else if (--holdLeft <= 0) {
                     if (ShowcaseRoster.PROFILE_CIRCLE.equals(take.profile())) {
                         mc.options.keyUp.setDown(false);
+                        mc.player.setYRot(0f);
+                    }
+                    if (ShowcaseRoster.PROFILE_ARROWS_RACE.equals(take.profile()) && take.holdTicks() > ShowcaseRoster.TAP_TICKS) {
+                        mc.options.keyUp.setDown(false);
+                        mc.options.keySprint.setDown(false);
                         mc.player.setYRot(0f);
                     }
                     KeyBinds.BEND.setDown(false);

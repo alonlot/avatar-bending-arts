@@ -45,10 +45,12 @@ public final class ClientEarthStatuses {
     private static final Map<Integer, String> POSING = new HashMap<>();
     /** Client ticks each player's seismic sense has been on (entity id), for the stillness pose. */
     private static final Map<Integer, Integer> SEISMIC_TICKS = new HashMap<>();
-    /** The toe-tap release clip runs this long before the breathing stillness takes over. */
-    static final int SEISMIC_STILL_AFTER = 22;
+    /** The stomp release clip runs this long before the breathing stillness takes over. */
+    static final int SEISMIC_STILL_AFTER = 30;
     /** Client ticks each player's earth armour has been on (entity id): the plates' clap-on and the clips' reduced range. */
     private static final Map<Integer, Integer> ARMOUR_TICKS = new HashMap<>();
+    /** Client ticks each player's metal armor has been on (entity id): the metal plates' clap-on. */
+    private static final Map<Integer, Integer> METAL_ARMOR_TICKS = new HashMap<>();
     /** The block each armoured player's plates are made of (taken from the ground under them when the armour appeared). */
     private static final Map<Integer, BlockState> ARMOUR_MATERIAL = new HashMap<>();
     /** Client ticks the tunneling / meteor status has been on: the cast's own clip plays first, then the sustained pose. */
@@ -78,6 +80,11 @@ public final class ClientEarthStatuses {
     /** Ticks this player's earth armour has been on (0 when it is not). */
     public static int armourTicks(int entityId) {
         return ARMOUR_TICKS.getOrDefault(entityId, 0);
+    }
+
+    /** Ticks this player's metal armor has been on (0 when it is not). */
+    public static int metalArmorTicks(int entityId) {
+        return METAL_ARMOR_TICKS.getOrDefault(entityId, 0);
     }
 
     /** The block this player's armour plates are drawn as (stone when unknown or not a full block). */
@@ -147,6 +154,7 @@ public final class ClientEarthStatuses {
             seen.add(id);
             Entry e = BY_ENTITY.get(id);
             tickArmour(player, e);
+            count(METAL_ARMOR_TICKS, player.getId(), e != null && EarthStatus.METAL_ARMOR.in(e.mask()));
             int tunnel = count(TUNNEL_TICKS, id, e != null && EarthStatus.EARTH_TUNNELING.in(e.mask()));
             int meteor = count(METEOR_TICKS, id, e != null && EarthStatus.METEOR_FALL.in(e.mask()));
             boolean falling = e != null && EarthStatus.METEOR_FALL.in(e.mask());
@@ -235,6 +243,7 @@ public final class ClientEarthStatuses {
         POSING.clear();
         SEISMIC_TICKS.clear();
         ARMOUR_TICKS.clear();
+        METAL_ARMOR_TICKS.clear();
         ARMOUR_MATERIAL.clear();
         TUNNEL_TICKS.clear();
         METEOR_TICKS.clear();

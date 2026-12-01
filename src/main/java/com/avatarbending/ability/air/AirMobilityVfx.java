@@ -210,20 +210,31 @@ public final class AirMobilityVfx {
         float h = Math.max(0.5f, Math.min(16f, height));
         Vec3 base = new Vec3(0, -h, 0);
         VfxSpec.Builder b = VfxSpec.builder();
-        int rings = Math.max(2, Math.min(5, Math.round(h / 1.6f)));
-        for (int i = 0; i < rings; i++) {
-            float f = (i + 0.5f) / rings;
-            AirVfx.swirlRing(b, base.add(0, h * f, 0), 0.55f + 0.45f * f, 1, 12);
+        // The column itself: two counter-wound solid cones from the ground to the soles, widening upward (a body of
+        // wind a viewer can see all the way down, not a few wisps).
+        AirLook.column(b, base, UP, h, 0.55f, 1.15f, 1.6f, 10, 1f);
+        AirLook.column(b, base, UP, h * 0.98f, 0.4f, 0.85f, -2.2f, 10, 1f);
+        // Dense spinning bands stacked up it, one about every 0.7 block, alternating the way they turn.
+        int bands = Math.max(3, Math.min(10, Math.round(h / 0.7f)));
+        for (int i = 0; i < bands; i++) {
+            float f = (i + 0.5f) / bands;
+            windBand(b, base.add(0, h * f, 0), UP, 0.6f + 0.5f * f, 0.38f, i % 2 == 0 ? 3.0f : -3.4f, 1.5f);
         }
+        // Two helices of streaks wound up the whole height, and a few swirl arcs at the middle.
+        for (int k = 0; k < 2; k++) {
+            AirLook.twist(b, base, new Vec3(0, -0.2, 0), 0.65f, 1.1f, 1.5f + h * 0.35f, (float) (k * Math.PI), 0.3f, 10, 1.6f);
+        }
+        AirVfx.swirlRing(b, base.add(0, h * 0.5f, 0), 0.9f, 2, 12);
         AirVfx.swirlRing(b, new Vec3(0, -0.15, 0), 0.7f, 2, 8);
-        windCone(b, base, UP, h, 1.05f, 0.55f);                       // the column itself, flaring to the feet
-        windBand(b, new Vec3(0, -0.35, 0), UP, 0.95f, 0.4f, 3f, 0.8f); // the spinning lip under the soles
-        windBand(b, base.add(0, 0.2, 0), UP, 0.7f, 0.5f, -2.5f, 0.5f);
-        b.emitter(VfxSpec.Emitter.cone(base, UP, 6f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.35f)
-                .count(2).speed(0.55f).scale(1.1f).lifetime(Math.max(4, Math.min(30, Math.round(h / 0.55f)))));
+        windBand(b, new Vec3(0, -0.35, 0), UP, 0.95f, 0.4f, 3f, 1.2f); // the spinning lip under the soles
+        b.emitter(VfxSpec.Emitter.cone(base, UP, 6f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.45f)
+                .count(3).speed(0.55f).scale(1.2f).lifetime(Math.max(4, Math.min(30, Math.round(h / 0.55f)))));
         b.emitter(VfxSpec.Emitter.line(base, new Vec3(0, -0.2, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
-                .radius(0.4f).count(2).speed(0.04f).scale(1.0f).lifetime(12));
-        return AirVfx.dustSwirl(b, base.add(0, 0.1, 0), 2.2f, 3).build();
+                .radius(0.5f).count(3).speed(0.04f).scale(1.1f).lifetime(12));
+        // Grit whirled out from the ground at the column's foot (it is a spout: the ground shows it).
+        b.mesh(VfxSpec.Mesh.of(MeshKind.RING, base.add(0, 0.12, 0)).axis(UP).radius(1.6f).length(0.5f).spin(2.5f)
+                .lifetime(10).ramp(VfxRamp.AIR).intensity(1.4f));
+        return AirVfx.dustSwirl(b, base.add(0, 0.1, 0), 3.0f, 8).build();
     }
 
     /** The board's forming, one-shot, cast-moment: a puff of cloud gathering under the feet. */

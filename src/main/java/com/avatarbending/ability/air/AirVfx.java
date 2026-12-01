@@ -615,8 +615,8 @@ public final class AirVfx {
         VfxSpec.Builder b = VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.sphere(palm.add(d.scale(0.6)), 1.0f).sprite(WISP).ramp(VfxRamp.AIR)
                         .count(10).speed(-0.07f).scale(0.8f).lifetime(10))
-                .ribbon(new VfxSpec.Ribbon(crescentEdge(palm.add(d.scale(0.9)), d, 1.1f, 9), 0.3f, 10, VfxRamp.AIR, 1.0f));
-        AirLook.crescentBlade(b, palm.add(d.scale(1.0)), d, UP, 1.2f, 0.3f, 130f, 10, 0.6f);
+                .ribbon(new VfxSpec.Ribbon(crescentEdge(palm.add(d.scale(0.9)), d, 1.7f, 11), 0.45f, 14, VfxRamp.AIR, 1.6f));
+        AirLook.crescentBlade(b, palm.add(d.scale(1.0)), d, UP, 1.7f, 0.5f, 140f, 14, 1.0f);
         AirLook.puff(b, palm.add(d.scale(0.6)), 0.5f, 8);
         swirlRing(b, palm.add(d.scale(0.6)), 0.45f, 6, 10);
         puffLook(b, palm, d, 0.6f);
@@ -631,9 +631,12 @@ public final class AirVfx {
         Vec3 d = safe(heading);
         VfxSpec.Builder b = VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.cone(at, d, 15f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.15f)
-                        .count(10).speed(0.6f).scale(1.0f).lifetime(8))
+                        .count(18).speed(0.6f).scale(1.2f).lifetime(10))
                 .emitter(VfxSpec.Emitter.sphere(at, 0.25f).sprite(POOF).count(2).speed(0.04f).lifetime(8));
-        AirLook.compressedRing(b, at, d, 0.55f, 0.14f, 8);
+        // The send-back: a bright band of wind laid along the way it now goes, and a ring where it was caught.
+        AirLook.windRibbon(b, List.of(at, at.add(d.scale(1.5)), at.add(d.scale(3.0))), 0.4f, 14, 1.6f);
+        AirLook.shockRing(b, at, d, 1.2f, 10, 1f);
+        AirLook.compressedRing(b, at, d, 0.8f, 0.2f, 12);
         AirLook.puff(b, at, 0.5f, 8);
         swirlRing(b, at, 0.5f, 6, 8);
         return puffLook(b, at, d, 0.7f).build();
@@ -697,10 +700,13 @@ public final class AirVfx {
     public static VfxSpec augmentTail(Vec3 at, Vec3 heading) {
         Vec3 d = safe(heading);
         VfxSpec.Builder b = VfxSpec.builder()
-                .emitter(VfxSpec.Emitter.cone(at, d, 6f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.1f)
-                        .count(8).speed(0.7f).scale(0.9f).lifetime(8));
-        AirLook.windRibbon(b, List.of(at.subtract(d.scale(1.8)), at.subtract(d.scale(0.9)), at), 0.2f, 8, 1f);
-        return swirlRing(b, at, 0.3f, 4, 8).build();
+                .emitter(VfxSpec.Emitter.cone(at, d, 6f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.15f)
+                        .count(16).speed(0.7f).scale(1.2f).lifetime(12));
+        // The gust that throws it on: a long bright band behind it and a ring of compressed air round it.
+        AirLook.windRibbon(b, List.of(at.subtract(d.scale(3.6)), at.subtract(d.scale(1.8)), at), 0.45f, 16, 1.7f);
+        AirLook.twist(b, at.subtract(d.scale(3.0)), at, 0.4f, 0.1f, 2.0f, 0f, 0.14f, 14, 1.4f);
+        AirLook.compressedRing(b, at.subtract(d.scale(0.3)), d, 0.8f, 0.18f, 10);
+        return swirlRing(b, at, 0.4f, 6, 10).build();
     }
 
     /**
@@ -761,13 +767,15 @@ public final class AirVfx {
     public static VfxSpec acuFlight(Vec3 heading, float power) {
         float p = clamp(power);
         Vec3 d = safe(heading);
-        VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.12f, 0f, 0f)
+        // Bright and long (10 ticks of history): a slow staged bullet must read on a contact sheet as a streak, not a speck.
+        VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.12f, 0f, 0f, 10, 14, 1.6f)
                 .emitter(VfxSpec.Emitter.cone(Vec3.ZERO, d, 2f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.02f)
-                        .count(1).speed(0.4f).scale(0.6f + 0.1f * p).lifetime(4))
+                        .count(2).speed(0.4f).scale(0.9f + 0.1f * p).lifetime(6))
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO).sprite(WISP).ramp(VfxRamp.AIR).radius(0.02f)
-                        .count(1).speed(0.0f).scale(0.6f).lifetime(3)); // the dense bright core
-        // A short spiral ribbon wound round the path behind the core (offsets from the bullet; wind flows to the tip).
-        AirLook.twist(b, d.scale(-2.2), Vec3.ZERO, 0.22f, 0.03f, 2.5f, 0f, 0.07f, 4, 1f);
+                        .count(2).speed(0.0f).scale(1.0f).lifetime(4)); // the dense bright core
+        // Two spiral ribbons wound round the path behind the core (offsets from the bullet; wind flows to the tip).
+        AirLook.twist(b, d.scale(-3.2), Vec3.ZERO, 0.32f, 0.04f, 3.0f, 0f, 0.1f, 6, 1.5f);
+        AirLook.twist(b, d.scale(-3.2), Vec3.ZERO, 0.32f, 0.04f, 3.0f, (float) Math.PI, 0.1f, 6, 1.5f);
         return b.build();
     }
 
@@ -800,8 +808,11 @@ public final class AirVfx {
                 .emitter(VfxSpec.Emitter.sphere(palm.add(d.scale(0.5)), 0.7f).sprite(WISP).ramp(VfxRamp.AIR)
                         .count(8).speed(-0.06f).scale(0.6f).lifetime(10));
         // The open catching palm: a held ring of compressed air facing the incoming bullets, air spiralling into it.
-        AirLook.compressedRing(b, palm.add(d.scale(0.5)), d, 0.7f, 0.12f, 14);
-        AirLook.shockRing(b, palm.add(d.scale(0.5)), d, 1.1f, 10, 1f);
+        // The rings face the bullets' way in: turned 60 degrees toward the bender's right so they read from the front and the side.
+        Vec3 face = safe(d.scale(0.5).add(side(d).scale(0.85)));
+        AirLook.compressedRing(b, palm.add(d.scale(0.5)), face, 1.0f, 0.22f, 18);
+        AirLook.compressedRing(b, palm.add(d.scale(0.8)), face, 0.65f, 0.16f, 16);
+        AirLook.shockRing(b, palm.add(d.scale(0.5)), face, 1.6f, 12, 1f);
         AirLook.twist(b, palm.add(d.scale(1.6)), palm.add(d.scale(0.3)), 0.5f, 0.1f, 1.5f, 0f, 0.1f, 10, 1f);
         return swirlRing(b, palm, 0.3f, 5, 10).build();
     }
@@ -813,9 +824,9 @@ public final class AirVfx {
                 .emitter(VfxSpec.Emitter.cone(at, d, 10f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.08f)
                         .count(6).speed(0.35f).scale(0.6f).lifetime(6))
                 .emitter(VfxSpec.Emitter.sphere(at, 0.15f).sprite(POOF).count(1).speed(0.02f).lifetime(8));
-        AirLook.shockRing(b, at, d, 0.7f, 8, 1f);
-        AirLook.puff(b, at, 0.35f, 8);
-        AirLook.twist(b, at, at.add(d.scale(Math.min(2.0, 1.0))), 0.25f, 0.05f, 1.5f, 0f, 0.07f, 6, 1f);
+        AirLook.shockRing(b, at, d, 1.0f, 10, 1f);
+        AirLook.puff(b, at, 0.5f, 10);
+        AirLook.twist(b, at, at.add(d.scale(Math.min(2.0, 1.5))), 0.3f, 0.05f, 1.5f, 0f, 0.1f, 8, 1.5f);
         return b.build();
     }
 
@@ -841,8 +852,9 @@ public final class AirVfx {
         if (staff) {
             float w = Math.max(0.6f, Math.min(4f, halfWidth * 1.2f));
             List<Vec3> edge = crescentEdge(centre, d, w, 13);
-            b.ribbon(new VfxSpec.Ribbon(edge, 0.12f + 0.06f * p, 7, VfxRamp.AIR, 1.6f))
-                    .ribbon(new VfxSpec.Ribbon(crescentEdge(centre.subtract(d.scale(0.35)), d, w * 0.9f, 11), 0.05f, 5, VfxRamp.AIR, 0.8f));
+            b.ribbon(new VfxSpec.Ribbon(edge, 0.12f + 0.06f * p, 7, VfxRamp.AIR, 2.0f))
+                    .ribbon(new VfxSpec.Ribbon(crescentEdge(centre.subtract(d.scale(0.35)), d, w * 0.9f, 11), 0.05f, 5, VfxRamp.AIR, 0.8f))
+                    .ribbon(new VfxSpec.Ribbon(crescentEdge(centre.subtract(d.scale(0.8)), d, w * 1.1f, 11), 0.38f, 9, VfxRamp.AIR, 2.0f)); // the reaping arc's wide wake
             from = edge.get(0);
             to = edge.get(edge.size() - 1);
             for (Vec3 tip : new Vec3[] {from, to}) {
@@ -858,7 +870,8 @@ public final class AirVfx {
         }
         Vec3 slash = to.subtract(from);
         Vec3 plane = d.cross(slash).lengthSqr() < 1e-6 ? UP : d.cross(slash).normalize();
-        AirLook.crescentBlade(b, centre.add(d.scale(0.2)), d, staff ? UP : plane,
+        // The staff's reaping arc is banked toward the bender's right (60 degrees off flat) so a side view sees its face.
+        AirLook.crescentBlade(b, centre.add(d.scale(0.2)), d, staff ? safe(UP.add(side.scale(1.2))) : plane,
                 (float) Math.max(0.5, slash.length() * 0.55), 0.08f + 0.05f * p, staff ? 150f : 120f, 7, p);
         b.emitter(VfxSpec.Emitter.line(from, to).sprite(CRIT).count(4 + Math.round(p * 3f)).speed(0.08f).lifetime(5))
                 .emitter(VfxSpec.Emitter.cone(centre, d, 3f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.04f)
@@ -878,9 +891,13 @@ public final class AirVfx {
         List<Vec3> edge = crescentEdge(Vec3.ZERO, d, w, 9);
         VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.12f + 0.1f * w, 0f, 0f)
                 .ribbon(new VfxSpec.Ribbon(edge, 0.07f + 0.04f * p, 4, VfxRamp.AIR, 1.5f));
+        boolean staff = halfWidth > 0.8f; // the staff's reaping crescent: a wide bright echo ribbon behind the edge
+        if (staff) {
+            b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 1.1f, 11), 0.38f, 8, VfxRamp.AIR, 2.0f));
+        }
         for (Vec3 tip : new Vec3[] {edge.get(0), edge.get(edge.size() - 1)}) {
             b.emitter(VfxSpec.Emitter.cone(tip, d, 4f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.03f)
-                    .count(1).speed(0.3f).scale(0.4f + 0.2f * p).lifetime(4));
+                    .count(staff ? 3 : 1).speed(0.3f).scale((staff ? 0.8f : 0.4f) + 0.2f * p).lifetime(staff ? 8 : 4));
         }
         return b.build();
     }

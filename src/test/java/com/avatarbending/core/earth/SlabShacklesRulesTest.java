@@ -61,6 +61,13 @@ class SlabShacklesRulesTest {
     }
 
     @Test
+    void aRefusedShackleStillShowsTheSlabsRisingBeforeTheyFallShort() {
+        assertTrue(SlabShacklesRules.SLAB_FAIL_TICKS > SlabShacklesRules.SLAB_RISE_TICKS + 4,
+                "the slabs are visible rising and leaning in before they crumble");
+        assertTrue(SlabShacklesRules.SLAB_FAIL_TICKS < SlabShacklesRules.SHACKLE_TICKS);
+    }
+
+    @Test
     void theGripRingTightensAsTheHoldCharges() {
         assertTrue(SlabShacklesRules.gripRadius(0f) > SlabShacklesRules.gripRadius(0.5f));
         assertTrue(SlabShacklesRules.gripRadius(0.5f) > SlabShacklesRules.gripRadius(1f));

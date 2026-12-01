@@ -127,7 +127,14 @@ public class EarthArmorGameTests {
         }
         // six conical army helmets, the Dai Li hat, the Kyoshi headdress, the straw hat, the sandbender hood
         helper.assertTrue(sculpted == 10, "expected 10 sculpted helmets, found " + sculpted);
-        helper.assertTrue(garments >= 1, "sculpted garments (the sandbender robe, ...), found " + garments);
+        // garments (M6b): the sandbender robe, ten chest garments (lamellar cuirasses, Dai Li robe, Kyoshi
+        // armour, farmer tunic, Metal Clan plate), seven sculpted leggings and three sculpted boots
+        helper.assertTrue(garments == 21, "expected 21 sculpted garments, found " + garments);
+        for (Item chest : new Item[] {EarthItems.EARTH_ARMY_BENDER_CHESTPLATE.get(), EarthItems.DAI_LI_CHESTPLATE.get(),
+                EarthItems.KYOSHI_WARRIOR_CHESTPLATE.get(), EarthItems.EARTH_FARMER_CHESTPLATE.get(),
+                EarthItems.METAL_CLAN_CHESTPLATE.get(), EarthItems.ROYAL_EARTHBENDER_GUARD_CHESTPLATE.get()}) {
+            helper.assertTrue(((EarthArmorItem) chest).style() != null, "every set has a sculpted chest: " + chest);
+        }
         helper.assertTrue(((EarthArmorItem) EarthItems.DAI_LI_HELMET.get()).headgear().equals("dai_li_hat"), "Dai Li hat style");
         helper.assertTrue("sandbender_hood".equals(((EarthArmorItem) EarthItems.SI_WONG_SANDBENDER_HELMET.get()).headgear()),
                 "the sandbender wears a hood with goggles");

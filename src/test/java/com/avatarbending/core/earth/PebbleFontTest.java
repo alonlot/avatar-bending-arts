@@ -52,4 +52,30 @@ class PebbleFontTest {
         assertEquals(0, PebbleFont.layout(" ").size());
         assertEquals(11, PebbleFont.widthOf("A A"));
     }
+
+    @Test
+    void groundOffsetsReadLeftToRightAndUprightForTheWriter() {
+        PebbleFont.Offset topLeft = PebbleFont.offsetOf(new PebbleFont.Cell(0, 0), 2);
+        PebbleFont.Offset topRight = PebbleFont.offsetOf(new PebbleFont.Cell(6, 0), 2);
+        PebbleFont.Offset bottomLeft = PebbleFont.offsetOf(new PebbleFont.Cell(0, 4), 2);
+        assertTrue(topRight.right() > topLeft.right(), "later columns lie further along the writer's right hand");
+        assertEquals(-topRight.right(), topLeft.right(), 1e-9, "centred on the anchor");
+        assertTrue(bottomLeft.forward() < topLeft.forward(), "the bottom row is nearer the writer than the top row");
+        assertEquals(0.0, topLeft.forward(), 1e-9);
+        assertEquals(topLeft.right(), bottomLeft.right(), 1e-9, "a column stays in line");
+    }
+
+    @Test
+    void aLetterIsAboutOneBlockWideAndOnePointSixTall() {
+        double w = PebbleFont.offsetOf(new PebbleFont.Cell(2, 0), 1).right() - PebbleFont.offsetOf(new PebbleFont.Cell(0, 0), 1).right();
+        assertEquals(0.64, w, 1e-9, "cell centres of one letter span two pitches, a piece adds one more: ~1 block");
+        assertEquals(1.28, PebbleFont.depth(), 1e-9, "five rows are about one and a half blocks deep");
+        assertTrue(PebbleFont.PITCH * PebbleFont.WIDTH > 0.9 && PebbleFont.PITCH * PebbleFont.HEIGHT > 1.5);
+    }
+
+    @Test
+    void widthOfCountsMatchTheStringOverload() {
+        assertEquals(PebbleFont.widthOf("HI"), PebbleFont.widthOf(2));
+        assertEquals(0, PebbleFont.widthOf(0));
+    }
 }

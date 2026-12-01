@@ -63,6 +63,9 @@ public final class ShowcaseStage {
     public static final int CASTER_X = 0;
     public static final int CASTER_Z = -6;
     public static final float CASTER_PITCH = 3f;
+    /** The note the earth-writing takes spell, and how far ahead the caster looks at the floor. */
+    public static final String WRITING_TEXT = "EARTH";
+    private static final double WRITING_AIM = 6.0;
 
     /** Dummies, relative to the caster block: (lateral x, forward z). +x is the caster's left. */
     private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
@@ -119,13 +122,17 @@ public final class ShowcaseStage {
         spawnDummies(level, y0);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
-        if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
+        if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(player, level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
         if (take.family().equals("avatarbending:earth_gauntlet")) earthGauntletStage(level, y0, take);
+        if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
+                || ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(take.profile())) writingFloor(level, y0);
         if (ShowcaseRoster.PROFILE_STOMP_NEAR.equals(take.profile()) || ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
             spawnStompNeighbours(level, y0);
         }
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
+        if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
+                || ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(take.profile())) placement = writingNote(player, placement);
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
         if (take.family().equals("avatarbending:mire") && take.abilityId().equals("avatarbending:mire")
                 && take.holdKind().equals("tap")) placement = dropFromHeight(player, placement);
@@ -135,6 +142,7 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_FUNNEL_FEED.equals(take.profile())) funnelFeed(level, y0); // air lane
         if (ShowcaseRoster.PROFILE_ARROWS_INCOMING.equals(take.profile())) arrowsIncoming(level, y0); // air lane
         if (ShowcaseRoster.PROFILE_BULLETS_INCOMING.equals(take.profile())) bulletsIncoming(level, y0); // air lane
+        airFinalReview(player, level, y0, take); // air lane: what each variant acts on is in the take
         if (ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
                     new ItemStack(com.avatarbending.registry.EarthItems.WAR_HAMMER.get()));
@@ -323,18 +331,165 @@ public final class ShowcaseStage {
     private static void bulletsIncoming(ServerLevel level, int y0) {
         net.minecraft.world.entity.player.Player rival = net.minecraftforge.common.util.FakePlayerFactory.get(level,
                 new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("showcase-rival".getBytes()), "rival"));
-        Vec3 from = new Vec3(CASTER_X + 0.5 + 6, y0 + 2.4, CASTER_Z + 0.5 + 4);
+        // Over the quartz pillar's corner no longer: from 5.5 ahead, so the path to the palm stays clear of it.
+        Vec3 from = new Vec3(CASTER_X + 0.5 + 6, y0 + 2.4, CASTER_Z + 0.5 + 5.5);
         Vec3 aim = new Vec3(CASTER_X + 0.5, y0 + 2.4, CASTER_Z + 0.5 + 1.2);
         Vec3 dir = aim.subtract(from).normalize();
         var id = new net.minecraft.resources.ResourceLocation(AvatarBending.MODID, "aircupressure");
-        for (int t = 14; t <= 74; t += 2) {
+        // Slow enough to follow on a contact sheet (0.9 blocks/tick, not the real 2.6), one every 3 ticks.
+        var b = com.avatarbending.ability.air.Aircupressure.bullet(dir, 8f, 0f, 1f);
+        var slow = new com.avatarbending.entity.air.AirProjectileConstruct.Params(b.direction(), 0.9, b.range(),
+                b.hitRadius(), 0.2f, 0.2f, b.damage(), b.knockback(), b.lift(), b.pierce(),
+                b.editBudget(), b.cuts(), b.shears(), b.gusts(), b.deflects(), 0, b.hit(), b.shape(), b.power());
+        for (int t = 20; t <= 76; t += 3) {
             EarthScheduler.schedule(level, t, () -> {
                 if (!(rival instanceof ServerPlayer fake)) return;
                 fake.moveTo(from.x, from.y - fake.getEyeHeight(), from.z);
-                com.avatarbending.entity.air.AirProjectileConstruct.launch(fake, id, from,
-                        com.avatarbending.ability.air.Aircupressure.bullet(dir, 8f, 0f, 1f));
+                com.avatarbending.entity.air.AirProjectileConstruct.launch(fake, id, from, slow);
             });
         }
+    }
+
+    // ------------------------------------------------------------------ air lane: final-review staging
+    // Each air variant below acts on something (a projectile, a thrown arrow, a placed funnel, a staff, chimes, a
+    // load); the take must contain it. Times are server ticks after staging: the director settles 20 ticks, rolls
+    // 10 and presses the key at about tick 31, so a tap's strike falls at about tick 36-46.
+
+    private static void airFinalReview(ServerPlayer player, ServerLevel level, int y0, ShowcaseRoster.Take take) {
+        String profile = take.profile();
+        if (ShowcaseRoster.PROFILE_ARROWS_RACE.equals(profile)) arrowsRace(level, y0, take.holdTicks());
+        if (ShowcaseRoster.PROFILE_SWIPE_INCOMING.equals(profile)) swipeIncoming(level, y0);
+        if (ShowcaseRoster.PROFILE_AUGMENT_THROWN.equals(profile)) augmentThrown(player, level, y0);
+        if (ShowcaseRoster.PROFILE_FUNNEL_PLACED.equals(profile)) funnelPlaced(player, y0);
+        if (ShowcaseRoster.PROFILE_AIR_STAFF.equals(profile)) {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new ItemStack(com.avatarbending.registry.AirItems.AIRBENDER_STAFF.get()));
+        }
+        if (ShowcaseRoster.PROFILE_CHIMES.equals(profile)) chimes(level, y0);
+        if (ShowcaseRoster.PROFILE_LEVITATE_LOAD.equals(profile)) levitateLoad(level, y0);
+    }
+
+    /** An arrow with no gravity from {@code from} that is at {@code to} after {@code ticks} (speed solved for the 0.99 drag). */
+    private static void flyingArrow(ServerLevel level, Vec3 from, Vec3 to, int ticks, @org.jetbrains.annotations.Nullable Entity owner) {
+        Vec3 d = to.subtract(from);
+        double v0 = d.length() * 0.01 / (1 - Math.pow(0.99, ticks));
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(level, from.x, from.y, from.z);
+        arrow.setNoGravity(true);
+        arrow.setDeltaMovement(d.normalize().scale(v0));
+        arrow.setBaseDamage(0);
+        arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+        if (owner != null) arrow.setOwner(owner);
+        level.addFreshEntity(arrow);
+    }
+
+    /**
+     * Directed Funnel's Returning wind. The tap keeps the slow arrows of {@link #arrowsIncoming}; the full take is the
+     * race (the hold), so six arrows are shot at the caster from its left, 12 ticks apart, beginning just before the
+     * release, each arriving 22 ticks after it leaves, i.e. inside the cyclone that rises at the release.
+     */
+    private static void arrowsRace(ServerLevel level, int y0, int holdTicks) {
+        if (holdTicks <= ShowcaseRoster.TAP_TICKS) {
+            arrowsIncoming(level, y0);
+            return;
+        }
+        int release = 31 + holdTicks;
+        // From ahead and a little to the left, across the camera's view (the tap's arrows come in square to it).
+        Vec3 from = new Vec3(CASTER_X + 0.5 + 1.6, y0 + 2.2, CASTER_Z + 0.5 + 10.0);
+        Vec3 to = new Vec3(CASTER_X + 0.5, y0 + 2.2, CASTER_Z + 0.5);
+        for (int i = 0; i < 6; i++) {
+            EarthScheduler.schedule(level, release - 4 + 12 * i, () -> flyingArrow(level, from, to, 22, null));
+        }
+    }
+
+    /** One rival air ball, from the caster's front-left, at {@code aim} {@code arrive} ticks after staging. */
+    private static void rivalBall(ServerLevel level, Vec3 from, Vec3 aim, double speed, int arrive) {
+        net.minecraft.world.entity.player.Player rival = net.minecraftforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("showcase-rival".getBytes()), "rival"));
+        Vec3 dir = aim.subtract(from).normalize();
+        double dist = from.distanceTo(aim);
+        var id = new net.minecraft.resources.ResourceLocation(AvatarBending.MODID, "air_ball");
+        var params = com.avatarbending.entity.air.AirProjectileConstruct.Params.builder(dir).speed(speed).range(dist + 6)
+                .hitRadius(0.4f).size(0.45f, 0.45f).damage(0f).knockback(0f, 0f)
+                .hit(com.avatarbending.core.air.bending.AirLinks.Hit.SPIRAL)
+                .shape(com.avatarbending.entity.air.AirProjectileConstruct.Shape.BALL).power(0.6f).build();
+        int leave = Math.max(1, arrive - (int) Math.ceil(dist / speed));
+        EarthScheduler.schedule(level, leave, () -> {
+            if (!(rival instanceof ServerPlayer fake)) return;
+            fake.moveTo(from.x, from.y - fake.getEyeHeight(), from.z);
+            com.avatarbending.entity.air.AirProjectileConstruct.launch(fake, id, from, params);
+        });
+    }
+
+    /**
+     * Air Swipe's redirect: a rival's air balls fly in from the caster's front-left and are 2.2 blocks ahead of its eye
+     * (inside the 4-block reach) at ticks 38, 44 and 50, so every plausible strike (36-46) has one in the catch, and the
+     * catch sends the ball back along the way it came.
+     */
+    private static void swipeIncoming(ServerLevel level, int y0) {
+        Vec3 aim = new Vec3(CASTER_X + 0.5, y0 + 2.45, CASTER_Z + 0.5 + 2.2);
+        Vec3 from = new Vec3(CASTER_X + 0.5 + 6.5, y0 + 2.45, CASTER_Z + 0.5 + 5.5);
+        for (int arrive : new int[] {38, 44, 50}) rivalBall(level, from, aim, 0.5, arrive);
+    }
+
+    /**
+     * Air Pull's augment: arrows the caster has just thrown are in flight (0.5 blocks/tick, no gravity, toward the
+     * dummies) from tick 24 to about 57, one leaving every 5 ticks, so some are in the 24-block reach at the strike.
+     */
+    private static void augmentThrown(ServerPlayer player, ServerLevel level, int y0) {
+        for (int t = 24; t <= 44; t += 5) {
+            EarthScheduler.schedule(level, t, () -> {
+                var arrow = new net.minecraft.world.entity.projectile.Arrow(level, CASTER_X + 0.85, y0 + 2.1, CASTER_Z + 1.2);
+                arrow.setOwner(player);
+                arrow.setNoGravity(true);
+                arrow.setBaseDamage(0);
+                arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+                arrow.setDeltaMovement(0.05, 0, 0.5);
+                level.addFreshEntity(arrow);
+            });
+        }
+    }
+
+    /**
+     * Directed Funnel's aim: a funnel the caster placed earlier hangs 4 blocks ahead and 1.2 to the left, its mouth
+     * pointing back and away (135 degrees off the look); the aim tap swings it round to where the caster looks.
+     */
+    private static void funnelPlaced(ServerPlayer player, int y0) {
+        Vec3 centre = new Vec3(CASTER_X + 0.5 + 1.2, y0 + 2.3, CASTER_Z + 0.5 + 4.0);
+        com.avatarbending.entity.air.AirFunnelConstruct.place(player,
+                new net.minecraft.resources.ResourceLocation(AvatarBending.MODID, "directed_funnel"),
+                centre, new Vec3(0.7, 0.05, -0.7), 600);
+    }
+
+    /**
+     * Breath of Wind's amplify: a gallows of dark-oak planks one block to the caster's left, from 2 to 6 blocks ahead, with
+     * three wind chimes hanging under its beam (within the 12-block chime radius, in plain view of the camera).
+     */
+    private static void chimes(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int x = CASTER_X + 1;
+        for (int z : new int[] {CASTER_Z + 2, CASTER_Z + 6}) {
+            for (int y = 1; y <= 3; y++) set(level, p.set(x, y0 + y, z), Blocks.DARK_OAK_FENCE.defaultBlockState());
+        }
+        for (int z = CASTER_Z + 2; z <= CASTER_Z + 6; z++) set(level, p.set(x, y0 + 4, z), Blocks.DARK_OAK_PLANKS.defaultBlockState());
+        for (int z = CASTER_Z + 3; z <= CASTER_Z + 5; z++) {
+            set(level, p.set(x, y0 + 3, z), com.avatarbending.registry.AirBlocks.WIND_CHIMES.get().defaultBlockState());
+        }
+    }
+
+    /**
+     * Air Ball's levitation: a chicken (a small creature) on a one-block stone plinth four blocks ahead, in the look line,
+     * so the sphere wraps it and holds it up (the zombie dummy is too big to lift).
+     */
+    private static void levitateLoad(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        set(level, p.set(CASTER_X, y0 + 1, CASTER_Z + 4), Blocks.SMOOTH_STONE.defaultBlockState());
+        var chicken = EntityType.CHICKEN.create(level);
+        if (chicken == null) return;
+        chicken.moveTo(CASTER_X + 0.5, y0 + 2, CASTER_Z + 4.5, 180f, 0f);
+        chicken.setNoAi(true);
+        chicken.setPersistenceRequired();
+        chicken.setSilent(true);
+        level.addFreshEntity(chicken);
     }
 
     private static void pillar(ServerLevel level, BlockPos.MutableBlockPos p, int x, int z, int y0,
@@ -373,19 +528,32 @@ public final class ShowcaseStage {
 
     /**
      * Slab Shackles (#6): the line-of-fire mark under the first dummy is concrete, which is not earth,
-     * so it becomes smooth stone (earth sinking digs straight down under the target); for the R take
-     * every dummy is already slowed (canon: the arm slabs only land on a rooted, downed or slowed
-     * target; the roster cannot chain two casts in one take).
+     * so it becomes smooth stone (earth sinking digs straight down under the target). For the R take
+     * the first dummy steps up to {@link #SHACKLE_RANGE} ahead (close enough that the slabs read), the
+     * ground on its two sides is dark deepslate (the slabs are torn from it, so they stand out against
+     * the pale floor) and the dummy is rooted with real rock cuffs first - canon: the arm slabs only
+     * land on a rooted, downed or slowed target; the roster cannot chain two casts in one take.
      */
-    private static void slabShacklesStage(ServerLevel level, int y0, ShowcaseRoster.Take take) {
+    private static void slabShacklesStage(ServerPlayer player, ServerLevel level, int y0, ShowcaseRoster.Take take) {
         set(level, new BlockPos(CASTER_X + DUMMIES[0][0], y0, CASTER_Z + DUMMIES[0][1]),
                 Blocks.SMOOTH_STONE.defaultBlockState());
         if (take.variant() != com.avatarbending.ability.AbilityVariant.MODIFIER) return;
+        Mob target = null;
         for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
-            mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
+            if (mob.getType() == EntityType.ZOMBIE) target = mob;
         }
+        if (target == null) return;
+        int tz = CASTER_Z + SHACKLE_RANGE;
+        for (int dx = -1; dx <= 1; dx++) {
+            set(level, new BlockPos(CASTER_X + dx, y0, tz),
+                    dx == 0 ? Blocks.SMOOTH_STONE.defaultBlockState() : Blocks.COBBLED_DEEPSLATE.defaultBlockState());
+        }
+        target.moveTo(CASTER_X + 0.5, y0 + 1, tz + 0.5, 180f, 0f);
+        com.avatarbending.ability.earth.SlabShackles.cuff(level, player, target, 200, "slab_shackles");
     }
+
+    /** Blocks ahead of the caster the shackled dummy stands in the slab shackles R take. */
+    private static final int SHACKLE_RANGE = 4;
 
     /**
      * Earthquake Stomp staging (lane-earth-a): two husks on the caster's left, inside a plain stomp's radius,
@@ -428,6 +596,27 @@ public final class ShowcaseStage {
             }
         } else if (take.variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
             set(level, new BlockPos(CASTER_X, y0, CASTER_Z + 1), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        }
+    }
+
+    /** Earth writing: a named note in the offhand, and the look pitched down at the floor {@link #WRITING_AIM} ahead. */
+    private static Placement writingNote(ServerPlayer player, Placement placed) {
+        ItemStack note = new ItemStack(Items.PAPER);
+        note.setHoverName(net.minecraft.network.chat.Component.literal(WRITING_TEXT));
+        player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, note);
+        float pitch = (float) Math.toDegrees(Math.atan2(1.62, WRITING_AIM));
+        player.teleportTo(player.serverLevel(), placed.x(), placed.y(), placed.z(), placed.yaw(), pitch);
+        player.setYHeadRot(placed.yaw());
+        return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), pitch);
+    }
+
+    /** A plain pale floor under the writing, so the dark pieces are the only pattern on it. */
+    private static void writingFloor(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 6; x <= CASTER_X + 6; x++) {
+            for (int z = CASTER_Z + 3; z <= CASTER_Z + 8; z++) {
+                set(level, p.set(x, y0, z), Blocks.SMOOTH_QUARTZ.defaultBlockState());
+            }
         }
     }
 
@@ -604,6 +793,7 @@ public final class ShowcaseStage {
      */
     private static Placement earthStage(ServerPlayer player, ShowcaseRoster.Take take, int y0, Placement placed) {
         com.avatarbending.world.earth.EarthStatuses.clearAll(player);
+        com.avatarbending.world.earth.EarthScheduler.cancelAll(); // no stamp or dust beat of an earlier take
         ServerLevel level = player.serverLevel();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         seismicStage(level, take, y0, p);
@@ -648,20 +838,30 @@ public final class ShowcaseStage {
 
     /** Hollow cells under the floor (the dirt layer below the arena's stone; bedrock under it). */
     private static final int[][] SEISMIC_HOLLOW_AHEAD = {{1, 1}, {2, 1}, {3, 1}, {1, 2}, {2, 2}, {3, 2}, {2, 3}};
-    private static final int[][] SEISMIC_HOLLOW_BELOW = {{-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {0, 0}, {1, 0},
-            {-1, 1}, {0, 1}, {1, 1}};
+    /**
+     * The probe's hollow: a 2 x 3 pocket two layers deep on the caster's left (+x, toward the targets and
+     * away from the camera, which stands 6.5 blocks to the caster's right and low: nearer cells fall out of the
+     * bottom of the frame), inside the probe's 5 x 5 columns, so its cubes sit between the caster and the targets,
+     * in view and not under the caster's body. {x, z, layer below the floor row}.
+     */
+    private static final int[][] SEISMIC_HOLLOW_BELOW = {{1, 0, 0}, {2, 0, 0}, {1, 1, 0}, {2, 1, 0}, {1, 2, 0}, {2, 2, 0},
+            {1, 0, 1}, {2, 0, 1}, {1, 1, 1}, {2, 1, 1}, {1, 2, 1}, {2, 2, 1}};
 
     /**
      * Seismic Sense (earth #12) needs something to feel that the eye cannot see: a stone-brick wall
      * between the caster and the dummies (they are felt THROUGH it), a sheep behind the wall (a
      * passive creature), and a small hollow under the floor ahead (a cavity); the probe's profile
-     * puts the hollow right under the caster's feet. Every take first refills those cells, so no
+     * puts a wider hollow just ahead of the caster. Every take first refills those cells, so no
      * other take inherits a hole.
      */
     private static void seismicStage(ServerLevel level, ShowcaseRoster.Take take, int y0, BlockPos.MutableBlockPos p) {
         BlockState dirt = Blocks.DIRT.defaultBlockState();
         for (int[] c : SEISMIC_HOLLOW_AHEAD) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), dirt);
-        for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), dirt);
+        for (int x = -2; x <= 2; x++) { // the probe's whole 5 x 5 columns, two layers: refilled whatever an earlier take dug
+            for (int z = -2; z <= 2; z++) {
+                for (int layer = 0; layer <= 1; layer++) set(level, p.set(CASTER_X + x, y0 - 2 - layer, CASTER_Z + z), dirt);
+            }
+        }
         BlockState air = Blocks.AIR.defaultBlockState();
         if (take.profile().startsWith("seismic_")) {
             // The caster's black floor mark is concrete, which no earthbender can feel through
@@ -680,7 +880,7 @@ public final class ShowcaseStage {
                 level.addFreshEntity(sheep);
             }
         } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(take.profile())) {
-            for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2, CASTER_Z + c[1]), air);
+            for (int[] c : SEISMIC_HOLLOW_BELOW) set(level, p.set(CASTER_X + c[0], y0 - 2 - c[2], CASTER_Z + c[1]), air);
         }
     }
 
