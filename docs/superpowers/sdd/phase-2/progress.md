@@ -552,3 +552,23 @@ SpiritOasisRite.arm. A single-namespace trick gives a 1-minute GameTest loop (te
 Not done: not recorded (lead does); the showcase counter take stages a held enemy MASS, because a flying bullet
 cannot wait for the recorder's cast, so the take shows the seize and re-phase but not the orbit of a projectile;
 the pinwheel has no showcase take (needs a raised ward). Cone uses the spec's 10 blocks / 35 degrees.
+Lead review + recordings (lane-water, 2026-12-01). Fixes after review: ba98a5bb (a seized held MASS is now
+sent back as a projectile of its new phase: ice -> ICE_SLUG, liquid -> BULLET; new GameTest red first);
+7770367b (phase_change L clip rewritten: 2.0 s, strike 0.8 s, sink/turn/bow-stance push, head+legs keyed; flash
+halved; tunnel melts one block per 2 ticks with a steam jet); 8a3f7e67 (tunnel steam shrunk off the caster).
+Evidence docs/superpowers/evidence/water/phase_change{,_caster,_counter,_tunnel}.jpg, judged strictly from the
+images ("would a viewer recognise it at recorder distance?"):
+- phase_change (round 2): PASS, weak. The held liquid mass turns into a spiky ice mass with a small frost flash;
+  the bender now visibly turns, pushes and twists (caster sheet), but the motion is modest at wide distance.
+- phase_change_counter (round 2): PASS. The enemy's mass is drawn in to the bender, who squats; a ring sweeps
+  round, a white ice shard shoots back and hits the zombie (knockback) at t41. Round 1 FAILED: no send-back.
+- phase_change_tunnel (round 3, last): weak / not fully met. A darker bore advances into the ice slab at the
+  base and water pours out of it; the caster is no longer hidden (round 2 steam cloud hid them ~12 ticks), but
+  the round-3 steam is now too small to see at recorder distance. Reads as "ice melts open", not clearly as a tunnel.
+Open findings: tunnel readability (above); counter rite completion fires even when nothing is seized (spec does
+the same; lets the rite be finished by a whiff); a seized MASS is not carried round (only projectiles orbit);
+pinwheel and projectile-orbit never recorded (GameTests only); water maelstromSparesAllies failed once in a
+sub-agent's full run, passed on rerun (watch).
+Coordinator deflakes: f1d797ab holdLIsAWaveLike... (NoAI bystander, cleared + roofed cell); 4c35a739 + 717e72b1
+snowballNeedsSnow... (root cause: caster on the edge of the filled biome box, zoomed biome lookup read the
+neighbouring cell; now stands on WaterWorldEditGameTests.spotIn; target is a husk).
