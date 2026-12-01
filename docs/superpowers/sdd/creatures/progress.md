@@ -4,26 +4,15 @@ Branch `lane-creatures` from `origin/dev` c747596 (2026-11-30, cloud session, Li
 Spec: `docs/superpowers/specs/2026-11-30-creatures-design.md`.
 Plan: `docs/superpowers/plans/2026-11-30-creatures.md`.
 
-## Resume point (PAUSED by coordinator, 2026-11-30 ~22:30 UTC)
-Done and pushed on `lane-creatures`: flying bison, winged lemur, ostrich horse, polar bear dog,
-komodo rhino, eel hound, turtle duck, koi (ordinary only), armadillo lion and cat owl (merged from
-`creatures-wild` 3798461), CreatureSpawns + CreatureSettlements (c109a00, caldera_town rhinos).
-Badgermole removed (C-16). Last verified green: c109a00 (sub-agent run: test BUILD SUCCESSFUL,
-GameTests "All 1007 passed", server then hung at shutdown).
-NOT verified: the head (98ab95d: dev 64a9b94 merge + creatures-wild merge + stale-key fix). Its
-first full run failed only on the stale `item.avatarbending.scroll_bloodbending` lang key (fixed in
-98ab95d); the re-run was stopped by the pause before finishing.
-In flight when paused (stopped, no result): sub-agent "wire world-lane creature markers" (branch
-`creatures-markers` in its worktree; may hold partial commits, not reviewed).
-Exact next steps on RESUME:
-1. `./gradlew test runGameTestServer` on the head (under the gradle lock); fix anything red.
-2. Merge origin/dev; report READY TO MERGE with the commit.
-3. Re-brief (sonnet) the marker wiring: earth-world creature_spawns/*.json, water-world
-   npc_points.json roles "creature:*", air-world air_npc_spawns/*.json "creatures" -> CreatureSpawns
-   (check the `creatures-markers` worktree branch first; reuse what is good).
-4. Re-record all creature takes after dev aaea13af (recorder camera fix) and update the evidence.
-5. Polish backlog: stepped slab silhouettes (bison side view), armadillo lion ball and face, cat
-   owl box body, framing of mount/eel takes; hog monkey (stretch) not started.
+## Resume point (resumed 2026-12-01, session_01RfGAouC13vCddbiafGUzt7)
+State: head 57dd5a5 = 960f3a0 + origin/dev merge. 960f3a0 (docs only) reviewed: claims correct, kept.
+Badgermole entity is the earth lane's (`EarthEntities`); `BadgermoleLessonEvent`/`BadgermoleTrialActor`
+in entity/creatures are earth-world interfaces, not creature code.
+In flight: (a) full `test` + `runGameTestServer` on 57dd5a5; (b) sub-agent branch `creatures-markers`
+(old worktree branch was lost; re-briefed from scratch): `creature_markers/*.json` from the earth,
+water and air marker sources, loader `CreatureMarkers`, populated once per start.
+Next: review + merge markers; re-record armadillo lion and cat owl after the recorder camera fix and
+polish (lion ball and face, owl box body), max 3 rounds; full green; READY TO MERGE.
 
 ## How to work on a creature
 - Model/texture/animations: `python3 build_scripts/creatures/<species>.py` (uses `creature_model.py`);
