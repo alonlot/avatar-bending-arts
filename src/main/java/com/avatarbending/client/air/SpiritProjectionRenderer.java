@@ -31,7 +31,7 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
      * stronger translucent pass rendered as a dark, near-opaque figure; the additive glow pass is the
      * spirit's real body (verified in the recorder at these values).
      */
-    private static final float R = 0.78f, G = 0.93f, B = 1.0f, ALPHA = 0.15f;
+    private static final float R = 0.78f, G = 0.93f, B = 1.0f, ALPHA = 0.22f;
     private final PlayerModel<Player> wide;
     private final PlayerModel<Player> slim;
 
@@ -81,10 +81,14 @@ public final class SpiritProjectionRenderer extends EntityRenderer<SpiritProject
         model.renderToBuffer(pose, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, R, G, B, ALPHA);
         // The glow: the same figure again, additive (light only adds), then a larger faint halo.
         var glow = buffers.getBuffer(RenderType.eyes(getTextureLocation(spirit)));
-        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.45f, 0.70f, 1.0f, 1f);
-        pose.scale(1.08f, 1.04f, 1.08f);
+        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.62f, 0.84f, 1.0f, 1f);
+        // Soft outline: two slightly larger additive shells, pale blue, fading outward.
+        pose.scale(1.07f, 1.04f, 1.07f);
         pose.translate(0, -0.03, 0);
-        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.18f, 0.30f, 0.50f, 1f);
+        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.32f, 0.5f, 0.75f, 1f);
+        pose.scale(1.1f, 1.05f, 1.1f);
+        pose.translate(0, -0.03, 0);
+        model.renderToBuffer(pose, glow, 0xF000F0, OverlayTexture.NO_OVERLAY, 0.14f, 0.26f, 0.42f, 1f);
         pose.popPose();
         super.render(spirit, yaw, partial, pose, buffers, light);
     }
