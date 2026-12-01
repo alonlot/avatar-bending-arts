@@ -11,8 +11,8 @@ in entity/creatures are earth-world interfaces, not creature code.
 In flight: (a) full `test` + `runGameTestServer` on 57dd5a5; (b) sub-agent branch `creatures-markers`
 MERGED (7a609ed, reviewed: transform = vanilla calculateRelativePosition, all 8 templates in pools;
 JUnit + 1221 GameTests green on the branch).
-Next: review + merge markers; re-record armadillo lion and cat owl after the recorder camera fix and
-polish (lion ball and face, owl box body), max 3 rounds; full green; READY TO MERGE.
+Polish round merged (96d48e3, judgement under Evidence). Next: full green on the head; READY TO MERGE.
+After that: owl wings and lion ball (open findings); re-record the other creatures after aaea13af.
 
 ## How to work on a creature
 - Model/texture/animations: `python3 build_scripts/creatures/<species>.py` (uses `creature_model.py`);
@@ -158,7 +158,19 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
   owl silhouette is lost behind the cat face); the flying owl is small in the wide shot and the dusk
   frames are dark; the pounce animation is defined but no take shows a hunt.
 
+- **Polish round (2026-12-01, branch creatures-wild-polish 96d48e3, 3 recordings, after the camera
+  fix).** Armadillo lion: front and 3/4 now read fierce: the face sits inside a layered ruff that
+  darkens at its edge, narrow amber eyes under a dark brow, broad muzzle, dark nose, fangs
+  (`armadillo_lion_idle.jpg`); the roar's red mouth is small at take distance. The ball is now a
+  clean drum of plate rings with a hub cap: rounder end-on but it reads as a wheel, not a curled
+  animal (no better than before). From the side the mane is still one big brown plate. Cat owl:
+  egg body wider than the head base with a pale barred bib (`cat_owl_perch.jpg`), head swivel,
+  ears, whiskers intact; the folded wings hang out and down to the perch and read as crutch legs
+  (a new defect).
+
 ## Open findings
+- Armadillo lion ball reads as a wheel/drum (needs a lumpy sphere with the tail and mane folded in).
+- Cat owl folded wings splay down to the perch like legs; they should lie against the body.
 - Markers (and settlement rows) spawn when a player is within ~48 blocks of a start; a marker in a
   big structure (summit temple) can fall in a chunk that is not loaded yet. Not seen to fail; watch it.
 - Every creature's body made of stacked slabs reads as stepped from the side (bison, badgermole).
