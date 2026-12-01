@@ -1,5 +1,6 @@
 package com.avatarbending.entity.earth;
 
+import com.avatarbending.ability.earth.SandSpoutShape;
 import com.avatarbending.ability.earth.SandSpoutVfx;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.network.AnimationSync;
@@ -53,20 +54,21 @@ public class SandSpoutConstruct extends BendingConstruct {
     private static final EntityDataAccessor<BlockState> DATA_SAND =
             SynchedEntityData.defineId(SandSpoutConstruct.class, EntityDataSerializers.BLOCK_STATE);
 
-    public static final float MAX_HEIGHT = 12f;
+    public static final float MAX_HEIGHT = SandSpoutShape.MAX_HEIGHT;
     /** Blocks per tick an unridden spout grows; a ridden one grows slower (it carries a body). */
     static final float GROW = 0.6f;
-    static final float GROW_RIDDEN = 0.35f;
-    /** Blocks per tick the slumping spout sinks. */
-    static final float SLUMP = 0.9f;
+    static final float GROW_RIDDEN = 0.5f;
+    /** Blocks per tick the slumping spout sinks, the rider standing on it (a seven-block spout takes about a second and a half). */
+    static final float SLUMP = 0.22f;
     /** Horizontal radius of the column's grip on whatever stands in it. */
     static final double GRIP_RADIUS = 1.2;
     static final double LIFT_SPEED = 0.42;
     /** Degrees a caught creature is spun round per tick. */
     static final float SPIN = 35f;
     static final int NAUSEA_TICKS = 100;
-    /** Blocks per tick a ridden spout travels along the rider's look, once it has risen. */
-    static final double TRAVEL = 0.28;
+    /** Blocks per tick a ridden spout travels along the rider's look (4 blocks a second), once it stands this tall. */
+    static final double TRAVEL = 0.2;
+    static final float TRAVEL_FROM_HEIGHT = 2f;
 
     private float targetHeight = 3f;
     private boolean slumping;
@@ -129,12 +131,13 @@ public class SandSpoutConstruct extends BendingConstruct {
         if (ridden()) {
             Entity first = getFirstPassenger();
             if (!(first instanceof ServerPlayer rider) || !rider.isAlive()) {
-                collapse();
+                if (first == null) startSlump(level); else collapse();
                 return;
             }
+            rider.fallDistance = 0f;
             boolean risen = h >= targetHeight - 0.01f;
             Vec3 dir = EarthTargets.horizontalLook(rider);
-            double step = risen ? TRAVEL : 0.0;
+            double step = h >= TRAVEL_FROM_HEIGHT ? TRAVEL : 0.0;
             double nx = getX() + dir.x * step;
             double nz = getZ() + dir.z * step;
             BlockPos ground = EarthTargets.groundBelow(level, BlockPos.containing(nx, getY() + 0.5, nz), 3);
@@ -215,18 +218,21 @@ public class SandSpoutConstruct extends BendingConstruct {
 
     private void tickSlump(ServerLevel level) {
         float h = height() - SLUMP;
+        // the rider stands on the sinking column the whole way down and is set down by collapse()
+        if (getFirstPassenger() instanceof ServerPlayer rider) rider.fallDistance = 0f;
         if (h <= 0.4f) {
             collapse();
             return;
         }
         setHeight(h);
-        SandSpoutVfx.whirl(level, position(), h, sand(), tickCount);
+        SandSpoutVfx.whirl(level, position(), h, sand(), tickCount, false);
         if ((tickCount & 1) == 0 && h > 0.5f) vfx().play(SandSpoutVfx.column(position(), h, tickCount));
     }
 
     /** The spout falls apart into grit (rider set down, entity removed). */
     public void collapse() {
         if (isRemoved()) return;
+        slumping = true;
         endRidePose();
         ejectPassengers();
         if (level() instanceof ServerLevel level) {
@@ -262,6 +268,29 @@ public class SandSpoutConstruct extends BendingConstruct {
         return getBoundingBox().expandTowards(0, height() + 1.0, 0).inflate(1.0);
     }
 
+    /** A rider who leaves mid-air (sneaking off) or whose column vanishes falls softly, never hurt. */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (ridden() && !level().isClientSide && height() > 1.5f) {
+            for (Entity e : getPassengers()) protectFall(e, Math.round(height() / SLUMP) + 40);
+        }
+        super.remove(reason);
+    }
+
+    private static void protectFall(Entity e, int ticks) {
+        e.fallDistance = 0f;
+        if (e instanceof LivingEntity living) {
+            living.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, ticks, 0, true, false, false));
+        }
+    }
+
+    /** Set down at the foot of the column, not at the height the rider stood. */
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        passenger.fallDistance = 0f;
+        return new Vec3(getX(), getY(), getZ());
+    }
+
     @Override
     protected boolean canAddPassenger(Entity passenger) {
         return getPassengers().isEmpty();
@@ -271,7 +300,8 @@ public class SandSpoutConstruct extends BendingConstruct {
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
         if (!level().isClientSide && ridden() && !slumping && !isRemoved() && level() instanceof ServerLevel level) {
-            startSlump(level); // the rider stepped off: the sand has nothing to carry
+            if (height() > 1.5f) protectFall(passenger, Math.round(height() / SLUMP) + 40);
+            startSlump(level); // the rider stepped off: the column sinks away under them
         }
     }
 

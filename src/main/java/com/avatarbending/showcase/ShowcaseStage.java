@@ -482,19 +482,25 @@ public final class ShowcaseStage {
     }
 
     /**
-     * Sand Spout (#11) bends sand only: a sand patch (two deep) from just behind the caster to past
-     * the dummies, so the spout can rise under a dummy, the ridden spout can travel and then slump
-     * at the patch's far edge, and compaction has sand to pull.
+     * Sand Spout (#11) bends sand only: a sand patch (two deep) from just behind the caster to
+     * {@link #SAND_PATCH_END} blocks ahead of him, so the spout can rise under a dummy, the ridden
+     * spout (4 blocks a second) is carried for three to four seconds along the look, and compaction
+     * has sand to pull. Past it the arena floor (not sand) shows the ridden spout slumping.
      */
     private static void sandPatch(ServerLevel level, int y0) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int x = CASTER_X - 4; x <= CASTER_X + 5; x++) {
-            for (int z = CASTER_Z - 2; z <= CASTER_Z + 12; z++) {
+        for (int x = CASTER_X - 5; x <= CASTER_X + 5; x++) {
+            for (int z = CASTER_Z - 3; z <= CASTER_Z + SAND_PATCH_END; z++) {
                 set(level, p.set(x, y0, z), Blocks.SAND.defaultBlockState());
                 set(level, p.set(x, y0 - 1, z), Blocks.SANDSTONE.defaultBlockState());
             }
         }
+        // the 6-block landmark on the camera's side would stand between it and the ride's far end
+        pillar(level, p, CASTER_X - 9, CASTER_Z + 14, y0, 6, Blocks.AIR);
     }
+
+    /** Blocks ahead of the caster (+Z) the sand patch of the sand spout stage runs to. */
+    private static final int SAND_PATCH_END = 14;
 
     /** Height (blocks) the Mire soft-landing take starts at, on a glass block removed under the caster. */
     private static final int DROP_HEIGHT = 9;

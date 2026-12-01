@@ -151,6 +151,11 @@ public final class ShowcaseDirector {
         else if (ShowcaseRoster.PROFILE_WALL_TOUCH.equals(roster.get(index).profile())) {
             // Behind the caster's right shoulder: the wall face the hand touches is turned to the camera.
             ShowcaseCamera.frame(new double[]{3.5, 1.6, -1.2, 0.0, 1.3, 1.0, 42.0});
+        } else if ("avatarbending:sand_spout".equals(roster.get(index).family())) {
+            // The ridden spout stands 4-7 blocks tall and travels: farther back and higher, the follow
+            // on the ground plane only, so the whole funnel and its rider stay in frame.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frameTallRise(new double[]{12.0, 4.6, -2.0, 0.0, 4.6, 3.0, 70.0});
         } else ShowcaseCamera.defaultFraming();
         WaterSceneClient.renderDistance(com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index))); // water lane
         clearLeftovers();

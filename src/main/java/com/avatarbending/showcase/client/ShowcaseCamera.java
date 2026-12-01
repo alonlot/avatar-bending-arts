@@ -40,6 +40,8 @@ public final class ShowcaseCamera {
     private static double[] look = {-0.7, 1.1, 4.0};
     private static double fov = 56.0;
 
+    /** Whether the follow also tracks the caster's height (off for a tall rise that must be seen from the ground). */
+    private static boolean followVertical = true;
     private static boolean active;
     private static Vec3 anchor = Vec3.ZERO;
     private static float anchorYaw;
@@ -107,10 +109,17 @@ public final class ShowcaseCamera {
 
     /** Back to the ability framing (defaults or the -D override). */
     public static void defaultFraming() {
+        followVertical = true;
         eye = DEFAULT_EYE.clone();
         look = DEFAULT_LOOK.clone();
         fov = DEFAULT_FOV;
         subject = null;
+    }
+
+    /** Frames a caster who rises high above the staged spot: the follow keeps to the ground plane. */
+    public static void frameTallRise(double[] spec) {
+        frame(spec);
+        followVertical = false;
     }
 
     public static void setSubject(net.minecraft.world.entity.Entity e) { subject = e; }
@@ -126,6 +135,7 @@ public final class ShowcaseCamera {
         if (p == null) return Vec3.ZERO;
         Vec3 pos = p.getPosition(partial);
         Vec3 d = pos.subtract(anchor);
+        if (!followVertical) d = new Vec3(d.x, 0, d.z);
         double len = d.length();
         if (len <= DEADZONE) return Vec3.ZERO;
         double t = Mth.clamp((len - DEADZONE) / (FULL_FOLLOW - DEADZONE), 0.0, 1.0);

@@ -125,6 +125,13 @@ public final class EarthTestSupport {
         return AbilityCaster.tryCast(p, s, id, charge);
     }
 
+    /** Item entities inside this test's own plot volume only (no margin that could reach a neighbour plot). */
+    public static int itemsInsidePlot(GameTestHelper h) {
+        BlockPos a = h.absolutePos(BlockPos.ZERO);
+        BlockPos b = h.absolutePos(new BlockPos(SIZE_X, SIZE_Y, SIZE_Z));
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(a, b)).size();
+    }
+
     public static AABB arena(GameTestHelper h) {
         BlockPos a = h.absolutePos(BlockPos.ZERO);
         BlockPos b = h.absolutePos(new BlockPos(SIZE_X, SIZE_Y, SIZE_Z));
