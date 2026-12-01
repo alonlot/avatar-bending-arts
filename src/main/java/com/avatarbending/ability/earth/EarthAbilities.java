@@ -108,5 +108,6 @@ public final class EarthAbilities {
                 EarthWaveEarthElevator.ELEVATOR_CLIP, EarthWaveEarthElevator.FOLD_CLIP), EarthWaveEarthElevator.STRIKE_SECONDS);
         // Plan 3B Task 10: Slab Shackles (#6) - rock cuffs / earth sinking (hold) / slab shackles (R).
         SlabShacklesBootstrap.register(registry, animations);
+        EarthquakeStomp.register(registry, animations);
     }
 }

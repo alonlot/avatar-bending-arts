@@ -479,6 +479,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         Vec3 delta = above.subtract(position());
         if (delta.length() < 0.8) {
             bombArmed = true;
+            setPos(above.x, above.y, above.z); // snap over the target (the last step is under 0.8): it comes down true
             fly(new Vec3(0, -1.6, 0));
             return;
         }

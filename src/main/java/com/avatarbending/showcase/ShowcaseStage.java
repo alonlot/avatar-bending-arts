@@ -114,11 +114,18 @@ public final class ShowcaseStage {
         spawnDummies(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
+        if (ShowcaseRoster.PROFILE_STOMP_NEAR.equals(take.profile()) || ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
+            spawnStompNeighbours(level, y0);
+        }
         Placement placement = earthStage(player, take, y0, caster(player, take, y0));
         ShowcaseMobilityStage.afterCaster(player, take); // air mobility (the unassisted-flight take)
         if (ShowcaseRoster.PROFILE_ROCK_SHIELD_RAISED.equals(take.profile())) rockShieldRaised(player, level);
         if (ShowcaseRoster.PROFILE_FUNNEL_FEED.equals(take.profile())) funnelFeed(level, y0); // air lane
         if (ShowcaseRoster.PROFILE_ARROWS_INCOMING.equals(take.profile())) arrowsIncoming(level, y0); // air lane
+        if (ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new ItemStack(com.avatarbending.registry.EarthItems.WAR_HAMMER.get()));
+        }
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
@@ -296,6 +303,31 @@ public final class ShowcaseStage {
         for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
             mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                     net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 600, 1));
+        }
+    }
+
+    /**
+     * Earthquake Stomp staging (lane-earth-a): two husks on the caster's left, inside a plain stomp's radius,
+     * clear of the fissure's line and of the front-right camera's view of the heel.
+     */
+    private static void spawnStompNeighbours(ServerLevel level, int y0) {
+        int[][] spots = {{3, 3}, {4, 1}};
+        for (int[] spot : spots) {
+            Mob mob = EntityType.HUSK.create(level);
+            if (mob == null) continue;
+            mob.moveTo(CASTER_X + spot[0] + 0.5, y0 + 1, CASTER_Z + spot[1] + 0.5, 180f, 0f);
+            mob.setYHeadRot(180f);
+            mob.setYBodyRot(180f);
+            mob.setPersistenceRequired();
+            mob.setSilent(true);
+            mob.setCanPickUpLoot(false);
+            mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+            mob.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(0.0);
+            var reinforce = mob.getAttribute(Attributes.SPAWN_REINFORCEMENTS_CHANCE);
+            if (reinforce != null) reinforce.setBaseValue(0.0);
+            for (EquipmentSlot slot : EquipmentSlot.values()) mob.setDropChance(slot, 0f);
+            mob.setCustomName(net.minecraft.network.chat.Component.literal("near dummy"));
+            level.addFreshEntity(mob);
         }
     }
 
