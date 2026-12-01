@@ -193,7 +193,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   owner's 80% target: ~14%. Plan: STOP all lanes when the owner reports 75%.
 
 ## 10:07 check-in
-- Batch 1 merging on branch batch1: lane-npc-avatar 66e45afc (air NPCs), lane-fire 69c3bbf5, lane-air f5d58d08.
+- Batch 1 MERGED (unit green, GameTests 1280/1280; dev updated): lane-npc-avatar 66e45afc (air NPCs), lane-fire 69c3bbf5, lane-air f5d58d08.
   Known: SlabShacklesGameTests.slabShacklesEarthSinkingForcesTheTargetDown is position-dependent (fails on
   lane-air and lane-fire without earth changes); lane-earth is fixing it.
 - Fire Whip spot check: arc + hit OK; thin pale streak (wants thick orange rope), 2-tick windup, no visible
