@@ -340,3 +340,4 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - All 17 families / 43 ids now on lane-air. Next: air-area WIP 8fdea457 review fixes 1-12 (sonnet agent, in flight);
   then evidence for aircupressure/air_blades/yangchen and re-record the mobility/area families once on this tree
   (max 3 rounds each); then Task 27 integration (4C hooks from lane-air-world on dev) and Task 28 final review.
+- Coordinator: flake AirShieldGameTests.theShieldSendsAnotherBendersCurrentAway failed once on lane-npc-avatar; make it position/timing independent (queued for the next Shield touch).
