@@ -37,6 +37,8 @@ public final class ShowcaseRoster {
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
     /** A wall ahead (as wall_ahead) filmed from behind the caster's right, so the touched face is in view. */
     public static final String PROFILE_WALL_TOUCH = "wall_touch";
+    /** Wall ahead, filmed from the caster's right side so the wall never hides the runner (jet propulsion wall run). */
+    public static final String PROFILE_WALL_SIDE = "wall_side";
     /**
      * Earth Wall's rock shield (lane-earth-a): the staging lifts the caster's shield out of the
      * ground just as the take starts recording, so the take's press shows the second input - the
@@ -120,7 +122,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
             Map.entry("avatarbending:water_bullet_snowball", PROFILE_SNOW),
             Map.entry("avatarbending:phase_change_tunnel", PROFILE_ICE_WALL),
-            Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD),
+            Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_SIDE),
             Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
             Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),
             Map.entry("avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING),

@@ -95,20 +95,37 @@ public final class JetPropulsionVfx {
                 .build();
     }
 
-    /** The wall run's jets from the feet at {@code feet}, running up a wall whose inward direction is {@code (wallDx, wallDz)}. */
+    /**
+     * The wall run's jets from the feet at {@code feet}, running up a wall whose inward direction is
+     * {@code (wallDx, wallDz)}: one jet per foot, each a pale hot core inside an orange shell, 1.5 blocks long,
+     * thrown down and back off the wall, plus a short heat trail streaking down the path just climbed.
+     */
     public static VfxSpec wallBurst(Vec3 feet, double wallDx, double wallDz, VfxRamp ramp) {
         Vec3 axis = new Vec3(-0.4 * wallDx, -1.0, -0.4 * wallDz);
-        return VfxSpec.builder()
-                .mesh(jet(feet.add(0, 0.2, 0), axis, 1.5f, 0.45f, 4, ramp))
-                .emitter(VfxSpec.Emitter.cone(feet.add(0, 0.2, 0), axis, 24f)
-                        .count(14)
-                        .speed(0.22f)
-                        .scale(1.0f)
+        Vec3 side = new Vec3(-wallDz, 0, wallDx).scale(0.16); // one foot each side of the body line
+        Vec3 sole = feet.add(0, 0.2, 0);
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int sign = -1; sign <= 1; sign += 2) {
+            Vec3 foot = sole.add(side.scale(sign));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(axis).length(WALL_JET_LENGTH).radius(0.4f)
+                    .lifetime(3).ramp(ramp).intensity(1.3f)); // the orange shell
+            b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(axis).length(WALL_JET_LENGTH * 0.7f).radius(0.17f)
+                    .lifetime(3).ramp(ramp).intensity(2.4f)); // the pale, hot core
+        }
+        return b.emitter(VfxSpec.Emitter.cone(sole, axis, 24f)
+                        .count(8)
+                        .speed(0.24f)
+                        .scale(1.1f)
                         .lifetime(12)
                         .ramp(ramp))
-                .heat(feet.add(0, 0.3, 0), 0.4f)
+                .emitter(VfxSpec.Emitter.line(sole, sole.add(0, 1.8, 0)).count(5).speed(0.02f).scale(0.8f)
+                        .lifetime(14).ramp(ramp)) // the heat trail along the wall below the runner
+                .heat(sole.add(0, 0.1, 0), 0.5f)
                 .build();
     }
+
+    /** Length of each wall-run foot jet, in blocks. */
+    public static final float WALL_JET_LENGTH = 1.5f;
 
     /** A puff of smoke at {@code at}: the cast had nothing to do. */
     public static VfxSpec fizzle(Vec3 at, VfxRamp ramp) {

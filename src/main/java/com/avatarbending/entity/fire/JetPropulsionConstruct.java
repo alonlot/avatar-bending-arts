@@ -143,7 +143,7 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
             return;
         }
         push(owner, JetPropulsionMath.wallRunVelocity(wallDx, wallDz));
-        if (tick % 3 == 0) {
+        if (JetPropulsionMath.isWallBurstTick(tick)) {
             vfx().play(JetPropulsionVfx.wallBurst(owner.position(), wallDx, wallDz, ramp));
         }
         if (tick == 0) {
