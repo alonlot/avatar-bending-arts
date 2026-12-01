@@ -567,3 +567,6 @@ Flakes seen (not caused by these changes, fixed as a class): runGameTestServer f
 dustSteppingRaisesAThinPillarToTheFoot and once on earthWallShelterDomesTheBenderFromTheEarthBelow, both whole-arena
 item counts hit by neighbour-plot strays. 5c1382db and 41cde49f move all 9 remaining earth whole-arena item checks to
 the id-baseline + newItemsNear pattern (same strength for the ability's own cells).
+Verified: ./gradlew test green (on 577a9535 + docs; later commits touch GameTest sources only); runGameTestServer
+1521/1521 green on dc4b6c3e (4th run). Runs before: dustStepping (fixed 5c1382db), earthWallShelter (fixed 41cde49f),
+then the fire flake FireBreathingGameTests.aSmokeScreenKeepsMobsFromHoldingTheCasterEvenWhenTheyTryAgain once (fire lane).
