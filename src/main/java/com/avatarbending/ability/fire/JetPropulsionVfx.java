@@ -108,17 +108,17 @@ public final class JetPropulsionVfx {
         for (int sign = -1; sign <= 1; sign += 2) {
             Vec3 foot = sole.add(side.scale(sign));
             b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(axis).length(WALL_JET_LENGTH).radius(0.4f)
-                    .lifetime(5).ramp(ramp).intensity(1.2f)); // the orange shell
+                    .lifetime(3).ramp(ramp).intensity(1.3f)); // the orange shell
             b.mesh(VfxSpec.Mesh.of(MeshKind.CONE, foot).axis(axis).length(WALL_JET_LENGTH * 0.7f).radius(0.17f)
-                    .lifetime(4).ramp(ramp).intensity(2.4f)); // the pale, hot core
+                    .lifetime(3).ramp(ramp).intensity(2.4f)); // the pale, hot core
         }
         return b.emitter(VfxSpec.Emitter.cone(sole, axis, 24f)
-                        .count(16)
+                        .count(8)
                         .speed(0.24f)
                         .scale(1.1f)
                         .lifetime(12)
                         .ramp(ramp))
-                .emitter(VfxSpec.Emitter.line(sole, sole.add(0, 1.8, 0)).count(8).speed(0.02f).scale(0.8f)
+                .emitter(VfxSpec.Emitter.line(sole, sole.add(0, 1.8, 0)).count(5).speed(0.02f).scale(0.8f)
                         .lifetime(14).ramp(ramp)) // the heat trail along the wall below the runner
                 .heat(sole.add(0, 0.1, 0), 0.5f)
                 .build();
