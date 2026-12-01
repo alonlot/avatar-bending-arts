@@ -391,3 +391,16 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   with world/air/AirTempleHooks etc. from dev; roster test for all 43 ids); (3) Task 28 whole-lane review, fix, READY.
 - Watch: if theShieldSendsAnotherBendersCurrentAway fails again, read its diagnostic (added/pos/incoming).
 - Open polish list unchanged (see session 4 resume point).
+
+## SESSION 6 (2026-12-01, fresh air session)
+- Merged origin/dev (f249a8a1). Evidence round 1 on the merged tree: air_blades PASS (thin crescent travels, target
+  hit and knocked back, staff variant same read; blade faint but readable) - air_blades.jpg (a56ef85f).
+- yangchen_suffocation round 1 FAIL (seize happened, but the hold look was particles + a 0.03 ribbon, invisible at
+  8 blocks); aircupressure round 1 WEAK (1-2 px bullet, catch palm invisible). Sonnet fix 1337e150 (AirVfx/AirLook
+  only, no gameplay numbers; YangchenSuffocationDefinitionTest thread-width bound 0.05 -> 0.1 to match the new look).
+- Round 2 MY JUDGEMENT: yangchen_suffocation PASS - pale hollow vortex sphere round the zombie's head and spiral
+  threads to the caster's palm for the whole hold; windup gathers air at the caster. "impact none seen" is expected
+  (no impact beat). aircupressure PASS - release streak at the fingers, spiral ring at impact, target hurt and
+  knocked back; the bullet in flight is still small (by design: a precise pressure strike). Finding (open):
+  aircupressure_catch is staged with no rival bullet, so only the palm ring shows; a real catch is unseen.
+  Evidence: yangchen_suffocation.jpg, aircupressure.jpg.
