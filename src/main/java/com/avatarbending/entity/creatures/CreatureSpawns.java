@@ -15,6 +15,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 import java.util.ArrayList;
@@ -48,6 +49,9 @@ import java.util.Set;
  *       the position ({@link KoiEntity#setCirclingAnchor}).</li>
  * </ul>
  *
+ * <p>Besides {@link #species()}, any other registered {@code avatarbending:} entity type that is a mob
+ * can be spawned (defaults only; options it does not understand are ignored). Other namespaces are refused.
+ *
  * <p>Land species are put on a spot with a solid block below and two free blocks (a few tries, then
  * the given position); aquatic species (koi, eel hound) in a water block.
  */
@@ -78,15 +82,11 @@ public final class CreatureSpawns {
      */
     public static List<Mob> spawn(ServerLevelAccessor level, BlockPos pos, ResourceLocation entityId, int count, CompoundTag options) {
         List<Mob> out = new ArrayList<>();
-        if (entityId == null || !species().contains(entityId)) {
+        EntityType<?> type = resolve(entityId);
+        if (type == null) {
             AvatarBending.LOGGER.warn("CreatureSpawns: {} is not a creature species, nothing spawned", entityId);
             return out;
         }
-        EntityType<?> type = null;
-        for (RegistryObject<EntityType<?>> o : CreatureEntities.ENTITIES.getEntries()) {
-            if (o.getId().equals(entityId)) type = o.get();
-        }
-        if (type == null) return out;
         CompoundTag opts = options == null ? new CompoundTag() : options;
         int babies = opts.getInt("Babies");
         boolean saddled = opts.getBoolean("Saddled");
@@ -158,6 +158,21 @@ public final class CreatureSpawns {
             }
         }
         return spawn(level, pos, id, count, opts);
+    }
+
+    /**
+     * The type for {@code id}: a {@link #species()} member, or any other registered {@code avatarbending:}
+     * entity type that is a {@link Mob} (such as the badgermole, owned by the earth-gear lane; it is
+     * spawned with defaults and the options it does not understand are ignored). Null otherwise.
+     */
+    private static EntityType<?> resolve(ResourceLocation id) {
+        if (id == null) return null;
+        for (RegistryObject<EntityType<?>> o : CreatureEntities.ENTITIES.getEntries()) {
+            if (o.getId().equals(id)) return o.get();
+        }
+        if (!AvatarBending.MODID.equals(id.getNamespace()) || !ForgeRegistries.ENTITY_TYPES.containsKey(id)) return null;
+        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(id);
+        return type != null && type.getCategory() != MobCategory.MISC ? type : null;
     }
 
     private static KoiEntity.Pattern patternById(String id) {

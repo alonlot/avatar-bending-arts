@@ -59,6 +59,7 @@ public final class CreatureSettlements {
     public static void tick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
         if (level.getGameTime() % 40 != 23 || level.players().isEmpty()) return;
+        CreatureMarkers.tick(level);
         var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         for (ResourceLocation id : SETTLEMENTS.keySet()) {
             Structure structure = registry.get(id);
@@ -72,7 +73,7 @@ public final class CreatureSettlements {
         }
     }
 
-    private static StructureStart nearbyStart(ServerLevel level, Structure structure, BlockPos pos) {
+    static StructureStart nearbyStart(ServerLevel level, Structure structure, BlockPos pos) {
         for (BlockPos probe : List.of(pos.offset(48, 0, 0), pos.offset(-48, 0, 0), pos.offset(0, 0, 48), pos.offset(0, 0, -48))) {
             if (!level.isLoaded(probe)) continue;
             StructureStart s = level.structureManager().getStructureWithPieceAt(probe, structure);
@@ -121,6 +122,12 @@ public final class CreatureSettlements {
                     && !level.getBlockState(p.below()).getCollisionShape(level, p.below()).isEmpty()) return y;
         }
         return box.minY();
+    }
+
+    /** Forgets a populated key (GameTests reuse them; a marker key is {@link CreatureMarkers#onceKey}). */
+    public static void forgetKey(ServerLevel level, String key) {
+        Data data = Data.get(level);
+        if (data.populated.remove(key)) data.setDirty();
     }
 
     /** Forgets a populated start (GameTests reuse start keys). */
