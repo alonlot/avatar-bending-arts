@@ -213,6 +213,37 @@ def decal_scorch():
     return p
 
 
+def decal_char():
+    """Fire char: an irregular, soft-edged dark blot (no outline, no petals); a faint ember rim as its glow."""
+    size = 128
+    x, y = va.grid(size)
+    r = np.hypot(x, y)
+    n = va.periodic_noise(size, size, 4, 4, 81, octaves=3)
+    n2 = va.periodic_noise(size, size, 9, 9, 82, octaves=3)
+    rim = 0.56 + 0.34 * (n - 0.5) + 0.08 * (n2 - 0.5)
+    d = r - rim
+    alpha = va.smoothstep(0.16, -0.10, d) * (0.82 + 0.18 * n2)
+    alpha = alpha * va.smoothstep(1.0, 0.9, np.maximum(np.abs(x), np.abs(y)))
+    value = 0.05 + 0.08 * va.smoothstep(-0.30, 0.1, d) + 0.04 * n2
+    p = save('decal_char', value, alpha, clamp=True)
+    edge = np.exp(-((d + 0.02) / 0.09) ** 2) * (0.35 + 0.65 * n2)
+    galpha = np.clip(edge * 0.55, 0, 1) * (r < 0.95)
+    save('decal_char_glow', np.ones_like(r), galpha, clamp=True)
+    return p
+
+
+def decal_heat():
+    """A heated spot on a block face: a soft round halo and a small hot core (the renderer tints both)."""
+    size = 128
+    x, y = va.grid(size)
+    r = np.hypot(x, y)
+    n = va.periodic_noise(size, size, 5, 5, 91, octaves=3)
+    halo = va.smoothstep(0.95, 0.15, r * (1.0 + 0.25 * (n - 0.5))) ** 1.4
+    save('decal_heat', np.ones_like(r), halo, clamp=True)
+    core = np.exp(-(r / 0.38) ** 2) * (0.85 + 0.15 * n)
+    return save('decal_heat_core', np.ones_like(r), np.clip(core, 0, 1), clamp=True)
+
+
 def decal_frost():
     """Frost: six-fold crystal branches on a pale glaze; transparent border."""
     size = 128
@@ -244,7 +275,7 @@ def decal_frost():
 def main():
     os.makedirs(OUT, exist_ok=True)
     paths = [noise_flame(), strip_flame(), strip_bolt(), glow(), orb_body(), flash_tex(), crescent(),
-             curtain_flame(), tongue(), shockwave(), decal_scorch(), decal_frost()]
+             curtain_flame(), tongue(), shockwave(), decal_scorch(), decal_char(), decal_heat(), decal_frost()]
     if len(sys.argv) > 1:
         va.contact_sheet(paths, sys.argv[1], cell=160, cols=4)
     print('wrote %d mesh textures' % len(paths))

@@ -127,21 +127,33 @@ public final class FlameKnivesVfx {
      * spreading over the surface and embers lifting off it - drawn whether or not the block changed.
      */
     public static VfxSpec touch(Vec3 hand, Vec3 block, boolean changed, Vec3 touched, VfxRamp ramp) {
+        return touch(hand, block, changed, touched, null, ramp);
+    }
+
+    /** Heat decal life: the spot cools from yellow-white to dull red over this many ticks. */
+    static final int HEAT_SPOT_TICKS = 40;
+
+    /**
+     * As above, with {@code normal} the face that was touched: the heat shows ON that face as a
+     * glowing decal (about 0.7 block, cooling yellow to dull red) with embers lifting off it. No
+     * ring or orb stands in the air, so the caster is never washed over.
+     */
+    public static VfxSpec touch(Vec3 hand, Vec3 block, boolean changed, Vec3 touched, Vec3 normal, VfxRamp ramp) {
         VfxSpec.Builder b = VfxSpec.builder();
         if (touched != null) {
-            Vec3 up = new Vec3(0, 1, 0);
-            b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, touched).radius(0.8f).lifetime(24).ramp(ramp).intensity(2f));
-            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, touched).radius(1.1f).lifetime(10).ramp(ramp).intensity(1.5f));
-            b.mesh(VfxSpec.Mesh.of(MeshKind.SHOCKWAVE, touched).axis(up).radius(1.3f).length(0.5f).lifetime(20)
-                    .ramp(ramp).intensity(2f));
-            b.emitter(VfxSpec.Emitter.sphere(touched, 0.3f).sprite(VfxSprite.EMBER.id()).count(8).speed(0.03f).scale(1.0f).lifetime(18).ramp(ramp));
+            Vec3 n = normal != null && normal.lengthSqr() > 1e-9 ? normal : new Vec3(0, 1, 0);
+            b.decal(touched, n, 0.38f, com.avatarbending.primitive.DecalKind.HEAT, HEAT_SPOT_TICKS);
+            Vec3 off = touched.add(n.scale(0.08));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, off).radius(0.35f).lifetime(4).ramp(ramp).intensity(1.0f));
+            b.emitter(VfxSpec.Emitter.sphere(off, 0.2f).sprite(VfxSprite.EMBER.id()).count(8).speed(0.03f).scale(0.8f).lifetime(18).ramp(ramp));
+            b.emitter(VfxSpec.Emitter.sphere(off, 0.15f).sprite(VfxSprite.SPARK.id()).count(5).speed(0.12f).lifetime(8).ramp(ramp));
             b.heat(touched, 0.7f);
         } else {
             // Nothing in reach: the glowing hand itself stays visibly hot.
             b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, hand).radius(0.4f).lifetime(14).ramp(ramp).intensity(2.2f));
         }
         FireLook.windup(b, hand, ramp, 1f);
-        b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, hand).radius(0.6f).lifetime(4).ramp(ramp));
+        b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, hand).radius(0.22f).lifetime(3).ramp(ramp));
         b.emitter(VfxSpec.Emitter.point(hand).sprite(VfxSprite.EMBER.id())
                 .radius(0.06f).count(4).speed(0.01f).scale(0.7f).lifetime(10).ramp(ramp));
         b.heat(hand, 0.3f);
@@ -151,7 +163,7 @@ public final class FlameKnivesVfx {
             b.emitter(VfxSpec.Emitter.sphere(block, 0.35f).sprite(VfxSprite.EMBER.id())
                     .count(10).speed(0.03f).scale(0.9f).lifetime(14).ramp(ramp));
             b.heat(block, 0.6f);
-            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, block).radius(0.9f).lifetime(4).ramp(ramp));
+            b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, block).radius(0.4f).lifetime(4).ramp(ramp));
             FireLook.smokeWisps(b, block, 0.4f, 3);
         }
         return b.build();

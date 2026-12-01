@@ -27,6 +27,10 @@ public final class VfxTextures {
     public static final ResourceLocation TONGUE = tex("tongue");
     public static final ResourceLocation DECAL_SCORCH = tex("decal_scorch");
     public static final ResourceLocation DECAL_SCORCH_GLOW = tex("decal_scorch_glow");
+    public static final ResourceLocation DECAL_CHAR = tex("decal_char");
+    public static final ResourceLocation DECAL_CHAR_GLOW = tex("decal_char_glow");
+    public static final ResourceLocation DECAL_HEAT = tex("decal_heat");
+    public static final ResourceLocation DECAL_HEAT_CORE = tex("decal_heat_core");
     public static final ResourceLocation DECAL_FROST = tex("decal_frost");
     public static final ResourceLocation DECAL_WET = tex("decal_wet");
     public static final ResourceLocation STRIP_WATER = tex("strip_water");

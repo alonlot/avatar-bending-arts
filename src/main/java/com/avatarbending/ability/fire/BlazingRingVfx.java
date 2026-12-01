@@ -120,7 +120,7 @@ public final class BlazingRingVfx {
      *  The scorched ground under a flame: a glowing mark that cools over {@code lifeTicks}. World space. */
     public static VfxSpec groundScorch(Vec3 ground, int lifeTicks) {
         return VfxSpec.builder()
-                .decal(ground, UP, 0.9f, DecalKind.SCORCH, Math.max(1, Math.min(VfxSpec.MAX_DECAL_TICKS, lifeTicks)))
+                .decal(ground, UP, 0.9f, DecalKind.CHAR, Math.max(1, Math.min(VfxSpec.MAX_DECAL_TICKS, lifeTicks)))
                 .build();
     }
 
