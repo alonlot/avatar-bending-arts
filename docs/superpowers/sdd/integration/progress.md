@@ -271,3 +271,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   seismic overlay) + dustStepping GameTest; earth-b2 reconciles in its Seismic Sense READY.
   Known flake for the next fire session: aSmokescreenKeepsMobsFromHoldingTheCaster... (failed once on batch 9).
   Water ability lane: Tasks 13/14/17/18 done; water-gear 9-12 done; water-world done.
+- 19:37 lane-earth d8955986 FAST-FORWARDED onto dev (lane-tested 1514/1514): Sand Spout ride + sandCompaction deflake.
+  Spot check sand_spout_primary_full_caster: PASS (1.8 s swirling windup, caster lifted on a whirling sand cone,
+  rides ~4 s, set down safely); noisy square sand specks. sand_spout_modifier_tap (compaction): camera far too far on
+  the sand stage, scene tiny -> recorder framing finding for the final review.
