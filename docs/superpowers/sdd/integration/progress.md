@@ -187,3 +187,7 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Ruling: badgermole residents stay in the chamber (default; owner did not object) - cost if wrong: corridor
   rework later.
 - Usage cap: the coordinator cannot see the weekly %; the owner reports it, STOP to all lanes at 70% reported.
+- 08:58 merged lane-npc-avatar 397b94e3 (water NPCs). Merge tree = lane's tested tree + this file only
+  (lane had dev 2fd08ec3; unit green, GameTests 1213/1213 on the lane), so no re-run.
+- Owner usage report 08:57: 66% weekly (was ~15% when the parallel work started). Remaining budget to the
+  owner's 80% target: ~14%. Plan: STOP all lanes when the owner reports 75%.
