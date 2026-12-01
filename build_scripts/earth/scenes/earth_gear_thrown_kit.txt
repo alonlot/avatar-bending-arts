@@ -1,0 +1,101 @@
+# Plan 3D Task 5: Kyoshi's metal war fans, Dai Li surveyors' chains, retractable wrist shields.
+# Superflat: entities stand at y=-60. The player looks south (+z, yaw 0); east (+x) is screen left.
+cmd time set noon
+cmd weather clear
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd tp @p 0.5 -60 0.5 0 0
+
+# 1. The three icons in item frames on a stone wall.
+cmd fill -1 -61 6 3 -58 6 minecraft:smooth_stone
+cmd summon item_frame 2 -59 5 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:metal_war_fan",Count:1b}}
+cmd summon item_frame 1 -59 5 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:surveyors_chains",Count:1b}}
+cmd summon item_frame 0 -59 5 {Facing:2b,Fixed:1b,Item:{id:"avatarbending:wrist_shield",Count:1b}}
+
+# 2. Held by stands: a Kyoshi Warrior with fan and wrist shield (profile and facing us), a Dai Li agent with chains.
+cmd summon armor_stand 26 -60 4 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[90f,0f],Pose:{RightArm:[-20f,0f,0f],LeftArm:[-20f,0f,0f]},HandItems:[{id:"avatarbending:metal_war_fan",Count:1b},{id:"avatarbending:wrist_shield",Count:1b}],ArmorItems:[{id:"avatarbending:kyoshi_warrior_boots",Count:1b},{id:"avatarbending:kyoshi_warrior_leggings",Count:1b},{id:"avatarbending:kyoshi_warrior_chestplate",Count:1b},{id:"avatarbending:kyoshi_warrior_helmet",Count:1b}]}
+cmd summon armor_stand 22.5 -60 4 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[90f,0f],Pose:{RightArm:[-20f,0f,0f]},HandItems:[{id:"avatarbending:surveyors_chains",Count:1b},{}],ArmorItems:[{},{id:"avatarbending:dai_li_leggings",Count:1b},{id:"avatarbending:dai_li_chestplate",Count:1b},{id:"avatarbending:dai_li_helmet",Count:1b}]}
+cmd summon armor_stand 19 -60 4 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[180f,0f],Pose:{RightArm:[-60f,20f,0f],LeftArm:[-40f,-10f,0f]},HandItems:[{id:"avatarbending:metal_war_fan",Count:1b},{id:"avatarbending:wrist_shield",Count:1b}],ArmorItems:[{id:"avatarbending:kyoshi_warrior_boots",Count:1b},{id:"avatarbending:kyoshi_warrior_leggings",Count:1b},{id:"avatarbending:kyoshi_warrior_chestplate",Count:1b},{id:"avatarbending:kyoshi_warrior_helmet",Count:1b}]}
+
+# 3. In flight, caught mid-air: a Kyoshi Warrior (the owner, by UUID) has thrown two fans; a Dai Li
+#    agent's chains tumble toward us. Life far below zero keeps the fans on their outbound leg.
+cmd summon armor_stand 54 -60 7 {UUID:[I;11,22,33,44],NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[90f,0f],Pose:{RightArm:[-100f,0f,0f],LeftArm:[-30f,0f,0f]},HandItems:[{},{id:"avatarbending:wrist_shield",Count:1b}],ArmorItems:[{id:"avatarbending:kyoshi_warrior_boots",Count:1b},{id:"avatarbending:kyoshi_warrior_leggings",Count:1b},{id:"avatarbending:kyoshi_warrior_chestplate",Count:1b},{id:"avatarbending:kyoshi_warrior_helmet",Count:1b}]}
+cmd summon avatarbending:metal_war_fan 51.2 -58.7 7 {Owner:[I;11,22,33,44],Life:-100000,Item:{id:"avatarbending:metal_war_fan",Count:1b}}
+cmd summon avatarbending:metal_war_fan 52.3 -59.0 3.6 {Owner:[I;11,22,33,44],Life:-100000,Item:{id:"avatarbending:metal_war_fan",Count:1b}}
+cmd summon armor_stand 46.5 -60 8 {NoGravity:1b,ShowArms:1b,NoBasePlate:1b,Rotation:[-90f,0f],Pose:{RightArm:[-90f,0f,0f]},ArmorItems:[{},{id:"avatarbending:dai_li_leggings",Count:1b},{id:"avatarbending:dai_li_chestplate",Count:1b},{id:"avatarbending:dai_li_helmet",Count:1b}]}
+cmd summon avatarbending:surveyors_chains 48.6 -58.8 8 {NoGravity:1b,Item:{id:"avatarbending:surveyors_chains",Count:1b}}
+cmd summon avatarbending:surveyors_chains 48.8 -59.2 4.2 {NoGravity:1b,Item:{id:"avatarbending:surveyors_chains",Count:1b}}
+
+cmd clear @p
+cmd item replace entity @p hotbar.0 with avatarbending:metal_war_fan
+cmd item replace entity @p hotbar.1 with avatarbending:surveyors_chains
+cmd item replace entity @p hotbar.2 with avatarbending:kyoshi_katana
+cmd item replace entity @p weapon.offhand with avatarbending:wrist_shield
+slot 0
+wait 20
+camera first
+fov 70
+
+hidegui true
+cmd tp @p 1.5 -59.4 3.0 0 0
+wait 20
+shot item_frames
+cmd tp @p 22.7 -60 -1.6 0 0
+wait 20
+shot stands_kyoshi_daili
+cmd tp @p 50.5 -59.4 0.2 0 8
+wait 6
+shot in_flight_fans_chains
+wait 3
+shot in_flight_later
+
+# 4. First person: fan with the retracted bracer on the off hand, chains, the shield raised.
+hidegui false
+cmd tp @p 100.5 -60 0.5 0 0
+wait 30
+shot fp_fan_and_bracer
+slot 1
+wait 30
+shot fp_chains
+slot 2
+use true
+wait 12
+shot fp_shield_raised
+use false
+wait 10
+
+# 5. Third person, dressed as a Kyoshi Warrior.
+hidegui true
+cmd item replace entity @p armor.head with avatarbending:kyoshi_warrior_helmet
+cmd item replace entity @p armor.chest with avatarbending:kyoshi_warrior_chestplate
+cmd item replace entity @p armor.legs with avatarbending:kyoshi_warrior_leggings
+cmd item replace entity @p armor.feet with avatarbending:kyoshi_warrior_boots
+cmd tp @p 100.5 -60 0.5 165 5
+camera third_front
+slot 0
+wait 20
+shot tp_front_fan_bracer
+slot 2
+use true
+wait 12
+shot tp_front_shield_raised
+use false
+slot 0
+camera first
+cmd tp @p 100.5 -60 0.5 0 -8
+wait 10
+use true
+wait 1
+use false
+wait 2
+shot fp_fan_thrown
+wait 3
+shot fp_fan_thrown_later
+wait 40
+slot 1
+use true
+wait 1
+use false
+wait 2
+shot fp_chains_thrown
+quit

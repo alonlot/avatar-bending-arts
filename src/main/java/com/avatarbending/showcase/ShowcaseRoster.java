@@ -56,7 +56,9 @@ public final class ShowcaseRoster {
             "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
             "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
             "avatarbending:rock_column", PROFILE_EARTH_DEEP,
-            "avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP);
+            "avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP,
+            "avatarbending:ice_sled_ramp", PROFILE_WALL_AHEAD,       // water-s2: ramp and hooks need a wall
+            "avatarbending:ice_spear_anchor", PROFILE_WALL_AHEAD);   // water-s2: the anchor is planted in a wall
 
     private ShowcaseRoster() {}
 
@@ -102,6 +104,8 @@ public final class ShowcaseRoster {
         }
         // Creature takes (creatures lane, append-only): creatures, creature:<species>[:<action>].
         if (!t.contains(",") && CreatureTakes.isCreatureTarget(t)) return CreatureTakes.build(t);
+        // Air gear takes (append-only): air_gear, air_glider, air_tattoo, air_items.
+        if (!t.contains(",") && GearTakes.isGearTarget(t)) return GearTakes.build(t);
         if (t.contains(",")) { // a comma list: each part in order, a take listed twice played once
             for (String part : t.split(",")) {
                 for (Take take : build(registry, part)) if (!out.contains(take)) out.add(take);

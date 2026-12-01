@@ -1,6 +1,7 @@
 package com.avatarbending.gametest.air;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.item.ScrollItem;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -10,7 +11,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.decoration.PaintingVariant;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -93,6 +101,37 @@ public class AirWorldDataGameTests {
             h.assertFalse(summit.contains(m) || library.contains(m),
                     "master spec 8: " + m + " must never be looted");
         }
+        h.succeed();
+    }
+
+    private static void rollTable(GameTestHelper h, ResourceLocation tableId, List<String> tier) {
+        LootTable table = h.getLevel().getServer().getLootData().getLootTable(tableId);
+        h.assertTrue(table != LootTable.EMPTY, "loot table " + tableId
+                + " failed to load (an unregistered item id drops the whole table)");
+        Set<String> allowed = scrollIds(tier);
+        Set<String> master = scrollIds(MASTER);
+        Set<String> seen = new TreeSet<>();
+        for (int i = 0; i < 200; i++) {
+            LootParams params = new LootParams.Builder(h.getLevel())
+                    .withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
+            for (ItemStack stack : table.getRandomItems(params, 1000L + i)) {
+                ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+                if (!id.getPath().startsWith("scroll_")) continue;
+                h.assertTrue(stack.getItem() instanceof ScrollItem, id + " must be a registered ScrollItem");
+                h.assertFalse(master.contains(id.toString()), tableId + " rolled Master scroll " + id);
+                h.assertTrue(allowed.contains(id.toString()), tableId + " rolled " + id + ", not in its tier " + allowed);
+                seen.add(id.toString());
+            }
+        }
+        h.assertFalse(seen.isEmpty(), tableId + " never rolled an air scroll in 200 rolls");
+    }
+
+    // Break it: add { "type": "minecraft:item", "name": "avatarbending:scroll_tornado" } to the
+    // adept table -> red (a Master scroll rolls).
+    @GameTest(template = "empty", batch = BATCH)
+    public static void templeChestsRollRegisteredScrollsOfTheirTierOnly(GameTestHelper h) {
+        rollTable(h, new ResourceLocation(AvatarBending.MODID, "chests/summit_temple_novice"), NOVICE);
+        rollTable(h, new ResourceLocation(AvatarBending.MODID, "chests/hanging_temple_adept"), ADEPT);
         h.succeed();
     }
 
