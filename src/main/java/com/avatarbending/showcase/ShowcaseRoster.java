@@ -94,6 +94,12 @@ public final class ShowcaseRoster {
     public static final String PROFILE_LEDGE = "ledge";
 
     /**
+     * The caster backs away from the dummies a few blocks after the release (fire lane: the Flame
+     * Shield sphere follows the caster, "a sphere of fire that masks an escape").
+     */
+    public static final String PROFILE_STEP_OUT = "step_out";
+
+    /**
      * The caster walks {@link #CIRCLE_LAPS} Baguazhang circles while the bend key is held (air lane:
      * Concussive Wake's charge is the laps walked), ending facing the dummies. Its long take is
      * labelled {@code laps}; the variant's ordinary standing tap is kept for comparison.
@@ -146,6 +152,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:air_scooter_passenger", ShowcaseMotion.PROFILE_CLOSE_DUMMY),
             Map.entry("avatarbending:air_scooter_wheel", ShowcaseMotion.PROFILE_TIMBER_AHEAD),
             Map.entry("avatarbending:air_bomb", PROFILE_LEDGE),
+            Map.entry("avatarbending:flame_shield_sphere", PROFILE_STEP_OUT),
             Map.entry("avatarbending:concussive_wake", PROFILE_CIRCLE),
             Map.entry("avatarbending:concussive_wake_wide", PROFILE_CIRCLE),
             Map.entry("avatarbending:directed_funnel", PROFILE_FUNNEL_FEED),

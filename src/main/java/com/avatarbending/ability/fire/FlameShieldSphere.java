@@ -22,9 +22,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>A ball of flame of {@value FlameShieldMath#SPHERE_RADIUS} blocks round the caster that follows
  * them for {@value FlameShieldMath#SPHERE_LIFE_TICKS} ticks: a {@link FlameShieldConstruct}
  * ({@code Mode.SPHERE}). It stops projectiles from every direction, burns and throws back
- * creatures that touch it, and its inside is thick with vanilla smoke so the caster cannot be seen
- * through it ("masks an escape"). Labelled deviation: the masking is VISUAL only (the plan's
- * LARGE_SMOKE burst); mobs' targeting is not touched, because no invented mechanic is added beyond
+ * creatures that touch it, and its dense fire shell hides the caster's escape ("masks an escape"); the middle
+ * stays clear so the caster is readable. Labelled deviation: the masking is VISUAL only; mobs' targeting is not touched, because no invented mechanic is added beyond
  * the spec's description.
  *
  * <p><b>Animation.</b> Pose reference FA-5 (pose doc section 5.2 row 8) for the stance, the arms
@@ -55,11 +54,11 @@ public class FlameShieldSphere implements ServerAbility {
                 FireDamage.scale(player, ctx.state(), FlameShieldMath.SPHERE_DAMAGE),
                 FlameShield.ramp(ctx), 0.0, 1.0);
 
-        // The flourish: flame spreading out to the sphere's edge and a puff of smoke. A player-emitter
+        // The flourish: flame spreading out to the sphere's edge and a short ember fade. A player-emitter
         // play at cast time is the cast start (R29): it carries this variant's release clip.
         ctx.vfx().play(FlameShieldVfx.cast(centre, FlameShield.ramp(ctx), FlameShieldMath.SPHERE_RADIUS));
 
-        // A hiss of extinguished fire under a blaze breath (the smoke screen).
+        // A hiss of extinguished fire under a blaze breath (the screen of fire).
         FireCues.play(level, player, "flame_shield_sphere.cast");
     }
 }
