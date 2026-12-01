@@ -62,7 +62,7 @@ public class DustCloudGameTests {
 
     // ------------------------------------------------------------------ dust cloud (L)
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud", timeoutTicks = 60)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "dust_cloud", timeoutTicks = 90)
     public static void dustCloudBlindsTheSightedOnly(GameTestHelper h) {
         ground(h, Blocks.DIRT, 4);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f); // facing +z
@@ -81,7 +81,8 @@ public class DustCloudGameTests {
 
         h.assertTrue(EarthTestSupport.cast(caster, "dust_cloud", 0f), "the cast must be accepted");
 
-        h.runAtTickTime(40, () -> {
+        // The cloud rolls up on the last stamp (tick 23) and billows out over CLOUD_GROW_TICKS.
+        h.runAtTickTime(60, () -> {
             h.assertTrue(clouds(h).size() == 1, "one cloud is raised, got " + clouds(h).size());
             DustCloudConstruct cloud = clouds(h).get(0);
             h.assertTrue(husk.hasEffect(MobEffects.BLINDNESS), "a creature in the cloud is blinded");
