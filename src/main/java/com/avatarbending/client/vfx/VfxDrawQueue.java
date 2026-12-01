@@ -212,6 +212,7 @@ public final class VfxDrawQueue {
             RenderSystem.disableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.disablePolygonOffset();
+            GlowPipeline.resetBlendTracking();
             for (Batch b : ORDER) b.size = 0;
             ORDER.clear();
             queuedVertices = 0;

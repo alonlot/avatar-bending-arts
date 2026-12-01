@@ -204,3 +204,11 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Contexts 389k-749k tokens per lane: lanes now hand off to fresh sessions after each READY (LANE_RULES).
   lane-npc-avatar went idle at 09:23 (749k); creatures moved to a FRESH session session_01RfGAouC13vCddbiafGUzt7
   on branch lane-creatures.
+- 10:25 lane-fire READY c070cd58 (F-14 GlowPipeline blend reset; 1211/1211) - queued for batch 2. Old fire
+  session (session_01RfGAotKXiTF8iZ6X5WRmap, final cost ~101.7 USD + last turns) stopped; FRESH fire session
+  session_01RfGAowC4q5nR8MpGirvzLw on lane-fire (Fire Whip findings first).
+- 10:38 lane-air BLOCKED at 41158506 (air-area review fixes 1-12; 2 air GameTests fail + 1 snow flake): do not
+  merge past f5d58d08. Old air session stopped; FRESH air session session_01RfGAouTr4N4nGExEuYiVje on lane-air.
+- Owner usage 10:53: 69% (66% 08:57, 67% 09:19) -> ~1.5%/h for 5 lanes + coordinator (range 1.0-2.1).
+- Batch 2 MERGED: lane-fire c070cd58 + lane-earth 7a88b51f (ShowcaseRoster/Test append-only conflict kept both
+  sides; one bracket fix). Unit green, GameTests 1315/1315.
