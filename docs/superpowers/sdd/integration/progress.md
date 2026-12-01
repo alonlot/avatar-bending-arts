@@ -204,3 +204,6 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Contexts 389k-749k tokens per lane: lanes now hand off to fresh sessions after each READY (LANE_RULES).
   lane-npc-avatar went idle at 09:23 (749k); creatures moved to a FRESH session session_01RfGAouC13vCddbiafGUzt7
   on branch lane-creatures.
+- 10:25 lane-fire READY c070cd58 (F-14 GlowPipeline blend reset; 1211/1211) - queued for batch 2. Old fire
+  session (session_01RfGAotKXiTF8iZ6X5WRmap, final cost ~101.7 USD + last turns) stopped; FRESH fire session
+  session_01RfGAowC4q5nR8MpGirvzLw on lane-fire (Fire Whip findings first).
