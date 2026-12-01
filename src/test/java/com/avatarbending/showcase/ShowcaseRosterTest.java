@@ -205,4 +205,21 @@ class ShowcaseRosterTest {
             for (ShowcaseRoster.Take t : takes) assertEquals(row[1], t.profile(), t.toString());
         }
     }
+
+    @Test
+    void theShieldStanceGatherAndMergeTakesAreStagedWithWhatTheyActOn() {
+        String[][] staged = {
+                {"avatarbending:air_shield", ShowcaseRoster.PROFILE_BLASTS_INCOMING},
+                {"avatarbending:air_shield_stance", ShowcaseRoster.PROFILE_STANCE_BLOW},
+                {"avatarbending:air_pull_gather", ShowcaseRoster.PROFILE_ITEMS_SCATTERED},
+                {"avatarbending:tornado_merge", ShowcaseRoster.PROFILE_ALLY_FUNNEL},
+        };
+        for (String[] row : staged) {
+            List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, row[0]);
+            assertFalse(takes.isEmpty(), row[0]);
+            for (ShowcaseRoster.Take t : takes) {
+                if (t.abilityId().equals(row[0])) assertEquals(row[1], t.profile(), t.toString());
+            }
+        }
+    }
 }

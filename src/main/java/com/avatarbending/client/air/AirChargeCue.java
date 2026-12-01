@@ -47,11 +47,11 @@ public final class AirChargeCue {
         if (level == null || mc.isPaused()) return;
         for (AbstractClientPlayer player : level.players()) {
             ChargeTracker.State charge = PlayerAnimDriver.chargeOf(player);
-            if (charge != null && AIR_IDS.contains(charge.abilityId())) emit(level, player, charge.heldTicks());
+            if (charge != null && AIR_IDS.contains(charge.abilityId())) emit(level, player, charge.heldTicks(), charge.abilityId());
         }
     }
 
-    private static void emit(ClientLevel level, AbstractClientPlayer player, int held) {
+    private static void emit(ClientLevel level, AbstractClientPlayer player, int held, String abilityId) {
         float k = Mth.clamp(held / (float) ChargeClock.MAX_CHARGE_TICKS, 0f, 1f);
         RandomSource rnd = level.random;
         double yaw = Math.toRadians(player.yBodyRot);
@@ -59,6 +59,7 @@ public final class AirChargeCue {
         double cx = player.getX() + fx * 0.5, cy = player.getY() + 1.2, cz = player.getZ() + fz * 0.5;
         VfxConfigScaler q = n -> VfxConfig.get().scaleParticles(n);
 
+        if (com.avatarbending.ability.air.AirShield.ID.equals(abilityId)) shieldDome(level, player, k);
         // the vortex arc circling the hands, tightening as the charge builds
         double r = 0.6 - 0.25 * k;
         for (int i = q.n(2 + Math.round(k * 2)); i > 0; i--) {
@@ -87,6 +88,29 @@ public final class AirChargeCue {
                     player.getX() + Math.cos(a) * 0.5, player.getY() + 0.1, player.getZ() + Math.sin(a) * 0.5,
                     Math.cos(a) * 0.06, 0.0, Math.sin(a) * 0.06);
         }
+    }
+
+    /**
+     * Air Shield's hold: the dome is up while the key is down. Swirling bands of wind stand round the bender at four
+     * heights (a hemisphere of 2.2 blocks that thickens with the charge), the same look the released shield keeps.
+     */
+    private static void shieldDome(ClientLevel level, AbstractClientPlayer player, float k) {
+        RandomSource rnd = level.random;
+        double radius = 2.2;
+        for (double s : new double[]{0.08, 0.45, 0.75, 0.95}) {
+            double ringR = Math.max(0.35, radius * Math.sqrt(1.0 - s * s));
+            float speed = AirSprite.orbitSpeed((float) ringR);
+            int n = VfxConfig.get().scaleParticles(4 + Math.round(4 * k));
+            for (int i = 0; i < n; i++) {
+                double a = rnd.nextDouble() * Mth.TWO_PI;
+                double ox = Math.cos(a), oz = Math.sin(a);
+                level.addParticle(AirParticleOptions.of(AirSprite.SWIRL, VfxRamp.AIR, (float) Math.max(0.9, ringR * 1.1), 14),
+                        player.getX() + ox * ringR, player.getY() + 0.1 + radius * s, player.getZ() + oz * ringR,
+                        ox * speed, 0.0, oz * speed);
+            }
+        }
+        level.addParticle(AirParticleOptions.of(AirSprite.WISP, VfxRamp.AIR, 0.9f, 14),
+                player.getX() + (rnd.nextDouble() - 0.5) * 4, player.getY() + rnd.nextDouble() * 2.2, player.getZ() + (rnd.nextDouble() - 0.5) * 4, 0, 0.02, 0);
     }
 
     private static double[] around(RandomSource rnd, double radius) {

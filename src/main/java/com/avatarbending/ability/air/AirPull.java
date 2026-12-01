@@ -135,6 +135,7 @@ public final class AirPull {
             for (Entity e : gatherable(bender, home, r)) {
                 Vec3 toward = home.subtract(e.position());
                 AirForce.push(bender, e, AirForce.along(toward, gatherSpeed(toward.length(), p), GATHER_LIFT), AirLinks.Hit.GUST);
+                c.castLook(AirVfx.gatherPull(e.getBoundingBox().getCenter(), bender.getBoundingBox().getCenter()));
             }
             c.cue(AirLinks.Phase.RELEASE);
         });

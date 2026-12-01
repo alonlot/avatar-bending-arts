@@ -287,4 +287,15 @@ class AirVfxTest {
         int carryDust = carry.emitters().stream().filter(e -> AirVfx.DUST.equals(e.sprite())).mapToInt(VfxSpec.Emitter::baseCount).sum();
         assertTrue(thrownDust > carryDust, "a thrown ball turns the whole body: more dust than a gentle levitation");
     }
+
+    @Test
+    void gatherDrawsAWoundRibbonFromEachItemToTheChest() {
+        Vec3 item = new Vec3(4, 0.3, 3), chest = new Vec3(0, 1.0, 0);
+        VfxSpec spec = AirVfx.gatherPull(item, chest);
+        assertTrue(spec.ribbons().size() >= 3, "two wound ribbons and a straight band: " + spec.ribbons().size());
+        for (VfxSpec.Ribbon r : spec.ribbons()) {
+            assertTrue(r.points().get(0).distanceTo(item) < 0.8, "each ribbon starts at the item");
+            assertTrue(r.points().get(r.points().size() - 1).distanceTo(chest) < 0.3, "each ribbon ends at the chest");
+        }
+    }
 }

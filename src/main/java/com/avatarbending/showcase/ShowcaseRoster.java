@@ -126,6 +126,15 @@ public final class ShowcaseRoster {
     /** A chicken stands on a block in the look line (air lane: Air Ball's levitation lifts it into the sphere). */
     public static final String PROFILE_LEVITATE_LOAD = "levitate_load";
 
+    /** Rival air blasts fly in at the caster while its guard is up (air lane: the shield turns them aside). */
+    public static final String PROFILE_BLASTS_INCOMING = "blasts_incoming";
+    /** A husk steps up and its blow lands during the stance (air lane: the stunning stance returns it). */
+    public static final String PROFILE_STANCE_BLOW = "stance_blow";
+    /** Six loose items lie round the caster (air lane: Air Pull's gather draws them in). */
+    public static final String PROFILE_ITEMS_SCATTERED = "items_scattered";
+    /** An Air Nomad stands beside a funnel of its own (air lane: the tornado merge takes both into one). */
+    public static final String PROFILE_ALLY_FUNNEL = "ally_funnel";
+
     /** Rival air bullets fly in at the caster's palm from its left front for a while (air lane: the catch swallows them). */
     public static final String PROFILE_BULLETS_INCOMING = "bullets_incoming";
 
@@ -177,7 +186,11 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:directed_funnel_aim", PROFILE_FUNNEL_PLACED),
             Map.entry("avatarbending:air_blades_staff", PROFILE_AIR_STAFF),
             Map.entry("avatarbending:breath_of_wind_amplify", PROFILE_CHIMES),
-            Map.entry("avatarbending:air_ball_levitate", PROFILE_LEVITATE_LOAD));
+            Map.entry("avatarbending:air_ball_levitate", PROFILE_LEVITATE_LOAD),
+            Map.entry("avatarbending:air_shield", PROFILE_BLASTS_INCOMING),
+            Map.entry("avatarbending:air_shield_stance", PROFILE_STANCE_BLOW),
+            Map.entry("avatarbending:air_pull_gather", PROFILE_ITEMS_SCATTERED),
+            Map.entry("avatarbending:tornado_merge", PROFILE_ALLY_FUNNEL));
 
     /**
      * Earth Wave's stair folding (lane-earth-a): the same shift variant as the earth elevator, aimed

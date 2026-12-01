@@ -200,4 +200,30 @@ public class TornadoGameTests {
             helper.succeed();
         });
     }
+
+    // Red if: Tornado.airNpcsNear is dropped from Tornado.merge, or Tornado.absorbAlliedVortices is not scheduled.
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 160)
+    public static void anAirNomadAndItsFunnelJoinTheMergedTornado(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = caster(helper, 7, 1, 1, 0f, 0f);
+        p.setOnGround(true);
+        com.avatarbending.npc.NpcBenderEntity ally = com.avatarbending.registry.NpcEntities.AIR_NOMAD_BENDER.get().create(helper.getLevel());
+        ally.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(10.5, 1, 3.5)));
+        ally.configure(com.avatarbending.npc.NpcRank.SOLDIER, com.avatarbending.npc.NpcRole.MONK);
+        ally.setNoAi(true);
+        helper.getLevel().addFreshEntity(ally);
+        AirVortexConstruct funnel = AirVortexConstruct.spawn(ally.proxy(), new net.minecraft.resources.ResourceLocation(Tornado.ID),
+                helper.absoluteVec(new net.minecraft.world.phys.Vec3(10.5, 1, 5.5)), AirVortexConstruct.Mode.STATIC,
+                net.minecraft.world.phys.Vec3.ZERO, 0, 1.4f, 5f, 400, 0.5f);
+        cast(p, freshAirState(MasteryTier.ADEPT, Tornado.MERGE), Tornado.MERGE, 0f);
+        helper.runAfterDelay(strike(Tornado.MERGE) + 2, () -> {
+            List<AirVortexConstruct> mine = vortices(helper, p);
+            helper.assertTrue(mine.size() == 1, "one merged tornado, found " + mine.size());
+            helper.assertTrue(mine.get(0).radius() > Tornado.TAP_RADIUS + 0.1f, "an Air Nomad is a partner, radius " + mine.get(0).radius());
+            helper.assertTrue(!funnel.isAlive(), "the nomad's own funnel is taken into the merged tornado");
+            mine.get(0).discard();
+            ally.discard();
+            helper.succeed();
+        });
+    }
 }

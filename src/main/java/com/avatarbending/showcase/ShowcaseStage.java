@@ -358,6 +358,7 @@ public final class ShowcaseStage {
         }
         if (ShowcaseRoster.PROFILE_CHIMES.equals(profile)) chimes(level, y0);
         if (ShowcaseRoster.PROFILE_LEVITATE_LOAD.equals(profile)) levitateLoad(level, y0);
+        AirStaging.apply(player, level, y0, take); // the rest of the final-review staging
     }
 
     /** An arrow with no gravity from {@code from} that is at {@code to} after {@code ticks} (speed solved for the 0.99 drag). */

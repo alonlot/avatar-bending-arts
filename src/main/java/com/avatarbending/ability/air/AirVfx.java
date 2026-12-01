@@ -733,6 +733,21 @@ public final class AirVfx {
         return dustSwirl(b, feet, 1.4f + 0.4f * p, 10 + Math.round(p * 6f)).build();
     }
 
+    /**
+     * Air Pull: Gather's draw on ONE thing, one-shot at the strike: two spiralling ribbons of wind wound round each
+     * other from {@code from} (the item) in to {@code to} (the chest), a puff where it lifts off, so every item that
+     * comes in is seen coming in.
+     */
+    public static VfxSpec gatherPull(Vec3 from, Vec3 to) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (int k = 0; k < 2; k++) {
+            AirLook.twist(b, from, to, 0.55f, 0.12f, 2.0f, (float) (k * Math.PI), 0.24f, 14, 1.7f);
+        }
+        AirLook.windRibbon(b, List.of(from, from.add(to.subtract(from).scale(0.5)).add(0, 0.3, 0), to), 0.12f, 12, 1.4f);
+        AirLook.puff(b, from, 0.5f, 8);
+        return swirlRing(b, from, 0.4f, 5, 8).build();
+    }
+
     // ------------------------------------------------------------------ Aircupressure family (4B Task 18)
     // Composed from the vocabulary only; the base looks above are not touched here. The smallest-scale
     // looks of the roster: everything is thin, tight and fast.

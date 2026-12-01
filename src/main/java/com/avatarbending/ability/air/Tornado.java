@@ -134,8 +134,11 @@ public final class Tornado {
     }
 
     static void merge(AirCast c) {
-        int others = otherAirbendersNear(c.player(), MERGE_RADIUS);
+        ServerPlayer p = c.player();
+        int others = otherAirbendersNear(p, MERGE_RADIUS) + airNpcsNear(p, MERGE_RADIUS);
         kick(c, mergeScale(others), others > 0 ? 1.5f : 1f);
+        // An ally's own funnel standing near joins this one: it is taken into the merged tornado at the strike.
+        c.atStrike(() -> absorbAlliedVortices(p, MERGE_RADIUS));
         c.cue(AirLinks.Phase.WINDUP);
         c.castLook(AirAreaVfx.vortexBirth(c.foot(), TAP_RADIUS * mergeScale(others), 1f));
     }
@@ -143,6 +146,23 @@ public final class Tornado {
     static int otherAirbendersNear(ServerPlayer p, double r) {
         return p.serverLevel().getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(r),
                 o -> o != p && o.isAlive() && !o.isSpectator() && BenderData.of(o).resolve().map(d -> d.state().bends(Element.AIR)).orElse(false)).size();
+    }
+
+    /** Air Nomad NPC airbenders within {@code r} of {@code p}: allies that merge a tornado like a player would. */
+    static int airNpcsNear(ServerPlayer p, double r) {
+        return p.serverLevel().getEntitiesOfClass(com.avatarbending.npc.NpcBenderEntity.class, p.getBoundingBox().inflate(r),
+                n -> n.isAlive() && n.state().bends(Element.AIR)).size();
+    }
+
+    /** Removes the tornadoes other airbenders have standing within {@code r} of {@code p} (they become part of the merged one). */
+    static int absorbAlliedVortices(ServerPlayer p, double r) {
+        int absorbed = 0;
+        for (AirVortexConstruct v : p.serverLevel().getEntitiesOfClass(AirVortexConstruct.class, p.getBoundingBox().inflate(r),
+                v -> v.isAlive() && v.ownerId() != null && !v.ownerId().equals(p.getUUID()))) {
+            v.discard();
+            absorbed++;
+        }
+        return absorbed;
     }
 
     /** The ground under a point (a down ray from it, 8 blocks), else the point itself. */
