@@ -196,12 +196,6 @@ class LegFormsMathTest {
     }
 
     @Test
-    void theRingBudgetCoversEveryPointOfTheRing() {
-        assertEquals(LegFormsMath.BOMB_RING_POINTS, LegFormsMath.BOMB_BLOCK_BUDGET,
-                "a cap below the point count would burn only the first arc of the ring");
-    }
-
-    @Test
     void ringPointsOfNothingIsEmpty() {
         assertEquals(0, LegFormsMath.ringPoints(0, 0, 3.0, 0).length);
         assertEquals(0, LegFormsMath.ringPoints(0, 0, 3.0, -4).length);

@@ -2,6 +2,7 @@ package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.fire.LegFormsMath;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
@@ -89,6 +90,13 @@ public class LegFormsGameTests {
         };
         MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LivingKnockBackEvent.class, listener);
         return () -> MinecraftForge.EVENT_BUS.unregister(listener);
+    }
+
+    /** Casts the fire bomb and lets its beats (the dive, then the landing blast) come at once. */
+    private static boolean castBomb(ServerPlayer caster, BenderState state) {
+        boolean ok = cast(caster, state, BOMB, 0f);
+        DelayedCasts.runAllPendingNow(caster);
+        return ok;
     }
 
     /** The fires placed in the test's own floor row (y = 1), as relative positions. */
@@ -614,7 +622,7 @@ public class LegFormsGameTests {
     // chiCost changes.
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "legforms")
-    public static void fireBombOnTheGroundBlastsAroundTheCasterAndLeavesARingOfFire(GameTestHelper helper) throws Exception {
+    public static void fireBombOnTheGroundBlastsAroundTheCasterAndLeavesNoFireBlock(GameTestHelper helper) throws Exception {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = standingCaster(helper, 8, 6, 0f);
         LivingEntity west = husk(helper, 6, 6);
@@ -629,6 +637,11 @@ public class LegFormsGameTests {
         List<DamageSource> sources;
         try (AttackLog log = logAttacksOn(west); AutoCloseable ignored = noVanillaKnockback(Set.of(west, east, far))) {
             helper.assertTrue(cast(caster, state, BOMB, 0f), "setup: the fire bomb must be accepted");
+            helper.assertTrue(caster.getDeltaMovement().y >= LegFormsMath.BOMB_HOP_SPEED - 1e-6,
+                    "a grounded caster leaps first, got " + caster.getDeltaMovement());
+            helper.assertTrue(west.getHealth() == westStart && east.getHealth() == eastStart,
+                    "nothing is hurt at the leap: the blast waits for the landing beat");
+            DelayedCasts.runAllPendingNow(caster); // the dive, then the landing
             sources = new ArrayList<>(log.sources);
         }
 
@@ -642,19 +655,10 @@ public class LegFormsGameTests {
         double push = LegFormsMath.BOMB_KNOCKBACK - 0.05;
         helper.assertTrue(west.getDeltaMovement().x < -push, "west husk thrown -X, got " + west.getDeltaMovement());
         helper.assertTrue(east.getDeltaMovement().x > push, "east husk thrown +X, got " + east.getDeltaMovement());
-        helper.assertTrue(caster.getDeltaMovement().y == 0.0, "a grounded caster is not slammed");
 
-        List<BlockPos> fires = firesOnFloorRow(helper);
-        helper.assertTrue(fires.size() >= 7 && fires.size() <= LegFormsMath.BOMB_BLOCK_BUDGET,
-                "the bomb must leave a ring of 7-" + LegFormsMath.BOMB_BLOCK_BUDGET + " fires, got " + fires.size());
-        for (BlockPos p : fires) {
-            double d = Math.hypot(p.getX() + 0.5 - 8.5, p.getZ() + 0.5 - 6.5);
-            helper.assertTrue(d >= 2.0 && d <= 4.0,
-                    "every fire must be on the edge of the blast, but " + p + " is " + d + " from the caster");
-        }
-        helper.assertTrue(fireBlocksInTestArea(helper) == fires.size(), "no fire above or below the floor row");
-        helper.assertTrue(AnimationSync.vfxEmissions(caster) == emissionsBefore + 1,
-                "the cast must emit exactly one cast-time effect (it carries the fire bomb clip)");
+        helper.assertTrue(fireBlocksInTestArea(helper) == 0, "the bomb places no vanilla fire block");
+        helper.assertTrue(AnimationSync.vfxEmissions(caster) == emissionsBefore + 2,
+                "the cast emits the leap (it carries the fire bomb clip) and the landing: two effects (a grounded test caster has no dive streak)");
         helper.assertTrue(Math.abs((chi0 - state.chi().get()) - 13f) < 0.001f,
                 "the fire bomb must cost exactly 13 chi, cost " + (chi0 - state.chi().get()));
         helper.assertFalse(state.cooldowns().isReady(BOMB), "the cast must start the fire bomb's cooldown");
@@ -682,8 +686,7 @@ public class LegFormsGameTests {
         helper.assertTrue(caster.getDeltaMovement().y <= -LegFormsMath.BOMB_SLAM_SPEED + 1e-6,
                 "the thrust must throw the caster down at the ground, got " + caster.getDeltaMovement());
         helper.assertTrue(caster.hurtMarked, "the slam must be flagged so the player's client receives it");
-        List<BlockPos> fires = firesOnFloorRow(helper);
-        helper.assertTrue(fires.size() >= 7, "the ring of fire must be left on the ground below, got " + fires.size());
+        helper.assertTrue(firesOnFloorRow(helper).isEmpty(), "no vanilla fire is placed on the ground below");
         helper.succeed();
     }
 
@@ -713,11 +716,9 @@ public class LegFormsGameTests {
     // ------------------------------------------------------------------
     // The blast does not pass through a wall: a husk behind a two-high wall (across the whole floor at
     // z = 8, 1.5 blocks from the caster at z 6.5) is spared, an exposed one at the same distance is hurt,
-    // AND the ring fire respects the cover too: the ring point straight behind the wall (z 9.5) stays
-    // unlit while the open side of the ring (control) is lit.
-    // Red if LegFormsSupport.canReach is dropped from the bomb's loop (the sheltered husk is hurt), or
-    // LegFormsSupport.igniteRing loses its `clear(level, player, from, spot)` check (fire appears at
-    // z >= 9, behind the wall).
+    // and no vanilla fire is placed on either side.
+    // Red if LegFormsSupport.canReach is dropped from the bomb's loop (the sheltered husk is hurt), or a
+    // fire block is placed again.
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "legforms")
     public static void fireBombDoesNotReachThroughAWall(GameTestHelper helper) {
@@ -732,23 +733,12 @@ public class LegFormsGameTests {
         float shelteredStart = sheltered.getHealth();
         float exposedStart = exposed.getHealth();
 
-        helper.assertTrue(cast(caster, adept(), BOMB, 0f), "the cast itself must be accepted");
+        helper.assertTrue(castBomb(caster, adept()), "the cast itself must be accepted");
 
         helper.assertTrue(exposed.getHealth() < exposedStart, "control: the exposed husk must be hurt");
         helper.assertTrue(sheltered.getHealth() == shelteredStart, "a wall must shield what is behind it from the blast");
 
-        long open = 0, behind = 0;
-        for (int x = 0; x < AbilityGameTestSupport.WIDTH; x++) {
-            for (int y = 0; y < 6; y++) {
-                for (int z = 0; z < AbilityGameTestSupport.DEPTH; z++) {
-                    if (!helper.getBlockState(new BlockPos(x, y, z)).is(Blocks.FIRE)) continue;
-                    if (z < 8) open++;
-                    if (z > 8) behind++;
-                }
-            }
-        }
-        helper.assertTrue(open > 0, "control: the open side of the ring must be lit");
-        helper.assertTrue(behind == 0, "no ring fire may be lit behind the wall, found " + behind);
+        helper.assertTrue(fireBlocksInTestArea(helper) == 0, "no vanilla fire anywhere, in front of or behind the wall");
         helper.succeed();
     }
 
@@ -769,7 +759,7 @@ public class LegFormsGameTests {
         Vec3 vetoedVelocity = vetoed.getDeltaMovement();
         try (AttackLog blazeLog = logAttacksOn(blaze); AttackLog veto = blockAttacksOn(vetoed);
              AutoCloseable ignored = noVanillaKnockback(Set.of(control, blaze, vetoed))) {
-            helper.assertTrue(cast(caster, adept(), BOMB, 0f), "setup: the cast must be accepted");
+            helper.assertTrue(castBomb(caster, adept()), "setup: the cast must be accepted");
             helper.assertTrue(blazeLog.sources.size() == 1 && !veto.sources.isEmpty(),
                     "setup: the blaze and the vetoed husk must both have been blasted");
         }
@@ -782,44 +772,29 @@ public class LegFormsGameTests {
     }
 
     // ------------------------------------------------------------------
-    // The ring's ground fire is vetoable, capped and attributed: every placement is offered to Forge's
-    // place event with the CASTER as the actor; a listener cancelling them all leaves no fire; the
-    // attempts never exceed the budget of 8.
-    // Red if the ring bypasses FireWorldEdit (no event seen / the fire stays), loses the actor, or the
-    // budget is removed (attempts > cap).
+    // The bomb never asks to place a block: no placement event is offered on this test's floor row and no
+    // fire stands afterwards (the ring is a visual shockwave and a char mark, not vanilla fire).
+    // Red if a fire block (or any block) is placed again.
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "legforms")
-    public static void fireBombFireIsVetoableCappedAndAttributedToTheCaster(GameTestHelper helper) {
+    public static void fireBombPlacesNoBlockAtAll(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = standingCaster(helper, 8, 6, 0f);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        List<BlockPos> attempts = new ArrayList<>();
-        boolean[] foreignActor = {false};
+        int[] attempts = {0};
         Consumer<BlockEvent.EntityPlaceEvent> listener = e -> {
-            // Only placements on this test's own floor row: GameTests of one batch share a level.
             BlockPos p = e.getPos();
-            boolean mine = p.getY() == origin.getY() + 1
-                    && p.getX() >= origin.getX() && p.getX() < origin.getX() + AbilityGameTestSupport.WIDTH
-                    && p.getZ() >= origin.getZ() && p.getZ() < origin.getZ() + AbilityGameTestSupport.DEPTH;
-            if (!mine) return;
-            if (e.getEntity() != caster) {
-                foreignActor[0] = true;
-                return;
-            }
-            attempts.add(p.immutable());
-            e.setCanceled(true);
+            if (e.getEntity() == caster && p.getX() >= origin.getX() && p.getX() < origin.getX() + AbilityGameTestSupport.WIDTH
+                    && p.getZ() >= origin.getZ() && p.getZ() < origin.getZ() + AbilityGameTestSupport.DEPTH) attempts[0]++;
         };
         MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, BlockEvent.EntityPlaceEvent.class, listener);
         try {
-            helper.assertTrue(cast(caster, adept(), BOMB, 0f), "setup: the fire bomb must be accepted");
+            helper.assertTrue(castBomb(caster, adept()), "setup: the fire bomb must be accepted");
         } finally {
             MinecraftForge.EVENT_BUS.unregister(listener);
         }
-        helper.assertTrue(attempts.size() >= 7, "the ring must offer its fires to the place event, saw " + attempts.size());
-        helper.assertTrue(attempts.size() <= LegFormsMath.BOMB_BLOCK_BUDGET,
-                "the cast must respect its block cap of " + LegFormsMath.BOMB_BLOCK_BUDGET + ", saw " + attempts.size());
-        helper.assertFalse(foreignActor[0], "every placement must name the caster as the actor");
-        helper.assertTrue(fireBlocksInTestArea(helper) == 0, "a vetoed ring must leave no fire at all");
+        helper.assertTrue(attempts[0] == 0, "the bomb must not place any block, saw " + attempts[0]);
+        helper.assertTrue(fireBlocksInTestArea(helper) == 0, "no vanilla fire");
         helper.succeed();
     }
 }
