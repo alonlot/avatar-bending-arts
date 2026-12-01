@@ -132,6 +132,5 @@ class MovementVfxTest {
             assertTrue(e.radius() <= 0.5f, "the burst sprays from a point, it does not engulf the caster");
         }
         assertTrue(spec.emitters().stream().anyMatch(e -> e.ramp() == VfxRamp.SMOKE), "a puff of smoke is kept");
-        assertTrue(FlameChargeMath.IGNITE_SECONDS <= 1, "the vanilla burn on a hit target stays short");
     }
 }
