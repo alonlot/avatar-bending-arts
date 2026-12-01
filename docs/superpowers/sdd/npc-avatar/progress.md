@@ -135,6 +135,14 @@ GameTests 800 / 800 (dev merged 2026-11-30 20:10, settlement markers).
 
 ## Evidence judgements
 
+- Water NPC fight (`npc_fight_water.jpg`; Water Tribe named master, water skin + 2x2 pool): water
+  bullets splash on the dummies (t56, t134) and water whips lash (t95, t173); the dummies are hit and
+  knocked back. Reads as a water fight; effects are small at this camera distance. Harness artefact
+  (F-17): the recording player still carries an Avatar State from an earlier take saved in the
+  showcase world (stray motes, "The Avatar State fades"); the fight scenes should reset the player's
+  Avatar data. Water work: WIP reviewed and finished by one sonnet agent (2 bugs fixed: healer learned
+  a bare id; healers had no water skin), reviewed by the lane owner.
+
 Re-recorded after the recorder camera rotation fix (dev aaea13af; earlier sheets had particle
 billboards facing the wrong way):
 - Avatar State (`avatar_state.jpg`): with billboards facing correctly the client accent particles were

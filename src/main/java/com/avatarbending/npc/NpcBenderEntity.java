@@ -141,7 +141,7 @@ public class NpcBenderEntity extends PathfinderMob {
             // A healer's trade is healing: it always knows it, and the village's healer holds the
             // healing-hut trial's tier (Healing is a Master family).
             s.setTier(MasteryTier.MASTER);
-            s.learn("healing", nation.element(), MasteryTier.MASTER);
+            s.learn(com.avatarbending.core.water.WaterAbilityIds.id("healing"), nation.element(), MasteryTier.MASTER);
         }
         s.chi().setAbsolute(s.chi().getMax());
         ensureWaterSkin();
@@ -154,13 +154,13 @@ public class NpcBenderEntity extends PathfinderMob {
     // --- water supply ------------------------------------------------------------------------
 
     /**
-     * A water NPC that bends carries a filled water skin in its offhand. The water cast gate scans
+     * A water NPC that bends (or heals) carries a filled water skin in its offhand. The water cast gate scans
      * the caster proxy's inventory (which includes the offhand slot, mirrored from the body by
      * {@link NpcCasterProxy#syncFromBody}) and takes one charge only when no water source block is
      * in its 8-block scan, so the skin is a real, limited source and nothing is bypassed.
      */
     void ensureWaterSkin() {
-        if (nation != NpcNation.WATER_TRIBE || !getRole().bends()) return;
+        if (nation != NpcNation.WATER_TRIBE || !(getRole().bends() || getRole() == NpcRole.HEALER)) return;
         if (getOffhandItem().isEmpty()) {
             setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,
                     com.avatarbending.item.water.WaterSkinItem.full());
