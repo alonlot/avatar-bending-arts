@@ -1,0 +1,49 @@
+{
+ "markers": [
+  {
+   "count": 1,
+   "id": "avatarbending:eel_hound",
+   "x": 7,
+   "y": 10,
+   "z": 73
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:eel_hound",
+   "x": 24,
+   "y": 10,
+   "z": 82
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:eel_hound",
+   "x": 51,
+   "y": 10,
+   "z": 82
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:eel_hound",
+   "x": 70,
+   "y": 10,
+   "z": 82
+  },
+  {
+   "count": 1,
+   "id": "avatarbending:eel_hound",
+   "x": 92,
+   "y": 10,
+   "z": 81
+  },
+  {
+   "circle": true,
+   "circle_radius": 3,
+   "count": 3,
+   "id": "avatarbending:koi",
+   "x": 56,
+   "y": 33,
+   "z": 9
+  }
+ ],
+ "template": "avatarbending:water/agna_qela"
+}

@@ -68,6 +68,7 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
 | T24 koi | done | 4 patterns (red_white, gold, black_white, white_crown), ordinary koi only, schooling, bucket keeps the pattern, circling anchor (NBT `AnchorX/Y/Z`, `Radius`; `KoiEntity.setCirclingAnchor`, `isCircling`), drops nothing; 4 pond GameTests |
 | Armadillo lion (branch `creatures-wild`) | done | `ArmadilloLionEntity` (Animal, CREATURE): by day it stalks survival players (a crouching one only within 6 blocks) and sheep/pigs/chickens/rabbits within 16 blocks, crouched low (stalk walk); 3.5-12 blocks off and in sight it roars (30 ticks), curls (10 ticks), then rolls as an armoured ball at 0.55 blocks/tick, homing gently: a hit deals 7 and a 1.2 knockback along the roll; the roll ends on a hit, a wall or after 50 ticks, it uncurls (12 ticks) and stalks again with a 160-tick roll cooldown, biting (6) when close. Curled = a synced flag + a transient +16 armor modifier (4 -> 20); the model hides the lion and shows a separate plated ball that spins. Whatever hurts it becomes its prey, day or night. Pure rules `ArmadilloLionRules`. 40 health. Drops 1-2 `armadillo_lion_plate` (16x16 from `item_textures.py`) and 0-2 leather. Spawns: desert, windswept gravelly hills, stony peaks (weight 2, solitary). 5 sounds. |
 | Cat owl (branch `creatures-wild`) | done | `CatOwlEntity` (Animal + FlyingAnimal, AMBIENT): parrot-style `FlyingMoveControl` + `FlyingPathNavigation`. Night = day time 13000..23000 (`CatOwlRules`). By day it flies to the nearest leaf/log top and sleeps there (synced flag, eyelids bone), or on open ground after 200 ticks of not finding a perch; a blow wakes it for 200 ticks. At night it flies perch to perch (another tree, landing exactly on the top block; else a random spot in the air), rests 40-160 ticks between flights, hoots, and hunts rabbits, chickens and silverfish within 16 blocks (night only; a pounce of 4, which kills a rabbit or a chicken; 100-tick cooldown). Passive to players. Modelled at twice its size (2 texels per unit for the face) and scaled 0.5 by `CatOwlRenderer`. Drops 0-2 feathers. Spawns: taiga, old growth spruce taiga, dark forest, birch forest (on the tree tops: MOTION_BLOCKING heightmap). 5 sounds. |
+| Spawn markers (branch `creatures-markers`) | done | `build_scripts/creatures/build_creature_markers.py` turns the earth/water/air marker sources into `data/avatarbending/creature_markers/<nation>_<template>.json`; `CreatureMarkers` (reload listener) spawns them per structure piece (rotation/mirror transform), once per start, from `CreatureSettlements`' tick. `CreatureSpawns` now also spawns any registered `avatarbending:` mob (badgermole). 7 JUnit + 3 GameTests (batch `creatures_markers`). |
 | Wild creatures: tests, sounds, takes | done | 11 JUnit (`WildCreatureRulesTest`) + 1 loot JUnit; 5 GameTests (`WildCreatureGameTests`), each time-setting or player-adding test in a batch of its own (`creatures_wild_lion_roll`, `_lion_sneak`, `_owl_cycle`, `_owl_hunt`; the day time is level-wide and the lion sees into neighbouring plots) and they put the clock back. 10 sounds, 77 credits (one cue first, then nine), 0 retries; checked for format and level only (nobody has listened). Takes `creature:armadillo_lion:{idle,roar_roll,move}`, `creature:cat_owl:{perch,sleep,fly}` (owl takes staged on a spruce log + leaf post; the fly take at day time 13000, a second post 8 blocks off). |
 
 ## Evidence judgements
@@ -182,3 +183,19 @@ default true), `Radius` (int, default 2), `KoiPattern` (`red_white`, `gold`, `bl
 `CreatureSettlements.SETTLEMENTS` (structure id -> entries) populates settlements when a player first
 comes within 48 blocks (own saved data); caldera town has three komodo rhinos (one saddled). Other
 lanes append rows. GameTest seam: `CreatureSettlements.populate(level, startKey, box, structureId)`.
+
+Besides `species()`, `spawn` accepts any other registered `avatarbending:` entity type that is a Mob
+(spawned with defaults, options it does not understand ignored; the earth lane's badgermole). Other
+namespaces (`minecraft:cow`) still give an empty list and a warning.
+
+### Spawn markers for a structure template
+Add the marker to the world lane's source file (earth `creature_spawns/<template>.json`, water
+`npc_points.json` role `creature:<species>` or `creature:koi_anchor r=N`, air `air_npc_spawns/*.json`
+`creatures`), then run `python3 build_scripts/creatures/build_creature_markers.py` (`--check` verifies
+the committed output) and commit `data/avatarbending/creature_markers/*.json`. Each marker is
+`{"id": "avatarbending:<species>", "x", "y", "z", "count", + option keys}` in template-local feet
+positions; the loader `CreatureMarkers` rotates them with each jigsaw piece (name matched like
+`SettlementPopulator`) and spawns them once per structure start when a player comes within 48 blocks
+(`CreatureSettlements` tick; key `markers:<structure>@<chunk>` in its saved data). Mappings: calf ->
+`flying_bison` with `babies`, `koi_anchor r=N` -> koi `circle` + `circle_radius` (count 3), tame flags are
+dropped (wild creatures, never saddled). GameTest seam: `CreatureMarkers.populate(level, onceKey, pieces)`.
