@@ -617,3 +617,39 @@ Evidence (strict judging):
   2-high passage. The caster covers part of the mouth. Evidence jpg is the round-5 take.
 Open finding: the recorder has no camera per take; the default framing hides any effect that goes INTO a
 block ahead of the caster (tunnel, drill). A roster camera override per profile would fix it (recorder lane).
+
+## 2D Task 18 + Tai Chi pass + switch + wave deflake (lane-water, 2026-12-01, session_01RfGAovaeMzaXV77cdnbgdi)
+Commits: 36139c66 Tai Chi retime (ice_claws strike 0.3->0.5 s len 1.3; ice_claws_darts 0.4->0.55 len 1.3;
+water_bullet_snowball len 1.4, follow-through 0.7) + WaterTaiChiTimingTest (every press except the
+ice_sled_mist_step dodge: strike >= 0.45 s, follow-through >= 0.6 s, head + both legs keyed; red first on exactly
+those three); f3b8ac00 BloodbendingSwitch deleted, WaterConfig.bloodbendingEnabled()/overrideBloodbendingEnabled
+is the ONE switch (callers + BloodbendingOverrideTest moved); 6ac4c5c0 wave GameTest deflake (root cause: plot
+straddling a chunk border, the splash's getEntitiesOfClass cannot see an entity in a non-entity-ticking chunk;
+body runs in whenPlotHeld, assertions unchanged; splash margin 1.4 gap vs 1.62 reach is thin but fixed);
+553a6343 ice claws rake/darts/gauntlet land on the strike beat (darts flew at +0.2 s before the 0.55 s strike);
+92202d0a showcase snow_drift profile for the snowball take (was refused "no snow to pack").
+Ruling: ice_sled_mist_step keeps its 0.3 s strike (an evasive step must be quick) - cost if wrong: one
+abrupt water clip.
+Task 18 checks: purity grep clean (8 core/water files), ClientBoundaryTest ran skipped=0, runClient reached
+the particle atlas, "Animation clip check: 463 of 463 clips resolved", no avatarbending asset/lang errors (sound
+engine absent: no audio device in the container). Earth-owned warning: missing sound event
+avatarbending:earth.hero.neutral_jing_gate (for lane-earth).
+Evidence (strict): ice_claws PASS weak (circular chamber + turn read; slash arcs on the 0.5 s beat, small at
+recorder distance, no target in reach); ice_claws_darts round 2 PASS (gather 0.2-0.5 s, darts fly ~0.7 s, both
+mobs hit 0.9 s; round 1 FAIL: darts before the strike); water_bullet_snowball round 2 PASS (sink, throw 0.78 s,
+hit 0.95 s, settle; round 1 refused); ice_claws_gauntlet (not retimed) WEAK: only a small ice blob on the hand.
+Counts on 664146cf (dev merged): unit 2455 / 0 failed; GameTests 1472 / 1472.
+
+## RESUME POINT (lane-water, 2026-12-01 18:40 UTC, after the second READY of session_01RfGAovaeMzaXV77cdnbgdi)
+Plan D Tasks 1-18 are done. Nothing WIP on lane-water.
+EXACT NEXT STEPS:
+1. git fetch origin dev && git merge origin/dev (showcase roster/stage: keep every lane's profiles; ours =
+   PROFILE_DRILL_WALL, PROFILE_ICE_WALL, PROFILE_SNOW).
+2. Review + use water-gear `wg-task-11-12` and lane-water-world `lane-water-world-vfx-wip` (4a11400a): neither
+   reviewed yet.
+3. Look findings to fix (strict judging, <=3 rounds each): ice_claws_gauntlet reads as a tiny blob; tunnel needs
+   a camera override to read (recorder has no per-take camera: ask the recorder owner for a per-profile camera,
+   then drop the env override); older list in the 2026-12-01 handoff above (stream droplets pile, ice wall is the
+   vanilla block, rimShell additive, rings loose spring, suspend-rain not shown freezing).
+4. Open: counter rite completion fires on a whiff; a seized MASS is not carried round; pinwheel and the
+   projectile orbit only GameTested; a held mass that turns to vapor under L stays a vapor mass (ruling above).
