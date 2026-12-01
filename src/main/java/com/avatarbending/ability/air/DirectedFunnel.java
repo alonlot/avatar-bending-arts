@@ -164,7 +164,11 @@ public final class DirectedFunnel {
             if (age < strikeAge) return true; // the race round the circle
             if (vfx == null) vfx = cast.ctx().vfx().startAnchored(AirAreaVfx.cyclone(radius, RETURN_HEIGHT, 0.6f));
             Vec3 centre = p.getBoundingBox().getCenter();
-            for (Entity e : AirForce.incomingNear(p.serverLevel(), centre, radius, p)) AirForce.returnToSender(p, e);
+            for (Entity e : AirForce.incomingNear(p.serverLevel(), centre, radius, p)) {
+                if (AirForce.returnToSender(p, e) && e.isAlive()) { // the catch: a burst where it turned, streaks along its new way
+                    cast.ctx().vfx().play(AirVfx.redirectCatch(e.position(), e.getDeltaMovement()));
+                }
+            }
             if (age % 2 == 0) {
                 for (Entity e : p.serverLevel().getEntitiesOfClass(ItemEntity.class, new AABB(centre, centre).inflate(radius))) {
                     AirForce.push(p, e, AirForce.v3(PushMath.swirl(AirForce.v(centre), AirForce.v(e.position()),

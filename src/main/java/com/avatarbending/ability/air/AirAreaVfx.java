@@ -373,8 +373,8 @@ public final class AirAreaVfx {
                     .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(1.5f));
         }
         // Three helices of streaks wound up the funnel, so the rotation reads.
-        for (int k = 0; k < 3; k++) {
-            AirLook.twist(b, new Vec3(0, 0.1, 0), new Vec3(0, h, 0), r * 0.55f, r, 2.5f, k * 2.09f, 0.3f, 8, 1.5f);
+        for (int k = 0; k < 2; k++) {
+            AirLook.twist(b, new Vec3(0, 0.1, 0), new Vec3(0, h, 0), r * 0.55f, r, 2.0f, k * 3.14f, 0.22f, 8, 1.5f);
         }
         b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 0.12, 0)).axis(UP).radius(r).length(0.6f).spin(2.0f)
                 .lifetime(8).ramp(VfxRamp.AIR).intensity(1.4f)); // the foot: the 3.5-block ring the arrows are caught inside

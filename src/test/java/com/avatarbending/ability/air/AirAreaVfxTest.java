@@ -34,7 +34,7 @@ class AirAreaVfxTest {
             if (m.kind() == MeshKind.RING) assertTrue(m.radius() <= r + 1e-4, "no band wider than the cyclone: " + m.radius());
             assertTrue(m.intensity() >= 1.0f || m.kind() != MeshKind.RING, "bands are bright enough to read");
         }
-        assertTrue(spec.ribbons().size() >= 3, "helices of streaks show the rotation");
+        assertTrue(spec.ribbons().size() >= 2, "helices of streaks show the rotation");
     }
 
     @Test

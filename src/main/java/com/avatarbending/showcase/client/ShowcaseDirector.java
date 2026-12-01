@@ -156,11 +156,16 @@ public final class ShowcaseDirector {
             // on the ground plane only, so the whole funnel and its rider stay in frame.
             ShowcaseCamera.defaultFraming();
             ShowcaseCamera.frameTallRise(new double[]{12.0, 4.6, -2.0, 0.0, 4.6, 3.0, 70.0});
+        } else if (ShowcaseRoster.PROFILE_ARROWS_RACE.equals(roster.get(index).profile())
+                && roster.get(index).holdTicks() > ShowcaseRoster.TAP_TICKS) {
+            // Returning wind's race: farther back, so the 3.5-block cyclone is a third of the frame, not half of it,
+            // and the arrows that cross from the front are seen from the side.
+            ShowcaseCamera.frame(new double[]{9.5, 2.8, 2.5, 0.0, 1.5, 3.5, 58.0});
         } else if ("avatarbending:air_spout".equals(roster.get(index).abilityId())) {
             // Air Spout rises 6-10 blocks: farther back and level with the column's middle, the follow on the ground
             // plane only, so the whole column from the ground to the caster's feet stays in frame for the whole hover.
             ShowcaseCamera.defaultFraming();
-            ShowcaseCamera.frameTallRise(new double[]{12.0, 5.2, -1.0, 0.0, 5.2, 1.0, 66.0});
+            ShowcaseCamera.frameTallRise(new double[]{12.0, 5.9, -1.0, 0.0, 5.9, 1.0, 66.0});
         } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(roster.get(index).profile())) {
             // Cavity probe: higher and looking down, so the hollow cubes under the floor stay in frame.
             ShowcaseCamera.frame(new double[]{6.0, 4.6, 0.0, -0.5, 0.0, 3.0, 56.0});

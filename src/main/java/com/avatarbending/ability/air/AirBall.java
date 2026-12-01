@@ -50,7 +50,7 @@ public final class AirBall {
      */
     public static final double CARRY_RUN = 4.5;
     public static final int HOVER_TICKS = 55;
-    public static final double HOVER_LIFT = 0.9;
+    public static final double HOVER_LIFT = 1.2;
     public static final int HOVER_RISE_TICKS = 20;
     /** CONSTANT: half size of a sphere that wraps a load: big enough to hold a chicken-sized body. */
     static final float CARRY_SIZE = 0.55f;

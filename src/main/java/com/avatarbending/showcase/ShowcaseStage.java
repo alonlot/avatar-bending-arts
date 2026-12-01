@@ -329,7 +329,7 @@ public final class ShowcaseStage {
         // Slow enough to follow on a contact sheet (0.9 blocks/tick, not the real 2.6), one every 3 ticks.
         var b = com.avatarbending.ability.air.Aircupressure.bullet(dir, 8f, 0f, 1f);
         var slow = new com.avatarbending.entity.air.AirProjectileConstruct.Params(b.direction(), 0.9, b.range(),
-                b.hitRadius(), b.halfWidth(), b.halfHeight(), b.damage(), b.knockback(), b.lift(), b.pierce(),
+                b.hitRadius(), 0.2f, 0.2f, b.damage(), b.knockback(), b.lift(), b.pierce(),
                 b.editBudget(), b.cuts(), b.shears(), b.gusts(), b.deflects(), 0, b.hit(), b.shape(), b.power());
         for (int t = 20; t <= 76; t += 3) {
             EarthScheduler.schedule(level, t, () -> {
@@ -383,7 +383,8 @@ public final class ShowcaseStage {
             return;
         }
         int release = 31 + holdTicks;
-        Vec3 from = new Vec3(CASTER_X + 0.5 + 10, y0 + 2.2, CASTER_Z + 0.5);
+        // From ahead and a little to the left, across the camera's view (the tap's arrows come in square to it).
+        Vec3 from = new Vec3(CASTER_X + 0.5 + 1.6, y0 + 2.2, CASTER_Z + 0.5 + 10.0);
         Vec3 to = new Vec3(CASTER_X + 0.5, y0 + 2.2, CASTER_Z + 0.5);
         for (int i = 0; i < 6; i++) {
             EarthScheduler.schedule(level, release - 4 + 12 * i, () -> flyingArrow(level, from, to, 22, null));

@@ -203,7 +203,8 @@ public final class AirLook {
         Vec3 d = safe(heading);
         float room = Math.max(0f, travelled);
         return switch (shape) {
-            case BULLET -> ballMesh(Vec3.ZERO, 0.26f, d, Math.min(room, 4.5f), 5, Math.max(p, 0.8f));
+            case BULLET -> // a pressure-point bullet is tiny (0.08 half width: a 0.22 ball); a staged rival one is thicker and reads on a contact sheet
+            ballMesh(Vec3.ZERO, 0.06f + 2.0f * hw, d, Math.min(room, 4.5f), 5, Math.max(p, 0.8f));
             case BALL -> ballMesh(Vec3.ZERO, Math.max(0.45f, hw * 0.9f), d, Math.min(room, 1.2f), 6, p);
             case WAKE -> ballMesh(Vec3.ZERO, Math.max(0.55f, hw * 0.8f), d, Math.min(room, 1.5f), 6, p);
             // banked well off flat so a side-on viewer sees the blade, not its edge

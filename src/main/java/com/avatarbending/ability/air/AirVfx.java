@@ -808,9 +808,11 @@ public final class AirVfx {
                 .emitter(VfxSpec.Emitter.sphere(palm.add(d.scale(0.5)), 0.7f).sprite(WISP).ramp(VfxRamp.AIR)
                         .count(8).speed(-0.06f).scale(0.6f).lifetime(10));
         // The open catching palm: a held ring of compressed air facing the incoming bullets, air spiralling into it.
-        AirLook.compressedRing(b, palm.add(d.scale(0.5)), d, 1.0f, 0.22f, 18);
-        AirLook.compressedRing(b, palm.add(d.scale(0.8)), d, 0.65f, 0.16f, 16);
-        AirLook.shockRing(b, palm.add(d.scale(0.5)), d, 1.6f, 12, 1f);
+        // The rings face the bullets' way in: turned 60 degrees toward the bender's right so they read from the front and the side.
+        Vec3 face = safe(d.scale(0.5).add(side(d).scale(0.85)));
+        AirLook.compressedRing(b, palm.add(d.scale(0.5)), face, 1.0f, 0.22f, 18);
+        AirLook.compressedRing(b, palm.add(d.scale(0.8)), face, 0.65f, 0.16f, 16);
+        AirLook.shockRing(b, palm.add(d.scale(0.5)), face, 1.6f, 12, 1f);
         AirLook.twist(b, palm.add(d.scale(1.6)), palm.add(d.scale(0.3)), 0.5f, 0.1f, 1.5f, 0f, 0.1f, 10, 1f);
         return swirlRing(b, palm, 0.3f, 5, 10).build();
     }
@@ -850,8 +852,9 @@ public final class AirVfx {
         if (staff) {
             float w = Math.max(0.6f, Math.min(4f, halfWidth * 1.2f));
             List<Vec3> edge = crescentEdge(centre, d, w, 13);
-            b.ribbon(new VfxSpec.Ribbon(edge, 0.12f + 0.06f * p, 7, VfxRamp.AIR, 1.6f))
-                    .ribbon(new VfxSpec.Ribbon(crescentEdge(centre.subtract(d.scale(0.35)), d, w * 0.9f, 11), 0.05f, 5, VfxRamp.AIR, 0.8f));
+            b.ribbon(new VfxSpec.Ribbon(edge, 0.12f + 0.06f * p, 7, VfxRamp.AIR, 2.0f))
+                    .ribbon(new VfxSpec.Ribbon(crescentEdge(centre.subtract(d.scale(0.35)), d, w * 0.9f, 11), 0.05f, 5, VfxRamp.AIR, 0.8f))
+                    .ribbon(new VfxSpec.Ribbon(crescentEdge(centre.subtract(d.scale(0.8)), d, w * 1.1f, 11), 0.38f, 9, VfxRamp.AIR, 2.0f)); // the reaping arc's wide wake
             from = edge.get(0);
             to = edge.get(edge.size() - 1);
             for (Vec3 tip : new Vec3[] {from, to}) {
@@ -889,7 +892,7 @@ public final class AirVfx {
                 .ribbon(new VfxSpec.Ribbon(edge, 0.07f + 0.04f * p, 4, VfxRamp.AIR, 1.5f));
         boolean staff = halfWidth > 0.8f; // the staff's reaping crescent: a wide bright echo ribbon behind the edge
         if (staff) {
-            b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 1.1f, 11), 0.2f, 7, VfxRamp.AIR, 1.8f));
+            b.ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 1.1f, 11), 0.38f, 8, VfxRamp.AIR, 2.0f));
         }
         for (Vec3 tip : new Vec3[] {edge.get(0), edge.get(edge.size() - 1)}) {
             b.emitter(VfxSpec.Emitter.cone(tip, d, 4f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.03f)
