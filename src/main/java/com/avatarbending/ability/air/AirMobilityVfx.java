@@ -308,7 +308,6 @@ public final class AirMobilityVfx {
         // motes of light, so the ghost reads at recorder distance and leaves a trail.
         return VfxSpec.builder()
                 .ribbon(VfxSpec.Ribbon.anchorTrail(12, 0.7f, 14, VfxRamp.AIR, 1.2f))
-                .emitter(VfxSpec.Emitter.sphere(new Vec3(0, 0.9, 0), 0.6f).sprite(END_ROD).count(1).speed(0.015f).lifetime(14))
                 .emitter(VfxSpec.Emitter.line(new Vec3(0, 0.1, 0), new Vec3(0, 1.7, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
                         .radius(0.3f).count(2).speed(0.02f).scale(1.2f).lifetime(18))
                 .emitter(VfxSpec.Emitter.line(new Vec3(0, 0.2, 0), new Vec3(0, 1.5, 0)).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
