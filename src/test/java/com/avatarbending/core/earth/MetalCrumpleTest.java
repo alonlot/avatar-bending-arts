@@ -38,6 +38,21 @@ class MetalCrumpleTest {
     }
 
     @Test
+    void theBallShrinksToAboutTwoThirdsAndPiecesAreSolid() {
+        assertEquals(1f, MetalCrumple.overallScale(0f), 1e-6f);
+        float full = MetalCrumple.overallScale(1f);
+        assertTrue(full >= 0.6f && full <= 0.75f, "scale " + full);
+        assertTrue(MetalCrumple.overallScale(0.5f) > full);
+        assertTrue(MetalCrumple.PIECES <= 10);
+        for (int seed = 0; seed < 40; seed++) {
+            for (int i = 1; i < MetalCrumple.PIECES; i++) {
+                float[] p = MetalCrumple.piece(i, 1f, seed);
+                for (int k = 6; k < 9; k++) assertTrue(p[k] >= 0.24f, "plate too thin " + p[k]);
+            }
+        }
+    }
+
+    @Test
     void coreSquashesAndEveryPieceStaysSmallAndNearTheCentre() {
         assertTrue(MetalCrumple.piece(0, 1f, 3)[7] < MetalCrumple.piece(0, 0f, 3)[7]);
         for (int seed = -5; seed < 40; seed++) {

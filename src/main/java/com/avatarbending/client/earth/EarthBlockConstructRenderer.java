@@ -87,6 +87,7 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
     private void renderCrumpled(EarthBlockConstruct entity, BlockState state, float bend, float s,
                                 PoseStack pose, MultiBufferSource buffers, int light) {
         int seed = entity.getId();
+        s *= MetalCrumple.overallScale(bend);
         for (int i = 0; i < MetalCrumple.PIECES; i++) {
             float[] p = MetalCrumple.piece(i, bend, seed);
             pose.pushPose();

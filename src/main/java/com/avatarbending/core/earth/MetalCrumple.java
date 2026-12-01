@@ -7,7 +7,7 @@ package com.avatarbending.core.earth;
  */
 public final class MetalCrumple {
     /** Core plus folded plates drawn per bent construct. */
-    public static final int PIECES = 6;
+    public static final int PIECES = 8;
     /** Below this progress the metal is drawn as one clean cube. */
     public static final float CLEAN_BELOW = 0.02f;
 
@@ -30,25 +30,36 @@ public final class MetalCrumple {
         return Float.isNaN(v) ? 0f : Math.max(0f, Math.min(1f, v));
     }
 
+    /** Overall size of the crushed ball relative to the clean cube: shrinks to about two thirds when fully bent. */
+    public static float overallScale(float progress) {
+        return 1f - 0.34f * clamp01(progress);
+    }
+
     /**
      * One piece as {@code {ox, oy, oz, rotX, rotY, rotZ, sx, sy, sz}}: offsets and sizes in units of
-     * the block's draw size (from its centre), rotations in degrees. Piece 0 is the squashed core.
+     * the block's draw size (from its centre, before {@link #overallScale}), rotations in degrees.
+     * Piece 0 is the squashed, twisted core; the others are chunky plates (never thinner than a
+     * quarter block, so each reads as a closed solid) that swing out and fold over as progress grows.
      */
     public static float[] piece(int index, float progress, int seed) {
         float p = clamp01(progress);
         if (index == 0) {
-            float squash = 1f - 0.4f * p;
-            float waist = 1f + 0.18f * p;
-            return new float[]{0, -0.05f * p, 0, 12f * p * sign(seed, 1), 20f * p * sign(seed, 2), 8f * p, 0.8f * waist - 0.1f * p, 0.8f * squash, 0.8f * waist - 0.1f * p};
+            return new float[]{0, -0.06f * p, 0, 18f * p * sign(seed, 1), 35f * p * sign(seed, 2), 14f * p,
+                    0.9f - 0.3f * p, 0.9f - 0.42f * p, 0.9f - 0.3f * p};
         }
         float a = hash(seed, index, 1), b = hash(seed, index, 2), c = hash(seed, index, 3), d = hash(seed, index, 4);
-        float reach = 0.18f + 0.22f * a;
-        float size = 0.42f + 0.22f * b;
-        float fold = 0.55f + 0.45f * p;
+        float e = hash(seed, index, 5);
+        // Spread the plates around the core by index, with a random wobble, so none pile up.
+        double az = (index - 1) * (2.0 * Math.PI / (PIECES - 1)) + (a - 0.5f) * 0.9;
+        float el = (b - 0.5f) * 1.6f;
+        float reach = (0.2f + 0.14f * c) * p;
+        float cosEl = (float) Math.cos(el);
+        float big = 0.42f + 0.2f * d;
+        float thin = 0.25f + 0.08f * e;
         return new float[]{
-                (a - 0.5f) * 2f * reach * 1.2f * fold * p, (b - 0.5f) * 2f * reach * 1.0f * fold * p, (c - 0.5f) * 2f * reach * 1.2f * fold * p,
-                (b - 0.5f) * 70f * p, (c - 0.5f) * 90f * p, (d - 0.5f) * 70f * p,
-                size * (1f - 0.2f * p), size * (1f - 0.35f * p * d), size * (1f - 0.2f * p)};
+                (float) Math.cos(az) * cosEl * reach, (float) Math.sin(el) * reach, (float) Math.sin(az) * cosEl * reach,
+                (c - 0.5f) * 150f * p, (d - 0.5f) * 170f * p, (e - 0.5f) * 150f * p,
+                big, thin + (1f - p) * 0.3f, big * (0.75f + 0.25f * e)};
     }
 
     private static float sign(int seed, int salt) {
