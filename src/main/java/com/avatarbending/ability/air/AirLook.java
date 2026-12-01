@@ -203,13 +203,16 @@ public final class AirLook {
         Vec3 d = safe(heading);
         float room = Math.max(0f, travelled);
         return switch (shape) {
-            case BULLET -> ballMesh(Vec3.ZERO, 0.2f, d, Math.min(room, 3.0f), 4, p);
+            case BULLET -> ballMesh(Vec3.ZERO, 0.26f, d, Math.min(room, 4.5f), 5, Math.max(p, 0.8f));
             case BALL -> ballMesh(Vec3.ZERO, Math.max(0.45f, hw * 0.9f), d, Math.min(room, 1.2f), 6, p);
             case WAKE -> ballMesh(Vec3.ZERO, Math.max(0.55f, hw * 0.8f), d, Math.min(room, 1.5f), 6, p);
             // banked well off flat so a side-on viewer sees the blade, not its edge
             case CRESCENT -> crescentMesh(Vec3.ZERO, d, tiltedUp(d, 0.55), Math.max(0.7f, hw * 1.15f),
                     0.4f + 0.25f * p, 140f, 4, p);
-            case BLADE -> crescentMesh(Vec3.ZERO, d, tiltedUp(d, 0.4), Math.max(0.4f, hw * 1.05f), 0.1f + 0.06f * p, 130f, 4, p);
+            // the staff's two-handed reaping crescent (half width over 0.8) is longer, thicker and brighter than the hand's razor
+            case BLADE -> hw > 0.8f
+                    ? crescentMesh(Vec3.ZERO, d, tiltedUp(d, 0.4), hw * 1.4f, 0.2f + 0.06f * p, 150f, 4, 1f)
+                    : crescentMesh(Vec3.ZERO, d, tiltedUp(d, 0.4), Math.max(0.4f, hw * 1.05f), 0.1f + 0.06f * p, 130f, 4, p);
             // a blast packet crosses its range in a few ticks: the long tail is what the eye catches
             default -> ballMesh(Vec3.ZERO, 0.42f + 0.18f * p, d, Math.min(room, 2.6f + 1.2f * p), 4, p);
         };

@@ -5,6 +5,8 @@ import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
+
 /**
  * The looks of lane-air-area's families (Air Bomb, Breath of Wind, Directed Funnel, Tornado,
  * Concussive Wake), as data (ruling AA-1: a separate class so lane-air's own appends to
@@ -362,16 +364,23 @@ public final class AirAreaVfx {
         float r = Math.max(0.4f, Math.min(8f, radius));
         float h = Math.max(1f, Math.min(16f, height));
         VfxSpec.Builder b = VfxSpec.builder();
-        for (int i = 0; i < 3; i++) {
-            float f = 0.15f + 0.3f * i;
-            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h * f, 0)).axis(UP).radius(r * (0.8f + 0.5f * f))
-                    .length(h * 0.1f).spin((i % 2 == 0 ? 2.4f : -2.8f)).lifetime(8)
-                    .ramp(i == 1 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(0.25f));
+        // Five distinct bands of wind turning round the caster, narrow low and widening to the full radius at the top
+        // (a funnel of wind a viewer can count), instead of a frame-filling shell.
+        for (int i = 0; i < 5; i++) {
+            float f = (i + 0.5f) / 5f;
+            b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, h * f, 0)).axis(UP).radius(r * (0.55f + 0.45f * f))
+                    .length(0.5f).spin(i % 2 == 0 ? 2.6f : -3.0f).lifetime(8)
+                    .ramp(i % 2 == 0 ? VfxRamp.AIR : VfxRamp.AIR_STREAK).intensity(1.5f));
         }
-        AirVfx.vortexShell(b, Vec3.ZERO, r * 0.9f, h, 1.4f, p > 0.5f ? 2 : 1);
+        // Three helices of streaks wound up the funnel, so the rotation reads.
+        for (int k = 0; k < 3; k++) {
+            AirLook.twist(b, new Vec3(0, 0.1, 0), new Vec3(0, h, 0), r * 0.55f, r, 2.5f, k * 2.09f, 0.3f, 8, 1.5f);
+        }
+        b.mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 0.12, 0)).axis(UP).radius(r).length(0.6f).spin(2.0f)
+                .lifetime(8).ramp(VfxRamp.AIR).intensity(1.4f)); // the foot: the 3.5-block ring the arrows are caught inside
         b.emitter(VfxSpec.Emitter.ring(new Vec3(0, h * 0.5f, 0), UP, r).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
-                .count(2).speed(0.15f).scale(1.1f).lifetime(10));
-        return AirVfx.dustSwirl(b, new Vec3(0, 0.15, 0), r * 1.5f, 3).build();
+                .count(3).speed(0.15f).scale(1.1f).lifetime(10));
+        return AirVfx.dustSwirl(b, new Vec3(0, 0.15, 0), r * 1.5f, 4).build();
     }
 
     /** A vortex being born: a burst of dust and arcs at its foot. One-shot. */
@@ -430,6 +439,49 @@ public final class AirAreaVfx {
                 .emitter(VfxSpec.Emitter.cone(muzzle, a, 25f).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
                         .count(8).speed(0.5f).scale(1.2f).lifetime(14))
                 .build();
+    }
+
+    /**
+     * The aim: the funnel's mouth swinging from {@code from} to {@code to} (axes), one-shot at the funnel's centre
+     * {@code centre} - a bright band of wind swept along the path the muzzle took and one along the intake's, a ring
+     * snapping out of the new muzzle and streaks thrown along the new axis.
+     */
+    public static VfxSpec funnelTurn(Vec3 centre, Vec3 from, Vec3 to, float length) {
+        Vec3 a0 = safe(from), a1 = safe(to);
+        float half = Math.max(1f, Math.min(8f, length)) / 2f;
+        List<Vec3> muzzle = new java.util.ArrayList<>();
+        List<Vec3> intake = new java.util.ArrayList<>();
+        for (int i = 0; i <= 12; i++) {
+            Vec3 a = safe(a0.scale(1 - i / 12.0).add(a1.scale(i / 12.0)));
+            muzzle.add(centre.add(a.scale(half)));
+            intake.add(centre.subtract(a.scale(half)));
+        }
+        VfxSpec.Builder b = VfxSpec.builder();
+        AirLook.windRibbon(b, muzzle, 0.5f, 16, 1.8f);
+        AirLook.windRibbon(b, intake, 0.3f, 14, 1.4f);
+        AirLook.shockRing(b, centre.add(a1.scale(half)), a1, 1.8f, 12, 1f);
+        return b.emitter(VfxSpec.Emitter.cone(centre.add(a1.scale(half)), a1, 14f).sprite(AirVfx.STREAK).ramp(VfxRamp.AIR_STREAK)
+                .count(16).speed(1.0f).scale(1.2f).lifetime(10)).build();
+    }
+
+    /**
+     * Breath of Wind's amplify, one-shot at the strike: the breath's note sent from {@code mouth} to a wind chime at
+     * {@code chime} - a band of wind running the whole way, sound rings spaced along the line (bigger toward the
+     * chime) and a ring and puff where it arrives.
+     */
+    public static VfxSpec chimeRings(Vec3 mouth, Vec3 chime) {
+        Vec3 line = chime.subtract(mouth);
+        double dist = line.length();
+        Vec3 d = safe(line);
+        VfxSpec.Builder b = VfxSpec.builder();
+        AirLook.twist(b, mouth, chime, 0.12f, 0.35f, (float) Math.max(2.0, dist * 0.8), 0f, 0.2f, 16, 1.6f);
+        for (int k = 1; k <= 5; k++) {
+            Vec3 at = mouth.add(d.scale(dist * k / 6.0));
+            AirLook.compressedRing(b, at, d, 0.3f + 0.12f * k, 0.1f, 8 + 4 * k);
+        }
+        AirLook.shockRing(b, chime, d, 1.4f, 14, 1f);
+        AirLook.puff(b, chime, 0.7f, 12);
+        return b.build();
     }
 
     /** Both hands shape the spiral in front of the body: wisps gathered into a turning ring. One-shot. */

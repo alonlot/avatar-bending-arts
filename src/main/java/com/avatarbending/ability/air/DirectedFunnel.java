@@ -120,7 +120,11 @@ public final class DirectedFunnel {
 
     static void aim(AirCast c) {
         ServerPlayer p = c.player();
-        c.atStrike(() -> nearest(p).ifPresent(f -> f.aim(p.getLookAngle())));
+        c.atStrike(() -> nearest(p).ifPresent(f -> {
+            Vec3 before = f.axis();
+            f.aim(p.getLookAngle());
+            c.ctx().vfx().play(AirAreaVfx.funnelTurn(f.position(), before, f.axis(), (float) AirFunnelConstruct.LENGTH)); // the swing
+        }));
         Vec3 at = nearest(p).map(AirFunnelConstruct::position).orElse(c.hand());
         c.castLook(AirVfx.puff(c.hand(), at.subtract(c.hand()), 0.5f));
     }
