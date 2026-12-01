@@ -7,16 +7,14 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.fire.FirePassives;
-import com.avatarbending.entity.fire.FireProjectileConstruct;
+import com.avatarbending.entity.fire.BlazingRingFlamesConstruct;
 import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
-import com.avatarbending.primitive.BlockEditBudget;
-import com.avatarbending.primitive.FireWorldEdit;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.sound.FireCues;
 import com.avatarbending.sound.FireShouts;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -47,10 +45,10 @@ import net.minecraft.world.phys.Vec3;
  * caster) scaled ONCE by {@code FireDamage.scale}; a refused hit ({@code hurt} false: PvP off, a claim
  * mod, Fire Resistance, a fire-immune mob) gets no knockback either (milestone review M1). Cover
  * matters: a block between the caster's waist and the target stops the sweep for that target (the
- * same no-hitting-through-cover rule as Fire Blade and {@code Targeting.cone}). Ground fire goes
- * through {@code FireWorldEdit.ignite} (vetoable through Forge's place event with the caster as
- * actor, never a block entity, no drops) with the REAL support face and a block budget equal to the
- * ring's point count. Visuals go through the VfxSpec seam ({@link BlazingRingVfx#sweep}); this
+ * same no-hitting-through-cover rule as Fire Blade and {@code Targeting.cone}). The ring places NO
+ * vanilla fire blocks: each ground spot gets a ring-owned {@link BlazingRingFlamesConstruct} that
+ * burns for {@link BlazingRingMath#GROUND_FLAME_LIFE_TICKS} ticks and hurts and ignites what stands
+ * in it (capped at the ring's point count). Visuals go through the VfxSpec seam ({@link BlazingRingVfx#sweep}); this
  * class imports nothing from the client packages. Sound is layered vanilla (fire spec section 7:
  * {@code entity.blaze.shoot} at 0.7 pitch over {@code block.fire.ambient}).
  *
@@ -59,8 +57,8 @@ import net.minecraft.world.phys.Vec3;
  *   <li>the plan swept a 3.5 block SPHERE, which hits a mob flying overhead; this sweeps a low
  *       band (a kick is low);</li>
  *   <li>the plan damaged with {@code playerAttack} and ignited {@code pos.below()} (never air, so no
- *       fire ever appeared); this uses fire-bending damage and ignites the air block on the ground,
- *       through the real support face;</li>
+ *       fire ever appeared); this uses fire-bending damage and stands a ground flame on the air
+ *       block resting on the ground;</li>
  *   <li>knockback is gated on the hit landing, scaled by the target's knockback resistance, and
  *       cannot divide by zero for a target exactly over the caster;</li>
  *   <li>the plan's ring cap (6 of 16 points) would have burned only one arc of the ring; the cap
@@ -152,10 +150,10 @@ public class BlazingRing implements ServerAbility {
             target.hurtMarked = true; // a player target only receives velocity if it is flagged
         }
 
-        igniteRing(level, player, centre, waist);
-
         // Blue fire is an opt-in for Masters (Azula's trait): the same FirePassives rule that adds its damage bonus.
         VfxRamp ramp = FirePassives.rampFor(ctx.state());
+        igniteRing(level, player, centre, waist,
+                FireDamage.scale(player, ctx.state(), BlazingRingMath.GROUND_FLAME_DAMAGE), ramp);
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
         ctx.vfx().play(BlazingRingVfx.sweep(centre, ramp));
 
@@ -165,22 +163,23 @@ public class BlazingRing implements ServerAbility {
     }
 
     /**
-     * Leaves a ring of fire on the ground at the edge of the sweep. A spot the caster's waist has no
-     * cover-free line to (a wall or pillar between them) is skipped, the same rule the kick's hurt
-     * test applies ({@link #canReach}): fire must not appear on the far side of a wall the kick
-     * cannot hit through.
+     * Leaves a ring of lingering ground flames at the edge of the sweep (ring-owned constructs; no
+     * vanilla fire block is placed). A spot the caster's waist has no cover-free line to (a wall or
+     * pillar between them) is skipped, the same rule the kick's hurt test applies ({@link #canReach}):
+     * flames must not appear on the far side of a wall the kick cannot hit through.
      */
-    private static void igniteRing(ServerLevel level, ServerPlayer player, Vec3 centre, Vec3 waist) {
-        BlockEditBudget budget = new BlockEditBudget(BlazingRingMath.FIRE_BLOCK_BUDGET);
+    private static void igniteRing(ServerLevel level, ServerPlayer player, Vec3 centre, Vec3 waist,
+                                   float flameDamage, VfxRamp ramp) {
+        int placed = 0;
         for (double[] p : BlazingRingMath.circlePoints(centre.x, centre.z, BlazingRingMath.SWEEP_RADIUS,
                 BlazingRingMath.FIRE_POINTS)) {
+            if (placed >= BlazingRingMath.GROUND_FLAME_CAP) break;
             BlockPos spot = groundSpot(level, BlockPos.containing(p[0], centre.y, p[1]));
             if (spot == null) continue;
             if (!clear(level, player, waist, Vec3.atCenterOf(spot))) continue; // behind cover
-            // The face the fire rests against: the floor under it (UP) - the real support face,
-            // which is what Forge's place event derives placedAgainst from.
-            Direction face = FireProjectileConstruct.supportFace(level, spot, Direction.UP);
-            FireWorldEdit.ignite(level, player, spot, face, budget);
+            BlazingRingFlamesConstruct.spawnFlame(player, new ResourceLocation(ID),
+                    new Vec3(p[0], spot.getY(), p[1]), flameDamage, ramp, BlazingRingMath.GROUND_FLAME_LIFE_TICKS);
+            placed++;
         }
     }
 

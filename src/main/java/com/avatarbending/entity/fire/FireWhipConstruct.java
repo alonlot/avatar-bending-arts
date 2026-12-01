@@ -189,7 +189,8 @@ public class FireWhipConstruct extends BendingConstruct {
 
     /** Sends (starting it on the first call) the anchored lash effect for the current state. */
     private void draw(Vec3 base) {
-        var spec = FireWhipVfx.lash(base, arcs(base, FireWhipCurve.extendFraction(age), true), ramp, power, width());
+        var spec = FireWhipVfx.lash(base, arcs(base, FireWhipCurve.extendFraction(age), true), ramp, power, width(),
+                FireWhipCurve.extendFraction(age));
         if (fx == null) fx = vfx().startAnchored(spec);
         else fx.update(spec);
     }
