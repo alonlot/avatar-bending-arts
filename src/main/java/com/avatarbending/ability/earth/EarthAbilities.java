@@ -6,10 +6,12 @@ import com.avatarbending.primitive.AnimationBinding;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.server.CastGates;
 import com.avatarbending.core.earth.EarthStatus;
+import com.avatarbending.world.earth.DustSteppingBehaviour;
 import com.avatarbending.world.earth.EarthCastGate;
 import com.avatarbending.world.earth.EarthStatuses;
 import com.avatarbending.world.earth.MagnetizationBehaviour;
 import com.avatarbending.world.earth.RockShoesBehaviour;
+import com.avatarbending.world.earth.SummonTheStormBehaviour;
 
 /**
  * Registers every earth ability, its Hung Gar animation clips and earth's cast gate (merge safety: earth
@@ -59,7 +61,51 @@ public final class EarthAbilities {
                 RockGlovesMagnetization.CLIP, null));
         EarthStatuses.register(EarthStatus.ROCK_SHOES, new RockShoesBehaviour());
         EarthStatuses.register(EarthStatus.MAGNETIZATION, new MagnetizationBehaviour());
+
+        // Seismic Sense (#12, Task 16): stillness clips; the sense is the SEISMIC_SENSE status.
+        SeismicSenseToggle sense = new SeismicSenseToggle();
+        SeismicSenseTruthSeeing truth = new SeismicSenseTruthSeeing();
+        SeismicSenseCavityProbe probe = new SeismicSenseCavityProbe();
+        registry.register(sense);
+        registry.register(truth);
+        registry.register(probe);
+        animations.register(sense.id(), new AnimationClipSet(SeismicSenseToggle.WINDUP_CLIP, null,
+                SeismicSenseToggle.RELEASE_CLIP, SeismicSenseTruthSeeing.CLIP));
+        animations.register(truth.id(), new AnimationClipSet(SeismicSenseToggle.WINDUP_CLIP, null,
+                SeismicSenseTruthSeeing.CLIP, null));
+        animations.register(probe.id(), new AnimationClipSet(SeismicSenseToggle.WINDUP_CLIP, null,
+                SeismicSenseCavityProbe.CLIP, null));
+        EarthStatuses.register(EarthStatus.SEISMIC_SENSE, new com.avatarbending.world.earth.SeismicSenseBehaviour());
+        // Dust Cloud (#10, Task 14): the shimmy and the storm are Hung Gar; dust-stepping is upright.
+        DustCloud dustCloud = new DustCloud();
+        DustCloudSummonTheStorm storm = new DustCloudSummonTheStorm();
+        DustCloudDustStepping dustStepping = new DustCloudDustStepping();
+        registry.register(dustCloud);
+        registry.register(storm);
+        registry.register(dustStepping);
+        animations.register(dustCloud.id(), new AnimationClipSet(DustCloud.WINDUP_CLIP, null,
+                DustCloud.SHIMMY_CLIP, DustCloudSummonTheStorm.CLIP), DustCloud.FIRST_STAMP_SECONDS);
+        animations.register(storm.id(), new AnimationClipSet(DustCloud.WINDUP_CLIP, null,
+                DustCloudSummonTheStorm.CLIP, null));
+        animations.register(dustStepping.id(), new AnimationClipSet(DustCloudDustStepping.WINDUP_CLIP, null,
+                DustCloudDustStepping.CLIP, null));
+        EarthStatuses.register(EarthStatus.SUMMON_THE_STORM, new SummonTheStormBehaviour());
+        EarthStatuses.register(EarthStatus.DUST_STEPPING, new DustSteppingBehaviour());
         RockColumn.register(registry, animations);
+
+        // Earth Wave (#8, Task 12): ride the wave, outward surge, earth elevator / stair folding.
+        EarthWave wave = new EarthWave();
+        EarthWaveOutwardSurge surge = new EarthWaveOutwardSurge();
+        EarthWaveEarthElevator elevator = new EarthWaveEarthElevator();
+        registry.register(wave);
+        registry.register(surge);
+        registry.register(elevator);
+        animations.register(wave.id(), new AnimationClipSet(EarthWave.WINDUP_CLIP, EarthWave.CHARGE_LOOP_CLIP,
+                EarthWave.RELEASE_CLIP, EarthWaveOutwardSurge.SURGE_CLIP), EarthWave.STRIKE_SECONDS);
+        animations.register(surge.id(), new AnimationClipSet(EarthWave.WINDUP_CLIP, null,
+                EarthWaveOutwardSurge.SURGE_CLIP, null), EarthWaveOutwardSurge.STRIKE_SECONDS);
+        animations.register(elevator.id(), new AnimationClipSet(EarthWave.WINDUP_CLIP, null,
+                EarthWaveEarthElevator.ELEVATOR_CLIP, EarthWaveEarthElevator.FOLD_CLIP), EarthWaveEarthElevator.STRIKE_SECONDS);
         // Plan 3B Task 10: Slab Shackles (#6) - rock cuffs / earth sinking (hold) / slab shackles (R).
         SlabShacklesBootstrap.register(registry, animations);
     }

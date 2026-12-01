@@ -292,3 +292,39 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Merged origin/dev. Verified tip: JUnit 2081/0; runGameTestServer: all air pass; 2 non-air failures: ElementScroll
   GameTests.everyElementScrollTeachesItsFamilyAtItsTier (scroll tier ruling pending with the coordinator) and
   BadgermoleGameTests.calmWearsOff (earth lane).
+- Coordinator ruling: six bracket-technique scrolls filed ADEPT by lane-npc-avatar 088d2232 (ElementScrollTiersTest pins tiers to the roster); keeping them out of ADEPT chest tables is a loot-generator matter (4C / npc lane).
+- 4B review (lane-air families) DONE: Critical none; 6 Major (PvP/creative gate on pushes + suffocation; acu i-frame reset; catch chi farm; deflect destroys Lightning; Avatar State cooldown/drain; levitation gravity leak) + 7 Minor - see REVIEW_4B_lane-air.md. Fix agent (sonnet) dispatched with visual polish (suffocation ribbon direction, swipe forks, blades impact).
+- Review fixes DONE 8429b361 (AirForce.mayAffect PvP/team/creative/own-mount gate in push + Yangchen seize; bullet
+  damage type air_bending_bullet tagged bypasses_cooldown, no i-frame write; catch refund capped + paidChi; only plain
+  fireballs absorbed (Lightning, discs, darts never); Avatar State keeps quarter cooldown + no drain; tryCarry/remove
+  release gravity; liftable (no vehicles/passengers); per-bender strike cap 32 refused at the gate; trident owner
+  kept; push credits the bender; server-stop channel/grant cleanup; AirGuard forget on logout/death; 17 GameTests +
+  3 JUnit) + polish 43834bb7 (suffocation ribbon head->palm, swipe forks removed, AirVfx.bladeImpact).
+  GameTests: 4 new ones fail on missing test-player connections (test setup) -> sent back to the sonnet agent.
+- 3D gear models DONE b6651244 (forge:separate_transforms: 3D in hand, flat GUI icon; staff, open glider, mechanist
+  glider (+open), metal fans; GliderFoldHold client landing fold 4 ticks; AirGearModelsTest; ShowcaseDirector selects
+  slot 0 at the start of gear takes). Evidence replaced: glider_staff.jpg, air_gear_items.jpg. MY JUDGEMENT: staff now a
+  long pale staff with a folded orange/red wing bundle and brass caps (was a fire-like blob); fans a pair of open
+  red-rimmed war fans; open glider reads as Aang's glider (swept orange wings, tail wings, pale shaft, brass fittings)
+  from below and behind. Polish: during the 4-tick landing fold the open wings render at the feet; first-person and
+  left-hand transforms unseen; mechanist glider not recorded in hand.
+
+## RESUME POINT (coordinator PAUSE, 2026-11-30 ~22:20)
+- Branch lane-air HEAD (this commit), pushed. Last READY sent: 2f949192 (merged into dev by the coordinator, locally).
+- DONE on lane-air: 4A Tasks 1-12 + all review fixes; 4B foundation Tasks 1-8; families of this lane's split:
+  9 Air Blast, 10 Air Ball, 11 Air Shield + AirGuard, 12 Air Swipe, 13 Air Pull, 18 Aircupressure, 22 Air Blades,
+  25 Yangchen's suffocation; AirVfx rework + AirLook on the toolkit (+ AIRLOOK.md); 47 ability cues + 8 world cues;
+  3D staff/glider/fan models; showcase gear takes; 4B review fixes 8429b361 + visual polish 43834bb7.
+- IN FLIGHT when paused: test-only fix for 4 GameTests added by 8429b361 that fail on missing test-player
+  connections (AirReviewFixGameTests: aShieldPushNeverShovesTheBendersOwnMount, aPushRefusesTeammatesCreative
+  AndSpectatorsButMovesAFoe, aCreativeBulletPaysNoRefund; yangchenWillNotSeizeATeammateOrACreativePlayer). The
+  agent was killed mid-work; its partial, UNVERIFIED edits are on branch origin/lane-air-wip-gtfix (034949ea, on top
+  of b73e634f; touches AbilityGameTestSupport, AirTestSupport, AirReviewFixGameTests).
+- NEXT STEP on RESUME: (1) sonnet agent: take lane-air-wip-gtfix's diff (or redo), make those 4 GameTests use
+  networked players without weakening assertions, run test + runGameTestServer, cherry-pick to lane-air; (2) merge
+  origin/dev, verify, send READY TO MERGE for 8429b361/43834bb7/b6651244 + the fix; (3) record aircupressure,
+  air_blades (after polish) and yangchen_suffocation, judge, commit JPEGs; (4) Task 27 integration once lane-air-world
+  (4C hooks: replace the 4C-SEAMs in AirLinks) and the split sessions' families land; (5) Task 28 whole-lane review.
+- Known non-air GameTest failures on the last run: BadgermoleGameTests.calmWearsOff (earth).
+- Polish list: landing-fold wings render at the feet; packet visible only ~2 ticks; shield busy close up;
+  first-person/left-hand item transforms unseen; acu subtle; sounds never heard (no audio device).

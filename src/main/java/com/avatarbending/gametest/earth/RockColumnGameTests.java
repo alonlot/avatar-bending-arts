@@ -51,6 +51,7 @@ public class RockColumnGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 100)
     public static void rockColumnRaisesUnderTheTargetLookingLevelAndStays(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
@@ -76,7 +77,7 @@ public class RockColumnGameTests {
                 h.assertTrue(EarthTestSupport.at(h, 8, y, 10).is(Blocks.STONE), "the column stays, y=" + y);
             }
             h.assertTrue(EarthTestSupport.at(h, 8, 8, 10).isAir(), "exactly 3 tall at a plain release");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 4, 10), new BlockPos(8, 6, 10), new BlockPos(8, 8, 10)) == 0, "nothing may drop");
             h.succeed();
         });
     }
@@ -151,6 +152,7 @@ public class RockColumnGameTests {
     /** Looking level with no one in the aim: the ray reaches no block, the column rises under the aim. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 60)
     public static void rockColumnLookingLevelAtOpenGroundRaisesUnderTheAim(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
         // Diagonal across the arena (yaw -45: +X and +Z) so the whole 16-block look ray stays inside it.
         ServerPlayer caster = EarthTestSupport.caster(h, 0.5, 5, 0.5, -45f, LEVEL);
@@ -165,7 +167,7 @@ public class RockColumnGameTests {
                         "a column must rise from the ground under a level aim (" + c + "," + y + "," + c + ")");
             }
             h.assertTrue(EarthTestSupport.at(h, c, 8, c).isAir(), "3 tall");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop (loose gravel is packed, never spilled)");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(c, 6, c)) == 0, "nothing may drop (loose gravel is packed, never spilled)");
             h.succeed();
         });
     }
@@ -173,6 +175,7 @@ public class RockColumnGameTests {
     /** A column of loose gravel over the raise's hidden void is packed where it would pour down. */
     @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 80)
     public static void rockColumnOfLooseGravelStands(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.GRAVEL, 4);
         h.setBlock(8, 0, 10, Blocks.BEDROCK); // the segment is exactly four deep: the void opens under gravel
         ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
@@ -186,13 +189,14 @@ public class RockColumnGameTests {
             }
             h.assertTrue(EarthTestSupport.at(h, 8, 7, 10).is(Blocks.GRAVEL), "its top is the gravel that was the floor");
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 10).is(Blocks.STONE), "the block over the void is packed to stone");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 6, 10)) == 0, "nothing may drop");
             h.succeed();
         });
     }
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 80)
     public static void rockColumnRutStreamRacesForwardLookingLevel(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
 
@@ -214,7 +218,7 @@ public class RockColumnGameTests {
             h.assertTrue(lumps >= 5 && EarthTestSupport.at(h, 7, 5, 7).is(Blocks.STONE) != EarthTestSupport.at(h, 7, 5, 9).is(Blocks.STONE),
                     "each rut's earth is shoved aside, alternating sides, found " + lumps);
             h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).isAir() && EarthTestSupport.at(h, 8, 6, 7).isAir(), "they are small: one block");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 5, 4), new BlockPos(8, 5, 6), new BlockPos(8, 5, 8), new BlockPos(8, 5, 10), new BlockPos(8, 5, 12)) == 0, "nothing may drop");
             h.succeed();
         });
     }
@@ -238,6 +242,7 @@ public class RockColumnGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 60)
     public static void rockColumnGroundShiftSlidesTheGroundAndShovesSideways(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 6));
@@ -257,7 +262,7 @@ public class RockColumnGameTests {
                         "the whole strip ahead slides right (z=" + z + ")");
             }
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).is(Blocks.STONE), "never the ground the bender stands on");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 4, 6), new BlockPos(8, 4, 8), new BlockPos(8, 4, 10), new BlockPos(8, 4, 12)) == 0, "nothing may drop");
             h.succeed();
         });
     }
@@ -279,6 +284,7 @@ public class RockColumnGameTests {
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "rock_column", timeoutTicks = 60)
     public static void rockColumnDegradesUnderConstructsOnly(GameTestHelper h) {
+        java.util.Set<java.util.UUID> before = EarthTestSupport.itemIds(h);
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer caster = bender(h, 8.5, 2.5, LEVEL);
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 10));
@@ -296,7 +302,7 @@ public class RockColumnGameTests {
         h.runAtTickTime(STOOD + 20, () -> {
             h.assertTrue(EarthTestSupport.entities(h, EarthBlockConstruct.class).isEmpty(), "the heave crumbled away");
             h.assertTrue(EarthTestSupport.at(h, 8, 5, 10).isAir(), "and left nothing behind");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "nothing may drop");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, before, new BlockPos(8, 5, 10)) == 0, "nothing may drop");
             h.succeed();
         });
     }

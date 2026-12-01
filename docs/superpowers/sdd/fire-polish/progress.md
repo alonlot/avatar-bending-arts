@@ -5,6 +5,41 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- HANDOVER (2026-12-01, coordinator cost rule): this session stops after F-14; a fresh fire session
+  continues from here. lane-fire is merged into dev up to 69c3bbf5.
+  F-14 (dragon glow drawn with RenderType.eyes renders as BLACK RECTANGLES since the VFX toolkit):
+  FIXED (5a45cf71): vanilla BlendMode caches lastApplied; the glow/haze/mesh shaders left it on their
+  own mode, so the eyes shader re-applied alpha blend over additive. GlowPipeline.resetBlendTracking()
+  in the finally of GlowPipeline.process() and VfxDrawQueue.flush(). Seen in game: soft halos, no
+  black shapes; avatar_state still renders right. Unit green, GameTests 1211/1211 (agent's branch).
+  The NPC lane's entityTranslucentEmissive workaround in AvatarGlowClient is no longer needed.
+  OPEN, in order (Token-efficient mode: Sonnet coding, max 3 record rounds per ability):
+  1. Fire Whip (coordinator review of fire_whip_primary_tap.jpg): the lash body is a thin pale-yellow
+     streak, not a thick orange-red rope of fire, and reads as a light trail over the head; the crack
+     is not visible in any frame; the hand flames at impact look like vanilla flame particles. (Its
+     "2-tick windup" is the recorder's TAP take, by design; the long windup is in primary_full.)
+  2. Dragon head (lofted): rounder and joined, horns visible, but at rite distance eyes/mane do not
+     read and Ran's head looks lumpy (over the 3-round cap).
+  3. Flame Knives: slash still a modest flash at recorder distance; Heat Touch block glow unseen in
+     game (no block in reach in the take: a stage with a block in reach is needed).
+  4. Blazing Ring: after the burst the ground fires still read as vanilla fire (8 cells).
+  5. FireBreathing construct-missing flake: diagnostics in place (firstBreath()); root cause unknown.
+  6. Air Walk float: pinned by tests only (the take lands on the stage mobs before the hand-off).
+  7. Flame Shield: neutral pose while the placed shield burns (acceptable, by ruling).
+- PAUSED (coordinator order, 2026-11-30 ~22:20). lane-fire = 0ed092ea + this note; merged in dev up
+  to 5a8436b4 (0ed092ea is docs only: the roster review).
+  DONE: all 13 families + holds + charged Fire Fists + rite + dragon tube/glow + flakes (wall fire,
+  flame charge) + variant release fix + roster review with VFX findings sent.
+  IN FLIGHT (sub-agents stopped by the pause; WIP pushed, UNREVIEWED, UNVERIFIED):
+  - origin/lane-fire-wip-dragon-head (4818698c): rounder lofted dragon head in SunDragonRenderer
+    + re-recorded evidence jpgs. Unknown whether it compiles or how it looks.
+  - origin/lane-fire-wip-generator-flake (abaefef4): e66107a6 = generator loop-flag check (committed
+    by the agent, probably finished); abaefef4 = WIP diagnostics in FireBreathingGameTests and
+    BendingConstruct for the "construct missing after an accepted cast" flake.
+  NEXT STEP on RESUME: start ONE sonnet reviewer per WIP branch: build it (gradle_slot.sh test),
+  read its diff, for the head re-record scene:ran_shaw and judge the image; for the generator run
+  python3 build_scripts/fire_anim/build_fire_clips.py --check and its self-test; for the flake run
+  runGameTestServer 3x. Merge into lane-fire only what passes; then report to the coordinator.
 - STATUS (20:47): Fire Fists strike/launch timing + charged double-palm clip (a8b0923), Jet airborne
   hold (e444e00), Ran and Shaw recorder scene + rite flame-check fix + dragon renderer (689cffa),
   Flame Charge dash flake fix (770473e) merged; merged origin/dev (135 commits). JUnit 1816/1816;
@@ -173,3 +208,36 @@ mobs at about tick 42, so the hold itself is pinned by tests only; the early lan
 All 37 fire takes re-recorded; the caster close-up sheets in evidence/fire/ replaced. Spot check
 (lightning, blazing ring, fire breathing, fire fists, wide sheets): poses unchanged, effects now
 face the camera (bolt, cone, fireball read correctly).
+
+### Full fire roster review on dev looks (2026-11-30 22:05; run/showcase index sheets, 37 takes)
+Animation (my lane): every family's release pose reads at a glance from the wide camera too (bow
+lunges in fists/stream/barrage/knives/blade/whip, the low spin of blazing ring, the flip and dropkick,
+the arrow dash, the breath lunge, the jet launch and flight, the lightning point and redirect guard).
+No animation regression from the VFX re-skin. Weak spots, not fixed: Flame Shield returns to neutral
+while the placed shield still burns (acceptable: the bender has let go); the 2-tick tap takes show
+little windup by design.
+VFX findings (sent to the coordinator, vfx-engine lane):
+- Black opaque square specks (ash/smoke sprites drawn without alpha?) in many takes: sun warrior,
+  leg forms and flame charge windups, fire-bomb and blazing-ring aftermath, inside the flame-shield
+  sphere, breath smoke windup. Some appear in WINDUP frames before any cast, so part of it may be
+  particles left over from the previous take (recorder does not clear particles between takes).
+- Blazing Ring primary: vanilla block fire from the ignited ring dominates the frame; the kick's own
+  expanding ring barely reads.
+- Fire Whip: the lash is a straight beam; spec wants a big arc from the shoulder ending in a crack.
+- Flame Knives: the slash flame is tiny at the recorder distance; Heat Touch shows no visible heat
+  on its target.
+- Lightning tap take: grey smoke clouds in the windup frames (left over from the breath-smoke take).
+
+### 2026-12-01 (resume, token-efficient mode)
+- VFX batch merged (0c8d7e58): F-15 fixed; Fire Whip arc + crack; bigger Blazing Ring (8 ground
+  cells); Knives crescent + Heat Touch glow (block glow unseen in game); fire emitters use the soft
+  smoke sprite. Ruling: the agent's GLOBAL vanilla LARGE_SMOKE override was reverted (it changed
+  vanilla smoke for the whole game). Cost if wrong: ground-fire smoke stays vanilla-dark.
+- Recorder clears particles at each take (ShowcaseDirector.clearLeftovers; verified on the
+  lightning tap windup). Generator loop-flag check + self-test merged. FireBreathing flake: rich
+  failure diagnostics only (firstBreath(); BendingConstruct logs a refused addFreshEntity); root
+  cause not found, did not reproduce in 3 runs.
+- Dragon head (lofted): merged; judgement: rounder and joined to the body, horns visible, but at
+  rite distance eyes/mane do not read and Ran's head looks lumpy. Over the 3-round cap: open finding.
+- F-14 REPRODUCED: the dragon glow (RenderType.eyes) renders as black rectangles since the VFX
+  toolkit merge, on the old renderer too. Sonnet agent on it.

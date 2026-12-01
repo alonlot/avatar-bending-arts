@@ -1,0 +1,256 @@
+{
+ "template": "avatarbending:air/summit_temple",
+ "nation": "air",
+ "points": [
+  {
+   "marker": "monk_elder_sanctuary",
+   "x": 74,
+   "y": 61,
+   "z": 63,
+   "facing": "south",
+   "rank": "NAMED_MASTER",
+   "role": "MONK",
+   "name": "npc.avatarbending.name.master_kelsang"
+  },
+  {
+   "marker": "monk_cloister_cells",
+   "x": 54,
+   "y": 61,
+   "z": 66,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "monk_cloister_cells",
+   "x": 58,
+   "y": 61,
+   "z": 66,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "monk_cloister_cells",
+   "x": 62,
+   "y": 61,
+   "z": 66,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "monk_cloister_cells",
+   "x": 50,
+   "y": 61,
+   "z": 73,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "monk_wind_hallway",
+   "x": 54,
+   "y": 61,
+   "z": 81,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "monk_wind_hallway",
+   "x": 94,
+   "y": 61,
+   "z": 81,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "monk_plaza",
+   "x": 74,
+   "y": 61,
+   "z": 87,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "avatar_quarters_keeper",
+   "x": 91,
+   "y": 61,
+   "z": 73,
+   "facing": "south",
+   "rank": "MASTER",
+   "role": "SAGE",
+   "name": ""
+  },
+  {
+   "marker": "trainer_gates",
+   "x": 109,
+   "y": 45,
+   "z": 56,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "trainer_pole_field",
+   "x": 125,
+   "y": 45,
+   "z": 63,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "trainer_bagua",
+   "x": 118,
+   "y": 45,
+   "z": 88,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "trainer_obstacle",
+   "x": 114,
+   "y": 45,
+   "z": 102,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "trainer_straw",
+   "x": 122,
+   "y": 45,
+   "z": 112,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "monk_meditation_terrace",
+   "x": 118,
+   "y": 46,
+   "z": 42,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "bison_keeper_stables",
+   "x": 29,
+   "y": 39,
+   "z": 58,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "airball_players",
+   "x": 31,
+   "y": 39,
+   "z": 92,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "airball_players",
+   "x": 25,
+   "y": 39,
+   "z": 98,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "glider_platform_watch",
+   "x": 25,
+   "y": 39,
+   "z": 40,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "pilgrims_leaf_courtyard",
+   "x": 74,
+   "y": 54,
+   "z": 106,
+   "facing": "south",
+   "rank": "RECRUIT",
+   "role": "CIVILIAN",
+   "name": ""
+  },
+  {
+   "marker": "garden_monks",
+   "x": 64,
+   "y": 48,
+   "z": 118,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "garden_monks",
+   "x": 84,
+   "y": 36,
+   "z": 130,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "gatekeeper_torii",
+   "x": 72,
+   "y": 24,
+   "z": 146,
+   "facing": "south",
+   "rank": "VETERAN",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "meditation_pinnacles",
+   "x": 52,
+   "y": 61,
+   "z": 21,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  },
+  {
+   "marker": "meditation_pinnacles",
+   "x": 96,
+   "y": 61,
+   "z": 16,
+   "facing": "south",
+   "rank": "SOLDIER",
+   "role": "MONK",
+   "name": ""
+  }
+ ]
+}

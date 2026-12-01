@@ -1,0 +1,53 @@
+package com.avatarbending.core.earth;
+
+import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.primitive.earth.EarthRamps;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class EarthLookMathTest {
+    @Test
+    void heavierRockShakesHarderAndFurtherUpToTheCaps() {
+        float pebble = EarthLookMath.shakeStrength(EarthLookMath.massOfScale(0.3f));
+        float chunk = EarthLookMath.shakeStrength(EarthLookMath.massOfScale(0.62f));
+        float block = EarthLookMath.shakeStrength(1f);
+        assertTrue(pebble < chunk && chunk < block, pebble + " " + chunk + " " + block);
+        assertEquals(EarthLookMath.MAX_SHAKE, EarthLookMath.shakeStrength(50f));
+        assertTrue(EarthLookMath.shakeRadius(0.1f) < EarthLookMath.shakeRadius(1f));
+        assertEquals(EarthLookMath.MAX_SHAKE_RADIUS, EarthLookMath.shakeRadius(99f));
+    }
+
+    @Test
+    void garbageInputStaysInsideTheSpecLimits() {
+        for (float bad : new float[]{Float.NaN, Float.POSITIVE_INFINITY, -3f}) {
+            float s = EarthLookMath.shakeStrength(bad);
+            assertTrue(s >= EarthLookMath.MIN_SHAKE && s <= 1f, "strength " + s);
+            float r = EarthLookMath.shakeRadius(bad);
+            assertTrue(r >= 5f && r <= 64f, "radius " + r);
+        }
+        assertEquals(0f, EarthLookMath.massOfScale(Float.NaN));
+    }
+
+    @Test
+    void stompShakeGrowsWithPower() {
+        assertTrue(EarthLookMath.stompShake(0f) < EarthLookMath.stompShake(1f));
+        assertEquals(EarthLookMath.stompShake(1f), EarthLookMath.stompShake(7f));
+    }
+
+    @Test
+    void grainsGrowWithPowerAndNeverReachZero() {
+        assertEquals(10, EarthLookMath.grains(10, 0f));
+        assertEquals(20, EarthLookMath.grains(10, 1f));
+        assertEquals(1, EarthLookMath.grains(0, 0f));
+    }
+
+    @Test
+    void dustIsTintedLikeTheBlock() {
+        assertSame(VfxRamp.EARTH_STONE, EarthRamps.forMapColour(0x707070)); // stone
+        assertSame(VfxRamp.EARTH_DIRT, EarthRamps.forMapColour(0x976D4D));  // dirt
+        assertSame(VfxRamp.EARTH_SAND, EarthRamps.forMapColour(0xF7E9A3));  // sand
+        assertSame(VfxRamp.EARTH_DARK, EarthRamps.forMapColour(0x4C4C4C));  // deepslate-ish
+        assertSame(VfxRamp.EARTH_DARK, EarthRamps.forMapColour(0x191919));
+    }
+}

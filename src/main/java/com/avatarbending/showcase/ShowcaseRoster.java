@@ -49,19 +49,75 @@ public final class ShowcaseRoster {
 
     /** A stone block three deep straight ahead in the line of fire: the water drill bores through it (water #11 R). */
     public static final String PROFILE_DRILL_WALL = "drill_wall";
+    /** A wall between the caster and the dummies, a sheep behind it and a hollow under the floor (earth #12). */
+    public static final String PROFILE_SEISMIC_WALL = "seismic_wall";
+    /** A hollow under the floor right beneath the caster (earth #12 cavity probe). */
+    public static final String PROFILE_SEISMIC_HOLLOW = "seismic_hollow";
+    /** The plain stage with the caster on bendable stone (earth #12 truth-seeing reads dummy 1). */
+    public static final String PROFILE_SEISMIC_PLAIN = "seismic_plain";
+    /** A husk standing just ahead-left of the caster: inside the dust cloud and the storm (earth #10). */
+    public static final String PROFILE_NEAR_DUMMY = "near_dummy";
     /** Earth ground deep enough for a full-height raise (Rock Column's 3-block column needs 4 below). */
     public static final String PROFILE_EARTH_DEEP = "earth_deep";
 
-    private static final Map<String, String> PROFILES = Map.of(
-            "avatarbending:water_spout_drill", PROFILE_DRILL_WALL,
-            "avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD,
-            "avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED,
-            "avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL,
-            "avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING,
-            "avatarbending:rock_column", PROFILE_EARTH_DEEP,
-            "avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP,
-            "avatarbending:ice_sled_ramp", PROFILE_WALL_AHEAD,       // water-s2: ramp and hooks need a wall
-            "avatarbending:ice_spear_anchor", PROFILE_WALL_AHEAD);   // water-s2: the anchor is planted in a wall
+    /**
+     * The caster stands on a ledge {@code ShowcaseStage.LEDGE_HEIGHT} blocks up and walks off it after
+     * the release (air lane: Air Bomb's PRIMARY only detonates on a landing from height).
+     */
+    public static final String PROFILE_LEDGE = "ledge";
+
+    /**
+     * The caster walks {@link #CIRCLE_LAPS} Baguazhang circles while the bend key is held (air lane:
+     * Concussive Wake's charge is the laps walked), ending facing the dummies. Its long take is
+     * labelled {@code laps}; the variant's ordinary standing tap is kept for comparison.
+     */
+    public static final String PROFILE_CIRCLE = "circle_walk";
+    public static final int CIRCLE_LAPS = 3;
+    /** Client ticks of the circle-walk hold: three laps at walking speed (radius about 1.7 blocks). */
+    public static final int CIRCLE_HOLD_TICKS = 150;
+
+    /** Coal lies right under where a placed air funnel's intake will hang (air lane: the coal cannon fires it). */
+    public static final String PROFILE_FUNNEL_FEED = "funnel_feed";
+    /** Arrows fly in at the caster from its left, one every 16 ticks (air lane: returning wind sends them back). */
+    public static final String PROFILE_ARROWS_INCOMING = "arrows_incoming";
+
+    private static final Map<String, String> PROFILES = Map.ofEntries(
+            // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
+            Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
+            Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD),
+            Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
+            Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),
+            Map.entry("avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING),
+            Map.entry("avatarbending:rock_column", PROFILE_EARTH_DEEP),
+            Map.entry("avatarbending:rock_column_ground_shift", PROFILE_EARTH_DEEP),
+            Map.entry("avatarbending:ice_sled_ramp", PROFILE_WALL_AHEAD),   // water-s2: ramp and hooks need a wall
+            Map.entry("avatarbending:ice_spear_anchor", PROFILE_WALL_AHEAD),   // water-s2: the anchor is planted in a wall
+            Map.entry("avatarbending:wind_run_wall", PROFILE_WALL_AHEAD),
+            Map.entry("avatarbending:wind_run_water", ShowcaseMotion.PROFILE_WATER_AHEAD),
+            Map.entry("avatarbending:air_scooter_passenger", ShowcaseMotion.PROFILE_CLOSE_DUMMY),
+            Map.entry("avatarbending:air_scooter_wheel", ShowcaseMotion.PROFILE_TIMBER_AHEAD),
+            Map.entry("avatarbending:air_bomb", PROFILE_LEDGE),
+            Map.entry("avatarbending:concussive_wake", PROFILE_CIRCLE),
+            Map.entry("avatarbending:concussive_wake_wide", PROFILE_CIRCLE),
+            Map.entry("avatarbending:directed_funnel", PROFILE_FUNNEL_FEED),
+            Map.entry("avatarbending:directed_funnel_returning", PROFILE_ARROWS_INCOMING),
+            Map.entry("avatarbending:seismic_sense", PROFILE_SEISMIC_WALL),
+            Map.entry("avatarbending:seismic_sense_truth_seeing", PROFILE_SEISMIC_PLAIN),
+            Map.entry("avatarbending:seismic_sense_cavity_probe", PROFILE_SEISMIC_HOLLOW),
+            Map.entry("avatarbending:dust_cloud", PROFILE_NEAR_DUMMY),
+            Map.entry("avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY),
+            Map.entry("avatarbending:earth_wave_earth_elevator", PROFILE_WALL_AHEAD));
+
+    /**
+     * Earth Wave's stair folding (lane-earth-a): the same shift variant as the earth elevator, aimed
+     * at a stone-brick staircase climbing away from the caster. Recorded as an EXTRA tap take
+     * ({@code shift_tap_stairs}) next to the elevator's own take.
+     */
+    public static final String PROFILE_STAIRCASE_AHEAD = "staircase_ahead";
+
+    /** Variants with a second staging (one extra tap take each, its hold kind {@code tap_<suffix>}). */
+    private static final Map<String, String> EXTRA_TAKES = Map.of(
+            "avatarbending:earth_wave_earth_elevator", PROFILE_STAIRCASE_AHEAD);
 
     private ShowcaseRoster() {}
 
@@ -80,6 +136,7 @@ public final class ShowcaseRoster {
         /** {@code run/showcase/<familyDir>/<variantDir>/}. */
         public String familyDir() {
             // NPC/Avatar lane scenes (NpcScenes) record under run/showcase/scene_<name>/.
+            if (ShowcaseMotion.PROFILE_FLIGHT.equals(profile)) return "air_flight"; // air mobility: not an ability
             return profile.startsWith(NpcScenes.PREFIX) ? "scene_" + profile.substring(NpcScenes.PREFIX.length())
                     : AbilityRegistry.shortId(family);
         }
@@ -109,6 +166,13 @@ public final class ShowcaseRoster {
         if (!t.contains(",") && CreatureTakes.isCreatureTarget(t)) return CreatureTakes.build(t);
         // Air gear takes (append-only): air_gear, air_glider, air_tattoo, air_items.
         if (!t.contains(",") && GearTakes.isGearTarget(t)) return GearTakes.build(t);
+        if (t.equals("air_flight") || t.equals(ShowcaseMotion.FLIGHT_TAKE)) { // air mobility: unassisted flight (R-FLIGHT)
+            if (registry.get("avatarbending:air_spout").isPresent()) {
+                out.add(new Take("avatarbending:air_spout", ShowcaseMotion.FLIGHT_TAKE, AbilityVariant.PRIMARY, "tap",
+                        TAP_TICKS, ShowcaseMotion.PROFILE_FLIGHT, Element.AIR));
+            }
+            return out;
+        }
         if (t.contains(",")) { // a comma list: each part in order, a take listed twice played once
             for (String part : t.split(",")) {
                 for (Take take : build(registry, part)) if (!out.contains(take)) out.add(take);
@@ -156,10 +220,24 @@ public final class ShowcaseRoster {
 
     private static void addVariant(Ability root, Ability ability, List<Take> out) {
         String profile = PROFILES.getOrDefault(ability.id(), PROFILE_DEFAULT);
+        if (PROFILE_CIRCLE.equals(profile)) { // the standing tap, then the walked laps
+            out.add(new Take(root.id(), ability.id(), ability.variant(), "tap", TAP_TICKS, PROFILE_DEFAULT,
+                    root.element()));
+            out.add(new Take(root.id(), ability.id(), ability.variant(), "laps", CIRCLE_HOLD_TICKS, PROFILE_CIRCLE,
+                    root.element()));
+            return;
+        }
         out.add(new Take(root.id(), ability.id(), ability.variant(), "tap", TAP_TICKS, profile,
                 root.element()));
         if (ability.usesCharge()) {
             out.add(new Take(root.id(), ability.id(), ability.variant(), "full", FULL_TICKS, profile,
+                    root.element()));
+        }
+        String extra = EXTRA_TAKES.get(ability.id());
+        if (extra != null) {
+            String suffix = extra.endsWith("_ahead") ? extra.substring(0, extra.length() - "_ahead".length()) : extra;
+            if (suffix.equals("staircase")) suffix = "stairs";
+            out.add(new Take(root.id(), ability.id(), ability.variant(), "tap_" + suffix, TAP_TICKS, extra,
                     root.element()));
         }
     }

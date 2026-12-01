@@ -84,4 +84,40 @@ class ShowcaseRosterTest {
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "").isEmpty());
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, null).isEmpty());
     }
+
+    @Test
+    void airBombsPrimaryIsStagedOnALedgeItsVariantsAreNot() {
+        for (ShowcaseRoster.Take t : ShowcaseRoster.build(Abilities.REGISTRY, "air_bomb")) {
+            String expected = t.abilityId().equals("avatarbending:air_bomb")
+                    ? ShowcaseRoster.PROFILE_LEDGE : ShowcaseRoster.PROFILE_DEFAULT;
+            assertEquals(expected, t.profile(), t.toString());
+        }
+        assertEquals(6, ShowcaseRoster.build(Abilities.REGISTRY, "air_bomb").size(), "three charged variants, tap + full");
+    }
+
+    @Test
+    void concussiveWakeIsFilmedStandingAndAfterWalkingItsLaps() {
+        List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, "concussive_wake");
+        assertEquals(4, takes.size(), "two variants, a standing tap and a laps take each");
+        for (ShowcaseRoster.Take t : takes) {
+            if (t.holdKind().equals("laps")) {
+                assertEquals(ShowcaseRoster.PROFILE_CIRCLE, t.profile());
+                assertEquals(ShowcaseRoster.CIRCLE_HOLD_TICKS, t.holdTicks());
+            } else {
+                assertEquals(ShowcaseRoster.PROFILE_DEFAULT, t.profile());
+            }
+        }
+    }
+
+    @Test
+    void earthWaveElevatorRecordsTheWallClimbAndTheStairFold() {
+        List<ShowcaseRoster.Take> takes =
+                ShowcaseRoster.build(Abilities.REGISTRY, "avatarbending:earth_wave_earth_elevator");
+        assertEquals(2, takes.size(), takes.toString());
+        assertEquals(ShowcaseRoster.PROFILE_WALL_AHEAD, takes.get(0).profile());
+        assertEquals("shift_tap", takes.get(0).variantDir());
+        assertEquals(ShowcaseRoster.PROFILE_STAIRCASE_AHEAD, takes.get(1).profile());
+        assertEquals("shift_tap_stairs", takes.get(1).variantDir());
+        assertEquals(ShowcaseRoster.TAP_TICKS, takes.get(1).holdTicks());
+    }
 }

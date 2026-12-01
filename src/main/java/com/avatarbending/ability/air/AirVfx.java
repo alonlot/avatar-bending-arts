@@ -582,10 +582,8 @@ public final class AirVfx {
         VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.3f + 0.4f * w, 0.2f + 0.2f * w, p)
                 .ribbon(new VfxSpec.Ribbon(edge, 0.35f + 0.25f * p, 6, VfxRamp.AIR, 1.1f))
                 .ribbon(new VfxSpec.Ribbon(crescentEdge(d.scale(-0.45), d, w * 0.85f, 9), 0.2f, 6, VfxRamp.AIR, 0.55f));
-        for (Vec3 at : new Vec3[] {edge.get(0), edge.get(edge.size() / 2), edge.get(edge.size() - 1)}) {
-            b.emitter(VfxSpec.Emitter.cone(at, d, 8f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.15f)
-                    .count(1).speed(0.3f + 0.15f * p).scale(0.7f + 0.3f * p).lifetime(6));
-        }
+        // No streak sprites off the blade: they read as thin vertical forks cluttering its centre (the crescent
+        // ribbon, its echo and the trail already carry the motion). Only curls at the two horns.
         for (Vec3 tip : new Vec3[] {edge.get(0), edge.get(edge.size() - 1)}) {
             b.emitter(VfxSpec.Emitter.point(tip).sprite(WISP).ramp(VfxRamp.AIR).radius(0.15f)
                     .count(1).speed(0.03f).scale(0.6f + 0.3f * p).lifetime(10));
@@ -880,6 +878,34 @@ public final class AirVfx {
                 .build();
     }
 
+    /**
+     * Where a blade spends itself on a body or a wall, one-shot: a sharp cut, not the soft generic
+     * burst - a thin bright ring snapping out square to {@code heading}, two crossed slashes across
+     * the point, and a spray of thin sparks and chips flung out along the slash plane.
+     */
+    public static VfxSpec bladeImpact(Vec3 at, Vec3 heading, float power) {
+        float p = clamp(power);
+        Vec3 d = safe(heading);
+        Vec3 side = side(d);
+        Vec3 up = side.cross(d).normalize();
+        float reach = 0.55f + 0.25f * p;
+        VfxSpec.Builder b = VfxSpec.builder();
+        AirLook.compressedRing(b, at, d, 0.7f + 0.3f * p, 0.05f, 6);
+        for (int k = 0; k < 2; k++) {
+            Vec3 across = side.scale(Math.cos(0.8 + k * 1.6)).add(up.scale(Math.sin(0.8 + k * 1.6)));
+            Vec3 a = at.add(across.scale(reach));
+            Vec3 z = at.subtract(across.scale(reach));
+            AirLook.windRibbon(b, VfxSpec.Ribbon.arc(a, z, 0.04, 6), 0.06f, 5, 1.6f);
+            b.emitter(VfxSpec.Emitter.line(a, z).sprite(CRIT).count(5).speed(0.14f).lifetime(5));
+        }
+        return b
+                .emitter(VfxSpec.Emitter.ring(at, d, 0.15f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
+                        .count(12 + Math.round(p * 6f)).speed(0.55f + 0.2f * p).scale(0.7f).lifetime(5))
+                .emitter(VfxSpec.Emitter.cone(at, d, 40f).sprite(DUST).ramp(VfxRamp.AIR_DUST).radius(0.2f)
+                        .count(6).speed(0.16f).scale(0.7f).lifetime(12))
+                .build();
+    }
+
     // ------------------------------------------------------------------ Yangchen's suffocation (4B Task 25)
     // Composed from the vocabulary only; the base looks above are not touched here. The one air look
     // that takes air AWAY: a hollow, drawn-in sphere at the head, wisps peeling off it and streaming
@@ -926,9 +952,9 @@ public final class AirVfx {
                 .emitter(VfxSpec.Emitter.cone(head.add(d.scale(r)), d, 10f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
                         .radius(0.08f).count(2).speed((float) Math.min(1.2, len / 10.0)).scale(0.5f).lifetime(10))
                 .emitter(VfxSpec.Emitter.line(head.add(d.scale(r)), palm).sprite(WISP).ramp(VfxRamp.AIR).radius(0.05f)
-                        .count(2).speed(0.12f).scale(0.3f).lifetime(8))
-                .ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(palm, head.add(d.scale(r)), Math.min(0.6, len * 0.05), 10),
-                        0.03f, 6, VfxRamp.AIR, 0.35f));
+                        .count(2).speed(0.12f).scale(0.3f).lifetime(8));
+        // The ribbon runs FIRST point -> LAST: out of the head, ending in the bender's hand (never toward the head).
+        AirLook.windRibbon(b, VfxSpec.Ribbon.arc(head.add(d.scale(r)), palm, Math.min(0.6, len * 0.05), 10), 0.03f, 6, 0.35f);
         return b.build();
     }
 
