@@ -27,7 +27,6 @@ class ChargeUsageTest {
         }
         assertEquals(Set.of(
                 "avatarbending:earth_fists",   // EarthRules.held: hold = earth compression (chunks, damage)
-                "avatarbending:slab_shackles", // hold = earth sinking (pit, collar height, hold length)
                 "avatarbending:earth_gauntlet", // hold = both gauntlets (damage, knockback, resistance)
                 "avatarbending:earth_wall",    // EarthRules.wallWidth/wallHeight: hold = taller and wider
                 "avatarbending:rock_column",   // EarthRules.held: hold = rut stream (steps, damage)

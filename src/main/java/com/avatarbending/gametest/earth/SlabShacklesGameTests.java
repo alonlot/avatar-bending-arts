@@ -99,7 +99,6 @@ public class SlabShacklesGameTests {
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
         h.runAtTickTime(3, () -> {
             double y = husk.getY();
-            var before = EarthTestSupport.itemIds(h);
             EarthTestSupport.cast(caster, "slab_shackles", 1f);
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 9).isAir(), "a full hold digs a real pit under the target");
             h.assertTrue(EarthTestSupport.at(h, 8, 3, 9).is(Blocks.STONE),
@@ -177,7 +176,6 @@ public class SlabShacklesGameTests {
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "slab_shackles");
         LivingEntity husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 5, 9));
         h.runAtTickTime(3, () -> {
-            var before = EarthTestSupport.itemIds(h);
             EarthTestSupport.cast(caster, "slab_shackles", 0f);
             EarthTestSupport.cast(caster, "slab_shackles_slab_shackles", 0f);
             h.assertTrue(EarthBindings.kind(husk) == EarthBindings.Kind.SLAB_SHACKLES, "a cuffed target can be shackled");

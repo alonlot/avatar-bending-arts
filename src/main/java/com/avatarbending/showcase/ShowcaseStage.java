@@ -136,7 +136,7 @@ public final class ShowcaseStage {
         if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
         WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
         if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
-        return placed;
+        return placement;
     }
 
     /** Clears the arena (blocks and entities) after the last take, leaving the plain platform. */
