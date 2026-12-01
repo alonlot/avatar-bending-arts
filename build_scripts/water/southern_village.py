@@ -82,6 +82,14 @@ def terrain(v):
                 W.fill(b, x, 0, z, x, G - 2, z, SNOW)
                 W.put(b, (x, G - 1, z), SNOW if x == s else 'minecraft:gravel')
                 W.fill(b, x, G, z, x, G + 3, z, K.AIR)
+            elif x == sx - 1 or z in (0, sz - 1):       # the sea's edge: a pack-ice rim holds the water
+                for y in range(0, 3):
+                    W.put(b, (x, y, z), W.tex([('minecraft:packed_ice', 3), ('minecraft:snow_block', 1)],
+                                              x, y, z, 71))
+                if W.noise(x, 3, z, 72) > 0.55:         # a floe edge heaved a block above the swell
+                    W.put(b, (x, G, z), 'minecraft:packed_ice')
+                    if W.noise(x, 4, z, 73) > 0.6:
+                        W.put(b, (x, G + 1, z), SNOW)
             else:                                       # sea: bed y0, water y1..2
                 bed = 'minecraft:sea_lantern' if (x + 5 * z) % 13 == 0 else \
                     W.tex([('minecraft:gravel', 2), ('minecraft:packed_ice', 1)], x, 0, z, 63)
@@ -1256,6 +1264,7 @@ def check(v, name, doors):
     K.assert_hangers_supported(b, name)
     K.assert_frames_backed(b, v.entities, name)
     W.assert_no_melting(b, name)
+    W.assert_water_contained(b, v.size, name)
     W.assert_surfaces_lit(b, v.size, v.lane_x0, v.finish_z, v.lane_x1, v.start_z, name + ' lane',
                           minimum=10, water_only=True)
     W.assert_surfaces_lit(b, v.size, v.shore_x + 6, 0, v.size[0] - 1, v.size[2] - 1,

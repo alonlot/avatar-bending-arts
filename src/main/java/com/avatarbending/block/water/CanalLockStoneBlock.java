@@ -8,6 +8,7 @@ import com.avatarbending.core.water.CanalLockGeometry;
 import com.avatarbending.core.water.WaterPhase;
 import com.avatarbending.core.water.WaterProfiles;
 import com.avatarbending.registry.WaterWorldBlocks;
+import com.avatarbending.worldgen.water.WaterWorldVfx;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -105,6 +106,7 @@ public class CanalLockStoneBlock extends WaterFacingBlock implements WaterBendin
         // close the gate on the side the water is leaving
         setGate(level, pos, facing, next == CanalLockCycle.Stage.FALLING, WaterWorldBlocks.CANAL_LOCK_GATE.get().defaultBlockState());
         play(level, pos, SoundEvents.PLAYER_SPLASH, 0.6f);
+        WaterWorldVfx.lockBent(level, bender, pos, facing);
         level.scheduleTick(pos, this, CanalLockCycle.STEP_TICKS);
     }
 
@@ -113,8 +115,14 @@ public class CanalLockStoneBlock extends WaterFacingBlock implements WaterBendin
         Direction facing = state.getValue(FACING);
         CanalLockCycle.Step step = CanalLockCycle.step(state.getValue(STAGE).cycle(), state.getValue(LEVEL));
         switch (step.action()) {
-            case FILL_LAYER -> setLayer(level, pos, facing, step.layer(), Blocks.WATER.defaultBlockState());
-            case DRAIN_LAYER -> setLayer(level, pos, facing, step.layer(), Blocks.AIR.defaultBlockState());
+            case FILL_LAYER -> {
+                setLayer(level, pos, facing, step.layer(), Blocks.WATER.defaultBlockState());
+                WaterWorldVfx.lockSurface(level, layerCells(pos, facing, step.layer()), true);
+            }
+            case DRAIN_LAYER -> {
+                setLayer(level, pos, facing, step.layer(), Blocks.AIR.defaultBlockState());
+                WaterWorldVfx.lockSurface(level, layerCells(pos, facing, step.layer()), false);
+            }
             case OPEN_UPPER -> setGate(level, pos, facing, true, Blocks.WATER.defaultBlockState());
             case OPEN_LOWER -> setGate(level, pos, facing, false, Blocks.AIR.defaultBlockState());
             case NONE -> { }
@@ -129,6 +137,12 @@ public class CanalLockStoneBlock extends WaterFacingBlock implements WaterBendin
 
     private static void setLayer(ServerLevel level, BlockPos stone, Direction facing, int layer, BlockState to) {
         for (CanalLockGeometry.Cell cell : CanalLockGeometry.layer(layer)) setCell(level, cellPos(stone, facing, cell), to);
+    }
+
+    private static java.util.List<BlockPos> layerCells(BlockPos stone, Direction facing, int layer) {
+        java.util.List<BlockPos> cells = new java.util.ArrayList<>();
+        for (CanalLockGeometry.Cell cell : CanalLockGeometry.layer(layer)) cells.add(cellPos(stone, facing, cell));
+        return cells;
     }
 
     private static void setGate(ServerLevel level, BlockPos stone, Direction facing, boolean upper, BlockState to) {

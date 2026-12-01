@@ -138,6 +138,7 @@ public final class ShowcaseStage {
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
                     new ItemStack(com.avatarbending.registry.EarthItems.WAR_HAMMER.get()));
         }
+        if (WaterScenes.owns(take.profile())) return WaterScenes.apply(player, take, placement); // water lane
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
         if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
@@ -150,6 +151,7 @@ public final class ShowcaseStage {
     public static void finish(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         int y0 = floorY(level);
+        WaterScenes.cleanup(level); // water lane: restores the footprint of the last template
         clearEntities(level, y0);
         buildArena(level, y0);
     }
