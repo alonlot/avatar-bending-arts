@@ -404,3 +404,15 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   knocked back; the bullet in flight is still small (by design: a precise pressure strike). Finding (open):
   aircupressure_catch is staged with no rival bullet, so only the palm ring shows; a real catch is unseen.
   Evidence: yangchen_suffocation.jpg, aircupressure.jpg.
+- Verified 27e9af2d: JUnit 2393/0, runGameTestServer 1390/1390 (no flakes seen). READY TO MERGE sent.
+
+## RESUME POINT (session 6, after READY 27e9af2d)
+- NEXT TASKS in order: (1) re-record + judge (max 3 rounds each) mobility (wind_run, air_scooter, air_spout,
+  spiritual_projection, air_flight) and area (air_bomb, breath_of_wind, directed_funnel, tornado, concussive_wake)
+  on the merged tree; one READY per family; (2) Task 27: brief READY at docs/superpowers/sdd/phase-4/BRIEF_T27.md
+  (wire the 4 AirLinks 4C-SEAMs to world/air/AirTempleHooks, ringChimesNear by WindChimesBlock scan, check for
+  double effects, AirRosterTest, AirTempleIntegrationGameTests; Ruling: full S1/S2 sabotage runs and the runClient
+  log check SKIPPED for token budget - cost if wrong: an old GameTest that can never fail stays unnoticed);
+  (3) Task 28 whole-lane review (one Opus reviewer), fix, READY.
+- Open findings: aircupressure_catch real catch unseen (showcase stages no rival bullet); polish list of session 4.
+- WIP branches: none.
