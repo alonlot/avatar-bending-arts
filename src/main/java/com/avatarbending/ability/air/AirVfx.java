@@ -734,7 +734,8 @@ public final class AirVfx {
                         .count(3 + Math.round(p * 2f)).speed(-0.03f).scale(0.35f).lifetime(8))
                 .emitter(VfxSpec.Emitter.cone(fingers, d, 3f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.03f)
                         .count(3 + Math.round(p * 2f)).speed(0.9f + 0.3f * p).scale(0.45f).lifetime(5));
-        AirLook.compressedRing(b, fingers.add(d.scale(0.2)), d, 0.18f, 0.06f, 5);
+        AirLook.compressedRing(b, fingers.add(d.scale(0.2)), d, 0.3f, 0.08f, 6);
+        AirLook.shockRing(b, fingers.add(d.scale(0.3)), d, 0.6f, 7, p); // the pressure ripple at the muzzle
         return swirlRing(b, fingers, 0.2f, 4 + Math.round(p * 2f), 6).build();
     }
 
@@ -746,12 +747,14 @@ public final class AirVfx {
     public static VfxSpec acuFlight(Vec3 heading, float power) {
         float p = clamp(power);
         Vec3 d = safe(heading);
-        return streakTrail(VfxSpec.builder(), 0.12f, 0f, 0f)
+        VfxSpec.Builder b = streakTrail(VfxSpec.builder(), 0.12f, 0f, 0f)
                 .emitter(VfxSpec.Emitter.cone(Vec3.ZERO, d, 2f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.02f)
-                        .count(1).speed(0.4f).scale(0.4f + 0.1f * p).lifetime(4))
+                        .count(1).speed(0.4f).scale(0.6f + 0.1f * p).lifetime(4))
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO).sprite(WISP).ramp(VfxRamp.AIR).radius(0.02f)
-                        .count(1).speed(0.0f).scale(0.3f).lifetime(3))
-                .build();
+                        .count(1).speed(0.0f).scale(0.6f).lifetime(3)); // the dense bright core
+        // A short spiral ribbon wound round the path behind the core (offsets from the bullet; wind flows to the tip).
+        AirLook.twist(b, d.scale(-2.2), Vec3.ZERO, 0.22f, 0.03f, 2.5f, 0f, 0.07f, 4, 1f);
+        return b.build();
     }
 
     /**
@@ -767,7 +770,9 @@ public final class AirVfx {
                 .emitter(VfxSpec.Emitter.cone(at, d, 25f).sprite(WISP).ramp(VfxRamp.AIR).radius(0.05f)
                         .count(3).speed(0.06f).scale(0.5f).lifetime(8))
                 .emitter(VfxSpec.Emitter.sphere(at, 0.1f).sprite(CRIT).count(4).speed(0.15f).lifetime(6));
-        AirLook.compressedRing(b, at, d, 0.35f, 0.08f, 6);
+        AirLook.compressedRing(b, at, d, 0.5f, 0.1f, 7);
+        AirLook.shockRing(b, at, d, 0.9f, 8, 1f); // the pressure ripple where it lands
+        AirLook.puff(b, at, 0.35f, 6);
         return swirlRing(b, at, 0.25f, 4, 6).build();
     }
 
@@ -780,17 +785,24 @@ public final class AirVfx {
         VfxSpec.Builder b = VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.sphere(palm.add(d.scale(0.5)), 0.7f).sprite(WISP).ramp(VfxRamp.AIR)
                         .count(8).speed(-0.06f).scale(0.6f).lifetime(10));
+        // The open catching palm: a held ring of compressed air facing the incoming bullets, air spiralling into it.
+        AirLook.compressedRing(b, palm.add(d.scale(0.5)), d, 0.7f, 0.12f, 14);
+        AirLook.shockRing(b, palm.add(d.scale(0.5)), d, 1.1f, 10, 1f);
+        AirLook.twist(b, palm.add(d.scale(1.6)), palm.add(d.scale(0.3)), 0.5f, 0.1f, 1.5f, 0f, 0.1f, 10, 1f);
         return swirlRing(b, palm, 0.3f, 5, 10).build();
     }
 
     /** A bullet caught, one-shot where it was: its air pulled apart toward the palm ({@code toPalm}) and a puff. */
     public static VfxSpec acuCatch(Vec3 at, Vec3 toPalm) {
         Vec3 d = safe(toPalm);
-        return VfxSpec.builder()
+        VfxSpec.Builder b = VfxSpec.builder()
                 .emitter(VfxSpec.Emitter.cone(at, d, 10f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.08f)
                         .count(6).speed(0.35f).scale(0.6f).lifetime(6))
-                .emitter(VfxSpec.Emitter.sphere(at, 0.15f).sprite(POOF).count(1).speed(0.02f).lifetime(8))
-                .build();
+                .emitter(VfxSpec.Emitter.sphere(at, 0.15f).sprite(POOF).count(1).speed(0.02f).lifetime(8));
+        AirLook.shockRing(b, at, d, 0.7f, 8, 1f);
+        AirLook.puff(b, at, 0.35f, 8);
+        AirLook.twist(b, at, at.add(d.scale(Math.min(2.0, 1.0))), 0.25f, 0.05f, 1.5f, 0f, 0.07f, 6, 1f);
+        return b.build();
     }
 
     // ------------------------------------------------------------------ Air Blades family (4B Task 22)
@@ -943,18 +955,24 @@ public final class AirVfx {
         Vec3 d = safe(toPalm);
         Vec3 palm = head.add(d.scale(len));
         VfxSpec.Builder b = VfxSpec.builder();
-        swirlRing(b, head.add(0, r * 0.5, 0), r * 0.8f, 1, 10);
-        swirlRing(b, head.add(0, -r * 0.5, 0), r * 0.8f, 1, 10);
-        b.emitter(VfxSpec.Emitter.sphere(head, r).sprite(WISP).ramp(VfxRamp.AIR)
-                        .count(2).speed(0.03f).scale(0.35f).lifetime(10))       // peeling out of the sphere
+        // The pale hollow ball round the head: a see-through shell (the head stays visible inside) plus its two arcs.
+        AirLook.vortexShell(b, head, UP, r * 1.45f, 180f, 0.9f, 8, 1f);
+        swirlRing(b, head.add(0, r * 0.6f, 0), r * 1.0f, 2, 10);
+        swirlRing(b, head.add(0, -r * 0.6f, 0), r * 1.0f, 2, 10);
+        b.emitter(VfxSpec.Emitter.sphere(head, r * 1.2f).sprite(WISP).ramp(VfxRamp.AIR)
+                        .count(3).speed(0.03f).scale(0.6f).lifetime(10))        // peeling out of the sphere
                 .emitter(VfxSpec.Emitter.sphere(head, r * 0.7f).sprite(WISP).ramp(VfxRamp.AIR)
-                        .count(2).speed(0f).scale(0.15f).lifetime(4))           // the thinned-air shimmer
+                        .count(2).speed(0f).scale(0.25f).lifetime(4))           // the thinned-air shimmer
                 .emitter(VfxSpec.Emitter.cone(head.add(d.scale(r)), d, 10f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
-                        .radius(0.08f).count(2).speed((float) Math.min(1.2, len / 10.0)).scale(0.5f).lifetime(10))
+                        .radius(0.12f).count(3).speed((float) Math.min(1.2, len / 10.0)).scale(0.8f).lifetime(10))
                 .emitter(VfxSpec.Emitter.line(head.add(d.scale(r)), palm).sprite(WISP).ramp(VfxRamp.AIR).radius(0.05f)
-                        .count(2).speed(0.12f).scale(0.3f).lifetime(8));
+                        .count(3).speed(0.12f).scale(0.5f).lifetime(8));
         // The ribbon runs FIRST point -> LAST: out of the head, ending in the bender's hand (never toward the head).
-        AirLook.windRibbon(b, VfxSpec.Ribbon.arc(head.add(d.scale(r)), palm, Math.min(0.6, len * 0.05), 10), 0.03f, 6, 0.35f);
+        AirLook.windRibbon(b, VfxSpec.Ribbon.arc(head.add(d.scale(r)), palm, Math.min(0.6, len * 0.05), 10), 0.08f, 8, 1f);
+        // Two spiralling wind threads wound along the way, so the drawn air reads at eight blocks.
+        for (int k = 0; k < 2; k++) {
+            AirLook.twist(b, head.add(d.scale(r)), palm, 0.3f, 0.08f, (float) Math.max(1.5, len * 0.35), (float) (k * Math.PI), 0.1f, 8, 1f);
+        }
         return b.build();
     }
 

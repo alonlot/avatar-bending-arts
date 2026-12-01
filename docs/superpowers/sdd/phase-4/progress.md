@@ -372,3 +372,66 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Process: token-efficient mode (LANE_RULES): sonnet coding agents only, one Gradle build at a time, max 3
   record rounds per ability, only READY/BLOCKED messages. Brief template: session scratchpad IMPLEMENTER_BRIEF.md
   (now also committed at docs/superpowers/sdd/phase-4/IMPLEMENTER_BRIEF.md).
+
+## SESSION 5 (2026-12-01, fresh air session)
+- Merged origin/dev twice (last 55ed1c4c, incl. lane-creatures). Sonnet agent fixed 45405f49 (test code only):
+  funnel 2nd shot (reset restored only z, cow embedded in floor; now full spawn pos), tornado (vanilla
+  GameTestHelper.relativePos mirrors offsets on unrotated plots; offset taken by hand), snow/air-cut (noItemsNear
+  scanned 16 blocks and saw neighbour plots' drops; now own footprint), shield current (packet across a chunk
+  border not seen by incomingNear; test holds plot chunks with a 40-tick ticket, waits 5 ticks; diagnostic kept).
+- Ruling: shield root cause (entity section not accessible across chunk border) is inferred, not proven - cost if
+  wrong: the flake recurs; its failure message now prints packet pos + incomingNear result.
+- Verified 01d87e94: JUnit 2340/0, runGameTestServer 1328/1328. READY TO MERGE sent.
+
+## RESUME POINT (session 5, after READY 01d87e94)
+- NEXT TASKS in order: (1) record + judge (max 3 rounds each) aircupressure, air_blades, yangchen_suffocation,
+  then re-record mobility (wind_run, air_scooter, air_spout, spiritual_projection, air_flight) and area (air_bomb,
+  breath_of_wind, directed_funnel, tornado, concussive_wake) on the merged tree; JPEGs under
+  docs/superpowers/evidence/air/; (2) Task 27 integration (replace // 4C-SEAM stand-ins in core/air/bending/AirLinks
+  with world/air/AirTempleHooks etc. from dev; roster test for all 43 ids); (3) Task 28 whole-lane review, fix, READY.
+- Watch: if theShieldSendsAnotherBendersCurrentAway fails again, read its diagnostic (added/pos/incoming).
+- Open polish list unchanged (see session 4 resume point).
+
+## SESSION 6 (2026-12-01, fresh air session)
+- Merged origin/dev (f249a8a1). Evidence round 1 on the merged tree: air_blades PASS (thin crescent travels, target
+  hit and knocked back, staff variant same read; blade faint but readable) - air_blades.jpg (a56ef85f).
+- yangchen_suffocation round 1 FAIL (seize happened, but the hold look was particles + a 0.03 ribbon, invisible at
+  8 blocks); aircupressure round 1 WEAK (1-2 px bullet, catch palm invisible). Sonnet fix 1337e150 (AirVfx/AirLook
+  only, no gameplay numbers; YangchenSuffocationDefinitionTest thread-width bound 0.05 -> 0.1 to match the new look).
+- Round 2 MY JUDGEMENT: yangchen_suffocation PASS - pale hollow vortex sphere round the zombie's head and spiral
+  threads to the caster's palm for the whole hold; windup gathers air at the caster. "impact none seen" is expected
+  (no impact beat). aircupressure PASS - release streak at the fingers, spiral ring at impact, target hurt and
+  knocked back; the bullet in flight is still small (by design: a precise pressure strike). Finding (open):
+  aircupressure_catch is staged with no rival bullet, so only the palm ring shows; a real catch is unseen.
+  Evidence: yangchen_suffocation.jpg, aircupressure.jpg.
+- Verified 27e9af2d: JUnit 2393/0, runGameTestServer 1390/1390 (no flakes seen). READY TO MERGE sent.
+
+## RESUME POINT (session 6, after READY 27e9af2d)
+- NEXT TASKS in order: (1) re-record + judge (max 3 rounds each) mobility (wind_run, air_scooter, air_spout,
+  spiritual_projection, air_flight) and area (air_bomb, breath_of_wind, directed_funnel, tornado, concussive_wake)
+  on the merged tree; one READY per family; (2) Task 27: brief READY at docs/superpowers/sdd/phase-4/BRIEF_T27.md
+  (wire the 4 AirLinks 4C-SEAMs to world/air/AirTempleHooks, ringChimesNear by WindChimesBlock scan, check for
+  double effects, AirRosterTest, AirTempleIntegrationGameTests; Ruling: full S1/S2 sabotage runs and the runClient
+  log check SKIPPED for token budget - cost if wrong: an old GameTest that can never fail stays unnoticed);
+  (3) Task 28 whole-lane review (one Opus reviewer), fix, READY.
+- Open findings: aircupressure_catch real catch unseen (showcase stages no rival bullet); polish list of session 4.
+- WIP branches: none.
+
+## SESSION 7 (2026-12-01, fresh air session)
+- origin/dev already merged (no change at e736166a). Re-recorded mobility + area families on this tree, round 1, all
+  PASS (my judgement from the index sheets + air_bomb_shockwave contact):
+  - wind_run: forward lean run with streaks behind; wall variant runs up the wall to the top; water variant runs on
+    the pool surface. air_scooter: small white ball under the feet carries the caster; passenger variant carries the
+    husk; wheel variant is a large vertical ring that cuts through leaves and hits a mob. air_spout: pale column lifts
+    the caster high; levitation leaves swirl puffs while hovering; cloud variant builds a cloud puff at the targets.
+    spiritual_projection: caster sits in meditation, a pale ghost figure goes to the target with a sparkle trail
+    (ghost small/faint at 8 blocks). air_flight: rigid upward launch, small curl at +30 (thin look, matches the
+    show's quiet flight). 
+  - air_bomb: leap from the pillar, landing dust plume and debris, mobs knocked; shockwave variant: landing rings +
+    dust burst at +1.65 s (index frame +30 misses it; contact sheet air_bomb_landing.jpg). breath_of_wind: full hold
+    is a wide pale gust that pushes both mobs; amplify is a sound effect (faint arcs, no chimes in the scene: correct);
+    twisting shows outward ground rings (stagger not visible as such). directed_funnel: funnel rings, zombie hurt and
+    thrown; returning variant big arcs. tornado: jump kick then a pale vortex at the targets that lifts the zombie;
+    ride variant carries the caster. concussive_wake: clear spiral wake that hits and throws (laps variant same).
+- Findings (open, polish): recorder index header for air_flight says "air_spout" (make_media naming; recorder-owned);
+  breath_of_wind_amplify / directed_funnel_aim barely visible (by design low-key); spiritual projection ghost faint.

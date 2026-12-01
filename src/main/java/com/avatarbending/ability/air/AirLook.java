@@ -203,7 +203,7 @@ public final class AirLook {
         Vec3 d = safe(heading);
         float room = Math.max(0f, travelled);
         return switch (shape) {
-            case BULLET -> ballMesh(Vec3.ZERO, 0.12f, d, Math.min(room, 2.4f), 4, p);
+            case BULLET -> ballMesh(Vec3.ZERO, 0.2f, d, Math.min(room, 3.0f), 4, p);
             case BALL -> ballMesh(Vec3.ZERO, Math.max(0.45f, hw * 0.9f), d, Math.min(room, 1.2f), 6, p);
             case WAKE -> ballMesh(Vec3.ZERO, Math.max(0.55f, hw * 0.8f), d, Math.min(room, 1.5f), 6, p);
             // banked well off flat so a side-on viewer sees the blade, not its edge
