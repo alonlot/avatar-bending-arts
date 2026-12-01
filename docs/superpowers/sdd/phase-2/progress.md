@@ -572,3 +572,20 @@ sub-agent's full run, passed on rerun (watch).
 Coordinator deflakes: f1d797ab holdLIsAWaveLike... (NoAI bystander, cleared + roofed cell); 4c35a739 + 717e72b1
 snowballNeedsSnow... (root cause: caster on the edge of the filled biome box, zoomed biome lookup read the
 neighbouring cell; now stands on WaterWorldEditGameTests.spotIn; target is a husk).
+
+## RESUME POINT (lane-water, 2026-12-01 15:10 UTC, after Task 14 READY)
+lane-water a82be741 sent as READY TO MERGE (Task 14 + two coordinator deflakes). Counts on a82be741: unit 2370 / 0
+failed; GameTests 1364 / 1364 passed (no flake tripped). Lane session: session_01RfGAotCTKJq61sXy6LWh9d.
+EXACT NEXT STEPS:
+1. git fetch origin dev && git merge origin/dev (showcase roster/stage are conflict-prone: keep every lane's
+   profiles, ours = PROFILE_DRILL_WALL, PROFILE_ICE_WALL).
+2. Task 17 (plan 2026-09-18-phase-2-water-d-abilities.md line 9457: roster, eclipse sweep, koi stripping, lang).
+3. Task 18 (line 9747: final verification).
+4. Bloodbending switch: the coordinator asks to unify BloodbendingSwitch vs WaterConfig.overrideBloodbendingEnabled
+   into ONE in-memory override. 68d7ae45 above claims a unification was "verified": check the code first
+   (grep both names) and report which is true before coding.
+5. Then review + use wg-task-11-12 and lane-water-world-vfx-wip.
+Strict judging rule (coordinator, 2026-12-01): "would a viewer recognise this ability at recorder distance?";
+main effect clearly visible; a 2-tick tap windup on a signature move is a FAIL; effects must not hide caster or
+target for more than a moment. Max 3 record rounds per ability.
+/home/user/gradle_shared.sh does not exist in this container: run Gradle directly, one build at a time.
