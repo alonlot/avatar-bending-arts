@@ -204,3 +204,4 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
 - Contexts 389k-749k tokens per lane: lanes now hand off to fresh sessions after each READY (LANE_RULES).
   lane-npc-avatar went idle at 09:23 (749k); creatures moved to a FRESH session session_01RfGAouC13vCddbiafGUzt7
   on branch lane-creatures.
+- Owner usage 10:53: 69% (66% 08:57, 67% 09:19) -> ~1.5%/h for 5 lanes + coordinator (range 1.0-2.1).
