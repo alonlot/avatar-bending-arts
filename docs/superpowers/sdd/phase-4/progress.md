@@ -435,3 +435,26 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
     ride variant carries the caster. concussive_wake: clear spiral wake that hits and throws (laps variant same).
 - Findings (open, polish): recorder index header for air_flight says "air_spout" (make_media naming; recorder-owned);
   breath_of_wind_amplify / directed_funnel_aim barely visible (by design low-key); spiritual projection ghost faint.
+- Coordinator review of 7bfbc2a0: tornado was a FAIL (funnel almost invisible, 2-tick tap anticipation); my round-1
+  verdicts were too generous. Strict re-check of the other 9: PASS wind_run, air_scooter, air_spout, air_bomb,
+  concussive_wake; WEAK directed_funnel (funnel rings faint, only the hit reads), breath_of_wind tap (faint streak;
+  the full hold is good), spiritual_projection (ghost small), air_flight (only the pose reads).
+- Tornado fix 326ff419 (sonnet): AirAreaVfx.vortex rebuilt (two dense counter-spinning cones, 5 bands, climbing
+  streaks, grit, dust skirt; visual funnel 1.3x physics height), rideVortex keeps the old light look for the ride;
+  TAP_HEIGHT 4->6, VORTEX_HEIGHT 5->7; air_tornado_release 1.6 s -> 2.4 s, strike 0.95 s, opens with two
+  circle-walk steps and a spiral turn. Round 2 MY JUDGEMENT: PASS for tap and merge (tall bright banded column at
+  the targets, zombie lifted); full-hold takes show a big white mass cropped at the top-right of frame (camera, not
+  look); ride unchanged by design. Remaining: the body reads as a straight column more than a funnel (foot not
+  visibly narrow); dust skirt faint.
+- Task 27 e4ea7059 (sonnet, reviewed): AirLinks seams wired to AirTempleHooks / WindChimesBlock scan; no double
+  effects (AirLinks is the only ability path); AirRosterTest (4) and AirTempleIntegrationGameTests (6, red-proven by
+  sabotage of each hook). Plan assertions adapted to the real tree: lang contiguity -> every roster id has name +
+  .desc; AirCueTable.ROWS paths must be registered abilities.
+- Verified by the agents on 326ff419: JUnit 2397/0, runGameTestServer 1396/1396.
+
+## RESUME POINT (session 7, after READY of tornado fix + Task 27)
+- NEXT TASK: Task 28 whole-lane review (one Opus reviewer), fix by sonnet agents, test green, READY.
+- Open findings for Task 28: WEAK looks directed_funnel, breath_of_wind tap, spiritual_projection ghost, air_flight;
+  tornado body column-not-funnel, faint dust skirt, full-hold framing; aircupressure_catch real catch unseen; recorder
+  index header names air_flight take "air_spout" (recorder-owned); session 4 polish list.
+- WIP branches: none.

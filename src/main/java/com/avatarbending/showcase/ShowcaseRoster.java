@@ -35,6 +35,8 @@ public final class ShowcaseRoster {
     public static final String PROFILE_DEFAULT = "default";
     /** A tall wall right in front of the caster (Jet Propulsion's wall run needs a wall to climb). */
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
+    /** A wall ahead (as wall_ahead) filmed from behind the caster's right, so the touched face is in view. */
+    public static final String PROFILE_WALL_TOUCH = "wall_touch";
     /**
      * Earth Wall's rock shield (lane-earth-a): the staging lifts the caster's shield out of the
      * ground just as the take starts recording, so the take's press shows the second input - the
@@ -124,7 +126,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:dust_cloud_summon_the_storm", PROFILE_NEAR_DUMMY),
             Map.entry("avatarbending:earth_wave_earth_elevator", PROFILE_WALL_AHEAD),
             Map.entry("avatarbending:wind_run_wall", PROFILE_WALL_AHEAD),
-            Map.entry("avatarbending:flame_knives_heat_touch", PROFILE_WALL_AHEAD), // fire: a block within the touch's reach
+            Map.entry("avatarbending:flame_knives_heat_touch", PROFILE_WALL_TOUCH), // fire: a block within the touch's reach
             Map.entry("avatarbending:wind_run_water", ShowcaseMotion.PROFILE_WATER_AHEAD),
             Map.entry("avatarbending:air_scooter_passenger", ShowcaseMotion.PROFILE_CLOSE_DUMMY),
             Map.entry("avatarbending:air_scooter_wheel", ShowcaseMotion.PROFILE_TIMBER_AHEAD),

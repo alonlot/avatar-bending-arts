@@ -238,3 +238,11 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   variants - cost if wrong: re-time taps later. Strict-judging rule added to LANE_RULES.
 - Fresh: earth-4 session_01RfGAownggh3kpMqPB6tQBf (14:00, metal fix + Earth Armor), fire-3
   session_01RfGAouodw5oNL2odxWEByY (14:02, items 2/3/5).
+- 15:35 Batch 6 MERGED, FULLY GREEN (unit + GameTests 1460/1460): lane-water a82be741 (Task 14 Phase Change +
+  deflakes of the wave and snowball tests; ShowcaseRoster/Stage conflict: kept dev's EXTRA_TAKES form + ice wall),
+  lane-earth a6af5b1f (metal strike + crumpling metal: spot check PASS), lane-air 73eec19a (tornado funnel: spot check
+  PASS for primary, ride still faint; Task 27). phase_change spot check: readable water->ice; 2-tick tap windup, ice
+  cluster idles ~7 s, tunnel weak -> water resume point.
+- Owner usage 15:12: 72% (~0.75%/h). STOP at 77% expected ~21:45 UTC.
+- Fresh: water-2 session_01RfGAovaeMzaXV77cdnbgdi (15:07, Tasks 17/18), air-4 session_01RfGAowb4SHrVYWS69ya9RN
+  (15:17, WEAK looks + Task 28).

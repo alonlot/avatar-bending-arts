@@ -46,12 +46,12 @@ public final class Tornado {
     public static final double TRAVEL_SPEED = 0.35;
     public static final float TRAVEL_RANGE = 20f;
     public static final float TAP_RADIUS = 1.6f;
-    public static final float TAP_HEIGHT = 4f;
+    public static final float TAP_HEIGHT = 6f;
     /** CONSTANT: the static vortex: where the bender looks (reach), radius, height. */
     static final float VORTEX_REACH = 12f;
     static final float VORTEX_RADIUS = 3f;
     static final float VORTEX_GROWTH = 1.5f;
-    static final float VORTEX_HEIGHT = 5f;
+    static final float VORTEX_HEIGHT = 7f;
     /** CONSTANT: merging. */
     public static final double MERGE_RADIUS = 8;
     public static final float MAX_MERGE_SCALE = 3f;
@@ -164,7 +164,7 @@ public final class Tornado {
             if (!riding) {
                 AirMotion.gravity(p, 0.0);
                 AirMotion.grantFloat(p, FloatGrants.Reason.TORNADO_RIDE);
-                vfx = cast.ctx().vfx().startAnchored(AirAreaVfx.vortex(1.2f, 2.6f, 0.6f));
+                vfx = cast.ctx().vfx().startAnchored(AirAreaVfx.rideVortex(1.2f, 2.6f, 0.6f));
                 riding = true;
             }
             Vec3 l = p.getLookAngle();
@@ -178,7 +178,7 @@ public final class Tornado {
                     AirForce.push(p, e, AirForce.radial(p.position(), e.position(), 0.5, 0.2), AirLinks.Hit.SPIRAL);
                 }
             }
-            AirVfx.keepAlive(vfx, AirAreaVfx.vortex(1.2f, 2.6f, 0.6f), age - strikeAge);
+            AirVfx.keepAlive(vfx, AirAreaVfx.rideVortex(1.2f, 2.6f, 0.6f), age - strikeAge);
             return true;
         }
 

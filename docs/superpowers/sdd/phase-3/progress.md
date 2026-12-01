@@ -445,3 +445,12 @@ Next, in order (one Sonnet implementer each, one Gradle build at a time, one REA
     fissure close take, Gauntlet findings, Mire/Sand Spout re-read, Metalbending findings above (one shared fix
     for the earth impact dust density is likely). 3. Sand Spout ride. 4. T20.
  5. gear WIPs (trial-rewards, armor-polish).
+
+## Metalbending polish (group 1, 2 rounds, a7f802d6..a87c6986)
+Judgement (lane, strict): smoke wall gone. Metal hits are now a short white flash, sparks, iron chips and a
+small dent decal (MetalbendingVfx.strike; earth constructs unchanged); caster and targets stay visible.
+Pulled metal crumples (MetalCrumple, synced bend 0..1, 8 solid pieces, shrinks to 0.66): in the full frame
+it reads as a small jagged crushed clump, in the close-up as a folded shard ball. Moderate pass, not dramatic.
+Open: the block does not visibly fold while still in its socket (ticks 16-21 of the tap take); no cable
+variant (P-24); sparks small and pale at distance. Tests: unit green; GameTests only the known water flake
+snowballNeedsSnowAndChillsItsTarget.

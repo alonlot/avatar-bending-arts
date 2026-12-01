@@ -55,3 +55,11 @@ branches earth-b-a / earth-b-b for commits, merge finished families into lane-ea
   `calmWearsOff` (badgermole, red on dev), `placedIceMeltsBackInAHotBiome` (water lane), and OURS
   `SlabShacklesGameTests.slabShacklesEarthSinkingForcesTheTargetDown` ("nothing drops"; agent B saw it twice too):
   suspected position dependence, sent to agent A to make position-independent. Bison and gate tests passed this run.
+
+## Metalbending impact and deform (visual fix)
+Metal constructs (metal-tag carried block) no longer use the generic earth dust/ring/smoke impact:
+`EarthConstructVfx` hands hit/land/shatter/blast to `MetalbendingVfx.strike` (sparks, glints, short flash,
+a pinch of grit, small dent decal, all under 0.5 s). Pulled metal (the lifted block and the cloud shards)
+is marked bent: synced bend progress renders a squashed core plus folded plates (`MetalCrumple`).
+Judgement (primary_full, 2nd recording): the smoke wall is gone, caster and targets stay visible after the
+impact flash; the held and flying shards read as crumpled jagged iron. The whole-block pull is shown in primary_tap.

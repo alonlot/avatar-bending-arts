@@ -108,10 +108,11 @@ public final class ShowcaseStage {
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         // Air gear takes (append-only): no dummies, the gear is the subject.
         if (GearTakes.isGearTake(take)) return GearStage.stage(player, take, y0);
-        if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())) wallAhead(level, y0);
-        if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
+        if (ShowcaseRoster.PROFILE_WALL_AHEAD.equals(take.profile())
+                || ShowcaseRoster.PROFILE_WALL_TOUCH.equals(take.profile())) wallAhead(level, y0);
         if (ShowcaseRoster.PROFILE_DRILL_WALL.equals(take.profile())) drillWall(level, y0);
         if (ShowcaseRoster.PROFILE_ICE_WALL.equals(take.profile())) iceWall(level, y0);
+        if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
         spawnDummies(level, y0);
@@ -222,7 +223,7 @@ public final class ShowcaseStage {
         }
     }
 
-    /** A 5 wide, 3 high, 6 deep slab of ice from three blocks ahead: ice tunneling bores through it (water #13). */
+    /** A 5 wide, 3 high, 6 deep slab of packed ice from three blocks ahead: ice tunneling bores through it (water #13). */
     private static void iceWall(ServerLevel level, int y0) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = -2; x <= 2; x++) {
