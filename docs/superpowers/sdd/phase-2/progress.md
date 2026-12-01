@@ -496,3 +496,33 @@ this sheet shows no falling rain before the cast, so "frozen rain" is seen, "rai
 Unverified: no recording of the halted-arrow D7 effect, of the gentle landing or of the rings as a firing platform
 (GameTests only); the stage's rain was not controlled by me; a projectile that is unloaded while the field holds it
 and is never reloaded near the field stays weightless (persisted ids only help when the field reloads).
+
+## RESUME POINT (lane-water, 2026-12-01, context handoff to a fresh water session)
+lane-water HEAD = the commit that adds this section, on top of 696add44 (pushed). Since the PAUSE resume point above:
+- 68d7ae45 bloodbending switch unification verified: full run on the dev 2fd08ec3 merge had no water failure.
+- Task 13 (water_spout + water_rings families, 6 ids) finished, reviewed, fixed, recorded: see "2D Task 13" above.
+- WaterLook finished (review I1-I4 fixed: alpha-capped liquid highlight, refund of chi/cooldown on a dropped
+  strike via WaterStrikes.onStrike(..., onDropped) + ChiPool.lastSpent, offline-owner/double-press GameTests).
+- 696add44 merges Task 13 into WaterLook. WaterBodyRenderer.drawLiquid(..., baseAlpha, glossy): every liquid body
+  keeps its own opacity and takes liquidColor shading; only the held mass gets the glossy rim + highlight.
+  drawIce gained a scale parameter (razor ring passes 0.5f: glint size there not seen in game).
+  ringsTurnAnArrowAndFeedTheBullet now waits strike("water_bullet")+1 (bullets fire on the strike beat).
+- Counts on 696add44: unit 2240 / 0 failed; GameTests 1245 / 0 failed on the third run.
+Open findings (not water code unless said):
+- earth SlabShackles slabShacklesEarthSinkingForcesTheTargetDown "nothing drops": 3 of 6 runs failed on lane-water-look.
+- air AirShieldGameTests.theShieldSendsAnotherBendersCurrentAway failed once ("dir (0,0,-1)"), passed on rerun.
+- fire theWallLightsALineOfFire, FlameCharge theDashKeepsPushing, earth BadgermoleGameTests.calmWearsOff: known flakes.
+- water look weaknesses (from the sheets): stream droplets pile at the feet in a long hold; ice bullet streak reads
+  white; ice wall is still the vanilla block with a white flash; rimShell still uses RenderType.eyes (additive);
+  held mass not re-seen after 696add44; rings read as a loose spring from the wide camera; suspend-rain sheet shows
+  frozen rain but not rain being frozen; halted-arrow, gentle landing, rings-as-platform seen only in GameTests.
+- Task 13 unit tests (SpoutMath recount, ringsRadius, ringsPlatform) and the maelstrom roof move were not run red.
+WIP / other branches: lane-water-t13 and lane-water-look are fully merged into lane-water (can be deleted).
+Not started, to review before use: water-gear `wg-task-11-12`; lane-water-world `lane-water-world-vfx-wip` (4a11400a).
+EXACT NEXT STEPS:
+1. Task 14 Phase Change (phase_change, _counter, _tunnel): needs constructs 7-13 + ConeMath (all on lane-water now).
+   Do not rely on the CastRules waive overload for real play (D-R2). One sonnet implementer, one review, <=3 record rounds.
+2. Task 17 (roster, eclipse sweep, koi stripping, lang), then Task 18 (final verification).
+3. Then review + use wg-task-11-12 and lane-water-world-vfx-wip.
+Rules: token-efficient mode (LANE_RULES); coding by sonnet sub-agents; one Gradle build at a time via
+/home/user/gradle_shared.sh; coordinator messages only "READY TO MERGE ..." or "BLOCKED: ...".
