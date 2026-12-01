@@ -47,10 +47,15 @@ public class RockBindingConstruct extends BendingConstruct {
     public enum Shape {
         CUFFS, SINK, SINK_DEEP, SHACKLES,
         /** Earth Gauntlet (#4): rock sheathing the bender's right fist / both fists (drawn by a player layer). */
-        GAUNTLET, GAUNTLETS;
+        GAUNTLET, GAUNTLETS,
+        /** A refused shackle: the slabs rise beside a free target, lean in and fall short, then crumble. */
+        SHACKLES_FAIL;
+
+        /** True for the arm slabs, clapped on a target or failing short of it. */
+        public boolean slabs() { return this == SHACKLES || this == SHACKLES_FAIL; }
 
         /** The sinking collars stay at the surface while the body goes down; the others ride the feet. */
-        public boolean atSurface() { return this == SINK || this == SINK_DEEP; }
+        public boolean atSurface() { return this == SINK || this == SINK_DEEP || this == SHACKLES_FAIL; }
 
         /** A gauntlet sheathes the bender's own fists: no binding holds it, its life does. */
         public boolean gauntlet() { return this == GAUNTLET || this == GAUNTLETS; }
@@ -162,6 +167,7 @@ public class RockBindingConstruct extends BendingConstruct {
             setPos(t.getX(), t.getY(), t.getZ());
             return;
         }
+        if (shape() == Shape.SHACKLES_FAIL) return; // rises and falls short on its own short life
         if (t == null || !t.isAlive() || !EarthBindings.isBound(t)) {
             letGo();
             return;
@@ -184,9 +190,14 @@ public class RockBindingConstruct extends BendingConstruct {
     private void letGoEffects() {
         if (!(level() instanceof ServerLevel level)) return;
         BlockState state = carried();
-        Vec3 c = position().add(0, shape() == Shape.SHACKLES || shape().gauntlet() ? 1.1 : 0.3, 0);
-        EarthParticles.crumble(level, c, state, 14);
-        EarthParticles.dust(level, c, state, 8, 0.5);
+        Vec3 c = position().add(0, shape().slabs() || shape().gauntlet() ? 1.1 : 0.3, 0);
+        int crumbs = shape().slabs() ? 36 : 14;
+        EarthParticles.crumble(level, c, state, crumbs);
+        EarthParticles.dust(level, c, state, shape().slabs() ? 18 : 8, shape().slabs() ? 0.8 : 0.5);
+        if (shape().slabs()) {
+            EarthParticles.chips(level, c, state, 18, 0.35);
+            EarthParticles.ring(level, position().add(0, 0.1, 0), state, 1.0, 12);
+        }
         if (returnsTo.isEmpty()) return;
         ServerPlayer owner = owner();
         if (owner == null) return;

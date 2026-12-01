@@ -2,6 +2,7 @@ package com.avatarbending.gametest.earth;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.SlabShacklesRules;
 import com.avatarbending.entity.earth.RockBindingConstruct;
 import com.avatarbending.world.earth.EarthBindings;
 import net.minecraft.core.BlockPos;
@@ -163,8 +164,14 @@ public class SlabShacklesGameTests {
             h.assertFalse(EarthBindings.isBound(husk), "slab shackles only land on a rooted, downed or slowed target");
             h.assertTrue(EarthTestSupport.at(h, 7, 4, 9).is(Blocks.STONE) && EarthTestSupport.at(h, 9, 4, 9).is(Blocks.STONE),
                     "a refused shackle takes nothing from the ground");
-            h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES).isEmpty(), "no slabs");
-            h.succeed();
+            h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES).isEmpty(), "no slabs clamp a free target");
+            h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES_FAIL).size() == 1,
+                    "the refusal is visible: slabs rise beside the free target and fall short");
+            h.runAtTickTime(3 + SlabShacklesRules.SLAB_FAIL_TICKS + 4, () -> {
+                h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES_FAIL).isEmpty(), "and crumble away");
+                h.assertFalse(EarthBindings.isBound(husk), "the free target was never held");
+                h.succeed();
+            });
         });
     }
 
@@ -183,6 +190,12 @@ public class SlabShacklesGameTests {
             h.assertTrue(EarthTestSupport.at(h, 7, 4, 9).isAir() && EarthTestSupport.at(h, 9, 4, 9).isAir(),
                     "the two slabs are torn out of the real ground on either side of the target");
             h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES).size() == 1, "the slabs are a visible construct");
+            h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES_FAIL).isEmpty(), "a landed cast shows no failing slabs");
+            h.runAtTickTime(12, () -> {
+                var slabs = bindings(h, RockBindingConstruct.Shape.SHACKLES);
+                h.assertTrue(slabs.size() == 1 && slabs.get(0).targetEntityId() == husk.getId()
+                        && slabs.get(0).distanceTo(husk) < 0.5, "the slabs stay locked on the target while it is held");
+            });
             h.runAtTickTime(15, () -> EarthBindings.release(husk));
             h.runAtTickTime(20, () -> {
                 h.assertTrue(bindings(h, RockBindingConstruct.Shape.SHACKLES).isEmpty(), "released: the slabs let go");

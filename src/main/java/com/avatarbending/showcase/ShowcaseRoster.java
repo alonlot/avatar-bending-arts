@@ -135,6 +135,14 @@ public final class ShowcaseRoster {
     /** A small snow drift beside the water pool, in plain sight: the snowball is refused with no snow to pack (water). */
     public static final String PROFILE_SNOW = "snow_drift";
 
+    /**
+     * Earth writing: the caster, holding a note named {@link ShowcaseStage#WRITING_TEXT}, looks at the floor
+     * just short of the first dummy, so the text lies on the ground between caster and dummy. The
+     * {@code _TOPDOWN} take is the same staging seen from straight above, where the letters can be read.
+     */
+    public static final String PROFILE_WRITING_AHEAD = "writing_ahead";
+    public static final String PROFILE_WRITING_TOPDOWN = "writing_topdown";
+
     private static final Map<String, String> PROFILES = Map.ofEntries(
             // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
             Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
@@ -166,6 +174,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:directed_funnel_returning", PROFILE_ARROWS_RACE),
             Map.entry("avatarbending:aircupressure_catch", PROFILE_BULLETS_INCOMING),
             Map.entry("avatarbending:earthquake_stomp", PROFILE_STOMP_NEAR),
+            Map.entry("avatarbending:earth_gauntlet_earth_writing", PROFILE_WRITING_AHEAD),
             Map.entry("avatarbending:metalbending", PROFILE_METAL_HURL),
             Map.entry("avatarbending:metalbending_creeping_metal", PROFILE_METAL_RIPPLE),
             Map.entry("avatarbending:metalbending_metal_armor", PROFILE_METAL_ARMOR),
@@ -186,11 +195,13 @@ public final class ShowcaseRoster {
      */
     public static final String PROFILE_STAIRCASE_AHEAD = "staircase_ahead";
 
+
     /**
      * Variants with a second staging (one extra tap take each): {@code ability id -> {hold kind label,
      * profile}}. Metalbending's L is a grapple and its shift is line skating only with a cable spool held.
      */
     private static final Map<String, String[]> EXTRA_TAKES = Map.of(
+            "avatarbending:earth_gauntlet_earth_writing", new String[]{"tap_topdown", PROFILE_WRITING_TOPDOWN},
             "avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD},
             "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
             "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE});

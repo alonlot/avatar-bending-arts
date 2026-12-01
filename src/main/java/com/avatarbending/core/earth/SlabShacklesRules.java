@@ -26,6 +26,8 @@ public final class SlabShacklesRules {
     public static final int SLAB_RISE_TICKS = 6;
     /** The arm slabs clap shut on this tick: the modifier clip's clap beat. */
     public static final int SLAB_CLAP_TICK = 11;
+    /** A refused shackle's slabs rise, lean in, fall short and crumble within this many ticks. */
+    public static final int SLAB_FAIL_TICKS = 16;
     /** The rock cuffs snap shut on this tick: the release clip's wrist clap. */
     public static final int CUFF_SNAP_TICK = 3;
 
