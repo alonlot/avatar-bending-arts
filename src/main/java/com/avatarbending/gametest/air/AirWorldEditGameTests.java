@@ -41,11 +41,10 @@ public class AirWorldEditGameTests {
 
     private AirWorldEditGameTests() {}
 
+    // Only this plot's own footprint: an item another test's plot drops 10 blocks away is not this test's drop.
     private static boolean noItemsNear(GameTestHelper h) {
-        // This test's own volume only (absolutePos mirrors x/z, so span both corners): items of a
-        // neighbouring plot are not this test's concern.
-        AABB own = new AABB(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(12, 6, 12))).inflate(1);
-        return h.getLevel().getEntitiesOfClass(ItemEntity.class, own).isEmpty();
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class,
+                new AABB(h.absolutePos(new BlockPos(0, 1, 0)), h.absolutePos(new BlockPos(16, 6, 6))).inflate(1.0)).isEmpty();
     }
 
     @GameTest(template = "empty", batch = BATCH)
@@ -87,7 +86,9 @@ public class AirWorldEditGameTests {
         helper.assertTrue(helper.getBlockState(new BlockPos(4, 1, 2)).isAir(), "the last layer blows away");
         helper.assertFalse(block, "R-WORLD: snow LAYERS only - a snow block is not scattered");
         helper.assertTrue(helper.getBlockState(new BlockPos(6, 1, 2)).is(Blocks.SNOW_BLOCK), "the snow block stands");
-        helper.assertTrue(noItemsNear(helper), "no snowballs drop");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class,
+                new AABB(helper.absolutePos(new BlockPos(1, 1, 1)), helper.absolutePos(new BlockPos(8, 3, 4))).inflate(1.0),
+                i -> i.getItem().is(net.minecraft.world.item.Items.SNOWBALL)).isEmpty(), "no snowballs drop");
         helper.succeed();
     }
 

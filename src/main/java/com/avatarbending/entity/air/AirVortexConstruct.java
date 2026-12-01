@@ -54,6 +54,7 @@ public class AirVortexConstruct extends BendingConstruct {
     private float height = 4f;
     private float power;
     @Nullable private VfxHandle vfx;
+    private boolean born;
     private final BlockEditBudget edits = AirWorldEdit.budget(EDIT_BUDGET);
 
     public AirVortexConstruct(EntityType<? extends AirVortexConstruct> type, Level level) { super(type, level); }
@@ -81,7 +82,10 @@ public class AirVortexConstruct extends BendingConstruct {
         if (!(level() instanceof ServerLevel level)) return;
         if (vfx == null) {
             vfx = vfx().startAnchored(look());
-            vfx().play(AirAreaVfx.vortexBirth(position(), radius, power));
+            if (!born) { // once per vortex: tickCount restarts at 0 on a reload, so the flag is saved
+                born = true;
+                vfx().play(AirAreaVfx.vortexBirth(position(), radius, power));
+            }
         }
         if (mode == Mode.TRAVELLING && speed > 0) travel(level);
         ServerPlayer owner = owner();
@@ -100,7 +104,7 @@ public class AirVortexConstruct extends BendingConstruct {
                     mode == Mode.STATIC ? 0.25 : 0.35, radius * 0.6, mode == Mode.STATIC ? 0.12 : 0.05, lift);
             Vec3 target = e.getDeltaMovement().scale(0.5).add(swirl.x(), swirl.y(), swirl.z());
             AirForce.push(owner, e, target.subtract(e.getDeltaMovement()), AirLinks.Hit.SPIRAL);
-            if (mode == Mode.STATIC && e instanceof LivingEntity l && tickCount % 20 == 0) {
+            if (mode == Mode.STATIC && e instanceof LivingEntity l && tickCount % 20 == 0 && AirForce.mayAffect(owner, l)) {
                 l.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 60, 0)); // traps and disorients (spec)
             }
         }
@@ -154,6 +158,8 @@ public class AirVortexConstruct extends BendingConstruct {
         tag.putFloat("Radius", radius);
         tag.putFloat("Height", height);
         tag.putFloat("Power", power);
+        tag.putBoolean("Born", born);
+        tag.putInt("Edits", edits.spent()); // a chunk reload must not refill the budget
     }
 
     @Override
@@ -170,6 +176,8 @@ public class AirVortexConstruct extends BendingConstruct {
         radius = Math.max(0.5f, Math.min(MAX_RADIUS, tag.getFloat("Radius")));
         height = Math.max(1f, Math.min(MAX_HEIGHT, tag.getFloat("Height")));
         power = Float.isFinite(tag.getFloat("Power")) ? tag.getFloat("Power") : 0f;
+        born = tag.getBoolean("Born");
+        for (int i = Math.min(tag.getInt("Edits"), EDIT_BUDGET); i > 0; i--) edits.take();
         vfx = null;
     }
 }

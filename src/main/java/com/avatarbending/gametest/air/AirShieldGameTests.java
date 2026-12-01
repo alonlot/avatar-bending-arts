@@ -10,6 +10,7 @@ import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.air.bending.AirLinks;
 import com.avatarbending.entity.air.AirProjectileConstruct;
+import com.avatarbending.ability.air.AirForce;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -66,23 +67,44 @@ public class AirShieldGameTests {
         helper.succeed();
     }
 
+    /** A short-lived ticket type: the plot's chunks are held entity-ticking for a few ticks, then released by themselves. */
+    private static final net.minecraft.server.level.TicketType<BlockPos> PLOT_LOADED =
+            net.minecraft.server.level.TicketType.create("avatarbending_air_test_plot", java.util.Comparator.comparingLong(BlockPos::asLong), 40);
+
+    /** Plots straddle chunk borders wherever they land; a chunk that is not entity-accessible hides what is spawned in it from every entity query. */
+    private static void holdPlotChunksLoaded(GameTestHelper helper) {
+        BlockPos a = helper.absolutePos(BlockPos.ZERO);
+        BlockPos b = helper.absolutePos(new BlockPos(15, 5, 11));
+        for (int cx = Math.min(a.getX(), b.getX()) >> 4; cx <= Math.max(a.getX(), b.getX()) >> 4; cx++) {
+            for (int cz = Math.min(a.getZ(), b.getZ()) >> 4; cz <= Math.max(a.getZ(), b.getZ()) >> 4; cz++) {
+                net.minecraft.world.level.ChunkPos pos = new net.minecraft.world.level.ChunkPos(cx, cz);
+                helper.getLevel().getChunkSource().addRegionTicket(PLOT_LOADED, pos, 3, a);
+            }
+        }
+    }
+
     // Red if: AirForce.deflect's AirProjectileConstruct branch (air.redirect(...)) is deleted.
-    @GameTest(template = "empty", batch = BATCH)
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 100)
     public static void theShieldSendsAnotherBendersCurrentAway(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
-        ServerPlayer p = caster(helper, 3, 1, 3, 0f, 0f);
-        ServerPlayer other = caster(helper, 3, 1, 9, 180f, 0f);
-        BenderState s = freshAirState(MasteryTier.NOVICE, AirShield.ID);
-        cast(p, s, AirShield.ID, 0f);
-        tickChannels(p, s, strike(AirShield.ID));
-        AirProjectileConstruct packet = AirProjectileConstruct.launch(other, new ResourceLocation("avatarbending:air_blast"),
-                p.position().add(0, 1.2, 2.0),
-                AirProjectileConstruct.Params.builder(new Vec3(0, 0, -1)).speed(0.5).range(10).damage(1f)
-                        .hit(AirLinks.Hit.GUST).build());
-        tickChannels(p, s, 1);
-        helper.assertTrue(packet.params().direction().z > 0.5, "the current is sent back out, dir " + packet.params().direction());
-        helper.assertTrue(p.getUUID().equals(packet.ownerId()), "it is the shielding bender's now");
-        helper.succeed();
+        holdPlotChunksLoaded(helper);
+        helper.runAfterDelay(5, () -> { // let the tickets promote the chunks before anything is spawned into them
+            ServerPlayer p = caster(helper, 3, 1, 3, 0f, 0f);
+            ServerPlayer other = caster(helper, 3, 1, 9, 180f, 0f);
+            BenderState s = freshAirState(MasteryTier.NOVICE, AirShield.ID);
+            cast(p, s, AirShield.ID, 0f);
+            tickChannels(p, s, strike(AirShield.ID));
+            AirProjectileConstruct packet = AirProjectileConstruct.launch(other, new ResourceLocation("avatarbending:air_blast"),
+                    p.position().add(0, 1.2, 2.0),
+                    AirProjectileConstruct.Params.builder(new Vec3(0, 0, -1)).speed(0.5).range(10).damage(1f)
+                            .hit(AirLinks.Hit.GUST).build());
+            tickChannels(p, s, 1);
+            helper.assertTrue(packet.params().direction().z > 0.5, "the current is sent back out, dir " + packet.params().direction()
+                    + " added=" + packet.isAddedToWorld() + " pos=" + packet.position() + " p=" + p.position()
+                    + " incoming=" + AirForce.incomingNear(helper.getLevel(), p.getBoundingBox().getCenter(), 2.5, p));
+            helper.assertTrue(p.getUUID().equals(packet.ownerId()), "it is the shielding bender's now");
+            helper.succeed();
+        });
     }
 
     // Red if: in AirGuard.adjust, `isMelee(source) &&` is dropped (arrows would be cushioned too).

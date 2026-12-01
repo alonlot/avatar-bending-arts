@@ -160,6 +160,26 @@ public class AirBombGameTests {
         helper.succeed();
     }
 
+    // Red if: AirBomb.ArmedChannel.tick's `if (!p.onGround()) { leapSkipped = true; ...` guard is deleted.
+    @GameTest(template = "empty", batch = BATCH)
+    public static void theShockwaveDoesNotLeapOffThinAir(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer p = caster(helper, 7, 1, 6, 0f, 0f);
+        LivingEntity husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(10, 1, 6));
+        BenderState s = freshAirState(MasteryTier.ADEPT, AirBomb.ID);
+        helper.assertTrue(cast(p, s, AirBomb.SHOCKWAVE, 0f), "accepted");
+        p.setOnGround(false); // already falling when the leap is due
+        tickChannels(p, s, strike(AirBomb.SHOCKWAVE) + 1);
+        helper.assertTrue(p.getDeltaMovement().y < 0.5, "no mid-air leap, vy " + p.getDeltaMovement().y);
+        p.fallDistance = 3f;
+        tickChannels(p, s, 1);
+        p.setOnGround(true);
+        p.fallDistance = 0f;
+        tickChannels(p, s, 1);
+        helper.assertTrue(husk.getDeltaMovement().x > 0.1, "still armed: the landing blast went off, vx " + husk.getDeltaMovement().x);
+        helper.succeed();
+    }
+
     // Red if: AirChannels stops honouring the max ticks given to startChannel (the bomb would stay armed forever).
     @GameTest(template = "empty", batch = BATCH)
     public static void anUnspentBombIsGoneAfterItsWindow(GameTestHelper helper) {
