@@ -1,0 +1,40 @@
+# Lane earth-lava: Lavabending (earth spec ability 14) - progress
+
+Branch `lane-earth-lava` (from origin/dev b369f3d1). Owner ruling: BUILD Lavabending (supersedes P-2).
+
+## Design (lane plan, 2026-12-02)
+Ids: root `avatarbending:lavabending` (L tap = lava disc, hold = lava column), R
+`avatarbending:lavabending_lava_moat`, shift `avatarbending:lavabending_cool_to_stone`. Tier MASTER.
+- Disc: three rock chips rise from the ground to the flat palm, melt and spin up (12 t), flicked sidearm at
+  0.9 s. Flies flat and spinning; burns through wood and thin metal (tag `avatarbending:lava_disc_burnable`,
+  up to 3 blocks, journaled edits, protection/mobGriefing respected); stops on anything else; fire + damage.
+- Column (hold): the aimed ground glows while held; on release a molten column erupts there (height by
+  charge), burns and lifts, then cools and is gone. Construct only, never blocks.
+- Moat (R): kneel, both hands pushed into the earth; a ring (radius ~3) melts around the caster: ring
+  cells are dug one deep (journaled) and drawn as molten rock; burns + slows who wades in; on expiry the
+  cells become stone (through the journal, so TEMPORARY world-edit mode still restores the original).
+- Cool to stone (shift): every lava construct within 8 blocks (ANY owner: Bolin turning Ghazan's lava)
+  cools now; moat cells -> stone and anyone in them is stone-locked briefly; real lava blocks nearby ->
+  stone/cobblestone (budgeted, journaled).
+
+## Rulings
+Ruling: L-1 `lavabending.writesRealLava` (default false) only affects the moat: its cells hold real lava
+source blocks, journaled, and always end as stone (never leaves lava behind) - cost if wrong: a server
+wanting real lava columns gets none.
+Ruling: L-2 third gate enforced at CAST time (refusal unless the caster learned seismic_sense AND
+metalbending, Avatar included) as well as by the teacher; the shared ScrollItem stays untouched - cost if
+wrong: a scroll reader learns a family they cannot use until the two gates are passed (message says why).
+Ruling: L-3 cool-to-stone cools other benders' lava constructs too (canon Bolin vs Ghazan) - cost if
+wrong: a PvP counter some servers dislike.
+Ruling: L-4 five sound cues: earth.lavabending.{windup,release,impact,loop} + earth.lavabending.cool
+(wet crackle on phase change) - cost if wrong: one more generation later.
+
+## Tasks
+- T1 gameplay + JUnit + GameTests (sonnet) - in progress
+- T2 animation clips + sounds (sonnet) - in progress
+- T3 VFX (molten glow, ribbons, crust) + showcase profiles (sonnet) - after T1
+- T4 record, judge, fix (<= 3 rounds)
+- Group 2: lavabending teacher in the Earth Rumble circuit
+
+## Resume point
+T1/T2 running.
