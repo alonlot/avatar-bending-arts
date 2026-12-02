@@ -32,9 +32,9 @@ public final class MetalCableRenderer {
     /** The cable ends this close to its anchor. */
     private static final double ARRIVED = 1.6;
     /** Cable width on screen, pixels. */
-    private static final double PIXELS = 2.6;
-    private static final float[] DARK = {0.16f, 0.17f, 0.2f};
-    private static final float[] EDGE = {0.62f, 0.66f, 0.72f};
+    private static final double PIXELS = 8.0;
+    private static final float[] DARK = {0.1f, 0.11f, 0.14f};
+    private static final float[] EDGE = {0.85f, 0.88f, 0.92f};
 
     private static final class Cable {
         final double x, y, z;
@@ -94,7 +94,7 @@ public final class MetalCableRenderer {
             for (int i = 0; i < n; i++) {
                 double dx = pts[i * 3] - view.x, dy = pts[i * 3 + 1] - view.y, dz = pts[i * 3 + 2] - view.z;
                 hw[i] = CableSag.halfWidth(PIXELS, Math.sqrt(dx * dx + dy * dy + dz * dz), fov, screenH, 0.012);
-                hwEdge[i] = hw[i] * 0.4;
+                hwEdge[i] = hw[i] * 0.28;
                 alpha[i] = 1f;
             }
             StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, VfxDrawQueue.Style.LIQUID), view, pts, hw,

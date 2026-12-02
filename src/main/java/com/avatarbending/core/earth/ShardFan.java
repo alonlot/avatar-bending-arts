@@ -15,7 +15,15 @@ public final class ShardFan {
 
     private ShardFan() {}
 
+    /** Pitch alternation of the released cloud, degrees (so a fan reads from the side as well as from behind). */
+    public static final float TILT = 7f;
+
     public static List<double[]> directions(float yawDeg, float pitchDeg, int count, float spreadDeg) {
+        return directions(yawDeg, pitchDeg, count, spreadDeg, 0f);
+    }
+
+    /** As {@link #directions(float, float, int, float)}, with every other shard tilted {@code +-tiltDeg} in pitch. */
+    public static List<double[]> directions(float yawDeg, float pitchDeg, int count, float spreadDeg, float tiltDeg) {
         int n = Math.max(1, Math.min(count, MAX_SHARDS));
         float spread = Float.isFinite(spreadDeg) ? Math.max(0f, Math.min(spreadDeg, 90f)) : 0f;
         float yaw0 = Float.isFinite(yawDeg) ? yawDeg : 0f;
@@ -24,7 +32,8 @@ public final class ShardFan {
         for (int i = 0; i < n; i++) {
             double offset = n == 1 ? 0 : -spread / 2.0 + spread * i / (n - 1);
             double yaw = Math.toRadians(yaw0 + offset);
-            double pitch = Math.toRadians(pitch0);
+            double tilt = Float.isFinite(tiltDeg) ? tiltDeg : 0f;
+            double pitch = Math.toRadians(pitch0 + (i % 2 == 0 ? tilt : -tilt));
             // Minecraft look vector: x = -sin(yaw)cos(pitch), y = -sin(pitch), z = cos(yaw)cos(pitch)
             out.add(new double[]{-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)});
         }

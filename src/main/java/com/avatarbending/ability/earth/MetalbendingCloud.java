@@ -161,7 +161,7 @@ public final class MetalbendingCloud {
     /** Hangs {@code shards} in the fan in front of the bender (called every tick until they are loosed). */
     static void arrange(ServerPlayer player, List<EarthBlockConstruct> shards, int total, float spread, int tick) {
         int n = Math.max(1, total);
-        List<double[]> fan = ShardFan.directions(player.getYRot(), player.getXRot(), Math.max(n, 2), spread);
+        List<double[]> fan = ShardFan.directions(player.getYRot(), player.getXRot(), Math.max(n, 2), spread, ShardFan.TILT);
         for (int i = 0; i < shards.size() && i < fan.size(); i++) {
             EarthBlockConstruct s = shards.get(i);
             if (s.isRemoved()) continue;

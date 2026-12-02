@@ -169,6 +169,7 @@ public class Metalbending extends EarthAbility {
         }
         final Vec3 anchor = hit.getLocation();
         MetalbendingVfx.squeeze(player, 0, 0.5f);
+        MetalbendingVfx.cable(player, anchor, STRIKE_TICKS + CABLE_TICKS);
         EarthScheduler.schedule(level, STRIKE_TICKS, () -> {
             // The spool must still be in hand when the cable pulls (a swap or drop during the squeeze lets go).
             if (!player.isAlive() || !Metal.holdsSpool(player)) return;
@@ -180,7 +181,6 @@ public class Metalbending extends EarthAbility {
             player.hurtMarked = true;
             player.resetFallDistance();
             MetalbendingVfx.anchor(player, anchor);
-            MetalbendingVfx.cable(player, anchor, CABLE_TICKS);
             EarthSoundCues.play(level, player.position(), familyPath(), "cable_zip", 0.9f, 1.0f);
         });
     }
@@ -237,7 +237,7 @@ public class Metalbending extends EarthAbility {
                     MetalbendingCloud.arrange(player, cloud, n, SHARD_SPREAD, player.tickCount));
         }
         EarthScheduler.schedule(level, STRIKE_TICKS, () -> {
-            List<double[]> fan = ShardFan.directions(player.getYRot(), player.getXRot(), n, SHARD_SPREAD);
+            List<double[]> fan = ShardFan.directions(player.getYRot(), player.getXRot(), n, SHARD_SPREAD, ShardFan.TILT);
             Vec3 eye = player.getEyePosition();
             for (int i = 0; i < n; i++) {
                 EarthBlockConstruct shard = cloud.get(i);

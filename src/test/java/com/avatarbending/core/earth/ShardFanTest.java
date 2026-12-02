@@ -66,4 +66,15 @@ class ShardFanTest {
         assertArrayEquals(new float[] {0f, 0f}, ShardFan.yawPitch(0, 0, 0));
         assertArrayEquals(new float[] {0f, 0f}, ShardFan.yawPitch(Double.NaN, 1, 1));
     }
+
+    @Test
+    void tiltAlternatesShardsAboveAndBelowTheLook() {
+        List<double[]> fan = ShardFan.directions(0f, 0f, 8, 36f, ShardFan.TILT);
+        for (int i = 0; i < fan.size(); i++) {
+            double[] d = fan.get(i);
+            assertEquals(1.0, Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), 1e-6);
+            assertTrue(i % 2 == 0 ? d[1] < 0 : d[1] > 0, "alternate shards sit above and below the look");
+        }
+        assertEquals(ShardFan.directions(0f, 0f, 5, 36f).size(), ShardFan.directions(0f, 0f, 5, 36f, Float.NaN).size());
+    }
 }
