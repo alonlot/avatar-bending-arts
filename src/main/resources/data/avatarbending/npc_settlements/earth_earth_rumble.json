@@ -43,6 +43,16 @@
    "name": ""
   },
   {
+   "marker": "lava_master",
+   "x": 56,
+   "y": 7,
+   "z": 83,
+   "facing": "south",
+   "rank": "MASTER",
+   "role": "WARRIOR",
+   "name": "npc.avatarbending.name.master_ostrin_kell"
+  },
+  {
    "marker": "guard",
    "x": 19,
    "y": 17,
@@ -351,16 +361,6 @@
    "rank": "RECRUIT",
    "role": "CIVILIAN",
    "name": ""
-  },
-  {
-   "marker": "lava_master",
-   "x": 56,
-   "y": 7,
-   "z": 83,
-   "facing": "south",
-   "rank": "MASTER",
-   "role": "WARRIOR",
-   "name": "npc.avatarbending.name.master_ostrin_kell"
   }
  ]
 }
