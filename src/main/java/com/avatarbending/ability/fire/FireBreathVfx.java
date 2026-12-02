@@ -40,7 +40,7 @@ public final class FireBreathVfx {
     /** Below this reach there is no flame to speak of (a wall at the mouth). */
     private static final double MIN_REACH = 0.1;
     /** The curtain mesh fades toward its top, so it is drawn taller than the band reads. */
-    private static final float MESH_GAIN = 1.5f;
+    private static final float MESH_GAIN = 1.8f;
 
     private FireBreathVfx() {}
 
@@ -137,7 +137,7 @@ public final class FireBreathVfx {
         Vec3 n = flat.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : flat.normalize();
         Vec3 u = new Vec3(-n.z, 0, n.x);
         double band = Math.min(reach, FireBreathCurve.WALL_BAND_DISTANCE);
-        double hw = Math.max(0.5, endRadius * Math.min(1.0, reach / FireBreathCurve.WALL_LENGTH));
+        double hw = Math.max(0.5, Math.min(2.2, endRadius * Math.min(1.0, reach / FireBreathCurve.WALL_LENGTH)));
         double foot = -1.3; // from the mouth down to about the caster's feet
         float h = FireBreathCurve.WALL_BAND_HEIGHT * frac;
         Vec3 base = new Vec3(mouth.x + n.x * band, mouth.y + foot, mouth.z + n.z * band);
@@ -147,7 +147,7 @@ public final class FireBreathVfx {
             spec.mesh(VfxSpec.Mesh.of(MeshKind.WALL, at).axis(n).radius((float) hw)
                     .length(h * MESH_GAIN * (i == 0 ? 1f : 0.9f)).lifetime(3).ramp(ramp).intensity(i == 0 ? 1.0f : 0.8f));
         }
-        for (double y : new double[] {0.4, 1.1, 1.8}) {
+        for (double y : new double[] {0.2, 0.2, 0.9, 1.6, 2.3}) {
             Vec3 c = base.add(0, y * frac, 0);
             spec.emitter(VfxSpec.Emitter.line(c.subtract(u.scale(hw * 0.9)), c.add(u.scale(hw * 0.9)))
                     .count(4).speed(0.01f).scale(1.0f).lifetime(5).turbulence(0.02f).ramp(ramp));

@@ -161,6 +161,10 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(roster.get(index).profile())) {
             // High behind the caster's right shoulder, looking down the line at the text and the dummy beyond it.
             ShowcaseCamera.frame(new double[]{3.2, 4.2, -0.8, 0.0, 0.0, 5.6, 55.0});
+        } else if ("avatarbending:fire_breathing_wall".equals(roster.get(index).abilityId())) {
+            // 3/4 view from behind and above the caster's right shoulder (about 30 degrees off the line of
+            // fire): the wall's face turns to the camera and the target stands visible beyond it.
+            ShowcaseCamera.frame(new double[]{5.0, 3.2, -3.5, 0.0, 1.3, 4.5, 55.0});
         } else if ("avatarbending:slab_shackles".equals(roster.get(index).family())
                 && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
             // The shackled dummy stands 4 ahead: from the front right, close, with the caster still in frame

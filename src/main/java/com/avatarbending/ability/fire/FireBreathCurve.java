@@ -75,7 +75,7 @@ public final class FireBreathCurve {
     /** The drawn band of flame stands this far ahead of the mouth (blocks): between caster and a target about 7 away. */
     public static final double WALL_BAND_DISTANCE = 4.5;
     /** Height of the drawn band at full rise (blocks). */
-    public static final float WALL_BAND_HEIGHT = 2.0f;
+    public static final float WALL_BAND_HEIGHT = 2.6f;
     /** The band is held at full height until this age of the wall, then sinks into the ground line by the end of its life. */
     public static final int WALL_BAND_HOLD_END_TICKS = 13;
 
