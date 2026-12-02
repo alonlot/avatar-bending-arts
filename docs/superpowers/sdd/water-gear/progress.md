@@ -196,3 +196,16 @@ finish as they are; every later implementer is sonnet.
 - Next step for a fresh session: merge origin/dev; Task 13 (recipes, remaining art, asset-completeness
   test; must not overwrite the 3D models of WG-9, WG-21, WG-22, betrothal_*.json or icon-module
   textures); optional polish: worn betrothal necklace layer, wave motif. Task 14 is lane-water's.
+
+## Final polish: skin, betrothal pendants, tangle mine (reviewer findings, world.md)
+- Water skin redrawn (icons/travel.py, new generate_water_skin_models.py): soft leather pouch, blue cord, cork,
+  strap, stitched seam; 3D model everywhere but the GUI slot. Worn: client/water/WornGearLayer draws a small pouch
+  on a belt at the right front hip. Rule (core/water/WornGear): carried = hotbar or off-hand; not drawn while a skin
+  is held in the main hand.
+- Betrothal necklace/armband worn layer (same layer): carried anywhere in the main inventory/hotbar/off-hand
+  (canon: always worn); blue band + carved stone pendant at the throat; blue band on the left upper arm. State is
+  synced by culture/water/WornGearSync -> SWornGearPacket (every 10 ticks, on change, and on StartTracking).
+- Tangle mine: tan skin drum in a bright yellow-green bamboo frame (hoop, upright and crossed ribs), tied cord,
+  seaweed only a small accent (icons/devices.py, generate_device_models.py). Pump untouched.
+- Evidence: evidence/water-gear/{water_skin,betrothal,devices}_final_r2.jpg (scene scenes/water_items_final.txt).
+- Open: the mine is still box-like (two stacked boxes) from the side; the pendant is small at 4+ blocks.

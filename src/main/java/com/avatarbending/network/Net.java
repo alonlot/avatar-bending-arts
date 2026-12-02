@@ -137,6 +137,12 @@ public final class Net {
                 com.avatarbending.network.water.SIceDodgingMarkPacket::decode,
                 com.avatarbending.network.water.SIceDodgingMarkPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // Water gear final polish: which gear a player visibly wears (skin at the hip, betrothal pendants).
+        CHANNEL.registerMessage(id++, com.avatarbending.network.water.SWornGearPacket.class,
+                com.avatarbending.network.water.SWornGearPacket::encode,
+                com.avatarbending.network.water.SWornGearPacket::decode,
+                com.avatarbending.network.water.SWornGearPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         // NPC / Avatar lane - appended: the energybending stance.
         CHANNEL.registerMessage(id++, com.avatarbending.avatar.SEnergyPosePacket.class,
                 com.avatarbending.avatar.SEnergyPosePacket::encode,

@@ -48,6 +48,7 @@ public final class WaterClientSetup {
             if (renderer != null) {
                 renderer.addLayer(new IceDodgingMarkLayer(renderer));
                 renderer.addLayer(new IceGauntletLayer(renderer));
+                renderer.addLayer(new WornGearLayer(renderer));
             }
         }
     }

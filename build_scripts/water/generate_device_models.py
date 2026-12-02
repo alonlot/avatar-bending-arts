@@ -1,9 +1,9 @@
 """3D item models for Hakoda's tangle mine (Plan 2B Task 7). Writes ONLY:
 
     models/item/tangle_mine.json      flat icon in the GUI, the 3D bundle everywhere else
-    models/item/tangle_mine_3d.json   the netted bundle: skin core (two boxes, one turned 45 deg so
-                                      it reads round), a bamboo hoop and two crossed bamboo ribs,
-                                      a rope knot on top, kelp fronds hanging below and a tuft above
+    models/item/tangle_mine_3d.json   the bundle: tan skin core (two boxes, one turned 45 deg so it
+                                      reads round) in a bright bamboo frame (hoop, four upright ribs,
+                                      crossed ribs top and bottom), a tied cord, a small seaweed accent
 
     python3 build_scripts/water/generate_device_models.py
 
@@ -69,26 +69,31 @@ def mine_elements():
     # a flattened top and bottom cap so it bulges like a sack
     els.append({"from": [5, 11.5, 5], "to": [11, 12.3, 11], "faces": faces("side", "top")})
     els.append({"from": [5, 3.7, 5], "to": [11, 4.5, 11], "faces": faces("side", "top")})
-    # bamboo hoop round the middle (four rods, ends showing their nodes)
+    # the bamboo frame, bright against the tan skin: a hoop round the middle (four rods) ...
     b = "bamboo"
-    els.append({"from": [3.3, 7.5, 3.3], "to": [12.7, 8.5, 4.1], "faces": faces(b, b, ("east", "west"))})
-    els.append({"from": [3.3, 7.5, 11.9], "to": [12.7, 8.5, 12.7], "faces": faces(b, b, ("east", "west"))})
-    els.append({"from": [3.3, 7.5, 4.1], "to": [4.1, 8.5, 11.9], "faces": faces(b, b, ("north", "south"))})
-    els.append({"from": [11.9, 7.5, 4.1], "to": [12.7, 8.5, 11.9], "faces": faces(b, b, ("north", "south"))})
-    # two bamboo ribs crossing over the top of the frame
-    els.append({"from": [7.6, 12.3, 4.4], "to": [8.4, 12.9, 11.6], "faces": faces(b, b, ("north", "south"))})
-    els.append({"from": [4.4, 12.3, 7.6], "to": [11.6, 12.9, 8.4], "faces": faces(b, b, ("east", "west"))})
-    # the rope knot tying the net shut
-    els.append({"from": [7, 12.9, 7], "to": [9, 14.2, 9], "faces": faces("knot", "knot")})
-    # kelp tuft rising from the knot (two crossed cut-out planes)
-    els.append(plane_x(8, 13.5, 16.0, 4, 12, "tuft"))
-    els.append(plane_z(8, 13.5, 16.0, 4, 12, "tuft"))
-    # seaweed fronds trailing below: crossed planes, plus two hanging off the hoop at the sides
-    els.append(plane_x(8, -1.5, 4.5, 4, 12, "frond"))
-    els.append(plane_z(8, -1.5, 4.5, 4, 12, "frond"))
-    els.append(plane_x(8, -1.0, 5.0, 4, 12, "frond", {"angle": 45, "axis": "y", "origin": [8, 8, 8]}))
-    els.append(plane_z(3.2, 1.5, 7.5, 3.5, 11.5, "frond"))
-    els.append(plane_x(12.8, 1.5, 7.5, 4.5, 12.5, "frond"))
+    els.append({"from": [3.0, 7.4, 3.0], "to": [13.0, 8.6, 3.9], "faces": faces(b, b, ("east", "west"))})
+    els.append({"from": [3.0, 7.4, 12.1], "to": [13.0, 8.6, 13.0], "faces": faces(b, b, ("east", "west"))})
+    els.append({"from": [3.0, 7.4, 3.9], "to": [3.9, 8.6, 12.1], "faces": faces(b, b, ("north", "south"))})
+    els.append({"from": [12.1, 7.4, 3.9], "to": [13.0, 8.6, 12.1], "faces": faces(b, b, ("north", "south"))})
+    # ... four upright ribs standing on the four sides ...
+    els.append({"from": [7.4, 3.8, 3.2], "to": [8.6, 12.2, 3.9], "faces": faces(b, b, ("up", "down"))})
+    els.append({"from": [7.4, 3.8, 12.1], "to": [8.6, 12.2, 12.8], "faces": faces(b, b, ("up", "down"))})
+    els.append({"from": [3.2, 3.8, 7.4], "to": [3.9, 12.2, 8.6], "faces": faces(b, b, ("up", "down"))})
+    els.append({"from": [12.1, 3.8, 7.4], "to": [12.8, 12.2, 8.6], "faces": faces(b, b, ("up", "down"))})
+    # ... and two ribs crossing over the top and under the bottom
+    els.append({"from": [7.4, 12.3, 4.0], "to": [8.6, 13.0, 12.0], "faces": faces(b, b, ("north", "south"))})
+    els.append({"from": [4.0, 12.3, 7.4], "to": [12.0, 13.0, 8.6], "faces": faces(b, b, ("east", "west"))})
+    els.append({"from": [7.4, 3.0, 4.0], "to": [8.6, 3.7, 12.0], "faces": faces(b, b, ("north", "south"))})
+    els.append({"from": [4.0, 3.0, 7.4], "to": [12.0, 3.7, 8.6], "faces": faces(b, b, ("east", "west"))})
+    # the cord tying the frame shut: a knot on top with two tails
+    els.append({"from": [7, 13.0, 7], "to": [9, 14.2, 9], "faces": faces("knot", "knot")})
+    els.append({"from": [9, 13.0, 7.6], "to": [11.2, 13.5, 8.4], "faces": faces("knot", "knot")})
+    els.append({"from": [4.8, 13.0, 7.6], "to": [7, 13.5, 8.4], "faces": faces("knot", "knot")})
+    # seaweed is only an accent: one small frond poking out below, and a short tuft at the knot
+    els.append(plane_x(8, 0.0, 4.5, 6.5, 12, "frond"))
+    els.append(plane_z(8, 0.0, 4.5, 6.5, 12, "frond"))
+    els.append(plane_x(8, 14.0, 15.6, 6.0, 10, "tuft"))
+    els.append(plane_z(8, 14.0, 15.6, 6.0, 10, "tuft"))
     return els
 
 
