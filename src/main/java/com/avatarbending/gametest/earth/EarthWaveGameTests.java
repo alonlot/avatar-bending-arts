@@ -336,12 +336,19 @@ public class EarthWaveGameTests {
         h.assertFalse(caster.isPassenger(), "aimed at stairs: no elevator");
 
         h.runAtTickTime(EarthWaveEarthElevator.FOLD_TICKS + 10, () -> {
-            for (BlockPos p : List.of(new BlockPos(8, 5, 6), new BlockPos(8, 6, 7), new BlockPos(8, 7, 8))) {
-                var state = EarthTestSupport.at(h, p.getX(), p.getY(), p.getZ());
-                h.assertTrue(state.is(Blocks.STONE_BRICK_SLAB) && state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM,
-                        "every connected stair folds flat into its slab: " + p + " is " + state);
-            }
-            h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).is(Blocks.STONE_BRICKS), "the flight's support stays");
+            // The flight folds into a smooth ramp climbing half a block per step: bottom slab, top slab
+            // one cell later in the same height, then the next bottom slab one cell up (StairRamp).
+            var low = EarthTestSupport.at(h, 8, 5, 6);
+            var mid = EarthTestSupport.at(h, 8, 5, 7);
+            var high = EarthTestSupport.at(h, 8, 6, 8);
+            h.assertTrue(low.is(Blocks.STONE_BRICK_SLAB) && low.getValue(SlabBlock.TYPE) == SlabType.BOTTOM,
+                    "the first step is a bottom slab: " + low);
+            h.assertTrue(mid.is(Blocks.STONE_BRICK_SLAB) && mid.getValue(SlabBlock.TYPE) == SlabType.TOP,
+                    "the second step is the top slab of the same height: " + mid);
+            h.assertTrue(high.is(Blocks.STONE_BRICK_SLAB) && high.getValue(SlabBlock.TYPE) == SlabType.BOTTOM,
+                    "the third step is a bottom slab one cell up, replacing the support: " + high);
+            h.assertTrue(EarthTestSupport.at(h, 8, 6, 7).isAir(), "the stair that stood above the ramp is ground away");
+            h.assertTrue(EarthTestSupport.at(h, 8, 7, 8).isAir(), "so is the top step: the ramp is smooth, not stepped");
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).is(Blocks.STONE), "and the ground underfoot is untouched");
             finish(h, caster);
             h.succeed();

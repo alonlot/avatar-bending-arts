@@ -275,7 +275,7 @@ public class RockColumnGameTests {
 
         EarthTestSupport.cast(caster, "rock_column_ground_shift", 0f);
 
-        h.runAtTickTime(7, () -> {
+        h.runAtTickTime(8, () -> {
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 4).isAir(), "the near cell has slid");
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 11).is(Blocks.STONE), "the far cell has not yet");
             h.succeed();

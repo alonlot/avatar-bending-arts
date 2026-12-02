@@ -61,6 +61,10 @@ public final class ShowcaseMotion {
      */
     private static final float CIRCLE = 8f;
 
+    /** Dust-stepping take: ticks of walking after the climb, and the degrees turned per tick (a wide circle). */
+    static final int DUST_STEP_WALK_TICKS = 64;
+    static final float DUST_STEP_TURN = 3f;
+
     private static Input move(boolean sprint, float yaw) { return new Input(true, sprint, yaw, Float.NaN, false, false); }
 
     private static final Map<String, Script> SCRIPTS = Map.ofEntries(
@@ -134,6 +138,14 @@ public final class ShowcaseMotion {
                     return t >= 6 && t <= 66 ? new Input(true, true, 0f, Float.NaN, false, false, true, false) : Input.NONE;
                 }
                 @Override public int minFollow(boolean full) { return 80; }
+            }),
+            Map.entry("avatarbending:dust_cloud_dust_stepping", new Script() {
+                // The cast climbs onto the air (40 ticks), then an unhurried walk on a gentle circle for about
+                // 3 s: every stride raises a pillar under the foot and the one behind sinks.
+                @Override public Input at(long t, boolean full) {
+                    return t >= 46 && t <= 46 + DUST_STEP_WALK_TICKS ? move(false, DUST_STEP_TURN) : Input.NONE;
+                }
+                @Override public int minFollow(boolean full) { return 46 + DUST_STEP_WALK_TICKS + 30; }
             }),
             Map.entry("avatarbending:spiritual_projection", new Script() {
                 @Override public Input at(long t, boolean full) { return Input.NONE; }
