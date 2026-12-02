@@ -390,3 +390,9 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   burn-through hole + visible three rocks, Lion Turtle scale, hog monkey look + wander flake, energybending scene,
   koi take; sound audit (every ability/variant has its cue); final full run; owner approval before master.
 - Cost lesson: image-heavy review/polish ~0.5% weekly per session-hour; coding ~0.2-0.3%.
+- 18:11 UTC Owner: 11% left, 4 h to the reset, use 9%. Six fresh sessions (3 image-heavy, 3 coding, ~2.3%/h):
+  water-weak-2 session_01RfGAotNv79GzrXjwetv4LU, earth-weak-2 session_01RfGAowjL2FdksZAnWKtLzt, fire-weak-2
+  session_01RfGAot211ShpUtMAmp8RbA (resume the stopped WIP groups), creatures-3 session_01RfGAowVHRcJnCsKS8vA87n
+  (hog monkey flake + look, Lion Turtle scale, energybending, koi), gear-lava-polish session_01RfGAowhtxLjpxq4MEPn6dE
+  (Imperial helmet, air robes, lava burn-through + three rocks), sound-audit session_01RfGAowU9i1LyNKUWTaHhAU.
+  No stop at the reset: they finish their groups in the new week; the 22:05 UTC restart does not duplicate them.
