@@ -121,7 +121,8 @@ public class JetPropulsionConstruct extends FireMovementConstruct {
         vy = v[1];
         vz = v[2];
         push(owner, v);
-        if (tick % 2 == 0) vfx().play(JetPropulsionVfx.exhaust(owner.position(), new Vec3(vx, vy, vz), ramp));
+        if (tick % 2 == 0) vfx().play(JetPropulsionVfx.exhaust(owner.position(), new Vec3(vx, vy, vz), ramp,
+                runTicks >= JetPropulsionMath.FLIGHT_FIST_JET_TICKS));
         if (tick == 0) {
             // The thrust loop sounds for as long as this jet burns: it follows the construct and ends with it.
             LoopingSounds.startBeat(this, "loop", abilityId().toString(), Beat.LOOP, lifeTicks() + 2);
