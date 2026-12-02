@@ -371,10 +371,9 @@ def _stair_up(b, put_, pos, facing, lip=False):
                {'facing': facing, 'half': 'bottom', 'shape': 'straight', 'waterlogged': 'false'}, None))
 
 
-def upright_roof(b, x0, z0, x1, z1, y0, levels, over=2, override=False, gold=True):
+def upright_roof(b, x0, z0, x1, z1, y0, levels, over=2, override=False, gold=True, step=1):
     """A short upright hip roof (the Western Air Temple's teal pagoda roof) over a hall: y0 is the
-    first layer (just above the cap beam). Each level steps in two blocks and up one (a stair ring
-    and a full-block tread), the lowest ring is a warped lip that overhangs by `over` and flicks up
+    first layer (just above the cap beam). Each level steps in `step` blocks and up one (a stair ring), the lowest ring is a warped lip that overhangs by `over` and flicks up
     at the corners, and a ridge line of weathered copper with gold ends crowns the top. A hall too
     small for the levels ends in a gold finial instead. Returns the highest y used."""
     def put_(pos, v):
@@ -384,7 +383,7 @@ def upright_roof(b, x0, z0, x1, z1, y0, levels, over=2, override=False, gold=Tru
     top = y0
     k = 0
     while True:
-        ax0, az0, ax1, az1 = x0 - over + 2 * k, z0 - over + 2 * k, x1 + over - 2 * k, z1 + over - 2 * k
+        ax0, az0, ax1, az1 = x0 - over + step * k, z0 - over + step * k, x1 + over - step * k, z1 + over - step * k
         if k >= levels or ax1 - ax0 < 2 or az1 - az0 < 2:
             break
         y = y0 + k
@@ -412,7 +411,7 @@ def upright_roof(b, x0, z0, x1, z1, y0, levels, over=2, override=False, gold=Tru
                 put_((cx + sx, y, cz + sz), (GREEN_TRIM, None, None))
         top = y
         k += 1
-    ax0, az0, ax1, az1 = x0 - over + 2 * k, z0 - over + 2 * k, x1 + over - 2 * k, z1 + over - 2 * k
+    ax0, az0, ax1, az1 = x0 - over + step * k, z0 - over + step * k, x1 + over - step * k, z1 + over - step * k
     y = y0 + k
     if ax1 - ax0 >= 0 and az1 - az0 >= 0:                 # the crest
         if ax1 - ax0 >= az1 - az0:
@@ -520,7 +519,7 @@ def great_library(b, ents):
     inked on bamboo' -- clay tablets (terracotta), bamboo scrolls, bookshelves; Adept loot. Its
     door answers to any airbender (R-DOORS: the bridge/duct routes reach it from inside)."""
     x0, z0, x1, z1, f = 12, 25, 34, 43, TA
-    hanging_hall(b, x0, z0, x1, z1, f, height=7, spire=18, tiers=3)
+    hanging_hall(b, x0, z0, x1, z1, f, height=7, spire=18, tiers=3, up=4)
     for z in range(z0 + 2, z1 - 1, 3):                    # stacks: shelves, clay, bamboo
         for x in range(x0 + 3, x0 + 9):
             for y in range(f + 1, f + 4):
@@ -562,7 +561,7 @@ def anointing_hall(b, ents):
     chimes for the bent smoke to ring; the presiding master's dais and the master seat
     (R-SEATSITE: the Hanging Temple is the master trial site)."""
     x0, z0, x1, z1, f = 40, 25, 60, 43, TA
-    hanging_hall(b, x0, z0, x1, z1, f, height=8, spire=22, tiers=3)
+    hanging_hall(b, x0, z0, x1, z1, f, height=8, spire=22, tiers=3, up=3)
     zc = (z0 + z1) // 2
     for x in range(x0 + 1, x1 - 3):                       # the aisle
         put(b, (x, f + 1, zc), 'minecraft:yellow_carpet')
@@ -588,7 +587,7 @@ def pai_sho_hall(b):
     """Spec 5: 'giant Pai Sho table' -- a round board inlaid in the floor: red and white gardens
     split by the centre lines, a gold centre."""
     x0, z0, x1, z1, f = 66, 25, 86, 43, TA
-    hanging_hall(b, x0, z0, x1, z1, f, height=6, spire=16, tiers=2)
+    hanging_hall(b, x0, z0, x1, z1, f, height=6, spire=16, tiers=2, up=4, pil=3)
     cx, cz = (x0 + x1) // 2, (z0 + z1) // 2
     for x in range(cx - 7, cx + 8):
         for z in range(cz - 7, cz + 8):
@@ -723,7 +722,7 @@ def landing_gallery(b):
     bays = ((30, 44, 5, 8), (48, 61, 7, 11), (64, 76, 6, 9), (80, 88, 5, 7))   # x0, x1, height, spire
     for (bx0, bx1, h, sp) in bays:
         hanging_hall(b, bx0, z0, bx1, z1, f, height=h, spire=sp, windows=True, anchor=False, tiers=2,
-                     up=3 if bx1 - bx0 >= 12 else 2, pil=3 if h == 6 else 4)
+                     up=4 if bx1 - bx0 >= 12 else 3, pil=3 if h == 6 else 4)
     for (a, c) in zip(bays, bays[1:]):                     # links: floor, rail and a low canopy
         gx0, gx1 = a[1] + 1, c[0] - 1
         for x in range(gx0, gx1 + 1):
@@ -1031,7 +1030,7 @@ def deco_pagoda(b, x0, z0, x1, z1, floor, height, tiers, spire, over=2, door=Non
     scratch dict and merged with setdefault, then hung from the shelf by timber and chain."""
     tmp = {}
     hanging_hall(tmp, x0, z0, x1, z1, floor, height=height, spire=spire, anchor=False,
-                 tiers=tiers, over=over)
+                 tiers=tiers, over=over, up=4 if floor == TA else 3 + (x1 - x0 >= 8))
     if door:
         for (x, z) in door:
             for y in range(floor + 1, floor + 4):
