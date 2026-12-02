@@ -154,11 +154,20 @@ class WaterLookTest {
         List<Vec3> path = WaterWhipVfx.path(new Vec3(0, 65, 0), new Vec3(0, 65, 7), new Vec3(1, 0, 0));
         VfxSpec water = WaterWhipVfx.lash(path, false, 1f, true);
         assertEquals(VfxRamp.WATER, water.ribbons().get(0).ramp());
-        assertTrue(water.ribbons().get(0).width() >= 0.35f, "the lash reads at distance: " + water.ribbons().get(0).width());
+        var rope = water.ribbons();
+        assertTrue(rope.size() >= 3, "a rope in tapering pieces");
+        assertTrue(rope.get(0).width() >= 0.12f && rope.get(0).width() <= 0.25f, "a thin rope: " + rope.get(0).width());
+        assertTrue(rope.get(0).width() > rope.get(rope.size() - 1).width(), "thinner toward the tip");
         assertTrue(water.meshes().stream().anyMatch(m -> m.kind() == MeshKind.SHOCKWAVE), "the crack ring");
         VfxSpec ice = WaterWhipVfx.lash(path, true, 1f, true);
         assertTrue(ice.ribbons().stream().anyMatch(r -> r.ramp() == VfxRamp.ICE));
         assertTrue(ice.meshes().stream().anyMatch(m -> m.kind() == MeshKind.FLASH && m.ramp() == VfxRamp.ICE));
+        VfxSpec heavy = WaterWhipVfx.lash(path, false, 2f, true);
+        assertTrue(heavy.ribbons().size() > water.ribbons().size(), "a heavy whip has a second strand");
+        assertTrue(heavy.ribbons().get(0).width() > water.ribbons().get(0).width(), "and is thicker");
+        VfxSpec follow = WaterWhipVfx.lash(path, true, 1f, false, true);
+        assertTrue(follow.meshes().isEmpty(), "the haul redraw has no crack");
+        assertTrue(follow.ribbons().stream().anyMatch(r -> r.ramp() == VfxRamp.ICE));
         assertEquals(water, roundTrip(water));
         assertEquals(ice, roundTrip(ice));
     }

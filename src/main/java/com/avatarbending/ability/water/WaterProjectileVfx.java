@@ -28,6 +28,33 @@ public final class WaterProjectileVfx {
 
     private WaterProjectileVfx() {}
 
+    /** The snowball's flight: a round white clump with a short soft trail of snow dust (no ice streak, no glow). */
+    public static VfxSpec snowFlight(float size) {
+        float s = clampSize(size);
+        VfxSpec.Builder b = VfxSpec.builder()
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.16f + 0.2f * s), 1.1f)
+                        .count(2).speed(0.01f).lifetime(10))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.point(Vec3.ZERO).radius(0.1f), VfxRamp.VAPOR, 1.6f)
+                        .count(n(3)).speed(0.015f).lifetime(12))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.cone(Vec3.ZERO, new Vec3(0, 1, 0), 60f), 1.0f)
+                        .count(1).speed(0.01f).lifetime(14));
+        // A short soft trail: pale and thin, fading within three ticks.
+        return b.ribbon(VfxSpec.Ribbon.anchorTrail(TRAIL_TICKS, 0.12f + 0.16f * s, 6, VfxRamp.VAPOR, 0.9f)).build();
+    }
+
+    /** The snowball bursting on what it hit: a puff of snow, a fan of flakes thrown back and a few packed crumbs. */
+    public static VfxSpec snowImpact(Vec3 at, Vec3 away) {
+        Vec3 n = unit(away);
+        return VfxSpec.builder()
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(at, 0.25f), 2.2f).count(n(10)).speed(0.07f).lifetime(22))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(at, n.add(0, 0.25, 0), 70f), VfxRamp.VAPOR, 2.0f)
+                        .count(n(26)).speed(0.22f).lifetime(20))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.sphere(at, 0.15f), VfxRamp.VAPOR, 2.4f)
+                        .count(n(16)).speed(0.12f).lifetime(18))
+                .emitter(WaterLook.chips(VfxSpec.Emitter.cone(at, n, 60f), 2.0f).count(n(8)).speed(0.18f).lifetime(18))
+                .build();
+    }
+
     public static VfxSpec flight(WaterPhase phase, float size) {
         float s = clampSize(size);
         VfxSpec.Builder b = WaterLook.flight(VfxSpec.builder(), phase, s);

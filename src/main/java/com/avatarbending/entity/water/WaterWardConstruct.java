@@ -162,7 +162,8 @@ public class WaterWardConstruct extends WaterConstruct {
 
     private Vec3 centerFor(ServerPlayer owner) {
         return switch (kind()) {
-            case DISC -> owner.getEyePosition().add(owner.getLookAngle().scale(ShieldMath.DISC_DISTANCE));
+            case DISC -> owner.getEyePosition().add(owner.getLookAngle().scale(ShieldMath.DISC_DISTANCE))
+                    .subtract(0, ShieldMath.DISC_DROP, 0);
             case SPHERE -> owner.position().add(0, 1.0, 0);
             case RINGS -> owner.position().add(0, 1.1, 0);
         };

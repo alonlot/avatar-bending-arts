@@ -96,19 +96,27 @@ public final class WaterWardVfx {
         return b.build();
     }
 
+    /** Ring heights above the caster's feet: waist, chest and head, a clear hand-span apart. */
+    public static final double[] RING_HEIGHTS = {0.85, 1.5, 2.15};
+    /** Ring radii (blocks): three separate hoops about a block and a half out, so the bender shows between them. */
+    public static final double[] RING_RADII = {1.4, 1.5, 1.6};
+
     public static VfxSpec rings(Vec3 center, double radius, int rings, boolean razor, WaterPhase phase, int age) {
-        float r = (float) clampR(radius);
         VfxRamp ramp = razor ? VfxRamp.ICE : WaterVfx.ramp(phase);
-        double[] heights = {-0.4, 0.25, 0.95};
         VfxSpec.Builder b = VfxSpec.builder();
         int count = Math.max(1, Math.min(3, rings));
+        // The ward is centred 1.1 above the feet; the rings sit at their own heights round the bender.
+        double base = center.y - 1.1;
         for (int i = 0; i < count; i++) {
-            Vec3 tilt = new Vec3(0.08 * Math.sin(age * 0.2 + i), 1, 0.08 * Math.cos(age * 0.2 + i));
-            b.emitter(drop(VfxSpec.Emitter.ring(center.add(0, heights[i], 0), tilt, r), ramp)
-                    .count(n(razor ? 5 : 7)).speed(0f).scale(px(razor ? 0.35f : 0.6f)).lifetime(razor ? 5 : 7)
+            double r = Math.min(RING_RADII[i], Math.max(1.0, radius));
+            Vec3 at = new Vec3(center.x, base + RING_HEIGHTS[i], center.z);
+            Vec3 tilt = new Vec3(0.03 * Math.sin(age * 0.2 + i), 1, 0.03 * Math.cos(age * 0.2 + i));
+            b.emitter(drop(VfxSpec.Emitter.ring(at, tilt, (float) r), ramp)
+                    .count(n(razor ? 5 : 5)).speed(0f).scale(px(razor ? 0.3f : 0.38f)).lifetime(razor ? 5 : 6)
                     .emissive(razor ? 0.45f : 0f));
-            b.ribbon(new VfxSpec.Ribbon(loop(center.add(0, heights[i], 0), basis(tilt.normalize()), r, 24,
-                    age * 0.3 + i, razor ? 0.0 : 0.05 * r, 4), razor ? 0.16f : 0.3f, 4, ramp, razor ? 1.5f : 1f));
+            b.ribbon(new VfxSpec.Ribbon(loop(at, basis(tilt.normalize()), r, 28,
+                    age * (i % 2 == 0 ? 0.3 : -0.3) + i, razor ? 0.0 : 0.03 * r, 4), razor ? 0.1f : 0.13f, 4, ramp,
+                    razor ? 1.6f : 1.2f));
         }
         return b.build();
     }

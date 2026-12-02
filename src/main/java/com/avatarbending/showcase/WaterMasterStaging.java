@@ -51,6 +51,7 @@ public final class WaterMasterStaging {
         if (take.abilityId().equals("avatarbending:ice_spear_anchor") || take.abilityId().equals("avatarbending:ice_sled_ramp")) {
             openWall(level, y0);
         }
+        if (take.abilityId().equals("avatarbending:water_shield")) shieldArrow(level, player);
         switch (family) {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
@@ -183,6 +184,41 @@ public final class WaterMasterStaging {
             mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
             mob.setHealth(400f);
         }
+    }
+
+    /**
+     * Water Shield L: nothing flies at the bender in a bare take, so the parry is unseen. Once the disc has risen, one
+     * arrow is shot at it from ahead (checked each tick for up to three seconds), reaching the disc about 6 ticks later.
+     */
+    private static void shieldArrow(ServerLevel level, ServerPlayer player) {
+        shieldArrowWait(level, player, 0);
+    }
+
+    private static void shieldArrowWait(ServerLevel level, ServerPlayer player, int waited) {
+        if (waited > 90 || !player.isAlive()) return;
+        com.avatarbending.entity.water.WaterWardConstruct disc = null;
+        for (var w : com.avatarbending.entity.water.WaterConstructs.ownedBy(player,
+                com.avatarbending.entity.water.WaterWardConstruct.class)) {
+            if (w.kind() == com.avatarbending.entity.water.WaterWardConstruct.Kind.DISC) disc = w;
+        }
+        if (disc == null) {
+            com.avatarbending.ability.water.StrikeTimer.schedule(level, 1, () -> shieldArrowWait(level, player, waited + 1));
+            return;
+        }
+        final var ward = disc;
+        com.avatarbending.ability.water.StrikeTimer.schedule(level, 4, () -> {
+            net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+            net.minecraft.world.phys.Vec3 to = ward.position();
+            net.minecraft.world.phys.Vec3 from = to.add(look.scale(7.0));
+            net.minecraft.world.phys.Vec3 d = to.subtract(from);
+            double v0 = d.length() * 0.01 / (1 - Math.pow(0.99, 7));
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(level, from.x, from.y, from.z);
+            arrow.setNoGravity(true);
+            arrow.setDeltaMovement(d.normalize().scale(v0));
+            arrow.setBaseDamage(0);
+            arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+            level.addFreshEntity(arrow);
+        });
     }
 
     private static BlockPos rel(int lateral, int y, int forward) {

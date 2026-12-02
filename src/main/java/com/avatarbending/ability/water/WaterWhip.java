@@ -195,6 +195,18 @@ public final class WaterWhip extends WaterAbility {
             hauled = true;
         }
         ctx.vfx().play(WaterWhipVfx.lash(path, true, power.scale(), hauled));
+        if (hauled) {
+            // The frozen end holds the target and comes back with it: redraw the whip as the haul drags it in.
+            final LivingEntity hauledTarget = target;
+            for (int delay = 3; delay <= 9; delay += 3) {
+                StrikeTimer.schedule(level, delay, () -> {
+                    if (!hauledTarget.isAlive() || !player.isAlive()) return;
+                    Vec3 end = hauledTarget.position().add(0, hauledTarget.getBbHeight() * 0.5, 0);
+                    ctx.vfx().play(WaterWhipVfx.lash(WaterWhipVfx.path(leadPalm(player), end, rightOf(player)), true,
+                            power.scale(), false, true));
+                });
+            }
+        }
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "release", 1f);
     }
 
