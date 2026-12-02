@@ -173,6 +173,13 @@ class FireScrollResourcesTest {
         return out;
     }
 
+    /** The scroll entries of a chest; the same chests also hold the Fire Nation equipment pool. */
+    private static Set<String> scrollsIn(Path lootTable) throws IOException {
+        Set<String> out = new TreeSet<>(itemsIn(lootTable));
+        out.removeIf(id -> !id.startsWith("avatarbending:scroll_"));
+        return out;
+    }
+
     private static Set<String> idsOfTier(String tier) {
         Set<String> out = new TreeSet<>();
         SCROLLS.forEach((n, t) -> { if (t.equals(tier)) out.add("avatarbending:scroll_" + n); });
@@ -182,13 +189,13 @@ class FireScrollResourcesTest {
     @Test
     void noviceTableHoldsExactlyTheFiveNoviceScrolls() throws IOException {
         assertEquals(idsOfTier("novice"),
-                itemsIn(DATA.resolve("loot_tables/chests/caldera_town_novice.json")));
+                scrollsIn(DATA.resolve("loot_tables/chests/caldera_town_novice.json")));
     }
 
     @Test
     void adeptTableHoldsExactlyTheFiveAdeptScrolls() throws IOException {
         assertEquals(idsOfTier("adept"),
-                itemsIn(DATA.resolve("loot_tables/chests/sun_warrior_adept.json")));
+                scrollsIn(DATA.resolve("loot_tables/chests/sun_warrior_adept.json")));
     }
 
     @Test
