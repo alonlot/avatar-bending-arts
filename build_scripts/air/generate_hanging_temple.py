@@ -282,43 +282,68 @@ def inverted_roof(b, x0, z0, x1, z1, y, tiers=3, over=2, spire=10, spire_xs=None
     return yy
 
 
+ROOF_JOBS = []                # upright roofs, placed last (after the cliff shelf is known)
+DARK_OAK = 'minecraft:dark_oak_planks'
+
+
 def hanging_hall(b, x0, z0, x1, z1, floor, height=6, spire=14, windows=True, anchor=True,
-                 tiers=3, over=2, spire_xs=None, skirt=3, roof=True):
+                 tiers=3, over=2, spire_xs=None, skirt=3, roof=True, up=2, pil=4, ridge_gold=True):
     """An upside-down pagoda: walkable floor at `floor`, cream walls with orange pillars at the
-    corners and between the windows, a dark timber band; under the floor an inverted tiered green
-    roof and a spire pointing down; above, timber hangers to the shelf."""
+    corners and every `pil` blocks, a dark plinth, a dark stripe and a white band under the cap,
+    framed windows with open dark-oak shutters; under the floor an inverted tiered green roof and
+    a spire pointing down; on top a short upright hip roof (`up` levels; 0 = none); above, timber
+    hangers to the shelf."""
+    def is_pier(x, z):
+        return (x in (x0, x1) and z in (z0, z1)) or (x in (x0, x1) and (z - z0) % pil == 0) or \
+            (z in (z0, z1) and (x - x0) % pil == 0)
+    stripe = floor + height - 2 if height >= 7 else None
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
             put(b, (x, floor, z), tex(FLOOR_WOOD, x, floor, z, 240))
             edge = x in (x0, x1) or z in (z0, z1)
-            corner = x in (x0, x1) and z in (z0, z1)
             for y in range(floor + 1, floor + height + 1):
                 if not edge:
                     b[(x, y, z)] = AIR
-                elif corner or (x in (x0, x1) and (z - z0) % 4 == 0) or \
-                        (z in (z0, z1) and (x - x0) % 4 == 0):
+                elif is_pier(x, z):
                     b[(x, y, z)] = (PILLAR if y < floor + height else COLUMN_CAP, None, None)
-                elif y == floor + 1:
-                    b[(x, y, z)] = ('minecraft:dark_oak_planks', None, None)
+                elif y == floor + 1 or y == stripe:
+                    b[(x, y, z)] = (DARK_OAK, None, None)
+                elif y >= floor + height - 1 and y != stripe:
+                    b[(x, y, z)] = ('minecraft:smooth_quartz', None, None)     # the white band
                 else:
                     b[(x, y, z)] = (tex(HALL_WALL, x, y, z, 241), None, None)
             b[(x, floor + height + 1, z)] = (BEAM, {'axis': 'x'}, None) if edge else \
-                ('minecraft:dark_oak_planks', None, None)
+                (DARK_OAK, None, None)
     if windows:
-        for x in range(x0 + 2, x1 - 1, 4):
-            for z in (z0, z1):
-                for y in (floor + 3, floor + 4):
-                    b[(x, y, z)] = AIR
-        for z in range(z0 + 2, z1 - 1, 4):
-            for x in (x0, x1):
-                for y in (floor + 3, floor + 4):
-                    b[(x, y, z)] = AIR
+        side = [(x, z, 'north' if z == z0 else 'south') for z in (z0, z1)
+                for x in range(x0 + 1, x1) if (x - x0) % pil == pil // 2 and x < x1 - 1]
+        side += [(x, z, 'west' if x == x0 else 'east') for x in (x0, x1)
+                 for z in range(z0 + 1, z1) if (z - z0) % pil == pil // 2 and z < z1 - 1]
+        for i, (x, z, face) in enumerate(side):
+            tall = height >= 8 and (x + z) % 3 == 0          # an occasional tall window
+            top = floor + (5 if tall else 4)
+            for y in range(floor + 3, top + 1):
+                b[(x, y, z)] = AIR
+            if top + 1 < floor + height - 1 and top + 1 != stripe:
+                b[(x, top + 1, z)] = (DARK_OAK, None, None)             # lintel
+            b[(x, floor + 2, z)] = ('minecraft:dark_oak_slab',
+                                    {'type': 'top', 'waterlogged': 'false'}, None)   # sill
+            dx, dz = {'north': (0, -1), 'south': (0, 1), 'west': (-1, 0), 'east': (1, 0)}[face]
+            sx, sz = (1, 0) if dz else (0, 1)
+            for s in (-1, 1):                                # open shutters flush with the wall
+                for y in range(floor + 3, top + 1):
+                    pos = (x + sx * s + dx, y, z + sz * s + dz)
+                    if (x + sx * s, y, z + sz * s) in b and b[(x + sx * s, y, z + sz * s)][0] != \
+                            'minecraft:air' and pos not in b:
+                        b[pos] = ('minecraft:dark_oak_trapdoor',
+                                  {'facing': face, 'half': 'bottom', 'open': 'true',
+                                   'powered': 'false', 'waterlogged': 'false'}, None)
     for x in range(x0, x1 + 1):                            # white skirt under the floor, orange piers
         for z in range(z0, z1 + 1):
             if not (x in (x0, x1) or z in (z0, z1)):
                 continue
             corner = x in (x0, x1) and z in (z0, z1)
-            pier = corner or (x in (x0, x1) and (z - z0) % 4 == 0) or (z in (z0, z1) and (x - x0) % 4 == 0)
+            pier = is_pier(x, z)
             for k in range(1, skirt + 1):
                 b[(x, floor - k, z)] = (PILLAR, None, None) if pier else \
                     ('minecraft:dark_oak_planks', None, None) if k == 1 else \
@@ -328,6 +353,8 @@ def hanging_hall(b, x0, z0, x1, z1, floor, height=6, spire=14, windows=True, anc
             if x in (x0 - 1, x1 + 1) or z in (z0 - 1, z1 + 1):
                 if (x, floor + height + 1, z) not in b:
                     slab(b, (x, floor + height + 1, z), 'minecraft:dark_oak_slab', 'top')
+    if up:
+        ROOF_JOBS.append((x0, z0, x1, z1, floor + height + 2, up, floor, ridge_gold))
     if roof:
         inverted_roof(b, x0, z0, x1, z1, floor - 1 - skirt, tiers=tiers, over=over, spire=spire,
                       spire_xs=spire_xs)
@@ -337,6 +364,97 @@ def hanging_hall(b, x0, z0, x1, z1, floor, height=6, spire=14, windows=True, anc
             while y < H and (x, y, z) not in b:
                 put(b, (x, y, z), BEAM, {'axis': 'y'})
                 y += 1
+
+
+def _stair_up(b, put_, pos, facing, lip=False):
+    put_(pos, (ROOF_LIP if lip else ROOF_STAIR,
+               {'facing': facing, 'half': 'bottom', 'shape': 'straight', 'waterlogged': 'false'}, None))
+
+
+def upright_roof(b, x0, z0, x1, z1, y0, levels, over=2, override=False, gold=True):
+    """A short upright hip roof (the Western Air Temple's teal pagoda roof) over a hall: y0 is the
+    first layer (just above the cap beam). Each level steps in two blocks and up one (a stair ring
+    and a full-block tread), the lowest ring is a warped lip that overhangs by `over` and flicks up
+    at the corners, and a ridge line of weathered copper with gold ends crowns the top. A hall too
+    small for the levels ends in a gold finial instead. Returns the highest y used."""
+    def put_(pos, v):
+        if override or pos not in b:
+            b[pos] = v
+
+    top = y0
+    k = 0
+    while True:
+        ax0, az0, ax1, az1 = x0 - over + 2 * k, z0 - over + 2 * k, x1 + over - 2 * k, z1 + over - 2 * k
+        if k >= levels or ax1 - ax0 < 2 or az1 - az0 < 2:
+            break
+        y = y0 + k
+        for x in range(ax0, ax1 + 1):
+            for z in range(az0, az1 + 1):
+                ex, ez = x in (ax0, ax1), z in (az0, az1)
+                if not (ex or ez):
+                    put_((x, y, z), (ROOF_FULL, None, None))
+                elif ex and ez:
+                    put_((x, y, z), (GREEN_TRIM if k == 0 else ROOF_FULL, None, None))
+                elif z == az0:
+                    _stair_up(b, put_, (x, y, z), 'north', k == 0)
+                elif z == az1:
+                    _stair_up(b, put_, (x, y, z), 'south', k == 0)
+                elif x == ax0:
+                    _stair_up(b, put_, (x, y, z), 'west', k == 0)
+                else:
+                    _stair_up(b, put_, (x, y, z), 'east', k == 0)
+        if k == 0:                                        # corner flicks: out one more, up one
+            for (cx, cz, sx, sz) in ((ax0, az0, -1, -1), (ax1, az0, 1, -1), (ax0, az1, -1, 1),
+                                     (ax1, az1, 1, 1)):
+                _stair_up(b, put_, (cx + sx, y, cz), 'west' if sx < 0 else 'east', True)
+                _stair_up(b, put_, (cx, y, cz + sz), 'north' if sz < 0 else 'south', True)
+                put_((cx + sx, y + 1, cz + sz), (GREEN_TRIM, None, None))
+                put_((cx + sx, y, cz + sz), (GREEN_TRIM, None, None))
+        top = y
+        k += 1
+    ax0, az0, ax1, az1 = x0 - over + 2 * k, z0 - over + 2 * k, x1 + over - 2 * k, z1 + over - 2 * k
+    y = y0 + k
+    if ax1 - ax0 >= 0 and az1 - az0 >= 0:                 # the crest
+        if ax1 - ax0 >= az1 - az0:
+            zc = (az0 + az1) // 2
+            line = [(x, zc) for x in range(ax0, ax1 + 1)]
+        else:
+            xc = (ax0 + ax1) // 2
+            line = [(xc, z) for z in range(az0, az1 + 1)]
+        for i, (x, z) in enumerate(line):
+            end = i in (0, len(line) - 1)
+            put_((x, y, z), (SPIRE_TIP if (end and gold) else SPIRE_G, None, None))
+        if len(line) == 1 and gold:
+            put_((line[0][0], y + 1, line[0][1]), (SPIRE_TIP, None, None))
+            y += 1
+        top = y
+    return top
+
+
+def apply_roofs(b):
+    """Place every upright roof. Tier-A halls sit right under the shelf, so the rock above and in
+    front of them is cut back into a notch whose ceiling stays two blocks under the meadow: the
+    roof never has open sky above it (the checks assert it)."""
+    natural = {n for n, _ in CLIFF} | {n for n, _ in ROCK}
+    for (x0, z0, x1, z1, y0, levels, floor, gold) in ROOF_JOBS:
+        peak = y0 + levels + 1
+        for x in range(x0 - 4, x1 + 5):
+            for z in range(z0 - 4, D):
+                if z <= face_z(x, TOP) - (0 if floor >= TA - 2 else 4):
+                    continue
+                if floor >= TA - 2:           # under the shelf: open a slot the roof can be seen through
+                    top = TOP - max(0, z - (shelf_edge(x) - 3))
+                    ceil = min(peak + 1, top - 3)
+                    lo = max(TA, y0 - int(0.5 * max(0, z - (z1 + 3)))) - 1
+                elif z > z1 + 3 or not (x0 - 3 <= x <= x1 + 3):
+                    continue
+                else:                          # on a ledge: cut the roof's own seat
+                    ceil, lo = peak + 1, y0
+                for y in range(lo, ceil + 1):
+                    v = b.get((x, y, z))
+                    if v and v[0] in natural:
+                        b[(x, y, z)] = AIR
+        upright_roof(b, x0, z0, x1, z1, y0, levels, override=True, gold=gold)
 
 
 def opening(b, cells, floor, tall=3):
@@ -598,11 +716,33 @@ def airball_court(b):
 
 def landing_gallery(b):
     """Tier C: a long gallery hung on the cliff face, where the Mushroom Bridge arrives and the
-    cliff steps begin. Dormitory cells open off it into the rock."""
+    cliff steps begin, split into four pavilions of different width and height, each with its own
+    inverted and upright roof, joined by low covered links that sit back from the pavilion fronts.
+    Dormitory cells open off it into the rock."""
     x0, x1, z0, z1, f = 30, 88, 22, 28, TC
-    hanging_hall(b, x0, z0, x1, z1, f, height=5, spire=7, windows=True, anchor=False, tiers=2,
-                 roof=False)
-    for (rx0, rx1, sp) in ((32, 46, 7), (53, 65, 9), (72, 86, 8)):   # three separate pavilion roofs
+    bays = ((30, 44, 5, 8), (48, 61, 7, 11), (64, 76, 6, 9), (80, 88, 5, 7))   # x0, x1, height, spire
+    for (bx0, bx1, h, sp) in bays:
+        hanging_hall(b, bx0, z0, bx1, z1, f, height=h, spire=sp, windows=True, anchor=False, tiers=2,
+                     up=3 if bx1 - bx0 >= 12 else 2, pil=3 if h == 6 else 4)
+    for (a, c) in zip(bays, bays[1:]):                     # links: floor, rail and a low canopy
+        gx0, gx1 = a[1] + 1, c[0] - 1
+        for x in range(gx0, gx1 + 1):
+            for z in range(z0, z1 + 1):
+                put(b, (x, f, z), tex(FLOOR_WOOD, x, f, z, 240))
+                for y in range(f + 1, f + 5):
+                    b.pop((x, y, z), None)
+            put(b, (x, f + 1, z1), 'minecraft:dark_oak_fence',
+                {'north': 'false', 'south': 'false', 'east': 'true', 'west': 'true',
+                 'waterlogged': 'false'})
+            for z in range(z0, z1 + 1):
+                slab(b, (x, f + 4, z), 'minecraft:dark_oak_slab', 'bottom')
+        opening(b, [(a[1], 24), (a[1], 25)], f)
+        opening(b, [(c[0], 24), (c[0], 25)], f)
+        for y in range(f + 1, f + 4):                      # the link's two front posts
+            for x in (gx0, gx1):
+                put(b, (x, y, z1), PILLAR)
+    for (rx0, rx1, sp) in ((bays[0][0] + 2, bays[0][1] - 2, 7), (bays[1][0] + 2, bays[1][1] - 2, 9),
+                           (bays[2][0] + 2, bays[2][1] - 2, 8), (bays[3][0] + 1, bays[3][1] - 1, 6)):
         inverted_roof(b, rx0, z0, rx1, z1, f - 4, tiers=2, over=2, spire=sp)
     for xp in (49, 50, 68, 69):                            # orange pier pairs step out one block
         for y in range(f - 3, f + 6):
@@ -955,6 +1095,7 @@ def dress_cliff(b):
 
 def build():
     b, ents = {}, []
+    del ROOF_JOBS[:]
     rock_cliff(b)
     sanct = sanctuary(b)
     air_ducts(b, sanct)
@@ -971,6 +1112,7 @@ def build():
     cliff_steps(b)
     meditation_circle(b)
     decorative_pagodas(b)
+    apply_roofs(b)
     dress_cliff(b)
     assert poles >= 60, 'the court is a forest of poles (%d)' % poles
     b = {p: v for p, v in b.items() if 0 <= p[0] < W and 0 <= p[2] < D and 0 <= p[1] < H}

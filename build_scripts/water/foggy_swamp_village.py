@@ -37,7 +37,7 @@ ROOF = [('minecraft:moss_block', 6), ('minecraft:mangrove_roots', 1)]
 # woven root-and-reed thatch for the tall cone roofs: browns with a little olive moss, in diagonal
 # bands (the weave) rather than speckle
 WEAVE = [('minecraft:muddy_mangrove_roots', 3), ('minecraft:mangrove_roots', 2), ('minecraft:moss_block', 1)]
-WEAVE_HUTS = ('h1', 'h3', 'h7', 'h10', 'h13')
+HEARTH_HUTS = ('h3', 'h7', 'h10', 'h11')   # lit hearths under an open roof: the smoke columns
 AIR = K.AIR
 FOLIAGE = ('leaves', 'hanging_roots', 'cave_vines', 'propagule', 'moss_carpet')
 DIRS = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}
@@ -50,67 +50,119 @@ class Swamp:
         self.doors = []            # (foot cell, hut label)
         self.walk = {}             # (x, z) -> y of walkway deck
         self.paths = {}
+        self.tree = {}             # cells of tree roots, cleared where a walkway needs the air
 
 
 # --- living trees ----------------------------------------------------------------------------
 
-def mangrove_tree(s, x, z, height, salt, canopy_r=5.0, lean=(0.0, 0.0), wobble=0.35):
-    """A living mangrove: arching prop roots into the water, a leaning trunk that kinks, short
-    boughs and a layered leaf crown hung with propagules, cave-vine moss and hanging roots."""
+def _draw_root(s, pts, r0, r1, salt, mud=True):
+    """Rasterise one root: a run of small blobs along the points, mangrove log along its own
+    axis with a scatter of roots; a muddy foot where it meets the floor."""
     b = s.b
-    tx, tz = float(x), float(z)
-    trunk = []
-    for y in range(0, height):
-        tx += lean[0] + (W.noise(x, y // 4, z, salt) - 0.5) * wobble
-        tz += lean[1] + (W.noise(z, y // 4, x, salt + 1) - 0.5) * wobble
-        p = (int(round(tx)), y, int(round(tz)))
-        W.log(b, p, 'minecraft:mangrove_log')
-        trunk.append(p)
-        if y < 3:
-            for dx, dz in ((1, 0), (0, 1)):
-                W.log(b, (p[0] + dx, y, p[2] + dz), 'minecraft:mangrove_log')
-    for k in range(6):                                  # arching prop roots
-        a = 2 * math.pi * (k + W.noise(x, k, z, salt + 2)) / 6
-        top = 3 + int(W.noise(x, k, z, salt + 3) * 4)
-        reach = 2.5 + W.noise(z, k, x, salt + 4) * 2.5
-        for i in range(top + 1):
-            t = i / float(top)
-            r = 0.8 + reach * math.sin(t * math.pi / 2)
-            y = top - int(round(top * t * t))
-            p = (x + int(round(r * math.cos(a))), max(0, y), z + int(round(r * math.sin(a))))
-            if p not in b or b[p][0] == AIR:
-                W.put(b, p, 'minecraft:mangrove_roots', {'waterlogged': 'false'})
-        W.put(b, (x + int(round((reach + 0.8) * math.cos(a))), 0, z + int(round((reach + 0.8) * math.sin(a)))),
-              'minecraft:muddy_mangrove_roots', {'axis': 'y'})
-    crown = trunk[-1]
-    cx, cy, cz = crown
-    tips = [(cx, cy + 1, cz, canopy_r * 0.5)]
-    nb = 4 + int(W.noise(x, 9, z, salt) * 2)
-    for k in range(nb):                                 # boughs, each ending in its own leaf pad
-        a = 2 * math.pi * (k + W.noise(x, k, z, salt + 5) * 0.6) / nb
-        by = height - 5 + int(W.noise(x, k, z, salt + 12) * 4)
-        reach = int(canopy_r * (0.6 + 0.5 * W.noise(z, k, x, salt + 13)))
-        p = crown
-        for r in range(1, reach + 1):
-            p = (crown[0] + int(round(r * math.cos(a))), by + (r * 2) // 5, crown[2] + int(round(r * math.sin(a))))
-            W.log(b, p, 'minecraft:mangrove_log', 'x' if abs(math.cos(a)) > abs(math.sin(a)) else 'z')
-        tips.append((p[0], p[1] + 1, p[2], canopy_r * (0.45 + 0.2 * W.noise(k, 1, x, salt + 14))))
-    for i, (px0, py0, pz0, rr) in enumerate(tips):      # flattened leaf pads, layered
+    n = len(pts) - 1
+    for i, p in enumerate(pts):
+        t = i / float(max(n, 1))
+        r = r0 + (r1 - r0) * t
+        q = pts[min(i + 1, n)]
+        o = pts[max(i - 1, 0)]
+        d = (abs(q[0] - o[0]), abs(q[1] - o[1]), abs(q[2] - o[2]))
+        axis = 'y' if d[1] >= max(d[0], d[2]) else ('x' if d[0] >= d[2] else 'z')
+        for x in range(int(p[0] - r) - 1, int(p[0] + r) + 2):
+            for z in range(int(p[2] - r) - 1, int(p[2] + r) + 2):
+                for y in range(int(p[1] - r) - 1, int(p[1] + r) + 2):
+                    if y < 0 or y >= VILLAGE_SIZE[1] - 2 or not (0 <= x < VILLAGE_SIZE[0] and 0 <= z < VILLAGE_SIZE[2]):
+                        continue
+                    if (x - p[0]) ** 2 + (y - p[1]) ** 2 + (z - p[2]) ** 2 > (r + 0.3) ** 2:
+                        continue
+                    if (x, y, z) in b and b[(x, y, z)][0] != AIR:
+                        continue
+                    if W.noise(x, y, z, salt) < 0.16:
+                        W.put(b, (x, y, z), 'minecraft:mangrove_roots', {'waterlogged': 'false'})
+                    else:
+                        W.log(b, (x, y, z), 'minecraft:mangrove_wood', axis)
+                    s.tree[(x, y, z)] = b[(x, y, z)]
+    if mud:
+        for end in (pts[0], pts[-1]):
+            if end[1] <= 2:
+                ex, ez = int(round(end[0])), int(round(end[2]))
+                for dx in (-1, 0, 1):
+                    for dz in (-1, 0, 1):
+                        if 0 <= ex + dx < VILLAGE_SIZE[0] and 0 <= ez + dz < VILLAGE_SIZE[2] and (ex + dx, 0, ez + dz) not in b and (dx == 0 or dz == 0 or W.noise(ex + dx, 0, ez + dz, salt) < 0.5):
+                            W.put(b, (ex + dx, 0, ez + dz), 'minecraft:mud' if W.noise(ex + dx, 1, ez + dz, salt) < 0.7
+                                  else 'minecraft:muddy_mangrove_roots', None if W.noise(ex + dx, 1, ez + dz, salt) < 0.7
+                                  else {'axis': 'y'})
+
+
+def _bez(p0, p1, p2):
+    n = int(math.dist(p0, p2) * 1.5) + 4
+    return [tuple((1 - t) ** 2 * p0[k] + 2 * (1 - t) * t * p1[k] + t * t * p2[k] for k in range(3))
+            for t in (i / float(n) for i in range(n + 1))]
+
+
+def _near_hut(px, pz, pad=3.0):
+    for (_, hx, hz, hr, *_rest) in HUTS:
+        if math.hypot(px - hx, pz - hz) < hr * 1.2 + pad:
+            return True
+    return False
+
+
+def mangrove_tree(s, x, z, height, salt, canopy_r=5.0, lean=(0.0, 0.0), wobble=0.35, hut_deck=None, hut_r=0.0):
+    """A mangrove ROOT CLUSTER over the water, not a pole: a twisting bundle of three trunks, five
+    buttress roots that leave it high up and arch down into the shallows, low hoop roots that
+    step out of the water and back in, and a thin, gappy crown hung with moss. With hut_deck the
+    cluster is a hut's support: the arches carry the deck and the crown sits on its trunk."""
+    b = s.b
+    height = min(height + 2, 27)
+    lx, lz = lean[0] * height * 1.5, lean[1] * height * 1.5
+    if hut_deck is None:
+        for k in range(3):                                   # the trunk bundle: three twisting strands
+            a = 2 * math.pi * (k + 0.3 * W.noise(x, k, z, salt)) / 3
+            p0 = (x + 2.4 * math.cos(a), 0, z + 2.4 * math.sin(a))
+            p1 = (x + 3.4 * math.cos(a + 1.5) + lx * 0.5, height * 0.55, z + 3.4 * math.sin(a + 1.5) + lz * 0.5)
+            p2 = (x + 0.7 * math.cos(a + 2.5) + lx, height - 1, z + 0.7 * math.sin(a + 2.5) + lz)
+            _draw_root(s, _bez(p0, p1, p2), 0.6, 0.4, salt + k)
+        top = (x + lx, height - 1, z + lz)
+    for k in range(5 if hut_deck is None else 6):            # buttress arches into the water
+        a = 2 * math.pi * (k + W.noise(x, k, z, salt + 2) * 0.7) / (5 if hut_deck is None else 6)
+        hy = (5 + 5 * W.noise(z, k, x, salt + 3)) if hut_deck is None else hut_deck - 1
+        D = (6 + 4 * W.noise(x, k, z, salt + 4)) if hut_deck is None else hut_r + 2.0 + 2.5 * W.noise(x, k, z, salt + 4)
+        top_pt = (x, hy, z) if hut_deck is None else (x + (hut_r - 0.8) * math.cos(a), hy, z + (hut_r - 0.8) * math.sin(a))
+        p1 = (x + D * 0.75 * math.cos(a), hy + 1.5, z + D * 0.75 * math.sin(a))
+        p2 = (x + D * math.cos(a), 0, z + D * math.sin(a))
+        _draw_root(s, _bez(top_pt, p1, p2), 0.8, 0.45, salt + 10 + k)
+    for k in range(3 if hut_deck is None else 2):            # hoops: out of the water and back in
+        a = 2 * math.pi * (k + 0.4 + 0.5 * W.noise(x, k, z, salt + 20)) / 3
+        d1, d2 = 3.5 + 2 * W.noise(z, k, x, salt + 21), 7 + 3 * W.noise(z, k, x, salt + 22)
+        a2 = a + 0.9 + 0.5 * W.noise(x, k, z, salt + 23)
+        peak = 3 + 3 * W.noise(x, k, z, salt + 24)
+        p0 = (x + d1 * math.cos(a), 0, z + d1 * math.sin(a))
+        p2 = (x + d2 * math.cos(a2), 0, z + d2 * math.sin(a2))
+        pm = ((p0[0] + p2[0]) / 2, peak * 2, (p0[2] + p2[2]) / 2)
+        _draw_root(s, _bez(p0, pm, p2), 0.65, 0.65, salt + 30 + k)
+    # the crown: a few low, flat, gappy pads high above the roofs (never over a hut), moss below
+    if hut_deck is None:
+        tips = [(top[0], height, top[2], canopy_r * 0.6)]
+        for k in range(3):
+            a = 2 * math.pi * (k + 0.5 * W.noise(x, k, z, salt + 40)) / 3
+            tips.append((top[0] + 3.2 * math.cos(a), height - 2 + (k % 2), top[2] + 3.2 * math.sin(a), canopy_r * 0.55))
+    else:
+        tips = [(x, height, z, canopy_r * 0.55)]
+    for i, (px0, py0, pz0, rr) in enumerate(tips):
+        py0 = int(py0)
         for px, pz in K.disc(px0, pz0, rr + 1.0):
             d = math.hypot(px - px0, pz - pz0) / (rr + 0.6 * W.noise(px, i, pz, salt + 6))
-            if d > 1.0:
+            if d > 1.0 or W.noise(px, py0, pz, salt + 7) < 0.22 or (_near_hut(px, pz) and W.noise(px, 1, pz, salt) < 0.7):
                 continue
-            th = 2 if d < 0.55 else 1
-            for y in range(py0 - (1 if d < 0.8 else 0), py0 + th):
-                if (px, y, pz) not in b or b[(px, y, pz)][0] == AIR:
-                    W.leaves(b, (px, y, pz), 'minecraft:mangrove_leaves' if W.noise(px, y, pz, salt + 8) < 0.8
+            for y in range(py0 - (1 if d < 0.6 else 0), py0 + 1):
+                if y < VILLAGE_SIZE[1] - 1 and ((px, y, pz) not in b or b[(px, y, pz)][0] == AIR):
+                    W.leaves(b, (px, y, pz), 'minecraft:mangrove_leaves' if W.noise(px, y, pz, salt + 8) < 0.85
                              else 'minecraft:azalea_leaves')
-    hang(s, cx, cz, canopy_r + 1.5, cy - 4, salt)
+    hang(s, int(x + lx), int(z + lz), canopy_r + 1.0, height - 6, salt, density=0.25)
     s.blocked[(x, z)] = 'trunk'
     for dx in range(-1, 3):
         for dz in range(-1, 3):
             s.blocked.setdefault((x + dx, z + dz), 'trunk')
-    return crown
+    return (x, height, z)
 
 
 def hang(s, cx, cz, r, ybottom, salt, density=0.33):
@@ -146,6 +198,40 @@ def hang(s, cx, cz, r, ybottom, salt, density=0.33):
 
 
 # --- huts --------------------------------------------------------------------------------------
+
+def stair_roof(s, cx, cz, r, top, squash, label, salt, hole):
+    """A clear cone roof: rings of dark-oak and mangrove stairs rising inward one ring per step,
+    the lowest ring a wide eave over a plank ledge. Returns the roof height."""
+    b = s.b
+    R0 = r + 2.1
+    step = 0.82 + 0.3 * W.noise(cx, 3, cz, salt)
+    pal = [('minecraft:dark_oak_stairs', 14), ('minecraft:mangrove_stairs', 1)] if W.noise(cx, 4, cz, salt) < 0.6 \
+        else [('minecraft:dark_oak_stairs', 5), ('minecraft:mangrove_stairs', 2)]
+    k = 0
+    while R0 - step * k >= 1.3:
+        R = R0 - step * k
+        y = top + k
+        for px in range(int(cx - R) - 2, int(cx + R) + 3):
+            for pz in range(int(cz - R * squash) - 3, int(cz + R * squash) + 4):
+                d = math.hypot(px - cx, (pz - cz) / squash)
+                if R - 1.15 < d <= R:
+                    ddx, ddz = cx - px, cz - pz
+                    face = ('east' if ddx > 0 else 'west') if abs(ddx) >= abs(ddz) else ('south' if ddz > 0 else 'north')
+                    W.stair(b, (px, y, pz), W.tex(pal, px, y, pz, salt + 9), face)
+                elif k == 0 and r - 0.3 < d <= R - 1.15:
+                    W.put(b, (px, y, pz), 'minecraft:dark_oak_planks')
+        k += 1
+    if not hole:
+        for px, pz in K.disc(cx, cz, 1.6):
+            W.put(b, (px, top + k, pz), 'minecraft:dark_oak_planks')
+    # the eave's underside: a fringe of hanging roots here and there
+    for px in range(int(cx - R0) - 2, int(cx + R0) + 3):
+        for pz in range(int(cz - R0 * squash) - 3, int(cz + R0 * squash) + 4):
+            d = math.hypot(px - cx, (pz - cz) / squash)
+            if R0 - 1.15 < d <= R0 and W.noise(px, 6, pz, salt + 5) < 0.22 and (px, top - 1, pz) not in b:
+                W.put(b, (px, top - 1, pz), 'minecraft:hanging_roots', {'waterlogged': 'false'})
+    return k
+
 
 def hut(s, label, cx, cz, r, deck_y, wall_h, salt, door, trunk=False, loot=False, loft=False):
     """An irregular round stilt hut: a plank deck on log and fence stilts, a wall of planks with
@@ -186,40 +272,14 @@ def hut(s, label, cx, cz, r, deck_y, wall_h, salt, door, trunk=False, loot=False
                 W.log(b, (px, y, pz), 'minecraft:mangrove_log')
             else:
                 W.put(b, (px, y, pz), W.tex(WALL, px, y // 2, pz, salt + 3))
-    # roof: a moss dome overhanging the wall by one, its rim draped with roots and leaves
+    # roof: a cone of stairs with an eave (not leaves); three huts keep an open smoke hole
     top = deck_y + wall_h + 1
     rr = r + 1.2
-    weave = label in WEAVE_HUTS
-    cone = weave or (W.noise(cx, 2, cz, salt) < 0.5 and not trunk)
-    roof_pal = WEAVE if weave else ROOF
-    height = max(3, int(r * (1.9 if weave else 1.5 if cone else 0.9)) + (1 if W.noise(cx, 1, cz, salt) < 0.5 else 0))
-    prof = (lambda d: max(0.0, 1 - d)) if cone else (lambda d: math.sqrt(max(0.0, 1 - d * d)))
-    for px in range(int(cx - rr) - 2, int(cx + rr) + 3):
-        for pz in range(int(cz - rr * 1.3) - 2, int(cz + rr * 1.3) + 3):
-            if not inside(px, pz, rr):
-                continue
-            d = math.hypot(px - cx, (pz - cz) / squash) / rr
-            ytop = top + int(round(height * prof(d)))
-            yb = top + int(round(height * prof(min(1.0, d + 0.35))))
-            for y in range(top, ytop + 1):
-                if y >= yb - 1 or not inside(px, pz, r - 0.5):
-                    W.put(b, (px, y, pz), W.tex(roof_pal, (px + y) // 2, y // 2, (pz - y) // 2, salt + 4),
-                          {'waterlogged': 'false'} if True else None)
-            if not inside(px, pz, r + 0.3):         # eave fringe
-                roll = W.noise(px, 2, pz, salt + 5)
-                if roll < 0.35:
-                    W.leaves(b, (px, top - 1, pz), 'minecraft:mangrove_leaves')
-                    if W.noise(px, 3, pz, salt + 5) < 0.5:
-                        W.put(b, (px, top - 2, pz), 'minecraft:hanging_roots', {'waterlogged': 'false'})
-                elif roll < 0.55:
-                    W.put(b, (px, top - 1, pz), 'minecraft:hanging_roots', {'waterlogged': 'false'})
-            elif W.noise(px, 4, pz, salt + 5) < 0.2:
-                W.put(b, (px, ytop + 1, pz), 'minecraft:moss_carpet')
-    if cone and not trunk:
-        apex = top + height
-        W.put(b, (cx, apex + 1, cz), 'minecraft:spruce_fence')
-        W.put(b, (cx, apex + 2, cz), 'minecraft:spruce_fence')
-        W.leaves(b, (cx, apex + 3, cz), 'minecraft:mangrove_leaves')
+    cone = True
+    height = stair_roof(s, cx, cz, r, top, squash, label, salt, hole=label in HEARTH_HUTS)
+    if label in HEARTH_HUTS:
+        W.put(b, (cx, deck_y + 1, cz), 'minecraft:campfire', {'lit': 'true', 'signal_fire': 'false',
+                                                              'facing': 'north', 'waterlogged': 'false'})
     # fix props: only moss/roots take waterlogged
     for p, (name, props, be) in list(b.items()):
         if name == 'minecraft:moss_block' and props:
@@ -275,6 +335,8 @@ def hut(s, label, cx, cz, r, deck_y, wall_h, salt, door, trunk=False, loot=False
     s.doors.append(((tx, deck_y + 1, tz), label))
     s.hut_info = getattr(s, 'hut_info', {})
     s.hut_info[label] = (tx, tz, deck_y)
+    s.roof_top = getattr(s, 'roof_top', {})
+    s.roof_top[label] = top + height
     return (tx, deck_y + 1, tz)
 
 
@@ -492,6 +554,23 @@ def landing(s, wx, wz, out, salt):
     return (px, 2, pz)
 
 
+def clear_roots(s, lands):
+    """Roots never block a way: clear tree cells in the headroom of every walkway, door and landing."""
+    b = s.b
+    cut = 0
+    spots = [(c[0], c[1], y, 0, 3) for c, y in s.walk.items()]
+    spots += [(f[0], f[2], f[1], 0, 2) for f, _ in s.doors]
+    for (x, z, y, rad, hgt) in spots:
+        for dx in range(-rad, rad + 1):
+            for dz in range(-rad, rad + 1):
+                for yy in range(y + 1, y + hgt + 1):
+                    p = (x + dx, yy, z + dz)
+                    if p in s.tree and b.get(p) == s.tree[p]:
+                        del b[p]
+                        cut += 1
+    return cut
+
+
 def scatter_lily(s):
     b = s.b
     for x in range(2, 70):
@@ -503,6 +582,12 @@ def scatter_lily(s):
             elif W.noise(x, 10, z, 86) < 0.03:
                 W.put(b, (x, 0, z), 'minecraft:mangrove_roots', {'waterlogged': 'false'})
                 W.put(b, (x, 1, z), 'minecraft:mangrove_roots', {'waterlogged': 'false'})
+            elif W.noise(x, 11, z, 86) < 0.05:
+                # lily pads ride on a waterlogged root (the template writes no water of its own)
+                W.put(b, (x, 0, z), 'minecraft:mangrove_roots', {'waterlogged': 'true'})
+                W.put(b, (x, 1, z), 'minecraft:lily_pad')
+            elif W.noise(x, 12, z, 86) < 0.04:
+                W.put(b, (x, 0, z), 'minecraft:mud')
 
 
 # --- the village -------------------------------------------------------------------------------
@@ -548,7 +633,7 @@ def village():
         hut(s, label, cx, cz, r, dy, wh, 300 + int(cx * 7 + cz), door_toward(cx, cz), trunk=trunk,
             loot=loot, loft=loft)
         if trunk:
-            mangrove_tree(s, cx, cz, dy + wh + int(r) + 11, 400 + cx, r + 0.5, wobble=0.0)
+            mangrove_tree(s, cx, cz, s.roof_top[label] + 2, 400 + cx, r + 0.5, wobble=0.0, hut_deck=dy, hut_r=r)
     catgator_pen(s, 43, 41, 8, 6, 'north')
     catgator_pen(s, 26, 29, 6, 5, 'north')
     rim = [(x, z) for x, z in K.disc(PLATFORM[0], PLATFORM[1], PLATFORM[2])]
@@ -574,9 +659,16 @@ def village():
                         for k in (1, 2, 3, 4) for j in (-1, 0, 1, 2, 3))
             inside = 3 <= c[0] + dx * 5 < 69 and 3 <= c[1] + dz * 5 < 69
             if clear and inside:
+                for ddx in range(-3, 8):
+                    for ddz in range(-3, 8):
+                        for yy in range(0, 9):
+                            q = (c[0] + dx * ddx + dz * ddz, yy, c[1] + dz * ddx + dx * ddz)
+                            if q in s.tree and yy >= 1 and s.b.get(q) == s.tree[q]:
+                                del s.b[q]
                 lands.append(landing(s, c[0], c[1], out, 88))
                 break
     scatter_lily(s)
+    clear_roots(s, lands)
     for (foot, label) in s.doors:
         if label in ('h0', 'h2', 'h5', 'h7', 'h9', 'h11', 'h13'):
             W.npc_point(s.npcs, foot[0], foot[1], foot[2], 'swamp_villager', 'north')
@@ -585,6 +677,7 @@ def village():
 
 
 def check(s, lands):
+    assert sum(1 for v in s.b.values() if v[0].endswith('_stairs') and 'dark_oak' in v[0] or 'mangrove_stairs' in v[0]) > 150
     b = s.b
     W.assert_absent(b, 'foggy_swamp_village', NO_ICE)
     assert not any(v[0] == 'minecraft:water' for v in b.values()), 'the swamp brings its own water'
