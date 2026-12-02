@@ -586,11 +586,15 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   each tick - cost if wrong: a passenger can not face another way; the passenger take removes the two stage dummies - cost if
   wrong: that take shows no dummies.
 - Verdicts (mine, on the sheets): PASS spiritual_projection, spiritual_projection_seek, air_blades_staff (round 1),
-  air_blades, air_scooter_passenger (round 2). Air now 36 PASS / 7 WEAK / 0 FAIL.
+  air_blades, air_scooter_passenger (round 2). After the merge of origin/dev (lane-air-weak-b had fixed the 9 non-mobility
+  WEAK rows): air now 43 PASS / 0 WEAK / 0 FAIL. Merge 53d99a70 keeps lane-air's bold blade flight body and impact
+  afterimage plus weak-b's release arcs; the merged blade re-recorded and judged PASS (bold crescent hand to target @16-31).
+- Verified on 53d99a70 (merge of origin/dev 04e36829): JUnit 2753/0, runGameTestServer all 1569 required tests passed, no flake.
 - Open: a tap of spiritual projection still snaps into the seat (strike map pinned by AirClipsTest); the ghost's face is
   not readable at recorder distance; the scooter riders overlap a little.
 
 ## RESUME POINT (session 11, after READY)
-- Next if reopened: the 7 WEAK rows in final-review/air.md (air_ball_levitate, air_shield_stance, air_pull_augment,
-  breath_of_wind, breath_of_wind_twisting, directed_funnel_returning, tornado_merge), each with a Next step.
+- Air final review: 43 PASS / 0 WEAK / 0 FAIL. Nothing left in the air final-review group.
+- Next if reopened: the open findings above (tap of spiritual projection snaps into the seat, ghost face not readable,
+  scooter riders overlap a little; levitation follow camera hits the stage wall @175-185).
 - WIP branches: none.
