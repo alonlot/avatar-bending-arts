@@ -648,3 +648,24 @@ from the side, cable not cancelled on spool swap; Rock Gloves grip reads as bloc
   slab_shackles PASS after round 3 (dark blackstone 0.6-block leg bands; open finding: clap not readable).
 - Gates on e4a77bce: test 2667/0, GameTest 1561/1561. After merging origin/dev again (fc9e54ed): test 2696/0,
   GameTest 1566/1566, no flake. READY 1 sent.
+- Group 2 (le-g2 = lane-earth + wip/le-shoes + wip/le-shift, then round 2; fast-forwarded into lane-earth at 8c568843):
+  rock_gloves_rock_shoes PASS, dust_cloud_dust_stepping PASS, sand_spout_compaction PASS (round 1).
+  Still WEAK after round 2 of 3: rock_column_ground_shift (flush now, target carried sideways, but the sliding blocks
+  are hidden in dust), earth_wave_earth_elevator stairs take (blocks still lift off and tumble; check that the take
+  covers the slower fold and shows the new code), earth_armor_earth_tunneling (surface trail reads; no exit in frame).
+  GameTest changes reviewed: ground shift test rewritten for the flush slide (old checks tested the raised strip that
+  was removed; new tick-12/tick-40 checks are specific); new stair-slope GameTest; no assertion loosened.
+  earth.md totals: 33 PASS / 4 WEAK / 0 FAIL.
+
+## RESUME POINT (2026-12-02 ~21:30 UTC, after the second READY of this session)
+lane-earth tip = the commit after this ledger (dev merged at 5bb95576). No WIP branches open (le-cuffs, le-g2 merged;
+wip/le-cuffs, wip/le-shoes, wip/le-shift are superseded and can be deleted).
+Next, in order (one Gradle build at a time, max 3 rounds per row):
+1. Round 3 of 3: rock_column_ground_shift (less dust, visible seam/offset of the moved top layer),
+   earth_wave_earth_elevator stairs (no flying constructs, convert in place to a straight slope inside the take),
+   earth_armor_earth_tunneling (exit burst inside the take and the frame).
+2. Mire round 2 of 3: soft landing must clear the pool; thick-mud walker must cross the patch; glossy ripple texture.
+Open caveats: slab_shackles clap not readable; etching groove grey dust (no glow); smash dust ~1.5 s; rock shoes grey
+on grey; sand compaction leaves a sand block at impact; Earth Wall crossed-forearm pose; Metalbending fan from the side,
+cable not cancelled on spool swap; Rock Gloves grip reads as blocks. The GameTestInfo.tickInternal NPE from the earlier
+STOP ledger was never reproduced (5 full runs green).
