@@ -965,7 +965,7 @@ public final class AirVfx {
             b.emitter(VfxSpec.Emitter.line(a, z).sprite(CRIT).count(5).speed(0.14f).lifetime(5));
         }
         // the blade's crescent stays where it spent itself and fades over ten ticks, so the strike reads on a sheet
-        AirLook.crescentBlade(b, at, d, safe(UP.add(side.scale(2.2))), 0.95f, 0.5f, 150f, 10, 1f);
+        b.mesh(AirLook.bladeAfterimage(at, d, false, 12));
         return b
                 .emitter(VfxSpec.Emitter.ring(at, d, 0.15f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
                         .count(12 + Math.round(p * 6f)).speed(0.55f + 0.2f * p).scale(0.7f).lifetime(5))

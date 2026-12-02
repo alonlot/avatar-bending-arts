@@ -124,8 +124,9 @@ class AirBladesDefinitionTest {
         assertTrue(i.meshes().stream().noneMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.FLASH
                 || m.kind() == com.avatarbending.primitive.MeshKind.SHOCKWAVE), "none of the soft generic burst");
         assertTrue(i.ribbons().size() >= 2, "two crossed slashes");
-        assertTrue(i.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.CRESCENT && m.lifetimeTicks() >= 8),
-                "the crescent lingers where the blade spent itself");
+        assertTrue(i.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.CRESCENT && m.lifetimeTicks() >= 10
+                        && m.ramp() == com.avatarbending.primitive.VfxRamp.AIR_STREAK && m.length() >= 0.45f),
+                "a bold crescent lingers where the blade spent itself");
         assertTrue(i.emitters().stream().anyMatch(e -> AirVfx.CRIT.equals(e.sprite())), "sparks along the cut");
     }
 

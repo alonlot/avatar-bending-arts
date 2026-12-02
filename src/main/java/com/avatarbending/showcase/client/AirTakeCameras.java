@@ -25,9 +25,9 @@ final class AirTakeCameras {
             case "avatarbending:tornado_merge" -> Optional.of(new double[]{13.0, 5.0, 6.0, 0.0, 3.0, 8.0, 66.0});
             // the run crosses the pool lengthways: a camera that does not follow, wide enough for the whole 15-block lane
             case "avatarbending:wind_run_water" -> Optional.of(new double[]{12.0, 4.5, 9.5, 3.0, 0.8, 9.5, 64.0});
-            // the caster stands, the passenger sits 0.9 behind on the ball: a pure side view (the caster's yaw + 90 degrees),
+            // the caster stands, the passenger sits 0.65 behind on the ball: a pure side view (the caster's yaw + 90 degrees),
             // low, so both figures read apart in profile with the spinning ball under them
-            case "avatarbending:air_scooter_passenger" -> Optional.of(new double[]{6.0, 1.5, 0.0, 0.0, 0.9, 0.0, 44.0});
+            case "avatarbending:air_scooter_passenger" -> Optional.of(new double[]{6.0, 2.3, 2.0, 0.0, 1.1, 0.0, 44.0});
             // the board surfs: a lens that follows the caster by translation only (fixed yaw and pitch), close to the board
             case "avatarbending:air_spout_levitation" -> Optional.of(new double[]{4.5, 1.6, 0.0, 0.0, 0.4, 0.0, 50.0});
             // body and ghost side by side at the same distance (the ghost is held 2.5 to the caster's right, the camera side), seen from in

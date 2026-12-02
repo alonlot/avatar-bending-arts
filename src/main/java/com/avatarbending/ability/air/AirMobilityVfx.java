@@ -146,14 +146,21 @@ public final class AirMobilityVfx {
      * whipped up where it touches the ground. Hovering ({@code hover}) it also sheds a thin column of
      * wisps beneath it, the air it stands on.
      */
-    public static VfxSpec scooterBall(boolean hover) {
+    public static VfxSpec scooterBall(boolean hover) { return scooterBall(hover, false); }
+
+    /** CONSTANT: with a passenger the one ball is grown so it spans under both riders (its top is the caster's footing). */
+    public static final float BALL_RADIUS_PASSENGER = 0.85f;
+
+    public static VfxSpec scooterBall(boolean hover, boolean passenger) {
+        float r = passenger ? BALL_RADIUS_PASSENGER : BALL_RADIUS;
+        Vec3 c = passenger ? new Vec3(0, r, 0) : BALL_CENTRE;
         VfxSpec.Builder b = AirVfx.streakTrail(VfxSpec.builder(), 0.7f, 0.15f, 0.7f);
-        windSphere(b, BALL_CENTRE, BALL_RADIUS, 2.5f, 0.85f);
-        windBand(b, BALL_CENTRE, UP, BALL_RADIUS + 0.06f, 0.22f, -3.5f, 0.9f); // counter-rotating orbit
-        windBand(b, BALL_CENTRE, new Vec3(1, 0, 0), BALL_RADIUS + 0.03f, 0.15f, 3f, 0.6f);
-        AirVfx.swirlRing(b, BALL_CENTRE, BALL_RADIUS + 0.05f, 2, 8);
-        AirVfx.sphereLook(b.emitter(VfxSpec.Emitter.ring(BALL_CENTRE, UP, BALL_RADIUS).sprite(AirVfx.STREAK)
-                .ramp(VfxRamp.AIR_STREAK).count(1).speed(0.05f).scale(0.6f).lifetime(5)), BALL_RADIUS);
+        windSphere(b, c, r, 2.5f, 0.85f);
+        windBand(b, c, UP, r + 0.06f, 0.22f, -3.5f, 0.9f); // counter-rotating orbit
+        windBand(b, c, new Vec3(1, 0, 0), r + 0.03f, 0.15f, 3f, 0.6f);
+        AirVfx.swirlRing(b, c, r + 0.05f, 2, 8);
+        AirVfx.sphereLook(b.emitter(VfxSpec.Emitter.ring(c, UP, r).sprite(AirVfx.STREAK)
+                .ramp(VfxRamp.AIR_STREAK).count(1).speed(0.05f).scale(0.6f).lifetime(5)), r);
         if (hover) {
             b.emitter(VfxSpec.Emitter.line(new Vec3(0, 0, 0), new Vec3(0, -1.0, 0)).sprite(AirVfx.WISP).ramp(VfxRamp.AIR)
                     .radius(0.15f).count(1).speed(0.03f).scale(0.7f).lifetime(12));

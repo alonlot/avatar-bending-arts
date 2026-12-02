@@ -234,6 +234,17 @@ public final class AirLook {
         return crescentMesh(Vec3.ZERO, d, tiltedUp(d, staff ? 1.0 : 2.2), radius, staff ? 0.6f : 0.5f, arc, 4, 1f);
     }
 
+    /**
+     * The blade's bold body left standing where it spent itself: the same crescent as {@link #bladeBody}, centred on
+     * {@code at}, fading over {@code lifetime} ticks. Marked by the {@link VfxRamp#AIR_STREAK} ramp (no other
+     * crescent uses it), which tells the painter to draw it bold ({@code WindPainter.paintBlade}).
+     */
+    public static VfxSpec.Mesh bladeAfterimage(Vec3 at, Vec3 heading, boolean staff, int lifetime) {
+        VfxSpec.Mesh m = bladeBody(heading, staff);
+        return new VfxSpec.Mesh(m.kind(), m.origin().add(at), m.axis(), m.side(), m.radius(), m.length(), m.arcDegrees(), m.spin(),
+                Math.max(1, lifetime), VfxRamp.AIR_STREAK, m.intensity());
+    }
+
     /** CONSTANT: how wide (blocks, tip to tip) the drawn blade crescents are. */
     public static final float BLADE_HAND_CHORD = 1.8f;
     public static final float BLADE_STAFF_CHORD = 3.2f;

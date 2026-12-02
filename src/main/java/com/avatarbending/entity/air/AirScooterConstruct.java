@@ -61,9 +61,15 @@ public class AirScooterConstruct extends BendingConstruct {
     /** CONSTANT: the ball's own gravity (blocks/tick^2) when it rolls off an edge. */
     public static final double GRAVITY = 0.06;
     /** CONSTANT: how far behind the bender a passenger sits on the ball (separated enough that a side view sees both). */
-    public static final double PASSENGER_BACK = 0.9;
-    /** CONSTANT: height of a seated passenger's feet above the ball's base: the hips (0.75 above the feet) rest on its top (0.8). */
-    public static final double PASSENGER_SEAT = 0.05;
+    public static final double PASSENGER_BACK = 0.65;
+    /** CONSTANT: with a passenger the ball is grown to this radius (see AirMobilityVfx.BALL_RADIUS_PASSENGER). */
+    public static final double PASSENGER_BALL_RADIUS = 0.85;
+    /**
+     * Height of a seated passenger's feet above the ball's base: the hips (0.75 above the feet) rest on the
+     * grown ball's surface {@link #PASSENGER_BACK} behind its centre.
+     */
+    public static final double PASSENGER_SEAT = PASSENGER_BALL_RADIUS
+            + Math.sqrt(PASSENGER_BALL_RADIUS * PASSENGER_BALL_RADIUS - PASSENGER_BACK * PASSENGER_BACK) - 0.75;
 
     @Nullable private VfxHandle look;
     /** Set by the channel just before it puts its riders down. */
@@ -201,7 +207,10 @@ public class AirScooterConstruct extends BendingConstruct {
     protected boolean canAddPassenger(Entity passenger) { return getPassengers().size() < 2; }
 
     @Override
-    public double getPassengersRidingOffset() { return mode() == Mode.WHEEL ? WHEEL_OFFSET : RIDE_OFFSET; }
+    public double getPassengersRidingOffset() {
+        if (mode() == Mode.WHEEL) return WHEEL_OFFSET;
+        return getPassengers().size() > 1 ? 2 * PASSENGER_BALL_RADIUS : RIDE_OFFSET; // the grown ball's top
+    }
 
     @Override
     protected void positionRider(Entity passenger, MoveFunction move) {

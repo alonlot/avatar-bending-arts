@@ -19,8 +19,8 @@ class AirTakeCamerasTest {
     void theScooterPassengerIsSeenFromTheSideNotFromAbove() {
         double[] c = AirTakeCameras.of(take("avatarbending:air_scooter_passenger")).orElseThrow();
         assertTrue(c[0] > 3.0, "to the caster's side");
-        assertTrue(c[1] < 3.0, "low: eye level with the figures, not top-down");
-        assertEquals(0.0, c[2], 1e-9, "a pure side view: level with the caster along its heading (yaw + 90 degrees)");
+        assertTrue(c[1] > 1.8 && c[1] < 3.0, "slightly raised, not top-down");
+        assertTrue(c[2] > 0.5 && c[2] < c[0], "a side view leaning to the front quarter, so the seated passenger does not hide the caster");
         assertEquals(0.0, c[5], 1e-9, "looking straight across");
     }
 
