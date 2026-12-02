@@ -42,11 +42,12 @@ TOP = 96                      # the meadow on the shelf
 LOOT = 'avatarbending:chests/hanging_temple_adept'
 TA, TB, TC = 80, 64, 50       # tier floors
 FACE = {(1, 0): 'east', (-1, 0): 'west', (0, 1): 'south', (0, -1): 'north'}
-GREEN_TRIM = 'minecraft:green_glazed_terracotta'
-SPIRE_G = 'minecraft:oxidized_cut_copper'       # spec 5: green and plain (teal-green roof tiles)
-ROOF_FULL = 'minecraft:oxidized_cut_copper'
-ROOF_STAIR = 'minecraft:oxidized_cut_copper_stairs'
-ROOF_SLAB = 'minecraft:oxidized_cut_copper_slab'
+GREEN_TRIM = 'minecraft:warped_planks'
+SPIRE_G = 'minecraft:weathered_cut_copper'       # spec 5: green and plain (teal-green roof tiles)
+ROOF_FULL = 'minecraft:dark_prismarine'
+ROOF_STAIR = 'minecraft:dark_prismarine_stairs'
+ROOF_SLAB = 'minecraft:weathered_cut_copper_slab'
+ROOF_LIP = 'minecraft:warped_stairs'
 SPIRE_TIP = 'minecraft:gold_block'
 HALL_WALL = [('minecraft:calcite', 4), ('minecraft:smooth_quartz', 3), ('minecraft:white_terracotta', 1)]
 PILLAR = 'minecraft:orange_terracotta'
@@ -165,10 +166,11 @@ def gorge_floor(b):
             column(x, z, s, 4 if river else 0)
             if not river and noise(x, 1, z, 212) > 0.97:
                 put(b, (x, s + 1, z), 'minecraft:fern')
-    for x in range(W):                                    # the far bank of the gorge (keeps D = 80)
-        for z in range(70, D):
-            top = 2 + int(noise(x // 2, 0, z // 2, 237) * 2.5) - (1 if z < 73 else 0)
-            column(x, z, top)
+    for x in range(90, W):                                # a rubble spur running off the island
+        for z in range(66, D):                            # to the template edge (keeps D = 80)
+            top = int(GROUND - 1 - (z - 66) * 0.28 + noise(x, 0, z, 237))
+            if top >= 1:
+                column(x, z, top)
     cx, cz = 92, 52
     for x in range(cx - 16, W):
         for z in range(cz - 16, cz + 17):
@@ -225,8 +227,8 @@ def down_spire(b, cx, cz, top, length, tip=True):
         put(b, (cx, top - 2 - length, cz), SPIRE_TIP)
 
 
-def _eave_stair(b, pos, outward):
-    stair(b, pos, ROOF_STAIR, outward, half='top')
+def _eave_stair(b, pos, outward, lip=False):
+    stair(b, pos, ROOF_LIP if lip else ROOF_STAIR, outward, half='top')
 
 
 def inverted_roof(b, x0, z0, x1, z1, y, tiers=3, over=2, spire=10, spire_xs=None, flick=True):
@@ -260,18 +262,18 @@ def inverted_roof(b, x0, z0, x1, z1, y, tiers=3, over=2, spire=10, spire_xs=None
                 elif ex and ez:
                     put(b, (x, yy, z), GREEN_TRIM)
                 elif z == az0:
-                    _eave_stair(b, (x, yy, z), 'north')
+                    _eave_stair(b, (x, yy, z), 'north', kind == 'eave')
                 elif z == az1:
-                    _eave_stair(b, (x, yy, z), 'south')
+                    _eave_stair(b, (x, yy, z), 'south', kind == 'eave')
                 elif x == ax0:
-                    _eave_stair(b, (x, yy, z), 'west')
+                    _eave_stair(b, (x, yy, z), 'west', kind == 'eave')
                 else:
-                    _eave_stair(b, (x, yy, z), 'east')
+                    _eave_stair(b, (x, yy, z), 'east', kind == 'eave')
         if kind == 'eave' and flick:                      # corner flick: one further, one lower
             for (cx, cz, sx, sz) in ((ax0, az0, -1, -1), (ax1, az0, 1, -1), (ax0, az1, -1, 1),
                                      (ax1, az1, 1, 1)):
-                _eave_stair(b, (cx + sx, yy, cz), 'west' if sx < 0 else 'east')
-                _eave_stair(b, (cx, yy, cz + sz), 'north' if sz < 0 else 'south')
+                _eave_stair(b, (cx + sx, yy, cz), 'west' if sx < 0 else 'east', True)
+                _eave_stair(b, (cx, yy, cz + sz), 'north' if sz < 0 else 'south', True)
                 put(b, (cx + sx, yy - 1, cz + sz), GREEN_TRIM)
         yy -= 1
     xs = spire_xs if spire_xs else [(x0 + x1) // 2]
@@ -281,7 +283,7 @@ def inverted_roof(b, x0, z0, x1, z1, y, tiers=3, over=2, spire=10, spire_xs=None
 
 
 def hanging_hall(b, x0, z0, x1, z1, floor, height=6, spire=14, windows=True, anchor=True,
-                 tiers=3, over=2, spire_xs=None):
+                 tiers=3, over=2, spire_xs=None, skirt=3):
     """An upside-down pagoda: walkable floor at `floor`, cream walls with orange pillars at the
     corners and between the windows, a dark timber band; under the floor an inverted tiered green
     roof and a spire pointing down; above, timber hangers to the shelf."""
@@ -311,7 +313,22 @@ def hanging_hall(b, x0, z0, x1, z1, floor, height=6, spire=14, windows=True, anc
             for x in (x0, x1):
                 for y in (floor + 3, floor + 4):
                     b[(x, y, z)] = AIR
-    inverted_roof(b, x0, z0, x1, z1, floor - 1, tiers=tiers, over=over, spire=spire,
+    for x in range(x0, x1 + 1):                            # white skirt under the floor, orange piers
+        for z in range(z0, z1 + 1):
+            if not (x in (x0, x1) or z in (z0, z1)):
+                continue
+            corner = x in (x0, x1) and z in (z0, z1)
+            pier = corner or (x in (x0, x1) and (z - z0) % 4 == 0) or (z in (z0, z1) and (x - x0) % 4 == 0)
+            for k in range(1, skirt + 1):
+                b[(x, floor - k, z)] = (PILLAR, None, None) if pier else \
+                    ('minecraft:dark_oak_planks', None, None) if k == 1 else \
+                    (tex(HALL_WALL, x, floor - k, z, 243), None, None)
+    for x in range(x0 - 1, x1 + 2):                        # thin dark cap eave round the top
+        for z in range(z0 - 1, z1 + 2):
+            if x in (x0 - 1, x1 + 1) or z in (z0 - 1, z1 + 1):
+                if (x, floor + height + 1, z) not in b:
+                    slab(b, (x, floor + height + 1, z), 'minecraft:dark_oak_slab', 'top')
+    inverted_roof(b, x0, z0, x1, z1, floor - 1 - skirt, tiers=tiers, over=over, spire=spire,
                   spire_xs=spire_xs)
     if anchor:                                            # timber hangers up into the shelf
         for (x, z) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
@@ -594,6 +611,7 @@ def landing_gallery(b):
             for zz in range(z0 - 4, z0):
                 put(b, (xx, f, zz), 'minecraft:spruce_planks')
     opening(b, [(x1, 25), (x1, 26)], f)                    # east: to the Mushroom Bridge
+    opening(b, [(x0, 24), (x0, 25)], f)                    # west: to the walkway and the cliff steps
     for x in range(x0 + 3, x1 - 2, 8):
         put(b, (x, f + 5, z1 - 1), 'avatarbending:wind_chimes')
 
@@ -880,32 +898,20 @@ def outcrop(b, x0, x1, y, zfront):
             for yy in range(y, y + 3):
                 b.setdefault((x, yy, z), (tex(CLIFF, x, yy, z, 252), None, None))
             if (x, y + 3, z) not in b:
-                b[(x, y + 3, z)] = ('minecraft:grass_block', {'snowy': 'false'}, None)
-                if noise(x, 3, z, 253) < 0.12 and (x, y + 4, z) not in b:
-                    b[(x, y + 4, z)] = ('minecraft:fern', None, None)
+                b[(x, y + 3, z)] = (tex(CLIFF, x, y + 3, z, 254), None, None)
 
 
 def decorative_pagodas(b):
     outcrop(b, 9, 24, 57, 42)
     for (x0, x1) in ((26, 42), (48, 64), (70, 90)):
         outcrop(b, x0, x1, 38, 42)
+    deco_pagoda(b, 17, 48, 27, 58, TA, 5, 3, 11, door=[(22, 48), (23, 48)])   # 11x11 hall, three tiers
+    opening(b, [(22, 43), (23, 43)], TA)                          # library south door
+    walkway(b, 22, 44, 23, 47, TA, rails=True)
     deco_pagoda(b, 12, 29, 20, 37, 50, 5, 3, 9)                   # west ledge, three tiers
     deco_pagoda(b, 29, 29, 37, 37, 31, 6, 2, 10)                  # lower tier, hung from ledges
     deco_pagoda(b, 52, 29, 60, 35, 31, 5, 3, 8)
     deco_pagoda(b, 75, 29, 81, 35, 31, 7, 2, 11)
-    deco_pagoda(b, 17, 48, 27, 58, TA, 5, 3, 11, door=[(22, 48), (23, 48)])   # 11x11 hall, three tiers
-    opening(b, [(22, 43), (23, 43)], TA)                          # library south door
-    walkway(b, 22, 44, 23, 47, TA, rails=True)
-    deco_pagoda(b, 10, 46, 16, 52, 71, 6, 2, 9, over=2)           # 7x7 tower between the tiers
-    deco_pagoda(b, 83, 47, 89, 53, 75, 5, 2, 12)                 # east tower
-    deco_pagoda(b, 31, 34, 39, 41, 56, 5, 2, 10)                 # low pavilion under the library
-    deco_pagoda(b, 56, 31, 64, 37, 55, 4, 2, 8)                  # low pavilion under the statues walk
-    deco_pagoda(b, 66, 31, 72, 37, 55, 4, 2, 8)                  # low tower under the Pai Sho hall
-    # a plank walk from the west tower to the tier-A library side and a stair-like link
-    for z in range(46, 50):
-        for x in (20, 21):
-            b.setdefault((x, TA, z), ('minecraft:spruce_planks', None, None))
-
 
 def dress_cliff(b):
     """Vines and moss on the cliff face and under the shelf (only where something is behind)."""
