@@ -222,6 +222,23 @@
       "success": true
     },
     {
+      "name": "creature.ostrich_horse.footfalls",
+      "prompt": "A big long-legged flightless bird-horse trotting on packed dirt: a quick rhythmic run of four light springy two-toed hoof-claw steps, thudding and scratching. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/creatures/ostrich_horse/footfalls.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "bytes": 15869,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true
+    },
+    {
       "name": "creature.polar_bear_dog.ambient",
       "prompt": "A huge friendly bear-sized dog's deep booming woof, two barks, warm and loyal. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
       "duration": 1.3,
@@ -286,6 +303,23 @@
         "channels": 1,
         "sample_rate": "44100",
         "actual_seconds": 1.6
+      },
+      "success": true
+    },
+    {
+      "name": "creature.polar_bear_dog.happy_whine",
+      "prompt": "A giant friendly dog's happy whine: a soft rising excited whimper with a contented huff, affectionate and eager. Natural animal sound for a hand-drawn fantasy adventure cartoon: warm, characterful, clean, close-miked, no music, no human voice, no speech.",
+      "duration": 1.4,
+      "loop": false,
+      "file": "sounds/creatures/polar_bear_dog/happy_whine.ogg",
+      "attempts": 1,
+      "character_cost": "8",
+      "bytes": 17506,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.36
       },
       "success": true
     },
@@ -945,6 +979,26 @@
         "requests": 9,
         "retries_of_failures": 0,
         "credits": 65
+      }
+    },
+    {
+      "cues": [
+        "creature.ostrich_horse.footfalls"
+      ],
+      "stats": {
+        "requests": 1,
+        "retries_of_failures": 0,
+        "credits": 7
+      }
+    },
+    {
+      "cues": [
+        "creature.polar_bear_dog.happy_whine"
+      ],
+      "stats": {
+        "requests": 1,
+        "retries_of_failures": 0,
+        "credits": 8
       }
     }
   ]

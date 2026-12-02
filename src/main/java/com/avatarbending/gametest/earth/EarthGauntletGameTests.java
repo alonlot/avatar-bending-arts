@@ -2,6 +2,7 @@ package com.avatarbending.gametest.earth;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.block.earth.EarthGlyphBlock;
+import com.avatarbending.ability.earth.EarthGauntletEarthEtching;
 import com.avatarbending.ability.earth.EarthGauntletEarthWriting;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.PebbleFont;
@@ -119,7 +120,7 @@ public class EarthGauntletGameTests {
         });
     }
 
-    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet", timeoutTicks = 40)
+    @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet", timeoutTicks = 60)
     public static void earthEtchingCarvesASigilThenArmsAGlyph(GameTestHelper h) {
         arena(h);
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 4.5, 0f, 22f);
@@ -127,12 +128,17 @@ public class EarthGauntletGameTests {
         BlockPos rel = new BlockPos(8, 4, 8);
 
         EarthTestSupport.cast(caster, "earth_gauntlet_earth_etching", 0f);
-        h.assertTrue(EarthTestSupport.at(h, 8, 4, 8).is(Blocks.CHISELED_STONE_BRICKS),
-                "etching must carve the aimed stone without touching it, got " + EarthTestSupport.at(h, 8, 4, 8));
+        h.assertFalse(EarthTestSupport.at(h, 8, 4, 8).is(Blocks.CHISELED_STONE_BRICKS),
+                "the stone is carved only when the groove has finished");
 
+        h.runAtTickTime(EarthGauntletEarthEtching.CARVE_TICKS + 2, () -> h.assertTrue(
+                EarthTestSupport.at(h, 8, 4, 8).is(Blocks.CHISELED_STONE_BRICKS),
+                "etching must carve the aimed stone without touching it, got " + EarthTestSupport.at(h, 8, 4, 8)));
         h.runAtTickTime(22, () -> {
             EarthTestSupport.state(caster).cooldowns().clear(); // a detached test player never ticks its cooldowns down
             h.assertTrue(EarthTestSupport.cast(caster, "earth_gauntlet_earth_etching", 0f), "the second etch is cast");
+        });
+        h.runAtTickTime(22 + EarthGauntletEarthEtching.CARVE_TICKS + 2, () -> {
             h.assertTrue(EarthTestSupport.at(h, 8, 4, 8).is(EarthBlocks.EARTH_GLYPH.get()),
                     "etching a carved stone arms a trap glyph");
             h.assertTrue(caster.getUUID().equals(EarthGlyphs.get(h.getLevel()).owner(h.absolutePos(rel))),
@@ -149,10 +155,12 @@ public class EarthGauntletGameTests {
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(caster, MasteryTier.NOVICE, "earth_gauntlet");
         EarthTestSupport.cast(caster, "earth_gauntlet_earth_etching", 0f);
-        h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).is(Blocks.OAK_PLANKS), "planks are not stone");
-        h.assertTrue(EarthTestSupport.at(h, 8, 4, 4).is(Blocks.CHISELED_STONE_BRICKS),
-                "the first etchable stone in front of the feet is carved, got " + EarthTestSupport.at(h, 8, 4, 4));
-        h.succeed();
+        h.runAtTickTime(EarthGauntletEarthEtching.CARVE_TICKS + 2, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 3).is(Blocks.OAK_PLANKS), "planks are not stone");
+            h.assertTrue(EarthTestSupport.at(h, 8, 4, 4).is(Blocks.CHISELED_STONE_BRICKS),
+                    "the first etchable stone in front of the feet is carved, got " + EarthTestSupport.at(h, 8, 4, 4));
+            h.succeed();
+        });
     }
 
     @GameTest(template = EarthTestSupport.ARENA, batch = "earth_gauntlet", timeoutTicks = 30)

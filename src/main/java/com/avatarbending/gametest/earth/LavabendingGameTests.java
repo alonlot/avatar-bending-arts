@@ -154,6 +154,32 @@ public class LavabendingGameTests {
         });
     }
 
+    // The showcase staging (a 3-wide, 2-high, 2-thick plank wall three blocks ahead of a caster looking 3 degrees down)
+    // as a test. Red if: the middle of the wall is not burned through both layers, the near end of the wall (what a
+    // camera at the caster's side sees) shows no gap, or the top row beside the line goes too.
+    @GameTest(template = EarthTestSupport.ARENA, batch = BATCH, timeoutTicks = 80)
+    public static void lavaDiscOpensAHoleInTheShowcaseWallThatShowsFromTheSide(GameTestHelper h) {
+        arena(h);
+        ServerPlayer caster = lavabender(h, 8.5, 5, 4.5, 0f, 3f);
+        for (int z = 7; z <= 8; z++) for (int x = 7; x <= 9; x++) for (int y = 5; y <= 6; y++) h.setBlock(x, y, z, Blocks.OAK_PLANKS);
+        Mob pig = pig(h, 8, 5, 11);
+
+        h.assertTrue(EarthTestSupport.cast(caster, "lavabending", 0f), "the tap cast must be accepted");
+
+        h.runAtTickTime(STRIKE + 14, () -> {
+            for (int z = 7; z <= 8; z++) {
+                h.assertTrue(EarthTestSupport.at(h, 8, 5, z).isAir() && EarthTestSupport.at(h, 8, 6, z).isAir(),
+                        "the middle of the wall is open in both rows at z " + z);
+                h.assertTrue(EarthTestSupport.at(h, 7, 5, z).isAir() && EarthTestSupport.at(h, 9, 5, z).isAir(),
+                        "the bottom row is open across the whole wall at z " + z + ": the wall's end shows a gap");
+                h.assertTrue(EarthTestSupport.at(h, 7, 6, z).is(Blocks.OAK_PLANKS) && EarthTestSupport.at(h, 9, 6, z).is(Blocks.OAK_PLANKS),
+                        "the top row at the wall's ends stays, as the disc's blade is a plus");
+            }
+            h.assertTrue(pig.getHealth() < pig.getMaxHealth(), "the pig behind is hurt");
+            h.succeed();
+        });
+    }
+
     // Red if: the disc's hole eats a block that is not burnable (stone beside the line), or leaves the planks beside the line standing.
     @GameTest(template = EarthTestSupport.ARENA, batch = BATCH, timeoutTicks = 80)
     public static void lavaDiscHoleStopsAtStoneBesideTheLine(GameTestHelper h) {

@@ -63,7 +63,10 @@ final class MeshPainter {
                 if (isMolten(m.ramp())) moltenColumn(m, x, y, z, time, fade * k, seed, pal, q, grow);
                 else ring(m, x, y, z, time, fade * k, seed, view, pal, q, grow);
             }
-            case CRESCENT -> crescent(m, x, y, z, time, fade * k, pal, q);
+            case CRESCENT -> {
+                if (m.ramp() == VfxRamp.LAVA && m.arcDegrees() >= 358f) moltenDisc(m, x, y, z, time, fade * k, pal, q);
+                else crescent(m, x, y, z, time, fade * k, pal, q);
+            }
             case BOLT -> bolt(m, x, y, z, time, fade * k, seed, view, pal, q);
             case SHOCKWAVE -> shockwave(m, x, y, z, life, fade * k, pal, q);
             case FLASH -> flash(m, x, y, z, life, fade * k, seed, view, pal);
@@ -165,6 +168,10 @@ final class MeshPainter {
 
     private static void shell(VfxSpec.Mesh m, double x, double y, double z, double time, float a, View view,
                               VfxTextures.Palette pal, VfxQuality q) {
+        if (m.ramp() == VfxRamp.LAVA_CRUST) {
+            rockChip(m, x, y, z, time, a, view, q);
+            return;
+        }
         double cap = Math.toRadians(Math.max(1f, Math.min(180f, m.arcDegrees())));
         double spin = time * m.spin() * Math.PI * 2;
         Basis b = Basis.around(m.axis().x, m.axis().y, m.axis().z).rotated(spin);
@@ -293,6 +300,63 @@ final class MeshPainter {
         // The burning line on the ground under it.
         AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.SHOCKWAVE, Style.GLOW), x, y + 0.02, z, b, r - 0.3, r + 0.25, n,
                 3f, (float) (time * 0.1), 0.2f, 1f, rim[0], rim[1], rim[2], 0.4f * a);
+    }
+
+    // ---------------------------------------------------------------- lava: rock chip and palm disc
+
+    private static final float[] ROCK = {0.26f, 0.21f, 0.17f};
+
+    /**
+     * A chunk of rock (SHELL with the lava crust ramp; {@code length} 0..1 is how hot it is): an opaque dark
+     * brown-grey lump that tumbles, glowing orange through its cracks as it heats and ending a molten
+     * ball. Covers what is behind it and never blooms white.
+     */
+    private static void rockChip(VfxSpec.Mesh m, double x, double y, double z, double time, float a, View view,
+                                 VfxQuality q) {
+        float heat = Math.max(0f, Math.min(1f, m.length()));
+        float[] lava = VfxTextures.palette(VfxRamp.LAVA).body();
+        float[] c = mix(ROCK, lava, heat * heat);
+        double r = m.radius();
+        Basis b = Basis.around(0.3, 1, 0.2).rotated(time * 2.2);
+        int rings = q.scaleMeshDetail(6, 4), segs = q.scaleMeshDetail(10, 6);
+        SURFACE.color(c[0], c[1], c[2], 0.98f * a).fresnel(1f, 1f, 1f).uv(2f, 1.5f, 0f, 0f);
+        ShellMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), view, x, y, z, b, r, Math.PI, 0.85,
+                rings, segs, 0, SURFACE);
+        ShellMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), view, x, y, z, b.rotated(2.1), r * 0.92,
+                Math.PI, 0.85, rings, segs, 0, SURFACE);
+        if (heat > 0.02f) {
+            SURFACE.color(lava[0], lava[1], lava[2], 0.75f * heat * a).fresnel(1f, 1f, 1f).uv(1.6f, 1.2f, (float) (time * 0.1), 0f);
+            ShellMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.GLOW), view, x, y, z, b.rotated(1.3),
+                    r * 1.03, Math.PI, 0.85, rings, segs, 0, SURFACE);
+            Billboards.quad(VfxDrawQueue.sink(VfxTextures.GLOW, Style.GLOW), view, x, y, z, r * 1.7, 0, 0, 0, 1, 1,
+                    lava[0], lava[1], lava[2], 0.3f * heat * a);
+        }
+    }
+
+    /**
+     * A flat, whole, spinning disc of molten rock (CRESCENT, lava ramp, arc 359; {@code radius} is its
+     * radius): opaque orange-red with dark veins and a brighter orange crawl turning against each other and
+     * a rim in orange (never white), so it reads as a solid glowing disc on the palm, not a flash.
+     */
+    private static void moltenDisc(VfxSpec.Mesh m, double x, double y, double z, double time, float a,
+                                   VfxTextures.Palette pal, VfxQuality q) {
+        Basis b = Basis.around(m.axis().x, m.axis().y, m.axis().z);
+        float[] hot = pal.hot(), body = pal.body(), rim = pal.rim();
+        float[] vein = mix(body, rim, 0.8f);
+        float[] bright = mix(body, hot, 0.3f);
+        float turn = (float) (time * m.spin());
+        double r = m.radius();
+        int segs = q.scaleMeshDetail(28, 14);
+        AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), x, y, z, b, 0, r * 1.04, segs, 2f, turn,
+                1f, 1f, body[0], body[1], body[2], 0.98f * a);
+        AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), x + b.wx * 0.004, y + b.wy * 0.004, z + b.wz * 0.004, b, 0, r * 0.9, segs, 3f,
+                -turn * 1.6f, 1f, 1f, vein[0] * 0.5f, vein[1] * 0.4f, vein[2] * 0.4f, 0.5f * a);
+        AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), x + b.wx * 0.008, y + b.wy * 0.008, z + b.wz * 0.008, b, 0, r * 0.62, segs, 2f,
+                turn * 2.2f + 0.5f, 1f, 1f, bright[0], bright[1], bright[2], 0.45f * a);
+        AnnulusMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), x + b.wx * 0.012, y + b.wy * 0.012, z + b.wz * 0.012, b, r * 0.86, r * 1.06,
+                segs, 5f, turn * 3f, 1f, 1f, bright[0], bright[1] * 0.9f, bright[2], 0.95f * a);
+        Billboards.quad(VfxDrawQueue.sink(VfxTextures.GLOW, Style.GLOW), VfxDrawQueue.view(), x, y + 0.05, z, r * 1.8, 0,
+                0, 0, 1, 1, body[0], body[1], body[2], 0.3f * a);
     }
 
     // ---------------------------------------------------------------- CRESCENT

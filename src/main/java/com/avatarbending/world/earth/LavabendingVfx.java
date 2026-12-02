@@ -75,7 +75,8 @@ public final class LavabendingVfx {
     /** Chips rise from the ground to the palm and melt into a spinning disc (tick 0 .. spin-up). */
     public static void windup(ServerPlayer player, ServerLevel level, int tick, int spinUpTicks) {
         Vec3 palm = palmOf(player);
-        play(level, palm, LavaLook.gather(VfxSpec.builder(), player.position(), palm, tick, spinUpTicks).build());
+        play(level, palm, LavaLook.gather(VfxSpec.builder(), player.position(), palm, tick, spinUpTicks,
+                rightOf(player.getLookAngle())).build());
     }
 
     /** The sidearm flick: the disc leaves the palm with a flash and sparks along the swing. */

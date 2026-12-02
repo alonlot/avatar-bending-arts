@@ -45,7 +45,10 @@ public final class WaterClientSetup {
     public static void addLayers(EntityRenderersEvent.AddLayers event) {
         for (String skin : event.getSkins()) {
             net.minecraft.client.renderer.entity.player.PlayerRenderer renderer = event.getSkin(skin);
-            if (renderer != null) renderer.addLayer(new IceDodgingMarkLayer(renderer));
+            if (renderer != null) {
+                renderer.addLayer(new IceDodgingMarkLayer(renderer));
+                renderer.addLayer(new IceGauntletLayer(renderer));
+            }
         }
     }
 

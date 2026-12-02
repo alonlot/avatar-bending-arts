@@ -8,7 +8,7 @@ public final class IceSpearRules {
     private IceSpearRules() {}
 
     public static final int DISC_COUNT = 5;
-    public static final float DISC_SPREAD_DEGREES = 10f;
+    public static final float DISC_SPREAD_DEGREES = 14f;
     public static final float DISC_SIZE = 0.35f;
     /** A spear frozen from one drawn block (no held mass). */
     public static final float SPEAR_SIZE = 0.45f;

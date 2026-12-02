@@ -102,6 +102,7 @@ public class VineBindConstruct extends WaterConstruct {
         PlantbendingVfx.debris(server, target.position().add(0, 0.6, 0),
                 net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState(), 24, 0.4);
         WaterSoundCues.play(server, target.position(), WaterSoundCues.Cue.PLANT, 0.7f);
+        WaterSoundCues.playFamily(server, target.position(), "plantbending", "impact", 0.7f);
     }
 
     @Override
