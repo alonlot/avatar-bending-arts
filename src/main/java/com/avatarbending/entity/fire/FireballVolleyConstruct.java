@@ -81,7 +81,7 @@ public class FireballVolleyConstruct extends BendingConstruct {
         int life = FireballBarrageCurve.dartLifeTicks(shape);
         List<FireDartConstruct> thrown = new ArrayList<>(shape.dartsPerJab());
         for (int k = 0; k < shape.dartsPerJab(); k++) {
-            double[] d = FireballBarrageCurve.dartDirection(shape, lookV, k,
+            double[] d = FireballBarrageCurve.dartDirection(shape, lookV, jab, k,
                     random.nextDouble() * 2.0 - 1.0, random.nextDouble() * 2.0 - 1.0);
             var params = new FireProjectileConstruct.Params(
                     new Vec3(d[0], d[1], d[2]),
@@ -115,9 +115,10 @@ public class FireballVolleyConstruct extends BendingConstruct {
         for (int i = 0; i < due; i++) {
             throwJab(owner, abilityId(), shape, blueFire, ramp, nextJab);
             Vec3 look = owner.getLookAngle();
-            vfx().play(FireballBarrageVfx.muzzle(
-                    owner.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET)), look, ramp,
-                    (float) Math.max(8.0, shape.fanHalfDegrees())));
+            Vec3 at = owner.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET));
+            if (shape.dartsPerJab() > 1) at = at.add(0, FireballBarrageVfx.FIST_DROP, 0);
+            vfx().play(shape.dartsPerJab() > 1 ? FireballBarrageVfx.fanMuzzle(at, look, ramp)
+                    : FireballBarrageVfx.muzzle(at, look, ramp, (float) Math.max(8.0, shape.fanHalfDegrees())));
             nextJab++;
         }
         if (nextJab >= shape.jabs()) discard();

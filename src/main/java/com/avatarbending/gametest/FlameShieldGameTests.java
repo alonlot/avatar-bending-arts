@@ -13,6 +13,7 @@ import com.avatarbending.entity.fire.FlameShieldConstruct;
 import com.avatarbending.entity.fire.LightningBoltConstruct;
 import com.avatarbending.network.AnimationSync;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.registry.FireEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -156,7 +157,7 @@ public class FlameShieldGameTests {
         FlameShieldConstruct shield = shields.get(0);
         helper.assertTrue(shield.mode() == FlameShieldConstruct.Mode.DEFLECT, "the root is the deflection disc");
         helper.assertTrue(ROOT_ID.equals(shield.abilityId()), "the shield carries the root's id");
-        Vec3 expected = caster.getEyePosition().add(caster.getLookAngle().scale(FlameShieldMath.DEFLECT_DISTANCE));
+        Vec3 expected = FlameShieldConstruct.deflectCentre(caster);
         helper.assertTrue(shield.position().distanceTo(expected) < 0.01,
                 "the disc must hang " + FlameShieldMath.DEFLECT_DISTANCE + " ahead of the eye at " + expected
                         + ", but is at " + shield.position());
@@ -168,7 +169,7 @@ public class FlameShieldGameTests {
         // The caster walks two blocks east and turns to face -X: the disc follows both.
         caster.moveTo(caster.getX() + 2.0, caster.getY(), caster.getZ(), 90f, 0f);
         helper.runAfterDelay(2, () -> {
-            Vec3 now = caster.getEyePosition().add(caster.getLookAngle().scale(FlameShieldMath.DEFLECT_DISTANCE));
+            Vec3 now = FlameShieldConstruct.deflectCentre(caster);
             helper.assertTrue(shield.position().distanceTo(now) < 0.01,
                     "the disc must follow the caster's position and aim to " + now + ", but is at " + shield.position());
             helper.assertTrue(shield.position().x < caster.getX(), "facing -X the disc is on the -X side of the caster");
@@ -438,6 +439,13 @@ public class FlameShieldGameTests {
     // R - the placed wall
     // ==================================================================
 
+    /** Casts the wall and runs its strike-beat spawn at once (tests about WHAT it does skip the beat). */
+    private static boolean castWall(ServerPlayer caster, BenderState state) {
+        boolean ok = cast(caster, state, WALL, 0f);
+        DelayedCasts.runAllPendingNow(caster);
+        return ok;
+    }
+
     // ------------------------------------------------------------------
     // The wall stands WALL_RANGE ahead of the caster on the floor, faces them, lives WALL_LIFE_TICKS, emits
     // one cast-time effect (it carries the wall's release clip), and STAYS where it was cast when the caster
@@ -447,11 +455,29 @@ public class FlameShieldGameTests {
     // following its caster (the last check).
     // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "flameshield")
+    public static void wallRisesOnTheStrikeBeatNotAtTheCast(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+        // The raw caster path: the shared cast() helper runs the delayed beats at once, which is what this test must not do.
+        com.avatarbending.ability.Abilities.bootstrap();
+        helper.assertTrue(com.avatarbending.server.AbilityCaster.tryCast(caster, adept(), WALL, 0f),
+                "setup: an Adept must be able to cast the wall");
+        helper.assertTrue(shieldsOf(helper, caster).isEmpty(),
+                "the wall must not exist during the placing gesture (it rises on the strike beat)");
+        helper.runAfterDelay(FlameShieldWall.STRIKE_TICKS + 2, () -> {
+            helper.assertTrue(shieldsOf(helper, caster).size() == 1,
+                    "the wall must have risen once the strike beat has passed");
+            shieldsOf(helper, caster).forEach(FlameShieldConstruct::discard);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = "flameshield")
     public static void wallStandsOnTheGroundAheadAndStaysWhenTheCasterMoves(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 2, 0f, 0f); // looking +Z
         int emissionsBefore = AnimationSync.vfxEmissions(caster);
-        helper.assertTrue(cast(caster, adept(), WALL, 0f), "setup: an Adept must be able to cast the wall");
+        helper.assertTrue(castWall(caster, adept()), "setup: an Adept must be able to cast the wall");
 
         List<FlameShieldConstruct> walls = shieldsOf(helper, caster);
         helper.assertTrue(walls.size() == 1, "the cast must spawn exactly one wall, got " + walls.size());
@@ -488,7 +514,7 @@ public class FlameShieldGameTests {
         buildFloor(helper, Blocks.STONE);
         for (int y = 1; y <= 3; y++) helper.setBlock(8, y, 4, Blocks.STONE); // a pillar 2 blocks ahead of the caster
         ServerPlayer blocked = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        helper.assertTrue(cast(blocked, adept(), WALL, 0f), "setup: the wall must be accepted");
+        helper.assertTrue(castWall(blocked, adept()), "setup: the wall must be accepted");
         FlameShieldConstruct wall = shieldsOf(helper, blocked).get(0);
         // The pillar's face is at z 4.0 (cell 4), 1.5 blocks from the caster: the wall's centre stands
         // WALL_STANDOFF short of it, pulled out to WALL_MIN_DISTANCE (z 3.5), so its 0.4 half thickness stays clear.
@@ -497,7 +523,7 @@ public class FlameShieldGameTests {
         wall.discard();
 
         ServerPlayer looksDown = spawnCaster(helper, 12, 1, 8, 90f, 90f); // yaw 90 = facing -X, pitch 90 = straight down
-        helper.assertTrue(cast(looksDown, adept(), WALL, 0f), "setup: the second wall must be accepted");
+        helper.assertTrue(castWall(looksDown, adept()), "setup: the second wall must be accepted");
         FlameShieldConstruct second = shieldsOf(helper, looksDown).get(0);
         helper.assertTrue(Math.abs(second.normalX() + 1.0) < 1e-6 && Math.abs(second.normalZ()) < 1e-6,
                 "looking straight down the wall must face the caster's yaw (-X), got ("
@@ -517,7 +543,7 @@ public class FlameShieldGameTests {
     public static void wallStopsArrowsFromBothSides(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer caster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
-        helper.assertTrue(cast(caster, adept(), WALL, 0f), "setup: the wall must be accepted");
+        helper.assertTrue(castWall(caster, adept()), "setup: the wall must be accepted");
         Arrow fromBeyond = arrow(helper, 7.5, 2.0, 10.0, new Vec3(0, 0, -1.2));
         Arrow fromHere = arrow(helper, 9.5, 2.0, 3.2, new Vec3(0, 0, 1.2));
 
@@ -550,7 +576,7 @@ public class FlameShieldGameTests {
         LivingEntity inFront = husk(helper, 8, 4);  // 2 blocks short of the wall
         LivingEntity behind = husk(helper, 8, 9);   // 3 blocks beyond it
         float[] start = {inWall.getHealth(), aside.getHealth(), inFront.getHealth(), behind.getHealth()};
-        helper.assertTrue(cast(caster, adept(), WALL, 0f), "setup: the wall must be accepted");
+        helper.assertTrue(castWall(caster, adept()), "setup: the wall must be accepted");
 
         helper.runAfterDelay(5, () -> {
             helper.assertTrue(inWall.getHealth() < start[0], "a creature standing in the wall must be hurt");
@@ -577,7 +603,7 @@ public class FlameShieldGameTests {
         float start = inWall.getHealth();
         AttackLog log = blockAttacksOn(inWall);
         try {
-            helper.assertTrue(cast(caster, adept(), WALL, 0f), "setup: the wall must be accepted");
+            helper.assertTrue(castWall(caster, adept()), "setup: the wall must be accepted");
         } catch (RuntimeException | Error e) {
             log.close();
             throw e;
@@ -729,7 +755,7 @@ public class FlameShieldGameTests {
         float chi1 = state.chi().get();
         helper.assertFalse(cast(caster, state, ROOT, 0f), "an immediate second shield must hit the cooldown");
         helper.assertTrue(state.chi().get() == chi1, "a refused cast must not spend chi");
-        helper.assertTrue(cast(caster, state, WALL, 0f), "the wall has its own cooldown and must still be castable");
+        helper.assertTrue(castWall(caster, state), "the wall has its own cooldown and must still be castable");
         helper.assertTrue(Math.abs((chi1 - state.chi().get()) - 12f) < 0.001f,
                 "the wall must cost exactly 12 chi, cost " + (chi1 - state.chi().get()));
         shieldsOf(helper, caster).forEach(s -> s.discard());

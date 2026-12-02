@@ -7,6 +7,7 @@ import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.entity.fire.FlameShieldConstruct;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.sound.FireCues;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -49,6 +50,11 @@ public class FlameShieldWall implements ServerAbility {
 
     public static final String ID = "avatarbending:flame_shield_wall";
 
+    /** The placing gesture (a sharp two-arm sweep) is the first 0.3 s of the release clip; the wall rises on its end. */
+    public static final float STRIKE_SECONDS = 0.3f;
+    /** {@link #STRIKE_SECONDS} in server ticks (as {@code AnimationBinding.strikeTicks} rounds it). */
+    public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * com.avatarbending.primitive.AnimationBinding.TICKS_PER_SECOND);
+
     @Override public String id() { return ID; }
     @Override public String family() { return FlameShield.ID; }
     @Override public AbilityVariant variant() { return AbilityVariant.MODIFIER; }
@@ -61,6 +67,24 @@ public class FlameShieldWall implements ServerAbility {
     public void execute(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
+        // The wall rises on the strike beat of the release clip (after the placing sweep); the aim is read then.
+        var ramp = FlameShield.ramp(ctx);
+        var abilityId = ctx.abilityId();
+        float damage = FireDamage.scale(player, ctx.state(), FlameShieldMath.WALL_DAMAGE);
+        DelayedCasts.schedule(player.server, STRIKE_TICKS, player, () -> {
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            place(player, level, abilityId, damage, ramp);
+        });
+
+        // The cast flourish at the caster's raised hands. A player-emitter play at cast time is the
+        // cast start (R29): it is what carries this variant's release clip to every viewer.
+        ctx.vfx().play(FlameShieldVfx.cast(player.getEyePosition().add(0, 0.4, 0), FlameShield.ramp(ctx), 0.0));
+
+        FireCues.play(level, player, "flame_shield_wall.cast");
+    }
+
+    private static void place(ServerPlayer player, ServerLevel level, net.minecraft.resources.ResourceLocation abilityId,
+                              float damage, com.avatarbending.primitive.VfxRamp ramp) {
         Vec3 look = player.getLookAngle();
         double[] dir = FlameShieldMath.horizontalDirection(look.x, look.z, player.getYRot());
 
@@ -80,16 +104,10 @@ public class FlameShieldWall implements ServerAbility {
         // The wall faces the caster: its normal is the direction the caster looks along.
         Vec3 foot = new Vec3(x, y, z);
 
-        FlameShieldConstruct.spawnShield(player, ctx.abilityId(), FlameShieldConstruct.Mode.WALL, foot,
+        FlameShieldConstruct.spawnShield(player, abilityId, FlameShieldConstruct.Mode.WALL, foot,
                 FlameShieldMath.WALL_LIFE_TICKS,
-                FireDamage.scale(player, ctx.state(), FlameShieldMath.WALL_DAMAGE),
-                FlameShield.ramp(ctx), dir[0], dir[1]);
-
-        // The cast flourish at the caster's raised hands. A player-emitter play at cast time is the
-        // cast start (R29): it is what carries this variant's release clip to every viewer.
-        ctx.vfx().play(FlameShieldVfx.cast(player.getEyePosition().add(0, 0.4, 0), FlameShield.ramp(ctx), 0.0));
-
-        FireCues.play(level, player, "flame_shield_wall.cast");
+                damage,
+                ramp, dir[0], dir[1]);
     }
 
     /**

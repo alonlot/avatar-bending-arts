@@ -112,9 +112,9 @@ class FireballBarrageCurveTest {
     @Test
     void theScatterFansEvenlyAcrossItsHalfAngleWithTheMiddleDartStraight() {
         Shape s = FireballBarrageCurve.SCATTER;
-        assertEquals(-18.0, FireballBarrageCurve.fanYawDegrees(s, 0), EPS);
+        assertEquals(-25.0, FireballBarrageCurve.fanYawDegrees(s, 0), EPS);
         assertEquals(0.0, FireballBarrageCurve.fanYawDegrees(s, 1), EPS);
-        assertEquals(18.0, FireballBarrageCurve.fanYawDegrees(s, 2), EPS);
+        assertEquals(25.0, FireballBarrageCurve.fanYawDegrees(s, 2), EPS);
         // A single-dart shape has no fan at all.
         assertEquals(0.0, FireballBarrageCurve.fanYawDegrees(FireballBarrageCurve.PRIMARY, 0), EPS);
     }
@@ -151,6 +151,41 @@ class FireballBarrageCurveTest {
             double[] d = FireballBarrageCurve.aim(look, 18, 5);
             assertEquals(1.0, len(d), 1e-9, "unit vector for look " + java.util.Arrays.toString(look));
             for (double c : d) assertFalse(Double.isNaN(c));
+        }
+    }
+
+    @Test
+    void theScatterFansDiagonallyAboutFiftyDegreesAndTheRollAlternatesPerJab() {
+        Shape s = FireballBarrageCurve.SCATTER;
+        assertEquals(50.0, 2 * s.fanHalfDegrees(), EPS, "the fan spans about 50 degrees");
+        assertEquals(6, FireballBarrageCurve.strikeTicks(s), "0.3 s cock-back before the first jab");
+        assertEquals(0, FireballBarrageCurve.strikeTicks(FireballBarrageCurve.PRIMARY), "the primary throws at once");
+        Shape clean = new Shape(3, 3, 4, 25.0, 45.0, -3.0, 0.0, 1.5, 14, 1f, 0.3f, 0, 0, 0, 0f);
+        double[] a = FireballBarrageCurve.dartDirection(clean, SOUTH, 0, 0, 0, 0);
+        double[] c = FireballBarrageCurve.dartDirection(clean, SOUTH, 0, 2, 0, 0);
+        // The outer darts of one jab are 50 degrees apart, and part vertically (seen from the side) too.
+        assertEquals(50.0, angleDeg(a, c), 2.0);
+        assertTrue(Math.abs(a[1] - c[1]) > 0.5, "the fan parts in height: " + a[1] + " vs " + c[1]);
+        assertTrue(Math.abs(a[0] - c[0]) > 0.3, "and sideways: " + a[0] + " vs " + c[0]);
+        // The next jab is tilted the other way: the same slot is on the same side but at the mirrored height.
+        double[] b = FireballBarrageCurve.dartDirection(clean, SOUTH, 1, 0, 0, 0);
+        assertEquals(a[0], b[0], 0.05);
+        assertTrue(a[1] < 0 && b[1] > 0, "the odd jab's fan leans the other way: " + a[1] + " vs " + b[1]);
+    }
+
+    @Test
+    void theScatterFanSpreadsAroundTheAimLineNotOverIt() {
+        Shape s = FireballBarrageCurve.SCATTER;
+        for (int jab = 0; jab < s.jabs(); jab++) {
+            for (int k = 0; k < s.dartsPerJab(); k++) {
+                double[] d = FireballBarrageCurve.dartDirection(
+                        new Shape(s.jabs(), s.dartsPerJab(), s.jabIntervalTicks(), s.fanHalfDegrees(), s.fanRollDegrees(),
+                                s.fanPitchBiasDegrees(), 0.0, s.speed(), s.range(), s.damage(), s.hitRadius(),
+                                s.igniteSeconds(), s.blockIgniteRadius(), s.blockBudget(), s.power()),
+                        SOUTH, jab, k, 0, 0);
+                double pitchUp = Math.toDegrees(Math.asin(d[1]));
+                assertTrue(pitchUp <= 15.0 + 1e-6, "no dart rises more than 15 degrees: jab " + jab + " dart " + k + " " + pitchUp);
+            }
         }
     }
 }

@@ -216,6 +216,38 @@ public class FireBladeGameTests {
     // removed (only the first husk is hurt: timeout), FireBladeDisc passes an ignite time > 0
     // (isOnFire), or ctx.vfx().play is dropped (the emission count).
     // ------------------------------------------------------------------
+    // The disc leaves the hand on the release clip's strike beat (0.35 s after the cast), not at
+    // the cast. Chi and cooldown are settled in the cast tick. Red if FireBladeDisc.execute spawns
+    // the disc inline instead of through DelayedCasts, or the delay stops matching the beat.
+    @GameTest(template = "empty", batch = "fireblade")
+    public static void theDiscLeavesOnTheStrikeBeatNotAtTheCast(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        var state = adept();
+        float chiBefore = state.chi().get();
+        helper.assertTrue(com.avatarbending.server.AbilityCaster.tryCast(caster, state, DISC, 0f),
+                "the cast must be accepted");
+        helper.assertTrue(state.chi().get() < chiBefore, "chi is spent in the cast tick");
+        helper.assertTrue(projectilesOf(helper, caster).isEmpty(),
+                "no disc in the cast tick: it leaves the hand on the strike beat");
+        int beat = com.avatarbending.ability.fire.FireBladeDisc.THROW_DELAY_TICKS;
+        long castTick = caster.server.getTickCount();
+        long[] firstSeen = {-1};
+        helper.onEachTick(() -> {
+            if (firstSeen[0] < 0 && !projectilesOf(helper, caster).isEmpty()) {
+                firstSeen[0] = caster.server.getTickCount() - castTick;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(firstSeen[0] >= 0, "the disc must leave on the strike beat");
+            helper.assertTrue(firstSeen[0] >= beat && firstSeen[0] <= beat + 1,
+                    "the disc appears on the strike beat (" + beat + " ticks): first seen " + firstSeen[0]
+                            + " ticks after the cast");
+            helper.assertTrue(projectilesOf(helper, caster).size() == 1, "exactly one disc");
+        });
+    }
+
+    // ------------------------------------------------------------------
     @GameTest(template = "empty", batch = "fireblade")
     public static void discCutsThroughEveryCreatureInItsPathWithoutIgniting(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);

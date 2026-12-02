@@ -69,6 +69,8 @@ public final class ShowcaseStage {
 
     /** Dummies, relative to the caster block: (lateral x, forward z). +x is the caster's left. */
     private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
+    /** Open-lane dummies: well off to the caster's left (+X), clear of a long flight or walk straight ahead. */
+    private static final int[][] OPEN_LANE_DUMMIES = {{7, 12}, {9, 15}, {6, 17}};
 
     /** Height of the {@link ShowcaseRoster#PROFILE_LEDGE} ledge the caster stands on (air lane). */
     public static final int LEDGE_HEIGHT = 4;
@@ -107,7 +109,7 @@ public final class ShowcaseStage {
         lavaWorldRules(level, take);
         if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
         clearEntities(level, y0);
-        buildArena(level, y0);
+        buildArena(level, y0, !ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()));
         // Creature takes (creatures lane): no dummies, the creature is the subject.
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
         // Air gear takes (append-only): no dummies, the gear is the subject.
@@ -117,10 +119,11 @@ public final class ShowcaseStage {
                 || ShowcaseRoster.PROFILE_WALL_SIDE.equals(take.profile())) wallAhead(level, y0);
         if (ShowcaseRoster.PROFILE_DRILL_WALL.equals(take.profile())) drillWall(level, y0);
         if (ShowcaseRoster.PROFILE_ICE_WALL.equals(take.profile())) iceWall(level, y0);
+        if (ShowcaseRoster.PROFILE_IRON_TORCH.equals(take.profile())) ironPlate(level, y0);
         if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
-        spawnDummies(level, y0);
+        spawnDummies(level, y0, ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()) ? OPEN_LANE_DUMMIES : DUMMIES);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(player, level, y0, take);
@@ -165,7 +168,7 @@ public final class ShowcaseStage {
         int y0 = floorY(level);
         WaterScenes.cleanup(level); // water lane: restores the footprint of the last template
         clearEntities(level, y0);
-        buildArena(level, y0);
+        buildArena(level, y0, true);
         com.avatarbending.world.earth.EarthConfig.overrideWorldEdits(null); // the lava takes' staging override
     }
 
@@ -228,7 +231,7 @@ public final class ShowcaseStage {
         for (Entity e : doomed) e.discard();
     }
 
-    private static void buildArena(ServerLevel level, int y0) {
+    private static void buildArena(ServerLevel level, int y0, boolean landmarks) {
         int r = HALF + MARGIN;
         BlockState air = Blocks.AIR.defaultBlockState();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -251,6 +254,7 @@ public final class ShowcaseStage {
             set(level, p.set(CASTER_X, y0, CASTER_Z + d), mark.defaultBlockState());
         }
         set(level, p.set(CASTER_X, y0, CASTER_Z), Blocks.BLACK_CONCRETE.defaultBlockState());
+        if (!landmarks) return; // open lane: nothing along the line of travel for a flight or its camera to hit
         // Landmarks for scale (all on the caster's left, the camera's background, clear of its
         // silhouette): a 3-block pillar between caster and dummies, a 6-block pillar further out,
         // a low back wall behind the dummies.
@@ -279,6 +283,14 @@ public final class ShowcaseStage {
             for (int z = 3; z <= 8; z++) {
                 for (int y = 1; y <= 3; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + z), Blocks.PACKED_ICE.defaultBlockState());
             }
+        }
+    }
+
+    /** Fire lane: a 3 wide, 2 high plate of iron blocks three blocks ahead of the caster (this take only). */
+    private static void ironPlate(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = -1; x <= 1; x++) {
+            for (int y = 1; y <= 2; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + 3), Blocks.IRON_BLOCK.defaultBlockState());
         }
     }
 
@@ -535,12 +547,12 @@ public final class ShowcaseStage {
         if (level.getBlockState(pos) != state) level.setBlock(pos, state, Block.UPDATE_CLIENTS);
     }
 
-    private static void spawnDummies(ServerLevel level, int y0) {
-        for (int i = 0; i < DUMMIES.length; i++) {
+    private static void spawnDummies(ServerLevel level, int y0, int[][] spots) {
+        for (int i = 0; i < spots.length; i++) {
             Mob mob = (i == 0 ? EntityType.ZOMBIE : EntityType.HUSK).create(level);
             if (mob == null) continue;
-            double x = CASTER_X + DUMMIES[i][0] + 0.5;
-            double z = CASTER_Z + DUMMIES[i][1] + 0.5;
+            double x = CASTER_X + spots[i][0] + 0.5;
+            double z = CASTER_Z + spots[i][1] + 0.5;
             mob.moveTo(x, y0 + 1, z, 180f, 0f);
             mob.setYHeadRot(180f);
             mob.setYBodyRot(180f);

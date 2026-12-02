@@ -12,8 +12,8 @@ import net.minecraft.world.phys.Vec3;
  *
  * <ul>
  *   <li>{@link #deflect}: the held disc, an ANCHORED sustained effect (every offset relative to the
- *       shield entity, which sits at the disc's centre): a ring of flame on the disc's rim facing
- *       {@code normal}, a thinner inner ring and a bright core. The ring's plane is fixed in the
+ *       shield entity, which sits at the disc's centre): a bright ring of flame on the disc's rim facing
+ *       {@code normal} and a faint see-through shell, nothing opaque inside (the caster shows through). The ring's plane is fixed in the
  *       spec, so the shield re-sends it when the caster turns (see {@code FlameShieldConstruct}).</li>
  *   <li>{@link #wall}: the placed wall, anchored to the wall entity at the middle of its foot:
  *       rows of flame across its width at four heights, and tongues rising from its top.</li>
@@ -51,18 +51,19 @@ public final class FlameShieldVfx {
         Vec3 centre = n.scale(-sphereR * Math.cos(cap));
         return VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, centre).axis(n).radius((float) sphereR).arc(DEFLECT_CAP)
-                        .spin(0.35f).lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(1.1f))
-                // The rim of the disc.
+                        .spin(0.35f).lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(0.3f))
+                // A continuous closed band of fire round the rim (the ring mesh: an even curtain on the
+                // circle, centred on the disc's plane), bright and even in width.
+                .mesh(VfxSpec.Mesh.of(MeshKind.RING, n.scale(-0.15)).axis(n).radius(r).length(0.3f)
+                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(1.2f))
+                // Many small flames licking outward off the rim.
                 .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, normal, r)
-                        .count(3).speed(0f).scale(1.2f).lifetime(SUSTAINED_LIFE_TICKS)
-                        .turbulence(0.03f).ramp(ramp))
-                // A thinner, brighter inner edge.
-                .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, normal, r * 0.55f)
-                        .count(4).speed(0f).scale(0.8f).lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp))
-                // The glowing core of the disc.
-                .emitter(VfxSpec.Emitter.sphere(Vec3.ZERO, 0.5f)
-                        .count(2).speed(0.01f).scale(1.0f).lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp))
-                .heat(Vec3.ZERO, 0.4f)
+                        .count(8).speed(0.03f).scale(0.8f).lifetime(SUSTAINED_LIFE_TICKS)
+                        .turbulence(0.04f).ramp(ramp))
+                .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, normal, r * 0.98f)
+                        .count(8).speed(0.02f).scale(0.7f).lifetime(SUSTAINED_LIFE_TICKS)
+                        .turbulence(0.04f).ramp(ramp))
+                .heat(Vec3.ZERO, 0.15f)
                 .build();
     }
 

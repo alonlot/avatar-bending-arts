@@ -52,6 +52,10 @@ public final class FireWhipCurve {
     public static final int BARRAGE_LASHES = 5;
     public static final double BARRAGE_STEP_DEGREES = 18.0;
     public static final double BARRAGE_REACH = 8.0;
+    /** Ticks between one barrage lash and the next (alternating hands): each is a distinct lash with its own crack. */
+    public static final int BARRAGE_STAGGER_TICKS = 2;
+    /** The order the fan's lashes are thrown in (indices into the fan, outer to inner, left and right hands alternating). */
+    public static final int[] BARRAGE_ORDER = {0, 4, 1, 3, 2};
 
     // ---- the drawn curve ----------------------------------------------------------------------
 

@@ -70,10 +70,9 @@ class FlameKnivesVfxTest {
                     FlameKnivesVfx.blowtorch(HAND, END, List.of(new Vec3(0, 65, 4)), ramp),
                     FlameKnivesVfx.touch(HAND, END, true, ramp));
             FireVfxAssert.followsLayeredRamp(specs.get(0), ramp);
-            for (VfxSpec s : specs.subList(1, specs.size())) {
-                FireVfxAssert.followsRamp(s, ramp);
-                s.ribbons().forEach(r -> assertEquals(ramp, r.ramp()));
-            }
+            FireVfxAssert.followsLayeredRamp(specs.get(1), ramp); // torch: orange shell, hot body, pale core
+            FireVfxAssert.followsRamp(specs.get(2), ramp);
+            specs.get(2).ribbons().forEach(r -> assertEquals(ramp, r.ramp()));
         }
     }
 
@@ -88,19 +87,47 @@ class FlameKnivesVfxTest {
     }
 
     @Test
+    void blowtorchIsAShortWideConeLitForTheWholeCast() {
+        Vec3 far = new Vec3(0, 65, 9);
+        VfxSpec spec = FlameKnivesVfx.blowtorch(HAND, far, List.of(), VfxRamp.FIRE);
+        List<VfxSpec.Mesh> cones = spec.meshes().stream().filter(m -> m.kind() == com.avatarbending.primitive.MeshKind.CONE).toList();
+        assertEquals(3, cones.size(), "shell, body and core");
+        for (VfxSpec.Mesh m : cones) {
+            assertTrue(m.length() <= 1.5f, "short: " + m.length());
+            assertTrue(m.lifetimeTicks() >= 20, "lit for the whole cast: " + m.lifetimeTicks());
+        }
+        assertTrue(cones.get(0).radius() >= 0.4f, "wide at the far end");
+        assertTrue(cones.get(0).radius() > cones.get(2).radius(), "shell wider than core");
+        spec.ribbons().forEach(r -> assertTrue(r.points().get(r.points().size() - 1).distanceTo(HAND) <= 1.5, "no long beam"));
+    }
+
+    @Test
+    void blowtorchGlowsOnAWorkedBlockOnly() {
+        VfxSpec open = FlameKnivesVfx.blowtorch(HAND, END, List.of(), VfxRamp.FIRE);
+        VfxSpec worked = FlameKnivesVfx.blowtorch(HAND, END, List.of(), new Vec3(0, 65, 2.5), new Vec3(0, 0, -1), VfxRamp.FIRE);
+        assertTrue(open.decals().isEmpty());
+        assertEquals(1, worked.decals().size());
+        assertEquals(com.avatarbending.primitive.DecalKind.HEAT, worked.decals().get(0).kind());
+        assertTrue(worked.emitters().size() > open.emitters().size());
+        assertTrue(worked.emitters().size() <= VfxSpec.MAX_EMITTERS);
+        VfxSpec pulse = FlameKnivesVfx.blowtorchPulse(HAND, new Vec3(0, 0, 1), new Vec3(0, 65, 2.5), new Vec3(0, 0, -1), VfxRamp.FIRE);
+        assertFalse(pulse.emitters().isEmpty());
+    }
+
+    @Test
     void blowtorchWithNoCutsStillShowsTheJetAndATip() {
         VfxSpec spec = FlameKnivesVfx.blowtorch(HAND, END, List.of(), VfxRamp.FIRE);
         assertEquals(1, spec.ribbons().size());
-        assertTrue(spec.emitters().size() >= 2, "the line of embers and the tip");
-        assertEquals(0, spec.emitters().stream()
-                .filter(e -> !com.avatarbending.vfx.VfxSprite.EMBER.id().equals(e.sprite())).count(), "no cut, no spark");
+        assertTrue(spec.emitters().size() >= 2, "the tongues at the tip");
+        assertEquals(0, spec.emitters().stream().filter(e -> e.sprite().getPath().equals("lava")).count(), "no cut, no molten spark");
     }
 
     @Test
     void blowtorchOfZeroLengthIsJustATip() {
         VfxSpec spec = FlameKnivesVfx.blowtorch(HAND, HAND, List.of(), VfxRamp.FIRE);
         assertTrue(spec.ribbons().isEmpty());
-        assertEquals(1, spec.emitters().size());
+        assertTrue(spec.meshes().isEmpty());
+        assertTrue(spec.emitters().isEmpty());
     }
 
     @Test

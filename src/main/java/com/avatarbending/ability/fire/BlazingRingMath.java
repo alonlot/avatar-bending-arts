@@ -51,7 +51,9 @@ public final class BlazingRingMath {
 
     // ---- R: the suspended circle -------------------------------------------------------------
 
-    public static final double RING_RADIUS = 2.2;
+    public static final double RING_RADIUS = 2.8;
+    /** Height of the flame tongues of the drawn circle: a low band (below a standing creature's chest) so the target stays in view. */
+    public static final float RING_FLAME_HEIGHT = 0.45f;
     /** Half the width of the flame band (the circle's thickness): the plan's 0.4 sample box. */
     public static final double RING_HALF_WIDTH = 0.4;
     /** Half the height of the flame band around the ring's centre height. */

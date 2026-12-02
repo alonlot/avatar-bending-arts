@@ -61,15 +61,17 @@ class FireStreamDefinitionTest {
     }
 
     @Test
-    void theRootRegistersItsThreeClipsWithAnImmediateEffectAndTheVariantNeedsNone() {
+    void theRootRegistersItsThreeClipsWithAStrikeBeatAndTheVariantNeedsNone() {
         Abilities.bootstrap();
         var clips = Abilities.ANIMATIONS.get(ROOT).orElseThrow();
         assertEquals("avatarbending:fire_stream_windup", clips.windup());
         assertEquals("avatarbending:fire_stream_charge_loop", clips.loop());
         assertEquals("avatarbending:fire_stream_release", clips.release());
         assertNull(clips.modifier());
-        assertEquals(0, Abilities.ANIMATIONS.strikeTicks(ROOT),
-                "the jet is resolved on the server in the cast tick; no beat to wait for");
+        assertEquals(com.avatarbending.ability.fire.FireStream.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks(ROOT),
+                "the jet is resolved on the release clip's strike beat (after the cock-back), as Fire Whip");
+        assertTrue(Abilities.ANIMATIONS.strikeTicks(ROOT) >= 6 && Abilities.ANIMATIONS.strikeTicks(ROOT) <= 8,
+                "0.3-0.4 s of visible anticipation");
         assertTrue(Abilities.ANIMATIONS.get(TRACK).isEmpty(),
                 "the variant emits no player spec, so the root's release clip plays via the fallback phase");
     }

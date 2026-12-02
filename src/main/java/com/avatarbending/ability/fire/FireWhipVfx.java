@@ -45,6 +45,8 @@ public final class FireWhipVfx {
     static final float LASH_THICKNESS = 2.4f;
     /** The outer, red layer of the rope is this much wider than its body, the licks this much narrower. */
     static final float OUTER_WIDTH = 2.0f, LICK_WIDTH = 0.5f;
+    /** A barrage lash's outer layer: only a little wider than its body. */
+    static final float SLIM_OUTER_WIDTH = 1.35f;
     /** The hot core is a quarter of the body's width. */
     static final float CORE_WIDTH = 0.25f;
 
@@ -89,13 +91,26 @@ public final class FireWhipVfx {
      */
     public static VfxSpec lash(Vec3 origin, List<double[][]> arcs, VfxRamp ramp, float power, float width,
                                double fraction) {
+        double[] fractions = new double[arcs.size()];
+        java.util.Arrays.fill(fractions, fraction);
+        return lash(origin, arcs, ramp, power, width, fractions, arcs.size() > 1);
+    }
+
+    /**
+     * As above with a fraction per lash (a staggered barrage has lashes at different stages of their
+     * unfurl). {@code slim}: a barrage lash, whose outer layer is only a little wider than the body and
+     * no brighter, so several lashes read as distinct ropes with the target visible between them
+     * instead of one haze.
+     */
+    public static VfxSpec lash(Vec3 origin, List<double[][]> arcs, VfxRamp ramp, float power, float width,
+                               double[] fractions, boolean slim) {
         float p = clamp(power);
         VfxSpec.Builder spec = VfxSpec.builder();
         Vec3 mid = null;
         int lashIndex = 0;
         for (double[][] arc : arcs) {
             List<Vec3> points = new ArrayList<>(arc.length);
-            for (double[] pt : FireWhipGeometry.swingArc(arc, fraction)) {
+            for (double[] pt : FireWhipGeometry.swingArc(arc, fractions[lashIndex])) {
                 points.add(new Vec3(pt[0] - origin.x, pt[1] - origin.y, pt[2] - origin.z));
             }
             float body = (width + p * 0.15f) * LASH_THICKNESS;
@@ -103,8 +118,8 @@ public final class FireWhipVfx {
             // Saturated orange body, a solid deep red-orange outer layer, red-orange licks and a thin hot
             // core on the first two thirds (blue fire keeps its own ramp for every layer).
             spec.ribbon(new VfxSpec.Ribbon(points, body, RIBBON_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_BODY, 1.0f));
-            spec.ribbon(new VfxSpec.Ribbon(withLeadIn(points), Math.min(16f, body * OUTER_WIDTH), RIBBON_LIFE_TICKS,
-                    blue ? ramp : VfxRamp.WHIP_OUTER, 1.3f));
+            spec.ribbon(new VfxSpec.Ribbon(withLeadIn(points), Math.min(16f, body * (slim ? SLIM_OUTER_WIDTH : OUTER_WIDTH)), RIBBON_LIFE_TICKS,
+                    blue ? ramp : VfxRamp.WHIP_OUTER, slim ? 1.0f : 1.3f));
             spec.ribbon(new VfxSpec.Ribbon(points.subList(0, Math.max(2, points.size() * 2 / 3)), body * CORE_WIDTH,
                     RIBBON_LIFE_TICKS, blue ? ramp : VfxRamp.WHIP_CORE, 1.0f));
             if (arcs.size() * 4 <= VfxSpec.MAX_RIBBONS) {
@@ -193,12 +208,17 @@ public final class FireWhipVfx {
      * about {@value #CRACK_LIFE_TICKS} ticks.
      */
     public static VfxSpec crack(List<Vec3> tips, VfxRamp ramp, float power) {
+        return crack(tips, ramp, power, tips.size() > 1);
+    }
+
+    /** As above; {@code small} makes each burst a barrage-lash crack (smaller and dimmer, so one lash's crack does not white out the view). */
+    public static VfxSpec crack(List<Vec3> tips, VfxRamp ramp, float power, boolean small) {
         float p = clamp(power);
         VfxSpec.Builder spec = VfxSpec.builder();
         boolean glow = tips.size() * 3 <= VfxSpec.MAX_MESHES;
         // A barrage cracks several tips at once: each is smaller and dimmer so they do not white out the view.
-        float size = tips.size() > 1 ? 0.4f : 1f;
-        float glare = tips.size() > 1 ? 0.5f : 1f;
+        float size = small ? 0.5f : 1f;
+        float glare = small ? 0.6f : 1f;
         for (Vec3 tip : tips) {
             spec.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, tip).radius((2.2f + p * 0.8f) * size).lifetime(CRACK_LIFE_TICKS).ramp(ramp)
                     .intensity(3f * glare));

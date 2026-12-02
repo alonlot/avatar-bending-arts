@@ -5,6 +5,59 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- 2026-12-02 (seventh fire session). Group 1 DONE: merged origin/dev (3 mechanical conflicts:
+  whenPlotHeld kept lane-fire's sequence step with exception handling, ShowcaseStage kept
+  buildArena(level, y0, true) plus dev's lava world rules, ShowcaseRosterTest kept both tests);
+  reviewed and merged lane-fire-wip-blowtorch-test (902d39ce: flicker pulses use playFollowUp, the
+  cast still sends exactly one counted cast-time effect) and lane-fire-wip-disc-speed (48950f5d:
+  DISC_SPEED 1.5; sheet read: disc clear @25, @26.33, @28.67, PASS kept; minor: loose flame puffs
+  beside the caster @25-28). Gate on e4fb9e6f: ./gradlew test green, runGameTestServer
+  "All 1564 required tests passed" (creature flake not seen). READY sent.
+  Group 2: nothing to do, final-review/fire.md is 30 PASS / 0 WEAK / 0 FAIL.
+  WIP branches lane-fire-wip-blowtorch-test and lane-fire-wip-disc-speed are merged (can be deleted).
+  NEXT: no open fire final-review rows. Open minor findings are listed in fire.md rows and below.
+- 2026-12-02 (sixth fire session; STOPPED by the coordinator at the owner budget, 07:2x UTC).
+  NO READY was sent: lane-fire 5f50d0f5 is NOT gate-green yet.
+  Source of truth: final-review/fire.md, now 30 PASS / 0 WEAK / 0 FAIL by contact sheet.
+  Group 1 (all PASS): fire_breathing_wall, jet_propulsion_wall_run, lightning_redirect, jet_propulsion,
+  jet_propulsion_air_walk, fire_breathing, fire_stream. Group 2 (all PASS): fire_whip_barrage,
+  blazing_ring_sun_warrior, flame_shield (3 rounds), flame_shield_wall, flame_knives_blowtorch,
+  fire_blade_disc, fireball_barrage_scatter (2 rounds); dragon mane texture (0697bfec, no fire.md row):
+  Ran's mane reads as a fan of orange-red flame blades at rite distance, Shaw's gold; open: eyes are
+  flat pale squares, blades thin edge-on.
+  NEXT ON RESUME (in this order):
+  1. Merge origin/lane-fire-wip-blowtorch-test (902d39ce, unreviewed): makes the blowtorch flicker
+     pulses follow-up effects (ServerVfxEmitter.playFollowUp) so FlameKnivesGameTests.
+     everyCastEmitsOneCastTimeEffect passes again (it fails on lane-fire since f2089822). Review the
+     diff (3 files) first: the intent "one cast-time effect per cast" must hold.
+  2. Merge origin/lane-fire-wip-disc-speed (48950f5d, unreviewed): DISC_SPEED back to 1.5 (ruling: no
+     balance change for visuals), re-recorded fire_blade_modifier_tap.jpg; READ that sheet (the disc
+     must still show for at least 2 frames before the hit).
+  3. Gate: ./gradlew test + runGameTestServer in a SEPARATE worktree on a fixed commit (merging into the
+     tree during a build made the earlier run ambiguous). Expected fixes in: whenPlotHeld crash
+     (62764e81), blazing ring circle tests (a541bf91), flame shield wall test (11652c28), fire whip
+     tests (92b23dc4). Last known full runs: 1 failure (wall test, fixed since) and, on the scatter
+     branch, 5 failures = the 4 fixed since + everyCastEmitsOneCastTimeEffect (item 1).
+  4. READY TO MERGE lane-fire <commit>: final-review fire WEAK rows (14) all PASS + GameTest crash fix.
+  Rulings this session ("cost if wrong"):
+  - Fire Breathing wall ground flames 40 ticks (was 100): the line of fire hurts for a shorter time.
+  - Wall run: Slow Fall removed, braked descent with foot-jet pulses up to 40 ticks: landing feel.
+  - Jet flight coast (FLIGHT_COAST_TICKS 40) keeps fall distance 0 while fast: a fall-damage exploit
+    by chaining coasts.
+  - Blazing Ring Sun Warrior radius 2.2 -> 2.8, the hit band follows the visible ring: catches
+    creatures slightly farther out.
+  - Fireball Barrage scatter places construct flames, no vanilla fire blocks: no world ignition.
+  - No balance change for visuals: Flame Shield radii 1.6/1.5 kept, Fire Blade disc speed 1.5 kept.
+  GameTest crash ROOT CAUSE fixed (90f4fcf0): AbilityGameTestSupport.whenPlotHeld ran test bodies from
+  an onEachTick callback; bodies schedule runAfterDelay/onEachTick into the same Object2LongOpenHashMap
+  that GameTestInfo.tickInternal iterates -> "wrapped is null" NPE (confirmed with javap). Now a
+  sequence step. Rule for all tests: never schedule from inside a timed callback; strike-beat tests
+  cast with AbilityCaster.tryCast (the shared cast() runs DelayedCasts at once). No runtime guard yet.
+  Open findings (minor): loose flame puffs near the wall-run wall; redirect body-path arc too thin to
+  see on sheets; fist jets not distinct; black square specks above the blowtorch iron plate (known
+  particle issue); flame shield thin band; scatter fist flash @21-32.
+  Note: most sub-agent commits carry "Co-Authored-By: Claude Sonnet 5.5" (true: written by sonnet
+  sub-agents); not rewritten because they were already pushed.
 - 2026-12-01 (fifth fire session, final-review fixes; stopped at the coordinator's budget wrap-up).
   Source of truth: docs/superpowers/sdd/final-review/fire.md (rows updated with "was ..." and commits).
   DONE Group 1 (all 4 FAIL rows): fire_breathing_smoke PASS (11d21dd0), leg_forms_fire_bomb PASS

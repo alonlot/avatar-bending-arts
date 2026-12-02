@@ -28,8 +28,9 @@ import net.minecraft.world.phys.Vec3;
  * {@link JetPropulsionConstruct} in {@code WALL_RUN} mode climbs the caster at
  * {@link JetPropulsionMath#CLIMB_SPEED} blocks/tick for up to {@link JetPropulsionMath#WALL_RUN_TICKS}
  * ticks, re-probing the wall on the server every tick, and hops them over the top when the wall ends.
- * It draws on the shared jet fuel tank ({@link JetPropulsion#grantFuel}); a short Slow Fall covers the
- * descent. No damage, no world edit.
+ * It draws on the shared jet fuel tank ({@link JetPropulsion#grantFuel}). Off the top it vaults on a
+ * heavy foot-jet burst and comes down on foot-jet braking pulses (no Slow Fall; fall distance is cancelled
+ * while it lasts), with a flame burst at touchdown. No damage, no world edit.
  *
  * <p>Animation: {@code jet_propulsion_wall_run_release} - pose ref FA-6 (arms straight overhead,
  * legs together trailing down: pose doc 5.2 row 12 names the vertical wall-run explicitly), with the
@@ -66,8 +67,6 @@ public class JetPropulsionWallRun implements ServerAbility {
         double[] v = JetPropulsionMath.wallRunVelocity(wallDx, wallDz);
         player.setDeltaMovement(v[0], v[1], v[2]);
         player.hurtMarked = true;
-        JetPropulsion.slowFall(player,
-                JetPropulsionMath.slowFallTicks(granted, JetPropulsionMath.WALL_RUN_SLOW_FALL_TAIL_TICKS));
         JetPropulsionConstruct.begin(player, ctx.abilityId(), JetPropulsionConstruct.Mode.WALL_RUN, granted, v,
                 wallDx, wallDz, ramp);
 

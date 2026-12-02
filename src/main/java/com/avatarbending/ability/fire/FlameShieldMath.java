@@ -26,6 +26,9 @@ public final class FlameShieldMath {
 
     /** The disc's centre is this far ahead of the eye along the look vector. */
     public static final double DEFLECT_DISTANCE = 1.4;
+    /** The disc's centre hangs this far below the eye (chest height, in front of the guarding hands). */
+    public static final double DEFLECT_DROP = 0.4;
+    /** Radius of the disc (a ring of fire seen through, the caster visible inside it). */
     public static final double DEFLECT_RADIUS = 1.6;
     /** Half of the disc's thickness along its axis (a projectile only has to cross this slab). */
     public static final double DEFLECT_HALF_THICKNESS = 0.5;
