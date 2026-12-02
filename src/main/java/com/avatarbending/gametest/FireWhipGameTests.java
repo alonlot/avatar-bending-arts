@@ -1,6 +1,8 @@
 package com.avatarbending.gametest;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.ability.fire.FireWhip;
+import com.avatarbending.ability.fire.FireWhipBarrage;
 import com.avatarbending.ability.fire.FireWhipCurve;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.MasteryTier;
@@ -61,7 +63,9 @@ public class FireWhipGameTests {
     private static final ResourceLocation WHIP_ID = new ResourceLocation(WHIP);
 
     /** Test ticks until every lash of a cast is certainly over (pulling lash included) plus slack. */
-    private static final int OVER = FireWhipCurve.lifeTicks(true) + 4;
+    private static final int OVER = FireWhipCurve.lifeTicks(true) + 4
+            + Math.max(FireWhip.STRIKE_TICKS, FireWhipBarrage.STRIKE_TICKS)
+            + FireWhipCurve.BARRAGE_LASHES * FireWhipCurve.BARRAGE_STAGGER_TICKS;
 
     private FireWhipGameTests() {}
 
@@ -392,12 +396,15 @@ public class FireWhipGameTests {
         int emissionsBefore = AnimationSync.vfxEmissions(caster);
 
         helper.assertTrue(cast(caster, adept(), BARRAGE, 0f), "setup: the barrage must be accepted");
-        List<FireWhipConstruct> whips = whipsOf(helper, caster);
-        helper.assertTrue(whips.size() == 1 && whips.get(0).lashCount() == FireWhipCurve.BARRAGE_LASHES,
-                "one cast must spawn one construct carrying " + FireWhipCurve.BARRAGE_LASHES + " lashes");
-        helper.assertFalse(whips.get(0).pulls(), "the barrage must not pull");
+        helper.assertTrue(whipsOf(helper, caster).isEmpty(), "the lashes leave on the strike beat, after the cock-back");
         helper.assertTrue(AnimationSync.vfxEmissions(caster) == emissionsBefore + 1,
                 "the barrage must emit exactly one cast-time effect (it carries the barrage's release clip)");
+        helper.runAfterDelay(FireWhipBarrage.STRIKE_TICKS + 1, () -> {
+            List<FireWhipConstruct> whips = whipsOf(helper, caster);
+            helper.assertTrue(whips.size() == 1 && whips.get(0).lashCount() == FireWhipCurve.BARRAGE_LASHES,
+                    "one cast must spawn one construct carrying " + FireWhipCurve.BARRAGE_LASHES + " lashes");
+            helper.assertFalse(whips.get(0).pulls(), "the barrage must not pull");
+        });
 
         helper.runAfterDelay(OVER, () -> {
             for (int i = 0; i < xs.length; i++) {
@@ -406,6 +413,41 @@ public class FireWhipGameTests {
             }
             helper.assertTrue(outside.getHealth() == outsideStart,
                     "a creature 6 blocks to the side is outside the fan and must not be hurt");
+            helper.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // R: the lashes are STAGGERED, each a distinct lash from alternating hands: the first (outer right)
+    // creature is hurt well before the centre one, whose lash is the last of five thrown two ticks apart,
+    // and nothing is hurt before the cock-back is over.
+    // Red if: BARRAGE_STAGGER_TICKS becomes 0 (all hurt together), the strike delay is dropped (hurt at
+    // once), or BARRAGE_ORDER no longer throws the outer lash first and the centre last.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "firewhip")
+    public static void theBarrageThrowsItsLashesTwoTicksApart(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        ServerPlayer caster = spawnCaster(helper, 8, 1, 2, 0f, 0f);
+        LivingEntity outer = husk(helper, 4, 7);
+        LivingEntity centre = husk(helper, 8, 7);
+        float outerStart = outer.getHealth(), centreStart = centre.getHealth();
+        helper.assertTrue(cast(caster, adept(), BARRAGE, 0f), "setup: the barrage must be accepted");
+
+        helper.runAfterDelay(FireWhipBarrage.STRIKE_TICKS - 1, () ->
+                helper.assertTrue(outer.getHealth() == outerStart && centre.getHealth() == centreStart,
+                        "nothing is hurt during the 0.3 s cock-back"));
+        helper.runAfterDelay(FireWhipBarrage.STRIKE_TICKS + 1, () -> {
+            List<FireWhipConstruct> whips = whipsOf(helper, caster);
+            helper.assertTrue(whips.size() == 1 && whips.get(0).stagger() == FireWhipCurve.BARRAGE_STAGGER_TICKS,
+                    "the barrage's construct staggers its lashes");
+            helper.assertTrue(whips.get(0).startOffset(1) - whips.get(0).startOffset(0) == 2, "two ticks apart");
+        });
+        helper.runAfterDelay(FireWhipBarrage.STRIKE_TICKS + FireWhipCurve.LASH_TICKS + 1, () -> {
+            helper.assertTrue(outer.getHealth() < outerStart, "the first lash has already hurt the outer creature");
+            helper.assertTrue(centre.getHealth() == centreStart, "the last lash has not left yet: the centre is unhurt");
+        });
+        helper.runAfterDelay(OVER, () -> {
+            helper.assertTrue(centre.getHealth() < centreStart, "the last lash hurts the centre creature in the end");
             helper.succeed();
         });
     }
@@ -476,11 +518,12 @@ public class FireWhipGameTests {
         helper.assertTrue(cast(lash, adept(), WHIP, 0f), "setup: the lash must be accepted");
         helper.assertTrue(cast(barrage, adept(), BARRAGE, 0f), "setup: the barrage must be accepted");
 
-        helper.runAfterDelay(2, () -> {
-            helper.assertTrue(whipsOf(helper, lash).size() == 1, "the lash must still be alive after 2 ticks");
-            helper.assertTrue(whipsOf(helper, barrage).size() == 1, "the barrage must still be alive after 2 ticks");
-        });
-        helper.runAfterDelay(FireWhipCurve.LASH_TICKS + 3, () -> {
+        helper.runAfterDelay(FireWhip.STRIKE_TICKS + 2, () ->
+            helper.assertTrue(whipsOf(helper, lash).size() == 1, "the lash must still be alive just after its strike"));
+        helper.runAfterDelay(FireWhipBarrage.STRIKE_TICKS + 2, () ->
+            helper.assertTrue(whipsOf(helper, barrage).size() == 1, "the barrage must be alive just after its strike"));
+        helper.runAfterDelay(FireWhip.STRIKE_TICKS + FireWhipCurve.BARRAGE_LASHES * FireWhipCurve.BARRAGE_STAGGER_TICKS
+                + FireWhipCurve.LASH_TICKS + 3, () -> {
             helper.assertTrue(whipsOf(helper, lash).isEmpty(),
                     "an L lash that grabbed nothing must end with its strike window, not linger for the pull window");
             helper.assertTrue(whipsOf(helper, barrage).isEmpty(), "the barrage must be gone after its strike window");
@@ -534,10 +577,12 @@ public class FireWhipGameTests {
         float chi1 = state.chi().get();
         helper.assertFalse(cast(caster, state, BARRAGE, 0f), "an immediate second barrage must hit the cooldown");
         helper.assertTrue(state.chi().get() == chi1, "a refused cast must not spend chi");
-        helper.assertTrue(whipsOf(helper, caster).size() == 1, "a refused cast must not fan a second set of lashes");
         helper.assertTrue(cast(caster, state, WHIP, 0f),
                 "the lash has its own cooldown and must still be castable right after the barrage");
-        helper.succeed();
+        helper.runAfterDelay(FireWhipBarrage.STRIKE_TICKS + 1, () -> {
+            helper.assertTrue(whipsOf(helper, caster).size() == 1, "a refused cast must not fan a second set of lashes");
+            helper.succeed();
+        });
     }
 
     // ------------------------------------------------------------------

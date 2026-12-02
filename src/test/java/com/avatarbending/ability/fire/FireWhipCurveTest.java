@@ -84,4 +84,21 @@ class FireWhipCurveTest {
         assertTrue(FireWhipCurve.liftFraction(true) < FireWhipCurve.liftFraction(false));
         assertTrue(FireWhipCurve.liftFraction(true) > 0.0);
     }
+
+    @Test
+    void theBarrageLashesAreStaggeredTwoTicksApartInAnOuterToInnerOrderCoveringTheWholeFan() {
+        assertEquals(2, FireWhipCurve.BARRAGE_STAGGER_TICKS, "each lash leaves two ticks after the last");
+        int[] order = FireWhipCurve.BARRAGE_ORDER.clone();
+        assertEquals(FireWhipCurve.BARRAGE_LASHES, order.length);
+        java.util.Arrays.sort(order);
+        for (int i = 0; i < order.length; i++) assertEquals(i, order[i], "every fan lash is thrown exactly once");
+        // Right and left alternate: the lash thrown by the right hand (even) is on the right half of the fan.
+        for (int k = 0; k < FireWhipCurve.BARRAGE_ORDER.length; k++) {
+            int fanIndex = FireWhipCurve.BARRAGE_ORDER[k], mid = (FireWhipCurve.BARRAGE_LASHES - 1) / 2;
+            if (fanIndex != mid) assertEquals(k % 2 == 0, fanIndex < mid, "hand and side agree for lash " + k);
+        }
+        // The flurry outlasts one lash by the stagger of the other four, so the fan is never drawn in one go.
+        int span = FireWhipCurve.LASH_TICKS + (FireWhipCurve.BARRAGE_LASHES - 1) * FireWhipCurve.BARRAGE_STAGGER_TICKS;
+        assertTrue(span > FireWhipCurve.LASH_TICKS + FireWhipCurve.EXTEND_TICKS);
+    }
 }

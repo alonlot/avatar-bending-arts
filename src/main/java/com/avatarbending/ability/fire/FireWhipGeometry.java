@@ -32,6 +32,15 @@ public final class FireWhipGeometry {
                 eye[2] + right[2] * FireWhipCurve.SHOULDER_RIGHT};
     }
 
+    /** The shoulder on {@code side} (+1 the right, -1 the left) of {@link #shoulder}. */
+    public static double[] shoulder(double[] eye, double[] look, int side) {
+        double[] right = rightOf(look);
+        return new double[] {
+                eye[0] + right[0] * FireWhipCurve.SHOULDER_RIGHT * side,
+                eye[1] - FireWhipCurve.SHOULDER_DOWN,
+                eye[2] + right[2] * FireWhipCurve.SHOULDER_RIGHT * side};
+    }
+
     /** The horizontal unit vector to the caster's right for a look direction. */
     public static double[] rightOf(double[] look) {
         double h = Math.hypot(look[0], look[2]);

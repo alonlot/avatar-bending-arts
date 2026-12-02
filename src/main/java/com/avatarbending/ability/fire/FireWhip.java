@@ -92,8 +92,9 @@ public class FireWhip implements ServerAbility {
      * binding; the root's {@code modifier} slot also names the barrage clip so the family documents
      * every pose it has. The root's {@code strikeSeconds} is {@link #STRIKE_SECONDS}: the release clip
      * opens with a 0.4 s cock-back and the server spawns the lash on the strike keyframe (it then
-     * unfurls over {@link FireWhipCurve#EXTEND_TICKS} ticks, the arm's sweep). The barrage keeps 0:
-     * its clip has no anticipation beat of its own.
+     * unfurls over {@link FireWhipCurve#EXTEND_TICKS} ticks, the arm's sweep). The barrage's strike beat is
+     * {@link FireWhipBarrage#STRIKE_SECONDS}: its clip opens with a 0.3 s cock-back, then the lashes are
+     * thrown two ticks apart.
      */
     public static void register(AbilityRegistry registry, AnimationBinding animations) {
         FireWhip root = new FireWhip();
@@ -103,7 +104,7 @@ public class FireWhip implements ServerAbility {
         animations.register(root.id(),
                 new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, RELEASE_CLIP, BARRAGE_RELEASE_CLIP), STRIKE_SECONDS);
         animations.register(barrage.id(),
-                new AnimationClipSet(WINDUP_CLIP, null, BARRAGE_RELEASE_CLIP, null), 0f);
+                new AnimationClipSet(WINDUP_CLIP, null, BARRAGE_RELEASE_CLIP, null), FireWhipBarrage.STRIKE_SECONDS);
     }
 
     @Override
