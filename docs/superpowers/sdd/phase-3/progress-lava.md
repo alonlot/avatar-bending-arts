@@ -30,11 +30,19 @@ Ruling: L-4 five sound cues: earth.lavabending.{windup,release,impact,loop} + ea
 (wet crackle on phase change) - cost if wrong: one more generation later.
 
 ## Tasks
-- T1 gameplay + JUnit + GameTests (sonnet) - in progress
-- T2 animation clips + sounds (sonnet) - in progress
-- T3 VFX (molten glow, ribbons, crust) + showcase profiles (sonnet) - after T1
+- T1 gameplay + JUnit + GameTests: done 17f0a462 (14 GameTests). Lane review: moat saves its cells and
+  always settles to stone (real-lava sweep included); EarthEditSession.burnAway respects protection,
+  mobGriefing, block entities, netherite. whenPlotHeld (shared) now uses a sequence: onEachTick crashed
+  the server in the firebreathing batch once these tests were added.
+- T2 clips + sounds: done 4653c045 (5 cues, first attempt each, 44 credits).
+- T3 VFX + showcase profiles + release clip to 1.5 s + column cue timing - in progress
+- G2 teacher on branch lane-earth-lava-teacher (worktree, no Gradle until T3 is done) - in progress
 - T4 record, judge, fix (<= 3 rounds)
 - Group 2: lavabending teacher in the Earth Rumble circuit
+
+## Open findings
+- Flake: WildCreatureGameTests.theCatOwlSleepsOnItsPerchByDayAndFliesAtNight failed in two full runs
+  after 17f0a462, passes alone and on clean dev. Not touched; watch it.
 
 ## Resume point
 T1/T2 running.
