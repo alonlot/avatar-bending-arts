@@ -226,6 +226,16 @@ def make_head(P):
                 col = sh(skin, 0.86)  # frown crease
             if P.get("lashes") and y == 3 and x in (1, 6):
                 col = (40, 28, 24)
+            # --- child face: big eyes (two rows), rosy cheeks, small mouth
+            if P.get("child"):
+                if y == 5 and x in (1, 2, 5, 6):
+                    return flat(EYE_WHITE) if x in (1, 6) else flat(eye)
+                if y == 4 and x in (2, 5):
+                    return flat(sh(eye, 0.7))
+                if y == 6 and x in (1, 6):
+                    col = mix(skin, (210, 90, 80), 0.35)  # cheeks
+                if y == 7 and x in (3, 4):
+                    col = lip
             # --- mouth
             if y == 6:
                 if mouth == "stern":

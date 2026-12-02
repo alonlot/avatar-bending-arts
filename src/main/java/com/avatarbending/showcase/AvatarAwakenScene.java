@@ -40,7 +40,7 @@ public final class AvatarAwakenScene {
     private static final ResourceLocation ID = new ResourceLocation(AvatarBending.MODID, "avatar_awaken");
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** Ticks after staging: the relic is used, then one element opens every 12 ticks. */
-    private static final int USE_AT = 17, FIRST_OPEN = 29, STEP = 12;
+    private static final int START_DELAY = 30, GLOW_END = 20, USE_AT = 22, FIRST_OPEN = 34, STEP = 12;
     private static final Element[] ORDER = {Element.AIR, Element.WATER, Element.EARTH, Element.FIRE};
 
     private record Run(ServerPlayer player, long start) {}
@@ -65,7 +65,8 @@ public final class AvatarAwakenScene {
         level.getEntitiesOfClass(Mob.class, new AABB(at.x(), at.y(), at.z(), at.x(), at.y(), at.z()).inflate(30),
                 m -> !(m instanceof NpcBenderEntity)).forEach(Mob::discard);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AvatarItems.AVATAR_RELIC.get()));
-        RUNS.add(new Run(player, level.getGameTime()));
+        // The take's capture starts about START_DELAY ticks after staging: the relic beat (arm raised, glow) falls inside it.
+        RUNS.add(new Run(player, level.getGameTime() + START_DELAY));
     }
 
     private static int colourIndex(Element e) { return e == Element.AIR ? 0 : e == Element.WATER ? 1 : e == Element.EARTH ? 2 : 3; }
@@ -74,7 +75,27 @@ public final class AvatarAwakenScene {
         return switch (e) { case AIR -> VfxRamp.AIR; case WATER -> VfxRamp.WATER; case EARTH -> VfxRamp.EARTH_DARK; default -> VfxRamp.WHIP_BODY; };
     }
 
+    /** The relic held aloft: the right arm raised (the energy pose clip) and a pale light gathering at the hand. */
+    private static void glow(ServerPlayer p, long t) {
+        if (t == 0 && p.connection != null) com.avatarbending.network.Net.CHANNEL.send(
+                net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p),
+                new com.avatarbending.avatar.SEnergyPosePacket(p.getId(), true));
+        if (t % 3 != 0) return;
+        Vec3 look = new Vec3(p.getLookAngle().x, 0, p.getLookAngle().z).normalize();
+        Vec3 right = new Vec3(-look.z, 0, look.x);
+        Vec3 hand = p.position().add(look.scale(0.45)).add(right.scale(-0.3)).add(0, 1.95, 0);
+        float k = 0.5f + 0.5f * t / GLOW_END;
+        new ServerVfxEmitter(p, ID).play(VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, hand).radius(0.35f * k + 0.15f).lifetime(7).ramp(VfxRamp.ENERGY_BLUE).intensity(1.6f * k))
+                .build());
+        if (p.level() instanceof net.minecraft.server.level.ServerLevel sl)
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, hand.x, hand.y, hand.z, 2, 0.12, 0.12, 0.12, 0.02);
+    }
+
     private static void use(ServerPlayer p) {
+        if (p.connection != null) com.avatarbending.network.Net.CHANNEL.send(
+                net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p),
+                new com.avatarbending.avatar.SEnergyPosePacket(p.getId(), false));
         p.swing(InteractionHand.MAIN_HAND, true);
         p.getMainHandItem().shrink(1);
         BenderData.of(p).ifPresent(d -> d.state().avatar().setAvatar(true));
@@ -121,6 +142,7 @@ public final class AvatarAwakenScene {
         if (event.phase != TickEvent.Phase.END || RUNS.isEmpty()) return;
         RUNS.removeIf(run -> {
             long t = run.player().level().getGameTime() - run.start();
+            if (t >= 0 && t < GLOW_END) glow(run.player(), t);
             if (t == USE_AT) use(run.player());
             for (int i = 0; i < ORDER.length; i++) if (t == FIRST_OPEN + (long) i * STEP) burst(run.player(), ORDER[i], i);
             return t > FIRST_OPEN + ORDER.length * STEP;

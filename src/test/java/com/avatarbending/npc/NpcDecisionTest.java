@@ -105,4 +105,17 @@ class NpcDecisionTest {
                 }
         assertTrue(new java.io.File("src/main/resources/assets/avatarbending/textures/entity/npc/dai_li_hat.png").isFile());
     }
+
+    @Test
+    void fireAndEarthHaveTwoChildCivilianSkinsTheSelectorPicks() {
+        for (NpcNation n : new NpcNation[]{NpcNation.FIRE_NATION, NpcNation.EARTH_KINGDOM}) {
+            java.util.Set<String> children = new java.util.HashSet<>();
+            for (int s = 0; s < 8; s++) {
+                if (NpcSkins.isChildSkin(n, s)) children.add(NpcSkins.textureName(n, NpcRole.CIVILIAN, NpcRank.RECRUIT, s));
+            }
+            assertEquals(2, children.size(), children.toString());
+            for (String c : children)
+                assertTrue(new java.io.File("src/main/resources/assets/avatarbending/textures/entity/npc/" + c + ".png").isFile(), c);
+        }
+    }
 }

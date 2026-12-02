@@ -1,0 +1,93 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "npc_water_heal_hands": {
+   "animation_length": 2.0,
+   "loop": true,
+   "bones": {
+    "left_arm": {
+     "rotation": {
+      "0": {
+       "vector": [
+        -48,
+        0,
+        -6
+       ],
+       "easing": "easeInOutSine"
+      },
+      "1": {
+       "vector": [
+        -52,
+        0,
+        -6
+       ],
+       "easing": "easeInOutSine"
+      },
+      "2": {
+       "vector": [
+        -48,
+        0,
+        -6
+       ]
+      }
+     }
+    },
+    "right_arm": {
+     "rotation": {
+      "0": {
+       "vector": [
+        -48,
+        0,
+        6
+       ],
+       "easing": "easeInOutSine"
+      },
+      "1": {
+       "vector": [
+        -52,
+        0,
+        6
+       ],
+       "easing": "easeInOutSine"
+      },
+      "2": {
+       "vector": [
+        -48,
+        0,
+        6
+       ]
+      }
+     }
+    },
+    "head": {
+     "rotation": {
+      "0": {
+       "vector": [
+        20,
+        0,
+        0
+       ],
+       "easing": "easeInOutSine"
+      },
+      "1": {
+       "vector": [
+        24,
+        0,
+        0
+       ],
+       "easing": "easeInOutSine"
+      },
+      "2": {
+       "vector": [
+        20,
+        0,
+        0
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "geckolib_format_version": 2
+}

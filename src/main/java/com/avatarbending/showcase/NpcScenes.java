@@ -36,7 +36,7 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class NpcScenes {
     public static final String PREFIX = "scene:";
-    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "npc_teach", "energybend", "npc_clips", "npc_dai_li", "npc_heal", AvatarAwakenScene.NAME);
+    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "npc_teach", "energybend", "npc_clips", "npc_dai_li", "npc_heal", NpcCivilianScene.NAME, AvatarAwakenScene.NAME);
     /** Ticks a scene records after the take's release (the recorder's default follow is for one cast). */
     public static final int SCENE_TICKS = 180;
 
@@ -61,12 +61,13 @@ public final class NpcScenes {
         // Others: about 6 blocks, 3/4 view from behind the NPC's right shoulder; the NPC and the target ahead both in frame.
         if (followsNpc(take)) return new double[]{4.5, 2.2, -3.0, 0.3, 1.2, 3.5, 58.0};
         // Teaching: about 4 blocks from the master, 3/4 front (on the student's right), master and student both in frame.
-        if (take.profile().equals(PREFIX + "npc_teach")) return new double[]{3.4, 1.8, 1.5, 0.0, 1.3, 1.5, 58.0};
+        if (take.profile().equals(PREFIX + "npc_teach")) return new double[]{3.3, 1.9, -1.7, 0.0, 1.25, 1.5, 58.0};
         if (take.profile().equals(PREFIX + "npc_clips")) return NpcClipScenes.camera();
+        if (take.profile().equals(PREFIX + NpcCivilianScene.NAME)) return NpcCivilianScene.camera();
         if (take.profile().equals(PREFIX + AvatarAwakenScene.NAME)) return AvatarAwakenScene.camera();
         if (NpcRoleScenes.NAMES.contains(take.profile().substring(Math.min(PREFIX.length(), take.profile().length()))))
             return NpcRoleScenes.camera(take.profile().substring(PREFIX.length()));
-        if (take.profile().equals(PREFIX + "energybend")) return new double[]{3.1, 1.95, 0.45, 0.0, 2.0, 0.45, 46.0};
+        if (take.profile().equals(PREFIX + "energybend")) return new double[]{-3.0, 1.3, 0.45, 0.0, 1.2, 0.45, 50.0};
         return null;
     }
 
@@ -135,6 +136,7 @@ public final class NpcScenes {
                 BenderCapability.sync(player);
             }
             case "npc_clips" -> NpcClipScenes.apply(player, at);
+            case NpcCivilianScene.NAME -> NpcCivilianScene.apply(player, at);
             case "avatar_state" -> {
                 BenderData.of(player).ifPresent(d -> {
                     var s = d.state();

@@ -261,7 +261,7 @@ public final class Energybending {
             beam(b, tBase.add(0, blueT, 0), tBase.add(0, len, 0), false, 0.09f, r);
             // The arm links: right shoulder to the forehead, left shoulder to the chest.
             double split = 0.3 + 0.65 * progress;
-            Vec3 forehead = g.add(f.scale(-0.28)).add(0, 1.66, 0);
+            Vec3 forehead = g.add(f.scale(-0.28)).add(0, 1.72, 0);
             Vec3 chest = g.add(f.scale(-0.18)).add(0, 1.1, 0);
             Vec3 rShoulder = c.add(f.scale(0.1)).add(right.scale(0.3)).add(0, 1.4, 0);
             Vec3 lShoulder = c.add(f.scale(0.1)).add(right.scale(-0.3)).add(0, 1.4, 0);

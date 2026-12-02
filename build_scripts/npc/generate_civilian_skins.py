@@ -2,7 +2,7 @@
 """Original 64x64 civilian skins for the four nations (NpcRole.CIVILIAN), show style.
 
 Reuses the skin framework of generate_npc_skins.py. Per nation: _0 plain adult tunic,
-_1 merchant / elder robe, _2 child (short hair, plain bright tunic, no hat).
+_1 merchant / elder robe, _2 child (short tunic, big face features); fire and earth also have _3, a second child.
 
 Run:  python3 build_scripts/npc/generate_civilian_skins.py
 Writes src/main/resources/assets/avatarbending/textures/entity/npc/<nation>_civilian_<n>.png
@@ -19,7 +19,7 @@ def civilian(skin, hair, style, body_c, trim, trousers, boot, kind="tunic", hat=
              beard=None, mouth="neutral", child=False, hair_c=None):
     """kind: tunic (waist length over trousers), robe (full length), parka (fur trimmed)."""
     head = make_head(dict(skin=skin, hair=hair, style=style, beard=beard, mouth="smile" if child else mouth,
-                          eye=(70, 48, 30), brim_shadow=(hat == "wide")))
+                          eye=(70, 48, 30), brim_shadow=(hat == "wide"), child=child))
     knot = topknot_hat(hair) if style == "topknot" else None
     body_d = sh(body_c, 0.74)
     fur = g.W_FUR
@@ -32,7 +32,9 @@ def civilian(skin, hair, style, body_c, trim, trousers, boot, kind="tunic", hat=
             return body_d
         if y == 0 and f in ("front", "back") and 2 <= x <= 5 and f == "front":
             return skin if kind != "parka" else fur
-        if y == 8:
+        if child and y > 6:
+            return trousers  # short tunic: the hem ends at the belt, trousers below
+        if y == (6 if child else 8):
             return trim  # belt / sash
         if f == "front" and kind == "robe" and x in (3, 4) and y > 0:
             return sh(body_c, 0.86)  # robe overlap seam
@@ -44,7 +46,7 @@ def civilian(skin, hair, style, body_c, trim, trousers, boot, kind="tunic", hat=
             return body_c
         if f == "bottom":
             return sh(skin, 0.9)
-        cuff = 9 if kind in ("robe", "parka") else 6
+        cuff = 4 if child else (9 if kind in ("robe", "parka") else 6)
         if y < cuff:
             return body_c if y != cuff - 1 else body_d
         if kind == "parka" and y == cuff:
@@ -57,8 +59,8 @@ def civilian(skin, hair, style, body_c, trim, trousers, boot, kind="tunic", hat=
         y, f = c.y, c.face
         if f == "bottom":
             return sh(boot, 0.7)
-        if y >= 10:
-            return boot if y == 10 else sh(boot, 0.75)
+        if y >= (8 if child else 10):
+            return boot if y == (8 if child else 10) else sh(boot, 0.75)
         if kind == "robe":
             return body_c if (c.x + y) % 5 else body_d
         return trousers
@@ -100,13 +102,18 @@ def civilian(skin, hair, style, body_c, trim, trousers, boot, kind="tunic", hat=
                 return sh(body_d, 0.9) if (x + y) % 2 else body_d
             return None
         if hat == "hood":
+            # blue hood with a solid white fur rim framing the face
             if f == "bottom":
                 return None
-            if f == "top" or y <= 1 or (f in ("left", "right", "back") and y <= 6):
-                return fur if (x + y) % 3 else g.W_FUR_S
-            if f == "front" and (x in (0, 7) and y <= 5):
-                return fur
-            return None
+            if f == "top":
+                return body_c
+            if f == "front":
+                return fur if (y <= 1 or x in (0, 7)) and y <= 5 else None
+            if f in ("left", "right"):
+                if c.sx == 0 and y <= 5:
+                    return fur
+                return body_c if y <= 6 else None
+            return body_c if y <= 6 else None  # back
         if knot:
             return knot(c)
         return None
@@ -181,6 +188,8 @@ SPECS = {
                                          kind="parka", hat="hood", beard="short", mouth="smile"),
     "water_civilian_2": lambda: civilian(SKINS["brown"], HAIR["black"], "short", (88, 138, 206), g.W_BELT, g.W_PANTS, g.W_BOOT,
                                          kind="parka", child=True),
+    "fire_civilian_3": lambda: civilian(SKINS["medium"], HAIR["dkbrown"], "short", (230, 150, 50), g.F_GOLD_D, (86, 40, 34), g.F_BOOT, child=True),
+    "earth_civilian_3": lambda: civilian(SKINS["brown"], HAIR["black"], "short", (196, 150, 84), g.E_BROWN, (84, 118, 74), g.E_BOOT, child=True),
     "air_civilian_0": lambda: acolyte(SKINS["light"], None),
     "air_civilian_1": lambda: acolyte(SKINS["brown"], None, sash=True),
     "air_civilian_2": lambda: acolyte(SKINS["medium"], None, child=True),
