@@ -749,14 +749,15 @@ def headgear_texture(style, material, p, layout, boxes):
                 for f in fc:
                     paint_tier(img, {f: fc[f]}, p['R'], shade(p['R'], -30))
             if name == 'rim':
+                edge = shade(p['R'], 26) if 'R' in p else p['T']      # Omashu: a brown leather brim edge
                 for f in ('front', 'right', 'left', 'back'):
                     x, y, w, h = fc[f]
-                    hline(img, x, x + w, y, p['T'])
+                    hline(img, x, x + w, y, edge)
                 x, y, w, h = fc['top']
-                hline(img, x, x + w, y, p['T'])
-                hline(img, x, x + w, y + h - 1, p['T'])
-                vline(img, x, y, y + h, p['T'])
-                vline(img, x + w - 1, y, y + h, p['T'])
+                hline(img, x, x + w, y, edge)
+                hline(img, x, x + w, y + h - 1, edge)
+                vline(img, x, y, y + h, edge)
+                vline(img, x + w - 1, y, y + h, edge)
             if name == 'tier1':
                 x, y, w, h = fc['front']
                 grid(img, x + 3, y, ['####', '#..#', '####'], {'#': p['T']})   # the emblem
@@ -1233,7 +1234,7 @@ def main():
             (head_desert if body == 'desert' else head_metal_clan)(l1, p)
         save(l1, TEX_ARMOR, material + '_layer_1.png')
         save(l2, TEX_ARMOR, material + '_layer_2.png')
-        if headgear:
+        if headgear and (material, 'helmet') not in GARMENT_FOR:      # a garment helmet has its own texture
             tex = headgear_texture(headgear, material, p, layouts[headgear], HEADGEAR[headgear])
             save(tex, HEADGEAR_DIR, headgear + '_' + material + '.png')
         for piece in pieces:
