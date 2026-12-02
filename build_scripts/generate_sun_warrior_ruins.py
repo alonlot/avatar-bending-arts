@@ -133,7 +133,7 @@ TIERS = [(14, 6), (10, 3), (6, 3)]        # (half-width, height); the 6-high bas
 ZIG_TOP = GROUND_Y + sum(h for _, h in TIERS)          # y of the summit's top layer (20)
 COURT = (24, 46)                          # courtyard / chamber centre (x, z)
 CH_HALF = 11                              # chamber interior half-width (walls at 12)
-PAD_R, STATUE_R = 6, 9
+PAD_R, STATUE_R = 6, 10
 CORR_X0, CORR_X1 = 37, 44                 # flat corridor
 STAIR_X0, STAIR_N = 45, 8                 # descent stair: x = 45..52, y = 1..8
 TRAP_X = 40
@@ -287,30 +287,44 @@ def ziggurat(b):
     ascend(b, (CX, GROUND_Y + 1, front + 1), (0, -1), 12, 5)
 
 
+def dragon_grid():
+    """One dragon on a 10 wide x 6 tall panel, tail on the left (col 0), head on the right.
+    R red_terracotta, Y yellow_terracotta, . field. Returns {(col,row): char}, row 0 = bottom."""
+    c = [2, 2, 3, 3, 2, 1, 1]                      # wave: lower row of the 2-thick band, cols 0..6
+    g = {}
+    for col, r in enumerate(c):
+        g[(col, r)] = 'R'
+        if col:                                    # the tail tip (col 0) is 1 thick
+            g[(col, r + 1)] = 'R'
+    for col in (1, 3, 5):                          # yellow spines on the top edge only
+        g[(col, c[col] + 2)] = 'Y'
+    for r in range(6):                             # neck / jaw hinge
+        g[(7, r)] = 'R'
+    for col in (8, 9):
+        g[(col, 5)] = 'R'                          # upper jaw
+        g[(col, 4)] = 'R'
+        g[(col, 1)] = 'R'                          # lower jaw; rows 2-3 of cols 8-9 are the open mouth
+        g[(col, 0)] = 'R'
+    g[(8, 4)] = 'Y'                                # eye
+    g[(6, 4)] = 'Y'                                # horn
+    g[(6, 5)] = 'Y'
+    return g
+
+
+def dragon_ascii():
+    g = dragon_grid()
+    return '\n'.join(''.join(g.get((c, r), '.') for c in range(10)) for r in range(5, -1, -1))
+
+
 def mural(b):
-    """Two 2-colour dragons (Ran and Shaw), red terracotta body with a yellow-terracotta (gold)
-    dorsal ridge, belly highlights, horn and eye, on a pale field, flanking the stair with their
-    heads toward it: a 10x6 panel each on the base tier's south face, framed by polished
-    pilasters. A deliberate figure, not a scatter, so the ~40 luma ceiling does not apply."""
+    """Two 2-colour dragons (Ran and Shaw) on the base tier's south face flanking the stair,
+    heads toward it: a continuous 2-thick sinuous red_terracotta body with yellow spines on the
+    top edge, a tail tapering to one block and a head with an open jaw, yellow eye and horn, on a
+    pale field framed by polished pilasters. A deliberate figure, not a scatter."""
     z = ZIG_CZ + TIERS[0][0]
     H = TIERS[0][1]
-    RED, GOLD = 'minecraft:red_terracotta', 'minecraft:yellow_terracotta'
-    centre = [1, 2, 3, 3, 2, 1, 1, 2, 3, 3]          # the body's wave, row of the lower body cell
-    figure = {}
-    for c in range(10):
-        r = centre[c]
-        figure[(c, r)] = RED
-        figure[(c, r + 1)] = RED
-        figure[(c, r - 1)] = GOLD if c % 2 else RED   # belly scales
-        if c % 2 == 0 and c < 9:
-            figure[(c, r + 2)] = GOLD                  # dorsal spines
-    figure[(9, 3)] = RED
-    figure[(9, 4)] = RED
-    figure[(9, 5)] = GOLD                              # horn
-    figure[(8, 5)] = GOLD
-    figure[(8, 4)] = GOLD                              # eye
-    figure[(0, 0)] = GOLD                              # tail flame
-    figure[(1, 0)] = RED
+    block = {'R': 'minecraft:red_terracotta', 'Y': 'minecraft:yellow_terracotta'}
+    figure = dragon_grid()
     for side in (-1, +1):
         x_first = CX - 13 if side < 0 else CX + 13     # left panel x 11..20, right panel x 37..28
         step = 1 if side < 0 else -1
@@ -319,9 +333,8 @@ def mural(b):
             x = x_first + step * c
             for r in range(H):
                 put(b, (x, y_lo + r, z), tex(MURAL_FIELD, x, y_lo + r, z, 200))
-        for (c, r), block in figure.items():
-            if 0 <= r < H:
-                put(b, (x_first + step * c, y_lo + r, z), block)
+        for (c, r), ch in figure.items():
+            put(b, (x_first + step * c, y_lo + r, z), block[ch])
         for fx in (x_first - step, x_first + step * 10):
             fill(b, fx, GROUND_Y + 1, z, fx, GROUND_Y + H, z, 'minecraft:polished_andesite')
 
@@ -353,7 +366,7 @@ def sunstone_chamber(b):
     at the centre. Step i is at angle -90 + 18*i degrees (north, then clockwise); statue i
     stands directly outward of pad i."""
     cx, cz = COURT
-    carve(b, cx - CH_HALF, 1, cz - CH_HALF, cx + CH_HALF, 5, cz + CH_HALF)
+    carve(b, cx - CH_HALF, 1, cz - CH_HALF, cx + CH_HALF, 6, cz + CH_HALF)   # y=6: head room for the 6-tall statues
     # floor inlay: a pale sun disc round the pedestal, a polished ring under the pads
     for x in range(cx - CH_HALF, cx + CH_HALF + 1):
         for z in range(cz - CH_HALF, cz + CH_HALF + 1):
@@ -374,54 +387,68 @@ def sunstone_chamber(b):
         b[pad] = ('avatarbending:dragon_step_plate', {'step': str(i), 'powered': 'false'}, None)
     assert len(set(pads)) == 20, 'two pads collide on the ring'
     assert len(set(statues)) == 20, 'two statues collide on the ring'
-    for i, (sx, _, sz) in enumerate(statues):
-        statue(b, sx, sz, cx, cz, i)
+    place_statues(b, statues, cx, cz)
     # four hanging lanterns near the centre
     for dx, dz in ((-3, -3), (3, -3), (-3, 3), (3, 3)):
-        b[(cx + dx, 5, cz + dz)] = ('minecraft:lantern', {'hanging': 'true', 'waterlogged': 'false'}, None)
+        b[(cx + dx, 6, cz + dz)] = ('minecraft:lantern', {'hanging': 'true', 'waterlogged': 'false'}, None)
     # the Adept scroll chest (loot file arrives with Task 8): by the east door, air above
     chest(b, (cx + CH_HALF, 1, cz - 5), 'west', ADEPT_LOOT)
     return pads, statues
 
 
 STATUE_BODY = 'minecraft:orange_terracotta'
-STATUE_HEAD = 'minecraft:red_terracotta'
-STATUE_BASE = 'minecraft:polished_andesite'
-# offsets are (tangent, inward, y); +tangent = the statue's left
+HEADS = ['minecraft:red_terracotta', 'minecraft:yellow_terracotta']
+# offsets are (tangent, inward, y); +tangent = the statue's left. Hip (0,0,2) is always there.
+# (centre leg column present?, extra leg cells)
 LEGS = [
-    [],                                                     # feet together
-    [(1, 0, 2), (1, 0, 1)],                                 # step out to the left
-    [(0, 1, 2)],                                            # knee raised toward the pedestal
-    [(0, 1, 1), (0, 1, 2), (0, -1, 1)],                     # lunge
+    (True, []),                                                       # feet together
+    (False, [(1, 0, 1), (1, 0, 2), (-1, 0, 1), (-1, 0, 2)]),          # wide stance
+    (True, [(0, 1, 2), (0, 2, 2)]),                                   # kick forward
+    (False, [(1, 0, 1), (1, 0, 2), (-1, 0, 2), (-2, 0, 2)]),          # side kick
 ]
 ARMS = [
-    [(0, 1, 3)],                                            # hands low, forward
-    [(1, 0, 4), (1, 0, 5)],                                 # left arm up
-    [(-1, 0, 4), (-1, 0, 5)],                               # right arm up
-    [(0, 1, 4), (0, 2, 4)],                                 # reaching toward the pedestal
-    [(0, 1, 4), (0, 1, 5)],                                 # both hands high
-    [(1, 0, 4)],                                            # left arm out
-    [(-1, 0, 4), (0, 1, 3)],                                # right arm out, left low
+    [(1, 0, 4), (-1, 0, 4)],                                          # both out (a T)
+    [(1, 0, 4), (1, 0, 5), (-1, 0, 4)],                               # left up, right out
+    [(-1, 0, 4), (-1, 0, 5), (1, 0, 4)],                              # right up, left out
+    [(1, 0, 4), (1, 0, 5), (-1, 0, 4), (-1, 0, 5)],                   # both up
+    [(0, 1, 4), (0, 2, 4), (1, 0, 3)],                                # reach forward, hand on hip
+    [(1, 0, 3), (-1, 0, 3)],                                          # hands on hips
+    [(-1, 0, 4), (-1, 0, 5), (0, 1, 4)],                              # one up, one forward
 ]
 
 
-def statue(b, sx, sz, cx, cz, i):
-    """A dance statue 5 blocks tall in orange/red terracotta on a polished-andesite plinth:
-    hip, two-high torso, head, and legs and arms in a pose that varies with i (this mod's own
-    pose filling-in). A lantern hangs behind the head from the ceiling to keep the chamber lit."""
+def statue_cells(sx, sz, cx, cz, i):
+    """(body cells, limb cells): a 6-tall dancer in orange terracotta with a distinct head on a
+    1-wide neck, legs and arms in a pose that varies with i."""
     inward = cardinal_toward(cx - sx, cz - sz)
     tangent = (-inward[1], inward[0])
 
     def at(t, f, y):
         return (sx + tangent[0] * t + inward[0] * f, y, sz + tangent[1] * t + inward[1] * f)
-    put(b, at(0, 0, 1), STATUE_BASE)
-    put(b, at(0, 0, 2), STATUE_BODY)
-    put(b, at(0, 0, 3), STATUE_BODY)
-    put(b, at(0, 0, 4), STATUE_BODY)
-    put(b, at(0, 0, 5), STATUE_HEAD)
-    for t, f, y in LEGS[i % 4] + ARMS[(i * 3 + i // 4) % len(ARMS)]:
-        put(b, at(t, f, y), STATUE_BODY)
-    b[at(0, -1, 5)] = ('minecraft:lantern', {'hanging': 'true', 'waterlogged': 'false'}, None)
+    centre_leg, extra = LEGS[i % 4]
+    body = {at(0, 0, 2): STATUE_BODY, at(0, 0, 3): STATUE_BODY, at(0, 0, 4): STATUE_BODY,
+            at(0, 0, 5): STATUE_BODY,                       # neck, 1 wide
+            at(0, 0, 6): HEADS[i % 2]}
+    if centre_leg:
+        body[at(0, 0, 1)] = STATUE_BODY
+    limbs = {at(t, f, y): STATUE_BODY for t, f, y in extra + ARMS[(i * 3 + i // 4) % len(ARMS)]}
+    return body, limbs, at(0, -1, 6)
+
+
+def place_statues(b, spots, cx, cz):
+    """Statues never touch: a limb cell is dropped if any cell of another statue lies within one
+    block of it (horizontally, same or adjacent height), so there is always an air gap."""
+    cells = [statue_cells(sx, sz, cx, cz, i) for i, (sx, _, sz) in enumerate(spots)]
+    for i, (body, limbs, lamp) in enumerate(cells):
+        others = [c for j, (bd, lb, _) in enumerate(cells) if j != i for c in list(bd) + list(lb)]
+        for pos, block in body.items():
+            put(b, pos, block)
+        for pos, block in limbs.items():
+            if any(abs(pos[0] - o[0]) <= 1 and abs(pos[2] - o[2]) <= 1 and abs(pos[1] - o[1]) <= 1
+                   for o in others):
+                continue
+            put(b, pos, block)
+        b[lamp] = ('minecraft:lantern', {'hanging': 'true', 'waterlogged': 'false'}, None)
 
 
 def descent(b):
@@ -648,6 +675,8 @@ def vines(b):
     for (x, y, z) in sorted(candidates):
         if noise(x, y, z, 77) > VINE_RATE:
             continue
+        if z == ZIG_CZ + TIERS[0][0] and GROUND_Y < y <= GROUND_Y + TIERS[0][1]:
+            continue                           # keep the dragon mural face clear
         for facing, (dx, dz) in sorted(DELTA.items()):
             cell = (x + dx, y, z + dz)
             if cell in b:                      # listed (air carved on purpose, or something placed)
@@ -863,6 +892,7 @@ def main():
     ap.add_argument('--crops', help='also write chamber/ziggurat/peak sub-templates here (renders only)')
     args = ap.parse_args()
     b, pads, n_vines = build()
+    print(dragon_ascii())
     names = self_check(b, pads)
     write_nbt(OUT, build_template(b))
     print('wrote', OUT, '-', len(b), 'blocks,', n_vines, 'vines,', SIZE)
