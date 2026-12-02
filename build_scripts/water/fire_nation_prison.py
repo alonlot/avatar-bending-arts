@@ -44,13 +44,13 @@ HAMA_CELL = (20, 6)                      # x0, z0 of the 5x5 cell
 HAMA_CHEST = (22, 5, 8)
 DRY = ('water', 'ice', 'kelp', 'seagrass', 'snow', 'cauldron')
 BEAM_Y = 12
-BEAM_Z = (3, 8, 13)
+BEAM_Z = (3, 8, 12)
 PYLON_W, PYLON_E = 10, 25            # beams run along x from the west pylon to the east wall
 BEAM_X = (11, 24)
-CAGES = ((12, 3), (16, 3), (20, 3), (12, 8), (16, 8), (12, 13), (16, 13), (20, 13))  # centre x, z
-GATE_TOWER = (11, 15, 17, 19)            # x0 z0 x1 z1
+CAGES = ((12, 3), (16, 3), (20, 3), (12, 8), (16, 8), (12, 12), (16, 12), (20, 12))  # centre x, z
+GATE_TOWER = (11, 14, 17, 18)            # x0 z0 x1 z1
 WATCHTOWER = (21, 15, 25, 19)
-GUARD = (1, 11, 8, 19)
+GUARD = (2, 10, 8, 18)
 
 
 def in_rect(x, z, r):
@@ -64,9 +64,9 @@ def wall_height(x, z):
     if x == 25:
         return min(9, 5 + (z - 1) // 3)
     if x == 1:
-        return 7 if z >= 11 else 8 - (z - 1) // 5
+        return 4 if z >= 9 else 8 - (z - 1) // 5
     if z == 19:
-        return 7 if x <= 8 else 6
+        return 4 if x <= 8 else 6
     return None
 
 
@@ -101,7 +101,7 @@ def keep(b):
     for x in range(1, 26):
         for z in range(1, 20):
             h = wall_height(x, z)
-            if h is None or in_rect(x, z, GATE_TOWER) or in_rect(x, z, WATCHTOWER):
+            if h is None or in_rect(x, z, WATCHTOWER) or (z == 19 and 11 <= x <= 17):
                 continue
             column(b, x, z, h, ruin=True)
     # beam pylons: west free-standing buttresses, east in the standing east wall (AM-19)
@@ -115,33 +115,57 @@ def keep(b):
             column(b, PYLON_W, z + dz, 5 - (1 if dz > 0 else 0), ruin=False)
 
 
+def free(b, p):
+    return 0 <= p[0] < 27 and 0 <= p[1] < 14 and 0 <= p[2] < 21 and \
+        b.get(p, ('minecraft:air',))[0] == 'minecraft:air'
+
+
 def hip_roof(b, r, y):
-    """Dark-red hip roof from the eave rectangle r=(x0,z0,x1,z1) at height y. The corners throw up
-    a two-block horn (sharp upswept eaves); the topmost small rectangle is a gold ridge cap."""
+    """Dark-red hip roof from the eave rectangle r=(x0,z0,x1,z1) at height y (odd x odd so it
+    closes on a ridge LINE). Each course steps in by one; the ridge is a 1-wide gold line whose
+    ends are finials. The eave course flicks up at every corner: an upside-down stair one block
+    out from the corner, a normal stair on top of it (skipped where the neighbourhood is taken)."""
+    st = 'minecraft:red_nether_brick_stairs'
     x0, z0, x1, z1 = r
+    corners = ((x0, z0, -1, -1, 'north', 'outer_left'), (x1, z0, 1, -1, 'north', 'outer_right'),
+               (x1, z1, 1, 1, 'south', 'outer_left'), (x0, z1, -1, 1, 'south', 'outer_right'))
     first = True
     while True:
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):
                 W.put(b, (x, y, z), RED)
         for x in range(x0, x1 + 1):
-            W.stair(b, (x, y, z0), 'minecraft:red_nether_brick_stairs', 'north')
-            W.stair(b, (x, y, z1), 'minecraft:red_nether_brick_stairs', 'south')
+            W.stair(b, (x, y, z0), st, 'north')
+            W.stair(b, (x, y, z1), st, 'south')
         for z in range(z0, z1 + 1):
-            W.stair(b, (x0, y, z), 'minecraft:red_nether_brick_stairs', 'west')
-            W.stair(b, (x1, y, z), 'minecraft:red_nether_brick_stairs', 'east')
-        for (cx, cz, f, s) in ((x0, z0, 'north', 'outer_left'), (x1, z0, 'north', 'outer_right'),
-                               (x1, z1, 'south', 'outer_left'), (x0, z1, 'south', 'outer_right')):
-            W.stair(b, (cx, y, cz), 'minecraft:red_nether_brick_stairs', f, shape=s)
+            W.stair(b, (x0, y, z), st, 'west')
+            W.stair(b, (x1, y, z), st, 'east')
+        for (cx, cz, dx, dz, f, sh) in ((x0, z0, -1, -1, 'north', 'outer_left'),
+                                        (x1, z0, 1, -1, 'north', 'outer_right'),
+                                        (x1, z1, 1, 1, 'south', 'outer_left'),
+                                        (x0, z1, -1, 1, 'south', 'outer_right')):
+            W.stair(b, (cx, y, cz), st, f, shape=sh)
             if first:
-                W.put(b, (cx, y + 1, cz), RED)
-                W.stair(b, (cx, y + 2, cz), 'minecraft:red_nether_brick_stairs', f, shape=s)
+                e1, e2, d = (cx + dx, y, cz), (cx, y, cz + dz), (cx + dx, y, cz + dz)
+                if all(free(b, q) for q in (e1, e2, d, (d[0], y + 1, d[2]))):
+                    W.stair(b, e1, st, 'west' if dx < 0 else 'east', half='top')
+                    W.stair(b, e2, st, 'north' if dz < 0 else 'south', half='top')
+                    W.stair(b, d, st, f, half='top', shape=sh)
+                    W.stair(b, (d[0], y + 1, d[2]), st, f, shape=sh)
         first = False
         iw, idp = x1 - x0 - 1, z1 - z0 - 1
-        if iw <= 0 or idp <= 0:
-            break
-        if min(iw, idp) <= 2:
-            W.fill(b, x0 + 1, y, z0 + 1, x1 - 1, y, z1 - 1, 'minecraft:gold_block')
+        assert iw >= 1 and idp >= 1 and (iw == 1 or idp == 1 or True)
+        if min(iw, idp) == 1:
+            long_x = iw >= idp
+            for x in range(x0 + 1, x1):
+                for z in range(z0 + 1, z1):
+                    W.put(b, (x, y, z), 'minecraft:gold_block')
+            if long_x:
+                for xf in (x0, x1):
+                    W.put(b, (xf, y, (z0 + z1) // 2), 'minecraft:gold_block')
+            else:
+                for zf in (z0, z1):
+                    W.put(b, ((x0 + x1) // 2, y, zf), 'minecraft:gold_block')
             break
         x0, z0, x1, z1, y = x0 + 1, z0 + 1, x1 - 1, z1 - 1, y + 1
 
@@ -151,51 +175,78 @@ def gate_tower(b):
     W.hollow(b, x0 + 1, 1, z0 + 1, x1 - 1, 9, z1 - 1)
     box_walls(b, GATE_TOWER, 9)
     W.fill_tex(b, x0, 10, z0, x1, 10, z1, WALL, 120)         # roof deck
-    W.hollow(b, 13, 1, z1, 15, 3, z1)                         # the broken gate
-    W.hollow(b, 13, 1, z0, 15, 3, z0)                         # and its courtyard side
-    W.fill(b, 12, 4, z1, 16, 4, z1, RED)                      # lintel
+    W.hollow(b, 13, 1, z1, 15, 2, z1)                         # the broken gate
+    W.hollow(b, 13, 1, z0, 15, 2, z0)                         # and its courtyard side
+    W.fill(b, 12, 3, z1, 16, 3, z1, RED)                      # lintel
     for x in range(13, 16):                                   # approach steps
-        W.stair(b, (x, 1, 20), 'minecraft:stone_brick_stairs', 'south')
-    flame(b, 12, z1)
-    for x in (11, 17):
-        W.put(b, (x, 6, z1 + 1), 'minecraft:red_wall_banner', {'facing': 'south'}, {'id': 'minecraft:banner'})
+        W.stair(b, (x, 1, z1 + 1), 'minecraft:stone_brick_stairs', 'south')
+    flame(b, 11, z1)
     hip_roof(b, (x0 - 1, z0 - 1, x1 + 1, z1 + 1), 11)
 
 
+# Fire Nation flame medallion, 7 x 7: a solid red flame -- tall tapering centre tongue that
+# reaches the top of the disc, two shorter side tongues curling up out of one wide base -- on a gold
+# disc, so the gold is one connected outline round it.  G gold, R red, . dark wall tile.
+FLAME = ['...G...',
+         '..GRG..',
+         'G.GRG.G',
+         'GGRRRGG',
+         'GRRRRRG',
+         'GRRRRRG',
+         '.GGGGG.']
+
+
+def flame_grid():
+    return list(FLAME)
+
+
 def flame(b, x0, z):
-    """Original stylised three-tongued flame, 5 wide x 6 tall, red with a gold core, gold tips and
-    a gold base, set flush in the gate-tower face (y 5..10)."""
-    rows = ['..G..',      # y10
-            'G.R.G',      # y9
-            'R.R.R',      # y8
-            'RRGRR',      # y7
-            '.RRR.',      # y6
-            'GGGGG']      # y5
+    """Original Fire Nation flame, 7 wide x 7 tall: one connected silhouette (tall centre tongue,
+    two side tongues leaning out, wide base), red fill, continuous gold outline, on dark tiles."""
+    rows = flame_grid()
+    print('\n'.join(rows))
+    gold = {(r, c) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == 'G'}
+    seen, todo = set(), [next(iter(gold))]
+    while todo:                                        # the outline is one 8-connected piece
+        r, c = todo.pop()
+        if (r, c) in seen:
+            continue
+        seen.add((r, c))
+        todo += [(r + a, c + d) for a in (-1, 0, 1) for d in (-1, 0, 1) if (r + a, c + d) in gold]
+    assert seen == gold, 'gold outline is broken'
+    red = {(r, c) for r, row in enumerate(rows) for c, ch in enumerate(row) if ch == 'R'}
+    seen, todo = set(), [next(iter(red))]
+    while todo:                                        # and the flame is one 4-connected piece
+        r, c = todo.pop()
+        if (r, c) in seen:
+            continue
+        seen.add((r, c))
+        todo += [q for q in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)) if q in red]
+    assert seen == red, 'flame is not one piece'
     for i, row in enumerate(rows):
-        y = 10 - i
-        for j, c in enumerate(row):
+        for j, ch in enumerate(row):
             blk = {'G': 'minecraft:gold_block', 'R': 'minecraft:red_concrete',
-                   '.': 'minecraft:deepslate_tiles'}[c]
-            W.put(b, (x0 + j, y, z), blk)
+                   '.': 'minecraft:deepslate_tiles'}[ch]
+            W.put(b, (x0 + j, 10 - i, z), blk)
 
 
 def guard_room(b):
     x0, z0, x1, z1 = GUARD
     W.hollow(b, x0 + 1, 1, z0 + 1, x1 - 1, 7, z1 - 1)
     box_walls(b, GUARD, 7)
-    W.hollow(b, x1, 1, 15, x1, 3, 15)                         # door to the yard
+    W.hollow(b, x1, 1, 14, x1, 3, 14)                         # door to the yard
     hip_roof(b, (x0 - 1, z0 - 1, x1 + 1, z1 + 1), 8)
-    for z in (13, 17):
-        W.put(b, (2, 5, z), 'minecraft:red_wall_banner', {'facing': 'east'}, {'id': 'minecraft:banner'})
-    W.put(b, (5, 5, 12), 'minecraft:red_wall_banner', {'facing': 'south'}, {'id': 'minecraft:banner'})
-    W.put(b, (4, 1, 15), 'minecraft:campfire', {'lit': 'false', 'signal_fire': 'false',
+    for z in (12, 16):
+        W.put(b, (3, 5, z), 'minecraft:red_wall_banner', {'facing': 'east'}, {'id': 'minecraft:banner'})
+    W.put(b, (5, 5, 11), 'minecraft:red_wall_banner', {'facing': 'south'}, {'id': 'minecraft:banner'})
+    W.put(b, (5, 1, 14), 'minecraft:campfire', {'lit': 'false', 'signal_fire': 'false',
                                                 'facing': 'north', 'waterlogged': 'false'})
-    for x, z in ((3, 14), (5, 14), (3, 16), (5, 16)):
+    for x, z in ((4, 13), (6, 13), (4, 15), (6, 15)):
         W.put(b, (x, 1, z), 'minecraft:polished_deepslate_wall', {
             'up': 'true', 'north': 'none', 'south': 'none', 'east': 'none', 'west': 'none',
             'waterlogged': 'false'})
-    W.put(b, (2, 1, 18), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
-    W.put(b, (3, 1, 18), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
+    W.put(b, (3, 1, 17), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
+    W.put(b, (4, 1, 17), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
 
 
 def watchtower(b):
@@ -238,11 +289,11 @@ def cage(b, xc, zc):
     for x in range(xc - 1, xc + 2):
         for z in range(zc - 1, zc + 2):
             W.put(b, (x, 5, z), 'minecraft:polished_blackstone')
-            W.put(b, (x, 9, z), 'minecraft:polished_blackstone_slab', {'type': 'top', 'waterlogged': 'false'})
+            W.put(b, (x, 9, z), 'minecraft:iron_bars')          # open bar-grid top
             if x in (xc - 1, xc + 1) or z in (zc - 1, zc + 1):
                 for y in (6, 7, 8):
                     W.put(b, (x, y, z), 'minecraft:iron_bars')
-    for y in range(10, BEAM_Y):
+    for y in range(9, BEAM_Y):                    # the chain runs down through the bar top
         W.put(b, (xc, y, zc), 'minecraft:chain', {'axis': 'y', 'waterlogged': 'false'})
 
 
@@ -275,7 +326,7 @@ def assert_chains_hang_from_beams(b):
         while b.get((x, top + 1, z), ('',))[0] == 'minecraft:chain':
             top += 1
         above = b.get((x, top + 1, z))
-        if not above or 'dark_oak_log' not in above[0]:
+        if not above or 'dark_oak_log' not in above[0] or (x, top + 1, z) in ():
             bad.append(((x, y, z), above and above[0]))
             continue
         for step in (-1, 1):
@@ -311,7 +362,7 @@ def main():
     assert chests == [HAMA_CHEST], chests
     assert b[HAMA_CHEST][2]['LootTable'] == LOOT
     assert max(p[1] for p in b) <= 13 and all(0 <= p[0] < 27 and 0 <= p[2] < 21 for p in b)
-    assert sum(1 for v in b.values() if v[0] == 'minecraft:chain') == 2 * len(CAGES)
+    assert sum(1 for v in b.values() if v[0] == 'minecraft:chain') == 3 * len(CAGES)
     W.print_census(b, 'fire_nation_prison')
     W.save(os.path.join(W.STRUCTURES, 'fire_nation_prison.nbt'), b, SIZE)
     # AM-26: no living NPCs in the ruin; the key is written (empty) so the NPC lane sees it was
