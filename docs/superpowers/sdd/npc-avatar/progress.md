@@ -6,6 +6,7 @@ Plan: `docs/superpowers/plans/2026-11-30-npc-avatar.md`
 ## Resume point
 
 2026-12-02 ~20:20 UTC: WEAK group "NPC fights per nation, Avatar State look, scrolls" done (2 rounds max).
+Gate after merging origin/dev (10af8512): ./gradlew test green; runGameTestServer all 1568 required passed, no flakes seen.
 Commits on lane-npc-avatar: bcb760c0 (scrolls), 923610e8 (round 1), 5dad1a42 (round 2) + review rows in
 docs/superpowers/sdd/final-review/world.md.
 
