@@ -11,7 +11,45 @@ public final class EarthLookMath {
     public static final float MIN_SHAKE = 0.06f;
     public static final float MAX_SHAKE_RADIUS = 18f;
 
+    /** Dust puffs live this many ticks (0.55 s): the rock and the ring are the readable part. */
+    public static final int DUST_LIFE_TICKS = 11;
+    /** Hard ceiling for any dust puff's life, ticks (0.6 s). */
+    public static final int MAX_DUST_LIFE_TICKS = 12;
+    /** Dust never rises higher than this above the floor (below the knee of a standing caster). */
+    public static final double MAX_DUST_HEIGHT = 0.45;
+    /** Largest dust sprite scale: a puff, not a wall. */
+    public static final float MAX_DUST_SCALE = 1.5f;
+    /** Share of the old puff count that is kept. */
+    public static final float DUST_COUNT_FACTOR = 0.5f;
+    /** A dust cloud on a creature that is hit is this fraction of a cloud on the ground. */
+    public static final float TARGET_CLOUD_FACTOR = 0.5f;
+
     private EarthLookMath() {}
+
+    /** Puffs for a dust effect that used to send {@code base}: half, at least 1. */
+    public static int dustCount(int base) {
+        return Math.max(1, Math.round(Math.max(0, base) * DUST_COUNT_FACTOR));
+    }
+
+    /** Life of a dust puff asked to live {@code wanted} ticks: never above {@link #MAX_DUST_LIFE_TICKS}. */
+    public static int dustLife(int wanted) {
+        return Math.max(1, Math.min(Math.max(1, wanted), MAX_DUST_LIFE_TICKS));
+    }
+
+    /** Sprite scale for a puff asked to be {@code wanted}: capped at {@link #MAX_DUST_SCALE}. */
+    public static float dustScale(float wanted) {
+        return Math.max(0.3f, Math.min(finite(wanted), MAX_DUST_SCALE));
+    }
+
+    /**
+     * Height a dust puff is allowed at: {@code y} pulled down to at most {@link #MAX_DUST_HEIGHT} above
+     * {@code floorY} (and never below the floor), so no dust is ever born at a caster's waist or chest.
+     */
+    public static double dustHeight(double y, double floorY) {
+        double hi = floorY + MAX_DUST_HEIGHT;
+        double v = Double.isFinite(y) ? y : floorY;
+        return Math.max(floorY + 0.05, Math.min(v, hi));
+    }
 
     /** Mass of a rock drawn at {@code scale} (1 = a full block), in blocks-worth. */
     public static float massOfScale(float scale) {

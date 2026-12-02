@@ -77,8 +77,7 @@ public final class EarthConstructVfx {
         }
         EarthParticles.chips(level, centre, state, 30, 0.3);
         EarthParticles.dust(level, centre, state, 14, 0.4);
-        // A rock breaking up in the air: a cloud of its dust and a lighter thump, no mark on any face.
-        EarthLook.cloud(level, centre, state, 0.5f, 5);
+        // A rock breaking up in the air: a lighter thump, no mark on any face (its dust is the short puffs above).
         EarthLook.impact(level, centre, null, state, mass * 0.5f);
     }
 

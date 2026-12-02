@@ -34,7 +34,6 @@ public final class RockGlovesVfx {
     /** The palms push the hands away: a crack of chips off each hand. */
     public static void handLaunch(ServerLevel level, Vec3 hand, BlockState state) {
         EarthParticles.chips(level, hand, state, 8, 0.22);
-        EarthParticles.dust(level, hand, state, 3, 0.15);
     }
 
     /** No ground to make hands from: a little dust at the feet. */
