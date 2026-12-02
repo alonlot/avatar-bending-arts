@@ -117,22 +117,11 @@ class LightningVfxTest {
     }
 
     @Test
-    void theAbsorbDrawsTheBoltInTheArcThroughTheBodyAndTheBoltOutAndItLastsSeveralTicks() {
+    void theAbsorbDrawsTheIncomingAndOutgoingStrokesAtTheFingertipsAndStaysSmall() {
         Vec3 feet = new Vec3(4.5, 65.0, 2.5);
         VfxSpec spec = LightningVfx.absorb(feet, 0f, new Vec3(-1, 0, -1), new Vec3(0, 0, 1));
         double[][] body = LightningCurve.bodyPath();
-        assertTrue(spec.ribbons().size() >= body.length - 1 + 2, "incoming stroke + one per body segment + outgoing");
-        for (VfxSpec.Ribbon r : spec.ribbons()) {
-            assertTrue(r.lifetimeTicks() >= LightningCurve.ARC_TICKS, "bright for several ticks, not a flash");
-        }
-        // Every body waypoint is a ribbon end point (the arc follows the path exactly where it bends).
-        for (double[] local : body) {
-            double[] w = LightningCurve.toWorld(local, feet.x, feet.y, feet.z, 0f);
-            boolean found = spec.ribbons().stream().anyMatch(r -> r.points().stream()
-                    .anyMatch(p -> Math.abs(p.x - w[0]) < 1e-6 && Math.abs(p.y - w[1]) < 1e-6 && Math.abs(p.z - w[2]) < 1e-6));
-            assertTrue(found, "the arc passes the body point " + java.util.Arrays.toString(local));
-        }
-        // The incoming stroke ends at the in-hand's fingertips and starts back along the incoming direction.
+        assertEquals(2, spec.ribbons().size(), "incoming stroke and outgoing stroke only (the arc is arcHead's)");
         double[] in = LightningCurve.toWorld(body[0], feet.x, feet.y, feet.z, 0f);
         Vec3 tipIn = new Vec3(in[0], in[1], in[2]);
         VfxSpec.Ribbon incoming = spec.ribbons().get(0);
@@ -140,7 +129,6 @@ class LightningVfxTest {
         assertTrue(incoming.points().get(0).distanceTo(tipIn) > 5.0, "the incoming stroke is long enough to see");
         assertTrue(incoming.points().get(0).x > tipIn.x && incoming.points().get(0).z > tipIn.z,
                 "it comes from where the bolt came from (behind its direction of travel)");
-        // The outgoing stroke starts at the other hand and runs along the new bolt's direction.
         double[] o = LightningCurve.toWorld(body[body.length - 1], feet.x, feet.y, feet.z, 0f);
         VfxSpec.Ribbon outgoing = spec.ribbons().get(1);
         assertEquals(0.0, outgoing.points().get(0).distanceTo(new Vec3(o[0], o[1], o[2])), 1e-6);
@@ -148,12 +136,35 @@ class LightningVfxTest {
     }
 
     @Test
-    void theArcPulseReDrawsTheBodyPathWithAFreshShape() {
+    void theArcHeadTravelsFromTheInFingertipsThroughTheStomachToTheOutFingertips() {
         Vec3 feet = new Vec3(4.5, 65.0, 2.5);
-        VfxSpec a = LightningVfx.arcPulse(feet, 0f, 0);
-        VfxSpec b = LightningVfx.arcPulse(feet, 0f, 1);
-        assertEquals(LightningCurve.bodyPath().length - 1, a.ribbons().size());
-        assertNotEquals(a.ribbons().get(0).points(), b.ribbons().get(0).points(), "a new jagged shape each pulse");
-        assertEquals(a.ribbons().get(0).points().get(0), b.ribbons().get(0).points().get(0), "pinned at the body point");
+        double[][] body = LightningCurve.bodyPath();
+        Vec3 first = null, last = null;
+        double lowest = Double.MAX_VALUE;
+        int n = LightningCurve.ARC_TICKS;
+        for (int k = 0; k < n; k++) {
+            VfxSpec s = LightningVfx.arcHead(feet, 0f, (k + 1) / (double) n, k);
+            assertEquals(1, s.ribbons().size(), "one short trail, never the whole torso");
+            assertTrue(s.ribbons().get(0).width() <= 0.1f, "thin");
+            List<Vec3> pts = s.ribbons().get(0).points();
+            Vec3 head = pts.get(pts.size() - 1);
+            if (first == null) first = head;
+            last = head;
+            lowest = Math.min(lowest, head.y);
+        }
+        double[] o = LightningCurve.toWorld(body[body.length - 1], feet.x, feet.y, feet.z, 0f);
+        double[] i0 = LightningCurve.toWorld(body[0], feet.x, feet.y, feet.z, 0f);
+        assertEquals(0.0, last.distanceTo(new Vec3(o[0], o[1], o[2])), 1e-6, "ends at the out-hand's fingertips");
+        assertTrue(first.distanceTo(new Vec3(i0[0], i0[1], i0[2])) < 1.0, "starts near the in-hand's fingertips");
+        assertTrue(lowest < feet.y + 1.1, "passes through the stomach");
+    }
+
+    @Test
+    void pathPointWalksTheBodyPathByArcLength() {
+        double[][] body = LightningCurve.bodyPath();
+        assertArrayEquals(body[0], LightningCurve.pathPoint(body, 0.0), 1e-9);
+        assertArrayEquals(body[body.length - 1], LightningCurve.pathPoint(body, 1.0), 1e-9);
+        double[] mid = LightningCurve.pathPoint(body, 0.5);
+        assertTrue(Math.abs(mid[0]) < 0.05, "half way along a symmetric path is on the centre line");
     }
 }

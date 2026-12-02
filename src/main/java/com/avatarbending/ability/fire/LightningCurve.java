@@ -60,9 +60,7 @@ public final class LightningCurve {
     // ---- the body path (Iroh: in through one arm, through the stomach, out the other) ---------
 
     /** Ticks the redirect's arc crackles through the body after a strike is turned away. */
-    public static final int ARC_TICKS = 16;
-    /** The arc is re-drawn (a new jagged shape) every this many ticks. */
-    public static final int ARC_PULSE_EVERY = 2;
+    public static final int ARC_TICKS = 10;
 
     /**
      * The path the redirected charge takes through the bender's body, in the bender's local frame
@@ -83,6 +81,31 @@ public final class LightningCurve {
                 {0.36, 1.38, 0.00},   // left shoulder
                 {0.30, 1.25, 0.30},   // left elbow
                 {0.28, 1.50, 0.60}};  // left fingertips (out)
+    }
+
+    /**
+     * The point a fraction {@code t} (0..1) of the way along the polyline {@code path} by arc length
+     * (0 = first point, 1 = last): where the travelling arc's head is.
+     */
+    public static double[] pathPoint(double[][] path, double t) {
+        double total = 0;
+        for (int i = 0; i + 1 < path.length; i++) total += dist(path[i], path[i + 1]);
+        double want = Math.max(0.0, Math.min(1.0, t)) * total;
+        for (int i = 0; i + 1 < path.length; i++) {
+            double seg = dist(path[i], path[i + 1]);
+            if (want <= seg || i + 2 == path.length) {
+                double f = seg < 1e-12 ? 0.0 : Math.min(1.0, want / seg);
+                return new double[] {path[i][0] + (path[i + 1][0] - path[i][0]) * f,
+                        path[i][1] + (path[i + 1][1] - path[i][1]) * f,
+                        path[i][2] + (path[i + 1][2] - path[i][2]) * f};
+            }
+            want -= seg;
+        }
+        return path[path.length - 1].clone();
+    }
+
+    private static double dist(double[] a, double[] b) {
+        return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
     }
 
     /** A bodyPath point in world space for a bender standing at the feet position looking along
