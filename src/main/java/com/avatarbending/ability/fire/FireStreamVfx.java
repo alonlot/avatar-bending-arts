@@ -37,6 +37,22 @@ public final class FireStreamVfx {
      * @param impact  whether it ended ON something: adds the burst there
      */
     public static VfxSpec beam(Vec3 muzzle, Vec3 end, VfxRamp ramp, float charge, boolean impact) {
+        return build(muzzle, end, ramp, charge, impact, true);
+    }
+
+    /** The cast-time flare at the fist: carries the release clip start (the jet itself leaves on the strike beat). */
+    public static VfxSpec cast(Vec3 muzzle, VfxRamp ramp) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        FireLook.windup(b, muzzle, ramp, 0.5f);
+        return b.build();
+    }
+
+    /** One more pulse of the flowing jet (no opening flash, no impact burst): re-sent while a full torrent keeps flowing. */
+    public static VfxSpec flow(Vec3 muzzle, Vec3 end, VfxRamp ramp, float charge) {
+        return build(muzzle, end, ramp, charge, false, false);
+    }
+
+    private static VfxSpec build(Vec3 muzzle, Vec3 end, VfxRamp ramp, float charge, boolean impact, boolean opening) {
         float c = clamp(charge);
         Vec3 axis = end.subtract(muzzle);
         double length = axis.length();
@@ -49,11 +65,12 @@ public final class FireStreamVfx {
                 // VFX engine: the jet as a volume - a churning cone of flame from the palm to the end of
                 // the path, scrolling outward, wider and hotter when charged - and a flash at the palm.
                 .mesh(VfxSpec.Mesh.of(MeshKind.CONE, muzzle).axis(dir).length((float) Math.max(0.1, Math.min(120.0, length)))
-                        .radius(0.45f + c * 0.55f).lifetime(LINE_LIFE_TICKS).ramp(ramp).intensity(1.0f + c * 0.4f))
-                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, muzzle).radius(0.6f + c * 0.5f).lifetime(4).ramp(ramp))
+                        .radius(0.4f + c * 1.1f).lifetime(LINE_LIFE_TICKS).ramp(ramp).intensity(1.0f + c * 0.4f));
+        if (opening) b.mesh(VfxSpec.Mesh.of(MeshKind.FLASH, muzzle).radius(0.6f + c * 0.5f).lifetime(4).ramp(ramp));
+        b
                 // The body of the jet: embers scattered along the whole path, wider when charged.
                 .emitter(VfxSpec.Emitter.line(muzzle, end)
-                        .radius(0.1f + c * 0.3f)
+                        .radius(0.1f + c * 0.45f)
                         .count(lineCount)
                         .speed(0.02f)
                         .scale(0.9f + c * 0.6f)
@@ -68,7 +85,7 @@ public final class FireStreamVfx {
                         .ramp(ramp))
                 .ribbon(new VfxSpec.Ribbon(
                         VfxSpec.Ribbon.arc(muzzle, end, 0.0, RIBBON_POINTS),
-                        0.3f + c * 0.45f, RIBBON_LIFE_TICKS, ramp, 0.9f + c * 0.3f))
+                        0.25f + c * 0.85f, RIBBON_LIFE_TICKS, ramp, 0.9f + c * 0.3f))
                 .heat(muzzle, 0.4f + c * 0.4f);
         if (impact) {
             FireLook.impact(b, end, ramp, 0.3f + c * 0.5f, c > 0.6f);
