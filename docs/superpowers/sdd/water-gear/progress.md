@@ -196,3 +196,31 @@ finish as they are; every later implementer is sonnet.
 - Next step for a fresh session: merge origin/dev; Task 13 (recipes, remaining art, asset-completeness
   test; must not overwrite the 3D models of WG-9, WG-21, WG-22, betrothal_*.json or icon-module
   textures); optional polish: worn betrothal necklace layer, wave motif. Task 14 is lane-water's.
+
+## Final polish: skin, betrothal pendants, tangle mine (reviewer findings, world.md)
+- Water skin redrawn (icons/travel.py, new generate_water_skin_models.py): soft leather pouch, blue cord, cork,
+  strap, stitched seam; 3D model everywhere but the GUI slot. Worn: client/water/WornGearLayer draws a small pouch
+  on a belt at the right front hip. Rule (core/water/WornGear): carried = hotbar or off-hand; not drawn while a skin
+  is held in the main hand.
+- Betrothal necklace/armband worn layer (same layer): carried anywhere in the main inventory/hotbar/off-hand
+  (canon: always worn); blue band + carved stone pendant at the throat; blue band on the left upper arm. State is
+  synced by culture/water/WornGearSync -> SWornGearPacket (every 10 ticks, on change, and on StartTracking).
+- Tangle mine: tan skin drum in a bright yellow-green bamboo frame (hoop, upright and crossed ribs), tied cord,
+  seaweed only a small accent (icons/devices.py, generate_device_models.py). Pump untouched.
+- Evidence: evidence/water-gear/{water_skin,betrothal,devices}_final_r2.jpg (scene scenes/water_items_final.txt).
+- Open: the mine is still box-like (two stacked boxes) from the side; the pendant is small at 4+ blocks.
+
+## RESUME POINT (2026-12-02, lane-gear-water-final, final polish round)
+- Rows done (final-review/world.md, updated with evidence): Foggy Swamp set PASS, Water skin PASS,
+  Betrothal PASS, Tangle mine and pump PASS, Southern warrior kit WEAK (2 rounds used, the max).
+- New: SculptedArmor water headgear (headgear/water_gear.json, build_scripts/water/generate_water_headgear.py,
+  WaterHeadgearGeometryTest); worn-gear layer for the hip water skin and betrothal pendants (core/water/WornGear,
+  culture/water/WornGearSync, network/water/SWornGearPacket, client/water/WornGearLayer, WornGearTest);
+  new water skin and tangle mine models. Scenes: scenes/water_armor_final.txt, scenes/water_items_final.txt.
+- Open findings, in order of value: (1) Southern face paint: narrower black eye band, skin gaps on the
+  forehead, no skin-coloured top corners (they read as ears). (2) Tangle mine is a boxy parcel; make it a
+  round drum. (3) Pump SMOKE puffs are large black squares up close; use a lighter steam particle.
+  (4) Foggy Swamp arm/leg wraps are busy. (5) Betrothal "worn when in inventory" rule (see ruling in world.md).
+- WIP branches: none.
+- Tests at READY (dev merged): unit 2761/0; GameTests run 1: 1 failure, LightningGameTests.aFullChargeHitsMuchHarderThanATap
+  (fire, not touched here: full charge hit 0.0, a flake); run 2: all 1569 required passed.

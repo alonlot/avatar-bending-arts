@@ -5,45 +5,95 @@ from pixelart import *  # noqa: F401,F403
 
 # --- the water skin ----------------------------------------------------------------------------
 def water_skin(full):
-    """Seal-leather water skin as Katara carries it: a soft teardrop pouch, gathered at a short
-    neck under a blue Water Tribe tie, a cork stopper, and a shoulder cord. Full = plump, dark,
-    wet sheen; empty = slack and pale, with a fold across the belly."""
+    """Seal-leather water skin as the tribe carries it: a soft, rounded brown pouch (wider at the
+    bottom) with a darker stitched seam down one side, a short neck cinched by a blue cord, a small
+    cork stopper and a strap that loops away from the neck. Full = plump, dark, wet sheen; empty =
+    slack and pale, with a fold across the belly."""
     ic = Icon()
-    cord = [(9, 3), (10, 2), (11, 2), (12, 2), (13, 3), (14, 4), (14, 5), (14, 6), (14, 7), (13, 8)]
-    ic.line(cord, CORD, "cord")
+    strap = [(10, 6), (11, 5), (12, 4), (13, 3), (14, 2), (15, 1), (10, 7), (11, 6), (12, 5), (13, 4), (14, 3), (15, 2)]
+    ic.line(strap, CORD, "strap")
     body = LEATHER_DARK if full else LEATHER
     if full:
-        ic.ellipse(7.5, 7.6, 2.6, 2.2, body, "body")              # shoulder of the pouch
-        ic.ellipse(7.6, 10.6, 5.3, 4.3, body, "body", rot=-0.15)  # round, heavy belly
+        ic.ellipse(7.5, 7.6, 3.0, 2.6, body, "body")               # soft shoulder of the pouch
+        ic.ellipse(7.5, 10.6, 5.7, 4.7, body, "body", rot=-0.08)   # round, heavy belly
     else:
-        ic.ellipse(7.5, 8.2, 2.2, 1.9, body, "body", shade_strength=0.4)
-        ic.ellipse(7.4, 11.4, 4.2, 3.4, body, "body", rot=-0.1, shade_strength=0.4)
-    ic.rect(6, 4, 8, 5, LEATHER, "neck", vertical_shade=True)      # short gathered neck
-    ic.rect(5, 5, 9, 5, SEA, "tie")                                 # blue tie
-    ic.put(5, 5, NAVY, "tie")
-    ic.put(9, 5, NAVY, "tie")
-    ic.put(10, 6, SEA, "tie")
-    ic.put(10, 7, NAVY, "tie")                                      # hanging tie end
-    ic.rect(6, 2, 8, 3, CORK, "cork", vertical_shade=True)
-    # Water Tribe crest painted on the belly: a white wave curling over a blue swell
+        ic.ellipse(7.5, 8.2, 2.6, 2.2, body, "body", shade_strength=0.4)
+        ic.ellipse(7.5, 11.3, 4.8, 3.7, body, "body", rot=-0.08, shade_strength=0.4)
+    ic.rect(5, 4, 9, 5, shade(LEATHER, 0.1), "neck", vertical_shade=True)   # gathered leather flaring above the cord
+    ic.put(5, 4, LEATHER_DARK, "neck")
+    ic.put(9, 4, LEATHER_DARK, "neck")
+    for x in range(6, 9):                                            # cord cinched round the narrow neck
+        ic.put(x, 6, SEA, "tie")
+    ic.put(5, 6, NAVY, "tie")
+    ic.put(9, 6, NAVY, "tie")
+    ic.put(9, 7, SEA, "tie")                                         # hanging cord end
+    ic.put(9, 8, NAVY, "tie")
+    ic.rect(6, 2, 8, 3, CORK, "cork", vertical_shade=True)           # stopper
+    ic.put(6, 2, shade(CORK, 0.5), "cork")
+    # the seam: a darker stitched line round the right edge of the belly
+    body_px = [q for q in ic.px if ic.layer[q] == "body"]
+    seam_dark = shade(LEATHER_DARK, -0.35)
+    n = 0
+    for y in range(8, 15):
+        xs = [x for (x, yy) in body_px if yy == y]
+        if not xs:
+            continue
+        x = max(xs) - 1
+        ic.put(x, y, seam_dark if n % 2 == 0 else shade(body, 0.25), "body")
+        n += 1
     if full:
-        wave_white = [(6, 10), (7, 9), (8, 9), (9, 10), (9, 11), (8, 11)]
-        wave_blue = [(4, 12), (5, 11), (6, 12), (7, 12), (8, 12), (9, 12), (10, 12), (11, 11)]
-    else:
-        wave_white = [(6, 11), (7, 10), (8, 10), (9, 11), (8, 12)]
-        wave_blue = [(5, 12), (6, 13), (7, 13), (8, 13), (9, 13), (10, 12)]
-    for p in wave_white:
-        ic.put(p[0], p[1], WHITE, "body")
-    for p in wave_blue:
-        ic.put(p[0], p[1], SEA, "body")
-    if full:
-        for p, k in (((4, 8), 0.75), ((4, 9), 0.5), ((5, 8), 0.45)):   # wet sheen
+        for p, k in (((4, 9), 0.75), ((4, 10), 0.5), ((5, 9), 0.45)):   # wet sheen
             ic.put(p[0], p[1], shade(LEATHER, k), "body")
     else:
-        for p in [(4, 10), (5, 10), (10, 10), (11, 11)]:               # slack fold
+        for p in [(4, 11), (5, 11), (6, 12), (9, 11), (10, 12)]:         # slack fold
             ic.put(p[0], p[1], shade(LEATHER, -0.45), "body")
     ic.outline()
     return ic.image()
+
+
+# 32x32 atlas for the 3D pouch (models/item/water_skin*.json, written by generate_water_skin_models.py)
+SKIN_REGIONS = {
+    "side": (0, 0, 8, 8),     # leather panel
+    "seam": (8, 0, 6, 6),     # the stitched side seam
+    "top": (16, 0, 6, 6),     # darker leather for the top and underside
+    "cork": (0, 8, 4, 4),
+    "cord": (8, 8, 4, 1),     # blue cord
+    "strap": (8, 10, 4, 1),   # brown strap
+}
+SKIN_ATLAS = 32
+
+
+def water_skin_model():
+    im = Image.new("RGBA", (SKIN_ATLAS, SKIN_ATLAS), (0, 0, 0, 0))
+
+    def fill(region, fn):
+        x, y, w, h = SKIN_REGIONS[region]
+        for j in range(h):
+            for i in range(w):
+                im.putpixel((x + i, y + j), tuple(fn(i, j, w, h)) + (255,))
+
+    def panel(i, j, w, h):
+        k = 0.22 - 0.45 * (i / max(1, w - 1)) - 0.25 * (j / max(1, h - 1))
+        c = shade(LEATHER, k)
+        if (i * 5 + j * 3) % 9 == 0:
+            c = shade(c, -0.12)                                    # grain
+        if i == 1 and j in (1, 2):
+            c = shade(LEATHER, 0.55)                               # sheen
+        return c
+
+    def seam(i, j, w, h):
+        c = shade(LEATHER, -0.1 - 0.25 * (j / max(1, h - 1)))
+        if i in (w // 2 - 1, w // 2):
+            c = shade(LEATHER_DARK, -0.35) if j % 2 == 0 else shade(LEATHER, 0.3)   # stitches
+        return c
+
+    fill("side", panel)
+    fill("seam", seam)
+    fill("top", lambda i, j, w, h: shade(LEATHER_DARK, 0.05 - 0.2 * (i / max(1, w - 1))))
+    fill("cork", lambda i, j, w, h: shade(CORK, 0.3 - 0.6 * (i / max(1, w - 1)) + (-0.18 if (i + j) % 3 == 0 else 0)))
+    fill("cord", lambda i, j, w, h: NAVY if i % 2 else SEA)
+    fill("strap", lambda i, j, w, h: shade(CORD, 0.1 if i % 2 else -0.1))
+    return im
 
 
 # --- Water Tribe foods (water spec 5) ---------------------------------------------------------
@@ -210,6 +260,7 @@ def swamp_skiff():
 ICONS = {
     "water_skin": lambda: water_skin(False),
     "water_skin_full": lambda: water_skin(True),
+    "water_skin_model": water_skin_model,
     "sea_prunes": sea_prunes,
     "seaweed_bread": seaweed_bread,
     "seaweed_noodles": seaweed_noodles,
@@ -226,8 +277,9 @@ def check(images):
         return sum(1 for x in range(16) for y in range(16) if im.getpixel((x, y))[3] > 0)
 
     for name in ("water_skin", "water_skin_full"):
-        assert has(images[name], SEA), name + " must carry the Water Tribe blue tie"
-        assert has(images[name], WHITE), name + " must carry the white wave crest"
+        assert has(images[name], SEA), name + " must carry the Water Tribe blue cord"
+        assert any(images[name].getpixel((x, y))[:3] == shade(CORK, 0.5) for x in range(16) for y in range(16)), \
+            name + " must show its cork stopper"
     assert opaque(images["water_skin_full"]) > opaque(images["water_skin"]) + 8, "full skin must be plumper"
 
     def count(im, rgb):

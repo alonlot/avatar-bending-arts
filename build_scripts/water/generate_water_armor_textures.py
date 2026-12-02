@@ -12,15 +12,15 @@ arm 4x12x4 at (40,16), leg 4x12x4 at (0,16)) so every canon detail lands on the 
   parka         blue hood with a white fur ring framing an open face (the ring stands proud on the
                 hat shell), wave band across the coat, fur collar with string-like fur hangings,
                 fur cuffs, fur-trimmed leggings, fur-topped seal-leather mukluks
-  southern      black-and-white wolf-pattern face paint (eyes left clear), blue tunic, gray bracers
-                and greaves each marked with a small white circle
+  southern      blue tunic, gray bracers and greaves each marked with a small white circle (the
+                black-and-white face paint is a sculpted helmet: generate_water_headgear.py)
   wolf          wolf-head helmet on the hat shell (ears, amber eyes, white muzzle, black nose, the
                 wearer's face open below the snout), blue lacquered plates rimmed in bone white
   northern      dark hood, a face mask over the mouth, white paint with THREE RED LINES across the
                 forehead above the black eye band, dark coat with white fur collar and wave hem
-  foggy swamp   single giant leaf hat (the whole hat-shell top, drooping at the brim), bare chest
-                with a simple wooden chest guard on vine straps, wooden arm guards, green armbands,
-                loincloth, shin wrappings, bare feet
+  foggy swamp   bare chest with two crossed vine straps and a small wooden plate, wooden arm guards,
+                green armbands, loincloth, shin wrappings, bare feet (the flat leaf-brim hat is a
+                sculpted helmet: generate_water_headgear.py)
 
 Shading: light from the top left, cool shadows; material texture per pixel (fur strands, leather
 grain and stitching, cloth weave, wood grain, leaf veins); deterministic (hash noise, no RNG state).
@@ -301,32 +301,9 @@ def water_tribe_parka():
     return l1, l2
 
 
-SOUTHERN_PAINT = [
-    # 8x8 face paint on the head shell: W white, B black, . clear (skin shows)
-    "........",
-    ".W....W.",
-    "WWWBBWWW",
-    "BBBBBBBB",
-    "B..BB..B",
-    "WBB..BBW",
-    "WW....WW",
-    ".W....W.",
-]
-
-
 def southern_warrior():
     l1, l2 = Sheet(), Sheet()
-    # Face paint: black-and-white wolf pattern, the eyes (row 4, cols 1-2 and 5-6) left clear.
-    for y, row in enumerate(SOUTHERN_PAINT):
-        for x, ch in enumerate(row):
-            if ch == "W":
-                l1.dot(HEAD["front"], x, y, tone(WHITE, -0.08 * noise(x, y, 41)))
-            elif ch == "B":
-                l1.dot(HEAD["front"], x, y, tone(BLACK, 0.12 * noise(x, y, 42)))
-    for f, cols in (("right", (5, 6, 7)), ("left", (0, 1, 2))):   # the stripes wrap onto the cheeks
-        for x in cols:
-            l1.dot(HEAD[f], x, 3, BLACK)
-            l1.dot(HEAD[f], x, 5, WHITE)
+    # The face paint is a sculpted helmet (generate_water_headgear.py); the head stays clear here.
     # Tunic: blue, a dark-blue wrapped collar, a leather belt.
     tunic = cloth(TUNIC, seed=43)
     for f in SIDES + ("top",):
@@ -542,66 +519,31 @@ def northern_water_warrior():
     return l1, l2
 
 
-def leaf(seed=111):
-    """A giant leaf seen from above: lighter toward the middle rib, darker at the edges."""
-    def f(x, y, w, h):
-        d = abs(x - y) / 7.0                                  # distance from the diagonal midrib
-        k = 0.22 - 0.5 * d + (noise(x, y, seed) - 0.5) * 0.15
-        return tone(LEAF, k)
-    return f
-
-
 def foggy_swamp():
     l1, l2 = Sheet(), Sheet()
-    # Single giant leaf hat: the whole hat-shell top is leaf with a midrib and side veins; the
-    # leaf droops over the brim on every side with a ragged, pointed edge.
-    l1.paint(HAT["top"], leaf(), light=False)
-    for i in range(8):
-        l1.dot(HAT["top"], i, 7 - i, tone(LEAF_LIGHT, 0.1))  # midrib corner to corner
-    for (x, y) in ((2, 3), (1, 2), (4, 1), (5, 0), (5, 4), (6, 5), (3, 6), (2, 7)):
-        l1.dot(HAT["top"], 7 - x if (x + y) % 2 else x, y, LEAF_DARK)  # side veins
-    # The brim hangs low: one row at the front (the eyes stay clear), a deep scalloped skirt at
-    # the sides and a long drooping tip down the back, so the hat reads wider than the head.
-    for f in SIDES:
-        _, _, w, _ = HAT[f]
-        l1.paint(HAT[f], leaf(seed=112 + len(f)), rows=[0, 1] if f != "front" else [0])
-        for x in range(w):
-            if f == "front":
-                drop = 1 if x in (0, 7) else 0
-            elif f == "back":
-                drop = 3 + int(noise(x, 1, 121) * 2) + (2 if 2 <= x <= 5 else 0)
-            else:  # sides: deeper toward the back
-                back = x if f == "left" else 7 - x
-                drop = 1 + back // 3 + int(noise(x, 1, 120 + len(f)) * 2)
-            for y in range(1 if f == "front" else 2, 1 + drop + (0 if f == "front" else 1)):
-                l1.dot(HAT[f], x, y, tone(LEAF, 0.05 - 0.12 * y + (noise(x, y, 122) - 0.5) * 0.2))
-            last = (1 + drop) if f != "front" else drop
-            if 0 < last < 8:
-                l1.dot(HAT[f], x, last, tone(LEAF_DARK, -0.25))
-    l1.paint(HEAD["top"], solid(LEAF_DARK), light=False)       # shade under the leaf
-    l1.dot(HAT["top"], 0, 7, tone(WOOD, -0.1))                # the leaf's stem
-    # Bare chest: only a simple wooden chest guard on vine straps.
-    for y in range(1, 8):
-        for x in range(2, 6):
+    # The leaf hat is a sculpted helmet (generate_water_headgear.py); the head stays clear here.
+    # Bare chest: two crossed vine straps and a small wooden plate where they meet; skin shows elsewhere.
+    for y in range(1, 10):
+        for x in (1 + (y * 5) // 9, 6 - (y * 5) // 9):
+            l1.dot(BODY["front"], x, y, tone(VINE, 0.08 - 0.03 * (y % 2)))
+    for y in range(3, 6):
+        for x in (3, 4):
             l1.dot(BODY["front"], x, y, wood(seed=121)(x, y, 8, 12))
-    l1.darken(BODY["front"], [1, 7], range(2, 6), -0.3)
-    l1.darken(BODY["front"], range(1, 8), [2, 5], -0.12)
-    for (x, y) in ((3, 4), (4, 4)):
-        l1.dot(BODY["front"], x, y, tone(WOOD_DARK, -0.2))   # the guard's lashing
+    l1.darken(BODY["front"], [5], [3, 4], -0.3)
+    l1.darken(BODY["front"], [3, 4, 5], [4], -0.12)
     for x in (2, 5):                          # vine straps over the shoulders and across the back
         l1.dot(BODY["front"], x, 0, VINE)
         l1.dot(BODY["top"], x, 0, VINE)
         l1.dot(BODY["top"], x, 3, VINE)
         for y in range(1, 4):
             l1.dot(BODY["top"], x, y, tone(VINE, -0.1))
-    for y in range(0, 8):
-        l1.dot(BODY["back"], 2 + (y * 3) // 7, y, tone(VINE, 0.05 * (y % 2)))
-        l1.dot(BODY["back"], 5 - (y * 3) // 7, y, tone(VINE, -0.05 * (y % 2)))
+    for y in range(0, 10):
+        l1.dot(BODY["back"], 1 + (y * 5) // 9, y, tone(VINE, 0.05 * (y % 2)))
+        l1.dot(BODY["back"], 6 - (y * 5) // 9, y, tone(VINE, -0.05 * (y % 2)))
     # Arms: green armbands high on the arm, wooden forearm guards tied with vine.
     for f in SIDES:
         l1.paint(ARM[f], leather(VINE, seed=122), rows=[2, 3])
-        l1.paint(ARM[f], wood(seed=123, vertical=True), rows=range(6, 11))
-        l1.paint(ARM[f], solid(VINE), rows=[8])
+        l1.paint(ARM[f], wood(seed=123, vertical=True), rows=[6, 9, 10])   # thin wrist wraps, bare arm between
         l1.darken(ARM[f], [6, 10], range(4), -0.25)
     # Shin wrappings (boots slot): spiral bands of tan cloth and green reed; bare feet below.
     for f in SIDES:
@@ -784,29 +726,23 @@ def check():
 
     # Southern warrior: wolf-pattern face paint framing clear eyes; white circles on gray.
     s = load("southern_warrior", 1)
-    face = HEAD["front"]
-    expect(all(clear(at(s, face, x, 4)) for x in (1, 2, 5, 6)), "southern warrior: the eyes must stay clear")
-    expect(all(is_black(at(s, face, x, 3)) for x in range(8)) and is_black(at(s, face, 0, 4)),
-           "southern warrior: black band around the eyes missing")
-    expect(sum(is_white(at(s, face, x, y)) for x in range(8) for y in range(8)) >= 14,
-           "southern warrior: white paint missing")
-    expect(all(clear(at(s, HEAD[f], 3, 3)) for f in ("top", "back")), "southern warrior: paint only, no helmet")
+    expect(all(clear(at(s, HEAD[f], x, y)) and clear(at(s, HAT[f], x, y)) for f in HEAD for x in range(8) for y in range(8)),
+           "southern warrior: face paint is a sculpted helmet, the sheet's head must stay clear")
     for face_name in ("right", "front"):
         expect(is_white(at(s, ARM[face_name], 1, 8)) and is_gray(at(s, ARM[face_name], 3, 8)),
                "southern warrior: white circle on the gray bracer (%s) missing" % face_name)
         expect(is_white(at(s, LEG[face_name], 1, 6)) and is_gray(at(s, LEG[face_name], 3, 6)),
                "southern warrior: white circle on the gray greave (%s) missing" % face_name)
 
-    # Foggy Swamp: giant leaf hat, bare chest beside a wooden guard, armbands, bare feet.
+    # Foggy Swamp: bare chest with crossed straps and a small plate, armbands, bare feet (hat is sculpted).
     f1 = load("foggy_swamp", 1)
-    expect(all(is_green(at(f1, HAT["top"], x, y)) or (x, y) == (0, 7) for x in range(8) for y in range(8)),
-           "foggy swamp: the giant leaf must cover the whole hat top")
-    expect(all(is_green(at(f1, HAT[side], x, 0)) for side in SIDES for x in range(8)),
-           "foggy swamp: the leaf must droop over the brim")
-    expect(all(clear(at(f1, HEAD["front"], x, y)) for x in range(8) for y in range(8)), "foggy swamp: face bare")
+    expect(all(clear(at(f1, HEAD[f], x, y)) and clear(at(f1, HAT[f], x, y)) for f in HEAD for x in range(8) for y in range(8)),
+           "foggy swamp: the leaf hat is a sculpted helmet, the sheet's head must stay clear")
     expect(all(clear(at(f1, BODY["front"], x, y)) for x in (0, 7) for y in range(1, 12)),
-           "foggy swamp: the chest must be bare beside the guard")
-    expect(all(is_wood(at(f1, BODY["front"], x, 3)) for x in range(2, 6)), "foggy swamp: wooden chest guard missing")
+           "foggy swamp: the chest must be bare beside the straps")
+    chest = sum(not clear(at(f1, BODY["front"], x, y)) for x in range(8) for y in range(12))
+    expect(chest <= 28, "foggy swamp: chest guard must be straps and a small plate only (%d px)" % chest)
+    expect(all(is_wood(at(f1, BODY["front"], x, 4)) for x in (3, 4)), "foggy swamp: small wooden chest plate missing")
     expect(all(is_green(at(f1, ARM[side], 1, 2)) for side in SIDES), "foggy swamp: green armbands missing")
     expect(sum(is_wood(at(f1, ARM["front"], x, y)) for x in range(4) for y in range(6, 11)) >= 10,
            "foggy swamp: wooden arm guards missing")
