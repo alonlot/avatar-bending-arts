@@ -134,6 +134,9 @@ final class WaterBodyRenderer {
      * pulled toward sky-pale at grazing angles (fresnel) and more opaque there: {@code baseAlpha}
      * head-on, rising to fully opaque at the rim.
      */
+    /** Liquid colour (0..1 rgb) the next held mass is drawn in instead of plain water; set only around one draw call. */
+    static float[] liquidTint;
+
     private static void liquidColor(float[] pos, float[] normals, int i, Vec3 cam, float baseAlpha,
                                     float[] out) {
         float nx = normals[i * 3], ny = normals[i * 3 + 1], nz = normals[i * 3 + 2];
@@ -145,6 +148,11 @@ final class WaterBodyRenderer {
         out[1] = Math.min(1f, (WATER_RGB[1] * shade) * (1 - skyMix) + SKY_RGB[1] * skyMix);
         out[2] = Math.min(1f, (WATER_RGB[2] * shade) * (1 - skyMix) + SKY_RGB[2] * skyMix);
         out[3] = Math.min(1f, baseAlpha + (1f - baseAlpha) * fres);
+        if (liquidTint != null) {
+            float[] t = liquidTint;
+            for (int c = 0; c < 3; c++) out[c] = Math.min(1f, (t[c] * shade) * (1 - 0.6f * skyMix));
+            out[3] = Math.max(out[3], 0.93f);
+        }
     }
 
     /**
@@ -574,33 +582,56 @@ final class WaterBodyRenderer {
         java.util.Random rnd = new java.util.Random(seed * 31 + 7);
         float s = settle <= 0 ? 1f : Math.max(0f, Math.min(1f, age / settle));
         float fall = (1 - s) * (1 - s) * 1.6f;
-        double[] ca = new double[6], sa = new double[6];
-        for (int k = 0; k < 6; k++) {
-            ca[k] = Math.cos(Math.PI * 2 * k / 6);
-            sa[k] = Math.sin(Math.PI * 2 * k / 6);
+        // The frost flash: a short bright pulse as the drops lock (about 0.3 s, six ticks, centred on the stop).
+        float flash = settle <= 0 ? 0f : Math.max(0f, 1f - Math.abs(age - settle - 1f) / 3f);
+        double[] ca = new double[8], sa = new double[8];
+        for (int k = 0; k < 8; k++) {
+            ca[k] = Math.cos(Math.PI * 2 * k / 8);
+            sa[k] = Math.sin(Math.PI * 2 * k / 8);
         }
         for (int i = 0; i < count; i++) {
             double ang = rnd.nextDouble() * Math.PI * 2;
             double rad = radius * Math.sqrt(rnd.nextDouble());
             double y0 = below + (above - below) * rnd.nextDouble();
-            float size = 0.7f + 0.6f * rnd.nextFloat();
+            float size = 0.055f + 0.04f * rnd.nextFloat(); // bead radius in blocks: 0.11-0.19 across, readable at 10 blocks
             float tw = rnd.nextFloat() * 6.28f;
             double x = rad * Math.cos(ang), z = rad * Math.sin(ang);
+            // Nothing hangs right in front of the lens: a bead that close would fill the frame.
+            double dx = x - cam.x, dy = y0 - cam.y, dz = z - cam.z;
+            if (dx * dx + dy * dy + dz * dz < 20.25) continue;
             double y = y0 + fall * (0.6 + 0.8 * ((i * 37) % 10) / 10.0) + 0.025 * Math.sin(time * 0.15 + tw) * s;
-            float top = 0.30f * size, bot = 0.17f * size, eq = 0.07f * size;
-            float glint = (float) (0.35 + 0.65 * Math.max(0, Math.sin(time * 0.12 + tw))) * s;
-            for (int k = 0; k < 6; k++) {
-                int k1 = (k + 1) % 6;
-                float ax = (float) (x + ca[k] * eq), az = (float) (z + sa[k] * eq);
-                float bx = (float) (x + ca[k1] * eq), bz = (float) (z + sa[k1] * eq);
-                float yy = (float) y;
-                quad(body, m, nm, u, vv, light, 0.8f, 0.93f, 1f, 0.7f,
-                        (float) x, yy + top, (float) z, ax, yy, az, bx, yy, bz, bx, yy, bz);
-                quad(body, m, nm, u, vv, light, 0.8f, 0.93f, 1f, 0.7f,
-                        (float) x, yy - bot, (float) z, bx, yy, bz, ax, yy, az, ax, yy, az);
+            // Falling drops are thin blue streaks; as they slow they swell into round ice beads (a frost flash as they lock).
+            float stretch = 1f + 3.5f * (1 - s) * (1 - s);
+            float wide = (0.45f + 0.55f * s) * (1f + 0.35f * flash);
+            float rBead = size * (1f + 0.3f * flash);
+            float top = rBead * stretch, eq = rBead * wide;
+            float cr = 0.4f + 0.25f * s + 0.3f * flash, cg = 0.68f + 0.15f * s + 0.12f * flash, cb = 1f;
+            float alpha = 0.55f + 0.3f * s;
+            float glint = (float) (0.3 + 0.5 * Math.max(0, Math.sin(time * 0.12 + tw))) * s + 0.9f * flash;
+            float yc = (float) y;
+            float yr = 0.6f * top;
+            float er = 0.8f * eq;
+            for (int k = 0; k < 8; k++) {
+                int k1 = (k + 1) % 8;
+                float ax = (float) (x + ca[k] * er), az = (float) (z + sa[k] * er);
+                float bx = (float) (x + ca[k1] * er), bz = (float) (z + sa[k1] * er);
+                float cx = (float) (x + ca[k] * eq), cz = (float) (z + sa[k] * eq);
+                float ex = (float) (x + ca[k1] * eq), ez = (float) (z + sa[k1] * eq);
+                // Round-shouldered ice bead: pole, a shoulder ring, the equator, a lower shoulder ring, pole.
+                quad(body, m, nm, u, vv, light, cr, cg, cb, alpha,
+                        (float) x, yc + top, (float) z, ax, yc + yr, az, bx, yc + yr, bz, bx, yc + yr, bz);
+                quad(body, m, nm, u, vv, light, cr, cg, cb, alpha,
+                        ax, yc + yr, az, cx, yc, cz, ex, yc, ez, bx, yc + yr, bz);
+                quad(body, m, nm, u, vv, light, cr, cg, cb, alpha,
+                        cx, yc, cz, ax, yc - yr, az, bx, yc - yr, bz, ex, yc, ez);
+                quad(body, m, nm, u, vv, light, cr, cg, cb, alpha,
+                        (float) x, yc - top, (float) z, bx, yc - yr, bz, ax, yc - yr, az, ax, yc - yr, az);
                 if (glint > 0.02f) {
-                    quad(glow, m, nm, u, vv, 0xF000F0, 0.55f * glint, 0.8f * glint, 1f * glint, 1f,
-                            (float) x, yy + top * 1.02f, (float) z, ax, yy, az, bx, yy, bz, bx, yy, bz);
+                    float gl = Math.min(1f, glint);
+                    quad(glow, m, nm, u, vv, 0xF000F0, 0.6f * gl, 0.85f * gl, 1f * gl, 1f,
+                            (float) x, yc + top * 1.02f, (float) z, ax, yc + yr, az, bx, yc + yr, bz, bx, yc + yr, bz);
+                    quad(glow, m, nm, u, vv, 0xF000F0, 0.5f * gl, 0.75f * gl, 1f * gl, 1f,
+                            ax, yc + yr, az, cx, yc, cz, ex, yc, ez, bx, yc + yr, bz);
                 }
             }
         }

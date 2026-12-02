@@ -49,10 +49,10 @@ public final class IceSpearVfx {
     public static VfxSpec fan(Vec3 hands, Vec3 aim) {
         Vec3 d = unit(aim);
         return VfxSpec.builder()
-                .emitter(drop(VfxSpec.Emitter.ring(hands, new Vec3(0, 1, 0), 0.5f), VfxRamp.ICE)
-                        .count(24).speed(0.2f).scale(0.70f).lifetime(10).emissive(0.4f))
-                .emitter(drop(VfxSpec.Emitter.cone(hands, d, 25f), VfxRamp.ICE)
-                        .count(18).speed(0.4f).scale(0.60f).lifetime(10).emissive(0.3f))
+                .emitter(drop(VfxSpec.Emitter.ring(hands, d, 0.4f), VfxRamp.ICE)
+                        .count(10).speed(0.12f).scale(0.45f).lifetime(8).emissive(0.4f))
+                .emitter(drop(VfxSpec.Emitter.sphere(hands, 0.25f), VfxRamp.VAPOR)
+                        .count(4).speed(0.03f).scale(2.2f).lifetime(12))
                 .build();
     }
 

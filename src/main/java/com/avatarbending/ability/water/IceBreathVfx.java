@@ -41,16 +41,35 @@ public final class IceBreathVfx {
         double spread = Math.tan(Math.toRadians(half * 0.7));
         double reach = 6 * k;
         double[][] fan = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {0.7, 0.7}, {-0.7, -0.7}};
-        for (int i = 0; i < fan.length; i++) {
+        for (int i = 0; i < 3; i++) {
             Vec3 dir = d.add(side.scale(fan[i][0] * spread)).add(up.scale(fan[i][1] * spread)).normalize();
             Vec3 end = mouth.add(dir.scale(reach));
             b.ribbon(new VfxSpec.Ribbon(VfxSpec.Ribbon.arc(mouth.add(dir.scale(0.3)), end, 0.15 * (i % 2 == 0 ? 1 : -1), 6),
-                    i == 0 ? 0.7f : 0.45f, 14, i == 0 ? VfxRamp.ICE : VfxRamp.VAPOR, i == 0 ? 1.4f : 1.1f));
+                    i == 0 ? 0.45f : 0.3f, 12, i == 0 ? VfxRamp.ICE : VfxRamp.VAPOR, i == 0 ? 1.4f : 1.1f));
         }
         // Glittering ice crystals riding it out.
         b.emitter(drop(VfxSpec.Emitter.cone(mouth, d, half * 0.8f), VfxRamp.ICE)
-                .count(48).speed(0.38f * k).scale(0.9f).lifetime(22).emissive(0.6f));
+                .count(24).speed(0.38f * k).scale(0.9f).lifetime(22).emissive(0.6f));
         return b.build();
+    }
+
+    /** A lighter pulse of the long exhale: white breath and a few crystals running out along the held direction. */
+    public static VfxSpec exhale(Vec3 mouth, Vec3 look, double range) {
+        Vec3 d = unit(look);
+        float k = (float) Math.max(0.2, Math.min(2, range / 6.0));
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (float sp : new float[]{0.12f, 0.24f, 0.38f}) {
+            b.emitter(drop(VfxSpec.Emitter.cone(mouth, d, 14f), VfxRamp.VAPOR)
+                    .count(30).speed(sp * k).scale(4.4f).lifetime(22).turbulence(0.04f));
+        }
+        b.emitter(drop(VfxSpec.Emitter.cone(mouth, d, 12f), VfxRamp.ICE)
+                .count(24).speed(0.32f * k).scale(0.9f).lifetime(20).emissive(0.6f));
+        return b.build();
+    }
+
+    /** How much of its body the cloud shows {@code age} ticks after it was blown: nothing until the breath arrives. */
+    static float buildUp(int age) {
+        return Math.max(0f, Math.min(1f, (age - 4) / 10f));
     }
 
     /** Hoar frost off one freshly frozen surface. */
@@ -78,39 +97,42 @@ public final class IceBreathVfx {
     public static VfxSpec cloud(Vec3 centre, double radius, boolean steam, int age) {
         if (steam) return steamRising(centre, radius);
         float r = (float) Math.max(1, Math.min(6, radius));
-        Vec3 c = centre.add(0, steam ? 0.2 * r : 0, 0);
-        double spin = age * 0.15;
-        Vec3 swirl = new Vec3(Math.cos(spin) * r * 0.5, 0.3, Math.sin(spin) * r * 0.5);
-        VfxSpec.Builder b = VfxSpec.builder()
-                .emitter(drop(VfxSpec.Emitter.sphere(c, r * 0.9f), VfxRamp.VAPOR)
-                        .count(n(6 + 3f * r)).speed(steam ? 0.03f : 0.012f).scale(6f + 0.8f * r)
-                        .lifetime(40).turbulence(0.06f))
-                .emitter(drop(VfxSpec.Emitter.ring(c.add(0, -0.4 * r, 0), new Vec3(0, 1, 0), r * 0.8f), VfxRamp.VAPOR)
-                        .count(n(3 + 2 * r)).speed(0.02f).scale(6.5f).lifetime(36).turbulence(0.05f))
-                .emitter(drop(VfxSpec.Emitter.sphere(c, r * 0.6f), steam ? VfxRamp.VAPOR : VfxRamp.ICE)
-                        .count(n(2 + r)).speed(0.01f).scale(steam ? 7f : 4f).lifetime(30).turbulence(0.04f))
-                .emitter(drop(VfxSpec.Emitter.sphere(c.add(swirl), r * 0.35f), VfxRamp.VAPOR)
-                        .count(3).speed(0.03f).scale(5.5f).lifetime(30).turbulence(0.08f));
-        // Slow swirls of fog rolling round the cloud: held ribbons, reshaped every update.
-        for (int k = 0; k < 3; k++) {
-            double a0 = spin * 0.6 + k * 2.094;
-            java.util.List<Vec3> pts = new java.util.ArrayList<>();
-            for (int j = 0; j < 7; j++) {
-                double a = a0 + j * 0.5;
-                double rr = r * (0.55 + 0.25 * Math.sin(j * 0.9 + k));
-                pts.add(c.add(Math.cos(a) * rr, (j / 6.0 - 0.5) * r * (steam ? 1.4 : 0.8), Math.sin(a) * rr));
-            }
-            b.ribbon(new VfxSpec.Ribbon(pts, Math.min(16f, 0.5f + 0.25f * r), 4, steam ? VfxRamp.VAPOR : VfxRamp.ICE,
-                    steam ? 1.2f : 0.9f));
-        }
-        if (!steam) {
-            b.emitter(drop(VfxSpec.Emitter.sphere(c, r * 0.85f), VfxRamp.ICE)
-                    .count(n(3 + 1.2f * r)).speed(0.01f).scale(0.8f).lifetime(20).emissive(0.6f));
-        } else {
-            b.emitter(drop(VfxSpec.Emitter.cone(c.add(0, -0.5 * r, 0), new Vec3(0, 1, 0), 35f), VfxRamp.VAPOR)
-                    .count(n(2 + r)).speed(0.07f).scale(6f).lifetime(34).turbulence(0.04f));
-        }
-        return b.build();
+        // A thin, soft frosty mist, and none of it until the exhale has reached it. Round puffs only (the same soft
+        // sprite the steam uses): no ribbons, no streak or shard sprites, so the targets show through.
+        float f = buildUp(age);
+        if (f <= 0f) return VfxSpec.builder().build();
+        Vec3 up = new Vec3(0, 1, 0);
+        Vec3 low = centre.add(0, -0.6, 0);
+        float spread = Math.min(2.2f, 0.55f * r);
+        return VfxSpec.builder()
+                .emitter(drop(VfxSpec.Emitter.ring(low, up, spread), VfxRamp.VAPOR)
+                        .count(n(2 * f + 1)).speed(0.02f).scale(3.0f).lifetime(44).turbulence(0.04f))
+                .emitter(drop(VfxSpec.Emitter.sphere(centre.add(0, 0.3, 0), spread), VfxRamp.VAPOR)
+                        .count(n(2 * f + 1)).speed(0.015f).scale(3.2f).lifetime(48).turbulence(0.05f))
+                .emitter(drop(VfxSpec.Emitter.sphere(centre.add(0, 1.0, 0), spread * 0.8f), VfxRamp.VAPOR)
+                        .count(n(2 * f)).speed(0.015f).scale(3.0f).lifetime(40).turbulence(0.05f))
+                // Frost sparkle drifting in the mist.
+                .emitter(drop(VfxSpec.Emitter.sphere(centre, spread), VfxRamp.ICE)
+                        .count(n(4 * f)).speed(0.01f).scale(0.5f).lifetime(24).emissive(0.6f))
+                .build();
+    }
+
+    /**
+     * Frost settling on one body standing in the freezing mist: a glitter of rime round it and a frost mark on the
+     * ground under its feet. Played a few times while the cloud lasts.
+     */
+    public static VfxSpec frostOn(Vec3 feet, double height, double width) {
+        float h = (float) Math.max(0.5, Math.min(3, height));
+        float w = (float) Math.max(0.3, Math.min(1.5, width));
+        Vec3 mid = feet.add(0, h * 0.5, 0);
+        return VfxSpec.builder()
+                .emitter(drop(VfxSpec.Emitter.sphere(mid, Math.max(w, h * 0.45f)), VfxRamp.ICE)
+                        .count(16).speed(0.005f).scale(0.5f).lifetime(30).emissive(0.6f))
+                .emitter(drop(VfxSpec.Emitter.ring(feet.add(0, 0.05, 0), new Vec3(0, 1, 0), w * 1.2f), VfxRamp.VAPOR)
+                        .count(4).speed(0.02f).scale(2.6f).lifetime(34).turbulence(0.04f))
+                .decal(feet.add(0, 0.02, 0), new Vec3(0, 1, 0), Math.max(0.8f, w * 1.6f),
+                        com.avatarbending.primitive.DecalKind.FROST, 200)
+                .build();
     }
 
     /**

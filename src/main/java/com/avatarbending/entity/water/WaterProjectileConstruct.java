@@ -106,7 +106,7 @@ public class WaterProjectileConstruct extends WaterConstruct {
         SNOWBALL(1f, 1.5, 0.15f, 0.25, 20, 0.025, false, 1),
         ICE_DART(3f, 2.0, 0.1f, 0.2, 24, 0.008, false, 1),
         ICE_SPEAR(8f, 2.2, 0.3f, 0.3, 32, 0.006, true, 1),
-        ICE_DISC(5f, 1.8, 0.3f, 0.35, 24, 0.004, false, 1);
+        ICE_DISC(5f, 1.1, 0.3f, 0.4, 24, 0.002, false, 1);
 
         private final float baseDamage;
         private final double speed;
@@ -323,7 +323,9 @@ public class WaterProjectileConstruct extends WaterConstruct {
             return;
         }
         if (flight == null) {
-            flight = vfx().startAnchored(WaterProjectileVfx.flight(phase(), size()));
+            flight = vfx().startAnchored(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowFlight(size())
+                    : kind == Kind.ICE_DISC ? WaterProjectileVfx.discFlight()
+                    : WaterProjectileVfx.flight(phase(), size()));
             // the spear's whistling flight, once at launch (its flight is shorter than the 3 s clip)
             if (kind == Kind.ICE_SPEAR) WaterSoundCues.playFamily(level, position(), "ice_spear", "loop", 0.5f);
         }
@@ -459,8 +461,8 @@ public class WaterProjectileConstruct extends WaterConstruct {
     private void conclude(ServerLevel level, Vec3 at, Vec3 away) {
         setPos(at);
         stopFlight();
-        vfx().play(WaterProjectileVfx.impact(at, away, phase(), size(),
-                kind == Kind.BLAST || kind == Kind.ICE_SLUG));
+        vfx().play(kind == Kind.SNOWBALL ? WaterProjectileVfx.snowImpact(at, away)
+                : WaterProjectileVfx.impact(at, away, phase(), size(), kind == Kind.BLAST || kind == Kind.ICE_SLUG));
         playImpact(level, at);
         discard();
     }

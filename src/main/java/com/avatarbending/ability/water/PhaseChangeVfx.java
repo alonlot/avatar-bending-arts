@@ -147,6 +147,23 @@ public final class PhaseChangeVfx {
                 .build();
     }
 
+    /**
+     * The bore's mouth venting: a big white steam puff rolling out of the opening along {@code out} (the face normal),
+     * short-lived and kept within about a block and a half of the face, so it marks the opening without covering it.
+     */
+    public static VfxSpec mouthPuff(Vec3 face, Vec3 out) {
+        Vec3 o = WaterLook.unit(out);
+        Vec3 c = face.add(o.scale(0.3));
+        return VfxSpec.builder()
+                .emitter(WaterLook.mist(VfxSpec.Emitter.cone(c, o, 38f), WaterLook.MIST_SCALE * 1.5f)
+                        .count(WaterLook.n(26)).speed(0.09f).lifetime(18).turbulence(0.04f))
+                .emitter(WaterLook.mist(VfxSpec.Emitter.sphere(c, 0.7f), WaterLook.MIST_SCALE * 1.2f)
+                        .count(WaterLook.n(14)).speed(0.03f).lifetime(20).turbulence(0.04f))
+                .emitter(WaterLook.spray(VfxSpec.Emitter.cone(c, o, 45f), VfxRamp.WATER, WaterLook.SPRAY_SCALE)
+                        .count(WaterLook.n(10)).speed(0.2f).lifetime(10))
+                .build();
+    }
+
     /** One block of the bore letting go: a puff of steam and a ripple at the melt front. */
     public static VfxSpec meltFront(Vec3 at, Vec3 out) {
         Vec3 o = WaterLook.unit(out);

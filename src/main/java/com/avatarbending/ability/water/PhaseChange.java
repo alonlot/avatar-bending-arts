@@ -218,6 +218,7 @@ public final class PhaseChange extends WaterAbility {
         Vec3 from = Vec3.atCenterOf(hit.getBlockPos());
         Vec3 to = from.add(Vec3.atLowerCornerOf(inward.getNormal()).scale(reach - 1));
         ctx.vfx().play(PhaseChangeVfx.tunnel(from, to));
+        ctx.vfx().play(PhaseChangeVfx.mouthPuff(hit.getLocation(), Vec3.atLowerCornerOf(hit.getDirection().getNormal())));
         WaterSoundCues.play(level, hit.getLocation(), WaterSoundCues.Cue.IMPACT, 1f);
         WaterSoundCues.play(level, hit.getLocation(), WaterSoundCues.Cue.STEAM, 0.6f);
         tunnelStep(ctx, level, player, power, hit.getBlockPos(), hit.getDirection(), 0, TUNNEL_STEP_TICKS);
@@ -245,6 +246,11 @@ public final class PhaseChange extends WaterAbility {
         }
         if (!any) return;
         ctx.vfx().play(PhaseChangeVfx.meltFront(Vec3.atCenterOf(p), Vec3.atLowerCornerOf(face.getNormal())));
+        // The mouth keeps venting while the bore is young, so the opening reads as a steaming hole.
+        if (d % 2 == 1 && d <= 5) {
+            Vec3 normal = Vec3.atLowerCornerOf(face.getNormal());
+            ctx.vfx().play(PhaseChangeVfx.mouthPuff(Vec3.atCenterOf(mouth).add(normal.scale(0.5)), normal));
+        }
         StrikeTimer.schedule(level, gap, () -> tunnelStep(ctx, level, player, power, mouth, face, d + 1, gap));
     }
 }

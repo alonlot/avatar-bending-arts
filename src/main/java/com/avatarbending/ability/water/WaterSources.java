@@ -96,6 +96,17 @@ public final class WaterSources {
         return !emptiedContainer(player.getMainHandItem()).isEmpty();
     }
 
+    /** The colour (0xRRGGBB) of the liquid in a bendable container: a potion's own colour, a stew's brown; else -1. */
+    public static int liquidTint(ItemStack held) {
+        if (held.getItem() instanceof PotionItem) {
+            return net.minecraft.world.item.alchemy.PotionUtils.getColor(held) & 0xFFFFFF;
+        }
+        if (held.is(Items.MUSHROOM_STEW) || held.is(Items.SUSPICIOUS_STEW)) return 0x8A5A32;
+        if (held.is(Items.BEETROOT_SOUP)) return 0x8E1B34;
+        if (held.is(Items.RABBIT_STEW)) return 0x9A6A3C;
+        return -1;
+    }
+
     /** The empty container a bent liquid leaves behind, or EMPTY if the stack is not bendable. */
     public static ItemStack emptiedContainer(ItemStack held) {
         if (held.getItem() instanceof PotionItem) return new ItemStack(Items.GLASS_BOTTLE);
