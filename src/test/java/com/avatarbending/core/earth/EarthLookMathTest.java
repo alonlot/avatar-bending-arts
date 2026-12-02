@@ -50,4 +50,53 @@ class EarthLookMathTest {
         assertSame(VfxRamp.EARTH_DARK, EarthRamps.forMapColour(0x4C4C4C));  // deepslate-ish
         assertSame(VfxRamp.EARTH_DARK, EarthRamps.forMapColour(0x191919));
     }
+
+    @Test
+    void dustIsHalvedShortLivedSmallAndLow() {
+        assertEquals(6, EarthLookMath.dustCount(12));
+        assertEquals(1, EarthLookMath.dustCount(1));
+        assertEquals(1, EarthLookMath.dustCount(-5));
+        // life: about 0.5-0.6 s (10-12 ticks), whatever a caller asks for
+        assertEquals(EarthLookMath.MAX_DUST_LIFE_TICKS, EarthLookMath.dustLife(40));
+        assertEquals(8, EarthLookMath.dustLife(8));
+        assertTrue(EarthLookMath.DUST_LIFE_TICKS >= 10 && EarthLookMath.DUST_LIFE_TICKS <= 12);
+        assertTrue(EarthLookMath.MAX_DUST_LIFE_TICKS <= 12);
+        assertEquals(EarthLookMath.MAX_DUST_SCALE, EarthLookMath.dustScale(4f));
+        assertEquals(0.5f, EarthLookMath.TARGET_CLOUD_FACTOR);
+    }
+
+    @Test
+    void dustIsNeverBornAboveTheKneeOrBelowTheFloor() {
+        double floor = 64.0;
+        // a chest-height request (caster's body) is pulled down to below knee height
+        assertEquals(floor + EarthLookMath.MAX_DUST_HEIGHT, EarthLookMath.dustHeight(floor + 1.3, floor), 1e-9);
+        assertTrue(EarthLookMath.MAX_DUST_HEIGHT <= 0.5);
+        assertEquals(floor + 0.2, EarthLookMath.dustHeight(floor + 0.2, floor), 1e-9);
+        assertEquals(floor + 0.05, EarthLookMath.dustHeight(floor - 3, floor), 1e-9);
+        assertEquals(floor + 0.05, EarthLookMath.dustHeight(Double.NaN, floor), 1e-9);
+    }
+
+    @Test
+    void aBreakingSlabLeavesHalfTheDustAndItClearsInUnderFourTenthsOfASecond() {
+        assertEquals(8, EarthLookMath.slabDust(16));
+        assertEquals(1, EarthLookMath.slabDust(1));
+        assertEquals(1, EarthLookMath.slabDust(-5));
+        assertTrue(EarthLookMath.SLAB_DUST_LIFE_TICKS <= 8, "0.4 s at 20 ticks per second");
+        assertTrue(EarthLookMath.SLAB_DUST_LIFE_TICKS <= EarthLookMath.MAX_DUST_LIFE_TICKS);
+    }
+
+    @Test
+    void aBrokenSlabThrowsThreeOrFourDistinctChunksUpAndOut() {
+        assertTrue(EarthLookMath.SLAB_CHUNKS >= 3 && EarthLookMath.SLAB_CHUNKS <= 4);
+        double[][] v = EarthLookMath.chunkVelocities(0, 1, EarthLookMath.SLAB_CHUNKS);
+        assertEquals(EarthLookMath.SLAB_CHUNKS, v.length);
+        for (int i = 0; i < v.length; i++) {
+            assertTrue(v[i][1] > 0.2, "every chunk is thrown upward");
+            assertTrue(v[i][2] > 0, "and carried on along the slab's travel");
+            for (int j = i + 1; j < v.length; j++) {
+                assertTrue(Math.abs(v[i][0] - v[j][0]) > 0.05 || Math.abs(v[i][2] - v[j][2]) > 0.05, "chunks " + i + "/" + j + " differ");
+            }
+        }
+        assertEquals(1, EarthLookMath.chunkVelocities(0, 0, 0).length, "at least one chunk, no division by zero");
+    }
 }

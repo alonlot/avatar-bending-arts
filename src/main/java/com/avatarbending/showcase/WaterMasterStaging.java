@@ -26,6 +26,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Showcase staging extras for the master-tier water families (Plan 2D Tasks 15-16), applied after
@@ -47,12 +48,140 @@ public final class WaterMasterStaging {
     public static void apply(ServerPlayer player, ShowcaseRoster.Take take, int y0) {
         String family = take.family();
         ServerLevel level = player.serverLevel();
+        if (take.abilityId().equals("avatarbending:ice_spear_anchor") || take.abilityId().equals("avatarbending:ice_sled_ramp")) {
+            openWall(level, y0);
+        }
         switch (family) {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
             case "avatarbending:bloodbending" -> bloodbending(level, player);
             case "avatarbending:phase_change" -> phaseChange(level, player, take);
+            case "avatarbending:stream_the_water" -> streamTheWater(level, player, take, y0);
+            case "avatarbending:ice_spear" -> iceSpear(level, take, y0);
+            case "avatarbending:ice_sled" -> iceSled(level, take, y0);
+            case "avatarbending:ice_breath" -> iceBreath(level, take, y0);
+            case "avatarbending:water_cloak" -> waterCloak(level, take, y0);
             default -> { }
+        }
+    }
+
+    /**
+     * Stream the Water R (freeze) and shift (return) act on the water the bender already holds: a
+     * mass owned by the caster hovering at the hand. Return puts each remembered source block back,
+     * so the mass remembers one origin: a notch cut into the floor just past the pool's far end (across the
+     * camera's view, not along it), where the water arcs down and refills it.
+     */
+    private static void streamTheWater(ServerLevel level, ServerPlayer player, ShowcaseRoster.Take take, int y0) {
+        boolean freeze = take.abilityId().endsWith("_freeze");
+        boolean back = take.abilityId().endsWith("_return");
+        if (!freeze && !back) return;
+        Vec3 pos = player.position().add(0, 1.2, 0).add(player.getLookAngle().scale(1.6));
+        WaterMassConstruct mass = WaterConstruct.spawnFor(level, WaterEntities.WATER_MASS.get(), player,
+                new ResourceLocation("avatarbending:stream_the_water"), pos, WaterMassConstruct.LIFE_TICKS,
+                WaterPhase.LIQUID, 1.4f);
+        mass.setVolume(4);
+        if (back) {
+            BlockPos notch = rel(2, y0, 3);
+            set(level, notch.below(), Blocks.STONE.defaultBlockState());
+            set(level, notch, Blocks.AIR.defaultBlockState());
+            mass.addOrigin(notch);
+        }
+    }
+
+    /**
+     * Anchor and ramp need a wall to plant in / grow up. The stage's own wall stands one block ahead, so the
+     * caster fills the cell the spear would take; it is moved four blocks out and widened, leaving the cell
+     * in front of its face free and the face in view of the side camera ({@code WaterTakeCameras}).
+     */
+    private static void openWall(ServerLevel level, int y0) {
+        for (int x = 0; x <= 2; x++) {
+            for (int y = 1; y <= 5; y++) set(level, rel(x, y0 + y, 1), Blocks.AIR.defaultBlockState());
+        }
+        for (int x = -3; x <= 3; x++) {
+            for (int y = 1; y <= 5; y++) set(level, rel(x, y0 + y, 4), Blocks.STONE_BRICKS.defaultBlockState());
+        }
+    }
+
+    /**
+     * Ice Spear L held: the iceberg spike rises out of water beneath the target, so a ring of water
+     * is sunk around the first dummy (its own cell stays floor, so it stands dry).
+     */
+    private static void iceSpear(ServerLevel level, ShowcaseRoster.Take take, int y0) {
+        if (!take.abilityId().equals("avatarbending:ice_spear") || take.holdTicks() <= ShowcaseRoster.TAP_TICKS) return;
+        for (int x = -1; x <= 1; x++) {
+            for (int z = 6; z <= 8; z++) {
+                if (x == 0 && z == 7) continue;
+                set(level, rel(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
+            }
+        }
+    }
+
+    /** True when this take lays its own water, so the stage's standard pool must not be built (it would be boiled first). */
+    public static boolean ownsPool(ShowcaseRoster.Take take) {
+        return "avatarbending:ice_breath_steam".equals(take.abilityId());
+    }
+
+    /**
+     * Ice sled: the ride needs an open lane, not the stage's dummies and back wall (the sled crashed into it). The
+     * mist-step also gets a 6-long, 2-deep channel of water across the lane three blocks ahead: the footfall pillars
+     * form over water, a path of ice where there was none.
+     */
+    private static void iceSled(ServerLevel level, ShowcaseRoster.Take take, int y0) {
+        boolean sled = "avatarbending:ice_sled".equals(take.abilityId());
+        boolean mist = "avatarbending:ice_sled_mist_step".equals(take.abilityId());
+        if (!sled && !mist) return;
+        clearDummies(level, y0);
+        for (int x = -5; x <= 5; x++) {
+            for (int y = 1; y <= 3; y++) set(level, rel(x, y0 + y, 15), Blocks.AIR.defaultBlockState());
+        }
+        if (!mist) return;
+        for (int x = -4; x <= 4; x++) {
+            for (int z = 3; z <= 8; z++) {
+                set(level, rel(x, y0 - 2, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0 - 1, z), Blocks.WATER.defaultBlockState());   // surface flush with the floor
+                set(level, rel(x, y0, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+    }
+
+    private static AABB stageBox(int y0) {
+        BlockPos a = rel(-30, y0, -30), b = rel(30, y0, 30);
+        return new AABB(a.getX(), y0, a.getZ(), b.getX(), y0 + 6, b.getZ());
+    }
+
+    private static void clearDummies(ServerLevel level, int y0) {
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, stageBox(y0))) mob.discard();
+    }
+
+    /**
+     * Steam screen: its own small pool of three sources five blocks ahead of the caster and to its left, so the cloud
+     * rises from the water, a few blocks from the caster (the steam hides whoever stands in it; the caster must stay
+     * in view). The standard pool beside the caster is not built for this take ({@link #ownsPool}).
+     */
+    private static void iceBreath(ServerLevel level, ShowcaseRoster.Take take, int y0) {
+        if (!ownsPool(take)) return;
+        for (int x = 1; x <= 3; x++) {
+            set(level, rel(x, y0, 5), Blocks.WATER.defaultBlockState());
+            set(level, rel(x, y0 - 1, 5), Blocks.STONE.defaultBlockState());
+        }
+    }
+
+    /**
+     * Cloak ice spears: the tips are only spears when they swing at something, so the first dummy steps up inside the
+     * tendrils' reach (about three blocks ahead and two to the left) and is made hardy enough to be struck through
+     * the whole take.
+     */
+    private static void waterCloak(ServerLevel level, ShowcaseRoster.Take take, int y0) {
+        if (!"avatarbending:water_cloak_ice_spears".equals(take.abilityId())) return;
+        BlockPos at = rel(2, y0 + 1, 3);
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, stageBox(y0))) {
+            if (mob.getCustomName() == null || !"dummy 1".equals(mob.getCustomName().getString())) continue;
+            mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180f, 0f);
+            mob.setYHeadRot(180f);
+            mob.setYBodyRot(180f);
+            mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+            mob.setHealth(400f);
         }
     }
 

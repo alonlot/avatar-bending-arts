@@ -41,9 +41,9 @@ public final class IceSledVfx {
         float s = (float) Math.max(0.3, Math.min(1.2, speed));
         return VfxSpec.builder()
                 .emitter(drop(VfxSpec.Emitter.cone(at.subtract(d.scale(0.5)).add(0, 0.1, 0), back, 25f), VfxRamp.WATER)
-                        .count(Math.round(6 + 8 * s)).speed(0.18f * s + 0.05f).scale(0.5f).lifetime(14))
+                        .count(Math.round(10 + 14 * s)).speed(0.18f * s + 0.05f).scale(0.7f).lifetime(16))
                 .emitter(drop(VfxSpec.Emitter.cone(at.subtract(d.scale(0.5)).add(0, 0.1, 0), back, 35f), VfxRamp.ICE)
-                        .count(Math.round(3 + 4 * s)).speed(0.15f * s + 0.04f).scale(0.3f).lifetime(12).emissive(0.3f))
+                        .count(Math.round(5 + 8 * s)).speed(0.15f * s + 0.04f).scale(0.45f).lifetime(14).emissive(0.3f))
                 .emitter(drop(VfxSpec.Emitter.sphere(at.subtract(d.scale(0.8)), 0.4f), VfxRamp.VAPOR)
                         .count(2).speed(0.02f).scale(3.3f).lifetime(20))
                 .build();

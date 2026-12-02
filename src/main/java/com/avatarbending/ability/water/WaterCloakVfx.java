@@ -24,17 +24,20 @@ public final class WaterCloakVfx {
 
     public static VfxSpec cloak(Vec3 reservoir, float size, List<List<Vec3>> arms, boolean octopus, boolean ice) {
         VfxRamp ramp = ice ? VfxRamp.ICE : VfxRamp.WATER;
-        float width = octopus ? 0.3f : 0.42f;
+        // Frozen: thin cold strands ending in the renderer's ice spikes, not fat white loops that hide the head.
+        float width = ice ? 0.14f : octopus ? 0.3f : 0.42f;
         VfxSpec.Builder b = VfxSpec.builder();
         b.emitter(drop(VfxSpec.Emitter.sphere(reservoir, 0.3f + 0.2f * size), VfxRamp.WATER)
                 .count(3).speed(0.01f).scale(0.8f).lifetime(8).turbulence(0.05f));
         for (List<Vec3> arm : arms) {
-            b.ribbon(new VfxSpec.Ribbon(arm, width, 4, ramp, ice ? 1.6f : 0.7f));
+            b.ribbon(new VfxSpec.Ribbon(arm, width, 4, ramp, ice ? 1.0f : 0.7f));
             Vec3 root = arm.get(0), tip = arm.get(arm.size() - 1), mid = arm.get(arm.size() / 2);
-            b.emitter(drop(VfxSpec.Emitter.line(root, mid), ramp).radius(0.08f)
-                    .count(2).speed(0.005f).scale(1.6f).lifetime(5));
-            b.emitter(drop(VfxSpec.Emitter.line(mid, tip), ramp).radius(0.06f)
-                    .count(2).speed(0.005f).scale(1.2f).lifetime(5));
+            if (!ice) {
+                b.emitter(drop(VfxSpec.Emitter.line(root, mid), ramp).radius(0.08f)
+                        .count(2).speed(0.005f).scale(1.6f).lifetime(5));
+                b.emitter(drop(VfxSpec.Emitter.line(mid, tip), ramp).radius(0.06f)
+                        .count(2).speed(0.005f).scale(1.2f).lifetime(5));
+            }
             if (ice) {
                 b.emitter(drop(VfxSpec.Emitter.sphere(tip, 0.12f), VfxRamp.ICE)
                         .count(1).speed(0.01f).scale(0.60f).lifetime(10).emissive(0.5f));

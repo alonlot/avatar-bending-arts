@@ -1,7 +1,10 @@
 package com.avatarbending.entity.earth;
 
 import com.avatarbending.core.earth.EarthLookMath;
+import com.avatarbending.registry.EarthEntities;
 import com.avatarbending.core.earth.MetalCrumple;
+import com.avatarbending.core.earth.ShardFan;
+import net.minecraft.core.particles.ParticleTypes;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.world.earth.EarthBindings;
@@ -77,6 +80,10 @@ public class EarthBlockConstruct extends BendingConstruct {
     private static final EntityDataAccessor<Boolean> DATA_HAND =
             SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BOOLEAN);
 
+    /** Drawn as a thin, long metal shard pointing along its flight (the ironshard cloud). */
+    private static final EntityDataAccessor<Boolean> DATA_SHARD =
+            SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.BOOLEAN);
+
     /** Deform progress 0..1 of pulled metal (0 = a clean cube); bent metal renders as a crumpled mass. */
     private static final EntityDataAccessor<Float> DATA_BEND =
             SynchedEntityData.defineId(EarthBlockConstruct.class, EntityDataSerializers.FLOAT);
@@ -98,6 +105,8 @@ public class EarthBlockConstruct extends BendingConstruct {
     private float damage;
     private double knockback;
     private boolean resolves = true;
+    /** A chunk of a broken rock shield slab: it breaks into a few chips, never a dust cloud. */
+    private boolean chunk;
     private Impact impact = Impact.DAMAGE;
     private int grabTicks;
     private String abilityId = "avatarbending:earth_fists";
@@ -122,6 +131,8 @@ public class EarthBlockConstruct extends BendingConstruct {
     /** The creature the bender was looking at when the rock was punched: the launch aims at it. */
     @Nullable private UUID aimTarget;
     static final int HELD_DROP_TICKS = 5;
+    /** Ticks a chunk of a broken rock shield slab lives if it has not landed. */
+    static final int CHUNK_LIFE = 14;
     /** Rock gloves: where on the grabbed body the hand clamps (0/0 = at the feet, the default). */
     private double gripSide;
     private double gripHeight;
@@ -217,6 +228,22 @@ public class EarthBlockConstruct extends BendingConstruct {
         if (q != bend()) this.entityData.set(DATA_BEND, q);
     }
 
+    /** Marks this construct as one shard of an ironshard cloud: drawn as a thin blade, sparks where it hits. */
+    public EarthBlockConstruct shard() {
+        this.entityData.set(DATA_SHARD, true);
+        return this;
+    }
+
+    public boolean isShard() { return this.entityData.get(DATA_SHARD); }
+
+    /** Points a shard along {@code dir} (its blade is drawn along its rotation). */
+    public EarthBlockConstruct aim(Vec3 dir) {
+        float[] r = ShardFan.yawPitch(dir.x, dir.y, dir.z);
+        setYRot(r[0]);
+        setXRot(r[1]);
+        return this;
+    }
+
     public EarthBlockConstruct fly(Vec3 v) {
         this.velocity = v;
         this.modeTicks = 0;
@@ -231,6 +258,16 @@ public class EarthBlockConstruct extends BendingConstruct {
     }
 
     public EarthBlockConstruct shield() { setMode(Mode.SHIELD); return this; }
+
+    /** A thrown chunk of a broken slab: tumbles with {@code v} under gravity, hits nothing, breaks where it lands. */
+    private EarthBlockConstruct tumble(Vec3 v) {
+        this.chunk = true;
+        this.resolves = false;
+        this.velocity = v;
+        this.modeTicks = 0;
+        setMode(Mode.FALL);
+        return this;
+    }
 
     /** Draws the rock at {@code scale} times its box (a rock shield slab); the box is unchanged. */
     public EarthBlockConstruct drawScale(float scale) { setRenderScale(scale); return this; }
@@ -450,6 +487,7 @@ public class EarthBlockConstruct extends BendingConstruct {
     private void tickFlight(double gravity, boolean hits) {
         ServerLevel level = (ServerLevel) level();
         velocity = velocity.add(0, -gravity, 0);
+        if (isShard() && hits) aim(velocity);
         if (!hits) velocity = new Vec3(velocity.x * 0.9, velocity.y, velocity.z * 0.9);
         if (hits) {
             EarthConstructVfx.trail(level, centre(), velocity, carried(), modeTicks, mass());
@@ -548,6 +586,7 @@ public class EarthBlockConstruct extends BendingConstruct {
             }
         }
         ServerLevel level = (ServerLevel) level();
+        if (isShard()) sparks(level, target.position().add(0, target.getBbHeight() / 2.0, 0));
         EarthConstructVfx.hitEntity(level, target.position().add(0, target.getBbHeight() / 2.0, 0), carried(), mass());
         EarthSoundCues.play(level, target.position(), EarthSoundCues.familyOf(abilityId), "impact", 0.9f, 1.0f);
     }
@@ -564,6 +603,10 @@ public class EarthBlockConstruct extends BendingConstruct {
             setMode(Mode.ATTACHED);
             return;
         }
+        if (!chunk && abilityId != null && abilityId.endsWith("earth_wall_rock_shield")) {
+            breakIntoChunks();
+            return;
+        }
         if (bombArmed) {
             BlockPos ground = EarthTargets.groundUnder(first, 4);
             if (ground != null) {
@@ -574,8 +617,32 @@ public class EarthBlockConstruct extends BendingConstruct {
         if (resolves) fall(); else crumble();
     }
 
+    /** The hurled slab breaks into {@link EarthLookMath#SLAB_CHUNKS} visible rock chunks instead of a dust cloud. */
+    private void breakIntoChunks() {
+        ServerLevel level = (ServerLevel) level();
+        ServerPlayer owner = owner();
+        Vec3 at = centre();
+        EarthConstructVfx.slabBroke(level, at, carried(), mass());
+        if (owner != null) {
+            double[][] v = EarthLookMath.chunkVelocities(velocity.x, velocity.z, EarthLookMath.SLAB_CHUNKS);
+            for (double[] c : v) {
+                EarthBlockConstruct piece = create(level, EarthEntities.EARTH_BLOCK.get(), owner,
+                        at.subtract(0, 0.45, 0), carried(), abilityId, CHUNK_LIFE);
+                piece.scaled(0.5f).tumble(new Vec3(c[0], c[1], c[2]));
+            }
+        }
+        discard();
+    }
+
+    /** Bright metal sparks where a shard strikes. */
+    private void sparks(ServerLevel level, Vec3 at) {
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 14, 0.2, 0.2, 0.2, 0.4);
+        level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.3);
+    }
+
     private void land(BlockPos landing, Direction face, BlockPos struck) {
         ServerLevel level = (ServerLevel) level();
+        if (isShard()) sparks(level, centre());
         ServerPlayer owner = owner();
         if (owner != null && EarthPulses.deliver(level, struck, owner, EarthPulseKind.STRIKE)) {
             crumble();
@@ -670,12 +737,15 @@ public class EarthBlockConstruct extends BendingConstruct {
         return level.getBlockState(struck).isAir() ? struck : struck.above();
     }
 
+    private void burst(ServerLevel level) {
+        if (chunk) EarthConstructVfx.chunkBroke(level, centre(), carried());
+        else EarthConstructVfx.shattered(level, centre(), carried(), mass());
+    }
+
     /** Breaks apart: grit of its own block, deleted, never dropped. */
     public void crumble() {
         if (isRemoved()) return;
-        if (level() instanceof ServerLevel level) {
-            EarthConstructVfx.shattered(level, centre(), carried(), mass());
-        }
+        if (level() instanceof ServerLevel level) burst(level);
         discard();
     }
 
@@ -683,13 +753,11 @@ public class EarthBlockConstruct extends BendingConstruct {
     protected void onExpire() {
         if (!(level() instanceof ServerLevel level)) return;
         if (mode() == Mode.PLATFORM || mode() == Mode.CONVERGE || !resolves) {
-            EarthConstructVfx.shattered(level, centre(), carried(), mass());
+            burst(level);
             return;
         }
         BlockPos ground = EarthTargets.groundBelow(level, blockPosition(), 8);
-        if (ground == null || !resolveAt(ground.above(), Direction.UP)) {
-            EarthConstructVfx.shattered(level, centre(), carried(), mass());
-        }
+        if (ground == null || !resolveAt(ground.above(), Direction.UP)) burst(level);
     }
 
     /** Any player's blow (the owner's included) breaks the rock: it is deleted, never dropped. */
@@ -723,6 +791,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         this.entityData.define(DATA_SCALE, 1f);
         this.entityData.define(DATA_HAND, false);
         this.entityData.define(DATA_BEND, 0f);
+        this.entityData.define(DATA_SHARD, false);
     }
 
     @Override
@@ -743,6 +812,7 @@ public class EarthBlockConstruct extends BendingConstruct {
         setRenderScale(tag.contains("Scale") ? tag.getFloat("Scale") : 1f);
         this.entityData.set(DATA_HAND, tag.getBoolean("Hand"));
         crumples = tag.getBoolean("Bent");
+        this.entityData.set(DATA_SHARD, tag.getBoolean("Shard"));
     }
 
     @Override
@@ -760,5 +830,6 @@ public class EarthBlockConstruct extends BendingConstruct {
         tag.putFloat("Scale", renderScale());
         tag.putBoolean("Hand", isHand());
         tag.putBoolean("Bent", crumples);
+        tag.putBoolean("Shard", isShard());
     }
 }

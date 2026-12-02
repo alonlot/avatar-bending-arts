@@ -4,6 +4,7 @@ import com.avatarbending.core.earth.MetalCrumple;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -12,6 +13,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -40,6 +42,11 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
         BlockState state = entity.carried();
         if (entity.isHand() && state.getRenderShape() == RenderShape.MODEL) {
             renderHand(entity, partialTick, pose, buffers, light, state);
+            super.render(entity, yaw, partialTick, pose, buffers, light);
+            return;
+        }
+        if (entity.isShard() && state.getRenderShape() == RenderShape.MODEL) {
+            renderShard(entity, partialTick, pose, buffers, light, state);
             super.render(entity, yaw, partialTick, pose, buffers, light);
             return;
         }
@@ -83,6 +90,36 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
         super.render(entity, yaw, partialTick, pose, buffers, light);
     }
 
+    /** Blade size in blocks: long, narrow, thin. */
+    private static final double SHARD_LENGTH = 1.1, SHARD_WIDTH = 0.14, SHARD_THICKNESS = 0.05;
+
+    /**
+     * One shard of the ironshard cloud: a thin long blade of the carried metal pointing along the
+     * entity's rotation (set to its flight direction), with a bright full-light edge along one side.
+     */
+    private void renderShard(EarthBlockConstruct entity, float partialTick, PoseStack pose,
+                             MultiBufferSource buffers, int light, BlockState state) {
+        pose.pushPose();
+        pose.translate(0.0, entity.getBbHeight() / 2.0, 0.0);
+        pose.mulPose(Axis.YP.rotationDegrees(-Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
+        pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
+        pose.mulPose(Axis.ZP.rotationDegrees((entity.getId() * 37) % 60 - 30));
+        shardBox(pose, buffers, light, state, 0, 0, SHARD_WIDTH, SHARD_THICKNESS);
+        shardBox(pose, buffers, LightTexture.FULL_BRIGHT, Blocks.QUARTZ_BLOCK.defaultBlockState(),
+                SHARD_WIDTH / 2.0, 0, 0.035, SHARD_THICKNESS * 1.6);
+        pose.popPose();
+    }
+
+    /** A box along the local +Z axis, {@code SHARD_LENGTH} long, centred at x offset {@code cx}. */
+    private void shardBox(PoseStack pose, MultiBufferSource buffers, int light, BlockState state,
+                          double cx, double cy, double width, double thickness) {
+        pose.pushPose();
+        pose.translate(cx - width / 2.0, cy - thickness / 2.0, -SHARD_LENGTH / 2.0);
+        pose.scale((float) width, (float) thickness, (float) SHARD_LENGTH);
+        blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+    }
+
     /** Bent metal: a squashed core and jagged folded plates, each the carried block's own model. */
     private void renderCrumpled(EarthBlockConstruct entity, BlockState state, float bend, float s,
                                 PoseStack pose, MultiBufferSource buffers, int light) {
@@ -110,7 +147,10 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
      */
     private void renderHand(EarthBlockConstruct entity, float partialTick, PoseStack pose,
                             MultiBufferSource buffers, int light, BlockState state) {
-        float u = entity.getBbWidth() * entity.renderScale() * HAND_SIZE;
+        boolean gripping = entity.mode() == EarthBlockConstruct.Mode.ATTACHED;
+        // a gripping hand is bigger and a grey stone, so it reads against a brown mob
+        if (gripping) state = Blocks.ANDESITE.defaultBlockState();
+        float u = entity.getBbWidth() * entity.renderScale() * HAND_SIZE * (gripping ? RockHandGeometry.GRIP_SCALE : 1f);
         double fx = entity.getX() - entity.xo, fy = entity.getY() - entity.yo, fz = entity.getZ() - entity.zo;
         double flen = Math.sqrt(fx * fx + fy * fy + fz * fz);
         float yawDeg = Mth.lerp(partialTick, entity.yRotO, entity.getYRot());
@@ -123,18 +163,28 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
         pose.translate(0.0, entity.getBbHeight() / 2.0, 0.0);
         pose.mulPose(Axis.YP.rotationDegrees(yawDeg));
         pose.mulPose(Axis.XP.rotationDegrees(-pitchDeg));
-        // Slow clench: the fingers curl a few degrees as it flies.
+        // Open in flight (a faint flutter), closing over the target once it has grabbed.
         float t = entity.tickCount + partialTick;
-        float curl = 6f + 4f * Mth.sin(t * 0.3f);
+        float close = RockHandGeometry.closeFraction(ticksSinceGrab(entity, t));
+        float flutter = 1.5f * Mth.sin(t * 0.3f) * (1f - close);
+        float prox = RockHandGeometry.proximalCurlDeg(close) + flutter;
+        float dist = RockHandGeometry.distalCurlDeg(close);
+        float spread = RockHandGeometry.spreadDeg(close);
         box(pose, buffers, light, state, u, 0, 0, -0.42, 0.26, 0.2, 0.3);          // wrist
         box(pose, buffers, light, state, u, 0, 0, -0.14, 0.62, 0.22, 0.36);        // palm
         double[] fxs = {-0.235, -0.078, 0.078, 0.235};
-        double[] fl = {0.34, 0.44, 0.40, 0.30};
+        double[] fl = RockHandGeometry.FINGER_LENGTH_D;
         for (int i = 0; i < 4; i++) {
+            float fan = (i - 1.5f) * spread / 1.5f;
+            double first = fl[i] * 0.55, second = fl[i] * 0.45;
             pose.pushPose();
             pose.translate(fxs[i] * u, 0.0, 0.04 * u);
-            pose.mulPose(Axis.XP.rotationDegrees(curl));
-            box(pose, buffers, light, state, u, 0, 0, fl[i] / 2.0, 0.13, 0.13, fl[i]);
+            pose.mulPose(Axis.YP.rotationDegrees(fan));
+            pose.mulPose(Axis.XP.rotationDegrees(prox));
+            box(pose, buffers, light, state, u, 0, 0, first / 2.0, 0.13, 0.13, first);
+            pose.translate(0.0, 0.0, first * u);
+            pose.mulPose(Axis.XP.rotationDegrees(dist));
+            box(pose, buffers, light, state, u, 0, 0, second / 2.0, 0.12, 0.12, second);
             pose.popPose();
         }
         pose.pushPose();
@@ -156,7 +206,19 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
     }
 
     /** The hand's overall size relative to the construct's draw size: a hand wants to be bigger than the cube it replaces. */
-    private static final float HAND_SIZE = 2.1f;
+    private static final float HAND_SIZE = 3.15f;
+
+    /** Client age at which each gripping hand was first seen attached, so its fingers close from there. */
+    private static final java.util.Map<Integer, Float> GRAB_SINCE = new java.util.HashMap<>();
+
+    private static float ticksSinceGrab(EarthBlockConstruct entity, float age) {
+        if (entity.mode() != EarthBlockConstruct.Mode.ATTACHED) {
+            GRAB_SINCE.remove(entity.getId());
+            return 0f;
+        }
+        if (GRAB_SINCE.size() > 64) GRAB_SINCE.clear();
+        return age - GRAB_SINCE.computeIfAbsent(entity.getId(), id -> age);
+    }
 
     @Override
     public ResourceLocation getTextureLocation(EarthBlockConstruct entity) {

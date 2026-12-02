@@ -151,10 +151,10 @@ public final class ShowcaseStage {
         if (WaterScenes.owns(take.profile())) return WaterScenes.apply(player, take, placement); // water lane
         if (FireScenes.owns(take.profile())) FireScenes.apply(player, take, placement); // fire lane (Ran and Shaw)
         else if (take.profile().startsWith(NpcScenes.PREFIX)) NpcScenes.apply(player, take, placement); // NPC/Avatar lane
-        if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
+        if (take.element() == Element.WATER && !WaterMasterStaging.ownsPool(take)) waterPool(level, y0); // water lane: a source to draw from
         WaterMasterStaging.apply(player, take, y0); // water master families (Plan 2D Tasks 15-16)
         if (ShowcaseRoster.PROFILE_SNOW.equals(take.profile())) snowDrift(level, y0); // water: real snow to pack
-        if (take.element() == Element.WATER) waterPool(level, y0); // water lane: a source to draw from
+        if (take.element() == Element.WATER && !WaterMasterStaging.ownsPool(take)) waterPool(level, y0); // water lane: a source to draw from
         return placement;
     }
 

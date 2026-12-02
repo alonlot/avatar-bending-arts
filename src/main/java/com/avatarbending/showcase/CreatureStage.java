@@ -94,6 +94,7 @@ public final class CreatureStage {
             case "spirit_koi" -> spiritKoi(level, x, y, z);
             case "winged_lemur" -> lemur(level, player, spec, x, y, z);
             case "armadillo_lion" -> armadilloLion(level, spec, x, y, z);
+            case "hog_monkey" -> hogMonkey(level, spec, x, y, z);
             case "cat_owl" -> catOwl(level, spec, x, y, z);
             case "lion_turtle" -> lionTurtle(level, x, y, z);
             default -> throw new IllegalArgumentException("no staging for " + spec.species());
@@ -323,14 +324,30 @@ public final class CreatureStage {
         return mother;
     }
 
+    /** The koi take's pond: one block of clear water over light sand, so the patterns read from straight above. */
+    private static void shallowPond(ServerLevel level, double x, double y, double z) {
+        int y0 = (int) Math.floor(y) - 1;
+        int cx = (int) Math.floor(x), cz = (int) Math.floor(z);
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int dx = -8; dx <= 8; dx++) for (int dz = -8; dz <= 8; dz++) {
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d <= 4.6) {
+                level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.WATER.defaultBlockState(), 2);
+                level.setBlock(p.set(cx + dx, y0 - 1, cz + dz), Blocks.SAND.defaultBlockState(), 2);
+            } else if (d <= 6.5) {
+                level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.SAND.defaultBlockState(), 2);
+            }
+        }
+    }
+
     private static com.avatarbending.entity.creatures.KoiEntity koi(ServerLevel level, double x, double y, double z) {
-        pool(level, x, y, z);
+        shallowPond(level, x, y, z);
         com.avatarbending.entity.creatures.KoiEntity first = null;
         var patterns = com.avatarbending.entity.creatures.KoiEntity.Pattern.values();
         for (int i = 0; i < patterns.length; i++) {
-            var k = spawn(level, CreatureEntities.KOI.get(), x + 0.8 * i - 1.2, y - 1.6, z + (i % 2), 0f);
+            var k = spawn(level, CreatureEntities.KOI.get(), x + 0.8 * i - 1.2, y - 0.6, z + (i % 2), 0f);
             k.setPattern(patterns[i]);
-            k.setCirclingAnchor(net.minecraft.core.BlockPos.containing(x, y - 2, z + 1), 1.4 + 0.5 * i);
+            k.setCirclingAnchor(net.minecraft.core.BlockPos.containing(x, y - 0.6, z + 1), 0.8 + 0.35 * i);
             if (first == null) first = k;
         }
         run(first, t -> { });
@@ -339,18 +356,22 @@ public final class CreatureStage {
 
     // ------------------------------------------------------------------ spirit koi (water lane's Tui and La)
 
-    /** A small round pond, a block of water over a light sand floor and a sand rim, centred on the stage spot. */
+    /** A round pond: a block of water over a light sand floor, a grass rim with a few flowers (like the Spirit Oasis). */
     private static void pond(ServerLevel level, double x, double y, double z) {
         int y0 = (int) Math.floor(y) - 1; // the arena floor block
         int cx = (int) Math.floor(x), cz = (int) Math.floor(z);
         net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        net.minecraft.world.level.block.Block[] flowers = {Blocks.POPPY, Blocks.DANDELION, Blocks.AZURE_BLUET, Blocks.BLUE_ORCHID};
         for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
             double d = Math.sqrt(dx * dx + dz * dz);
-            if (d <= 3.6) {
+            if (d <= 3.5) {
                 level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.WATER.defaultBlockState(), 2);
                 level.setBlock(p.set(cx + dx, y0 - 1, cz + dz), Blocks.SAND.defaultBlockState(), 2);
-            } else if (d <= 4.8) {
-                level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.SAND.defaultBlockState(), 2);
+            } else if (d <= 5.0) {
+                level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                int h = Math.floorMod(dx * 73 + dz * 151 + dx * dz * 7, 11);
+                if (h < 4) level.setBlock(p.set(cx + dx, y0 + 1, cz + dz), flowers[h].defaultBlockState(), 2);
+                else if (h == 4) level.setBlock(p.set(cx + dx, y0 + 1, cz + dz), Blocks.GRASS.defaultBlockState(), 2);
             }
         }
     }
@@ -482,6 +503,25 @@ public final class CreatureStage {
             default -> throw new IllegalArgumentException("no armadillo lion action " + spec.action());
         }
         return lion;
+    }
+
+    private static com.avatarbending.entity.creatures.HogMonkeyEntity hogMonkey(ServerLevel level,
+            CreatureTakes.Spec spec, double x, double y, double z) {
+        var m = spawn(level, CreatureEntities.HOG_MONKEY.get(), x, y, z, 0f);
+        m.goalSelector.removeAllGoals(g -> true);
+        switch (spec.action()) {
+            case "idle" -> run(m, t -> { });
+            case "move" -> {
+                // across the frame toward -X in a walk with two bounding leaps
+                m.moveTo(x + 4, y, z, 90f, 0f);
+                run(m, t -> {
+                    if (t > 5 && t < 100) m.getMoveControl().setWantedPosition(x - 5, y, z, 1.0);
+                    if ((t == 28 || t == 62) && m.onGround()) m.leap();
+                });
+            }
+            default -> throw new IllegalArgumentException("no hog monkey action " + spec.action());
+        }
+        return m;
     }
 
     /** Height of the owl's post (a log under leaves): the owl sits on top of it. */

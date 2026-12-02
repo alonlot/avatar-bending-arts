@@ -38,6 +38,7 @@ public final class CreatureClient {
     public static final ModelLayerLocation KOI = layer("koi");
     public static final ModelLayerLocation ARMADILLO_LION = layer("armadillo_lion");
     public static final ModelLayerLocation CAT_OWL = layer("cat_owl");
+    public static final ModelLayerLocation HOG_MONKEY = layer("hog_monkey");
 
     private static ModelLayerLocation layer(String name) {
         return new ModelLayerLocation(ResourceLocation.tryBuild(AvatarBending.MODID, name), "main");
@@ -60,6 +61,7 @@ public final class CreatureClient {
         event.registerLayerDefinition(TURTLE_DUCK, com.avatarbending.client.creatures.model.TurtleDuckModelGeometry::createBodyLayer);
         event.registerLayerDefinition(KOI, com.avatarbending.client.creatures.model.KoiModelGeometry::createBodyLayer);
         event.registerLayerDefinition(WINGED_LEMUR, WingedLemurModelGeometry::createBodyLayer);
+        event.registerLayerDefinition(HOG_MONKEY, com.avatarbending.client.creatures.model.HogMonkeyModelGeometry::createBodyLayer);
         event.registerLayerDefinition(ARMADILLO_LION, com.avatarbending.client.creatures.model.ArmadilloLionModelGeometry::createBodyLayer);
         event.registerLayerDefinition(CAT_OWL, com.avatarbending.client.creatures.model.CatOwlModelGeometry::createBodyLayer);
     }
@@ -100,6 +102,8 @@ public final class CreatureClient {
         event.registerEntityRenderer(CreatureEntities.ARMADILLO_LION.get(), ctx -> new SimpleCreatureRenderer<>(ctx,
                 new com.avatarbending.client.creatures.model.ArmadilloLionModel(ctx.bakeLayer(ARMADILLO_LION)), "armadillo_lion", 0.9f));
         event.registerEntityRenderer(CreatureEntities.CAT_OWL.get(), CatOwlRenderer::new);
+        event.registerEntityRenderer(CreatureEntities.HOG_MONKEY.get(), ctx -> new SimpleCreatureRenderer<>(ctx,
+                new com.avatarbending.client.creatures.model.HogMonkeyModel(ctx.bakeLayer(HOG_MONKEY)), "hog_monkey", 0.4f));
     }
 
     /** The winged lemur on a player's shoulder, on both player skins (spec 3.2). */
