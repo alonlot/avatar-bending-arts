@@ -169,6 +169,9 @@ public class DustCloudGameTests {
         ServerPlayer caster = EarthTestSupport.caster(h, 8.5, 8, 4.5, 0f, 0f); // three blocks over the floor
         EarthTestSupport.earthbender(caster, MasteryTier.ADEPT, "dust_cloud");
         caster.setOnGround(false);
+        // Strays from neighbouring plots or setup are not the pillar's: only items that appear around
+        // the pillar's own column after the cast count.
+        java.util.Set<java.util.UUID> itemsBefore = EarthTestSupport.itemIds(h);
         h.assertTrue(EarthTestSupport.cast(caster, "dust_cloud_dust_stepping", 0f), "the cast must be accepted");
         h.assertTrue(DustSteppingBehaviour.climbing(caster), "the cast climbs into the air");
 
@@ -189,7 +192,8 @@ public class DustCloudGameTests {
         }
         h.runAtTickTime(DustStepConstruct.LIFE + 5, () -> {
             h.assertTrue(step.isRemoved(), "the pillar sinks away");
-            h.assertTrue(EarthTestSupport.itemEntities(h) == 0, "and leaves nothing behind");
+            h.assertTrue(EarthTestSupport.newItemsNear(h, itemsBefore, new BlockPos(8, 5, 4), new BlockPos(8, 8, 4)) == 0,
+                    "and leaves nothing behind");
             h.succeed();
         });
     }
