@@ -1,5 +1,6 @@
 package com.avatarbending.ability.earth;
 
+import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.world.earth.EarthLook;
 import com.avatarbending.world.earth.EarthParticles;
 import net.minecraft.core.BlockPos;
@@ -21,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 final class EarthFistsVfx {
     /** The sound family of every Earth Fists cue. */
     static final String FAMILY = "earth_fists";
+    /** Life (ticks) of the earth smash's dust and debris: 0.5 s, so the take shows the rock meeting the fist. */
+    static final int SMASH_DUST_TICKS = 10;
 
     private EarthFistsVfx() {}
 
@@ -85,14 +88,14 @@ final class EarthFistsVfx {
     static void smash(ServerLevel level, Vec3 feet, Vec3 fist, BlockState ground) {
         EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 1.4, 16);
         EarthParticles.chips(level, fist, ground, 24, 0.35);
-        EarthLook.stomp(level, feet, ground, 0.7f);
+        EarthLook.stomp(level, feet, ground, 0.7f, SMASH_DUST_TICKS); // short dust: it clears in under 0.7 s
     }
 
     /** The chop lands on the ground ahead: the surface bursts - a fountain of grit and a dust ring. */
     static void groundStrike(ServerLevel level, Vec3 surface, BlockState ground) {
         EarthParticles.crumble(level, surface.add(0, 0.2, 0), ground, 30);
         EarthParticles.chips(level, surface.add(0, 0.1, 0), ground, 24, 0.4);
-        EarthParticles.dust(level, surface.add(0, 0.4, 0), ground, 16, 0.5);
+        EarthLook.groundDust(level, surface.add(0, 0.4, 0), ground, EarthLookMath.slabDust(16), 0.5, EarthLookMath.SLAB_DUST_LIFE_TICKS);
         EarthParticles.ring(level, surface.add(0, 0.05, 0), ground, 0.9, 12);
         EarthLook.impact(level, surface, new Vec3(0, 1, 0), ground, 0.3f);
     }

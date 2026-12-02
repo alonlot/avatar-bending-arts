@@ -185,6 +185,17 @@ public final class ShowcaseDirector {
             // The shackled dummy stands 4 ahead: from the front right, close, with the caster still in frame
             // at the left edge, so the two slabs clamping its arms read at full size.
             ShowcaseCamera.frame(new double[]{3.8, 1.8, -1.2, 0.3, 1.1, 2.2, 50.0});
+        } else if ("avatarbending:slab_shackles".equals(roster.get(index).family())
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.PRIMARY
+                && roster.get(index).holdTicks() <= ShowcaseRoster.TAP_TICKS) {
+            // Rock cuffs: side-on from the caster's right, close, with the caster (the clap) at the left edge and the
+            // cuffed dummy 7 blocks ahead at the right edge, so the rings round its ankles read.
+            ShowcaseCamera.frame(new double[]{5.0, 2.0, 3.5, 0.0, 0.7, 3.5, 66.0});
+        } else if ("avatarbending:earth_gauntlet".equals(roster.get(index).family())
+                && roster.get(index).variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
+            // Earth etching: close on the stone a block ahead of the caster, from the caster's right and above, so the
+            // glowing groove and the carved sigil read; the caster stays in frame at the left edge.
+            ShowcaseCamera.frame(new double[]{3.2, 2.4, -0.3, 0.0, 0.1, 1.0, 50.0});
         } else if ("avatarbending:sand_spout".equals(roster.get(index).family())) {
             // The ridden spout stands 4-7 blocks tall and travels: farther back and higher, the follow
             // on the ground plane only, so the whole funnel and its rider stay in frame.
@@ -424,6 +435,8 @@ public final class ShowcaseDirector {
         Minecraft mc = Minecraft.getInstance();
         // clearParticles() is private; setLevel() on the same level clears every particle and tracking emitter.
         mc.particleEngine.setLevel(mc.level);
+        // Decals (etched marks, punch cracks) outlive a take by up to a minute: a sigil from the last take must not show.
+        com.avatarbending.client.vfx.DecalRenderer.clearAll();
     }
 
     private static void beginCapture(ShowcaseRoster.Take take) throws IOException {

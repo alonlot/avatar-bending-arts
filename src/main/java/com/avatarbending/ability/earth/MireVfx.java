@@ -2,7 +2,12 @@ package com.avatarbending.ability.earth;
 
 import com.avatarbending.world.earth.EarthParticles;
 import net.minecraft.core.BlockPos;
+import com.avatarbending.core.earth.MudStrandMath;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.server.level.ServerLevel;
 import com.avatarbending.registry.EarthBlocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -85,14 +90,64 @@ public final class MireVfx {
     }
 
     /** Something inside quicksand: grit and slurry gurgling up around it as it sinks. */
-    public static void sinking(ServerLevel level, Vec3 at, BlockState quicksand) {
-        EarthParticles.chips(level, at.add(0, 0.2, 0), quicksand, 4, 0.07);
-        EarthParticles.chips(level, at.add(0, 0.2, 0), mud(), 2, 0.1);
+    public static void sinking(ServerLevel level, Entity entity, BlockState quicksand) {
+        Vec3 at = entity.position();
+        // wet mud splashing up round the legs where the surface meets the body, plus bubbles popping through it
+        Vec3 surface = new Vec3(at.x, Math.floor(at.y + 0.5) + 0.05, at.z);
+        double legs = Math.max(0.1, Math.min(0.7, entity.getBbHeight() * 0.35));
+        Vec3 knee = at.add(0, legs, 0);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, quicksand), knee.x, knee.y, knee.z,
+                6, entity.getBbWidth() * 0.45, 0.1, entity.getBbWidth() * 0.45, 0.12);
+        EarthParticles.chips(level, surface, mud(), 3, 0.14);
+        level.sendParticles(ParticleTypes.BUBBLE_POP, surface.x, surface.y, surface.z,
+                3, entity.getBbWidth() * 0.5, 0.02, entity.getBbWidth() * 0.5, 0.01);
+    }
+
+    /** Horizontal distance squared the entity moved this tick (position based: a player's server-side motion is not reliable). */
+    public static double crawlSpeedSqr(Entity entity) {
+        double dx = entity.getX() - entity.xo, dz = entity.getZ() - entity.zo;
+        return dx * dx + dz * dz;
+    }
+
+    /**
+     * Thick mud stretching off a foot: a few particles strung along a sagging strand from the lifted
+     * foot back to where it was stuck to the ground ({@link MudStrandMath}), glossy dark mud pulled thin.
+     */
+    public static void strands(ServerLevel level, Entity entity, BlockState mud, double groundY) {
+        double vx = entity.getX() - entity.xo, vz = entity.getZ() - entity.zo;
+        double side = entity.getBbWidth() * 0.22;
+        double yaw = Math.toRadians(entity.getYRot());
+        for (int leg = -1; leg <= 1; leg += 2) {
+            double fx = entity.getX() - Math.cos(yaw) * side * leg;
+            double fz = entity.getZ() - Math.sin(yaw) * side * leg;
+            double[][] s = MudStrandMath.strand(fx, groundY + 0.28, fz, vx, vz, groundY + 0.02, 5);
+            for (double[] p : s) {
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mud), p[0], p[1], p[2], 1, 0.0, 0.0, 0.0, 0.0);
+            }
+        }
+    }
+
+    /**
+     * A mud bolus slapping a creature: mud smeared up the body from the legs to the face, dripping
+     * down it, with a spray off the front.
+     */
+    public static void splatOn(ServerLevel level, LivingEntity target) {
+        double w = target.getBbWidth() * 0.5, h = target.getBbHeight();
+        Vec3 at = target.position();
+        BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, mud());
+        level.sendParticles(crumb, at.x, at.y + h * 0.85, at.z, 14, w, 0.1, w, 0.08); // the face
+        level.sendParticles(crumb, at.x, at.y + h * 0.55, at.z, 10, w, 0.25, w, 0.05); // the chest
+        level.sendParticles(crumb, at.x, at.y + h * 0.2, at.z, 6, w, 0.2, w, 0.05); // the legs
+        // drips sliding down the body
+        level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, mud()), at.x, at.y + h * 0.9, at.z,
+                10, w * 0.8, h * 0.25, w * 0.8, 0.0);
+        EarthParticles.chips(level, at.add(0, h * 0.7, 0), mud(), 12, 0.3);
     }
 
     /** Thick mud underfoot: a squelch of wet clods. */
     public static void squelch(ServerLevel level, Vec3 at, BlockState mud) {
         EarthParticles.chips(level, at.add(0, 0.1, 0), mud, 5, 0.12);
+        level.sendParticles(ParticleTypes.BUBBLE_POP, at.x, at.y + 0.05, at.z, 2, 0.25, 0.02, 0.25, 0.01);
     }
 
     /** Thick mud slapping up out of the converted patch: heavy clods, no ring of dust (it is wet). */
@@ -117,8 +172,10 @@ public final class MireVfx {
 
     /** The bolus in flight: wet clods dripping off it. */
     static void bolusDrip(ServerLevel level, Vec3 centre, int tick) {
-        EarthParticles.chips(level, centre.add(0, -0.4, 0), mud(), 2, 0.03);
-        if ((tick & 1) == 0) EarthParticles.dust(level, centre, mud(), 2, 0.25);
+        // drops falling away from the blob (falling dust has gravity), a few clods thrown off behind it
+        level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, mud()), centre.x, centre.y - 0.3, centre.z,
+                2, 0.2, 0.05, 0.2, 0.0);
+        if ((tick & 1) == 0) EarthParticles.chips(level, centre.add(0, -0.3, 0), mud(), 2, 0.03);
     }
 
     /** The bolus bursting (on a face, on the ground): a wide wet splat. */
