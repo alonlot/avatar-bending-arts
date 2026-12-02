@@ -144,7 +144,11 @@ public final class ShowcaseDirector {
         // Creature takes (creatures lane): the take's own framing; the subject is found while settling.
         creatureSpec = CreatureTakes.spec(roster.get(index)).orElse(null);
         gearSpec = GearTakes.spec(roster.get(index)).orElse(null);
-        if (creatureSpec != null) ShowcaseCamera.frame(creatureSpec.camera());
+        if (creatureSpec != null) {
+            if (creatureSpec.chase()) ShowcaseCamera.frameChase(creatureSpec.camera());
+            else if (creatureSpec.fixed()) ShowcaseCamera.frameFixed(creatureSpec.camera());
+            else ShowcaseCamera.frame(creatureSpec.camera());
+        }
         else if ("avatarbending:jet_propulsion".equals(roster.get(index).abilityId())) {
             // Jet flight: from the caster's right, aimed a little behind them so they sit at about 60 % of the
             // frame width and the jets and trail fill the space on their left.

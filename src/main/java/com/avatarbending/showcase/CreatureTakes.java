@@ -39,9 +39,22 @@ public final class CreatureTakes {
      * @param ticks   length of the performance (the director then records {@link #TAIL} more ticks)
      * @param camera  rx, uy, fz, lookRx, lookUy, lookFz, vfov in the subject's staged frame
      * @param ridden  true: the player rides the creature and the director plays {@code script}
+     * @param follow  {@link #FOLLOW_CHASE}: the camera offsets turn with the subject's body yaw and travel with it;
+     *                {@link #FOLLOW_FIXED}: the camera stays where it is staged
      */
     public record Spec(String species, String action, int ticks, double[] camera, boolean ridden,
-                       List<Segment> script) {}
+                       List<Segment> script, String follow) {
+        public Spec(String species, String action, int ticks, double[] camera, boolean ridden, List<Segment> script) {
+            this(species, action, ticks, camera, ridden, script, FOLLOW_STAGE);
+        }
+
+        public boolean chase() { return FOLLOW_CHASE.equals(follow); }
+
+        public boolean fixed() { return FOLLOW_FIXED.equals(follow); }
+    }
+
+    /** Camera follow modes: the default drift-follow of the ability camera, a chase behind the subject, or no follow at all. */
+    public static final String FOLLOW_STAGE = "", FOLLOW_CHASE = "chase", FOLLOW_FIXED = "fixed";
 
     /** Ticks recorded after the performance ends. */
     public static final int TAIL = 20;
@@ -57,11 +70,12 @@ public final class CreatureTakes {
     static {
         // ------------------------------------------------ flying bison (spec 3.1)
         double[] bisonSide = {10.0, 6.5, 6.0, 0.0, 1.4, -1.0, 52};
-        double[] bisonWide = {17.0, 6.0, 4.0, 0.0, 3.0, 4.0, 60};
         add(new Spec("flying_bison", "idle", 160, bisonSide, false, List.of()));
-        add(new Spec("flying_bison", "calf", 140, new double[]{11.0, 4.5, 4.0, -1.5, 1.0, 2.0, 55}, false, List.of()));
-        add(new Spec("flying_bison", "move", 140, bisonWide, false, List.of()));
-        add(new Spec("flying_bison", "fly", 320, bisonWide, false, List.of()));
+        // chase: 12 blocks behind and 4 above, a little to the right so the tail stroke and the tucked legs read
+        double[] bisonChase = {5.5, 3.2, -8.5, 0.0, 1.2, 1.5, 50};
+        add(new Spec("flying_bison", "calf", 140, new double[]{2.3, 1.3, -2.2, 0.0, 0.7, 0.8, 55}, false, List.of(), FOLLOW_CHASE));
+        add(new Spec("flying_bison", "move", 140, bisonChase, false, List.of(), FOLLOW_CHASE));
+        add(new Spec("flying_bison", "fly", 320, bisonChase, false, List.of(), FOLLOW_CHASE));
         add(new Spec("flying_bison", "attack", 70, new double[]{10.5, 4.0, -3.0, 0.0, 1.2, -4.0, 60}, false, List.of()));
         add(new Spec("flying_bison", "ride", 300, new double[]{12.0, 5.0, -6.0, 0.0, 2.0, 2.0, 58}, true, List.of(
                 seg(15, 60, 0f, -20f, "forward", "jump"),
@@ -74,7 +88,8 @@ public final class CreatureTakes {
     static {
         // ------------------------------------------------ the nation mounts (spec 3.4, 3.5, 3.7)
         double[] mountSide = {6.0, 3.2, 6.0, 0.0, 1.2, 0.0, 52};
-        double[] mountWide = {9.0, 7.5, 3.0, 0.0, 0.5, 3.0, 60};
+        // the open side of the arena (+x, the landmark pillars are cleared for the travelling takes): the whole walk in frame
+        double[] mountWide = {-5.5, 2.3, 0.5, 0.0, 1.1, 0.5, 50};
         double[] mountRide = {7.0, 3.5, -3.0, 0.0, 1.5, 2.0, 56};
         for (String m : new String[]{"ostrich_horse", "polar_bear_dog", "komodo_rhino"}) {
             add(new Spec(m, "idle", 140, m.equals("komodo_rhino") ? new double[]{-6.0, 1.4, 0.5, 0.0, 0.7, 0.8, 48} : mountSide, false, List.of()));
@@ -84,21 +99,30 @@ public final class CreatureTakes {
                     seg(120, 132, 0f, 10f, "forward", "jump"),
                     seg(132, 180, -0.6f, 10f, "forward"))));
         }
+        // the ostrich horse clears a 3-block wall: side-on, the run-up, the arc and the landing in frame
+        add(new Spec("ostrich_horse", "jump", 80, new double[]{17.0, 3.2, 3.3, 0.0, 2.4, 3.3, 50}, true, List.of(
+                seg(8, 10, 0f, 5f, "forward"),
+                seg(10, 22, 0f, 5f, "forward", "jump"),
+                seg(22, 48, 0f, 5f, "forward")), FOLLOW_FIXED));
+        // the polar bear dog on a snow and packed-ice strip (spray at the paws) and swimming across a pool with its rider
+        add(new Spec("polar_bear_dog", "snow", 85, new double[]{4.5, 1.8, -4.5, 0.0, 1.0, 0.8, 50}, true, List.of(
+                seg(8, 62, 0f, 5f, "forward")), FOLLOW_CHASE));
+        add(new Spec("polar_bear_dog", "swim", 130, new double[]{5.5, 2.6, -4.0, 0.0, 1.3, 0.8, 52}, true, List.of(
+                seg(8, 120, 0f, 5f, "forward")), FOLLOW_CHASE));
         add(new Spec("komodo_rhino", "charge", 100, new double[]{8.0, 3.0, 1.5, 0.0, 0.9, 4.5, 62}, true, List.of(
                 seg(10, 56, 0f, 10f, "forward", "sprint"))));
     }
 
     static {
         // ------------------------------------------------ eel hound (spec 3.6): the stage gets a pool
-        add(new Spec("eel_hound", "swim", 160, new double[]{7.0, 4.5, 4.0, 0.0, -0.5, 2.0, 56}, false, List.of()));
+        add(new Spec("eel_hound", "swim", 160, new double[]{2.6, 2.4, -3.2, 0.0, -0.7, 1.2, 55}, false, List.of(), FOLLOW_CHASE));
         add(new Spec("eel_hound", "idle", 120, new double[]{5.5, 2.5, 4.5, 0.0, 0.6, 0.0, 52}, false, List.of()));
-        add(new Spec("eel_hound", "ride", 150, new double[]{8.0, 5.0, 2.0, 0.0, 0.0, 4.0, 60}, true, List.of(
+        add(new Spec("eel_hound", "ride", 100, new double[]{2.5, 3.2, -5.5, 0.0, 0.4, 1.5, 58}, true, List.of(
                 seg(10, 30, 0f, 0f, "forward"),
                 seg(30, 34, 0f, 0f, "forward", "jump"),
-                seg(34, 60, 0f, 0f),
-                seg(60, 90, 6f, 0f, "forward"),
-                seg(90, 112, 0f, 20f, "forward", "descend"),
-                seg(112, 140, 0f, -15f, "forward"))));
+                seg(34, 55, 0f, 0f, "forward"),
+                seg(55, 70, 0f, 20f, "forward", "descend"),
+                seg(70, 88, 0f, -15f, "forward")), FOLLOW_CHASE));
     }
 
     static {

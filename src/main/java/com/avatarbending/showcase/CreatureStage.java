@@ -260,9 +260,35 @@ public final class CreatureStage {
 
     // ------------------------------------------------------------------ the nation mounts
 
+    /** The arena's landmark pillars and low back wall out of a travelling take's way and background. */
+    private static void openArena(ServerLevel level, int floorY) {
+        net.minecraft.core.BlockPos.MutableBlockPos q = new net.minecraft.core.BlockPos.MutableBlockPos();
+        int[][] pillars = {{5, 3}, {9, 6}, {-9, 14}};
+        for (int[] p : pillars) for (int dy = 1; dy <= 6; dy++) {
+            level.setBlock(q.set(ShowcaseStage.CASTER_X + p[0], floorY + dy, ShowcaseStage.CASTER_Z + p[1]), Blocks.AIR.defaultBlockState(), 2);
+        }
+        for (int x = -5; x <= 5; x++) for (int dy = 1; dy <= 3; dy++) {
+            level.setBlock(q.set(ShowcaseStage.CASTER_X + x, floorY + dy, ShowcaseStage.CASTER_Z + 15), Blocks.AIR.defaultBlockState(), 2);
+        }
+    }
+
+    /** A strip of snow blocks then packed ice, x -4..4, z -19..18, level with the arena floor. */
+    private static void snowStrip(ServerLevel level, int floorY) {
+        net.minecraft.core.BlockPos.MutableBlockPos q = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int dx = -4; dx <= 4; dx++) for (int z = -19; z <= 18; z++) {
+            level.setBlock(q.set(ShowcaseStage.CASTER_X + dx, floorY, z),
+                    (z < -2 ? Blocks.SNOW_BLOCK : Blocks.PACKED_ICE).defaultBlockState(), 2);
+        }
+    }
+
     private static <T extends com.avatarbending.entity.creatures.CreatureMount> T mount(ServerLevel level,
             ServerPlayer player, CreatureTakes.Spec spec, EntityType<T> type, double x, double y, double z) {
-        T m = spawn(level, type, x, y, z, 0f);
+        int floorY = (int) Math.floor(y) - 1;
+        if (!spec.action().equals("idle") && !spec.action().equals("ride")) openArena(level, floorY);
+        if (spec.action().equals("swim")) pool(level, x, y, z);
+        if (spec.action().equals("snow")) snowStrip(level, floorY);
+        boolean runUp = spec.action().equals("jump") || spec.action().equals("snow") || spec.action().equals("swim");
+        T m = spawn(level, type, x, y, runUp ? z - (spec.action().equals("swim") ? 9 : 8) : z, 0f);
         m.setAge(0);
         m.goalSelector.removeAllGoals(g -> true);
         m.targetSelector.removeAllGoals(g -> true);
@@ -277,7 +303,15 @@ public final class CreatureStage {
                     if (t > 10) m.getMoveControl().setWantedPosition(x, y, z + 8, 1.0);
                 });
             }
-            case "ride", "charge" -> {
+            case "ride", "charge", "jump", "snow", "swim" -> {
+                if (spec.action().equals("jump")) {
+                    // a 3-block wall across the run, 5 blocks wide (x -2..2), one thick
+                    net.minecraft.core.BlockPos.MutableBlockPos w = new net.minecraft.core.BlockPos.MutableBlockPos();
+                    for (int dx = -2; dx <= 2; dx++) for (int dy = 1; dy <= 3; dy++) {
+                        level.setBlock(w.set(ShowcaseStage.CASTER_X + dx, floorY + dy, ShowcaseStage.CASTER_Z + 8),
+                                Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                    }
+                }
                 if (spec.action().equals("charge")) {
                     // open ground ahead: take the arena's low back wall out of the run
                     net.minecraft.core.BlockPos.MutableBlockPos q = new net.minecraft.core.BlockPos.MutableBlockPos();
@@ -328,7 +362,7 @@ public final class CreatureStage {
     private static com.avatarbending.entity.creatures.EelHoundEntity eelHound(ServerLevel level, ServerPlayer player,
             CreatureTakes.Spec spec, double x, double y, double z) {
         pool(level, x, y, z);
-        var h = spawn(level, CreatureEntities.EEL_HOUND.get(), x, y - 1.4, z, 0f);
+        var h = spawn(level, CreatureEntities.EEL_HOUND.get(), x, y - 1.4, spec.action().equals("ride") ? z - 11 : z, 0f);
         h.setAge(0);
         switch (spec.action()) {
             case "idle" -> {

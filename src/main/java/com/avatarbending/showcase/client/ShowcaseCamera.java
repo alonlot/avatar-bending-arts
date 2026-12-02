@@ -110,6 +110,26 @@ public final class ShowcaseCamera {
     }
 
     /** A framing that stays where it is: the camera does not follow the caster (a run that must be seen crossing the stage). */
+    /** A chase framing: the offsets turn with the subject's body yaw and move with it (a mount or flier that travels far). */
+    public static void frameChase(double[] spec) {
+        frame(spec);
+        chase = true;
+    }
+
+    /** Set by {@link #frameChase}. */
+    private static boolean chase;
+    /** A chase camera never goes lower than this above the staged floor (keeps it above a pool's surface). */
+    private static final double CHASE_MIN_UP = 1.3;
+
+    private static Vec3[] chaseView(float partial) {
+        net.minecraft.world.entity.Entity s = followed();
+        Vec3 pos = s.getPosition(partial);
+        float yaw = s instanceof net.minecraft.world.entity.LivingEntity le ? Mth.rotLerp(partial, le.yBodyRotO, le.yBodyRot) : s.getYRot();
+        Vec3 e = pos.add(toWorld(eye, yaw));
+        if (e.y < anchor.y + CHASE_MIN_UP) e = new Vec3(e.x, anchor.y + CHASE_MIN_UP, e.z);
+        return new Vec3[]{e, pos.add(toWorld(look, yaw))};
+    }
+
     public static void frameFixed(double[] spec) {
         frame(spec);
         fixedFrame = true;
@@ -118,6 +138,7 @@ public final class ShowcaseCamera {
     /** Back to the ability framing (defaults or the -D override). */
     public static void defaultFraming() {
         fixedFrame = false;
+        chase = false;
         fighters = false;
         fightTarget = null;
         followVertical = true;
@@ -250,6 +271,10 @@ public final class ShowcaseCamera {
         Vec3 eyePos, target;
         if (fightersReady()) {
             Vec3[] v = fightersView(partial);
+            eyePos = v[0];
+            target = v[1];
+        } else if (chase && followed() != Minecraft.getInstance().player) {
+            Vec3[] v = chaseView(partial);
             eyePos = v[0];
             target = v[1];
         } else {
