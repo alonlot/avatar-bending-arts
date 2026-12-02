@@ -138,6 +138,32 @@ public class WildCreatureGameTests {
         });
     }
 
+    /**
+     * The owl's night flight picks a random air cell up to 6 blocks above it (capped by the terrain
+     * surface above its column), which must be air. buildFloor clears only 8 rows, so a plot that lands
+     * under natural terrain leaves that cell solid and the owl never takes off: clear two more rows.
+     */
+    private static void openSkyForOwl(GameTestHelper helper) {
+        // A stone roof at rel y 10 first, so gravel or sand above the cavity cannot fall into the plot. The
+        // heightmap top is then rel 11, so the owl's target y = min(11 + 2 + n, owlY + 6) stays at about rel 8.
+        for (int x = 0; x < AbilityGameTestSupport.WIDTH; x++) {
+            for (int z = 0; z < AbilityGameTestSupport.DEPTH; z++) {
+                helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, 10, z)), Blocks.STONE.defaultBlockState(),
+                        net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+        for (int x = 0; x < AbilityGameTestSupport.WIDTH; x++) {
+            for (int y = 8; y < 10; y++) {
+                for (int z = 0; z < AbilityGameTestSupport.DEPTH; z++) {
+                    helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, y, z)), Blocks.AIR.defaultBlockState(),
+                            net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                                    | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE
+                                    | net.minecraft.world.level.block.Block.UPDATE_SUPPRESS_DROPS);
+                }
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ cat owl
 
     /** By day on a log post it sleeps; set night and it wakes and takes off. */
@@ -146,6 +172,7 @@ public class WildCreatureGameTests {
         ServerLevel level = helper.getLevel();
         level.setDayTime(DAY);
         AbilityGameTestSupport.buildFloor(helper, Blocks.GRASS_BLOCK);
+        openSkyForOwl(helper);
         helper.setBlock(new BlockPos(8, 1, 6), Blocks.OAK_LOG);
         CatOwlEntity owl = helper.spawn(CreatureEntities.CAT_OWL.get(), new BlockPos(8, 2, 6));
         double startY = owl.getY();
@@ -177,6 +204,7 @@ public class WildCreatureGameTests {
         ServerLevel level = helper.getLevel();
         level.setDayTime(DAY);
         AbilityGameTestSupport.buildFloor(helper, Blocks.GRASS_BLOCK);
+        openSkyForOwl(helper);
         CatOwlEntity owl = helper.spawn(CreatureEntities.CAT_OWL.get(), new BlockPos(4, 1, 6));
         Rabbit rabbit = helper.spawn(EntityType.RABBIT, new BlockPos(10, 1, 6));
         rabbit.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
