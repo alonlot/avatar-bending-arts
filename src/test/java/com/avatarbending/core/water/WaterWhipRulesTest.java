@@ -57,4 +57,13 @@ class WaterWhipRulesTest {
         assertEquals(1.0, WaterWhipRules.kickDistance(0), 1e-9);
         assertEquals(WaterWhipRules.KICK_RANGE, WaterWhipRules.kickDistance(n - 1), 1e-9);
     }
+
+    @Test
+    void theFrozenEndGrowsInAndFlashesThenSettles() {
+        assertEquals(0.0, WaterWhipRules.freezeGrow(0), 1e-9);
+        assertEquals(1.0, WaterWhipRules.freezeGrow(WaterWhipRules.FREEZE_GROW_TICKS), 1e-9);
+        assertEquals(1.0, WaterWhipRules.frostFlash(0), 1e-9);
+        assertEquals(0.0, WaterWhipRules.frostFlash(WaterWhipRules.FROST_FLASH_TICKS), 1e-9);
+        assertTrue(WaterWhipRules.FROZEN_ROPE_LENGTH >= 1.0 && WaterWhipRules.FROZEN_ROPE_LENGTH <= 2.0);
+    }
 }
