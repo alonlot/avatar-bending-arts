@@ -70,14 +70,16 @@ public final class LegFormsMath {
     public static final double BOMB_KNOCKBACK = 0.5;
     public static final double BOMB_LIFT = 0.3;
     public static final int BOMB_IGNITE_SECONDS = 3;
-    /** Fires left on the ground, evenly spaced on the blast's edge. */
+    /** Points of the blast's edge ring ({@link #ringPoints}). */
     public static final int BOMB_RING_POINTS = 8;
-    /** Equal to the point count: the cap bounds one cast's work without leaving the ring lopsided. */
-    public static final int BOMB_BLOCK_BUDGET = BOMB_RING_POINTS;
     /** How far below an airborne caster's feet the thrust looks for the ground to blow up. */
     public static final double BOMB_DROP_REACH = 5.0;
     /** Downward speed an airborne caster is thrown at while the bomb goes off below them. */
     public static final double BOMB_SLAM_SPEED = 1.0;
+    /** Upward speed of the grounded cast's leap (about 1.9 blocks of rise, apex near tick 6). */
+    public static final double BOMB_HOP_SPEED = 0.52;
+    /** Ticks after the cast at which the leaping caster is thrown down (just before the apex). */
+    public static final int BOMB_DIVE_TICKS = 6;
 
     private LegFormsMath() {}
 

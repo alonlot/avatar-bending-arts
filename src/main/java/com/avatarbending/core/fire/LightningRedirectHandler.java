@@ -2,6 +2,7 @@ package com.avatarbending.core.fire;
 
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.VfxHandle;
+import com.avatarbending.ability.fire.LightningCurve;
 import com.avatarbending.ability.fire.LightningVfx;
 import com.avatarbending.entity.fire.LightningBoltConstruct;
 import com.avatarbending.network.ServerVfxEmitter;
@@ -56,6 +57,9 @@ public final class LightningRedirectHandler {
     private static final LightningRedirectLedger LEDGER = new LightningRedirectLedger();
     /** The running sustained effect of each stance, stopped whenever the stance ends. */
     private static final Map<UUID, VfxHandle> EFFECTS = new HashMap<>();
+    /** Body arcs still crackling after a turned-away strike: ticks left and pulses drawn. */
+    private record Arc(int ticksLeft, int pulses) {}
+    private static final Map<UUID, Arc> ARCS = new HashMap<>();
     /** Stamped on the effects the stance emits (it is the redirect variant's id). */
     private static final ResourceLocation REDIRECT_ID =
             new ResourceLocation(AvatarBending.MODID, "lightning_redirect");
@@ -94,6 +98,14 @@ public final class LightningRedirectHandler {
      * players are not in a stance.
      */
     public static boolean redirect(ServerPlayer defender, UUID boltId, int generation) {
+        return redirect(defender, boltId, generation, null);
+    }
+
+    /**
+     * {@link #redirect(ServerPlayer, UUID, int)} knowing the direction the strike travelled (null:
+     * it came from straight ahead of the bender), which the body arc's incoming stroke follows.
+     */
+    public static boolean redirect(ServerPlayer defender, UUID boltId, int generation, @Nullable Vec3 incoming) {
         if (!defender.isAlive() || defender.isSpectator()) return false;
         UUID id = defender.getUUID();
         long now = gameTime(defender);
@@ -107,8 +119,11 @@ public final class LightningRedirectHandler {
             }
             case ABSORBED_NEW -> {
                 LightningBoltConstruct.reflect(defender, REDIRECT_ID, outcome.damage(), generation);
-                Vec3 chest = defender.position().add(0.0, defender.getBbHeight() * 0.6, 0.0);
-                new ServerVfxEmitter(defender, REDIRECT_ID).play(LightningVfx.absorb(chest));
+                Vec3 look = defender.getLookAngle();
+                Vec3 in = incoming != null && incoming.lengthSqr() > 1e-9 ? incoming : look.scale(-1.0);
+                new ServerVfxEmitter(defender, REDIRECT_ID)
+                        .play(LightningVfx.absorb(defender.position(), defender.getYRot(), in, look));
+                ARCS.put(id, new Arc(LightningCurve.ARC_TICKS, 0));
                 if (!LEDGER.isActive(id, now)) stopEffect(id); // spent: the glow ends now, the grace only swallows repeats
                 return true;
             }
@@ -137,6 +152,18 @@ public final class LightningRedirectHandler {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         UUID id = player.getUUID();
+        Arc arc = ARCS.get(id);
+        if (arc != null) {
+            if (arc.ticksLeft() <= 1 || !player.isAlive()) {
+                ARCS.remove(id);
+            } else {
+                if (arc.ticksLeft() % LightningCurve.ARC_PULSE_EVERY == 0) {
+                    new ServerVfxEmitter(player, REDIRECT_ID).play(
+                            LightningVfx.arcPulse(player.position(), player.getYRot(), arc.pulses()));
+                }
+                ARCS.put(id, new Arc(arc.ticksLeft() - 1, arc.pulses() + 1));
+            }
+        }
         if (LEDGER.isOver(id, gameTime(player))) {
             LEDGER.expire(id); // stops protecting; keeps the absorbed bolts' ids for their later flashes
             stopEffect(id);
@@ -162,12 +189,14 @@ public final class LightningRedirectHandler {
     public static void onServerStopping(ServerStoppingEvent event) {
         for (VfxHandle fx : EFFECTS.values()) fx.stop();
         EFFECTS.clear();
+        ARCS.clear();
         LEDGER.clear();
     }
 
     // ---- internals ---------------------------------------------------------------------------
 
     private static void endStance(UUID player) {
+        ARCS.remove(player);
         LEDGER.end(player);
         stopEffect(player);
     }

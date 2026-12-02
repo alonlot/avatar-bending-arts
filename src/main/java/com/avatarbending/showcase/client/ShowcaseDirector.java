@@ -151,6 +151,9 @@ public final class ShowcaseDirector {
         else if (ShowcaseRoster.PROFILE_WALL_TOUCH.equals(roster.get(index).profile())) {
             // Behind the caster's right shoulder: the wall face the hand touches is turned to the camera.
             ShowcaseCamera.frame(new double[]{3.5, 1.6, -1.2, 0.0, 1.3, 1.0, 42.0});
+        } else if (ShowcaseRoster.PROFILE_WALL_SIDE.equals(roster.get(index).profile())) {
+            // Side-on from the caster's right: the wall is a thin slab beyond the runner, never in front of it.
+            ShowcaseCamera.frame(new double[]{4.0, 2.2, 0.2, 0.0, 2.0, 0.9, 52.0});
         } else if (ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(roster.get(index).profile())) {
             // Straight down over the text (the aim point is 6 ahead, the text reaches back 1.3): the top row
             // is the top of the frame, so the letters read as written.
@@ -319,6 +322,10 @@ public final class ShowcaseDirector {
                 // Air lane, ledge profile: step off the ledge after the release (Air Bomb lands from height).
                 if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) {
                     mc.options.keyUp.setDown(since >= 6 && since < 14);
+                }
+                // Fire lane, step-out profile: the caster backs away inside the shield (it follows them).
+                if (ShowcaseRoster.PROFILE_STEP_OUT.equals(take.profile())) {
+                    mc.options.keyDown.setDown(since >= 20 && since < 50);
                 }
                 quiet = busy(mc) ? 0 : quiet + 1;
                 // NPC/Avatar lane scenes run a fixed length: an NPC fight is quiet between casts.

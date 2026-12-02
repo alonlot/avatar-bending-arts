@@ -5,6 +5,42 @@ awakening / dancing_dragon.complete cues, ran_shaw_roar), fire shouts, the FireB
 Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-engine lane).
 
 ## Resume point
+- 2026-12-01 (fifth fire session, final-review fixes; stopped at the coordinator's budget wrap-up).
+  Source of truth: docs/superpowers/sdd/final-review/fire.md (rows updated with "was ..." and commits).
+  DONE Group 1 (all 4 FAIL rows): fire_breathing_smoke PASS (11d21dd0), leg_forms_fire_bomb PASS
+  (42e0d00a + test timing fix 5b93c63a: the shared cast() helper runs DelayedCasts at once, so the
+  "nothing hurt at the leap" check casts with AbilityCaster.tryCast), jet_propulsion_wall_run WEAK
+  (4b26ad74, 3 rounds, cap), lightning_redirect WEAK (b51dff4f, 3 rounds, cap; new LightningStage
+  hurler + body-path arc).
+  DONE Group 2 (part): flame_charge PASS (d1841bf8; ruling: the vanilla entity-burn overlay on a hit mob
+  is allowed, only vanilla fire BLOCKS are banned; burn time kept at 4 s, 945ba1c0), flame_shield_sphere
+  PASS (b6107b33; new take profile step_out). fire_breathing_wall still WEAK (dd117860: no vanilla fire,
+  construct-owned ground flames; round 2 was stopped by the wrap-up: its worktree had uncommitted WIP).
+  Totals now: 16 PASS / 14 WEAK / 0 FAIL.
+  Ruling: Fire Breathing wall ground flames hurt at 0.25 of the wall damage per pulse for 100 ticks -
+  cost if wrong: balance of the wall line (tune in FireBreathCurve.WALL_FLAME_*).
+  NEXT: fire_breathing_wall round 2 (continuous upright band at 60-70 % of the way, hold 0.5 s, ground
+  flames ~40 ticks); then the other WEAK rows in fire.md (common: 0.15 s tap anticipation, apply the
+  Fire Whip DelayedCasts strike beat family by family, starting with Fire Stream and Whip Barrage).
+  Open over-cap findings: wall run jets show only ~0.4 s and the Slow Fall tail has no flame; redirect
+  in/out directions not distinguishable at recorder distance (needs a 3/4 front camera), absorb flash
+  covers the caster ~0.2 s; smokescreen leaves one thin grey column ~1.5 s.
+  Smokescreen flake ROOT CAUSE fixed (3290000e + 9464c22b): the husk keeps live nearest-player /
+  hurt-by target goals with a random interval, so it could re-acquire the caster after a cloud scan
+  and before the test's check. Now FireBreathingEvents cancels LivingChangeTargetEvent for a mob the
+  cloud hides the caster from (FireBreathConstruct.hides), and the scan's pre-filter also takes a mob
+  that only has the caster as its last attacker (the veto had hidden such a mob from the filter).
+  New GameTest aMobInTheSmokescreenCanNeverTakeTheCasterAsItsTarget. Both smokescreen tests green in
+  the last runs.
+  Earth item-count fix (9faddeec): EarthTestSupport.itemEntities counts only the plot interior (seen:
+  a neighbour plot's stray rail 0.125 past the edge). Dev had the same dust-step test fix.
+  Flakes seen in the final runs (not fire code unless said): (a) one GameTest server crash, NPE in
+  GameTestInfo.tickInternal line 94 (Object2LongOpenHashMap iterator, "wrapped is null") at the start
+  of batch firebreathing:1: a timed callback that adds a timed event while the map is iterated; no
+  nested runAfterDelay found in FireBreathingGameTests; not reproduced in the 2 runs after it
+  (log kept only in the session scratchpad). (b) water holdLisAWaveLikeBlastThatShovesAndDrenches
+  Neighbours failed once ("the wave drenches the creature beside it too"). (c) earthFistsAbandoned
+  HoldDropsTheRock failed in sub-agent runs (neighbour-plot items, see above).
 - 2026-12-01 (fourth fire session). Merged origin/dev (d29f4414). DONE items 2, 3, 5. Coordinator
   open list is now EMPTY except the over-cap findings below. NEXT SESSION: ask the coordinator for the
   next family; candidates: OPEN item 1 leftovers (dragon head textures), charged Fire Fists cock-back

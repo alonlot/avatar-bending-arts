@@ -37,6 +37,8 @@ public final class ShowcaseRoster {
     public static final String PROFILE_WALL_AHEAD = "wall_ahead";
     /** A wall ahead (as wall_ahead) filmed from behind the caster's right, so the touched face is in view. */
     public static final String PROFILE_WALL_TOUCH = "wall_touch";
+    /** Wall ahead, filmed from the caster's right side so the wall never hides the runner (jet propulsion wall run). */
+    public static final String PROFILE_WALL_SIDE = "wall_side";
     /**
      * Earth Wall's rock shield (lane-earth-a): the staging lifts the caster's shield out of the
      * ground just as the take starts recording, so the take's press shows the second input - the
@@ -90,6 +92,12 @@ public final class ShowcaseRoster {
      * the release (air lane: Air Bomb's PRIMARY only detonates on a landing from height).
      */
     public static final String PROFILE_LEDGE = "ledge";
+
+    /**
+     * The caster backs away from the dummies a few blocks after the release (fire lane: the Flame
+     * Shield sphere follows the caster, "a sphere of fire that masks an escape").
+     */
+    public static final String PROFILE_STEP_OUT = "step_out";
 
     /**
      * The caster walks {@link #CIRCLE_LAPS} Baguazhang circles while the bend key is held (air lane:
@@ -151,6 +159,8 @@ public final class ShowcaseRoster {
     /** A small snow drift beside the water pool, in plain sight: the snowball is refused with no snow to pack (water). */
     public static final String PROFILE_SNOW = "snow_drift";
 
+    /** A Fire Nation master hurls a real bolt at the caster once the redirection stance is up (fire lane). */
+    public static final String PROFILE_LIGHTNING_INCOMING = "lightning_incoming";
     /**
      * Earth writing: the caster, holding a note named {@link ShowcaseStage#WRITING_TEXT}, looks at the floor
      * just short of the first dummy, so the text lies on the ground between caster and dummy. The
@@ -160,11 +170,12 @@ public final class ShowcaseRoster {
     public static final String PROFILE_WRITING_TOPDOWN = "writing_topdown";
 
     private static final Map<String, String> PROFILES = Map.ofEntries(
+            Map.entry("avatarbending:lightning_redirect", PROFILE_LIGHTNING_INCOMING),
             // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
             Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
             Map.entry("avatarbending:water_bullet_snowball", PROFILE_SNOW),
             Map.entry("avatarbending:phase_change_tunnel", PROFILE_ICE_WALL),
-            Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_AHEAD),
+            Map.entry("avatarbending:jet_propulsion_wall_run", PROFILE_WALL_SIDE),
             Map.entry("avatarbending:earth_wall_rock_shield", PROFILE_ROCK_SHIELD_RAISED),
             Map.entry("avatarbending:rock_gloves_rock_shoes", PROFILE_SLIDE_TO_WALL),
             Map.entry("avatarbending:rock_gloves_magnetization", PROFILE_WALL_AND_CEILING),
@@ -184,6 +195,7 @@ public final class ShowcaseRoster {
             Map.entry("avatarbending:air_scooter_passenger", ShowcaseMotion.PROFILE_CLOSE_DUMMY),
             Map.entry("avatarbending:air_scooter_wheel", ShowcaseMotion.PROFILE_TIMBER_AHEAD),
             Map.entry("avatarbending:air_bomb", PROFILE_LEDGE),
+            Map.entry("avatarbending:flame_shield_sphere", PROFILE_STEP_OUT),
             Map.entry("avatarbending:concussive_wake", PROFILE_CIRCLE),
             Map.entry("avatarbending:concussive_wake_wide", PROFILE_CIRCLE),
             Map.entry("avatarbending:directed_funnel", PROFILE_FUNNEL_FEED),

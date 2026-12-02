@@ -1,10 +1,5 @@
 package com.avatarbending.ability.fire;
 
-import com.avatarbending.primitive.BlockEditBudget;
-import com.avatarbending.primitive.FireWorldEdit;
-import com.avatarbending.entity.fire.FireProjectileConstruct;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -57,38 +52,5 @@ final class LegFormsSupport {
 
     static double resistanceOf(LivingEntity target) {
         return target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
-    }
-
-    /**
-     * The air block resting on the ground near {@code at}: {@code at} itself, the block above it
-     * (the ring point is inside a slab or a step), or the block below it (a one block dip), taking
-     * the first that is air with something under it. Null when there is no such block.
-     */
-    static BlockPos groundSpot(ServerLevel level, BlockPos at) {
-        for (BlockPos pos : new BlockPos[] {at, at.above(), at.below()}) {
-            if (level.getBlockState(pos).isAir() && !level.getBlockState(pos.below()).isAir()) return pos;
-        }
-        return null;
-    }
-
-    /**
-     * Leaves fire on the ground in a ring of {@code radius} around {@code centre}
-     * ({@link LegFormsMath#BOMB_RING_POINTS} points), through {@link FireWorldEdit#ignite}: vetoable
-     * via Forge's place event with {@code player} as the actor, never a block entity, no drops,
-     * and capped by a budget of {@link LegFormsMath#BOMB_BLOCK_BUDGET}. Each fire reports the face
-     * it really rests against (the floor under it), not a hard-coded UP. A spot with no cover-free
-     * line from {@code from} (the blast origin: a wall or pillar between them) is skipped, the same
-     * rule {@link #canReach} applies to the hurt test: fire must not appear behind a wall the blast
-     * cannot hit through (the Blazing Ring fix, commit c6ac4b8).
-     */
-    static void igniteRing(ServerLevel level, ServerPlayer player, Vec3 centre, Vec3 from, double radius) {
-        BlockEditBudget budget = new BlockEditBudget(LegFormsMath.BOMB_BLOCK_BUDGET);
-        for (double[] p : LegFormsMath.ringPoints(centre.x, centre.z, radius, LegFormsMath.BOMB_RING_POINTS)) {
-            BlockPos spot = groundSpot(level, BlockPos.containing(p[0], centre.y, p[1]));
-            if (spot == null) continue;
-            if (!clear(level, player, from, Vec3.atCenterOf(spot))) continue; // behind cover
-            Direction face = FireProjectileConstruct.supportFace(level, spot, Direction.UP);
-            FireWorldEdit.ignite(level, player, spot, face, budget);
-        }
     }
 }

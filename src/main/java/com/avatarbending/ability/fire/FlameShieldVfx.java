@@ -4,7 +4,6 @@ import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.primitive.MeshKind;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.vfx.VfxSprite;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -19,8 +18,8 @@ import net.minecraft.world.phys.Vec3;
  *   <li>{@link #wall}: the placed wall, anchored to the wall entity at the middle of its foot:
  *       rows of flame across its width at four heights, and tongues rising from its top.</li>
  *   <li>{@link #sphere}: the sphere round the caster, anchored to the shield entity at its centre:
- *       three perpendicular rings of flame (a sphere reads from any angle) and a dense mask of
- *       vanilla smoke inside it ("a sphere of fire that masks an escape").</li>
+ *       five rings of flame (a sphere reads from any angle) on a see-through shell, dense at the
+ *       rim and clear in the middle so the caster stays readable ("a sphere of fire that masks an escape").</li>
  *   <li>{@link #flare}: a one-shot burst where the shield turned a projectile away or swallowed
  *       it.</li>
  *   <li>{@link #cast}: the cast-time flourish of the sphere variant (and the wall's), a player
@@ -32,7 +31,6 @@ import net.minecraft.world.phys.Vec3;
 public final class FlameShieldVfx {
 
     private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final ResourceLocation LARGE_SMOKE = new ResourceLocation("minecraft", "large_smoke");
     private static final int SUSTAINED_LIFE_TICKS = 8;
     private static final int FLARE_LIFE_TICKS = 10;
     private static final int CAST_LIFE_TICKS = 14;
@@ -100,19 +98,20 @@ public final class FlameShieldVfx {
 
     public static VfxSpec sphere(VfxRamp ramp) {
         float r = (float) FlameShieldMath.SPHERE_RADIUS;
-        // VFX engine: a full turning shell of fire with a glowing rim, drawn by the construct.
+        // A full turning shell of fire, see-through across its face and bright at the rim, drawn by
+        // the construct. The escape is masked by the fire of the shell itself: nothing fills the
+        // middle, so the caster stays readable through it.
         VfxSpec.Builder spec = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.SHELL, Vec3.ZERO).axis(UP).radius(r).arc(180f).spin(0.15f)
-                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp));
-        Vec3[] planes = {UP, new Vec3(1, 0, 0), new Vec3(0, 0, 1)};
+                        .lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp).intensity(0.8f));
+        // Five rings of flame (three perpendicular, two diagonal) on the real radius: the shell is
+        // densest where the rings cross its edge.
+        Vec3[] planes = {UP, new Vec3(1, 0, 0), new Vec3(0, 0, 1), new Vec3(1, 0, 1), new Vec3(1, 0, -1)};
         for (Vec3 normal : planes) {
             spec.emitter(VfxSpec.Emitter.ring(Vec3.ZERO, normal, r)
-                    .count(2).speed(0f).scale(1.2f).lifetime(SUSTAINED_LIFE_TICKS)
+                    .count(4).speed(0f).scale(1.3f).lifetime(SUSTAINED_LIFE_TICKS)
                     .turbulence(0.03f).ramp(ramp));
         }
-        // The mask: vanilla smoke (it ignores ramps) thickening the inside of the sphere.
-        spec.emitter(VfxSpec.Emitter.sphere(Vec3.ZERO, r * 0.9f)
-                .sprite(LARGE_SMOKE).count(3).speed(0.005f).lifetime(SUSTAINED_LIFE_TICKS).ramp(ramp));
         spec.heat(Vec3.ZERO, 0.5f);
         return spec.build();
     }
@@ -135,7 +134,7 @@ public final class FlameShieldVfx {
     /**
      * The cast-time flourish. {@code radius} 0 is the wall's crossed-arms flash at the caster's
      * hands; a positive radius is the sphere closing round the caster (a ring of flame spreading
-     * out to it and a puff of smoke).
+     * out to it and a short ember fade).
      */
     public static VfxSpec cast(Vec3 centre, VfxRamp ramp, double radius) {
         VfxSpec.Builder spec = VfxSpec.builder()
@@ -146,8 +145,9 @@ public final class FlameShieldVfx {
                     .length(0.6f).lifetime(8).ramp(ramp));
             spec.emitter(VfxSpec.Emitter.ring(centre, UP, (float) radius)
                     .count(24).speed(0.05f).scale(1.2f).lifetime(CAST_LIFE_TICKS).ramp(ramp));
-            spec.emitter(VfxSpec.Emitter.sphere(centre, (float) radius * 0.6f)
-                    .sprite(LARGE_SMOKE).count(20).speed(0.04f).lifetime(CAST_LIFE_TICKS).ramp(ramp));
+            // A short warm ember fade at the edge as the shell closes (no grey smoke).
+            spec.emitter(VfxSpec.Emitter.ring(centre.add(0, 0.3, 0), UP, (float) radius * 0.9f)
+                    .count(10).speed(0.03f).scale(0.8f).lifetime(CAST_LIFE_TICKS).ramp(ramp));
         } else {
             spec.emitter(VfxSpec.Emitter.sphere(centre, 0.4f)
                     .count(14).speed(0.1f).scale(1.0f).lifetime(CAST_LIFE_TICKS).ramp(ramp));

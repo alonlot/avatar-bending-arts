@@ -20,9 +20,8 @@ import net.minecraft.world.phys.Vec3;
  *       a body cone of embers and a fast narrow core streaming out of the mouth, plus held heat.
  *       Re-sent while the breath follows the head or its front is still advancing; emitter
  *       directions are not rotated with the entity, so a re-aim is an update.</li>
- *   <li>{@link #cloud}: the smokescreen as an ANCHORED sustained effect: real occluding smoke
- *       ({@code minecraft:large_smoke}, which ignores ramps) plus a grey ember haze, filling the
- *       cloud's sphere.</li>
+ *   <li>{@link #cloud}: the smokescreen as an ANCHORED sustained effect: soft grey smoke
+ *       puffs in a small low sphere ahead of the caster, emitted for about a third of a second.</li>
  * </ul>
  * {@code ramp} is {@code FIRE}, or {@code BLUE_FIRE} for a Master who opted in (the caller
  * reads {@code FirePassives.rampFor}: orange unless the Master opted in to blue fire).
@@ -37,7 +36,9 @@ public final class FireBreathVfx {
     private static final int BODY_LIFE_TICKS = 7;
     private static final int CORE_LIFE_TICKS = 8;
     private static final int CAST_LIFE_TICKS = 10;
-    private static final int SMOKE_LIFE_TICKS = 40;
+    private static final int SMOKE_LIFE_TICKS = 9;
+    /** Height of the wall's standing sheet. */
+    private static final float SHEET_HEIGHT = 2.4f;
     /** Below this reach there is no flame to speak of (a wall at the mouth). */
     private static final double MIN_REACH = 0.1;
 
@@ -89,6 +90,7 @@ public final class FireBreathVfx {
                 FireBreathGeometry.halfAngleDegrees(length, FireBreathCurve.MOUTH_RADIUS, endRadius)));
         float speed = (float) Math.max(0.05, r / BODY_LIFE_TICKS);
         boolean wall = mode == FireBreathMode.WALL;
+        if (wall) return wallSheet(mouth, dir, r, endRadius, ramp);
         double endNow = endRadius * (r / Math.max(r, length)) + FireBreathCurve.MOUTH_RADIUS;
         return VfxSpec.builder()
                 // The breath itself (VFX engine): a churning cone of flame from the mouth to the
@@ -117,17 +119,51 @@ public final class FireBreathVfx {
                 .build();
     }
 
-    /** The smoke cloud: {@code centre} is an offset from the construct, {@code radius} the cloud's. */
+    /**
+     * The wall of breath: a flat, wide, standing sheet of flame across the aim, at the flame's front
+     * (and a thinner one behind it), plus a low jet from the mouth. It is a sheet, not a cone, so it
+     * does not swallow what stands in front of it; its fire on the ground is owned by the wall's
+     * ground flames, and no smoke is drawn.
+     */
+    private static VfxSpec wallSheet(Vec3 mouth, Vec3 dir, double reach, double endRadius, VfxRamp ramp) {
+        Vec3 flat = new Vec3(dir.x, 0, dir.z);
+        Vec3 n = flat.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : flat.normalize();
+        Vec3 u = new Vec3(-n.z, 0, n.x);
+        double hw = Math.max(0.5, endRadius * Math.min(1.0, reach / FireBreathCurve.WALL_LENGTH));
+        double foot = -1.3; // from the mouth down to about the caster's feet
+        float h = SHEET_HEIGHT;
+        VfxSpec.Builder spec = VfxSpec.builder();
+        for (int i = 0; i < 2; i++) {
+            double back = i == 0 ? 0.0 : 0.9;
+            Vec3 at = mouth.add(dir.scale(reach)).subtract(n.scale(back)).add(0, foot, 0);
+            spec.mesh(VfxSpec.Mesh.of(MeshKind.WALL, at).axis(n).radius((float) hw * (i == 0 ? 1f : 0.9f))
+                    .length(h * (i == 0 ? 1f : 0.85f)).lifetime(6).ramp(ramp).intensity(i == 0 ? 1.0f : 0.7f));
+        }
+        double[] heights = {0.2, 0.9, 1.6, 2.2};
+        for (double y : heights) {
+            Vec3 c = mouth.add(dir.scale(reach)).add(0, foot + y, 0);
+            spec.emitter(VfxSpec.Emitter.line(c.subtract(u.scale(hw)), c.add(u.scale(hw)))
+                    .count(3).speed(0.01f).scale(1.2f).lifetime(BODY_LIFE_TICKS).turbulence(0.03f).ramp(ramp));
+        }
+        spec.emitter(VfxSpec.Emitter.cone(mouth, dir, 10f).count(4)
+                .speed((float) Math.max(0.05, reach / BODY_LIFE_TICKS)).scale(1.0f).lifetime(BODY_LIFE_TICKS).ramp(ramp));
+        spec.heat(mouth.add(dir.scale(reach)).add(0, foot + 1.0, 0), 0.6f);
+        return spec.build();
+    }
+
+    /**
+     * The smoke puff: {@code centre} is an offset from the construct, {@code radius} the puff's. Soft grey
+     * smoke sprites only (no vanilla pixel smoke, no ember sprites: those read as drops), short lived.
+     */
     public static VfxSpec cloud(Vec3 centre, double radius) {
         float r = (float) Math.max(0.5, radius);
         return VfxSpec.builder()
-                .emitter(VfxSpec.Emitter.sphere(centre, r * 0.6f)
-                        .sprite(VfxSprite.SMOKE.id()).count(6).speed(0.01f).scale(2.6f).lifetime(SMOKE_LIFE_TICKS)
+                .emitter(VfxSpec.Emitter.sphere(centre, r * 0.55f)
+                        .sprite(VfxSprite.SMOKE.id()).count(4).speed(0.02f).scale(1.9f).lifetime(SMOKE_LIFE_TICKS)
                         .ramp(VfxRamp.SMOKE).emissive(0f))
-                .emitter(VfxSpec.Emitter.sphere(centre, r * 0.6f)
-                        .sprite(LARGE_SMOKE).count(1).speed(0.01f).lifetime(SMOKE_LIFE_TICKS))
                 .emitter(VfxSpec.Emitter.sphere(centre, r * 0.8f)
-                        .count(3).speed(0.01f).scale(2.0f).lifetime(SMOKE_LIFE_TICKS).ramp(VfxRamp.SMOKE))
+                        .sprite(VfxSprite.SMOKE.id()).count(2).speed(0.02f).scale(1.5f).lifetime(SMOKE_LIFE_TICKS)
+                        .ramp(VfxRamp.SMOKE).emissive(0f))
                 .build();
     }
 

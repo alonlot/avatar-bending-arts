@@ -70,6 +70,10 @@ public final class FireBreathCurve {
     public static final int WALL_BLOCK_CAP = 6;
     /** Spacing of the ground fires along the wall. */
     public static final double WALL_FIRE_SPACING = 1.5;
+    /** Ticks a ground flame of the wall burns (construct-owned; no vanilla fire block, no vanilla smoke). */
+    public static final int WALL_FLAME_LIFE_TICKS = 100;
+    /** A ground flame's pulse damage as a share of the wall's own hit (it pulses once a second). */
+    public static final float WALL_FLAME_DAMAGE_FACTOR = 0.25f;
 
     // ---- shift: the smokescreen ---------------------------------------------------------------------
 
@@ -77,6 +81,14 @@ public final class FireBreathCurve {
     public static final double SMOKE_RADIUS = 4.0;
     /** The cloud's centre is this far ahead of the caster's eye (less if a wall is nearer). */
     public static final double SMOKE_FORWARD = 2.0;
+    /** The DRAWN puff emits this many ticks (then its last puffs fade): about a second of smoke in all. */
+    public static final int SMOKE_VISUAL_TICKS = 6;
+    /** The drawn puff's radius, smaller than the gameplay cloud's so it never swallows the caster. */
+    public static final double SMOKE_VISUAL_RADIUS = 2.0;
+    /** The drawn puff sits this much further ahead than the gameplay centre. */
+    public static final double SMOKE_VISUAL_AHEAD = 1.6;
+    /** And this much lower (blocks), near the ground in front of the caster. */
+    public static final double SMOKE_VISUAL_DROP = 1.0;
     /** The cloud never sits closer than this to a wall it is breathed against. */
     public static final double SMOKE_WALL_MARGIN = 0.3;
     /**

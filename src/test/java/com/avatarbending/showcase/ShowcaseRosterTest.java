@@ -63,7 +63,7 @@ class ShowcaseRosterTest {
         for (ShowcaseRoster.Take t : takes) {
             assertEquals("avatarbending:jet_propulsion_wall_run", t.abilityId());
             assertEquals(AbilityVariant.SHIFT, t.variant());
-            assertEquals(ShowcaseRoster.PROFILE_WALL_AHEAD, t.profile());
+            assertEquals(ShowcaseRoster.PROFILE_WALL_SIDE, t.profile());
         }
     }
 

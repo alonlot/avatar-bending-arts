@@ -80,6 +80,30 @@ class MovementVfxTest {
     }
 
     @Test
+    void aWallRunStepBurstsFlameFromBothFeetWithPaleCoresAndAHeatTrail() {
+        VfxSpec spec = JetPropulsionVfx.wallBurst(AT, 0, 1, VfxRamp.FIRE);
+        long shells = spec.meshes().stream().filter(m -> m.radius() > 0.3f).count();
+        long cores = spec.meshes().stream().filter(m -> m.radius() < 0.3f && m.intensity() > 2f).count();
+        assertEquals(2, shells, "an orange shell per foot");
+        assertEquals(2, cores, "a pale core per foot");
+        spec.meshes().forEach(m -> {
+            assertTrue(m.axis().y < 0 && m.axis().z < 0, "thrust down and back off the wall: " + m.axis());
+            assertTrue(m.length() >= 1.0f && m.length() <= 1.5f, "1-1.5 blocks long: " + m.length());
+        });
+        assertTrue(spec.emitters().stream().anyMatch(e -> e.shape() == EmitterShape.LINE), "a heat trail");
+        assertFalse(spec.heatSources().isEmpty());
+    }
+
+    @Test
+    void theWallRunFiresItsJetsOnEveryStepTick() {
+        assertTrue(JetPropulsionMath.isWallBurstTick(0), "the first tick");
+        int bursts = 0;
+        for (int t = 0; t < JetPropulsionMath.WALL_RUN_TICKS; t++) if (JetPropulsionMath.isWallBurstTick(t)) bursts++;
+        assertEquals(JetPropulsionMath.WALL_RUN_TICKS / JetPropulsionMath.WALL_BURST_PERIOD, bursts);
+        assertFalse(JetPropulsionMath.isWallBurstTick(-1));
+    }
+
+    @Test
     void masterTierThrowsBlueFireEverywhereAndNoSpecIsAnAnchorTrail() {
         VfxSpec[] specs = {
                 FlameChargeVfx.launch(AT, new Vec3(1, 0, 0), VfxRamp.BLUE_FIRE),
@@ -97,5 +121,16 @@ class MovementVfxTest {
             assertFalse(spec.hasAnchorTrail(), "a one-shot play cannot carry an anchor trail");
             assertFalse(spec.emitters().isEmpty());
         }
+    }
+
+    @Test
+    void theImpactBurstIsSmallAndItsSmokeIsLightShortAndNotVanilla() {
+        VfxSpec spec = FlameChargeVfx.impact(AT, VfxRamp.FIRE);
+        for (VfxSpec.Emitter e : spec.emitters()) {
+            assertNotEquals("minecraft:large_smoke", e.sprite().toString(), "no vanilla pixel smoke on the impact");
+            assertTrue(e.lifetimeTicks() <= 10, "nothing of the burst lingers past half a second");
+            assertTrue(e.radius() <= 0.5f, "the burst sprays from a point, it does not engulf the caster");
+        }
+        assertTrue(spec.emitters().stream().anyMatch(e -> e.ramp() == VfxRamp.SMOKE), "a puff of smoke is kept");
     }
 }

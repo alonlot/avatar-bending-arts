@@ -316,24 +316,26 @@ public class FireBreathConstruct extends BendingConstruct {
                               boolean hitWall, double wallDistance, double reach, double length) {
         if (mode == null || mode.blockCap() <= 0) return;
         if (budget == null) budget = new BlockEditBudget(mode.blockCap());
-        if (budget.exhausted()) return;
 
         // The front has arrived exactly when the reach equals the wall distance (reach is capped by it).
-        if (hitWall && reach >= wallDistance - 1e-6) {
+        if (hitWall && !budget.exhausted() && reach >= wallDistance - 1e-6) {
             Direction face = wall.getDirection();
             FireWorldEdit.affect(level, owner, wall.getBlockPos(), face, budget); // spec 5.4: ice, snow, foliage, candles
-            FireWorldEdit.ignite(level, owner, wall.getBlockPos().relative(face), face, budget);
+            // The wall of fire places no vanilla fire block (its fire is the construct-owned line below).
+            if (mode != FireBreathMode.WALL) {
+                FireWorldEdit.ignite(level, owner, wall.getBlockPos().relative(face), face, budget);
+            }
         }
         if (mode == FireBreathMode.WALL && !lineLit && age >= FireBreathCurve.FRONT_TICKS) {
             lineLit = true;
             double end = hitWall ? Math.min(length, wallDistance) : length;
             for (double d : FireStreamCurve.igniteDistances(end, FireBreathCurve.WALL_FIRE_SPACING)) {
-                if (budget.exhausted()) return;
                 Vec3 point = mouth.add(axis.scale(d));
                 BlockPos spot = groundSpot(level, BlockPos.containing(point));
                 if (spot == null) continue;
                 if (!clear(level, owner, origin, Vec3.atCenterOf(spot))) continue; // behind cover
-                FireWorldEdit.ignite(level, owner, spot, FireProjectileConstruct.supportFace(level, spot, Direction.UP), budget);
+                BlazingRingFlamesConstruct.spawnFlame(owner, abilityId(), Vec3.atBottomCenterOf(spot),
+                        damage * FireBreathCurve.WALL_FLAME_DAMAGE_FACTOR, ramp, FireBreathCurve.WALL_FLAME_LIFE_TICKS);
             }
         }
     }
@@ -357,14 +359,56 @@ public class FireBreathConstruct extends BendingConstruct {
 
     // ---- the smokescreen ----------------------------------------------------------------------------
 
+    /** Where the cloud last scanned (null before its first tick): what {@link #hides} measures against. */
+    @Nullable private Vec3 smokeCentre;
+
+    /**
+     * Whether a live smokescreen of {@code target} (a player) hides them from {@code viewer}: the viewer stands
+     * in that cloud and can be seen from its centre, the same rule the scan applies. {@code FireBreathingEvents}
+     * cancels a target change that would hand such a viewer the caster, so a live target goal cannot take the
+     * caster back between two scans.
+     */
+    public static boolean hides(Mob viewer, LivingEntity target) {
+        if (!(target instanceof ServerPlayer caster) || !(viewer.level() instanceof ServerLevel level)) return false;
+        double r = FireBreathCurve.SMOKE_RADIUS;
+        AABB around = viewer.getBoundingBox().inflate(r + 1);
+        for (FireBreathConstruct cloud : level.getEntitiesOfClass(FireBreathConstruct.class, around,
+                c -> c.mode == FireBreathMode.SMOKE && !c.isRemoved() && c.smokeCentre != null
+                        && caster.getUUID().equals(c.ownerId()))) {
+            Vec3 centre = cloud.smokeCentre;
+            AABB box = viewer.getBoundingBox();
+            if (sharesVehicle(caster, viewer)) continue;
+            if (!TargetingMath.boxInSphere(new TargetingMath.Vec(centre.x, centre.y, centre.z), r,
+                    box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)) continue;
+            if (canSee(level, caster, centre, viewer)) return true;
+        }
+        return false;
+    }
+
     private void smokeTick(ServerLevel level, ServerPlayer owner, Vec3 origin) {
         boolean scan = FireBreathCurve.smokeScans(age);
+        // The drawn puff is short (the gameplay volume lives on): stop emitting, the last puffs fade out.
+        if (age == FireBreathCurve.SMOKE_VISUAL_TICKS && fx != null) fx.stop();
         if (!scan && fx != null && !FireBreathCurve.redrawsOn(false, age)) return;
         Vec3 centre = cloudCentre(level, owner, origin);
+        if (scan) smokeCentre = centre;
         if (scan) smokeEffects(level, owner, centre);
         if (fx == null || FireBreathCurve.redrawsOn(false, age)) {
-            send(FireBreathVfx.cloud(centre.subtract(origin), FireBreathCurve.SMOKE_RADIUS));
+            send(FireBreathVfx.cloud(visualCentre(level, owner, origin, centre).subtract(origin), FireBreathCurve.SMOKE_VISUAL_RADIUS));
         }
+    }
+
+    /**
+     * Where the smoke is DRAWN: further ahead of the caster than the gameplay volume, towards the target, and
+     * low (around the chest, over the ground) so the caster stays readable behind and above it. Never past
+     * a wall: the gameplay centre is already pulled back from one, so it only moves on in open air.
+     */
+    private Vec3 visualCentre(ServerLevel level, ServerPlayer owner, Vec3 origin, Vec3 gameplayCentre) {
+        Vec3 want = gameplayCentre.add(axis.scale(FireBreathCurve.SMOKE_VISUAL_AHEAD))
+                .add(0, -FireBreathCurve.SMOKE_VISUAL_DROP, 0);
+        BlockHitResult wall = level.clip(new ClipContext(gameplayCentre, want,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+        return wall.getType() == HitResult.Type.BLOCK ? gameplayCentre : want;
     }
 
     /** The cloud's centre: ahead of the caster's eye, pulled back from a wall it is breathed against. */
@@ -401,9 +445,9 @@ public class FireBreathConstruct extends BendingConstruct {
         }
     }
 
-    /** The cheap pre-filter: only a mob that is after the owner, and players, are of any interest to the cloud. */
+    /** The cheap pre-filter: a mob that is after the owner, angry at them or has them as its last attacker (the target veto keeps a hunted mob from holding the owner, but a hurt-by goal would still send it back), and players. */
     private static boolean smokeConcerns(ServerPlayer owner, LivingEntity e) {
-        if (e instanceof Mob mob) return isAfter(mob, owner) || isAngryAt(mob, owner);
+        if (e instanceof Mob mob) return isAfter(mob, owner) || isAngryAt(mob, owner) || isSameAs(mob.getLastHurtByMob(), owner);
         return e instanceof ServerPlayer;
     }
 

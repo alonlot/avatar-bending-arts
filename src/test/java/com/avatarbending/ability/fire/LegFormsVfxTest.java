@@ -20,6 +20,8 @@ class LegFormsVfxTest {
                 LegFormsVfx.somersault(FEET, FACING, ramp),
                 LegFormsVfx.spiral(FEET.add(0, 0.9, 0), ramp),
                 LegFormsVfx.dropkick(FEET, new Vec3(d[0], d[1], d[2]), ramp),
+                LegFormsVfx.launch(FEET, ramp),
+                LegFormsVfx.dive(FEET, ramp),
                 LegFormsVfx.fireBomb(FEET, ramp));
     }
 
@@ -65,8 +67,23 @@ class LegFormsVfxTest {
         assertTrue(ring.radius() <= LegFormsMath.BOMB_RADIUS && ring.radius() >= LegFormsMath.BOMB_RADIUS - 0.5f,
                 "the racing ring starts at the edge of the blast");
         assertTrue(ring.origin().y > FEET.y && ring.origin().y < FEET.y + 0.5, "hugs the ground");
-        assertTrue(s.emitters().stream().anyMatch(e -> !VfxSpec.FLAME_EMBER.equals(e.sprite())),
-                "heavy smoke from the vanilla particle");
+        assertTrue(s.emitters().stream().anyMatch(e -> !VfxSpec.FLAME_EMBER.equals(e.sprite())), "a puff of smoke");
+    }
+
+    @Test
+    void theLandingIsFlatOnTheGroundAndNeverHidesTheCasterOrSmokesLong() {
+        VfxSpec s = LegFormsVfx.fireBomb(FEET, VfxRamp.FIRE);
+        assertTrue(s.meshes().stream().anyMatch(m -> m.kind() == com.avatarbending.primitive.MeshKind.SHOCKWAVE
+                && m.radius() >= LegFormsMath.BOMB_RADIUS), "a shockwave ring racing out to the edge of the blast");
+        for (var m : s.meshes()) {
+            assertNotEquals(com.avatarbending.primitive.MeshKind.RING, m.kind(), "no tall standing ring over the caster");
+            assertNotEquals(com.avatarbending.primitive.MeshKind.SHELL, m.kind(), "no dome over the caster");
+            assertTrue(m.lifetimeTicks() <= 10, "every mesh is gone within half a second");
+        }
+        assertTrue(s.decals().stream().anyMatch(d -> d.kind() == com.avatarbending.primitive.DecalKind.CHAR), "a char mark");
+        for (var e : s.emitters()) {
+            assertTrue(e.lifetimeTicks() <= 10, "nothing lingers past half a second (smoke included): " + e.lifetimeTicks());
+        }
     }
 
     @Test

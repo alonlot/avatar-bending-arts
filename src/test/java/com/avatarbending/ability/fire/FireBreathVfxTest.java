@@ -3,6 +3,7 @@ package com.avatarbending.ability.fire;
 import com.avatarbending.ability.VfxSpec;
 import com.avatarbending.primitive.EmitterShape;
 import com.avatarbending.primitive.VfxRamp;
+import com.avatarbending.vfx.VfxSprite;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -103,19 +104,28 @@ class FireBreathVfxTest {
     }
 
     @Test
-    void theCloudIsOccludingSmokeFillingASphereAtTheCentreWithNoHeat() {
+    void theCloudIsSoftGreySmokeOnlyFillingASphereAtTheCentreWithNoHeat() {
         Vec3 centre = new Vec3(0, 0, 2);
-        VfxSpec cloud = FireBreathVfx.cloud(centre, FireBreathCurve.SMOKE_RADIUS);
+        VfxSpec cloud = FireBreathVfx.cloud(centre, FireBreathCurve.SMOKE_VISUAL_RADIUS);
         assertTrue(cloud.heatSources().isEmpty(), "smoke is cold: no heat haze");
         assertTrue(cloud.ribbons().isEmpty());
-        boolean vanillaSmoke = false;
+        assertFalse(cloud.emitters().isEmpty());
         for (VfxSpec.Emitter e : cloud.emitters()) {
             assertEquals(EmitterShape.SPHERE, e.shape());
             assertEquals(0.0, e.origin().distanceTo(centre), 1e-12);
-            assertTrue(e.radius() <= FireBreathCurve.SMOKE_RADIUS, "the smoke stays inside the cloud");
-            if (FireBreathVfx.LARGE_SMOKE.equals(e.sprite())) vanillaSmoke = true;
+            assertTrue(e.radius() <= FireBreathCurve.SMOKE_VISUAL_RADIUS, "the smoke stays inside the puff");
+            assertEquals(VfxSprite.SMOKE.id(), e.sprite(),
+                    "only the soft smoke sprite: the ember sprite reads as pale drops, vanilla pixel smoke is banned");
+            assertEquals(VfxRamp.SMOKE, e.ramp(), "grey, never blue");
+            assertTrue(e.lifetimeTicks() <= 20, "a short puff (about a second), got " + e.lifetimeTicks());
         }
-        assertTrue(vanillaSmoke, "real smoke (large_smoke) is what occludes; additive embers cannot");
+    }
+
+    @Test
+    void theDrawnPuffSitsAheadOfAndBelowTheGameplayCentreAndIsShort() {
+        assertTrue(FireBreathCurve.SMOKE_VISUAL_AHEAD > 0 && FireBreathCurve.SMOKE_VISUAL_DROP > 0);
+        assertTrue(FireBreathCurve.SMOKE_VISUAL_RADIUS < FireBreathCurve.SMOKE_RADIUS);
+        assertTrue(FireBreathCurve.SMOKE_VISUAL_TICKS < FireBreathCurve.SMOKE_LIFE_TICKS);
     }
 
     @Test
