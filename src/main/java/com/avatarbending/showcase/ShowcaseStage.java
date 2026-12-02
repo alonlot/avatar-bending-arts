@@ -1018,7 +1018,7 @@ public final class ShowcaseStage {
     }
 
     /**
-     * Lavabending (earth #14). The disc tap: a two-plank wall (five wide, two high, two thick) three blocks
+     * Lavabending (earth #14). The disc tap: a two-plank wall (three wide, two high, two thick) three blocks
      * ahead that the disc burns through on its way to the first dummy. The column (the hold): the caster
      * looks down at the ground under the first dummy, which the eruption lifts. The moat: the first dummy
      * stands at the ring's radius straight ahead, so it is wading in it. Cool to stone: the roster cannot
@@ -1030,7 +1030,10 @@ public final class ShowcaseStage {
                                        BlockPos.MutableBlockPos p, Placement placed) {
         String profile = take.profile();
         if (ShowcaseRoster.PROFILE_LAVA_DISC.equals(profile)) {
-            for (int x = -2; x <= 2; x++) {
+            // Three wide: the recorder camera stands at the caster's side, so a hole through the middle of a
+            // wider wall is a tunnel it cannot see into. The disc's blade burns the middle column and the
+            // bottom row across, which leaves a gap in the wall's near end.
+            for (int x = -1; x <= 1; x++) {
                 for (int dz = 3; dz <= 4; dz++) pillar(level, p, CASTER_X + x, CASTER_Z + dz, y0, 2, Blocks.OAK_PLANKS);
             }
         } else if (ShowcaseRoster.PROFILE_LAVA_COLUMN.equals(profile)) {
