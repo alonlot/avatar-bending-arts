@@ -66,8 +66,10 @@ public class Metalbending extends EarthAbility {
     static final double LIFT_HEIGHT = 1.3;
     static final double GRAPPLE_RANGE = 24.0;
     static final double GRAPPLE_SPEED = 2.0;
-    static final float SHARD_DAMAGE = 3f;
-    static final float SHARD_SPREAD = 50f;
+    /** The grapple cable stays drawn this long (it also ends when the bender reaches the anchor). */
+    public static final int CABLE_TICKS = 30;
+    static final float SHARD_DAMAGE = ShardFan.damageEach(ShardFan.TOTAL_DAMAGE, ShardFan.CLOUD);
+    static final float SHARD_SPREAD = ShardFan.SPREAD;
     static final double SHARD_SPEED = 1.8;
     static final int SHARD_LIFE = 40;
 
@@ -178,6 +180,7 @@ public class Metalbending extends EarthAbility {
             player.hurtMarked = true;
             player.resetFallDistance();
             MetalbendingVfx.anchor(player, anchor);
+            MetalbendingVfx.cable(player, anchor, CABLE_TICKS);
             EarthSoundCues.play(level, player.position(), familyPath(), "cable_zip", 0.9f, 1.0f);
         });
     }

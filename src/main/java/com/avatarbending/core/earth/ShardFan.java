@@ -6,8 +6,12 @@ import java.util.List;
 /** The ironshard cloud's fan (Kuvira): {@code count} unit directions spread evenly in yaw about the look. */
 public final class ShardFan {
     public static final int MAX_SHARDS = 12;
-    /** Shards of a cast cloud. */
-    public static final int CLOUD = 6;
+    /** Shards of a cast cloud (Kuvira's volley: a thick fan, 6-10 shards). */
+    public static final int CLOUD = 8;
+    /** Total width of the released fan, degrees. */
+    public static final float SPREAD = 36f;
+    /** Damage of the whole cloud when every shard lands (the hold's old 6 x 3). */
+    public static final float TOTAL_DAMAGE = 18f;
 
     private ShardFan() {}
 
@@ -25,6 +29,24 @@ public final class ShardFan {
             out.add(new double[]{-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)});
         }
         return out;
+    }
+
+    /** One shard's share of {@code total} damage across {@code count} shards (count clamped to 1..MAX_SHARDS). */
+    public static float damageEach(float total, int count) {
+        int n = Math.max(1, Math.min(count, MAX_SHARDS));
+        return Float.isFinite(total) ? Math.max(0f, total) / n : 0f;
+    }
+
+    /**
+     * Entity rotation {yaw, pitch} in degrees that makes a thing modelled along +Z point along
+     * {@code (dx, dy, dz)} (Minecraft look convention); {0, 0} for a zero or non-finite direction.
+     */
+    public static float[] yawPitch(double dx, double dy, double dz) {
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (!Double.isFinite(len) || len < 1.0E-9) return new float[] {0f, 0f};
+        double yaw = Math.toDegrees(Math.atan2(-dx, dz));
+        double pitch = Math.toDegrees(-Math.asin(Math.max(-1.0, Math.min(1.0, dy / len))));
+        return new float[] {(float) yaw, (float) pitch};
     }
 
     /**

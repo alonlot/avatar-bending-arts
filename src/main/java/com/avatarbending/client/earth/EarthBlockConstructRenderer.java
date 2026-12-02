@@ -4,6 +4,7 @@ import com.avatarbending.core.earth.MetalCrumple;
 import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -12,6 +13,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -40,6 +42,11 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
         BlockState state = entity.carried();
         if (entity.isHand() && state.getRenderShape() == RenderShape.MODEL) {
             renderHand(entity, partialTick, pose, buffers, light, state);
+            super.render(entity, yaw, partialTick, pose, buffers, light);
+            return;
+        }
+        if (entity.isShard() && state.getRenderShape() == RenderShape.MODEL) {
+            renderShard(entity, partialTick, pose, buffers, light, state);
             super.render(entity, yaw, partialTick, pose, buffers, light);
             return;
         }
@@ -81,6 +88,36 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
             }
         }
         super.render(entity, yaw, partialTick, pose, buffers, light);
+    }
+
+    /** Blade size in blocks: long, narrow, thin. */
+    private static final double SHARD_LENGTH = 1.1, SHARD_WIDTH = 0.14, SHARD_THICKNESS = 0.05;
+
+    /**
+     * One shard of the ironshard cloud: a thin long blade of the carried metal pointing along the
+     * entity's rotation (set to its flight direction), with a bright full-light edge along one side.
+     */
+    private void renderShard(EarthBlockConstruct entity, float partialTick, PoseStack pose,
+                             MultiBufferSource buffers, int light, BlockState state) {
+        pose.pushPose();
+        pose.translate(0.0, entity.getBbHeight() / 2.0, 0.0);
+        pose.mulPose(Axis.YP.rotationDegrees(-Mth.lerp(partialTick, entity.yRotO, entity.getYRot())));
+        pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
+        pose.mulPose(Axis.ZP.rotationDegrees((entity.getId() * 37) % 60 - 30));
+        shardBox(pose, buffers, light, state, 0, 0, SHARD_WIDTH, SHARD_THICKNESS);
+        shardBox(pose, buffers, LightTexture.FULL_BRIGHT, Blocks.QUARTZ_BLOCK.defaultBlockState(),
+                SHARD_WIDTH / 2.0, 0, 0.035, SHARD_THICKNESS * 1.6);
+        pose.popPose();
+    }
+
+    /** A box along the local +Z axis, {@code SHARD_LENGTH} long, centred at x offset {@code cx}. */
+    private void shardBox(PoseStack pose, MultiBufferSource buffers, int light, BlockState state,
+                          double cx, double cy, double width, double thickness) {
+        pose.pushPose();
+        pose.translate(cx - width / 2.0, cy - thickness / 2.0, -SHARD_LENGTH / 2.0);
+        pose.scale((float) width, (float) thickness, (float) SHARD_LENGTH);
+        blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
     }
 
     /** Bent metal: a squashed core and jagged folded plates, each the carried block's own model. */
