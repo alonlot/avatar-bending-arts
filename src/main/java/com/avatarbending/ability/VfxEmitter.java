@@ -18,6 +18,13 @@ public interface VfxEmitter {
      *  ribbons (there is no anchor); that is rejected with an IllegalArgumentException. */
     void play(VfxSpec spec);
 
+    /**
+     * A later beat of an effect the cast already started (a lit torch's flicker): sent like
+     * {@link #play} but it is not a cast-time effect, so it is not counted as one and never starts
+     * a release clip. Defaults to {@link #play}.
+     */
+    default void playFollowUp(VfxSpec spec) { play(spec); }
+
     /** Starts a sustained effect in WORLD space: positions in the spec are world coordinates.
      *  Anchor-trail ribbons are rejected (IllegalArgumentException). */
     VfxHandle start(VfxSpec spec);
