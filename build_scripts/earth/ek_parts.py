@@ -254,6 +254,13 @@ _OUTER_TIP = {'nw': ('north', 'outer_left'), 'ne': ('north', 'outer_right'),
               'sw': ('south', 'outer_right'), 'se': ('south', 'outer_left')}
 
 
+# When True, every eave corner also gets a visible flick: the lifted tip is flanked by two raised
+# stairs one block out along the eaves, so the corner curls up and out like a Ba Sing Se roof.
+# Off by default; the walled town switches it on (the badgermole cavern shares this module).
+FLICK = False
+_FLICK_DIRS = {'nw': (-1, -1), 'ne': (1, -1), 'sw': (-1, 1), 'se': (1, 1)}
+
+
 def _sl(b, pos, name, kind='bottom'):
     b[pos] = (name, {'type': kind, 'waterlogged': 'false'}, None)
 
@@ -322,6 +329,18 @@ def hip_roof(b, x0, z0, x1, z1, y, roof, overhang=2, rings=None, ridge=None, fin
                     if i == 0 and flare:
                         f, s = _OUTER_TIP[c]
                         _st(b, (x, yy + 1, z), m['stairs'], f, shape=s)
+                        if FLICK:
+                            dx, dz = _FLICK_DIRS[c]
+                            # outward along each eave, tall side outward (facing inward)
+                            for (fx, fz, face) in (
+                                    (x + dx, z, 'east' if dx < 0 else 'west'),
+                                    (x, z + dz, 'south' if dz < 0 else 'north')):
+                                cur = b.get((fx, yy + 1, fz))
+                                if cur is None or cur[0] == 'minecraft:air':
+                                    _st(b, (fx, yy + 1, fz), m['stairs'], face)
+                            cur = b.get((x + dx, yy + 1, z + dz))
+                            if cur is None or cur[0] == 'minecraft:air':
+                                _sl(b, (x + dx, yy + 1, z + dz), m['slab'], 'top')
                 elif z == rz0:
                     _st(b, (x, yy, z), m['stairs'], 'south')
                 elif z == rz1:

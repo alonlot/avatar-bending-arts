@@ -544,28 +544,49 @@ def den(b):
 
 
 
-# Carved panels, 13 wide (x 36..48), rows y 8..2 (top first). North: Oma (left, long hair) and
-# Shu (right) reaching toward the emblem between them (cols 3..9, drawn separately). South: a
-# badgermole digging forward, snout down, and a young bender copying its stance.
-MURAL_NORTH = [
-    ".#......." + ".#.",
-    "##......." + ".#.",
-    "###......" + "###",
-    ".#......." + ".#.",
-    "###......" + ".#.",
-    "###......" + ".#.",
-    "#.#......" + "#.#",
+# Carved panels, 13 wide (x 36..48; the two end columns are the frame, so 11 art columns), 7 rows
+# (y 2..8, top first). A = polished andesite, C = calcite, . = the packed-mud field.
+# North: Oma (left, long hair and a flared robe) and Shu (right, short hair, a wide stance) face each
+# other, one arm out toward a small emblem between them (cols 4..6, drawn separately).
+# South: a badgermole in silhouette, snout to the east, a calcite eye and claws.
+def _figure(rows, mirror, ink):
+    """Rows of column sets -> an 11-char art row each (mirrored about the middle column 5)."""
+    out = []
+    for cols in rows:
+        cs = {10 - c for c in cols} if mirror else set(cols)
+        out.append(''.join(ink if c in cs else '.' for c in range(11)))
+    return out
+
+
+# Oma (left, profile facing east): hair bun, 2x2 head, narrow neck, shoulders with ONE arm reaching
+# east to col 5, a robe widening to the floor. Shu is the mirror image (arm to col 6, no bun), so
+# the two hands touch in the middle and col 5 is empty everywhere else.
+_FIG = [
+    [1, 2, 3],            # bun + head
+    [2, 3],               # head
+    [2],                  # neck
+    [1, 2, 3, 4, 5],      # shoulders + reaching arm
+    [1, 2, 3],            # robe
+    [0, 1, 2, 3, 4],      # robe flares
+    [0, 1, 2, 3, 4],      # robe to the floor
 ]
-MURAL_NORTH = [r[:3] + '.' * 7 + r[9:12] for r in MURAL_NORTH]
+_FIG_SHU = [[c for c in r if not (i == 0 and c == 1)] for i, r in enumerate(_FIG)]
+_FIG_SHU[3] = [1, 2, 3, 4]      # his hand stops at col 6 (mirror of 4)
+_OMA = _figure(_FIG, False, 'S')
+_SHU = _figure(_FIG_SHU, True, 'C')
+MURAL_NORTH = [''.join(a if a != '.' else s for a, s in zip(o, h)) for o, h in zip(_OMA, _SHU)]
 MURAL_SOUTH = [
-    "........." + "." + ".#.",
-    "..#####.." + "." + "###",
-    ".#######." + "." + ".#.",
-    "#########" + "#" + ".#.",
-    "#########" + "." + "###",
-    "##.##.##." + "." + "#.#",
-    "#..#..#.." + "." + "#.#",
+    "...AAAAA...",
+    "..AAAAAAA..",
+    ".AAAAAAACAA",
+    "AAAAAAAAAAA",
+    "AA..AA..AAA",
+    "AA..AA..AAA",
+    "CC..CC..CC.",
 ]
+MURAL_FIELD = [('minecraft:packed_mud', 1)]
+MURAL_INK = {'A': 'minecraft:polished_andesite', 'C': 'minecraft:calcite',
+             'S': 'minecraft:smooth_sandstone'}
 
 
 def coin(b, cx, cy, wz, plane='x', frame='minecraft:weathered_cut_copper', ground='minecraft:smooth_stone'):
@@ -637,13 +658,9 @@ def gallery(b):
                 else:
                     row = art[(FLOOR_Y + 7) - y]
                     i = x - (GAL_X0 + 1)
-                    carved = i < len(row) and row[i] == '#'
-                    blk = 'minecraft:polished_deepslate' if carved else 'minecraft:smooth_stone'
-                    if not carved and noise(x, y, wz, 14) < 0.06:
-                        blk = 'minecraft:stone'                 # a worn spot
+                    ink = row[i] if i < len(row) else '.'
+                    blk = MURAL_INK.get(ink) or tex(MURAL_FIELD, x, y, wz, 14)
                 put(b, (x, y, wz), blk)
-    # the emblem between the lovers (north) and above the badgermoles' heads (south: small hole)
-    coin(b, GAL_X0 + 7, FLOOR_Y + 4, GAL_Z0 - 1)
     # worn broken spots in the frame
     for x, y, z in ((GAL_X0, FLOOR_Y + 3, GAL_Z1 + 1), (GAL_X1, FLOOR_Y + 5, GAL_Z0 - 1)):
         put(b, (x, y, z), 'minecraft:cobblestone')
