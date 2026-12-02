@@ -8,6 +8,9 @@ Plan: `docs/superpowers/plans/2026-11-30-npc-avatar.md`
 2026-12-02 (late): group "water NPC Tai Chi readability + air NPC fight framing" done (2 rounds).
 Commits on lane-npc-avatar: 0730465a (round 1), e3b91391 (round 2), then the review rows in
 docs/superpowers/sdd/final-review/world.md and this resume point.
+Gate: ./gradlew test green; runGameTestServer run 1: 1 failure, StreamAndBulletGameTests.holdLIsAWaveLikeBlast...
+("the wave drenches the creature beside it too", player water code, not touched here, already logged as
+intermittent in integration/progress.md); run 2: all 1568 required tests passed.
 
 Results:
 - PASS: Water fight. 1.5 s two-arm circle windup (npc_water_windup, 30-tick hold via NpcBendGoal.holdTicks;
