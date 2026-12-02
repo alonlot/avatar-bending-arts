@@ -36,6 +36,15 @@
     "note": "the fighters' alcove off the passage"
   },
   {
+    "role": "lava_master",
+    "pos": [
+      56,
+      7,
+      83
+    ],
+    "note": "the lavabending master, in the fighters' alcove"
+  },
+  {
     "role": "guard",
     "pos": [
       19,
@@ -313,14 +322,5 @@
       16
     ],
     "note": "pavilion, by the stair down"
-  },
-  {
-    "role": "lava_master",
-    "pos": [
-      56,
-      7,
-      83
-    ],
-    "note": "the lavabending master, in the fighters' alcove"
   }
 ]
