@@ -138,4 +138,24 @@ class FireWhipVfxTest {
         assertTrue(crack.emitters().stream().anyMatch(e -> e.sprite().equals(com.avatarbending.vfx.VfxSprite.FLASH.id())),
                 "a starburst sprite");
     }
+
+    @Test
+    void aBarrageLashIsASlimRopeWithItsOwnFractionAndNoBrighterHaze() {
+        List<double[][]> two = arcs(2);
+        VfxSpec slim = FireWhipVfx.lash(ORIGIN, two, VfxRamp.FIRE, 0f, 0.22f, new double[] {1.0, 0.34}, true);
+        VfxSpec wide = FireWhipVfx.lash(ORIGIN, two, VfxRamp.FIRE, 0f, 0.22f, new double[] {1.0, 0.34}, false);
+        assertEquals(wide.ribbons().size(), slim.ribbons().size());
+        VfxSpec.Ribbon slimOuter = slim.ribbons().get(1), wideOuter = wide.ribbons().get(1);
+        assertTrue(slimOuter.width() < wideOuter.width(), "the barrage's outer layer is thinner");
+        assertTrue(slimOuter.width() <= slim.ribbons().get(0).width() * 1.5f, "only a little wider than the body");
+        assertTrue(slimOuter.brightness() <= 1.0f, "no extra brightness on the outer layer (no haze)");
+    }
+
+    @Test
+    void aSmallCrackIsSmallerAndDimmerThanAFullOne() {
+        VfxSpec full = FireWhipVfx.crack(List.of(new Vec3(0, 65, 8)), VfxRamp.FIRE, 0f, false);
+        VfxSpec small = FireWhipVfx.crack(List.of(new Vec3(0, 65, 8)), VfxRamp.FIRE, 0f, true);
+        assertTrue(small.meshes().get(0).radius() < full.meshes().get(0).radius());
+        assertTrue(small.meshes().get(0).intensity() < full.meshes().get(0).intensity());
+    }
 }

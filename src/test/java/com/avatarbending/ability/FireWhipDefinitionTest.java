@@ -94,6 +94,8 @@ class FireWhipDefinitionTest {
         assertEquals(com.avatarbending.ability.fire.FireWhip.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks(WHIP),
                 "the lash leaves on the release clip's strike beat, after the cock-back");
         assertEquals(8, com.avatarbending.ability.fire.FireWhip.STRIKE_TICKS, "0.4 s of anticipation");
-        assertEquals(0, Abilities.ANIMATIONS.strikeTicks(BARRAGE), "the barrage clip has no anticipation beat");
+        assertEquals(com.avatarbending.ability.fire.FireWhipBarrage.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks(BARRAGE),
+                "the barrage lashes leave on its own strike beat, after the cock-back");
+        assertEquals(6, com.avatarbending.ability.fire.FireWhipBarrage.STRIKE_TICKS, "0.3 s of anticipation");
     }
 }

@@ -3,6 +3,9 @@ package com.avatarbending.ability.fire;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.ability.ServerAbility;
+import com.avatarbending.primitive.AnimationBinding;
+import com.avatarbending.server.DelayedCasts;
+
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.fire.FireDamage;
@@ -49,33 +52,53 @@ public class FireWhipBarrage implements ServerAbility {
     @Override public float chiCost() { return 15f; }
     @Override public int cooldownTicks() { return 45; }
 
+    /**
+     * Seconds into the barrage's release clip of its first strike beat: the clip opens with a 0.3 s
+     * cock-back (both arms loaded), then throws a lash every {@link FireWhipCurve#BARRAGE_STAGGER_TICKS}
+     * ticks, right hand and left hand in turn. Must match the clip (fire_whip.py, BCOCK).
+     */
+    public static final float STRIKE_SECONDS = 0.3f;
+    public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
+
     @Override
     public void execute(AbilityContext ctx) {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         VfxRamp ramp = FirePassives.rampFor(ctx.state());
+        float damage = FireDamage.scale(player, ctx.state(), FireWhipCurve.DAMAGE);
+        var abilityId = ctx.abilityId();
 
+        // The lashes leave on the release clip's strike beat, after the cock-back; the aim is read then.
+        DelayedCasts.schedule(player.server, STRIKE_TICKS, player, () -> {
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            Vec3 eye = player.getEyePosition();
+            Vec3 look = player.getLookAngle();
+            double[] e = {eye.x, eye.y, eye.z};
+            double[] l = {look.x, look.y, look.z};
+            double[] shoulder = FireWhipGeometry.shoulder(e, l);
+            Vec3 base = new Vec3(shoulder[0], shoulder[1], shoulder[2]);
+
+            double[][] fan = FireWhipGeometry.fan(l, FireWhipCurve.BARRAGE_LASHES, FireWhipCurve.BARRAGE_STEP_DEGREES);
+            List<Vec3> tips = new ArrayList<>(fan.length);
+            List<Vec3> roots = new ArrayList<>(fan.length);
+            // Thrown outer to inner, the right hand and the left in turn: lash k leaves 2 ticks after k-1.
+            for (int k = 0; k < FireWhipCurve.BARRAGE_ORDER.length; k++) {
+                double[] d = fan[FireWhipCurve.BARRAGE_ORDER[k]];
+                tips.add(FireWhipConstruct.reachPoint(player, new Vec3(d[0], d[1], d[2]), FireWhipCurve.BARRAGE_REACH));
+                double[] hand = FireWhipGeometry.shoulder(e, l, k % 2 == 0 ? 1 : -1);
+                roots.add(new Vec3(hand[0], hand[1], hand[2]));
+            }
+            FireWhipConstruct.lash(player, abilityId, base, tips, roots, FireWhipCurve.BARRAGE_STAGGER_TICKS,
+                    false, damage, FireWhipCurve.BARRAGE_REACH, ramp, 0f);
+            FireCues.play(level, player, "fire_whip_barrage.cast");
+        });
+
+        // A player-emitter play at cast time is the cast start (R29): it is what carries this
+        // variant's release clip to every viewer.
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
         double[] shoulder = FireWhipGeometry.shoulder(new double[] {eye.x, eye.y, eye.z},
                 new double[] {look.x, look.y, look.z});
-        Vec3 base = new Vec3(shoulder[0], shoulder[1], shoulder[2]);
-
-        double[][] fan = FireWhipGeometry.fan(new double[] {look.x, look.y, look.z},
-                FireWhipCurve.BARRAGE_LASHES, FireWhipCurve.BARRAGE_STEP_DEGREES);
-        List<Vec3> tips = new ArrayList<>(fan.length);
-        for (double[] d : fan) {
-            tips.add(FireWhipConstruct.reachPoint(player, new Vec3(d[0], d[1], d[2]), FireWhipCurve.BARRAGE_REACH));
-        }
-
-        float damage = FireDamage.scale(player, ctx.state(), FireWhipCurve.DAMAGE);
-        FireWhipConstruct.lash(player, ctx.abilityId(), base, tips, false, damage,
-                FireWhipCurve.BARRAGE_REACH, ramp, 0f);
-
-        // A player-emitter play at cast time is the cast start (R29): it is what carries this
-        // variant's release clip to every viewer.
-        ctx.vfx().play(FireWhipVfx.cast(base, look, ramp));
-
-        FireCues.play(level, player, "fire_whip_barrage.cast");
+        ctx.vfx().play(FireWhipVfx.cast(new Vec3(shoulder[0], shoulder[1], shoulder[2]), look, ramp));
     }
 }
