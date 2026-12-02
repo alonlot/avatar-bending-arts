@@ -81,12 +81,6 @@ public enum VfxRamp {
     /** Energybending: the Avatar's blue-white light, one hue end to end (additive glow). */
     ENERGY_BLUE(23, solid(0.35f, 0.65f, 1.00f)),
 
-    /** Energybending's target light: a true orange-red core (#FF6A1A) and a lighter amber edge (#FFB040), additive. Ids 30-31. */
-    ENERGY_ORANGE(30, solid(1.00f, 0.416f, 0.102f)),
-    ENERGY_AMBER(31, solid(1.00f, 0.69f, 0.25f)),
-    /** The earth green-brown of the Avatar awakening's earth burst. Id 32. */
-    AWAKEN_EARTH(32, solid(0.42f, 0.52f, 0.18f)),
-
     // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
     // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.
     WHIP_BODY(24, solid(1.00f, 0.416f, 0.10f)),

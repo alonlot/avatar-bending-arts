@@ -226,9 +226,9 @@ public final class Energybending {
     private static void beam(VfxSpec.Builder b, Vec3 from, Vec3 to, boolean blue, float width, RandomSource r) {
         if (from.distanceToSqr(to) < 1.0e-4) return;
         b.ribbon(new VfxSpec.Ribbon(line(from, to, 4, 0.05, r), width * 2.6f, PULSE_LIFE,
-                blue ? VfxRamp.ENERGY_BLUE : VfxRamp.ENERGY_ORANGE, 1.0f));
+                blue ? VfxRamp.ENERGY_BLUE : VfxRamp.WHIP_BODY, 1.0f));
         b.ribbon(new VfxSpec.Ribbon(line(from, to, 4, 0.02, r), width, PULSE_LIFE,
-                blue ? VfxRamp.BLUE_FIRE : VfxRamp.ENERGY_AMBER, 1.6f));
+                blue ? VfxRamp.BLUE_FIRE : VfxRamp.WHIP_CORE, 1.6f));
     }
 
     /**

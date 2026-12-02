@@ -225,7 +225,7 @@ public final class NpcScenes {
 
     /** A 2x2 pool of water sources sunk into the floor, one block to the side of the NPC's mark. */
     /** The landmark pillars (and for the air ring the back wall) stand where an NPC fight's camera and ring pass: remove them. */
-    private static void clearProps(net.minecraft.server.level.ServerLevel level, ShowcaseStage.Placement at, boolean wall) {
+    static void clearProps(net.minecraft.server.level.ServerLevel level, ShowcaseStage.Placement at, boolean wall) {
         int x0 = ShowcaseStage.CASTER_X, z0 = ShowcaseStage.CASTER_Z;
         int[][] columns = {{x0 + 5, z0 + 3}, {x0 + 9, z0 + 6}, {x0 - 9, z0 + 14}};
         int y = (int) Math.floor(at.y());

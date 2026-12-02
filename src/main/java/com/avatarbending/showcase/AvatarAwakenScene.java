@@ -71,7 +71,7 @@ public final class AvatarAwakenScene {
     private static int colourIndex(Element e) { return e == Element.AIR ? 0 : e == Element.WATER ? 1 : e == Element.EARTH ? 2 : 3; }
 
     private static VfxRamp ramp(Element e) {
-        return switch (e) { case AIR -> VfxRamp.AIR; case WATER -> VfxRamp.WATER; case EARTH -> VfxRamp.AWAKEN_EARTH; default -> VfxRamp.ENERGY_ORANGE; };
+        return switch (e) { case AIR -> VfxRamp.AIR; case WATER -> VfxRamp.WATER; case EARTH -> VfxRamp.EARTH_DARK; default -> VfxRamp.WHIP_BODY; };
     }
 
     private static void use(ServerPlayer p) {

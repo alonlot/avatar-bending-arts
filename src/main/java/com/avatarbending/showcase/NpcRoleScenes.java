@@ -52,7 +52,7 @@ public final class NpcRoleScenes {
     public static double[] camera(String scene) {
         // Frame of the recording player, 1.2 blocks behind the actor; the other body is ahead of the actor. Camera on the actor's right, ~4.5 blocks out.
         return switch (scene) {
-            case "npc_dai_li" -> new double[]{4.0, 2.3, 1.4, 0.0, 1.3, 2.8, 56.0};
+            case "npc_dai_li" -> new double[]{5.0, 2.4, 1.0, 0.0, 1.2, 2.7, 58.0};
             case "npc_heal" -> new double[]{3.4, 1.6, 2.2, 0.0, 1.05, 2.2, 54.0};
             default -> null;
         };

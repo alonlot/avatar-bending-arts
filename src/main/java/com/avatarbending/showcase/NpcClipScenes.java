@@ -32,7 +32,7 @@ import java.util.function.Function;
 @Mod.EventBusSubscriber(modid = com.avatarbending.AvatarBending.MODID)
 final class NpcClipScenes {
     /** Ticks after staging at which each clip starts ("" fades back to neutral). */
-    private static final int GUARD_AT = 44, NEUTRAL_1 = 84, HIT_AT = 90, NEUTRAL_2 = 122, BARK_AT = 128, NEUTRAL_3 = 170;
+    private static final int GUARD_AT = 40, NEUTRAL_1 = 70, HIT_AT = 80, NEUTRAL_2 = 106, BARK_AT = 116, NEUTRAL_3 = 142;
 
     private record Show(List<NpcBenderEntity> npcs, long startTick) {}
     private static final List<Show> SHOWS = new ArrayList<>();
@@ -44,6 +44,7 @@ final class NpcClipScenes {
         BenderData.of(player).ifPresent(d -> AvatarState.clearForShowcase(player, d.state()));
         level.getEntitiesOfClass(Mob.class, new AABB(at.x(), at.y(), at.z(), at.x(), at.y(), at.z()).inflate(30),
                 m -> !(m instanceof NpcBenderEntity)).forEach(Mob::discard);
+        NpcScenes.clearProps(level, at, true);
         double yaw = Math.toRadians(at.yaw());
         double fx = -Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = Math.sin(yaw);
         var kinds = List.<Function<Void, NpcBenderEntity>>of(
@@ -53,7 +54,7 @@ final class NpcClipScenes {
         for (int i = 0; i < kinds.size(); i++) {
             NpcBenderEntity npc = kinds.get(i).apply(null);
             if (npc == null) continue;
-            double side = (i - 1.5) * 1.35;
+            double side = (i - 1.5) * 1.6;
             double x = at.x() + fx * 6.0 + rx * side, z = at.z() + fz * 6.0 + rz * side;
             float face = at.yaw() + 180f; // toward the camera
             npc.moveTo(x, at.y(), z, face, 0f);
@@ -66,15 +67,15 @@ final class NpcClipScenes {
             level.addFreshEntity(npc);
             row.add(npc);
         }
-        player.teleportTo(level, at.x() - 3, at.y(), at.z() - 3, at.yaw(), at.pitch());
+        // The player stays on its mark (the camera frame is the player's), invisible.
         player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 20 * 60, 0, false, false));
         BenderData.of(player).ifPresent(d -> d.state().restoreLearned(Set.of()));
         BenderCapability.sync(player);
         SHOWS.add(new Show(row, level.getGameTime()));
     }
 
-    /** Camera in the staged frame: 4 blocks from the row (which stands 6 blocks ahead), all four full-body. */
-    static double[] camera() { return new double[]{0.0, 1.45, 2.0, 0.0, 1.0, 6.0, 52.0}; }
+    /** Camera in the staged frame: 5 blocks from the row (which stands 6 blocks ahead), all four full-body. */
+    static double[] camera() { return new double[]{0.0, 1.35, 1.0, 0.0, 1.0, 6.0, 48.0}; }
 
     @SubscribeEvent
     public static void tick(TickEvent.ServerTickEvent event) {
