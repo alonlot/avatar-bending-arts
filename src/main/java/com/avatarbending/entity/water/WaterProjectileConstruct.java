@@ -322,7 +322,11 @@ public class WaterProjectileConstruct extends WaterConstruct {
             discard();
             return;
         }
-        if (flight == null) flight = vfx().startAnchored(WaterProjectileVfx.flight(phase(), size()));
+        if (flight == null) {
+            flight = vfx().startAnchored(WaterProjectileVfx.flight(phase(), size()));
+            // the spear's whistling flight, once at launch (its flight is shorter than the 3 s clip)
+            if (kind == Kind.ICE_SPEAR) WaterSoundCues.playFamily(level, position(), "ice_spear", "loop", 0.5f);
+        }
         if (heldTicks >= 0) {
             tickHold(owner);
             return;

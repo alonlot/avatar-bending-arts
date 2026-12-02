@@ -14,30 +14,29 @@
       "none": 0
     },
     "impact": {
-      "custom": 110,
+      "custom": 111,
       "vanilla": 29,
       "unclear": 0,
-      "none": 21
+      "none": 20
     },
-    "sounds_json_events": 392,
-    "ogg_files": 389,
-    "registered_cues": 393,
-    "manifest_entries": 381,
+    "sounds_json_events": 395,
+    "ogg_files": 392,
+    "registered_cues": 395,
+    "manifest_entries": 384,
     "orphans": {
       "ogg_without_event": 0,
       "event_without_ogg": 0,
       "manifest_without_ogg": 0,
-      "registered_without_event": 1,
+      "registered_without_event": 0,
       "event_without_manifest": 7,
       "event_not_registered": 0,
-      "registered_not_referenced": 16,
+      "registered_not_referenced": 1,
       "bad_format": 0,
       "manifest_without_event": 0
     },
     "gaps": {
       "vanilla-only": 9,
-      "UNCLEAR": 25,
-      "GAP": 3,
+      "UNCLEAR": 8,
       "optional": 16
     }
   },
@@ -203,166 +202,6 @@
       "detail": "heuristic: source matches hit/damage regex"
     },
     {
-      "what": "earth.hero.neutral_jing_gate",
-      "kind": "registered without sounds.json",
-      "severity": "GAP",
-      "owner": "EarthSounds",
-      "missing": "sounds.json entry + ogg",
-      "suggested_cue": "earth.hero.neutral_jing_gate",
-      "description": "add to sounds.json",
-      "detail": ""
-    },
-    {
-      "what": "earth.hero.badgermole_rumble",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "EarthSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "earth.hero.badgermole_rumble",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "earth.hero.seismic_pulse",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "EarthSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "earth.hero.seismic_pulse",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "earth.metalbending.loop",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "EarthSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "earth.metalbending.loop",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "earth.seismic_sense.impact",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "EarthSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "earth.seismic_sense.impact",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "earth.seismic_sense.loop",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "EarthSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "earth.seismic_sense.loop",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "earth.seismic_sense.windup",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "EarthSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "earth.seismic_sense.windup",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "npc.fire.master.victory",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "NpcBarks",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "npc.fire.master.victory",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "npc.fire.soldier.victory",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "NpcBarks",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "npc.fire.soldier.victory",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "water.frost_spread",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "WaterSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "water.frost_spread",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "water.hold_slosh",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "WaterSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "water.hold_slosh",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "water.ice_breath.impact",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "WaterSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "water.ice_breath.impact",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "water.ice_prison.loop",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "WaterSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "water.ice_prison.loop",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "water.ice_spear.loop",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "WaterSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "water.ice_spear.loop",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "water.plantbending.impact",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "WaterSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "water.plantbending.impact",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "water.stream_loop",
-      "kind": "cue never referenced from main code",
-      "severity": "UNCLEAR",
-      "owner": "WaterSounds",
-      "missing": "no caller found (static scan; dynamic names may hide one)",
-      "suggested_cue": "water.stream_loop",
-      "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
       "what": "water.water_whip.loop",
       "kind": "cue never referenced from main code",
       "severity": "UNCLEAR",
@@ -370,26 +209,6 @@
       "missing": "no caller found (static scan; dynamic names may hide one)",
       "suggested_cue": "water.water_whip.loop",
       "description": "wire it or remove it",
-      "detail": ""
-    },
-    {
-      "what": "creature ostrich_horse: footfalls",
-      "kind": "spec sound without cue",
-      "severity": "GAP",
-      "owner": "creature / CreatureSoundCatalog + registry/CreatureSounds (creatures/generate_creature_sounds.py)",
-      "missing": "cue not in catalog",
-      "suggested_cue": "creature.ostrich_horse.footfalls",
-      "description": "ostrich horse: footfalls (spec 3.x sound list)",
-      "detail": ""
-    },
-    {
-      "what": "creature polar_bear_dog: happy whine",
-      "kind": "spec sound without cue",
-      "severity": "GAP",
-      "owner": "creature / CreatureSoundCatalog + registry/CreatureSounds (creatures/generate_creature_sounds.py)",
-      "missing": "cue not in catalog",
-      "suggested_cue": "creature.polar_bear_dog.happy_whine",
-      "description": "polar bear dog: happy whine (spec 3.x sound list)",
       "detail": ""
     },
     {
@@ -434,16 +253,6 @@
     },
     {
       "what": "npc voice fire.master",
-      "kind": "bark lines never triggered",
-      "severity": "UNCLEAR",
-      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
-      "missing": "situations with lines but no bark() caller: victory",
-      "suggested_cue": "(wire bark call)",
-      "description": "no new audio, wire the situation",
-      "detail": ""
-    },
-    {
-      "what": "npc voice fire.master",
       "kind": "bark situation without lines",
       "severity": "optional",
       "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
@@ -460,16 +269,6 @@
       "missing": "no lines for: spot, attack, hurt, flee, victory (spec lists 8 situations; not every voice needs all)",
       "suggested_cue": "npc.fire.sage.spot",
       "description": "short in-voice line for the situation",
-      "detail": ""
-    },
-    {
-      "what": "npc voice fire.soldier",
-      "kind": "bark lines never triggered",
-      "severity": "UNCLEAR",
-      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
-      "missing": "situations with lines but no bark() caller: victory",
-      "suggested_cue": "(wire bark call)",
-      "description": "no new audio, wire the situation",
       "detail": ""
     },
     {
@@ -1883,8 +1682,11 @@
       "cues": [
         "water.ice_breath.windup",
         "water.ice_breath.release",
+        "water.ice_breath.impact",
         "water.ice_breath.loop",
         "water.draw",
+        "water.frost_spread",
+        "water.hold_slosh",
         "water.ice_breath",
         "water.ice_freeze",
         "water.ice_shatter",
@@ -1906,8 +1708,11 @@
       "cues": [
         "water.ice_breath.windup",
         "water.ice_breath.release",
+        "water.ice_breath.impact",
         "water.ice_breath.loop",
         "water.draw",
+        "water.frost_spread",
+        "water.hold_slosh",
         "water.ice_breath",
         "water.ice_freeze",
         "water.ice_shatter",
@@ -1931,8 +1736,11 @@
       "cues": [
         "water.ice_breath.windup",
         "water.ice_breath.release",
+        "water.ice_breath.impact",
         "water.ice_breath.loop",
         "water.draw",
+        "water.frost_spread",
+        "water.hold_slosh",
         "water.ice_breath",
         "water.ice_freeze",
         "water.ice_shatter",
@@ -2030,6 +1838,7 @@
         "water.ice_prison.windup",
         "water.ice_prison.release",
         "water.ice_prison.impact",
+        "water.ice_prison.loop",
         "water.creeping_ice",
         "water.draw",
         "water.ice_freeze",
@@ -2053,6 +1862,7 @@
         "water.ice_prison.windup",
         "water.ice_prison.release",
         "water.ice_prison.impact",
+        "water.ice_prison.loop",
         "water.creeping_ice",
         "water.draw",
         "water.ice_freeze",
@@ -2078,6 +1888,7 @@
         "water.ice_prison.windup",
         "water.ice_prison.release",
         "water.ice_prison.impact",
+        "water.ice_prison.loop",
         "water.creeping_ice",
         "water.draw",
         "water.ice_freeze",
@@ -2179,8 +1990,10 @@
         "water.ice_spear.windup",
         "water.ice_spear.release",
         "water.ice_spear.impact",
+        "water.ice_spear.loop",
         "water.creeping_ice",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -2202,8 +2015,10 @@
         "water.ice_spear.windup",
         "water.ice_spear.release",
         "water.ice_spear.impact",
+        "water.ice_spear.loop",
         "water.creeping_ice",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -2227,8 +2042,10 @@
         "water.ice_spear.windup",
         "water.ice_spear.release",
         "water.ice_spear.impact",
+        "water.ice_spear.loop",
         "water.creeping_ice",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -2414,6 +2231,7 @@
       "cues": [
         "earth.metalbending.windup",
         "earth.metalbending.release",
+        "earth.metalbending.loop",
         "earth.metalbending.cable_crack",
         "earth.metalbending.cable_zip",
         "earth.hero.earthquake_thud",
@@ -2517,6 +2335,7 @@
         "water.phase_change.windup",
         "water.phase_change.release",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -2542,6 +2361,7 @@
         "water.phase_change.windup",
         "water.phase_change.release",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -2568,6 +2388,7 @@
         "water.phase_change.windup",
         "water.phase_change.release",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -2593,8 +2414,10 @@
       "cues": [
         "water.plantbending.windup",
         "water.plantbending.release",
+        "water.plantbending.impact",
         "water.plantbending.loop",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -2616,8 +2439,10 @@
       "cues": [
         "water.plantbending.windup",
         "water.plantbending.release",
+        "water.plantbending.impact",
         "water.plantbending.loop",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -2641,8 +2466,10 @@
       "cues": [
         "water.plantbending.windup",
         "water.plantbending.release",
+        "water.plantbending.impact",
         "water.plantbending.loop",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -2775,12 +2602,16 @@
       "family": "seismic_sense",
       "variant": false,
       "cues": [
+        "earth.seismic_sense.windup",
         "earth.seismic_sense.release",
-        "earth.seismic_sense.ping"
+        "earth.seismic_sense.impact",
+        "earth.seismic_sense.loop",
+        "earth.seismic_sense.ping",
+        "earth.hero.seismic_pulse"
       ],
       "notes": [],
       "cast": "custom",
-      "impact": "none",
+      "impact": "custom",
       "needs_impact_guess": false
     },
     {
@@ -2882,12 +2713,14 @@
         "water.stream_the_water.impact",
         "water.stream_the_water.loop",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
         "water.release",
         "water.spout_loop",
-        "water.steam"
+        "water.steam",
+        "water.stream_loop"
       ],
       "notes": [],
       "cast": "custom",
@@ -2905,12 +2738,14 @@
         "water.stream_the_water.impact",
         "water.stream_the_water.loop",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
         "water.release",
         "water.spout_loop",
-        "water.steam"
+        "water.steam",
+        "water.stream_loop"
       ],
       "notes": [
         "variant shares the stream_the_water family class: coverage is family-level, variant branches not separable"
@@ -2930,12 +2765,14 @@
         "water.stream_the_water.impact",
         "water.stream_the_water.loop",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
         "water.release",
         "water.spout_loop",
-        "water.steam"
+        "water.steam",
+        "water.stream_loop"
       ],
       "notes": [
         "variant shares the stream_the_water family class: coverage is family-level, variant branches not separable"
@@ -2996,6 +2833,7 @@
         "water.water_bullet.windup",
         "water.water_bullet.release",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -3020,6 +2858,7 @@
         "water.water_bullet.windup",
         "water.water_bullet.release",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -3045,6 +2884,7 @@
         "water.water_bullet.windup",
         "water.water_bullet.release",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -3072,6 +2912,7 @@
         "water.water_cloak.impact",
         "water.water_cloak.loop",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -3096,6 +2937,7 @@
         "water.water_cloak.impact",
         "water.water_cloak.loop",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -3122,6 +2964,7 @@
         "water.water_cloak.impact",
         "water.water_cloak.loop",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -3368,6 +3211,7 @@
         "water.water_whip.release",
         "water.water_whip.impact",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -3389,6 +3233,7 @@
         "water.water_whip.release",
         "water.water_whip.impact",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -3412,6 +3257,7 @@
         "water.water_whip.release",
         "water.water_whip.impact",
         "water.draw",
+        "water.hold_slosh",
         "water.ice_freeze",
         "water.ice_shatter",
         "water.impact",
@@ -3486,9 +3332,7 @@
     "ogg_without_event": [],
     "event_without_ogg": [],
     "manifest_without_ogg": [],
-    "registered_without_event": [
-      "earth.hero.neutral_jing_gate"
-    ],
+    "registered_without_event": [],
     "event_without_manifest": [
       "earth.hero.badgermole_rumble",
       "earth.hero.earth_grind_loop",
@@ -3500,21 +3344,6 @@
     ],
     "event_not_registered": [],
     "registered_not_referenced": [
-      "earth.hero.badgermole_rumble",
-      "earth.hero.seismic_pulse",
-      "earth.metalbending.loop",
-      "earth.seismic_sense.impact",
-      "earth.seismic_sense.loop",
-      "earth.seismic_sense.windup",
-      "npc.fire.master.victory",
-      "npc.fire.soldier.victory",
-      "water.frost_spread",
-      "water.hold_slosh",
-      "water.ice_breath.impact",
-      "water.ice_prison.loop",
-      "water.ice_spear.loop",
-      "water.plantbending.impact",
-      "water.stream_loop",
       "water.water_whip.loop"
     ],
     "bad_format": [],

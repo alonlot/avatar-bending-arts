@@ -152,7 +152,7 @@ public class BadgermoleEntity extends PathfinderMob implements GeoEntity, Badger
         route.clear();
         for (BlockPos pad : pads) route.add(pad.immutable());
         setLeadPad(route.poll());
-        playSound(EarthSounds.hero("badgermole_rumble").get(), 1.0f, 1.0f);
+        playSound(EarthSounds.BADGERMOLE_RUMBLE.get(), 1.0f, 1.0f);
     }
 
     /** BadgermoleTrialActor: calm (music) and so willing to lead right now. */
