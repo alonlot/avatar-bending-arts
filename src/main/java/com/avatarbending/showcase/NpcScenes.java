@@ -58,17 +58,23 @@ public final class NpcScenes {
 
     /** The scene's own close-up framing in the staged frame (right, up, forward, look r/u/f, vfov), or null for the default. */
     public static double[] camera(ShowcaseRoster.Take take) {
-        // Air: a fixed camera ~4.5 blocks from the circle centre, outside the monk's ~3-block circle round the target (see fixedCamera).
-        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{4.8, 2.4, 5.0, 0.3, 1.2, 7.3, 54.0};
         // Others: about 6 blocks, 3/4 view from behind the NPC's right shoulder; the NPC and the target ahead both in frame.
         if (followsNpc(take)) return new double[]{4.5, 2.2, -3.0, 0.3, 1.2, 3.5, 58.0};
         if (take.profile().equals(PREFIX + "energybend")) return new double[]{4.0, 1.95, 0.45, 0.0, 1.95, 0.45, 50.0};
         return null;
     }
 
-    /** True when the scene's camera stays where it is (the Air Nomad circles; a following camera would orbit with the monk). */
-    public static boolean fixedCamera(ShowcaseRoster.Take take) {
-        return take.profile().equals(PREFIX + "npc_fight_air");
+    /**
+     * The fighter-framing cameras of two scenes: {gap, eye height, aim height, vfov, profile (1) or orbit (0), aim fraction}, or null.
+     * Air: the camera orbits with the circle-walking monk, 4.8 blocks behind it (seen from the pinned target), aimed
+     * at the monk-target midpoint. Water: a pure profile view, 90 degrees to the NPC-target line, on the NPC's
+     * right, 4.8 blocks out from the midpoint (about 5 from the NPC), so the Tai Chi arm circle reads in profile
+     * and the water strike crosses the frame. See ShowcaseCamera#frameFighters.
+     */
+    public static double[] fighterCamera(ShowcaseRoster.Take take) {
+        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{4.0, 3.7, 1.0, 58.0, 0, 0.5};
+        if (take.profile().equals(PREFIX + "npc_fight_water")) return new double[]{3.1, 1.5, 1.0, 62.0, 1, 0.35};
+        return null;
     }
 
     /** No Avatar State (or its aura, glow or exhaustion effects) leaks into a scene from an earlier take. */
@@ -93,6 +99,7 @@ public final class NpcScenes {
                 npc.configure(NpcRank.NAMED_MASTER, scene.equals("npc_fight_air") ? NpcRole.MONK : NpcRole.WARRIOR);
                 npc.setPersistenceRequired();
                 level.addFreshEntity(npc);
+                clearProps(level, at, scene.equals("npc_fight_air"));
                 if (scene.equals("npc_fight_water")) placePool(level, at);
                 Mob target = level.getEntitiesOfClass(Mob.class, new AABB(at.x(), at.y(), at.z(), at.x(), at.y(), at.z()).inflate(30),
                         m -> !(m instanceof NpcBenderEntity)).stream().min((a, b) -> Double.compare(a.distanceTo(npc), b.distanceTo(npc))).orElse(null);
@@ -206,6 +213,22 @@ public final class NpcScenes {
     }
 
     /** A 2x2 pool of water sources sunk into the floor, one block to the side of the NPC's mark. */
+    /** The landmark pillars (and for the air ring the back wall) stand where an NPC fight's camera and ring pass: remove them. */
+    private static void clearProps(net.minecraft.server.level.ServerLevel level, ShowcaseStage.Placement at, boolean wall) {
+        int x0 = ShowcaseStage.CASTER_X, z0 = ShowcaseStage.CASTER_Z;
+        int[][] columns = {{x0 + 5, z0 + 3}, {x0 + 9, z0 + 6}, {x0 - 9, z0 + 14}};
+        int y = (int) Math.floor(at.y());
+        for (int[] c : columns) clearColumn(level, c[0], c[1], y);
+        if (wall) for (int x = -5; x <= 5; x++) clearColumn(level, x0 + x, z0 + 15, y);
+    }
+
+    private static void clearColumn(net.minecraft.server.level.ServerLevel level, int x, int z, int y) {
+        for (int dy = 0; dy < 8; dy++) {
+            var pos = new net.minecraft.core.BlockPos(x, y + dy, z);
+            if (!level.getBlockState(pos).isAir()) level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        }
+    }
+
     private static void placePool(net.minecraft.server.level.ServerLevel level, ShowcaseStage.Placement at) {
         double yaw = Math.toRadians(at.yaw());
         double sideX = Math.cos(yaw);
