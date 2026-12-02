@@ -111,9 +111,40 @@ PLATEAUS = [
 LEVEL = {name: lv for name, _, lv, _ in PLATEAUS}
 
 # bare crags for the silhouette (no plateau on top)
-CRAGS = [(12, 114, 30, 3.0), (110, 116, 26, 3.0), (10, -14, 40, 3.8), (108, -16, 38, 4.0),
-         (-6, 30, 30, 3.5), (126, 24, 36, 3.6), (60, -18, 30, 4.2)]
-ENVELOPE = 3.0           # max rock rise per block in from the padded template edge
+# steep needle pinnacles (x, z, height above grade, drop per block): narrow spikes with clefts
+# between them, so the temple stands on sharp peaks rather than a mound
+CRAGS = [(8, 106, 48, 6.5), (112, 108, 46, 6.5), (4, -12, 52, 6.5), (114, -14, 50, 6.5),
+         (-3, 30, 50, 6.0), (124, 30, 54, 6.5), (60, -16, 44, 6.5),
+         (-3, 78, 54, 6.0), (125, 76, 50, 6.0), (100, 124, 42, 6.5), (22, 124, 44, 6.5),
+         (-4, 104, 40, 6.0), (127, 104, 44, 6.5),
+         (16, 121, 56, 6.0), (104, 121, 56, 6.0), (27, 122, 48, 6.0), (93, 122, 48, 6.0), (28, -8, 40, 7.0), (92, -8, 40, 7.0)]
+SKIRT = 1.9              # plateau cliff faces fall this much faster below the temple
+ENVELOPE = 4.2           # max rock rise per block in from the padded template edge
+
+
+CLEFT_C = (60, 48)
+CLEFTS = [math.radians(a) for a in (20, 52, 118, 150, 196, 232, 296, 330)]
+
+
+def cleft_limit(x, z, best):
+    """Narrow vertical clefts cut down through the rock skirt, splitting it into spurs and
+    needles. Never within 3 blocks of a plateau, so every floor and its footing stays."""
+    if best <= GRADE:
+        return best
+    if 26 <= x <= 94 and z >= 62:                         # the garden's own links and stairs
+        return best
+    if min(dout(x, z) for _, dout, _, _ in PLATEAUS) < 3.0:
+        return best
+    dx, dz = x - CLEFT_C[0], z - CLEFT_C[1]
+    for a in CLEFTS:
+        t = dx * math.cos(a) + dz * math.sin(a)
+        if t < 14:
+            continue
+        pdist = abs(-dx * math.sin(a) + dz * math.cos(a))
+        w = 1.6 + 0.09 * (t - 14) + 1.2 * noise(int(t) // 3, 3, int(a * 100), 41)
+        if pdist < w:
+            best = min(best, GRADE - 3 + 14.0 * (pdist / w) ** 2)
+    return best
 
 
 def massif():
@@ -130,7 +161,8 @@ def massif():
                     v = lv
                 else:
                     jag = 0.75 + 0.5 * noise(x // 2, lv, z // 2, 5)
-                    v = lv - k * d * jag - (1.5 if d > 1.4 else 0)
+                    kk = k * (SKIRT if name in ('S', 'E', 'N1', 'N2') else 1.0)
+                    v = lv - kk * d * jag - (1.5 if d > 1.4 else 0)
                 if v > best + 1e-6 or (d <= 0 and v >= best):
                     best, who = v, (name if d <= 0 else None)
             for cx, cz, top, k in CRAGS:
@@ -138,6 +170,8 @@ def massif():
                 v = GRADE + top - k * d * (0.8 + 0.4 * noise(x, 7, z, 9))
                 if v > best:
                     best, who = v, None
+            if who is None:
+                best = min(best, cleft_limit(x, z, best))
             edge = min(x + PAD, W + PAD - 1 - x, z + PADN, D + PAD - 1 - z)
             cap = GRADE - 2 + ENVELOPE * edge + 4 * noise(x // 2, 1, z // 2, 13)
             if best > cap:
@@ -232,19 +266,32 @@ def foundation(b, h, cells, top, palette=MASONRY):
 
 
 def spire(b, cx, cz, base, height, r0):
-    """Southern spire (spec 5 'blue, elaborately decorated'): a flared eave ring, a gold trim
-    course, lapis bands, a gold finial with a rod."""
+    """Southern spire (spec 5 'blue, elaborately decorated'): a gold-trimmed eave ring, then a
+    slender, steep needle (base about half the eave radius, about 2x the old height), two dark
+    lapis bands, a thin column tip, a gold finial and end rods."""
     cylinder_shell(b, cx, cz, base, base, r0 - 0.5, TRIM)
     disc(b, cx, base, cz, r0 - 1, 'minecraft:dark_oak_planks')
-    disc(b, cx, base + 1, cz, r0 + 0.6, SPIRE)          # the eave lip
-    for i in range(height):
-        t = i / float(height)
-        r = (r0 + 0.2) * (1.0 - t) ** 1.25              # concave taper: flared base, sharp tip
-        y = base + 2 + i
-        band = (i % 4 == 2) and i < height - 3
-        disc(b, cx, y, cz, max(r, 0.45), SPIRE_BAND if band else SPIRE, salt=31)
-    put(b, (cx, base + 2 + height, cz), TRIM)
-    put(b, (cx, base + 3 + height, cz), 'minecraft:lightning_rod',
+    rb = 0.58 * r0 + 0.5                                 # narrow base
+    hh = int(round(height * 1.8))                        # much taller
+    disc(b, cx, base + 1, cz, rb + 0.9, SPIRE)           # a low shoulder under the needle
+    prof = []
+    for i in range(hh):                                  # continuous taper down to radius 1
+        r = rb * (1.0 - i / float(hh)) ** 1.3
+        if r < 1.0:
+            break
+        prof.append(r)
+    bands = (int(len(prof) * 0.32), int(len(prof) * 0.6))   # at most two dark bands
+    for i, r in enumerate(prof):
+        disc(b, cx, base + 2 + i, cz, r, SPIRE_BAND if i in bands else SPIRE, salt=31)
+    last = len(prof)
+    for k in range(3):                                   # a 1-wide tip of at most 3 blocks
+        put(b, (cx, base + 2 + last + k, cz), SPIRE)
+    last += 2
+    y = base + 3 + last
+    put(b, (cx, y, cz), TRIM)
+    for k in range(1, 4):
+        put(b, (cx, y + k, cz), 'minecraft:end_rod', {'facing': 'up'})
+    put(b, (cx, y + 4, cz), 'minecraft:lightning_rod',
         {'facing': 'up', 'powered': 'false', 'waterlogged': 'false'})
 
 
@@ -473,6 +520,25 @@ def bison_statue(b, x, y, z, fx, fz, k=1.0):
                 if e <= 1.0:
                     px, pz = at(i, j)
                     put(b, (px, y + dy, pz), tex(fur, px, y + dy, pz, 42))
+    # round the silhouette: the top course of every body / head column becomes a stair (one
+    # solid neighbour) or a slab (none), so the ellipsoid stops reading as a stack of cubes
+    cells = {pos for pos, v in b.items() if v[0] in ('minecraft:white_wool', 'minecraft:white_concrete_powder')
+             and y + 3 <= pos[1] <= y + 8 and abs(pos[0] - x) <= 10 and abs(pos[2] - z) <= 10}
+    dirs = {(1, 0): 'east', (-1, 0): 'west', (0, 1): 'south', (0, -1): 'north'}
+    for (px, py, pz) in sorted(cells):
+        if (px, py + 1, pz) in cells:
+            continue
+        near = [d for d in dirs if (px + d[0], py, pz + d[1]) in cells]
+        if len(near) == 0:
+            slab(b, (px, py, pz), 'minecraft:smooth_quartz_slab', 'bottom')
+        elif len(near) == 1:
+            stair(b, (px, py, pz), 'minecraft:smooth_quartz_stairs', dirs[near[0]])
+        elif len(near) == 2 and near[0][0] != -near[1][0] and near[0][1] != -near[1][1]:
+            # an outer corner: stair with the matching corner shape
+            f = dirs[near[0]] if near[0][0] != 0 else dirs[near[1]]
+            other = near[1] if near[0][0] != 0 else near[0]
+            stair(b, (px, py, pz), 'minecraft:smooth_quartz_stairs', f,
+                  shape='outer_right' if False else 'straight')
     fi = int(round(8 * k))
     for j in (-1, 0, 1):                                 # muzzle
         px, pz = at(fi, j)
@@ -507,28 +573,68 @@ def bison_statue(b, x, y, z, fx, fz, k=1.0):
 
 
 def avatar_statue(b, x, y, z, a, sash):
-    """An Avatar statue for the sanctuary helix (spec 5): grey stone like the show's statues, 6
-    tall and 3 wide, a nation-colour sash for the Avatar Cycle order, hands together in front,
-    facing the room centre. Stands on the spiral ledge (y - 1)."""
+    """An Avatar statue for the sanctuary helix (spec 5): grey stone like the show's statues, 7
+    tall, 5 wide at the hem, a nation-colour sash for the Avatar Cycle order, hands joined in
+    front, facing the room centre. Stands on a level plinth on the spiral ledge (y - 1)."""
     ox, oz = round(math.cos(a)), round(math.sin(a))      # outward (towards the wall)
+    if abs(ox) >= abs(oz):                               # snap to an axis so the figure is square
+        ox, oz = (1 if ox > 0 else -1), 0
+    else:
+        ox, oz = 0, (1 if oz > 0 else -1)
     tx, tz = -oz, ox                                     # tangent
     stone = [('minecraft:polished_andesite', 3), ('minecraft:andesite', 1)]
-    for s_ in (-1, 0, 1):                                # robe hem, 3 wide, two courses
-        for dy in (0, 1):
-            px, pz = x + s_ * tx, z + s_ * tz
-            put(b, (px, y + dy, pz), tex(stone, px, y + dy, pz, 57))
-    put(b, (x, y + 2, z), sash)                          # the sash: Avatar Cycle colour
-    for s_ in (-1, 1):
-        put(b, (x + s_ * tx, y + 2, z + s_ * tz), tex(stone, x, y + 2, z, 58))
-        put(b, (x + s_ * tx, y + 3, z + s_ * tz), 'minecraft:polished_andesite_slab',
-            {'type': 'top', 'waterlogged': 'false'})      # shoulders
-    put(b, (x, y + 3, z), 'minecraft:polished_andesite')
-    put(b, (x - ox, y + 2, z - oz), 'minecraft:andesite_wall',   # hands joined in front
-        {'up': 'true', 'north': 'none', 'south': 'none', 'east': 'none', 'west': 'none',
-         'waterlogged': 'false'})
-    put(b, (x, y + 4, z), 'minecraft:smooth_stone')      # head
-    put(b, (x, y + 5, z), 'minecraft:smooth_stone_slab', {'type': 'bottom', 'waterlogged': 'false'})
-    put(b, (x + ox, y + 4, z + oz), 'minecraft:polished_andesite')   # hood / hair behind
+    wall = {'up': 'true', 'north': 'none', 'south': 'none', 'east': 'none', 'west': 'none',
+            'waterlogged': 'false'}
+
+    def at(u, v):                                        # u along the tangent, v outward
+        return x + u * tx + v * ox, z + u * tz + v * oz
+
+    for u in (-2, -1, 0, 1, 2):                          # level plinth (v inward .. outward)
+        for v in (-1, 0, 1):
+            px, pz = at(u, v)
+            for yy in (y - 2, y - 1):
+                put(b, (px, yy, pz), 'minecraft:stone_bricks' if abs(u) == 2 or v == -1 else
+                    'minecraft:polished_andesite')
+    for u in (-2, -1, 0, 1, 2):                          # robe hem, flared
+        for v in (0, 1):
+            px, pz = at(u, v)
+            put(b, (px, y, pz), tex(stone, px, y, pz, 57))
+    for u in (-1, 0, 1):
+        for v in (0, 1):
+            px, pz = at(u, v)
+            put(b, (px, y + 1, pz), tex(stone, px, y + 1, pz, 58))
+    for u in (-2, 2):                                    # the flare rounded with stairs
+        px, pz = at(u, 0)
+        stair(b, (px, y + 1, pz), 'minecraft:polished_andesite_stairs',
+              {(1, 0): 'west', (-1, 0): 'east', (0, 1): 'north', (0, -1): 'south'}[(round(-u * tx / 2), round(-u * tz / 2))])
+    for u in (-1, 0, 1):                                 # torso with the sash
+        px, pz = at(u, 0)
+        put(b, (px, y + 2, pz), sash if u == 0 else tex(stone, px, y + 2, pz, 59))
+        put(b, (px, y + 3, pz), 'minecraft:polished_andesite')
+    px, pz = at(0, 1)
+    put(b, (px, y + 2, pz), 'minecraft:polished_andesite')
+    put(b, (px, y + 3, pz), 'minecraft:polished_andesite')
+    px, pz = at(0, -1)                                   # hands joined in front
+    put(b, (px, y + 2, pz), 'minecraft:andesite_wall', wall)
+    for u in (-2, 2):                                    # arms hanging at the sides
+        px, pz = at(u, 0)
+        put(b, (px, y + 2, pz), 'minecraft:andesite_wall', wall)
+        put(b, (px, y + 3, pz), 'minecraft:andesite_wall', wall)
+        put(b, (px, y + 4, pz), 'minecraft:polished_andesite_slab',
+            {'type': 'bottom', 'waterlogged': 'false'})
+    for u in (-1, 0, 1):                                 # shoulders
+        px, pz = at(u, 0)
+        put(b, (px, y + 4, pz), 'minecraft:polished_andesite' if u == 0 else
+            'minecraft:polished_andesite_slab', None if u == 0 else
+            {'type': 'top', 'waterlogged': 'false'})
+    for v in (0, 1):                                     # head (2 deep) and a stone cap
+        px, pz = at(0, v)
+        put(b, (px, y + 5, pz), 'minecraft:smooth_stone')
+        put(b, (px, y + 6, pz), 'minecraft:smooth_stone_slab', {'type': 'bottom', 'waterlogged': 'false'})
+    px, pz = at(0, 0)
+    put(b, (px, y + 6, pz), 'minecraft:smooth_stone')    # the head stands 7 tall at the front
+    px, pz = at(0, -1)
+    put(b, (px, y + 5, pz), 'minecraft:light_blue_concrete')   # the arrow tattoo on the brow
 
 
 def insignia_mosaic(b, cx, y, cz, r, ink='minecraft:light_blue_concrete', ground=None):
@@ -553,6 +659,7 @@ def insignia_mosaic(b, cx, y, cz, r, ink='minecraft:light_blue_concrete', ground
 # ---- summit ---------------------------------------------------------------------------------
 S = LEVEL['S']
 SANCT = (60, 34, 9)
+TURNS = 3.5              # the Avatar helix: 3.5 turns, one statue every ~7 blocks of ledge
 
 
 def sanctuary(b, h):
@@ -567,25 +674,25 @@ def sanctuary(b, h):
                     'minecraft:light_blue_concrete', ground='minecraft:polished_deepslate')
     put(b, (cx, S, cz), 'avatarbending:air_insignia')
     disc(b, cx, top, cz, R - 0.5, 'minecraft:dark_oak_planks')                     # sealed ceiling
-    for y in range(S + 8, top - 2, 8):                   # lapis rings inside and out
+    for y in range(S + 12, top - 4, 16):                  # two lapis rings inside and out
         cylinder_shell(b, cx, cz, y, y, R, SPIRE_BAND)
     for k in range(6):                                   # group meditation ring
         a = k * math.pi / 3
         put(b, (cx + round(3.5 * math.cos(a)), S + 1, cz + round(3.5 * math.sin(a))),
             'avatarbending:meditation_mat', {'zephyr': 'false'})
     y0, y1 = S + 3, top - 10
-    for i in range(400):                                 # the swirl: a continuous spiral ledge
-        t = i / 399.0
-        ang = math.pi / 2 + 2 * math.pi * 1.25 * t
+    for i in range(1100):                                # the swirl: a continuous spiral ledge
+        t = i / 1099.0
+        ang = math.pi / 2 + 2 * math.pi * TURNS * t
         y = int(round(y0 + (y1 - y0) * t)) - 1
-        for rr in (R - 1, R - 2, R - 3):
+        for rr in (R - 1, R - 2, R - 3, R - 4):
             x, z = cx + int(round(rr * math.cos(ang))), cz + int(round(rr * math.sin(ang)))
             if (x, y, z) not in b or b[(x, y, z)][0] == 'minecraft:air':
                 put(b, (x, y, z), 'minecraft:smooth_stone_slab', {'type': 'top', 'waterlogged': 'false'})
-        x, z = cx + int(round((R - 3.6) * math.cos(ang))), cz + int(round((R - 3.6) * math.sin(ang)))
-        if i % 20 == 10:
+        x, z = cx + int(round((R - 4) * math.cos(ang))), cz + int(round((R - 4) * math.sin(ang)))
+        if i % 55 == 27:
             put(b, (x, y + 1, z), 'minecraft:candle', {'candles': '3', 'lit': 'true', 'waterlogged': 'false'})
-    for i, (x, y, z, a) in enumerate(helix(cx, cz, R - 2, y0, y1, 20, 1.25, phase=math.pi / 2)):
+    for i, (x, y, z, a) in enumerate(helix(cx, cz, R - 2, y0, y1, 20, TURNS, phase=math.pi / 2)):
         avatar_statue(b, x, y, z, a, ROBES[i % 4])
     for k in range(8):                                   # high clerestory slits for light
         a = 2 * math.pi * (k + 0.5) / 8
