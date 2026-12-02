@@ -63,6 +63,105 @@
           ]
         }
       ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+      },
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:water_tribe_parka_helmet",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:water_tribe_parka_chestplate",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:water_tribe_parka_leggings",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:water_tribe_parka_boots",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:southern_warrior_helmet",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:southern_warrior_chestplate",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:southern_warrior_leggings",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:southern_warrior_boots",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:wolf_armor_helmet",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:wolf_armor_chestplate",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:boomerang",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:battle_club",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:sea_prunes",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:betrothal_necklace",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:betrothal_armband",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 26
+        }
+      ]
     }
   ]
 }

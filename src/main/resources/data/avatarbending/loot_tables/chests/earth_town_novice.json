@@ -139,6 +139,16 @@
         },
         {
           "type": "minecraft:item",
+          "name": "avatarbending:kyoshi_warrior_leggings",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:kyoshi_warrior_boots",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
           "name": "avatarbending:metal_war_fan",
           "weight": 1
         },

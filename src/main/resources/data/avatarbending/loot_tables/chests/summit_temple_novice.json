@@ -22,6 +22,55 @@
         { "type": "minecraft:item", "name": "minecraft:candle", "weight": 1 },
         { "type": "minecraft:item", "name": "minecraft:string", "weight": 1 }
       ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+      },
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:young_airbender_shawl",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:young_airbender_trousers",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:young_airbender_boots",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:pilgrim_wrap",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:pilgrim_leggings",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:prayer_beads",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:pai_sho_tile_set",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 14
+        }
+      ]
     }
   ]
 }

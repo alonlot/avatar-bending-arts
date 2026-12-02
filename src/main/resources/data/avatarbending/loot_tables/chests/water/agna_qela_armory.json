@@ -64,6 +64,95 @@
           "weight": 1
         }
       ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+      },
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:northern_water_warrior_helmet",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:northern_water_warrior_chestplate",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:northern_water_warrior_leggings",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:northern_water_warrior_boots",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:wolf_armor_leggings",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:wolf_armor_boots",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:water_tribe_axe",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:whale_tooth_scimitar",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:whale_tooth_machete",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:boomerang",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:flower_star",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:portable_water_pump",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:tangle_mine",
+          "weight": 2,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 16
+        }
+      ]
     }
   ]
 }
