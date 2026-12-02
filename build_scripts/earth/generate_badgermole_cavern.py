@@ -16,6 +16,7 @@ the trial and swaps the maze layouts); the tremor pads are smooth basalt (the tr
 position, BadgermoleCavernGeometry.PADS). Positions are printed and asserted below.
 """
 import json
+import math
 import os
 import random
 import sys
@@ -75,11 +76,11 @@ ZONES = [
 ]
 CLAW = ['minecraft:cobbled_deepslate', 'minecraft:deepslate', 'minecraft:stone',
         'minecraft:packed_mud']
-FLOOR = [
-    [('minecraft:gravel', 4), ('minecraft:andesite', 2), ('minecraft:stone', 2)],
-    [('minecraft:coarse_dirt', 4), ('minecraft:gravel', 2), ('minecraft:tuff', 2)],
-    [('minecraft:tuff', 4), ('minecraft:cobbled_deepslate', 2), ('minecraft:gravel', 2)],
-    [('minecraft:coarse_dirt', 4), ('minecraft:rooted_dirt', 2), ('minecraft:dripstone_block', 2)],
+FLOOR = [  # earthy tunnel floor (the dug-earth maze): darker and greyer than the walls
+    [('minecraft:coarse_dirt', 6), ('minecraft:gravel', 2), ('minecraft:rooted_dirt', 1)],
+    [('minecraft:coarse_dirt', 6), ('minecraft:gravel', 3)],
+    [('minecraft:coarse_dirt', 6), ('minecraft:gravel', 2), ('minecraft:rooted_dirt', 1)],
+    [('minecraft:coarse_dirt', 5), ('minecraft:rooted_dirt', 3), ('minecraft:gravel', 1)],
 ]
 # den walls: one warm earthen family, one block per horizontal band (thickness = weight)
 STRATA = [('minecraft:packed_mud', 3), ('minecraft:terracotta', 2), ('minecraft:brown_terracotta', 3),
@@ -157,83 +158,208 @@ def carve(seed):
             return open_walls, set(doors)
 
 
-def wall_solid(x, z, open_walls, doors):
-    on_x, on_z = x % CELL_PITCH == 0, z % CELL_PITCH == 0
-    if on_x and on_z:
-        return True
-    if not on_x and not on_z:
-        return False
-    if on_x:
-        j = z // CELL_PITCH
-        a, b = (x // CELL_PITCH - 1, j), (x // CELL_PITCH, j)
-    else:
-        i = x // CELL_PITCH
-        a, b = (i, z // CELL_PITCH - 1), (i, z // CELL_PITCH)
-    if not in_grid(a) or not in_grid(b):
-        inside = a if in_grid(a) else b
-        return not (inside == ENTRY_CELL and on_x and x == MAZE_SIZE - 1)
-    if a in CENTER_CELLS and b in CENTER_CELLS:
-        return False
-    if a in CENTER_CELLS or b in CENTER_CELLS:
-        return (b if a in CENTER_CELLS else a) not in doors
-    return frozenset((a, b)) not in open_walls
-
-
 def in_chamber_xz(x, z):
     return CH_LO <= x <= CH_HI and CH_LO <= z <= CH_HI
 
 
+# Tunnels dug by the badgermoles. The 8x8 cell graph (perfect maze + doorways) stays the topology, but
+# every corridor is drawn as a smooth curve of varying radius between the cell edges (rounded
+# bends, 2-4 wide, a round-vaulted ceiling) instead of 3x3 cells with straight walls. Earthy blocks only,
+# and no light emitter: the trial is lightless and sweepLight() breaks any glow block in this volume.
+MAZE_ZONES = [
+    [('minecraft:packed_mud', 6), ('minecraft:dirt', 2), ('minecraft:coarse_dirt', 1)],
+    [('minecraft:tuff', 5), ('minecraft:packed_mud', 2), ('minecraft:dripstone_block', 1)],
+    [('minecraft:coarse_dirt', 5), ('minecraft:dirt', 3), ('minecraft:rooted_dirt', 1)],
+    [('minecraft:dripstone_block', 4), ('minecraft:tuff', 3), ('minecraft:packed_mud', 2)],
+]
+MAZE_CLAW = ['minecraft:coarse_dirt', 'minecraft:tuff', 'minecraft:packed_mud', 'minecraft:dirt']
+DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+def maze_rock(x, y, z, salt=1):
+    return (tex(MAZE_ZONES[zone(x, z)], x, y, z, salt), None, None)
+
+
+def _cell_centre(c, rng):
+    """Cell centre on the block-edge lattice (4i+2), nudged so no two corridors run dead straight."""
+    return (4 * c[0] + 2 + rng.uniform(-0.6, 0.6), 4 * c[1] + 2 + rng.uniform(-0.6, 0.6))
+
+
+def _tunnel_points(open_walls, doors, seed, radius):
+    """[(x, z, r)] samples along every corridor (block-edge coordinates), plus pinned openings."""
+    rng = random.Random(seed * 7 + 3)
+    cells = [(i, j) for i in range(MAZE_CELLS) for j in range(MAZE_CELLS) if (i, j) not in CENTER_CELLS]
+    centre = {c: _cell_centre(c, rng) for c in cells}
+    conns = {c: [] for c in cells}           # direction -> neighbour (None = outside / chamber)
+    for w in open_walls:
+        a, b = tuple(w)
+        conns[a].append(((b[0] - a[0], b[1] - a[1]), b))
+        conns[b].append(((a[0] - b[0], a[1] - b[1]), a))
+    for d in doors:
+        for dx, dz in DIRS:
+            if (d[0] + dx, d[1] + dz) in CENTER_CELLS:
+                conns[d].append(((dx, dz), None))
+    conns[ENTRY_CELL].append(((1, 0), None))
+    pts = []
+
+    def seg_r(c, nb):
+        return (radius[c] + radius[nb]) / 2 if nb is not None else max(radius[c], 1.5)
+
+    for c in cells:
+        cx, cz = centre[c]
+        rc = radius[c]
+        mids = []
+        for (dx, dz), nb in conns[c]:
+            mids.append(((4 * c[0] + 2 + 2 * dx, 4 * c[1] + 2 + 2 * dz), seg_r(c, nb), (dx, dz)))
+        if len(mids) == 1:
+            rc = min(2.2, rc + 0.5)                      # a dead end opens into a small burrow
+        pairs = []
+        if len(mids) == 2:
+            pairs = [(mids[0], mids[1])]
+        else:
+            pairs = [(m, None) for m in mids]
+        for m0, m1 in pairs:
+            n = 14
+            for k in range(n + 1):
+                t = k / n
+                if m1 is None:                           # edge midpoint -> centre
+                    x = m0[0][0] + (cx - m0[0][0]) * t
+                    z = m0[0][1] + (cz - m0[0][1]) * t
+                    r = m0[1] + (rc - m0[1]) * t
+                else:                                    # bend: quadratic curve edge -> edge through the centre
+                    x = (1 - t) ** 2 * m0[0][0] + 2 * t * (1 - t) * cx + t * t * m1[0][0]
+                    z = (1 - t) ** 2 * m0[0][1] + 2 * t * (1 - t) * cz + t * t * m1[0][1]
+                    r = m0[1] + (m1[1] - m0[1]) * t + (rc - (m0[1] + m1[1]) / 2) * 4 * t * (1 - t)
+                pts.append((x, z, r))
+        if not mids:
+            pts.append((cx, cz, rc))
+    return pts
+
+
+def _air_columns(pts):
+    """{(x, z): ceiling height 0..4} from the sampled tunnel curves."""
+    best = {}
+    for px, pz, r in pts:
+        reach = int(r) + 2
+        for x in range(int(px) - reach, int(px) + reach + 1):
+            for z in range(int(pz) - reach, int(pz) + reach + 1):
+                d = math.hypot(x + 0.5 - px, z + 0.5 - pz)
+                if d <= r:
+                    s = d / (r + 0.1)
+                    h = int(0.65 + 3.4 * math.sqrt(max(0.0, 1 - s * s)))
+                    if h > best.get((x, z), 0):
+                        best[(x, z)] = min(4, max(2, h))
+    return best
+
+
+def _cell_of(x, z):
+    return (min(x // 4, MAZE_CELLS - 1), min(z // 4, MAZE_CELLS - 1))
+
+
+def _door_pins(doors):
+    """Doorway openings into the den: 3 wide, full height, through the wall line next to the chamber."""
+    pins = {}
+    for d in doors:
+        for dx, dz in DIRS:
+            if (d[0] + dx, d[1] + dz) in CENTER_CELLS:
+                for k in (1, 2, 3):
+                    for depth in (0, 1):
+                        if dx:
+                            x = (4 * d[0] + 3 + depth) if dx > 0 else (4 * d[0] + 1 - depth)
+                            pins[(x, 4 * d[1] + k)] = 4
+                        else:
+                            z = (4 * d[1] + 3 + depth) if dz > 0 else (4 * d[1] + 1 - depth)
+                            pins[(4 * d[0] + k, z)] = 4
+    return pins
+
+
+def tunnel_columns(seed, open_walls, doors):
+    """Air columns for one layout; shrinks corridor radii until no wall between two cells that the
+    maze keeps apart is breached (so the maze graph, not the curves, decides the routes)."""
+    allowed = {frozenset((a, b)) for a, b in (tuple(w) for w in open_walls)}
+    for d in doors:
+        for dx, dz in DIRS:
+            if (d[0] + dx, d[1] + dz) in CENTER_CELLS:
+                allowed.add(frozenset((d, (d[0] + dx, d[1] + dz))))
+    cells = [(i, j) for i in range(MAZE_CELLS) for j in range(MAZE_CELLS) if (i, j) not in CENTER_CELLS]
+    rng = random.Random(seed * 13 + 5)
+    radius = {c: rng.choice((1.0, 1.0, 1.0, 1.3, 1.7, 1.95)) for c in cells}
+    pins = _door_pins(doors)
+    for x in range(MAZE_SIZE - 4, MAZE_SIZE):                       # the east entrance: 3 wide, 4 high
+        for z in range(13, 16):
+            pins[(x, z)] = 4
+    for _ in range(40):
+        cols = _air_columns(_tunnel_points(open_walls, doors, seed, radius))
+        cols = {k: v for k, v in cols.items()
+                if 1 <= k[0] <= MAZE_SIZE - 2 and 1 <= k[1] <= MAZE_SIZE - 2
+                and not (k[0] in (CH_LO - 1, CH_HI + 1) and CH_LO - 1 <= k[1] <= CH_HI + 1)
+                and not (k[1] in (CH_LO - 1, CH_HI + 1) and CH_LO - 1 <= k[0] <= CH_HI + 1)
+                and not in_chamber_xz(*k)}
+        cols.update(pins)
+        breach = set()
+        for (x, z) in cols:
+            for dx, dz in ((1, 0), (0, 1)):
+                n = (x + dx, z + dz)
+                if n in cols:
+                    ca, cb = _cell_of(x, z), _cell_of(*n)
+                    if ca != cb and frozenset((ca, cb)) not in allowed:
+                        breach.update((ca, cb))
+        if not breach:
+            return cols
+        for c in breach:
+            if c in radius:
+                radius[c] = max(0.9, radius[c] - 0.2)
+    raise AssertionError('seed %d: tunnel curves still breach a wall' % seed)
+
+
 def maze_blocks(seed):
-    """Template-local: x/z 0..32, y 0..3 (= 1..4 above the controller's floor). Raw rock walls in
-    strata patches with claw scores, hanging roots and dripstone at the ceiling, the odd
+    """Template-local: x/z 0..32, y 0..3 (= 1..4 above the controller's floor). Dug earth tunnels:
+    curved, 2-4 wide, vaulted, with claw rakes on the walls, hanging roots and dripstone, the odd
     stalagmite in a corner. Nothing here ever touches the chamber interior."""
     open_walls, doors = carve(seed)
+    cols = tunnel_columns(seed, open_walls, doors)
     b = {}
-    solid = {(x, z): wall_solid(x, z, open_walls, doors)
-             for x in range(MAZE_SIZE) for z in range(MAZE_SIZE)}
-    for (x, z), s in solid.items():
-        if in_chamber_xz(x, z):
-            continue
-        for y in range(MAZE_HEIGHT):
-            # the world position is used for texture, so a layout is continuous with the shell
-            wx, wy, wz = x + MO[0], y + MO[1], z + MO[2]
-            b[(x, y, z)] = rock(wx, wy, wz, 1) if s else (AIR, None, None)
-    # claw scores: a double diagonal raked across some 3-long wall segments
     for x in range(MAZE_SIZE):
         for z in range(MAZE_SIZE):
-            if in_chamber_xz(x, z) or not solid[(x, z)]:
+            if in_chamber_xz(x, z):
                 continue
-            on_x, on_z = x % 4 == 0, z % 4 == 0
-            if on_x == on_z:
+            h = cols.get((x, z), 0)
+            for y in range(MAZE_HEIGHT):
+                # the world position is used for texture, so a layout is continuous with the shell
+                b[(x, y, z)] = (AIR, None, None) if y < h else maze_rock(x + MO[0], y + MO[1], z + MO[2], 1)
+    # claw scores: short double diagonals raked across the walls beside a tunnel
+    for (x, z), h in sorted(cols.items()):
+        for dx, dz in DIRS:
+            wx, wz = x + dx, z + dz
+            if (wx, wz) in cols or not (0 <= wx < MAZE_SIZE and 0 <= wz < MAZE_SIZE) or in_chamber_xz(wx, wz):
                 continue
-            t = (z % 4 if on_x else x % 4) - 1          # 0..2 along the segment
-            seg = (x // 4, z // 4, on_x)
-            if noise(*seg, 31 + seed) > 0.3:
+            if noise(wx, 0, wz, 31 + seed) > 0.12:
                 continue
-            flip = noise(*seg, 41 + seed) < 0.5
-            u = 2 - t if flip else t
-            mark = CLAW[zone(x + MO[0], z + MO[2])]
-            for y in (u + 1, u):
-                if 0 <= y < MAZE_HEIGHT:
-                    b[(x, y, z)] = (mark, None, None)
-    # ceiling and floor dressing inside corridor cells (cells are 3x3, walls never move into them)
-    for x in range(MAZE_SIZE):
-        for z in range(MAZE_SIZE):
-            if in_chamber_xz(x, z) or solid[(x, z)]:
-                continue
-            walls = sum(solid.get((x + dx, z + dz), True) for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            if walls == 0:
-                continue
-            r = noise(x, 0, z, 53 + seed)
+            tx, tz = abs(dz), abs(dx)                      # along the wall
+            flip = noise(wx, 1, wz, 41 + seed) < 0.5
+            mark = MAZE_CLAW[zone(wx + MO[0], wz + MO[2])]
+            for k in range(3):
+                kk = 2 - k if flip else k
+                px, pz = wx + tx * (k - 1), wz + tz * (k - 1)
+                for y in (kk, kk + 1):
+                    q = (px, y, pz)
+                    if q in b and b[q][0] != AIR and (px, pz) not in cols:
+                        b[q] = (mark, None, None)
+    # ceiling and floor dressing
+    for (x, z), h in sorted(cols.items()):
+        walls = sum(((x + dx, z + dz) not in cols) for dx, dz in DIRS)
+        r = noise(x, 0, z, 53 + seed)
+        top = h - 1
+        if h >= 3 and top >= 2:
             if r < 0.07:
-                b[(x, 3, z)] = roots()
+                b[(x, top, z)] = roots()
             elif r < 0.12:
-                b[(x, 3, z)] = drip('down')
-            elif r < 0.14:
-                b[(x, 3, z)] = drip('down', 'frustum')
-                b[(x, 2, z)] = drip('down')
-            elif r > 0.95 and walls >= 2:
-                b[(x, 0, z)] = drip('up')                # a stalagmite tucked into a corner
+                b[(x, top, z)] = drip('down')
+            elif r < 0.14 and top >= 3:
+                b[(x, top, z)] = drip('down', 'frustum')
+                b[(x, top - 1, z)] = drip('down')
+        if r > 0.95 and walls >= 2 and h >= 4:
+            b[(x, 0, z)] = drip('up')                    # a stalagmite tucked into a corner
     return b, doors
 
 
@@ -558,23 +684,27 @@ def _figure(rows, mirror, ink):
     return out
 
 
-# Oma (left, profile facing east): hair bun, 2x2 head, narrow neck, shoulders with ONE arm reaching
-# east to col 5, a robe widening to the floor. Shu is the mirror image (arm to col 6, no bun), so
-# the two hands touch in the middle and col 5 is empty everywhere else.
-_FIG = [
-    [1, 2, 3],            # bun + head
-    [2, 3],               # head
-    [2],                  # neck
-    [1, 2, 3, 4, 5],      # shoulders + reaching arm
-    [1, 2, 3],            # robe
-    [0, 1, 2, 3, 4],      # robe flares
-    [0, 1, 2, 3, 4],      # robe to the floor
+# North wall: two separate panels, one lover each, on a dark polished-deepslate field with a stone
+# pillar between them (col 6). Each figure is the full 7 rows tall; the near arm reaches toward the
+# pillar. H = hair, S = skin, R = robe. Oma (cols 0..5) has a bun and a warm red-sandstone robe;
+# Shu (cols 7..12, mirrored) has short hair and a white calcite robe.
+_LOVER = [
+    ".HHH..",    # hair (a bun at the back)
+    ".HSS..",    # head: hair behind, face to the east
+    "..S...",    # neck
+    ".RRRSS",    # shoulders and the reaching arm
+    ".RRRR.",    # robe
+    "RRRRRR",    # robe flares
+    "RRRRRR",    # robe to the floor
 ]
-_FIG_SHU = [[c for c in r if not (i == 0 and c == 1)] for i, r in enumerate(_FIG)]
-_FIG_SHU[3] = [1, 2, 3, 4]      # his hand stops at col 6 (mirror of 4)
-_OMA = _figure(_FIG, False, 'S')
-_SHU = _figure(_FIG_SHU, True, 'C')
-MURAL_NORTH = [''.join(a if a != '.' else s for a, s in zip(o, h)) for o, h in zip(_OMA, _SHU)]
+_LOVER_SHU = [".HH...", ".HSS..", "..S...", ".RRRSS", ".RRRR.", "RRRRRR", "RRRRRR"]
+MURAL_NORTH = [o + 'P' + h[::-1] for o, h in zip(_LOVER, _LOVER_SHU)]
+MURAL_NORTH_INK = {
+    'H': 'minecraft:brown_terracotta', 'S': 'minecraft:smooth_sandstone',
+    'R': 'minecraft:smooth_red_sandstone', 'P': 'minecraft:chiseled_stone_bricks',
+}
+MURAL_NORTH_SHU_INK = {'H': 'minecraft:light_blue_terracotta', 'S': 'minecraft:smooth_sandstone',
+                       'R': 'minecraft:calcite', 'P': 'minecraft:chiseled_stone_bricks'}
 MURAL_SOUTH = [
     "...AAAAA...",
     "..AAAAAAA..",
@@ -585,6 +715,7 @@ MURAL_SOUTH = [
     "CC..CC..CC.",
 ]
 MURAL_FIELD = [('minecraft:packed_mud', 1)]
+MURAL_NORTH_FIELD = [('minecraft:polished_deepslate', 6), ('minecraft:cobbled_deepslate', 1)]
 MURAL_INK = {'A': 'minecraft:polished_andesite', 'C': 'minecraft:calcite',
              'S': 'minecraft:smooth_sandstone'}
 
@@ -659,7 +790,11 @@ def gallery(b):
                     row = art[(FLOOR_Y + 7) - y]
                     i = x - (GAL_X0 + 1)
                     ink = row[i] if i < len(row) else '.'
-                    blk = MURAL_INK.get(ink) or tex(MURAL_FIELD, x, y, wz, 14)
+                    if art is MURAL_NORTH:
+                        inks = MURAL_NORTH_SHU_INK if i > 6 else MURAL_NORTH_INK
+                        blk = inks.get(ink) or tex(MURAL_NORTH_FIELD, x, y, wz, 14)
+                    else:
+                        blk = MURAL_INK.get(ink) or tex(MURAL_FIELD, x, y, wz, 14)
                 put(b, (x, y, wz), blk)
     # worn broken spots in the frame
     for x, y, z in ((GAL_X0, FLOOR_Y + 3, GAL_Z1 + 1), (GAL_X1, FLOOR_Y + 5, GAL_Z0 - 1)):
