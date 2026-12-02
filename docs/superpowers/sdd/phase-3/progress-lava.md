@@ -78,10 +78,9 @@ State of `lane-earth-lava` (pushed): gameplay 17f0a462, clips+sounds 4653c045, V
 Ability family (step 3) is done: READY sent for it once the full runs below were green.
 `./gradlew test` 2624/0 on c6f28d8d; runGameTestServer: 1549/0 on f5d9810f (owl test passes), re-run on c6f28d8d.
 
-Next: Group 2, teacher: branch `lane-earth-lava-teacher` (1eb559fc, pushed, based on 17f0a462) - lavabending
-master "Master Ostrin Kell" placed by a `lava_master` marker in the Earth Rumble arena
-(npc_settlements/earth_earth_rumble.json point (56,7,83)), NpcTeaching gate via LavabendingLesson,
-5 JUnit + 5 GameTests. NEVER compiled. Lane review of its diff: logic sound (the master teaches only
-lavabending, distinct refusal keys, ordinary masters also apply the gate). Check: NpcCasterProxy.body() exists;
-the alcove point lands on air over a floor in the built .nbt; record order of SettlementMarkers.Template/Point
-in the GameTests. Merge into lane-earth-lava, build, test, then READY.
+Group 2 (teacher) is done: lane-earth-lava-teacher merged (6c205562), no fixes needed. Placement checked in
+structures/earth/earth_rumble.nbt: (56,7,83) air, air above, polished_andesite floor. Dev merged (b099455c):
+`./gradlew test` 2629/0, runGameTestServer 1554/0. READY sent for the teacher.
+
+Next (no task open in this lane): only the open findings above (column body opacity, disc chips). The teacher
+NPC was not recorded (no ability; its demonstration cast is the lavabending disc judged above).

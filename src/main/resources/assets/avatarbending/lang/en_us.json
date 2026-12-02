@@ -1510,5 +1510,8 @@
   "entity.avatarbending.lava_column": "Lava Column",
   "entity.avatarbending.lava_moat": "Lava Moat",
   "message.avatarbending.lava_gate": "The earth only melts for one who has felt its pulse and bent its metal.",
-  "message.avatarbending.lava_nothing_to_cool": "There is no lava here to cool"
+  "message.avatarbending.lava_nothing_to_cool": "There is no lava here to cool",
+  "npc.avatarbending.name.master_ostrin_kell": "Master Ostrin Kell",
+  "message.avatarbending.earth.lava_master_not_master": "Come back when the earth already calls you master. Lava does not melt for the unfinished.",
+  "message.avatarbending.earth.lava_master_path_unfinished": "The earth must answer your pulse and your metal first. Feel the stone, bend the metal, then return."
 }

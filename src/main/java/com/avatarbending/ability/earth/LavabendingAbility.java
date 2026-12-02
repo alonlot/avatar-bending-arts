@@ -30,6 +30,11 @@ public abstract class LavabendingAbility extends EarthAbility {
 
     /** True if {@code player} has learned seismic sense and metalbending (the Avatar included). */
     public static boolean unlocked(ServerPlayer player) {
+        if (player instanceof com.avatarbending.npc.NpcCasterProxy proxy) { // an NPC caster: its body holds the state
+            return LavabendingRules.gatePasses(
+                    proxy.body().state().hasLearned(LavabendingRules.GATE_FAMILIES.get(0)),
+                    proxy.body().state().hasLearned(LavabendingRules.GATE_FAMILIES.get(1)));
+        }
         return BenderData.of(player).resolve().map(d -> LavabendingRules.gatePasses(
                 d.state().hasLearned(LavabendingRules.GATE_FAMILIES.get(0)),
                 d.state().hasLearned(LavabendingRules.GATE_FAMILIES.get(1)))).orElse(false);

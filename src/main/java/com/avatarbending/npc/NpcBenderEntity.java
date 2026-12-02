@@ -151,6 +151,30 @@ public class NpcBenderEntity extends PathfinderMob {
         rosterInitialised = true;
     }
 
+    // --- the lavabending master ---------------------------------------------------------------
+
+    /** Lang key of the lavabending master's name; the name doubles as the persistent mark of the role. */
+    public static final String LAVA_MASTER_NAME = "npc.avatarbending.name.master_ostrin_kell";
+
+    /** True for the one earth master of the Earth Rumble circuit who teaches lavabending. */
+    public boolean isLavabendingMaster() {
+        return nation == NpcNation.EARTH_KINGDOM && LAVA_MASTER_NAME.equals(getMasterName());
+    }
+
+    /**
+     * Makes this earth NPC the lavabending master: marks it by name and teaches it the two gate
+     * families and lavabending. Ordinary masters never get here (their pool has no lavabending row).
+     */
+    public void becomeLavabendingMaster() {
+        setMasterName(LAVA_MASTER_NAME);
+        setCustomName(net.minecraft.network.chat.Component.translatable(LAVA_MASTER_NAME));
+        for (String id : new String[]{com.avatarbending.core.earth.LavabendingRules.GATE_FAMILIES.get(0),
+                com.avatarbending.core.earth.LavabendingRules.GATE_FAMILIES.get(1),
+                com.avatarbending.core.earth.LavabendingRules.FAMILY}) {
+            state().learn(id, nation.element(), MasteryTier.MASTER);
+        }
+    }
+
     // --- water supply ------------------------------------------------------------------------
 
     /**
