@@ -54,35 +54,35 @@
       "role": "creature:eel_hound",
       "x": 7,
       "y": 10,
-      "z": 73
+      "z": 74
     },
     {
       "facing": "south",
       "role": "creature:eel_hound",
-      "x": 24,
+      "x": 20,
       "y": 10,
       "z": 82
     },
     {
       "facing": "south",
       "role": "creature:eel_hound",
-      "x": 51,
+      "x": 44,
       "y": 10,
-      "z": 82
+      "z": 83
     },
     {
       "facing": "south",
       "role": "creature:eel_hound",
-      "x": 70,
+      "x": 69,
       "y": 10,
-      "z": 82
+      "z": 83
     },
     {
       "facing": "south",
       "role": "creature:eel_hound",
-      "x": 92,
+      "x": 88,
       "y": 10,
-      "z": 81
+      "z": 83
     },
     {
       "facing": "north",
@@ -220,16 +220,16 @@
     {
       "facing": "south",
       "role": "villager",
-      "x": 38,
+      "x": 46,
       "y": 26,
-      "z": 68
+      "z": 69
     },
     {
       "facing": "south",
       "role": "villager",
-      "x": 75,
+      "x": 66,
       "y": 26,
-      "z": 68
+      "z": 69
     },
     {
       "facing": "south",

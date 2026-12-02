@@ -55,6 +55,8 @@ FACE_Z, FRONT_Z = WALL_Z1, WALL_Z1 + 2     # curtain face; the gatehouse's protr
 GATEHOUSE = (41, 71, 48)                 # x0, x1, top
 LOCK_STONE = (54, 6, 93)                 # facing west; chamber x 55..57, z 90..96
 AXIS = 56
+CANAL_W = 4                              # the tier canals and the main canal, 4 wide
+HOUSE_CHESTS = 4                         # the GameTest pins 5 novice chests: these + the school's
 BASE_Y = 3                               # lowest layer the city writes on land
 
 PALACE_AT = (28, 31, 17)
@@ -219,8 +221,8 @@ def terrain(c):
                 stratum = (y + int(round(2 * math.sin(x / 5.0 + z / 7.0)))) % 8 == 0
                 blk = A.BLUE if stratum and 6 < y < top - 1 else A.PACKED
                 if y > TAPER_FLOOR and taper_exposed(c, x, y, z):
-                    r = W.noise(x, y, z, 95)
-                    blk = A.SNOW if r < 0.55 else (A.BLUE if r > 0.93 else A.PACKED)
+                    r = W.noise(x // 2, y // 2, z // 2, 95)
+                    blk = A.SNOW if r < 0.72 else (A.BLUE if r > 0.95 else A.PACKED)
                 c.put((x, y, z), blk)
             c.put((x, top, z), A.SNOW)
             c.put((x, top - 1, z), A.SNOW)
@@ -295,15 +297,15 @@ def make_canal(c, x, z, surface):
 
 def canals(c):
     for (x, z), zn in list(c.zone.items()):
-        if zn == 1 and 0 < z - edge2(x) <= 3 * slope_factor(x, 250):
+        if zn == 1 and 0 < z - edge2(x) <= CANAL_W * slope_factor(x, 250):
             make_canal(c, x, z, TOP[1] - 1)
-        elif zn == 2 and 0 < z - edge3(x) <= 3 * slope_factor(x, 250):
+        elif zn == 2 and 0 < z - edge3(x) <= CANAL_W * slope_factor(x, 250):
             make_canal(c, x, z, TOP[2] - 1)
-        elif zn == 3 and 29 <= x <= 83 and 61 <= z <= 63:
+        elif zn == 3 and 29 <= x <= 83 and 61 <= z <= 60 + CANAL_W:
             make_canal(c, x, z, TOP[3] - 1)
     # the main canal from the lock's upper stub to the T1 canal, and two branch canals
     for z in range(70, WALL_Z0 - 3):
-        for x in (55, 56, 57):
+        for x in range(54, 54 + CANAL_W):
             if c.zone[(x, z)] == 1 and (x, z) not in c.canal:
                 make_canal(c, x, z, TOP[1] - 1)
         for x in (21, 22, 23, 89, 90, 91):
@@ -635,7 +637,8 @@ def stairs_and_bridges(c):
         for xb in (21, 89):
             if all(c.zone[(xx, z0)] == 1 for xx in range(xb - 1, xb + 4)):
                 bridge_x(c, xb - 1, xb + 3, z0, z0 + 2, TOP[1] - 1)
-    bridge_x(c, 54, 58, 83, 85, TOP[1] - 1)
+    for zb in (78, 84):                       # two arch bridges over the main canal
+        bridge_x(c, 53, 58, zb, zb + 2, TOP[1] - 1)
 
 
 # --- buildings --------------------------------------------------------------------------------
@@ -738,7 +741,7 @@ def buildings(c):
                 else:
                     wall_h = 3 + int(W.noise(x, 5, z, 65) * 2) + (1 if r >= 4 else 0)
                     dome_h = int(r * (0.8 + 0.6 * W.noise(x, 6, z, 66)))
-                    chest = n % 3 == 0
+                    chest = (n % 3 == 0 or n > 9) and c.chests < HOUSE_CHESTS
                     A.dome_house(c.b, x, y0, z, r, wall_h, d, 500 + n, dome_h=max(2, dome_h),
                                  chest=chest)
                     if chest:
@@ -776,7 +779,7 @@ def buildings(c):
             W.facing(c.b, (x + w // 2, y0 + 3, dz), A.carving(n), door)
             for i in (1, w - 2):
                 c.put((x + i, y0 + 1, dz), A.PANE)
-            if n % 3 == 0:
+            if (n % 3 == 0 or n > 9) and c.chests < HOUSE_CHESTS:
                 W.chest(c.b, (x + 1, y0, z + 1 if door == 'south' else z + d - 2), 'east', NOVICE_LOOT)
                 c.chests += 1
             W.lantern(c.b, (x + w - 2, y0, z + d // 2), soul=True)
