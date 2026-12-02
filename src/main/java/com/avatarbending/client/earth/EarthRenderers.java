@@ -37,6 +37,7 @@ public final class EarthRenderers {
             if (event.getPlayerSkin(skin) instanceof PlayerRenderer renderer) {
                 renderer.addLayer(new EarthGauntletLayer(renderer));
                 renderer.addLayer(new RockGlovesHandsLayer(renderer));
+                renderer.addLayer(new RockShoesLayer(renderer));
             }
         }
     }

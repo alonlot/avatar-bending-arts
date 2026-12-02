@@ -4,6 +4,7 @@ import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
 import com.avatarbending.core.earth.EarthWaveRules;
+import com.avatarbending.core.earth.StairRamp;
 import com.avatarbending.entity.earth.EarthWaveConstruct;
 import com.avatarbending.network.AnimationSync;
 import com.avatarbending.primitive.AnimationPhase;
@@ -21,7 +22,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -42,8 +45,8 @@ import java.util.Set;
  * flush with the top ({@link EarthWaveConstruct.Mode#ELEVATOR}). The face the bender looks at wins,
  * otherwise the tallest one beside them (2 to 12 blocks, with standing room on top).
  * And <i>stair folding</i> when aimed at a staircase: every connected stair of the flight
- * (26-neighbour flood, at most {@link #FOLD_CAP}) folds flat into its material's slab, top step
- * first, the collapse running down the flight into a slide.
+ * (26-neighbour flood, at most {@link #FOLD_CAP}) folds into its material's slabs laid as a smooth half-block-per-step ramp
+ * ({@link StairRamp}), top step first, the collapse running down the flight into a slide.
  *
  * <p>Animation (Hung Gar): a rooted horse stance, palms turned up and lifting from the hips to the
  * chest as the chunk rises ({@link #ELEVATOR_CLIP}, held by {@link #RIDE_CLIP} while it climbs);
@@ -60,7 +63,7 @@ public class EarthWaveEarthElevator extends EarthAbility {
     /** Ticks into the fold clip where the palms press down: the top step folds. */
     public static final int FOLD_TICKS = 9;
     /** Ticks between two steps folding (the collapse running down the flight). */
-    static final int FOLD_EVERY = 2;
+    public static final int FOLD_EVERY = 4;
     static final int FOLD_CAP = 16;
     static final double AIM_REACH = 6.0;
     private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
@@ -181,29 +184,39 @@ public class EarthWaveEarthElevator extends EarthAbility {
         return found;
     }
 
-    /** Folds the flight into slabs step by step, top first, on the fold clip's press. */
+    /**
+     * Folds the flight into one smooth ramp of slabs ({@link StairRamp}), top step first: each step
+     * becomes a bottom or top slab half a block above the one before, and the stair that stood
+     * higher than its ramp cell is ground away.
+     */
     private void fold(ServerPlayer player, ServerLevel level, List<BlockPos> flight) {
         String id = id();
         EarthScheduler.schedule(level, 1, player.getUUID(), () -> AnimationSync.broadcastPhase(player, id, AnimationPhase.MODIFIER));
         EarthSoundCues.play(level, Vec3.atCenterOf(flight.get(0)), familyPath(), "windup", 0.9f, 1.0f);
+        EarthSoundCues.hero(level, Vec3.atCenterOf(flight.get(0)), "earth_grind_loop", 0.6f, 1.0f);
+        int baseY = flight.stream().mapToInt(BlockPos::getY).min().orElse(0);
         List<BlockPos> done = new ArrayList<>();
         List<BlockState> doneWas = new ArrayList<>();
         for (int i = 0; i < flight.size(); i++) {
             BlockPos step = flight.get(i);
+            int rank = flight.size() - 1 - i;
             boolean last = i == flight.size() - 1;
             EarthScheduler.schedule(level, FOLD_TICKS + i * FOLD_EVERY, player.getUUID(), () -> {
                 if (!EarthWave.casterLive(player, level)) return;
                 BlockState was = level.getBlockState(step);
                 Optional<BlockState> slab = EarthStates.folded(was);
                 if (slab.isPresent() && was.is(BlockTags.STAIRS)) {
-                    try (EarthEditSession s = EarthWorldEdit.begin(level, player, id, 1)) {
-                        if (s.convert(step, slab.get(), Direction.UP) == EarthEditSession.Outcome.EDITED) {
-                            done.add(step);
-                            doneWas.add(was);
-                            EarthWaveVfx.fold(level, step, was);
-                            EarthSoundCues.play(level, Vec3.atCenterOf(step), "earth_wave", "impact", 0.6f,
-                                    1.3f - 0.03f * done.size());
-                        }
+                    BlockState half = slab.get();
+                    if (half.hasProperty(SlabBlock.TYPE)) {
+                        half = half.setValue(SlabBlock.TYPE, StairRamp.topHalf(rank) ? SlabType.TOP : SlabType.BOTTOM);
+                    }
+                    BlockPos cell = new BlockPos(step.getX(), StairRamp.cellY(baseY, rank), step.getZ());
+                    if (rampStep(player, level, id, step, cell, half)) {
+                        done.add(step);
+                        doneWas.add(was);
+                        EarthWaveVfx.fold(level, cell, was);
+                        EarthSoundCues.play(level, Vec3.atCenterOf(cell), "earth_wave", "impact", 0.6f,
+                                1.3f - 0.03f * done.size());
                     }
                 }
                 if (last && !done.isEmpty()) {
@@ -211,6 +224,25 @@ public class EarthWaveEarthElevator extends EarthAbility {
                     EarthSoundCues.hero(level, Vec3.atCenterOf(done.get(done.size() - 1)), "earth_grind_loop", 0.7f, 1.2f);
                 }
             });
+        }
+    }
+
+    /** Sets {@code half} in {@code cell} and, when that is not the stair's own cell, grinds the stair away. */
+    private static boolean rampStep(ServerPlayer player, ServerLevel level, String id, BlockPos step, BlockPos cell,
+                                    BlockState half) {
+        int above = Math.max(0, step.getY() - cell.getY());
+        try (EarthEditSession s = EarthWorldEdit.begin(level, player, id, 2 + above)) {
+            EarthEditSession.Outcome set = s.isPlaceable(cell) ? s.place(cell, half, Direction.UP)
+                    : s.convert(cell, half, Direction.UP);
+            if (set != EarthEditSession.Outcome.EDITED) return false;
+            // Everything that stood above the ramp's surface in this column is ground away, so the
+            // silhouette is the slope and not the old stepped mass.
+            for (int y = cell.getY() + 1; y < step.getY(); y++) {
+                BlockPos p = new BlockPos(step.getX(), y, step.getZ());
+                if (!level.getBlockState(p).isAir()) s.remove(p, Direction.UP);
+            }
+            if (!cell.equals(step)) s.remove(step, Direction.UP);
+            return true;
         }
     }
 }

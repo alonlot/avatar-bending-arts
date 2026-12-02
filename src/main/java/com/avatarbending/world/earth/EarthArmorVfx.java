@@ -1,5 +1,8 @@
 package com.avatarbending.world.earth;
 
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.primitive.DecalKind;
+import com.avatarbending.core.earth.TunnelTrace;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -93,13 +96,40 @@ public final class EarthArmorVfx {
         }
     }
 
+    /**
+     * The ground ripple above a tunnelling bender, seen from the surface: low dust along the track and small
+     * chunks popping over the bender (the head of {@code ripple}, newest first), fading out toward the tail.
+     */
+    public static void surfaceTrace(ServerLevel level, java.util.List<double[]> ripple, BlockState surface) {
+        for (int i = 0; i < ripple.size(); i++) {
+            double[] p = ripple.get(i);
+            Vec3 at = new Vec3(p[0], p[1] + 0.05, p[2]);
+            EarthParticles.dust(level, at, surface, TunnelTrace.dustAt(i) + 1, 0.4);
+            int chunks = TunnelTrace.chunksAt(i);
+            if (chunks > 0) EarthParticles.chips(level, at.add(0, 0.1, 0), surface, chunks + 2, 0.18);
+            if (i % 2 == 0) EarthParticles.crumble(level, at.add(0, 0.15, 0), surface, 3);
+        }
+        if (!ripple.isEmpty()) {
+            // A wide dark crack in the ground right over the bender, and a bump of dirt heaving there.
+            double[] h = ripple.get(0);
+            Vec3 head = new Vec3(h[0], h[1] + 0.02, h[2]);
+            EarthLook.play(level, head, VfxSpec.builder()
+                    .decal(head, new Vec3(0, 1, 0), 0.95f, DecalKind.CRACK, 60).build());
+            EarthLook.tearOut(level, head, surface, true, 0.3f);
+        }
+    }
+
     /** The bender climbs out: a burst of earth where they break the surface. */
     public static void emerge(ServerLevel level, Vec3 at, BlockState ground) {
-        EarthParticles.crumble(level, at, ground, 40);
-        EarthParticles.chips(level, at.add(0, 0.3, 0), ground, 26, 0.4);
+        EarthParticles.crumble(level, at, ground, 70);
+        EarthParticles.chips(level, at.add(0, 0.3, 0), ground, 50, 0.6);
+        EarthLook.play(level, at, VfxSpec.builder()
+                .decal(at.add(0, 0.02, 0), new Vec3(0, 1, 0), 1.6f, DecalKind.CRACK, 80).build());
         EarthParticles.ring(level, at.add(0, 0.05, 0), ground, 1.4, 16);
         EarthLook.tearOut(level, at, ground, true, 0.9f);
         EarthLook.impact(level, at, new Vec3(0, 1, 0), ground, 0.3f);
+        EarthLook.stomp(level, at, ground, 0.8f);
+        EarthLook.cloud(level, at.add(0, 0.5, 0), ground, 1.0f, 6);
     }
 
     // ------------------------------------------------------------------------- meteor fall

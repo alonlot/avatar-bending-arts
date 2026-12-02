@@ -196,6 +196,24 @@ public final class ShowcaseDirector {
             // Earth etching: close on the stone a block ahead of the caster, from the caster's right and above, so the
             // glowing groove and the carved sigil read; the caster stays in frame at the left edge.
             ShowcaseCamera.frame(new double[]{3.2, 2.4, -0.3, 0.0, 0.1, 1.0, 50.0});
+        } else if (ShowcaseRoster.PROFILE_SLIDE_TO_WALL.equals(roster.get(index).profile())) {
+            // Rock shoes: the slide runs 5 blocks to the pillar and the caster clings to it. A fixed camera from the
+            // caster's right, ahead of the start and looking at the wall face, keeps the whole run in frame without a cut.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frameFixed(new double[]{5.5, 2.6, 1.0, -0.4, 1.9, 4.2, 62.0});
+        } else if ("avatarbending:earth_armor_earth_tunneling".equals(roster.get(index).abilityId())) {
+            // Tunneling: the follow camera would sink with the caster and show only cross-sections. A fixed, low
+            // surface camera looks down the line of the swim, so the ground ripple above the caster and the exit burst show.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frameFixed(new double[]{5.5, 2.4, 3.0, -0.5, 0.0, 4.2, 62.0});
+        } else if ("avatarbending:sand_spout_compaction".equals(roster.get(index).abilityId())) {
+            // The squeezed ball is half a block: close, from the front right, with the lifting hands in frame.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frame(new double[]{3.6, 2.0, 0.6, -0.2, 1.2, 2.4, 54.0});
+        } else if ("avatarbending:sand_spout".equals(roster.get(index).family())
+                && roster.get(index).holdTicks() <= ShowcaseRoster.TAP_TICKS) {
+            // A tap lifts one column: the normal stage distance, so the column is not a smudge in a far frame.
+            ShowcaseCamera.defaultFraming();
         } else if ("avatarbending:sand_spout".equals(roster.get(index).family())) {
             // The ridden spout stands 4-7 blocks tall and travels: farther back and higher, the follow
             // on the ground plane only, so the whole funnel and its rider stay in frame.

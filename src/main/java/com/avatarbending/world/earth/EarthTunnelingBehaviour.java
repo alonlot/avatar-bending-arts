@@ -3,6 +3,7 @@ package com.avatarbending.world.earth;
 import com.avatarbending.core.earth.EarthArmorRule;
 import com.avatarbending.core.earth.EarthGrip;
 import com.avatarbending.core.earth.EarthStatus;
+import com.avatarbending.core.earth.TunnelTrace;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -12,9 +13,11 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -48,6 +51,8 @@ public final class EarthTunnelingBehaviour implements StatusBehaviour {
         double surfaceY;
         /** Cells this cast dug: air we made ourselves is not "open sky ahead". */
         final Set<BlockPos> dugCells = new HashSet<>();
+        /** The surface track above the swim ({x, y, z}), for the visible ground ripple. */
+        final List<double[]> trace = new ArrayList<>();
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -201,6 +206,10 @@ public final class EarthTunnelingBehaviour implements StatusBehaviour {
         double depth = top.getY() + 1 - player.getY();
         BlockState surface = level.getBlockState(top);
         EarthArmorVfx.wake(level, player.position(), s.mouth, s.mouthState, top, surface, depth, s.ticks);
+        if (depth > 0 && depth <= 6 && !surface.isAir()) {
+            TunnelTrace.record(s.trace, new double[]{player.getX(), top.getY() + 1.0, player.getZ()});
+            EarthArmorVfx.surfaceTrace(level, TunnelTrace.ripple(s.trace, TunnelTrace.SPACING, TunnelTrace.MAX_POINTS), surface);
+        }
     }
 
     private static void emerge(ServerPlayer player, State s, Vec3 dir) {
