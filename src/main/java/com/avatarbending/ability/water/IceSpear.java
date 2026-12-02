@@ -71,11 +71,12 @@ public final class IceSpear extends WaterAbility {
         ServerLevel level = player.serverLevel();
         WaterSoundCues.playFamily(level, player.position(), FAMILY, "windup", 0.8f);
         switch (variant()) {
-            case PRIMARY -> {
+            // The spear, the spike and the discs leave on the clip's strike beat (the heel kick), not the press.
+            case PRIMARY -> WaterStrikes.onStrike(player, id(), () -> {
                 if (held(ctx)) spike(ctx, power);
                 else spear(ctx, power);
-            }
-            case MODIFIER -> discs(ctx, power);
+            }, refundOnDrop(ctx));
+            case MODIFIER -> WaterStrikes.onStrike(player, id(), () -> discs(ctx, power), refundOnDrop(ctx));
             case SHIFT -> anchor(ctx, power);
         }
     }

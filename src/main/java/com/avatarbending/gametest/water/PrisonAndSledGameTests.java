@@ -8,6 +8,8 @@ import com.avatarbending.core.water.IceMeltData;
 import com.avatarbending.core.water.IcePrisonRules;
 import com.avatarbending.entity.water.CreepingIceConstruct;
 import com.avatarbending.entity.water.IceSledConstruct;
+import com.avatarbending.ability.water.WaterStrikes;
+import com.avatarbending.core.water.WaterAbilityIds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -90,6 +92,7 @@ public class PrisonAndSledGameTests {
         BenderState state = water(caster, MasteryTier.ADEPT, "ice_prison");
         Zombie zombie = h.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(2, 1, 6));
         h.assertTrue(cast(caster, state, "ice_prison_encase", 0f), "R must be accepted");
+        h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_prison_encase")) + 2, () -> {
         BlockPos[] shell = {new BlockPos(1, 1, 6), new BlockPos(3, 1, 6), new BlockPos(2, 1, 5), new BlockPos(2, 1, 7),
                 new BlockPos(1, 2, 6), new BlockPos(3, 2, 6), new BlockPos(2, 2, 5), new BlockPos(2, 2, 7), new BlockPos(2, 3, 6)};
         for (BlockPos p : shell) h.assertTrue(h.getBlockState(p).is(Blocks.ICE), "the prison must be ice at " + p);
@@ -97,6 +100,7 @@ public class PrisonAndSledGameTests {
                 "the prisoner's own cells stay free");
         h.assertTrue(ArmBinding.isBound(zombie), "full encasement binds the arms (spec 2.1)");
         h.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE, batch = BATCH_PRISON_SLED)

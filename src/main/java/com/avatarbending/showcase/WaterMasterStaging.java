@@ -47,12 +47,69 @@ public final class WaterMasterStaging {
     public static void apply(ServerPlayer player, ShowcaseRoster.Take take, int y0) {
         String family = take.family();
         ServerLevel level = player.serverLevel();
+        if (take.abilityId().equals("avatarbending:ice_spear_anchor") || take.abilityId().equals("avatarbending:ice_sled_ramp")) {
+            openWall(level, y0);
+        }
         switch (family) {
             case "avatarbending:healing" -> healing(level, player, take, y0);
             case "avatarbending:plantbending" -> plantbending(level, player, take, y0);
             case "avatarbending:bloodbending" -> bloodbending(level, player);
             case "avatarbending:phase_change" -> phaseChange(level, player, take);
+            case "avatarbending:stream_the_water" -> streamTheWater(level, player, take, y0);
+            case "avatarbending:ice_spear" -> iceSpear(level, take, y0);
             default -> { }
+        }
+    }
+
+    /**
+     * Stream the Water R (freeze) and shift (return) act on the water the bender already holds: a
+     * mass owned by the caster hovering at the hand. Return puts each remembered source block back,
+     * so the mass remembers one origin: a notch cut into the floor at the pool's far end, where the
+     * water arcs down and refills it.
+     */
+    private static void streamTheWater(ServerLevel level, ServerPlayer player, ShowcaseRoster.Take take, int y0) {
+        boolean freeze = take.abilityId().endsWith("_freeze");
+        boolean back = take.abilityId().endsWith("_return");
+        if (!freeze && !back) return;
+        Vec3 pos = player.position().add(0, 1.2, 0).add(player.getLookAngle().scale(1.6));
+        WaterMassConstruct mass = WaterConstruct.spawnFor(level, WaterEntities.WATER_MASS.get(), player,
+                new ResourceLocation("avatarbending:stream_the_water"), pos, WaterMassConstruct.LIFE_TICKS,
+                WaterPhase.LIQUID, 1.4f);
+        mass.setVolume(4);
+        if (back) {
+            BlockPos notch = rel(4, y0, 0);
+            set(level, notch.below(), Blocks.STONE.defaultBlockState());
+            set(level, notch, Blocks.AIR.defaultBlockState());
+            mass.addOrigin(notch);
+        }
+    }
+
+    /**
+     * Anchor and ramp need a wall to plant in / grow up. The stage's own wall stands one block ahead, so the
+     * caster fills the cell the spear would take; it is moved four blocks out and widened, leaving the cell
+     * in front of its face free and the face in view of the side camera ({@code WaterTakeCameras}).
+     */
+    private static void openWall(ServerLevel level, int y0) {
+        for (int x = 0; x <= 2; x++) {
+            for (int y = 1; y <= 5; y++) set(level, rel(x, y0 + y, 1), Blocks.AIR.defaultBlockState());
+        }
+        for (int x = -3; x <= 3; x++) {
+            for (int y = 1; y <= 5; y++) set(level, rel(x, y0 + y, 4), Blocks.STONE_BRICKS.defaultBlockState());
+        }
+    }
+
+    /**
+     * Ice Spear L held: the iceberg spike rises out of water beneath the target, so a ring of water
+     * is sunk around the first dummy (its own cell stays floor, so it stands dry).
+     */
+    private static void iceSpear(ServerLevel level, ShowcaseRoster.Take take, int y0) {
+        if (!take.abilityId().equals("avatarbending:ice_spear") || take.holdTicks() <= ShowcaseRoster.TAP_TICKS) return;
+        for (int x = -1; x <= 1; x++) {
+            for (int z = 6; z <= 8; z++) {
+                if (x == 0 && z == 7) continue;
+                set(level, rel(x, y0 - 1, z), Blocks.STONE.defaultBlockState());
+                set(level, rel(x, y0, z), Blocks.WATER.defaultBlockState());
+            }
         }
     }
 
