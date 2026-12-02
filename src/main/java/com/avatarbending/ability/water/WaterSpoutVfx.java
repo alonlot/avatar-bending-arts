@@ -75,6 +75,23 @@ public final class WaterSpoutVfx {
         return b.build();
     }
 
+    /**
+     * The drill biting its face: the water jet hammers the stone and throws grit and a dust cloud back out of the
+     * hole, away from the face along {@code normal}. Re-sent every couple of ticks while the bore advances.
+     */
+    public static VfxSpec contact(Vec3 at, Vec3 normal) {
+        Vec3 out = normal == null || normal.lengthSqr() < 1e-8 ? new Vec3(0, 0, -1) : normal.normalize();
+        Vec3 face = at.add(out.scale(0.1));
+        return VfxSpec.builder()
+                .emitter(drop(VfxSpec.Emitter.cone(face, out, 55f), VfxRamp.VAPOR)
+                        .count(n(14)).speed(0.1f).scale(px(1.5f)).lifetime(18).turbulence(0.05f))
+                .emitter(drop(VfxSpec.Emitter.cone(face, out, 70f), VfxRamp.WATER)
+                        .count(n(16)).speed(0.24f).scale(px(0.5f)).lifetime(12))
+                .emitter(drop(VfxSpec.Emitter.sphere(face, 0.45f), VfxRamp.ICE)
+                        .count(n(8)).speed(0.18f).scale(px(0.35f)).lifetime(10).emissive(0.3f))
+                .build();
+    }
+
     /** Frozen rain's cold: a few glints in the field, nothing that hazes the view. */
     public static VfxSpec frozenRain(Vec3 centre, double radius) {
         float r = (float) Math.max(1.0, Math.min(10.0, radius));
@@ -82,6 +99,21 @@ public final class WaterSpoutVfx {
                 .emitter(drop(VfxSpec.Emitter.sphere(centre, r), VfxRamp.ICE)
                         .count(n(3)).speed(0f).scale(px(0.22f)).lifetime(14).emissive(0.5f))
                 .build();
+    }
+
+    /**
+     * Frozen rain's cold plus the frost flash: for about 0.3 s round the tick the drops stop ({@code settle}), a
+     * burst of frost glitter across the field.
+     */
+    public static VfxSpec frozenRain(Vec3 centre, double radius, int age, int settle) {
+        float r = (float) Math.max(1.0, Math.min(10.0, radius));
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (VfxSpec.Emitter e : frozenRain(centre, radius).emitters()) b.emitter(e);
+        if (age >= settle - 2 && age <= settle + 4) {
+            b.emitter(drop(VfxSpec.Emitter.sphere(centre, r), VfxRamp.ICE)
+                    .count(n(40)).speed(0.01f).scale(px(0.3f)).lifetime(8).emissive(0.9f));
+        }
+        return b.build();
     }
 
     /** A block bored out: grit and spray where it stood. */

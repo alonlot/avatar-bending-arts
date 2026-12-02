@@ -93,8 +93,10 @@ class FlameShieldDefinitionTest {
                 "a wall cast's packet carries the VARIANT id (it emits a cast-time effect), so it needs its own binding");
         var sphere = Abilities.ANIMATIONS.get(SPHERE).orElseThrow();
         assertEquals("avatarbending:flame_shield_sphere_release", sphere.release());
-        for (String id : new String[] {ROOT, WALL, SPHERE}) {
+        for (String id : new String[] {ROOT, SPHERE}) {
             assertEquals(0, Abilities.ANIMATIONS.strikeTicks(id), "a server-side entity is visible at once: no strike delay");
         }
+        assertEquals(com.avatarbending.ability.fire.FlameShieldWall.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks(WALL),
+                "the wall rises on the strike beat of its placing sweep (0.3 s)");
     }
 }

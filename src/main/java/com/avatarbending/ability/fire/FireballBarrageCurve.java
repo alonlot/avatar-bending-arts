@@ -30,6 +30,11 @@ public final class FireballBarrageCurve {
      * @param jabIntervalTicks  ticks between one jab and the next
      * @param fanHalfDegrees    for {@code dartsPerJab > 1}: the darts of a jab are spread evenly across
      *                          +-this many degrees of yaw (camera frame); 0 for single darts
+     * @param fanRollDegrees    tilt of the fan's axis from horizontal (0 = a flat sideways spray; +-58 = a
+     *                          diagonal fan, so a camera beside the caster sees the darts part in height
+     *                          as well as sideways); the tilt alternates sign from one jab to the next
+     * @param fanPitchBiasDegrees added to every dart's pitch (negative = the fan sits lower, so it
+     *                          spreads around the aim line instead of over it)
      * @param jitterDegrees     each dart is further off the nominal aim by up to this much, on both axes
      * @param speed             dart speed, blocks per tick
      * @param range             blocks a dart flies before it fizzles
@@ -41,9 +46,18 @@ public final class FireballBarrageCurve {
      * @param power             0 to 1 visual strength (small: these are small blasts)
      */
     public record Shape(int jabs, int dartsPerJab, int jabIntervalTicks, double fanHalfDegrees,
-                        double jitterDegrees, double speed, double range, float damage, float hitRadius,
+                        double fanRollDegrees, double fanPitchBiasDegrees, double jitterDegrees, double speed, double range, float damage, float hitRadius,
                         int igniteSeconds, int blockIgniteRadius, int blockBudget, float power) {
+        /** A flat fan (no roll): the shape of the primary and of older callers. */
+        public Shape(int jabs, int dartsPerJab, int jabIntervalTicks, double fanHalfDegrees,
+                     double jitterDegrees, double speed, double range, float damage, float hitRadius,
+                     int igniteSeconds, int blockIgniteRadius, int blockBudget, float power) {
+            this(jabs, dartsPerJab, jabIntervalTicks, fanHalfDegrees, 0.0, 0.0, jitterDegrees, speed, range, damage,
+                    hitRadius, igniteSeconds, blockIgniteRadius, blockBudget, power);
+        }
+
         public Shape {
+            if (!(Math.abs(fanRollDegrees) <= 90.0)) throw new IllegalArgumentException("roll " + fanRollDegrees);
             if (jabs < 1 || dartsPerJab < 1 || jabs * dartsPerJab > MAX_DARTS) {
                 throw new IllegalArgumentException("bad volley size " + jabs + " x " + dartsPerJab);
             }
@@ -60,10 +74,33 @@ public final class FireballBarrageCurve {
             1.6, 16.0, 2.5f, 0.3f, 0, 0, 0, 0.2f);
 
     /** R: three jabs of a three-dart fan, every 4 ticks. Each dart burns a creature 2 s and starts a fire. */
-    public static final Shape SCATTER = new Shape(3, 3, 4, 18.0, 4.0,
-            1.5, 14.0, 1.5f, 0.3f, 2, 0, 1, 0.2f);
+    public static final Shape SCATTER = new Shape(3, 3, 4, 25.0, 45.0, -3.0, 3.0,
+            1.5, 14.0, 1.5f, 0.3f, 2, 0, 1, 0.02f);
+
+    /**
+     * Ticks between the cast and the first jab of the SCATTER: the release clip opens with a 0.3 s
+     * cock-back and the server throws on its strike beat (the Fire Whip pattern). The primary
+     * throws at once.
+     */
+    public static final int SCATTER_STRIKE_TICKS = 6;
+    /** Lifetime of the ground flame a scatter dart leaves where it lands (ticks), then it goes out. */
+    public static final int FLAME_LIFE_TICKS = 40;
+    /** A ground flame hurts for this fraction of the dart's (scaled) damage per pulse. */
+    public static final float FLAME_DAMAGE_FRACTION = 0.2f;
+    /** A new flame is not placed within this many blocks of one the same caster's volley already left. */
+    public static final double FLAME_MIN_SPACING = 0.8;
 
     private FireballBarrageCurve() {}
+
+    /** The cast-to-first-jab delay of a shape: {@link #SCATTER_STRIKE_TICKS} for a fan, else 0. */
+    public static int strikeTicks(Shape shape) {
+        return shape.dartsPerJab() > 1 ? SCATTER_STRIKE_TICKS : 0;
+    }
+
+    /** The fan axis tilt of jab {@code jab}: the shape's roll, sign alternating (jab 0 = +). */
+    public static double rollDegrees(Shape shape, int jab) {
+        return (jab & 1) == 0 ? shape.fanRollDegrees() : -shape.fanRollDegrees();
+    }
 
     public static int totalDarts(Shape shape) {
         return shape.jabs() * shape.dartsPerJab();
@@ -138,8 +175,15 @@ public final class FireballBarrageCurve {
      * clamped / counted as 0, so a bad random source cannot throw a dart sideways.
      */
     public static double[] dartDirection(Shape shape, double[] look, int k, double r1, double r2) {
-        double yaw = fanYawDegrees(shape, k) + sample(r1) * shape.jitterDegrees();
-        double pitch = sample(r2) * shape.jitterDegrees();
+        return dartDirection(shape, look, 0, k, r1, r2);
+    }
+
+    /** As above for jab {@code jab}: the fan slot is split into yaw and pitch by the jab's roll. */
+    public static double[] dartDirection(Shape shape, double[] look, int jab, int k, double r1, double r2) {
+        double slot = fanYawDegrees(shape, k);
+        double roll = Math.toRadians(rollDegrees(shape, jab));
+        double yaw = slot * Math.cos(roll) + sample(r1) * shape.jitterDegrees();
+        double pitch = slot * Math.sin(roll) + shape.fanPitchBiasDegrees() + sample(r2) * shape.jitterDegrees();
         return aim(look, yaw, pitch);
     }
 

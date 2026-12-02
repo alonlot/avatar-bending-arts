@@ -68,6 +68,29 @@ public final class IcePrisonRules {
         return Collections.unmodifiableList(out);
     }
 
+    /** The dome waits this long wrapped in water before it freezes. */
+    public static final int DOME_WATER_TICKS = 10;
+    /** Ice climbs one layer every this many ticks (the dome closes about 0.4 s after it starts; the encasement in 0.3 s). */
+    public static final int DOME_LAYER_TICKS = 2;
+    public static final int ENCASE_LAYER_TICKS = 2;
+
+    /**
+     * The shape split into horizontal layers, lowest first (a layer is every offset with the same {@code dy}), so
+     * ice can be placed bottom-up: the freeze climbs the body (or the dome wall) instead of appearing all at once.
+     */
+    public static List<List<Offset>> layers(List<Offset> shape) {
+        java.util.TreeMap<Integer, List<Offset>> byHeight = new java.util.TreeMap<>();
+        for (Offset o : shape) byHeight.computeIfAbsent(o.dy(), k -> new ArrayList<>()).add(o);
+        List<List<Offset>> out = new ArrayList<>(byHeight.size());
+        for (List<Offset> layer : byHeight.values()) out.add(Collections.unmodifiableList(layer));
+        return Collections.unmodifiableList(out);
+    }
+
+    /** Ticks from the start of a freeze until layer {@code index} is placed. */
+    public static int layerDelay(int startTicks, int index, int ticksPerLayer) {
+        return Math.max(0, startTicks) + Math.max(0, index) * Math.max(1, ticksPerLayer);
+    }
+
     /** The ice shackles of creeping ice: the four sides of the feet block. */
     public static List<Offset> shackles() {
         return List.of(new Offset(1, 0, 0), new Offset(-1, 0, 0), new Offset(0, 0, 1), new Offset(0, 0, -1));

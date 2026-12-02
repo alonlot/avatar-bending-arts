@@ -75,7 +75,10 @@ CIRCLE = Pose(ra=(-175, 0, 10), la=(0, 0, -90), rl=(-42, 0, 15), ll=(38, 0, -15)
               torso=(14, 40, 0), head=(-18, -22, 0))
 SUN_RELEASE = Clip("blazing_ring_sun_warrior_release", 1.1, [
     (0.0, COIL, ease("easeOutExpo", **ARMS_BACK)),
-    (0.2, CIRCLE, "easeInOutSine"),
+    # the sharp circular sweep: the lead arm whips round in a wide arc while the other opens out (0.3 s windup)
+    (0.15, CIRCLE.but(ra=(-95, 0, 62), la=(-22, 0, -62), rl=(-34, 0, 20), ll=(30, 0, -14),
+                      torso=(20, 18, 0), head=(-8, -6, 0)), "easeInOutSine"),
+    (0.3, CIRCLE, "easeOutCubic"),
     # the circle hangs: the stance sinks a touch deeper, the palms press outward
     (0.6, CIRCLE.but(ra=(-168, 0, 18), la=(-4, 0, -86), rl=(-45, 0, 15), ll=(40, 0, -15),
                      torso=(16, 34, 0), head=(-12, -16, 0)), "easeInOutCubic"),

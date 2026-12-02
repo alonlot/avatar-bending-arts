@@ -34,7 +34,40 @@ class IceBreathSteamVfxTest {
 
     @Test
     void theMistStillHasItsOwnBody() {
-        VfxSpec mist = IceBreathVfx.cloud(new Vec3(0, 0, 0), 3.0, false, 3);
-        assertTrue(mist.ribbons().size() > 0);
+        VfxSpec mist = IceBreathVfx.cloud(new Vec3(0, 0, 0), 3.0, false, 30);
+        assertEquals(0, mist.ribbons().size(), "soft puffs, no streak ribbons");
+        assertTrue(mist.emitters().size() >= 3);
+    }
+
+    @Test
+    void theMistBuildsOnlyAfterTheExhaleArrivesAndStaysThin() {
+        assertTrue(IceBreathVfx.cloud(new Vec3(0, 0, 0), 3.0, false, 0).emitters().isEmpty(), "nothing at the targets at the cast");
+        assertEquals(0f, IceBreathVfx.buildUp(4), 1e-6);
+        assertEquals(1f, IceBreathVfx.buildUp(14), 1e-6);
+        assertTrue(IceBreathVfx.buildUp(9) > 0f && IceBreathVfx.buildUp(9) < 1f);
+        VfxSpec full = IceBreathVfx.cloud(new Vec3(0, 0, 0), 3.0, false, 40);
+        for (VfxSpec.Emitter e : full.emitters()) assertTrue(e.baseCount() <= 8, "a thin fog, count " + e.baseCount());
+    }
+
+    @Test
+    void theExhaleRunsFromTheMouthAlongTheLook() {
+        VfxSpec p = IceBreathVfx.exhale(new Vec3(0, 1.6, 0), new Vec3(0, 0, 5), 5);
+        assertTrue(!p.emitters().isEmpty());
+        for (VfxSpec.Emitter e : p.emitters()) assertEquals(1.6, e.origin().y, 1e-6);
+    }
+
+    @Test
+    void theDrillContactThrowsDustAndGritOutOfItsFace() {
+        VfxSpec c = WaterSpoutVfx.contact(new Vec3(0, 2, 4), new Vec3(0, 0, -1));
+        assertTrue(c.emitters().size() >= 3);
+        assertTrue(WaterSpoutVfx.contact(new Vec3(0, 2, 4), Vec3.ZERO).emitters().size() >= 3, "a zero normal still renders");
+    }
+
+    @Test
+    void theTunnelMouthPuffIsBiggerThanTheMeltFrontPuff() {
+        float puff = 0, front = 0;
+        for (VfxSpec.Emitter e : PhaseChangeVfx.mouthPuff(new Vec3(0, 2, 3), new Vec3(0, 0, -1)).emitters()) puff = Math.max(puff, e.scale());
+        for (VfxSpec.Emitter e : PhaseChangeVfx.meltFront(new Vec3(0, 2, 3), new Vec3(0, 0, -1)).emitters()) front = Math.max(front, e.scale());
+        assertTrue(puff > front, puff + " vs " + front);
     }
 }

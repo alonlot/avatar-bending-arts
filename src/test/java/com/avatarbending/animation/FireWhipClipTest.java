@@ -1,6 +1,7 @@
 package com.avatarbending.animation;
 
 import com.avatarbending.ability.fire.FireWhip;
+import com.avatarbending.ability.fire.FireWhipBarrage;
 import com.avatarbending.ability.fire.FireWhipCurve;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -288,16 +289,36 @@ class FireWhipClipTest {
     }
 
     @Test
-    void theBarrageThrowsBothArmsForwardAndOutInAWideV() throws Exception {
+    void theBarrageCocksBothArmsBackForAThirdOfASecondThenThrowsAlternatelyWithEachHand() throws Exception {
         Clip barrage = load(BARRAGE);
-        double strike = seconds(FireWhipCurve.EXTEND_TICKS);
+        double strike = FireWhipBarrage.STRIKE_TICKS / 20.0;
+        assertEquals(0.3, strike, 1e-6, "a 0.3 s cock-back before the first lash");
         double[] right = barrage.at("right_arm", "rotation", strike);
         double[] left = barrage.at("left_arm", "rotation", strike);
-        assertEquals(-90.0, right[0], 5.0, "right arm forward at about shoulder height");
-        assertEquals(-90.0, left[0], 5.0, "left arm forward at about shoulder height");
-        assertTrue(right[1] > 30, "right arm swept out to the right (positive yaw)");
-        assertTrue(left[1] < -30, "left arm swept out to the left (negative yaw)");
-        assertTrue(Math.abs(barrage.at("torso", "rotation", strike)[1]) < Math.abs(load(RELEASE).at("torso", "rotation", fullLength())[1]),
-                "the torso only half-turns for the barrage");
+        assertTrue(right[0] > 90 && left[0] > 90, "at the strike beat both arms are loaded back behind the shoulders");
+        // The first lash is the right hand's: it is out (forward, pitch about -90, swept right) one stagger later,
+        // while the left is still loaded; the next lash is the left hand's.
+        double beat = FireWhipCurve.BARRAGE_STAGGER_TICKS / 20.0;
+        double[] r1 = barrage.at("right_arm", "rotation", strike + beat);
+        double[] l1 = barrage.at("left_arm", "rotation", strike + beat);
+        assertEquals(-90.0, r1[0], 5.0, "right arm thrown forward for lash 1");
+        assertTrue(r1[1] > 30, "right arm swept out to the right (positive yaw)");
+        assertTrue(l1[0] > 30, "the left arm is still loaded during the right hand's throw");
+        double[] l2 = barrage.at("left_arm", "rotation", strike + 2 * beat);
+        assertEquals(-90.0, l2[0], 5.0, "left arm thrown forward for lash 2");
+        assertTrue(l2[1] < -30, "left arm swept out to the left (negative yaw)");
+        // Whole-body: the torso rocks against the throwing hand.
+        assertTrue(barrage.at("torso", "rotation", strike + beat)[1] < 0
+                && barrage.at("torso", "rotation", strike + 2 * beat)[1] > 0, "the torso rocks with each throw");
+        assertTrue(Math.abs(barrage.at("torso", "rotation", strike + beat)[1])
+                < Math.abs(load(RELEASE).at("torso", "rotation", fullLength())[1]), "the torso only half-turns for the barrage");
+    }
+
+    @Test
+    void theBarrageClipSpansTheWholeFlurryOfFiveLashes() throws Exception {
+        Clip barrage = load(BARRAGE);
+        double lastLash = FireWhipBarrage.STRIKE_TICKS / 20.0
+                + (FireWhipCurve.BARRAGE_LASHES - 1) * FireWhipCurve.BARRAGE_STAGGER_TICKS / 20.0;
+        assertTrue(barrage.length > lastLash + 0.4, "the clip outlasts the last throw by a recovery");
     }
 }

@@ -52,4 +52,27 @@ class IcePrisonRulesTest {
         assertEquals(4, IcePrisonRules.shackles().size());
         assertFalse(IcePrisonRules.shackles().contains(INSIDE_FEET));
     }
+
+    @Test
+    void theFreezeClimbsBottomUpInLayersThatKeepEveryCell() {
+        for (List<IcePrisonRules.Offset> shape : List.of(IcePrisonRules.dome(), IcePrisonRules.encase(2))) {
+            List<List<IcePrisonRules.Offset>> layers = IcePrisonRules.layers(shape);
+            int total = 0, lastDy = Integer.MIN_VALUE;
+            for (List<IcePrisonRules.Offset> layer : layers) {
+                assertFalse(layer.isEmpty());
+                int dy = layer.get(0).dy();
+                assertTrue(dy > lastDy, "layers rise");
+                for (IcePrisonRules.Offset o : layer) assertEquals(dy, o.dy());
+                lastDy = dy;
+                total += layer.size();
+            }
+            assertEquals(shape.size(), total, "no cell lost or doubled");
+        }
+        assertEquals(4, IcePrisonRules.layers(IcePrisonRules.dome()).size(), "the dome closes in four layers (walls to roof)");
+        assertEquals(0, IcePrisonRules.layerDelay(0, 0, 2));
+        assertEquals(IcePrisonRules.DOME_WATER_TICKS + 6,
+                IcePrisonRules.layerDelay(IcePrisonRules.DOME_WATER_TICKS, 3, IcePrisonRules.DOME_LAYER_TICKS));
+        assertTrue(IcePrisonRules.layerDelay(IcePrisonRules.DOME_WATER_TICKS, 3, IcePrisonRules.DOME_LAYER_TICKS) <= 20,
+                "the whole dome fits one animation beat window");
+    }
 }

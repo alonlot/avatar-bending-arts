@@ -2,6 +2,7 @@ package com.avatarbending.client.water;
 
 import com.avatarbending.core.water.HeldMassOrbit;
 import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.entity.water.IceGauntletConstruct;
 import com.avatarbending.entity.water.IceSledConstruct;
 import com.avatarbending.entity.water.SuspendedRainConstruct;
 import com.avatarbending.entity.water.WaterCloakConstruct;
@@ -19,6 +20,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.Vec3;
 
@@ -64,7 +66,21 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
     /** A long slender spike, +X tip: {@code front}/{@code back} are the tip distances the crystal was built with. */
     private record Spike(WaterMeshes.Mesh mesh, float front, float back) {}
 
+    /** The links of the ice whip's frozen end: slender pointed crystals, front and back tips one unit out. */
+    private static final WaterMeshes.Mesh[] WHIP_LINKS = {
+            WaterMeshes.crystal(31, 6, 1.0f, 1.0f, 0.42f, 0.42f), WaterMeshes.crystal(32, 5, 1.0f, 1.0f, 0.36f, 0.36f)};
+
     private static final Spike CLOAK_SPIKE = new Spike(WaterMeshes.crystal(21, 6, 1.5f, 0.25f, 0.16f, 0.16f), 1.5f, 0.25f);
+
+    /** A thin eight-sided disc, a hand's width across (+X is the spin axis). */
+    private static final WaterMeshes.Mesh DISC = WaterMeshes.crystal(61, 9, 0.09f, 0.09f, 1.0f, 1.0f);
+
+    /** One ice talon of the claws, +X tip. */
+    private static final WaterMeshes.Mesh TALON = WaterMeshes.crystal(51, 5, 1.0f, 0.12f, 0.1f, 0.1f);
+    /** The gauntlet: a faceted fist of ice, the forearm sleeve behind it, and a knuckle spike. */
+    private static final WaterMeshes.Mesh FIST = WaterMeshes.chunk(7, 7);
+    private static final WaterMeshes.Mesh SLEEVE = WaterMeshes.crystal(31, 6, 0.2f, 0.9f, 0.3f, 0.3f);
+    private static final WaterMeshes.Mesh KNUCKLE = WaterMeshes.crystal(41, 4, 1.0f, 0.1f, 0.12f, 0.12f);
 
     public WaterConstructRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -77,6 +93,8 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         // Also the big ones: a tall spout, a wide maelstrom and the rain field reach far outside their small box.
         return entity instanceof WaterMassConstruct || entity instanceof WaterSpoutConstruct
                 || entity instanceof SuspendedRainConstruct || entity instanceof WaterCloakConstruct
+                || entity instanceof IceGauntletConstruct
+                || entity instanceof com.avatarbending.entity.water.IceWhipConstruct
                 || super.shouldRender(entity, frustum, x, y, z);
     }
 
@@ -105,11 +123,15 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                 }
             } else if (entity instanceof WaterWardConstruct ward) {
                 if (ward.kind() == WaterWardConstruct.Kind.RINGS) renderRings(ward, time, cam, pose, buffers, light);
+            } else if (entity instanceof com.avatarbending.entity.water.IceWhipConstruct whip) {
+                renderIceWhip(whip, cam, pose, buffers, light);
             } else if (entity instanceof SuspendedRainConstruct) {
-                WaterBodyRenderer.droplets(pose, buffers, light, (float) SuspendedRainConstruct.RADIUS, -2.2f, 5.5f, 360,
+                WaterBodyRenderer.droplets(pose, buffers, light, (float) SuspendedRainConstruct.RADIUS, -2.2f, 5.5f, 300,
                         entity.tickCount + partialTicks, SuspendedRainConstruct.SETTLE_TICKS, time, cam, entity.getId());
             } else if (entity instanceof IceSledConstruct sled) {
                 if (sled.kind() == IceSledConstruct.Kind.SLED) renderSled(sled, partialTicks, cam, pose, buffers, light);
+            } else if (entity instanceof IceGauntletConstruct hands) {
+                renderIceHands(hands, partialTicks, origin, cam, pose, buffers, light);
             } else if (entity instanceof WaterCloakConstruct cloak) {
                 renderCloakSpikes(cloak, partialTicks, cam, pose, buffers, light);
             } else if (phase == WaterPhase.ICE && entity.rendersAsBlock()) {
@@ -136,6 +158,61 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
     }
 
     /**
+     * Ice on the bender's hands, from the interpolated body so it never lags the hand: the claws are three curved
+     * talons standing off each fist (they grow in over the first ticks); the gauntlet is a faceted ice fist about a
+     * third bigger than the hand, with a forearm sleeve and a spike on the knuckles.
+     */
+    private void renderIceHands(IceGauntletConstruct g, float partial, Vec3 origin, Vec3 cam, PoseStack pose,
+                                MultiBufferSource buffers, int light) {
+        if (!(g.level().getEntity(g.ownerEntityId()) instanceof Player owner)) return;
+        Vec3 feet = owner.getPosition(partial).subtract(origin);
+        Vec3 f = Vec3.directionFromRotation(0, owner.getViewYRot(partial));
+        Vec3 r = new Vec3(-f.z, 0, f.x);
+        float time = g.tickCount + partial;
+        if (g.isClaws()) {
+            float grow = Math.min(1f, time / 5f) * Math.min(1f, (IceGauntletConstruct.CLAWS_TICKS - time) / 4f);
+            if (grow <= 0f) return;
+            for (int side = -1; side <= 1; side += 2) {
+                Vec3 hand = feet.add(0, 1.12, 0).add(f.scale(0.58)).add(r.scale(0.3 * side));
+                for (int k = -1; k <= 1; k++) {
+                    Vec3 dir = f.yRot((float) (k * 0.2)).add(r.scale(0.06 * side * k)).add(0, -0.22 + 0.07 * k, 0).normalize();
+                    float s = 0.95f * grow;
+                    WaterBodyRenderer.ice(pose, buffers, light, hand.add(dir.scale(0.12 * s + 0.04)), TALON, s, dir, 0f, cam);
+                }
+                WaterBodyRenderer.ice(pose, buffers, light, hand, FIST, 0.1f * grow + 0.04f, f, time * 0.05f, cam);
+            }
+            return;
+        }
+        Vec3 hand = feet.add(0, owner.getBbHeight() * 0.62, 0).add(f.scale(0.55)).add(r.scale(0.38));
+        float pulse = 1f + 0.04f * (float) Math.sin(time * 0.3);
+        WaterBodyRenderer.ice(pose, buffers, light, hand, FIST, 0.37f * pulse, f, 0.4f, cam);
+        WaterBodyRenderer.ice(pose, buffers, light, hand.subtract(f.scale(0.42)), SLEEVE, 0.5f, f, 0.2f, cam);
+        for (int k = -1; k <= 1; k++) {
+            Vec3 dir = f.yRot((float) (k * 0.25)).add(0, -0.1, 0).normalize();
+            WaterBodyRenderer.ice(pose, buffers, light, hand.add(dir.scale(0.36)).add(r.scale(0.04 * k)), KNUCKLE, 0.2f, dir, 0f, cam);
+        }
+    }
+
+    /**
+     * The ice whip's frozen end: a chain of overlapping faceted crystals along the segment the server syncs, each
+     * turned a little from the last, so it reads as a solid icicle rope gripping the target.
+     */
+    private void renderIceWhip(com.avatarbending.entity.water.IceWhipConstruct whip, Vec3 cam, PoseStack pose,
+                               MultiBufferSource buffers, int light) {
+        Vec3 seg = whip.segment();
+        double len = seg.length();
+        if (len < 0.2) return;
+        Vec3 dir = seg.scale(1.0 / len);
+        int links = Math.max(2, (int) Math.ceil(len / 0.75));
+        double step = len / links;
+        float scale = (float) (step * 1.5 / 2.0);
+        for (int k = 0; k < links; k++) {
+            Vec3 centre = dir.scale(step * (k + 0.5));
+            WaterBodyRenderer.ice(pose, buffers, light, centre, WHIP_LINKS[k % 2], scale, dir, 0.9f * k, cam);
+        }
+    }
+
+    /**
      * The frozen tendril tips of a water cloak: one long pointed ice spike at each tip (the server syncs where the
      * tips are and which way they point), so a tendril frozen mid-swing reads as an ice spear.
      */
@@ -157,13 +234,14 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
     /** One to three rings at waist, chest and overhead (heights relative to the ward, which rides the bender's hips + 1.1). */
     private void renderRings(WaterWardConstruct ward, float time, Vec3 cam, PoseStack pose, MultiBufferSource buffers,
                              int light) {
-        double[] heights = {-0.4, 0.25, 0.95};
-        float r = (float) ward.radius();
+        double[] heights = com.avatarbending.ability.water.WaterWardVfx.RING_HEIGHTS;
         for (int i = 0; i < Math.max(1, Math.min(3, ward.rings())); i++) {
+            float r = (float) Math.min(com.avatarbending.ability.water.WaterWardVfx.RING_RADII[i],
+                    Math.max(1.0, ward.radius()));
             float tiltX = 0.10f * (float) Math.sin(time * 0.09 + i * 2.1);
             float tiltZ = 0.10f * (float) Math.cos(time * 0.11 + i * 1.3);
             double head = time * (i % 2 == 0 ? 0.16 : -0.19) + i * 2.0;
-            WaterBodyRenderer.ring(pose, buffers, light, new Vec3(0, heights[i], 0), r, tiltX, tiltZ, head,
+            WaterBodyRenderer.ring(pose, buffers, light, new Vec3(0, heights[i] - 1.1, 0), r, tiltX, tiltZ, head,
                     ward.isRazor(), time, cam);
         }
     }
@@ -187,7 +265,14 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             WaterBodyRenderer.ice(pose, buffers, light, centre, WaterMeshes.chunk(mass.getId(), 6), r * 1.2f,
                     new Vec3(Math.cos(time * 0.02), 0, Math.sin(time * 0.02)), time * 0.015f, cam);
         } else {
-            WaterBodyRenderer.liquid(pose, buffers, light, centre, r, heading, HELD, time, cam, mass.getId());
+            int tint = mass.tint();
+            WaterBodyRenderer.liquidTint = tint < 0 ? null
+                    : new float[]{((tint >> 16) & 255) / 255f, ((tint >> 8) & 255) / 255f, (tint & 255) / 255f};
+            try {
+                WaterBodyRenderer.liquid(pose, buffers, light, centre, r, heading, HELD, time, cam, mass.getId());
+            } finally {
+                WaterBodyRenderer.liquidTint = null;
+            }
         }
     }
 
@@ -201,7 +286,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
         long seed = shot.getId();
         Vec3 c = Vec3.ZERO;
         if (kind == Kind.SNOWBALL) {
-            WaterBodyRenderer.snow(pose, buffers, light, c, 0.35f * size, seed);
+            WaterBodyRenderer.snow(pose, buffers, light, c, 0.7f * size, seed); // a fist-sized clump, readable at range
             return;
         }
         if (phase == WaterPhase.ICE) {
@@ -209,7 +294,7 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
             WaterMeshes.Mesh mesh = switch (kind) {
                 case ICE_DART -> WaterMeshes.crystal(seed, 4, 1.6f, 0.9f, 0.16f, 0.16f);
                 case ICE_SPEAR -> WaterMeshes.crystal(seed, 6, 2.6f, 2.0f, 0.26f, 0.26f);
-                case ICE_DISC -> WaterMeshes.crystal(seed, 8, 0.9f, 0.9f, 1.1f, 0.2f);
+                case ICE_DISC -> DISC; // a flat disc, built round the +X axis so a vertical heading lays it flat
                 case BLAST -> WaterMeshes.merge(java.util.List.of(
                         WaterMeshes.crystal(seed, 6, 1.2f, 1.0f, 0.9f, 0.6f),
                         WaterMeshes.rotated(WaterMeshes.crystal(seed + 1, 5, 0.9f, 0.3f, 0.3f, 0.3f), 0.8, 0.3, 0.2f),
@@ -219,7 +304,13 @@ public class WaterConstructRenderer<T extends WaterConstruct> extends EntityRend
                         WaterMeshes.rotated(WaterMeshes.crystal(seed + 1, 4, 0.7f, 0.2f, 0.18f, 0.18f), 2.4, 0.5, 0.25f),
                         WaterMeshes.rotated(WaterMeshes.crystal(seed + 2, 4, 0.6f, 0.2f, 0.16f, 0.16f), -2.5, -0.4, 0.25f)));
             };
-            float spin = kind == Kind.ICE_DISC ? time * 0.9f : time * 0.12f;
+            if (kind == Kind.ICE_DISC) {
+                // Spins flat about the vertical, like a thrown plate, each disc out of step with the others.
+                WaterBodyRenderer.ice(pose, buffers, light, c, mesh, 1.5f * size, new Vec3(0, 1, 0),
+                        time * 1.1f + seed * 0.7f, cam);
+                return;
+            }
+            float spin = time * 0.12f;
             WaterBodyRenderer.ice(pose, buffers, light, c, mesh, s, heading, spin, cam);
             return;
         }

@@ -83,6 +83,10 @@ public class FireWhipConstruct extends BendingConstruct {
     public static final int MAX_LASHES = 8;
 
     private Vec3[] tips = new Vec3[0];
+    /** Where each lash leaves from (a hand's shoulder); null means every lash leaves from the construct. */
+    @Nullable private Vec3[] roots;
+    /** Ticks between one lash's start and the next (0: all together, as the L lash and old saves). */
+    private int stagger;
     private boolean pulls;
     private float damage;
     private double maxTether;
@@ -110,14 +114,30 @@ public class FireWhipConstruct extends BendingConstruct {
     public static FireWhipConstruct lash(ServerPlayer owner, ResourceLocation abilityId, Vec3 base,
                                          List<Vec3> tips, boolean pulls, float damage, double reach,
                                          VfxRamp ramp, float power) {
+        return lash(owner, abilityId, base, tips, null, 0, pulls, damage, reach, ramp, power);
+    }
+
+    /**
+     * As above, with the lashes STAGGERED: lash {@code i} starts {@code i * stagger} ticks after
+     * the construct spawns, from {@code roots[i]} (the hand it is thrown with; null: the construct's
+     * own position). The construct is still one, so a creature crossed by several lashes is hurt once.
+     */
+    public static FireWhipConstruct lash(ServerPlayer owner, ResourceLocation abilityId, Vec3 base,
+                                         List<Vec3> tips, @Nullable List<Vec3> roots, int stagger,
+                                         boolean pulls, float damage, double reach,
+                                         VfxRamp ramp, float power) {
+        if (stagger < 0 || stagger > 20) throw new IllegalArgumentException("stagger " + stagger);
+        if (roots != null && roots.size() != tips.size()) throw new IllegalArgumentException("roots " + roots.size());
         if (tips.isEmpty() || tips.size() > MAX_LASHES) {
             throw new IllegalArgumentException("lash count " + tips.size());
         }
         if (!(damage >= 0f && Float.isFinite(damage))) throw new IllegalArgumentException("damage " + damage);
         if (!(reach > 0.0 && Double.isFinite(reach))) throw new IllegalArgumentException("reach " + reach);
         return BendingConstruct.spawn(owner.serverLevel(), FireEntities.FIRE_WHIP.get(), owner, abilityId,
-                base, FireWhipCurve.lifeTicks(pulls), e -> {
+                base, FireWhipCurve.lifeTicks(pulls) + Math.max(0, tips.size() - 1) * stagger, e -> {
                     e.tips = tips.toArray(new Vec3[0]);
+                    e.roots = roots == null ? null : roots.toArray(new Vec3[0]);
+                    e.stagger = stagger;
                     e.pulls = pulls;
                     e.damage = damage;
                     e.maxTether = FireWhipCurve.maxTether(reach);
@@ -147,6 +167,10 @@ public class FireWhipConstruct extends BendingConstruct {
     public int age() { return age; }
     @Nullable public UUID grabbedId() { return grabbed; }
     public Vec3 tip(int index) { return tips[index]; }
+    public int stagger() { return stagger; }
+
+    /** Ticks after the construct's first tick at which lash {@code index} starts. */
+    public int startOffset(int index) { return index * stagger; }
 
     // ---- the tick ------------------------------------------------------------------------------
 
@@ -162,15 +186,18 @@ public class FireWhipConstruct extends BendingConstruct {
             return;
         }
         age++;
-        boolean striking = age <= FireWhipCurve.LASH_TICKS;
+        boolean striking = age <= FireWhipCurve.LASH_TICKS + (tips.length - 1) * stagger;
         Vec3 base = position();
 
         if (striking) {
             // The sweep always uses the FREE lash: once a creature is grabbed the drawn lash goes
             // taut to it, but creatures further along the lash must still be hurt (gametest fix).
-            List<double[][]> arcs = arcs(base, FireWhipCurve.extendFraction(age), false);
-            sweep(level, owner, arcs);
-            if (age == FireWhipCurve.EXTEND_TICKS) crack(level);
+            List<double[][]> arcs = arcs(base, false);
+            if (!arcs.isEmpty()) sweep(level, owner, arcs);
+            // Each lash cracks on its own tick, as it reaches full length.
+            for (int i = 0; i < tips.length; i++) {
+                if (age - startOffset(i) == FireWhipCurve.EXTEND_TICKS) crack(level, i);
+            }
         }
         boolean wasPulling = grabbed != null;
         if (wasPulling) pull(level, owner);
@@ -182,15 +209,17 @@ public class FireWhipConstruct extends BendingConstruct {
         // Draw: every tick while it unfurls or drags a creature (and on the tick the grab is
         // let go, so the ribbon stops being taut), nothing in between: the sustained ribbon is
         // held at full strength by the client.
-        if (fx == null || age <= FireWhipCurve.EXTEND_TICKS || wasPulling || grabbed != null) {
+        if (fx == null || age <= FireWhipCurve.EXTEND_TICKS + (tips.length - 1) * stagger || wasPulling || grabbed != null) {
             draw(base);
         }
     }
 
     /** Sends (starting it on the first call) the anchored lash effect for the current state. */
     private void draw(Vec3 base) {
-        var spec = FireWhipVfx.lash(base, arcs(base, FireWhipCurve.extendFraction(age), true), ramp, power, width(),
-                FireWhipCurve.extendFraction(age));
+        List<Integer> live = live();
+        double[] fractions = new double[live.size()];
+        for (int k = 0; k < fractions.length; k++) fractions[k] = FireWhipCurve.extendFraction(age - startOffset(live.get(k)));
+        var spec = FireWhipVfx.lash(base, arcs(base, true), ramp, power, width(), fractions, tips.length > 1);
         if (fx == null) fx = vfx().startAnchored(spec);
         else fx.update(spec);
     }
@@ -199,15 +228,26 @@ public class FireWhipConstruct extends BendingConstruct {
         return tips.length > 1 ? 0.22f : 0.3f;
     }
 
+    /** Indices of the lashes in flight now: started, and not yet past their strike window. */
+    private List<Integer> live() {
+        List<Integer> out = new ArrayList<>(tips.length);
+        for (int i = 0; i < tips.length; i++) {
+            int local = age - startOffset(i);
+            if (local >= 1 && local <= FireWhipCurve.LASH_TICKS) out.add(i);
+        }
+        return out;
+    }
+
     /**
-     * Every lash's current curve in world space: unfurled to {@code fraction} of its length - or,
-     * while a creature is grabbed, the (only) lash drawn taut straight to it.
+     * The current curve of every lash in flight, in world space: unfurled to its own fraction of its
+     * length - or, while a creature is grabbed, the (only) lash drawn taut straight to it.
      */
-    private List<double[][]> arcs(Vec3 base, double fraction, boolean taut) {
-        double[] b = {base.x, base.y, base.z};
+    private List<double[][]> arcs(Vec3 base, boolean taut) {
         Entity held = taut && grabbed != null && level() instanceof ServerLevel server ? server.getEntity(grabbed) : null;
         List<double[][]> out = new ArrayList<>(tips.length);
-        for (int i = 0; i < tips.length; i++) {
+        for (int i : live()) {
+            Vec3 root = roots == null ? base : roots[i];
+            double[] b = {root.x, root.y, root.z};
             double side = (i % 2 == 0) ? 1.0 : -1.0; // neighbouring lashes bulge opposite ways
             if (i == 0 && held instanceof LivingEntity target && target.isAlive()) {
                 Vec3 at = target.getBoundingBox().getCenter();
@@ -215,6 +255,7 @@ public class FireWhipConstruct extends BendingConstruct {
                         FireWhipCurve.liftFraction(true), FireWhipCurve.ARC_POINTS));
                 continue;
             }
+            double fraction = FireWhipCurve.extendFraction(age - startOffset(i));
             double[] tip = FireWhipGeometry.lerp(b, new double[] {tips[i].x, tips[i].y, tips[i].z}, fraction);
             out.add(FireWhipGeometry.arc(b, tip, side, FireWhipCurve.liftFraction(false), FireWhipCurve.ARC_POINTS));
         }
@@ -326,11 +367,10 @@ public class FireWhipConstruct extends BendingConstruct {
 
     // ---- effects ---------------------------------------------------------------------------------
 
-    /** The crack: a burst at every tip and a sharp sound, the instant the lash is fully extended. */
-    private void crack(ServerLevel level) {
-        vfx().play(FireWhipVfx.crack(List.of(tips), ramp, power));
-        Vec3 mid = tips[tips.length / 2];
-        FireCues.playBeatOr(level, mid, abilityId().toString(), Beat.IMPACT, "fire_whip.impact");
+    /** The crack: a burst at the lash's tip and a sharp sound, the instant that lash is fully extended (each lash of a barrage has its own). */
+    private void crack(ServerLevel level, int index) {
+        vfx().play(FireWhipVfx.crack(List.of(tips[index]), ramp, power, tips.length > 1));
+        FireCues.playBeatOr(level, tips[index], abilityId().toString(), Beat.IMPACT, "fire_whip.impact");
     }
 
     /** Stops the drawn effect (while this entity still has viewers) and removes the construct. */
@@ -358,6 +398,18 @@ public class FireWhipConstruct extends BendingConstruct {
             list.add(t);
         }
         tag.put("Tips", list);
+        tag.putInt("Stagger", stagger);
+        if (roots != null) {
+            ListTag rl = new ListTag();
+            for (Vec3 r : roots) {
+                CompoundTag t = new CompoundTag();
+                t.putDouble("X", r.x);
+                t.putDouble("Y", r.y);
+                t.putDouble("Z", r.z);
+                rl.add(t);
+            }
+            tag.put("Roots", rl);
+        }
         tag.putBoolean("Pulls", pulls);
         tag.putFloat("Damage", damage);
         tag.putDouble("MaxTether", maxTether);
@@ -384,6 +436,19 @@ public class FireWhipConstruct extends BendingConstruct {
             read[i] = tip;
         }
         this.tips = read;
+        this.stagger = Math.max(0, Math.min(20, tag.getInt("Stagger")));
+        this.roots = null;
+        ListTag rl = tag.getList("Roots", Tag.TAG_COMPOUND);
+        if (rl.size() == read.length) {
+            Vec3[] rr = new Vec3[read.length];
+            boolean ok = true;
+            for (int i = 0; i < rr.length && ok; i++) {
+                CompoundTag t = rl.getCompound(i);
+                rr[i] = new Vec3(t.getDouble("X"), t.getDouble("Y"), t.getDouble("Z"));
+                ok = Double.isFinite(rr[i].x) && Double.isFinite(rr[i].y) && Double.isFinite(rr[i].z);
+            }
+            if (ok) this.roots = rr;
+        }
         this.pulls = tag.getBoolean("Pulls");
         float d = tag.getFloat("Damage");
         this.damage = d >= 0f && Float.isFinite(d) ? d : 0f;

@@ -616,6 +616,7 @@
   "entity.avatarbending.water_ward": "Water Ward",
   "entity.avatarbending.water_spout": "Water Spout",
   "entity.avatarbending.suspended_rain": "Suspended Rain",
+  "entity.avatarbending.ice_whip": "Ice Whip",
   "ability.avatarbending.stream_the_water": "Stream the Water",
   "ability.avatarbending.stream_the_water.desc": "Draw a real mass of water from a nearby source and hold it orbiting your lead hand. Hold to draw a larger mass, at a higher chi cost.",
   "ability.avatarbending.stream_the_water_freeze": "Stream the Water: Freeze",

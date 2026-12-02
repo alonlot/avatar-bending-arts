@@ -10,7 +10,7 @@ switches lead twice (jab 2 and jab 4) so it reads as stepping forward. Then a lo
 The scatter release is three two-handed flings 4 ticks apart, both arms swept OUT (arm yaw: + =
 toward the player's right, so the left arm's yaw is the negative of the right's), wider each time.
 
-strikeSeconds is 0 for both (FireballBarrage.register): jab 0 is thrown in the cast tick.
+strikeSeconds: 0 for the primary (jab 0 is thrown in the cast tick); 0.3 for the scatter (cock-back first).
 """
 from rig import Clip, Pose, NEUTRAL
 
@@ -90,16 +90,22 @@ def gather(i):
 
 
 SNAP = ease("easeOutBack", "easeOutCubic", "easeOutExpo", "easeOutExpo")
-SCATTER = Clip("fireball_barrage_scatter_release", 1.1, [
+# The scatter opens with a 0.3 s cock-back (FireballBarrageCurve.SCATTER_STRIKE_TICKS = 6): both fists
+# wind back and out past the ribs, the torso loads, and the server throws the first fan on the strike
+# beat; every later key sits STRIKE seconds later than in the old clip.
+STRIKE = 0.3
+COCK = Pose(ra=(30, 34, 14), la=(30, -34, -14), torso=(10, 30, 0), head=(14, 0, 0), **bow("left", 42, 38, 16))
+SCATTER = Clip("fireball_barrage_scatter_release", 1.4, [
     (0.0, HOLD, SNAP),
-    (0.1, fling(0), SNAP),
-    (0.2, gather(0), SNAP),
-    (0.3, fling(1), SNAP),
-    (0.4, gather(1), SNAP),
-    (0.5, fling(2), ease("easeOutBack", "easeInOutSine", "easeInOutSine")),
-    (0.75, Pose(ra=(-40, 20, 0), la=(-40, -20, 0), torso=(6, -6, 0), head=(4, 0, 0), **bow("left", 24, 20, 10)),
+    (0.2, COCK, ease("easeInOutSine", "easeInOutSine", "easeInOutSine", "easeInOutSine")),
+    (STRIKE + 0.1, fling(0), SNAP),
+    (STRIKE + 0.2, gather(0), SNAP),
+    (STRIKE + 0.3, fling(1), SNAP),
+    (STRIKE + 0.4, gather(1), SNAP),
+    (STRIKE + 0.5, fling(2), ease("easeOutBack", "easeInOutSine", "easeInOutSine")),
+    (STRIKE + 0.75, Pose(ra=(-40, 20, 0), la=(-40, -20, 0), torso=(6, -6, 0), head=(4, 0, 0), **bow("left", 24, 20, 10)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
-    (1.1, NEUTRAL, None),
+    (1.4, NEUTRAL, None),
 ])
 
 CHAINS = [{"windup": WINDUP, "loop": None, "releases": [RELEASE, SCATTER], "signature": False}]

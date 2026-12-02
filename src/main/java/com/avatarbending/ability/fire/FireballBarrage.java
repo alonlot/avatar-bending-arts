@@ -9,6 +9,7 @@ import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.entity.fire.FireballVolleyConstruct;
 import com.avatarbending.primitive.AnimationBinding;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.primitive.AnimationClipSet;
 import com.avatarbending.core.sound.Beat;
 import com.avatarbending.primitive.VfxRamp;
@@ -98,7 +99,8 @@ public class FireballBarrage implements ServerAbility {
         animations.register(root.id(),
                 new AnimationClipSet(WINDUP_CLIP, null, RELEASE_CLIP, SCATTER_RELEASE_CLIP), 0f);
         animations.register(scatter.id(),
-                new AnimationClipSet(WINDUP_CLIP, null, SCATTER_RELEASE_CLIP, null), 0f);
+                new AnimationClipSet(WINDUP_CLIP, null, SCATTER_RELEASE_CLIP, null),
+                FireballBarrageCurve.SCATTER_STRIKE_TICKS / (float) AnimationBinding.TICKS_PER_SECOND);
     }
 
     @Override
@@ -113,14 +115,22 @@ public class FireballBarrage implements ServerAbility {
         // Blue fire is an opt-in for Masters: the same FirePassives rule that adds its damage bonus.
         VfxRamp ramp = FirePassives.rampFor(ctx.state());
 
-        FireballVolleyConstruct.begin(player, ctx.abilityId(), shape, blueFire, ramp);
-        // The whole volley sounds once here; each jab adds its own pop (FireballVolleyConstruct.throwJab).
-        FireCues.playBeat(player.serverLevel(), player, ctx.abilityId().toString(), Beat.CAST);
+        var level = player.serverLevel();
+        var abilityId = ctx.abilityId();
+        // The scatter leaves on the strike beat of its release clip (after the 0.3 s cock-back); the
+        // primary throws in the cast tick. The aim is read when the volley leaves.
+        DelayedCasts.schedule(player.server, FireballBarrageCurve.strikeTicks(shape), player, () -> {
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            FireballVolleyConstruct.begin(player, abilityId, shape, blueFire, ramp);
+            // The whole volley sounds once here; each jab adds its own pop (FireballVolleyConstruct.throwJab).
+            FireCues.playBeat(level, player, abilityId.toString(), Beat.CAST);
+        });
 
         // A player-emitter play at cast time is the cast start (R29): it carries the release clip.
         Vec3 look = player.getLookAngle();
-        ctx.vfx().play(FireballBarrageVfx.muzzle(
-                player.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET)), look, ramp,
-                flareConeDegrees));
+        Vec3 at = player.getEyePosition().add(look.scale(FireProjectileConstruct.MUZZLE_OFFSET));
+        if (shape.dartsPerJab() > 1) at = at.add(0, FireballBarrageVfx.FIST_DROP, 0);
+        ctx.vfx().play(shape.dartsPerJab() > 1 ? FireballBarrageVfx.fanMuzzle(at, look, ramp)
+                : FireballBarrageVfx.muzzle(at, look, ramp, flareConeDegrees));
     }
 }
