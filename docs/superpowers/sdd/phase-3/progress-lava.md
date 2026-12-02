@@ -40,8 +40,18 @@ Ruling: L-4 five sound cues: earth.lavabending.{windup,release,impact,loop} + ea
 - T4 record, judge, fix (<= 3 rounds)
 - Group 2: lavabending teacher in the Earth Rumble circuit
 
+## Round 1 judgement (2ac4417a, contact sheets read by the lane)
+- Disc: the flying disc is a big glowing ring and reads well. FAIL: the palm spin-up is a few pixels and
+  the three chips are not visible; the plank wall shows no hole although the dummy behind burns.
+- Column: tall, spiralling, crust creep and crumble with steam read well. FAIL: yellow-white and blooming,
+  it reads as a fire pillar, not molten rock.
+- Moat: kneel pose reads. FAIL: the ring shows as thin slits sunk in the dug cells, not a circle; the
+  release shockwave is not seen.
+- Cool to stone: grey shockwave and steam read; weak: cells vanish in 1-2 frames, no visible crusting.
+Round 2 brief sent (palm disc, burn-through, lava colour, moat surface height, crust phase).
+
 ## Open findings
-- Flake: WildCreatureGameTests.theCatOwlSleepsOnItsPerchByDayAndFliesAtNight failed in two full runs
+- Fixed (859b8b17): WildCreatureGameTests.theCatOwlSleepsOnItsPerchByDayAndFliesAtNight failed in two full runs
   after 17f0a462, passes alone and on clean dev. Not touched; watch it.
 
 ## Resume point
