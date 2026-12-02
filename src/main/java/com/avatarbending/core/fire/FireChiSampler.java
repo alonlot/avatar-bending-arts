@@ -39,6 +39,10 @@ public final class FireChiSampler {
     public static void tickRegen(ServerPlayer player, ChiPool chi) {
         if (FireChiConditions.isSampleTick(player.tickCount)) {
             tick(player, chi, FireChiConditions.SAMPLE_PERIOD_TICKS);
+            if (ChiliBuff.isActive(player)) {
+                float base = BASE_REGEN_PER_TICK * FireChiConditions.SAMPLE_PERIOD_TICKS;
+                chi.tick(ChiliBuff.bonusRegen(base), multiplierFor(player));
+            }
         }
     }
 

@@ -26,10 +26,12 @@ package com.avatarbending.primitive;
  *   <li>{@link #SHOCKWAVE} - a flat ring in the plane normal to {@code axis} that expands from the
  *       origin to {@code radius} over the mesh's life; {@code length} = band width.</li>
  *   <li>{@link #FLASH} - a brief camera-facing starburst of {@code radius} at the origin.</li>
+ *   <li>{@link #POOL} - a flat patch of surface of half-width {@code radius} lying in the horizontal plane
+ *       at the origin (a molten cell, a puddle): a rim, a body and a hot, slowly crawling skin.</li>
  * </ul>
  */
 public enum MeshKind {
-    ORB(0), CONE(1), SHELL(2), WALL(3), RING(4), CRESCENT(5), BOLT(6), SHOCKWAVE(7), FLASH(8);
+    ORB(0), CONE(1), SHELL(2), WALL(3), RING(4), CRESCENT(5), BOLT(6), SHOCKWAVE(7), FLASH(8), POOL(9);
 
     private final int wireId;
 

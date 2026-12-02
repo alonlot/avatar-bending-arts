@@ -104,6 +104,7 @@ public final class ShowcaseStage {
         int y0 = floorY(level);
         ShowcaseMobilityStage.resetCaster(player); // air mobility: no ride or hover carried into the next take
         environment(level);
+        lavaWorldRules(level, take);
         if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
         clearEntities(level, y0);
         buildArena(level, y0);
@@ -165,6 +166,19 @@ public final class ShowcaseStage {
         WaterScenes.cleanup(level); // water lane: restores the footprint of the last template
         clearEntities(level, y0);
         buildArena(level, y0);
+        com.avatarbending.world.earth.EarthConfig.overrideWorldEdits(null); // the lava takes' staging override
+    }
+
+    /**
+     * Lavabending's disc burns planks away, which needs mobGriefing on and real world edits: the showcase
+     * world states both for the lava takes (and puts the edit mode back to the config's for every other take),
+     * never anywhere else.
+     */
+    private static void lavaWorldRules(ServerLevel level, ShowcaseRoster.Take take) {
+        boolean lava = take.profile().startsWith("lava_");
+        if (lava) level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING).set(true, level.getServer());
+        com.avatarbending.world.earth.EarthConfig.overrideWorldEdits(
+                lava ? com.avatarbending.world.earth.EarthConfig.WorldEditMode.PERMANENT : null);
     }
 
     private static void environment(ServerLevel level) {
@@ -665,7 +679,10 @@ public final class ShowcaseStage {
             state.setTier(MasteryTier.MASTER);
             // VFX engine work: AVATARBENDING_SHOWCASE_BLUE=1 records a fire Master's opt-in blue fire.
             state.setBlueFireEnabled("1".equals(System.getenv("AVATARBENDING_SHOWCASE_BLUE")));
-            state.restoreLearned(Set.of(root.id()));
+            // Lavabending's third gate (ruling L-2): seismic sense and metalbending must be learned as well.
+            state.restoreLearned(take.family().equals("avatarbending:lavabending")
+                    ? Set.of(root.id(), "avatarbending:seismic_sense", "avatarbending:metalbending")
+                    : Set.of(root.id()));
             state.equip(root.id());
             state.clearChargeStart();
             state.cooldowns().clear();
@@ -818,6 +835,7 @@ public final class ShowcaseStage {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         seismicStage(level, take, y0, p);
         metalStage(player, level, take, y0, p);
+        if (take.profile().startsWith("lava_")) return lavaStage(player, level, take, y0, p, placed);
         if (ShowcaseRoster.PROFILE_SLIDE_TO_WALL.equals(take.profile())) {
             for (int x = 0; x <= 3; x++) pillar(level, p, CASTER_X + x, CASTER_Z + 5, y0, 6, Blocks.STONE_BRICKS);
             return placed;
@@ -978,5 +996,47 @@ public final class ShowcaseStage {
             for (int z = 0; z <= 13; z++) set(level, p.set(CASTER_X, y0, CASTER_Z + z), iron);
             for (Entity e : level.getEntities((Entity) null, arenaBox(y0), e -> e instanceof Mob)) e.discard();
         }
+    }
+
+    // --- lavabending staging (earth #14) -------------------------------------------------------
+
+    /** Pitch (degrees) at which the caster's eyes meet the ground {@code ahead} blocks away. */
+    static float pitchToGround(double ahead) {
+        return (float) Math.toDegrees(Math.atan2(1.62, ahead));
+    }
+
+    /**
+     * Lavabending (earth #14). The disc tap: a two-plank wall (five wide, two high, two thick) three blocks
+     * ahead that the disc burns through on its way to the first dummy. The column (the hold): the caster
+     * looks down at the ground under the first dummy, which the eruption lifts. The moat: the first dummy
+     * stands at the ring's radius straight ahead, so it is wading in it. Cool to stone: the roster cannot
+     * chain two casts in one take, so the staging casts the moat itself first (kept alive for the take);
+     * the take's own press then cools it. The third gate (seismic sense and metalbending) is granted in
+     * {@link #caster}.
+     */
+    private static Placement lavaStage(ServerPlayer player, ServerLevel level, ShowcaseRoster.Take take, int y0,
+                                       BlockPos.MutableBlockPos p, Placement placed) {
+        String profile = take.profile();
+        if (ShowcaseRoster.PROFILE_LAVA_DISC.equals(profile)) {
+            for (int x = -2; x <= 2; x++) {
+                for (int dz = 3; dz <= 4; dz++) pillar(level, p, CASTER_X + x, CASTER_Z + dz, y0, 2, Blocks.OAK_PLANKS);
+            }
+        } else if (ShowcaseRoster.PROFILE_LAVA_COLUMN.equals(profile)) {
+            float pitch = pitchToGround(DUMMIES[0][1]);
+            player.teleportTo(level, placed.x(), placed.y(), placed.z(), placed.yaw(), pitch);
+            return new Placement(placed.x(), placed.y(), placed.z(), placed.yaw(), pitch);
+        } else if (ShowcaseRoster.PROFILE_LAVA_MOAT.equals(profile)) {
+            for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
+                if (mob.getType() != EntityType.ZOMBIE) continue;
+                mob.moveTo(placed.x(), y0 + 1, placed.z() + 3.0, 180f, 0f);
+            }
+        } else if (ShowcaseRoster.PROFILE_LAVA_COOL.equals(profile)) {
+            var ring = com.avatarbending.ability.earth.LavabendingLavaMoat.ringGround(level, player);
+            var moat = com.avatarbending.entity.earth.LavaMoatConstruct.melt(level,
+                    com.avatarbending.registry.EarthEntities.LAVA_MOAT.get(), player,
+                    com.avatarbending.core.earth.LavabendingRules.MOAT_ID, player.position(), ring);
+            if (moat != null) moat.extendLife(600);
+        }
+        return placed;
     }
 }

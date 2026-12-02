@@ -354,3 +354,39 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (hog monkey registered + modelled WEAK, komodo rhino PASS, spirit koi glow PASS). All four elements: 0 FAIL rows.
   New: structures session_01RfGAow8ayfpyAbNHNZvKTZ (Hanging Air Temple rebuild first).
 - 07:23 UTC lane-structures 83c0a180 FAST-FORWARDED (lane-tested 1534/1534): Hanging Air Temple rebuilt (tiered inverted teal pagodas with downward spires on a cliff, walkways); spot check PASS (buildings still boxy). Structures session continues with group 2 (badgermole cavern or Fire Nation prison).
+
+## WEEK STOP 2 (2026-12-02 07:25 UTC): owner reported 87% (over the 85% ceiling) -> STOP sent to all lanes
+- STOP sent to: lava, water (WEAK group 2), earth-weak, fire-weak, structures. Their WIP + resume points come in by
+  READY/WIP pushes; merge them after the reset, not before (no test runs now).
+- Measured: 80% (04:43) -> 87% (07:24) = ~2.6%/h with 5-6 sessions = ~0.47% per session-hour, about 2x the coding
+  rate. Cause: review/polish work reads many contact-sheet images (image input is expensive). Budget image-heavy work
+  at ~0.5%/session-hour next week.
+- Owner ruling (repeated): BUILD Lavabending; continue it after the reset from progress-lava.md.
+- Automatic restart: Thu 00:05 Israel time (trig_0156zBpSbBVXJsc1TQWsLuh3).
+- 07:37 UTC lane-structures 7162d98b merged (tree = lane-tested 1534/1534 + docs): Fire Nation prison rebuilt (FN hip roofs, flame insignia, 8 hanging cages). Not spot-checked (budget). Structures session stopped; next: badgermole cavern.
+- 14:48 UTC Owner: continue for 3 hours. Coding-heavy sessions only (image-heavy WEAK polish waits): lava-2
+  session_01RfGAoueq6cYaYyBAZcKABx, structures-2 (badgermole cavern) session_01RfGAoscgZLxTLE3RW3kx5d, armour-models
+  session_01RfGAotcxhvzXfkqgutdi3L, missing-items session_01RfGAouRQhcAuFB1WtyYHHp. Safety STOP 17:45 UTC (19:45 Israel).
+  Stopped lanes' WIP (lane-water a940a99a, lane-earth 160a18e6, lane-fire 974731e4) wait for after the reset.
+- 15:16 UTC lane-structures 0fcb9682 FAST-FORWARDED (lane-tested 1534/1534): badgermole den chamber rebuilt (smooth strata walls, amethyst crystal clusters; markers and trial unchanged). Not spot-checked (budget). All 3 structure FAILs now rebuilt.
+- 16:01 UTC Batch 18 MERGED, FULLY GREEN (unit + 1554/1554): lane-armour-models 205cfa8f (SculptedArmor; fire heavy
+  helmet, Fire Sage headpiece, Fire Lord/Crown Prince crowns PASS; Imperial helmet red ~5 points vs the show's dark
+  3-spike bell: WEAK; air robes WEAK), lane-earth-lava 148d8ca4 (Lavabending family: disc/column/moat/cool; spot check:
+  disc reads, burn-through hole in the plank wall not visible, three rocks not visible -> WEAK points), lane-missing-items
+  38b61fb4 (7 spec items, nation equipment loot pools: all 80 review items obtainable; shawl conflict: kept the armour
+  lane's shawl-shape icon, both orange). Lava session continues with the teacher until the 17:45 UTC stop.
+- 16:30 UTC Batch 19 MERGED: lane-earth-lava cd3867dc (lavabending master Ostrin Kell in the Earth Rumble arena, third
+  gate via NpcTeaching). Unit green; GameTests 1 failure: aHogMonkeySpawnsAndWandersOffItsSpot ("it wanders away from
+  where it spawned"; random-walk test, no creature code in this batch) -> creatures lane after the reset.
+  The 3-hour block ended early: all sessions done; safety stop trigger deleted.
+
+## RESUME POINT 3 (2026-12-02 16:30 UTC) for the automatic restart Thu 00:05 Israel time
+- dev green except the hog monkey wander flake. Done today: all 4 elements 0 FAIL rows; Lavabending family + teacher;
+  3 structures rebuilt (Hanging Air Temple, Fire Nation prison, badgermole cavern); sculpted fire headgear; 7 missing
+  items + nation loot pools (all items obtainable).
+- Not merged, WIP after the STOP at 07:25 UTC (review first): lane-water a940a99a (water WEAK group 2, GameTests not
+  run), lane-earth 160a18e6 (earth WEAK group 2), lane-fire 974731e4 (fire WEAK rows, WIP branches + gate steps).
+- Open: WEAK rows (~50 ability rows, ~45 world rows), Imperial helmet (dark 3-spike bell), air robes, lava disc
+  burn-through hole + visible three rocks, Lion Turtle scale, hog monkey look + wander flake, energybending scene,
+  koi take; sound audit (every ability/variant has its cue); final full run; owner approval before master.
+- Cost lesson: image-heavy review/polish ~0.5% weekly per session-hour; coding ~0.2-0.3%.

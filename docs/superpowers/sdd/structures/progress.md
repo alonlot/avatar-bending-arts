@@ -27,5 +27,48 @@ Branch `lane-structures` (from origin/dev cfdc953f). Source of the work: FAIL ro
   58,82,32; adept chests 13/33,81,26 and 33,81,42; 4 bison paintings), checks() walkability and
   invisible-from-above.
 
-## Resume point
-- Next: finish Group 1 (render, judge, tests, READY), then Group 2.
+## Group 2: Fire Nation prison rebuild (`build_scripts/water/fire_nation_prison.py`)
+- Status: rebuilt in 3 render-judge rounds. Evidence: `docs/superpowers/evidence/world/fire_nation_prison_r3_*.jpg`,
+  `fire_nation_prison_r2_opposite_side.jpg` (opposite side, before the round-3 roof-edge fix).
+- What changed: the walls are deepslate bricks with a polished-blackstone coping and red nether-brick
+  bands. The guard room and the gate tower have red nether-brick hip roofs with a gold ridge line, gold
+  finials and one upswept flick per free corner. A 7x7 red flame insignia with a gold outline is on the
+  gate tower (the script prints the grid and asserts the outline and the red are each one piece).
+  8 iron-bar cages (bar tops) hang on chains from 3 dark-oak beams over an open courtyard, about 4
+  blocks above the dry deepslate-tile floor, and Hama's barred cell is on a plinth. There is a
+  crenellated watchtower and a stepped outer wall.
+- Kept: size 27x14x21 (now also asserted per block), no water/ice/snow/kelp/seagrass/cauldron, exactly one
+  chest (Hama's, the prison loot table; moved from 23,5,10 to 22,5,8, still in her cell), AM-19 assert
+  extended (every chain under a beam log, each beam on standing columns at both ends).
+- Judgement (strict): from outside it reads as a Fire Nation prison (red roofs with gold ridges, the
+  flame over the gate, cages hanging in the yard), no longer a Nether fortress. Open findings: the
+  guard roof's west end reads stepped/jagged; the 7-wide flame is simple (a curled three-tongue flame needs
+  a face of 9 or more); the watchtower is no taller than the gate roof (the template height is
+  capped at 14 by tests); the gate opening is only 2 high.
+- Badgermole cavern (the other Group 2 option): not started. Its chamber and maze geometry are mirrored
+  in `BadgermoleCavernGeometry` and pinned by JUnit and GameTests; a rebuild must keep `inChamber`
+  and the maze grid, so a first pass should change only materials (a smooth dome of packed mud/tuff/dripstone),
+  the Oma-and-Shu murals (two figures plus a badgermole) and wall-corner rounding that does not change
+  walkable cells.
+
+## Badgermole den chamber (2026-12-02, 2 rounds)
+- Only materials and dressing changed in den(). den_hollow, FLARE, the pads, the controller, the mole spawns, the maze and the
+  corridors are unchanged, so BadgermoleCavernGeometry stays in step. The walls and ceiling are flowing horizontal strata, one
+  block per band (packed_mud / terracotta / brown_terracotta / dripstone_block) with a smooth wave of about 2 blocks. The
+  floor is terracotta with one closed brown_terracotta ring through the pads. The crystals are amethyst_block with calcite only:
+  16 irregular wall pockets, 5 spire groups, 3 low ledge clusters and 4 hanging points. There are fewer roots and dripstones.
+  A new script assert forbids light emitters anywhere in the template, so the cavern stays lightless.
+- Renders: docs/superpowers/evidence/world/badgermole_den_r1_*.jpg, badgermole_den_r2_*.jpg (inside, profile, iso).
+- Judgement (strict): r1 FAIL (patchwork floor; the crystals were sticks and plates with white caps). r2 PASS. It now reads
+  as a carved earthen cave with crystal veins, not speckle.
+- Open findings: the lower 15x15 walls (dy 1-4) stay square because the walkable cells are pinned. The crystals are still
+  blocky, and the ledge spires are hard to see from the floor. The rock past the skin (the maze mass) is still grey speckle,
+  as are the mazes (straight square grid) and the murals (abstract): final-review items 2 and 3 are still open.
+
+## Resume point (2026-12-02, after the badgermole den READY)
+- READY 3: the badgermole den chamber, commit 87ff2b6. `./gradlew test` was green (2579 passed) and `runGameTestServer`
+  was green (All 1534 required tests passed), with no flakes.
+- Next tasks: the badgermole mazes (bend the corridors and round the corners; keep the maze grid and the 3-wide corridors,
+  so they need a JUnit-safe approach) and the Oma-and-Shu murals (two figures plus a badgermole).
+- Optional polish: the hanging temple's tier-B gallery and back face; the prison's guard-roof west end.
+- No WIP branches.

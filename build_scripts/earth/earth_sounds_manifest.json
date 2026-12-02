@@ -1289,6 +1289,121 @@
       "check": "ok"
     },
     {
+      "name": "earth.lavabending.windup",
+      "abilities": [
+        "lavabending"
+      ],
+      "beat": "windup",
+      "prompt": "Three small stones grinding together, then softening into a bubbling molten crackle. Lavabending sound effect for a fantasy martial-arts game: molten rock and hot stone, hissing and roaring heat, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.lavabending.windup.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 17955,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.lavabending.release",
+      "abilities": [
+        "lavabending"
+      ],
+      "beat": "release",
+      "prompt": "A fast spinning whirr flicked away with a hot hiss. Lavabending sound effect for a fantasy martial-arts game: molten rock and hot stone, hissing and roaring heat, no magic shimmer, no voice, no music.",
+      "duration": 1.0,
+      "loop": false,
+      "file": "sounds/earth/earth.lavabending.release.ogg",
+      "attempts": 1,
+      "character_cost": "5",
+      "loop_flag_sent": false,
+      "bytes": 13690,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.lavabending.impact",
+      "abilities": [
+        "lavabending"
+      ],
+      "beat": "impact",
+      "prompt": "A sharp sizzle and spatter of molten rock hitting stone and wood. Lavabending sound effect for a fantasy martial-arts game: molten rock and hot stone, hissing and roaring heat, no magic shimmer, no voice, no music.",
+      "duration": 1.2,
+      "loop": false,
+      "file": "sounds/earth/earth.lavabending.impact.ogg",
+      "attempts": 1,
+      "character_cost": "7",
+      "loop_flag_sent": false,
+      "bytes": 16563,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.2
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.lavabending.loop",
+      "abilities": [
+        "lavabending"
+      ],
+      "beat": "loop (charge hold / sustained)",
+      "prompt": "A low furnace roar of molten rock churning. Seamless loop. Lavabending sound effect for a fantasy martial-arts game: molten rock and hot stone, hissing and roaring heat, no magic shimmer, no voice, no music.",
+      "duration": 3.0,
+      "loop": true,
+      "file": "sounds/earth/earth.lavabending.loop.ogg",
+      "attempts": 1,
+      "character_cost": "16",
+      "loop_flag_sent": true,
+      "bytes": 28192,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 3.0
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
+      "name": "earth.lavabending.cool",
+      "abilities": [
+        "lavabending"
+      ],
+      "beat": "lava cools to stone",
+      "prompt": "A wet crackle and steam hiss as lava hardens into stone, ending in a dry stony crack. Lavabending sound effect for a fantasy martial-arts game: molten rock and hot stone, hissing and roaring heat, no magic shimmer, no voice, no music.",
+      "duration": 1.6,
+      "loop": false,
+      "file": "sounds/earth/earth.lavabending.cool.ogg",
+      "attempts": 1,
+      "character_cost": "9",
+      "loop_flag_sent": false,
+      "bytes": 19615,
+      "probe": {
+        "codec": "vorbis",
+        "channels": 1,
+        "sample_rate": "44100",
+        "actual_seconds": 1.6
+      },
+      "success": true,
+      "check": "ok"
+    },
+    {
       "name": "earth.metalbending.cable_zip",
       "abilities": [
         "metalbending"
@@ -2050,9 +2165,9 @@
     }
   ],
   "stats_last_run": {
-    "requests": 19,
+    "requests": 4,
     "retries_of_failures": 0,
-    "credits": 120
+    "credits": 37
   },
   "note": "credits = sum of character-cost response headers of the last run"
 }

@@ -110,7 +110,7 @@ GARMENTS = {
 
 # item name -> (icon shape, main colour, trim colour)
 PIECES = {
-    'young_airbender_shawl': ('chest', YELLOW, ORANGE),
+    'young_airbender_shawl': ('shawl', ORANGE, YELLOW),
     'young_airbender_trousers': ('legs', YELLOW, BROWN),
     'young_airbender_boots': ('boots', BROWN, DARK_BROWN),
     'monk_robe': ('chest', ORANGE, YELLOW),
@@ -131,6 +131,12 @@ def icon(shape, main, trim):
         d.polygon([(2, 3), (6, 1), (9, 1), (13, 3), (12, 7), (11, 6), (11, 14), (4, 14), (4, 6), (3, 7)],
                   fill=main, outline=DARK_BROWN)
         d.line([5, 3, 10, 3], fill=trim)
+    elif shape == 'shawl':  # yellow shirt, orange shawl over the shoulders
+        d.polygon([(2, 3), (6, 1), (9, 1), (13, 3), (12, 7), (11, 6), (11, 14), (4, 14), (4, 6), (3, 7)],
+                  fill=trim, outline=DARK_BROWN)
+        d.polygon([(2, 3), (6, 1), (9, 1), (13, 3), (12, 5), (10, 7), (8, 9), (7, 9), (5, 7), (3, 5)],
+                  fill=main, outline=DARK_BROWN)
+        d.line([7, 10, 8, 10], fill=main)
     elif shape == 'legs':
         d.rectangle([4, 1, 11, 4], fill=trim, outline=DARK_BROWN)
         d.rectangle([4, 4, 7, 14], fill=main, outline=DARK_BROWN)

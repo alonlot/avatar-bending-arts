@@ -80,6 +80,8 @@ public final class RibbonRenderer {
                 renderWind(trail, segments, partialTick, view, time);
             } else if (MeshPainter.isElectric(trail.rampKind)) {
                 renderBolt(trail, segments, partialTick, view, time);
+            } else if (MeshPainter.isMolten(trail.rampKind)) {
+                renderLava(trail, segments, partialTick, view, time);
             } else if (MeshPainter.isLiquid(trail.rampKind)) {
                 renderWater(trail, segments, partialTick, view, time, false);
             } else if (trail.rampKind == VfxRamp.ICE) {
@@ -179,6 +181,44 @@ public final class RibbonRenderer {
             StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, Style.GLOW), view, pts, scaled(hw, 0.42 * 0.55), alpha, n,
                     scroll * 2.2f, 1f, 0.8f, 0.95f, 1f, Math.min(1f, a * 0.5f));
         }
+    }
+
+
+    /**
+     * Lavabending: a thick, viscous stream of molten rock, not a flame and not an electric strand. A dark
+     * rim a little wider than the body, the heavy body in the ramp's orange with its texture crawling
+     * slowly along the ribbon, a narrow yellow-white core and a halo for the bloom. A crust ribbon
+     * (cooling lava) is the covering body only, in its own charcoal and grey, and never glows.
+     */
+    private static void renderLava(RibbonTrail trail, int segments, float partialTick, View view, double time) {
+        int n = segments + 1;
+        double[] centers = trail.centers();
+        double[] halfWidths = trail.halfWidths();
+        float life = lifeAlpha(trail, partialTick);
+        boolean crust = trail.rampKind == VfxRamp.LAVA_CRUST;
+        double[] pts = new double[n * 3];
+        System.arraycopy(centers, 0, pts, 0, n * 3);
+        double[] hw = new double[n];
+        float[] alpha = new float[n];
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) segments;
+            double sag = 1.0 + 0.08 * Flicker.flicker(time * 2.0 + t * 3.0, trail.seed);
+            hw[i] = halfWidths[i] * 2.2 * sag;
+            alpha[i] = (float) Math.min(1.0, Math.sin(Math.PI * t + 1e-4) * 2.0);
+        }
+        float scroll = (float) (-time * 0.8 + (trail.seed & 255) / 64.0);
+        float a = Math.min(1f, life * Math.min(1.5f, trail.brightness));
+        VfxTextures.Palette pal = VfxTextures.palette(trail.rampKind);
+        float[] body = pal.body(), rim = pal.rim(), hot = pal.hot();
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, crust ? Style.LIQUID : Style.SOFT), view, pts,
+                scaled(hw, 1.22), alpha, n, scroll * 0.7f + 0.2f, 0.5f, rim[0], rim[1], rim[2], Math.min(1f, a * 0.9f));
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, crust ? Style.LIQUID : Style.BODY), view, pts, hw,
+                alpha, n, scroll, 0.5f, body[0], body[1], body[2], a);
+        if (crust) return;
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, Style.GLOW), view, pts, scaled(hw, 0.4), alpha, n,
+                scroll * 1.5f + 0.37f, 0.8f, hot[0], hot[1], hot[2], Math.min(1f, a * 0.6f));
+        StripMesh.build(VfxDrawQueue.sink(VfxTextures.STRIP_WATER, Style.GLOW_ONLY), view, pts, scaled(hw, 2.4), alpha, n,
+                scroll, 0.4f, body[0], body[1], body[2], Math.min(1f, a * 0.35f));
     }
 
     private static double[] scaled(double[] hw, double k) {

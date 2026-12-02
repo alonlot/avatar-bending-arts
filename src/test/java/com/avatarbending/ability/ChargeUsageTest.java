@@ -42,7 +42,8 @@ class ChargeUsageTest {
                 "avatarbending:lightning",         // LightningCurve: range, width, damage, ignite (the redirect stance ignores charge)
                 "avatarbending:mire",              // EarthRules.held: hold = a wider 5x5 quicksand patch
                 "avatarbending:sand_spout",       // EarthRules.held: hold = the ridden spout; charge = its height and life
-                "avatarbending:metalbending"),     // EarthRules.held: hold = the ironshard cloud
+                "avatarbending:metalbending",      // EarthRules.held: hold = the ironshard cloud
+                "avatarbending:lavabending"),      // EarthRules.held: hold = the lava column, height by charge
                 declared);
     }
 }
