@@ -550,7 +550,7 @@ def chandelier(b, void, x, z, drop, salt, big=False):
         put(b, (x, fy + 1, z), *froglight)
         put(b, (x, fy, z), *gdark)
         for (ox, oz, face) in arms:
-            put(b, (x + ox, fy + 1, z + oz), *froglight)
+            put(b, (x + ox, fy + 1, z + oz), *gdark)
             put(b, (x + ox, fy, z + oz), *glass)
             put(b, (x + ox, fy + 2, z + oz), *glass)
             put(b, (x + ox, fy - 1, z + oz), *gdark)

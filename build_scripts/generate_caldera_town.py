@@ -80,6 +80,8 @@ ROOF = 'minecraft:red_nether_brick_stairs'
 ROOF_SLAB = 'minecraft:red_nether_brick_slab'
 EAVE_SLAB = 'minecraft:red_nether_brick_slab'      # the eave lip
 EAVE_STAIR = 'minecraft:red_nether_brick_stairs'
+EDGE_STAIR = 'minecraft:mangrove_stairs'              # brighter eave-edge row
+EDGE_SLAB = 'minecraft:mangrove_slab'
 RIDGE = 'minecraft:yellow_terracotta'              # gold ridge line
 WINDOW = 'minecraft:glass_pane'
 
@@ -189,9 +191,8 @@ def _ring(x0, z0, x1, z1):
 
 def eave(b, x0, z0, x1, z1, y, reach=2, skip=None):
     """The eave of a hip roof / skirt roof around the box x0..x1 x z0..z1: an optional flat lip
-    `reach` out (reach 2), and a ring of inward-facing stairs one block out. Every corner has
-    an upturned flick: a top slab with a bottom slab stacked on it (one block raised), and its
-    two neighbours on the lip are top slabs (half raised), so the eave curves up."""
+    `reach` out (reach 2), and a ring of inward-facing stairs one block out, both in the brighter
+    brick red so the edge reads. Corner flicks: a top slab with a bottom slab stacked on it."""
     skip = skip or (lambda x, z: False)
     if reach == 2:
         xa, xb, za, zb = x0 - 2, x1 + 2, z0 - 2, z1 + 2
@@ -200,33 +201,33 @@ def eave(b, x0, z0, x1, z1, y, reach=2, skip=None):
                 continue
             corner = x in (xa, xb) and z in (za, zb)
             near = (x in (xa, xb) and z in (za + 1, zb - 1)) or (z in (za, zb) and x in (xa + 1, xb - 1))
-            slab(b, (x, y, z), EAVE_SLAB, 'top' if (corner or near) else 'bottom')
+            slab(b, (x, y, z), EDGE_SLAB, 'top' if (corner or near) else 'bottom')
             if corner:
-                slab(b, (x, y + 1, z), EAVE_SLAB, 'bottom')
+                slab(b, (x, y + 1, z), EDGE_SLAB, 'bottom')
     ex0, ez0, ex1, ez1 = x0 - 1, z0 - 1, x1 + 1, z1 + 1
     for x, z in _ring(ex0, ez0, ex1, ez1):
         if skip(x, z):
             continue
         if x in (ex0, ex1) and z in (ez0, ez1):
             if reach == 1:
-                slab(b, (x, y, z), EAVE_SLAB, 'top')
-                slab(b, (x, y + 1, z), EAVE_SLAB, 'bottom')
+                slab(b, (x, y, z), EDGE_SLAB, 'top')
+                slab(b, (x, y + 1, z), EDGE_SLAB, 'bottom')
             else:
                 facing, shape = CORNER[(z == ez0, x == ex0)]
-                stair(b, (x, y, z), EAVE_STAIR, facing, shape=shape)
+                stair(b, (x, y, z), EDGE_STAIR, facing, shape=shape)
         elif z == ez0:
-            stair(b, (x, y, z), EAVE_STAIR, 'south')
+            stair(b, (x, y, z), EDGE_STAIR, 'south')
         elif z == ez1:
-            stair(b, (x, y, z), EAVE_STAIR, 'north')
+            stair(b, (x, y, z), EDGE_STAIR, 'north')
         elif x == ex0:
-            stair(b, (x, y, z), EAVE_STAIR, 'east')
+            stair(b, (x, y, z), EDGE_STAIR, 'east')
         else:
-            stair(b, (x, y, z), EAVE_STAIR, 'west')
+            stair(b, (x, y, z), EDGE_STAIR, 'west')
 
 
 def roof(b, x0, z0, x1, z1, y):
-    """Pagoda hip roof in red tile: the eave (lip + corner flicks), then stair courses stepping
-    inward until they close on a gold ridge line."""
+    """Pagoda hip roof: bright-brick eave, then red-nether-brick stair courses each one block
+    in and one block up (45 degrees), gold hip lines down every corner, closing on a gold ridge."""
     eave(b, x0, z0, x1, z1, y, reach=2)
     k = 0
     while True:
@@ -239,8 +240,7 @@ def roof(b, x0, z0, x1, z1, y):
             break
         for x, z in _ring(ex0, ez0, ex1, ez1):
             if x in (ex0, ex1) and z in (ez0, ez1):
-                facing, shape = CORNER[(z == ez0, x == ex0)]
-                stair(b, (x, yy, z), ROOF, facing, shape=shape)
+                put(b, (x, yy, z), RIDGE)          # the gold hip line
             elif z == ez0:
                 stair(b, (x, yy, z), ROOF, 'south')
             elif z == ez1:
@@ -249,10 +249,22 @@ def roof(b, x0, z0, x1, z1, y):
                 stair(b, (x, yy, z), ROOF, 'east')
             else:
                 stair(b, (x, yy, z), ROOF, 'west')
-        # fill the roof's hollow so it is not open to the sky at the ridge
         if ex1 - ex0 >= 2 and ez1 - ez0 >= 2:
             fill(b, ex0 + 1, yy, ez0 + 1, ex1 - 1, yy, ez1 - 1, 'minecraft:red_nether_bricks')
         k += 1
+
+
+def assert_roofs_attached(b):
+    """Every roof block must touch another block face-to-face (no floating eave pieces)."""
+    roofish = {ROOF, ROOF_SLAB, EDGE_STAIR, EDGE_SLAB, RIDGE, 'minecraft:red_nether_bricks'}
+    bad = []
+    for (x, y, z), v in b.items():
+        if v[0] not in roofish:
+            continue
+        if not any(b.get(n, ('minecraft:air',))[0] != 'minecraft:air' for n in
+                   ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1))):
+            bad.append((x, y, z))
+    assert not bad, 'floating roof blocks: %s' % sorted(bad)[:12]
 
 
 def pane(b, pos, along_x):
@@ -333,7 +345,7 @@ def academy(b, x0, z0, entities):
     chest(b, (x0 + 1, 1, z0 + 2), 'east', NOVICE_LOOT)
     # second roof tier: a skirt roof around the storey line, left open over the entrance so the
     # mural above the door stays visible
-    eave(b, x0, z0, x1, z1, FLOOR_HEIGHT, reach=2,
+    eave(b, x0, z0, x1, z1, FLOOR_HEIGHT, reach=1,
          skip=lambda x, z: z > z1 and abs(x - cx) <= 3)
     flame_mural(b, cx, z1)
     # the Fire Lord portrait, framed on the north wall facing the door: the first thing you see
@@ -491,6 +503,7 @@ def build():
     part = {}
     pagoda_tower(part, *PAGODA)
     _merge(b, part, claimed, 'pagoda tower')
+    assert_roofs_attached(b)
     assert max(p[1] for p in b) == 16 and max(p[0] for p in b) == 40 and max(p[2] for p in b) == 40
     return b, entities
 
