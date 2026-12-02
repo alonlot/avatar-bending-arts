@@ -58,6 +58,56 @@ class AirGarmentsGeometryTest {
         }
         assertEquals(3, checked, "young shawl, monk robe, nun robe");
         assertEquals(3, styles.size());
-        assertTrue(styles.getAsJsonObject("monk_robe").getAsJsonArray("boxes").size() >= 12, "necklace boxes");
+        assertTrue(styles.getAsJsonObject("monk_robe").getAsJsonArray("boxes").size() >= 5, "torso, sash, two sleeves, pendant");
+    }
+
+    @Test
+    void robesHaveNarrowSleevesWoodenPendantAndUCord() throws Exception {
+        JsonObject root;
+        try (InputStream in = getClass().getResourceAsStream(ASSETS + "headgear/air_garments.json")) {
+            root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+        for (String style : new String[]{"monk_robe", "nun_robe"}) {
+            JsonObject pendant = null;
+            for (var e : root.getAsJsonObject("styles").getAsJsonObject(style).getAsJsonArray("boxes")) {
+                JsonObject b = e.getAsJsonObject();
+                String n = b.get("name").getAsString();
+                if (n.startsWith("sleeve")) assertTrue(b.get("inflate").getAsFloat() <= 0.2f, style + " " + n + " sleeve too wide");
+                assertFalse(n.startsWith("bead"), style + ": the cord is painted flat, no 3D beads");
+                if (n.equals("pendant")) pendant = b;
+            }
+            assertNotNull(pendant, style + " pendant");
+            assertEquals(3, (int) pendant.getAsJsonArray("size").get(0).getAsFloat());
+            assertEquals(3, (int) pendant.getAsJsonArray("size").get(1).getAsFloat());
+            assertEquals(1, (int) pendant.getAsJsonArray("size").get(2).getAsFloat());
+            assertTrue(pendant.getAsJsonArray("origin").get(1).getAsFloat() >= 2.5f, "disc hangs on the chest, below the collar");
+            BufferedImage img;
+            try (InputStream in = getClass().getResourceAsStream(ASSETS + "textures/models/armor/garments/" + style + ".png")) {
+                img = ImageIO.read(in);
+            }
+            // cord pixels on the torso front (u 4..12, v 4..16): a U, collar sides down to the middle
+            assertTrue(lum(img.getRGB(5, 5)) < lum(img.getRGB(6, 5)) - 5, style + " cord left side");
+            assertTrue(lum(img.getRGB(10, 5)) < lum(img.getRGB(9, 5)) - 5, style + " cord right side");
+            assertTrue(lum(img.getRGB(7, 7)) < lum(img.getRGB(7, 9)) - 5, style + " cord bottom of the U");
+        }
+    }
+
+    @Test
+    void shadingAndCuffs() throws Exception {
+        for (String style : new String[]{"monk_robe", "nun_robe"}) {
+            BufferedImage img;
+            try (InputStream in = getClass().getResourceAsStream(ASSETS + "textures/models/armor/garments/" + style + ".png")) {
+                img = ImageIO.read(in);
+            }
+            // sleeve_r uv (0,16), 4x12x4: front face x 4..8, y 20..32
+            assertTrue(lum(img.getRGB(5, 31)) < lum(img.getRGB(5, 25)), style + " cuff darker than sleeve");
+            // torso front face x 4..12, y 4..16: centre lighter than the side column, hem darker
+            assertTrue(lum(img.getRGB(7, 9)) > lum(img.getRGB(4, 9)), style + " centre lighter than sides");
+            assertTrue(lum(img.getRGB(7, 15)) < lum(img.getRGB(7, 12)), style + " hem darker");
+        }
+    }
+
+    private static int lum(int argb) {
+        return ((argb >> 16 & 255) * 3 + (argb >> 8 & 255) * 6 + (argb & 255)) / 10;
     }
 }

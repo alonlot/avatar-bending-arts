@@ -2718,6 +2718,13 @@
       }
     ]
   },
+  "earth.hero.neutral_jing_gate": {
+    "sounds": [
+      {
+        "name": "avatarbending:earth/earth.hero.neutral_jing_gate"
+      }
+    ]
+  },
   "earth.hero.badgermole_rumble": {
     "sounds": [
       {
@@ -3045,6 +3052,24 @@
     "sounds": [
       {
         "name": "avatarbending:creatures/cat_owl/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.ostrich_horse.footfalls": {
+    "subtitle": "subtitles.avatarbending.creature.ostrich_horse.footfalls",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/ostrich_horse/footfalls",
+        "volume": 1.0
+      }
+    ]
+  },
+  "creature.polar_bear_dog.happy_whine": {
+    "subtitle": "subtitles.avatarbending.creature.polar_bear_dog.happy_whine",
+    "sounds": [
+      {
+        "name": "avatarbending:creatures/polar_bear_dog/happy_whine",
         "volume": 1.0
       }
     ]

@@ -24,10 +24,11 @@ public final class CreatureSoundCatalog {
 
     public static final List<String> OSTRICH_HORSE = List.of(
             "creature.ostrich_horse.ambient", "creature.ostrich_horse.hurt",
-            "creature.ostrich_horse.death", "creature.ostrich_horse.angry");
+            "creature.ostrich_horse.death", "creature.ostrich_horse.angry", "creature.ostrich_horse.footfalls");
     public static final List<String> POLAR_BEAR_DOG = List.of(
             "creature.polar_bear_dog.ambient", "creature.polar_bear_dog.hurt",
-            "creature.polar_bear_dog.death", "creature.polar_bear_dog.angry");
+            "creature.polar_bear_dog.death", "creature.polar_bear_dog.angry",
+            "creature.polar_bear_dog.happy_whine");
     public static final List<String> KOMODO_RHINO = List.of(
             "creature.komodo_rhino.ambient", "creature.komodo_rhino.hurt",
             "creature.komodo_rhino.death", "creature.komodo_rhino.angry", "creature.komodo_rhino.charge");

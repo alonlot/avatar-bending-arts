@@ -86,6 +86,9 @@ public class Metalbending extends EarthAbility {
     @Override
     protected void chargingTick(ServerPlayer player, int ticksHeld) {
         MetalbendingCloud.charging(player, ticksHeld);
+        if (ticksHeld >= GATHER_FROM && (ticksHeld - GATHER_FROM) % LOOP_SOUND_EVERY == 0) {
+            EarthSoundCues.play(player.serverLevel(), player.position(), familyPath(), "loop", 0.5f, 1.0f);
+        }
     }
 
     @Override
@@ -255,6 +258,9 @@ public class Metalbending extends EarthAbility {
         EarthParticles.dust(level, player.position().add(0, 0.1, 0), Metal.ironShard(), 3, 0.2);
         EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.4f, 0.6f);
     }
+
+    /** The 3 s metal-stress loop clip is replayed this often while the shards gather. */
+    private static final int LOOP_SOUND_EVERY = 56;
 
     /** Hold ticks before the cloud gathers: the first tick a release would count as a hold. */
     public static final int GATHER_FROM = (int) Math.ceil(EarthRules.HOLD_THRESHOLD * ChargeClock.MAX_CHARGE_TICKS);

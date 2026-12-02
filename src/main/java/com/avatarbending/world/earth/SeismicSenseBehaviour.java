@@ -24,6 +24,8 @@ public final class SeismicSenseBehaviour implements StatusBehaviour {
     /** A scan's markers outlive the next scan a little, so nothing blinks between scans. */
     public static final int MARKER_LIFE = SCAN_PERIOD + 5;
     static final int MAX_PINGS = 3;
+    /** The 3 s listening loop clip is replayed this often while the sense is held. */
+    static final int LOOP_SOUND_EVERY = 56;
     static final float PING_VOLUME = 0.12f;
 
     private static final class State {
@@ -38,6 +40,9 @@ public final class SeismicSenseBehaviour implements StatusBehaviour {
         State s = new State();
         STATES.put(player.getUUID(), s);
         SeismicSenseVfx.toeTap(player.serverLevel(), player);
+        EarthSoundCues.play(player.serverLevel(), player.position(), "seismic_sense", "windup", 0.35f, 1.0f);
+        EarthSoundCues.hero(player.serverLevel(), player.position(), "seismic_pulse", 0.25f, 1.0f);
+        EarthSoundCues.play(player.serverLevel(), player.position(), "seismic_sense", "impact", 0.2f, 0.7f);
         EarthScheduler.schedule(player.serverLevel(), SeismicOverlayStyle.REVEAL_TOGGLE_TICKS, player.getUUID(),
                 () -> EarthSoundCues.play(player.serverLevel(), player.position(), "seismic_sense", "release", 0.35f, 0.85f));
         scan(player, s);
@@ -46,7 +51,11 @@ public final class SeismicSenseBehaviour implements StatusBehaviour {
     @Override
     public void tick(ServerPlayer player, float magnitude) {
         State s = STATES.computeIfAbsent(player.getUUID(), k -> new State());
-        if (++s.ticks % SCAN_PERIOD != 0) return;
+        s.ticks++;
+        if (s.ticks % LOOP_SOUND_EVERY == 0) {
+            EarthSoundCues.play(player.serverLevel(), player.position(), "seismic_sense", "loop", 0.15f, 1.0f);
+        }
+        if (s.ticks % SCAN_PERIOD != 0) return;
         scan(player, s);
     }
 
