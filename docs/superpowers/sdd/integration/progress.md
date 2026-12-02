@@ -347,3 +347,4 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   the signature headgear (needs custom armour models); spec items not registered (fire: poison knife, pearl dagger,
   kabuki masks, paper dragons, fire flakes, chili; air: Pai Sho set). Scope grows: plan a world-fix wave after the reset.
 - 04:57 UTC creatures+NPC fix session_01RfGAotXKdKHDcWMo4LUi3i (world review creature/NPC FAILs). ACTIVE for the 09:45 STOP: lava, water-fix, earth-weak, fire-weak, creatures-npc-fix.
+- 06:04 UTC lane-creatures 8513e2b9 FAST-FORWARDED (contains 88a1a88a; lane-tested 1529/1529): bison tail slam, rhino charge (+charge-drop fix), fire NPC close-up PASS; Tui and La, Lion Turtle own model, energybending scene WEAK; GameTest helper crash fix.
