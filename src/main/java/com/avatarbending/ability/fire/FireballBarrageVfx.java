@@ -48,11 +48,23 @@ public final class FireballBarrageVfx {
                 .build();
     }
 
+    /**
+     * The scatter's muzzle: a few sparks and a small flash at the fists, nothing that blooms over
+     * the caster's body (the darts' own flight effects carry the picture).
+     */
+    public static VfxSpec fanMuzzle(Vec3 at, Vec3 forward, VfxRamp ramp) {
+        return VfxSpec.builder()
+                .mesh(VfxSpec.Mesh.of(MeshKind.FLASH, at).radius(0.2f).lifetime(3).ramp(ramp))
+                .emitter(VfxSpec.Emitter.cone(at, forward, 25f).count(3).speed(0.12f).scale(0.45f)
+                        .lifetime(6).ramp(ramp))
+                .build();
+    }
+
     public static VfxSpec dartFlight(VfxRamp ramp, float power) {
         float p = clamp(power);
         return VfxSpec.builder()
                 // VFX engine: each dart is a small burning ball with a short flame tail.
-                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).radius(0.3f + p * 0.1f).lifetime(3).ramp(ramp).intensity(1.4f))
+                .mesh(VfxSpec.Mesh.of(MeshKind.ORB, Vec3.ZERO).radius(0.14f + p * 1.3f).lifetime(3).ramp(ramp).intensity(1.4f))
                 .emitter(VfxSpec.Emitter.point(Vec3.ZERO)
                         .radius(0.03f)
                         .count(1)

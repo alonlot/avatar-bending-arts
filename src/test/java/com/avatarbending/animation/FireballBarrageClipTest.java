@@ -240,7 +240,7 @@ class FireballBarrageClipTest {
         var scatter = FireballBarrageCurve.SCATTER;
         double prev = 0;
         for (int j = 0; j < scatter.jabs(); j++) {
-            double yaw = rotationAtTick(SCATTER_RELEASE, "right_arm", FireballBarrageCurve.jabTick(scatter, j) + ARM_LAG_TICKS)[1];
+            double yaw = rotationAtTick(SCATTER_RELEASE, "right_arm", FireballBarrageCurve.strikeTicks(scatter) + FireballBarrageCurve.jabTick(scatter, j) + ARM_LAG_TICKS)[1];
             assertTrue(yaw > prev, "fling " + j + " sweeps wider than the last: " + yaw);
             prev = yaw;
         }
@@ -260,7 +260,9 @@ class FireballBarrageClipTest {
         List<Integer> right = extensionTicks(SCATTER_RELEASE, "right_arm");
         List<Integer> left = extensionTicks(SCATTER_RELEASE, "left_arm");
         List<Integer> expected = new ArrayList<>();
-        for (int j = 0; j < shape.jabs(); j++) expected.add(FireballBarrageCurve.jabTick(shape, j) + ARM_LAG_TICKS);
+        for (int j = 0; j < shape.jabs(); j++) {
+            expected.add(FireballBarrageCurve.strikeTicks(shape) + FireballBarrageCurve.jabTick(shape, j) + ARM_LAG_TICKS);
+        }
         assertEquals(expected, right, "the right hand throws on every jab");
         assertEquals(expected, left, "and so does the left");
 
