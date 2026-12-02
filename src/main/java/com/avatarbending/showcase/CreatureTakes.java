@@ -126,7 +126,8 @@ public final class CreatureTakes {
         add(new Spec("cat_owl", "sleep", 120, new double[]{1.3, 0.7, 1.9, 0.0, 0.35, 0.0, 40}, false, List.of()));
         add(new Spec("cat_owl", "fly", 240, new double[]{-3.0, 1.6, -2.5, 0.0, 1.0, 1.5, 52}, false, List.of()));
         add(new Spec("cat_owl", "wings", 150, new double[]{0.5, 3.3, 1.6, 0.0, 1.45, 0.2, 50}, false, List.of()));
-        add(new Spec("lion_turtle", "idle", 200, new double[]{-23.0, 14.0, 27.0, 1.0, 4.5, -6.0, 56}, false, List.of()));
+        // the island-sized turtle: far out in front, 3/4 and elevated, the whole creature and the waterline in frame
+        add(new Spec("lion_turtle", "idle", 200, new double[]{-100.0, 46.0, 80.0, 0.0, 16.0, -6.0, 56}, false, List.of()));
     }
 
     static {
@@ -136,6 +137,9 @@ public final class CreatureTakes {
     }
 
     private CreatureTakes() {}
+
+    /** Render distance (chunks) a take needs, or 0 for the recorder's own setting: the Lion Turtle is filmed from far out. */
+    public static int renderDistance(Spec spec) { return spec.species().equals("lion_turtle") ? 14 : 0; }
 
     public static boolean isCreatureTarget(String target) {
         String t = target.trim().toLowerCase(Locale.ROOT);

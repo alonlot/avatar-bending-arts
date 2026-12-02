@@ -107,6 +107,7 @@ public final class ShowcaseStage {
         lavaWorldRules(level, take);
         if (take.abilityId().endsWith("water_rings_suspend_rain")) rain(level); // the cast is refused without rain
         clearEntities(level, y0);
+        CreatureStage.restoreOcean(level, y0); // a Lion Turtle take's sea
         buildArena(level, y0);
         // Creature takes (creatures lane): no dummies, the creature is the subject.
         if (CreatureTakes.isCreatureTake(take)) return CreatureStage.stage(player, take, y0);
