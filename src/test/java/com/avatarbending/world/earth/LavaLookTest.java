@@ -88,30 +88,73 @@ class LavaLookTest {
 
     // ---------------------------------------------------------------- disc
 
+    private static final int TOTAL = 18;
+
+    private static List<VfxSpec.Mesh> orbs(VfxSpec spec) {
+        return spec.meshes().stream().filter(m -> m.kind() == MeshKind.ORB).toList();
+    }
+
+    private static VfxSpec.Mesh palmDisc(VfxSpec spec) {
+        return spec.meshes().stream().filter(m -> m.kind() == MeshKind.CRESCENT).findFirst().orElseThrow();
+    }
+
     @Test
-    void theWindupLiftsThreeChipsFromTheGroundToThePalmThenMeltsThemIntoADisc() {
-        VfxSpec first = LavaLook.gather(VfxSpec.builder(), FEET, PALM, 0, 12).build();
-        VfxSpec last = LavaLook.gather(VfxSpec.builder(), FEET, PALM, 11, 12).build();
-        List<VfxSpec.Emitter> chips0 = debris(first), chips11 = debris(last);
-        assertEquals(LavaLook.CHIPS, chips0.size());
-        assertEquals(LavaLook.CHIPS, chips11.size());
+    void theWindupLiftsThreeBigStoneChipsFromTheGroundToThePalm() {
+        VfxSpec first = LavaLook.gather(VfxSpec.builder(), FEET, PALM, 0, TOTAL).build();
+        VfxSpec last = LavaLook.gather(VfxSpec.builder(), FEET, PALM, LavaLook.CHIP_TICKS - 1, TOTAL).build();
+        List<VfxSpec.Mesh> chips0 = orbs(first), chips9 = orbs(last);
+        assertTrue(chips0.size() >= LavaLook.CHIPS);
         for (int i = 0; i < LavaLook.CHIPS; i++) {
-            assertTrue(chips11.get(i).origin().distanceTo(PALM) < chips0.get(i).origin().distanceTo(PALM), "chip " + i + " rises");
-            assertTrue(chips0.get(i).origin().y < PALM.y, "it starts on the ground");
+            VfxSpec.Mesh a = chips0.get(i), z = chips9.get(i);
+            assertEquals(0.15f, a.radius(), 0.03f, "a chip is a ~0.15 ball: readable at 8 blocks");
+            assertTrue(z.origin().distanceTo(PALM) < a.origin().distanceTo(PALM), "chip " + i + " rises");
+            assertTrue(a.origin().y < PALM.y - 0.5, "it starts on the ground at the feet");
+            assertEquals(VfxRamp.EARTH_STONE, a.ramp(), "stone coloured at first");
+            assertEquals(VfxRamp.LAVA, z.ramp(), "orange as it arrives");
         }
-        assertTrue(first.meshes().isEmpty(), "no orb yet");
-        assertTrue(last.meshes().stream().anyMatch(m -> m.kind() == MeshKind.ORB), "the orb");
-        VfxSpec.Mesh disc = last.meshes().stream().filter(m -> m.kind() == MeshKind.CRESCENT).findFirst().orElseThrow();
-        assertEquals(LavaLook.UP, disc.axis(), "the orb has flattened into a disc on the palm");
-        assertTrue(disc.spin() > 1f, "spinning");
-        assertTrue(hasSprite(last, VfxSprite.EMBER));
-        assertFalse(last.heatSources().isEmpty());
+        assertEquals(VfxRamp.LAVA_CRUST, LavaLook.chipRamp(0.6f), "a glowing crust in between");
+        assertTrue(hasSprite(first, VfxSprite.DEBRIS) && hasSprite(first, VfxSprite.DUST), "grit kicked up");
         staysInTheLavaPalette(first);
         staysInTheLavaPalette(last);
     }
 
-    private static List<VfxSpec.Emitter> debris(VfxSpec spec) {
-        return spec.emitters().stream().filter(e -> e.sprite().equals(VfxSprite.DEBRIS.id())).toList();
+    @Test
+    void thenAMoltenDiscOnThePalmSpinsFasterAndBrightensToTheFlick() {
+        VfxSpec early = LavaLook.gather(VfxSpec.builder(), FEET, PALM, LavaLook.CHIP_TICKS, TOTAL).build();
+        VfxSpec late = LavaLook.gather(VfxSpec.builder(), FEET, PALM, TOTAL - 1, TOTAL).build();
+        assertTrue(early.meshes().stream().noneMatch(m -> m.kind() == MeshKind.CRESCENT && m.radius() < 0.35f));
+        VfxSpec.Mesh a = palmDisc(early), z = palmDisc(late);
+        assertTrue(a.radius() >= 0.35f && z.radius() >= 0.35f, "a disc of radius >= 0.35 on the palm: " + a.radius());
+        assertEquals(LavaLook.UP, z.axis());
+        assertTrue(z.origin().distanceTo(PALM) < 0.2, "ON the palm");
+        assertTrue(z.spin() > a.spin() && z.spin() > 4f, "spins up: " + a.spin() + " -> " + z.spin());
+        assertTrue(z.intensity() > a.intensity() + 0.3f, "brightens: " + a.intensity() + " -> " + z.intensity());
+        assertTrue(z.arcDegrees() >= 300f, "a whole disc, not a sliver");
+        assertTrue(late.meshes().stream().anyMatch(m -> m.kind() == MeshKind.FLASH), "a flash on the flick");
+        assertEquals(VfxRamp.LAVA, z.ramp());
+        staysInTheLavaPalette(early);
+        staysInTheLavaPalette(late);
+    }
+
+    @Test
+    void embersSwirlRoundThePalmFromTheCirclingOtherHand() {
+        VfxSpec mid = LavaLook.gather(VfxSpec.builder(), FEET, PALM, 8, TOTAL).build();
+        List<VfxSpec.Emitter> embers = mid.emitters().stream().filter(e -> e.sprite().equals(VfxSprite.EMBER.id())
+                && e.origin().distanceTo(PALM) > 0.4 && e.origin().distanceTo(PALM) < 0.8).toList();
+        assertTrue(embers.size() >= 2, "an orbiting emitter or two");
+        assertNotEquals(LavaLook.swirlAt(PALM, 8, 0), LavaLook.swirlAt(PALM, 9, 0), "it moves round the palm");
+        assertEquals(LavaLook.swirlAt(PALM, 8, 0).distanceTo(PALM), LavaLook.swirlAt(PALM, 12, 0).distanceTo(PALM), 0.1);
+        assertFalse(mid.heatSources().isEmpty());
+        assertTrue(LavaLook.gather(VfxSpec.builder(), FEET, PALM, 17, TOTAL).build().heatSources().get(0).intensity()
+                > LavaLook.gather(VfxSpec.builder(), FEET, PALM, 0, TOTAL).build().heatSources().get(0).intensity());
+    }
+
+    @Test
+    void everyTickOfTheWindupFitsTheSpecCaps() {
+        for (int t = 0; t < TOTAL; t++) {
+            VfxSpec spec = LavaLook.gather(VfxSpec.builder(), FEET, PALM, t, TOTAL).build();
+            assertTrue(spec.meshes().size() <= VfxSpec.MAX_MESHES && spec.emitters().size() <= VfxSpec.MAX_EMITTERS, "tick " + t);
+        }
     }
 
     @Test
@@ -167,6 +210,29 @@ class LavaLookTest {
     }
 
     @Test
+    void theHoleGlowsOnEveryFaceThatIsStillSolid() {
+        List<net.minecraft.core.Direction> solid = List.of(net.minecraft.core.Direction.UP, net.minecraft.core.Direction.DOWN,
+                net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.WEST);
+        VfxSpec spec = LavaLook.burnHole(VfxSpec.builder(), AT, new Vec3(0, 0, 1), solid).build();
+        assertEquals(4, spec.decals().stream().filter(d -> d.kind() == DecalKind.HEAT).count(), "a glow on each face");
+        assertEquals(4, spec.decals().stream().filter(d -> d.kind() == DecalKind.SCORCH).count(), "and a lasting scorch");
+        spec.decals().stream().filter(d -> d.kind() == DecalKind.HEAT).forEach(d -> {
+            assertTrue(d.lifetimeTicks() <= 100, "the glow is short lived");
+            assertEquals(0.5, d.position().distanceTo(AT), 0.05, "on the face of the hole");
+        });
+        VfxSpec.Mesh floor = spec.meshes().stream().filter(m -> m.kind() == MeshKind.POOL).findFirst().orElseThrow();
+        assertEquals(VfxRamp.LAVA, floor.ramp());
+        assertTrue(floor.origin().y < AT.y - 0.4 && floor.origin().y > AT.y - 0.5, "a glowing patch on the floor of the hole");
+        assertTrue(spec.emitters().stream().anyMatch(e -> e.shape() == com.avatarbending.primitive.EmitterShape.RING
+                && e.sprite().equals(VfxSprite.EMBER.id())), "embers cling to the rim");
+        assertTrue(hasSprite(spec, VfxSprite.SMOKE) && hasSprite(spec, VfxSprite.SPARK));
+        assertTrue(spec.decals().size() <= VfxSpec.MAX_DECALS);
+        staysInTheLavaPalette(spec);
+        assertTrue(LavaLook.burnHole(VfxSpec.builder(), AT, new Vec3(0, 0, 1), List.of()).build().decals().isEmpty(),
+                "no solid face, no decal");
+    }
+
+    @Test
     void theRayFindsTheFaceItEntersAndItsNormal() {
         LavabendingVfx.Face face = LavabendingVfx.faceHit(new Vec3(0.5, 64.5, -3.0), new Vec3(0, 0, 1), new BlockPos(0, 64, 0));
         assertEquals(0.0, face.point().z, 1e-9);
@@ -179,25 +245,50 @@ class LavaLookTest {
     // ---------------------------------------------------------------- column
 
     @Test
-    void theColumnIsAThickMoltenBodyWithSpiralRibbonsSpatterAndAFootPool() {
+    void theColumnIsAThickViscousBodyNotAFirePillar() {
         VfxSpec spec = LavabendingVfx.column(4.0, 1f, 0f);
         VfxSpec.Mesh body = spec.meshes().stream().filter(m -> m.kind() == MeshKind.RING).findFirst().orElseThrow();
         assertEquals(VfxRamp.LAVA, body.ramp());
         assertTrue(body.radius() >= 0.85f && body.radius() <= 1.0f, "radius about 0.9");
         assertEquals(4.0f, body.length(), 1e-3, "the full height");
         assertEquals(LavaLook.UP, body.axis());
-        assertEquals(3, spec.ribbons().size(), "2-3 spiralling ribbons");
+        assertTrue(body.intensity() <= 1.0f, "not boosted: much less bloom, " + body.intensity());
+        VfxSpec.Mesh lump = spec.meshes().stream().filter(m -> m.kind() == MeshKind.ORB).findFirst().orElseThrow();
+        assertTrue(lump.intensity() <= 0.7f && lump.radius() <= 0.55f, "a small dim lump at the top, no halo");
+        assertEquals(4.0, lump.origin().y, 1e-6);
+        assertEquals(LavabendingVfx.COLUMN_RIBBONS, spec.ribbons().size());
         spec.ribbons().forEach(r -> {
             assertEquals(VfxRamp.LAVA, r.ramp());
-            assertTrue(r.width() >= 0.3f);
+            assertTrue(r.width() <= 0.3f && r.brightness() <= 1.0f, "thin and not blazing");
             assertTrue(r.points().get(r.points().size() - 1).y > r.points().get(0).y + 3, "rising");
         });
         assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == MeshKind.POOL), "pool at the foot");
-        assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == MeshKind.ORB), "bulb at the top");
         assertTrue(hasSprite(spec, VfxSprite.EMBER) && hasSprite(spec, VfxSprite.SPARK), "spatter at the top");
+        // Drips: sparks and embers leaving the skin round the column's body, below the top.
+        assertTrue(spec.emitters().stream().anyMatch(e -> e.shape() == com.avatarbending.primitive.EmitterShape.RING
+                && e.sprite().equals(VfxSprite.SPARK.id()) && e.origin().y > 1 && e.origin().y < 4 && e.radius() > 0.8f),
+                "sparks drip off the sides");
+        assertTrue(spec.emitters().stream().anyMatch(e -> e.shape() == com.avatarbending.primitive.EmitterShape.RING
+                && e.sprite().equals(VfxSprite.EMBER.id()) && e.origin().y > 1 && e.origin().y < 4), "embers drip off the sides");
         assertFalse(spec.heatSources().isEmpty());
+        assertTrue(spec.heatSources().stream().allMatch(h -> h.intensity() <= 0.5f), "little haze");
         heldEmittersAreSmall(spec);
         staysInTheLavaPalette(spec);
+    }
+
+    @Test
+    void theDrawnColumnIsExactlyAsTallAsTheConstruct() {
+        for (float charge : new float[] {0f, 0.35f, 0.5f, 0.8f, 1f}) {
+            double height = com.avatarbending.core.earth.LavabendingRules.columnHeight(charge);
+            assertTrue(height >= 2.0 && height <= 5.0);
+            VfxSpec spec = LavabendingVfx.column(height, 1f, 0f);
+            VfxSpec.Mesh body = spec.meshes().stream().filter(m -> m.kind() == MeshKind.RING).findFirst().orElseThrow();
+            assertEquals(height, body.length(), 1e-3, "charge " + charge);
+            assertEquals(0.0, body.origin().y, 1e-9);
+            assertEquals(height, spec.meshes().stream().filter(m -> m.kind() == MeshKind.ORB).findFirst().orElseThrow().origin().y, 1e-6);
+        }
+        assertEquals(5.0, com.avatarbending.core.earth.LavabendingRules.columnHeight(1f), 1e-9, "max 5");
+        assertEquals(2.0, com.avatarbending.core.earth.LavabendingRules.columnHeight(0f), 1e-9, "min 2");
     }
 
     @Test
@@ -243,14 +334,22 @@ class LavaLookTest {
     // ---------------------------------------------------------------- moat
 
     @Test
-    void theKneelStrikeRacesAShockwaveOutToTheRing() {
+    void theKneelStrikeRacesAMoltenWaveOutToTheRingAtGroundLevel() {
         VfxSpec spec = LavabendingVfx.moatStrikeSpec(FEET);
         VfxSpec.Mesh wave = spec.meshes().stream().filter(m -> m.kind() == MeshKind.SHOCKWAVE).findFirst().orElseThrow();
-        assertTrue(wave.radius() >= 3.5f, "reaches the ring");
+        assertTrue(wave.radius() >= RING_OUTER, "reaches past the ring");
         assertEquals(LavaLook.UP, wave.axis(), "at ground level");
+        assertTrue(wave.origin().y - FEET.y < 0.2, "on the ground");
+        assertTrue(wave.length() >= 1.0f && wave.intensity() >= 1.3f, "wide and bright");
+        VfxSpec.Mesh wall = spec.meshes().stream().filter(m -> m.kind() == MeshKind.RING).findFirst().orElseThrow();
+        assertEquals(VfxRamp.LAVA, wall.ramp());
+        assertTrue(wall.radius() >= RING_OUTER && wall.length() >= 0.4f && wall.length() <= 1.0f,
+                "a low molten wall that a low camera sees");
         assertEquals(1, spec.shakes().size());
         staysInTheLavaPalette(spec);
     }
+
+    private static final double RING_OUTER = com.avatarbending.core.earth.LavabendingRules.RING_OUTER;
 
     @Test
     void everyMeltedCellIsAFlatPoolAndTheCrustSpreadsInOrder() {
@@ -269,11 +368,30 @@ class LavaLookTest {
     }
 
     @Test
-    void theRingBubblesWithSlowEmbersAndLowHazeThenSteams() {
+    void aMoltenCellSitsJustBelowTheGroundNotDeepInTheHole() {
+        BlockPos cell = new BlockPos(5, 63, 5);
+        VfxSpec spec = LavabendingVfx.moatPools(FEET, List.of(cell), 0, 0);
+        VfxSpec.Mesh pool = spec.meshes().get(0);
+        double surface = FEET.y + pool.origin().y;
+        double groundTop = cell.getY() + 1.0;
+        assertTrue(surface <= groundTop - 0.01 && surface >= groundTop - 0.15, "ground level - 0.15 or closer: " + (groundTop - surface));
+        assertTrue(pool.radius() >= 0.5f, "fills its cell");
+        assertTrue(pool.intensity() >= 1.5f, "as bright as the staged squares: " + pool.intensity());
+        assertEquals(surface, LavabendingVfx.poolCentre(cell).y, 1e-9);
+    }
+
+    @Test
+    void theRingBubblesWithSlowEmbersAndAHazeBandThenSteams() {
         VfxSpec hot = LavabendingVfx.moatAmbient(0f);
         assertTrue(hasSprite(hot, VfxSprite.EMBER));
-        assertEquals(4, hot.heatSources().size());
-        hot.heatSources().forEach(h -> assertTrue(h.intensity() <= 0.5f, "low haze"));
+        assertEquals(LavabendingVfx.HAZE_POINTS, hot.heatSources().size());
+        assertTrue(hot.heatSources().size() >= 8, "a band all round the ring");
+        hot.heatSources().forEach(h -> {
+            assertTrue(h.intensity() >= 0.5f && h.intensity() <= 0.8f, "a visible but low haze " + h.intensity());
+            assertEquals(3.0, Math.hypot(h.position().x, h.position().z), 1e-6, "on the ring");
+        });
+        assertTrue(hot.emitters().stream().filter(e -> e.sprite().equals(VfxSprite.EMBER.id())).allMatch(e -> e.speed() <= 0.02f),
+                "bubbling slowly");
         VfxSpec cooling = LavabendingVfx.moatAmbient(0.8f);
         assertTrue(hasSprite(cooling, VfxSprite.MIST), "steam");
         heldEmittersAreSmall(hot);
@@ -300,6 +418,65 @@ class LavaLookTest {
         assertTrue(spec.meshes().stream().anyMatch(m -> m.kind() == MeshKind.FLASH && m.ramp() == VfxRamp.LAVA_CRUST));
         assertTrue(hasSprite(spec, VfxSprite.MIST));
         staysInTheLavaPalette(spec);
+    }
+
+    @Test
+    void eachCellSetsOverTenTicksFromOrangeThroughRedAndCharcoalToGrey() {
+        Vec3 top = new Vec3(3.5, 64, 0.5);
+        float last = -1f;
+        for (int since = 0; since < LavaLook.COOL_TICKS; since++) {
+            VfxSpec spec = LavaLook.coolCell(VfxSpec.builder(), top, since).build();
+            VfxSpec.Mesh pool = spec.meshes().get(0);
+            assertEquals(MeshKind.POOL, pool.kind());
+            assertEquals(VfxRamp.LAVA, pool.ramp(), "the painter takes the colour from the phase");
+            assertTrue(pool.length() > last || since == 0, "progress only goes one way");
+            last = pool.length();
+            assertTrue(pool.origin().y > top.y, "drawn above the stone's top face");
+            staysInTheLavaPalette(spec);
+        }
+        assertEquals(1f, last, 1e-6, "grey at the end");
+        assertEquals(0f, LavaLook.coolCell(VfxSpec.builder(), top, 0).build().meshes().get(0).length(), 1e-6, "molten at the start");
+        assertTrue(LavaLook.coolCell(VfxSpec.builder(), top, 3).build().emitters().stream()
+                .anyMatch(e -> e.sprite().equals(VfxSprite.MIST.id())), "the steam burst");
+        assertTrue(LavaLook.COOL_TICKS >= 8 && LavaLook.COOL_TICKS <= 14, "about 10 ticks");
+    }
+
+    @Test
+    void theSettingRipplesFromTheCasterOutward() {
+        double in = com.avatarbending.core.earth.LavabendingRules.RING_INNER, out = com.avatarbending.core.earth.LavabendingRules.RING_OUTER;
+        assertEquals(0, LavaLook.coolStart(in, in, out));
+        assertEquals(LavaLook.COOL_RIPPLE_TICKS - 1, LavaLook.coolStart(out, in, out));
+        assertTrue(LavaLook.coolStart(3.0, in, out) > LavaLook.coolStart(2.6, in, out));
+        // Through the whole moat: the inner cell starts before the outer one, and every cell is done in time.
+        Vec3 centre = new Vec3(0.5, 64, 0.5);
+        List<BlockPos> cells = List.of(new BlockPos(3, 63, 0), new BlockPos(0, 63, -3), new BlockPos(2, 63, 2));
+        int firstInner = -1, firstOuter = -1;
+        for (int t = 0; t < LavaLook.COOL_TOTAL_TICKS; t++) {
+            List<VfxSpec> inner = LavabendingVfx.moatCoolStep(centre, List.of(cells.get(2)), t); // 2.8 from the centre
+            List<VfxSpec> outer = LavabendingVfx.moatCoolStep(centre, List.of(new BlockPos(4, 63, 0)), t); // 4.0 from the centre
+            if (firstInner < 0 && !inner.isEmpty()) firstInner = t;
+            if (firstOuter < 0 && !outer.isEmpty()) firstOuter = t;
+        }
+        assertTrue(firstInner >= 0 && firstOuter > firstInner, "inner " + firstInner + " outer " + firstOuter);
+        assertTrue(LavabendingVfx.moatCoolStep(centre, cells, LavaLook.COOL_TOTAL_TICKS).isEmpty(), "nothing left after the last tick");
+    }
+
+    @Test
+    void theSettingFitsTheSpecCapsForAFullRing() {
+        Vec3 centre = new Vec3(0.5, 64, 0.5);
+        List<BlockPos> cells = new ArrayList<>();
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
+            double d = Math.hypot(x, z);
+            if (d >= 2.5 && d <= 3.5) cells.add(new BlockPos(x, 63, z));
+        }
+        for (int t = 0; t < LavaLook.COOL_TOTAL_TICKS; t++) {
+            for (VfxSpec spec : LavabendingVfx.moatCoolStep(centre, cells, t)) {
+                assertTrue(spec.meshes().size() <= VfxSpec.MAX_MESHES && spec.emitters().size() <= VfxSpec.MAX_EMITTERS, "tick " + t);
+                FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+                VfxSpecCodec.write(buf, spec);
+                assertEquals(spec.meshes(), VfxSpecCodec.read(buf).meshes());
+            }
+        }
     }
 
     @Test

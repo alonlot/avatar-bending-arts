@@ -240,7 +240,7 @@ public class LavaMoatConstruct extends BendingConstruct implements LavaConstruct
             }
         }
         stopLooks();
-        if (!dug.isEmpty()) LavabendingVfx.moatSettled(level, dug);
+        if (!dug.isEmpty()) LavabendingVfx.moatCooling(level, position(), dug, actor != null ? actor.getUUID() : null);
         if (!dug.isEmpty()) EarthSoundCues.play(level, position(), "lavabending", "cool", 0.9f, 1.0f);
     }
 

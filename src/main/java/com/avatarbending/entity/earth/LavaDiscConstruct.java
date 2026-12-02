@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -30,7 +31,8 @@ import java.util.List;
  * straight along the aim, {@link LavabendingRules#DISC_SPEED} blocks a tick out to
  * {@link LavabendingRules#DISC_RANGE}. It burns through up to {@link LavabendingRules#PIERCE_LIMIT}
  * blocks of the {@code lava_disc_burnable} tag (journalled edits through {@link EarthEditSession};
- * protection and mobGriefing respected), stops and splashes on any other block (netherite always),
+ * protection and mobGriefing respected; the burnable blocks right beside each one across the flight go
+ * with it, so the hole is as wide as the disc), stops and splashes on any other block (netherite always),
  * and on a creature deals damage and sets it alight and splashes. It never drops items. Its look is
  * {@link LavabendingVfx}.
  */
@@ -100,15 +102,47 @@ public class LavaDiscConstruct extends BendingConstruct implements LavaConstruct
         return false;
     }
 
+    /**
+     * Burns {@code cell} and, since the disc is a blade about two blocks wide, the burnable blocks right
+     * beside it across its flight (above, below and to the sides), so the wall is left with a hole you can
+     * see and not a pin prick. The neighbours are not counted against the pierce limit; each still goes
+     * through protection, mobGriefing and the journal.
+     */
     private boolean burn(ServerLevel level, BlockPos cell) {
         ServerPlayer owner = owner();
         if (owner == null) return false;
+        List<BlockPos> burned = new ArrayList<>();
         try (EarthEditSession s = EarthWorldEdit.begin(level, owner, abilityPath, 8)) {
             if (s.burnAway(cell, Direction.UP) != EarthEditSession.Outcome.EDITED) return false;
+            burned.add(cell);
+            for (BlockPos side : bladeNeighbours(cell)) {
+                BlockState st = level.getBlockState(side);
+                if (st.isAir() || !LavabendingBlocks.burnable(st) || st.is(EarthBlockTags.PLATINUM)) continue;
+                if (s.burnAway(side, Direction.UP) == EarthEditSession.Outcome.EDITED) burned.add(side);
+            }
         }
-        LavabendingVfx.burn(level, cell);
+        for (BlockPos b : burned) {
+            List<Direction> solid = new ArrayList<>();
+            for (Direction d : Direction.values()) {
+                BlockPos n = b.relative(d);
+                if (burned.contains(n)) continue;
+                BlockState st = level.getBlockState(n);
+                if (!st.isAir() && !st.getCollisionShape(level, n).isEmpty()) solid.add(d);
+            }
+            LavabendingVfx.burn(level, b, dir, solid);
+        }
         EarthSoundCues.play(level, Vec3.atCenterOf(cell), "lavabending", "impact", 0.6f, 1.2f);
         return true;
+    }
+
+    /** The four cells next to {@code cell} across the disc's flight (the plane normal to its dominant axis). */
+    private List<BlockPos> bladeNeighbours(BlockPos cell) {
+        Direction.Axis main = Direction.getNearest(dir.x, dir.y, dir.z).getAxis();
+        List<BlockPos> out = new ArrayList<>(4);
+        for (Direction d : Direction.values()) {
+            if (d.getAxis() != main) out.add(cell.relative(d));
+        }
+        return out;
     }
 
     private boolean hitCreature(ServerLevel level, Vec3 at) {

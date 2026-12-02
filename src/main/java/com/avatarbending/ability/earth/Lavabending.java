@@ -88,11 +88,12 @@ public class Lavabending extends LavabendingAbility {
             return;
         }
         EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.9f, 1.0f);
-        for (int t = 0; t < LavabendingRules.DISC_SPINUP_TICKS; t++) {
+        // The windup shows for the whole cast up to the flick: chips rise (ticks 0-10), then the molten disc spins up on the palm.
+        for (int t = 0; t < STRIKE_TICKS; t++) {
             final int tick = t;
             EarthScheduler.schedule(level, Math.max(1, t), player.getUUID(), () -> {
                 if (player.isAlive() && !player.isRemoved()) {
-                    LavabendingVfx.windup(player, level, tick, LavabendingRules.DISC_SPINUP_TICKS);
+                    LavabendingVfx.windup(player, level, tick, STRIKE_TICKS);
                 }
             });
         }

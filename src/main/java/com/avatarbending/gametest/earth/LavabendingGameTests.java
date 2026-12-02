@@ -136,6 +136,11 @@ public class LavabendingGameTests {
             h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).isAir() && EarthTestSupport.at(h, 8, 6, 9).isAir(),
                     "both planks in the disc's line are burned away");
             h.assertTrue(EarthTestSupport.at(h, 6, 6, 8).is(Blocks.OAK_PLANKS), "only the disc's line burns");
+            h.assertTrue(EarthTestSupport.at(h, 7, 6, 8).isAir() && EarthTestSupport.at(h, 9, 6, 8).isAir()
+                            && EarthTestSupport.at(h, 8, 5, 8).isAir() && EarthTestSupport.at(h, 8, 7, 8).isAir(),
+                    "the hole is as wide as the disc: the planks beside the line burn too");
+            h.assertTrue(EarthTestSupport.at(h, 10, 6, 8).is(Blocks.OAK_PLANKS) && EarthTestSupport.at(h, 7, 7, 8).is(Blocks.OAK_PLANKS),
+                    "but no further than one block off the line");
             h.assertTrue(pig.getHealth() < pig.getMaxHealth(), "the pig behind the wall is hurt, health " + pig.getHealth());
             h.assertTrue(pig.isOnFire(), "and set alight");
             h.assertTrue(EarthTestSupport.entities(h, LavaDiscConstruct.class).isEmpty(), "the disc splashes on the pig and is gone");
@@ -145,6 +150,22 @@ public class LavabendingGameTests {
             journal.undo(h.getLevel(), caster.getUUID(), 10);
             h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).is(Blocks.OAK_PLANKS) && EarthTestSupport.at(h, 8, 6, 9).is(Blocks.OAK_PLANKS),
                     "undo puts the planks back");
+            h.succeed();
+        });
+    }
+
+    // Red if: the disc's hole eats a block that is not burnable (stone beside the line), or leaves the planks beside the line standing.
+    @GameTest(template = EarthTestSupport.ARENA, batch = BATCH, timeoutTicks = 80)
+    public static void lavaDiscHoleStopsAtStoneBesideTheLine(GameTestHelper h) {
+        arena(h);
+        ServerPlayer caster = lavabender(h, 8.5, 5, 4.5, 0f, 0f);
+        wall(h, Blocks.OAK_PLANKS, 8, 5, 7);
+        h.setBlock(9, 6, 8, Blocks.STONE);
+        h.assertTrue(EarthTestSupport.cast(caster, "lavabending", 0f), "cast");
+        h.runAtTickTime(STRIKE + 10, () -> {
+            h.assertTrue(EarthTestSupport.at(h, 8, 6, 8).isAir(), "the line burns at the flight height");
+            h.assertTrue(EarthTestSupport.at(h, 7, 6, 8).isAir(), "a plank beside the line burns");
+            h.assertTrue(EarthTestSupport.at(h, 9, 6, 8).is(Blocks.STONE), "stone beside the line stands");
             h.succeed();
         });
     }
