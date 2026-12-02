@@ -2,12 +2,13 @@
 
     python build_scripts/air/gen_air_garments.py
 
-Styles (chest pieces only; leggings and boots stay on the vanilla layers):
+Styles (chest pieces plus robe-skirt leggings; boots stay on the vanilla layers):
   young_shawl : yellow shirt, ORANGE shawl box over the shoulders and an orange sash
   monk_robe   : orange robe, yellow V-neck/sash/cuffs, wooden insignia necklace
   nun_robe    : yellow robe, orange mantle/sash/cuffs, wooden insignia necklace
 Box coordinates are vanilla HumanoidModel part-local. The necklace is 8 bead boxes in a U across
-the upper chest and a 3x3x1 pendant at the sternum standing ~0.8 px proud of the robe surface.
+the upper chest and a 5x5x1 flat wooden disc (painted Air Nomad spiral) at the sternum, ~0.5 px proud.
+  young_skirt / monk_skirt / nun_skirt : leggings slot, a flared robe skirt per leg + hip box, dark hem.
 """
 import json
 import os
@@ -91,16 +92,20 @@ def wood(img, uv, size):
             for i in range(fw):
                 f = 10 if (name == 'top' or j == 0) else (-22 if name == 'bottom' else 0)
                 px[x + i, y + j] = shade(WOOD, f)
-    if w == 3:
-        # 3x3 insignia disc, lighter wood with a dark curl and a pale highlight (2-tone air swirl)
+    if w == 5:
+        # 5x5 round disc: tan wood, dark brown outline ring opened at the left edge, 1.5-turn square spiral
         x, y, fw, fh = faces(uv[0], uv[1], w, h, d)['front']
-        body = DISC + (255,)
-        dark = DISC_DARK + (255,)
-        light = DISC_LIGHT + (255,)
-        rows = ((dark, light, light), (light, body, dark), (body, dark, dark))
-        for j in range(3):
-            for i in range(3):
-                px[x + i, y + j] = rows[j][i]
+        S = DISC_DARK + (255,)
+        L = DISC_LIGHT + (255,)
+        rows = ('.SSS.',
+                'LLLLS',
+                'SSSLS',
+                'SLLLS',
+                '.SSS.')
+        for j in range(5):
+            for i in range(5):
+                ch = rows[j][i]
+                px[x + i, y + j] = (0, 0, 0, 0) if ch == '.' else (S if ch == 'S' else L)
 
 
 def box(name, part, uv, origin, size, inflate, mirror=False):
@@ -108,18 +113,23 @@ def box(name, part, uv, origin, size, inflate, mirror=False):
             'inflate': inflate, 'mirror': mirror}
 
 
-PEND_UV = (8, 44)  # 3x3x1 pendant: 8 x 4 px
+PEND_UV = (8, 44)  # 5x5x1 pendant: 12 x 6 px (u 8..20, v 44..50)
 
 
-def paint_cord(img):
-    """1 px cord painted flat on the torso front (u 4..12, v 4..16): a U from the collar sides to the disc."""
-    for i, j in ((1, 0), (1, 1), (2, 2), (3, 3), (4, 3), (5, 2), (6, 1), (6, 0)):
+def paint_cord(img, mantle):
+    """1 px cord painted flat on the torso front (u 4..12, v 4..16): down both sides from the collar to the disc.
+    Under the nun's mantle (rows 0-2 hidden) the two strands show below its lower edge, hanging to the disc."""
+    px = [(1, 0), (1, 1), (2, 1), (6, 0), (6, 1), (5, 1)]
+    if mantle:
+        px = [(1, j) for j in range(5)] + [(6, j) for j in range(5)]
+    for i, j in px:
         img.putpixel((4 + i, 4 + j), CORD)
 
 
-def necklace_boxes():
-    """Only the 3x3x1 disc is 3D, at the sternum, just below the cord's low point."""
-    return [box('pendant', 'body', PEND_UV, (-1.5, 3.0, -3.0), (3, 3, 1), 0.0)]
+def necklace_boxes(mantle):
+    """A 5x5x1 slab with the disc painted on its front, ~0.5 px proud of the robe (nun: lower, below the mantle)."""
+    y = 4.3 if mantle else 1.2
+    return [box('pendant', 'body', PEND_UV, (-2.5, y, -3.1), (5, 5, 1), 0.0)]
 
 
 def robe(main, trim, necklace, mantle):
@@ -143,9 +153,9 @@ def robe(main, trim, necklace, mantle):
         cloth(img, (32, 16), (10, 3, 5), trim)
         boxes.append(box('mantle', 'body', (32, 16), (-5, -0.5, -2.5), (10, 3, 5), 0.5))
     if necklace:
-        paint_cord(img)
-        wood(img, PEND_UV, (3, 3, 1))
-        boxes += necklace_boxes()
+        paint_cord(img, mantle)
+        wood(img, PEND_UV, (5, 5, 1))
+        boxes += necklace_boxes(mantle)
     return img, boxes
 
 
@@ -165,13 +175,51 @@ def young_shawl():
     return img, boxes
 
 
+def skirt(main, hem_col):
+    """Leggings slot: hip box on the body, per leg a flared upper + lower box and a darker hem band, ending
+    ~2 px above the ankle (boots draw at inflate 1.0, so the flare uses 0.5 / 1.15 / 1.3). Folds: vertical stripes."""
+    img = Image.new('RGBA', SIZE, (0, 0, 0, 0))
+    parts = {'hip': ((0, 0), (8, 3, 4)), 'upper': ((24, 0), (4, 5, 4)), 'lower': ((40, 0), (4, 4, 4)),
+             'hem': ((0, 9), (4, 1, 4))}
+    px = img.load()
+    for key, (uv, size) in parts.items():
+        w, h, d = size
+        for name, (x, y, fw, fh) in faces(uv[0], uv[1], w, h, d).items():
+            for j in range(fh):
+                for i in range(fw):
+                    if name == 'top':
+                        f = 10
+                    elif name == 'bottom':
+                        f = -45
+                    else:
+                        fold = (0, -12, -22, -8)[(i + (0 if name == 'front' else 1)) % 4]
+                        if name in ('left', 'right'):
+                            fold -= 10
+                        if name == 'back':
+                            fold -= 8
+                        f = fold - 10 * j / max(1, fh - 1)
+                        if key == 'hip':
+                            f += 4
+                    col = hem_col if key == 'hem' else main
+                    px[x + i, y + j] = shade(col, f if key != 'hem' else f - 18)
+    boxes = [box('hip', 'body', (0, 0), (-4, 9, -2), (8, 3, 4), 0.75)]
+    for side, ox, part, mir in (('r', -2, 'right_leg', False), ('l', -2, 'left_leg', True)):
+        boxes += [box('upper_' + side, part, (24, 0), (ox, 0, -2), (4, 5, 4), 0.5, mir),
+                  box('lower_' + side, part, (40, 0), (ox, 5, -2), (4, 4, 4), 1.15, mir),
+                  box('hem_' + side, part, (0, 9), (ox, 9, -2), (4, 1, 4), 1.3, mir)]
+    return img, boxes
+
+
 def main():
     os.makedirs(TEX_OUT, exist_ok=True)
     os.makedirs(os.path.dirname(JSON_OUT), exist_ok=True)
     styles = {}
     for name, (img, boxes) in {'young_shawl': young_shawl(),
                                'monk_robe': robe(ORANGE, YELLOW, True, False),
-                               'nun_robe': robe(YELLOW, ORANGE, True, True)}.items():
+                               'nun_robe': robe(YELLOW, ORANGE, True, True),
+                               'young_skirt': skirt(YELLOW, shade(ORANGE, -12)[:3]),
+                               'monk_skirt': skirt(ORANGE, shade(ORANGE, -38)[:3]),
+                               'nun_skirt': skirt(YELLOW, shade(YELLOW, -38)[:3])}.items():
         img.save(os.path.join(TEX_OUT, name + '.png'))
         styles[name] = {'texture_size': list(SIZE), 'boxes': boxes}
     with open(JSON_OUT, 'w', encoding='utf-8') as fh:
