@@ -130,7 +130,7 @@ public final class CreatureTakes {
     static {
         // ------------------------------------------------ Tui and La (the water lane's spirit koi): the stage gets a pond
         // high and close, looking down on the pond centre
-        add(new Spec("spirit_koi", "circle", 220, new double[]{0.0, 6.5, -4.0, 0.0, -0.8, 0.0, 52}, false, List.of()));
+        add(new Spec("spirit_koi", "circle", 220, new double[]{0.0, 5.0, -3.2, 0.0, -0.5, 0.0, 48}, false, List.of()));
     }
 
     private CreatureTakes() {}

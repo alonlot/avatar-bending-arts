@@ -339,7 +339,7 @@ public final class CreatureStage {
 
     // ------------------------------------------------------------------ spirit koi (water lane's Tui and La)
 
-    /** A small round pond, two blocks deep with a light sand floor and a sand rim, centred on the stage spot. */
+    /** A small round pond, a block of water over a light sand floor and a sand rim, centred on the stage spot. */
     private static void pond(ServerLevel level, double x, double y, double z) {
         int y0 = (int) Math.floor(y) - 1; // the arena floor block
         int cx = (int) Math.floor(x), cz = (int) Math.floor(z);
@@ -348,8 +348,7 @@ public final class CreatureStage {
             double d = Math.sqrt(dx * dx + dz * dz);
             if (d <= 3.6) {
                 level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.WATER.defaultBlockState(), 2);
-                level.setBlock(p.set(cx + dx, y0 - 1, cz + dz), Blocks.WATER.defaultBlockState(), 2);
-                level.setBlock(p.set(cx + dx, y0 - 2, cz + dz), Blocks.SAND.defaultBlockState(), 2);
+                level.setBlock(p.set(cx + dx, y0 - 1, cz + dz), Blocks.SAND.defaultBlockState(), 2);
             } else if (d <= 4.8) {
                 level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.SAND.defaultBlockState(), 2);
             }
@@ -360,7 +359,7 @@ public final class CreatureStage {
         pond(level, x, y, z);
         com.avatarbending.entity.water.SpiritKoi tui = null;
         for (int i = 0; i < 2; i++) {
-            var k = spawn(level, com.avatarbending.registry.WaterWorldEntities.SPIRIT_KOI.get(), x, y - 1.0, z, 0f);
+            var k = spawn(level, com.avatarbending.registry.WaterWorldEntities.SPIRIT_KOI.get(), x, y - 0.55, z, 0f);
             k.setVariant(i == 0 ? com.avatarbending.entity.water.SpiritKoi.TUI : com.avatarbending.entity.water.SpiritKoi.LA);
             // one circle, opposite sides, the same direction: the pair chases its own tail like a yin-yang
             k.setCircle(1.7f, (float) (i * Math.PI));

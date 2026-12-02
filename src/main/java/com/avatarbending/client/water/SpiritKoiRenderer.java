@@ -29,7 +29,7 @@ public class SpiritKoiRenderer extends MobRenderer<SpiritKoi, CodModel<SpiritKoi
     /** A little larger than ambient fish, so the pair reads from the bank. */
     @Override
     protected void scale(SpiritKoi koi, com.mojang.blaze3d.vertex.PoseStack pose, float partialTick) {
-        pose.scale(1.6f, 1.6f, 1.6f);
+        pose.scale(2.0f, 2.0f, 2.0f);
     }
 
     @Override
