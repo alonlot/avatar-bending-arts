@@ -57,7 +57,7 @@ class AirGarmentsGeometryTest {
             }
         }
         assertEquals(3, checked, "young shawl, monk robe, nun robe");
-        assertEquals(3, styles.size());
+        assertEquals(6, styles.size(), "three chest styles + three robe skirts");
         assertTrue(styles.getAsJsonObject("monk_robe").getAsJsonArray("boxes").size() >= 5, "torso, sash, two sleeves, pendant");
     }
 
@@ -77,18 +77,74 @@ class AirGarmentsGeometryTest {
                 if (n.equals("pendant")) pendant = b;
             }
             assertNotNull(pendant, style + " pendant");
-            assertEquals(3, (int) pendant.getAsJsonArray("size").get(0).getAsFloat());
-            assertEquals(3, (int) pendant.getAsJsonArray("size").get(1).getAsFloat());
+            assertEquals(5, (int) pendant.getAsJsonArray("size").get(0).getAsFloat(), "5x5 disc");
+            assertEquals(5, (int) pendant.getAsJsonArray("size").get(1).getAsFloat());
             assertEquals(1, (int) pendant.getAsJsonArray("size").get(2).getAsFloat());
-            assertTrue(pendant.getAsJsonArray("origin").get(1).getAsFloat() >= 2.5f, "disc hangs on the chest, below the collar");
+            assertTrue(pendant.getAsJsonArray("origin").get(1).getAsFloat() >= 1.0f, "disc hangs on the chest, below the collar");
             BufferedImage img;
             try (InputStream in = getClass().getResourceAsStream(ASSETS + "textures/models/armor/garments/" + style + ".png")) {
                 img = ImageIO.read(in);
             }
-            // cord pixels on the torso front (u 4..12, v 4..16): a U, collar sides down to the middle
-            assertTrue(lum(img.getRGB(5, 5)) < lum(img.getRGB(6, 5)) - 5, style + " cord left side");
-            assertTrue(lum(img.getRGB(10, 5)) < lum(img.getRGB(9, 5)) - 5, style + " cord right side");
-            assertTrue(lum(img.getRGB(7, 7)) < lum(img.getRGB(7, 9)) - 5, style + " cord bottom of the U");
+            // pendant front face: uv (8,44), 5x5x1 -> front at x 9..14, y 45..50; corners clear, spiral dark on tan
+            int px = pendant.getAsJsonArray("uv").get(0).getAsInt() + 1;
+            int py = pendant.getAsJsonArray("uv").get(1).getAsInt() + 1;
+            assertEquals(0, img.getRGB(px, py) >>> 24, style + " disc corner clear (round)");
+            assertEquals(0, img.getRGB(px + 4, py + 4) >>> 24, style + " disc corner clear (round)");
+            int dark = 0, light = 0;
+            for (int y = 0; y < 5; y++) for (int x = 0; x < 5; x++) {
+                if (img.getRGB(px + x, py + y) >>> 24 == 0) continue;
+                if (lum(img.getRGB(px + x, py + y)) < 100) dark++; else light++;
+            }
+            assertTrue(dark >= 8 && light >= 5, style + " disc: dark rim/curl on tan wood, dark=" + dark + " light=" + light);
+            // the spiral has an inner turn: the middle row is dark, light, dark... not a solid blob
+            assertTrue(lum(img.getRGB(px + 2, py + 2)) < lum(img.getRGB(px + 1, py + 3)) - 40, style + " curl starts at the centre pixel, tan face around it");
+            // cord pixels painted on the torso front: collar sides (monk) or strands below the mantle (nun)
+            int cordRow = style.equals("nun_robe") ? 8 : 5;
+            assertTrue(lum(img.getRGB(5, cordRow)) < lum(img.getRGB(4, cordRow)) - 5, style + " cord left");
+            assertTrue(lum(img.getRGB(10, cordRow)) < lum(img.getRGB(11, cordRow)) - 5, style + " cord right");
+        }
+    }
+
+    @Test
+    void leggingsAreFlaredRobeSkirtsWithDarkHem() throws Exception {
+        JsonObject root;
+        try (InputStream in = getClass().getResourceAsStream(ASSETS + "headgear/air_garments.json")) {
+            root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+        for (AirClothing.Garment g : new AirClothing.Garment[]{AirClothing.Garment.YOUNG_GARB,
+                AirClothing.Garment.MONK_ROBES, AirClothing.Garment.NUN_ROBES}) {
+            String style = AirClothing.legsStyle(g);
+            assertNotNull(style, g + " legs style");
+            JsonObject s = root.getAsJsonObject("styles").getAsJsonObject(style);
+            int legBoxes = 0, hems = 0;
+            float maxInflate = 0f, bottom = 0f;
+            for (var e : s.getAsJsonArray("boxes")) {
+                JsonObject b = e.getAsJsonObject();
+                String part = b.get("part").getAsString();
+                assertTrue(part.equals("body") || part.equals("right_leg") || part.equals("left_leg"), style + " part " + part);
+                if (part.endsWith("_leg")) {
+                    legBoxes++;
+                    float inf = b.get("inflate").getAsFloat();
+                    maxInflate = Math.max(maxInflate, inf);
+                    bottom = Math.max(bottom, b.getAsJsonArray("origin").get(1).getAsFloat()
+                            + b.getAsJsonArray("size").get(1).getAsFloat());
+                    if (b.get("name").getAsString().startsWith("hem")) hems++;
+                }
+            }
+            assertEquals(6, legBoxes, style + ": upper, lower, hem per leg");
+            assertEquals(2, hems, style + " hem per leg");
+            assertTrue(maxInflate >= 1.0f, style + " flares out past the leg");
+            assertTrue(bottom <= 10.5f && bottom >= 9f, style + " ends just above the ankle");
+            assertNotNull(AirClothing.chestStyle(g));
+            BufferedImage img;
+            try (InputStream in = getClass().getResourceAsStream(ASSETS + "textures/models/armor/garments/" + style + ".png")) {
+                assertNotNull(in, style + " texture");
+                img = ImageIO.read(in);
+            }
+            // hem box uv (0,9) 4x1x4: front at x 4..8, y 13; upper box front at x 28..32, y 4..9
+            assertTrue(lum(img.getRGB(5, 13)) < lum(img.getRGB(29, 6)) - 15, style + " hem darker than the skirt");
+            // vertical fold shading: neighbouring columns of the lower box front (x 44..48, y 4..8) differ
+            assertTrue(Math.abs(lum(img.getRGB(44, 5)) - lum(img.getRGB(46, 5))) >= 8, style + " fold shading");
         }
     }
 

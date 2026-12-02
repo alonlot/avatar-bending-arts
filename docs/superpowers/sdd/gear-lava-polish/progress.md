@@ -21,7 +21,27 @@ Branch `lane-gear-lava-polish` from origin/dev. Two groups, two READY reports, t
   painted U cord and 3D wooden 3x3 disc. Round 1 (r3) cord + disc read as a deer head with antlers: fixed.
 - Rows updated in docs/superpowers/sdd/final-review/world.md.
 
+## Group 3: gear WEAK rows (session 3, 2 rounds used)
+- Monk/nun/young airbender: sculpted robe skirts on the leggings (`AirClothing.legsStyle`, styles monk_skirt,
+  nun_skirt, young_skirt in air_garments.json). Read as robes to the ankles. Pendant: round 5x5 tan disc with
+  a dark curl on a U cord; nun cord strands show below the mantle. Round 1 (gear_r5.jpg) the disc read as a
+  square tile with a digit "5": fixed to a round disc. Verdict WEAK: a dark square still shows behind the disc
+  (gear_r6.jpg), so the pendant reads as an eye on a tile.
+- Fire Sage headpiece: one tall flame/spade plate with gold rim, painted gold flame, 2x2 gold tip. PASS
+  (gear_r6.jpg). Weak: thin from the side, a fine pale line at the tip.
+- Rows updated in final-review/world.md (Fire Sage robes, Monk, Nun, Young airbender garb).
+
 ## Resume point
+Group 3 done (READY sent). Open findings, in order of visibility:
+1. Air pendant: remove the dark square behind the disc (check the chest texture under the disc and the
+   pendant cube's back/side faces in build_scripts/air/gen_air_garments.py). Scene: build_scripts/air/scenes/gear_r5.txt.
+2. Not started (time): earth WEAK sets (Royal Earthbender Guard helmet shape, Metal Clan open face, Omashu mark,
+   Ba Sing Se brown), water (Southern warrior face paint, Foggy Swamp leaf brim and chest straps), then a fire
+   weapons contact sheet (in hand, third person, thrown stiletto) and the Dai Li chains as linked segments.
+   Kyoshi headdress and Dai Li hat already have sculpted models in earth_headgear.json.
+3. Sage headpiece side tip line; imperial helmet side spikes; lava disc chips (older findings below).
+
+## Previous resume point (sessions 1-2)
 Both groups done; session stops after the second READY. Open findings, in order of value:
 1. Monk/nun pendant: the swirl is not readable; try a 5x5 flat-painted disc with a clear spiral; let the nun's
    cord show below the mantle. Robe skirt (leggings) for monk, nun, young airbender.

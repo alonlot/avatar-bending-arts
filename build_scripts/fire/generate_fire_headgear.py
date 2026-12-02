@@ -85,11 +85,10 @@ STYLES = {
     ]),
     'fire_sage_headpiece': ('fire_sage', [
         ('band', (-4, -8, -4), (8, 2, 8), 0.6, GOLD),
-        ('p1', (-3, -11, -2), (6, 3, 4), 0.0, RED),
-        ('p2', (-4, -14, -2), (8, 3, 4), 0.0, RED),
-        ('p3', (-5, -17, -2), (10, 3, 4), 0.0, RED),
-        ('f1', (-2, -19, -1), (4, 2, 2), 0.0, GOLD),
-        ('tip', (-0.5, -20, -0.5), (1, 1, 1), 0.0, GOLD),
+        # ONE tall flame/spade plate: 11 wide x 14 tall x 2 deep, outline cut by alpha in the paint (see decor),
+        # plus a thin keel behind it so the plate has depth from the side
+        ('plate', (-5, -21.5, -1.5), (10, 14, 2), 0.0, RED),
+        ('spine', (-1, -20, -1), (2, 12, 3), 0.0, DARK_RED),
     ]),
     'fire_army_heavy_helmet': ('fire_army_heavy', [
         ('shell', (-4, -8, -4), (8, 8, 8), 1.0, DARK_RED),
@@ -181,6 +180,54 @@ def rect(img, x0, y0, x1, y1, col):
             img.putpixel((xx, yy), col)
 
 
+# flame / spade silhouette, widths top to bottom (plate is 10 wide): a 2x2 gold tip block, widest 10 px,
+# narrowing to a 3 px neck at the head band
+PLATE_WIDTHS = [2, 2, 4, 4, 6, 6, 8, 8, 10, 10, 8, 6, 4, 4]
+FLAME_EMBLEM = ['..#..', '.##..', '.###.', '#####', '##.##', '.###.', '..#..']
+
+
+def plate_mask(j):
+    w = PLATE_WIDTHS[j]
+    return (10 - w) // 2, (10 - w) // 2 + w
+
+
+def paint_flame_plate(img, fc):
+    """Red fill with fold shading, 1 px gold rim along the stepped outline, gold flame in the middle.
+    Everything outside the silhouette is transparent (also the top and bottom faces and the narrow side rows)."""
+    for fname, (x, y, w, h) in fc.items():
+        rect(img, x, y, x + w, y + h, CLEAR)
+    fx, fy, fw, fh = fc['front']
+    bx, by, _, _ = fc['back']
+
+    def inside(i, j):
+        if j < 0 or j >= 14:
+            return False
+        lo, hi = plate_mask(j)
+        return lo <= i < hi
+
+    for j in range(14):
+        for i in range(10):
+            if not inside(i, j):
+                continue
+            rim = j < 2 or not (inside(i - 1, j) and inside(i + 1, j) and inside(i, j - 1) and inside(i, j + 1))
+            fold = (0, -10, -22, -10, 0, 8)[(i * 5 // 3) % 6] if (i + j // 5) % 2 == 0 else (4, -6, -16, -6)[i % 4]
+            col = shade(RED, fold - 2 * j // 2 + 8)
+            if rim:
+                col = shade(GOLD, -10 if j % 2 else 6)
+            img.putpixel((fx + i, fy + j), col)
+            img.putpixel((bx + (9 - i), by + j), shade(DARK_RED, fold // 2) if not rim else shade(GOLD, -40))
+    for jj, row in enumerate(FLAME_EMBLEM):
+        for ii, ch in enumerate(row):
+            if ch == '#':
+                img.putpixel((fx + 2 + ii, fy + 5 + jj), shade(GOLD, 10 if jj < 4 else -8))
+    # side faces: only the widest rows exist at x = +-5.5
+    for fn in ('right', 'left'):
+        sx, sy, sw, sh = fc[fn]
+        for j in range(14):
+            if PLATE_WIDTHS[j] == 10:
+                rect(img, sx, sy + j, sx + sw, sy + j + 1, shade(GOLD, -30))
+
+
 def decor(img, style, name, fc):
     if style == 'imperial_helmet':
         if name == 'dome':
@@ -219,10 +266,8 @@ def decor(img, style, name, fc):
             for fn in ('front', 'right', 'left', 'back'):
                 x, y, w, h = fc[fn]
                 rect(img, x, y + h - 1, x + w, y + h, shade(RED, -20))
-        if name in ('p1', 'p2', 'p3'):
-            for fn in ('front', 'right', 'left', 'back'):
-                x, y, w, h = fc[fn]
-                rect(img, x, y, x + w, y + 1, GOLD)                                  # gold edge line only
+        if name == 'plate':
+            paint_flame_plate(img, fc)
     elif style == 'fire_army_heavy_helmet':
         if name == 'shell':
             x, y, w, h = fc['front']
