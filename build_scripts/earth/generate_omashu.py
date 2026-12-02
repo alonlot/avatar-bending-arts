@@ -47,19 +47,18 @@ from earth_nbt import (REVIEW, ROOT, air, chain, chest, emblem, entity, fill, fi
                        noise, put, rail, section, slab, stair, tex, write_structure)
 
 N = 124                    # footprint side (x and z)
-RCX, RCZ = 62, 64         # rim / gorge centre
-GRADE = 24                 # rim / T0 surface block y
-STEP = 7                   # terrace rise
-OUT = STEP // 2            # steps of each avenue flight built out on the lower terrace
+RCX, RCZ = 62, 62         # rim / gorge centre (the spire shares it: one symmetric cone)
+GRADE = 36                 # rim / T0 surface block y: the spire's rock shaft below the city
+STEP = 5                   # terrace rise
+OUT = 2                    # steps of each avenue flight built out on the lower terrace
 IN = STEP - OUT            # ... and cut into the upper one
-TOP = 117                  # highest y the template writes (sky air ceiling)
-RIM_IN, RIM_OUT = 56.0, 59.6
-SX, SZ, SAX, SAZ, SP = 62, 66, 43, 46, 2.6   # spire outline: superellipse, x 19..105, z 20..112
-FN, FS = 0.55, 2.6                     # terrace widths stretched north (~7-9), squeezed south
-RW = [5, 4, 5, 4, 4, 4, 4]               # ring widths (east/west blocks): T0..T6; T7 is the summit
+TOP = 96                   # highest y the template writes (sky air ceiling)
+RIM_IN, RIM_OUT = 60.0, 62.4
+SX, SZ, SAX, SAZ, SP = 62, 62, 41, 41, 2.0   # spire outline: a circle of radius 41 (x 21..103)
+RW = [7, 5, 7, 5]                        # ring widths, equal all round: T0..T3 (T2 holds gate 2); T4 is the summit
 NR = len(RW)                             # number of rings below the summit plateau
 G = 2                                    # gate 2 stands on this ring's landing (the wider one)
-RING = [2.5]                             # edge-distance thresholds: wall | T0 | ... | T6 | summit
+RING = [2.5]                             # edge-distance thresholds: wall | T0 | ... | T3 | summit
 for _w in RW:
     RING.append(RING[-1] + _w)
 AV_X0, AV_X1 = 60, 64      # the avenue; every gate is 5 wide on x 60..64
@@ -95,10 +94,23 @@ FACES = {   # retaining-wall stone by terrace: rough below, dressed above
 }
 PLAZA = [('minecraft:polished_andesite', 4), ('minecraft:stone_bricks', 2),
          ('minecraft:smooth_stone', 1)]
-CU = {'stairs': 'minecraft:oxidized_cut_copper_stairs', 'slab': 'minecraft:oxidized_cut_copper_slab',
-      'full': 'minecraft:oxidized_cut_copper'}
-CU_W = {'stairs': 'minecraft:weathered_cut_copper_stairs',
-        'slab': 'minecraft:weathered_cut_copper_slab', 'full': 'minecraft:weathered_cut_copper'}
+# roofs: green, not teal. Weathered copper is the muted green of the show's tiles; dark prismarine
+# and mossy stone bricks add depth; a little oxidized copper survives as accents only.
+CU = {'stairs': 'minecraft:weathered_cut_copper_stairs',
+      'slab': 'minecraft:weathered_cut_copper_slab', 'full': 'minecraft:weathered_cut_copper'}
+CU_W = CU
+CU_X = {'stairs': 'minecraft:oxidized_cut_copper_stairs', 'slab': 'minecraft:oxidized_cut_copper_slab',
+        'full': 'minecraft:oxidized_cut_copper'}
+CU_D = {'stairs': 'minecraft:dark_prismarine_stairs', 'slab': 'minecraft:dark_prismarine_slab',
+        'full': 'minecraft:dark_prismarine'}
+CU_M = {'stairs': 'minecraft:mossy_stone_brick_stairs', 'slab': 'minecraft:mossy_stone_brick_slab',
+        'full': 'minecraft:mossy_stone_bricks'}
+ROOFS = [CU, CU, CU, CU_D, CU_M, CU, CU_M, CU_X, CU_D, CU]
+
+
+def roof_mat(x, z, salt=0):
+    return ROOFS[int(noise(x, 5, z, 700 + salt) * 97) % len(ROOFS)]
+
 
 # house wall styles: (walls palette, base course, corner post, eave band)
 STYLES = {
@@ -130,8 +142,7 @@ def spire_inside(x, z):
 
 
 def build_levels():
-    """LV[(x,z)] = terrace index 0..4, WALL_LV for the city wall band; ED = edge distance (blocks,
-    stretched north / squeezed south) of every spire cell; OUTD = distance of a gorge cell to the
+    """LV[(x,z)] = terrace index 0..4, WALL_LV for the city wall band; ED = edge distance (blocks) of every spire cell; OUTD = distance of a gorge cell to the
     spire (negative-side distance, plain Euclid)."""
     ins = {(x, z) for x in range(N) for z in range(N) if spire_inside(x, z)}
     ins.discard((SX, SZ - SAZ))                # the lone tip cells of the superellipse
@@ -142,18 +153,10 @@ def build_levels():
                                              for dx in (-1, 0, 1) for dz in (-1, 0, 1))]
     lv, ed = {}, {}
     for (x, z) in ins:
-        best, plain = 1e9, 1e9
-        for (ox, oz) in border:
-            f = FN if oz < SZ else FS
-            d = (x - ox) ** 2 + ((z - oz) * f) ** 2
-            if d < best:
-                best = d
-            d = (x - ox) ** 2 + (z - oz) ** 2
-            if d < plain:
-                plain = d
-        e = max(math.sqrt(best), RING[0] if plain >= RING[0] ** 2 else 0)
+        best = min((x - ox) ** 2 + (z - oz) ** 2 for (ox, oz) in border)
+        e = math.sqrt(best)
         ed[(x, z)] = e
-        if plain < RING[0] ** 2:
+        if e < RING[0]:
             lv[(x, z)] = WALL_LV
         else:
             k = NR
@@ -175,7 +178,7 @@ LV, ED, OUTD = build_levels()
 # where each terrace begins on the avenue axis, and the face of gate 1
 ZB = {k: min(z for (x, z), kk in LV.items() if x == 62 and kk == k) for k in range(1, NR + 1)}
 _pz = ZB[NR] + IN + 3                     # three rows of forecourt after the last flight
-PALACE = (54, _pz, 70, _pz + 16)          # x0, z0, x1, z1: the summit, forced to T(NR) below
+PALACE = (52, _pz, 72, _pz + 17)          # x0, z0, x1, z1: the summit, forced to T(NR) below
 for _x in range(PALACE[0] - 1, PALACE[2] + 2):
     for _z in range(PALACE[1] - 3, PALACE[3] + 2):
         if LV.get((_x, _z), -9) >= 0:
