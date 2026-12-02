@@ -31,6 +31,9 @@ public class KomodoRhinoEntity extends CreatureMount {
     public static final double SPRINT_BONUS = 1.6;
 
     private int chargeTicks;
+    /** Ticks in a row without sprinting movement while ridden (the charge survives {@value #STILL_GRACE}). */
+    private int stillTicks;
+    private static final int STILL_GRACE = 3;
     private int ramCooldown;
     private double lastX, lastZ;
 
@@ -84,7 +87,9 @@ public class KomodoRhinoEntity extends CreatureMount {
         lastZ = getZ();
         boolean sprinting = getControllingPassenger() instanceof Player rider && rider.isSprinting()
                 && dx * dx + dz * dz > 0.01;
-        if (sprinting) chargeTicks++;
+        // the rider's client moves the mount, so a tick or two can pass with no movement packet: a short grace
+        if (sprinting) { chargeTicks++; stillTicks = 0; }
+        else if (getControllingPassenger() != null && ++stillTicks > STILL_GRACE) chargeTicks = 0;
         if (sprinting && chargeTicks >= 4 && level() instanceof ServerLevel dust) {
             // the charge kicks up a trail of dust from the ground under its feet
             var below = level().getBlockState(blockPosition().below());
@@ -95,7 +100,6 @@ public class KomodoRhinoEntity extends CreatureMount {
                         chargeTicks >= CHARGE_TICKS ? 8 : 4, 0.5, 0.1, 0.5, 0.08);
             }
         }
-        else if (getControllingPassenger() != null) chargeTicks = 0;
         if (chargeTicks >= CHARGE_TICKS && ramCooldown == 0) {
             if (tickCount % 4 == 0 && level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.1, getZ(), 2, 0.4, 0, 0.4, 0.01);

@@ -20,6 +20,18 @@ public class SpiritKoiRenderer extends MobRenderer<SpiritKoi, CodModel<SpiritKoi
         super(context, new CodModel<>(context.bakeLayer(ModelLayers.COD)), 0.2f);
     }
 
+    /** The spirits glow: they are lit at full brightness whatever the water and the hour. */
+    @Override
+    protected int getBlockLightLevel(SpiritKoi koi, net.minecraft.core.BlockPos pos) {
+        return 15;
+    }
+
+    /** A little larger than ambient fish, so the pair reads from the bank. */
+    @Override
+    protected void scale(SpiritKoi koi, com.mojang.blaze3d.vertex.PoseStack pose, float partialTick) {
+        pose.scale(1.6f, 1.6f, 1.6f);
+    }
+
     @Override
     public ResourceLocation getTextureLocation(SpiritKoi koi) {
         return koi.getVariant() == SpiritKoi.LA ? LA : TUI;

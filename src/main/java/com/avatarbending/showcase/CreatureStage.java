@@ -91,6 +91,7 @@ public final class CreatureStage {
             case "eel_hound" -> eelHound(level, player, spec, x, y, z);
             case "turtle_duck" -> turtleDuck(level, spec, x, y, z);
             case "koi" -> koi(level, x, y, z);
+            case "spirit_koi" -> spiritKoi(level, x, y, z);
             case "winged_lemur" -> lemur(level, player, spec, x, y, z);
             case "armadillo_lion" -> armadilloLion(level, spec, x, y, z);
             case "cat_owl" -> catOwl(level, spec, x, y, z);
@@ -215,9 +216,13 @@ public final class CreatureStage {
                 });
             }
             case "ride", "charge" -> {
-                if (spec.action().equals("charge")) { // a long run-up: the rider's client owns the position, so move both
-                    m.moveTo(x, y, z - 8, 0f, 0f);
-                    player.teleportTo(level, x, y, z - 8, 0f, 0f);
+                if (spec.action().equals("charge")) {
+                    // open ground ahead: take the arena's low back wall out of the run
+                    net.minecraft.core.BlockPos.MutableBlockPos q = new net.minecraft.core.BlockPos.MutableBlockPos();
+                    for (int dx = -6; dx <= 6; dx++) for (int dy = 1; dy <= 4; dy++) for (int dz = 14; dz <= 16; dz++) {
+                        level.setBlock(q.set(ShowcaseStage.CASTER_X + dx, (int) y - 1 + dy, ShowcaseStage.CASTER_Z + dz),
+                                Blocks.AIR.defaultBlockState(), 2);
+                    }
                 }
                 m.tameWithName(player);
                 m.equipSaddle(null);
@@ -225,7 +230,7 @@ public final class CreatureStage {
                 if (spec.action().equals("charge")) {
                     // open ground: the targets stand in the line of the run, well short of the arena's back wall
                     for (int i = 0; i < 3; i++) {
-                        net.minecraft.world.entity.monster.Husk target = spawn(level, EntityType.HUSK, x + (i - 1) * 2.2, y, z + 9 + (i == 1 ? 0 : 1.5), 180f);
+                        net.minecraft.world.entity.monster.Husk target = spawn(level, EntityType.HUSK, x + (i - 1) * 2.2, y, z + 17 + (i == 1 ? 0 : 1.5), 180f);
                         target.goalSelector.removeAllGoals(g -> true);
                         target.targetSelector.removeAllGoals(g -> true);
                         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(80.0);
@@ -235,7 +240,7 @@ public final class CreatureStage {
                     }
                 }
                 run(m, t -> {
-                    if (t % 5 == 0) AvatarBending.LOGGER.info("DBGMOUNT t={} pos={},{},{} yaw={} rider={}", t, m.getX(), m.getY(), m.getZ(), m.getYRot(), player.getYRot());
+                    if (t % 2 == 0 && t > 40) AvatarBending.LOGGER.info("DBGMOUNT t={} z={} sprint={} charge={}", t, m.getZ(), player.isSprinting(), m instanceof com.avatarbending.entity.creatures.KomodoRhinoEntity k ? k.chargeTicks() : -1);
                 });
             }
             default -> throw new IllegalArgumentException("no mount action " + spec.action());
@@ -332,6 +337,39 @@ public final class CreatureStage {
         }
         run(first, t -> { });
         return first;
+    }
+
+    // ------------------------------------------------------------------ spirit koi (water lane's Tui and La)
+
+    /** A small round pond, two blocks deep with a light sand floor and a sand rim, centred on the stage spot. */
+    private static void pond(ServerLevel level, double x, double y, double z) {
+        int y0 = (int) Math.floor(y) - 1; // the arena floor block
+        int cx = (int) Math.floor(x), cz = (int) Math.floor(z);
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d <= 3.6) {
+                level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.WATER.defaultBlockState(), 2);
+                level.setBlock(p.set(cx + dx, y0 - 1, cz + dz), Blocks.WATER.defaultBlockState(), 2);
+                level.setBlock(p.set(cx + dx, y0 - 2, cz + dz), Blocks.SAND.defaultBlockState(), 2);
+            } else if (d <= 4.8) {
+                level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.SAND.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    private static com.avatarbending.entity.water.SpiritKoi spiritKoi(ServerLevel level, double x, double y, double z) {
+        pond(level, x, y, z);
+        com.avatarbending.entity.water.SpiritKoi tui = null;
+        for (int i = 0; i < 2; i++) {
+            var k = spawn(level, com.avatarbending.registry.WaterWorldEntities.SPIRIT_KOI.get(), x, y - 1.0, z, 0f);
+            k.setVariant(i == 0 ? com.avatarbending.entity.water.SpiritKoi.TUI : com.avatarbending.entity.water.SpiritKoi.LA);
+            // one circle, opposite sides, the same direction: the pair chases its own tail like a yin-yang
+            k.setCircle(1.7f, (float) (i * Math.PI));
+            if (tui == null) tui = k;
+        }
+        run(tui, t -> { });
+        return tui;
     }
 
     // ------------------------------------------------------------------ winged lemur

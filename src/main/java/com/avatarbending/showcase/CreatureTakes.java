@@ -127,6 +127,12 @@ public final class CreatureTakes {
         add(new Spec("lion_turtle", "idle", 200, new double[]{-23.0, 14.0, 27.0, 1.0, 4.5, -6.0, 56}, false, List.of()));
     }
 
+    static {
+        // ------------------------------------------------ Tui and La (the water lane's spirit koi): the stage gets a pond
+        // high and close, looking down on the pond centre
+        add(new Spec("spirit_koi", "circle", 220, new double[]{0.0, 6.5, -4.0, 0.0, -0.8, 0.0, 52}, false, List.of()));
+    }
+
     private CreatureTakes() {}
 
     public static boolean isCreatureTarget(String target) {
