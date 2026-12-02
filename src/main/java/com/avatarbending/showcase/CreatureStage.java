@@ -395,9 +395,36 @@ public final class CreatureStage {
             if (d <= 4.6) {
                 level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.WATER.defaultBlockState(), 2);
                 level.setBlock(p.set(cx + dx, y0 - 1, cz + dz), Blocks.SAND.defaultBlockState(), 2);
+                // lily pads float at the rim only, so the middle of the pond stays open
+                if (d > 3.7 && (dx * 3 + dz * 5) % 4 == 0)
+                    level.setBlock(p.set(cx + dx, y0 + 1, cz + dz), Blocks.LILY_PAD.defaultBlockState(), 2);
             } else if (d <= 6.5) {
                 level.setBlock(p.set(cx + dx, y0, cz + dz), Blocks.SAND.defaultBlockState(), 2);
             }
+        }
+        clearWaterBiome(level, cx, cz);
+    }
+
+    /**
+     * Water takes its colour from the biome it sits in; the stage's default biome paints it deep blue over the
+     * fish and the sand. Staging the pond's chunks in the mod's pale-water pond biome and resending them to the viewer
+     * leaves a pale, clear pond.
+     */
+    private static void clearWaterBiome(ServerLevel level, int cx, int cz) {
+        var biome = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                        new net.minecraft.resources.ResourceLocation("avatarbending", "koi_pond")));
+        java.util.Set<net.minecraft.world.level.ChunkPos> chunks = new java.util.HashSet<>();
+        for (int dx = -9; dx <= 9; dx += 3) for (int dz = -9; dz <= 9; dz += 3)
+            chunks.add(new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(cx + dx, 0, cz + dz)));
+        for (var cp : chunks) {
+            var chunk = level.getChunk(cp.x, cp.z);
+            for (var section : chunk.getSections())
+                for (int bx = 0; bx < 4; bx++) for (int by = 0; by < 4; by++) for (int bz = 0; bz < 4; bz++)
+                    ((net.minecraft.world.level.chunk.PalettedContainer<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>) section.getBiomes()).getAndSetUnchecked(bx, by, bz, biome);
+            chunk.setUnsaved(true);
+            var packet = new net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null);
+            for (var player : level.getChunkSource().chunkMap.getPlayers(cp, false)) player.connection.send(packet);
         }
     }
 
@@ -406,9 +433,9 @@ public final class CreatureStage {
         com.avatarbending.entity.creatures.KoiEntity first = null;
         var patterns = com.avatarbending.entity.creatures.KoiEntity.Pattern.values();
         for (int i = 0; i < patterns.length; i++) {
-            var k = spawn(level, CreatureEntities.KOI.get(), x + 0.8 * i - 1.2, y - 0.6, z + (i % 2), 0f);
+            var k = spawn(level, CreatureEntities.KOI.get(), x + 0.8 * i - 1.2, y - 0.3, z + (i % 2), 0f);
             k.setPattern(patterns[i]);
-            k.setCirclingAnchor(net.minecraft.core.BlockPos.containing(x, y - 0.6, z + 1), 0.8 + 0.35 * i);
+            k.setCirclingAnchor(net.minecraft.core.BlockPos.containing(x, y - 0.3, z + 1), 0.8 + 0.35 * i);
             if (first == null) first = k;
         }
         run(first, t -> { });
