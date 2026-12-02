@@ -1,11 +1,11 @@
 {
  "markers": [
   {
-   "count": 2,
+   "count": 1,
    "id": "avatarbending:turtle_duck",
-   "x": 69,
-   "y": 73,
-   "z": 84
+   "x": 67,
+   "y": 56,
+   "z": 51
   }
  ],
  "template": "avatarbending:earth/omashu"
