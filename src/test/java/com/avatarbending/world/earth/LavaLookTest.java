@@ -98,42 +98,73 @@ class LavaLookTest {
         return spec.meshes().stream().filter(m -> m.kind() == MeshKind.CRESCENT).findFirst().orElseThrow();
     }
 
+    private static List<VfxSpec.Mesh> chips(VfxSpec spec) {
+        return spec.meshes().stream().filter(m -> m.kind() == MeshKind.SHELL).toList();
+    }
+
     @Test
-    void theWindupLiftsThreeBigStoneChipsFromTheGroundToThePalm() {
+    void theWindupLiftsThreeDarkRockChipsFromTheGroundToThePalmAndTheyGlowAsTheyArrive() {
         VfxSpec first = LavaLook.gather(VfxSpec.builder(), FEET, PALM, 0, TOTAL).build();
         VfxSpec last = LavaLook.gather(VfxSpec.builder(), FEET, PALM, LavaLook.CHIP_TICKS - 1, TOTAL).build();
-        List<VfxSpec.Mesh> chips0 = orbs(first), chips9 = orbs(last);
-        assertTrue(chips0.size() >= LavaLook.CHIPS);
+        List<VfxSpec.Mesh> chips0 = chips(first), chipsN = chips(last);
+        assertEquals(LavaLook.CHIPS, chips0.size(), "three chips");
+        assertEquals(LavaLook.CHIPS, chipsN.size());
+        assertTrue(LavaLook.CHIP_TICKS >= 6 && LavaLook.CHIP_TICKS <= 8, "they rise over 6-8 ticks");
         for (int i = 0; i < LavaLook.CHIPS; i++) {
-            VfxSpec.Mesh a = chips0.get(i), z = chips9.get(i);
-            assertEquals(0.24f, a.radius(), 0.03f, "a chip is a ~0.24 ball: readable at 8 blocks");
+            VfxSpec.Mesh a = chips0.get(i), z = chipsN.get(i);
+            assertEquals(0.28f, a.radius(), 0.03f, "a chip is a ~0.28 rock: readable at 8 blocks");
             assertTrue(z.origin().distanceTo(PALM) < a.origin().distanceTo(PALM), "chip " + i + " rises");
             assertTrue(a.origin().y < PALM.y - 0.5, "it starts on the ground at the feet");
-            assertEquals(VfxRamp.EARTH_STONE, a.ramp(), "stone coloured at first");
-            assertEquals(VfxRamp.LAVA, z.ramp(), "orange as it arrives");
+            assertEquals(VfxRamp.LAVA_CRUST, a.ramp(), "drawn as a dark rock (the client's rock chip)");
+            assertTrue(a.length() < 0.2f, "dark at first: heat " + a.length());
+            assertEquals(1f, z.length(), 0.01f, "molten as it arrives");
         }
-        assertEquals(VfxRamp.LAVA_CRUST, LavaLook.chipRamp(0.6f), "a glowing crust in between");
         assertTrue(hasSprite(first, VfxSprite.DEBRIS) && hasSprite(first, VfxSprite.DUST), "grit kicked up");
+        assertTrue(first.meshes().stream().noneMatch(m -> m.kind() == MeshKind.CRESCENT || m.kind() == MeshKind.FLASH),
+                "no disc and no flash while the chips climb");
         staysInTheLavaPalette(first);
         staysInTheLavaPalette(last);
     }
 
     @Test
-    void thenAMoltenDiscOnThePalmSpinsFasterAndBrightensToTheFlick() {
-        VfxSpec early = LavaLook.gather(VfxSpec.builder(), FEET, PALM, LavaLook.CHIP_TICKS, TOTAL).build();
+    void theChipsShrinkAndMergeOnThePalmWhileTheDiscGrowsFromThem() {
+        int t0 = LavaLook.CHIP_TICKS, t1 = LavaLook.CHIP_TICKS + LavaLook.MERGE_TICKS - 1;
+        VfxSpec early = LavaLook.gather(VfxSpec.builder(), FEET, PALM, t0, TOTAL).build();
+        VfxSpec late = LavaLook.gather(VfxSpec.builder(), FEET, PALM, t1, TOTAL).build();
+        assertEquals(LavaLook.CHIPS, chips(early).size());
+        assertTrue(chips(late).get(0).radius() < chips(early).get(0).radius() * 0.7f, "the chips shrink");
+        assertTrue(chips(late).get(0).origin().distanceTo(PALM) < chips(early).get(0).origin().distanceTo(PALM), "and close in");
+        assertTrue(palmDisc(late).radius() > palmDisc(early).radius(), "the disc grows out of them");
+        staysInTheLavaPalette(early);
+        staysInTheLavaPalette(late);
+    }
+
+    @Test
+    void thenAMoltenDiscOnThePalmSitsThereAtLeastSixTicksAndSpinsFasterToTheFlick() {
+        int meltFrom = LavaLook.CHIP_TICKS + LavaLook.MERGE_TICKS;
+        assertTrue(TOTAL - meltFrom >= 6, "the full disc is on the palm for at least 6 ticks before the flick");
+        VfxSpec early = LavaLook.gather(VfxSpec.builder(), FEET, PALM, meltFrom, TOTAL).build();
         VfxSpec late = LavaLook.gather(VfxSpec.builder(), FEET, PALM, TOTAL - 1, TOTAL).build();
-        assertTrue(early.meshes().stream().noneMatch(m -> m.kind() == MeshKind.CRESCENT && m.radius() < 0.35f));
+        assertTrue(chips(early).isEmpty(), "the chips are gone into the disc");
         VfxSpec.Mesh a = palmDisc(early), z = palmDisc(late);
-        assertTrue(a.radius() >= 0.35f && z.radius() >= 0.35f, "a disc of radius >= 0.35 on the palm: " + a.radius());
+        assertTrue(a.radius() >= 0.35f && z.radius() >= 0.35f && z.radius() <= 0.45f, "a disc of radius 0.35-0.45 on the palm: " + a.radius());
         assertEquals(LavaLook.UP, z.axis());
         assertTrue(z.origin().distanceTo(PALM) < 0.2, "ON the palm");
         assertTrue(z.spin() > a.spin() && z.spin() > 4f, "spins up: " + a.spin() + " -> " + z.spin());
-        assertTrue(z.intensity() > a.intensity() + 0.3f, "brightens: " + a.intensity() + " -> " + z.intensity());
-        assertTrue(z.arcDegrees() >= 300f, "a whole disc, not a sliver");
-        assertTrue(late.meshes().stream().anyMatch(m -> m.kind() == MeshKind.FLASH), "a flash on the flick");
+        assertTrue(z.intensity() <= 1.0f, "orange-red, not blown out: " + z.intensity());
+        assertTrue(z.arcDegrees() >= 358f, "a whole disc (the client draws it filled)");
+        assertTrue(late.meshes().stream().noneMatch(m -> m.kind() == MeshKind.FLASH), "no white flash before the flick");
         assertEquals(VfxRamp.LAVA, z.ramp());
         staysInTheLavaPalette(early);
         staysInTheLavaPalette(late);
+    }
+
+    @Test
+    void theWindupTipsThePalmDiscTowardTheCameraSideSoItsFaceShows() {
+        Vec3 side = new Vec3(-1, 0, 0);
+        VfxSpec.Mesh tipped = palmDisc(LavaLook.gather(VfxSpec.builder(), FEET, PALM, TOTAL - 1, TOTAL, side).build());
+        assertTrue(tipped.axis().y > 0.5 && tipped.axis().x < -0.3, "tilted toward the side: " + tipped.axis());
+        assertEquals(1.0, tipped.axis().length(), 1e-6);
     }
 
     @Test

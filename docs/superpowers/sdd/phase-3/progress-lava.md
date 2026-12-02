@@ -84,3 +84,17 @@ structures/earth/earth_rumble.nbt: (56,7,83) air, air above, polished_andesite f
 
 Next (no task open in this lane): only the open findings above (column body opacity, disc chips). The teacher
 NPC was not recorded (no ability; its demonstration cast is the lavabending disc judged above).
+
+## Disc polish (lane-gear-lava-polish, 2026-12-02)
+Burn-through root cause (PROVEN): the wall was burned, the camera could not see it. The recorder camera stands 6.5
+blocks to the caster's side, so it sees the END face of a 5-wide wall; the disc burns a plus-shaped tunnel along the
+flight through the MIDDLE of the wall, hidden behind the two end columns. GameTest
+`lavaDiscOpensAHoleInTheShowcaseWallThatShowsFromTheSide` stages the showcase wall (3 wide now) and asserts the
+middle column is open in both layers and the bottom row is open across the whole wall (the end face shows a gap).
+Fix: the showcase wall is 3 wide, so the opened bottom row shows at the wall's near end (r4: the wall's top row
+hangs over a glowing, smoking slot). Palm look: three dark rock chips (SHELL + LAVA_CRUST, client rock chip) rise
+over 8 ticks, shrink and merge over 4, then an opaque orange-red molten disc (CRESCENT arc 359, client moltenDisc,
+no white bloom, no flash) sits on the palm 6 ticks tipped 40 degrees toward the camera side. Spec change (written
+reason): LavaLookTest chip/disc expectations follow the brief (chips radius 0.28 not 0.24, 8 rise ticks, no FLASH
+before the flick, disc intensity <= 1). Evidence: lavabending_primary_tap_r4.jpg (flat disc, edge-on, thin) and
+_r5.jpg (tipped disc, final). Weak: the chips read as dark smudgy lumps, not crisp rocks.
