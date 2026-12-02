@@ -22,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 final class EarthFistsVfx {
     /** The sound family of every Earth Fists cue. */
     static final String FAMILY = "earth_fists";
+    /** Life (ticks) of the earth smash's dust and debris: 0.5 s, so the take shows the rock meeting the fist. */
+    static final int SMASH_DUST_TICKS = 10;
 
     private EarthFistsVfx() {}
 
@@ -86,7 +88,7 @@ final class EarthFistsVfx {
     static void smash(ServerLevel level, Vec3 feet, Vec3 fist, BlockState ground) {
         EarthParticles.ring(level, feet.add(0, 0.05, 0), ground, 1.4, 16);
         EarthParticles.chips(level, fist, ground, 24, 0.35);
-        EarthLook.stomp(level, feet, ground, 0.7f);
+        EarthLook.stomp(level, feet, ground, 0.7f, SMASH_DUST_TICKS); // short dust: it clears in under 0.7 s
     }
 
     /** The chop lands on the ground ahead: the surface bursts - a fountain of grit and a dust ring. */
