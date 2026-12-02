@@ -21,7 +21,7 @@ Open findings / next: air fight lower camera or denser cone + shock ring; energy
 forehead hand on the near arm; child civilian skins render at adult size (no entity scale); awakening earth burst is pale
 grey (pick a green-brown existing ramp); teach demo residual burst overlaps the master at t65.
 WIP branches: none. Old local history kept only in this container as branch stale-local-lane-npc-avatar (not pushed).
-Gate: see the line below.
+Gate (on 9c768d58 code): ./gradlew test green; runGameTestServer: all 1569 required tests passed, no flakes seen.
 
 ## Previous resume point (2026-12-02 late)
 
