@@ -751,6 +751,16 @@ public class EarthBlockConstruct extends BendingConstruct {
         discard();
     }
 
+    /**
+     * Shattered by an earth smash: chips and a thin dust that clears in {@link EarthLookMath#SLAB_DUST_LIFE_TICKS}
+     * ticks (the same short puff as a breaking slab), so the counter reads and the frame clears fast. Deleted, never dropped.
+     */
+    public void smash() {
+        if (isRemoved()) return;
+        if (level() instanceof ServerLevel level) EarthConstructVfx.slabBroke(level, centre(), carried(), mass() * 0.5f);
+        discard();
+    }
+
     @Override
     protected void onExpire() {
         if (!(level() instanceof ServerLevel level)) return;

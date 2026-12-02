@@ -3,6 +3,7 @@ package com.avatarbending.ability.earth;
 import com.avatarbending.ability.AbilityContext;
 import com.avatarbending.ability.AbilityVariant;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.EtchGroove;
 import com.avatarbending.primitive.Targeting;
 import com.avatarbending.registry.EarthBlocks;
 import com.avatarbending.world.earth.EarthEditSession;
@@ -76,6 +77,12 @@ public class EarthGauntletEarthEtching extends EarthAbility {
         }
         EarthSoundCues.play(level, Vec3.atCenterOf(pos), familyPath(), "loop", 0.4f, 1.5f);
         if (!done) return;
+        // The glowing groove draws itself along the sigil over EtchGroove.DRAW_TICKS (0.5 s), ending as the mark bites in.
+        for (int k = 0; k < EtchGroove.DRAW_TICKS; k++) {
+            double from = EtchGroove.drawn(k), to = EtchGroove.drawn(k + 1);
+            EarthScheduler.schedule(level, CARVE_TICKS - EtchGroove.DRAW_TICKS + k,
+                    () -> EarthGauntletVfx.emit(player, id(), EarthGauntletVfx.grooveSpec(pos, mark.face(), from, to)));
+        }
         EarthScheduler.schedule(level, CARVE_TICKS, () -> {
             BlockState now = level.getBlockState(pos);
             EarthGauntletVfx.emit(player, id(), EarthGauntletVfx.markSpec(pos, mark.face(), arming));

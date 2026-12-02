@@ -182,6 +182,23 @@ final class EarthGauntletVfx {
         return b.build();
     }
 
+    /**
+     * One tick of the glowing groove drawing itself along the sigil path: embers lit along the stretch between
+     * the fractions {@code from} and {@code to} of the path, on the carved face, that glow for a few ticks.
+     */
+    static VfxSpec grooveSpec(BlockPos pos, Direction face, double from, double to) {
+        Vec3 at = Vec3.atCenterOf(pos).add(face.getStepX() * 0.51, face.getStepY() * 0.51, face.getStepZ() * 0.51);
+        VfxSpec.Builder b = VfxSpec.builder();
+        int n = 0;
+        for (double[] uv : com.avatarbending.core.earth.EtchGroove.samples(from, to, 0.07)) {
+            if (n++ >= 24) break;
+            double[] w = com.avatarbending.core.earth.EtchGroove.toWorld(uv[0], uv[1], face.getStepX(), face.getStepY(), face.getStepZ());
+            b.emitter(VfxSpec.Emitter.sphere(at.add(w[0], w[1], w[2]), 0.02f).sprite(VfxSprite.EMBER.id()).count(1)
+                    .speed(0.0f).scale(0.45f).lifetime(14).ramp(VfxRamp.FIRE).emissive(1f));
+        }
+        return b.build();
+    }
+
     /** A letter of pebbles pops up: dust puffs off each raised pebble. */
     static VfxSpec letterSpec(java.util.List<BlockPos> raised) {
         VfxSpec.Builder b = VfxSpec.builder();

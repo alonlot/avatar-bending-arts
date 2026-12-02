@@ -90,23 +90,28 @@ def release():
     ])
 
 
-def tracing(yaw, pitch=-42, head=(28, 0), lift=False):
+def tracing(yaw, pitch=-42, head=(28, 0), lift=False, straight=False):
     if lift:
         return upright(torso=(2, 0), head=(12, 0), sink=1.3,
                        right_arm=(-72, 12), left_arm=(-64, -12), right_arm_px=(0, -0.4, -0.6), left_arm_px=(0, -0.4, -0.6))
-    return upright(torso=(6, 0), head=(head[0], head[1]), sink=1.3,
-                   right_arm=(pitch, 4), left_arm=(8, -6), right_arm_yaw=yaw)
+    if not straight:
+        return upright(torso=(6, 0), head=(head[0], head[1]), sink=1.3,
+                       right_arm=(pitch, 4), left_arm=(8, -6), right_arm_yaw=yaw)
+    # upright: torso straight, head only slightly down; the right arm hangs nearly straight down with two
+    # fingers pointing at the ground, the wrist sweeping side to side (yaw); never a bow forward
+    return upright(torso=(0, 0), head=(head[0], head[1]), sink=0.8,
+                   right_arm=(pitch, 5), left_arm=(4, -6), right_arm_yaw=yaw)
 
 
 def etching():
-    """1.2 s: head down, two fingers point at the ground and trace three strokes across it (0.25 - 0.75),
+    """1.2 s: upright (torso straight), two fingers point at the ground and trace three strokes across it (0.25 - 0.75),
     a small flick as the mark bites in (0.9), recover."""
     return clip("earth_gauntlet_etching", 1.2, [
         (0.0, NEUTRAL, "easeInOutSine"),
-        (0.25, tracing(-26, head=(28, -10)), "easeInOutSine"),
-        (0.5, tracing(0, pitch=-46, head=(30, 0)), "easeInOutSine"),
-        (0.75, tracing(26, head=(28, 10)), "easeOutQuad"),
-        (0.9, tracing(20, pitch=-54, head=(30, 8)), "easeInOutCubic"),
+        (0.25, tracing(-26, head=(7, -6), straight=True), "easeInOutSine"),
+        (0.5, tracing(0, pitch=-20, head=(8, 0), straight=True), "easeInOutSine"),
+        (0.75, tracing(26, head=(7, 6), straight=True), "easeOutQuad"),
+        (0.9, tracing(20, pitch=-24, head=(8, 4), straight=True), "easeInOutCubic"),
         (1.2, NEUTRAL, None),
     ])
 

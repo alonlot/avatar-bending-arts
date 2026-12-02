@@ -385,6 +385,8 @@ public final class ShowcaseDirector {
         Minecraft mc = Minecraft.getInstance();
         // clearParticles() is private; setLevel() on the same level clears every particle and tracking emitter.
         mc.particleEngine.setLevel(mc.level);
+        // Decals (etched marks, punch cracks) outlive a take by up to a minute: a sigil from the last take must not show.
+        com.avatarbending.client.vfx.DecalRenderer.clearAll();
     }
 
     private static void beginCapture(ShowcaseRoster.Take take) throws IOException {

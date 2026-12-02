@@ -1,5 +1,6 @@
 package com.avatarbending.ability.earth;
 
+import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.world.earth.EarthLook;
 import com.avatarbending.world.earth.EarthParticles;
 import net.minecraft.core.BlockPos;
@@ -92,7 +93,7 @@ final class EarthFistsVfx {
     static void groundStrike(ServerLevel level, Vec3 surface, BlockState ground) {
         EarthParticles.crumble(level, surface.add(0, 0.2, 0), ground, 30);
         EarthParticles.chips(level, surface.add(0, 0.1, 0), ground, 24, 0.4);
-        EarthParticles.dust(level, surface.add(0, 0.4, 0), ground, 16, 0.5);
+        EarthLook.groundDust(level, surface.add(0, 0.4, 0), ground, EarthLookMath.slabDust(16), 0.5, EarthLookMath.SLAB_DUST_LIFE_TICKS);
         EarthParticles.ring(level, surface.add(0, 0.05, 0), ground, 0.9, 12);
         EarthLook.impact(level, surface, new Vec3(0, 1, 0), ground, 0.3f);
     }

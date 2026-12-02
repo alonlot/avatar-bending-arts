@@ -1,5 +1,6 @@
 package com.avatarbending.client.earth;
 
+import com.avatarbending.core.earth.CuffRingMath;
 import com.avatarbending.core.earth.SlabShacklesRules;
 import com.avatarbending.entity.earth.RockBindingConstruct;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -73,7 +74,7 @@ public class RockBindingRenderer extends EntityRenderer<RockBindingConstruct> {
         pose.translate(ox, oy, oz);
         pose.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
         switch (shape) {
-            case CUFFS -> collar(pose, buffers, light, state, width, age, seed, 0.5, 0.0, 3f, 0.28);
+            case CUFFS -> ankleCuffs(pose, buffers, light, ArmorRockLook.rock(state), width, age, seed);
             case SINK, SINK_DEEP -> {
                 double h = shape == RockBindingConstruct.Shape.SINK_DEEP
                         ? SlabShacklesRules.DEEP_CLOSE_HEIGHT : SlabShacklesRules.CLOSE_HEIGHT;
@@ -86,6 +87,37 @@ public class RockBindingRenderer extends EntityRenderer<RockBindingConstruct> {
         }
         pose.popPose();
         super.render(entity, yaw, pt, pose, buffers, light);
+    }
+
+    /**
+     * One ring of rock round each ankle, 1.5x the first pass and drawn as the ground block's rock look
+     * (as the earth armour is): the ring rises out of the ground standing open, then snaps shut on the
+     * server's snap tick, with a ring of crumbs half-sunk round both feet.
+     */
+    private void ankleCuffs(PoseStack pose, MultiBufferSource buffers, int light, BlockState rock, double width,
+                            float age, int seed) {
+        double rise = CuffRingMath.rise(age);
+        double k = easeOutBack(rise);
+        double open = CuffRingMath.openness(age, SlabShacklesRules.CUFF_SNAP_TICK);
+        double radius = CuffRingMath.RING_RADIUS * open;
+        double h = CuffRingMath.RING_HEIGHT;
+        double y = 0.04 + (k - 1.0) * (h + 0.1);
+        double len = CuffRingMath.segmentLength(radius, CuffRingMath.SEGMENTS);
+        double off = CuffRingMath.ankleOffset(width);
+        for (int side = -1; side <= 1; side += 2) {
+            double ax = side * off;
+            for (int i = 0; i < CuffRingMath.SEGMENTS; i++) {
+                double theta = CuffRingMath.angle(i, CuffRingMath.SEGMENTS);
+                double hh = h * (0.85 + 0.3 * hash(seed + 29 * i + side * 5));
+                pose.pushPose();
+                pose.translate(ax + Math.cos(theta) * radius, y, Math.sin(theta) * radius);
+                pose.mulPose(Axis.YP.rotationDegrees((float) -(Math.toDegrees(theta) + 90.0)));
+                box(pose, buffers, light, rock, -len / 2, 0, -CuffRingMath.RING_THICK / 2, len, hh, CuffRingMath.RING_THICK);
+                pose.popPose();
+            }
+        }
+        rubble(pose, buffers, light, rock, off + CuffRingMath.RING_RADIUS + 0.35, 8, 0.2 * CuffRingMath.SCALE,
+                -0.1, age, CuffRingMath.RISE_TICKS, seed);
     }
 
     /** Four rock plates round the feet rising out of the ground (overshoot), jagged teeth on top, rubble round them. */

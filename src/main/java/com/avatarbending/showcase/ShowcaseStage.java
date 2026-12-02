@@ -126,6 +126,7 @@ public final class ShowcaseStage {
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(player, level, y0, take);
         ShowcaseMobilityStage.apply(level, y0, take.profile()); // air mobility takes
         if (take.family().equals("avatarbending:earth_gauntlet")) earthGauntletStage(level, y0, take);
+        if (take.abilityId().equals("avatarbending:earth_fists_earth_smash")) incomingRocks(level, y0);
         if (ShowcaseRoster.PROFILE_WRITING_AHEAD.equals(take.profile())
                 || ShowcaseRoster.PROFILE_WRITING_TOPDOWN.equals(take.profile())) writingFloor(level, y0);
         if (ShowcaseRoster.PROFILE_STOMP_NEAR.equals(take.profile()) || ShowcaseRoster.PROFILE_WAR_HAMMER.equals(take.profile())) {
@@ -539,6 +540,15 @@ public final class ShowcaseStage {
     private static void slabShacklesStage(ServerPlayer player, ServerLevel level, int y0, ShowcaseRoster.Take take) {
         set(level, new BlockPos(CASTER_X + DUMMIES[0][0], y0, CASTER_Z + DUMMIES[0][1]),
                 Blocks.SMOOTH_STONE.defaultBlockState());
+        if (take.variant() == com.avatarbending.ability.AbilityVariant.PRIMARY && take.holdTicks() <= ShowcaseRoster.TAP_TICKS) {
+            // Rock cuffs are drawn in the look of the ground under the target: brown earth, so they read against the pale floor.
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    set(level, new BlockPos(CASTER_X + DUMMIES[0][0] + dx, y0, CASTER_Z + DUMMIES[0][1] + dz),
+                            Blocks.DIRT.defaultBlockState());
+                }
+            }
+        }
         if (take.variant() != com.avatarbending.ability.AbilityVariant.MODIFIER) return;
         Mob target = null;
         for (Mob mob : level.getEntitiesOfClass(Mob.class, arenaBox(y0))) {
@@ -597,7 +607,56 @@ public final class ShowcaseStage {
                 if (mob.getType() == EntityType.ZOMBIE) mob.moveTo(CASTER_X + 0.5, y0 + 1, CASTER_Z + 2.5, 180f, 0f);
             }
         } else if (take.variant() == com.avatarbending.ability.AbilityVariant.MODIFIER) {
-            set(level, new BlockPos(CASTER_X, y0, CASTER_Z + 1), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+            // Earth etching: a bare stone ahead and nothing carved anywhere on the stage, so the take shows the
+            // sigil appear (the first etch carves the stone) instead of a leftover from an earlier take.
+            clearEtching(level, y0);
+            set(level, new BlockPos(CASTER_X, y0, CASTER_Z + 1), Blocks.SMOOTH_STONE.defaultBlockState());
+        }
+    }
+
+    /**
+     * Wipes every etched stone and armed glyph from the lane in front of the caster (the volume the etching
+     * can reach) and forgets any armed glyph there, so no sigil survives from an earlier take.
+     */
+    private static void clearEtching(ServerLevel level, int y0) {
+        com.avatarbending.world.earth.EarthGlyphs glyphs = com.avatarbending.world.earth.EarthGlyphs.get(level);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = CASTER_X - 4; x <= CASTER_X + 4; x++) {
+            for (int z = CASTER_Z - 1; z <= CASTER_Z + 13; z++) {
+                for (int y = y0 - 1; y <= y0 + 3; y++) {
+                    p.set(x, y, z);
+                    String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).toString();
+                    if (!com.avatarbending.core.earth.EtchingStageRules.leftover(id)) continue;
+                    glyphs.disarm(p.immutable());
+                    set(level, p, y == y0 ? Blocks.SMOOTH_STONE.defaultBlockState() : y < y0 ? Blocks.STONE.defaultBlockState()
+                            : Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    /**
+     * Earth Smash: a stream of earth rocks thrown by a staged rival (a fake player, so they are another
+     * bender's) flies in at the caster's chest from nine blocks ahead and to the right, one every 8 ticks from 22
+     * ticks after staging, slow enough to follow (0.4 blocks per tick). The tap lands about 40 ticks after
+     * staging, so one is in the smash's range and cone and breaks in mid-air; they carry no damage.
+     */
+    private static void incomingRocks(ServerLevel level, int y0) {
+        net.minecraft.world.entity.player.Player rival = net.minecraftforge.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("showcase-rival".getBytes()), "rival"));
+        double[] from = {CASTER_X + 0.5 - 3.5, y0 + 1.5, CASTER_Z + 0.5 + 9.0};
+        double[] to = {CASTER_X + 0.5, y0 + 1.5, CASTER_Z + 0.5};
+        double[] v = com.avatarbending.core.earth.ShowcaseRockFlight.velocity(from, to, 0.4);
+        BlockState rock = Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+        for (int t = 22; t <= 62; t += 8) {
+            EarthScheduler.schedule(level, t, () -> {
+                if (!(rival instanceof ServerPlayer fake)) return;
+                com.avatarbending.entity.earth.EarthBlockConstruct.create(level,
+                                com.avatarbending.registry.EarthEntities.EARTH_BLOCK.get(), fake,
+                                new Vec3(from[0], from[1] - 0.3, from[2]), rock, "avatarbending:earth_fists", 60)
+                        .phantom().scaled(0.75f).damage(0f, 0.0).aim(new Vec3(v[0], v[1], v[2]))
+                        .fly(new Vec3(v[0], v[1], v[2]));
+            });
         }
     }
 

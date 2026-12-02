@@ -58,7 +58,7 @@ public class SlabShackles extends EarthAbility {
     public static final String SINK_LOOP_CLIP = "avatarbending:slab_shackles_sink_loop";
     public static final String RELEASE_CLIP = "avatarbending:slab_shackles_release";
     /** Seconds into the release clip where the wrists clap shut. */
-    public static final float STRIKE_SECONDS = SlabShacklesRules.CUFF_SNAP_TICK / 20f;
+    public static final float STRIKE_SECONDS = SlabShacklesRules.CUFF_CLAP_TICK / 20f;
 
     static final double RANGE = 12.0;
     /** Half-angle (degrees) of the forgiving aim (spec passive "lack of need for precision"). */
