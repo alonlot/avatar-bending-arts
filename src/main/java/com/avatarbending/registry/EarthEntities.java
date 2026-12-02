@@ -7,6 +7,9 @@ import com.avatarbending.entity.earth.EarthBlockConstruct;
 import com.avatarbending.entity.earth.EarthWaveConstruct;
 import com.avatarbending.entity.earth.SandSpoutConstruct;
 import com.avatarbending.entity.earth.LargeEarthCoinEntity;
+import com.avatarbending.entity.earth.LavaColumnConstruct;
+import com.avatarbending.entity.earth.LavaDiscConstruct;
+import com.avatarbending.entity.earth.LavaMoatConstruct;
 import com.avatarbending.entity.earth.LessonCoinEntity;
 import com.avatarbending.entity.earth.BadgermoleEntity;
 import com.avatarbending.entity.earth.MetalWarFanEntity;
@@ -97,4 +100,21 @@ public final class EarthEntities {
             () -> EntityType.Builder.<EarthBlockConstruct>of(EarthBlockConstruct::new, MobCategory.MISC)
                     .sized(0.4f, 0.4f).clientTrackingRange(8).updateInterval(1)
                     .build(AvatarBending.MODID + ":earth_shard"));
+
+    /** Lavabending (#14): the flung lava disc, the erupting lava column and the lava moat's ring. */
+    public static final RegistryObject<EntityType<LavaDiscConstruct>> LAVA_DISC =
+            ENTITIES.register("lava_disc", () -> EntityType.Builder
+                    .<LavaDiscConstruct>of(LavaDiscConstruct::new, MobCategory.MISC)
+                    .sized(0.6f, 0.2f).clientTrackingRange(8).updateInterval(1)
+                    .build(AvatarBending.MODID + ":lava_disc"));
+    public static final RegistryObject<EntityType<LavaColumnConstruct>> LAVA_COLUMN =
+            ENTITIES.register("lava_column", () -> EntityType.Builder
+                    .<LavaColumnConstruct>of(LavaColumnConstruct::new, MobCategory.MISC)
+                    .sized(1.8f, 0.5f).clientTrackingRange(8).updateInterval(20)
+                    .build(AvatarBending.MODID + ":lava_column"));
+    public static final RegistryObject<EntityType<LavaMoatConstruct>> LAVA_MOAT =
+            ENTITIES.register("lava_moat", () -> EntityType.Builder
+                    .<LavaMoatConstruct>of(LavaMoatConstruct::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(10).updateInterval(20)
+                    .build(AvatarBending.MODID + ":lava_moat"));
 }

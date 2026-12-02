@@ -72,7 +72,8 @@ public final class IcePrison extends WaterAbility {
                 if (held(ctx)) dome(ctx, power);
                 else creep(ctx, CreepingIceConstruct.Kind.CREEP);
             }
-            case MODIFIER -> encase(ctx, power);
+            // The encasement closes on the release clip's strike beat, not the press.
+            case MODIFIER -> WaterStrikes.onStrike(player, id(), () -> encase(ctx, power), refundOnDrop(ctx));
             case SHIFT -> creep(ctx, CreepingIceConstruct.Kind.LINE);
         }
     }

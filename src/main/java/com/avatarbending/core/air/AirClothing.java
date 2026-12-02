@@ -43,6 +43,16 @@ public final class AirClothing {
 
     private AirClothing() {}
 
+    /** Sculpted style (air_garments.json) of a garment's chest piece, or null for the vanilla model. */
+    public static String chestStyle(Garment garment) {
+        return switch (garment) {
+            case YOUNG_GARB -> "young_shawl";
+            case MONK_ROBES -> "monk_robe";
+            case NUN_ROBES -> "nun_robe";
+            default -> null;
+        };
+    }
+
     public static Bonus fullSet(Garment garment) {
         return switch (garment) {
             case YOUNG_GARB -> new Bonus(0.10f, 0.08f, 0f, 0f, 0.85f);

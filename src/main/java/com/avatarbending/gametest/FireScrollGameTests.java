@@ -131,7 +131,9 @@ public class FireScrollGameTests {
     // (b) each tier's chest table yields only that tier's scrolls, and every one of them shows up
     @GameTest(template = "empty", batch = "firescroll")
     public static void noviceTableRollsOnlyNoviceScrollsAndAllFiveAppear(GameTestHelper helper) {
-        Set<String> seen = rollManyTimes(helper, new ResourceLocation(NOVICE_TABLE));
+        // The chest also holds the Fire Nation equipment pool; this test checks only its scrolls.
+        Set<String> seen = new java.util.TreeSet<>(rollManyTimes(helper, new ResourceLocation(NOVICE_TABLE)));
+        seen.removeIf(id -> !id.startsWith("avatarbending:scroll_"));
         helper.assertTrue(idsOfTier("novice").containsAll(seen),
                 NOVICE_TABLE + " rolled something outside the Novice set: " + seen);
         helper.assertTrue(seen.containsAll(idsOfTier("novice")),
@@ -141,7 +143,9 @@ public class FireScrollGameTests {
 
     @GameTest(template = "empty", batch = "firescroll")
     public static void adeptTableRollsOnlyAdeptScrollsAndAllFiveAppear(GameTestHelper helper) {
-        Set<String> seen = rollManyTimes(helper, new ResourceLocation(ADEPT_TABLE));
+        // The chest also holds the Fire Nation equipment pool; this test checks only its scrolls.
+        Set<String> seen = new java.util.TreeSet<>(rollManyTimes(helper, new ResourceLocation(ADEPT_TABLE)));
+        seen.removeIf(id -> !id.startsWith("avatarbending:scroll_"));
         helper.assertTrue(idsOfTier("adept").containsAll(seen),
                 ADEPT_TABLE + " rolled something outside the Adept set: " + seen);
         helper.assertTrue(seen.containsAll(idsOfTier("adept")),

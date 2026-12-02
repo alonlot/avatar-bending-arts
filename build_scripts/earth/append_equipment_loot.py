@@ -37,7 +37,8 @@ POOLS = {
         item('earth_army_bender_helmet', 1), item('earth_army_bender_chestplate', 1), item('earth_army_bender_leggings', 1),
         item('earth_army_nonbender_helmet', 1), item('earth_army_nonbender_chestplate', 1),
         item('earth_army_nonbender_leggings', 1), item('earth_army_nonbender_boots', 1),
-        item('kyoshi_warrior_helmet', 1), item('kyoshi_warrior_chestplate', 1), item('metal_war_fan', 1),
+        item('kyoshi_warrior_helmet', 1), item('kyoshi_warrior_chestplate', 1),
+        item('kyoshi_warrior_leggings', 1), item('kyoshi_warrior_boots', 1), item('metal_war_fan', 1),
         item('wrist_shield', 1), item('kyoshi_katana', 1), empty(25)])),
     'omashu': ('avatarbending:rock_gloves', pool([
         item('rock_gloves', 2), item('rock_shoes', 2), item('surveyors_chains', 3, 1, 2),

@@ -175,7 +175,8 @@ public final class MeshEffects {
     /** Fire and lightning meshes light their surroundings (see {@link DynamicLights}). */
     private static void offerLight(ClientLevel level, Instance i) {
         VfxSpec.Mesh m = i.mesh;
-        if (m.ramp() != VfxRamp.FIRE && m.ramp() != VfxRamp.BLUE_FIRE && m.ramp() != VfxRamp.LIGHTNING) return;
+        if (m.ramp() != VfxRamp.FIRE && m.ramp() != VfxRamp.BLUE_FIRE && m.ramp() != VfxRamp.LIGHTNING
+                && m.ramp() != VfxRamp.LAVA) return;
         int lvl = com.avatarbending.primitive.vfx.LightPicker.levelFor(m.kind(), m.radius(), m.intensity());
         if (lvl <= 0 || i.fade(0f) < 0.3f) return;
         double x = m.origin().x, y = m.origin().y, z = m.origin().z;

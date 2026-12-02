@@ -17,7 +17,7 @@ import com.avatarbending.world.earth.SummonTheStormBehaviour;
  * Registers every earth ability, its Hung Gar animation clips and earth's cast gate (merge safety: earth
  * registrations live here, with ONE hook line in {@code Abilities.bootstrap}). Each family's root
  * is registered before its variants, because the registry validates that a variant's family
- * exists. Lavabending is not registered (P-2).
+ * exists. Lavabending (#14) is built (owner ruling, supersedes P-2).
  */
 public final class EarthAbilities {
     private EarthAbilities() {}
@@ -151,5 +151,6 @@ public final class EarthAbilities {
         EarthStatuses.register(EarthStatus.LINE_SKATING, new com.avatarbending.world.earth.LineSkatingBehaviour());
         // Plan 3B Task 19: Earth Armor (#15) - earth armor (L), earth tunneling (R), meteor fall (shift).
         EarthArmorBootstrap.register(registry, animations);
+        LavabendingBootstrap.register(registry, animations);
     }
 }

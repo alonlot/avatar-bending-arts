@@ -16,8 +16,16 @@ import java.util.Objects;
  * @param holdClip     the looping airborne clip
  * @param landClip     the one-shot touchdown clip (starts on the hold pose, ends neutral)
  * @param maxHoldTicks safety bound on the hold, so a missed landing cannot freeze the pose
+ * @param ridden       true for a hold that lasts while the caster rides a vehicle (the ice sled's crouch) instead of
+ *                     while airborne: "still holding" then means "still a passenger", not "off the ground"
  */
-public record AirborneHold(String releaseClip, int handoffTick, String holdClip, String landClip, int maxHoldTicks) {
+public record AirborneHold(String releaseClip, int handoffTick, String holdClip, String landClip, int maxHoldTicks,
+                           boolean ridden) {
+    /** The airborne form (flight): held while off the ground. */
+    public AirborneHold(String releaseClip, int handoffTick, String holdClip, String landClip, int maxHoldTicks) {
+        this(releaseClip, handoffTick, holdClip, landClip, maxHoldTicks, false);
+    }
+
     public AirborneHold {
         Objects.requireNonNull(releaseClip, "releaseClip");
         Objects.requireNonNull(holdClip, "holdClip");
