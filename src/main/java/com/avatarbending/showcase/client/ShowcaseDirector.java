@@ -184,6 +184,11 @@ public final class ShowcaseDirector {
         } else if (ShowcaseRoster.PROFILE_SEISMIC_HOLLOW.equals(roster.get(index).profile())) {
             // Cavity probe: higher and looking down, so the hollow cubes under the floor stay in frame.
             ShowcaseCamera.frame(new double[]{6.0, 4.6, 0.0, -0.5, 0.0, 3.0, 56.0});
+        } else if ("avatarbending:earth_wall".equals(roster.get(index).abilityId())
+                && roster.get(index).holdTicks() > ShowcaseRoster.TAP_TICKS) {
+            // The held wall is 5 x 4: the default frame is too close and the wall fills it. Three blocks further back
+            // (and a little higher), so the whole wall, the grit and the caster's pose are in view.
+            ShowcaseCamera.frame(new double[]{6.5, 3.0, -1.5, -0.7, 1.6, 4.0, 56.0});
         } else if (AirTakeCameras.of(roster.get(index)).isPresent()) {
             ShowcaseCamera.defaultFraming();
             if (AirTakeCameras.fixed(roster.get(index))) ShowcaseCamera.frameFixed(AirTakeCameras.of(roster.get(index)).get());

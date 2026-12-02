@@ -19,7 +19,7 @@ landings (expo/back/bounce-free eases on the blows, sine on the settles). The ba
 and the head by one tick (the stance and the gaze go first).
 
 Server beats (copied by hand into the Java constants, checked by EarthWallDefinitionTest/GameTests):
-  earth_wall_release      bridge at chest height 0.35 s  = EarthWall.STRIKE_TICKS 7 (the wall rises)
+  earth_wall_release      bridge at chest height 0.4 s   = EarthWall.STRIKE_TICKS 8 (the wall rises)
   earth_wall_rock_shield  slab caught at 0.45 s          = EarthWallRockShield.LIFT_TICKS 9
   earth_wall_earth_shelter gather sweeps up at 0.4 s     = EarthWallEarthShelter.FIRST_RING_TICKS 8
 """
@@ -81,14 +81,16 @@ clip("earth_wall_charge_loop", 1.2, [
     (1.2, READY, None)], loop=True)
 
 # --- 3. release: sink and press lower (anticipation), then the hard double bridge to chest height ---------
+# The bridge: both rigid arms rise level to chest height and CROSS (each swings ~24 deg across the centre line, so the
+# forearms form an X in front of the chest) - readable from the front and from the camera's side.
 BRIDGE = HORSE.but(sink=1.5, hip=(0.0, 0.9), lean=2, tpitch=0, head=(-2, 0, 0),
-                   ra=(-88, -7, 4), la=(-88, -7, 4), shrug=0.4)
-clip("earth_wall_release", 1.0, [
+                   ra=(-84, -24, 6), la=(-84, -24, 6), shrug=0.4)
+clip("earth_wall_release", 1.1, [
     (0.0, READY, "easeInCubic"),
-    (0.15, READY.but(sink=2.5, lean=11, head=(22, 0, 0), ra=(-26, -8, -36), la=(-26, -8, -36), shrug=-0.4), "easeOutExpo"),
-    (0.35, BRIDGE, "easeOutSine"),
-    (0.6, BRIDGE.but(sink=1.8, hip=(0.0, 1.1), ra=(-85, -5, 4), la=(-85, -5, 4), head=(0, 0, 0)), "easeInOutCubic"),
-    (1.0, NEUTRAL, None)], beat=0.35)
+    (0.3, READY.but(sink=2.6, lean=12, head=(22, 0, 0), ra=(-24, -10, -40), la=(-24, -10, -40), shrug=-0.5), "easeOutExpo"),
+    (0.4, BRIDGE, "easeOutSine"),
+    (0.7, BRIDGE.but(sink=1.8, hip=(0.0, 1.1), ra=(-82, -22, 6), la=(-82, -22, 6), head=(0, 0, 0)), "easeInOutCubic"),
+    (1.1, NEUTRAL, None)], beat=0.4)
 
 # --- 4. rock shield: a low scoop, then the slab caught on one palm up and forward, the other cocked to throw --
 SHIELD = NEUTRAL.but(rf=BOW_R_BACK, lf=BOW_L_FRONT, hip=(0.4, 0.8), sink=1.7, lean=4, tyaw=-16,

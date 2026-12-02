@@ -88,6 +88,11 @@ public final class EarthLook {
      * dust is never born on a caster's body. {@code count} is the OLD count; it is halved here.
      */
     public static void groundDust(ServerLevel level, Vec3 at, BlockState state, int count, double spread) {
+        groundDust(level, at, state, count, spread, EarthLookMath.DUST_LIFE_TICKS);
+    }
+
+    /** {@link #groundDust(ServerLevel, Vec3, BlockState, int, double)} with puffs that live {@code lifeTicks} (capped). */
+    public static void groundDust(ServerLevel level, Vec3 at, BlockState state, int count, double spread, int lifeTicks) {
         if (state.isAir()) return;
         double floor = floorY(level, at);
         Vec3 low = new Vec3(at.x, EarthLookMath.dustHeight(at.y, floor), at.z);
@@ -95,7 +100,7 @@ public final class EarthLook {
         VfxSpec.Builder b = VfxSpec.builder();
         b.emitter(VfxSpec.Emitter.sphere(low, (float) Math.max(0.1, spread)).sprite(VfxSprite.DUST.id())
                 .count(EarthLookMath.dustCount(count)).speed(0.03f).scale(EarthLookMath.dustScale(1.3f))
-                .lifetime(EarthLookMath.DUST_LIFE_TICKS).ramp(ramp).emissive(0f));
+                .lifetime(Math.min(EarthLookMath.dustLife(lifeTicks), EarthLookMath.DUST_LIFE_TICKS)).ramp(ramp).emissive(0f));
         play(level, low, b.build());
     }
 

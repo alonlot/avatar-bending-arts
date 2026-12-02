@@ -24,7 +24,38 @@ public final class EarthLookMath {
     /** A dust cloud on a creature that is hit is this fraction of a cloud on the ground. */
     public static final float TARGET_CLOUD_FACTOR = 0.5f;
 
+    /** A rock shield slab breaking on a creature leaves this fraction of an ordinary rock hit's dust. */
+    public static final float SLAB_DUST_FACTOR = 0.5f;
+    /** Life (ticks, 0.4 s) of the dust a breaking slab leaves: it must clear before the next target is in view. */
+    public static final int SLAB_DUST_LIFE_TICKS = 8;
+    /** Rock chunks a rock shield slab breaks into on impact (3 to 4 read as separate pieces). */
+    public static final int SLAB_CHUNKS = 4;
+
     private EarthLookMath() {}
+
+    /** Dust puffs a breaking slab asks for when an ordinary rock hit asks {@code base}: half, at least 1. */
+    public static int slabDust(int base) {
+        return Math.max(1, Math.round(Math.max(0, base) * SLAB_DUST_FACTOR));
+    }
+
+    /**
+     * Launch velocities {x, y, z} of {@code n} chunks thrown off a slab that was travelling along the horizontal
+     * direction ({@code dx}, {@code dz}): fanned across the line (a spread of side speeds) and carried forward a
+     * little, all thrown upward. Every chunk differs in side speed, so no two overlap.
+     */
+    public static double[][] chunkVelocities(double dx, double dz, int n) {
+        double len = Math.sqrt(dx * dx + dz * dz);
+        double fx = len < 1e-6 ? 0.0 : dx / len, fz = len < 1e-6 ? 1.0 : dz / len;
+        double sx = -fz, sz = fx;
+        int count = Math.max(1, n);
+        double[][] out = new double[count][];
+        for (int i = 0; i < count; i++) {
+            double side = (i - (count - 1) / 2.0) * 0.16;
+            double fwd = 0.12 + 0.05 * (i % 2);
+            out[i] = new double[]{fx * fwd + sx * side, 0.3 + 0.06 * (i % 2), fz * fwd + sz * side};
+        }
+        return out;
+    }
 
     /** Puffs for a dust effect that used to send {@code base}: half, at least 1. */
     public static int dustCount(int base) {
