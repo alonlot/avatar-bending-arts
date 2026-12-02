@@ -565,6 +565,7 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Ruling (gameplay): seeking spirit SEEK_STOP 1.8 -> 0.3 and goal = bond height + 0.3 (it stopped 1.8 blocks short of a
   point 1.35 above the bond, so it never reached the bond) - cost if wrong: the ghost overlaps the bond's model.
 - Verified on 49862a58: JUnit green (395 result files, 0 failures), runGameTestServer "All 1564 required tests passed", no flake.
+- Verified on e77c3442 (merge of origin/dev cc5cfa71): JUnit green (404 result files, 0 failures), runGameTestServer "All 1568 required tests passed", no flake.
 
 ## RESUME POINT (session 10, after READY)
 - Mobility WEAK group done. Next if reopened: the 3 WEAK rows above (each has a Next step); the scooter passenger needs a
