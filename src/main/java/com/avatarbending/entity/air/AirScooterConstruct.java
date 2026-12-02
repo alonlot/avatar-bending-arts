@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The air scooter's ball (air spec ability 11): a spinning sphere of air the bender RIDES, a real
  * vehicle. The bender stands on top of it (Forge {@code shouldRiderSit} false: adults ride standing,
- * spec), a passenger stands behind on the same ball, and the ball itself is steered by its rider's
+ * spec), a passenger sits behind on the same ball, and the ball itself is steered by its rider's
  * own client exactly like a boat or a horse: the walk keys and the look drive it, it climbs a block
  * and rolls on over water. The server accepts the rider's vehicle moves (vanilla
  * move-vehicle checks) and owns everything else: life, the channel, the air wheel's cutting, the
@@ -60,8 +60,10 @@ public class AirScooterConstruct extends BendingConstruct {
     public static final double HOVER_HEIGHT = 0.9;
     /** CONSTANT: the ball's own gravity (blocks/tick^2) when it rolls off an edge. */
     public static final double GRAVITY = 0.06;
-    /** CONSTANT: how far behind the bender a passenger stands on the ball. */
-    public static final double PASSENGER_BACK = 0.7;
+    /** CONSTANT: how far behind the bender a passenger sits on the ball (separated enough that a side view sees both). */
+    public static final double PASSENGER_BACK = 0.9;
+    /** CONSTANT: height of a seated passenger's feet above the ball's base: the hips (0.75 above the feet) rest on its top (0.8). */
+    public static final double PASSENGER_SEAT = 0.05;
 
     @Nullable private VfxHandle look;
     /** Set by the channel just before it puts its riders down. */
@@ -206,16 +208,29 @@ public class AirScooterConstruct extends BendingConstruct {
         if (!hasPassenger(passenger)) return;
         double y = getY() + getPassengersRidingOffset() + passenger.getMyRidingOffset();
         Vec3 at = new Vec3(getX(), y, getZ());
-        if (getPassengers().indexOf(passenger) > 0) {
+        if (ridesSeated(passenger)) {
+            at = new Vec3(getX(), getY() + PASSENGER_SEAT, getZ()); // sitting on the ball's top, not standing in it
             Vec3 back = Vec3.directionFromRotation(0f, getYRot()).scale(-PASSENGER_BACK);
             at = at.add(back);
+        }
+        if (ridesSeated(passenger) && passenger instanceof LivingEntity seated) {
+            seated.setYBodyRot(getYRot()); // sits facing the way the ball goes
+            seated.setYHeadRot(getYRot());
+            seated.setYRot(getYRot());
         }
         move.accept(passenger, at.x, at.y, at.z);
     }
 
-    /** Adults ride standing (spec 11). */
+    /** True for a passenger carried behind the bender: it sits on the ball; the bender stands. */
+    public boolean ridesSeated(Entity rider) { return getPassengers().indexOf(rider) > 0; }
+
+    /**
+     * The bender rides standing (spec 11) and a passenger sits. Forge decides this per vehicle, so with a
+     * passenger aboard the vehicle seats its riders and the bender's own scooter clip keys the legs and arms
+     * (the standing pose); alone, nobody sits.
+     */
     @Override
-    public boolean shouldRiderSit() { return false; }
+    public boolean shouldRiderSit() { return getPassengers().size() > 1; }
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {

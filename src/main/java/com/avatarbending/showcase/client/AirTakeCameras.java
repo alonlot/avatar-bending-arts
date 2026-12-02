@@ -25,14 +25,16 @@ final class AirTakeCameras {
             case "avatarbending:tornado_merge" -> Optional.of(new double[]{13.0, 5.0, 6.0, 0.0, 3.0, 8.0, 66.0});
             // the run crosses the pool lengthways: a camera that does not follow, wide enough for the whole 15-block lane
             case "avatarbending:wind_run_water" -> Optional.of(new double[]{12.0, 4.5, 9.5, 3.0, 0.8, 9.5, 64.0});
-            // the passenger stands 0.7 behind the caster on the ball: a three-quarter side view from the caster's right,
+            // the caster stands, the passenger sits 0.9 behind on the ball: a pure side view (the caster's yaw + 90 degrees),
             // low, so both figures read apart in profile with the spinning ball under them
-            case "avatarbending:air_scooter_passenger" -> Optional.of(new double[]{5.0, 1.8, 0.8, 0.0, 0.7, -0.3, 46.0});
+            case "avatarbending:air_scooter_passenger" -> Optional.of(new double[]{6.0, 1.5, 0.0, 0.0, 0.9, 0.0, 44.0});
             // the board surfs: a lens that follows the caster by translation only (fixed yaw and pitch), close to the board
             case "avatarbending:air_spout_levitation" -> Optional.of(new double[]{4.5, 1.6, 0.0, 0.0, 0.4, 0.0, 50.0});
-            // the seated body at the left edge and the ghost (and its bond) filling the middle, nearer than the default frame
-            case "avatarbending:spiritual_projection", "avatarbending:spiritual_projection_seek" ->
-                    Optional.of(new double[]{6.5, 2.6, 2.0, -1.0, 1.2, 5.0, 60.0});
+            // body and ghost side by side at the same distance (the ghost is held 2.5 to the caster's right, the camera side), seen from in
+            // front and a little to that side, so neither crops nor hides the other, with open floor and sky behind them
+            case "avatarbending:spiritual_projection" -> Optional.of(new double[]{1.4, 1.8, 6.0, 1.25, 0.95, 0.0, 46.0});
+            // the ghost settles over the wolf (3 to the camera side, 1.5 ahead) and stands taller than the wolf: a little further back and higher
+            case "avatarbending:spiritual_projection_seek" -> Optional.of(new double[]{4.6, 2.6, 6.8, 1.6, 1.4, 0.8, 52.0});
             default -> Optional.empty();
         };
     }

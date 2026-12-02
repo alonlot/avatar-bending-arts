@@ -20,6 +20,18 @@ class AirTakeCamerasTest {
         double[] c = AirTakeCameras.of(take("avatarbending:air_scooter_passenger")).orElseThrow();
         assertTrue(c[0] > 3.0, "to the caster's side");
         assertTrue(c[1] < 3.0, "low: eye level with the figures, not top-down");
+        assertEquals(0.0, c[2], 1e-9, "a pure side view: level with the caster along its heading (yaw + 90 degrees)");
+        assertEquals(0.0, c[5], 1e-9, "looking straight across");
+    }
+
+    @Test
+    void theSpiritTakesFrameBodyAndGhostSideBySideFromTheCameraSide() {
+        for (String id : new String[] {"avatarbending:spiritual_projection", "avatarbending:spiritual_projection_seek"}) {
+            double[] c = AirTakeCameras.of(take(id)).orElseThrow();
+            assertTrue(c[0] > 1.0, "on the camera side (the caster's right)");
+            assertTrue(c[2] > 2.0, "in front, so the seated body is not behind its ghost");
+            assertTrue(c[5] < c[2] - 3.0, "looking back across the figures");
+        }
     }
 
     @Test

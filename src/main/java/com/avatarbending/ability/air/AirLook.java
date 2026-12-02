@@ -219,6 +219,25 @@ public final class AirLook {
         };
     }
 
+    /**
+     * The bold body a flying air blade is drawn with on top of its razor edge (client painter
+     * {@code WindPainter.paintBlade}): a wide, bright crescent that reads at recorder distance. The hand's
+     * blade is a steep (banked 66 degrees) crescent {@link #BLADE_HAND_CHORD} blocks across; the staff's is
+     * wider ({@link #BLADE_STAFF_CHORD}) and flatter (banked 45 degrees). The belly leads along {@code heading}.
+     * Visual width only: the hit width is the ability's own ruling.
+     */
+    public static VfxSpec.Mesh bladeBody(Vec3 heading, boolean staff) {
+        Vec3 d = safe(heading);
+        float chord = staff ? BLADE_STAFF_CHORD : BLADE_HAND_CHORD;
+        float arc = staff ? 110f : 150f;
+        float radius = (float) (chord / 2.0 / Math.sin(Math.toRadians(arc / 2.0)));
+        return crescentMesh(Vec3.ZERO, d, tiltedUp(d, staff ? 1.0 : 2.2), radius, staff ? 0.6f : 0.5f, arc, 4, 1f);
+    }
+
+    /** CONSTANT: how wide (blocks, tip to tip) the drawn blade crescents are. */
+    public static final float BLADE_HAND_CHORD = 1.8f;
+    public static final float BLADE_STAFF_CHORD = 3.2f;
+
     /** World-up leaned {@code lean} toward the heading's side: a crescent's plane, slightly banked. */
     private static Vec3 tiltedUp(Vec3 d, double lean) {
         Vec3 side = d.cross(UP);

@@ -93,7 +93,10 @@ public class AirScooterGameTests {
         helper.assertTrue(ball != null && husk.getVehicle() == ball, "the husk rides the same ball");
         helper.assertTrue(ball.getFirstPassenger() == p, "the bender is in front and steers");
         ball.positionRider(husk);
-        helper.assertTrue(husk.getZ() < p.getZ(), "the passenger stands behind the rider, dz " + (husk.getZ() - p.getZ()));
+        helper.assertTrue(husk.getZ() < p.getZ(), "the passenger sits behind the rider, dz " + (husk.getZ() - p.getZ()));
+        helper.assertTrue(p.getZ() - husk.getZ() >= AirScooterConstruct.PASSENGER_BACK - 1e-3, "about 0.9 behind: both read apart from the side");
+        helper.assertTrue(ball.shouldRiderSit() && ball.ridesSeated(husk) && !ball.ridesSeated(p), "the passenger sits, the bender stands");
+        helper.assertTrue(husk.getY() < p.getY(), "seated lower than the standing bender");
         getOff(p, s);
         helper.assertFalse(husk.isPassenger(), "both are put down at the end");
         helper.succeed();

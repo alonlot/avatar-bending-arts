@@ -185,11 +185,11 @@ final class AirStaging {
         level.addFreshEntity(mob);
     }
 
-    /** Seeking spirit: the caster's own tamed wolf stands 5 blocks ahead on the camera side, apart from the dummies (7 to 10 ahead). */
+    /** Seeking spirit: the caster's own tamed wolf stands 3 blocks to the camera side and 1.5 ahead, in the open, so the ghost settles over it with floor and sky behind. */
     private static void spiritBond(ServerPlayer player, ServerLevel level, int y0) {
         var wolf = EntityType.WOLF.create(level);
         if (wolf == null) return;
-        wolf.moveTo(CASTER_X + 0.5 - 1.2, y0 + 1, CASTER_Z + 0.5 + 3.5, 90f, 0f);
+        wolf.moveTo(CASTER_X + 0.5 - 3.0, y0 + 1, CASTER_Z + 0.5 + 1.5, 0f, 0f);
         wolf.setOwnerUUID(player.getUUID());
         wolf.setTame(true);
         wolf.setNoAi(true);

@@ -887,7 +887,7 @@ public final class AirVfx {
         Vec3 plane = d.cross(slash).lengthSqr() < 1e-6 ? UP : d.cross(slash).normalize();
         // The staff's reaping arc is banked toward the bender's right (60 degrees off flat) so a side view sees its face.
         AirLook.crescentBlade(b, centre.add(d.scale(0.2)), d, staff ? safe(UP.add(side.scale(1.2))) : plane,
-                (float) Math.max(0.5, slash.length() * 0.55), 0.08f + 0.05f * p, staff ? 150f : 120f, 7, p);
+                (float) Math.max(0.5, slash.length() * 0.55), 0.3f + 0.1f * p, staff ? 150f : 120f, 7, p); // a bold crescent, wider than the hit edge
         b.emitter(VfxSpec.Emitter.line(from, to).sprite(CRIT).count(4 + Math.round(p * 3f)).speed(0.08f).lifetime(5))
                 .emitter(VfxSpec.Emitter.cone(centre, d, 3f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK).radius(0.04f)
                         .count(4 + Math.round(p * 3f)).speed(1.0f + 0.4f * p).scale(0.5f + 0.2f * p).lifetime(5));
@@ -964,6 +964,8 @@ public final class AirVfx {
             AirLook.windRibbon(b, VfxSpec.Ribbon.arc(a, z, 0.04, 6), 0.06f, 5, 1.6f);
             b.emitter(VfxSpec.Emitter.line(a, z).sprite(CRIT).count(5).speed(0.14f).lifetime(5));
         }
+        // the blade's crescent stays where it spent itself and fades over ten ticks, so the strike reads on a sheet
+        AirLook.crescentBlade(b, at, d, safe(UP.add(side.scale(2.2))), 0.95f, 0.5f, 150f, 10, 1f);
         return b
                 .emitter(VfxSpec.Emitter.ring(at, d, 0.15f).sprite(STREAK).ramp(VfxRamp.AIR_STREAK)
                         .count(12 + Math.round(p * 6f)).speed(0.55f + 0.2f * p).scale(0.7f).lifetime(5))
