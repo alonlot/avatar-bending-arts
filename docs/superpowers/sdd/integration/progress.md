@@ -354,3 +354,12 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (hog monkey registered + modelled WEAK, komodo rhino PASS, spirit koi glow PASS). All four elements: 0 FAIL rows.
   New: structures session_01RfGAow8ayfpyAbNHNZvKTZ (Hanging Air Temple rebuild first).
 - 07:23 UTC lane-structures 83c0a180 FAST-FORWARDED (lane-tested 1534/1534): Hanging Air Temple rebuilt (tiered inverted teal pagodas with downward spires on a cliff, walkways); spot check PASS (buildings still boxy). Structures session continues with group 2 (badgermole cavern or Fire Nation prison).
+
+## WEEK STOP 2 (2026-12-02 07:25 UTC): owner reported 87% (over the 85% ceiling) -> STOP sent to all lanes
+- STOP sent to: lava, water (WEAK group 2), earth-weak, fire-weak, structures. Their WIP + resume points come in by
+  READY/WIP pushes; merge them after the reset, not before (no test runs now).
+- Measured: 80% (04:43) -> 87% (07:24) = ~2.6%/h with 5-6 sessions = ~0.47% per session-hour, about 2x the coding
+  rate. Cause: review/polish work reads many contact-sheet images (image input is expensive). Budget image-heavy work
+  at ~0.5%/session-hour next week.
+- Owner ruling (repeated): BUILD Lavabending; continue it after the reset from progress-lava.md.
+- Automatic restart: Thu 00:05 Israel time (trig_0156zBpSbBVXJsc1TQWsLuh3).
