@@ -170,9 +170,9 @@ public final class ShowcaseDirector {
             // High behind the caster's right shoulder, looking down the line at the text and the dummy beyond it.
             ShowcaseCamera.frame(new double[]{3.2, 4.2, -0.8, 0.0, 0.0, 5.6, 55.0});
         } else if ("avatarbending:flame_shield".equals(roster.get(index).abilityId())) {
-            // 3/4 front from the caster's right: the disc faces the threat (the camera), so its round face
+            // side 3/4 (about 55 degrees off the facing) from the caster's right: the disc is seen at an angle beside the caster, so its round face
             // reads as a shield and the guard pose is seen from the front.
-            ShowcaseCamera.frame(new double[]{2.6, 1.7, 4.6, 0.0, 1.2, 0.8, 56.0});
+            ShowcaseCamera.frame(new double[]{5.2, 1.9, 3.3, 0.0, 1.2, 0.9, 54.0});
         } else if ("avatarbending:flame_shield_wall".equals(roster.get(index).abilityId())) {
             // Wide, high and to the side of the caster: the caster and the whole 5-wide wall 4 blocks ahead.
             ShowcaseCamera.frame(new double[]{7.5, 3.6, -2.2, 0.0, 1.2, 3.2, 62.0});
