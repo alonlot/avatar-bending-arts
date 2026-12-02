@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import com.avatarbending.ability.water.WaterStrikes;
+import com.avatarbending.registry.WaterWorldBlocks;
 import com.avatarbending.core.water.WaterAbilityIds;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.block.Blocks;
@@ -247,8 +248,17 @@ public class CloakAndSpearGameTests {
         ServerPlayer caster = caster(h, 2, 1, 2, 0f, 0f);
         BenderState state = water(caster, MasteryTier.ADEPT, "ice_spear");
         h.assertTrue(cast(caster, state, "ice_spear_anchor", 0f), "shift must be accepted");
-        h.assertTrue(h.getBlockState(new BlockPos(2, 2, 4)).is(Blocks.PACKED_ICE),
-                "the anchor must be planted on the near face of the wall at eye height");
-        h.succeed();
+        h.assertTrue(!h.getBlockState(new BlockPos(2, 2, 4)).is(WaterWorldBlocks.ICE_SPEAR_ANCHOR.get()),
+                "the spear is not planted on the press itself");
+        // The spear is driven in on the throw's strike beat, as a pointed shaft (not a cube) facing the caster.
+        h.runAfterDelay(WaterStrikes.strikeTicks(WaterAbilityIds.id("ice_spear_anchor")) + 2, () -> {
+            net.minecraft.world.level.block.state.BlockState planted = h.getBlockState(new BlockPos(2, 2, 4));
+            h.assertTrue(planted.is(WaterWorldBlocks.ICE_SPEAR_ANCHOR.get()),
+                    "the anchor must be planted on the near face of the wall at eye height");
+            h.assertTrue(planted.getValue(com.avatarbending.block.water.IceSpearAnchorBlock.FACING)
+                            == net.minecraft.core.Direction.NORTH,
+                    "the spear points out of the wall toward the caster");
+            h.succeed();
+        });
     }
 }

@@ -2,6 +2,7 @@ package com.avatarbending.registry;
 
 import com.avatarbending.block.water.ChiPathMannequinBlock;
 import com.avatarbending.block.water.ChiPathNodeBlock;
+import com.avatarbending.block.water.IceSpearAnchorBlock;
 import com.avatarbending.block.water.MastersLecternBlock;
 import com.avatarbending.block.water.CanalLockStoneBlock;
 import com.avatarbending.block.water.MoonGateArcBlock;
@@ -50,6 +51,10 @@ public final class WaterWorldBlocks {
             BLOCKS.register("carved_ice_moon", () -> new WaterFacingBlock(carvedIce()));
     public static final RegistryObject<Block> CARVED_ICE_ANCESTOR =
             BLOCKS.register("carved_ice_ancestor", () -> new WaterFacingBlock(carvedIce()));
+    /** The Ice Spear anchor's planted shaft (no item: the ability places it, and it melts like bent ice). */
+    public static final RegistryObject<Block> ICE_SPEAR_ANCHOR = BLOCKS.register("ice_spear_anchor",
+            () -> new IceSpearAnchorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.ICE).strength(0.5f)
+                    .friction(0.98f).sound(SoundType.GLASS).noOcclusion().noLootTable()));
     public static final RegistryObject<Block> TOTEM_POLE = BLOCKS.register("totem_pole",
             () -> new TotemPoleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f)
                     .sound(SoundType.WOOD)));

@@ -162,9 +162,12 @@ public class StreamAndBulletGameTests {
             h.assertTrue(afterDraw < 4, "hold L must draw at least one block");
 
             h.assertTrue(cast(caster, state, "stream_the_water_return", 0f), "shift must be accepted");
-            h.assertTrue(poolWater(h) == 4, "shift must put every drawn block back, pool has " + poolWater(h));
-            h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "and the mass is gone");
-            h.succeed();
+            h.assertTrue(poolWater(h) == afterDraw, "nothing goes back on the press itself");
+            h.runAfterDelay(strike("stream_the_water_return"), () -> {
+                h.assertTrue(poolWater(h) == 4, "shift must put every drawn block back, pool has " + poolWater(h));
+                h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "and the mass is gone");
+                h.succeed();
+            });
         });
     }
 
@@ -189,10 +192,12 @@ public class StreamAndBulletGameTests {
                 h.assertTrue(mass.phase() == WaterPhase.ICE, "setup: the bolus is frozen");
                 String was = level.getBlockState(origin).toString();
                 h.assertTrue(cast(caster, state, "stream_the_water_return", 0f), "shift");
-                h.assertTrue(level.getBlockState(origin).is(Blocks.ICE), "the bolus goes back into its source block as ice, got "
-                        + level.getBlockState(origin) + " (was " + was + ")");
-                h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "and the bolus is gone");
-                h.succeed();
+                h.runAfterDelay(strike("stream_the_water_return"), () -> {
+                    h.assertTrue(level.getBlockState(origin).is(Blocks.ICE), "the bolus goes back into its source block as ice, got "
+                            + level.getBlockState(origin) + " (was " + was + ")");
+                    h.assertTrue(inTest(h, WaterMassConstruct.class).isEmpty(), "and the bolus is gone");
+                    h.succeed();
+                });
             });
         });
     }

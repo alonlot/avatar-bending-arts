@@ -64,8 +64,8 @@ public final class WaterMasterStaging {
     /**
      * Stream the Water R (freeze) and shift (return) act on the water the bender already holds: a
      * mass owned by the caster hovering at the hand. Return puts each remembered source block back,
-     * so the mass remembers one origin: a notch cut into the floor at the pool's far end, where the
-     * water arcs down and refills it.
+     * so the mass remembers one origin: a notch cut into the floor just past the pool's far end (across the
+     * camera's view, not along it), where the water arcs down and refills it.
      */
     private static void streamTheWater(ServerLevel level, ServerPlayer player, ShowcaseRoster.Take take, int y0) {
         boolean freeze = take.abilityId().endsWith("_freeze");
@@ -77,7 +77,7 @@ public final class WaterMasterStaging {
                 WaterPhase.LIQUID, 1.4f);
         mass.setVolume(4);
         if (back) {
-            BlockPos notch = rel(4, y0, 0);
+            BlockPos notch = rel(2, y0, 3);
             set(level, notch.below(), Blocks.STONE.defaultBlockState());
             set(level, notch, Blocks.AIR.defaultBlockState());
             mass.addOrigin(notch);

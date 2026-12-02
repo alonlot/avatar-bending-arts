@@ -15,8 +15,9 @@ final class WaterTakeCameras {
         return switch (take.abilityId()) {
             // The staging moves the wall to four blocks ahead (WaterMasterStaging.openWall): from behind the caster's
             // right shoulder the caster and the wall face the spear or ramp meets share the frame.
-            case "avatarbending:ice_spear_anchor", "avatarbending:ice_sled_ramp" ->
-                    Optional.of(new double[]{3.5, 2.6, -3.5, -0.3, 1.8, 2.5, 56.0});
+            case "avatarbending:ice_sled_ramp" -> Optional.of(new double[]{3.5, 2.6, -3.5, -0.3, 1.8, 2.5, 56.0});
+            // The anchor is a small planted shaft: a closer side view, the planted spear in the middle of the frame.
+            case "avatarbending:ice_spear_anchor" -> Optional.of(new double[]{3.6, 2.0, 0.8, 0.3, 1.7, 2.6, 55.0});
             default -> Optional.empty();
         };
     }

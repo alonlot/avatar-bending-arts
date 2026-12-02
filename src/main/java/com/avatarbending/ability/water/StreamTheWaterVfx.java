@@ -94,7 +94,7 @@ public final class StreamTheWaterVfx {
     public static VfxSpec giveBack(Vec3 from, Vec3 origin, WaterPhase phase, float size) {
         float s = clampSize(size);
         WaterPhase p = phase == WaterPhase.ICE ? WaterPhase.ICE : WaterPhase.LIQUID;
-        List<Vec3> arc = VfxSpec.Ribbon.arc(from, origin, 0.4 + 0.1 * from.distanceTo(origin), STREAM_POINTS);
+        List<Vec3> arc = VfxSpec.Ribbon.arc(from, origin, 0.9 + 0.15 * from.distanceTo(origin), STREAM_POINTS);
         VfxSpec.Builder b = VfxSpec.builder()
                 .ribbon(WaterLook.ribbon(arc, 0.3f + 0.1f * s, 18, p, 1.1f));
         for (int i = 0; i + 1 < arc.size(); i += 2) {
