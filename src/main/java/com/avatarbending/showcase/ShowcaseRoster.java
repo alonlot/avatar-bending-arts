@@ -169,7 +169,19 @@ public final class ShowcaseRoster {
     public static final String PROFILE_WRITING_AHEAD = "writing_ahead";
     public static final String PROFILE_WRITING_TOPDOWN = "writing_topdown";
 
+    /** Lavabending (earth #14): the tap throws the disc at a dummy behind a two-plank wall that it burns through. */
+    public static final String PROFILE_LAVA_DISC = "lava_disc";
+    /** Lavabending's hold: the caster looks down at the ground under the first dummy, where the column erupts. */
+    public static final String PROFILE_LAVA_COLUMN = "lava_column";
+    /** Lava moat: the first dummy stands at the ring's radius straight ahead and is wading in the molten ring. */
+    public static final String PROFILE_LAVA_MOAT = "lava_moat";
+    /** Cool to stone: a moat of the caster's own is already molten round the caster, so there is something to cool. */
+    public static final String PROFILE_LAVA_COOL = "lava_cool";
+
     private static final Map<String, String> PROFILES = Map.ofEntries(
+            Map.entry("avatarbending:lavabending", PROFILE_LAVA_DISC),
+            Map.entry("avatarbending:lavabending_lava_moat", PROFILE_LAVA_MOAT),
+            Map.entry("avatarbending:lavabending_cool_to_stone", PROFILE_LAVA_COOL),
             Map.entry("avatarbending:lightning_redirect", PROFILE_LIGHTNING_INCOMING),
             // One staging profile per ability id (air mobility ids use ShowcaseMotion profiles).
             Map.entry("avatarbending:water_spout_drill", PROFILE_DRILL_WALL),
@@ -240,6 +252,10 @@ public final class ShowcaseRoster {
             "avatarbending:earth_wave_earth_elevator", new String[]{"tap_stairs", PROFILE_STAIRCASE_AHEAD},
             "avatarbending:metalbending", new String[]{"tap_spool", PROFILE_METAL_GRAPPLE},
             "avatarbending:metalbending_metal_armor", new String[]{"tap_spool", PROFILE_METAL_SKATE});
+
+    /** Abilities whose held ("full") take is staged differently from their tap: {@code ability id -> profile}. */
+    private static final Map<String, String> FULL_PROFILES = Map.of(
+            "avatarbending:lavabending", PROFILE_LAVA_COLUMN);
 
     private ShowcaseRoster() {}
 
@@ -368,7 +384,8 @@ public final class ShowcaseRoster {
                 root.element()));
         if (ability.usesCharge()) {
             out.add(new Take(root.id(), ability.id(), ability.variant(), "full",
-                    PROFILE_ARROWS_RACE.equals(profile) ? RACE_HOLD_TICKS : FULL_TICKS, profile, root.element()));
+                    PROFILE_ARROWS_RACE.equals(profile) ? RACE_HOLD_TICKS : FULL_TICKS,
+                    FULL_PROFILES.getOrDefault(ability.id(), profile), root.element()));
         }
         String[] extra = EXTRA_TAKES.get(ability.id());
         if (extra != null) {

@@ -2,7 +2,7 @@
   "format_version": "1.8.0",
   "animations": {
     "lavabending_release": {
-      "animation_length": 1.6,
+      "animation_length": 1.5,
       "loop": false,
       "bones": {
         "head": {
@@ -71,7 +71,7 @@
               ],
               "easing": "easeInOutQuad"
             },
-            "1.6": {
+            "1.5": {
               "vector": [
                 0.0,
                 0.0,
@@ -146,7 +146,7 @@
               ],
               "easing": "easeInOutQuad"
             },
-            "1.6": {
+            "1.5": {
               "vector": [
                 0.0,
                 0.0,
@@ -221,7 +221,7 @@
               ],
               "easing": "easeInOutQuad"
             },
-            "1.6": {
+            "1.5": {
               "vector": [
                 0.0,
                 0.0,
@@ -294,7 +294,7 @@
               ],
               "easing": "easeInOutQuad"
             },
-            "1.6": {
+            "1.5": {
               "vector": [
                 0.0,
                 0.0,
@@ -369,7 +369,7 @@
               ],
               "easing": "easeInOutQuad"
             },
-            "1.6": {
+            "1.5": {
               "vector": [
                 0.0,
                 0.0,
@@ -442,7 +442,7 @@
               ],
               "easing": "easeInOutQuad"
             },
-            "1.6": {
+            "1.5": {
               "vector": [
                 0.0,
                 0.0,
@@ -517,7 +517,7 @@
               ],
               "easing": "easeInOutQuad"
             },
-            "1.6": {
+            "1.5": {
               "vector": [
                 0.0,
                 0.0,
@@ -590,7 +590,7 @@
               ],
               "easing": "easeInOutQuad"
             },
-            "1.6": {
+            "1.5": {
               "vector": [
                 0.0,
                 0.0,
@@ -665,7 +665,7 @@
               ],
               "easing": "easeInOutQuad"
             },
-            "1.6": {
+            "1.5": {
               "vector": [
                 0.0,
                 0.0,
@@ -738,7 +738,7 @@
               ],
               "easing": "easeInOutQuad"
             },
-            "1.6": {
+            "1.5": {
               "vector": [
                 0.0,
                 0.0,
@@ -813,7 +813,7 @@
               ],
               "easing": "easeInOutQuad"
             },
-            "1.6": {
+            "1.5": {
               "vector": [
                 0.0,
                 0.0,

@@ -74,6 +74,7 @@ public class LavabendingCoolToStone extends LavabendingAbility {
                 LavabendingVfx.fizzle(level, at.add(0, 0.2, 0));
                 return;
             }
+            LavabendingVfx.coolShock(level, at);
             EarthSoundCues.play(level, at, familyPath(), "cool", 1.0f, 1.0f);
         });
     }

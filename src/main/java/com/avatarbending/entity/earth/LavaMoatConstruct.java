@@ -1,5 +1,6 @@
 package com.avatarbending.entity.earth;
 
+import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.core.earth.LavabendingRules;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.world.earth.EarthBindings;
@@ -58,6 +59,12 @@ public class LavaMoatConstruct extends BendingConstruct implements LavaConstruct
     private boolean realLava;
     private boolean settled;
     private String abilityPath = LavabendingRules.MOAT_ID;
+    /** Held looks: the whole-moat ambience, then the molten pools in chunks of {@link LavabendingVfx#POOL_CHUNK} cells. */
+    private VfxHandle ambient;
+    private final List<VfxHandle> pools = new ArrayList<>();
+    /** Cells drawn so far, and the crust front the pools were last drawn with. */
+    private int drawnCells;
+    private int drawnCrust = -1;
 
     public LavaMoatConstruct(EntityType<? extends LavaMoatConstruct> type, Level level) {
         super(type, level);
@@ -75,6 +82,11 @@ public class LavaMoatConstruct extends BendingConstruct implements LavaConstruct
         });
     }
 
+    /** Keeps this moat alive for at least {@code ticks} more ticks (the recorder's staging: a moat to cool). */
+    public void extendLife(int ticks) {
+        this.life = Math.max(this.life, ticks);
+    }
+
     /** The cells that burn and slow, as melted so far. */
     public List<BlockPos> cells() { return List.copyOf(cells); }
 
@@ -88,15 +100,19 @@ public class LavaMoatConstruct extends BendingConstruct implements LavaConstruct
         ServerLevel level = (ServerLevel) level();
         if (next < pending.size()) meltRipple(level);
         if (!cells.isEmpty()) hurtWaders(level);
-        for (BlockPos c : cells) LavabendingVfx.moatTick(level, c, age);
+        look(level);
         if (age % 50 == 25) EarthSoundCues.play(level, position(), "lavabending", "loop", 0.5f, 0.9f);
         age++;
     }
 
     private void meltRipple(ServerLevel level) {
-        if (age == 0) EarthSoundCues.play(level, position(), "lavabending", "release", 0.9f, 0.9f);
+        if (age == 0) {
+            EarthSoundCues.play(level, position(), "lavabending", "release", 0.9f, 0.9f);
+            LavabendingVfx.moatStrike(level, position());
+        }
         ServerPlayer owner = owner();
         if (owner == null) { next = pending.size(); return; } // nobody to dig for
+        List<BlockPos> melted = new ArrayList<>();
         try (EarthEditSession s = EarthWorldEdit.begin(level, owner, abilityPath, CAP)) {
             while (next < pending.size() && LavabendingRules.rippleTick(next, pending.size()) <= age) {
                 BlockPos cell = pending.get(next++);
@@ -107,9 +123,59 @@ public class LavaMoatConstruct extends BendingConstruct implements LavaConstruct
                     dug.add(cell);
                     if (realLava) s.place(cell, Blocks.LAVA.defaultBlockState(), Direction.UP);
                 }
-                LavabendingVfx.moatMelt(level, cell);
+                melted.add(cell);
             }
         }
+        if (!melted.isEmpty()) LavabendingVfx.moatMelt(level, melted);
+    }
+
+    /**
+     * Keeps the held looks in step: pools for the cells melted so far (as many chunks as needed), the
+     * ambience over the ring, and, in the last {@link LavabendingVfx#MOAT_COOLING_TICKS} ticks, a crust
+     * that spreads round the ring in ripple order with steam rising off it.
+     */
+    private void look(ServerLevel level) {
+        if (cells.isEmpty()) return;
+        float cooling = life >= LavabendingVfx.MOAT_COOLING_TICKS ? 0f
+                : 1f - life / (float) LavabendingVfx.MOAT_COOLING_TICKS;
+        int crustFront = Math.round(cooling * cells.size());
+        boolean changed = cells.size() != drawnCells || (crustFront != drawnCrust && age % 5 == 0);
+        if (ambient == null) ambient = vfx().startAnchored(LavabendingVfx.moatAmbient(0f));
+        if (!changed) {
+            if (age % 100 == 99) renew(cooling, crustFront); // the held looks live on a 10 s lease
+            return;
+        }
+        if (cooling > 0f && age % 5 == 0) ambient.update(LavabendingVfx.moatAmbient(cooling));
+        draw(crustFront);
+        drawnCells = cells.size();
+        drawnCrust = crustFront;
+    }
+
+    private void renew(float cooling, int crustFront) {
+        ambient.update(LavabendingVfx.moatAmbient(cooling));
+        draw(crustFront);
+    }
+
+    private void draw(int crustFront) {
+        int chunks = (cells.size() + LavabendingVfx.POOL_CHUNK - 1) / LavabendingVfx.POOL_CHUNK;
+        for (int c = 0; c < chunks; c++) {
+            var spec = LavabendingVfx.moatPools(position(), cells, c * LavabendingVfx.POOL_CHUNK, crustFront);
+            if (c < pools.size()) pools.get(c).update(spec);
+            else pools.add(vfx().startAnchored(spec));
+        }
+    }
+
+    private void stopLooks() {
+        if (ambient != null) ambient.stop();
+        for (VfxHandle h : pools) h.stop();
+        ambient = null;
+        pools.clear();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        stopLooks();
+        super.remove(reason);
     }
 
     private AABB wadeBox() {
@@ -173,7 +239,8 @@ public class LavaMoatConstruct extends BendingConstruct implements LavaConstruct
                 if (realLava) sweepLava(level, s);
             }
         }
-        for (BlockPos c : dug) LavabendingVfx.cool(level, Vec3.atCenterOf(c));
+        stopLooks();
+        if (!dug.isEmpty()) LavabendingVfx.moatSettled(level, dug);
         if (!dug.isEmpty()) EarthSoundCues.play(level, position(), "lavabending", "cool", 0.9f, 1.0f);
     }
 

@@ -1,5 +1,6 @@
 package com.avatarbending.entity.earth;
 
+import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.core.earth.LavabendingRules;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.world.earth.EarthDamage;
@@ -40,6 +41,8 @@ public class LavaDiscConstruct extends BendingConstruct implements LavaConstruct
     private float damage = LavabendingRules.DISC_DAMAGE;
     private int pierced;
     private String abilityPath = LavabendingRules.FAMILY;
+    /** The anchored look (spinning disc, ribbon trail, drips); started on the first tick, stopped on any removal. */
+    private VfxHandle flight;
 
     public LavaDiscConstruct(EntityType<? extends LavaDiscConstruct> type, Level level) {
         super(type, level);
@@ -62,24 +65,26 @@ public class LavaDiscConstruct extends BendingConstruct implements LavaConstruct
     @Override
     protected void constructTick() {
         ServerLevel level = (ServerLevel) level();
+        if (flight == null) flight = vfx().startAnchored(LavabendingVfx.discFlight(dir));
         Vec3 start = position();
         Vec3 step = dir.scale(LavabendingRules.DISC_SPEED / STEPS);
         BlockPos lastCell = null;
         Vec3 p = start;
         for (int i = 0; i < STEPS; i++) {
+            Vec3 before = p;
             p = p.add(step);
             BlockPos cell = BlockPos.containing(p);
             if (!cell.equals(lastCell)) {
                 lastCell = cell;
                 if (blockedAt(level, cell)) {
-                    splash(level, p);
+                    LavabendingVfx.Face face = LavabendingVfx.faceHit(before, dir, cell);
+                    splash(level, face.point(), face.normal());
                     return;
                 }
             }
             if (hitCreature(level, p)) return;
         }
         setPos(p.x, p.y, p.z);
-        LavabendingVfx.discTrail(level, p);
     }
 
     /** True if the disc ends at {@code cell}; burns through it when it can. */
@@ -115,19 +120,19 @@ public class LavaDiscConstruct extends BendingConstruct implements LavaConstruct
         if (damageOnce(target, damage, EarthDamage.projectile(level, this, owner()))) {
             target.setSecondsOnFire(LavabendingRules.DISC_FIRE_SECONDS);
         }
-        splash(level, at);
+        splash(level, at, null);
         return true;
     }
 
-    private void splash(ServerLevel level, Vec3 at) {
-        LavabendingVfx.impact(level, at);
+    private void splash(ServerLevel level, Vec3 at, Vec3 normal) {
+        LavabendingVfx.discImpact(level, at, normal);
         EarthSoundCues.play(level, at, "lavabending", "impact", 0.9f, 1.0f);
         discard();
     }
 
     @Override
     protected void onExpire() {
-        if (level() instanceof ServerLevel level) LavabendingVfx.impact(level, position());
+        if (level() instanceof ServerLevel level) LavabendingVfx.discImpact(level, position(), null);
     }
 
     @Override
@@ -135,6 +140,12 @@ public class LavaDiscConstruct extends BendingConstruct implements LavaConstruct
         if (isRemoved()) return;
         if (level() instanceof ServerLevel level) LavabendingVfx.cool(level, position());
         discard();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (flight != null) flight.stop();
+        super.remove(reason);
     }
 
     @Override

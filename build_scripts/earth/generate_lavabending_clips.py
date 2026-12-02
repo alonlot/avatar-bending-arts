@@ -12,7 +12,7 @@ spinning above it, the torso coiling to the left, then a sidearm flick across th
 Clips (the seconds of each strike are the Java constants of the lavabending abilities):
   lavabending_windup 0.5 s        sink into the horse, right palm turns flat upward, left hand starts circling
   lavabending_charge_loop 1.2 s   loop: both hands draw slow circles low over the ground, body swaying
-  lavabending_release 1.6 s       palm + two spins (0 - 0.7), coil, sidearm flick at 0.9 (STRIKE), follow-through
+  lavabending_release 1.5 s       palm + two spins (0 - 0.7), coil, sidearm flick at 0.9 (STRIKE), follow-through
   lavabending_column 1.2 s        palms rise from low to above the head, body rising out of the stance, STRIKE 0.5
   lavabending_moat 1.8 s          right knee down, lean, both palms flat in the earth by 1.0 (STRIKE), hold, rise
   lavabending_cool 1.2 s          wide sweep, both palms pressed down hard at 0.6 (STRIKE), head dips, rooted
@@ -79,7 +79,8 @@ def charge_loop():
 def release():
     """1.6 s: up from the charge to a flat upturned right palm at the waist (0.15), the left hand circles above it
     twice (0.15 - 0.7) as the torso winds to the left, a held coil (0.8), the sidearm flick of the right arm across
-    the body at 0.9 (STRIKE), follow-through with the arm extended and the weight on the front leg (1.1), recover."""
+    the body at 0.9 (STRIKE), follow-through with the arm extended and the weight on the front leg (1.1), recover (1.5 s in all: the
+    earth clip rule is a release of 0.8 - 1.5 s)."""
     base = dict(spread=0.8)
     palm = hs(roll=36, knee=-17, sink=2.0, torso=(6, 0), head=(14, 0), right_arm=(-48, 10),
               right_arm_px=(-0.4, 1.0, -1.0), left_arm=(-84, -14), left_arm_px=(0, 0, -1.4), **base)
@@ -107,7 +108,7 @@ def release():
                 left_arm=(-12, -38), left_arm_px=(0, 0, 0), back=1.8)
     settle = hs(roll=34, knee=-14, sink=1.6, spread=0.7, torso=(4, 14), head=(6, 8),
                 right_arm=(-40, -2), right_arm_yaw=-30, left_arm=(-16, -30))
-    return clip("lavabending_release", 1.6, [
+    return clip("lavabending_release", 1.5, [
         (0.0, charge_pose(0.0, 0.0), "easeOutCubic"),
         (0.15, palm, "easeInOutSine"),
         (0.35, spin1, "easeInOutSine"),
@@ -116,7 +117,7 @@ def release():
         (0.8, coil, "easeInExpo"),
         (0.9, flick, "easeOutCubic"),
         (1.1, follow, "easeInOutQuad"),
-        (1.6, NEUTRAL, None),
+        (1.5, NEUTRAL, None),
     ])
 
 

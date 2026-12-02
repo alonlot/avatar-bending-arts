@@ -58,7 +58,7 @@ public class LavabendingLavaMoat extends LavabendingAbility {
     }
 
     /** The solid ground blocks one below the feet round the ring, in ripple order. */
-    static List<BlockPos> ringGround(ServerLevel level, ServerPlayer player) {
+    public static List<BlockPos> ringGround(ServerLevel level, ServerPlayer player) {
         int y = player.blockPosition().below().getY();
         List<BlockPos> out = new ArrayList<>();
         for (int[] c : LavabendingRules.ringCells(player.getX(), player.getZ())) {

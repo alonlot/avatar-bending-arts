@@ -21,6 +21,27 @@ public final class EarthRamps {
     /** Sand, sandstone, end stone: pale yellow-tan. */
     public static final ColorRamp SAND = ramp(0.78f, 0.69f, 0.46f);
 
+    /**
+     * Lavabending's molten rock: yellow-white heart at 0.12 (where a mesh's hot colour is read), deep
+     * orange body at 0.5, dark red rim at 0.8, cooling to a near-black ember at the tail. Wire id 28.
+     */
+    public static final ColorRamp LAVA = new ColorRamp(
+            new Stop(0.00f, 1.00f, 0.90f, 0.50f, 0.00f),
+            new Stop(0.12f, 1.00f, 0.92f, 0.52f, 0.95f),
+            new Stop(0.50f, 0.96f, 0.36f, 0.05f, 0.92f),
+            new Stop(0.80f, 0.58f, 0.09f, 0.03f, 0.75f),
+            new Stop(1.00f, 0.22f, 0.04f, 0.02f, 0.00f));
+    /**
+     * The crust that creeps over cooling lava: a dull red glow at 0.12, charcoal at 0.5, stone grey at
+     * 0.8 (so a crust mesh is read as charcoal and ends the grey of the stone it becomes). Wire id 29.
+     */
+    public static final ColorRamp LAVA_CRUST = new ColorRamp(
+            new Stop(0.00f, 0.62f, 0.14f, 0.05f, 0.00f),
+            new Stop(0.12f, 0.66f, 0.16f, 0.06f, 0.92f),
+            new Stop(0.50f, 0.18f, 0.16f, 0.16f, 0.92f),
+            new Stop(0.80f, 0.46f, 0.46f, 0.47f, 0.85f),
+            new Stop(1.00f, 0.50f, 0.50f, 0.51f, 0.00f));
+
     /** Palette anchors the map colour is matched to: dirt, stone, dark, sand (VfxRamp's own static
      *  init reads this class, so the VfxRamp constants are only touched inside {@link #forMapColour}). */
     private static final int[] ANCHORS = {0x7F6249, 0x858585, 0x3F3F46, 0xD6C58F};

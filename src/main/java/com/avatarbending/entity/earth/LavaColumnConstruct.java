@@ -1,5 +1,6 @@
 package com.avatarbending.entity.earth;
 
+import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.core.earth.LavabendingRules;
 import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.world.earth.EarthDamage;
@@ -32,6 +33,10 @@ public class LavaColumnConstruct extends BendingConstruct implements LavaConstru
             SynchedEntityData.defineId(LavaColumnConstruct.class, EntityDataSerializers.BOOLEAN);
 
     private int age;
+    /** The anchored look (molten body, spiralling ribbons, spatter, foot pool); stopped on any removal. */
+    private VfxHandle body;
+    /** Life left when the cooling began: the crust creeps up over this many ticks. */
+    private int coolTotal;
     private float damage = LavabendingRules.COLUMN_DAMAGE;
 
     public LavaColumnConstruct(EntityType<? extends LavaColumnConstruct> type, Level level) {
@@ -73,6 +78,7 @@ public class LavaColumnConstruct extends BendingConstruct implements LavaConstru
                 e.resetFallDistance();
             }
             LavabendingVfx.erupt(level, position(), height());
+            body = vfx().startAnchored(LavabendingVfx.column(height(), ERUPT_GROWTH[0], 0f));
             EarthSoundCues.play(level, position(), "lavabending", "impact", 1.0f, 0.8f);
         }
         if (!cooling && age % LavabendingRules.COLUMN_DAMAGE_INTERVAL == 0) {
@@ -83,8 +89,38 @@ public class LavaColumnConstruct extends BendingConstruct implements LavaConstru
             }
         }
         if (age % 40 == 20 && !cooling) EarthSoundCues.play(level, position(), "lavabending", "loop", 0.5f, 1.0f);
-        LavabendingVfx.columnTick(level, position(), height(), cooling);
+        look(cooling);
         age++;
+    }
+
+    /** The erupt growth of the visible body over its first ticks: it shoots up to its full height. */
+    private static final float[] ERUPT_GROWTH = {0.4f, 0.75f, 1.0f};
+
+    /** Keeps the held look in step: shoots up at first, then the crust creeps up from the bottom while it cools. */
+    private void look(boolean cooling) {
+        if (body == null) return;
+        if (!cooling) {
+            if (age > 0 && age <= 2 * (ERUPT_GROWTH.length - 1) && age % 2 == 0) {
+                body.update(LavabendingVfx.column(height(), ERUPT_GROWTH[age / 2], 0f));
+            }
+            return;
+        }
+        if (coolTotal == 0) coolTotal = Math.max(1, this.life);
+        if (age % 2 == 0) {
+            float crust = Math.max(0f, Math.min(1f, 1f - this.life / (float) coolTotal));
+            body.update(LavabendingVfx.column(height(), 1f, Math.max(0.05f, crust)));
+        }
+    }
+
+    @Override
+    protected void onExpire() {
+        if (level() instanceof ServerLevel level) LavabendingVfx.crumble(level, position(), height());
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (body != null) body.stop();
+        super.remove(reason);
     }
 
     private java.util.List<LivingEntity> inside(ServerLevel level) {

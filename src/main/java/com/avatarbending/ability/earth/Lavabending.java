@@ -119,7 +119,15 @@ public class Lavabending extends LavabendingAbility {
         final double height = LavabendingRules.columnHeight(charge);
         final float damage = EarthRules.scaled(LavabendingRules.COLUMN_DAMAGE, release);
         EarthSoundCues.play(level, foot, familyPath(), "windup", 0.9f, 0.9f);
-        LavabendingVfx.aim(player, level, ground, 0);
+        // The ground keeps glowing until the strike. Scheduled (not played inside the cast) and the eruption
+        // itself comes from the construct, so none of the column's visuals waits on the disc's 18 tick
+        // strike delay that the client applies to a spec sent during the cast.
+        for (int t = 2; t < LavabendingRules.COLUMN_STRIKE_TICKS; t += 2) {
+            final int held = 30 + t;
+            EarthScheduler.schedule(level, t, player.getUUID(), () -> {
+                if (player.isAlive() && !player.isRemoved()) LavabendingVfx.aim(player, level, ground, held);
+            });
+        }
         EarthScheduler.schedule(level, LavabendingRules.COLUMN_STRIKE_TICKS, player.getUUID(), () -> {
             if (!player.isAlive() || player.isRemoved()) return;
             LavaColumnConstruct.erupt(level, EarthEntities.LAVA_COLUMN.get(), player, id(), foot, height, damage);
