@@ -456,11 +456,12 @@ def elder_tent(v, cx, cz):
     for x in range(cx - 4, cx - 1):
         for z in range(cz + 3, cz + 6):
             for y in (F, F + 1, F + 2):
-                if (x, z) == (cx - 3, cz + 4) or (x, z) == (cx - 3, cz + 3):
+                if (x, z) == (cx - 3, cz + 3) or ((x, z) == (cx - 3, cz + 4) and y < F + 2):
                     W.put(b, (x, y, z), K.AIR)
+                elif z == cz + 5 and (x != cx - 3 or y == F + 2):
+                    continue
                 elif z >= cz + 4 and b.get((x, y, z), (K.AIR,))[0] in (K.AIR, 'minecraft:snow'):
                     W.put(b, (x, y, z), skin_at(x, y, z))
-    W.put(b, (cx - 3, F + 3, cz + 4), skin_at(cx - 3, F + 3, cz + 4))
     W.chest(b, (cx - 3, F, cz + 4), 'north', LOOT)
     # headdresses, spears and skins on the walls
     frame_on_wall(v, cx, cz - 1, F + 2, 'north', 'minecraft:leather_helmet', ('compound', HEADDRESS))
