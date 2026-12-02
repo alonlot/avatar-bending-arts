@@ -144,6 +144,14 @@ public class WildCreatureGameTests {
      * under natural terrain leaves that cell solid and the owl never takes off: clear two more rows.
      */
     private static void openSkyForOwl(GameTestHelper helper) {
+        // A stone roof at rel y 10 first, so gravel or sand above the cavity cannot fall into the plot. The
+        // heightmap top is then rel 11, so the owl's target y = min(11 + 2 + n, owlY + 6) stays at about rel 8.
+        for (int x = 0; x < AbilityGameTestSupport.WIDTH; x++) {
+            for (int z = 0; z < AbilityGameTestSupport.DEPTH; z++) {
+                helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, 10, z)), Blocks.STONE.defaultBlockState(),
+                        net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
         for (int x = 0; x < AbilityGameTestSupport.WIDTH; x++) {
             for (int y = 8; y < 10; y++) {
                 for (int z = 0; z < AbilityGameTestSupport.DEPTH; z++) {
