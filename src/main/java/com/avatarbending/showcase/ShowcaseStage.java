@@ -675,7 +675,7 @@ public final class ShowcaseStage {
     }
 
     /**
-     * Thick mud's "sticky and slowing" needs something to slow: the aimed dummy is replaced by a
+     * Thick mud's "sticky and slowing" needs something to slow: the dummies are replaced by a
      * husk waiting off to the caster's left, out of the aim cone. The cast makes a 3 x 3 patch five
      * blocks ahead of the caster (a level look); the moment thick mud appears there the husk walks
      * across the patch to the far side at its full walking speed, so the crawl (and the strands
@@ -683,15 +683,15 @@ public final class ShowcaseStage {
      */
     private static void thickMudWalker(ServerLevel level, int y0) {
         level.getEntities((Entity) null, arenaBox(y0), e -> e instanceof Mob m
-                && m.hasCustomName() && m.getCustomName().getString().equals("dummy 1")).forEach(Entity::discard);
+                && m.hasCustomName() && m.getCustomName().getString().startsWith("dummy ")).forEach(Entity::discard);
         Mob walker = EntityType.HUSK.create(level);
         if (walker == null) return;
         double z = CASTER_Z + 5 + 0.5;
-        double startX = CASTER_X - 3.5;
-        double endX = CASTER_X + 5.5;
-        walker.moveTo(startX, y0 + 1, z, -90f, 0f);
-        walker.setYHeadRot(-90f);
-        walker.setYBodyRot(-90f);
+        double startX = CASTER_X + 2.6;
+        double endX = CASTER_X - 3.5;
+        walker.moveTo(startX, y0 + 1, z, 90f, 0f);
+        walker.setYHeadRot(90f);
+        walker.setYBodyRot(90f);
         walker.setPersistenceRequired();
         walker.setSilent(true);
         walker.setCanPickUpLoot(false);
@@ -702,27 +702,35 @@ public final class ShowcaseStage {
         walker.setCustomNameVisible(false);
         level.addFreshEntity(walker);
         BlockPos mud = new BlockPos(CASTER_X, y0, CASTER_Z + 5);
-        walkWhenMuddy(level, walker, mud, endX, z, 0);
-    }
+        // The recorder clears the scheduler after staging, so the walk is a goal on the husk itself: it
+        // waits (speed 0) until the cast has made thick mud at {@code mud}, then walks to the far side.
+        walker.goalSelector.addGoal(0, new net.minecraft.world.entity.ai.goal.Goal() {
+            private int walked;
 
-    /** Waits (up to 600 ticks) for thick mud under {@code mud}, then walks the mob toward (endX, z) for 160 ticks. */
-    private static void walkWhenMuddy(ServerLevel level, Mob walker, BlockPos mud, double endX, double z, int waited) {
-        com.avatarbending.world.earth.EarthScheduler.schedule(level, 1, () -> {
-            if (walker.isRemoved() || waited > 600) return;
-            if (!level.getBlockState(mud).is(com.avatarbending.registry.EarthBlocks.THICK_MUD.get())) {
-                walkWhenMuddy(level, walker, mud, endX, z, waited + 1);
-                return;
+            {
+                setFlags(java.util.EnumSet.of(Flag.MOVE));
             }
-            walker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.23);
-            walk(level, walker, endX, z, 0);
-        });
-    }
 
-    private static void walk(ServerLevel level, Mob walker, double endX, double z, int walked) {
-        com.avatarbending.world.earth.EarthScheduler.schedule(level, 1, () -> {
-            if (walker.isRemoved() || walked > 160) return;
-            walker.getMoveControl().setWantedPosition(endX, walker.getY(), z, 1.0);
-            walk(level, walker, endX, z, walked + 1);
+            @Override
+            public boolean canUse() {
+                return level.getBlockState(mud).is(com.avatarbending.registry.EarthBlocks.THICK_MUD.get());
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return walked < 200;
+            }
+
+            @Override
+            public void start() {
+                walker.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.23);
+            }
+
+            @Override
+            public void tick() {
+                walked++;
+                walker.getMoveControl().setWantedPosition(endX, walker.getY(), z, 1.0);
+            }
         });
     }
 

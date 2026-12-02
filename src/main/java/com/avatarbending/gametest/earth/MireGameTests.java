@@ -155,7 +155,10 @@ public class MireGameTests {
         h.assertTrue(QuicksandBlock.freed(caster), "the soft-landed caster is marked free of their own quicksand");
         LivingEntity other = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(12, 5, 12));
         h.assertFalse(QuicksandBlock.freed(other), "anyone else is still held");
-        h.runAtTickTime(com.avatarbending.core.earth.QuicksandMath.LIFT_DELAY_TICKS + 2, () -> {
+        // the caster lands in the pool they made: the lift comes a moment after that
+        caster.teleportTo(h.getLevel(), h.absolutePos(new BlockPos(8, 4, 8)).getX() + 0.5, h.absolutePos(new BlockPos(8, 4, 8)).getY(),
+                h.absolutePos(new BlockPos(8, 4, 8)).getZ() + 0.5, 0f, 0f);
+        h.runAtTickTime(com.avatarbending.core.earth.QuicksandMath.LIFT_DELAY_TICKS + 4, () -> {
             h.assertTrue(caster.getDeltaMovement().y > 0.2,
                     "the caster is thrown up out of the pool, motion " + caster.getDeltaMovement());
             h.succeed();

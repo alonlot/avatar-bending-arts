@@ -23,11 +23,11 @@ public final class QuicksandMath {
     public static final double GRAVITY_STEP = 0.08 * 0.98;
 
     /** Ticks the quicksand lets the soft-landed bender go. */
-    public static final int FREE_TICKS = 50;
+    public static final int FREE_TICKS = 90;
     /** Ticks after the landing before the bender is thrown out (long enough to be seen waist deep). */
     public static final int LIFT_DELAY_TICKS = 8;
     public static final double LIFT_UP = 0.5;
-    public static final double LIFT_PUSH = 0.3;
+    public static final double LIFT_PUSH = 0.42;
 
     /** Blocks an entity sinks each tick (gravity only). */
     public static double sinkPerTick() {

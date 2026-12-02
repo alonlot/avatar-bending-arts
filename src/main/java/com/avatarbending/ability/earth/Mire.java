@@ -152,15 +152,30 @@ public class Mire extends EarthAbility {
     static void releaseCaster(ServerPlayer player, ServerLevel level) {
         com.avatarbending.world.earth.EarthStatuses.apply(player, com.avatarbending.core.earth.EarthStatus.MIRE_FREED,
                 QuicksandMath.FREE_TICKS, 1f);
-        EarthScheduler.schedule(level, QuicksandMath.LIFT_DELAY_TICKS, () -> {
-            if (!player.isAlive() || player.hasDisconnected()) return;
-            Vec3 look = EarthTargets.horizontalLook(player);
-            double[] v = QuicksandMath.liftVelocity(look.x, look.z);
-            player.setDeltaMovement(v[0], v[1], v[2]);
-            player.hurtMarked = true;
-            player.fallDistance = 0f;
+        awaitLanding(player, level, 0);
+    }
+
+    /** The cast comes while still falling: wait (up to {@link #LANDING_WAIT}) until the bender is in the pool, then lift. */
+    private static void awaitLanding(ServerPlayer player, ServerLevel level, int waited) {
+        EarthScheduler.schedule(level, 1, () -> {
+            if (!player.isAlive() || player.hasDisconnected() || waited > LANDING_WAIT) return;
+            if (!level.getBlockState(player.blockPosition()).is(EarthBlocks.QUICKSAND.get())) {
+                awaitLanding(player, level, waited + 1);
+                return;
+            }
+            EarthScheduler.schedule(level, QuicksandMath.LIFT_DELAY_TICKS, () -> {
+                if (!player.isAlive() || player.hasDisconnected()) return;
+                Vec3 look = EarthTargets.horizontalLook(player);
+                double[] v = QuicksandMath.liftVelocity(look.x, look.z);
+                player.setDeltaMovement(v[0], v[1], v[2]);
+                player.hurtMarked = true;
+                player.fallDistance = 0f;
+            });
         });
     }
+
+    /** Ticks to wait for the falling bender to reach the pool they made. */
+    static final int LANDING_WAIT = 60;
 
     /** The quicksand made from {@code from}: pale and grainy from sand, a brown slurry from soil. */
     static BlockState quicksandFor(BlockState from) {
