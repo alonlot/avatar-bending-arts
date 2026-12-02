@@ -704,3 +704,9 @@ EXACT NEXT STEPS:
    bigger/slower, dome rounded + visible water envelope, encase slower climb (~0.3 s) with frost flash, suspend rain
    (real rain before the cast, drop-sized beads only inside the field, an arrow that hangs), mist step pillars.
 4. The _caster.jpg close-ups of ice_sled are from the old run.
+STOP (coordinator, owner budget) at ~07:35 UTC: the final verification run of Group 2 was stopped before it finished.
+State of lane-water HEAD (Group 2 merged + rain fix + origin/dev merged): unit tests were green on each Group 2 merge
+(last full count 2555 before the dev merge); runGameTestServer has NOT been run on Group 2 (last green: All 1529 on
+ef0f5f39, Group 1). Group 2 changed GameTests (PrisonAndSledGameTests encase/dome, HealingAndPlantGameTests seize)
+and gameplay timing (dome layers, encase, seize on the strike beat, ShieldMath disc position): run both suites FIRST.
+No second READY was sent for Group 2.
