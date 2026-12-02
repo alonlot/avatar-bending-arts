@@ -42,7 +42,7 @@ reading the blockstate rules; see task-6-report.md):
 import argparse
 import os
 
-from nbt_writer import build_template, write_nbt, fill, fill_tex, put, stair, slab, chest
+from nbt_writer import build_template, write_nbt, fill, fill_tex, put, stair, slab, chest, noise
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'src', 'main', 'resources', 'data', 'avatarbending', 'structures',
@@ -56,8 +56,13 @@ NOVICE_LOOT = 'avatarbending:chests/caldera_town_novice'
 # overhangs air on badlands slopes (terrain_adaptation beard_thin), so ~400 powder cells would
 # fall at placement and strew the slope. No gravity block (sand, gravel, *_concrete_powder)
 # may appear anywhere in the template palettes.
-GROUND = [('minecraft:black_concrete', 3), ('minecraft:basalt', 1), ('minecraft:blackstone', 3)]
-PATH = [('minecraft:polished_andesite', 3), ('minecraft:andesite', 1), ('minecraft:smooth_stone', 1)]
+# Round-2 (render review): the ground was black concrete / basalt / blackstone at one-block
+# frequency -- a chessboard. One hue family now: blackstone with polished_blackstone laid in 3x3
+# patches (see ground_block), streets in polished_blackstone_bricks. No concrete, no gravity block.
+GROUND_A = 'minecraft:blackstone'
+GROUND_B = 'minecraft:polished_blackstone'
+STREET = [('minecraft:polished_blackstone_bricks', 9), ('minecraft:cracked_polished_blackstone_bricks', 1)]
+PATH = STREET
 # the brief's WALL palette, kept for the record: its three blocks are assigned structurally below
 WALL = [('minecraft:red_terracotta', 3), ('minecraft:white_terracotta', 2), ('minecraft:red_concrete', 1)]
 WALL_RED = 'minecraft:red_terracotta'      # the wall field
@@ -70,10 +75,12 @@ TRIM = 'minecraft:yellow_concrete'
 TATAMI = [('minecraft:green_carpet', 3), ('minecraft:brown_carpet', 1)]
 FLOOR = 'minecraft:spruce_planks'
 POST = 'minecraft:stripped_dark_oak_log'
-ROOF = 'minecraft:dark_oak_stairs'
-ROOF_SLAB = 'minecraft:dark_oak_slab'
-EAVE_SLAB = 'minecraft:mangrove_slab'      # the red-painted eave lip
-EAVE_STAIR = 'minecraft:mangrove_stairs'
+# Round-2: red tile roof (red nether brick) with a gold ridge; no brown dark-oak pyramid.
+ROOF = 'minecraft:red_nether_brick_stairs'
+ROOF_SLAB = 'minecraft:red_nether_brick_slab'
+EAVE_SLAB = 'minecraft:red_nether_brick_slab'      # the eave lip
+EAVE_STAIR = 'minecraft:red_nether_brick_stairs'
+RIDGE = 'minecraft:yellow_terracotta'              # gold ridge line
 WINDOW = 'minecraft:glass_pane'
 
 SIZE = 41
@@ -94,14 +101,43 @@ CORNER = {
 # terrain. That is JigsawPlacement applying StructurePoolElement#getGroundLevelDelta() (= 1), the
 # vanilla village convention that lifts a template's y=0 slab to stand on the heightmap's top
 # surface. data/avatarbending/worldgen/structure/caldera_town.json's start_height stays at 0.
+def ground_block(x, z, salt=0):
+    """Blackstone with polished_blackstone in 3x3 patches: same hue, no one-block chessboard."""
+    return GROUND_B if noise(x // 3, 0, z // 3, salt) < 0.35 else GROUND_A
+
+
 def ground_and_paths(b):
     cx, _, cz = CENTER
-    fill_tex(b, 0, 0, 0, SIZE - 1, 0, SIZE - 1, GROUND, salt=0)
+    for x in range(SIZE):
+        for z in range(SIZE):
+            put(b, (x, 0, z), ground_block(x, z))
     for r in range(0, 21):
         for w in (-1, 0, 1):
             for x, z in ((cx + r, cz + w), (cx - r, cz + w), (cx + w, cz + r), (cx + w, cz - r)):
                 fill_tex(b, x, 0, z, x, 0, z, PATH, salt=1)
     fill_tex(b, cx - 5, 0, cz - 5, cx + 5, 0, cz + 5, PATH, salt=5)
+
+
+def terrace(b, x0, z0, x1, z1, top, front_steps=None):
+    """A raised platform (cells y=1..top) of blackstone with a polished_blackstone_bricks
+    retaining edge. front_steps = (xa, xb): a stair flight down the south face (+z)."""
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            edge = x in (x0, x1) or z in (z0, z1)
+            for y in range(1, top + 1):
+                if edge:
+                    put(b, (x, y, z), 'minecraft:polished_blackstone_bricks')
+                elif y < top:
+                    put(b, (x, y, z), 'minecraft:blackstone')
+                else:
+                    put(b, (x, y, z), ground_block(x, z, salt=3))
+    if front_steps and top == 2:
+        xa, xb = front_steps
+        for x in range(xa, xb + 1):
+            put(b, (x, 1, z1 + 1), 'minecraft:polished_blackstone_bricks')
+            stair(b, (x, 2, z1 + 1), 'minecraft:polished_blackstone_brick_stairs', 'north')
+            stair(b, (x, 1, z1 + 2), 'minecraft:polished_blackstone_brick_stairs', 'north')
+            fill_tex(b, x, top, z1, x, top, z1, PATH, salt=8)
 
 
 def walk(b, x, z0, z1):
@@ -151,37 +187,71 @@ def _ring(x0, z0, x1, z1):
         yield x1, z
 
 
+def eave(b, x0, z0, x1, z1, y, reach=2, skip=None):
+    """The eave of a hip roof / skirt roof around the box x0..x1 x z0..z1: an optional flat lip
+    `reach` out (reach 2), and a ring of inward-facing stairs one block out. Every corner has
+    an upturned flick: a top slab with a bottom slab stacked on it (one block raised), and its
+    two neighbours on the lip are top slabs (half raised), so the eave curves up."""
+    skip = skip or (lambda x, z: False)
+    if reach == 2:
+        xa, xb, za, zb = x0 - 2, x1 + 2, z0 - 2, z1 + 2
+        for x, z in _ring(xa, za, xb, zb):
+            if skip(x, z):
+                continue
+            corner = x in (xa, xb) and z in (za, zb)
+            near = (x in (xa, xb) and z in (za + 1, zb - 1)) or (z in (za, zb) and x in (xa + 1, xb - 1))
+            slab(b, (x, y, z), EAVE_SLAB, 'top' if (corner or near) else 'bottom')
+            if corner:
+                slab(b, (x, y + 1, z), EAVE_SLAB, 'bottom')
+    ex0, ez0, ex1, ez1 = x0 - 1, z0 - 1, x1 + 1, z1 + 1
+    for x, z in _ring(ex0, ez0, ex1, ez1):
+        if skip(x, z):
+            continue
+        if x in (ex0, ex1) and z in (ez0, ez1):
+            if reach == 1:
+                slab(b, (x, y, z), EAVE_SLAB, 'top')
+                slab(b, (x, y + 1, z), EAVE_SLAB, 'bottom')
+            else:
+                facing, shape = CORNER[(z == ez0, x == ex0)]
+                stair(b, (x, y, z), EAVE_STAIR, facing, shape=shape)
+        elif z == ez0:
+            stair(b, (x, y, z), EAVE_STAIR, 'south')
+        elif z == ez1:
+            stair(b, (x, y, z), EAVE_STAIR, 'north')
+        elif x == ex0:
+            stair(b, (x, y, z), EAVE_STAIR, 'east')
+        else:
+            stair(b, (x, y, z), EAVE_STAIR, 'west')
+
+
 def roof(b, x0, z0, x1, z1, y):
-    """Pagoda hip roof: a flat red eave lip two blocks out, then stair courses stepping inward
-    (the first painted red) until they close on a ridge."""
-    for x, z in _ring(x0 - 2, z0 - 2, x1 + 2, z1 + 2):
-        corner = x in (x0 - 2, x1 + 2) and z in (z0 - 2, z1 + 2)
-        slab(b, (x, y, z), EAVE_SLAB, 'top' if corner else 'bottom')  # corners turn up
-    k = -1
+    """Pagoda hip roof in red tile: the eave (lip + corner flicks), then stair courses stepping
+    inward until they close on a gold ridge line."""
+    eave(b, x0, z0, x1, z1, y, reach=2)
+    k = 0
     while True:
         ex0, ez0, ex1, ez1 = x0 + k, z0 + k, x1 - k, z1 - k
         yy = y + k + 1
         if ex0 > ex1 or ez0 > ez1:
             break
         if ex0 == ex1 or ez0 == ez1:
-            fill(b, ex0, yy, ez0, ex1, yy, ez1, ROOF_SLAB, {'type': 'bottom', 'waterlogged': 'false'})
+            fill(b, ex0, yy, ez0, ex1, yy, ez1, RIDGE)
             break
-        name = EAVE_STAIR if k == -1 else ROOF
         for x, z in _ring(ex0, ez0, ex1, ez1):
             if x in (ex0, ex1) and z in (ez0, ez1):
                 facing, shape = CORNER[(z == ez0, x == ex0)]
-                stair(b, (x, yy, z), name, facing, shape=shape)
+                stair(b, (x, yy, z), ROOF, facing, shape=shape)
             elif z == ez0:
-                stair(b, (x, yy, z), name, 'south')
+                stair(b, (x, yy, z), ROOF, 'south')
             elif z == ez1:
-                stair(b, (x, yy, z), name, 'north')
+                stair(b, (x, yy, z), ROOF, 'north')
             elif x == ex0:
-                stair(b, (x, yy, z), name, 'east')
+                stair(b, (x, yy, z), ROOF, 'east')
             else:
-                stair(b, (x, yy, z), name, 'west')
+                stair(b, (x, yy, z), ROOF, 'west')
         # fill the roof's hollow so it is not open to the sky at the ridge
         if ex1 - ex0 >= 2 and ez1 - ez0 >= 2:
-            fill(b, ex0 + 1, yy, ez0 + 1, ex1 - 1, yy, ez1 - 1, 'minecraft:dark_oak_planks')
+            fill(b, ex0 + 1, yy, ez0 + 1, ex1 - 1, yy, ez1 - 1, 'minecraft:red_nether_bricks')
         k += 1
 
 
@@ -261,11 +331,63 @@ def academy(b, x0, z0, entities):
             slab(b, (x, 1, z), 'minecraft:polished_blackstone_brick_slab')
     put(b, (cx, 1, cz), 'avatarbending:awakening_brazier')
     chest(b, (x0 + 1, 1, z0 + 2), 'east', NOVICE_LOOT)
-    # a plain red banner over the entrance stands in for the Fire Nation insignia (a custom
-    # multi-layer three-tongued-flame pattern is out of scope for this task)
-    b[(cx, 3, z1 + 1)] = ('minecraft:red_wall_banner', {'facing': 'south'}, {'id': 'minecraft:banner'})
+    # second roof tier: a skirt roof around the storey line, left open over the entrance so the
+    # mural above the door stays visible
+    eave(b, x0, z0, x1, z1, FLOOR_HEIGHT, reach=2,
+         skip=lambda x, z: z > z1 and abs(x - cx) <= 3)
+    flame_mural(b, cx, z1)
     # the Fire Lord portrait, framed on the north wall facing the door: the first thing you see
     entities.append(fire_lord_portrait_entity(cx, 2, z0 + 1, 3))  # Facing 3 = south
+
+
+FLAME = [  # 7 wide x 6 tall, top row first: R red, O orange, Y yellow, . panel
+    '...Y...',
+    '...O...',
+    '.Y.R.Y.',
+    '.O.R.O.',
+    '.RRYRR.',
+    '..RYR..',
+]
+
+
+def flame_mural(b, cx, zf):
+    """The Fire Nation insignia: a three-tongued flame in red/orange/yellow concrete on a
+    polished-blackstone panel, over the academy door on the south face (plane z = zf)."""
+    colour = {'R': 'minecraft:red_concrete', 'O': 'minecraft:orange_concrete',
+              'Y': 'minecraft:yellow_concrete', '.': 'minecraft:polished_blackstone'}
+    for row, line in enumerate(FLAME):
+        for col, ch in enumerate(line):
+            put(b, (cx - 3 + col, 8 - row, zf), colour[ch])
+
+
+def pagoda_tower(b, cx, cz):
+    """A slim four-tier pagoda: bodies 7/5/5/3 wide, three blocks per tier, a skirt eave with
+    upturned corners on each of the lower tiers and a gold-ridged hip roof with a finial."""
+    sizes = [7, 5, 5, 3]
+    for t, s in enumerate(sizes):
+        h = s // 2
+        x0, x1, z0, z1 = cx - h, cx + h, cz - h, cz + h
+        fy = 3 * t
+        fill(b, x0, fy, z0, x1, fy, z1, FLOOR)
+        for x, z in _ring(x0, z0, x1, z1):
+            put(b, (x, fy, z), TRIM if t else 'minecraft:polished_blackstone_bricks')
+            for y in (fy + 1, fy + 2):
+                if x in (x0, x1) and z in (z0, z1):
+                    b[(x, y, z)] = (POST, {'axis': 'y'}, None)
+                else:
+                    put(b, (x, y, z), WALL_BASE if (t == 0 and y == 1) else WALL_RED)
+        fill(b, x0 + 1, fy + 1, z0 + 1, x1 - 1, fy + 2, z1 - 1, 'minecraft:air')
+        for x, z, ax in ((cx, z0, True), (cx, z1, True), (x0, cz, False), (x1, cz, False)):
+            if not (t == 0 and z == z0 and x == cx):
+                pane(b, (x, fy + 2, z), ax)
+        fill(b, x0, fy + 3, z0, x1, fy + 3, z1, FLOOR)
+        for x, z in _ring(x0, z0, x1, z1):
+            put(b, (x, fy + 3, z), TRIM)
+        if t < len(sizes) - 1:
+            eave(b, x0, z0, x1, z1, fy + 3, reach=1)
+    fill(b, cx, 1, cz - 3, cx, 2, cz - 3, 'minecraft:air')  # door, north face
+    roof(b, cx - 1, cz - 1, cx + 1, cz + 1, 13)
+    put(b, (cx, 16, cz), TRIM)  # finial
 
 
 def fire_lord_portrait_entity(x, y, z, facing_byte):
@@ -303,7 +425,6 @@ HOUSES = [
     # sit two blocks further out than the brief's so the towers' eaves clear theirs.
     (8, 12, 5, 5, 3, 14, 'south'),
     (28, 12, 5, 5, 3, 15, 'south'),
-    (8, 24, 5, 5, 3, 16, 'north'),
     (28, 24, 5, 5, 3, 17, 'north'),
 ]
 
@@ -318,11 +439,29 @@ def _merge(b, part, claimed, what):
     b.update(part)
 
 
+PAGODA = (10, 25)  # centre; replaces the south-west tower-house
+
+
+def shift(part, dy):
+    return {(x, y + dy, z): v for (x, y, z), v in part.items()}
+
+
+def shift_entity(e, dy):
+    e['pos'][2][1] = ('double', e['pos'][2][1][1] + dy)
+    e['blockPos'][2][1] = ('int', e['blockPos'][2][1][1] + dy)
+    e['nbt'][1]['TileY'] = ('int', e['nbt'][1]['TileY'][1] + dy)
+
+
 def build():
     b = {}
     entities = []
     claimed = set()
     ground_and_paths(b)
+    # Round-2 terracing: the north houses stand one block up on wing terraces, the academy two
+    # blocks up on its own platform with a stair flight down to the main street.
+    terrace(b, 0, 0, 12, 11, 1)
+    terrace(b, 28, 0, 40, 11, 1)
+    terrace(b, 13, 0, 25, 14, 2, front_steps=(18, 22))
     square = {}
     central_square(square)
     _merge(b, square, claimed, 'central square')
@@ -330,14 +469,29 @@ def build():
         part = {}
         door_x, dz = pagoda_building(part, x0, z0, w, d, floors, salt, door=door,
                                      ladder=(x0 + 1, z0 + 1) if door == 'south' else (x0 + 1, z0 + d - 2))
-        _merge(b, part, claimed, 'house at %d,%d' % (x0, z0))
+        dy = 1 if z0 < 12 else 0
+        _merge(b, shift(part, dy), claimed, 'house at %d,%d' % (x0, z0))
         if door == 'south':
-            walk(b, door_x, dz + 1, CENTER[2] - 2)
+            for z in range(dz + 1, 12):
+                put(b, (door_x, dy, z), STREET[0][0])
+            if dy:
+                stair(b, (door_x, 1, 12), 'minecraft:polished_blackstone_brick_stairs', 'north')
+                walk(b, door_x, 13, CENTER[2] - 2)
+            else:
+                walk(b, door_x, dz + 1, CENTER[2] - 2)
         else:
             walk(b, door_x, CENTER[2] + 2, dz - 1)
     part = {}
-    academy(part, ACADEMY[0], ACADEMY[1], entities)
-    _merge(b, part, claimed, 'academy')
+    ents = []
+    academy(part, ACADEMY[0], ACADEMY[1], ents)
+    for e in ents:
+        shift_entity(e, 2)
+    entities += ents
+    _merge(b, shift(part, 2), claimed, 'academy')
+    part = {}
+    pagoda_tower(part, *PAGODA)
+    _merge(b, part, claimed, 'pagoda tower')
+    assert max(p[1] for p in b) == 16 and max(p[0] for p in b) == 40 and max(p[2] for p in b) == 40
     return b, entities
 
 

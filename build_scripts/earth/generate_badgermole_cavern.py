@@ -544,28 +544,41 @@ def den(b):
 
 
 
-# Carved panels, 13 wide (x 36..48), rows y 8..2 (top first). North: Oma (left, long hair) and
-# Shu (right) reaching toward the emblem between them (cols 3..9, drawn separately). South: a
-# badgermole digging forward, snout down, and a young bender copying its stance.
-MURAL_NORTH = [
-    ".#......." + ".#.",
-    "##......." + ".#.",
-    "###......" + "###",
-    ".#......." + ".#.",
-    "###......" + ".#.",
-    "###......" + ".#.",
-    "#.#......" + "#.#",
+# Carved panels, 13 wide (x 36..48; the two end columns are the frame, so 11 art columns), 7 rows
+# (y 2..8, top first). A = polished andesite, C = calcite, . = the packed-mud field.
+# North: Oma (left, long hair and a flared robe) and Shu (right, short hair, a wide stance) face each
+# other, one arm out toward a small emblem between them (cols 4..6, drawn separately).
+# South: a badgermole in silhouette, snout to the east, a calcite eye and claws.
+OMA = [
+    ".AA.",
+    "AAA.",
+    ".AAA",
+    ".AA.",
+    ".AA.",
+    "AAAA",
+    "AAAA",
 ]
-MURAL_NORTH = [r[:3] + '.' * 7 + r[9:12] for r in MURAL_NORTH]
+SHU = [
+    ".CC.",
+    ".CC.",
+    "CCCC",
+    ".CC.",
+    ".CC.",
+    ".CC.",
+    "CC.C",
+]
+MURAL_NORTH = [o + '...' + s for o, s in zip(OMA, SHU)]
 MURAL_SOUTH = [
-    "........." + "." + ".#.",
-    "..#####.." + "." + "###",
-    ".#######." + "." + ".#.",
-    "#########" + "#" + ".#.",
-    "#########" + "." + "###",
-    "##.##.##." + "." + "#.#",
-    "#..#..#.." + "." + "#.#",
+    "...AAAAA...",
+    "..AAAAAAA..",
+    ".AAAAAAACAA",
+    "AAAAAAAAAAA",
+    "AA..AA..AAA",
+    "AA..AA..AAA",
+    "CC..CC..CC.",
 ]
+MURAL_FIELD = [('minecraft:packed_mud', 1)]
+MURAL_INK = {'A': 'minecraft:polished_andesite', 'C': 'minecraft:calcite'}
 
 
 def coin(b, cx, cy, wz, plane='x', frame='minecraft:weathered_cut_copper', ground='minecraft:smooth_stone'):
@@ -637,13 +650,15 @@ def gallery(b):
                 else:
                     row = art[(FLOOR_Y + 7) - y]
                     i = x - (GAL_X0 + 1)
-                    carved = i < len(row) and row[i] == '#'
-                    blk = 'minecraft:polished_deepslate' if carved else 'minecraft:smooth_stone'
-                    if not carved and noise(x, y, wz, 14) < 0.06:
-                        blk = 'minecraft:stone'                 # a worn spot
+                    ink = row[i] if i < len(row) else '.'
+                    blk = MURAL_INK.get(ink) or tex(MURAL_FIELD, x, y, wz, 14)
                 put(b, (x, y, wz), blk)
-    # the emblem between the lovers (north) and above the badgermoles' heads (south: small hole)
-    coin(b, GAL_X0 + 7, FLOOR_Y + 4, GAL_Z0 - 1)
+    # a small emblem between Oma and Shu (north): copper square, dark hole
+    for u in range(-1, 2):
+        for v in range(-1, 2):
+            put(b, (GAL_X0 + 6 + u, FLOOR_Y + 4 + v, GAL_Z0 - 1),
+                'minecraft:polished_deepslate' if (u, v) == (0, 0) else 'minecraft:oxidized_cut_copper'
+                if 0 in (u, v) else 'minecraft:weathered_cut_copper')
     # worn broken spots in the frame
     for x, y, z in ((GAL_X0, FLOOR_Y + 3, GAL_Z1 + 1), (GAL_X1, FLOOR_Y + 5, GAL_Z0 - 1)):
         put(b, (x, y, z), 'minecraft:cobblestone')
