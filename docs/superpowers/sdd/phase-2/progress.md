@@ -727,3 +727,16 @@ Two Sonnet worktree branches, two record rounds each, merged:
   IceGauntletLayer on the player's right arm (follows the animation); water_ice_claws_gauntlet_release clip now 2.2 s with a
   guard pose to ~1.6 s.
 Verdicts: all four PASS weak. Totals 44 PASS (12 weak) / 3 WEAK / 0 FAIL.
+Verification: ./gradlew test green (2642, 0 failures), runGameTestServer "All 1560 required tests passed" (no flake).
+
+## RESUME POINT (lane-water, 2026-12-02 ~19:20 UTC, session_01RfGAotNv79GzrXjwetv4LU, after the second READY)
+Nothing WIP. final-review/water.md: 44 PASS (12 weak) / 3 WEAK / 0 FAIL.
+EXACT NEXT STEPS:
+1. git fetch origin dev && git merge origin/dev.
+2. A charge-hold visual hook for water abilities (hand/chest build-up during the 1.8 s hold), then use it for
+   water_whip, ice_breath (inhale cue), healing, water_bullet.
+3. Remaining WEAK rows, max 3 rounds each: water_whip_ice (thicker, readable ice end), ice_sled_mist_step (pillars, not
+   thin slabs).
+4. Optional polish from the PASS-weak notes: dome surface detail, encase shell size, disc rim, gauntlet at the hip.
+Process notes: Sonnet agents in worktrees, all Gradle runs under `flock /tmp/avatar-gradle.lock`, recorder with
+SHOWCASE_GRADLE_LOCK and a separate SHOWCASE_DISPLAY per agent; this worked for two agents in parallel.
