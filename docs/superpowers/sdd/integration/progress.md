@@ -340,3 +340,9 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   (branch lane-earth-lava), water-fix session_01RfGAotCSaTtypSeYy5iiRh, review-world session_01RfGAosh7CxWm3bWhQXP4Yd,
   earth-weak session_01RfGAoup8wAsm88UNsXfBdE, fire-weak session_01RfGAouFZNMhj8JDDpH1Roa. Safety STOP 09:45 UTC
   (11:45 Israel). Automatic restart after the reset: Wed 22:05 UTC (trig_0156zBpSbBVXJsc1TQWsLuh3).
+- 04:57 UTC review-world 6b6c817f merged: world/NPC/creature/gear 35 PASS / 48 WEAK / 18 FAIL. FAILs: Fire Nation prison,
+  badgermole cavern and Hanging Air Temple not recognisable; bison tail slam and rhino charge unseen; hog monkey not
+  registered; Tui and La never shown; Lion Turtle renders as a vanilla turtle x8; fire NPC close-up camera empty;
+  energybending never watched; fire/air armour sets have no worn evidence and the vanilla armour model cannot show
+  the signature headgear (needs custom armour models); spec items not registered (fire: poison knife, pearl dagger,
+  kabuki masks, paper dragons, fire flakes, chili; air: Pai Sho set). Scope grows: plan a world-fix wave after the reset.
