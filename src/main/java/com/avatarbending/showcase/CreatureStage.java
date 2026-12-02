@@ -105,12 +105,45 @@ public final class CreatureStage {
         return new ShowcaseStage.Placement(x, y + lift, z, 0f, 0f);
     }
 
-    /** The Lion Turtle standing in a pool, facing the camera's side (its own entity type, not a creature species). */
+    /** Half the size of the sea the Lion Turtle stands in: out past the camera, round the whole creature. */
+    private static final int OCEAN_X0 = -150, OCEAN_X1 = 150, OCEAN_Z0 = -165, OCEAN_Z1 = 150;
+
+    /**
+     * The Lion Turtle standing in open sea, facing the camera's side (its own entity type, not a creature
+     * species). The arena's pillars and walls are taken down and the floor becomes water three blocks deep, so
+     * nothing stands between the camera and the creature; it is placed with its feet on the sea bed.
+     */
     private static com.avatarbending.avatar.LionTurtleEntity lionTurtle(ServerLevel level, double x, double y, double z) {
-        pool(level, x, y, z);
-        var t = spawn(level, com.avatarbending.registry.AvatarItems.LION_TURTLE.get(), x, y - 0.6, z - 4, 0f);
+        int y0 = (int) Math.floor(y) - 1;
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        net.minecraft.world.level.block.state.BlockState air = Blocks.AIR.defaultBlockState();
+        net.minecraft.world.level.block.state.BlockState water = Blocks.WATER.defaultBlockState();
+        for (int bx = ShowcaseStage.CASTER_X - 16; bx <= ShowcaseStage.CASTER_X + 16; bx++) {
+            for (int bz = ShowcaseStage.CASTER_Z - 10; bz <= ShowcaseStage.CASTER_Z + 24; bz++) {
+                for (int dy = 1; dy <= 8; dy++) level.setBlock(p.set(bx, y0 + dy, bz), air, 2 | 16); // the arena's landmarks
+            }
+        }
+        for (int bx = OCEAN_X0; bx <= OCEAN_X1; bx++) {
+            for (int bz = OCEAN_Z0; bz <= OCEAN_Z1; bz++) {
+                for (int dy = -2; dy <= 0; dy++) level.setBlock(p.set(bx, y0 + dy, bz), water, 2 | 16);
+            }
+        }
+        var t = spawn(level, com.avatarbending.registry.AvatarItems.LION_TURTLE.get(), x, y - com.avatarbending.avatar.LionTurtleEntity.SUBMERGED, z - 4, 0f);
         t.setSilent(true);
         return t;
+    }
+
+    /** Puts the grass and dirt back where a Lion Turtle take made sea (the arena reset only restores the arena). */
+    public static void restoreOcean(ServerLevel level, int y0) {
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        if (!level.getBlockState(p.set(OCEAN_X1 - 2, y0, OCEAN_Z1 - 2)).is(Blocks.WATER)) return;
+        for (int bx = OCEAN_X0; bx <= OCEAN_X1; bx++) {
+            for (int bz = OCEAN_Z0; bz <= OCEAN_Z1; bz++) {
+                level.setBlock(p.set(bx, y0, bz), Blocks.GRASS_BLOCK.defaultBlockState(), 2 | 16);
+                level.setBlock(p.set(bx, y0 - 1, bz), Blocks.DIRT.defaultBlockState(), 2 | 16);
+                level.setBlock(p.set(bx, y0 - 2, bz), Blocks.DIRT.defaultBlockState(), 2 | 16);
+            }
+        }
     }
 
     private static <T extends Mob> T spawn(ServerLevel level, EntityType<T> type, double x, double y, double z, float yaw) {
