@@ -36,7 +36,7 @@ RED = c(176, 30, 28)
 GOLD = c(226, 184, 62)
 BONE = c(224, 216, 196)
 VOID = c(6, 4, 6)
-GUN = c(92, 40, 44)
+GUN = c(160, 58, 50)
 
 # paint = base colour name; decorators are looked up by box name in DECOR
 FACE_SHADE = {'top': 34, 'front': 0, 'right': -16, 'left': -6, 'back': -30, 'bottom': -48}

@@ -73,14 +73,19 @@ def wood(img, uv, size):
             for i in range(fw):
                 f = 10 if (name == 'top' or j == 0) else (-22 if name == 'bottom' or (i + j) % 3 == 2 else 0)
                 px[x + i, y + j] = shade(WOOD, f)
-    # pendant: dark rim, light swirl on the front face (3x3)
-    if w == 3:
+    # pendant: round-ish disc, 5x5 front, pale-tan three-swirl curls carved on mid-brown wood
+    if w == 5:
         x, y, fw, fh = faces(uv[0], uv[1], w, h, d)['front']
-        for j in range(3):
-            for i in range(3):
-                px[x + i, y + j] = shade(WOOD_DARK, -10)
-        for (i, j) in ((1, 0), (0, 1), (2, 1), (1, 2)):   # light swirl arms round a dark hub
-            px[x + i, y + j] = SWIRL + (255,)
+        swirl = ('.XXX.', 'X...X', 'X.XX.', 'X....', '.XXX.')
+        tan = (214, 176, 118, 255)
+        for j in range(5):
+            for i in range(5):
+                c = shade(WOOD, -6)
+                if (i in (0, 4)) and (j in (0, 4)):
+                    c = shade(WOOD_DARK, -25)
+                elif swirl[j][i] == 'X':
+                    c = tan
+                px[x + i, y + j] = c
 
 
 def box(name, part, uv, origin, size, inflate, mirror=False):
@@ -98,7 +103,7 @@ def necklace_boxes():
     for k, (x, y) in enumerate(left):
         out.append(box('bead_l%d' % k, 'body', BEAD_UV, (x, y, -3.1), (1, 1, 1), 0.0))
         out.append(box('bead_r%d' % k, 'body', BEAD_UV, (-x - 1.0, y, -3.1), (1, 1, 1), 0.0))
-    out.append(box('pendant', 'body', PEND_UV, (-1.5, 3.6, -3.2), (3, 3, 1), 0.0))
+    out.append(box('pendant', 'body', PEND_UV, (-2.5, 3.4, -3.2), (5, 5, 1), 0.0))
     return out
 
 
@@ -116,15 +121,15 @@ def robe(main, trim, necklace, mantle):
     cuff = lambda n, i, j, fw, fh: j >= fh - 2
     cloth(img, (0, 16), (4, 12, 4), main, trim, cuff)
     cloth(img, (16, 16), (4, 12, 4), main, trim, cuff)
-    boxes.append(box('sleeve_r', 'right_arm', (0, 16), (-3, -2, -2), (4, 12, 4), 0.6))
-    boxes.append(box('sleeve_l', 'left_arm', (16, 16), (-1, -2, -2), (4, 12, 4), 0.6, True))
+    boxes.append(box('sleeve_r', 'right_arm', (0, 16), (-3, -2, -2), (4, 12, 4), 0.4))
+    boxes.append(box('sleeve_l', 'left_arm', (16, 16), (-1, -2, -2), (4, 12, 4), 0.4, True))
     if mantle:
         # shoulder mantle (32,16) 30x8, in the trim colour
         cloth(img, (32, 16), (10, 3, 5), trim)
         boxes.append(box('mantle', 'body', (32, 16), (-5, -0.5, -2.5), (10, 3, 5), 0.5))
     if necklace:
         wood(img, BEAD_UV, (1, 1, 1))
-        wood(img, PEND_UV, (3, 3, 1))
+        wood(img, PEND_UV, (5, 5, 1))
         boxes += necklace_boxes()
     return img, boxes
 
@@ -138,8 +143,8 @@ def young_shawl():
     cloth(img, (32, 16), (10, 4, 6), ORANGE)   # 32x10 -> 32..64 x 16..26
     boxes = [box('torso', 'body', (0, 0), (-4, 0, -2), (8, 12, 4), 0.6),
              box('sash', 'body', (24, 0), (-4, 7.5, -2), (8, 2, 4), 0.9),
-             box('sleeve_r', 'right_arm', (0, 16), (-3, -2, -2), (4, 12, 4), 0.6),
-             box('sleeve_l', 'left_arm', (16, 16), (-1, -2, -2), (4, 12, 4), 0.6, True),
+             box('sleeve_r', 'right_arm', (0, 16), (-3, -2, -2), (4, 12, 4), 0.4),
+             box('sleeve_l', 'left_arm', (16, 16), (-1, -2, -2), (4, 12, 4), 0.4, True),
              box('shawl', 'body', (32, 16), (-5, -0.6, -3), (10, 4, 6), 0.4)]
     return img, boxes
 

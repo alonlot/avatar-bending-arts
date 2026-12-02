@@ -67,7 +67,7 @@
             12,
             4
           ],
-          "inflate": 0.6,
+          "inflate": 0.4,
           "mirror": false
         },
         {
@@ -87,7 +87,7 @@
             12,
             4
           ],
-          "inflate": 0.6,
+          "inflate": 0.4,
           "mirror": true
         },
         {
@@ -175,7 +175,7 @@
             12,
             4
           ],
-          "inflate": 0.6,
+          "inflate": 0.4,
           "mirror": false
         },
         {
@@ -195,7 +195,7 @@
             12,
             4
           ],
-          "inflate": 0.6,
+          "inflate": 0.4,
           "mirror": true
         },
         {
@@ -366,13 +366,13 @@
             44
           ],
           "origin": [
-            -1.5,
-            3.6,
+            -2.5,
+            3.4,
             -3.2
           ],
           "size": [
-            3,
-            3,
+            5,
+            5,
             1
           ],
           "inflate": 0.0,
@@ -443,7 +443,7 @@
             12,
             4
           ],
-          "inflate": 0.6,
+          "inflate": 0.4,
           "mirror": false
         },
         {
@@ -463,7 +463,7 @@
             12,
             4
           ],
-          "inflate": 0.6,
+          "inflate": 0.4,
           "mirror": true
         },
         {
@@ -654,13 +654,13 @@
             44
           ],
           "origin": [
-            -1.5,
-            3.6,
+            -2.5,
+            3.4,
             -3.2
           ],
           "size": [
-            3,
-            3,
+            5,
+            5,
             1
           ],
           "inflate": 0.0,

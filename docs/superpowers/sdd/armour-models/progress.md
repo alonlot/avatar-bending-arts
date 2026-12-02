@@ -19,5 +19,15 @@ cost if wrong: fire bodies still look flat next to earth bodies (open finding).
 ## Log
 - 14:58 UTC: two sonnet implementers started (fire headgear + mechanism; air garments), one Gradle lock.
 
+- Air garments (2 rounds used, budget max): evidence/gear/air_robes.jpg.
+  Judgement round 2: the young airbender garb now reads at once as an orange shawl over a yellow shirt with
+  an orange sash (WEAK only because there is no robe skirt). Monk (orange robe, yellow V collar, cuffs and
+  sash) and nun (yellow robe, orange mantle) are clearly different and shaded with fold stripes. FAIL
+  points that stay open: (1) the pendant is a 5x5 tan square with a glyph that reads as a letter, about a
+  third of the chest wide, and the cord makes a V like antlers. Fix: a 3x3 px disc, cord as a U of 1 px beads,
+  swirl as a 2-tone curl. (2) Sleeves are still wide box sleeves (arm inflate 0.4 vs body 0.6). (3) No robe
+  skirt: legs show plain trousers. Verdict: young airbender WEAK, monk/nun WEAK (round 1 pendant was a
+  checkerboard; round 2 is too large).
+
 ## Resume point
 In progress. See log.

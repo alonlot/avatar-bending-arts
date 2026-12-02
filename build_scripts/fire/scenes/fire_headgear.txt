@@ -1,4 +1,5 @@
 # Fire Nation sculpted headgear: five husk mannequins (armor stand heads are sticks) in a row, shots from the south.
+/difficulty easy
 /time set 6000
 /fill 26 -61 28 46 -61 46 minecraft:snow_block
 /kill @e[type=!player]
@@ -12,7 +13,7 @@ view first
 /tp @s 35 -60 42 180 0
 wait 120
 shot fire_row_front
-/tp @s 44 -60 41 124 5
+/tp @s 41 -60 39 128 3
 wait 40
 shot fire_row_34
 /tp @s 32 -60 38.5 180 -4
