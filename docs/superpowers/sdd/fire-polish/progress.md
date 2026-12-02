@@ -25,7 +25,22 @@ Not owned: client/vfx/*, ConstructRenderers, particle textures, shaders (vfx-eng
   Open over-cap findings: wall run jets show only ~0.4 s and the Slow Fall tail has no flame; redirect
   in/out directions not distinguishable at recorder distance (needs a 3/4 front camera), absorb flash
   covers the caster ~0.2 s; smokescreen leaves one thin grey column ~1.5 s.
-  Flakes: see the end of this resume entry (updated at the READY report).
+  Smokescreen flake ROOT CAUSE fixed (3290000e + 9464c22b): the husk keeps live nearest-player /
+  hurt-by target goals with a random interval, so it could re-acquire the caster after a cloud scan
+  and before the test's check. Now FireBreathingEvents cancels LivingChangeTargetEvent for a mob the
+  cloud hides the caster from (FireBreathConstruct.hides), and the scan's pre-filter also takes a mob
+  that only has the caster as its last attacker (the veto had hidden such a mob from the filter).
+  New GameTest aMobInTheSmokescreenCanNeverTakeTheCasterAsItsTarget. Both smokescreen tests green in
+  the last runs.
+  Earth item-count fix (9faddeec): EarthTestSupport.itemEntities counts only the plot interior (seen:
+  a neighbour plot's stray rail 0.125 past the edge). Dev had the same dust-step test fix.
+  Flakes seen in the final runs (not fire code unless said): (a) one GameTest server crash, NPE in
+  GameTestInfo.tickInternal line 94 (Object2LongOpenHashMap iterator, "wrapped is null") at the start
+  of batch firebreathing:1: a timed callback that adds a timed event while the map is iterated; no
+  nested runAfterDelay found in FireBreathingGameTests; not reproduced in the 2 runs after it
+  (log kept only in the session scratchpad). (b) water holdLisAWaveLikeBlastThatShovesAndDrenches
+  Neighbours failed once ("the wave drenches the creature beside it too"). (c) earthFistsAbandoned
+  HoldDropsTheRock failed in sub-agent runs (neighbour-plot items, see above).
 - 2026-12-01 (fourth fire session). Merged origin/dev (d29f4414). DONE items 2, 3, 5. Coordinator
   open list is now EMPTY except the over-cap findings below. NEXT SESSION: ask the coordinator for the
   next family; candidates: OPEN item 1 leftovers (dragon head textures), charged Fire Fists cock-back
