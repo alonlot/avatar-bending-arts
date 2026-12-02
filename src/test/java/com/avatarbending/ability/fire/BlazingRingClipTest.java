@@ -279,7 +279,9 @@ class BlazingRingClipTest {
                 Abilities.ANIMATIONS.strikeTicks(BlazingRingSunWarrior.ID));
         assertEquals(9, Abilities.ANIMATIONS.strikeTicks(BlazingRing.ID), "0.3 s chamber then a 3 tick snap");
         assertEquals(BlazingRing.STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks(BlazingRing.ID));
-        assertEquals(4, Abilities.ANIMATIONS.strikeTicks(BlazingRingSunWarrior.ID));
+        assertEquals(6, Abilities.ANIMATIONS.strikeTicks(BlazingRingSunWarrior.ID), "a 0.3 s arm-sweep windup");
+        assertEquals(BlazingRing.SUN_STRIKE_TICKS, Abilities.ANIMATIONS.strikeTicks(BlazingRingSunWarrior.ID),
+                "the circle is spawned (DelayedCasts) on the same beat the client releases its flare");
 
         var root = Abilities.ANIMATIONS.get(BlazingRing.ID).orElseThrow();
         assertEquals("avatarbending:" + WINDUP, root.windup());

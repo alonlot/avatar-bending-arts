@@ -93,8 +93,11 @@ public class BlazingRing implements ServerAbility {
     public static final float STRIKE_SECONDS = 0.45f;
     /** {@link #STRIKE_SECONDS} in server ticks (as {@code AnimationBinding.strikeTicks} rounds it). */
     public static final int STRIKE_TICKS = Math.round(STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
-    /** Same for {@code blazing_ring_sun_warrior_release}: the raised arm arrives (4 ticks). The circle is spawned in the cast tick. */
-    public static final float SUN_STRIKE_SECONDS = 0.2f;
+    /** Same for {@code blazing_ring_sun_warrior_release}: the arm sweep lands overhead after a 0.3 s windup (6 ticks); the
+     *  circle is spawned on this beat ({@code DelayedCasts}) and the client holds its flare until it. */
+    public static final float SUN_STRIKE_SECONDS = 0.3f;
+    /** {@link #SUN_STRIKE_SECONDS} in server ticks. */
+    public static final int SUN_STRIKE_TICKS = Math.round(SUN_STRIKE_SECONDS * AnimationBinding.TICKS_PER_SECOND);
 
     @Override public String id() { return ID; }
     @Override public Element element() { return Element.FIRE; }
