@@ -30,23 +30,29 @@ public final class IcePrisonRules {
     /** How far the bender can seal a dome or a prison around a target. */
     public static final double TARGET_RANGE = 16;
 
+    /** The dome's cell shell is an ellipsoid of these radii (cell-centre space, from the feet block's floor)... */
+    public static final double DOME_RH = 2.6, DOME_RV = 3.8;
+    /** ...one cell thick: the inner ellipsoid is this much smaller. */
+    public static final double DOME_WALL = 1.0;
+
     /**
-     * The ice dome: a ring {@link #DOME_RADIUS} out, three blocks high, its top corners cut so it
-     * reads round, roofed by a 3x3 cap at height 3. Never the target's own cells.
+     * The ice dome: a one-cell-thick ellipsoidal shell ({@link #DOME_RH} wide, {@link #DOME_RV} tall) standing on the
+     * feet block's floor, so it reads round and closed overhead. Never the target's own cells.
      */
     public static List<Offset> dome() {
         List<Offset> out = new ArrayList<>();
         int r = DOME_RADIUS;
-        for (int dy = 0; dy <= 2; dy++) {
+        for (int dy = 0; dy <= 4; dy++) {
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                    if (dy == 2 && Math.abs(dx) == r && Math.abs(dz) == r) continue; // rounded shoulders
-                    out.add(new Offset(dx, dy, dz));
+                    double h = dx * dx + dz * dz, v = (dy + 0.5) * (dy + 0.5);
+                    boolean outer = h / (DOME_RH * DOME_RH) + v / (DOME_RV * DOME_RV) <= 1.0;
+                    boolean inner = h / ((DOME_RH - DOME_WALL) * (DOME_RH - DOME_WALL))
+                            + v / ((DOME_RV - DOME_WALL) * (DOME_RV - DOME_WALL)) <= 1.0;
+                    if (outer && !inner) out.add(new Offset(dx, dy, dz));
                 }
             }
         }
-        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) out.add(new Offset(dx, 3, dz));
         return Collections.unmodifiableList(out);
     }
 
@@ -68,11 +74,17 @@ public final class IcePrisonRules {
         return Collections.unmodifiableList(out);
     }
 
-    /** The dome waits this long wrapped in water before it freezes. */
-    public static final int DOME_WATER_TICKS = 10;
-    /** Ice climbs one layer every this many ticks (the dome closes about 0.4 s after it starts; the encasement in 0.3 s). */
-    public static final int DOME_LAYER_TICKS = 2;
-    public static final int ENCASE_LAYER_TICKS = 2;
+    /** The dome waits this long wrapped in water (rising and closing over the target) before it freezes. */
+    public static final int DOME_WATER_TICKS = 12;
+    /** Ice climbs one layer every this many ticks (the dome closes 0.45 s after the water; the encasement blocks land in 4 ticks, after the shell has climbed). */
+    public static final int DOME_LAYER_TICKS = 3;
+    public static final int ENCASE_LAYER_TICKS = 1;
+    /** The rendered ice shell climbs the dome this many ticks (it leads the block layers, which follow it). */
+    public static final int DOME_RISE_TICKS = 12;
+    /** The rendered ice shell climbs the prisoner's body from feet to head in this many ticks (0.4 s). */
+    public static final int ENCASE_RISE_TICKS = 8;
+    /** The encasement's real blocks land as the shell tops the head, so the climb itself is seen. */
+    public static final int ENCASE_BLOCK_START_TICKS = 7;
 
     /**
      * The shape split into horizontal layers, lowest first (a layer is every offset with the same {@code dy}), so
