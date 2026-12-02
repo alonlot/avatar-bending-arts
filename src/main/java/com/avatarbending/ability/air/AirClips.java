@@ -157,7 +157,7 @@ public final class AirClips {
             Map.entry("air_bomb_explosion_release", 0.75f),  // drawn to the navel, held, then the expansion
             Map.entry("air_breath_release", 0.4f),
             Map.entry("air_breath_amplify_release", 0.35f),
-            Map.entry("air_breath_twisting_release", 0.45f),
+            Map.entry("air_breath_twisting_release", 0.6f),
             Map.entry("air_funnel_release", 0.35f),
             Map.entry("air_funnel_aim_release", 0.3f),
             Map.entry("air_funnel_returning_release", 0.3f),
