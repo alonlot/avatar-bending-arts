@@ -93,19 +93,26 @@ def wood(img, uv, size):
                 f = 10 if (name == 'top' or j == 0) else (-22 if name == 'bottom' else 0)
                 px[x + i, y + j] = shade(WOOD, f)
     if w == 5:
+        # only the front face is painted: the other faces stay clear so no square slab shows behind the round disc
+        for name, (fx, fy, fw, fh) in faces(uv[0], uv[1], w, h, d).items():
+            if name != 'front':
+                for j in range(fh):
+                    for i in range(fw):
+                        px[fx + i, fy + j] = (0, 0, 0, 0)
         # 5x5 round disc: tan wood, dark brown outline ring opened at the left edge, 1.5-turn square spiral
         x, y, fw, fh = faces(uv[0], uv[1], w, h, d)['front']
-        S = DISC_DARK + (255,)
-        L = DISC_LIGHT + (255,)
-        rows = ('.SSS.',
-                'LLLLS',
-                'SSSLS',
-                'SLLLS',
-                '.SSS.')
+        R = (122, 80, 36, 255)    # rim ring
+        T = (228, 190, 128, 255)  # tan wood face
+        D = (58, 34, 12, 255)     # curl
+        rows = ('.RRR.',
+                'RTDDR',
+                'RDDTR',
+                'RTTTR',
+                '.RRR.')
         for j in range(5):
             for i in range(5):
                 ch = rows[j][i]
-                px[x + i, y + j] = (0, 0, 0, 0) if ch == '.' else (S if ch == 'S' else L)
+                px[x + i, y + j] = {'.': (0, 0, 0, 0), 'R': R, 'T': T, 'D': D}[ch]
 
 
 def box(name, part, uv, origin, size, inflate, mirror=False):

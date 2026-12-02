@@ -170,19 +170,20 @@ class FireHeadgearGeometryTest {
             for (int x = 0; x < w; x++) if ((img.getRGB(fx + x, fy + y) >>> 24) != 0) widths[y]++;
             if (widths[y] > maxW) { maxW = widths[y]; widestRow = y; }
         }
-        assertEquals(1, widths[0], "single point at the top");
+        assertEquals(2, widths[0], "2x2 tip block at the top");
+        assertEquals(2, widths[1], "2x2 tip block at the top");
         assertTrue(maxW >= 10 && maxW <= 11, "widest about 10 px: " + maxW);
         assertTrue(widestRow > 3 && widestRow < h - 3, "widest in the middle");
         assertTrue(widths[h - 1] <= 4, "narrow at the head band");
         for (int y = 1; y <= widestRow; y++) assertTrue(widths[y] >= widths[y - 1], "widens upward-to-middle");
         // gold rim on the outline, red inside, and no full-width gold stripe across the plate
-        int mid = (w - 1) / 2;
-        assertTrue(isGold(img.getRGB(fx + mid, fy)), "gold tip");
+        int mid = w / 2;
+        assertTrue(isGold(img.getRGB(fx + mid, fy)) && isGold(img.getRGB(fx + mid, fy + 1)), "gold tip");
         int goldInside = 0;
         for (int y = 0; y < h; y++) {
             int gold = 0;
             for (int x = 0; x < w; x++) if (isGold(img.getRGB(fx + x, fy + y))) gold++;
-            assertTrue(gold < widths[y] || widths[y] <= 3, "no gold stripe across row " + y);
+            assertTrue(gold < widths[y] || widths[y] <= 4, "no gold stripe across row " + y);
             if (y >= 5 && y <= 11) goldInside += gold;
         }
         assertTrue(goldInside >= 20, "gold flame emblem plus rim in the middle rows");

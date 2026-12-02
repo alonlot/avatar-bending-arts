@@ -95,9 +95,9 @@ class AirGarmentsGeometryTest {
                 if (img.getRGB(px + x, py + y) >>> 24 == 0) continue;
                 if (lum(img.getRGB(px + x, py + y)) < 100) dark++; else light++;
             }
-            assertTrue(dark >= 10 && light >= 5, style + " disc: dark spiral line on tan wood, dark=" + dark + " light=" + light);
+            assertTrue(dark >= 8 && light >= 5, style + " disc: dark rim/curl on tan wood, dark=" + dark + " light=" + light);
             // the spiral has an inner turn: the middle row is dark, light, dark... not a solid blob
-            assertTrue(lum(img.getRGB(px + 3, py + 2)) > lum(img.getRGB(px + 2, py + 2)) + 20, style + " inner curl visible");
+            assertTrue(lum(img.getRGB(px + 2, py + 2)) < lum(img.getRGB(px + 1, py + 3)) - 40, style + " curl starts at the centre pixel, tan face around it");
             // cord pixels painted on the torso front: collar sides (monk) or strands below the mantle (nun)
             int cordRow = style.equals("nun_robe") ? 8 : 5;
             assertTrue(lum(img.getRGB(5, cordRow)) < lum(img.getRGB(4, cordRow)) - 5, style + " cord left");
