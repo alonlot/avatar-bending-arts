@@ -220,6 +220,36 @@ public final class AirLook {
     }
 
     /**
+     * The bold body a flying air blade is drawn with on top of its razor edge (client painter
+     * {@code WindPainter.paintBlade}): a wide, bright crescent that reads at recorder distance. The hand's
+     * blade is a steep (banked 66 degrees) crescent {@link #BLADE_HAND_CHORD} blocks across; the staff's is
+     * wider ({@link #BLADE_STAFF_CHORD}) and flatter (banked 45 degrees). The belly leads along {@code heading}.
+     * Visual width only: the hit width is the ability's own ruling.
+     */
+    public static VfxSpec.Mesh bladeBody(Vec3 heading, boolean staff) {
+        Vec3 d = safe(heading);
+        float chord = staff ? BLADE_STAFF_CHORD : BLADE_HAND_CHORD;
+        float arc = staff ? 110f : 150f;
+        float radius = (float) (chord / 2.0 / Math.sin(Math.toRadians(arc / 2.0)));
+        return crescentMesh(Vec3.ZERO, d, tiltedUp(d, staff ? 1.0 : 2.2), radius, staff ? 0.6f : 0.5f, arc, 4, 1f);
+    }
+
+    /**
+     * The blade's bold body left standing where it spent itself: the same crescent as {@link #bladeBody}, centred on
+     * {@code at}, fading over {@code lifetime} ticks. Marked by the {@link VfxRamp#AIR_STREAK} ramp (no other
+     * crescent uses it), which tells the painter to draw it bold ({@code WindPainter.paintBlade}).
+     */
+    public static VfxSpec.Mesh bladeAfterimage(Vec3 at, Vec3 heading, boolean staff, int lifetime) {
+        VfxSpec.Mesh m = bladeBody(heading, staff);
+        return new VfxSpec.Mesh(m.kind(), m.origin().add(at), m.axis(), m.side(), m.radius(), m.length(), m.arcDegrees(), m.spin(),
+                Math.max(1, lifetime), VfxRamp.AIR_STREAK, m.intensity());
+    }
+
+    /** CONSTANT: how wide (blocks, tip to tip) the drawn blade crescents are. */
+    public static final float BLADE_HAND_CHORD = 1.8f;
+    public static final float BLADE_STAFF_CHORD = 3.2f;
+
+    /**
      * The denser shell drawn round a levitation sphere that carries a load (half width {@link AirBall#CARRY_SIZE}): two
      * bright spinning orbs about a block across, so the creature inside is seen wrapped in wind. Empty for any other body.
      */

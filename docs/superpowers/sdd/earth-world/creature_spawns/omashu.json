@@ -2,12 +2,12 @@
   {
     "species": "turtle_duck",
     "pos": [
-      69,
-      73,
-      84
+      67,
+      68,
+      52
     ],
-    "count": 2,
+    "count": 1,
     "tame": false,
-    "note": "palace/garden pond, 12 water cells"
+    "note": "palace/garden pond, 8 water cells"
   }
 ]
