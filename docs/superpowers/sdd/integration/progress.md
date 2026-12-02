@@ -398,3 +398,8 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   No stop at the reset: they finish their groups in the new week; the 22:05 UTC restart does not duplicate them.
 - 18:32 UTC lane-water 4ec5206f merged (tree = lane-tested 1559/1559 + docs only): water WEAK group 2.
 - 18:53 UTC Batch 21 MERGED, FULLY GREEN (unit + 1564/1564): lane-fire 85601b06 (fire final review: all 30 rows PASS; lightning_redirect spot check PASS: clear in/out V; GameTest crash fix).
+- 19:44 UTC Owner: 9% left and ~2 h to the reset: raise the rate. 7 more fresh sessions (9 total, ~4.5%/h): air-weak-a
+  session_01RfGAotTWSaSXzRBRZu3gh2 (lane-air, mobility), air-weak-b session_01RfGAoscioJTQ9HcwdUHt8T (lane-air-weak-b),
+  water-weak-3 session_01RfGAow2GUfpg58zoDpXkoc, gear-weak session_01RfGAosNntPNyARYQU4dMT6, settlements-a (water+air)
+  session_01RfGAouwQFbtnX52KgteLK7 (lane-structures), settlements-b (earth+fire) session_01RfGAouYpSd1jECNjkK3Xjg
+  (lane-settlements-b), npc-weak session_01RfGAovuVvzvKgQSNBGutTz. Still running: earth-weak-2, creatures-3.
