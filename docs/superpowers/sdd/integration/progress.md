@@ -368,3 +368,4 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   session_01RfGAoueq6cYaYyBAZcKABx, structures-2 (badgermole cavern) session_01RfGAoscgZLxTLE3RW3kx5d, armour-models
   session_01RfGAotcxhvzXfkqgutdi3L, missing-items session_01RfGAouRQhcAuFB1WtyYHHp. Safety STOP 17:45 UTC (19:45 Israel).
   Stopped lanes' WIP (lane-water a940a99a, lane-earth 160a18e6, lane-fire 974731e4) wait for after the reset.
+- 15:16 UTC lane-structures 0fcb9682 FAST-FORWARDED (lane-tested 1534/1534): badgermole den chamber rebuilt (smooth strata walls, amethyst crystal clusters; markers and trial unchanged). Not spot-checked (budget). All 3 structure FAILs now rebuilt.
