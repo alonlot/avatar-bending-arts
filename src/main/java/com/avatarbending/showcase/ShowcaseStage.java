@@ -118,6 +118,7 @@ public final class ShowcaseStage {
                 || ShowcaseRoster.PROFILE_WALL_SIDE.equals(take.profile())) wallAhead(level, y0);
         if (ShowcaseRoster.PROFILE_DRILL_WALL.equals(take.profile())) drillWall(level, y0);
         if (ShowcaseRoster.PROFILE_ICE_WALL.equals(take.profile())) iceWall(level, y0);
+        if (ShowcaseRoster.PROFILE_IRON_TORCH.equals(take.profile())) ironPlate(level, y0);
         if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
@@ -249,6 +250,14 @@ public final class ShowcaseStage {
             for (int z = 3; z <= 8; z++) {
                 for (int y = 1; y <= 3; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + z), Blocks.PACKED_ICE.defaultBlockState());
             }
+        }
+    }
+
+    /** Fire lane: a 3 wide, 2 high plate of iron blocks three blocks ahead of the caster (this take only). */
+    private static void ironPlate(ServerLevel level, int y0) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = -1; x <= 1; x++) {
+            for (int y = 1; y <= 2; y++) set(level, p.set(CASTER_X + x, y0 + y, CASTER_Z + 3), Blocks.IRON_BLOCK.defaultBlockState());
         }
     }
 
