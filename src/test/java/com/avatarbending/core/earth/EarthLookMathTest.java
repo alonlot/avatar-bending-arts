@@ -75,4 +75,28 @@ class EarthLookMathTest {
         assertEquals(floor + 0.05, EarthLookMath.dustHeight(floor - 3, floor), 1e-9);
         assertEquals(floor + 0.05, EarthLookMath.dustHeight(Double.NaN, floor), 1e-9);
     }
+
+    @Test
+    void aBreakingSlabLeavesHalfTheDustAndItClearsInUnderFourTenthsOfASecond() {
+        assertEquals(8, EarthLookMath.slabDust(16));
+        assertEquals(1, EarthLookMath.slabDust(1));
+        assertEquals(1, EarthLookMath.slabDust(-5));
+        assertTrue(EarthLookMath.SLAB_DUST_LIFE_TICKS <= 8, "0.4 s at 20 ticks per second");
+        assertTrue(EarthLookMath.SLAB_DUST_LIFE_TICKS <= EarthLookMath.MAX_DUST_LIFE_TICKS);
+    }
+
+    @Test
+    void aBrokenSlabThrowsThreeOrFourDistinctChunksUpAndOut() {
+        assertTrue(EarthLookMath.SLAB_CHUNKS >= 3 && EarthLookMath.SLAB_CHUNKS <= 4);
+        double[][] v = EarthLookMath.chunkVelocities(0, 1, EarthLookMath.SLAB_CHUNKS);
+        assertEquals(EarthLookMath.SLAB_CHUNKS, v.length);
+        for (int i = 0; i < v.length; i++) {
+            assertTrue(v[i][1] > 0.2, "every chunk is thrown upward");
+            assertTrue(v[i][2] > 0, "and carried on along the slab's travel");
+            for (int j = i + 1; j < v.length; j++) {
+                assertTrue(Math.abs(v[i][0] - v[j][0]) > 0.05 || Math.abs(v[i][2] - v[j][2]) > 0.05, "chunks " + i + "/" + j + " differ");
+            }
+        }
+        assertEquals(1, EarthLookMath.chunkVelocities(0, 0, 0).length, "at least one chunk, no division by zero");
+    }
 }
