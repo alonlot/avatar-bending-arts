@@ -646,4 +646,5 @@ from the side, cable not cancelled on spool swap; Rock Gloves grip reads as bloc
 - Verdicts (earth.md rows updated): earth_fists_earth_smash PASS (staged rock met in front of the dummies; low dust
   ~1.5 s), earth_gauntlet_earth_etching PASS (clean stage, groove builds, sigil clear; groove is grey dust, no glow),
   slab_shackles PASS after round 3 (dark blackstone 0.6-block leg bands; open finding: clap not readable).
-- Gates on e4a77bce: test 2667/0, GameTest 1561/1561.
+- Gates on e4a77bce: test 2667/0, GameTest 1561/1561. After merging origin/dev again (fc9e54ed): test 2696/0,
+  GameTest 1566/1566, no flake. READY 1 sent.
