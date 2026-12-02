@@ -43,22 +43,19 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from earth_nbt import (REVIEW, ROOT, air, chain, chest, emblem, entity, fill, fill_tex, lantern,
+from earth_nbt import (REVIEW, rotate_cw, ROOT, air, chain, chest, emblem, entity, fill, fill_tex, lantern,
                        noise, put, rail, section, slab, stair, tex, write_structure)
 
 N = 124                    # footprint side (x and z)
-RCX, RCZ = 62, 64         # rim / gorge centre
-GRADE = 24                 # rim / T0 surface block y
-STEP = 7                   # terrace rise
-OUT = STEP // 2            # steps of each avenue flight built out on the lower terrace
-IN = STEP - OUT            # ... and cut into the upper one
-TOP = 117                  # highest y the template writes (sky air ceiling)
-RIM_IN, RIM_OUT = 56.0, 59.6
-SX, SZ, SAX, SAZ, SP = 62, 66, 43, 46, 2.6   # spire outline: superellipse, x 19..105, z 20..112
-FN, FS = 0.55, 2.6                     # terrace widths stretched north (~7-9), squeezed south
-RW = [5, 4, 5, 4, 4, 4, 4]               # ring widths (east/west blocks): T0..T6; T7 is the summit
+RCX, RCZ = 62, 62         # rim / gorge centre (the spire shares it: one symmetric cone)
+GRADE = 26                 # rim / T0 surface block y: the exposed rock shaft below the city
+STEP = 6                   # terrace rise
+TOP = 102                  # highest y the template writes (sky air ceiling)
+RIM_IN, RIM_OUT = 61.0, 62.4
+SX, SZ, SAX, SAZ, SP = 62, 62, 41, 41, 2.0   # spire outline: a circle of radius 41 (x 21..103)
+RW = [6, 3, 3, 6, 3, 3, 3]               # ring widths, equal all round: T0..T6 (T0 plaza, T3 gate 2); T7 is the summit
 NR = len(RW)                             # number of rings below the summit plateau
-G = 2                                    # gate 2 stands on this ring's landing (the wider one)
+G = 3                                    # gate 2 stands at the head of this ring's first rows
 RING = [2.5]                             # edge-distance thresholds: wall | T0 | ... | T6 | summit
 for _w in RW:
     RING.append(RING[-1] + _w)
@@ -82,6 +79,23 @@ EARTH = [('minecraft:coarse_dirt', 3), ('minecraft:rooted_dirt', 2), ('minecraft
          ('minecraft:dirt', 2)]
 PAVING = [('minecraft:stone_bricks', 4), ('minecraft:polished_andesite', 3),
           ('minecraft:andesite', 1), ('minecraft:cracked_stone_bricks', 1)]
+CLIFF_BANDS = [   # strata: each band mixes two or three stones of near luma, in patches
+    ('minecraft:stone', 'minecraft:andesite', 'minecraft:stone'),
+    ('minecraft:andesite', 'minecraft:stone', 'minecraft:tuff'),
+    ('minecraft:stone', 'minecraft:cobblestone', 'minecraft:andesite'),
+    ('minecraft:tuff', 'minecraft:andesite', 'minecraft:stone'),
+]
+
+
+def cliff_tex(x, y, z, salt=0):
+    """The spire's rock: horizontal strata a few blocks thick (wavy by position) and, inside each
+    stratum, patches of 3-6 cells of one stone -- no single-cell specks."""
+    band = int(y / 4.0 + noise(x // 8, 1, z // 8, 77) * 1.5)
+    n = noise(x // 4, y // 2, z // 5, 79 + salt)
+    pal = CLIFF_BANDS[band % len(CLIFF_BANDS)]
+    return pal[0] if n < 0.4 else pal[1] if n < 0.75 else pal[2]
+
+
 FACES = {   # retaining-wall stone by terrace: rough below, dressed above
     0: [('minecraft:cobblestone', 3), ('minecraft:andesite', 3), ('minecraft:stone', 2),
         ('minecraft:mossy_cobblestone', 1)],
@@ -95,10 +109,23 @@ FACES = {   # retaining-wall stone by terrace: rough below, dressed above
 }
 PLAZA = [('minecraft:polished_andesite', 4), ('minecraft:stone_bricks', 2),
          ('minecraft:smooth_stone', 1)]
-CU = {'stairs': 'minecraft:oxidized_cut_copper_stairs', 'slab': 'minecraft:oxidized_cut_copper_slab',
-      'full': 'minecraft:oxidized_cut_copper'}
-CU_W = {'stairs': 'minecraft:weathered_cut_copper_stairs',
-        'slab': 'minecraft:weathered_cut_copper_slab', 'full': 'minecraft:weathered_cut_copper'}
+# roofs: green, not teal. Weathered copper is the muted green of the show's tiles; dark prismarine
+# and mossy stone bricks add depth; a little oxidized copper survives as accents only.
+CU = {'stairs': 'minecraft:weathered_cut_copper_stairs',
+      'slab': 'minecraft:weathered_cut_copper_slab', 'full': 'minecraft:weathered_cut_copper'}
+CU_W = CU
+CU_X = {'stairs': 'minecraft:oxidized_cut_copper_stairs', 'slab': 'minecraft:oxidized_cut_copper_slab',
+        'full': 'minecraft:oxidized_cut_copper'}
+CU_D = {'stairs': 'minecraft:dark_prismarine_stairs', 'slab': 'minecraft:dark_prismarine_slab',
+        'full': 'minecraft:dark_prismarine'}
+CU_M = {'stairs': 'minecraft:mossy_stone_brick_stairs', 'slab': 'minecraft:mossy_stone_brick_slab',
+        'full': 'minecraft:mossy_stone_bricks'}
+ROOFS = [CU, CU, CU, CU_D, CU_M, CU, CU, CU_X, CU_D, CU, CU, CU_M, CU]
+
+
+def roof_mat(x, z, salt=0):
+    return ROOFS[int(noise(x, 5, z, 700 + salt) * 97) % len(ROOFS)]
+
 
 # house wall styles: (walls palette, base course, corner post, eave band)
 STYLES = {
@@ -130,8 +157,7 @@ def spire_inside(x, z):
 
 
 def build_levels():
-    """LV[(x,z)] = terrace index 0..4, WALL_LV for the city wall band; ED = edge distance (blocks,
-    stretched north / squeezed south) of every spire cell; OUTD = distance of a gorge cell to the
+    """LV[(x,z)] = terrace index 0..4, WALL_LV for the city wall band; ED = edge distance (blocks) of every spire cell; OUTD = distance of a gorge cell to the
     spire (negative-side distance, plain Euclid)."""
     ins = {(x, z) for x in range(N) for z in range(N) if spire_inside(x, z)}
     ins.discard((SX, SZ - SAZ))                # the lone tip cells of the superellipse
@@ -142,18 +168,10 @@ def build_levels():
                                              for dx in (-1, 0, 1) for dz in (-1, 0, 1))]
     lv, ed = {}, {}
     for (x, z) in ins:
-        best, plain = 1e9, 1e9
-        for (ox, oz) in border:
-            f = FN if oz < SZ else FS
-            d = (x - ox) ** 2 + ((z - oz) * f) ** 2
-            if d < best:
-                best = d
-            d = (x - ox) ** 2 + (z - oz) ** 2
-            if d < plain:
-                plain = d
-        e = max(math.sqrt(best), RING[0] if plain >= RING[0] ** 2 else 0)
+        best = min((x - ox) ** 2 + (z - oz) ** 2 for (ox, oz) in border)
+        e = math.sqrt(best)
         ed[(x, z)] = e
-        if plain < RING[0] ** 2:
+        if e < RING[0]:
             lv[(x, z)] = WALL_LV
         else:
             k = NR
@@ -173,9 +191,8 @@ def build_levels():
 
 LV, ED, OUTD = build_levels()
 # where each terrace begins on the avenue axis, and the face of gate 1
-ZB = {k: min(z for (x, z), kk in LV.items() if x == 62 and kk == k) for k in range(1, NR + 1)}
-_pz = ZB[NR] + IN + 3                     # three rows of forecourt after the last flight
-PALACE = (54, _pz, 70, _pz + 16)          # x0, z0, x1, z1: the summit, forced to T(NR) below
+ZB = {k: min(z for (x, z), kk in LV.items() if x == 62 and kk == k) for k in range(0, NR + 1)}
+PALACE = (53, SZ - 8, 71, SZ + 8)         # centred exactly on the apex (62, 62): 19 wide, 17 deep          # x0, z0, x1, z1: the summit, forced to T(NR) below
 for _x in range(PALACE[0] - 1, PALACE[2] + 2):
     for _z in range(PALACE[1] - 3, PALACE[3] + 2):
         if LV.get((_x, _z), -9) >= 0:
@@ -206,31 +223,46 @@ def terrain(b):
                 face = r < RIM_IN + 4
                 for y in range(0, GRADE + 1):
                     if face or y >= GRADE - 2:
-                        put(b, (x, y, z), tex(CLIFF, x, y, z, 2))
+                        put(b, (x, y, z), cliff_tex(x, y, z, 2))
                 put(b, (x, GRADE, z), tex([('minecraft:stone', 4), ('minecraft:gravel', 2),
                                            ('minecraft:coarse_dirt', 2), ('minecraft:andesite', 2)],
                                           x, GRADE, z, 4))
             elif r < RIM_OUT:
                 d = OUTD.get((x, z), 99)
-                fill_tex(b, x, 0, z, x, 1, z, CLIFF, salt=5)
-                if 0.3 < noise(x // 2, 0, z // 2, 9) and abs(r - 52.5) < 1.2 and d > 3:
+                [put(b, (x, yy, z), cliff_tex(x, yy, z, 5)) for yy in (0, 1)]
+                if 0.1 < noise(x // 2, 0, z // 2, 9) and abs(r - 54.0) < 1.4 and d > 3:
                     put(b, (x, 1, z), 'minecraft:water', {'level': '0'})
+                ang = int((math.atan2(z - SZ, x - SX) + math.pi) * 5.0)
                 for y in range(2, TOP + 1):
-                    # the spire flares toward the gorge floor, jagged
-                    flare = (GRADE - y) * 0.11 + (noise(x // 2, y // 3, z // 2, 6) - 0.5) * 1.6
-                    if y <= GRADE and d <= flare:
-                        put(b, (x, y, z), tex(CLIFF, x, y, z, 7))
+                    if y > GRADE:
+                        put(b, (x, y, z), 'minecraft:air')
+                        continue
+                    # the spire's rock shaft: a ragged, flared pillar -- big lobes by angle and
+                    # height, outcrops (3-block noise), and ledges every nine layers
+                    bay = 1.0 - (0.9 * math.exp(-((x - SX) / 11.0) ** 2) if z < SZ else 0.0)   # keep the gorge open under the bridge
+                    flare = bay * ((GRADE - y) * 0.3 + (noise(x // 3, y // 4, z // 3, 6) - 0.5) * 5.0
+                             + (noise(ang, y // 7, 0, 14) - 0.5) * 5.0
+                             + (2.2 if y % 9 in (0, 1) and noise(x // 4, y // 9, z // 4, 8) > 0.35 else 0.0)
+                             + (noise(x, y, z, 10) - 0.5) * 0.8)
+                    flare = max(flare, 0.0)
+                    if d <= flare:
+                        put(b, (x, y, z), cliff_tex(x, y, z, 7))
                     else:
                         put(b, (x, y, z), 'minecraft:air')
                 # scree and boulders on the gorge floor
-                if noise(x, 2, z, 11) < 0.05:
-                    put(b, (x, 2, z), tex(CLIFF, x, 2, z, 12))
+                if noise(x // 2, 2, z // 2, 11) < 0.08:
+                    put(b, (x, 2, z), cliff_tex(x, 2, z, 12))
     for (x, z), k in LV.items():
         e = ED[(x, z)]
         # cliff shell below GRADE (4 thick), core left to the ground
+        ang = int((math.atan2(z - SZ, x - SX) + math.pi) * 5.0)
+        notch = 3.4 * noise(x // 3, 0, z // 3, 31) * noise(ang, 0, 1, 32) * 2.0
         for y in range(2, GRADE):
-            if e < 4.5 or y >= GRADE - 2:
-                put(b, (x, y, z), tex(CLIFF, x, y, z, 8))
+            nd = notch * noise(x // 3, y // 4, z // 3, 33) if y < GRADE - 4 else 0.0
+            if e < 1.0 + nd and e < RING[0] + 1:
+                put(b, (x, y, z), 'minecraft:air')          # a notch in the face: the shaft is ragged
+            elif e < 4.5 or y >= GRADE - 2:
+                put(b, (x, y, z), cliff_tex(x, y, z, 8))
         kk = max(k, 0)
         top = surf(kk)
         lower = min([max(lv(x + dx, z + dz), 0) if lv(x + dx, z + dz) != -9 else -1
@@ -242,7 +274,7 @@ def terrain(b):
             if not (edge and y > surf(lower)):
                 blk = tex(ROCK, x, y, z, 13)
             elif crag:
-                blk = tex(CLIFF, x, y, z, 15)
+                blk = cliff_tex(x, y, z, 15)
             elif y == top - 1:
                 blk = 'minecraft:polished_andesite'            # cornice course
             elif y == top - 2 and top - surf(lower) >= 6:
@@ -279,15 +311,15 @@ def city_wall(b):
     """The outer wall on the band round the cliff top: 9 tall, crenellated, with square towers."""
     band = [p for p, k in LV.items() if k == WALL_LV]
     for (x, z) in band:
-        fill_tex(b, x, GRADE + 1, z, x, GRADE + 5, z, CITY_WALL, salt=20)
+        fill_tex(b, x, GRADE + 1, z, x, GRADE + 2, z, CITY_WALL, salt=20)
         outer = any((x + dx, z + dz) not in LV for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
         if outer:
             if (x + z) % 2 == 0:
-                put(b, (x, GRADE + 6, z), tex(CITY_WALL, x, GRADE + 6, z, 21))
+                put(b, (x, GRADE + 3, z), tex(CITY_WALL, x, GRADE + 3, z, 21))
             else:
-                slab(b, (x, GRADE + 6, z), 'minecraft:stone_brick_slab')
+                slab(b, (x, GRADE + 3, z), 'minecraft:stone_brick_slab')
         else:
-            put(b, (x, GRADE + 5, z), tex(PAVING, x, GRADE + 5, z, 22))
+            put(b, (x, GRADE + 2, z), tex(PAVING, x, GRADE + 2, z, 22))
         RES.add((x, z))
     for deg in (-135, -45, 180, 0, 145, 35, 110, 70):
         a = math.radians(deg)
@@ -305,8 +337,8 @@ def tower(b, cx, cz):
     """A square wall tower 5x5 standing on the wall band, 14 tall, two-skirt green roof."""
     x0, z0, x1, z1 = cx - 2, cz - 2, cx + 2, cz + 2
     base = GRADE
-    fill_tex(b, x0, base + 1, z0, x1, base + 10, z1, CITY_WALL, salt=23)
-    for y in (base + 4, base + 8):
+    fill_tex(b, x0, base + 1, z0, x1, base + 8, z1, CITY_WALL, salt=23)
+    for y in (base + 3, base + 6):
         for (x, z) in ((cx, z0), (cx, z1), (x0, cz), (x1, cz)):
             put(b, (x, y, z), 'minecraft:spruce_fence')
     for x in range(x0, x1 + 1):
@@ -315,8 +347,9 @@ def tower(b, cx, cz):
             if (x, z) not in LV:          # a buttress down the cliff where the tower overhangs
                 for y in range(4, base + 1):
                     put(b, (x, y, z), tex(CITY_WALL, x, y, z, 24))
-    skirt(b, x0, z0, x1, z1, base + 7, CU)
-    hip_roof(b, x0, z0, x1, z1, base + 10, CU, oh=1)
+    mat = roof_mat(cx, cz, 3)
+    skirt(b, x0, z0, x1, z1, base + 5, mat)
+    hip_roof(b, x0, z0, x1, z1, base + 8, mat, oh=1)
 
 
 # --- roofs --------------------------------------------------------------------------------------
@@ -503,12 +536,13 @@ def house(b, x0, z0, x1, z1, fy, outward, storeys, style, salt, mat=CU, kind='ho
     if furnish:
         lantern(b, (cx, top - 1, cz), hanging=True)
     # the roof: plain hip, or a two-tier roof on the biggest
+    moss = 'minecraft:moss_block' if noise(x0, fy, z0, 77) < 0.35 else None   # moss along some ridges
     if kind == 'hall':
         skirt(b, x0, z0, x1, z1, top, mat, oh=1)
         fill_tex(b, x0 + 1, top + 1, z0 + 1, x1 - 1, top + 2, z1 - 1, walls, salt + 3)
-        ridge = hip_roof(b, x0 + 1, z0 + 1, x1 - 1, z1 - 1, top + 2, mat, oh=1)
+        ridge = hip_roof(b, x0 + 1, z0 + 1, x1 - 1, z1 - 1, top + 2, mat, oh=1, ridge_cap=moss)
     else:
-        ridge = hip_roof(b, x0, z0, x1, z1, top, mat, oh=1)
+        ridge = hip_roof(b, x0, z0, x1, z1, top, mat, oh=1, ridge_cap=moss)
     HOUSES.append((x0, z0, x1, z1, fy, kind, outward))
     return dpos, front, ridge
 
@@ -597,14 +631,12 @@ def _fits(k, x0, z0, x1, z1, outward, mode):
         xi = x1 + 1 if outward == 'west' else x0 - 1
         out_cells = [(xo, z) for z in range(z0, z1 + 1)]
         in_cells = [(xi, z) for z in range(z0, z1 + 1)]
-    back = set(out_cells) if mode == 'back' else set()
-    for (x, z) in _rect(x0 - 1, z0 - 1, x1 + 1, z1 + 1):
-        if lv(x, z) > k and (x, z) not in back:
+    # keep the foot of the next retaining wall open: a two-cell street, the wall face shows
+    clr = 2
+    for (x, z) in _rect(x0 - clr, z0 - clr, x1 + clr, z1 + clr):
+        if lv(x, z) > k:
             return False
-    if mode == 'back':
-        if sum(1 for c in out_cells if lv(*c) > k) < 0.6 * len(out_cells):
-            return False
-    elif mode == 'perch':
+    if mode == 'perch':
         if sum(1 for c in out_cells if lv(*c) < k) < 0.5 * len(out_cells):
             return False
     mid = in_cells[len(in_cells) // 2]
@@ -629,26 +661,32 @@ def pack_ring(b, k, salt):
     wall (their facades and roofs then hide that wall, so the city reads as buildings stacked on
     buildings), doors on the street in front; then a row perched on the outer edge where the
     terrace is wide enough; then whatever still fits."""
-    sizes_long = [7, 5, 9, 6, 8, 5, 7, 11, 6, 4, 8, 10]
+    if RW[k] <= 4:
+        return 0                         # narrow terraces: pavilions only (fill_gaps)
+    sizes_long = [7, 5, 8, 6, 6, 5, 7, 9, 6, 4, 8, 5]
     placed = 0
     cells = sorted((p for p, kk in LV.items() if kk == k),
                    key=lambda p: math.atan2(p[1] - SZ, p[0] - SX))
-    for mode in ('back', 'perch', 'free'):
+    for mode in ('perch', 'free'):
         for (x, z) in cells:
             for outward in ('north', 'south', 'west', 'east'):
                 dx, dz = DIRS[outward]
                 nb = lv(x + dx, z + dz)
-                if mode == 'back' and nb <= k:
-                    continue
                 if mode == 'perch' and nb >= k:
                     continue
+                if mode == 'free' and nb != k:
+                    continue
                 n = noise(x, k, z, salt + len(mode))
-                depths = (7, 6, 5, 4, 3) if mode == 'back' else (5, 4, 3)
+                if noise(x, k, z, salt + 9) < (0.3 if mode == 'perch' else 0.55):
+                    continue                    # leave gaps: open street, bare wall
+                depths = (4, 3) if mode == 'perch' else (3,)
+                if RW[k] < 7:
+                    depths = (3,)
                 ln = sizes_long[int(n * 97) % len(sizes_long)]
                 done = False
                 for dd in depths:
-                    for ll in (ln, 8, 6, 5, 4):
-                        if dd == 3 and ll > 5:
+                    for ll in (ln, 6, 5, 4, 3):
+                        if dd == 3 and ll > 6:
                             continue
                         for r in _rects(x, z, outward, dd, ll):
                             if _fits(k, *r, outward, mode):
@@ -670,16 +708,16 @@ def _place(b, k, r, outward, n, salt, mode='perch'):
     style = ['grey', 'pale', 'grey', 'smooth', 'tan', 'grey', 'pale'][int(n * 1000) % 7]
     storeys = 1
     m = noise(x0, k, z0, salt + 1)
-    if m > (0.2 if mode == 'back' else 0.5) - 0.06 * k:
+    if m > 0.55 - 0.05 * k:
         storeys = 2
     if m > 0.82 - 0.08 * k and min(w, d) >= 5:
         storeys = 3
     if min(w, d) <= 3:
         storeys = 1
-    mat = CU_W if noise(x1, k, z1, salt + 2) < 0.12 else CU
+    mat = roof_mat(x1, z1, salt)
     s = salt + x0 * 7 + z0
-    if k == 0 and outward == 'north' and 36 <= x0 <= 88 and mode == 'perch':
-        # the gate plaza: workshops and shopfronts face the street behind the wall
+    if k == 0 and mode == 'perch' and z1 < SZ - 8 and min(w, d) >= 3:
+        # the north street behind the wall: workshops and shopfronts
         if (x0 // 6) % 2 == 0:
             pottery(b, x0, z0, x1, z1, fy, outward, s)
         else:
@@ -697,37 +735,44 @@ def _place(b, k, r, outward, n, salt, mode='perch'):
 
 
 
+def flight_rows(k):
+    """The rows (z) of ring k on the avenue axis that carry its flight. Ring 0 gives its first
+    rows to gate 1's passage and the plaza; the gate ring gives three rows to gate 2."""
+    za, zb = ZB[k], ZB[k + 1] - 1
+    if k == 0:
+        za = GATE1_Z + 5
+    if k == G:
+        za += 3
+    return za, zb
+
+
 def avenue(b):
-    """The straight avenue from gate 1 up to the palace: a flight of eight steps at each terrace
-    wall, half built out on the lower terrace, half cut into the upper one, with short landings."""
+    """The avenue is a switchback: one flight per ring, climbing a full terrace (STEP) along the
+    ring -- east-west, across the avenue strip x 59..64 -- on an embankment over the ring, then
+    a step south onto the next ring where the next flight climbs back the other way. Ring widths
+    need not match the step height. Even rings climb westward (from x=64), odd ones eastward."""
     for k in range(NR):
-        zb = ZB[k + 1]
-        for i in range(STEP):
-            z = zb - OUT + i
-            y = surf(k) + 1 + i
-            for x in range(AV_X0, AV_X1 + 1):
-                stair(b, (x, y, z), 'minecraft:stone_brick_stairs', 'south')
+        za, zb = flight_rows(k)
+        west = (k % 2 == 0)
+        for j in range(STEP):
+            x = 64 - j if west else 59 + j
+            y = surf(k) + 1 + j
+            for z in range(za, zb + 1):
+                stair(b, (x, y, z), 'minecraft:stone_brick_stairs', 'west' if west else 'east')
                 for yy in range(surf(k), y):
-                    put(b, (x, yy, z), 'minecraft:stone_bricks')
-                air(b, x, y + 1, z, x, max(y, surf(k + 1)) + 4, z)
-            for x in (AV_X0 - 1, AV_X1 + 1):
-                if z < zb:          # the built-out half: a balustrade on each side
-                    for yy in range(surf(k) + 1, y + 1):
-                        put(b, (x, yy, z), tex(RETAIN, x, yy, z, 25))
-                    put(b, (x, y + 1, z), 'minecraft:stone_brick_wall')
-                else:               # the cut-in half: a parapet on the cutting's lip
-                    put(b, (x, surf(k + 1) + 1, z), 'minecraft:stone_brick_wall')
+                    put(b, (x, yy, z), tex(RETAIN, x, yy, z, 25))
+                air(b, x, y + 1, z, x, y + 4, z)
+            # parapets on the north edge (not the arrival column) and the south edge (not the top)
+            if j >= 1:
+                put(b, (x, y + 1, za - 1), 'minecraft:stone_brick_wall')
+            if j <= STEP - 2:
+                put(b, (x, y + 1, zb + 1), 'minecraft:stone_brick_wall')
+        xe = 58 if west else 65                       # beyond the top step: a drop, so a rail
+        for z in range(za, zb + 1):
+            put(b, (xe, surf(k + 1) + 1, z), 'minecraft:stone_brick_wall')
     for z in range(GATE1_Z, PALACE[1]):
-        for x in range(AV_X0 - 2, AV_X1 + 3):
+        for x in range(AV_X0 - 4, AV_X1 + 5):
             RES.add((x, z))
-    stairs = {z for k in range(NR) for z in range(ZB[k + 1] - OUT, ZB[k + 1] - OUT + STEP)}
-    for z in range(GATE1_Z + 2, PALACE[1]):
-        if z in stairs:
-            continue
-        for x in range(AV_X0, AV_X1 + 1):
-            k = max(lv(x, z), 0)
-            put(b, (x, surf(k), z), 'minecraft:polished_andesite' if x in (AV_X0, AV_X1)
-                else 'minecraft:smooth_stone')
 
 
 def carved_emblem(b, cx, cy, cz, radius):
@@ -754,7 +799,7 @@ ARENA = {}
 def gatehouse1(b):
     """Gate 1 at the bridgehead: a sheer gatehouse in the wall, the emblem over the gate, a
     two-tier pagoda roof. The passage behind the gate opens onto the plaza."""
-    x0, x1, z0, z1 = 54, 70, GATE1_Z, GATE1_Z + 4
+    x0, x1, z0, z1 = 54, 70, GATE1_Z, GATE1_Z + 3
     H = 19                                   # gatehouse body height over GRADE
     fill_tex(b, x0, GRADE + 1, z0, x1, GRADE + H, z1, CITY_WALL, salt=30)
     air(b, AV_X0, GRADE + 1, z0 + 2, AV_X1, GRADE + 9, z1)
@@ -792,38 +837,27 @@ def gatehouse1(b):
 
 
 def gatehouse2(b):
-    """Gate 2 on the T1 landing at the head of the first flight, in a gatehouse built into the
-    T1/T2 terrace wall; the second flight climbs through its tunnel behind the gate."""
-    z0 = ZB[G] + IN                          # first landing cell on T(G)
-    x0, x1, z1 = 56, 68, ZB[G + 1] + IN - 1
+    """Gate 2 at the head of the gate ring (T3): a stone gatehouse two rows thick across the
+    avenue, the passage straight through, the flight above it climbing beyond."""
+    z0 = ZB[G]
+    x0, x1 = 56, 68
     fy = surf(G)
-    ceil = surf(G + 1) + 4                   # tunnel ceiling over the top of the flight
-    top = ceil + 8
+    top = fy + 16
     for x in range(x0, x1 + 1):
-        for z in range(z0, z1 + 1):
+        for z in (z0, z0 + 1):
+            fill_tex(b, x, fy + 1, z, x, top, z, CITY_WALL, salt=32)
             RES.add((x, z))
-            if AV_X0 <= x <= AV_X1:
-                fill_tex(b, x, ceil, z, x, top, z, CITY_WALL, salt=33)
-                put(b, (x, ceil, z), 'minecraft:stone_bricks')
-            else:
-                fill_tex(b, x, fy + 1, z, x, top, z, CITY_WALL, salt=32)
-    # over the gate itself (z0, z0+1) the tunnel ceiling is the lintel above the slab
-    for z in (z0, z0 + 1):
-        for x in range(AV_X0, AV_X1 + 1):
-            fill(b, x, fy + 10, z, x, ceil, z, 'minecraft:stone_bricks')
+    air(b, AV_X0, fy + 1, z0, AV_X1, fy + 9, z0 + 1)
     GATES.append(gate_slab(b, z0, fy))
-    carved_emblem(b, 62, fy + 14, z0, 3)
+    carved_emblem(b, 62, fy + 13, z0, 2)
     for y in range(fy + 1, fy + 11):
         for x in (AV_X0 - 1, AV_X1 + 1):
             put(b, (x, y, z0), 'minecraft:polished_andesite' if y % 3 else
                 'minecraft:chiseled_stone_bricks')
     for x in range(x0, x1 + 1):
         put(b, (x, top, z0), 'minecraft:spruce_planks')
-    skirt(b, x0, z0, x1, z1, top, CU, oh=2)
-    fill_tex(b, x0 + 2, top + 1, z0 + 1, x1 - 2, top + 3, z1 - 1, CITY_WALL, salt=34)
-    for x in range(x0 + 3, x1 - 2, 2):
-        put(b, (x, top + 2, z0 + 1), 'minecraft:spruce_fence')
-    hip_roof(b, x0 + 2, z0 + 1, x1 - 2, z1 - 1, top + 3, CU, oh=2, ridge_cap='minecraft:gold_block')
+    skirt(b, x0, z0, x1, z0 + 1, top, CU, oh=2)
+    hip_roof(b, x0 + 2, z0, x1 - 2, z0 + 1, top + 1, CU, oh=2, ridge_cap='minecraft:gold_block')
 
 
 def bridge(b):
@@ -843,20 +877,22 @@ def bridge(b):
             stair(b, (x, GRADE - 3, z), 'minecraft:stone_brick_stairs',
                   'east' if x == 60 else 'west', half='top')
     span = z_end - g0
-    piers = (g0 + span // 3, g0 + 2 * span // 3)
+    piers = (g0 + span // 3, g0 + (2 * span) // 3)
     for pz in piers:
-        for z in range(pz - 1, pz + 2):
-            fill_tex(b, 59, 2, z, 65, GRADE - 3, z, CITY_WALL, salt=40)
-        fill_tex(b, 58, 2, pz - 2, 66, 5, pz + 2, CLIFF, salt=41)
-    spans = [(g0 - 1, piers[0] - 2), (piers[0] + 2, piers[1] - 2), (piers[1] + 2, z_end)]
+        for z in (pz, pz + 1):                    # a slim shaft, 3 x 2, tapering to a small foot
+            fill_tex(b, 61, 2, z, 63, GRADE - 3, z, CITY_WALL, salt=40)
+        for z in range(pz - 1, pz + 3):
+            fill_tex(b, 60, 2, z, 64, 5, z, CITY_WALL, salt=41)
+    edges = [g0 - 1] + [q for pz in piers for q in (pz - 2, pz + 2)] + [z_end]
+    spans = [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]
     for (za, zb) in spans:
         mid, half = (za + zb) / 2.0, (zb - za) / 2.0 + 1
         for z in range(za, zb + 1):
             t = abs(z - mid) / half
-            depth = int(round(2 + 7 * (t ** 2.2)))
+            depth = int(round(1 + 3 * (t ** 2.2)))
             for x in range(60, 65):
                 fill(b, x, GRADE - 2 - depth, z, x, GRADE - 3, z, 'minecraft:stone_bricks')
-    for z in (g0, piers[0], piers[1]):
+    for z in (g0,) + piers:
         for x in (60, 64):
             put(b, (x, GRADE + 2, z), 'minecraft:stone_brick_wall')
             lantern(b, (x, GRADE + 3, z))
@@ -897,33 +933,35 @@ def chute_path():
             out.append((x, y, z))
         return out, x, y, z
 
-    zref = PALACE[1] - 5
+    zref = SZ                                       # legs centred on the flank, where the rings run straight
     xs = {}
     for k in range(NR):
         row = [x for x in range(0, SX) if LV.get((x, zref)) == k]
         xs[k] = (min(row) + max(row) + 1) // 2
     up = {(0, 1): 'north', (0, -1): 'south'}
-    zt = PALACE[1] - 1                              # the top station, level with the summit
+    dz = -1 if NR % 2 else 1                        # so that the last leg runs north
+    zt = SZ - dz * STEP                             # the top station, level with the summit
     x, y, z = xs[NR - 1], surf(NR) + 1, zt
-    buffers.append((x, y, z + 1))
+    buffers.append((x, y, z - dz))
     cells.append((x, y, z))
-    pads[0] = ('south', 'S_top')
-    dz = -1
+    pads[0] = (up[(0, dz)], 'S_top')
     for k in range(NR - 1, -1, -1):
         start = len(cells)
         seg, x, y, z = run(x, y, z, 0, dz, 2 * STEP, STEP)
         cells += seg
-        pads[start + 7] = (up[(0, dz)], 'T%d_mid' % k)
+        pads[start + (STEP if STEP % 2 else STEP + 1)] = (up[(0, dz)], 'T%d_mid' % k)
         if k > 0:
             n = x - xs[k - 1]
             seg, x, y, z = run(x, y, z, -1, 0, n, 0)
             cells += seg
-            pads[len(cells) - n + n // 2 - 1] = ('east', 'S_T%d' % k)
+            pads[len(cells) - n + (n - 1) // 2] = ('east', 'S_T%d' % k)
             dz = -dz
+    assert dz == -1, 'the last leg must run north'
     seg, x, y, z = run(x, y, z, 0, -1, 1, 0)
     cells += seg
     pads[len(cells) - 1] = ('south', 'S_T0_foot')
-    zb = 46
+    zb = SZ - 12
+    assert z > zb, (z, zb)
     seg, x, y, z = run(x, y, z, 0, -1, z - zb, 0)   # flat along the lowest ring toward the gate
     cells += seg
     pads[len(cells) - 1] = ('south', 'S_bottom')
@@ -971,19 +1009,25 @@ def chute(b):
         air(b, x, y + 1, z, x, y + 3, z)
         for yy in range(y, y + 4):
             PROTECT.add((x, yy, z))
-        RES.add((x, z))
-        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for rx in range(x - 3, x + 4):
+            for rz in range(z - 3, z + 4):
+                RES.add((rx, rz))             # houses keep clear: the chute reads from afar
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
             wx, wz = x + dx, z + dz
             if (wx, wz) in occupied:
                 continue
             gw = ground_y(wx, wz)
             if gw is None:
                 continue
+            # the trough's sides: stone-brick blocks two and a half blocks above the rail's floor,
+            # so the chute reads as a three-wide channel from far off
             for yy in range(gw + 1, y):
                 put(b, (wx, yy, wz), tex(RETAIN, wx, yy, wz, 51))
             put(b, (wx, y - 1, wz), 'minecraft:stone_bricks')
-            put(b, (wx, y, wz), 'minecraft:stone_brick_wall')
-            air(b, wx, y + 1, wz, wx, y + 2, wz)
+            put(b, (wx, y, wz), 'minecraft:stone_bricks')
+            put(b, (wx, y + 1, wz), 'minecraft:stone_bricks')
+            slab(b, (wx, y + 2, wz), 'minecraft:smooth_stone_slab', 'bottom')   # a pale cap: the channel reads from afar
+            air(b, wx, y + 3, wz, wx, y + 4, wz)
             RES.add((wx, wz))
     # arches through the tall viaducts (3 cells of 4 open under a two-block lintel)
     for i, (x, y, z) in enumerate(cells):
@@ -1029,7 +1073,7 @@ def chute(b):
     put(b, (sx + 1, sy, sz - 1), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
     lantern(b, (sx + 1, sy, sz + 1))
     ex, ey, ez = cells[-1]
-    put(b, (ex + 1, ey, ez), 'minecraft:air')
+    air(b, ex + 1, ey, ez, ex + 1, ey + 2, ez)
     return pad_list
 
 
@@ -1037,20 +1081,65 @@ def chute(b):
 
 
 
+def wide_roof(b, x0, z0, x1, z1, y, mat, oh=3, ridge_cap=None):
+    """A broad, low hip roof (one rise per two cells) over walls x0..x1 / z0..z1: the eave course at
+    y overhangs oh blocks with its four corner tips lifted; every second ring is a run of full
+    tiles, so the pitch is shallow and the roof is wide rather than tall. Ridge along the long
+    side, upturned at both ends. Never overwrites solid blocks. Returns the y of the ridge."""
+    ax0, az0, ax1, az1 = x0 - oh, z0 - oh, x1 + oh, z1 + oh
+    j = 0
+    while True:
+        w, d = ax1 - ax0 + 1, az1 - az0 + 1
+        yy = y + j // 2
+        if w <= 2 or d <= 2:
+            break
+        if j % 2 == 0:
+            _ring(b, ax0, az0, ax1, az1, yy, mat, j == 0)
+        else:
+            for x in range(ax0, ax1 + 1):
+                for z in (az0, az1):
+                    rput(b, (x, yy, z), mat['full'])
+            for z in range(az0 + 1, az1):
+                for x in (ax0, ax1):
+                    rput(b, (x, yy, z), mat['full'])
+        ax0, az0, ax1, az1 = ax0 + 1, az0 + 1, ax1 - 1, az1 - 1
+        j += 1
+    for x in range(ax0, ax1 + 1):
+        for z in range(az0, az1 + 1):
+            rput(b, (x, yy, z), mat['full'])
+    along_x = w >= d
+    for x in range(ax0, ax1 + 1):
+        for z in range(az0, az1 + 1):
+            end = (x in (ax0, ax1)) if along_x else (z in (az0, az1))
+            if end:
+                rstair(b, (x, yy + 1, z), mat['stairs'],
+                       ('west' if x == ax0 else 'east') if along_x else ('north' if z == az0 else 'south'))
+            else:
+                rput(b, (x, yy + 1, z), ridge_cap or mat['slab'],
+                     None if ridge_cap else {'type': 'bottom', 'waterlogged': 'false'})
+    return yy + 1
+
+
 def palace(b):
-    """The palace on the plateau: gate 3 in its front wall, an entrance hall, two 2x3x2 earthbent
-    doors into the tall throne room; the earthen arena is dug into the hill beneath it, reached
-    by a ladder down from the hall. No vanilla door anywhere."""
+    """The palace on the summit: a wide stone hall (21 x 18, twelve high) under a broad two-tier
+    green roof with upturned eaves. Gate 3 in its front wall, an entrance hall, two 2x3x2
+    earthbent doors into the throne room; the earthen arena is dug into the hill beneath it,
+    reached by a ladder down from the hall. No vanilla door anywhere."""
     x0, z0, x1, z1 = PALACE
     f = surf(NR)
-    wall_top = f + 16
-    for x in range(x0 - 2, x1 + 3):
-        for z in range(z0 - 2, z1 + 3):
+    wall_top = f + 11
+    for x in range(x0 - 4, x1 + 5):
+        for z in range(z0 - 3, z1 + 5):
             RES.add((x, z))
     fill_tex(b, x0, f + 1, z0, x1, wall_top, z1, PALACE_WALL, salt=60)
     air(b, x0 + 2, f + 1, z0 + 2, x1 - 2, wall_top - 2, z1 - 2)
     fill(b, x0, f, z0, x1, f, z1, 'minecraft:stone_bricks')
-    # facade: plinth, pilasters, high window slits, the emblem over gate 3
+    # a stone terrace under the hall: two broad steps all round
+    for x in range(x0 - 2, x1 + 3):
+        for z in range(z0 - 2, z1 + 3):
+            if (x, z) in LV and x0 - 1 <= x <= x1 + 1 and z0 - 1 <= z <= z1 + 1:
+                put(b, (x, f, z), 'minecraft:stone_bricks')
+    # facade: plinth, pilasters every four, lattice windows between them, a clerestory of bars
     for x in range(x0, x1 + 1):
         for z in (z0, z1):
             put(b, (x, f + 1, z), 'minecraft:stone_bricks')
@@ -1065,25 +1154,25 @@ def palace(b):
                 continue
             fill(b, x, f + 2, z, x, wall_top - 1, z, 'minecraft:chiseled_stone_bricks'
                  if x in (x0, x1) else 'minecraft:stone_bricks')
-    for z in range(z0, z1 + 1, 3):
+    for z in range(z0, z1 + 1, 4):
         for x in (x0, x1):
             fill(b, x, f + 2, z, x, wall_top - 1, z, 'minecraft:stone_bricks')
-    for x in range(x0 + 2, x1 - 1, 3):
+    for x in range(x0 + 1, x1, 3):
         for z in (z0, z1):
-            if not (AV_X0 - 2 <= x <= AV_X1 + 2):
-                fill(b, x, f + 11, z, x, f + 14, z, 'minecraft:iron_bars')
-    for z in range(z0 + 5, z1 - 1, 3):
+            if not (AV_X0 - 2 <= x <= AV_X1 + 2 and z == z0):
+                fill(b, x, f + 9, z, x, f + 10, z, 'minecraft:iron_bars')
+    for z in range(z0 + 2, z1 - 1, 4):
         for x in (x0, x1):
-            fill(b, x, f + 11, z, x, f + 14, z, 'minecraft:iron_bars')
-    # lattice windows on the lower storey of the outer face, and a pent skirt at mid height
+            fill(b, x, f + 9, z, x, f + 10, z, 'minecraft:iron_bars')
     for x in range(x0 + 1, x1):
         for z in (z0, z1):
             if (x - x0) % 3 and not (AV_X0 - 2 <= x <= AV_X1 + 2 and z == z0):
                 fill(b, x, f + 3, z, x, f + 6, z, 'minecraft:spruce_fence')
     for z in range(z0 + 1, z1):
         for x in (x0, x1):
-            if (z - z0) % 3:
+            if (z - z0) % 4:
                 fill(b, x, f + 3, z, x, f + 6, z, 'minecraft:spruce_fence')
+    # tier one: the pent skirt round the hall at mid height, its corners lifted
     for x in range(x0, x1 + 1):
         for z in (z0, z1):
             put(b, (x, f + 8, z), 'minecraft:spruce_planks')
@@ -1097,18 +1186,20 @@ def palace(b):
         for x in (AV_X0 - 1, AV_X1 + 1):
             put(b, (x, y, z0), 'minecraft:chiseled_stone_bricks' if y % 3 == 0
                 else 'minecraft:polished_andesite')
-    carved_emblem(b, 62, f + 14, z0, 3)
+    carved_emblem(b, 62, f + 11, z0, 1)
     # entrance hall (z0+2..z0+5) | dividing wall (2 thick) with two earthbent doors | throne room
-    dz = z0 + 6
+    dz = z0 + 5
     fill_tex(b, x0 + 2, f + 1, dz, x1 - 2, wall_top - 2, dz + 1, PALACE_WALL, salt=61)
     DOORS.clear()
-    for dx0 in (x0 + 5, x1 - 6):
+    for dx0 in (x0 + 4, x1 - 5):
         fill(b, dx0, f + 1, dz, dx0 + 1, f + 3, dz + 1, GATE, {'open': 'false'})
         DOORS.append(((dx0, f + 1, dz), (dx0 + 1, f + 3, dz + 1)))
     fill(b, x0 + 2, f, z0 + 2, x1 - 2, f, dz - 1, 'minecraft:polished_andesite')
-    for x in (x0 + 4, x1 - 4):
-        chain(b, x, f + 9, wall_top - 2, z0 + 4)
-        lantern(b, (x, f + 8, z0 + 4), hanging=True)
+    for x in (x0 + 5, x1 - 5, 62):
+        chain(b, x, f + 9, wall_top - 2, z0 + 3)
+        lantern(b, (x, f + 8, z0 + 3), hanging=True)
+    chest(b, (x1 - 2, f + 1, z0 + 3), 'west', LOOT)
+    CHESTS.append(((x1 - 2, f + 1, z0 + 3), 'entrance hall, against the east wall'))
     throne_room(b, f, dz + 2, wall_top)
     arena(b, f)
     palace_roof(b, f, wall_top)
@@ -1120,54 +1211,13 @@ def palace(b):
         put(b, (x, f + 1, z0 - 1), 'minecraft:potted_bamboo')
 
 
-def _tier_walls(b, x0, z0, x1, z1, y0, y1, salt):
-    """One storey of a stacked palace hall: pilastered stone walls, lattice windows, a dark eave
-    band at the top course; the inside left to the sky air."""
-    for x in range(x0, x1 + 1):
-        for z in range(z0, z1 + 1):
-            if not (x in (x0, x1) or z in (z0, z1)):
-                continue
-            along = x if z in (z0, z1) else z
-            corner = x in (x0, x1) and z in (z0, z1)
-            for y in range(y0, y1 + 1):
-                if y == y1:
-                    blk = 'minecraft:spruce_planks'
-                elif corner or (along - (x0 if z in (z0, z1) else z0)) % 3 == 0:
-                    blk = 'minecraft:chiseled_stone_bricks' if corner else 'minecraft:stone_bricks'
-                elif y0 + 2 <= y <= y1 - 2:
-                    blk = 'minecraft:spruce_fence'
-                else:
-                    blk = tex(PALACE_WALL, x, y, z, salt)
-                put(b, (x, y, z), blk)
-
-
 def palace_roof(b, f, wall_top):
-    """Three stacked halls, each under its own green skirt with lifted corners, the top one under
-    a hip roof with a gold ridge: the green-roofed crown of the city."""
+    """Tier two: one big green hip roof, broad and low, deep eaves with lifted corners, a gold
+    ridge and a finial. The hall stays the tallest thing in the city by standing on the summit."""
     x0, z0, x1, z1 = PALACE
-    fill(b, x0, wall_top + 1, z0, x1, wall_top + 1, z1, 'minecraft:stone_bricks')
-    # tier 1: the great skirt over the main hall
-    _ring(b, x0 - 2, z0 - 2, x1 + 2, z1 + 2, wall_top, CU, True)
-    _ring(b, x0 - 1, z0 - 1, x1 + 1, z1 + 1, wall_top + 1, CU, False)
-    _ring(b, x0, z0, x1, z1, wall_top + 2, CU, False)
-    _ring(b, x0 + 1, z0 + 1, x1 - 1, z1 - 1, wall_top + 3, CU, False)
-    fill(b, x0 + 2, wall_top + 3, z0 + 2, x1 - 2, wall_top + 3, z1 - 2, 'minecraft:stone_bricks')
-    # tier 2
-    t2 = (x0 + 3, z0 + 3, x1 - 3, z1 - 3)
-    y2 = wall_top + 3
-    _tier_walls(b, *t2, y2, y2 + 8, 64)
-    fill(b, t2[0] + 1, y2 + 8, t2[1] + 1, t2[2] - 1, y2 + 8, t2[3] - 1, 'minecraft:stone_bricks')
-    _ring(b, t2[0] - 2, t2[1] - 2, t2[2] + 2, t2[3] + 2, y2 + 8, CU, True)
-    _ring(b, t2[0] - 1, t2[1] - 1, t2[2] + 1, t2[3] + 1, y2 + 9, CU, False)
-    _ring(b, t2[0], t2[1], t2[2], t2[3], y2 + 10, CU, False)
-    # tier 3
-    t3 = (t2[0] + 3, t2[1] + 3, t2[2] - 3, t2[3] - 3)
-    y3 = y2 + 10
-    fill(b, t3[0] - 1, y3, t3[1] - 1, t3[2] + 1, y3, t3[3] + 1, 'minecraft:stone_bricks')
-    _tier_walls(b, *t3, y3 + 1, y3 + 6, 65)
-    fill(b, t3[0] + 1, y3 + 6, t3[1] + 1, t3[2] - 1, y3 + 6, t3[3] - 1, 'minecraft:stone_bricks')
-    ridge = hip_roof(b, *t3, y3 + 6, CU, oh=2, ridge_cap='minecraft:gold_block')
-    cx, cz = (t3[0] + t3[2]) // 2, (t3[1] + t3[3]) // 2
+    fill(b, x0 + 1, wall_top + 1, z0 + 1, x1 - 1, wall_top + 1, z1 - 1, 'minecraft:stone_bricks')
+    ridge = wide_roof(b, x0, z0, x1, z1, wall_top, CU, oh=4, ridge_cap='minecraft:gold_block')
+    cx, cz = (x0 + x1) // 2, (z0 + z1) // 2
     put(b, (cx, ridge + 1, cz), 'minecraft:gold_block')
     put(b, (cx, ridge + 2, cz), 'minecraft:lightning_rod', {'facing': 'up', 'powered': 'false',
                                                           'waterlogged': 'false'})
@@ -1175,81 +1225,148 @@ def palace_roof(b, f, wall_top):
 
 
 def throne_room(b, f, tz0, wall_top):
-    """Plain, tall, all rock; a simply carved stone throne on a dais against the back wall."""
+    """A tall, all-rock hall; a carved stone throne on a two-step dais against the back wall, a
+    stepped stone crest, the Earth Kingdom emblem and green banners behind it, a green runner."""
     x0, z0, x1, z1 = PALACE
     tz1 = z1 - 2
+    cx = 62
+    top = wall_top - 2                                       # highest air block
     fill(b, x0 + 2, f, tz0, x1 - 2, f, tz1, 'minecraft:polished_andesite')
-    for z in range(tz0, tz1 - 2):
+    for z in range(tz0, tz1 - 3):
         for x in (61, 62, 63):
             put(b, (x, f, z), 'minecraft:smooth_stone')
+            put(b, (x, f + 1, z), 'minecraft:green_carpet')
+    # the hall's pilasters, with capitals
     for z in (tz0 + 1, tz0 + 4):
         for x in (x0 + 2, x1 - 2):
-            fill(b, x, f + 1, z, x, wall_top - 3, z, 'minecraft:stone_bricks')
-    cx = 62
-    fill(b, cx - 3, f + 1, tz1 - 1, cx + 3, f + 1, tz1, 'minecraft:polished_andesite')   # dais
-    for x in range(cx - 3, cx + 4):
-        stair(b, (x, f + 1, tz1 - 2), 'minecraft:polished_andesite_stairs', 'south')
-    # the throne: a broad seat of three stone steps' worth, a carved back, solid arms
+            fill(b, x, f + 1, z, x, top - 1, z, 'minecraft:stone_bricks')
+            put(b, (x, top, z), 'minecraft:chiseled_stone_bricks')
+    # the carved back wall: a stepped crest of stone bricks climbing to the emblem
+    for x in range(cx - 8, cx + 9):
+        for y in range(f + 1, top + 1):
+            n = abs(x - cx)
+            if n in (3, 8) or (n == 6 and y >= f + 6):
+                put(b, (x, y, tz1 + 1), 'minecraft:chiseled_stone_bricks' if y % 3 == 0
+                    else 'minecraft:polished_andesite')
+            else:
+                put(b, (x, y, tz1 + 1), 'minecraft:smooth_stone' if n < 3 else 'minecraft:stone_bricks')
+    for n, h in ((2, 9), (1, 10)):                          # the crest: a stepped gable of stairs
+        for sgn in (-1, 1):
+            stair(b, (cx + sgn * (n + 1), f + h, tz1), 'minecraft:stone_brick_stairs',
+                  'east' if sgn < 0 else 'west')
+    fill(b, cx - 1, f + 10, tz1, cx + 1, f + 10, tz1, 'minecraft:chiseled_stone_bricks')
+    carved_emblem(b, cx, f + 8, tz1 + 1, 2)
+    # dais: two broad steps, then the seat, backrest and arms
+    fill(b, cx - 4, f + 1, tz1 - 4, cx + 4, f + 1, tz1, 'minecraft:polished_andesite')
+    for x in range(cx - 4, cx + 5):
+        stair(b, (x, f + 1, tz1 - 5), 'minecraft:polished_andesite_stairs', 'south')
+    fill(b, cx - 2, f + 2, tz1 - 2, cx + 2, f + 2, tz1, 'minecraft:smooth_stone')
+    for x in range(cx - 2, cx + 3):
+        stair(b, (x, f + 2, tz1 - 3), 'minecraft:stone_brick_stairs', 'south')
     for x in (cx - 1, cx, cx + 1):
-        stair(b, (x, f + 2, tz1), 'minecraft:polished_andesite_stairs', 'south')       # seat
-    fill(b, cx - 1, f + 2, tz1 + 1, cx + 1, f + 6, tz1 + 1, 'minecraft:chiseled_stone_bricks')
-    put(b, (cx, f + 7, tz1 + 1), 'minecraft:chiseled_stone_bricks')
-    stair(b, (cx - 1, f + 7, tz1 + 1), 'minecraft:stone_brick_stairs', 'east')
-    stair(b, (cx + 1, f + 7, tz1 + 1), 'minecraft:stone_brick_stairs', 'west')
+        stair(b, (x, f + 3, tz1 - 1), 'minecraft:polished_andesite_stairs', 'south')       # seat
+        fill(b, x, f + 3, tz1, x, f + 7, tz1, 'minecraft:chiseled_stone_bricks')            # back
+    put(b, (cx, f + 8, tz1), 'minecraft:chiseled_stone_bricks')
+    stair(b, (cx - 1, f + 8, tz1), 'minecraft:stone_brick_stairs', 'east')
+    stair(b, (cx + 1, f + 8, tz1), 'minecraft:stone_brick_stairs', 'west')
     for x in (cx - 2, cx + 2):                                                      # arms
-        put(b, (x, f + 2, tz1), 'minecraft:polished_andesite')
-        put(b, (x, f + 2, tz1 + 1), 'minecraft:polished_andesite')
-        slab(b, (x, f + 3, tz1), 'minecraft:polished_andesite_slab')
-        put(b, (x, f + 3, tz1 + 1), 'minecraft:chiseled_stone_bricks')
-    carved_emblem(b, cx, f + 12, tz1 + 1, 3)
+        put(b, (x, f + 3, tz1 - 1), 'minecraft:polished_andesite')
+        put(b, (x, f + 3, tz1), 'minecraft:polished_andesite')
+        slab(b, (x, f + 4, tz1 - 1), 'minecraft:polished_andesite_slab')
+        put(b, (x, f + 4, tz1), 'minecraft:chiseled_stone_bricks')
+        put(b, (x, f + 5, tz1), 'minecraft:chiseled_stone_bricks')
+    for sgn in (-1, 1):
+        for n in (4, 7):
+            put(b, (cx + sgn * n, f + 7, tz1), 'minecraft:green_wall_banner', {'facing': 'north'})
+        fill(b, cx + sgn * 6, f + 1, tz1, cx + sgn * 6, top, tz1, 'minecraft:stone_bricks')
+        put(b, (cx + sgn * 6, top, tz1), 'minecraft:chiseled_stone_bricks')
+        for z in (tz0 + 1, tz0 + 4):
+            lantern(b, (cx + sgn * 6, f + 5, z))
+            fill(b, cx + sgn * 6, f + 1, z, cx + sgn * 6, f + 4, z, 'minecraft:polished_andesite')
     for x in (x0 + 5, x1 - 5):
-        chain(b, x, f + 11, wall_top - 2, (tz0 + tz1) // 2)
-        lantern(b, (x, f + 10, (tz0 + tz1) // 2), hanging=True)
-    chest(b, (x1 - 2, f + 1, tz0 + 4), 'west', LOOT)
-    CHESTS.append(((x1 - 2, f + 1, tz0 + 4), 'throne room, against the east wall'))
+        chain(b, x, f + 9, top, (tz0 + tz1) // 2)
+        lantern(b, (x, f + 8, (tz0 + tz1) // 2), hanging=True)
+    chest(b, (x1 - 2, f + 1, tz0 + 2), 'west', LOOT)
+    CHESTS.append(((x1 - 2, f + 1, tz0 + 2), 'throne room, against the east wall'))
+    chest(b, (x0 + 2, f + 1, tz0 + 2), 'east', LOOT)
+    CHESTS.append(((x0 + 2, f + 1, tz0 + 2), 'throne room, against the west wall'))
+
+
+EARTHEN = [('minecraft:mud_bricks', 5), ('minecraft:packed_mud', 3), ('minecraft:brown_terracotta', 1),
+           ('minecraft:coarse_dirt', 1)]
 
 
 def arena(b, f):
-    """A dueling arena made entirely of earth, dug into the hill under the palace: a sunken pit,
-    an earthen ledge of balconies round all four sides overlooking it, ladders down from the
-    entrance hall to the balconies and from the balconies to the floor."""
+    """A dueling arena made entirely of earth, dug into the hill under the palace: a sunken pit
+    of packed mud and coarse dirt, a mud-brick ledge of balconies round all four sides behind a
+    timber railing, benches against the walls, ladders down from the entrance hall to the
+    balconies and from the balconies to the floor."""
     x0, z0, x1, z1 = PALACE
     ax0, az0, ax1, az1 = x0 + 2, z0 + 2, x1 - 2, z1 - 2      # the hall under the palace
     floor = f - 14                                          # pit floor block
     by = f - 7                                              # balcony floor block
-    fill_tex(b, ax0 - 1, floor - 1, az0 - 1, ax1 + 1, f - 1, az1 + 1, EARTH, salt=70)
-    air(b, ax0, by + 1, az0, ax1, f - 2, az1)              # the open hall over the balconies
+    # the hall's lining and ceiling, then the open hall over the balconies
+    fill_tex(b, ax0 - 1, floor - 1, az0 - 1, ax1 + 1, f - 1, az1 + 1, EARTHEN, salt=70)
+    air(b, ax0, by + 1, az0, ax1, f - 2, az1)
     air(b, ax0 + 3, floor + 1, az0 + 3, ax1 - 3, by, az1 - 3)   # the pit
-    # balcony railings on the ledge's inner edge
+    for x in range(ax0, ax1 + 1):                           # the ledge: mud brick inlay, packed mud
+        for z in range(az0, az1 + 1):
+            if not (ax0 + 3 <= x <= ax1 - 3 and az0 + 3 <= z <= az1 - 3):
+                put(b, (x, by, z), 'minecraft:mud_bricks' if (x + z) % 4 else 'minecraft:packed_mud')
+    for x in range(ax0 + 3, ax1 - 2):                       # the pit floor
+        for z in range(az0 + 3, az1 - 2):
+            put(b, (x, floor, z), tex([('minecraft:coarse_dirt', 4), ('minecraft:packed_mud', 2),
+                                       ('minecraft:rooted_dirt', 1), ('minecraft:dirt', 1)],
+                                      x, floor, z, 71))
+    # the pit wall: mud brick below the railing, a terracotta band
     for x in range(ax0 + 2, ax1 - 1):
-        for z in (az0 + 2, az1 - 2):
-            put(b, (x, by + 1, z), 'minecraft:mud_brick_wall')
-    for z in range(az0 + 2, az1 - 1):
-        for x in (ax0 + 2, ax1 - 2):
-            put(b, (x, by + 1, z), 'minecraft:mud_brick_wall')
+        for z in range(az0 + 2, az1 - 1):
+            if x in (ax0 + 2, ax1 - 2) or z in (az0 + 2, az1 - 2):
+                for y in range(floor, by):
+                    put(b, (x, y, z), 'minecraft:brown_terracotta' if y == by - 1
+                        else tex(EARTHEN, x, y, z, 72))
+    # balcony railings round the whole pit: timber, with a lantern post at every fourth cell
+    rail_cells = [(x, z) for x in range(ax0 + 2, ax1 - 1) for z in range(az0 + 2, az1 - 1)
+                  if x in (ax0 + 2, ax1 - 2) or z in (az0 + 2, az1 - 2)]
+    for i, (x, z) in enumerate(rail_cells):
+        put(b, (x, by + 1, z), 'minecraft:dark_oak_fence')
+        if (x - (ax0 + 2) + z - (az0 + 2)) % 4 == 0 or (x in (ax0 + 2, ax1 - 2) and z in (az0 + 2, az1 - 2)):
+            put(b, (x, by + 2, z), 'minecraft:dark_oak_fence')
+            lantern(b, (x, by + 3, z))
+    # benches for the spectators along the outer walls of the hall
+    for x in range(ax0 + 1, ax1):
+        for z, face in ((az0, 'south'), (az1, 'north')):
+            if (x + z) % 3:
+                stair(b, (x, by + 1, z), 'minecraft:mud_brick_stairs', face)
+    for z in range(az0 + 1, az1):
+        for x, face in ((ax0, 'east'), (ax1, 'west')):
+            if (x + z) % 3 and z != (az0 + az1) // 2 + 2 and z != az1 - 1:
+                stair(b, (x, by + 1, z), 'minecraft:mud_brick_stairs', face)
     # ladders: hall floor -> west balcony; west balcony -> pit floor
     lx, lz = x0 + 2, z0 + 3
     for y in range(by + 1, f + 2):
         put(b, (lx, y, lz), 'minecraft:ladder', {'facing': 'east', 'waterlogged': 'false'})
     px, pz = ax0 + 3, (az0 + az1) // 2
-    air(b, ax0 + 2, by + 1, pz, ax0 + 2, by + 2, pz)        # gap in the railing
-    for y in range(floor + 1, by + 2):
+    air(b, ax0 + 2, by + 1, pz, ax0 + 2, by + 3, pz)        # gap in the railing
+    for y in range(floor + 1, by + 1):
         put(b, (px, y, pz), 'minecraft:ladder', {'facing': 'east', 'waterlogged': 'false'})
     # sparring rocks and a packed-mud ring on the pit floor
     for (rx, rz) in ((ax0 + 6, az0 + 6), (ax1 - 6, az1 - 6), (ax1 - 7, az0 + 5)):
         fill_tex(b, rx, floor + 1, rz, rx, floor + 2, rz, EARTH, salt=73)
-    for x in range(ax0 + 3, ax1 - 2):
-        for z in range(az0 + 3, az1 - 2):
-            if x in (ax0 + 3, ax1 - 3) or z in (az0 + 3, az1 - 3):
+    for x in range(ax0 + 4, ax1 - 3):
+        for z in range(az0 + 4, az1 - 3):
+            if x in (ax0 + 4, ax1 - 4) or z in (az0 + 4, az1 - 4):
                 put(b, (x, floor, z), 'minecraft:packed_mud')
     for (cx, cz) in ((62, az0 + 3), (62, az1 - 3)):
-        chain(b, cx, by + 3, f - 2, cz)
-        lantern(b, (cx, by + 2, cz), hanging=True)
+        chain(b, cx, by + 4, f - 2, cz)
+        lantern(b, (cx, by + 3, cz), hanging=True)
     for (cx, cz) in ((ax0 + 6, (az0 + az1) // 2), (ax1 - 6, (az0 + az1) // 2)):
-        chain(b, cx, by + 1, f - 2, cz)
-        lantern(b, (cx, by, cz), hanging=True)
+        chain(b, cx, by + 4, f - 2, cz)
+        lantern(b, (cx, by + 3, cz), hanging=True)
     chest(b, (ax1, by + 1, az1), 'west', LOOT)
     CHESTS.append(((ax1, by + 1, az1), 'arena, south-east balcony corner'))
+    chest(b, (ax0, by + 1, az1), 'east', LOOT)
+    CHESTS.append(((ax0, by + 1, az1), 'arena, south-west balcony corner'))
     ARENA.update(floor=floor, balcony=by, box=(ax0, az0, ax1, az1))
 
 
@@ -1298,11 +1415,11 @@ def side_stairs(b):
 
 
 def plaza(b):
-    """The gate plaza inside gate 1: market stalls, a cabbage cart, lanterns."""
+    """The gate plaza inside gate 1: market stalls either side of the avenue, a cabbage cart,
+    lanterns."""
     y = GRADE
-    za = GATE1_Z + 6
-    for (sx, sz, col) in ((54, za, 'minecraft:green_wool'), (68, za, 'minecraft:yellow_wool'),
-                          (54, za + 3, 'minecraft:yellow_wool'), (68, za + 3, 'minecraft:green_wool')):
+    za = GATE1_Z + 4
+    for (sx, sz, col) in ((54, za, 'minecraft:green_wool'), (68, za, 'minecraft:yellow_wool')):
         for x in range(sx, sx + 3):
             put(b, (x, y + 1, sz), 'minecraft:spruce_slab', {'type': 'top', 'waterlogged': 'false'})
             put(b, (x, y + 3, sz), col)
@@ -1314,7 +1431,7 @@ def plaza(b):
         put(b, (sx + 1, y + 2, sz), 'minecraft:flower_pot')
         put(b, (sx + 1, y + 1, sz - 1), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
     # cabbage cart
-    cz = za + 4
+    cz = za
     put(b, (57, y + 1, cz), 'minecraft:composter', {'level': '0'})
     put(b, (58, y + 1, cz), 'minecraft:moss_block')
     put(b, (58, y + 2, cz), 'minecraft:moss_carpet')
@@ -1324,10 +1441,10 @@ def plaza(b):
                                                            'open': 'true', 'powered': 'false',
                                                            'waterlogged': 'false'})
     for x in (57, 67):
-        fill(b, x, y + 1, GATE1_Z + 5, x, y + 2, GATE1_Z + 5, 'minecraft:stone_brick_wall')
-        lantern(b, (x, y + 3, GATE1_Z + 5))
+        fill(b, x, y + 1, GATE1_Z + 3, x, y + 2, GATE1_Z + 3, 'minecraft:stone_brick_wall')
+        lantern(b, (x, y + 3, GATE1_Z + 3))
     for x in range(52, 73):
-        for z in range(GATE1_Z + 5, ZB[1] - OUT):
+        for z in range(GATE1_Z + 3, GATE1_Z + 7):
             RES.add((x, z))
 
 
@@ -1407,7 +1524,7 @@ def wall_dressing(b):
             if j < 0 or j >= k or (fx, fz) in RES or (fx, fz) in OCC:
                 continue
             top, low = surf(k), surf(j)
-            if top - low < 6 or z > PALACE[3] + 1:
+            if top - low < 4 or z > PALACE[3] + 1:
                 continue
             face = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}[side]
             along = x + z
@@ -1442,7 +1559,7 @@ def palace_garden(b):
     beds (west)."""
     f = surf(NR)
     F = PALACE[1] - 3                      # first forecourt row
-    px0, pz0, px1, pz1 = 66, F, 71, F + 1
+    px0, pz0, px1, pz1 = 66, F + 1, 69, F + 2
     for x in range(px0 - 1, px1 + 2):
         for z in range(pz0 - 1, pz1 + 2):
             RES.add((x, z))
@@ -1452,8 +1569,8 @@ def palace_garden(b):
                 {'level': '0'} if inside else None)
     # a spruce plank footbridge across the middle, lily pads, stone lanterns at the corners
     for z in range(pz0 - 1, pz1 + 2):
-        slab(b, (68, f + 1, z), 'minecraft:spruce_slab', 'bottom')
-    for (x, z) in ((66, F), (71, F + 1), (70, F)):
+        slab(b, (67, f + 1, z), 'minecraft:spruce_slab', 'bottom')
+    for (x, z) in ((66, pz0), (69, pz1), (68, pz0)):
         put(b, (x, f + 1, z), 'minecraft:lily_pad')
     for (x, z) in ((px0 - 1, pz0 - 1), (px1 + 1, pz0 - 1), (px1 + 1, pz1 + 1)):
         put(b, (x, f + 1, z), 'minecraft:stone_brick_wall')
@@ -1567,7 +1684,7 @@ def npc_spawns(b):
         below = b.get((x, y - 1, z))
         a1, a2 = b.get((x, y, z)), b.get((x, y + 1, z))
         from earth_nbt import is_solid
-        return (below is not None and is_solid(below[0]) and
+        return (below is not None and (is_solid(below[0]) or below[0].endswith('_stairs')) and
                 (a1 is None or a1[0] == 'minecraft:air') and (a2 is None or a2[0] == 'minecraft:air'))
 
     f = surf(NR)
@@ -1575,18 +1692,18 @@ def npc_spawns(b):
     want = [
         ('guard', (61, GRADE + 1, GATE1_Z - 3), 'bridge end, before gate 1'),
         ('guard', (63, GRADE + 1, GATE1_Z - 3), 'bridge end, before gate 1'),
-        ('gate_earthbender', (62, GRADE + 1, GATE1_Z + 6), 'gate plaza, opens gate 1'),
-        ('guard', (60, GRADE + 1, GATE1_Z + 8), 'gate plaza'),
-        ('merchant', (55, GRADE + 1, GATE1_Z + 7), 'plaza stall'),
-        ('merchant', (69, GRADE + 1, GATE1_Z + 7), 'plaza stall'),
-        ('townsfolk', (59, GRADE + 1, GATE1_Z + 9), 'cabbage cart'),
-        ('gate_earthbender', (61, surf(G + 1) + 1, ZB[G + 1] + IN), 'behind gate 2, first landing above it'),
-        ('guard', (63, surf(G + 1) + 1, ZB[G + 1] + IN), 'behind gate 2, first landing above it'),
+        ('gate_earthbender', (62, GRADE + 1, GATE1_Z + 3), 'gate plaza, opens gate 1'),
+        ('guard', (60, GRADE + 1, GATE1_Z + 4), 'gate plaza'),
+        ('merchant', (55, GRADE + 1, GATE1_Z + 5), 'plaza stall'),
+        ('merchant', (69, GRADE + 1, GATE1_Z + 5), 'plaza stall'),
+        ('townsfolk', (59, GRADE + 1, GATE1_Z + 4), 'cabbage cart'),
+        ('gate_earthbender', (61, surf(G) + 1, ZB[G] + 2), 'behind gate 2'),
+        ('guard', (63, surf(G) + 1, ZB[G] + 2), 'behind gate 2'),
         ('guard', (60, f + 1, z0 - 2), 'palace forecourt, gate 3'),
         ('guard', (64, f + 1, z0 - 2), 'palace forecourt, gate 3'),
-        ('king', (62, f + 1, z1 - 5), 'throne room, before the dais'),
-        ('noble', (58, f + 1, z1 - 7), 'throne room'),
-        ('noble', (66, f + 1, z1 - 7), 'throne room'),
+        ('king', (62, f + 2, z1 - 6), 'throne room, on the dais before the throne'),
+        ('noble', (58, f + 1, z1 - 9), 'throne room'),
+        ('noble', (66, f + 1, z1 - 9), 'throne room'),
         ('guard', (60, f + 1, z0 + 3), 'entrance hall'),
         ('rumble_fighter', (63, ARENA['floor'] + 1, (ARENA['box'][1] + ARENA['box'][3]) // 2 + 2),
          'arena pit floor'),
@@ -1618,22 +1735,34 @@ def npc_spawns(b):
             break
 
 
+def _chest_spot(b, x0, z0, x1, z1, fy):
+    """An interior cell of a house with air in front of the chest and above it, chest facing in."""
+    for (x, z, face) in ((x1 - 1, (z0 + z1) // 2, 'west'), (x0 + 1, (z0 + z1) // 2, 'east'),
+                         ((x0 + x1) // 2, z0 + 1, 'south'), ((x0 + x1) // 2, z1 - 1, 'north')):
+        dx, dz = {'west': (-1, 0), 'east': (1, 0), 'south': (0, 1), 'north': (0, -1)}[face]
+        cells = [(x, fy + 1, z), (x, fy + 2, z), (x + dx, fy + 1, z + dz), (x + dx, fy + 2, z + dz)]
+        if all(b.get(c, ('minecraft:air',))[0] == 'minecraft:air' for c in cells):
+            return (x, fy + 1, z), face
+    return None
+
+
 def extra_chests(b):
-    # in a pottery workshop and a T2 house
+    # in a pottery workshop and a house on T2
     for (x0, z0, x1, z1, fy, kind, o) in HOUSES:
         if kind == 'pottery':
-            p = (x1 - 1, fy + 1, (z0 + z1) // 2)
-            chest(b, p, 'west', LOOT)
-            CHESTS.append((p, 'pottery workshop on the gate plaza'))
-            break
-    for (x0, z0, x1, z1, fy, kind, o) in HOUSES:
-        if fy == surf(2) and kind == 'house' and o in ('north', 'south') and x1 - x0 >= 4:
-            p = (x0 + 1, fy + 1, (z0 + z1) // 2)
-            if b.get((x0 + 2, fy + 1, (z0 + z1) // 2), ('minecraft:air',))[0] == 'minecraft:air' \
-                    and b.get(p, ('minecraft:air',))[0] == 'minecraft:air':
-                chest(b, p, 'east', LOOT)
-                CHESTS.append((p, 'house on T2'))
+            spot = _chest_spot(b, x0, z0, x1, z1, fy)
+            if spot:
+                chest(b, spot[0], spot[1], LOOT)
+                CHESTS.append((spot[0], 'pottery workshop on the gate plaza'))
                 break
+    for ring in (2, 0, 3, 1):
+        for (x0, z0, x1, z1, fy, kind, o) in HOUSES:
+            if fy == surf(ring) and kind in ('house', 'hall') and x1 - x0 >= 4 and z1 - z0 >= 2:
+                spot = _chest_spot(b, x0, z0, x1, z1, fy)
+                if spot:
+                    chest(b, spot[0], spot[1], LOOT)
+                    CHESTS.append((spot[0], 'house on T%d' % ring))
+                    break
 
 
 RAIL_LINKS = {'north_south': ('north', 'south'), 'east_west': ('east', 'west'),
@@ -1641,6 +1770,7 @@ RAIL_LINKS = {'north_south': ('north', 'south'), 'east_west': ('east', 'west'),
               'south_east': ('south', 'east'), 'south_west': ('south', 'west'),
               'ascending_north': ('north', 'south'), 'ascending_south': ('south', 'north'),
               'ascending_east': ('east', 'west'), 'ascending_west': ('west', 'east')}
+STEP_DIR_INV = {'north': (0, -1), 'south': (0, 1), 'east': (1, 0), 'west': (-1, 0)}
 STEP_DIR = {(0, -1): 'north', (0, 1): 'south', (1, 0): 'east', (-1, 0): 'west'}
 
 
@@ -1672,6 +1802,32 @@ def verify(b):
     for (x, y, z), v in b.items():
         if x0 <= x <= x1 and z0 <= z <= z1 and v[0].endswith('_door'):
             problems.append('vanilla door in the palace at %s' % ((x, y, z),))
+    # every lift pad sits under a straight rail and faces uphill (toward the previous ride cell)
+    ride = {(x, z): i for i, (x, y, z, sh) in enumerate(CHUTE)}
+    pads = 0
+    for (x, y, z), v in b.items():
+        if v[0] != PAD:
+            continue
+        pads += 1
+        rl = b.get((x, y + 1, z))
+        if rl is None or rl[0] != 'minecraft:rail' or rl[1]['shape'] not in ('north_south', 'east_west'):
+            problems.append('pad at %s is not under a straight rail' % ((x, y, z),))
+            continue
+        dx, dz = STEP_DIR_INV[v[1]['facing']]
+        i = ride.get((x, z))
+        up = (x + dx, z + dz)
+        if i is None or (i > 0 and ride.get(up) != i - 1) or (i == 0 and up in ride):
+            problems.append('pad at %s does not face uphill' % ((x, y, z),))
+    chests = sum(1 for v in b.values() if v[0] == 'minecraft:chest' and (v[2] or {}).get('LootTable') == LOOT)
+    gates = [sorted(g) for g in gate_groups(b)]
+    print('    VERIFY summary: %d rail cells, %d lift pads, %d loot chests, gate groups %s'
+          % (len(CHUTE), pads, chests, sorted(len(g) for g in gates)))
+    for g in gates:
+        lo, hi = g[0], g[-1]
+        dims = tuple(max(p[i] for p in g) - min(p[i] for p in g) + 1 for i in range(3))
+        print('    VERIFY gate group at x%d..%d y%d..%d z%d..%d size %s' % (
+            min(p[0] for p in g), max(p[0] for p in g), min(p[1] for p in g), max(p[1] for p in g),
+            min(p[2] for p in g), max(p[2] for p in g), dims))
     for p in problems:
         print('    VERIFY', p)
     return problems
@@ -1709,13 +1865,11 @@ def main():
     pads = chute(b)
     palace(b)
     plaza(b)
-    flights = side_stairs(b)
     pond = palace_garden(b)
     counts = [pack_ring(b, k, 100 + 10 * k) for k in range(NR)]
-    west = fill_gaps(b, lambda x, z: x < PALACE[0] - 1 and 40 <= z <= PALACE[3], ('workshop', 'workshop', 'shrine'), 40, 300)
-    south = fill_gaps(b, lambda x, z: z >= PALACE[3] - 4, ('shrine', 'garden', 'workshop'), 30, 400)
-    east = fill_gaps(b, lambda x, z: x > PALACE[2] + 1 and 40 <= z, ('workshop', 'shrine', 'garden'), 30, 500)
-    upper = fill_gaps(b, lambda x, z: LV.get((x, z), 0) >= 3, ('shrine', 'workshop', 'garden'), 45, 600)
+    west = fill_gaps(b, lambda x, z: x < SX, ('workshop', 'shrine', 'garden'), 60, 300)
+    east = fill_gaps(b, lambda x, z: x >= SX, ('shrine', 'workshop', 'garden'), 60, 500)
+    south = upper = 0
     dressing = wall_dressing(b)
     trees = greenery(b)
     lamps = parapets_and_lanterns(b)
@@ -1732,9 +1886,18 @@ def main():
     # the sealed palace, sectioned down its axis (x <= 62: the throne in profile), seen from the east
     write_structure('omashu_palace_cut', section(b, None, x0 - 3, f - 17, z0 - 3, 62, f + 22, z1 + 3),
                     out_dir=REVIEW, check_gates=False)
+    # the throne room and the arena under it, turned half round so the throne faces the viewer
+    # and the viewer's cut=z (which drops the near half) opens the hall from the front
+    tcut = section(b, None, x0 - 1, f - 16, z0, x1 + 1, f + 14, z1 + 1)
+    write_structure('omashu_throne_cut', rotate_cw(tcut, x1 - x0 + 3, 2), out_dir=REVIEW, check_gates=False)
     # a west chute leg and its viaduct, everything east of it dropped
-    write_structure('omashu_chute_west', section(b, None, 16, GRADE - 2, 70, PALACE[0] - 1, surf(NR) + 4, PALACE[3]),
+    write_structure('omashu_chute_west', section(b, None, 20, GRADE - 2, 44, PALACE[0] - 1, surf(NR) + 4, 74),
                     out_dir=REVIEW, check_gates=False)
+    # a silhouette copy: the surrounding ground (the rim ring) left out, as a player sees the peak
+    # from afar -- spire, gorge floor and city only. Review only; never shipped.
+    sil = {p: v for p, v in review_copy(b).items()
+           if math.hypot(p[0] - RCX, p[2] - RCZ) < RIM_IN - 1.5 or p[1] > GRADE + 1}
+    write_structure('omashu_silhouette', sil, out_dir=REVIEW, check_gates=False)
     print('pond water cells', pond, 'pavilions west', west, 'south', south, 'east', east, 'upper', upper,
           'vines/balconies/buttresses', dressing)
     print('houses per ring', counts, 'total', len(HOUSES), 'trees', trees, 'lantern posts', lamps)

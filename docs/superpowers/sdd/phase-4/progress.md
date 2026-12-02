@@ -572,3 +572,29 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
   yaw-relative camera or a ruling to seat the passenger beside the caster.
 - Open findings: as session 9; the levitation follow camera hits the stage wall @175-185 (recorder staging).
 - WIP branches: none.
+
+## Session 11 (remaining WEAK rows: spirit projection, scooter passenger, air blades)
+- Sonnet implementer bcc4151 (round 1), 2fb941a (round 2). Spirit: SpiritLook (white silhouette tinted sky blue 0.35/0.65/1.0
+  alpha 0.6, blue outline/halo shells, rising blue motes), showcase holds the free ghost 2.5 blocks beside the body, seek wolf
+  restaged in the open, windup descent keys re-eased. Scooter: shouldRiderSit true with a passenger (the caster's clip keys
+  the legs so the caster stands), ball radius 0.85 with a passenger, side/front-quarter camera, open lane. Blades:
+  WindPainter.paintBlade (glow, echoes, blue body, white core; hand chord 1.8, staff 3.2), drawn from AirCurrentRenderer
+  (kept for AIR_PROJECTILE), impact crescent in the same bold style lingers 12 ticks. Tests: SpiritLookTest, AirBladeBodyTest,
+  scooter passenger GameTest (seated, caster stands, gap >= 0.65), ShowcaseMotionTest run length.
+- Rulings: scooter passenger 0.65 behind on the grown ball (was 0.7 standing) and ride offset 1.7 with a passenger - cost if
+  wrong: the caster stands higher in that mode (less headroom under low ceilings); the passenger turns to the ball's heading
+  each tick - cost if wrong: a passenger can not face another way; the passenger take removes the two stage dummies - cost if
+  wrong: that take shows no dummies.
+- Verdicts (mine, on the sheets): PASS spiritual_projection, spiritual_projection_seek, air_blades_staff (round 1),
+  air_blades, air_scooter_passenger (round 2). After the merge of origin/dev (lane-air-weak-b had fixed the 9 non-mobility
+  WEAK rows): air now 43 PASS / 0 WEAK / 0 FAIL. Merge 53d99a70 keeps lane-air's bold blade flight body and impact
+  afterimage plus weak-b's release arcs; the merged blade re-recorded and judged PASS (bold crescent hand to target @16-31).
+- Verified on 53d99a70 (merge of origin/dev 04e36829): JUnit 2753/0, runGameTestServer all 1569 required tests passed, no flake.
+- Open: a tap of spiritual projection still snaps into the seat (strike map pinned by AirClipsTest); the ghost's face is
+  not readable at recorder distance; the scooter riders overlap a little.
+
+## RESUME POINT (session 11, after READY)
+- Air final review: 43 PASS / 0 WEAK / 0 FAIL. Nothing left in the air final-review group.
+- Next if reopened: the open findings above (tap of spiritual projection snaps into the seat, ghost face not readable,
+  scooter riders overlap a little; levitation follow camera hits the stage wall @175-185).
+- WIP branches: none.
