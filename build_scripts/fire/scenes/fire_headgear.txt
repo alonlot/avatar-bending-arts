@@ -12,11 +12,18 @@ hud off
 view first
 /tp @s 35 -60 42 180 0
 wait 120
+/kill @e[type=item]
 shot fire_row_front
 /tp @s 41 -60 39 128 3
 wait 40
+/kill @e[type=item]
 shot fire_row_34
 /tp @s 32 -60 38.5 180 -4
 wait 40
+/kill @e[type=item]
 shot fire_closeup_imperial_heavy
+/tp @s 40.3 -60 37.3 135 3
+wait 40
+/kill @e[type=item]
+shot fire_closeup_lord_prince
 quit
