@@ -672,3 +672,35 @@ Verdicts (rows in final-review/water.md): PASS freeze, return, steam, cloak spea
 anchor (one block, small) and ramp (appears whole at 0.18 s); WEAK mist step (thin slabs, round 2 of 3).
 Open: ramp has no growth and appears before the arm move; ice spear hold spike is a block mass, not pointed;
 sled pose is a lean, not a deep squat; Group 2 (18 WEAK rows) not started.
+First READY (Group 1): ef0f5f39, unit green, GameTests All 1529 passed. GameTest fixes 7e197cb5 (iceberg spike throw
+sampled per tick: peak vy > 0.3 and rise > 1 block; mist step test steps over water).
+
+## Final-review Group 2: the WEAK rows (lane-water, 2026-12-02, session_01RfGAotCSaTtypSeYy5iiRh)
+Four Sonnet branches, merged into lane-water: g2a (snowball clump + snow burst, tapered whip rope, ice whip grip,
+shield disc at the hands + shoulder camera + staged arrow, three separate rings + camera), g2b (claw talons and longer
+rake arcs, gauntlet fist mesh, cloak arms from the shoulder blades, octopus tendrils 2.7+ blocks out, dome water wrap
+then bottom-up layers, encase climbs, spinning ice discs), g2c (drill chip burst + over-shoulder camera, tunnel steam
+puff + camera, suspend-rain staging, ice breath exhale + delayed thinner cloud, plantbending seize damage on the
+strike beat, liquids mass tinted), g2d (ice breath cloud soft puffs only + frost on targets, suspend-rain round
+beads, ice whip end = IceWhipConstruct crystal chain). Verdicts in final-review/water.md ("re-judge G2"):
+39 PASS (7 weak) / 8 WEAK / 0 FAIL.
+Ruling: IceBreathSteamVfxTest now asserts "no ribbons" for the mist body (the old ribbon assertion encoded the streak
+look the review failed) - cost if wrong: one changed assertion in a test this lane wrote the same day.
+Open (still WEAK): water_whip (no charge visual; no hold hook for water abilities), water_whip_ice (ice end thin),
+water_rings_suspend_rain (reads as snow, no visible rain before the cast, no hanging arrow), ice_claws_gauntlet (fist
+floats at chest height, not on the animated hand), ice_spear_discs (too small/fast to read as discs), ice_prison dome
+(stepped block mound, faint water wrap), ice_prison_encase (climb too quick, reads as blocks), ice_sled_mist_step (thin
+slabs). Also: water abilities have no hook for a visual during a charge hold (whip, ice breath, healing, bullet).
+Recorder: rain from the suspend-rain staging leaked into the next take (client rain level); fix in progress.
+
+## RESUME POINT (lane-water, 2026-12-02 ~07:40 UTC, session_01RfGAotCSaTtypSeYy5iiRh)
+Group 1 (9 FAIL) and Group 2 (18 WEAK) of docs/superpowers/sdd/final-review/water.md are done; 8 rows remain WEAK
+(list above). Nothing WIP except the rain-leak fix if not committed (check `git log` for "rain").
+EXACT NEXT STEPS:
+1. git fetch origin dev && git merge origin/dev.
+2. A charge-hold visual hook for water abilities (hand/chest build-up during the 1.8 s hold), then use it for whip,
+   ice breath, healing, water bullet.
+3. Remaining WEAK rows, max 3 rounds each: gauntlet anchored to the animated hand (renderer bone position), discs
+   bigger/slower, dome rounded + visible water envelope, encase slower climb (~0.3 s) with frost flash, suspend rain
+   (real rain before the cast, drop-sized beads only inside the field, an arrow that hangs), mist step pillars.
+4. The _caster.jpg close-ups of ice_sled are from the old run.
