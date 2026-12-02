@@ -100,7 +100,7 @@ public class FlameKnivesBlowtorch implements ServerAbility {
         final Vec3 aim = end.subtract(hand);
         for (int delay = 4; delay <= DelayedCasts.MAX_DELAY_TICKS; delay += 4) {
             DelayedCasts.schedule(level.getServer(), delay, player,
-                    () -> ctx.vfx().play(FlameKnivesVfx.blowtorchPulse(hand, aim, fWorked, fNormal, ramp)));
+                    () -> ctx.vfx().playFollowUp(FlameKnivesVfx.blowtorchPulse(hand, aim, fWorked, fNormal, ramp)));
         }
 
         FireCues.play(level, player, "flame_knives_blowtorch.cast");
