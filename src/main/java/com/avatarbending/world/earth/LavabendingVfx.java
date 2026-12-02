@@ -34,7 +34,7 @@ public final class LavabendingVfx {
     /** How far the flying disc's spin axis leans from vertical, so it reads as a whirling blade from behind. */
     public static final double DISC_TILT_DEGREES = 50.0;
     /** How bright a molten moat cell is drawn (the pre-staged bright squares were the target). */
-    public static final float MOAT_POOL_INTENSITY = 1.6f;
+    public static final float MOAT_POOL_INTENSITY = 1.0f;
     /** Moat cells drawn per held pool effect (the mesh cap per spec is 16). */
     public static final int POOL_CHUNK = 12;
     /** Ticks before a moat ends in which its crust spreads. */

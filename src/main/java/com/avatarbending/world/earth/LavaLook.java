@@ -56,7 +56,7 @@ public final class LavaLook {
     /** Ticks the rock chips take to rise from the ground to the palm (the rest of the windup is the molten disc). */
     public static final int CHIP_TICKS = 10;
     /** Radius of a rising rock chip (a small stone-coloured ORB). */
-    public static final float CHIP_RADIUS = 0.16f;
+    public static final float CHIP_RADIUS = 0.24f;
     /** Radius of the molten disc on the palm at its first tick and at the flick. */
     public static final float PALM_DISC_MIN = 0.36f, PALM_DISC_MAX = 0.52f;
 
@@ -88,7 +88,7 @@ public final class LavaLook {
                 b.mesh(VfxSpec.Mesh.of(MeshKind.ORB, at).radius(CHIP_RADIUS).lifetime(3).ramp(chipRamp(f))
                         .intensity(f < 0.45f ? 0.9f : 1.2f));
                 b.emitter(VfxSpec.Emitter.point(at).radius(0.08f).sprite(VfxSprite.DEBRIS.id()).count(2).speed(0.01f)
-                        .scale(1.5f).lifetime(8).ramp(VfxRamp.EARTH_STONE).emissive(0f));
+                        .scale(2.2f).lifetime(8).ramp(VfxRamp.EARTH_STONE).emissive(0f));
                 if (f >= 0.45f) {
                     b.emitter(VfxSpec.Emitter.point(at).radius(0.06f).sprite(VfxSprite.EMBER.id()).count(2).speed(0.01f)
                             .scale(1.1f).lifetime(10).ramp(VfxRamp.LAVA));

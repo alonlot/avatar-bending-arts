@@ -359,6 +359,23 @@ final class MeshPainter {
         float vo = (float) ((z * 0.41 - x * 0.19) % 1.0);
         float drift = (float) (time * 0.05);
         double pulse = 0.85 + 0.15 * Flicker.flicker(time * 1.6 + x * 0.7 + z * 0.5, seed);
+        if (cool <= 0f && !crust) {
+            // Molten rock: an opaque orange-red covering body (LIQUID, no bloom), dark veins drifting slowly,
+            // a thin brighter orange crawl and a frame in rim orange so neighbouring cells knit into one ring.
+            float[] vein = mix(body, rim, 0.7f);
+            float[] crawl = mix(body, hot, 0.3f);
+            flat(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), x, y + 0.012, z, h * 1.02, uo + drift,
+                    vo - drift, 1.3f, body[0], body[1], body[2], 0.98f * a);
+            flat(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), x, y + 0.016, z, h * 0.96,
+                    uo + 0.4f - drift * 0.6f, vo + 0.2f + drift * 0.5f, 2.1f, vein[0] * 0.45f, vein[1] * 0.3f,
+                    vein[2] * 0.3f, 0.42f * a);
+            flat(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), x, y + 0.02, z, h * 0.9,
+                    uo - drift * 1.7f + 0.5f, vo + drift * 0.8f, 1.7f, crawl[0], crawl[1], crawl[2],
+                    0.26f * (float) pulse * a);
+            frame(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), x, y + 0.026, z, h * 1.02, 0.12,
+                    uo + 0.7f, vo + 0.2f, rim[0], rim[1], rim[2], 0.9f * a);
+            return;
+        }
         flat(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.SOFT), x, y + 0.004, z, h * 1.1, uo + 0.3f, vo, 1f,
                 rim[0], rim[1], rim[2], 0.85f * a);
         flat(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, crust ? Style.LIQUID : Style.BODY), x, y + 0.012, z, h, uo + drift,
@@ -450,8 +467,8 @@ final class MeshPainter {
         // Dark crust blotches creeping up the surface (charcoal, covering, never glowing).
         if (m.length() >= 1.2) {
             float[] ch = VfxTextures.palette(VfxRamp.LAVA_CRUST).body();
-            int blots = 5;
-            double bh = Math.min(0.9, m.length() * 0.28);
+            int blots = 4;
+            double bh = Math.min(1.4, m.length() * 0.45);
             for (int k = 0; k < blots; k++) {
                 double f = (time * 0.16 + k / (double) blots + 0.13 * (k % 2)) % 1.0;
                 double by = f * Math.max(0.1, m.length() - bh);
@@ -462,12 +479,12 @@ final class MeshPainter {
                 for (int i = 0; i < n; i++) {
                     double ang = 2 * Math.PI * i / n;
                     double d = Math.abs(Math.atan2(Math.sin(ang - centreAng), Math.cos(ang - centreAng)));
-                    double w = 0.6 + 0.25 * Math.sin(k * 1.7);
+                    double w = 0.95 + 0.3 * Math.sin(k * 1.7);
                     hb[i] = d < w ? bh * Math.sqrt(1 - (d / w) * (d / w)) : 0;
                 }
                 CurtainMesh.build(VfxDrawQueue.sink(VfxTextures.NOISE_FLAME, Style.LIQUID), ring, hb, n, true,
                         b.wx, b.wy, b.wz, 0.1f * k, uPer * 1.6f, (float) (time * 0.1 + k), 1f, 1f, 0,
-                        ch[0], ch[1], ch[2], 0.8f * fadeB * a);
+                        ch[0], ch[1], ch[2], 0.95f * fadeB * a);
             }
         }
     }

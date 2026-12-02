@@ -106,7 +106,7 @@ class LavaLookTest {
         assertTrue(chips0.size() >= LavaLook.CHIPS);
         for (int i = 0; i < LavaLook.CHIPS; i++) {
             VfxSpec.Mesh a = chips0.get(i), z = chips9.get(i);
-            assertEquals(0.15f, a.radius(), 0.03f, "a chip is a ~0.15 ball: readable at 8 blocks");
+            assertEquals(0.24f, a.radius(), 0.03f, "a chip is a ~0.24 ball: readable at 8 blocks");
             assertTrue(z.origin().distanceTo(PALM) < a.origin().distanceTo(PALM), "chip " + i + " rises");
             assertTrue(a.origin().y < PALM.y - 0.5, "it starts on the ground at the feet");
             assertEquals(VfxRamp.EARTH_STONE, a.ramp(), "stone coloured at first");
@@ -376,7 +376,7 @@ class LavaLookTest {
         double groundTop = cell.getY() + 1.0;
         assertTrue(surface <= groundTop - 0.01 && surface >= groundTop - 0.15, "ground level - 0.15 or closer: " + (groundTop - surface));
         assertTrue(pool.radius() >= 0.5f, "fills its cell");
-        assertTrue(pool.intensity() >= 1.5f, "as bright as the staged squares: " + pool.intensity());
+        assertTrue(pool.intensity() <= 1.1f, "opaque orange rock, not boosted toward white: " + pool.intensity());
         assertEquals(surface, LavabendingVfx.poolCentre(cell).y, 1e-9);
     }
 
