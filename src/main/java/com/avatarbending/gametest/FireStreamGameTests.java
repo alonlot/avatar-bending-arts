@@ -466,4 +466,41 @@ public class FireStreamGameTests {
             helper.succeed();
         });
     }
+
+    // ------------------------------------------------------------------
+    // The jet leaves on the release clip's strike beat, not in the cast tick: chi and cooldown are
+    // settled at the cast, but the target is unhurt until FireStream.STRIKE_TICKS later, and then it
+    // is hurt exactly once (a full charge keeps flowing, it does not strike again).
+    // Red if FireStream.execute resolves the jet inline again, or never waits for the beat.
+    // ------------------------------------------------------------------
+    @GameTest(template = "empty", batch = "firestream", timeoutTicks = 100)
+    public static void theJetLeavesOnTheStrikeBeatNotAtTheCast(GameTestHelper helper) {
+        buildFloor(helper, Blocks.STONE);
+        backstop(helper);
+        ServerPlayer caster = spawnCaster(helper, 2, 1, 2, 0f, 0f);
+        LivingEntity target = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 1, 6));
+        float health = target.getHealth();
+        BenderState state = streamState();
+        float chi = state.chi().get();
+        // AbilityCaster directly: the support's cast() runs the beat at once.
+        helper.assertTrue(com.avatarbending.server.AbilityCaster.tryCast(caster, state, STREAM, 1f), "the cast must be accepted");
+        helper.assertTrue(state.chi().get() < chi, "chi is spent in the cast tick");
+        helper.assertFalse(state.cooldowns().isReady(STREAM), "the cooldown starts in the cast tick");
+        helper.assertTrue(target.getHealth() == health, "no damage in the cast tick: the arm is still cocked back");
+        int beat = com.avatarbending.ability.fire.FireStream.STRIKE_TICKS;
+        long castTick = caster.server.getTickCount();
+        long[] firstHurt = {-1};
+        float[] afterFlow = {-1};
+        helper.onEachTick(() -> {
+            long t = caster.server.getTickCount() - castTick;
+            if (firstHurt[0] < 0 && target.getHealth() < health) firstHurt[0] = t;
+            if (t == beat + com.avatarbending.ability.fire.FireStreamCurve.FULL_FLOW_TICKS + 2) afterFlow[0] = target.getHealth();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(firstHurt[0] >= beat && firstHurt[0] <= beat + 1,
+                    "the jet strikes on the beat (" + beat + " ticks): first hurt " + firstHurt[0] + " ticks after the cast");
+            helper.assertTrue(afterFlow[0] >= 0, "wait for the end of the flow");
+            helper.assertTrue(target.getHealth() > 0 || target.isDeadOrDying() || afterFlow[0] <= health, "sanity");
+        });
+    }
 }

@@ -35,12 +35,18 @@ public final class JetPropulsionMath {
     /** Thrust ticks a single flight may last: the shortest (a tap) and the longest (full charge). */
     public static final int FLIGHT_MIN_TICKS = 10;
     public static final int FLIGHT_MAX_TICKS = 40;
+    /** A flight this long (a held charge, not a tap) also fires jets from the fists. */
+    public static final int FLIGHT_FIST_JET_TICKS = 25;
+    /** After the thrust ends the jets keep burning (fading) while the caster is still moving faster than this per tick. */
+    public static final double COAST_MIN_SPEED = 0.35;
+    /** The longest the coast may last, in ticks. */
+    public static final int FLIGHT_COAST_TICKS = 40;
     /** The most fuel (ticks of any jet's thrust) that may be burned between touches of the ground. */
     public static final int AIR_BUDGET_TICKS = 70;
     /** Slow-fall ticks added after the thrust ends, so the caster floats down instead of dropping. */
     public static final int FLIGHT_SLOW_FALL_TAIL_TICKS = 60;
     public static final int AIR_WALK_SLOW_FALL_TAIL_TICKS = 40;
-    public static final int WALL_RUN_SLOW_FALL_TAIL_TICKS = 30;
+    public static final int WALL_RUN_SLOW_FALL_TAIL_TICKS = 0;
     /** Upper bound on any slow-fall effect these abilities apply. */
     public static final int MAX_SLOW_FALL_TICKS = 160;
 
@@ -166,7 +172,19 @@ public final class JetPropulsionMath {
 
     // ---- Wall Run ----------------------------------------------------------------------------
 
-    public static final int WALL_RUN_TICKS = 16;
+    public static final int WALL_RUN_TICKS = 24;
+
+    /**
+     * After the climb (vault over the top, or the fuel running out) the runner comes down on foot-jet
+     * braking pulses instead of a Slow Fall: at most this many ticks, ending at once on touchdown.
+     */
+    public static final int WALL_DESCENT_TICKS = 40;
+    /** A braking pulse fires from the feet every this many ticks of the descent. */
+    public static final int BRAKE_PERIOD = 3;
+    /** The fall speed a braking pulse sets (blocks/tick, downward). */
+    public static final double BRAKE_FALL_SPEED = 0.12;
+
+    public static boolean isBrakeTick(int descentTick) { return descentTick > 0 && descentTick % BRAKE_PERIOD == 0; }
 
     /** A wall run fires its foot jets on every step of this many ticks (the cast itself fires the first). */
     public static final int WALL_BURST_PERIOD = 1;
@@ -176,10 +194,10 @@ public final class JetPropulsionMath {
     public static final double WALL_START_REACH = 1.2;
     /** How far the per-tick probe looks while running. */
     public static final double WALL_KEEP_REACH = 0.9;
-    public static final double CLIMB_SPEED = 0.42;
+    public static final double CLIMB_SPEED = 0.2;
     /** Small push into the wall that keeps the runner on it. */
     public static final double WALL_PRESS = 0.05;
-    public static final double VAULT_UP = 0.42;
+    public static final double VAULT_UP = 0.5;
     public static final double VAULT_FORWARD = 0.25;
     /** A run must have climbed this many ticks before it ends in a vault over the top. */
     public static final int MIN_TICKS_FOR_VAULT = 2;

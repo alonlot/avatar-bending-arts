@@ -28,6 +28,19 @@ class FireBreathCurveTest {
     }
 
     @Test
+    void theWallsBandRisesHoldsHalfASecondThenSinksAndItsGroundFlamesLastFortyTicks() {
+        assertEquals(0f, FireBreathCurve.wallBandFraction(0), 0f);
+        assertEquals(1f, FireBreathCurve.wallBandFraction(FireBreathCurve.FRONT_TICKS), 0f);
+        assertEquals(1f, FireBreathCurve.wallBandFraction(FireBreathCurve.WALL_BAND_HOLD_END_TICKS), 0f);
+        assertTrue(FireBreathCurve.WALL_BAND_HOLD_END_TICKS - FireBreathCurve.FRONT_TICKS >= 10, "held about half a second");
+        assertTrue(FireBreathCurve.wallBandFraction(FireBreathCurve.WALL_BAND_HOLD_END_TICKS + 3) < 1f, "then it sinks");
+        assertEquals(0f, FireBreathCurve.wallBandFraction(FireBreathCurve.WALL_LIFE_TICKS), 0f);
+        assertTrue(FireBreathCurve.WALL_BAND_DISTANCE > 0.6 * 7 && FireBreathCurve.WALL_BAND_DISTANCE < 0.7 * 7,
+                "the band stands at 60-70 % of the way to a target 7 blocks off");
+        assertEquals(40, FireBreathCurve.WALL_FLAME_LIFE_TICKS);
+    }
+
+    @Test
     void theWallIsWiderAndLongerAndLongerLivedThanAnUnchargedCone() {
         assertTrue(FireBreathCurve.WALL_RADIUS > FireBreathCurve.coneRadius(0f));
         assertTrue(FireBreathCurve.WALL_LENGTH > FireBreathCurve.CONE_LENGTH);

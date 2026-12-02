@@ -159,20 +159,20 @@ public final class BlazingRingVfx {
                 // The burning circle (VFX engine): a standing band of flame tongues, slowly turning,
                 // with a burning line on its underside, drawn by the ring's renderer.
                 .mesh(VfxSpec.Mesh.of(MeshKind.RING, Vec3.ZERO).axis(UP).radius((float) BlazingRingMath.RING_RADIUS)
-                        .length(1.1f).spin(0.12f).lifetime(8).ramp(ramp).intensity(1.1f))
+                        .length(BlazingRingMath.RING_FLAME_HEIGHT).spin(0.12f).lifetime(8).ramp(ramp).intensity(1.1f))
                 // Loose flames along the band.
                 .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, UP, (float) BlazingRingMath.RING_RADIUS)
-                        .count(3)
+                        .count(2)
                         .speed(0f)
-                        .scale(1.2f)
+                        .scale(0.6f)
                         .lifetime(SUSTAINED_LIFE_TICKS)
                         .turbulence(0.03f)
                         .ramp(ramp))
                 // A thinner, brighter inner edge.
                 .emitter(VfxSpec.Emitter.ring(Vec3.ZERO, UP, (float) (BlazingRingMath.RING_RADIUS - 0.25))
-                        .count(3)
+                        .count(2)
                         .speed(0f)
-                        .scale(0.7f)
+                        .scale(0.4f)
                         .lifetime(SUSTAINED_LIFE_TICKS)
                         .ramp(ramp))
                 // Embers lifting off the band.

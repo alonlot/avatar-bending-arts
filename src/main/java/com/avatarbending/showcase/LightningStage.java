@@ -26,7 +26,7 @@ import java.util.UUID;
 
 /**
  * Staging for the lightning redirection take ({@link ShowcaseRoster#PROFILE_LIGHTNING_INCOMING}): a
- * Fire Nation master stands to the caster's front-left and, a few ticks after the caster's stance goes
+ * Fire Nation master stands to the caster's left, a little ahead (about 80 degrees off the look, so the incoming bolt and the one sent out along the look make a clear angle from the 3/4 front camera) and, a few ticks after the caster's stance goes
  * up, hurls a REAL lightning bolt ({@link LightningBoltConstruct}, owned by a staged fake player so it
  * is another bender's) at the caster. The bolt flies slowly enough to be followed (the recorder is
  * for looking, not for a duel), hits the caster inside the stance and so goes through the real
@@ -36,7 +36,7 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class LightningStage {
     /** Lateral (caster's left) and forward distance of the hurler from the caster, blocks. */
-    private static final double SIDE = 5.0, FORWARD = 5.0;
+    private static final double SIDE = 4.5, FORWARD = 0.8;
     /** Ticks after the stance goes up that the bolt is loosed (the arms are up by then). */
     private static final int LOOSE_AFTER = 8;
     /** Flight speed of the staged bolt, blocks per tick (a real cast is 4). */

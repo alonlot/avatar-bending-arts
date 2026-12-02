@@ -9,9 +9,11 @@ import com.avatarbending.core.fire.FireDamage;
 import com.avatarbending.core.fire.FirePassives;
 import com.avatarbending.entity.fire.BlazingRingConstruct;
 import com.avatarbending.primitive.Targeting;
+import com.avatarbending.server.DelayedCasts;
 import com.avatarbending.primitive.VfxRamp;
 import com.avatarbending.sound.FireCues;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -63,18 +65,22 @@ public class BlazingRingSunWarrior implements ServerAbility {
         Vec3 centre = ringCentre(level, player);
         VfxRamp ramp = FirePassives.rampFor(ctx.state());
 
-        BlazingRingConstruct.spawnRing(player, ctx.abilityId(),
-                centre,
-                FireDamage.scale(player, ctx.state(), BlazingRingMath.RING_DAMAGE),
-                ramp, BlazingRingMath.RING_LIFE_TICKS);
+        float damage = FireDamage.scale(player, ctx.state(), BlazingRingMath.RING_DAMAGE);
+        ResourceLocation abilityId = ctx.abilityId();
+
+        // The cast tick settles chi and cooldown; the circle itself ignites on the release clip's
+        // strike beat (the end of the 0.3 s arm sweep), like the Fire Whip's lash.
+        DelayedCasts.schedule(player.server, BlazingRing.SUN_STRIKE_TICKS, player, () -> {
+            if (player.isRemoved() || !player.isAlive() || player.serverLevel() != level) return;
+            BlazingRingConstruct.spawnRing(player, abilityId, centre, damage, ramp, BlazingRingMath.RING_LIFE_TICKS);
+            // Layered vanilla: a deep blaze breath over the ignition.
+            FireCues.play(level, player, "blazing_ring_sun_warrior.cast");
+        });
 
         // The conjuring flourish. A player-emitter play at cast time is the cast start (R29): it is
-        // what carries this variant's release clip to every viewer. The circle itself is drawn by
-        // the ring entity's own anchored effect.
+        // what carries this variant's release clip to every viewer, and the client holds the flare
+        // itself until the strike beat. The circle is drawn by the ring entity's own anchored effect.
         ctx.vfx().play(BlazingRingVfx.conjure(centre, ramp));
-
-        // Layered vanilla: a deep blaze breath over the ignition.
-        FireCues.play(level, player, "blazing_ring_sun_warrior.cast");
     }
 
     /** Where the circle hangs; see the class javadoc. */

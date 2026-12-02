@@ -97,7 +97,7 @@ public class FlameShield implements ServerAbility {
         animations.register(root.id(),
                 new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, RELEASE_CLIP, WALL_RELEASE_CLIP), 0f);
         animations.register(wall.id(),
-                new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, WALL_RELEASE_CLIP, null), 0f);
+                new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, WALL_RELEASE_CLIP, null), FlameShieldWall.STRIKE_SECONDS);
         animations.register(sphere.id(),
                 new AnimationClipSet(WINDUP_CLIP, LOOP_CLIP, SPHERE_RELEASE_CLIP, null), 0f);
     }
@@ -107,7 +107,7 @@ public class FlameShield implements ServerAbility {
         ServerPlayer player = ctx.player();
         ServerLevel level = player.serverLevel();
         Vec3 look = player.getLookAngle();
-        Vec3 centre = player.getEyePosition().add(look.scale(FlameShieldMath.DEFLECT_DISTANCE));
+        Vec3 centre = FlameShieldConstruct.deflectCentre(player);
 
         FlameShieldConstruct.spawnShield(player, ctx.abilityId(), FlameShieldConstruct.Mode.DEFLECT, centre,
                 FlameShieldMath.deflectLifeTicks(ctx.charge()),

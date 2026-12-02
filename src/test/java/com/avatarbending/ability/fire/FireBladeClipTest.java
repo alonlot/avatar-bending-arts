@@ -258,9 +258,13 @@ class FireBladeClipTest {
         assertEquals(Math.round(FireBlade.STRIKE_SECONDS * 20), Abilities.ANIMATIONS.strikeTicks(FireBlade.ID));
         assertEquals(Math.round(FireBlade.DISC_STRIKE_SECONDS * 20), Abilities.ANIMATIONS.strikeTicks(FireBladeDisc.ID));
         assertEquals(3, Abilities.ANIMATIONS.strikeTicks(FireBlade.ID));
-        assertEquals(0, Abilities.ANIMATIONS.strikeTicks(FireBladeDisc.ID),
-                "the disc is a server entity visible at once: its flourish is not delayed");
-        assertEquals(2, Math.round(FireBlade.DISC_THROW_BEAT_SECONDS * 20), "the throw keyframe stays at tick 2");
+        assertEquals(7, Abilities.ANIMATIONS.strikeTicks(FireBladeDisc.ID),
+                "the disc leaves the hand on the throw keyframe, 0.35 s after the cast (strike-beat windup)");
+        assertEquals(FireBladeDisc.THROW_DELAY_TICKS, Abilities.ANIMATIONS.strikeTicks(FireBladeDisc.ID),
+                "the server spawns the disc on the same tick the client holds its flourish to");
+        assertTrue(FireBlade.DISC_THROW_BEAT_SECONDS >= 0.3f, "at least 0.3 s of visible anticipation before the throw");
+        assertEquals(FireBlade.DISC_STRIKE_SECONDS, FireBlade.DISC_THROW_BEAT_SECONDS, 0f,
+                "the throw keyframe IS the strike beat");
 
         var root = Abilities.ANIMATIONS.get(FireBlade.ID).orElseThrow();
         assertEquals("avatarbending:" + WINDUP, root.windup());

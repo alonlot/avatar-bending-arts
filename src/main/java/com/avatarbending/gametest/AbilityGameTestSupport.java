@@ -179,16 +179,27 @@ public final class AbilityGameTestSupport {
 
     /**
      * Holds the plot's chunks (see {@link #holdPlotChunksLoaded}) and runs {@code body} once they have settled. It
-     * counts ticks with {@code onEachTick} and does NOT use {@code runAfterDelay}: a delayed callback that itself
-     * registers another delay modifies the framework's delay map while it iterates it, which can crash the server.
+     * runs from a test SEQUENCE, never from {@code runAfterDelay}/{@code runAtTickTime}/{@code onEachTick}: in this
+     * Minecraft version all three register into the same Object2LongOpenHashMap that
+     * {@code GameTestInfo.tickInternal} iterates, so a callback that registers another one (every test body does:
+     * it calls {@code runAfterDelay}/{@code onEachTick}) mutates the map during iteration and can crash the whole
+     * server with "wrapped is null" in {@code Object2LongOpenHashMap$MapIterator.nextEntry}. Sequences are ticked
+     * in a separate loop, so scheduling from inside them is safe. The same rule holds for any other callback:
+     * schedule up front, or from a sequence step, never from a timed callback.
      */
     public static void whenPlotHeld(GameTestHelper helper, Runnable body) {
         holdPlotChunksLoaded(helper);
-        // Run the body from a sequence, not from onEachTick/runAfterDelay: those live in GameTestInfo's fastutil
-        // schedule map, which is being iterated while a callback runs; a body that schedules its own callbacks
-        // can rehash that map mid-iteration and crash the server tick loop (NPE in MapIterator.nextEntry).
-        // Sequences tick before that iteration, so scheduling from here is safe.
-        helper.startSequence().thenIdle(PLOT_HELD_SETTLE_TICKS).thenExecute(body);
+        helper.startSequence().thenExecuteAfter(PLOT_HELD_SETTLE_TICKS, () -> {
+            try {
+                body.run();
+            } catch (net.minecraft.gametest.framework.GameTestAssertException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                // A sequence step does not catch plain exceptions the way timed callbacks do (that would kill the server).
+                e.printStackTrace();
+                helper.fail("test body threw " + e);
+            }
+        });
     }
 
     /** Ticks to wait after {@link #holdPlotChunksLoaded} before spawning into the plot. */

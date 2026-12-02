@@ -46,4 +46,14 @@ public class FireBladeDiscConstruct extends FireProjectileConstruct {
     protected VfxSpec flightSpec() {
         return FireBladeVfx.discFlight(params().ramp(), params().power(), params().direction());
     }
+
+    @Override
+    protected VfxSpec impactSpec(net.minecraft.world.phys.Vec3 at) {
+        return FireBladeVfx.discImpact(at, params().ramp(), params().power());
+    }
+
+    @Override
+    protected VfxSpec pierceSpec(net.minecraft.world.phys.Vec3 at) {
+        return FireBladeVfx.discImpact(at, params().ramp(), params().power());
+    }
 }

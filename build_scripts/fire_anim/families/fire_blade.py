@@ -5,7 +5,7 @@ then opens into the deep lunge with the blade arm flung back low and the rear fi
 The release accelerates the arm through low-forward (tick 2) into the raised, across-the-body end
 of the crescent at tick 3 (STRIKE_SECONDS = 0.15) and STOPS dead: the arm holds to 0.3 s while the
 stance condenses (sinks deeper, chin tucks), then the arm lets go into its follow-through. The
-disc is a spinning sidearm throw, arm level at tick 2 (DISC_THROW_BEAT_SECONDS = 0.1).
+disc is a sidearm throw: a 0.25 s coil, arm level at 0.35 s (DISC_THROW_BEAT_SECONDS).
 
 Amplitudes follow the in-game recording ruling (poses read MILD in game): bow stances with leg
 pitch (lead about -40, rear about +35) plus roll, torso yaw 35-50 and pitch 10-20 on strikes,
@@ -51,16 +51,20 @@ RELEASE = Clip("fire_blade_release", 0.8, [
 ])
 
 THROW = Pose(ra=(-90, -24, 0), la=(40, 0, -34), torso=(12, -44, 0), head=(16, -18, 0), **bow(40, 35, 15))
+# The coil before the throw: the arm cocks further back, the body winds and sinks (0.25 s of anticipation).
+COIL = DRAWN.but(ra=(78, 40, 20), la=(-160, 0, -34), torso=(8, 60, 0), head=(6, 30, 0), **bow(44, 38, 17))
 
-DISC = Clip("fire_blade_disc_release", 0.9, [
-    (0.0, DRAWN, {"*": "easeOutExpo", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
-    (0.1, THROW, {"*": "easeOutCirc", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
+# DISC_STRIKE_SECONDS = 0.35: the server spawns the disc on the throw keyframe.
+DISC = Clip("fire_blade_disc_release", 1.25, [
+    (0.0, DRAWN, {"*": "easeInOutSine"}),
+    (0.25, COIL, {"*": "easeOutCubic"}),
+    (0.35, THROW, {"*": "easeOutCirc", "right_arm": "easeOutBack", "left_arm": "easeOutBack"}),
     # the whole body spins on through the throw
-    (0.3, THROW.but(ra=(-74, -80, 0), la=(46, 0, -40), torso=(16, -56, 0), head=(18, -24, 0), **bow(42, 37, 16)),
+    (0.65, THROW.but(ra=(-74, -80, 0), la=(46, 0, -40), torso=(16, -56, 0), head=(18, -24, 0), **bow(42, 37, 16)),
      "easeInOutSine"),
-    (0.55, THROW.but(ra=(-46, -44, 0), la=(16, 0, -16), torso=(8, -26, 0), head=(-4, -10, 0), **bow(24, 22, 10)),
+    (0.9, THROW.but(ra=(-46, -44, 0), la=(16, 0, -16), torso=(8, -26, 0), head=(-4, -10, 0), **bow(24, 22, 10)),
      "easeInOutCubic"),
-    (0.9, NEUTRAL, None),
+    (1.25, NEUTRAL, None),
 ])
 
 CHAINS = [{"windup": WINDUP, "loop": None, "releases": [RELEASE, DISC]}]

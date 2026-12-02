@@ -78,6 +78,13 @@ public record ServerVfxEmitter(ServerPlayer player, ResourceLocation abilityId) 
         send(SPlayVfxPacket.fromPlayer(player.getId(), abilityId, spec, AnimationSync.isCastWindowOpen(player)));
     }
 
+    /** A follow-up beat of a cast's effect: same packet, but not counted as a cast-time emission. */
+    @Override
+    public void playFollowUp(VfxSpec spec) {
+        ServerVfxHandle.requirePlayable(spec);
+        send(SPlayVfxPacket.fromPlayer(player.getId(), abilityId, spec, false));
+    }
+
     /** Sustained, world space (Plan 1D task F4). */
     @Override
     public VfxHandle start(VfxSpec spec) {

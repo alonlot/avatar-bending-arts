@@ -8,8 +8,9 @@ loop is a slow breath that PUSHES: the stance sinks, the torso leans in and the 
 forward on the out-breath. The release is an explosive easeOutExpo thrust (2 ticks), a small recoil
 as the torrent leaves, steady pressure held, then a long recovery.
 
-strikeSeconds is 0 (FireStream.register): the jet is resolved and shown in the cast tick, so the
-thrust lands at 0.1 s, as fast as the rig reads (2 ticks).
+strikeSeconds is 0.4 (FireStream.STRIKE_SECONDS): the release first cocks the hands back to the hip for
+0.3 s, the punch lands at full extension on 0.4 s and the server resolves the jet on that tick (DelayedCasts,
+as Fire Whip), so the flame leaves the extended fist, not the chest.
 """
 from rig import Clip, Pose, NEUTRAL
 
@@ -46,18 +47,23 @@ LOOP = Clip("fire_stream_charge_loop", 1.6, [
 ], loop=True)
 
 THRUST = Pose(ra=(-90, 0, 0), la=(-76, 44, 0), torso=(20, -42, 0), head=(22, 0, 0), **lunge(42, 36, 15))
-RELEASE = Clip("fire_stream_release", 1.1, [
-    (0.0, HOLD, ease("easeOutExpo", "easeOutExpo", "easeOutExpo")),
-    (0.1, THRUST, ease("easeOutElastic", "easeOutCubic", "easeOutExpo")),
+# The strike beat of the release (seconds): the server resolves the jet here (FireStream.STRIKE_SECONDS),
+# on the key where the punch lands at full extension. Before it, 0.3 s of cock-back (both hands drawn to the hip).
+RELEASE = Clip("fire_stream_release", 1.4, [
+    # anticipation: the palms draw back to the hip with the torso wound (Northern Shaolin: cock, then explode)
+    (0.0, HOLD, ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
+    (0.3, GATHER, ease("easeOutExpo", "easeOutExpo", "easeOutExpo")),
+    # the punch: sharp and explosive, the palm lands at full extension on 0.4 s
+    (0.4, THRUST, ease("easeOutElastic", "easeOutCubic", "easeOutExpo")),
     # the torrent leaves: the lead arm kicks up, the head snaps back with the recoil
-    (0.2, THRUST.but(ra=(-104, 0, 0), la=(-80, 44, 0), torso=(12, -42, 0), head=(0, 0, 0)),
+    (0.5, THRUST.but(ra=(-104, 0, 0), la=(-80, 44, 0), torso=(12, -42, 0), head=(0, 0, 0)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
     # steady forward pressure: the line is held and leans back in
-    (0.5, THRUST.but(ra=(-92, 0, 0), torso=(18, -38, 0), head=(18, 0, 0)),
+    (0.8, THRUST.but(ra=(-92, 0, 0), torso=(18, -38, 0), head=(18, 0, 0)),
      ease("easeInOutCubic", "easeInOutSine", "easeInOutSine")),
-    (0.8, Pose(ra=(-30, 0, 4), la=(-20, 15, -4), torso=(6, -12, 0), head=(6, 0, 0), **lunge(16, 14, 5)),
+    (1.1, Pose(ra=(-30, 0, 4), la=(-20, 15, -4), torso=(6, -12, 0), head=(6, 0, 0), **lunge(16, 14, 5)),
      ease("easeInOutSine", "easeInOutSine", "easeInOutSine")),
-    (1.1, NEUTRAL, None),
+    (1.4, NEUTRAL, None),
 ])
 
 CHAINS = [{"windup": WINDUP, "loop": LOOP, "releases": [RELEASE], "signature": False}]
