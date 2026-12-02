@@ -72,14 +72,14 @@ def _draw_root(s, pts, r0, r1, salt, mud=True):
                 for y in range(int(p[1] - r) - 1, int(p[1] + r) + 2):
                     if y < 0 or y >= VILLAGE_SIZE[1] - 2 or not (0 <= x < VILLAGE_SIZE[0] and 0 <= z < VILLAGE_SIZE[2]):
                         continue
-                    if (x - p[0]) ** 2 + (y - p[1]) ** 2 + (z - p[2]) ** 2 > (r + 0.3) ** 2:
+                    if (x - p[0]) ** 2 + (y - p[1]) ** 2 + (z - p[2]) ** 2 > (r + 0.05) ** 2:
                         continue
                     if (x, y, z) in b and b[(x, y, z)][0] != AIR:
                         continue
-                    if W.noise(x, y, z, salt) < 0.16:
+                    if W.noise(x, y, z, salt) < 0.35:
                         W.put(b, (x, y, z), 'minecraft:mangrove_roots', {'waterlogged': 'false'})
                     else:
-                        W.log(b, (x, y, z), 'minecraft:mangrove_wood', axis)
+                        W.log(b, (x, y, z), 'minecraft:dark_oak_log', axis)
                     s.tree[(x, y, z)] = b[(x, y, z)]
     if mud:
         for end in (pts[0], pts[-1]):
@@ -120,17 +120,17 @@ def mangrove_tree(s, x, z, height, salt, canopy_r=5.0, lean=(0.0, 0.0), wobble=0
             p0 = (x + 2.4 * math.cos(a), 0, z + 2.4 * math.sin(a))
             p1 = (x + 3.4 * math.cos(a + 1.5) + lx * 0.5, height * 0.55, z + 3.4 * math.sin(a + 1.5) + lz * 0.5)
             p2 = (x + 0.7 * math.cos(a + 2.5) + lx, height - 1, z + 0.7 * math.sin(a + 2.5) + lz)
-            _draw_root(s, _bez(p0, p1, p2), 0.6, 0.4, salt + k)
+            _draw_root(s, _bez(p0, p1, p2), 0.7, 0.5, salt + k)
         top = (x + lx, height - 1, z + lz)
-    for k in range(5 if hut_deck is None else 6):            # buttress arches into the water
-        a = 2 * math.pi * (k + W.noise(x, k, z, salt + 2) * 0.7) / (5 if hut_deck is None else 6)
+    for k in range(4 if hut_deck is None else 4):            # buttress arches into the water
+        a = 2 * math.pi * (k + W.noise(x, k, z, salt + 2) * 0.7) / 4
         hy = (5 + 5 * W.noise(z, k, x, salt + 3)) if hut_deck is None else hut_deck - 1
         D = (6 + 4 * W.noise(x, k, z, salt + 4)) if hut_deck is None else hut_r + 2.0 + 2.5 * W.noise(x, k, z, salt + 4)
         top_pt = (x, hy, z) if hut_deck is None else (x + (hut_r - 0.8) * math.cos(a), hy, z + (hut_r - 0.8) * math.sin(a))
         p1 = (x + D * 0.75 * math.cos(a), hy + 1.5, z + D * 0.75 * math.sin(a))
         p2 = (x + D * math.cos(a), 0, z + D * math.sin(a))
-        _draw_root(s, _bez(top_pt, p1, p2), 0.8, 0.45, salt + 10 + k)
-    for k in range(3 if hut_deck is None else 2):            # hoops: out of the water and back in
+        _draw_root(s, _bez(top_pt, p1, p2), 0.7, 0.5, salt + 10 + k)
+    for k in range(2 if hut_deck is None else 1):            # hoops: out of the water and back in
         a = 2 * math.pi * (k + 0.4 + 0.5 * W.noise(x, k, z, salt + 20)) / 3
         d1, d2 = 3.5 + 2 * W.noise(z, k, x, salt + 21), 7 + 3 * W.noise(z, k, x, salt + 22)
         a2 = a + 0.9 + 0.5 * W.noise(x, k, z, salt + 23)
@@ -138,7 +138,7 @@ def mangrove_tree(s, x, z, height, salt, canopy_r=5.0, lean=(0.0, 0.0), wobble=0
         p0 = (x + d1 * math.cos(a), 0, z + d1 * math.sin(a))
         p2 = (x + d2 * math.cos(a2), 0, z + d2 * math.sin(a2))
         pm = ((p0[0] + p2[0]) / 2, peak * 2, (p0[2] + p2[2]) / 2)
-        _draw_root(s, _bez(p0, pm, p2), 0.65, 0.65, salt + 30 + k)
+        _draw_root(s, _bez(p0, pm, p2), 0.55, 0.55, salt + 30 + k)
     # the crown: a few low, flat, gappy pads high above the roofs (never over a hut), moss below
     if hut_deck is None:
         tips = [(top[0], height, top[2], canopy_r * 0.6)]
@@ -204,13 +204,25 @@ def stair_roof(s, cx, cz, r, top, squash, label, salt, hole):
     the lowest ring a wide eave over a plank ledge. Returns the roof height."""
     b = s.b
     R0 = r + 2.1
-    step = 0.82 + 0.3 * W.noise(cx, 3, cz, salt)
-    pal = [('minecraft:dark_oak_stairs', 14), ('minecraft:mangrove_stairs', 1)] if W.noise(cx, 4, cz, salt) < 0.6 \
-        else [('minecraft:dark_oak_stairs', 5), ('minecraft:mangrove_stairs', 2)]
+    shape = int(W.noise(cx, 3, cz, salt) * 3) if label not in ('h3', 'h7', 'h10', 'h11') else 0
+    shape = (shape + sum(map(ord, label))) % 3
+    pal = [('minecraft:dark_oak_stairs', 5), ('minecraft:spruce_stairs', 1)]
+    radii = []
     k = 0
-    while R0 - step * k >= 1.3:
-        R = R0 - step * k
+    while True:
+        if shape == 0:                       # steep cone
+            R = R0 - 0.8 * k
+        elif shape == 1:                     # low hip
+            R = R0 - 1.3 * k
+        else:                                # two tiers: a lower skirt, then a smaller steep cone
+            R = R0 - 0.9 * k if k < 2 else R0 - 2.9 - 0.8 * (k - 2)
+        if R < 1.3:
+            break
+        radii.append(R)
+        k += 1
+    for k, R in enumerate(radii):
         y = top + k
+        prev = radii[k - 1] if k else None
         for px in range(int(cx - R) - 2, int(cx + R) + 3):
             for pz in range(int(cz - R * squash) - 3, int(cz + R * squash) + 4):
                 d = math.hypot(px - cx, (pz - cz) / squash)
@@ -218,9 +230,13 @@ def stair_roof(s, cx, cz, r, top, squash, label, salt, hole):
                     ddx, ddz = cx - px, cz - pz
                     face = ('east' if ddx > 0 else 'west') if abs(ddx) >= abs(ddz) else ('south' if ddz > 0 else 'north')
                     W.stair(b, (px, y, pz), W.tex(pal, px, y, pz, salt + 9), face)
-                elif k == 0 and r - 0.3 < d <= R - 1.15:
+                elif (k == 0 and r - 0.3 < d <= R - 1.15) or (prev is not None and R - 1.15 < d and False):
                     W.put(b, (px, y, pz), 'minecraft:dark_oak_planks')
-        k += 1
+                elif prev is not None and prev - R > 1.2 and R - 1.15 >= d > 0 and d <= prev - 1.15:
+                    W.put(b, (px, y, pz), 'minecraft:dark_oak_planks')   # the tier's ledge
+    k = len(radii)
+    R0 = radii[0] if radii else R0
+    step = 0
     if not hole:
         for px, pz in K.disc(cx, cz, 1.6):
             W.put(b, (px, top + k, pz), 'minecraft:dark_oak_planks')

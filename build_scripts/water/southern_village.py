@@ -168,10 +168,10 @@ SKINS = [
      'minecraft:white_wool'),                                                                                     # dark hide
     ([('minecraft:brown_terracotta', 1)], 'minecraft:dark_oak_stairs', 'minecraft:smooth_sandstone'),              # smoked hide
     ([('minecraft:packed_mud', 1)], 'minecraft:mud_brick_stairs', 'minecraft:white_wool'),                        # weathered hide
-    ([('minecraft:white_wool', 5), ('minecraft:light_gray_wool', 1)], 'minecraft:smooth_quartz_stairs',
+    ([('minecraft:white_wool', 1)], 'minecraft:smooth_quartz_stairs',
      'minecraft:light_gray_wool'),                                                                                # white wool
-    ([('minecraft:light_gray_wool', 4), ('minecraft:white_wool', 1)], 'minecraft:smooth_quartz_stairs',
-     'minecraft:gray_wool'),                                                                                      # grey wool
+    ([('minecraft:light_gray_wool', 1)], 'minecraft:smooth_quartz_stairs',
+     'minecraft:white_wool'),                                                                                      # grey wool
 ]
 BANDS = ('minecraft:blue_wool', 'minecraft:light_blue_wool', None, 'minecraft:blue_wool')
 DIRV = {'east': (1, 0), 'west': (-1, 0), 'south': (0, 1), 'north': (0, -1)}
@@ -237,7 +237,6 @@ def cone_tent(v, cx, cz, radius, height, kind, salt, door='east', loot=False, pe
             return seam_block
         return base(x, y, z)
     cells = K.cone_shell(b, cx, cz, F, radius, height, mat)
-    smooth_steps(b, cells, cx, cz, F, radius, height, stair)
     apex = F + height
     for y in (apex - 1, apex, apex + 1):
         for x, z in K.disc(cx, cz, 0.6):
@@ -412,7 +411,7 @@ def elder_tent(v, cx, cz):
     with one course of bricks, mats on four sides, the stew pot hung on a chain from a cross-pole,
     headdresses, spears and skins on the walls, a sleeping tent at the far end."""
     b = v.b
-    radius, height = 6.8, 10
+    radius, height = 5.2, 8
     door = cone_tent(v, cx, cz, radius, height, 3, 301, door='east', pelts=True, band='minecraft:blue_wool')
     # clear the floor ring round the pit of pelts, then build the pit
     for x in range(cx - 3, cx + 4):
@@ -434,26 +433,24 @@ def elder_tent(v, cx, cz):
             W.put(b, (x, F, z), 'minecraft:yellow_carpet')
             W.put(b, (x, G, z), 'minecraft:bamboo_mosaic')
     # the stew pot: a cauldron hung on a chain from a cross-pole lashed across the upper tent
-    pole_y = F + 6
-    for x in range(cx - 3, cx + 4):
+    pole_y = F + 4
+    for x in range(cx - 2, cx + 3):
         if b.get((x, pole_y, cz), (K.AIR,))[0] == K.AIR:
             W.log(b, (x, pole_y, cz), 'minecraft:stripped_spruce_log', 'x')
     for y in range(F + 3, pole_y):
         W.put(b, (cx, y, cz), 'minecraft:chain', {'axis': 'y', 'waterlogged': 'false'})
     W.put(b, (cx, F + 2, cz), 'minecraft:cauldron')
     # the sleeping tent at the far (west) end: a low white hide shelter over furs
-    sx = cx - 5
-    for z in range(cz - 2, cz + 3):
+    sx = cx - 4
+    for z in range(cz - 1, cz + 2):
         W.put(b, (sx, F, z), 'minecraft:white_carpet')
         W.put(b, (sx + 1, F, z), 'minecraft:white_carpet')
         if b.get((sx, F + 2, z), (K.AIR,))[0] == K.AIR:
             W.put(b, (sx, F + 2, z), 'minecraft:white_wool')
         W.put(b, (sx + 1, F + 2, z), 'minecraft:white_wool')
-        W.put(b, (sx + 2, F + 1, z), 'minecraft:white_wool' if z in (cz - 2, cz + 2) else K.AIR)
-    W.put(b, (sx + 2, F + 1, cz - 1), 'minecraft:white_wool')
-    W.put(b, (sx + 2, F + 1, cz + 1), 'minecraft:white_wool')
-    W.chest(b, (cx - 3, F, cz + 4), 'north', LOOT)
-    W.put(b, (cx + 3, F, cz - 4), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
+        W.put(b, (sx + 2, F + 1, z), 'minecraft:white_wool' if z in (cz - 1, cz + 1) else K.AIR)
+    W.chest(b, (cx - 3, F, cz - 2), 'south', LOOT)
+    W.put(b, (cx + 2, F, cz - 3), 'minecraft:barrel', {'facing': 'up', 'open': 'false'})
     # headdresses, spears and skins on the walls
     frame_on_wall(v, cx, cz - 1, F + 2, 'north', 'minecraft:leather_helmet', ('compound', HEADDRESS))
     frame_on_wall(v, cx + 1, cz - 1, F + 2, 'north', SPEAR)
@@ -464,7 +461,7 @@ def elder_tent(v, cx, cz):
     frame_on_wall(v, cx + 2, cz - 2, F + 1, 'north', 'minecraft:bone')
     frame_on_wall(v, cx + 2, cz + 2, F + 1, 'south', 'minecraft:rabbit_hide')
     # skins pinned to the hide walls
-    for (x, z, face) in ((cx - 2, cz - 5, 'south'), (cx - 2, cz + 5, 'north')):
+    for (x, z, face) in ((cx - 2, cz - 4, 'south'), (cx - 2, cz + 4, 'north')):
         while b.get((x, F + 1, z), (K.AIR,))[0] != K.AIR:
             z += 1 if face == 'south' else -1
         W.put(b, (x, F + 1, z), 'minecraft:brown_wall_banner', {'facing': face}, {'id': 'minecraft:banner'})
@@ -749,9 +746,9 @@ def raided():
         count[kind_name] += 1
         if kind_name == 'cone':
             kind = (4, 1, 5, 2, 0, 3, 2)[j]
-            h = int(round(r * (1.5 + 0.3 * W.noise(j, 0, 0, 381))))      # a low, broad hide tent
+            h = int(round(r * 1.45))      # a low, broad hide tent
             doors.append(track(v, 'tent%d' % j, cone_tent, v, x, z, r - 0.4, h, kind, 310 + j,
-                               door=door, loot=(j == 3), band=BANDS[j % 4]))
+                               door=door, loot=(j == 3), band=('minecraft:blue_wool' if j in (1, 3) else None)))
         elif kind_name == 'aframe':
             axis = 'x' if door in ('east', 'west') else 'z'
             length, half = (7, 3) if j == 0 else (6, 2)
@@ -759,7 +756,7 @@ def raided():
             z0 = z if axis == 'x' else z - length // 2
             doors.append(track(v, 'aframe%d' % j, a_frame_tent, v, x0, z0, length, half, (5, 1, 3)[j],
                                330 + j, axis=axis, door_at_start=door in ('west', 'north'),
-                               band=BANDS[j]))
+                               band=None))
         else:
             doors.append(track(v, 'igloo%d' % j, igloo, v, x, z, r - 0.7, 340 + j, door))
     for i, (x, z, n, axis) in enumerate(((44, 18, 5, 'z'), (44, 40, 4, 'z'), (43, 51, 5, 'z'))):
@@ -830,7 +827,7 @@ def ice_wall(x, y, z, corner=False, plinth=F):
 SNOW_CAP = {'layers': '4'}             # half-block snow: the rounded shoulder of a wall top
 
 
-def superellipse(cx, cz, a, c, n=3.0):
+def superellipse(cx, cz, a, c, n=2.3):
     def e(x, z):
         return (abs((x - cx) / a) ** n + abs((z - cz) / c) ** n) ** (1.0 / n)
     return e
@@ -853,7 +850,7 @@ def curved_wall(v, cx, cz, a, c, thick=3.0, height=7):
             middle = 0.3 < across < 0.72
             top = F + height - 1 + (1 if middle else 0)
             for y in range(F, top + 1):
-                W.put(b, (x, y, z), TRIM if y == F + 3 else ice_wall(x, y, z))
+                W.put(b, (x, y, z), ice_wall(x, y, z))
             if not middle:
                 W.put(b, (x, top + 1, z), 'minecraft:snow', SNOW_CAP)
     return e
@@ -1028,6 +1025,8 @@ def ice_hall(v, cx, cz, length, half, salt, axis, door, loot=False):
     L = length // 2
     for u in range(-L, L + 1):
         end = abs(u) == L
+        vu = (half + 2.2) * (0.6 + 0.4 * math.sqrt(max(0.0, 1.0 - (u / (L + 1.0)) ** 2)))
+        vh = int(half + 3)
         for w in range(-half, half + 1):
             side = abs(w) == half
             W.put(b, at(u, w, G), 'minecraft:spruce_planks')
@@ -1040,19 +1039,22 @@ def ice_hall(v, cx, cz, length, half, salt, axis, door, loot=False):
                     W.put(b, p, blk)
                 else:
                     W.put(b, p, K.AIR)
-            # the vault: a half-cylinder over the walls
-            for y in range(F + wall_h, F + wall_h + half + 2):
-                rr = math.hypot(w, (y - (F + wall_h - 1)) * 1.0)
+            # the vault: a tall barrel vault, rounded off toward both ends like a long dome
+            for y in range(F + wall_h, F + wall_h + vh + 2):
+                dy = y - (F + wall_h - 1)
+                outer = math.hypot(w / (half + 0.5), dy / vu)
+                inner = math.hypot(w / max(0.5, half - 0.5), dy / max(0.5, vu - 1.0))
                 p = at(u, w, y)
-                if half - 0.1 < rr <= half + 0.95 or (end and rr <= half + 0.95):
+                if outer <= 1.0 and (inner > 1.0 or end):
                     W.put(b, p, SNOW)
-                elif rr <= half - 0.1:
+                elif inner <= 1.0:
                     W.put(b, p, K.AIR)
         if not end and u % 2 == 0:                   # whale-bone ribs under the vault
             for w in range(-half + 1, half):
-                for y in range(F + wall_h, F + wall_h + half + 1):
-                    rr = math.hypot(w, y - (F + wall_h - 1))
-                    if half - 1.1 < rr <= half - 0.1:
+                for y in range(F + wall_h, F + wall_h + vh + 1):
+                    dy = y - (F + wall_h - 1)
+                    inner = math.hypot(w / max(0.5, half - 0.5), dy / max(0.5, vu - 1.0))
+                    if 0.78 < inner <= 1.0:
                         W.bone(b, at(u, w, y), 'y')
     du = L if door in ('east', 'south') else -L
     dx, dz = DIRV[door]
@@ -1066,11 +1068,9 @@ def ice_hall(v, cx, cz, length, half, salt, axis, door, loot=False):
                     W.put(b, p, 'minecraft:white_carpet')
     W.put(b, at(0, half - 1, F + wall_h - 1), 'minecraft:soul_lantern', {'hanging': 'false', 'waterlogged': 'false'}) \
         if False else None
-    lp = at(0, 0, F + wall_h + half - 1)
+    ceil_y = next(y for y in range(F + wall_h, F + wall_h + half + 8) if at(0, 0, y) in b and b[at(0, 0, y)][0] == SNOW)
+    lp = at(0, 0, ceil_y - 1)
     W.put(b, lp, 'minecraft:soul_lantern', {'hanging': 'true', 'waterlogged': 'false'})
-    above = (lp[0], lp[1] + 1, lp[2])
-    if b.get(above, (K.AIR,))[0] == K.AIR:
-        W.bone(b, above, axis)
     if loot:
         lu = -du + (1 if du < 0 else -1)
         W.chest(b, at(lu, half - 1, F), door, LOOT)
@@ -1223,14 +1223,14 @@ def rebuilt():
         arch_gate(v, gx, gz, 'x', e)
         for side in (-1, 1):
             if (gx, side) == (east_gate[0], -1):          # the one tall, slim lookout, over the sea gate
-                round_tower(v, gx, gz + side * 7, 2.1, 14, 500 + side, cap='dome', lantern=False)
+                round_tower(v, gx, gz + side * 7, 1.8, 17, 500 + side, cap='dome', lantern=False)
             else:
                 round_tower(v, gx, gz + side * 7, 2.6, 7, 500 + side, cap='dome', lantern=False, band=False)
     # corner watchtowers sit on the wall where the curve turns
     for sx in (-1, 1):
         for sz in (-1, 1):
-            t = 0.79
-            round_tower(v, int(round(cx + sx * RB_A * t)), int(round(cz + sz * RB_C2 * t)), 3.5, 8,
+            t = 0.985 / 2 ** (1 / 2.3)
+            round_tower(v, int(round(cx + sx * RB_A * t)), int(round(cz + sz * RB_C2 * t)), 3.9, 8,
                         510 + sx * 3 + sz, cap='dome')       # a low round bastion
     plaza(v, cx, cz, 9)
     # streets: packed snow from both gates to the plaza
@@ -1244,7 +1244,7 @@ def rebuilt():
     sunken_pens(v, 37, 61, 2)
     # the town: snow domes and rounded-roof halls, doors toward the plaza
     taken = [(cx, cz, 10.3), (20, 64, 8.8), (44, 65, 7.0), (cx - 17, cz, 3.0), (cx + 17, cz, 3.0)]
-    taken += [(cx + sx * RB_A * 0.79, cz + sz * RB_C2 * 0.79, 5.5) for sx in (-1, 1) for sz in (-1, 1)]
+    taken += [(cx + sx * RB_A * 0.985 / 2 ** (1 / 2.3), cz + sz * RB_C2 * 0.985 / 2 ** (1 / 2.3), 5.5) for sx in (-1, 1) for sz in (-1, 1)]
     taken += [(gx, gz + s_ * 7, 4.0) for gx, gz in (west_gate, east_gate) for s_ in (-1, 1)]
     specs = [('elder', 4.6), ('hall', 5.0), ('hall', 4.6), ('dome', 4.0), ('dome', 3.8), ('dome', 4.0),
              ('hall', 4.6), ('dome', 3.4), ('dome', 3.6), ('dome', 3.2), ('tent', 3.0), ('dome', 3.4),

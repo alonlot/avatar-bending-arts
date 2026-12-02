@@ -40,9 +40,8 @@ LEAVES = [('minecraft:jungle_leaves', 5), ('minecraft:mangrove_leaves', 3), ('mi
 
 
 TRUNK_H = 43
-WOODS = [('minecraft:mangrove_wood', 4), ('minecraft:dark_oak_wood', 3), ('minecraft:mangrove_log', 1),
-         ('minecraft:dark_oak_log', 1)]
-LOGS = ('minecraft:mangrove_log', 'minecraft:dark_oak_log')
+WOODS = [('minecraft:mangrove_wood', 4), ('minecraft:dark_oak_wood', 3), ('minecraft:dark_oak_log', 2)]
+LOGS = ('minecraft:dark_oak_log',)
 
 
 def smooth(a, b_, x):
@@ -445,7 +444,7 @@ def ground(b):
     for x in range(BANYAN_SIZE[0]):
         for z in range(BANYAN_SIZE[2]):
             d = math.hypot(x - cx, z - cz)
-            if d > 40 or (x, 0, z) in b:
+            if d > 42 or (x, 0, z) in b:
                 continue
             n = W.noise(x // 2, 0, z // 2, 550)
             lane = abs(x - cx) <= 4 and z > cz
@@ -456,11 +455,11 @@ def ground(b):
                     b[(x, 1, z)] = ('minecraft:lily_pad', None, None)
                 elif W.noise(x, 5, z, 554) < 0.07:
                     b[(x, 1, z)] = ('minecraft:mangrove_roots', {'waterlogged': 'true'}, None)
-            elif d < 18 or n < 0.62 - d / 80.0:
+            else:
                 p = W.tex([('minecraft:mud', 5), ('minecraft:moss_block', 3), ('minecraft:rooted_dirt', 1),
                            ('minecraft:muddy_mangrove_roots', 2)], x // 2, 0, z // 2, 551)
                 b[(x, 0, z)] = (p, {'axis': 'y'} if p.endswith('roots') else None, None)
-                if W.noise(x, 1, z, 552) < 0.10 and (x, 1, z) not in b and p != 'minecraft:muddy_mangrove_roots':
+                if d < 38 and W.noise(x, 1, z, 552) < 0.10 and (x, 1, z) not in b and p != 'minecraft:muddy_mangrove_roots':
                     b[(x, 1, z)] = ('minecraft:moss_carpet', None, None)
 
 
