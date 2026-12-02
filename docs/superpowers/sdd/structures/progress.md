@@ -51,14 +51,24 @@ Branch `lane-structures` (from origin/dev cfdc953f). Source of the work: FAIL ro
   the Oma-and-Shu murals (two figures plus a badgermole) and wall-corner rounding that does not change
   walkable cells.
 
-## Resume point (2026-12-02, session stopped after its two READY reports)
-- READY 1: 83c0a180 Hanging Air Temple. READY 2: 375ca0a5 Fire Nation prison. Both had `./gradlew test`
-  and `runGameTestServer` green (All 1534 required tests passed), run in a clean worktree at that
-  commit. No flakes seen.
-- Next task: the badgermole cavern (the final-review FAIL row): see the note under Group 2. Keep
-  BadgermoleCavernGeometry, its JUnit and BadgermoleTrialGameTests green, and keep the cavern lightless
-  (theDarkStripsNightVisionAndPutsOutPlacedLight): any "glowing crystal" must be a non-emitting block
-  (amethyst_block, not amethyst clusters, which give light), or the coordinator must rule on light.
-- Optional polish, from the open findings above: the hanging temple's tier-B gallery and back face; the prison's
-  guard-roof west end.
-- No WIP branches. Render helper scripts (gameplay-block verify for the temple) were scratch only.
+## Badgermole den chamber (2026-12-02, 2 rounds)
+- Only materials and dressing changed in den(). den_hollow, FLARE, the pads, the controller, the mole spawns, the maze and the
+  corridors are unchanged, so BadgermoleCavernGeometry stays in step. The walls and ceiling are flowing horizontal strata, one
+  block per band (packed_mud / terracotta / brown_terracotta / dripstone_block) with a smooth wave of about 2 blocks. The
+  floor is terracotta with one closed brown_terracotta ring through the pads. The crystals are amethyst_block with calcite only:
+  16 irregular wall pockets, 5 spire groups, 3 low ledge clusters and 4 hanging points. There are fewer roots and dripstones.
+  A new script assert forbids light emitters anywhere in the template, so the cavern stays lightless.
+- Renders: docs/superpowers/evidence/world/badgermole_den_r1_*.jpg, badgermole_den_r2_*.jpg (inside, profile, iso).
+- Judgement (strict): r1 FAIL (patchwork floor; the crystals were sticks and plates with white caps). r2 PASS. It now reads
+  as a carved earthen cave with crystal veins, not speckle.
+- Open findings: the lower 15x15 walls (dy 1-4) stay square because the walkable cells are pinned. The crystals are still
+  blocky, and the ledge spires are hard to see from the floor. The rock past the skin (the maze mass) is still grey speckle,
+  as are the mazes (straight square grid) and the murals (abstract): final-review items 2 and 3 are still open.
+
+## Resume point (2026-12-02, after the badgermole den READY)
+- READY 3: the badgermole den chamber, commit 87ff2b6. `./gradlew test` was green (2579 passed) and `runGameTestServer`
+  was green (All 1534 required tests passed), with no flakes.
+- Next tasks: the badgermole mazes (bend the corridors and round the corners; keep the maze grid and the 3-wide corridors,
+  so they need a JUnit-safe approach) and the Oma-and-Shu murals (two figures plus a badgermole).
+- Optional polish: the hanging temple's tier-B gallery and back face; the prison's guard-roof west end.
+- No WIP branches.
