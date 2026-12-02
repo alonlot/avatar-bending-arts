@@ -44,7 +44,17 @@ public final class AvatarStateVfx {
         VfxSpec.Builder aura = VfxSpec.builder()
                 .mesh(VfxSpec.Mesh.of(MeshKind.RING, new Vec3(0, 0.08, 0)).axis(UP).radius(1.4f).spin(-0.6f)
                         .lifetime(AvatarRules.AVATAR_STATE_TICKS).ramp(VfxRamp.AIR).intensity(0.7f));
-        com.avatarbending.ability.air.AirVfx.vortexShell(aura, new Vec3(0, 0.2, 0), 1.0f, 2.0f, 1.15f, 1);
+        com.avatarbending.ability.air.AirVfx.swirlRing(aura, new Vec3(0, 1.0, 0), 1.2f, 1, 14); // one sparse mote ring at the edge
+        // A few thin wind ribbons arcing up round the body at the edge (radius 1.1, never in front of the torso/face).
+        for (int k = 0; k < 3; k++) {
+            double a0 = k * Math.PI * 2 / 3;
+            java.util.List<Vec3> pts = new java.util.ArrayList<>();
+            for (int i = 0; i <= 12; i++) {
+                double a = a0 + i * 0.32;
+                pts.add(new Vec3(Math.cos(a) * 1.1, 0.1 + i * 0.17, Math.sin(a) * 1.1));
+            }
+            aura.ribbon(new VfxSpec.Ribbon(pts, 0.12f, 14, VfxRamp.AIR, 0.9f));
+        }
         AURAS.put(player.getUUID(), emitter.startAnchored(aura.build()));
     }
 

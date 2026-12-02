@@ -58,8 +58,8 @@ public final class NpcScenes {
 
     /** The scene's own close-up framing in the staged frame (right, up, forward, look r/u/f, vfov), or null for the default. */
     public static double[] camera(ShowcaseRoster.Take take) {
-        // Air: a fixed camera well outside the monk's ~3-block circle round the target (see fixedCamera).
-        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{9.0, 3.2, 2.5, 0.3, 1.2, 7.3, 58.0};
+        // Air: a fixed camera ~4.5 blocks from the circle centre, outside the monk's ~3-block circle round the target (see fixedCamera).
+        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{4.8, 2.4, 5.0, 0.3, 1.2, 7.3, 54.0};
         // Others: about 6 blocks, 3/4 view from behind the NPC's right shoulder; the NPC and the target ahead both in frame.
         if (followsNpc(take)) return new double[]{4.5, 2.2, -3.0, 0.3, 1.2, 3.5, 58.0};
         if (take.profile().equals(PREFIX + "energybend")) return new double[]{3.4, 1.7, 0.55, 0.0, 1.5, 0.55, 48.0};
@@ -101,6 +101,13 @@ public final class NpcScenes {
                     // The dummy stays on its mark when hit, so the fight stays in the frame the camera was placed for.
                     var kb = target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
                     if (kb != null) kb.setBaseValue(1.0);
+                    if (scene.equals("npc_fight_air")) {
+                        // One target only, pinned on its mark: the other dummies would wander through the frame.
+                        final Mob keep = target;
+                        level.getEntitiesOfClass(Mob.class, new AABB(at.x(), at.y(), at.z(), at.x(), at.y(), at.z()).inflate(30),
+                                m -> !(m instanceof NpcBenderEntity) && m != keep).forEach(Mob::discard);
+                        target.setNoAi(true);
+                    }
                 }
                 if (scene.equals("npc_fight_air") && target != null) {
                     // The monk starts on its ~3-block circle round the target, on the side away from the camera.
