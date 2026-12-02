@@ -54,5 +54,24 @@ Round 2 brief sent (palm disc, burn-through, lava colour, moat surface height, c
 - Fixed (859b8b17): WildCreatureGameTests.theCatOwlSleepsOnItsPerchByDayAndFliesAtNight failed in two full runs
   after 17f0a462, passes alone and on clean dev. Not touched; watch it.
 
-## Resume point
-T1/T2 running.
+## Resume point (STOP from coordinator, 2026-12-02 ~07:30 UTC)
+State of `lane-earth-lava` (pushed): gameplay 17f0a462, clips+sounds 4653c045, VFX 2ac4417a, owl test
+fix 859b8b17. Last full runs (on 2ac4417a): `./gradlew test` 2576/0 failed; runGameTestServer green
+except the owl test, which the root-cause fix 859b8b17 addresses (plot under terrain; stone roof at rel
+y 10 + cleared rel 8-9). 859b8b17 is NOT yet verified by a Gradle run. Not READY: no READY was sent.
+Evidence round 1: docs/superpowers/evidence/earth/lavabending_*_r1.jpg (judgement above).
+
+Next, in order:
+1. Branch `lane-earth-lava-wip-r2` (1c05eb3e, pushed) holds the round 2 VFX fixes, interrupted mid-work,
+   NEVER compiled. Review its diff against the five round 1 findings, finish it (sonnet), merge into
+   lane-earth-lava. The burn-through root cause (no hole in the plank wall) was not yet found.
+2. Run `./gradlew test` and `./gradlew runGameTestServer`; confirm the owl tests pass in the full run.
+3. Record round 2 (`build_scripts/showcase/run_showcase.sh avatarbending:lavabending`), read the four
+   contact sheets, judge strictly (max one more round after that), commit JPEGs as
+   docs/superpowers/evidence/earth/lavabending_<take>.jpg, then READY TO MERGE lane-earth-lava.
+4. Group 2, teacher: branch `lane-earth-lava-teacher` (1eb559fc, pushed, based on 17f0a462) - lavabending
+   master "Master Ostrin Kell" placed by a `lava_master` marker in the Earth Rumble arena
+   (npc_settlements/earth_earth_rumble.json point (56,7,83)), NpcTeaching gate via LavabendingLesson,
+   5 JUnit + 5 GameTests. NEVER compiled. Check: the alcove point lands on air over a floor in the
+   built .nbt; record order of SettlementMarkers.Template/Point in the GameTests; LavabendingAbility.unlocked
+   reads the NPC body's state for NpcCasterProxy (demonstration cast). Merge after step 3, build, test.
