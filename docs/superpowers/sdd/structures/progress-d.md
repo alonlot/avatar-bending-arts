@@ -18,5 +18,5 @@ Coding and renders by sub-agents (sonnet); renders judged by the lane. Evidence:
   variation, a visible rim path).
 - Render tip: the textured viewer draws grass_block black (no tint); substitute moss_block in a scratch copy of the nbt for renders.
   Export assets to a private dir and use a private port per agent if two agents render at once.
-- Gates: see the READY commit message.
+- Gates at fa921670: `./gradlew test` green (2724 passed), `runGameTestServer` green (All 1568 required tests passed), no flakes.
 - No WIP branches.
