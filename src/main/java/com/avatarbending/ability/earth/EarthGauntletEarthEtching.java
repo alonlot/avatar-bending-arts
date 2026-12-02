@@ -79,9 +79,9 @@ public class EarthGauntletEarthEtching extends EarthAbility {
         if (!done) return;
         // The glowing groove draws itself along the sigil over EtchGroove.DRAW_TICKS (0.5 s), ending as the mark bites in.
         for (int k = 0; k < EtchGroove.DRAW_TICKS; k++) {
-            double from = EtchGroove.drawn(k), to = EtchGroove.drawn(k + 1);
+            double from = EtchGroove.drawn(k), upTo = EtchGroove.drawn(k + 1);
             EarthScheduler.schedule(level, CARVE_TICKS - EtchGroove.DRAW_TICKS + k,
-                    () -> EarthGauntletVfx.emit(player, id(), EarthGauntletVfx.grooveSpec(pos, mark.face(), from, to)));
+                    () -> EarthGauntletVfx.emit(player, id(), EarthGauntletVfx.grooveSpec(pos, mark.face(), from, upTo)));
         }
         EarthScheduler.schedule(level, CARVE_TICKS, () -> {
             BlockState now = level.getBlockState(pos);
