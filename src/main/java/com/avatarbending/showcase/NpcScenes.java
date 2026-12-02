@@ -36,7 +36,7 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = AvatarBending.MODID)
 public final class NpcScenes {
     public static final String PREFIX = "scene:";
-    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "npc_teach");
+    public static final Set<String> NAMES = Set.of("npc_fight", "npc_fight_earth", "npc_fight_water", "npc_fight_air", "avatar_state", "npc_teach", "energybend");
     /** Ticks a scene records after the take's release (the recorder's default follow is for one cast). */
     public static final int SCENE_TICKS = 180;
 
@@ -46,7 +46,22 @@ public final class NpcScenes {
     private record Lesson(ServerPlayer player, NpcBenderEntity master, long dueTick) {}
     private static final List<Lesson> LESSONS = new ArrayList<>();
 
+    private record EnergyPending(ServerPlayer player, NpcBenderEntity target, long dueTick) {}
+    private static final List<EnergyPending> ENERGY = new ArrayList<>();
+
     private NpcScenes() {}
+
+    /** True when the take is an NPC fight scene: the camera follows the NPC instead of the recording player. */
+    public static boolean followsNpc(ShowcaseRoster.Take take) {
+        return take.profile().startsWith(PREFIX + "npc_fight");
+    }
+
+    /** The scene's own close-up framing in the staged frame (right, up, forward, look r/u/f, vfov), or null for the default. */
+    public static double[] camera(ShowcaseRoster.Take take) {
+        if (followsNpc(take)) return new double[]{3.6, 1.9, -1.8, 0.0, 1.3, 1.6, 54.0}; // about 4.5 blocks, the cast's reach ahead in frame
+        if (take.profile().equals(PREFIX + "energybend")) return new double[]{3.4, 1.7, 0.55, 0.0, 1.5, 0.55, 48.0};
+        return null;
+    }
 
     static void apply(ServerPlayer player, ShowcaseRoster.Take take, ShowcaseStage.Placement at) {
         String scene = take.profile().substring(PREFIX.length());
@@ -91,6 +106,39 @@ public final class NpcScenes {
                 // its own view rotation): SHOWCASE_CAMERA="1.4,1.9,4.2,0,1.55,0,46" (see progress.md).
                 // Settle (20 client ticks) then pre-roll: awaken a few ticks into capture.
                 AVATAR_STATE.add(new Pending(player, level.getGameTime() + 40)); // inside the capture, after the bend press
+            }
+            case "energybend" -> {
+                // The Avatar (all four mastered, blessed) energybends a subdued Fire Nation soldier at arm's reach.
+                BenderData.of(player).ifPresent(d -> {
+                    var s = d.state();
+                    s.forceElement(Element.WATER);
+                    s.setTier(MasteryTier.MASTER);
+                    s.restoreLearned(Set.of());
+                    s.avatar().setAvatar(true);
+                    s.avatar().setLionTurtleBlessed(true);
+                    s.avatar().setEnergyReadyAt(0);
+                    s.avatar().setStateTicks(0);
+                    for (Element e : new Element[]{Element.AIR, Element.EARTH, Element.FIRE}) {
+                        s.avatar().openElement(e);
+                        s.avatar().setExtraTier(e, MasteryTier.MASTER);
+                    }
+                });
+                BenderCapability.sync(player);
+                level.getEntitiesOfClass(Mob.class, new AABB(at.x(), at.y(), at.z(), at.x(), at.y(), at.z()).inflate(30),
+                        m -> !(m instanceof NpcBenderEntity)).forEach(Mob::discard);
+                NpcBenderEntity target = NpcEntities.FIRE_NATION_BENDER.get().create(level);
+                if (target == null) return;
+                double yawRad = Math.toRadians(at.yaw());
+                target.moveTo(at.x() - Math.sin(yawRad) * 1.1, at.y(), at.z() + Math.cos(yawRad) * 1.1, at.yaw() + 180f, 0f);
+                target.setYHeadRot(at.yaw() + 180f);
+                target.setYBodyRot(at.yaw() + 180f);
+                target.configure(NpcRank.SOLDIER, NpcRole.WARRIOR);
+                target.setPersistenceRequired();
+                target.goalSelector.removeAllGoals(g -> true);
+                target.targetSelector.removeAllGoals(g -> true);
+                target.setHealth(target.getMaxHealth() * 0.2f);
+                level.addFreshEntity(target);
+                ENERGY.add(new EnergyPending(player, target, level.getGameTime() + 45));
             }
             case "npc_teach" -> {
                 // A Fire Nation master faces a novice student and teaches a lesson for emeralds:
@@ -149,6 +197,12 @@ public final class NpcScenes {
             boolean taught = com.avatarbending.npc.NpcTeaching.handle(l.master(), l.player());
             AvatarBending.LOGGER.info("[showcase] scene npc_teach: lesson given -> {}, learned {}", taught,
                     BenderData.of(l.player()).map(d -> d.state().getLearned()).orElse(Set.of()));
+            return true;
+        });
+        ENERGY.removeIf(p -> {
+            if (p.player().level().getGameTime() < p.dueTick()) return false;
+            AvatarBending.LOGGER.info("[showcase] scene energybend: channel -> {}",
+                    com.avatarbending.avatar.Energybending.start(p.player(), p.target(), true));
             return true;
         });
         if (AVATAR_STATE.isEmpty()) return;

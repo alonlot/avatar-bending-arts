@@ -62,7 +62,7 @@ public final class CreatureTakes {
         add(new Spec("flying_bison", "calf", 140, new double[]{11.0, 4.5, 4.0, -1.5, 1.0, 2.0, 55}, false, List.of()));
         add(new Spec("flying_bison", "move", 140, bisonWide, false, List.of()));
         add(new Spec("flying_bison", "fly", 320, bisonWide, false, List.of()));
-        add(new Spec("flying_bison", "attack", 90, bisonSide, false, List.of()));
+        add(new Spec("flying_bison", "attack", 70, new double[]{10.5, 4.0, -3.0, 0.0, 1.2, -4.0, 60}, false, List.of()));
         add(new Spec("flying_bison", "ride", 300, new double[]{12.0, 5.0, -6.0, 0.0, 2.0, 2.0, 58}, true, List.of(
                 seg(15, 60, 0f, -20f, "forward", "jump"),
                 seg(60, 190, 0.9f, -4f, "forward"),
@@ -84,8 +84,8 @@ public final class CreatureTakes {
                     seg(120, 132, 0f, 10f, "forward", "jump"),
                     seg(132, 180, -0.6f, 10f, "forward"))));
         }
-        add(new Spec("komodo_rhino", "charge", 80, new double[]{7.0, 9.0, 13.0, 0.0, 0.0, 9.0, 62}, true, List.of(
-                seg(10, 70, 0f, 10f, "forward", "sprint"))));
+        add(new Spec("komodo_rhino", "charge", 100, new double[]{6.5, 2.8, 4.0, 0.0, 1.0, 5.0, 58}, true, List.of(
+                seg(10, 90, 0f, 10f, "forward", "sprint"))));
     }
 
     static {
@@ -124,6 +124,7 @@ public final class CreatureTakes {
         add(new Spec("cat_owl", "sleep", 120, new double[]{1.3, 0.7, 1.9, 0.0, 0.35, 0.0, 40}, false, List.of()));
         add(new Spec("cat_owl", "fly", 240, new double[]{-3.0, 1.6, -2.5, 0.0, 1.0, 1.5, 52}, false, List.of()));
         add(new Spec("cat_owl", "wings", 150, new double[]{0.5, 3.3, 1.6, 0.0, 1.45, 0.2, 50}, false, List.of()));
+        add(new Spec("lion_turtle", "idle", 200, new double[]{-23.0, 14.0, 27.0, 1.0, 4.5, -6.0, 56}, false, List.of()));
     }
 
     private CreatureTakes() {}

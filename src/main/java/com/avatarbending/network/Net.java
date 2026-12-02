@@ -107,6 +107,11 @@ public final class Net {
                 com.avatarbending.avatar.SAvatarGlowPacket::decode,
                 com.avatarbending.avatar.SAvatarGlowPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, com.avatarbending.avatar.SEnergyPosePacket.class,
+                com.avatarbending.avatar.SEnergyPosePacket::encode,
+                com.avatarbending.avatar.SEnergyPosePacket::decode,
+                com.avatarbending.avatar.SEnergyPosePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(id++, com.avatarbending.avatar.CAvatarActionPacket.class,
                 com.avatarbending.avatar.CAvatarActionPacket::encode,
                 com.avatarbending.avatar.CAvatarActionPacket::decode,

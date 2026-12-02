@@ -85,6 +85,16 @@ public class KomodoRhinoEntity extends CreatureMount {
         boolean sprinting = getControllingPassenger() instanceof Player rider && rider.isSprinting()
                 && dx * dx + dz * dz > 0.01;
         if (sprinting) chargeTicks++;
+        if (sprinting && chargeTicks >= 4 && level() instanceof ServerLevel dust) {
+            // the charge kicks up a trail of dust from the ground under its feet
+            var below = level().getBlockState(blockPosition().below());
+            if (!below.isAir()) {
+                float yawBack = getYRot() * Mth.DEG_TO_RAD;
+                dust.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, below),
+                        getX() + Mth.sin(yawBack) * 0.9, getY() + 0.15, getZ() - Mth.cos(yawBack) * 0.9,
+                        chargeTicks >= CHARGE_TICKS ? 8 : 4, 0.5, 0.1, 0.5, 0.08);
+            }
+        }
         else if (getControllingPassenger() != null) chargeTicks = 0;
         if (chargeTicks >= CHARGE_TICKS && ramCooldown == 0) {
             if (tickCount % 4 == 0 && level() instanceof ServerLevel server) {
@@ -111,6 +121,11 @@ public class KomodoRhinoEntity extends CreatureMount {
         target.setDeltaMovement(target.getDeltaMovement().add(0, 0.5, 0));
         target.hurtMarked = true;
         level().broadcastEntityEvent(this, EVENT_ATTACK);
+        if (level() instanceof ServerLevel impact) {
+            impact.sendParticles(ParticleTypes.EXPLOSION, target.getX(), target.getY() + 0.8, target.getZ(), 1, 0, 0, 0, 0);
+            impact.sendParticles(ParticleTypes.POOF, target.getX(), target.getY() + 0.3, target.getZ(), 25, 0.5, 0.3, 0.5, 0.15);
+            impact.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + 1.0, target.getZ(), 20, 0.4, 0.4, 0.4, 0.4);
+        }
         playSound(cue("charge"), 2.0f, 1.0f);
         ramCooldown = RAM_COOLDOWN;
         chargeTicks = 0;
