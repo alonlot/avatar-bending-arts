@@ -1,0 +1,3524 @@
+{
+  "summary": {
+    "abilities": 160,
+    "by_element": {
+      "fire": 30,
+      "water": 47,
+      "earth": 40,
+      "air": 43
+    },
+    "cast": {
+      "custom": 160,
+      "vanilla": 0,
+      "unclear": 0,
+      "none": 0
+    },
+    "impact": {
+      "custom": 110,
+      "vanilla": 29,
+      "unclear": 0,
+      "none": 21
+    },
+    "sounds_json_events": 392,
+    "ogg_files": 389,
+    "registered_cues": 393,
+    "manifest_entries": 381,
+    "orphans": {
+      "ogg_without_event": 0,
+      "event_without_ogg": 0,
+      "manifest_without_ogg": 0,
+      "registered_without_event": 1,
+      "event_without_manifest": 7,
+      "event_not_registered": 0,
+      "registered_not_referenced": 16,
+      "bad_format": 0,
+      "manifest_without_event": 0
+    },
+    "gaps": {
+      "vanilla-only": 9,
+      "UNCLEAR": 25,
+      "GAP": 3,
+      "optional": 16
+    }
+  },
+  "gaps": [
+    {
+      "what": "air_scooter",
+      "kind": "ability impact",
+      "severity": "vanilla-only",
+      "owner": "air / AirCueTable + registry/AirSounds (air/generate_air_sounds.py)",
+      "missing": "impact beat: vanilla (ability source has hit/damage code)",
+      "suggested_cue": "air.air_scooter_impact",
+      "description": "air scooter connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "blazing_ring",
+      "kind": "ability impact",
+      "severity": "UNCLEAR",
+      "owner": "fire / FireCueTable + registry/FireSounds (generate_fire_sounds.py)",
+      "missing": "impact beat: none (ability source has hit/damage code)",
+      "suggested_cue": "fire.blazing_ring_impact",
+      "description": "blazing ring connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "concussive_wake",
+      "kind": "ability impact",
+      "severity": "vanilla-only",
+      "owner": "air / AirCueTable + registry/AirSounds (air/generate_air_sounds.py)",
+      "missing": "impact beat: vanilla (ability source has hit/damage code)",
+      "suggested_cue": "air.air_concussive_wake_impact",
+      "description": "concussive wake connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "directed_funnel",
+      "kind": "ability impact",
+      "severity": "vanilla-only",
+      "owner": "air / AirCueTable + registry/AirSounds (air/generate_air_sounds.py)",
+      "missing": "impact beat: vanilla (ability source has hit/damage code)",
+      "suggested_cue": "air.air_directed_funnel_impact",
+      "description": "directed funnel connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "fire_blade",
+      "kind": "ability impact",
+      "severity": "vanilla-only",
+      "owner": "fire / FireCueTable + registry/FireSounds (generate_fire_sounds.py)",
+      "missing": "impact beat: vanilla (ability source has hit/damage code)",
+      "suggested_cue": "fire.fire_blade_impact",
+      "description": "fire blade connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "fire_stream",
+      "kind": "ability impact",
+      "severity": "vanilla-only",
+      "owner": "fire / FireCueTable + registry/FireSounds (generate_fire_sounds.py)",
+      "missing": "impact beat: vanilla (ability source has hit/damage code)",
+      "suggested_cue": "fire.fire_stream_impact",
+      "description": "fire stream connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "flame_knives",
+      "kind": "ability impact",
+      "severity": "UNCLEAR",
+      "owner": "fire / FireCueTable + registry/FireSounds (generate_fire_sounds.py)",
+      "missing": "impact beat: none (ability source has hit/damage code)",
+      "suggested_cue": "fire.flame_knives_impact",
+      "description": "flame knives connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "flame_knives_heat_touch",
+      "kind": "ability impact",
+      "severity": "vanilla-only",
+      "owner": "fire / FireCueTable + registry/FireSounds (generate_fire_sounds.py)",
+      "missing": "impact beat: vanilla (ability source has hit/damage code)",
+      "suggested_cue": "fire.flame_knives_heat_touch_impact",
+      "description": "flame knives heat touch connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "jet_propulsion_wall_run",
+      "kind": "ability impact",
+      "severity": "UNCLEAR",
+      "owner": "fire / FireCueTable + registry/FireSounds (generate_fire_sounds.py)",
+      "missing": "impact beat: none (ability source has hit/damage code)",
+      "suggested_cue": "fire.jet_propulsion_wall_run_impact",
+      "description": "jet propulsion wall run connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "lavabending_cool_to_stone",
+      "kind": "ability impact",
+      "severity": "UNCLEAR",
+      "owner": "earth / EarthSoundNames + registry/EarthSounds (earth/generate_earth_sounds.py)",
+      "missing": "impact beat: none (ability source has hit/damage code)",
+      "suggested_cue": "earth.lavabending_cool_to_stone.impact",
+      "description": "lavabending cool to stone connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "leg_forms",
+      "kind": "ability impact",
+      "severity": "UNCLEAR",
+      "owner": "fire / FireCueTable + registry/FireSounds (generate_fire_sounds.py)",
+      "missing": "impact beat: none (ability source has hit/damage code)",
+      "suggested_cue": "fire.leg_forms_impact",
+      "description": "leg forms connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "leg_forms_dropkick",
+      "kind": "ability impact",
+      "severity": "UNCLEAR",
+      "owner": "fire / FireCueTable + registry/FireSounds (generate_fire_sounds.py)",
+      "missing": "impact beat: none (ability source has hit/damage code)",
+      "suggested_cue": "fire.leg_forms_dropkick_impact",
+      "description": "leg forms dropkick connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "leg_forms_fire_bomb",
+      "kind": "ability impact",
+      "severity": "UNCLEAR",
+      "owner": "fire / FireCueTable + registry/FireSounds (generate_fire_sounds.py)",
+      "missing": "impact beat: none (ability source has hit/damage code)",
+      "suggested_cue": "fire.leg_forms_fire_bomb_impact",
+      "description": "leg forms fire bomb connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "spiritual_projection",
+      "kind": "ability impact",
+      "severity": "vanilla-only",
+      "owner": "air / AirCueTable + registry/AirSounds (air/generate_air_sounds.py)",
+      "missing": "impact beat: vanilla (ability source has hit/damage code)",
+      "suggested_cue": "air.air_spiritual_projection_impact",
+      "description": "spiritual projection connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "tornado",
+      "kind": "ability impact",
+      "severity": "vanilla-only",
+      "owner": "air / AirCueTable + registry/AirSounds (air/generate_air_sounds.py)",
+      "missing": "impact beat: vanilla (ability source has hit/damage code)",
+      "suggested_cue": "air.air_tornado_impact",
+      "description": "tornado connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "wind_run",
+      "kind": "ability impact",
+      "severity": "vanilla-only",
+      "owner": "air / AirCueTable + registry/AirSounds (air/generate_air_sounds.py)",
+      "missing": "impact beat: vanilla (ability source has hit/damage code)",
+      "suggested_cue": "air.air_wind_run_impact",
+      "description": "wind run connecting with a target or surface",
+      "detail": "heuristic: source matches hit/damage regex"
+    },
+    {
+      "what": "earth.hero.neutral_jing_gate",
+      "kind": "registered without sounds.json",
+      "severity": "GAP",
+      "owner": "EarthSounds",
+      "missing": "sounds.json entry + ogg",
+      "suggested_cue": "earth.hero.neutral_jing_gate",
+      "description": "add to sounds.json",
+      "detail": ""
+    },
+    {
+      "what": "earth.hero.badgermole_rumble",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "EarthSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "earth.hero.badgermole_rumble",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "earth.hero.seismic_pulse",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "EarthSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "earth.hero.seismic_pulse",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "earth.metalbending.loop",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "EarthSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "earth.metalbending.loop",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "earth.seismic_sense.impact",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "EarthSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "earth.seismic_sense.impact",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "earth.seismic_sense.loop",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "EarthSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "earth.seismic_sense.loop",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "earth.seismic_sense.windup",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "EarthSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "earth.seismic_sense.windup",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "npc.fire.master.victory",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "NpcBarks",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "npc.fire.master.victory",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "npc.fire.soldier.victory",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "NpcBarks",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "npc.fire.soldier.victory",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "water.frost_spread",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "WaterSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "water.frost_spread",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "water.hold_slosh",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "WaterSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "water.hold_slosh",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "water.ice_breath.impact",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "WaterSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "water.ice_breath.impact",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "water.ice_prison.loop",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "WaterSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "water.ice_prison.loop",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "water.ice_spear.loop",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "WaterSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "water.ice_spear.loop",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "water.plantbending.impact",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "WaterSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "water.plantbending.impact",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "water.stream_loop",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "WaterSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "water.stream_loop",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "water.water_whip.loop",
+      "kind": "cue never referenced from main code",
+      "severity": "UNCLEAR",
+      "owner": "WaterSounds",
+      "missing": "no caller found (static scan; dynamic names may hide one)",
+      "suggested_cue": "water.water_whip.loop",
+      "description": "wire it or remove it",
+      "detail": ""
+    },
+    {
+      "what": "creature ostrich_horse: footfalls",
+      "kind": "spec sound without cue",
+      "severity": "GAP",
+      "owner": "creature / CreatureSoundCatalog + registry/CreatureSounds (creatures/generate_creature_sounds.py)",
+      "missing": "cue not in catalog",
+      "suggested_cue": "creature.ostrich_horse.footfalls",
+      "description": "ostrich horse: footfalls (spec 3.x sound list)",
+      "detail": ""
+    },
+    {
+      "what": "creature polar_bear_dog: happy whine",
+      "kind": "spec sound without cue",
+      "severity": "GAP",
+      "owner": "creature / CreatureSoundCatalog + registry/CreatureSounds (creatures/generate_creature_sounds.py)",
+      "missing": "cue not in catalog",
+      "suggested_cue": "creature.polar_bear_dog.happy_whine",
+      "description": "polar bear dog: happy whine (spec 3.x sound list)",
+      "detail": ""
+    },
+    {
+      "what": "npc voice air.elder",
+      "kind": "bark situation without lines",
+      "severity": "optional",
+      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
+      "missing": "no lines for: spot, attack, hurt, flee, victory, greet (spec lists 8 situations; not every voice needs all)",
+      "suggested_cue": "npc.air.elder.spot",
+      "description": "short in-voice line for the situation",
+      "detail": ""
+    },
+    {
+      "what": "npc voice air.monk",
+      "kind": "bark situation without lines",
+      "severity": "optional",
+      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
+      "missing": "no lines for: hurt, flee, victory, teach, refuse (spec lists 8 situations; not every voice needs all)",
+      "suggested_cue": "npc.air.monk.hurt",
+      "description": "short in-voice line for the situation",
+      "detail": ""
+    },
+    {
+      "what": "npc voice earth.master",
+      "kind": "bark situation without lines",
+      "severity": "optional",
+      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
+      "missing": "no lines for: spot, attack, hurt, flee, victory, greet (spec lists 8 situations; not every voice needs all)",
+      "suggested_cue": "npc.earth.master.spot",
+      "description": "short in-voice line for the situation",
+      "detail": ""
+    },
+    {
+      "what": "npc voice earth.soldier",
+      "kind": "bark situation without lines",
+      "severity": "optional",
+      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
+      "missing": "no lines for: flee, victory, teach, refuse (spec lists 8 situations; not every voice needs all)",
+      "suggested_cue": "npc.earth.soldier.flee",
+      "description": "short in-voice line for the situation",
+      "detail": ""
+    },
+    {
+      "what": "npc voice fire.master",
+      "kind": "bark lines never triggered",
+      "severity": "UNCLEAR",
+      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
+      "missing": "situations with lines but no bark() caller: victory",
+      "suggested_cue": "(wire bark call)",
+      "description": "no new audio, wire the situation",
+      "detail": ""
+    },
+    {
+      "what": "npc voice fire.master",
+      "kind": "bark situation without lines",
+      "severity": "optional",
+      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
+      "missing": "no lines for: flee (spec lists 8 situations; not every voice needs all)",
+      "suggested_cue": "npc.fire.master.flee",
+      "description": "short in-voice line for the situation",
+      "detail": ""
+    },
+    {
+      "what": "npc voice fire.sage",
+      "kind": "bark situation without lines",
+      "severity": "optional",
+      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
+      "missing": "no lines for: spot, attack, hurt, flee, victory (spec lists 8 situations; not every voice needs all)",
+      "suggested_cue": "npc.fire.sage.spot",
+      "description": "short in-voice line for the situation",
+      "detail": ""
+    },
+    {
+      "what": "npc voice fire.soldier",
+      "kind": "bark lines never triggered",
+      "severity": "UNCLEAR",
+      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
+      "missing": "situations with lines but no bark() caller: victory",
+      "suggested_cue": "(wire bark call)",
+      "description": "no new audio, wire the situation",
+      "detail": ""
+    },
+    {
+      "what": "npc voice fire.soldier",
+      "kind": "bark situation without lines",
+      "severity": "optional",
+      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
+      "missing": "no lines for: teach, refuse (spec lists 8 situations; not every voice needs all)",
+      "suggested_cue": "npc.fire.soldier.teach",
+      "description": "short in-voice line for the situation",
+      "detail": ""
+    },
+    {
+      "what": "npc voice water.master",
+      "kind": "bark situation without lines",
+      "severity": "optional",
+      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
+      "missing": "no lines for: spot, attack, hurt, flee, victory, greet (spec lists 8 situations; not every voice needs all)",
+      "suggested_cue": "npc.water.master.spot",
+      "description": "short in-voice line for the situation",
+      "detail": ""
+    },
+    {
+      "what": "npc voice water.warrior",
+      "kind": "bark situation without lines",
+      "severity": "optional",
+      "owner": "npc / NpcBarkCatalog (npc/generate_npc_barks.py)",
+      "missing": "no lines for: flee, victory, teach, refuse (spec lists 8 situations; not every voice needs all)",
+      "suggested_cue": "npc.water.warrior.flee",
+      "description": "short in-voice line for the situation",
+      "detail": ""
+    },
+    {
+      "what": "item poison_knife",
+      "kind": "item without sound",
+      "severity": "optional",
+      "owner": "fire/air gear lane (add INTO the element catalog)",
+      "missing": "the spec gives this item no sound; current: silent",
+      "suggested_cue": "fire.item.poison_knife_use",
+      "description": "short item-use foley for poison knife",
+      "detail": "not required by the spec"
+    },
+    {
+      "what": "item pearl_handled_dagger",
+      "kind": "item without sound",
+      "severity": "optional",
+      "owner": "fire/air gear lane (add INTO the element catalog)",
+      "missing": "the spec gives this item no sound; current: silent",
+      "suggested_cue": "fire.item.pearl_handled_dagger_use",
+      "description": "short item-use foley for pearl handled dagger",
+      "detail": "not required by the spec"
+    },
+    {
+      "what": "item kabuki_mask",
+      "kind": "item without sound",
+      "severity": "optional",
+      "owner": "fire/air gear lane (add INTO the element catalog)",
+      "missing": "the spec gives this item no sound; current: silent",
+      "suggested_cue": "fire.item.kabuki_mask_use",
+      "description": "short item-use foley for kabuki mask",
+      "detail": "not required by the spec"
+    },
+    {
+      "what": "item paper_dragon",
+      "kind": "item without sound",
+      "severity": "optional",
+      "owner": "fire/air gear lane (add INTO the element catalog)",
+      "missing": "the spec gives this item no sound; current: vanilla (FIREWORK_ROCKET_LAUNCH)",
+      "suggested_cue": "fire.item.paper_dragon_use",
+      "description": "short item-use foley for paper dragon",
+      "detail": "not required by the spec"
+    },
+    {
+      "what": "item fire_flakes",
+      "kind": "item without sound",
+      "severity": "optional",
+      "owner": "fire/air gear lane (add INTO the element catalog)",
+      "missing": "the spec gives this item no sound; current: silent",
+      "suggested_cue": "fire.item.fire_flakes_use",
+      "description": "short item-use foley for fire flakes",
+      "detail": "not required by the spec"
+    },
+    {
+      "what": "item chili",
+      "kind": "item without sound",
+      "severity": "optional",
+      "owner": "fire/air gear lane (add INTO the element catalog)",
+      "missing": "the spec gives this item no sound; current: silent",
+      "suggested_cue": "fire.item.chili_use",
+      "description": "short item-use foley for chili",
+      "detail": "not required by the spec"
+    },
+    {
+      "what": "item pai_sho_tile_set",
+      "kind": "item without sound",
+      "severity": "optional",
+      "owner": "fire/air gear lane (add INTO the element catalog)",
+      "missing": "the spec gives this item no sound; current: silent",
+      "suggested_cue": "air.item.pai_sho_tile_set_use",
+      "description": "short item-use foley for pai sho tile set",
+      "detail": "not required by the spec"
+    }
+  ],
+  "abilities": [
+    {
+      "id": "air_ball",
+      "element": "air",
+      "family": "air_ball",
+      "variant": false,
+      "cues": [
+        "air.air_ball_impact [impact]",
+        "air.air_impact_gust [impact]",
+        "air.air_ball_flight_loop [loop]",
+        "air.air_ball_form [windup]",
+        "air.air_windup_gather [windup]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "air_ball_levitate",
+      "element": "air",
+      "family": "air_ball",
+      "variant": true,
+      "cues": [
+        "air.air_ball_impact [impact]",
+        "air.air_ball_flight_loop [loop]",
+        "air.air_ball_form [windup]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_blades",
+      "element": "air",
+      "family": "air_blades",
+      "variant": false,
+      "cues": [
+        "air.air_blades_impact [impact]",
+        "air.air_blades_release [release]",
+        "air.air_windup_gather [windup]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "air_blades_staff",
+      "element": "air",
+      "family": "air_blades",
+      "variant": true,
+      "cues": [
+        "air.air_blades_impact [impact]",
+        "air.air_blades_release [release]",
+        "air.air_windup_gather [windup]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_blast",
+      "element": "air",
+      "family": "air_blast",
+      "variant": false,
+      "cues": [
+        "air.air_impact_gust [impact]",
+        "air.air_blast_release [release]",
+        "air.air_windup_gather [windup]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "air_blast_kick",
+      "element": "air",
+      "family": "air_blast",
+      "variant": true,
+      "cues": [
+        "air.air_impact_gust [impact]",
+        "air.air_blast_kick_release [release]",
+        "air.air_blast_release [release]",
+        "air.air_windup_gather [windup]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_blast_push",
+      "element": "air",
+      "family": "air_blast",
+      "variant": true,
+      "cues": [
+        "air.air_impact_gust [impact]",
+        "air.air_channel_loop [loop]",
+        "air.air_blast_push_start [release]",
+        "air.air_windup_gather [windup]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_bomb",
+      "element": "air",
+      "family": "air_bomb",
+      "variant": false,
+      "cues": [
+        "air.air_bomb_impact [impact]",
+        "air.air_bomb_windup [windup]",
+        "air.air_windup_gather [windup]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_bomb_explosion",
+      "element": "air",
+      "family": "air_bomb",
+      "variant": true,
+      "cues": [
+        "air.air_bomb_impact [impact]",
+        "air.air_bomb_explosion_release [release]",
+        "air.air_bomb_windup [windup]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_bomb_shockwave",
+      "element": "air",
+      "family": "air_bomb",
+      "variant": true,
+      "cues": [
+        "air.air_bomb_impact [impact]",
+        "air.air_bomb_windup [windup]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_pull",
+      "element": "air",
+      "family": "air_pull",
+      "variant": false,
+      "cues": [
+        "air.air_impact_gust [impact]",
+        "air.air_pull_release [release]",
+        "air.air_windup_gather [windup]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "air_pull_augment",
+      "element": "air",
+      "family": "air_pull",
+      "variant": true,
+      "cues": [
+        "air.air_impact_gust [impact]",
+        "air.air_pull_release [release]",
+        "air.air_windup_gather [windup]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_pull_gather",
+      "element": "air",
+      "family": "air_pull",
+      "variant": true,
+      "cues": [
+        "air.air_impact_gust [impact]",
+        "air.air_pull_gather_release [release]",
+        "air.air_pull_release [release]",
+        "air.air_windup_gather [windup]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_scooter",
+      "element": "air",
+      "family": "air_scooter",
+      "variant": false,
+      "cues": [
+        "air.air_scooter_loop [loop]",
+        "air.air_scooter_start [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "air_scooter_passenger",
+      "element": "air",
+      "family": "air_scooter",
+      "variant": true,
+      "cues": [
+        "air.air_scooter_loop [loop]",
+        "air.air_scooter_start [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_scooter_wheel",
+      "element": "air",
+      "family": "air_scooter",
+      "variant": true,
+      "cues": [
+        "air.air_scooter_loop [loop]",
+        "air.air_scooter_start [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_shield",
+      "element": "air",
+      "family": "air_shield",
+      "variant": false,
+      "cues": [
+        "air.air_shield_deflect [impact]",
+        "air.air_channel_loop [loop]",
+        "air.air_shield_raise [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "air_shield_cocoon",
+      "element": "air",
+      "family": "air_shield",
+      "variant": true,
+      "cues": [
+        "air.air_shield_deflect [impact]",
+        "air.air_channel_loop [loop]",
+        "air.air_shield_cocoon_release [release]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_shield_stance",
+      "element": "air",
+      "family": "air_shield",
+      "variant": true,
+      "cues": [
+        "air.air_shield_deflect [impact]",
+        "air.air_channel_loop [loop]",
+        "air.air_shield_stance_release [release]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_spout",
+      "element": "air",
+      "family": "air_spout",
+      "variant": false,
+      "cues": [
+        "air.air_spout_loop [loop]",
+        "air.air_spout_start [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_spout_cloud",
+      "element": "air",
+      "family": "air_spout",
+      "variant": true,
+      "cues": [
+        "air.air_spout_loop [loop]",
+        "air.air_spout_cloud_release [release]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_spout_levitation",
+      "element": "air",
+      "family": "air_spout",
+      "variant": true,
+      "cues": [
+        "air.air_spout_loop [loop]",
+        "air.air_spout_start [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "air_swipe",
+      "element": "air",
+      "family": "air_swipe",
+      "variant": false,
+      "cues": [
+        "air.air_impact_gust [impact]",
+        "air.air_swipe_release [release]",
+        "air.air_windup_gather [windup]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "air_swipe_redirect",
+      "element": "air",
+      "family": "air_swipe",
+      "variant": true,
+      "cues": [
+        "air.air_impact_gust [impact]",
+        "air.air_swipe_redirect_release [release]",
+        "air.air_windup_gather [windup]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "aircupressure",
+      "element": "air",
+      "family": "aircupressure",
+      "variant": false,
+      "cues": [
+        "air.aircupressure_impact [impact]",
+        "air.aircupressure_release [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "aircupressure_catch",
+      "element": "air",
+      "family": "aircupressure",
+      "variant": true,
+      "cues": [
+        "air.aircupressure_impact [impact]",
+        "air.aircupressure_release [release]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "blazing_ring",
+      "element": "fire",
+      "family": "blazing_ring",
+      "variant": false,
+      "cues": [
+        "blazing_ring.cast [cast]",
+        "blazing_ring.loop [loop, vanilla layers]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "blazing_ring_sun_warrior",
+      "element": "fire",
+      "family": "blazing_ring",
+      "variant": true,
+      "cues": [
+        "blazing_ring_sun_warrior.cast [cast]",
+        "blazing_ring_sun_warrior.loop [loop, vanilla layers]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "bloodbending",
+      "element": "water",
+      "family": "bloodbending",
+      "variant": false,
+      "cues": [
+        "water.bloodbending.windup",
+        "water.bloodbending.release",
+        "water.bloodbending.impact",
+        "water.bloodbending.loop",
+        "water.bloodbending",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "bloodbending_marionette",
+      "element": "water",
+      "family": "bloodbending",
+      "variant": true,
+      "cues": [
+        "water.bloodbending.windup",
+        "water.bloodbending.release",
+        "water.bloodbending.impact",
+        "water.bloodbending.loop",
+        "water.bloodbending",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the bloodbending family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "breath_of_wind",
+      "element": "air",
+      "family": "breath_of_wind",
+      "variant": false,
+      "cues": [
+        "air.air_impact_gust [impact]",
+        "air.air_channel_loop [loop]",
+        "air.breath_of_wind_release [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "breath_of_wind_amplify",
+      "element": "air",
+      "family": "breath_of_wind",
+      "variant": true,
+      "cues": [
+        "air.air_impact_gust [impact]",
+        "air.air_channel_loop [loop]",
+        "air.breath_of_wind_amplify_release [release]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "breath_of_wind_twisting",
+      "element": "air",
+      "family": "breath_of_wind",
+      "variant": true,
+      "cues": [
+        "air.air_impact_gust [impact]",
+        "air.air_channel_loop [loop]",
+        "air.breath_of_wind_twisting_release [release]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "concussive_wake",
+      "element": "air",
+      "family": "concussive_wake",
+      "variant": false,
+      "cues": [
+        "air.concussive_wake_pulse [pulse]",
+        "air.concussive_wake_release [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "concussive_wake_wide",
+      "element": "air",
+      "family": "concussive_wake",
+      "variant": true,
+      "cues": [
+        "air.concussive_wake_pulse [pulse]",
+        "air.concussive_wake_release [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "directed_funnel",
+      "element": "air",
+      "family": "directed_funnel",
+      "variant": false,
+      "cues": [
+        "air.directed_funnel_loop [loop]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "directed_funnel_aim",
+      "element": "air",
+      "family": "directed_funnel",
+      "variant": true,
+      "cues": [
+        "air.directed_funnel_loop [loop]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "directed_funnel_returning",
+      "element": "air",
+      "family": "directed_funnel",
+      "variant": true,
+      "cues": [
+        "air.directed_funnel_loop [loop]",
+        "air.directed_funnel_returning_release [release]"
+      ],
+      "notes": [
+        "some beats inherited from family root"
+      ],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "dust_cloud",
+      "element": "earth",
+      "family": "dust_cloud",
+      "variant": false,
+      "cues": [
+        "earth.dust_cloud.windup",
+        "earth.dust_cloud.release",
+        "earth.dust_cloud.impact",
+        "earth.dust_cloud.loop"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "dust_cloud_dust_stepping",
+      "element": "earth",
+      "family": "dust_cloud",
+      "variant": true,
+      "cues": [
+        "earth.dust_cloud.windup",
+        "earth.dust_cloud.impact"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "dust_cloud_summon_the_storm",
+      "element": "earth",
+      "family": "dust_cloud",
+      "variant": true,
+      "cues": [
+        "earth.dust_cloud.windup",
+        "earth.dust_cloud.release",
+        "earth.dust_cloud.impact",
+        "earth.dust_cloud.loop",
+        "earth.hero.sand_hiss"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "earth_armor",
+      "element": "earth",
+      "family": "earth_armor",
+      "variant": false,
+      "cues": [
+        "earth.earth_armor.windup",
+        "earth.earth_armor.release",
+        "earth.earth_armor.impact",
+        "earth.earth_armor.loop",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "earth_armor_earth_tunneling",
+      "element": "earth",
+      "family": "earth_armor",
+      "variant": true,
+      "cues": [
+        "earth.earth_armor.impact",
+        "earth.earth_armor.loop",
+        "earth.hero.earth_grind_loop"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "earth_armor_meteor_fall",
+      "element": "earth",
+      "family": "earth_armor",
+      "variant": true,
+      "cues": [
+        "earth.earth_armor.windup"
+      ],
+      "notes": [
+        "phase 'release' only in root class EarthArmor"
+      ],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "earth_fists",
+      "element": "earth",
+      "family": "earth_fists",
+      "variant": false,
+      "cues": [
+        "earth.earth_fists.windup",
+        "earth.earth_fists.release",
+        "earth.earth_fists.impact",
+        "earth.earth_fists.loop",
+        "earth.hero.earth_release",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "earth_fists_earth_smash",
+      "element": "earth",
+      "family": "earth_fists",
+      "variant": true,
+      "cues": [
+        "earth.earth_fists.release",
+        "earth.earth_fists.impact",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [
+        "phase 'windup' only in root class EarthFists",
+        "phase 'loop' only in root class EarthFists"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "earth_gauntlet",
+      "element": "earth",
+      "family": "earth_gauntlet",
+      "variant": false,
+      "cues": [
+        "earth.earth_gauntlet.windup",
+        "earth.earth_gauntlet.release",
+        "earth.earth_gauntlet.impact",
+        "earth.earth_gauntlet.loop"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "earth_gauntlet_earth_etching",
+      "element": "earth",
+      "family": "earth_gauntlet",
+      "variant": true,
+      "cues": [
+        "earth.earth_gauntlet.windup",
+        "earth.earth_gauntlet.impact",
+        "earth.earth_gauntlet.loop"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "earth_gauntlet_earth_writing",
+      "element": "earth",
+      "family": "earth_gauntlet",
+      "variant": true,
+      "cues": [
+        "earth.earth_gauntlet.windup",
+        "earth.earth_gauntlet.release",
+        "earth.earth_gauntlet.loop"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "earth_wall",
+      "element": "earth",
+      "family": "earth_wall",
+      "variant": false,
+      "cues": [
+        "earth.earth_wall.windup",
+        "earth.earth_wall.release",
+        "earth.earth_wall.impact",
+        "earth.earth_wall.loop",
+        "earth.hero.earth_release",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "earth_wall_earth_shelter",
+      "element": "earth",
+      "family": "earth_wall",
+      "variant": true,
+      "cues": [
+        "earth.earth_wall.windup",
+        "earth.earth_wall.release",
+        "earth.earth_wall.impact",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [
+        "phase 'loop' only in root class EarthWall"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "earth_wall_rock_shield",
+      "element": "earth",
+      "family": "earth_wall",
+      "variant": true,
+      "cues": [
+        "earth.earth_wall.windup",
+        "earth.earth_wall.release",
+        "earth.earth_wall.impact",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [
+        "phase 'loop' only in root class EarthWall"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "earth_wave",
+      "element": "earth",
+      "family": "earth_wave",
+      "variant": false,
+      "cues": [
+        "earth.earth_wave.windup",
+        "earth.earth_wave.release",
+        "earth.earth_wave.impact",
+        "earth.earth_wave.loop",
+        "earth.hero.earth_grind_loop",
+        "earth.hero.earth_release",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "earth_wave_earth_elevator",
+      "element": "earth",
+      "family": "earth_wave",
+      "variant": true,
+      "cues": [
+        "earth.earth_wave.windup",
+        "earth.earth_wave.release",
+        "earth.earth_wave.impact",
+        "earth.earth_wave.loop",
+        "earth.hero.earth_grind_loop",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "earth_wave_outward_surge",
+      "element": "earth",
+      "family": "earth_wave",
+      "variant": true,
+      "cues": [
+        "earth.earth_wave.windup",
+        "earth.earth_wave.release",
+        "earth.earth_wave.impact",
+        "earth.earth_wave.loop",
+        "earth.hero.earth_grind_loop",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "earthquake_stomp",
+      "element": "earth",
+      "family": "earthquake_stomp",
+      "variant": false,
+      "cues": [
+        "earth.earthquake_stomp.windup",
+        "earth.earthquake_stomp.release",
+        "earth.earthquake_stomp.impact",
+        "earth.earthquake_stomp.loop",
+        "earth.hero.earth_release",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "earthquake_stomp_earth_bomb",
+      "element": "earth",
+      "family": "earthquake_stomp",
+      "variant": true,
+      "cues": [
+        "earth.earthquake_stomp.windup",
+        "earth.earthquake_stomp.release",
+        "earth.earthquake_stomp.impact",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "fire_blade",
+      "element": "fire",
+      "family": "fire_blade",
+      "variant": false,
+      "cues": [
+        "fire_blade.cast [cast]"
+      ],
+      "notes": [
+        "impact: generic fire_projectile.impact fallback (vanilla burn)"
+      ],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "fire_blade_disc",
+      "element": "fire",
+      "family": "fire_blade",
+      "variant": true,
+      "cues": [
+        "fire_blade_disc.cast [cast]",
+        "fire_blade_disc.impact [impact, vanilla layers]",
+        "fire_blade_disc.loop [loop]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "fire_breathing",
+      "element": "fire",
+      "family": "fire_breathing",
+      "variant": false,
+      "cues": [
+        "fire_breathing.cast [cast]",
+        "fire_breathing.charge [charge]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "fire_breathing_smoke",
+      "element": "fire",
+      "family": "fire_breathing",
+      "variant": true,
+      "cues": [
+        "fire_breathing_smoke.cast [cast]",
+        "fire_breathing.charge [charge]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "fire_breathing_wall",
+      "element": "fire",
+      "family": "fire_breathing",
+      "variant": true,
+      "cues": [
+        "fire_breathing_wall.cast [cast]",
+        "fire_breathing.charge [charge]",
+        "fire_breathing_wall.loop [loop, vanilla layers]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "fire_fists",
+      "element": "fire",
+      "family": "fire_fists",
+      "variant": false,
+      "cues": [
+        "fire_fists.cast [cast]",
+        "fire_fists.charge [charge]",
+        "fire_fists.charged_cast [charged_cast]",
+        "fire_fists.impact [impact]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "fire_stream",
+      "element": "fire",
+      "family": "fire_stream",
+      "variant": false,
+      "cues": [
+        "fire_stream.cast [cast]",
+        "fire_stream.charge [charge, vanilla layers]",
+        "fire_stream.impact [impact, vanilla layers]",
+        "fire_stream.loop [loop]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "fire_stream_track",
+      "element": "fire",
+      "family": "fire_stream",
+      "variant": true,
+      "cues": [
+        "fire_stream_track.cast [cast]",
+        "fire_stream.charge [charge, vanilla layers]",
+        "fire_stream_track.impact [impact, vanilla layers]",
+        "fire_stream.loop [loop]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "fire_whip",
+      "element": "fire",
+      "family": "fire_whip",
+      "variant": false,
+      "cues": [
+        "fire_whip.cast [cast]",
+        "fire_whip.charge [charge, vanilla layers]",
+        "fire_whip.impact [impact, vanilla layers]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "fire_whip_barrage",
+      "element": "fire",
+      "family": "fire_whip",
+      "variant": true,
+      "cues": [
+        "fire_whip_barrage.cast [cast]",
+        "fire_whip.charge [charge, vanilla layers]",
+        "fire_whip_barrage.impact [impact, vanilla layers]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "fireball_barrage",
+      "element": "fire",
+      "family": "fireball_barrage",
+      "variant": false,
+      "cues": [
+        "fireball_barrage.cast [cast]",
+        "fireball_barrage.impact [impact]",
+        "fireball_barrage.jab [jab]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "fireball_barrage_scatter",
+      "element": "fire",
+      "family": "fireball_barrage",
+      "variant": true,
+      "cues": [
+        "fireball_barrage_scatter.cast [cast]",
+        "fireball_barrage_scatter.impact [impact]",
+        "fireball_barrage.jab [jab]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "flame_charge",
+      "element": "fire",
+      "family": "flame_charge",
+      "variant": false,
+      "cues": [
+        "flame_charge.cast [cast]",
+        "flame_charge.impact [impact]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "flame_charge_recoil",
+      "element": "fire",
+      "family": "flame_charge",
+      "variant": true,
+      "cues": [
+        "flame_charge_recoil.cast [cast]",
+        "flame_charge.impact [impact]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "flame_knives",
+      "element": "fire",
+      "family": "flame_knives",
+      "variant": false,
+      "cues": [
+        "flame_knives.cast [cast]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "flame_knives_blowtorch",
+      "element": "fire",
+      "family": "flame_knives",
+      "variant": true,
+      "cues": [
+        "flame_knives_blowtorch.cast [cast, vanilla layers]",
+        "flame_knives_blowtorch.impact [impact]",
+        "flame_knives_blowtorch.loop [loop]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "flame_knives_heat_touch",
+      "element": "fire",
+      "family": "flame_knives",
+      "variant": true,
+      "cues": [
+        "flame_knives_heat_touch.cast [cast]",
+        "flame_knives_heat_touch.impact [impact, vanilla layers]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "flame_shield",
+      "element": "fire",
+      "family": "flame_shield",
+      "variant": false,
+      "cues": [
+        "flame_shield.absorb [absorb]",
+        "flame_shield.cast [cast]",
+        "flame_shield.charge [charge, vanilla layers]",
+        "flame_shield.loop [loop]",
+        "flame_shield.reflect [reflect]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "flame_shield_sphere",
+      "element": "fire",
+      "family": "flame_shield",
+      "variant": true,
+      "cues": [
+        "flame_shield.absorb [absorb]",
+        "flame_shield_sphere.cast [cast]",
+        "flame_shield.charge [charge, vanilla layers]",
+        "flame_shield.loop [loop]",
+        "flame_shield.reflect [reflect]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "flame_shield_wall",
+      "element": "fire",
+      "family": "flame_shield",
+      "variant": true,
+      "cues": [
+        "flame_shield.absorb [absorb]",
+        "flame_shield_wall.cast [cast]",
+        "flame_shield.charge [charge, vanilla layers]",
+        "flame_shield_wall.loop [loop, vanilla layers]",
+        "flame_shield.reflect [reflect]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "healing",
+      "element": "water",
+      "family": "healing",
+      "variant": false,
+      "cues": [
+        "water.healing.windup",
+        "water.healing.impact",
+        "water.healing.loop",
+        "water.draw",
+        "water.healing",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "healing_ally",
+      "element": "water",
+      "family": "healing",
+      "variant": true,
+      "cues": [
+        "water.healing.windup",
+        "water.healing.impact",
+        "water.healing.loop",
+        "water.draw",
+        "water.healing",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the healing family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "healing_cleanse",
+      "element": "water",
+      "family": "healing",
+      "variant": true,
+      "cues": [
+        "water.healing.windup",
+        "water.healing.impact",
+        "water.healing.loop",
+        "water.draw",
+        "water.healing",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the healing family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "ice_breath",
+      "element": "water",
+      "family": "ice_breath",
+      "variant": false,
+      "cues": [
+        "water.ice_breath.windup",
+        "water.ice_breath.release",
+        "water.ice_breath.loop",
+        "water.draw",
+        "water.ice_breath",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "ice_breath_condense",
+      "element": "water",
+      "family": "ice_breath",
+      "variant": true,
+      "cues": [
+        "water.ice_breath.windup",
+        "water.ice_breath.release",
+        "water.ice_breath.loop",
+        "water.draw",
+        "water.ice_breath",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the ice_breath family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "ice_breath_steam",
+      "element": "water",
+      "family": "ice_breath",
+      "variant": true,
+      "cues": [
+        "water.ice_breath.windup",
+        "water.ice_breath.release",
+        "water.ice_breath.loop",
+        "water.draw",
+        "water.ice_breath",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the ice_breath family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "ice_claws",
+      "element": "water",
+      "family": "ice_claws",
+      "variant": false,
+      "cues": [
+        "water.ice_claws.windup",
+        "water.ice_claws.release",
+        "water.ice_claws.impact",
+        "water.ice_claws.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "ice_claws_darts",
+      "element": "water",
+      "family": "ice_claws",
+      "variant": true,
+      "cues": [
+        "water.ice_claws.windup",
+        "water.ice_claws.release",
+        "water.ice_claws.impact",
+        "water.ice_claws.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the ice_claws family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "ice_claws_gauntlet",
+      "element": "water",
+      "family": "ice_claws",
+      "variant": true,
+      "cues": [
+        "water.ice_claws.windup",
+        "water.ice_claws.release",
+        "water.ice_claws.impact",
+        "water.ice_claws.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the ice_claws family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "ice_prison",
+      "element": "water",
+      "family": "ice_prison",
+      "variant": false,
+      "cues": [
+        "water.ice_prison.windup",
+        "water.ice_prison.release",
+        "water.ice_prison.impact",
+        "water.creeping_ice",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "ice_prison_encase",
+      "element": "water",
+      "family": "ice_prison",
+      "variant": true,
+      "cues": [
+        "water.ice_prison.windup",
+        "water.ice_prison.release",
+        "water.ice_prison.impact",
+        "water.creeping_ice",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the ice_prison family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "ice_prison_line",
+      "element": "water",
+      "family": "ice_prison",
+      "variant": true,
+      "cues": [
+        "water.ice_prison.windup",
+        "water.ice_prison.release",
+        "water.ice_prison.impact",
+        "water.creeping_ice",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the ice_prison family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "ice_sled",
+      "element": "water",
+      "family": "ice_sled",
+      "variant": false,
+      "cues": [
+        "water.ice_sled.windup",
+        "water.ice_sled.release",
+        "water.ice_sled.impact",
+        "water.ice_sled.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.sled",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "ice_sled_mist_step",
+      "element": "water",
+      "family": "ice_sled",
+      "variant": true,
+      "cues": [
+        "water.ice_sled.windup",
+        "water.ice_sled.release",
+        "water.ice_sled.impact",
+        "water.ice_sled.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.sled",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the ice_sled family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "ice_sled_ramp",
+      "element": "water",
+      "family": "ice_sled",
+      "variant": true,
+      "cues": [
+        "water.ice_sled.windup",
+        "water.ice_sled.release",
+        "water.ice_sled.impact",
+        "water.ice_sled.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.sled",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the ice_sled family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "ice_spear",
+      "element": "water",
+      "family": "ice_spear",
+      "variant": false,
+      "cues": [
+        "water.ice_spear.windup",
+        "water.ice_spear.release",
+        "water.ice_spear.impact",
+        "water.creeping_ice",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "ice_spear_anchor",
+      "element": "water",
+      "family": "ice_spear",
+      "variant": true,
+      "cues": [
+        "water.ice_spear.windup",
+        "water.ice_spear.release",
+        "water.ice_spear.impact",
+        "water.creeping_ice",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the ice_spear family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "ice_spear_discs",
+      "element": "water",
+      "family": "ice_spear",
+      "variant": true,
+      "cues": [
+        "water.ice_spear.windup",
+        "water.ice_spear.release",
+        "water.ice_spear.impact",
+        "water.creeping_ice",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the ice_spear family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "jet_propulsion",
+      "element": "fire",
+      "family": "jet_propulsion",
+      "variant": false,
+      "cues": [
+        "jet_propulsion.cast [cast]",
+        "jet_propulsion.charge [charge, vanilla layers]",
+        "jet_propulsion.loop [loop]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "jet_propulsion_air_walk",
+      "element": "fire",
+      "family": "jet_propulsion",
+      "variant": true,
+      "cues": [
+        "jet_propulsion_air_walk.cast [cast, vanilla layers]",
+        "jet_propulsion.charge [charge, vanilla layers]",
+        "jet_propulsion_air_walk.loop [loop]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "jet_propulsion_wall_run",
+      "element": "fire",
+      "family": "jet_propulsion",
+      "variant": true,
+      "cues": [
+        "jet_propulsion_wall_run.cast [cast]",
+        "jet_propulsion.charge [charge, vanilla layers]",
+        "jet_propulsion.loop [loop]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "lavabending",
+      "element": "earth",
+      "family": "lavabending",
+      "variant": false,
+      "cues": [
+        "earth.lavabending.windup",
+        "earth.lavabending.release",
+        "earth.lavabending.impact",
+        "earth.lavabending.loop"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "lavabending_cool_to_stone",
+      "element": "earth",
+      "family": "lavabending",
+      "variant": true,
+      "cues": [
+        "earth.lavabending.windup",
+        "earth.lavabending.cool"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "lavabending_lava_moat",
+      "element": "earth",
+      "family": "lavabending",
+      "variant": true,
+      "cues": [
+        "earth.lavabending.windup",
+        "earth.lavabending.release",
+        "earth.lavabending.loop",
+        "earth.lavabending.cool"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "leg_forms",
+      "element": "fire",
+      "family": "leg_forms",
+      "variant": false,
+      "cues": [
+        "leg_forms.cast [cast]",
+        "leg_forms.spiral [spiral, vanilla layers]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "leg_forms_dropkick",
+      "element": "fire",
+      "family": "leg_forms",
+      "variant": true,
+      "cues": [
+        "leg_forms_dropkick.cast [cast]",
+        "leg_forms.spiral [spiral, vanilla layers]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "leg_forms_fire_bomb",
+      "element": "fire",
+      "family": "leg_forms",
+      "variant": true,
+      "cues": [
+        "leg_forms_fire_bomb.cast [cast]",
+        "leg_forms.spiral [spiral, vanilla layers]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "lightning",
+      "element": "fire",
+      "family": "lightning",
+      "variant": false,
+      "cues": [
+        "lightning.cast [cast]",
+        "lightning.charge [charge]",
+        "lightning.impact [impact, vanilla layers]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "lightning_redirect",
+      "element": "fire",
+      "family": "lightning",
+      "variant": true,
+      "cues": [
+        "lightning_redirect.cast [cast]",
+        "lightning.charge [charge]",
+        "lightning_redirect.impact [impact, vanilla layers]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "metalbending",
+      "element": "earth",
+      "family": "metalbending",
+      "variant": false,
+      "cues": [
+        "earth.metalbending.windup",
+        "earth.metalbending.release",
+        "earth.metalbending.cable_crack",
+        "earth.metalbending.cable_zip",
+        "earth.hero.earthquake_thud",
+        "earth.hero.metal_groan_ping"
+      ],
+      "notes": [
+        "phase 'impact' only via a dynamic-family call in EarthBlockConstruct (cannot tell which family)"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "metalbending_creeping_metal",
+      "element": "earth",
+      "family": "metalbending",
+      "variant": true,
+      "cues": [
+        "earth.metalbending.impact",
+        "earth.hero.metal_groan_ping"
+      ],
+      "notes": [
+        "only shared/palette cues found: earth.hero.metal_groan_ping"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "metalbending_metal_armor",
+      "element": "earth",
+      "family": "metalbending",
+      "variant": true,
+      "cues": [
+        "earth.metalbending.release",
+        "earth.metalbending.cable_zip",
+        "earth.hero.metal_groan_ping"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "mire",
+      "element": "earth",
+      "family": "mire",
+      "variant": false,
+      "cues": [
+        "earth.mire.windup",
+        "earth.mire.release",
+        "earth.mire.impact",
+        "earth.mire.loop"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "mire_mudbending",
+      "element": "earth",
+      "family": "mire",
+      "variant": true,
+      "cues": [
+        "earth.mire.windup",
+        "earth.mire.release",
+        "earth.mire.impact",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [
+        "phase 'loop' only in root class Mire"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "mire_thick_mud",
+      "element": "earth",
+      "family": "mire",
+      "variant": true,
+      "cues": [
+        "earth.mire.windup",
+        "earth.mire.release",
+        "earth.mire.impact"
+      ],
+      "notes": [
+        "phase 'loop' only in root class Mire"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "phase_change",
+      "element": "water",
+      "family": "phase_change",
+      "variant": false,
+      "cues": [
+        "water.phase_change.windup",
+        "water.phase_change.release",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam",
+        "water.whip"
+      ],
+      "notes": [
+        "phase 'impact' only via a dynamic-family call in WaterProjectileConstruct (cannot tell which family)",
+        "phase 'loop' only via a dynamic-family call in WaterWardConstruct (cannot tell which family)"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "phase_change_counter",
+      "element": "water",
+      "family": "phase_change",
+      "variant": true,
+      "cues": [
+        "water.phase_change.windup",
+        "water.phase_change.release",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam",
+        "water.whip"
+      ],
+      "notes": [
+        "phase 'impact' only via a dynamic-family call in WaterProjectileConstruct (cannot tell which family)",
+        "phase 'loop' only via a dynamic-family call in WaterWardConstruct (cannot tell which family)",
+        "variant shares the phase_change family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "phase_change_tunnel",
+      "element": "water",
+      "family": "phase_change",
+      "variant": true,
+      "cues": [
+        "water.phase_change.windup",
+        "water.phase_change.release",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam",
+        "water.whip"
+      ],
+      "notes": [
+        "phase 'impact' only via a dynamic-family call in WaterProjectileConstruct (cannot tell which family)",
+        "phase 'loop' only via a dynamic-family call in WaterWardConstruct (cannot tell which family)",
+        "variant shares the phase_change family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "plantbending",
+      "element": "water",
+      "family": "plantbending",
+      "variant": false,
+      "cues": [
+        "water.plantbending.windup",
+        "water.plantbending.release",
+        "water.plantbending.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.plant",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "plantbending_drain",
+      "element": "water",
+      "family": "plantbending",
+      "variant": true,
+      "cues": [
+        "water.plantbending.windup",
+        "water.plantbending.release",
+        "water.plantbending.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.plant",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the plantbending family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "plantbending_liquids",
+      "element": "water",
+      "family": "plantbending",
+      "variant": true,
+      "cues": [
+        "water.plantbending.windup",
+        "water.plantbending.release",
+        "water.plantbending.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.plant",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the plantbending family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "rock_column",
+      "element": "earth",
+      "family": "rock_column",
+      "variant": false,
+      "cues": [
+        "earth.rock_column.windup",
+        "earth.rock_column.release",
+        "earth.rock_column.impact",
+        "earth.rock_column.loop",
+        "earth.hero.earth_release",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "rock_column_ground_shift",
+      "element": "earth",
+      "family": "rock_column",
+      "variant": true,
+      "cues": [
+        "earth.rock_column.windup",
+        "earth.rock_column.impact",
+        "earth.rock_column.loop"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "rock_gloves",
+      "element": "earth",
+      "family": "rock_gloves",
+      "variant": false,
+      "cues": [
+        "earth.rock_gloves.windup",
+        "earth.rock_gloves.release",
+        "earth.hero.earthquake_thud"
+      ],
+      "notes": [
+        "phase 'impact' only via a dynamic-family call in EarthBlockConstruct (cannot tell which family)"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "rock_gloves_magnetization",
+      "element": "earth",
+      "family": "rock_gloves",
+      "variant": true,
+      "cues": [
+        "earth.rock_gloves.windup",
+        "earth.rock_gloves.impact"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "rock_gloves_rock_shoes",
+      "element": "earth",
+      "family": "rock_gloves",
+      "variant": true,
+      "cues": [
+        "earth.rock_gloves.impact",
+        "earth.rock_gloves.loop"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "sand_spout",
+      "element": "earth",
+      "family": "sand_spout",
+      "variant": false,
+      "cues": [
+        "earth.sand_spout.windup",
+        "earth.sand_spout.release",
+        "earth.sand_spout.loop",
+        "earth.hero.sand_hiss"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "sand_spout_compaction",
+      "element": "earth",
+      "family": "sand_spout",
+      "variant": true,
+      "cues": [
+        "earth.sand_spout.windup",
+        "earth.sand_spout.release",
+        "earth.sand_spout.impact",
+        "earth.hero.earthquake_thud",
+        "earth.hero.sand_hiss"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "seismic_sense",
+      "element": "earth",
+      "family": "seismic_sense",
+      "variant": false,
+      "cues": [
+        "earth.seismic_sense.release",
+        "earth.seismic_sense.ping"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "seismic_sense_cavity_probe",
+      "element": "earth",
+      "family": "seismic_sense",
+      "variant": true,
+      "cues": [
+        "earth.seismic_sense.release"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "seismic_sense_truth_seeing",
+      "element": "earth",
+      "family": "seismic_sense",
+      "variant": true,
+      "cues": [
+        "earth.seismic_sense.ping"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "none",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "slab_shackles",
+      "element": "earth",
+      "family": "slab_shackles",
+      "variant": false,
+      "cues": [
+        "earth.slab_shackles.windup",
+        "earth.slab_shackles.release",
+        "earth.slab_shackles.impact",
+        "earth.slab_shackles.loop",
+        "earth.hero.earth_grind_loop"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "slab_shackles_slab_shackles",
+      "element": "earth",
+      "family": "slab_shackles",
+      "variant": true,
+      "cues": [
+        "earth.slab_shackles.windup",
+        "earth.slab_shackles.release",
+        "earth.slab_shackles.impact"
+      ],
+      "notes": [
+        "phase 'loop' only in root class SlabShacklesVfx"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "spiritual_projection",
+      "element": "air",
+      "family": "spiritual_projection",
+      "variant": false,
+      "cues": [
+        "air.spiritual_projection_loop [loop]",
+        "air.spiritual_projection_release [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "spiritual_projection_seek",
+      "element": "air",
+      "family": "spiritual_projection",
+      "variant": true,
+      "cues": [
+        "air.spiritual_projection_loop [loop]",
+        "air.spiritual_projection_release [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "stream_the_water",
+      "element": "water",
+      "family": "stream_the_water",
+      "variant": false,
+      "cues": [
+        "water.stream_the_water.windup",
+        "water.stream_the_water.release",
+        "water.stream_the_water.impact",
+        "water.stream_the_water.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "stream_the_water_freeze",
+      "element": "water",
+      "family": "stream_the_water",
+      "variant": true,
+      "cues": [
+        "water.stream_the_water.windup",
+        "water.stream_the_water.release",
+        "water.stream_the_water.impact",
+        "water.stream_the_water.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the stream_the_water family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "stream_the_water_return",
+      "element": "water",
+      "family": "stream_the_water",
+      "variant": true,
+      "cues": [
+        "water.stream_the_water.windup",
+        "water.stream_the_water.release",
+        "water.stream_the_water.impact",
+        "water.stream_the_water.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the stream_the_water family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "tornado",
+      "element": "air",
+      "family": "tornado",
+      "variant": false,
+      "cues": [
+        "air.tornado_loop [loop]",
+        "air.tornado_windup [windup]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "tornado_merge",
+      "element": "air",
+      "family": "tornado",
+      "variant": true,
+      "cues": [
+        "air.tornado_loop [loop]",
+        "air.tornado_merge_release [release]",
+        "air.tornado_windup [windup]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "tornado_ride",
+      "element": "air",
+      "family": "tornado",
+      "variant": true,
+      "cues": [
+        "air.tornado_loop [loop]",
+        "air.tornado_windup [windup]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_bullet",
+      "element": "water",
+      "family": "water_bullet",
+      "variant": false,
+      "cues": [
+        "water.water_bullet.windup",
+        "water.water_bullet.release",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "phase 'impact' only via a dynamic-family call in WaterProjectileConstruct (cannot tell which family)",
+        "phase 'loop' only via a dynamic-family call in WaterWardConstruct (cannot tell which family)"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_bullet_frozen",
+      "element": "water",
+      "family": "water_bullet",
+      "variant": true,
+      "cues": [
+        "water.water_bullet.windup",
+        "water.water_bullet.release",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "phase 'impact' only via a dynamic-family call in WaterProjectileConstruct (cannot tell which family)",
+        "phase 'loop' only via a dynamic-family call in WaterWardConstruct (cannot tell which family)",
+        "variant shares the water_bullet family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_bullet_snowball",
+      "element": "water",
+      "family": "water_bullet",
+      "variant": true,
+      "cues": [
+        "water.water_bullet.windup",
+        "water.water_bullet.release",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "phase 'impact' only via a dynamic-family call in WaterProjectileConstruct (cannot tell which family)",
+        "phase 'loop' only via a dynamic-family call in WaterWardConstruct (cannot tell which family)",
+        "variant shares the water_bullet family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_cloak",
+      "element": "water",
+      "family": "water_cloak",
+      "variant": false,
+      "cues": [
+        "water.water_cloak.windup",
+        "water.water_cloak.release",
+        "water.water_cloak.impact",
+        "water.water_cloak.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam",
+        "water.whip"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_cloak_ice_spears",
+      "element": "water",
+      "family": "water_cloak",
+      "variant": true,
+      "cues": [
+        "water.water_cloak.windup",
+        "water.water_cloak.release",
+        "water.water_cloak.impact",
+        "water.water_cloak.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam",
+        "water.whip"
+      ],
+      "notes": [
+        "variant shares the water_cloak family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_cloak_octopus",
+      "element": "water",
+      "family": "water_cloak",
+      "variant": true,
+      "cues": [
+        "water.water_cloak.windup",
+        "water.water_cloak.release",
+        "water.water_cloak.impact",
+        "water.water_cloak.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam",
+        "water.whip"
+      ],
+      "notes": [
+        "variant shares the water_cloak family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_rings",
+      "element": "water",
+      "family": "water_rings",
+      "variant": false,
+      "cues": [
+        "water.water_rings.windup",
+        "water.water_rings.release",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "phase 'impact' only via a dynamic-family call in WaterProjectileConstruct (cannot tell which family)",
+        "phase 'loop' only via a dynamic-family call in WaterWardConstruct (cannot tell which family)"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_rings_razor",
+      "element": "water",
+      "family": "water_rings",
+      "variant": true,
+      "cues": [
+        "water.water_rings.windup",
+        "water.water_rings.release",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "phase 'impact' only via a dynamic-family call in WaterProjectileConstruct (cannot tell which family)",
+        "phase 'loop' only via a dynamic-family call in WaterWardConstruct (cannot tell which family)",
+        "variant shares the water_rings family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_rings_suspend_rain",
+      "element": "water",
+      "family": "water_rings",
+      "variant": true,
+      "cues": [
+        "water.water_rings.windup",
+        "water.water_rings.release",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "phase 'impact' only via a dynamic-family call in WaterProjectileConstruct (cannot tell which family)",
+        "phase 'loop' only via a dynamic-family call in WaterWardConstruct (cannot tell which family)",
+        "variant shares the water_rings family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_shield",
+      "element": "water",
+      "family": "water_shield",
+      "variant": false,
+      "cues": [
+        "water.water_shield.windup",
+        "water.water_shield.release",
+        "water.water_shield.impact",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "phase 'loop' only via a dynamic-family call in WaterWardConstruct (cannot tell which family)"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "water_shield_ice_wall",
+      "element": "water",
+      "family": "water_shield",
+      "variant": true,
+      "cues": [
+        "water.water_shield.windup",
+        "water.water_shield.release",
+        "water.water_shield.impact",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "phase 'loop' only via a dynamic-family call in WaterWardConstruct (cannot tell which family)",
+        "variant shares the water_shield family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_shield_sphere",
+      "element": "water",
+      "family": "water_shield",
+      "variant": true,
+      "cues": [
+        "water.water_shield.windup",
+        "water.water_shield.release",
+        "water.water_shield.impact",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "phase 'loop' only via a dynamic-family call in WaterWardConstruct (cannot tell which family)",
+        "variant shares the water_shield family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_spout",
+      "element": "water",
+      "family": "water_spout",
+      "variant": false,
+      "cues": [
+        "water.water_spout.windup",
+        "water.water_spout.release",
+        "water.water_spout.impact",
+        "water.water_spout.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "water_spout_drill",
+      "element": "water",
+      "family": "water_spout",
+      "variant": true,
+      "cues": [
+        "water.water_spout.windup",
+        "water.water_spout.release",
+        "water.water_spout.impact",
+        "water.water_spout.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the water_spout family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_spout_maelstrom",
+      "element": "water",
+      "family": "water_spout",
+      "variant": true,
+      "cues": [
+        "water.water_spout.windup",
+        "water.water_spout.release",
+        "water.water_spout.impact",
+        "water.water_spout.loop",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop",
+        "water.steam"
+      ],
+      "notes": [
+        "variant shares the water_spout family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_whip",
+      "element": "water",
+      "family": "water_whip",
+      "variant": false,
+      "cues": [
+        "water.water_whip.windup",
+        "water.water_whip.release",
+        "water.water_whip.impact",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "water_whip_ice",
+      "element": "water",
+      "family": "water_whip",
+      "variant": true,
+      "cues": [
+        "water.water_whip.windup",
+        "water.water_whip.release",
+        "water.water_whip.impact",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop"
+      ],
+      "notes": [
+        "variant shares the water_whip family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "water_whip_kick",
+      "element": "water",
+      "family": "water_whip",
+      "variant": true,
+      "cues": [
+        "water.water_whip.windup",
+        "water.water_whip.release",
+        "water.water_whip.impact",
+        "water.draw",
+        "water.ice_freeze",
+        "water.ice_shatter",
+        "water.impact",
+        "water.release",
+        "water.spout_loop"
+      ],
+      "notes": [
+        "variant shares the water_whip family class: coverage is family-level, variant branches not separable"
+      ],
+      "cast": "custom",
+      "impact": "custom",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "wind_run",
+      "element": "air",
+      "family": "wind_run",
+      "variant": false,
+      "cues": [
+        "air.wind_run_loop [loop]",
+        "air.wind_run_start [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": true
+    },
+    {
+      "id": "wind_run_wall",
+      "element": "air",
+      "family": "wind_run",
+      "variant": true,
+      "cues": [
+        "air.wind_run_loop [loop]",
+        "air.wind_run_start [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "wind_run_water",
+      "element": "air",
+      "family": "wind_run",
+      "variant": true,
+      "cues": [
+        "air.wind_run_loop [loop]",
+        "air.wind_run_start [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    },
+    {
+      "id": "yangchen_suffocation",
+      "element": "air",
+      "family": "yangchen_suffocation",
+      "variant": false,
+      "cues": [
+        "air.air_channel_loop [loop]",
+        "air.yangchen_suffocation_release [release]"
+      ],
+      "notes": [],
+      "cast": "custom",
+      "impact": "vanilla",
+      "needs_impact_guess": false
+    }
+  ],
+  "orphans": {
+    "ogg_without_event": [],
+    "event_without_ogg": [],
+    "manifest_without_ogg": [],
+    "registered_without_event": [
+      "earth.hero.neutral_jing_gate"
+    ],
+    "event_without_manifest": [
+      "earth.hero.badgermole_rumble",
+      "earth.hero.earth_grind_loop",
+      "earth.hero.earth_release",
+      "earth.hero.earthquake_thud",
+      "earth.hero.metal_groan_ping",
+      "earth.hero.sand_hiss",
+      "earth.hero.seismic_pulse"
+    ],
+    "event_not_registered": [],
+    "registered_not_referenced": [
+      "earth.hero.badgermole_rumble",
+      "earth.hero.seismic_pulse",
+      "earth.metalbending.loop",
+      "earth.seismic_sense.impact",
+      "earth.seismic_sense.loop",
+      "earth.seismic_sense.windup",
+      "npc.fire.master.victory",
+      "npc.fire.soldier.victory",
+      "water.frost_spread",
+      "water.hold_slosh",
+      "water.ice_breath.impact",
+      "water.ice_prison.loop",
+      "water.ice_spear.loop",
+      "water.plantbending.impact",
+      "water.stream_loop",
+      "water.water_whip.loop"
+    ],
+    "bad_format": [],
+    "manifest_without_event": []
+  },
+  "known_uncovered_abilities": []
+}
