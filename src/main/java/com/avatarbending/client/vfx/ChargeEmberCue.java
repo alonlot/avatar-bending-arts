@@ -72,7 +72,13 @@ public final class ChargeEmberCue {
         float f = Math.min(1f, heldTicks / (float) ChargeClock.MAX_CHARGE_TICKS);
         boolean lightning = abilityId.contains("lightning");
         java.util.List<com.avatarbending.ability.VfxSpec.Mesh> want = new java.util.ArrayList<>();
-        if (!lightning) {
+        if (isBreathing(abilityId)) {
+            // Fire Breathing: zero arm motion, so no hand orb. A soft warm glow swells at the mouth and
+            // the chest while the caster leans back and inhales (positions are body-relative, see emit).
+            VfxRamp ramp = fireRampOf(player);
+            want.add(orb(mouth(player), 0.07f + 0.12f * f, ramp, 0.7f + 0.9f * f));
+            want.add(orb(chest(player), 0.12f + 0.2f * f, ramp, 0.4f + 0.6f * f));
+        } else if (!lightning) {
             want.add(orb(right, 0.1f + 0.26f * f, fireRampOf(player), 0.8f + 0.6f * f));
         } else {
             want.add(orb(right, 0.07f + 0.1f * f, VfxRamp.LIGHTNING, 1f + f));
@@ -104,6 +110,24 @@ public final class ChargeEmberCue {
             }
         }
         SEEN.add(player.getId());
+    }
+
+    /** Fire Breathing (and its wall / smoke variants) charge without a hand: the breath gathers at mouth and chest. */
+    private static boolean isBreathing(String abilityId) {
+        return abilityId.startsWith("avatarbending:fire_breathing");
+    }
+
+    private static double[] mouth(AbstractClientPlayer player) {
+        return bodyPoint(player, 0.22, 1.5);
+    }
+
+    private static double[] chest(AbstractClientPlayer player) {
+        return bodyPoint(player, 0.3, 1.1);
+    }
+
+    private static double[] bodyPoint(AbstractClientPlayer player, double ahead, double up) {
+        double yaw = Math.toRadians(player.yBodyRot);
+        return new double[]{player.getX() - Math.sin(yaw) * ahead, player.getY() + up, player.getZ() + Math.cos(yaw) * ahead};
     }
 
     private static com.avatarbending.ability.VfxSpec.Mesh orb(double[] at, float radius, VfxRamp ramp, float intensity) {
@@ -157,6 +181,7 @@ public final class ChargeEmberCue {
                 player.getZ() + fz * 0.45 - rz * 0.3};
         if (!Double.isFinite(fist[0]) || !Double.isFinite(fist[1]) || !Double.isFinite(fist[2])) return;
         glow(level, player, abilityId, heldTicks, fist, left);
+        if (isBreathing(abilityId)) return; // no fist embers either: the hands stay down
         int count = ChargeEmberRamp.count(heldTicks, ChargeClock.MAX_CHARGE_TICKS);
         if (count == 0 || pose == null) return;
 
