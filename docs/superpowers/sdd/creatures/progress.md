@@ -4,15 +4,18 @@ Branch `lane-creatures` from `origin/dev` c747596 (2026-11-30, cloud session, Li
 Spec: `docs/superpowers/specs/2026-11-30-creatures-design.md`.
 Plan: `docs/superpowers/plans/2026-11-30-creatures.md`.
 
-## Resume point (2026-12-02 07:00 UTC, session_01RfGAotXKdKHDcWMo4LUi3i, STOPPED after READY 2)
-State: lane-creatures = origin/dev cfdc953f (group 1 merged) + group 2: hog monkey registered and
-modelled (WEAK: walks like a piglet), komodo rhino lizard look (PASS), spirit koi violet glow + round
-garden pond (PASS), koi take re-recorded (still WEAK). Rows updated in final-review/world.md.
-Next (fresh session): creature/NPC WEAK rows still open in world.md: hog monkey upright monkey pose
-and climb/panic takes; koi water tint; Lion Turtle shell dome/rim and pale face; energybending crisp
-beam and chest hand; bison fly/walk chase camera; bison calf; ostrich horse jump take; polar bear dog
-snow/swim takes; eel hound ride camera; Water Tribe and Air Nomad NPC fights; teaching; Becoming the
-Avatar; guard/hit/bark clips (+ recorder header that labels every NPC sheet fire_fists). Open findings below.
+## Resume point (2026-12-02, session_01RfGAowVHRcJnCsKS8vA87n, STOPPED after READY 3)
+State: lane-creatures = origin/dev 76039e4a + group 3: hog monkey wander GameTest deterministic (dcdf6b2b),
+hog monkey monkey body (PASS, 00911cc2), Lion Turtle island scale (PASS, ac50f28f + 0ab68ae3), energybending
+crisp blue/orange columns (still WEAK, 7ea900fb), koi pale-water pond biome (still WEAK, aa050a62). Rows
+updated in final-review/world.md. ./gradlew test and runGameTestServer (1559/1559) green on aa050a62.
+Next (fresh session): energybending thumb-to-forehead must read (camera at head height, shorter columns that
+start above the heads, target slump); koi still dim (stage koi half out of the water or a clear-water block);
+Lion Turtle island hidden behind the head (higher camera from the side, or a 3/4 rear take); then the older
+WEAK rows: bison fly/walk chase camera; bison calf; ostrich horse jump take; polar bear dog snow/swim takes;
+eel hound ride camera; Water Tribe and Air Nomad NPC fights; teaching; Becoming the Avatar; guard/hit/bark
+clips. Note: the local branch name in this container was `creatures-work` (tracks origin/lane-creatures);
+a stale local `lane-creatures` from 2026-11-30 was left untouched.
 
 ## How to work on a creature
 - Model/texture/animations: `python3 build_scripts/creatures/<species>.py` (uses `creature_model.py`);
@@ -185,17 +188,18 @@ See spec section 5 (C-1 .. C-10). New rulings and deviations from the spec:
   most of the take: weak evidence, the wings take carries the judgement.
 
 ## Open findings
-- Hog monkey (5 rounds used): quadruped pig/dog stance, no upright pose or long arms; large ears; no climb or
-  panic take; no natural spawn (spec has no biome); vanilla pig sounds.
-- Koi: the water surface tint washes the koi out even in a 1-deep pond.
+- Hog monkey: monkey body fixed (00911cc2). Still: no climb or panic take; no natural spawn (spec has no
+  biome); vanilla pig sounds; tail hidden in the idle 3/4 camera.
+- Koi: cause = biome water colour tints the translucent water top. Pale-water stage biome `koi_pond`
+  (data only) removed the blue, but the koi are still dim and the floor does not show.
 - Komodo rhino: horn is a straight spike, side dark; seat height 1.05 judged by eye.
 - VfxRamp gained SPIRIT_DUSK (wire id 22) for the spirit koi glow (vfx toolkit file, append-only).
-- Lion Turtle (3-round cap): shell reads as a flat grass block (needs a dome rim / scutes), head one
-  tan mass (show: pale grey-white face), legs plain pillars, arena props in front, tail out of frame.
+- Lion Turtle: island scale (render scale 12, ~130 blocks) and pale face fixed. Still: the head hides
+  the island from the front camera, mane brown, tail hidden, legs blocky; in deep ocean the legs float.
 - Spirit koi: the black koi trails a dark grey smoke cloud that reads as dirt (use a soft dark-blue
   glow); pond is a cross-shaped square; koi render at 2x their hitbox.
-- Energybending (3-round cap): no crisp beam, blue cloud covers the target's torso t56-t114, the left
-  hand on the chest does not read, the channel is 5 s (show: shorter).
+- Energybending: crisp columns, 2.75 s channel, header fixed (7ea900fb). Still: thumb to forehead
+  does not read, orange looks pinkish, no target slump.
 - Bison slam: the bison does not turn to the target, the take calls the slam directly (not via the
   defend-owner goal). Rhino charge: rhino at the frame edge, short run-up (rider client resets start).
 - Armadillo lion ball: fixed (sphere); still small/dark in the wide take, spin readable only in motion.

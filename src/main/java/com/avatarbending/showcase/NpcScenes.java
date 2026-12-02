@@ -62,7 +62,7 @@ public final class NpcScenes {
         if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{4.8, 2.4, 5.0, 0.3, 1.2, 7.3, 54.0};
         // Others: about 6 blocks, 3/4 view from behind the NPC's right shoulder; the NPC and the target ahead both in frame.
         if (followsNpc(take)) return new double[]{4.5, 2.2, -3.0, 0.3, 1.2, 3.5, 58.0};
-        if (take.profile().equals(PREFIX + "energybend")) return new double[]{3.4, 1.7, 0.55, 0.0, 1.5, 0.55, 48.0};
+        if (take.profile().equals(PREFIX + "energybend")) return new double[]{4.0, 1.95, 0.45, 0.0, 1.95, 0.45, 50.0};
         return null;
     }
 
@@ -161,7 +161,7 @@ public final class NpcScenes {
                 NpcBenderEntity target = NpcEntities.FIRE_NATION_BENDER.get().create(level);
                 if (target == null) return;
                 double yawRad = Math.toRadians(at.yaw());
-                target.moveTo(at.x() - Math.sin(yawRad) * 1.0, at.y(), at.z() + Math.cos(yawRad) * 1.0, at.yaw() + 180f, 0f);
+                target.moveTo(at.x() - Math.sin(yawRad) * 0.9, at.y(), at.z() + Math.cos(yawRad) * 0.9, at.yaw() + 180f, 0f);
                 target.setYHeadRot(at.yaw() + 180f);
                 target.setYBodyRot(at.yaw() + 180f);
                 target.configure(NpcRank.SOLDIER, NpcRole.WARRIOR);
@@ -170,7 +170,7 @@ public final class NpcScenes {
                 target.targetSelector.removeAllGoals(g -> true);
                 target.setHealth(target.getMaxHealth() * 0.2f);
                 level.addFreshEntity(target);
-                ENERGY.add(new EnergyPending(player, target, level.getGameTime() + 45));
+                ENERGY.add(new EnergyPending(player, target, level.getGameTime() + 72));
             }
             case "npc_teach" -> {
                 // A Fire Nation master faces a novice student and teaches a lesson for emeralds:
