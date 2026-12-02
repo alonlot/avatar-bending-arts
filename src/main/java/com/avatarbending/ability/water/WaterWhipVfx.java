@@ -95,11 +95,13 @@ public final class WaterWhipVfx {
             b.ribbon(WaterLook.ribbon(path.subList(2 * third, split), w * 0.5f, 10, WaterPhase.LIQUID, 1.3f));
         }
         if (frozenTip && last - (split - 1) >= 1) {
-            // The ice segment: crisp white-blue, a touch thicker than the rope it ends, with a knot at the grip.
-            b.ribbon(WaterLook.ribbon(path.subList(Math.max(0, split - 1), path.size()), w * 0.9f, 16,
-                    WaterPhase.ICE, 2.2f));
-            b.emitter(WaterLook.chips(VfxSpec.Emitter.line(path.get(Math.max(0, split - 1)), path.get(last)).radius(0.1f),
-                    WaterLook.CHIP_SCALE * 0.7f).count(n(8)).speed(0.04f).lifetime(14));
+            // The ice segment itself is a solid body: the client draws it as a chain of faceted ice crystals
+            // ({@link com.avatarbending.entity.water.IceWhipConstruct}). Here only a thin cold core line (the
+            // crystals' spine, so the rope is continuous) and a few glints.
+            b.ribbon(WaterLook.ribbon(path.subList(Math.max(0, split - 1), path.size()), w * 0.3f, 10,
+                    WaterPhase.ICE, 1.0f));
+            b.emitter(WaterLook.glints(VfxSpec.Emitter.line(path.get(Math.max(0, split - 1)), path.get(last)).radius(0.12f),
+                    1.0f).count(n(4)).speed(0.01f).lifetime(8));
         }
         if (h > 1.35f) {
             // A heavy whip: a second strand twisting round the first.
@@ -120,7 +122,7 @@ public final class WaterWhipVfx {
         Vec3 heading = unit(tip.subtract(path.get(path.size() - 2)), new Vec3(0, 0, 1));
         WaterPhase tipPhase = frozenTip ? WaterPhase.ICE : WaterPhase.LIQUID;
         // The crack at the end of the rope: a ring thrown across the line, spray and a burst forward.
-        WaterLook.crack(b, tip, heading, tipPhase, (h - 0.5f) / 2f);
+        if (!frozenTip) WaterLook.crack(b, tip, heading, tipPhase, (h - 0.5f) / 2f);
         if (h > 1.35f) {
             // The water gathered in the hold lets go at the palm.
             Vec3 palm = path.get(0);
@@ -134,13 +136,14 @@ public final class WaterWhipVfx {
                             .count(5).speed(0.03f).lifetime(24));
         }
         if (frozenTip) {
-            // Frost locking round the target, and the cold breath of it.
+            // Frost locking round the target: a quick flash and a ring of glints closing in. No mist or spray is
+            // left hanging at the grip: the target is hauled away and the spot must not keep a cloud.
+            b.mesh(VfxSpec.Mesh.of(com.avatarbending.primitive.MeshKind.FLASH, tip).radius(0.5f).lifetime(4)
+                    .ramp(VfxRamp.ICE));
             b.emitter(WaterLook.glints(VfxSpec.Emitter.ring(tip, new Vec3(0, 1, 0), 0.7f), 1.5f)
-                    .count(n(16)).speed(-0.03f).lifetime(18));
+                    .count(n(12)).speed(-0.03f).lifetime(10));
             b.emitter(WaterLook.chips(VfxSpec.Emitter.sphere(tip, 0.3f), WaterLook.CHIP_SCALE * 0.8f)
-                    .count(n(10 + 4 * h)).speed(0.18f).lifetime(20));
-            b.emitter(WaterLook.mist(VfxSpec.Emitter.sphere(tip, 0.5f), WaterLook.MIST_SCALE * 1.2f)
-                    .count(n(8)).speed(0.03f).lifetime(28));
+                    .count(n(8)).speed(0.18f).lifetime(14));
         }
         return b.build();
     }

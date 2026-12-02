@@ -35,7 +35,8 @@ class IceBreathSteamVfxTest {
     @Test
     void theMistStillHasItsOwnBody() {
         VfxSpec mist = IceBreathVfx.cloud(new Vec3(0, 0, 0), 3.0, false, 30);
-        assertTrue(mist.ribbons().size() > 0);
+        assertEquals(0, mist.ribbons().size(), "soft puffs, no streak ribbons");
+        assertTrue(mist.emitters().size() >= 3);
     }
 
     @Test

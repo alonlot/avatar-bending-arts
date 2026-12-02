@@ -101,6 +101,21 @@ public final class WaterSpoutVfx {
                 .build();
     }
 
+    /**
+     * Frozen rain's cold plus the frost flash: for about 0.3 s round the tick the drops stop ({@code settle}), a
+     * burst of frost glitter across the field.
+     */
+    public static VfxSpec frozenRain(Vec3 centre, double radius, int age, int settle) {
+        float r = (float) Math.max(1.0, Math.min(10.0, radius));
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (VfxSpec.Emitter e : frozenRain(centre, radius).emitters()) b.emitter(e);
+        if (age >= settle - 2 && age <= settle + 4) {
+            b.emitter(drop(VfxSpec.Emitter.sphere(centre, r), VfxRamp.ICE)
+                    .count(n(40)).speed(0.01f).scale(px(0.3f)).lifetime(8).emissive(0.9f));
+        }
+        return b.build();
+    }
+
     /** A block bored out: grit and spray where it stood. */
     public static VfxSpec bore(Vec3 at) {
         return VfxSpec.builder()
