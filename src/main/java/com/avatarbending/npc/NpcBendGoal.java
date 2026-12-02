@@ -32,12 +32,34 @@ public class NpcBendGoal extends Goal {
     private static final int REFUSAL_BACKOFF = 40;
     /** Baguazhang circle-walking radius around the target, in blocks. */
     private static final double AIR_CIRCLE_RADIUS = 3.0;
+    /** Tai Chi: the two-arm circle plays for 1.5 s (the npc_water_windup clip length) before the strike. */
+    public static final int WATER_WINDUP_TICKS = 30;
+    /** Northern Shaolin holds the bow stance this many ticks longer before the strike. */
+    public static final int FIRE_EXTRA_HOLD_TICKS = 4;
+    private static final int WATER_PULL_BACK_DELAY = 12;
+
+    /**
+     * Ticks the NPC holds its windup before casting: the row's own windup, plus the fire stance hold, and
+     * for water at least the full circle clip (defence and reactions keep the row's quick timing).
+     */
+    public static int holdTicks(NpcNation nation, NpcTactics.Role role, int rowWindupTicks) {
+        int base = Math.max(1, rowWindupTicks);
+        return switch (nation) {
+            case FIRE_NATION -> base + FIRE_EXTRA_HOLD_TICKS;
+            case WATER_TRIBE -> role == NpcTactics.Role.DEFENSE || role == NpcTactics.Role.REACTION
+                    ? base : Math.max(base, WATER_WINDUP_TICKS);
+            default -> base;
+        };
+    }
 
     private final NpcBenderEntity npc;
     private final Map<String, Long> backoffUntil = new HashMap<>();
     private int nextDecision;
     @Nullable private NpcDecision.Option pending;
     private int windupLeft;
+    private int windupTotal;
+    /** Ticks until the water master's hands draw back after a strike (0 = none pending). */
+    private int pullBackLeft;
     /** Footwork state: which way the NPC is stepping and for how long (spec 1.3, coordinator review). */
     private int footTicks;
     private float footSide = 1f;
@@ -68,6 +90,7 @@ public class NpcBendGoal extends Goal {
     public void stop() {
         pending = null;
         windupLeft = 0;
+        pullBackLeft = 0;
         npc.setAggressive(false);
         npc.getNavigation().stop();
     }
@@ -80,6 +103,7 @@ public class NpcBendGoal extends Goal {
         if (pending != null) NpcAnimations.send(npc, "");
         pending = null;
         windupLeft = 0;
+        pullBackLeft = 0;
         nextDecision = Math.max(nextDecision, 8);
     }
 
@@ -91,13 +115,16 @@ public class NpcBendGoal extends Goal {
 
         if (pending != null) {
             npc.getNavigation().stop();
+            if (npc.nation() == NpcNation.WATER_TRIBE) NpcWaterWindupVisual.tick(npc, windupTotal - windupLeft, windupTotal);
             if (--windupLeft <= 0) {
                 fire(pending, target);
+                if (npc.nation() == NpcNation.WATER_TRIBE) pullBackLeft = WATER_PULL_BACK_DELAY;
                 pending = null;
                 nextDecision = DECISION_PERIOD + npc.getRandom().nextInt(6);
             }
             return;
         }
+        if (pullBackLeft > 0 && --pullBackLeft == 0) NpcAnimations.send(npc, NpcAnimations.pullBackClip(npc.nation()));
         if (standingInFire()) { // never fight from inside fire, its own or anyone's
             stepOutOfFire(target);
             return;
@@ -131,8 +158,10 @@ public class NpcBendGoal extends Goal {
 
     private void beginWindup(NpcDecision.Option choice) {
         pending = choice;
-        // Northern Shaolin holds the bow stance a few ticks before the strike so the stance reads.
-        windupLeft = Math.max(1, choice.row().windupTicks()) + (npc.nation() == NpcNation.FIRE_NATION ? 4 : 0);
+        // Fire holds the bow stance a few ticks, water plays the whole Tai Chi circle (see holdTicks).
+        windupLeft = holdTicks(npc.nation(), choice.row().role(), choice.row().windupTicks());
+        windupTotal = windupLeft;
+        pullBackLeft = 0;
         npc.getNavigation().stop();
         NpcAnimations.send(npc, NpcAnimations.windupClip(npc.nation())); // the nation's long anticipation clip
     }

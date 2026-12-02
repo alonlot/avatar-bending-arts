@@ -58,17 +58,23 @@ public final class NpcScenes {
 
     /** The scene's own close-up framing in the staged frame (right, up, forward, look r/u/f, vfov), or null for the default. */
     public static double[] camera(ShowcaseRoster.Take take) {
-        // Air: a fixed camera ~4.5 blocks from the circle centre, outside the monk's ~3-block circle round the target (see fixedCamera).
-        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{4.8, 2.4, 5.0, 0.3, 1.2, 7.3, 54.0};
         // Others: about 6 blocks, 3/4 view from behind the NPC's right shoulder; the NPC and the target ahead both in frame.
         if (followsNpc(take)) return new double[]{4.5, 2.2, -3.0, 0.3, 1.2, 3.5, 58.0};
         if (take.profile().equals(PREFIX + "energybend")) return new double[]{3.4, 1.7, 0.55, 0.0, 1.5, 0.55, 48.0};
         return null;
     }
 
-    /** True when the scene's camera stays where it is (the Air Nomad circles; a following camera would orbit with the monk). */
-    public static boolean fixedCamera(ShowcaseRoster.Take take) {
-        return take.profile().equals(PREFIX + "npc_fight_air");
+    /**
+     * The fighter-framing cameras of two scenes: {gap, eye height, aim height, vfov, profile (1) or orbit (0)}, or null.
+     * Air: the camera orbits with the circle-walking monk, 4.8 blocks behind it (seen from the pinned target), aimed
+     * at the monk-target midpoint. Water: a pure profile view, 90 degrees to the NPC-target line, on the NPC's
+     * right, 4.8 blocks out from the midpoint (about 5 from the NPC), so the Tai Chi arm circle reads in profile
+     * and the water strike crosses the frame. See ShowcaseCamera#frameFighters.
+     */
+    public static double[] fighterCamera(ShowcaseRoster.Take take) {
+        if (take.profile().equals(PREFIX + "npc_fight_air")) return new double[]{4.8, 2.4, 1.1, 58.0, 0};
+        if (take.profile().equals(PREFIX + "npc_fight_water")) return new double[]{4.8, 1.8, 1.2, 66.0, 1};
+        return null;
     }
 
     /** No Avatar State (or its aura, glow or exhaustion effects) leaks into a scene from an earlier take. */
