@@ -103,7 +103,8 @@ public final class ShowcaseMotion {
                 @Override public int minFollow(boolean full) { return full ? 120 : 100; }
             }),
             Map.entry("avatarbending:air_scooter_passenger", new Script() {
-                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 70 ? move(false, 9f) : Input.NONE; }
+                // Straight, so the passenger stays behind the caster and a side camera sees both figures apart.
+                @Override public Input at(long t, boolean full) { return t >= 3 && t <= 18 ? move(false, 0f) : Input.NONE; }
                 @Override public int minFollow(boolean full) { return 90; }
             }),
             Map.entry("avatarbending:air_scooter_wheel", new Script() {

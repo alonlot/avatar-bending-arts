@@ -155,6 +155,40 @@ def pyramid(b):
         for z in range(z0 + 3, z1 - 2, step):
             for x, d in ((x0, 'west'), (x1, 'east')):
                 _window(b, (x, y0 + 1, z), d, min(h, 4), podium=(i == 0))
+        _face_detail(b, i, x0, x1, z0, z1, y0, y1)
+
+
+QUARTZ_PILLAR = 'minecraft:quartz_pillar'
+CHISELED = 'minecraft:chiseled_quartz_block'
+
+
+def _face_detail(b, i, x0, x1, z0, z1, y0, y1):
+    """Carved detail on a tier's four faces: a light-blue band two courses above the base, and
+    pilasters (a chiseled-quartz plinth, a quartz shaft, a chiseled capital) standing proud of
+    the wall between the windows, with a packed-ice crest on the coping above each."""
+    if y1 - y0 >= 6:
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                if (x in (x0, x1) or z in (z0, z1)) and b.get((x, y0 + 2, z), (None,))[0] == A.SNOW:
+                    W.put(b, (x, y0 + 2, z), A.TRIM)
+    top = y1 - 2
+    spots = []
+    step = 5 if i == 0 else 4
+    for x in range(x0 + 5, x1 - 4, step):
+        spots += [(x, z0 - 1, 'north'), (x, z1 + 1, 'south')]
+    for z in range(z0 + 5, z1 - 4, step):
+        spots += [(x0 - 1, z, 'west'), (x1 + 1, z, 'east')]
+    for x, z, d in spots:
+        if d == 'south' and ((i == 0 and STAIR_X[0] - 3 <= x <= STAIR_X[1] + 3)
+                             or (i == 1 and abs(x - CX) <= 7)):
+            continue
+        if b.get((x, y0 + 1, z)) is not None or b.get((x, top, z)) is not None:
+            continue                               # a tower, totem or other piece already there
+        W.put(b, (x, y0 + 1, z), CHISELED)
+        for y in range(y0 + 2, top):
+            W.put(b, (x, y, z), QUARTZ_PILLAR, {'axis': 'y'})
+        W.put(b, (x, top, z), CHISELED)
+        W.stair(b, (x, top + 1, z), A.STEP, d, half='bottom') if b.get((x, top + 1, z)) is None else None
 
 
 def _window(b, base, direction, height, podium):
@@ -278,25 +312,54 @@ def throne_hall(b):
     for z in (14, 23):
         W.facing(b, (hx0 - 1, 14, z), 'avatarbending:carved_ice_ancestor', 'east')
         W.facing(b, (hx1 + 1, 14, z), 'avatarbending:carved_ice_ancestor', 'west')
-    # two cauldron-shaped ice sculptures
+    # two cauldron-shaped ice sculptures: a round bowl of stairs and slabs on a stem and foot
     for cx in (hx0 + 4, hx1 - 4):
-        cz = 19
-        W.put(b, (cx, 11, cz), A.PACKED)
-        for dx in range(-1, 2):
-            for dz in range(-1, 2):
-                W.put(b, (cx + dx, 12, cz + dz), A.BLUE)
-        for dx, dz in A.ring(2):
-            W.put(b, (cx + dx, 13, cz + dz), A.BLUE)
-            W.put(b, (cx + dx, 14, cz + dz), A.PACKED if (dx + dz) % 2 else A.BLUE)
-        for dx in range(-1, 2):
-            for dz in range(-1, 2):
-                W.put(b, (cx + dx, 13, cz + dz), A.PACKED)
+        _cauldron(b, cx, 19)
     # light: lanterns on the floor by the pillars and along the walls
     for x, z in ((px0 + 1, pz1 + 1), (px1 - 1, pz1 + 1), (hx0 + 1, hz1 - 1), (hx1 - 1, hz1 - 1),
                  (hx0 + 1, hz0 + 1), (hx1 - 1, hz0 + 1), (CX - 3, hz1 - 1), (CX + 3, hz1 - 1)):
         W.lantern(b, (x, 11, z))
     W.chest(b, (hx0 + 1, 11, 23), 'east', ADEPT_PALACE)
     W.chest(b, (hx1 - 1, 11, 23), 'west', ADEPT_PALACE)
+
+
+def _out(dx, dz):
+    if abs(dx) >= abs(dz):
+        return 'east' if dx > 0 else 'west'
+    return 'south' if dz > 0 else 'north'
+
+
+def _cauldron(b, cx, cz, y=11):
+    """A round ice bowl on a stem: a stepped foot, a stem, a flared neck of upside-down stairs,
+    an octagonal bowl whose underside curves in (stairs) and whose rim is slab-thin."""
+    # foot: plus of packed ice, quartz-slab corners
+    for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+        W.put(b, (cx + dx, y, cz + dz), A.PACKED)
+    for dx, dz in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        W.slab(b, (cx + dx, y, cz + dz), A.SLAB)
+    W.put(b, (cx, y + 1, cz), A.BLUE)                          # stem
+    W.put(b, (cx, y + 2, cz), A.BLUE)                          # neck: flares out on stairs
+    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        W.stair(b, (cx + dx, y + 2, cz + dz), A.STEP, _out(dx, dz), half='top')
+    # the bowl, an octagon of radius 2.5
+    cells = [(dx, dz) for dx in range(-2, 3) for dz in range(-2, 3) if dx * dx + dz * dz <= 6.25]
+    for dx, dz in cells:
+        p = (cx + dx, y + 3, cz + dz)
+        inner = abs(dx) <= 1 and abs(dz) <= 1
+        if inner:
+            W.put(b, p, A.BLUE)
+        elif abs(dx) == 2 and abs(dz) == 1 or abs(dx) == 1 and abs(dz) == 2:
+            W.slab(b, p, A.SLAB, 'top')                        # the rounded diagonal shoulders
+        else:
+            W.stair(b, p, A.STEP, _out(dx, dz), half='top')
+        if not inner:                                          # the wall, one block high
+            if abs(dx) == 2 and abs(dz) == 1 or abs(dx) == 1 and abs(dz) == 2:
+                W.stair(b, (p[0], y + 4, p[2]), A.STEP, _out(dx, dz), half='bottom')
+            else:
+                W.put(b, (p[0], y + 4, p[2]), A.PACKED)
+    W.slab(b, (cx, y + 4, cz), A.SLAB)                         # the offering in the bowl
+    for dx, dz in ((0, 1), (0, -1), (1, 0), (-1, 0)):          # a crest on each rim point
+        W.slab(b, (cx + 2 * dx, y + 5, cz + 2 * dz), A.SLAB)
 
 
 def pipes(b):

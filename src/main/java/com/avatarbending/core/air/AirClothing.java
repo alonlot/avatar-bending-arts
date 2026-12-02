@@ -53,6 +53,16 @@ public final class AirClothing {
         };
     }
 
+    /** Sculpted robe-skirt style of a garment's leggings, or null for the vanilla model. */
+    public static String legsStyle(Garment garment) {
+        return switch (garment) {
+            case YOUNG_GARB -> "young_skirt";
+            case MONK_ROBES -> "monk_skirt";
+            case NUN_ROBES -> "nun_skirt";
+            default -> null;
+        };
+    }
+
     public static Bonus fullSet(Garment garment) {
         return switch (garment) {
             case YOUNG_GARB -> new Bonus(0.10f, 0.08f, 0f, 0f, 0.85f);

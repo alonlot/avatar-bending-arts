@@ -137,8 +137,9 @@ public final class AvatarGlowClient {
                 // A rising spiral of light around the body.
                 double sa = t;
                 double sh = ((time * 0.08) % 1.0) * 2.2;
-                mc.level.addParticle(ParticleTypes.END_ROD, entity.getX() + Math.cos(sa) * 0.85,
-                        entity.getY() + sh, entity.getZ() + Math.sin(sa) * 0.85,
+                // At the edge (radius 1.1, every 4th tick) so they never veil the torso or face.
+                if (time % 4 == 0) mc.level.addParticle(ParticleTypes.END_ROD, entity.getX() + Math.cos(sa) * 1.1,
+                        entity.getY() + sh, entity.getZ() + Math.sin(sa) * 1.1,
                         -Math.sin(sa) * 0.04, 0.04, Math.cos(sa) * 0.04);
                 // Wind: a puff of air swirling around the feet and lifting.
                 if (time % 3 == 0) {
@@ -148,7 +149,7 @@ public final class AvatarGlowClient {
                             Math.sin(a) * 0.12, 0.01, -Math.cos(a) * 0.12);
                 }
                 // Motes drawn up off the ground.
-                if (time % 2 == 0) {
+                if (time % 4 == 0) {
                     mc.level.addParticle(ParticleTypes.GLOW, entity.getX() + (mc.level.random.nextDouble() - 0.5) * 2.4,
                             entity.getY() + 0.1, entity.getZ() + (mc.level.random.nextDouble() - 0.5) * 2.4, 0, 0.12, 0);
                 }

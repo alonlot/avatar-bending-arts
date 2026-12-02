@@ -8,6 +8,7 @@ import com.avatarbending.ability.ServerAbility;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.primitive.AnimationPhase;
 import com.avatarbending.server.AbilityCaster;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -29,6 +30,8 @@ import java.util.Map;
 public class NpcBendGoal extends Goal {
     private static final int DECISION_PERIOD = 10;
     private static final int REFUSAL_BACKOFF = 40;
+    /** Baguazhang circle-walking radius around the target, in blocks. */
+    private static final double AIR_CIRCLE_RADIUS = 3.0;
 
     private final NpcBenderEntity npc;
     private final Map<String, Long> backoffUntil = new HashMap<>();
@@ -128,10 +131,10 @@ public class NpcBendGoal extends Goal {
 
     private void beginWindup(NpcDecision.Option choice) {
         pending = choice;
-        windupLeft = Math.max(1, choice.row().windupTicks());
+        // Northern Shaolin holds the bow stance a few ticks before the strike so the stance reads.
+        windupLeft = Math.max(1, choice.row().windupTicks()) + (npc.nation() == NpcNation.FIRE_NATION ? 4 : 0);
         npc.getNavigation().stop();
-        Abilities.ANIMATIONS.clipFor(choice.row().abilityId(), AnimationPhase.WINDUP)
-                .ifPresent(clip -> NpcAnimations.send(npc, clip));
+        NpcAnimations.send(npc, NpcAnimations.windupClip(npc.nation())); // the nation's long anticipation clip
     }
 
     private void fire(NpcDecision.Option choice, LivingEntity target) {
@@ -208,17 +211,18 @@ public class NpcBendGoal extends Goal {
                 case FIRE_NATION -> 8 + npc.getRandom().nextInt(6);
                 case WATER_TRIBE -> 40 + npc.getRandom().nextInt(20);
                 case EARTH_KINGDOM -> 30 + npc.getRandom().nextInt(20);
-                case AIR_NOMADS -> 50 + npc.getRandom().nextInt(30);
+                case AIR_NOMADS -> 90 + npc.getRandom().nextInt(50);
             };
         }
         float keep = d < 3 ? -0.5f : d > 14 ? 0.5f : 0f; // stay out of melee unless built for it
+        if (npc.nation() == NpcNation.AIR_NOMADS) keep = Mth.clamp((float) (d - AIR_CIRCLE_RADIUS) * 0.4f, -0.6f, 0.8f); // Baguazhang: hold a ~3-block circle
         float forward;
         float side;
         switch (npc.nation()) {
             case FIRE_NATION -> { forward = footSide * 0.7f + keep; side = 0.15f * footSide; }
             case WATER_TRIBE -> { forward = keep * 0.5f; side = 0.35f * footSide; }
             case EARTH_KINGDOM -> { forward = footTicks % 30 < 5 ? 0.55f + keep : keep * 0.4f; side = 0f; }
-            default -> { forward = keep; side = 0.75f * footSide; }
+            default -> { forward = keep; side = 1.0f * footSide; }
         }
         // Never step into fire (its own fire wall included): turn the step around instead.
         Vec3 toTarget = target.position().subtract(npc.position()).normalize();

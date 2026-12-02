@@ -203,9 +203,10 @@ public final class ShowcaseDirector {
             ShowcaseCamera.frameTallRise(new double[]{12.0, 4.6, -2.0, 0.0, 4.6, 3.0, 70.0});
         } else if (ShowcaseRoster.PROFILE_ARROWS_RACE.equals(roster.get(index).profile())
                 && roster.get(index).holdTicks() > ShowcaseRoster.TAP_TICKS) {
-            // Returning wind's race: farther back, so the 3.5-block cyclone is a third of the frame, not half of it,
-            // and the arrows that cross from the front are seen from the side.
-            ShowcaseCamera.frame(new double[]{9.5, 2.8, 2.5, 0.3, 1.5, 3.3, 52.0});
+            // The lens stays where it is (the circle is about 2 blocks in radius, round a point 2 to the caster's left),
+            // near enough that the sprinting caster is a quarter of the frame height.
+            ShowcaseCamera.defaultFraming();
+            ShowcaseCamera.frameFixed(new double[]{7.0, 3.0, 0.5, -1.8, 1.3, 0.5, 55.0});
         } else if ("avatarbending:air_spout".equals(roster.get(index).abilityId())) {
             // Air Spout rises 6-10 blocks: farther back and level with the column's middle, the follow on the ground
             // plane only, so the whole column from the ground to the caster's feet stays in frame for the whole hover.
@@ -240,7 +241,9 @@ public final class ShowcaseDirector {
             ShowcaseCamera.frame(new double[]{-5.5, 1.8, -2.5, 0.0, 1.0, 0.8, 50.0});
         } else if (com.avatarbending.showcase.NpcScenes.camera(roster.get(index)) != null) {
             ShowcaseCamera.defaultFraming();
-            ShowcaseCamera.frame(com.avatarbending.showcase.NpcScenes.camera(roster.get(index)));
+            if (com.avatarbending.showcase.NpcScenes.fixedCamera(roster.get(index)))
+                ShowcaseCamera.frameFixed(com.avatarbending.showcase.NpcScenes.camera(roster.get(index)));
+            else ShowcaseCamera.frame(com.avatarbending.showcase.NpcScenes.camera(roster.get(index)));
         } else ShowcaseCamera.defaultFraming();
         WaterSceneClient.renderDistance(com.avatarbending.showcase.WaterScenes.renderDistance(roster.get(index))); // water lane
         clearLeftovers();
@@ -301,7 +304,10 @@ public final class ShowcaseDirector {
                         case SHIFT -> mc.options.keyShift;
                         case PRIMARY -> null;
                     };
-                    if (variantKey != null) variantKey.setDown(true);
+                    // Returning wind is the SHIFT variant but the race is run upright: the sneak key (which would crouch and
+                    // stop the sprint) goes down only for the last ticks of the hold, before the release picks the variant.
+                    boolean lateShift = ShowcaseRoster.PROFILE_ARROWS_RACE.equals(take.profile()) && take.holdTicks() > ShowcaseRoster.TAP_TICKS;
+                    if (variantKey != null && !lateShift) variantKey.setDown(true);
                     KeyBinds.BEND.setDown(true);
                     windupTick = ticks;
                     holdLeft = take.holdTicks();
@@ -337,8 +343,9 @@ public final class ShowcaseDirector {
                     mc.options.keyUp.setDown(true);
                     mc.options.keySprint.setDown(true);
                     mc.player.setYRot(mc.player.getYRot()
-                            + 360f * ShowcaseRoster.RACE_LAPS / ShowcaseRoster.RACE_HOLD_TICKS);
+                            - 360f * ShowcaseRoster.RACE_LAPS / ShowcaseRoster.RACE_HOLD_TICKS); // left turns: the circle bends away from the camera
                     holdLeft--;
+                    if (holdLeft == 4 && variantKey != null) variantKey.setDown(true); // the sneak that picks the variant at the release
                 } else if (--holdLeft <= 0) {
                     if (ShowcaseRoster.PROFILE_CIRCLE.equals(take.profile())) {
                         mc.options.keyUp.setDown(false);
