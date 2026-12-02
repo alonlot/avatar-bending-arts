@@ -50,7 +50,7 @@ for side, sx in (("left", 1), ("right", -1)):
 
 # arms (front legs) with the gliding membrane hanging back from the forearm to the flank
 ARM_LEN = 9
-WING_H, WING_D = 10, 15
+WING_H, WING_D = 17, 20
 for side, sx in (("left", 1), ("right", -1)):
     n = f"arm_{side}"
     M.bone(n, "body", pivot=(sx * 4.5, 2, -4.5))
@@ -228,21 +228,26 @@ def painter(p, n, box, face, s, t):
     if tag == "wing":
         lp = local(box, p)
         a = max(0.0, lp[1]) / WING_H     # down the arm (0 at the shoulder)
-        b = max(0.0, lp[2]) / WING_D    # back toward the flank
-        if a ** 1.5 + b ** 1.5 > 1.0:
+        b = max(0.0, lp[2]) / WING_D    # back toward the flank / ankle
+        if a ** 3 + b ** 3 > 1.0:
             return (0, 0, 0, 0)
-        c = mix(MEMBRANE, MEMBRANE_DARK, 0.25 + 0.35 * b)
+        # a clear membrane: pale warm cream, translucent (the renderer draws the model translucent)
+        c = mix(MEMBRANE, MEMBRANE_DARK, 0.15 + 0.35 * b)
+        alpha = 155
         # a black band along the membrane's leading edge, near the arm
         if lp[2] < 1.4:
             c = STRIPE
-        # the scalloped trailing edge is darker
-        if a ** 1.5 + b ** 1.5 > 0.82:
+            alpha = 255
+        # a darker trailing rim
+        if a ** 3 + b ** 3 > 0.8:
             c = mix(c, MEMBRANE_DARK, 0.7)
+            alpha = 200
         if face in ("west", "east"):
-            # the flat faces of the sheet: thin veins
-            if abs(((lp[1] + lp[2] * 0.5) % 3.0) - 1.5) < 0.25:
-                c = shade(c, 0.92)
-        return c + (255,)
+            # the flat faces of the sheet: thin veins from the wrist fanning back
+            if abs(((lp[1] * 0.6 + lp[2] * 1.2) % 4.0) - 2.0) < 0.28:
+                c = shade(c, 0.85)
+                alpha = 190
+        return c + (alpha,)
     if tag == "tail":
         c = fur(p, n)
         lp = local(box, p)

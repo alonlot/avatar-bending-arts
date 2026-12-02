@@ -523,7 +523,7 @@ public final class CreatureStage {
             case "idle" -> run(l, t -> {
                 if (t == 95) level.broadcastEntityEvent(l, WingedLemurEntity.EVENT_EAT);
             });
-            case "move" -> {
+            case "move", "glide" -> {
                 // a six-block pillar: the lemur leaps off the top and glides down across the arena
                 int bx = net.minecraft.util.Mth.floor(x), bz = net.minecraft.util.Mth.floor(z) - 2;
                 for (int i = 0; i < 6; i++) {

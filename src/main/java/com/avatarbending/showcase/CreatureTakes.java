@@ -133,7 +133,10 @@ public final class CreatureTakes {
         // ------------------------------------------------ winged lemur (spec 3.2): a small animal, framed close
         add(new Spec("winged_lemur", "idle", 140, new double[]{1.0, 0.55, 1.3, 0.0, 0.3, 0.0, 38}, false, List.of()));
         add(new Spec("winged_lemur", "move", 150, new double[]{2.6, 2.4, 2.6, 0.0, 0.0, 1.0, 52}, false, List.of()));
-        add(new Spec("winged_lemur", "fetch", 240, new double[]{1.6, 2.6, 7.0, -0.6, 0.2, 1.5, 56}, false, List.of()));
+        // a chase from ahead of the lemur, 3/4 and below it (the leap and the glide down), looking up at the lemur's pass under the pillar top: the spread wings show their underside
+        add(new Spec("winged_lemur", "glide", 150, new double[]{1.7, -1.2, 2.5, 0.0, 0.2, 0.0, 55}, false, List.of(), FOLLOW_CHASE));
+        // the fetch is filmed at about four blocks, chasing the lemur from behind and to the side
+        add(new Spec("winged_lemur", "fetch", 240, new double[]{-1.8, 2.0, -3.0, 0.0, 0.4, 0.4, 50}, false, List.of(), FOLLOW_CHASE));
         // the subject is the player: the lemur rides as shoulder data, not as an entity
         add(new Spec("winged_lemur", "shoulder", 120, new double[]{-1.5, 1.9, 2.4, -0.25, 1.55, 0.0, 40}, false, List.of()));
     }
