@@ -1,6 +1,5 @@
 package com.avatarbending.entity.water;
 
-import com.avatarbending.ability.VfxHandle;
 import com.avatarbending.ability.water.IceClawsVfx;
 import com.avatarbending.ability.water.WaterSoundCues;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -21,9 +20,6 @@ import org.jetbrains.annotations.Nullable;
  * or the time runs out. Spawned as ICE, so the renderer draws it as ice.
  */
 public class IceGauntletConstruct extends WaterConstruct {
-    /** The anchored frost is renewed well inside 1D's 10-second lease. */
-    private static final int FROST_RENEW_TICKS = 60;
-    @Nullable private VfxHandle frost;
     /** What this construct draws: the gauntlet's fist shell, or the talons of ice claws on both hands. */
     private static final EntityDataAccessor<Integer> DATA_CLAWS =
             SynchedEntityData.defineId(IceGauntletConstruct.class, EntityDataSerializers.INT);
@@ -70,23 +66,13 @@ public class IceGauntletConstruct extends WaterConstruct {
         Vec3 hand = leadHand(owner);
         setPos(hand.x, hand.y - size() * 0.5, hand.z);
         if (ownerEntityId() != owner.getId()) this.entityData.set(DATA_OWNER_ID, owner.getId());
-        if (isClaws()) return; // the talons are drawn by the renderer; no frost cloud
-        if (frost == null) frost = vfx().startAnchored(IceClawsVfx.gauntletFrost(size()));
-        else if (tickCount % FROST_RENEW_TICKS == 0) frost.update(IceClawsVfx.gauntletFrost(size()));
+        // The talons and the sheath are drawn on the hands by the client (IceGauntletLayer); nothing floats at this
+        // estimated hand position, since only the client knows where the animated arm really is.
     }
 
-    /** It runs its own anchored frost (the base stops world-space VFX for block-drawn ice). */
+    /** The base stops world-space VFX for block-drawn ice. */
     @Override
     protected boolean usesConstructVfx() { return false; }
-
-    @Override
-    public void remove(RemovalReason reason) {
-        if (frost != null) {
-            frost.stop();
-            frost = null;
-        }
-        super.remove(reason);
-    }
 
     /** The sheath breaks: shards and the shatter cue, then gone. */
     public void crack() {
