@@ -549,3 +549,26 @@ No drift: Tasks 1,3,4,6,7,8,9,10,11,12. ClientBoundaryTest scans ability, core, 
 - Open findings: as session 8 plus the WEAKs; possible fire flake aSmokescreenKeepsMobsFromHoldingTheCaster...;
   ghost scale 1:1 claimed by the agent, unverified in an image.
 - WIP branches: none.
+
+## Session 10 (final-review WEAK rows, mobility families only)
+- Scope: the 5 WEAK mobility rows (air_scooter_passenger, air_spout_levitation, air_spout_cloud, spiritual_projection,
+  spiritual_projection_seek). The non-mobility WEAK rows belong to branch lane-air-weak-b (not touched here).
+- Sonnet implementer b79bbd15, 7b2a8431, be689122 (round 1), 49862a58 (round 2): ShowcaseSpiritHold skips seeking
+  spirits and holds the free ghost beside the target; brighter ghost with a halo; WindPainter POOL case = solid board slab
+  (1.5 x 0.6), used by AirMobilityVfx.board(); compact opaque cloud cushion (SHELL solid mode); AirTakeCameras: low
+  side camera for the scooter passenger, translation-only follow camera for levitation; wolf restaged. Tests:
+  ShowcaseSpiritHoldTest, AirTakeCamerasTest, slab mesh assertion in AirAreaVfxTest.
+- Verdicts (mine, on the sheets; rows updated in final-review/air.md): PASS air_spout_levitation, air_spout_cloud. WEAK
+  (2 rounds each, Next step in the row): air_scooter_passenger (husk passenger hides the caster from @80),
+  spiritual_projection (ghost overlaps the husk, pale), spiritual_projection_seek (ghost over the wolf but against the dark
+  pillar). Air totals now 31 PASS / 12 WEAK / 0 FAIL (before lane-air-weak-b results).
+- Ruling (gameplay): seeking spirit SEEK_STOP 1.8 -> 0.3 and goal = bond height + 0.3 (it stopped 1.8 blocks short of a
+  point 1.35 above the bond, so it never reached the bond) - cost if wrong: the ghost overlaps the bond's model.
+- Verified on 49862a58: JUnit green (395 result files, 0 failures), runGameTestServer "All 1564 required tests passed", no flake.
+- Verified on e77c3442 (merge of origin/dev cc5cfa71): JUnit green (404 result files, 0 failures), runGameTestServer "All 1568 required tests passed", no flake.
+
+## RESUME POINT (session 10, after READY)
+- Mobility WEAK group done. Next if reopened: the 3 WEAK rows above (each has a Next step); the scooter passenger needs a
+  yaw-relative camera or a ruling to seat the passenger beside the caster.
+- Open findings: as session 9; the levitation follow camera hits the stage wall @175-185 (recorder staging).
+- WIP branches: none.

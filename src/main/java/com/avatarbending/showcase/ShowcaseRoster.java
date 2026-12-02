@@ -153,7 +153,7 @@ public final class ShowcaseRoster {
 
     /** A husk stands 3 blocks from the caster at its left front (air lane: the twisting wind's shout staggers it). */
     public static final String PROFILE_SHOUT_NEAR = "shout_near";
-    /** A wolf the caster has tamed waits 10 blocks ahead (air lane: the seeking spirit drifts to its bond). */
+    /** A wolf the caster has tamed waits 5 blocks ahead (air lane: the seeking spirit drifts to its bond). */
     public static final String PROFILE_SPIRIT_BOND = "spirit_bond";
     /** A pig stands where the cloud will be laid (air lane: cloudbending's platform carries a creature). */
     public static final String PROFILE_CLOUD_MOB = "cloud_mob";
