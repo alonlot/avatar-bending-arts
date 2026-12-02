@@ -315,3 +315,5 @@ status chatter); coordinator spot-checks 1-2 contact sheets per merge instead of
   Earth Armor brown rock plates, deeper stance). Unit green; GameTests 1 known failure: fire smokescreen (now frequent:
   3 of 4 runs on lane-earth). 22:49: lane records show the weekly status "allowed_warning" -> no new sessions; fire-fix
   told to fix the smokescreen root cause, report and STOP. Water review FAILs (9) wait for after the reset.
+- 00:11 UTC lane-air 09ee5abf FAST-FORWARDED onto dev (contains 1cb56558; lane-tested JUnit 2529/0, GameTests
+  1525/1525): air WEAK rows round (5 more PASS; air 29 PASS / 14 WEAK / 0 FAIL), wind_run water fix. Air-fix stopped.
