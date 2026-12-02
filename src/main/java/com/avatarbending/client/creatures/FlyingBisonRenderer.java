@@ -13,13 +13,17 @@ public class FlyingBisonRenderer extends MobRenderer<FlyingBisonEntity, FlyingBi
     public static final ResourceLocation TEXTURE =
             ResourceLocation.tryBuild(AvatarBending.MODID, "textures/entity/creatures/flying_bison.png");
 
+    /** Calves carry no arrow: their own texture. */
+    public static final ResourceLocation CALF_TEXTURE =
+            ResourceLocation.tryBuild(AvatarBending.MODID, "textures/entity/creatures/flying_bison_calf.png");
+
     public FlyingBisonRenderer(EntityRendererProvider.Context context) {
         super(context, new FlyingBisonModel(context.bakeLayer(CreatureClient.FLYING_BISON)), 2.0f);
     }
 
     @Override
     public ResourceLocation getTextureLocation(FlyingBisonEntity entity) {
-        return TEXTURE;
+        return entity.isBaby() ? CALF_TEXTURE : TEXTURE;
     }
 
     @Override
