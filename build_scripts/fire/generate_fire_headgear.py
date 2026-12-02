@@ -53,12 +53,19 @@ STYLES = {
     # bell helmet: dome, two flaring skirt boxes, a faceplate with three see-through eye holes, three spikes
     'imperial_helmet': ('imperial_firebender', [
         ('dome', (-4, -8, -4), (8, 6, 8), 0.6, IRON),
-        ('flare1', (-4, -2, -4), (8, 2, 8), 1.2, IRON),
-        ('flare2', (-4, 0, -4), (8, 1, 8), 1.8, IRON),
-        ('mask', (-5, -6, -6.2), (10, 6, 1), 0.0, IRON),
-        ('spike_c', (-0.5, -17.5, -0.5), (1, 9, 1), 0.0, IRON),
-        ('spike_r', (-3.5, -14.5, -0.5), (1, 6, 1), 0.0, IRON),
-        ('spike_l', (2.5, -14.5, -0.5), (1, 6, 1), 0.0, IRON),
+        ('flare1', (-4, -2, -4), (8, 2, 8), 1.5, IRON),
+        ('flare2', (-4, 0, -4), (8, 1, 8), 2.2, IRON),
+        ('mask', (-5, -6, -6.6), (10, 6, 1), 0.0, IRON),
+        # three tapered spikes (stacked boxes); the side ones step outward as they rise
+        ('spike_c1', (-1.5, -10.6, -1.5), (3, 2, 3), 0.0, IRON),
+        ('spike_c2', (-1, -13.6, -1), (2, 3, 2), 0.0, IRON),
+        ('spike_c3', (-0.5, -15.6, -0.5), (1, 2, 1), 0.0, IRON),
+        ('spike_r1', (-4.5, -10.6, -1), (2, 2, 2), 0.0, IRON),
+        ('spike_r2', (-5.5, -12.6, -0.5), (1, 2, 1), 0.0, IRON),
+        ('spike_r3', (-6, -13.6, -0.5), (1, 1, 1), 0.0, IRON),
+        ('spike_l1', (2.5, -10.6, -1), (2, 2, 2), 0.0, IRON),
+        ('spike_l2', (4.5, -12.6, -0.5), (1, 2, 1), 0.0, IRON),
+        ('spike_l3', (5, -13.6, -0.5), (1, 1, 1), 0.0, IRON),
     ]),
     'fire_lord_crown': ('fire_lord_headpiece', [
         ('cup', (-1.5, -10, -1.5), (3, 2, 3), 0.0, GOLD),

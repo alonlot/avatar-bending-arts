@@ -25,6 +25,10 @@ WOOD = (138, 90, 43)
 WOOD_DARK = (90, 58, 26)
 WOOD_LIGHT = (190, 138, 78)
 SWIRL = (240, 224, 186)
+DISC = (160, 112, 58)
+DISC_DARK = (90, 58, 26)
+DISC_LIGHT = (214, 170, 110)
+CORD = (84, 54, 24, 255)
 
 RIPPLE = [0, -4, -8, -3, 2, -6]
 SLEEVE_INFLATE = 0.12
@@ -88,13 +92,12 @@ def wood(img, uv, size):
                 f = 10 if (name == 'top' or j == 0) else (-22 if name == 'bottom' else 0)
                 px[x + i, y + j] = shade(WOOD, f)
     if w == 3:
-        # 3x3 insignia disc: dark rim pixels at the corners, a 2-tone air curl (light arc, dark tail)
+        # 3x3 insignia disc, lighter wood with a dark curl and a pale highlight (2-tone air swirl)
         x, y, fw, fh = faces(uv[0], uv[1], w, h, d)['front']
-        rim = WOOD_DARK + (255,)
-        body = WOOD + (255,)
-        light = WOOD_LIGHT + (255,)
-        tail = (110, 70, 34, 255)
-        rows = ((rim, light, light), (light, body, tail), (body, tail, rim))
+        body = DISC + (255,)
+        dark = DISC_DARK + (255,)
+        light = DISC_LIGHT + (255,)
+        rows = ((dark, light, light), (light, body, dark), (body, dark, dark))
         for j in range(3):
             for i in range(3):
                 px[x + i, y + j] = rows[j][i]
@@ -105,19 +108,18 @@ def box(name, part, uv, origin, size, inflate, mirror=False):
             'inflate': inflate, 'mirror': mirror}
 
 
-BEAD_UV = (0, 44)
 PEND_UV = (8, 44)  # 3x3x1 pendant: 8 x 4 px
 
 
+def paint_cord(img):
+    """1 px cord painted flat on the torso front (u 4..12, v 4..16): a U from the collar sides to the disc."""
+    for i, j in ((1, 0), (1, 1), (2, 2), (3, 3), (4, 3), (5, 2), (6, 1), (6, 0)):
+        img.putpixel((4 + i, 4 + j), CORD)
+
+
 def necklace_boxes():
-    """U-shaped cord of 1 px beads (vertical sides, rounded bottom) with the 3x3x1 pendant at the sternum."""
-    left = [(-3.0, 0.3), (-2.9, 1.3), (-2.2, 2.2), (-1.2, 2.7)]
-    out = []
-    for k, (x, y) in enumerate(left):
-        out.append(box('bead_l%d' % k, 'body', BEAD_UV, (x, y, -3.1), (1, 1, 1), 0.0))
-        out.append(box('bead_r%d' % k, 'body', BEAD_UV, (-x - 1.0, y, -3.1), (1, 1, 1), 0.0))
-    out.append(box('pendant', 'body', PEND_UV, (-1.5, 3.3, -3.4), (3, 3, 1), 0.0))
-    return out
+    """Only the 3x3x1 disc is 3D, at the sternum, just below the cord's low point."""
+    return [box('pendant', 'body', PEND_UV, (-1.5, 3.0, -3.0), (3, 3, 1), 0.0)]
 
 
 def robe(main, trim, necklace, mantle):
@@ -141,7 +143,7 @@ def robe(main, trim, necklace, mantle):
         cloth(img, (32, 16), (10, 3, 5), trim)
         boxes.append(box('mantle', 'body', (32, 16), (-5, -0.5, -2.5), (10, 3, 5), 0.5))
     if necklace:
-        wood(img, BEAD_UV, (1, 1, 1))
+        paint_cord(img)
         wood(img, PEND_UV, (3, 3, 1))
         boxes += necklace_boxes()
     return img, boxes

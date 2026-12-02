@@ -58,7 +58,7 @@ class AirGarmentsGeometryTest {
         }
         assertEquals(3, checked, "young shawl, monk robe, nun robe");
         assertEquals(3, styles.size());
-        assertTrue(styles.getAsJsonObject("monk_robe").getAsJsonArray("boxes").size() >= 12, "necklace boxes");
+        assertTrue(styles.getAsJsonObject("monk_robe").getAsJsonArray("boxes").size() >= 5, "torso, sash, two sleeves, pendant");
     }
 
     @Test
@@ -69,26 +69,26 @@ class AirGarmentsGeometryTest {
         }
         for (String style : new String[]{"monk_robe", "nun_robe"}) {
             JsonObject pendant = null;
-            int beads = 0;
-            float lowestBead = -99, edgeBead = 0;
             for (var e : root.getAsJsonObject("styles").getAsJsonObject(style).getAsJsonArray("boxes")) {
                 JsonObject b = e.getAsJsonObject();
                 String n = b.get("name").getAsString();
                 if (n.startsWith("sleeve")) assertTrue(b.get("inflate").getAsFloat() <= 0.2f, style + " " + n + " sleeve too wide");
+                assertFalse(n.startsWith("bead"), style + ": the cord is painted flat, no 3D beads");
                 if (n.equals("pendant")) pendant = b;
-                if (n.startsWith("bead_l")) {
-                    beads++;
-                    float y = b.getAsJsonArray("origin").get(1).getAsFloat();
-                    lowestBead = Math.max(lowestBead, y);
-                    if (n.equals("bead_l0")) edgeBead = y;
-                }
             }
             assertNotNull(pendant, style + " pendant");
             assertEquals(3, (int) pendant.getAsJsonArray("size").get(0).getAsFloat());
             assertEquals(3, (int) pendant.getAsJsonArray("size").get(1).getAsFloat());
             assertEquals(1, (int) pendant.getAsJsonArray("size").get(2).getAsFloat());
-            assertTrue(beads >= 4, "bead cord per side");
-            assertTrue(lowestBead > edgeBead + 2f, "cord dips below its ends (U, not a V)");
+            assertTrue(pendant.getAsJsonArray("origin").get(1).getAsFloat() >= 2.5f, "disc hangs on the chest, below the collar");
+            BufferedImage img;
+            try (InputStream in = getClass().getResourceAsStream(ASSETS + "textures/models/armor/garments/" + style + ".png")) {
+                img = ImageIO.read(in);
+            }
+            // cord pixels on the torso front (u 4..12, v 4..16): a U, collar sides down to the middle
+            assertTrue(lum(img.getRGB(5, 5)) < lum(img.getRGB(6, 5)) - 5, style + " cord left side");
+            assertTrue(lum(img.getRGB(10, 5)) < lum(img.getRGB(9, 5)) - 5, style + " cord right side");
+            assertTrue(lum(img.getRGB(7, 7)) < lum(img.getRGB(7, 9)) - 5, style + " cord bottom of the U");
         }
     }
 

@@ -72,19 +72,24 @@ class FireHeadgearGeometryTest {
     }
 
     @Test
-    void imperialHelmetHasExactlyThreeSpikes() throws Exception {
-        int spikes = 0;
+    void imperialHelmetHasExactlyThreeTaperedSpikes() throws Exception {
+        java.util.Map<String, Float> tops = new java.util.TreeMap<>();
+        java.util.Map<String, Integer> counts = new java.util.TreeMap<>();
         for (JsonElement el : imperial().getAsJsonArray("boxes")) {
             JsonObject b = el.getAsJsonObject();
+            String n = b.get("name").getAsString();
             float top = b.getAsJsonArray("origin").get(1).getAsFloat() - b.get("inflate").getAsFloat();
-            if (b.get("name").getAsString().startsWith("spike")) {
-                spikes++;
-                assertTrue(top < -13f, "spike rises above the dome: " + b.get("name"));
+            if (n.startsWith("spike_")) {
+                String spike = n.substring(0, n.length() - 1);   // spike_c, spike_l, spike_r
+                tops.merge(spike, top, Math::min);
+                counts.merge(spike, 1, Integer::sum);
             } else {
-                assertTrue(top > -9f, "only spikes may rise above the dome, got " + b.get("name") + " at " + top);
+                assertTrue(top > -9f, "only spikes may rise above the dome, got " + n + " at " + top);
             }
         }
-        assertEquals(3, spikes, "three spike elements");
+        assertEquals(3, tops.size(), "three spikes: " + tops);
+        for (var e : counts.entrySet()) assertTrue(e.getValue() >= 3, e.getKey() + " is a stacked taper");
+        assertTrue(tops.get("spike_c") < tops.get("spike_l") && tops.get("spike_c") < tops.get("spike_r"), "centre tallest");
     }
 
     @Test
