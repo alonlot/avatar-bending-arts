@@ -73,7 +73,8 @@ public final class ChargeEmberCue {
         boolean lightning = abilityId.contains("lightning");
         java.util.List<com.avatarbending.ability.VfxSpec.Mesh> want = new java.util.ArrayList<>();
         if (!lightning) {
-            want.add(orb(right, 0.1f + 0.26f * f, fireRampOf(player), 0.8f + 0.6f * f));
+            boolean stream = abilityId.equals(com.avatarbending.ability.fire.FireStream.ID);
+            want.add(orb(right, stream ? 0.12f + 0.36f * f : 0.1f + 0.26f * f, fireRampOf(player), 0.8f + 0.6f * f));
         } else {
             want.add(orb(right, 0.07f + 0.1f * f, VfxRamp.LIGHTNING, 1f + f));
             want.add(orb(left, 0.07f + 0.1f * f, VfxRamp.LIGHTNING, 1f + f));
@@ -155,6 +156,12 @@ public final class ChargeEmberCue {
                 player.getZ() + fz * 0.5 + rz * 0.28};
         double[] left = {player.getX() + fx * 0.45 - rx * 0.3, player.getY() + 1.05,
                 player.getZ() + fz * 0.45 - rz * 0.3};
+        if (abilityId.equals(com.avatarbending.ability.fire.FireStream.ID)) {
+            // Fire Stream's hold has the lead palm out at shoulder height: the glow gathers on it (and
+            // the jet will leave from it), not at the hip.
+            fist = new double[] {player.getX() + fx * 0.85 + rx * 0.2, player.getY() + 1.3,
+                    player.getZ() + fz * 0.85 + rz * 0.2};
+        }
         if (!Double.isFinite(fist[0]) || !Double.isFinite(fist[1]) || !Double.isFinite(fist[2])) return;
         glow(level, player, abilityId, heldTicks, fist, left);
         int count = ChargeEmberRamp.count(heldTicks, ChargeClock.MAX_CHARGE_TICKS);
