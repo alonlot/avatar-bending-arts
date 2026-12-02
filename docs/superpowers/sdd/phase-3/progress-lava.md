@@ -50,28 +50,38 @@ Ruling: L-4 five sound cues: earth.lavabending.{windup,release,impact,loop} + ea
 - Cool to stone: grey shockwave and steam read; weak: cells vanish in 1-2 frames, no visible crusting.
 Round 2 brief sent (palm disc, burn-through, lava colour, moat surface height, crust phase).
 
+## Round 2 + 3 judgement (contact sheets read by the lane, 2026-12-02)
+Round 2 = f5d9810f (WIP 1c05eb3e finished), round 3 = c6f28d8d. Evidence: lavabending_<take>_r2.jpg, _r3.jpg.
+- Disc (primary_tap): PASS. Spinning molten ring on the flat palm before the flick; the plank wall is left with
+  a burned, smoking slot; the dummy behind burns. Weak: the three rising chips are still small (r3 raised them
+  to radius 0.24, not re-judged closely).
+- Column (primary_full): PASS, weak. Orange-red, LIQUID, no longer a white-hot fire pillar; crust climbs, goes
+  black and crumbles to steam. r3 crust blotches show only faintly; the body stays translucent (target visible).
+- Moat (modifier_tap): r2 FAIL (yellow-white bloom over the dirt texture). r3 PASS: opaque orange-red molten
+  cells with dark veins, the ring around the kneeling caster reads as lava; wading dummy burns.
+- Cool to stone (shift_tap): PASS. Grey shockwave, cells crust red then dark over ~0.3 s, steam.
+Burn-through root cause (round 1, no hole seen): NOT proven by reading (mobGriefing and edit mode default on;
+blocks are tested before creatures). Most likely a 1x1 tunnel in the top plank layer that the camera did not
+show. Fixed in effect by the blade-wide hole (bladeNeighbours) and the showcase lavaWorldRules guard.
+
 ## Open findings
 - Fixed (859b8b17): WildCreatureGameTests.theCatOwlSleepsOnItsPerchByDayAndFliesAtNight failed in two full runs
   after 17f0a462, passes alone and on clean dev. Not touched; watch it.
 
-## Resume point (STOP from coordinator, 2026-12-02 ~07:30 UTC)
-State of `lane-earth-lava` (pushed): gameplay 17f0a462, clips+sounds 4653c045, VFX 2ac4417a, owl test
-fix 859b8b17. Last full runs (on 2ac4417a): `./gradlew test` 2576/0 failed; runGameTestServer green
-except the owl test, which the root-cause fix 859b8b17 addresses (plot under terrain; stone roof at rel
-y 10 + cleared rel 8-9). 859b8b17 is NOT yet verified by a Gradle run. Not READY: no READY was sent.
-Evidence round 1: docs/superpowers/evidence/earth/lavabending_*_r1.jpg (judgement above).
+## Open findings (round limit reached)
+- Column body translucent, crust blotches faint; disc chips small. Next pass, if any: make the column body
+  opaque like the r3 moat cells.
 
-Next, in order:
-1. Branch `lane-earth-lava-wip-r2` (1c05eb3e, pushed) holds the round 2 VFX fixes, interrupted mid-work,
-   NEVER compiled. Review its diff against the five round 1 findings, finish it (sonnet), merge into
-   lane-earth-lava. The burn-through root cause (no hole in the plank wall) was not yet found.
-2. Run `./gradlew test` and `./gradlew runGameTestServer`; confirm the owl tests pass in the full run.
-3. Record round 2 (`build_scripts/showcase/run_showcase.sh avatarbending:lavabending`), read the four
-   contact sheets, judge strictly (max one more round after that), commit JPEGs as
-   docs/superpowers/evidence/earth/lavabending_<take>.jpg, then READY TO MERGE lane-earth-lava.
-4. Group 2, teacher: branch `lane-earth-lava-teacher` (1eb559fc, pushed, based on 17f0a462) - lavabending
-   master "Master Ostrin Kell" placed by a `lava_master` marker in the Earth Rumble arena
-   (npc_settlements/earth_earth_rumble.json point (56,7,83)), NpcTeaching gate via LavabendingLesson,
-   5 JUnit + 5 GameTests. NEVER compiled. Check: the alcove point lands on air over a floor in the
-   built .nbt; record order of SettlementMarkers.Template/Point in the GameTests; LavabendingAbility.unlocked
-   reads the NPC body's state for NpcCasterProxy (demonstration cast). Merge after step 3, build, test.
+## Resume point (2026-12-02, after round 3)
+State of `lane-earth-lava` (pushed): gameplay 17f0a462, clips+sounds 4653c045, VFX r1 2ac4417a, owl test fix
+859b8b17, dev merge 6a368dbc, VFX r2 f5d9810f, VFX r3 c6f28d8d, evidence + this file after it.
+Ability family (step 3) is done: READY sent for it once the full runs below were green.
+`./gradlew test` 2624/0 on c6f28d8d; runGameTestServer: 1549/0 on f5d9810f (owl test passes), re-run on c6f28d8d.
+
+Next: Group 2, teacher: branch `lane-earth-lava-teacher` (1eb559fc, pushed, based on 17f0a462) - lavabending
+master "Master Ostrin Kell" placed by a `lava_master` marker in the Earth Rumble arena
+(npc_settlements/earth_earth_rumble.json point (56,7,83)), NpcTeaching gate via LavabendingLesson,
+5 JUnit + 5 GameTests. NEVER compiled. Lane review of its diff: logic sound (the master teaches only
+lavabending, distinct refusal keys, ordinary masters also apply the gate). Check: NpcCasterProxy.body() exists;
+the alcove point lands on air over a floor in the built .nbt; record order of SettlementMarkers.Template/Point
+in the GameTests. Merge into lane-earth-lava, build, test, then READY.
