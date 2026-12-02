@@ -1270,7 +1270,7 @@ def rebuilt():
                 continue
             if abs(z - cz) < r + 1.5 and abs(x - cx) > 8:
                 continue                                   # keep the streets clear
-            if any(math.hypot(x - px, z - pz) < r + pr + 1.0 for px, pz, pr in taken + placed):
+            if any(math.hypot(x - px, z - pz) < r + pr + 1.2 for px, pz, pr in taken + placed):
                 continue
             score = math.hypot(x - cx, z - cz) + 10 * W.noise(i, k, 2, 570)
             if best is None or score < best[0]:
