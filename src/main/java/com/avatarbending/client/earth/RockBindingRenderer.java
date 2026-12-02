@@ -96,16 +96,16 @@ public class RockBindingRenderer extends EntityRenderer<RockBindingConstruct> {
      */
     private void ankleCuffs(PoseStack pose, MultiBufferSource buffers, int light, BlockState rock, double width,
                             float age, int seed) {
-        // grey andesite rings with a dark edge, whatever the ground: they must stand out on brown earth
-        BlockState ring = net.minecraft.world.level.block.Blocks.ANDESITE.defaultBlockState();
-        BlockState edge = net.minecraft.world.level.block.Blocks.POLISHED_BLACKSTONE.defaultBlockState();
+        // near-black blackstone bands with a deepslate lip, whatever the ground: they must stand out on brown earth
+        BlockState ring = net.minecraft.world.level.block.Blocks.BLACKSTONE.defaultBlockState();
+        BlockState edge = net.minecraft.world.level.block.Blocks.DEEPSLATE_TILES.defaultBlockState();
         rock = ring;
         double rise = CuffRingMath.rise(age);
         double k = easeOutBack(rise);
         double open = CuffRingMath.openness(age, SlabShacklesRules.CUFF_SNAP_TICK);
         double radius = CuffRingMath.RING_RADIUS * open;
         double h = CuffRingMath.RING_HEIGHT;
-        double y = 0.04 + (k - 1.0) * (h + 0.1);
+        double y = 0.12 + (k - 1.0) * (h + 0.1);
         double len = CuffRingMath.segmentLength(radius, CuffRingMath.SEGMENTS);
         double off = CuffRingMath.ankleOffset(width);
         for (int side = -1; side <= 1; side += 2) {

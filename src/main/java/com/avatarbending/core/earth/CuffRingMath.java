@@ -13,7 +13,7 @@ public final class CuffRingMath {
     /** Outer radius of one ankle ring, blocks (unscaled 0.2). */
     public static final double RING_RADIUS = 0.2 * SCALE;
     /** Height of the ring's wall, blocks (unscaled 0.3). */
-    public static final double RING_HEIGHT = 0.3 * SCALE;
+    public static final double RING_HEIGHT = 0.4 * SCALE;
     /** Thickness of the ring's wall, blocks (unscaled 0.09). */
     public static final double RING_THICK = 0.09 * SCALE;
     /** How far wider than shut the ring stands while it is open. */

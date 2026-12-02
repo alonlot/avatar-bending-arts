@@ -9,7 +9,7 @@ class CuffRingMathTest {
     void theCuffsAreOneAndAHalfTimesTheFirstPass() {
         assertEquals(1.5, CuffRingMath.SCALE, 1e-9);
         assertEquals(0.3, CuffRingMath.RING_RADIUS, 1e-9);
-        assertEquals(0.45, CuffRingMath.RING_HEIGHT, 1e-9);
+        assertEquals(0.6, CuffRingMath.RING_HEIGHT, 1e-9);
     }
 
     @Test
