@@ -71,7 +71,23 @@ public final class FireBreathCurve {
     /** Spacing of the ground fires along the wall. */
     public static final double WALL_FIRE_SPACING = 1.5;
     /** Ticks a ground flame of the wall burns (construct-owned; no vanilla fire block, no vanilla smoke). */
-    public static final int WALL_FLAME_LIFE_TICKS = 100;
+    public static final int WALL_FLAME_LIFE_TICKS = 40;
+    /** The drawn band of flame stands this far ahead of the mouth (blocks): between caster and a target about 7 away. */
+    public static final double WALL_BAND_DISTANCE = 4.5;
+    /** Height of the drawn band at full rise (blocks). */
+    public static final float WALL_BAND_HEIGHT = 2.0f;
+    /** The band is held at full height until this age of the wall, then sinks into the ground line by the end of its life. */
+    public static final int WALL_BAND_HOLD_END_TICKS = 13;
+
+    /** Share (0-1) of {@link #WALL_BAND_HEIGHT} the drawn band has at {@code age}: rises over the front ticks, holds, sinks. */
+    public static float wallBandFraction(int age) {
+        if (age <= 0) return 0f;
+        if (age < FRONT_TICKS) return age / (float) FRONT_TICKS;
+        if (age <= WALL_BAND_HOLD_END_TICKS) return 1f;
+        if (age >= WALL_LIFE_TICKS) return 0f;
+        return (WALL_LIFE_TICKS - age) / (float) (WALL_LIFE_TICKS - WALL_BAND_HOLD_END_TICKS);
+    }
+
     /** A ground flame's pulse damage as a share of the wall's own hit (it pulses once a second). */
     public static final float WALL_FLAME_DAMAGE_FACTOR = 0.25f;
 
