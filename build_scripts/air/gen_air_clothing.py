@@ -110,7 +110,7 @@ GARMENTS = {
 
 # item name -> (icon shape, main colour, trim colour)
 PIECES = {
-    'young_airbender_shawl': ('chest', YELLOW, ORANGE),
+    'young_airbender_shawl': ('chest', ORANGE, YELLOW),
     'young_airbender_trousers': ('legs', YELLOW, BROWN),
     'young_airbender_boots': ('boots', BROWN, DARK_BROWN),
     'monk_robe': ('chest', ORANGE, YELLOW),

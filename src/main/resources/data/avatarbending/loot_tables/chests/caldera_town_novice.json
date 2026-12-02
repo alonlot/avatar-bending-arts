@@ -10,6 +10,180 @@
         { "type": "minecraft:item", "name": "avatarbending:scroll_flame_knives", "weight": 1 },
         { "type": "minecraft:item", "name": "avatarbending:scroll_blazing_ring", "weight": 1 }
       ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+      },
+      "bonus_rolls": 0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:fire_army_light_helmet",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:fire_army_light_chestplate",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:fire_army_light_leggings",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:fire_army_light_boots",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:fire_army_heavy_helmet",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:fire_army_heavy_chestplate",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:fire_army_heavy_leggings",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:fire_army_heavy_boots",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:yuyan_archer_helmet",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:yuyan_archer_chestplate",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:yuyan_archer_leggings",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:yuyan_archer_boots",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:fire_dao",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:dadao",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:spear",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:jii",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:kanabo",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:composite_bow",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:flaming_arrow",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 4,
+                "max": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:stiletto",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:fire_flakes",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:chili",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:kabuki_mask",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:paper_dragon",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:poison_knife",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "avatarbending:pearl_handled_dagger",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 30
+        }
+      ]
     }
   ]
 }
