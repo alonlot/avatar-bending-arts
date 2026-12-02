@@ -137,6 +137,19 @@ public final class Net {
                 com.avatarbending.network.water.SIceDodgingMarkPacket::decode,
                 com.avatarbending.network.water.SIceDodgingMarkPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // NPC / Avatar lane - appended: the energybending stance.
+        CHANNEL.registerMessage(id++, com.avatarbending.avatar.SEnergyPosePacket.class,
+                com.avatarbending.avatar.SEnergyPosePacket::encode,
+                com.avatarbending.avatar.SEnergyPosePacket::decode,
+                com.avatarbending.avatar.SEnergyPosePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        // Earth lane (metalbending grapple cable) - appended last. Pinned PLAY_TO_CLIENT: the handler reaches
+        // the client-only cable renderer.
+        CHANNEL.registerMessage(id++, com.avatarbending.network.earth.SMetalCablePacket.class,
+                com.avatarbending.network.earth.SMetalCablePacket::encode,
+                com.avatarbending.network.earth.SMetalCablePacket::decode,
+                com.avatarbending.network.earth.SMetalCablePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     public static void sendToClient(ServerPlayer player, Object msg) {

@@ -52,7 +52,7 @@ public class EarthWall extends EarthAbility {
     public static final String CHARGE_LOOP_CLIP = "avatarbending:earth_wall_charge_loop";
     public static final String RELEASE_CLIP = "avatarbending:earth_wall_release";
     /** Ticks into the release clip where the double bridge reaches chest height: the wall rises. */
-    public static final int STRIKE_TICKS = 7;
+    public static final int STRIKE_TICKS = 8;
     public static final float STRIKE_SECONDS = STRIKE_TICKS / 20f;
 
     static final double RANGE = 12.0;
@@ -67,6 +67,8 @@ public class EarthWall extends EarthAbility {
     static final int LOOP_SOUND_EVERY = 16;
     /** Follow-up dust curtains (every 2 ticks) after the wall stands. */
     static final int CURTAIN_LINGER = 3;
+    /** Ticks between one pair of columns rising and the next pair out from the centre (centre first). */
+    public static final int STAGGER_TICKS = 2;
 
     public EarthWall() {
         super("earth_wall", "earth_wall", AbilityVariant.PRIMARY, MasteryTier.NOVICE, 10f, 40);
@@ -109,8 +111,32 @@ public class EarthWall extends EarthAbility {
         EarthScheduler.schedule(level, STRIKE_TICKS, () -> raise(player, level, id, line, height));
     }
 
-    /** On the bridge beat: the wall comes up, column by column, in one journal operation. */
+    /** On the bridge beat: the wall comes up centre first, each pair of columns {@link #STAGGER_TICKS} later. */
     void raise(ServerPlayer player, ServerLevel level, String abilityId, Line line, int height) {
+        if (player.isRemoved() || player.level() != level) return;
+        BlockPos centre = line.columns().get(0);
+        java.util.TreeMap<Integer, List<BlockPos>> rings = new java.util.TreeMap<>();
+        for (BlockPos col : line.columns()) {
+            int off = Math.abs((col.getX() - centre.getX()) * line.along().getStepX()
+                    + (col.getZ() - centre.getZ()) * line.along().getStepZ());
+            rings.computeIfAbsent(off, k -> new ArrayList<>()).add(col);
+        }
+        int total = line.columns().size();
+        for (var ring : rings.entrySet()) {
+            Line part = new Line(List.copyOf(ring.getValue()), line.along(), line.toCaster());
+            boolean first = ring.getKey() == 0;
+            if (first) {
+                raiseRing(player, level, abilityId, part, height, centre, total, true);
+            } else {
+                EarthScheduler.schedule(level, STAGGER_TICKS * ring.getKey(),
+                        () -> raiseRing(player, level, abilityId, part, height, centre, total, false));
+            }
+        }
+    }
+
+    /** One ring of the wall (the centre column, or the pair at one distance from it) rises in one journal operation. */
+    private void raiseRing(ServerPlayer player, ServerLevel level, String abilityId, Line line, int height,
+                           BlockPos centreCol, int total, boolean first) {
         if (player.isRemoved() || player.level() != level) return;
         List<BlockPos> tops = new ArrayList<>();
         List<Integer> heights = new ArrayList<>();
@@ -130,8 +156,10 @@ public class EarthWall extends EarthAbility {
             }
         }
         if (tops.isEmpty()) {
-            EarthWallVfx.fizzle(level, player.position(), groundState(player));
-            EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.4f, 0.6f);
+            if (first) {
+                EarthWallVfx.fizzle(level, player.position(), groundState(player));
+                EarthSoundCues.play(level, player.position(), familyPath(), "windup", 0.4f, 0.6f);
+            }
             return;
         }
         for (int i = 0; i < tops.size(); i++) {
@@ -152,12 +180,12 @@ public class EarthWall extends EarthAbility {
                 }
             });
         }
-        BlockPos centre = line.columns().get(0);
-        EarthWallVfx.footRing(level, Vec3.atCenterOf(centre).add(0, 0.55, 0), states.get(0), tops.size());
-        EarthSoundCues.play(level, Vec3.atCenterOf(centre.above()), familyPath(), "release", 1.0f,
-                tops.size() > 3 ? 0.8f : 0.95f);
-        if (heights.stream().mapToInt(Integer::intValue).max().orElse(0) >= 4) {
-            EarthSoundCues.hero(level, Vec3.atCenterOf(centre.above()), "earthquake_thud", 0.8f, 1.1f);
+        if (!first) return;
+        EarthWallVfx.footRing(level, Vec3.atCenterOf(centreCol).add(0, 0.55, 0), states.get(0), total);
+        EarthSoundCues.play(level, Vec3.atCenterOf(centreCol.above()), familyPath(), "release", 1.0f,
+                total > 3 ? 0.8f : 0.95f);
+        if (heights.get(0) >= 4) {
+            EarthSoundCues.hero(level, Vec3.atCenterOf(centreCol.above()), "earthquake_thud", 0.8f, 1.1f);
         }
     }
 

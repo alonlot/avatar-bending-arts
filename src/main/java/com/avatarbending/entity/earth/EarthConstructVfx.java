@@ -1,6 +1,7 @@
 package com.avatarbending.entity.earth;
 
 import com.avatarbending.world.earth.EarthBlockTags;
+import com.avatarbending.core.earth.EarthLookMath;
 import com.avatarbending.world.earth.EarthLook;
 import com.avatarbending.world.earth.MetalbendingVfx;
 import com.avatarbending.core.earth.EarthMatter;
@@ -77,9 +78,27 @@ public final class EarthConstructVfx {
         }
         EarthParticles.chips(level, centre, state, 30, 0.3);
         EarthParticles.dust(level, centre, state, 14, 0.4);
-        // A rock breaking up in the air: a cloud of its dust and a lighter thump, no mark on any face.
-        EarthLook.cloud(level, centre, state, 0.5f, 5);
+        // A rock breaking up in the air: a lighter thump, no mark on any face (its dust is the short puffs above).
         EarthLook.impact(level, centre, null, state, mass * 0.5f);
+    }
+
+    /**
+     * A rock shield slab breaking on a creature: chips and a thin, short dust (half an ordinary hit's, living
+     * {@link EarthLookMath#SLAB_DUST_LIFE_TICKS} ticks) so the target and whoever stands behind it stay in view.
+     * The slab itself is replaced by thrown chunks ({@link EarthBlockConstruct}).
+     */
+    public static void slabBroke(ServerLevel level, Vec3 at, BlockState state, float mass) {
+        if (metal(level, at, state)) {
+            MetalbendingVfx.strike(level, at, null, state, mass);
+            return;
+        }
+        EarthParticles.chips(level, at, state, 20, 0.3);
+        EarthLook.groundDust(level, at, state, EarthLookMath.slabDust(16), 0.4, EarthLookMath.SLAB_DUST_LIFE_TICKS);
+    }
+
+    /** One chunk of a broken slab landing or expiring: a few chips, no cloud. */
+    public static void chunkBroke(ServerLevel level, Vec3 at, BlockState state) {
+        EarthParticles.chips(level, at, state, 6, 0.15);
     }
 
     /** A projectile stopped by a rock shield. */

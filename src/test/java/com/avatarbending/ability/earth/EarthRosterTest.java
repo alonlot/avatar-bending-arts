@@ -13,7 +13,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The earth roster pinned: 37 registrations, 14 families, no lavabending (P-2). */
+/** The earth roster pinned: 40 registrations, 15 families; lavabending (#14) is built (owner ruling, supersedes P-2). */
 class EarthRosterTest {
     /** Package-private so EarthLangTest can read the table. */
     record Row(String id, String family, AbilityVariant variant, MasteryTier tier) {}
@@ -47,18 +47,20 @@ class EarthRosterTest {
             r("metalbending", "metalbending", P, X), r("metalbending_creeping_metal", "metalbending", M, X),
             r("metalbending_metal_armor", "metalbending", S, X),
             r("earth_armor", "earth_armor", P, X), r("earth_armor_earth_tunneling", "earth_armor", M, X),
-            r("earth_armor_meteor_fall", "earth_armor", S, X));
+            r("earth_armor_meteor_fall", "earth_armor", S, X),
+            r("lavabending", "lavabending", P, X), r("lavabending_lava_moat", "lavabending", M, X),
+            r("lavabending_cool_to_stone", "lavabending", S, X));
 
     @Test
-    void theTableHasThirtySevenRowsAndFourteenFamilies() {
-        assertEquals(37, ROSTER.size());
+    void theTableHasFortyRowsAndFifteenFamilies() {
+        assertEquals(40, ROSTER.size());
         Set<String> ids = new HashSet<>();
         Set<String> families = new HashSet<>();
         for (Row row : ROSTER) {
             assertTrue(ids.add(row.id()), "duplicate row " + row.id());
             families.add(row.family());
         }
-        assertEquals(14, families.size());
+        assertEquals(15, families.size());
     }
 
     @Test
@@ -86,24 +88,24 @@ class EarthRosterTest {
     @Test
     void theMasterGateIdsAreFixedIds() {
         Abilities.bootstrap();
-        for (String id : List.of("avatarbending:seismic_sense", "avatarbending:earth_armor", "avatarbending:metalbending")) {
+        for (String id : List.of("avatarbending:seismic_sense", "avatarbending:earth_armor", "avatarbending:metalbending",
+                "avatarbending:lavabending")) {
             Ability a = Abilities.REGISTRY.get(id).orElseThrow(() -> new AssertionError(id + " is taught by this exact id"));
             assertEquals(MasteryTier.MASTER, a.requiredTier(), id);
         }
     }
 
     @Test
-    void thereAreFourteenEarthFamiliesAndNoLavabending() {
+    void thereAreFifteenEarthFamiliesIncludingLavabending() {
         Abilities.bootstrap();
         Set<String> expected = new HashSet<>();
         for (Row row : ROSTER) expected.add(row.family());
         Set<String> roots = new HashSet<>();
         for (Ability root : Abilities.REGISTRY.familyRoots(Element.EARTH)) {
-            assertFalse(root.id().contains("lava"), "lavabending is deferred (P-2): " + root.id());
             roots.add(root.id());
         }
         assertEquals(expected, roots);
-        assertEquals(14, roots.size());
-        assertTrue(Abilities.REGISTRY.get("avatarbending:lavabending").isEmpty());
+        assertEquals(15, roots.size());
+        assertTrue(Abilities.REGISTRY.get("avatarbending:lavabending").isPresent(), "lavabending is built");
     }
 }

@@ -10,6 +10,9 @@ import com.avatarbending.entity.BendingConstruct;
 import com.avatarbending.entity.fire.FireProjectileConstruct;
 import com.avatarbending.primitive.Targeting;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -67,10 +70,54 @@ public class WaterCloakConstruct extends WaterConstruct {
     private int grabTicks;
     private int grabTendril = -1;
     private final Set<UUID> parried = new HashSet<>();
+    /** The frozen tips' ice spikes for the client renderer: base, direction and length per tendril (see {@link #spikes}). */
+    private static final EntityDataAccessor<CompoundTag> DATA_SPIKES =
+            SynchedEntityData.defineId(WaterCloakConstruct.class, EntityDataSerializers.COMPOUND_TAG);
+    /** How long a frozen tip's spike is, in blocks. */
+    public static final float SPIKE_LENGTH = 2.3f;
 
     public WaterCloakConstruct(EntityType<? extends WaterCloakConstruct> type, Level level) {
         super(type, level);
         resetTimers();
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_SPIKES, new CompoundTag());
+    }
+
+    /**
+     * Client side: the ice spikes of the frozen tips as {@code {baseX, baseY, baseZ, dirX, dirY, dirZ, length}} per
+     * spike (base relative to this entity), or an empty array while the tips are water.
+     */
+    public float[] spikes() {
+        int[] bits = this.entityData.get(DATA_SPIKES).getIntArray("s");
+        float[] out = new float[bits.length];
+        for (int i = 0; i < bits.length; i++) out[i] = Float.intBitsToFloat(bits[i]);
+        return out;
+    }
+
+    /** Where tendril {@code i}'s spike starts and points, world space: it grows from the tip along root to tip. */
+    private void syncSpikes(ServerPlayer owner) {
+        CompoundTag tag = new CompoundTag();
+        if (ice()) {
+            int n = tendrilCount();
+            int[] bits = new int[n * 7];
+            Vec3 here = position();
+            for (int i = 0; i < n; i++) {
+                Vec3 root = toWorld(owner, WaterCloakRules.root(i));
+                Vec3 tip = toWorld(owner, tip(i, owner));
+                Vec3 dir = tip.subtract(root);
+                dir = dir.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : dir.normalize();
+                Vec3 base = tip.subtract(dir.scale(0.25)).subtract(here);
+                float[] f = {(float) base.x, (float) base.y, (float) base.z, (float) dir.x, (float) dir.y, (float) dir.z,
+                        SPIKE_LENGTH};
+                for (int k = 0; k < 7; k++) bits[i * 7 + k] = Float.floatToIntBits(f[k]);
+            }
+            tag.putIntArray("s", bits);
+        }
+        this.entityData.set(DATA_SPIKES, tag);
     }
 
     private void resetTimers() {
@@ -160,6 +207,7 @@ public class WaterCloakConstruct extends WaterConstruct {
         holdGrab(level, owner);
         parryProjectiles(level, owner, n);
         strike(level, owner, n);
+        syncSpikes(owner);
     }
 
     private boolean ice() { return phase() == WaterPhase.ICE; }

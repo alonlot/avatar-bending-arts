@@ -37,4 +37,44 @@ class ShardFanTest {
         assertEquals(6, ShardFan.gathered(5f, 6));
         assertEquals(1, ShardFan.gathered(Float.NaN, 6));
     }
+
+    @Test
+    void theCloudIsSixToTenShardsInAThirtyToFortyDegreeFan() {
+        assertTrue(ShardFan.CLOUD >= 6 && ShardFan.CLOUD <= 10);
+        assertTrue(ShardFan.SPREAD >= 30f && ShardFan.SPREAD <= 40f);
+        List<double[]> fan = ShardFan.directions(0f, 0f, ShardFan.CLOUD, ShardFan.SPREAD);
+        double[] first = fan.get(0), last = fan.get(fan.size() - 1);
+        double angle = Math.toDegrees(Math.acos(first[0] * last[0] + first[1] * last[1] + first[2] * last[2]));
+        assertEquals(ShardFan.SPREAD, angle, 1e-3);
+    }
+
+    @Test
+    void theHoldDamageIsSplitAcrossTheShardsWithoutGrowing() {
+        float each = ShardFan.damageEach(ShardFan.TOTAL_DAMAGE, ShardFan.CLOUD);
+        assertEquals(ShardFan.TOTAL_DAMAGE, each * ShardFan.CLOUD, 1e-4);
+        assertEquals(0f, ShardFan.damageEach(Float.NaN, 4));
+        assertEquals(5f, ShardFan.damageEach(5f, 0), "a count under 1 reads as 1");
+    }
+
+    @Test
+    void yawPitchPointsAShardAlongItsDirection() {
+        for (double[] d : ShardFan.directions(37f, -20f, 5, 36f)) {
+            float[] r = ShardFan.yawPitch(d[0], d[1], d[2]);
+            List<double[]> back = ShardFan.directions(r[0], r[1], 1, 0f);
+            assertArrayEquals(d, back.get(0), 1e-5);
+        }
+        assertArrayEquals(new float[] {0f, 0f}, ShardFan.yawPitch(0, 0, 0));
+        assertArrayEquals(new float[] {0f, 0f}, ShardFan.yawPitch(Double.NaN, 1, 1));
+    }
+
+    @Test
+    void tiltAlternatesShardsAboveAndBelowTheLook() {
+        List<double[]> fan = ShardFan.directions(0f, 0f, 8, 36f, ShardFan.TILT);
+        for (int i = 0; i < fan.size(); i++) {
+            double[] d = fan.get(i);
+            assertEquals(1.0, Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), 1e-6);
+            assertTrue(i % 2 == 0 ? d[1] < 0 : d[1] > 0, "alternate shards sit above and below the look");
+        }
+        assertEquals(ShardFan.directions(0f, 0f, 5, 36f).size(), ShardFan.directions(0f, 0f, 5, 36f, Float.NaN).size());
+    }
 }

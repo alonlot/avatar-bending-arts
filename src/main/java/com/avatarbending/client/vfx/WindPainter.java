@@ -79,7 +79,7 @@ public final class WindPainter {
             case CRESCENT -> crescent(m, x, y, z, time, a, q, c);
             case FLASH -> puff(m, x, y, z, time, life, a, seed, view, c);
             case WALL -> wall(m, x, y, z, time, a, q, c);
-            case BOLT -> { }
+            case BOLT, POOL -> { }
         }
     }
 

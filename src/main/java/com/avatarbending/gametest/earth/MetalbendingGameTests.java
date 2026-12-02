@@ -3,6 +3,7 @@ package com.avatarbending.gametest.earth;
 import com.avatarbending.AvatarBending;
 import com.avatarbending.ability.earth.Metalbending;
 import com.avatarbending.ability.earth.MetalbendingCloud;
+import com.avatarbending.core.earth.ShardFan;
 import com.avatarbending.ability.earth.MetalbendingCreepingMetal;
 import com.avatarbending.ability.earth.MetalbendingMetalArmor;
 import com.avatarbending.core.ChargeClock;
@@ -101,12 +102,12 @@ public class MetalbendingGameTests {
         EarthTestSupport.ground(h, Blocks.STONE, 4);
         ServerPlayer metal = EarthTestSupport.caster(h, 8.5, 5, 2.5, 0f, 0f);
         EarthTestSupport.earthbender(metal, MasteryTier.MASTER, "metalbending");
-        metal.getInventory().add(new ItemStack(Items.IRON_NUGGET, 6));
+        metal.getInventory().add(new ItemStack(Items.IRON_NUGGET, ShardFan.CLOUD));
 
         EarthTestSupport.cast(metal, "metalbending", 1f);
 
         List<EarthBlockConstruct> s = shards(h, metal);
-        h.assertTrue(s.size() == 6, "six shards fan out, got " + s.size());
+        h.assertTrue(s.size() == ShardFan.CLOUD, "the whole cloud fans out, got " + s.size());
         h.assertTrue(s.stream().noneMatch(EarthBlockConstruct::resolves), "shards never become blocks");
         h.assertTrue(metal.getInventory().countItem(Items.IRON_NUGGET) == 0, "the nuggets became the shards");
         h.runAtTickTime(SHOVED, () -> {
@@ -126,7 +127,7 @@ public class MetalbendingGameTests {
         EarthTestSupport.cast(metal, "metalbending", 1f);
 
         h.assertTrue(EarthTestSupport.at(h, 8, 6, 5).isAir(), "the aimed iron block shatters");
-        h.assertTrue(shards(h, metal).size() == 6, "into six shards");
+        h.assertTrue(shards(h, metal).size() == ShardFan.CLOUD, "into a full cloud of shards");
         h.assertTrue(shards(h, metal).stream().allMatch(c -> c.carried().is(Blocks.IRON_BLOCK)), "drawn as the real metal");
         h.succeed();
     }
@@ -151,11 +152,11 @@ public class MetalbendingGameTests {
         h.runAtTickTime(3, () -> h.assertTrue(shards(h, metal).size() == 1, "the first shard comes loose when the hold begins, got " + shards(h, metal).size()));
         h.runAtTickTime(full - from + 2, () -> {
             List<EarthBlockConstruct> cloud = shards(h, metal);
-            h.assertTrue(cloud.size() == 6, "a full hold has gathered the whole cloud (none for the bender with no metal), got " + cloud.size());
+            h.assertTrue(cloud.size() == ShardFan.CLOUD, "a full hold has gathered the whole cloud (none for the bender with no metal), got " + cloud.size());
             h.assertTrue(cloud.stream().allMatch(c -> c.mode() == EarthBlockConstruct.Mode.HELD), "hanging in front of the bender");
             h.assertTrue(metal.getInventory().countItem(Items.IRON_INGOT) == 1, "nothing is spent while the key is held");
             EarthTestSupport.cast(metal, "metalbending", 1f);
-            h.assertTrue(shards(h, metal).size() == 6, "the release takes over the gathered shards instead of making new ones");
+            h.assertTrue(shards(h, metal).size() == ShardFan.CLOUD, "the release takes over the gathered shards instead of making new ones");
             h.assertTrue(metal.getInventory().countItem(Items.IRON_INGOT) == 0, "the cast takes the iron");
         });
         h.runAtTickTime(full - from + 2 + Metalbending.STRIKE_TICKS + 2, () -> {
@@ -338,7 +339,7 @@ public class MetalbendingGameTests {
         EarthTestSupport.cast(metal, "metalbending", 1f);
         h.assertTrue(metal.getInventory().countItem(Items.IRON_INGOT) == 1, "one ingot is spent on the cloud");
         h.assertTrue(metal.getInventory().countItem(Items.IRON_NUGGET) == 4, "ingots come first: the nuggets are kept");
-        h.assertTrue(shards(h, metal).size() == 6, "and a full cloud of six shards is loosed");
+        h.assertTrue(shards(h, metal).size() == ShardFan.CLOUD, "and a full cloud of shards is loosed");
         h.succeed();
     }
 

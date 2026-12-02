@@ -7,6 +7,8 @@ import com.avatarbending.core.BenderData;
 import com.avatarbending.core.BenderState;
 import com.avatarbending.core.Element;
 import com.avatarbending.core.MasteryTier;
+import com.avatarbending.core.earth.LavabendingLesson;
+import com.avatarbending.core.earth.LavabendingRules;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -38,11 +40,27 @@ public final class NpcTeaching {
     public static Ability nextLesson(NpcBenderEntity master, BenderState student) {
         Element e = master.nation().element();
         if (!student.bends(e)) return null;
+        if (master.isLavabendingMaster()) {
+            // The lavabending master teaches lavabending and nothing else.
+            Ability lava = Abilities.REGISTRY.get(LavabendingRules.FAMILY).orElse(null);
+            if (lava == null || !master.state().hasLearned(lava.id())) return null;
+            return lavaVerdict(student) == LavabendingLesson.Verdict.TEACH ? lava : null;
+        }
         for (Ability root : Abilities.REGISTRY.familyRoots(e)) {
             if (master.state().hasLearned(root.id()) && !student.hasLearned(root.id())
-                    && student.tierFor(e).allows(root.requiredTier())) return root;
+                    && student.tierFor(e).allows(root.requiredTier())
+                    && (!LavabendingRules.FAMILY.equals(root.id())
+                    || lavaVerdict(student) == LavabendingLesson.Verdict.TEACH)) return root;
         }
         return null;
+    }
+
+    /** The third gate (ruling L-2) applied to a student's state. */
+    public static LavabendingLesson.Verdict lavaVerdict(BenderState student) {
+        return LavabendingLesson.verdict(student.tierFor(Element.EARTH).allows(MasteryTier.MASTER),
+                student.hasLearned(LavabendingRules.GATE_FAMILIES.get(0)),
+                student.hasLearned(LavabendingRules.GATE_FAMILIES.get(1)),
+                student.hasLearned(LavabendingRules.FAMILY));
     }
 
     public static boolean handle(NpcBenderEntity npc, Player player) {
@@ -52,7 +70,9 @@ public final class NpcTeaching {
         Ability lesson = nextLesson(npc, s);
         if (lesson == null) {
             npc.bark(NpcBarks.Situation.REFUSE, 1f);
-            sp.displayClientMessage(Component.translatable("message.avatarbending.npc.nothing_to_teach"), true);
+            String key = npc.isLavabendingMaster()
+                    ? LavabendingLesson.refusalKey(lavaVerdict(s)) : LavabendingLesson.NOTHING_TO_TEACH_KEY;
+            sp.displayClientMessage(Component.translatable(key == null ? LavabendingLesson.NOTHING_TO_TEACH_KEY : key), true);
             return true;
         }
         int fee = fee(lesson.requiredTier());

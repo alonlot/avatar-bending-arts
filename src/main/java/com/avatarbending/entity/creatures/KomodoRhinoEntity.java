@@ -31,6 +31,9 @@ public class KomodoRhinoEntity extends CreatureMount {
     public static final double SPRINT_BONUS = 1.6;
 
     private int chargeTicks;
+    /** Ticks in a row without sprinting movement while ridden (the charge survives {@value #STILL_GRACE}). */
+    private int stillTicks;
+    private static final int STILL_GRACE = 3;
     private int ramCooldown;
     private double lastX, lastZ;
 
@@ -84,8 +87,21 @@ public class KomodoRhinoEntity extends CreatureMount {
         lastZ = getZ();
         boolean sprinting = getControllingPassenger() instanceof Player rider && rider.isSprinting()
                 && dx * dx + dz * dz > 0.01;
-        if (sprinting) chargeTicks++;
-        else if (getControllingPassenger() != null) chargeTicks = 0;
+        // the rider's client moves the mount, so a tick or two can pass with no movement packet: a short grace
+        if (sprinting) { chargeTicks++; stillTicks = 0; }
+        else if (getControllingPassenger() != null && ++stillTicks > STILL_GRACE) chargeTicks = 0;
+        if (sprinting && chargeTicks >= 4 && level() instanceof ServerLevel dust) {
+            // the charge kicks up a trail of dust from the ground under its feet
+            var below = level().getBlockState(blockPosition().below());
+            if (!below.isAir()) {
+                float yawBack = getYRot() * Mth.DEG_TO_RAD;
+                dust.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, below),
+                        getX() + Mth.sin(yawBack) * 0.9, getY() + 0.15, getZ() - Mth.cos(yawBack) * 0.9,
+                        chargeTicks >= CHARGE_TICKS ? 14 : 8, 0.6, 0.1, 0.6, 0.12);
+                dust.sendParticles(ParticleTypes.POOF, getX() + Mth.sin(yawBack) * 0.9, getY() + 0.2,
+                        getZ() - Mth.cos(yawBack) * 0.9, 2, 0.4, 0.05, 0.4, 0.04);
+            }
+        }
         if (chargeTicks >= CHARGE_TICKS && ramCooldown == 0) {
             if (tickCount % 4 == 0 && level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.1, getZ(), 2, 0.4, 0, 0.4, 0.01);
@@ -111,6 +127,11 @@ public class KomodoRhinoEntity extends CreatureMount {
         target.setDeltaMovement(target.getDeltaMovement().add(0, 0.5, 0));
         target.hurtMarked = true;
         level().broadcastEntityEvent(this, EVENT_ATTACK);
+        if (level() instanceof ServerLevel impact) {
+            impact.sendParticles(ParticleTypes.EXPLOSION, target.getX(), target.getY() + 0.8, target.getZ(), 1, 0, 0, 0, 0);
+            impact.sendParticles(ParticleTypes.POOF, target.getX(), target.getY() + 0.3, target.getZ(), 25, 0.5, 0.3, 0.5, 0.15);
+            impact.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + 1.0, target.getZ(), 20, 0.4, 0.4, 0.4, 0.4);
+        }
         playSound(cue("charge"), 2.0f, 1.0f);
         ramCooldown = RAM_COOLDOWN;
         chargeTicks = 0;
@@ -125,7 +146,7 @@ public class KomodoRhinoEntity extends CreatureMount {
 
     @Override
     protected double seatHeight() {
-        return 1.12;
+        return 1.05;
     }
 
     public static boolean checkSpawnRules(EntityType<KomodoRhinoEntity> type, LevelAccessor level, MobSpawnType reason,

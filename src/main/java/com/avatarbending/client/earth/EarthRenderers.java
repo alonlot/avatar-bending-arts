@@ -25,6 +25,9 @@ public final class EarthRenderers {
         event.registerEntityRenderer(EarthEntities.SAND_SPOUT.get(), SandSpoutRenderer::new);
         event.registerEntityRenderer(EarthEntities.ROCK_BINDING.get(), RockBindingRenderer::new);
         event.registerEntityRenderer(EarthEntities.EARTH_SHARD.get(), EarthBlockConstructRenderer::new);
+        event.registerEntityRenderer(EarthEntities.LAVA_DISC.get(), LavaConstructRenderer::new);
+        event.registerEntityRenderer(EarthEntities.LAVA_COLUMN.get(), LavaConstructRenderer::new);
+        event.registerEntityRenderer(EarthEntities.LAVA_MOAT.get(), LavaConstructRenderer::new);
     }
 
     /** Plan 3B Task 8: Earth Gauntlet's rock sheath on the arms of every player model. */
@@ -33,6 +36,7 @@ public final class EarthRenderers {
         for (String skin : event.getSkins()) {
             if (event.getPlayerSkin(skin) instanceof PlayerRenderer renderer) {
                 renderer.addLayer(new EarthGauntletLayer(renderer));
+                renderer.addLayer(new RockGlovesHandsLayer(renderer));
             }
         }
     }

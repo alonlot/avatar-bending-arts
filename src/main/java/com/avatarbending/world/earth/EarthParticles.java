@@ -30,8 +30,8 @@ public final class EarthParticles {
     /** Falling dust of {@code state} spread horizontally by {@code spread} around {@code at}. */
     public static void dust(ServerLevel level, Vec3 at, BlockState state, int count, double spread) {
         if (state.isAir()) return;
-        level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, state),
-                at.x, at.y, at.z, clamp(count), spread, 0.2, spread, 0.02);
+        // vanilla falling dust lives 2-8 s and hangs round the caster: the toolkit puff lives ~0.55 s
+        EarthLook.groundDust(level, at, state, clamp(count), spread);
     }
 
     /**
@@ -53,13 +53,12 @@ public final class EarthParticles {
         if (state.isAir()) return;
         int n = Math.max(3, Math.min(points, MAX_RING_POINTS));
         BlockParticleOption crumb = new BlockParticleOption(ParticleTypes.BLOCK, state);
-        BlockParticleOption dust = new BlockParticleOption(ParticleTypes.FALLING_DUST, state);
         for (int i = 0; i < n; i++) {
             double a = (Math.PI * 2.0 * i) / n;
             double x = centre.x + Math.cos(a) * radius;
             double z = centre.z + Math.sin(a) * radius;
             level.sendParticles(crumb, x, centre.y, z, 2, 0.08, 0.02, 0.08, 0.12);
-            level.sendParticles(dust, x, centre.y + 0.1, z, 1, 0.1, 0.05, 0.1, 0.0);
+            if ((i & 1) == 0) EarthLook.groundDust(level, new Vec3(x, centre.y + 0.1, z), state, 2, 0.1);
         }
     }
 

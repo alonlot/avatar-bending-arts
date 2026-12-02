@@ -60,6 +60,12 @@ public enum VfxRamp {
     EARTH_DARK(6, com.avatarbending.primitive.earth.EarthRamps.DARK),
     EARTH_SAND(7, com.avatarbending.primitive.earth.EarthRamps.SAND),
 
+    // Lavabending (earth #14). Wire ids 28-29 are the first free ones after the fire whip layers (24-27):
+    // fire 0-3, earth 4-7, air 8-15 (10-12 used), water 16-31 reserved with 16-21 used, 22-23 free, 28-29 lava.
+    // Stop tables live in primitive/earth/EarthRamps.
+    LAVA(28, com.avatarbending.primitive.earth.EarthRamps.LAVA),
+    LAVA_CRUST(29, com.avatarbending.primitive.earth.EarthRamps.LAVA_CRUST),
+
     // Plan 4B air (ruling R4B-RAMP, drift E23). Wire ids 8-15 are reserved for air; earth takes 4-7.
     // Stop tables live in primitive/air/AirRamps.
     AIR(10, com.avatarbending.primitive.air.AirRamps.AIR),
@@ -68,6 +74,9 @@ public enum VfxRamp {
 
     // Plan 2D water (Task 15): plantbending swamp ramp.
     SWAMP(21, com.avatarbending.primitive.water.WaterRamps.SWAMP),
+
+    /** La's glow: a soft dark blue-violet, one hue end to end (additive, so it reads as light, not smoke). */
+    SPIRIT_DUSK(22, solid(0.30f, 0.22f, 0.90f)),
 
     // Fire Whip rope layers (ids 24-27): one hue each end to end, so the rope reads as flat saturated
     // orange / red layers with a thin hot core instead of washing out to yellow-white. FIRE's alpha envelope.

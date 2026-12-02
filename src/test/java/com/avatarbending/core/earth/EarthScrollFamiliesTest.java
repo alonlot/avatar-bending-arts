@@ -17,15 +17,16 @@ class EarthScrollFamiliesTest {
                 EarthScrollFamilies.NOVICE);
         assertEquals(List.of("slab_shackles", "mire", "earth_wave", "rock_gloves", "dust_cloud", "sand_spout"),
                 EarthScrollFamilies.ADEPT);
-        assertEquals(List.of("seismic_sense", "metalbending", "earth_armor"), EarthScrollFamilies.MASTER);
+        assertEquals(List.of("seismic_sense", "metalbending", "earth_armor", "lavabending"), EarthScrollFamilies.MASTER);
     }
 
     @Test
-    void fourteenDistinctFamiliesNoLava() {
+    void fifteenDistinctFamiliesIncludingLavabending() {
         Set<String> all = new HashSet<>(EarthScrollFamilies.all());
-        assertEquals(14, EarthScrollFamilies.all().size());
-        assertEquals(14, all.size(), "tiers must not share a family");
-        assertTrue(all.stream().noneMatch(f -> f.contains("lava")), "lavabending is deferred (P-2)");
+        assertEquals(15, EarthScrollFamilies.all().size());
+        assertEquals(15, all.size(), "tiers must not share a family");
+        assertTrue(all.contains("lavabending"), "lavabending (#14) is built: a Master family");
+        assertEquals("scroll_lavabending", EarthScrollFamilies.itemPath("lavabending"));
     }
 
     @Test

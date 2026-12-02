@@ -21,6 +21,7 @@ ROLES = {
     'student': ('RECRUIT', 'WARRIOR', ''), 'merchant': ('RECRUIT', 'CIVILIAN', ''),
     'farmer': ('RECRUIT', 'CIVILIAN', ''), 'townsfolk': ('RECRUIT', 'CIVILIAN', ''),
     'noble': ('RECRUIT', 'CIVILIAN', ''), 'monk': ('MASTER', 'SAGE', ''),
+    'lava_master': ('MASTER', 'WARRIOR', 'npc.avatarbending.name.master_ostrin_kell'),
     'rumble_fighter': ('VETERAN', 'WARRIOR', ''), 'rumble_announcer': ('RECRUIT', 'CIVILIAN', ''),
     'rumble_spectator': ('RECRUIT', 'CIVILIAN', ''), 'chute_operator': ('SOLDIER', 'WARRIOR', ''),
     'king': ('MASTER', 'SAGE', 'npc.avatarbending.name.mountain_king'), 'dai_li': ('MASTER', 'AGENT', ''),

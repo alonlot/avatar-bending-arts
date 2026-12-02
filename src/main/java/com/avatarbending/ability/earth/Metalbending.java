@@ -66,8 +66,10 @@ public class Metalbending extends EarthAbility {
     static final double LIFT_HEIGHT = 1.3;
     static final double GRAPPLE_RANGE = 24.0;
     static final double GRAPPLE_SPEED = 2.0;
-    static final float SHARD_DAMAGE = 3f;
-    static final float SHARD_SPREAD = 50f;
+    /** The grapple cable stays drawn this long (it also ends when the bender reaches the anchor). */
+    public static final int CABLE_TICKS = 30;
+    static final float SHARD_DAMAGE = ShardFan.damageEach(ShardFan.TOTAL_DAMAGE, ShardFan.CLOUD);
+    static final float SHARD_SPREAD = ShardFan.SPREAD;
     static final double SHARD_SPEED = 1.8;
     static final int SHARD_LIFE = 40;
 
@@ -167,6 +169,7 @@ public class Metalbending extends EarthAbility {
         }
         final Vec3 anchor = hit.getLocation();
         MetalbendingVfx.squeeze(player, 0, 0.5f);
+        MetalbendingVfx.cable(player, anchor, STRIKE_TICKS + CABLE_TICKS);
         EarthScheduler.schedule(level, STRIKE_TICKS, () -> {
             // The spool must still be in hand when the cable pulls (a swap or drop during the squeeze lets go).
             if (!player.isAlive() || !Metal.holdsSpool(player)) return;
@@ -234,7 +237,7 @@ public class Metalbending extends EarthAbility {
                     MetalbendingCloud.arrange(player, cloud, n, SHARD_SPREAD, player.tickCount));
         }
         EarthScheduler.schedule(level, STRIKE_TICKS, () -> {
-            List<double[]> fan = ShardFan.directions(player.getYRot(), player.getXRot(), n, SHARD_SPREAD);
+            List<double[]> fan = ShardFan.directions(player.getYRot(), player.getXRot(), n, SHARD_SPREAD, ShardFan.TILT);
             Vec3 eye = player.getEyePosition();
             for (int i = 0; i < n; i++) {
                 EarthBlockConstruct shard = cloud.get(i);

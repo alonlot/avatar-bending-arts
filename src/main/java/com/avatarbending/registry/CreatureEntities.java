@@ -76,6 +76,12 @@ public final class CreatureEntities {
                     .<com.avatarbending.entity.creatures.ArmadilloLionEntity>of(com.avatarbending.entity.creatures.ArmadilloLionEntity::new, MobCategory.CREATURE)
                     .sized(1.4f, 1.3f).clientTrackingRange(10).build("armadillo_lion"));
 
+    /** Spec 3.12 (stretch). Hitbox 0.6 x 0.9: the pig-snouted monkey. */
+    public static final RegistryObject<EntityType<com.avatarbending.entity.creatures.HogMonkeyEntity>> HOG_MONKEY =
+            ENTITIES.register("hog_monkey", () -> EntityType.Builder
+                    .<com.avatarbending.entity.creatures.HogMonkeyEntity>of(com.avatarbending.entity.creatures.HogMonkeyEntity::new, MobCategory.CREATURE)
+                    .sized(0.6f, 0.9f).clientTrackingRange(10).build("hog_monkey"));
+
     /** Spec 3.11. Hitbox 0.5 x 0.75: the nocturnal forest flier (ambient). */
     public static final RegistryObject<EntityType<com.avatarbending.entity.creatures.CatOwlEntity>> CAT_OWL =
             ENTITIES.register("cat_owl", () -> EntityType.Builder

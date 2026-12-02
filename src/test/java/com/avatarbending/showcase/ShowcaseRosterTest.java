@@ -102,6 +102,24 @@ class ShowcaseRosterTest {
     }
 
     @Test
+    void lavabendingHasAStagingForEveryTakeAndTheHoldIsTheColumn() {
+        List<ShowcaseRoster.Take> takes = ShowcaseRoster.build(Abilities.REGISTRY, "lavabending");
+        List<String> labels = takes.stream().map(t -> t.abilityId() + "/" + t.variantDir() + "/" + t.profile()).toList();
+        assertEquals(4, takes.size(), labels.toString());
+        assertTrue(labels.contains("avatarbending:lavabending/primary_tap/" + ShowcaseRoster.PROFILE_LAVA_DISC), labels.toString());
+        assertTrue(labels.contains("avatarbending:lavabending/primary_full/" + ShowcaseRoster.PROFILE_LAVA_COLUMN), labels.toString());
+        assertTrue(labels.contains("avatarbending:lavabending_lava_moat/modifier_tap/" + ShowcaseRoster.PROFILE_LAVA_MOAT), labels.toString());
+        assertTrue(labels.contains("avatarbending:lavabending_cool_to_stone/shift_tap/" + ShowcaseRoster.PROFILE_LAVA_COOL), labels.toString());
+        takes.forEach(t -> assertEquals("avatarbending:lavabending", t.family()));
+        assertEquals(new java.util.HashSet<>(labels).size(), labels.size(), "every take records to its own directory");
+    }
+
+    @Test
+    void theColumnTakeLooksDownAtTheGroundUnderTheFirstDummy() {
+        assertEquals(13.0f, ShowcaseStage.pitchToGround(7.0), 0.1f);
+    }
+
+    @Test
     void unknownTargetsAreEmpty() {
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "no_such_ability").isEmpty());
         assertTrue(ShowcaseRoster.build(Abilities.REGISTRY, "").isEmpty());

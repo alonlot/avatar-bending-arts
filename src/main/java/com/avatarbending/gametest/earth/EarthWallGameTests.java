@@ -37,8 +37,8 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public class EarthWallGameTests {
 
-    /** The wall comes up on the release clip's bridge beat; check a couple of ticks after it. */
-    private static final int RISEN = EarthWall.STRIKE_TICKS + 3;
+    /** The wall comes up on the release clip's bridge beat, outer pairs of columns one stagger later each (a 5-wide held wall has two rings). */
+    private static final int RISEN = EarthWall.STRIKE_TICKS + 2 * EarthWall.STAGGER_TICKS + 3;
 
     private EarthWallGameTests() {}
 
