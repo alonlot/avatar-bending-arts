@@ -1,6 +1,10 @@
 package com.avatarbending.npc;
 
-import net.minecraft.core.particles.ParticleTypes;
+import com.avatarbending.ability.VfxSpec;
+import com.avatarbending.ability.water.WaterLook;
+import com.avatarbending.core.water.WaterPhase;
+import com.avatarbending.network.ServerVfxEmitter;
+import com.avatarbending.primitive.VfxRamp;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -8,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import com.avatarbending.item.water.WaterSkinItem;
 
 /**
- * The water the Tai Chi master draws round its hands during the 1.5 s windup circle: a small ribbon of
+ * The water the Tai Chi master draws round its hands during the 1.5 s windup circle: a ribbon of
  * droplets follows each hand along the arc the {@code npc_water_windup} clip sweeps. Only where water is
  * to be had (a filled skin, or a water block within reach); NPC-only, the player's abilities are untouched.
  */
@@ -44,22 +48,40 @@ final class NpcWaterWindupVisual {
         return false;
     }
 
+    /** Positions kept per hand per tick (about 0.1 block apart on the sweep). */
+    private static final int TRAIL_POINTS = 8;
+    private static final float TRAIL_STEP = 0.0145f; // fraction of the clip between two samples
+    private static final int RIBBON_LIFETIME = 12;
+
+    /**
+     * One dense water band per hand along its last few positions, replayed every tick so the arc the hands have drawn
+     * stays visible for about 0.6 s: the same textured liquid ribbon and spray as the player's water abilities.
+     * Nothing is spawned away from the hands.
+     */
     static void tick(NpcBenderEntity npc, int elapsed, int total) {
-        if (!(npc.level() instanceof ServerLevel level) || total <= 0 || !waterAvailable(npc)) return;
+        if (!(npc.level() instanceof ServerLevel) || total <= 0 || !waterAvailable(npc)) return;
         double yaw = Math.toRadians(npc.yBodyRot);
         double fx = -Math.sin(yaw), fz = Math.cos(yaw);
         double rx = -fz, rz = fx;
-        // Droplets trail 0.06 of the clip behind each hand.
-        for (int k = 0; k < 4; k++) {
-            float fraction = (float) elapsed / total - k * 0.06f;
-            if (fraction < 0f) break;
-            for (boolean right : new boolean[]{true, false}) {
+        VfxSpec.Builder b = VfxSpec.builder();
+        for (boolean right : new boolean[]{true, false}) {
+            java.util.List<Vec3> pts = new java.util.ArrayList<>();
+            for (int k = TRAIL_POINTS - 1; k >= 0; k--) {
+                float fraction = (float) elapsed / total - k * TRAIL_STEP;
+                if (fraction < 0f) continue;
                 Vec3 h = hand(pitch(right ? RIGHT_ARM : LEFT_ARM, fraction), right);
-                double x = npc.getX() + rx * h.x + fx * h.z;
-                double z = npc.getZ() + rz * h.x + fz * h.z;
-                level.sendParticles(k == 0 ? ParticleTypes.SPLASH : ParticleTypes.FALLING_WATER,
-                        x, npc.getY() + h.y, z, k == 0 ? 3 : 1, 0.04, 0.04, 0.04, 0.0);
+                pts.add(new Vec3(npc.getX() + rx * h.x + fx * h.z, npc.getY() + h.y, npc.getZ() + rz * h.x + fz * h.z));
+            }
+            if (pts.size() < 2) continue;
+            b.ribbon(WaterLook.ribbon(pts, 0.3f, RIBBON_LIFETIME, WaterPhase.LIQUID, 1.15f));
+            for (int i = 0; i + 1 < pts.size(); i += 2) {
+                b.emitter(WaterLook.spray(VfxSpec.Emitter.line(pts.get(i), pts.get(i + 1)).radius(0.05f), VfxRamp.WATER, 1.6f)
+                        .count(2).speed(0.01f).lifetime(10));
             }
         }
+        ServerVfxEmitter.forEntity(npc, WHIP_ID).play(b.build());
     }
+
+    private static final net.minecraft.resources.ResourceLocation WHIP_ID =
+            new net.minecraft.resources.ResourceLocation("avatarbending", "water_whip");
 }

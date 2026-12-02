@@ -112,6 +112,7 @@ public class NpcBendGoal extends Goal {
         LivingEntity target = npc.getTarget();
         if (target == null) return;
         npc.getLookControl().setLookAt(target, 30f, 30f);
+        if (npc.nation() == NpcNation.AIR_NOMADS) airTrail(target);
 
         if (pending != null) {
             npc.getNavigation().stop();
@@ -153,6 +154,20 @@ public class NpcBendGoal extends Goal {
             approach(target, Math.max(1.5, (row.minRange() + row.maxRange()) / 2.0));
         } else {
             retreatFrom(target);
+        }
+    }
+
+    /** Baguazhang: a faint pale swirl of air at the feet along the circle path, so the ring walk reads (NPC-only). */
+    private void airTrail(LivingEntity target) {
+        if (!(npc.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        Vec3 v = npc.getDeltaMovement();
+        if (v.horizontalDistanceSqr() < 1.0E-4) return;
+        Vec3 radial = npc.position().subtract(target.position());
+        Vec3 tangent = new Vec3(-radial.z, 0, radial.x).normalize().scale(0.04);
+        for (int i = 0; i < 3; i++) {
+            double ox = (npc.getRandom().nextDouble() - 0.5) * 0.5, oz = (npc.getRandom().nextDouble() - 0.5) * 0.5;
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, npc.getX() + ox, npc.getY() + 0.08, npc.getZ() + oz,
+                    0, tangent.x, 0.01, tangent.z, 1.0);
         }
     }
 

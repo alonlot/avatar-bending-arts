@@ -139,12 +139,14 @@ public final class ShowcaseCamera {
     private static boolean fighters;
     /** Profile mode: the camera stands at 90 degrees to the subject-opponent line, on the subject's right. */
     private static boolean profile;
+    /** Where the camera aims, as a fraction of the way from the subject to the opponent (0.5 = the midpoint). */
+    private static double aimFraction = 0.5;
     private static Vec3 orbitEye = Vec3.ZERO;
     private static double fightDist = 4.8, fightEye = 2.4, fightLook = 1.1;
     private static double orbitAngle;      // radians, 0 = the target's back (stage -forward) side
     private static Vec3 orbitAim = Vec3.ZERO;
     private static double orbitStamp = Double.NaN;
-    private static final double MAX_ORBIT = Math.toRadians(105);
+    private static final double MAX_ORBIT = Math.PI;
     private static final double ORBIT_TAU_TICKS = 7.0;
 
     /**
@@ -164,10 +166,20 @@ public final class ShowcaseCamera {
      * at its midpoint, so the subject is seen exactly in profile (limbs sweeping across the frame).
      */
     public static void frameFighters(double gap, double eyeHeight, double lookHeight, double vfov, boolean profileView) {
+        frameFighters(gap, eyeHeight, lookHeight, vfov, profileView, 0.5);
+    }
+
+    /** As above, aiming {@code aimAt} (0..1) of the way from the subject to the opponent. In profile the line is the subject's facing. */
+    public static void frameFighters(double gap, double eyeHeight, double lookHeight, double vfov, boolean profileView, double aimAt) {
+        aimFraction = aimAt;
         fightDist = gap; fightEye = eyeHeight; fightLook = lookHeight; fov = vfov;
         profile = profileView;
         fighters = true;
         orbitStamp = Double.NaN;
+    }
+
+    private static float headYaw(net.minecraft.world.entity.Entity e, float partial) {
+        return e instanceof net.minecraft.world.entity.LivingEntity le ? Mth.rotLerp(partial, le.yHeadRotO, le.yHeadRot) : e.getViewYRot(partial);
     }
 
     public static void setFightTarget(net.minecraft.world.entity.Entity e) { fightTarget = e; orbitStamp = Double.NaN; }
@@ -185,17 +197,21 @@ public final class ShowcaseCamera {
         double bx = Math.sin(rad), bz = -Math.cos(rad); // stage -forward, the target's back
         double raw = Math.atan2(bx * dz - bz * dx, bx * dx + bz * dz); // signed angle from -forward to the subject
         raw = Mth.clamp(raw, -MAX_ORBIT, MAX_ORBIT);
-        Vec3 aim = new Vec3((m.x + t.x) / 2, Math.min(m.y, t.y) + fightLook, (m.z + t.z) / 2);
+        double fwdX = -Math.sin(Math.toRadians(headYaw(subject, partial))), fwdZ = Math.cos(Math.toRadians(headYaw(subject, partial)));
+        double reachLine = Math.max(Math.sqrt(dx * dx + dz * dz), 3.0);
+        Vec3 aim = profile
+                ? new Vec3(m.x + fwdX * reachLine * aimFraction, m.y + fightLook, m.z + fwdZ * reachLine * aimFraction)
+                : new Vec3(m.x + (t.x - m.x) * aimFraction, Math.min(m.y, t.y) + fightLook, m.z + (t.z - m.z) * aimFraction);
         boolean fresh = Double.isNaN(orbitStamp) || now < orbitStamp;
         double a = fresh ? 1.0 : 1 - Math.exp(-(now - orbitStamp) / ORBIT_TAU_TICKS);
         orbitStamp = now;
-        orbitAngle += (raw - orbitAngle) * a;
+        orbitAngle += Mth.wrapDegrees((float) Math.toDegrees(raw - orbitAngle)) * Math.PI / 180.0 * a;
         orbitAim = fresh ? aim : orbitAim.add(aim.subtract(orbitAim).scale(a));
         double horiz = Math.max(Math.sqrt(dx * dx + dz * dz), 1.0E-3);
         double y = Math.min(m.y, t.y) + fightEye;
         Vec3 eyeNow;
         if (profile) {
-            double fx = -dx / horiz, fz = -dz / horiz; // from the subject towards the opponent
+            double fx = fwdX, fz = fwdZ; // the subject's facing: it always squares up to its opponent
             eyeNow = new Vec3(orbitAim.x - fz * fightDist, y, orbitAim.z + fx * fightDist);
         } else {
             double c = Math.cos(orbitAngle), sn = Math.sin(orbitAngle), reach = horiz + fightDist;

@@ -241,7 +241,7 @@ public final class ShowcaseDirector {
         } else if (com.avatarbending.showcase.NpcScenes.fighterCamera(roster.get(index)) != null) {
             ShowcaseCamera.defaultFraming();
             double[] f = com.avatarbending.showcase.NpcScenes.fighterCamera(roster.get(index));
-            ShowcaseCamera.frameFighters(f[0], f[1], f[2], f[3], f[4] > 0.5);
+            ShowcaseCamera.frameFighters(f[0], f[1], f[2], f[3], f[4] > 0.5, f[5]);
         } else if (com.avatarbending.showcase.NpcScenes.camera(roster.get(index)) != null) {
             ShowcaseCamera.defaultFraming();
             ShowcaseCamera.frame(com.avatarbending.showcase.NpcScenes.camera(roster.get(index)));
