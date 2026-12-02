@@ -1482,5 +1482,20 @@
   "hint.avatarbending.earth_armor_earth_tunneling": "swim through the ground",
   "hint.avatarbending.earth_armor_meteor_fall": "drop from height with massive force",
   "message.avatarbending.earth.meteor_too_low": "Too close to the ground for a meteor fall",
-  "message.avatarbending.earth.tunnel_no_earth": "There is no earth here to swim through"
+  "message.avatarbending.earth.tunnel_no_earth": "There is no earth here to swim through",
+  "ability.avatarbending.lavabending": "Lavabending",
+  "ability.avatarbending.lavabending.desc": "Lavabending: the earth melts for one who has felt its pulse and bent its metal. Tap to melt three chips of rock into a spinning lava disc and flick it flat along your aim: it burns through wood and thin metal and sets what it hits alight. Hold to glow the aimed ground and release to raise a molten column that lifts and burns, taller the longer you hold.",
+  "ability.avatarbending.lavabending_lava_moat": "Lavabending: Lava Moat",
+  "ability.avatarbending.lavabending_lava_moat.desc": "Lava moat: kneel and push both hands into the earth. A ring of ground round you melts in a ripple, slowing and burning whoever wades in, then sets to stone.",
+  "ability.avatarbending.lavabending_cool_to_stone": "Lavabending: Cool to Stone",
+  "ability.avatarbending.lavabending_cool_to_stone.desc": "Cool to stone: lava of any lavabender near you turns to rock at once. A moat sets and locks whoever stands in it, columns crust over, discs drop, and lava blocks nearby become stone or cobblestone.",
+  "hint.avatarbending.lavabending": "melt a spinning lava disc and flick it",
+  "hint.avatarbending.lavabending.charged": "erupt a lava column where you aim",
+  "hint.avatarbending.lavabending_lava_moat": "melt a ring of ground round you",
+  "hint.avatarbending.lavabending_cool_to_stone": "turn nearby lava to stone",
+  "entity.avatarbending.lava_disc": "Lava Disc",
+  "entity.avatarbending.lava_column": "Lava Column",
+  "entity.avatarbending.lava_moat": "Lava Moat",
+  "message.avatarbending.lava_gate": "The earth only melts for one who has felt its pulse and bent its metal.",
+  "message.avatarbending.lava_nothing_to_cool": "There is no lava here to cool"
 }

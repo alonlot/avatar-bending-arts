@@ -184,10 +184,10 @@ public final class AbilityGameTestSupport {
      */
     public static void whenPlotHeld(GameTestHelper helper, Runnable body) {
         holdPlotChunksLoaded(helper);
-        int[] ticks = {0};
-        helper.onEachTick(() -> {
-            if (++ticks[0] == PLOT_HELD_SETTLE_TICKS) body.run();
-        });
+        // A sequence step runs before the framework iterates its delay map, so the delays the body registers
+        // cannot modify that map mid-iteration (an onEachTick callback runs INSIDE the iteration: the body's
+        // runAfterDelay calls then crashed the server whenever the identity hashes happened to line up).
+        helper.startSequence().thenIdle(PLOT_HELD_SETTLE_TICKS).thenExecute(body);
     }
 
     /** Ticks to wait after {@link #holdPlotChunksLoaded} before spawning into the plot. */
