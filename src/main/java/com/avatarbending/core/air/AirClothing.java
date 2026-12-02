@@ -49,8 +49,14 @@ public final class AirClothing {
             case YOUNG_GARB -> "young_shawl";
             case MONK_ROBES -> "monk_robe";
             case NUN_ROBES -> "nun_robe";
+            case ANOINTING_ROBE -> "anointing_robe";
             default -> null;
         };
+    }
+
+    /** Sculpted hood style of a garment's helmet slot, or null for the vanilla model. */
+    public static String headStyle(Garment garment) {
+        return garment == Garment.ANOINTING_ROBE ? "anointing_hood" : null;
     }
 
     /** Sculpted robe-skirt style of a garment's leggings, or null for the vanilla model. */

@@ -23,6 +23,7 @@ public class AirClothingItem extends ArmorItem implements SculptedArmor {
     /** Style name in air_garments.json for chest pieces (robes) and leggings (robe skirts) of the young garb, monk and nun robes. */
     public static @Nullable String styleFor(AirClothing.Garment garment, ArmorItem.Type type) {
         if (type == ArmorItem.Type.LEGGINGS) return AirClothing.legsStyle(garment);
+        if (type == ArmorItem.Type.HELMET) return AirClothing.headStyle(garment);
         if (type != ArmorItem.Type.CHESTPLATE) return null;
         return AirClothing.chestStyle(garment);
     }

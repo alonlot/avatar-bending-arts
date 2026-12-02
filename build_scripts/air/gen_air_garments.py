@@ -8,7 +8,8 @@ Styles (chest pieces plus robe-skirt leggings; boots stay on the vanilla layers)
   nun_robe    : yellow robe, orange mantle/sash/cuffs, wooden insignia necklace
 Box coordinates are vanilla HumanoidModel part-local. The necklace is 8 bead boxes in a U across
 the upper chest and a 5x5x1 flat wooden disc (painted Air Nomad spiral) at the sternum, ~0.5 px proud.
-  young_skirt / monk_skirt / nun_skirt : leggings slot, a flared robe skirt per leg + hip box, dark hem.
+  anointing_robe / anointing_hood : plain yellow robe with sash; hooded head piece with a dark face rim.
+  young_skirt (loose gathered trousers) / monk_skirt / nun_skirt : leggings slot, a flared robe skirt per leg + hip box, dark hem.
 """
 import json
 import os
@@ -29,7 +30,7 @@ SWIRL = (240, 224, 186)
 DISC = (160, 112, 58)
 DISC_DARK = (90, 58, 26)
 DISC_LIGHT = (214, 170, 110)
-CORD = (84, 54, 24, 255)
+CORD = (112, 72, 34, 255)
 
 RIPPLE = [0, -4, -8, -3, 2, -6]
 SLEEVE_INFLATE = 0.12
@@ -93,26 +94,24 @@ def wood(img, uv, size):
                 f = 10 if (name == 'top' or j == 0) else (-22 if name == 'bottom' else 0)
                 px[x + i, y + j] = shade(WOOD, f)
     if w == 5:
-        # only the front face is painted: the other faces stay clear so no square slab shows behind the round disc
-        for name, (fx, fy, fw, fh) in faces(uv[0], uv[1], w, h, d).items():
-            if name != 'front':
-                for j in range(fh):
-                    for i in range(fw):
-                        px[fx + i, fy + j] = (0, 0, 0, 0)
-        # 5x5 round disc: tan wood, dark brown outline ring opened at the left edge, 1.5-turn square spiral
+        # Only the front face is painted. The rest of the pendant UV is transparent TAN (not black): mip-mapping
+        # blends transparent texels into the disc edge, and black ones darkened it into a dark square.
+        x0, y0 = uv
+        for j in range(6):
+            for i in range(12):
+                px[x0 + i, y0 + j] = DISC_LIGHT[:3] + (0,)
         x, y, fw, fh = faces(uv[0], uv[1], w, h, d)['front']
-        R = (122, 80, 36, 255)    # rim ring
-        T = (228, 190, 128, 255)  # tan wood face
-        D = (58, 34, 12, 255)     # curl
-        rows = ('.RRR.',
-                'RTDDR',
-                'RDDTR',
-                'RTTTR',
-                '.RRR.')
+        T = DISC_LIGHT + (255,)   # tan wood face and rim: no dark outline, so no dark square behind the disc
+        D = (58, 34, 12, 255)     # air swirl
+        rows = ('.TTT.',
+                'TDDDT',
+                'TDDTT',
+                'TTDDT',
+                '.TTT.')
         for j in range(5):
             for i in range(5):
                 ch = rows[j][i]
-                px[x + i, y + j] = {'.': (0, 0, 0, 0), 'R': R, 'T': T, 'D': D}[ch]
+                px[x + i, y + j] = {'.': DISC_LIGHT[:3] + (0,), 'T': T, 'D': D}[ch]
 
 
 def box(name, part, uv, origin, size, inflate, mirror=False):
@@ -126,7 +125,7 @@ PEND_UV = (8, 44)  # 5x5x1 pendant: 12 x 6 px (u 8..20, v 44..50)
 def paint_cord(img, mantle):
     """1 px cord painted flat on the torso front (u 4..12, v 4..16): down both sides from the collar to the disc.
     Under the nun's mantle (rows 0-2 hidden) the two strands show below its lower edge, hanging to the disc."""
-    px = [(1, 0), (1, 1), (2, 1), (6, 0), (6, 1), (5, 1)]
+    px = [(1, 0), (1, 1), (6, 0), (6, 1)]
     if mantle:
         px = [(1, j) for j in range(5)] + [(6, j) for j in range(5)]
     for i, j in px:
@@ -139,18 +138,18 @@ def necklace_boxes(mantle):
     return [box('pendant', 'body', PEND_UV, (-2.5, y, -3.1), (5, 5, 1), 0.0)]
 
 
-def robe(main, trim, necklace, mantle):
+def robe(main, trim, necklace, mantle, plain=False):
     img = Image.new('RGBA', SIZE, (0, 0, 0, 0))
     # torso (0,0) 24x16
     def vneck(name, i, j, fw, fh):
         return name == 'front' and ((j == 0 and 2 <= i <= 5) or (j == 1 and 3 <= i <= 4))
-    cloth(img, (0, 0), (8, 12, 4), main, trim, vneck)
+    cloth(img, (0, 0), (8, 12, 4), main, None if plain else trim, None if plain else vneck)
     boxes = [box('torso', 'body', (0, 0), (-4, 0, -2), (8, 12, 4), 0.6)]
     # sash (24,0) 24x6
     cloth(img, (24, 0), (8, 2, 4), trim, hem=False, shoulder=False)
     boxes.append(box('sash', 'body', (24, 0), (-4, 7.5, -2), (8, 2, 4), 0.9))
     # sleeves (0,16) and (16,16): 16x16 each, cuff band on the last 2 rows
-    cuff = (2, shade(trim, -22)[:3])
+    cuff = (2, shade(main if plain else trim, -22)[:3])
     cloth(img, (0, 16), (4, 12, 4), main, inner='left', cuff=cuff, hem=False)
     cloth(img, (16, 16), (4, 12, 4), main, inner='right', cuff=cuff, hem=False)
     boxes.append(box('sleeve_r', 'right_arm', (0, 16), (-3, -2, -2), (4, 12, 4), SLEEVE_INFLATE))
@@ -163,6 +162,38 @@ def robe(main, trim, necklace, mantle):
         paint_cord(img, mantle)
         wood(img, PEND_UV, (5, 5, 1))
         boxes += necklace_boxes(mantle)
+    return img, boxes
+
+
+PALE = (240, 204, 76)
+SASH_TAN = (214, 140, 58)
+
+
+def anointing_robe():
+    """Plain yellow ceremonial robe: soft fold shading, an orange-tan sash at the waist, no pendant."""
+    return robe(PALE, SASH_TAN, False, False, plain=True)
+
+
+def anointing_hood():
+    """Yellow hood on the head part: a deep hood box with an open face, a darker rim (top and both sides of the
+    face opening) and a shoulder cowl. The hood front face is transparent so the face shows through."""
+    img = Image.new('RGBA', SIZE, (0, 0, 0, 0))
+    rim = shade(PALE, -38)[:3]
+    cloth(img, (0, 0), (8, 8, 8), PALE, hem=False)
+    px = img.load()
+    fx, fy, fw, fh = faces(0, 0, 8, 8, 8)['front']
+    for j in range(fh):
+        for i in range(fw):
+            px[fx + i, fy + j] = (0, 0, 0, 0)
+    cloth(img, (0, 16), (9, 1, 1), rim, hem=False, shoulder=False)
+    cloth(img, (0, 20), (1, 7, 1), rim, hem=False, shoulder=False)
+    cloth(img, (8, 20), (1, 7, 1), rim, hem=False, shoulder=False)
+    cloth(img, (32, 0), (10, 2, 6), PALE, hem=True)
+    boxes = [box('hood', 'head', (0, 0), (-4, -8, -4), (8, 8, 8), 0.6),
+             box('rim_top', 'head', (0, 16), (-4.5, -8, -4.5), (9, 1, 1), 0.4),
+             box('rim_r', 'head', (0, 20), (-4.5, -7, -4.5), (1, 7, 1), 0.4),
+             box('rim_l', 'head', (8, 20), (3.5, -7, -4.5), (1, 7, 1), 0.4),
+             box('cowl', 'head', (32, 0), (-5, 7.5, -3), (10, 2, 6), 0.3)]
     return img, boxes
 
 
@@ -179,6 +210,43 @@ def young_shawl():
              box('sleeve_r', 'right_arm', (0, 16), (-3, -2, -2), (4, 12, 4), SLEEVE_INFLATE),
              box('sleeve_l', 'left_arm', (16, 16), (-1, -2, -2), (4, 12, 4), SLEEVE_INFLATE, True),
              box('shawl', 'body', (32, 16), (-5, -0.6, -3), (10, 4, 6), 0.4)]
+    return img, boxes
+
+
+def trousers(main, cuff_col):
+    """Young airbender leggings slot: loose gathered trousers, not a skirt. Two separate legs: a straight upper leg,
+    a baggy puffed lower leg (inflate 0.8) and a narrow darker cuff band at the shin (inflate 0.45), ending
+    2 px above the ankle where the boots start."""
+    img = Image.new('RGBA', SIZE, (0, 0, 0, 0))
+    parts = {'hip': ((0, 0), (8, 3, 4)), 'upper': ((24, 0), (4, 5, 4)), 'lower': ((40, 0), (4, 3, 4)),
+             'hem': ((0, 9), (4, 2, 4))}
+    px = img.load()
+    for key, (uv, size) in parts.items():
+        w, h, d = size
+        for name, (x, y, fw, fh) in faces(uv[0], uv[1], w, h, d).items():
+            for j in range(fh):
+                for i in range(fw):
+                    if name == 'top':
+                        f = 10
+                    elif name == 'bottom':
+                        f = -45
+                    else:
+                        fold = (4, -10, -20, -6)[(i + (0 if name == 'front' else 1)) % 4]
+                        if name in ('left', 'right'):
+                            fold -= 8
+                        if name == 'back':
+                            fold -= 8
+                        t = j / max(1, fh - 1)
+                        # the puffed lower leg is lit on top (bulge) and shadowed where it gathers into the cuff
+                        f = fold + (8 - 24 * t if key == 'lower' else -8 * t)
+                        if key == 'hem':
+                            f = f - 6 + (-14 if j == 0 else 0)
+                    px[x + i, y + j] = shade(cuff_col if key == 'hem' else main, f)
+    boxes = [box('hip', 'body', (0, 0), (-4, 9, -2), (8, 3, 4), 0.75)]
+    for side, part, mir in (('r', 'right_leg', False), ('l', 'left_leg', True)):
+        boxes += [box('upper_' + side, part, (24, 0), (-2, 0, -2), (4, 5, 4), 0.5, mir),
+                  box('lower_' + side, part, (40, 0), (-2, 5, -2), (4, 3, 4), 0.8, mir),
+                  box('hem_' + side, part, (0, 9), (-2, 8, -2), (4, 2, 4), 0.45, mir)]
     return img, boxes
 
 
@@ -224,7 +292,9 @@ def main():
     for name, (img, boxes) in {'young_shawl': young_shawl(),
                                'monk_robe': robe(ORANGE, YELLOW, True, False),
                                'nun_robe': robe(YELLOW, ORANGE, True, True),
-                               'young_skirt': skirt(YELLOW, shade(ORANGE, -12)[:3]),
+                               'anointing_robe': anointing_robe(),
+                               'anointing_hood': anointing_hood(),
+                               'young_skirt': trousers((238, 156, 44), (176, 82, 22)),
                                'monk_skirt': skirt(ORANGE, shade(ORANGE, -38)[:3]),
                                'nun_skirt': skirt(YELLOW, shade(YELLOW, -38)[:3])}.items():
         img.save(os.path.join(TEX_OUT, name + '.png'))
