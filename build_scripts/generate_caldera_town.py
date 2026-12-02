@@ -194,11 +194,11 @@ def rim_block(x, y, z, h, d):
     if y <= 6 and d <= 3 and noise(x, y, z, 77) > 0.965:
         return ('minecraft:magma_block', None)
     n = vnoise(x * 0.34 + y * 0.45, z * 0.34 - y * 0.27, 31)
-    if n < 0.50:
+    if n < 0.58:
         return ('minecraft:blackstone', None)
-    if n < 0.88:
-        return ('minecraft:basalt', {'axis': 'y'})
-    return ('minecraft:polished_blackstone', None)
+    if n < 0.92:
+        return ('minecraft:polished_blackstone', None)
+    return ('minecraft:basalt', {'axis': 'y'})
 
 
 def surface_block(x, z):
@@ -233,7 +233,6 @@ def crater(b):
 def terrace_walls(b):
     """Retaining walls of polished blackstone bricks under each terrace's front kerb, with a stair
     flight (street width) climbing to it. Flight rows run zf..zf+dh-1, one block of rise per row."""
-    prev = None
     for (z0, z1, hi) in TERRACES[:-1]:
         lo = terrace_y(z1 + 1)
         dh = hi - lo
@@ -253,8 +252,6 @@ def terrace_walls(b):
             for i in range(dh):
                 for y in range(lo + 1, hi - i + 2):
                     put(b, (x, y, zf + i), BRICKS)
-        prev = (zf, hi, wide)
-    return prev
 
 
 WALL_PROPS = {'east': 'none', 'north': 'none', 'south': 'none', 'west': 'none', 'up': 'true', 'waterlogged': 'false'}
@@ -652,7 +649,7 @@ def gate(b):
             put(b, (x, 10, z), 'minecraft:red_concrete')
             put(b, (x, 9, z), 'minecraft:red_concrete')
     for x in range(CX - GATE_HALF - 3, CX + GATE_HALF + 4):
-        for z in range(z0 - 1, z1 + 2):
+        for z in (z0, z1):
             slab(b, (x, 11, z), EDGE_SLAB, 'bottom')
     for x in (CX - 2, CX + 2):
         b[(x, 8, z0)] = ('minecraft:lantern', {'hanging': 'true', 'waterlogged': 'false'}, None)
@@ -665,7 +662,7 @@ def build():
     entities = []
     claimed = set()
     crater(b)
-    prev = terrace_walls(b)
+    terrace_walls(b)
     square = {}
     central_square(square, *PLAZA)
     _merge(b, shift(square, BASE), claimed, 'central square')
@@ -693,14 +690,15 @@ def build():
     assert_roofs_attached(b)
     tips, ridges = assert_gold_only_ridge_and_tips(b)
     roofs = len(HOUSES) + len(WINGS) + 3          # +palace skirt roof, palace tier 2, tower top
-    assert tips == 4 * roofs - 0 or tips >= 4 * (roofs - 1), (tips, roofs)
+    assert tips == 4 * roofs, (tips, roofs)       # exactly 4 gold tips per roof
     assert ridges == roofs - 1, (ridges, roofs)   # every roof but the truncated skirt has a ridge
-    top_y = max(p[1] for p in b if b[p][0] not in {'minecraft:basalt', 'minecraft:blackstone',
-                                                   'minecraft:smooth_basalt', 'minecraft:magma_block'})
-    # the crater rim must stand well above the tallest roof at the back (north)
-    crest_back = min(max(max(y for (x2, y, z2) in [(x, yy, z) for yy in range(48) if (x, yy, z) in b])
-                         for z in range(0, 9)) for x in range(20, 45))
+    # the crater rim must stand well above the tallest roof at the back (north): per column x behind
+    # the palace, the crest within z 0..8 is at least 6 above the palace ridge
+    def col_top(x, z):
+        return max(y for y in range(48) if (x, y, z) in b)
+    crest_back = min(max(col_top(x, z) for z in range(0, 9)) for x in range(20, 45))
     assert crest_back >= palace_ridge + 6, 'rim at the back only %d vs roof %d' % (crest_back, palace_ridge)
+    print('palace ridge y', palace_ridge, 'back rim crest min', crest_back, 'tips', tips, 'ridges', ridges)
     assert max(p[0] for p in b) == SIZE - 1 and max(p[2] for p in b) == SIZE - 1
     assert max(p[1] for p in b) <= 47
     return b, entities

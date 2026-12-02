@@ -681,12 +681,12 @@ public class FireWorldGameTests {
     // these load the template through the server's own StructureTemplateManager (the exact
     // lookup the jigsaw single_pool_element makes for "location": "avatarbending:caldera_town")
     // and check the worldgen registries the datapack JSONs feed. The template is scanned through
-    // its public API (filterBlocks / save) rather than placed: at 41x17x41 it would spill across
+    // its public API (filterBlocks / save) rather than placed: at 65x48x65 it would spill across
     // neighbouring GameTest plots of the shared 16x6x12 "empty" template.
     // ------------------------------------------------------------------
     private static final ResourceLocation CALDERA_TOWN = new ResourceLocation(AvatarBending.MODID, "caldera_town");
     /** Written by build_scripts/generate_caldera_town.py; re-run it and update this if the town changes. */
-    private static final Vec3i CALDERA_TOWN_SIZE = new Vec3i(41, 17, 41);
+    private static final Vec3i CALDERA_TOWN_SIZE = new Vec3i(65, 48, 65);
     private static final String CALDERA_NOVICE_LOOT = "avatarbending:chests/caldera_town_novice";
 
     private static StructureTemplate calderaTown(GameTestHelper helper) {
