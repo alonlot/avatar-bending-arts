@@ -95,7 +95,7 @@ class AirLookTest {
         assertEquals(MeshKind.CRESCENT, AirLook.currentBody(AirProjectileConstruct.Shape.CRESCENT, 0.5f, 1.5f, Z, 3f).kind());
         VfxSpec.Mesh blade = AirLook.currentBody(AirProjectileConstruct.Shape.BLADE, 0.5f, 1.5f, Z, 3f);
         VfxSpec.Mesh swipe = AirLook.currentBody(AirProjectileConstruct.Shape.CRESCENT, 0.5f, 1.5f, Z, 3f);
-        assertTrue(blade.length() < swipe.length() * 0.5, "a blade is a razor, a swipe a wide crescent");
+        assertTrue(blade.length() > swipe.length() && blade.radius() > swipe.radius(), "the staff's blade is a bolder, longer crescent than the swipe's, readable at recorder distance");
         VfxSpec.Mesh bullet = AirLook.currentBody(AirProjectileConstruct.Shape.BULLET, 0.5f, 0f, Z, 3f);
         VfxSpec.Mesh ball = AirLook.currentBody(AirProjectileConstruct.Shape.BALL, 0.5f, 0.6f, Z, 3f);
         assertTrue(bullet.radius() < ball.radius() / 2, "a pressure-point bullet is tiny next to a ball of air");
