@@ -445,9 +445,9 @@ public class FireBreathConstruct extends BendingConstruct {
         }
     }
 
-    /** The cheap pre-filter: only a mob that is after the owner, and players, are of any interest to the cloud. */
+    /** The cheap pre-filter: a mob that is after the owner, angry at them or has them as its last attacker (the target veto keeps a hunted mob from holding the owner, but a hurt-by goal would still send it back), and players. */
     private static boolean smokeConcerns(ServerPlayer owner, LivingEntity e) {
-        if (e instanceof Mob mob) return isAfter(mob, owner) || isAngryAt(mob, owner);
+        if (e instanceof Mob mob) return isAfter(mob, owner) || isAngryAt(mob, owner) || isSameAs(mob.getLastHurtByMob(), owner);
         return e instanceof ServerPlayer;
     }
 
