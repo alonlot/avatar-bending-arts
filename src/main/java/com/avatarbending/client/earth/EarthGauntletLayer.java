@@ -2,6 +2,7 @@ package com.avatarbending.client.earth;
 
 import com.avatarbending.entity.earth.RockBindingConstruct;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -18,13 +19,11 @@ import net.minecraft.world.level.block.state.BlockState;
  * Earth Gauntlet (#4): the rock sheathing the bender's fist, drawn ON the arm (so it follows the
  * Hung Gar clip's punch exactly, the arm part already carries playerAnimator's pose), with the
  * carried block's own model (P-15). The sheath grows over the fist in the first ticks of the
- * construct's life (the rock climbing out of the ground onto the hand) and is a chunky, slightly
- * jagged mitt: a block round the forearm and fist plus a knuckle plate.
+ * construct's life (the rock climbing out of the ground onto the hand) and is a big stone fist: a
+ * thin tapering sleeve and a rounded, much bigger knuckle block with studs and a thumb nub (FistGeometry).
  */
 public class EarthGauntletLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private static final float GROW_TICKS = 5f;
-    /** Sheath size against the plain mitt it replaced, so the fist reads as stone at the recorder's distance. */
-    private static final float SCALE = 1.3f;
 
     public EarthGauntletLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
         super(parent);
@@ -47,33 +46,30 @@ public class EarthGauntletLayer extends RenderLayer<AbstractClientPlayer, Player
         }
     }
 
-    /** Arm-local px: the arm cube is x -3..1 (right) / -1..3 (left), y -2..10, z -2..2; y grows down. */
+    /**
+     * Arm-local px, see {@link FistGeometry}: a tapering sleeve over the forearm and a big rounded knuckle
+     * block past the wrist, pitched forward about the wrist so the chambered fist sits in front of the hip.
+     */
     private static void sheath(PoseStack pose, MultiBufferSource buffers, int light, BlockRenderDispatcher blocks,
                                BlockState state, ModelPart arm, boolean right, float grow) {
         if (!arm.visible) return;
         pose.pushPose();
         arm.translateAndRotate(pose);
-        float cx = right ? -1f : 1f;
-        float k = SCALE;
-        // wrist to knuckles only: the arm cube ends at y 10, so the whole sheath stays within y 3.5..13.5
-        float top = 11.0f - 7.5f * grow;
-        box(pose, buffers, light, blocks, state, cx - 3.0f * k, top, -3.0f * k, 6.0f * k, 8.0f - top, 6.0f * k);
-        if (grow >= 1f) {
-            // wrist cuff: a wider collar ringing the wrist
-            box(pose, buffers, light, blocks, state, cx - 4.0f * k, 6.2f, -4.0f * k, 8.0f * k, 1.8f, 8.0f * k);
-            // the fist: a heavy block past the cuff
-            box(pose, buffers, light, blocks, state, cx - 3.4f * k, 8.0f, -3.4f * k, 6.8f * k, 3.6f, 6.8f * k);
-            // knuckle ridge: a row of stepped studs across the front of the fist
-            float[] lift = {1.0f, 1.6f, 1.3f, 0.9f};
-            float w = 6.8f * k / 4f;
-            for (int i = 0; i < 4; i++) {
-                box(pose, buffers, light, blocks, state, cx - 3.4f * k + w * i, 11.3f, -3.2f * k,
-                        w * 0.92f, lift[i] * 1.2f, 6.4f * k);
-            }
-            // jagged spur along the back of the forearm
-            box(pose, buffers, light, blocks, state, cx + (right ? -4.4f : 2.8f) * k, 3.6f, -1.2f * k, 1.6f * k, 4.0f, 2.4f * k);
-        }
+        float k = FistGeometry.grow(grow * GROW_TICKS, GROW_TICKS);
+        float px = right ? -1f : 1f;
+        for (ArmBox b : FistGeometry.sleeve(right)) draw(pose, buffers, light, blocks, state, b.scaledAbout(k, px, FistGeometry.WRIST_Y, 0f));
+        pose.pushPose();
+        pose.translate(0f, FistGeometry.WRIST_Y / 16f, 0f);
+        pose.mulPose(Axis.XP.rotationDegrees(FistGeometry.FIST_PITCH_DEG));
+        pose.translate(0f, -FistGeometry.WRIST_Y / 16f, 0f);
+        for (ArmBox b : FistGeometry.fist(right)) draw(pose, buffers, light, blocks, state, b.scaledAbout(k, px, FistGeometry.WRIST_Y, 0f));
         pose.popPose();
+        pose.popPose();
+    }
+
+    private static void draw(PoseStack pose, MultiBufferSource buffers, int light, BlockRenderDispatcher blocks,
+                             BlockState state, ArmBox b) {
+        box(pose, buffers, light, blocks, state, b.x(), b.y(), b.z(), b.sx(), b.sy(), b.sz());
     }
 
     private static void box(PoseStack pose, MultiBufferSource buffers, int light, BlockRenderDispatcher blocks,
