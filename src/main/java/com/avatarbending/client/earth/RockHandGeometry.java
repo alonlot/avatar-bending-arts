@@ -20,6 +20,10 @@ final class RockHandGeometry {
     static final float CLOSED_CURL_DEG = 78f;
     /** Fan angle between fingers when fully open (degrees). */
     static final float OPEN_SPREAD_DEG = 9f;
+    /** The wrist hands are drawn this much bigger than the plain mitt, so they are seen from the recorder's distance. */
+    static final float HAND_SCALE = 1.7f;
+    /** Size of the hand once it has grabbed, against the flying one. */
+    static final float GRIP_SCALE = 1.5f;
     private static final float AX = -1f;
 
     /** Finger lengths in hand units, outer to inner: the second is the longest. */
@@ -50,7 +54,7 @@ final class RockHandGeometry {
         out.add(new ArmBox(AX + 2.7f, 9.8f, -2.4f, 1.5f, 3.2f, 1.7f)); // thumb on the inner side
         List<ArmBox> shaped = new ArrayList<>(out.size());
         for (ArmBox b : out) {
-            ArmBox s = b.scaledAbout(progress, AX, 8.4f, 0f);
+            ArmBox s = b.scaledAbout(progress * HAND_SCALE, AX, 8.4f, 0f);
             shaped.add(right ? s : s.mirrored());
         }
         return shaped;

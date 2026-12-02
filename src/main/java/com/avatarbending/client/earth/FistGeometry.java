@@ -16,9 +16,9 @@ final class FistGeometry {
     /** Wrist pivot of the fist (arm px). */
     static final float WRIST_Y = 9.0f;
     /** Forward (-z) shift of the knuckle block against the forearm axis. */
-    static final float FIST_FORWARD = 3.6f;
+    static final float FIST_FORWARD = 4.0f;
     /** The fist is pitched this many degrees about the wrist (negative = knuckles forward and up). */
-    static final float FIST_PITCH_DEG = -38f;
+    static final float FIST_PITCH_DEG = -48f;
     private static final float AX = -1f; // right arm centre x
 
     /** Forearm sleeve, elbow end to wrist: stepped taper. */
@@ -51,6 +51,11 @@ final class FistGeometry {
         // thumb nub: on the inner side, pointing forward
         out.add(new ArmBox(AX + 4.6f, 10.2f, z - 3.4f, 2.4f, 2.4f, 4.2f));
         return orient(out, right);
+    }
+
+    /** Boxes of {@link #fist} drawn in a lighter stone over the rock texture (caps, studs, thumb) so the fist has contrast. */
+    static boolean accent(int index) {
+        return index == 0 || index == 4 || index >= 5;
     }
 
     private static List<ArmBox> orient(List<ArmBox> boxes, boolean right) {

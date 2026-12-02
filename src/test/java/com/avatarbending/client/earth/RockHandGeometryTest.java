@@ -60,4 +60,10 @@ class RockHandGeometryTest {
         ArmBox thumbL = RockHandGeometry.wristHand(false, 1f).get(6);
         assertTrue(thumbL.x() < 0f, "left hand mirrors to the left arm");
     }
+
+    @Test
+    void wristHandIsAtLeastOneAndAHalfArmWidths() {
+        ArmBox palm = RockHandGeometry.wristHand(true, 1f).get(1);
+        assertTrue(palm.sx() >= 1.5f * 4f, "arm is 4 px wide");
+    }
 }

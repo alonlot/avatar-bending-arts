@@ -37,7 +37,7 @@ public class RockGlovesHandsLayer extends RenderLayer<AbstractClientPlayer, Play
         float progress = RockHandGeometry.formProgress(PlayerAnimDriver.chargeTicks(player, ABILITY),
                 PlayerAnimDriver.clipTick(player, RELEASE), RockGloves.LIFT_TICKS, partialTick);
         if (progress <= 0f) return;
-        BlockState state = ArmorRockLook.rock(Blocks.DIRT.defaultBlockState());
+        BlockState state = Blocks.ANDESITE.defaultBlockState();
         if (state.getRenderShape() != RenderShape.MODEL) return;
         BlockRenderDispatcher blocks = Minecraft.getInstance().getBlockRenderer();
         PlayerModel<AbstractClientPlayer> model = getParentModel();

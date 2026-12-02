@@ -58,12 +58,12 @@ final class EarthGauntletVfx {
             Vec3 hand = fist(p, right);
             hand = new Vec3(hand.x, belowElbow(p.getY(), hand.y - 0.5), hand.z);
             double t = (held % 6) / 6.0;
-            Vec3 along = feet.add(hand.subtract(feet).scale(t));
+            // the grit only climbs to knee height: the fist itself stays clear so the stone reads
+            Vec3 along = feet.add(hand.subtract(feet).scale(t * 0.4));
             // zero speed: the crumbs sit and fall instead of being thrown up past the face
             level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(
                     net.minecraft.core.particles.ParticleTypes.BLOCK, rock),
                     along.x, along.y, along.z, gritCount(charge), 0.15, 0.03, 0.15, 0.0);
-            if ((held & 3) == 0) EarthParticles.dust(level, hand, rock, 1, 0.08);
         }
         if (held % 8 == 0) EarthParticles.ring(level, feet, rock, 0.7 + 0.3 * charge, 8);
     }

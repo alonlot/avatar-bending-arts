@@ -59,4 +59,10 @@ class FistGeometryTest {
         assertEquals(3f, b.sx(), 1e-5);
         assertEquals(-2.5f, b.x(), 1e-5);
     }
+
+    @Test
+    void capsStudsAndThumbAreAccentStone() {
+        assertTrue(FistGeometry.accent(0) && FistGeometry.accent(4) && FistGeometry.accent(5) && FistGeometry.accent(9));
+        assertFalse(FistGeometry.accent(2));
+    }
 }

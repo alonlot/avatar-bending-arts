@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -110,7 +111,10 @@ public class EarthBlockConstructRenderer extends EntityRenderer<EarthBlockConstr
      */
     private void renderHand(EarthBlockConstruct entity, float partialTick, PoseStack pose,
                             MultiBufferSource buffers, int light, BlockState state) {
-        float u = entity.getBbWidth() * entity.renderScale() * HAND_SIZE;
+        boolean gripping = entity.mode() == EarthBlockConstruct.Mode.ATTACHED;
+        // a gripping hand is bigger and a grey stone, so it reads against a brown mob
+        if (gripping) state = Blocks.ANDESITE.defaultBlockState();
+        float u = entity.getBbWidth() * entity.renderScale() * HAND_SIZE * (gripping ? RockHandGeometry.GRIP_SCALE : 1f);
         double fx = entity.getX() - entity.xo, fy = entity.getY() - entity.yo, fz = entity.getZ() - entity.zo;
         double flen = Math.sqrt(fx * fx + fy * fy + fz * fz);
         float yawDeg = Mth.lerp(partialTick, entity.yRotO, entity.getYRot());

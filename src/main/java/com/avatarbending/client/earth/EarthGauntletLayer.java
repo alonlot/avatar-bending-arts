@@ -3,6 +3,7 @@ package com.avatarbending.client.earth;
 import com.avatarbending.entity.earth.RockBindingConstruct;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -12,6 +13,7 @@ import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -62,7 +64,12 @@ public class EarthGauntletLayer extends RenderLayer<AbstractClientPlayer, Player
         pose.translate(0f, FistGeometry.WRIST_Y / 16f, 0f);
         pose.mulPose(Axis.XP.rotationDegrees(FistGeometry.FIST_PITCH_DEG));
         pose.translate(0f, -FistGeometry.WRIST_Y / 16f, 0f);
-        for (ArmBox b : FistGeometry.fist(right)) draw(pose, buffers, light, blocks, state, b.scaledAbout(k, px, FistGeometry.WRIST_Y, 0f));
+        BlockState accent = Blocks.ANDESITE.defaultBlockState();
+        List<ArmBox> fist = FistGeometry.fist(right);
+        for (int i = 0; i < fist.size(); i++) {
+            draw(pose, buffers, light, blocks, FistGeometry.accent(i) ? accent : state,
+                    fist.get(i).scaledAbout(k, px, FistGeometry.WRIST_Y, 0f));
+        }
         pose.popPose();
         pose.popPose();
     }
