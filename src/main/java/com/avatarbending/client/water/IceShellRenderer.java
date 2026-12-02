@@ -37,7 +37,7 @@ public class IceShellRenderer extends EntityRenderer<IceShellConstruct> {
     private static final Vec3 LIGHT = new Vec3(0.35, 1.0, 0.3).normalize();
 
     private static final float[] WATER_RGB = {0.16f, 0.46f, 1.0f};
-    private static final float[] ICE_RGB = {0.80f, 0.94f, 1.0f};
+    private static final float[] ICE_RGB = {0.62f, 0.9f, 1.0f};
 
     private static final WaterMeshes.Mesh[] CROWN = {
             WaterMeshes.crystal(71, 5, 1.0f, 0.15f, 0.2f, 0.2f), WaterMeshes.crystal(72, 5, 1.0f, 0.15f, 0.17f, 0.17f),
@@ -81,6 +81,11 @@ public class IceShellRenderer extends EntityRenderer<IceShellConstruct> {
         return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(id);
     }
 
+    /** The one frozen material of the dome and the encasement: pale cyan-white, lit from above. */
+    private static float iceTone(int k, float ndl) {
+        return Math.min(1f, (0.45f * ICE_RGB[k] + 0.55f) * (0.97f + 0.1f * ndl));
+    }
+
     private static float smooth(float x) {
         x = Math.max(0f, Math.min(1f, x));
         return x * x * (3 - 2 * x);
@@ -103,7 +108,7 @@ public class IceShellRenderer extends EntityRenderer<IceShellConstruct> {
             float facet = 1f + facetVariance * (((v * 2654435761L) >>> 9 & 255) / 255f - 0.5f);
             for (int k = 0; k < 3; k++) {
                 float water = WATER_RGB[k] * shadeV;
-                float ice = (0.72f * ICE_RGB[k] + 0.28f) * (0.98f + 0.22f * ndl) * facet;
+                float ice = iceTone(k, ndl) * facet;
                 float col = water * (1 - w) + ice * w;
                 g.c[v * 4 + k] = Math.min(1f, col * (1 - 0.35f * fres) + 0.35f * fres * 0.92f);
             }
@@ -121,7 +126,7 @@ public class IceShellRenderer extends EntityRenderer<IceShellConstruct> {
         PoseStack.Pose last = pose.last();
         Matrix4f m = last.pose();
         Matrix3f nm = last.normal();
-        TextureAtlasSprite sp = sprite(ice ? ICE : WATER_STILL);
+        TextureAtlasSprite sp = sprite(ice ? WHITE : WATER_STILL); // frozen: flat pale colour, no dark ice texture
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
         float[] fn = new float[3];
         for (int pass = 0; pass < 2; pass++) {
@@ -155,7 +160,7 @@ public class IceShellRenderer extends EntityRenderer<IceShellConstruct> {
                         vc.vertex(m, g.p[v * 3], g.p[v * 3 + 1], g.p[v * 3 + 2])
                                 .color(g.c[v * 4], g.c[v * 4 + 1], g.c[v * 4 + 2], a)
                                 .uv(sp.getU(Math.min(1f, us[k]) * 16), sp.getV(Math.min(1f, vs[k]) * 16))
-                                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
+                                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(ice ? 0xF000F0 : light) // frozen shell glows pale, never grey
                                 .normal(nm, sgn * gx / l, sgn * gy / l, sgn * gz / l).endVertex();
                     }
                 }
@@ -235,10 +240,11 @@ public class IceShellRenderer extends EntityRenderer<IceShellConstruct> {
         float yClip = ry * up;
         // Open at the top while rising (an unfinished envelope), a closed dome afterwards.
         float thetaMax = (float) Math.asin(Math.min(1f, yClip / ry));
-        int rows = 16, cols = 36;
+        int rows = 28, cols = 72;
         Grid g = new Grid(rows, cols, false);
         float frontY = ry * (frozen * 1.12f);
         float[] glow = new float[rows * cols];
+        float[] frost = new float[rows * cols];
         float flash = t >= water ? Math.max(0f, 1f - (t - water) / 5f) : 0f;
         for (int i = 0; i < rows; i++) {
             float th = thetaMax * i / (rows - 1);
@@ -259,10 +265,21 @@ public class IceShellRenderer extends EntityRenderer<IceShellConstruct> {
                 float w = frozen <= 0f ? 0f : smooth((frontY - y) / 0.9f);
                 g.ice[v] = w;
                 float edge = Math.max(0f, 1f - Math.abs(y - frontY) / 0.55f);
-                glow[v] = (frozen > 0f && frozen < 1f ? edge * 0.55f : 0f) + flash * 0.55f * w;
+                // frost streaks running up the dome and a bright band at its foot: the frozen look
+                float line = Math.abs((float) Math.sin(ph * 7 + th * 4.0 + 1.3 * Math.sin(ph * 3)));
+                float streak = (1f - smooth(line / 0.16f)) * (0.35f + 0.65f * Math.min(1f, th * 1.4f));
+                float foot = Math.max(0f, 1f - y / 0.45f);
+                glow[v] = (frozen > 0f && frozen < 1f ? edge * 0.55f : 0f) + flash * 0.55f * w
+                        + w * (streak * 0.45f + foot * 0.5f);
+                g.c[v * 4 + 3] = 0f;
+                frost[v] = w * Math.max(streak * 0.9f, foot);
             }
         }
-        shade(g, cam, 0.50f, 0.66f, fade, 0f);
+        shade(g, cam, 0.50f, 0.76f, fade, 0f);
+        for (int v = 0; v < rows * cols; v++) { // frost streaks and the foot band are denser, whiter ice
+            g.c[v * 4 + 3] = Math.min(1f, g.c[v * 4 + 3] + frost[v] * 0.5f * fade);
+            for (int k = 0; k < 3; k++) g.c[v * 4 + k] = Math.min(1f, g.c[v * 4 + k] + frost[v] * 0.25f);
+        }
         draw(g, pose, buffers, light, cam, 7f, 3f, false);
         draw(g, pose, buffers, light, cam, 6f, 2.5f, true);
         shine(g, pose, buffers, cam, glow, 0.85f, 0.7f, fade);
@@ -333,11 +350,10 @@ public class IceShellRenderer extends EntityRenderer<IceShellConstruct> {
                 float ndl = Math.max(0f, (float) (nx * LIGHT.x + ny * LIGHT.y + nz * LIGHT.z));
                 long h = (own * 2654435761L) >>> 7 & 255;
                 float facet = 0.82f + 0.36f * (h / 255f);
-                float shade = (0.7f + 0.5f * ndl) * facet;
-                g.c[v * 4] = Math.min(1f, ICE_RGB[0] * shade);
-                g.c[v * 4 + 1] = Math.min(1f, ICE_RGB[1] * shade);
-                g.c[v * 4 + 2] = Math.min(1f, ICE_RGB[2] * shade * 1.06f);
-                g.c[v * 4 + 3] = 0.72f * fade;
+                g.c[v * 4] = Math.min(1f, iceTone(0, ndl) * facet);
+                g.c[v * 4 + 1] = Math.min(1f, iceTone(1, ndl) * facet);
+                g.c[v * 4 + 2] = Math.min(1f, iceTone(2, ndl) * facet);
+                g.c[v * 4 + 3] = 0.8f * fade;
             }
         }
     }
@@ -361,7 +377,7 @@ public class IceShellRenderer extends EntityRenderer<IceShellConstruct> {
     private void crystals(IceShellConstruct e, float t, float prog, float yf, float rx, float ry, float fade, Vec3 cam,
                           PoseStack pose, MultiBufferSource buffers, int light) {
         if (fade < 0.5f) return;
-        float scale = 0.3f + 0.08f * ry;
+        float scale = 0.45f + 0.1f * ry;
         if (prog < 1f) {
             for (int k = 0; k < 6; k++) {
                 double a = k * Math.PI / 3 + yf * 0.9 + 0.2;

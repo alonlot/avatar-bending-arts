@@ -44,19 +44,14 @@ class IcePrisonRulesTest {
     }
 
     @Test
-    void encasementCoversEverySideOfTheBodyOverTheHeadAndUnderTheFeet() {
-        List<IcePrisonRules.Offset> two = IcePrisonRules.encase(2);
-        assertEquals(10, two.size());
-        Set<IcePrisonRules.Offset> set = new HashSet<>(two);
-        assertFalse(set.contains(INSIDE_FEET) || set.contains(INSIDE_HEAD), "the prisoner's own cells stay free");
-        assertTrue(set.contains(new IcePrisonRules.Offset(0, 2, 0)), "over the head");
-        assertTrue(set.contains(new IcePrisonRules.Offset(0, -1, 0)), "under the feet");
-        for (int dy = 0; dy < 2; dy++) {
-            assertTrue(set.contains(new IcePrisonRules.Offset(1, dy, 0)) && set.contains(new IcePrisonRules.Offset(-1, dy, 0))
-                    && set.contains(new IcePrisonRules.Offset(0, dy, 1)) && set.contains(new IcePrisonRules.Offset(0, dy, -1)));
+    void encasementKeepsOnlyAFloorOfRealIceTheBodyIsHeldByTheShell() {
+        for (int height : new int[] {0, 1, 2, 9}) {
+            List<IcePrisonRules.Offset> blocks = IcePrisonRules.encase(height);
+            assertEquals(List.of(new IcePrisonRules.Offset(0, -1, 0)), blocks, "only the block under the feet");
         }
-        assertEquals(6, IcePrisonRules.encase(0).size(), "a one-block creature at least");
-        assertEquals(14, IcePrisonRules.encase(9).size(), "at most three blocks tall");
+        assertTrue(IcePrisonRules.ENCASE_BLOCK_START_TICKS >= IcePrisonRules.ENCASE_RISE_TICKS,
+                "the floor lands as the shell tops the head");
+        assertTrue(IcePrisonRules.ENCASE_RISE_TICKS >= 6 && IcePrisonRules.ENCASE_RISE_TICKS <= 8, "the climb takes 0.3 to 0.4 s");
     }
 
     @Test

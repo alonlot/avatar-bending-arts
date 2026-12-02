@@ -124,7 +124,7 @@ public final class IcePrison extends WaterAbility {
         // (water envelope, then smooth ice) stands over the real ice blocks.
         spawnShell(player, ctx, feet, IceShellConstruct.Kind.DOME, (float) IcePrisonRules.DOME_RH + 0.55f,
                 (float) IcePrisonRules.DOME_RV + 0.55f, IcePrisonRules.DOME_WATER_TICKS, IcePrisonRules.DOME_RISE_TICKS,
-                Vec3.atBottomCenterOf(feet));
+                Vec3.atBottomCenterOf(feet), 0);
         ctx.vfx().play(IcePrisonVfx.waterWrap(c, IcePrisonRules.DOME_RADIUS + 0.4));
         WaterSoundCues.play(level, c, WaterSoundCues.Cue.WHIP, 0.6f);
         freezeUp(ctx, player, feet, IcePrisonRules.dome(), power, IcePrisonRules.DOME_WATER_TICKS,
@@ -143,28 +143,34 @@ public final class IcePrison extends WaterAbility {
         Vec3 c = target.getBoundingBox().getCenter();
         // Frost flash at the feet, then ice climbs the body over about 0.3 s.
         ctx.vfx().play(IcePrisonVfx.encaseFlash(Vec3.atBottomCenterOf(feet), target.getBbHeight()));
-        spawnShell(player, ctx, feet, IceShellConstruct.Kind.ENCASE, target.getBbWidth() * 0.5f + 0.14f,
-                target.getBbHeight() + 0.16f, 0, IcePrisonRules.ENCASE_RISE_TICKS, target.position());
+        IceShellConstruct shell = spawnShell(player, ctx, feet, IceShellConstruct.Kind.ENCASE,
+                target.getBbWidth() * 0.5f + 0.34f, target.getBbHeight() + 0.2f, 0, IcePrisonRules.ENCASE_RISE_TICKS,
+                target.position(), IcePrisonRules.ENCASE_BIND_TICKS);
+        shell.holdTarget(target);
         freezeUp(ctx, player, feet, IcePrisonRules.encase(height), power, IcePrisonRules.ENCASE_BLOCK_START_TICKS,
                 IcePrisonRules.ENCASE_LAYER_TICKS, c,
                 (float) Math.max(0.9, target.getBbHeight() * 0.6), true);
         ArmBinding.bind(target, IcePrisonRules.ENCASE_BIND_TICKS);
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, IcePrisonRules.ENCASE_BIND_TICKS, 6));
+        target.addEffect(new MobEffectInstance(MobEffects.JUMP, IcePrisonRules.ENCASE_BIND_TICKS, 128, false, false));
         target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze()));
         target.setDeltaMovement(Vec3.ZERO);
         target.hurtMarked = true;
     }
 
-    /** The rendered shell, standing as long as the real blocks do (they melt on the D2 timer). */
-    private static void spawnShell(ServerPlayer player, AbilityContext ctx, BlockPos feet, IceShellConstruct.Kind kind,
-                                   float rx, float ry, int waterTicks, int riseTicks, Vec3 at) {
+    /** The rendered shell: a dome stands as long as its real blocks do (D2 melt timer); an encasement for the whole binding. */
+    private static IceShellConstruct spawnShell(ServerPlayer player, AbilityContext ctx, BlockPos feet,
+                                                IceShellConstruct.Kind kind, float rx, float ry, int waterTicks,
+                                                int riseTicks, Vec3 at, int fixedTotal) {
         ServerLevel level = player.serverLevel();
         int melt = WaterWorldEdit.meltDelay(WaterWorldEdit.temperatureAt(level, feet), false,
                 WaterCast.freezeOf(player), WaterWorldEdit.NO_CAP);
-        int total = waterTicks + riseTicks + Math.max(IceShellConstruct.FADE_TICKS + 1, Math.min(melt, 6000));
+        int total = fixedTotal > 0 ? fixedTotal
+                : waterTicks + riseTicks + Math.max(IceShellConstruct.FADE_TICKS + 1, Math.min(melt, 6000));
         IceShellConstruct shell = WaterConstruct.spawnFor(level, WaterEntities.ICE_SHELL.get(), player, ctx.abilityId(),
                 at, total + 2, WaterPhase.ICE, 1f);
         shell.setup(kind, rx, ry, waterTicks, riseTicks, total);
+        return shell;
     }
 
     /** Frost flash radius of the dome's first layer. */

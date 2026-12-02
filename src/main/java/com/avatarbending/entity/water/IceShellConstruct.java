@@ -7,9 +7,14 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import com.avatarbending.ability.water.ArmBinding;
+import com.avatarbending.ability.water.WaterSoundCues;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 /**
  * The smooth look of #8 Ice Prison, standing over the real ice blocks that do the gameplay: a rendered shell that
@@ -39,6 +44,8 @@ public class IceShellConstruct extends WaterConstruct {
             SynchedEntityData.defineId(IceShellConstruct.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_TOTAL =
             SynchedEntityData.defineId(IceShellConstruct.class, EntityDataSerializers.INT);
+
+    @Nullable private UUID heldTarget;
 
     public IceShellConstruct(EntityType<? extends IceShellConstruct> type, Level level) {
         super(type, level);
@@ -81,9 +88,24 @@ public class IceShellConstruct extends WaterConstruct {
 
     @Override protected boolean usesConstructVfx() { return false; }
 
+    /** The encased creature: the shell rides it and ends early when its binding ends, it burns or it dies. */
+    public void holdTarget(LivingEntity target) { this.heldTarget = target.getUUID(); }
+
     @Override
     protected void waterTick(@Nullable ServerPlayer owner) {
         if (kind() != Kind.ENCASE) return;
+        if (heldTarget != null && level() instanceof net.minecraft.server.level.ServerLevel server) {
+            net.minecraft.world.entity.Entity found = server.getEntity(heldTarget);
+            boolean over = !(found instanceof LivingEntity t) || !t.isAlive() || t.isOnFire()
+                    || (tickCount > 2 && !ArmBinding.isBound(t));
+            if (over) {
+                vfx().play(IcePrisonVfx.frostBurst(position().add(0, shellHeight() * 0.5, 0), shellHeight()));
+                WaterSoundCues.play(server, position(), WaterSoundCues.Cue.ICE_SHATTER, 0.9f);
+                discard();
+                return;
+            }
+            setPos(found.getX(), found.getY(), found.getZ());
+        }
         int t = tickCount - waterTicks();
         if (t < 0 || t > riseTicks()) return;
         // Frost spraying off the rising edge of the encasement.
@@ -100,11 +122,13 @@ public class IceShellConstruct extends WaterConstruct {
         tag.putInt("ShellWater", waterTicks());
         tag.putInt("ShellRise", riseTicks());
         tag.putInt("ShellTotal", totalTicks());
+        if (heldTarget != null) tag.putUUID("ShellTarget", heldTarget);
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        heldTarget = tag.hasUUID("ShellTarget") ? tag.getUUID("ShellTarget") : null;
         if (!tag.contains("ShellKind")) return;
         setup(tag.getInt("ShellKind") == 1 ? Kind.ENCASE : Kind.DOME, tag.getFloat("ShellRx"), tag.getFloat("ShellRy"),
                 tag.getInt("ShellWater"), tag.getInt("ShellRise"), tag.getInt("ShellTotal"));

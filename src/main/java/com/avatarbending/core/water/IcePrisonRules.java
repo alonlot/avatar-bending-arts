@@ -57,21 +57,12 @@ public final class IcePrisonRules {
     }
 
     /**
-     * Full encasement of a creature {@code height} blocks tall: the four sides of every body block,
-     * the block over its head, and the block under its feet (a floor of ice it cannot dig out of).
+     * The real ice of a full encasement: only the block under the prisoner's feet (a floor of ice it cannot dig
+     * out of). The body is held by the arm binding and a crippling slow; its LOOK is the fitted ice shell
+     * ({@code IceShellConstruct}), which stands for the whole binding.
      */
     public static List<Offset> encase(int height) {
-        int h = Math.max(1, Math.min(3, height));
-        List<Offset> out = new ArrayList<>();
-        for (int dy = 0; dy < h; dy++) {
-            out.add(new Offset(1, dy, 0));
-            out.add(new Offset(-1, dy, 0));
-            out.add(new Offset(0, dy, 1));
-            out.add(new Offset(0, dy, -1));
-        }
-        out.add(new Offset(0, h, 0));
-        out.add(new Offset(0, -1, 0));
-        return Collections.unmodifiableList(out);
+        return List.of(new Offset(0, -1, 0));
     }
 
     /** The dome waits this long wrapped in water (rising and closing over the target) before it freezes. */
@@ -83,8 +74,8 @@ public final class IcePrisonRules {
     public static final int DOME_RISE_TICKS = 12;
     /** The rendered ice shell climbs the prisoner's body from feet to head in this many ticks (0.4 s). */
     public static final int ENCASE_RISE_TICKS = 8;
-    /** The encasement's real blocks land as the shell tops the head, so the climb itself is seen. */
-    public static final int ENCASE_BLOCK_START_TICKS = 7;
+    /** The encasement's floor block lands as the shell tops the head. */
+    public static final int ENCASE_BLOCK_START_TICKS = 8;
 
     /**
      * The shape split into horizontal layers, lowest first (a layer is every offset with the same {@code dy}), so
