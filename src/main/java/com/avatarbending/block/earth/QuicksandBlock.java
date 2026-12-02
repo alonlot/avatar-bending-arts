@@ -1,13 +1,12 @@
 package com.avatarbending.block.earth;
 
 import com.avatarbending.ability.earth.MireVfx;
+import com.avatarbending.core.earth.EarthStatus;
 import com.avatarbending.core.earth.QuicksandMath;
+import com.avatarbending.world.earth.EarthStatuses;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraft.core.BlockPos;
@@ -64,17 +63,12 @@ public class QuicksandBlock extends Block {
         }
     }
 
-    /** True for the soft-landed caster (the marker effect is synced, so client and server agree). */
+    /** True for the soft-landed caster (the MIRE_FREED status is synced to clients, so client and server agree). */
     public static boolean freed(Entity entity) {
-        if (!(entity instanceof LivingEntity living)) return false;
-        MobEffectInstance marker = living.getEffect(MobEffects.CONDUIT_POWER);
-        return marker != null && marker.getAmplifier() == QuicksandMath.MARKER_AMPLIFIER;
-    }
-
-    /** The marker that lets {@code caster} go for {@link QuicksandMath#FREE_TICKS}: ambient, no icon, no particles. */
-    public static MobEffectInstance freedMarker() {
-        return new MobEffectInstance(MobEffects.CONDUIT_POWER, QuicksandMath.FREE_TICKS, QuicksandMath.MARKER_AMPLIFIER,
-                true, false, false);
+        if (entity.level().isClientSide) {
+            return com.avatarbending.client.earth.ClientEarthStatuses.has(entity.getId(), EarthStatus.MIRE_FREED);
+        }
+        return EarthStatuses.has(entity, EarthStatus.MIRE_FREED);
     }
 
     /** Surface life: small bubbles swell and pop on the wet top of the patch, with the odd wet clod flicked up. */

@@ -8,7 +8,7 @@ package com.avatarbending.core.earth;
  * vertically ({@link #STUCK_XZ} sideways); one tick of gravity is {@link #GRAVITY_STEP}, so it sinks
  * {@code GRAVITY_STEP * STUCK_Y} blocks a tick while it can barely wade sideways.
  *
- * <p>Soft landing: the caster is marked (a synced effect, so the client agrees) for
+ * <p>Soft landing: the caster is marked (a synced earth status, so the client agrees) for
  * {@link #FREE_TICKS}; the quicksand does not hold a marked entity, and {@link #LIFT_DELAY_TICKS}
  * after the landing they are thrown up and forward ({@link #liftVelocity}) out of the pool.
  */
@@ -22,8 +22,6 @@ public final class QuicksandMath {
     /** One tick of vanilla gravity on a falling creature (0.08 then 0.98 drag). */
     public static final double GRAVITY_STEP = 0.08 * 0.98;
 
-    /** Amplifier of the marker effect on a bender who has just soft-landed. */
-    public static final int MARKER_AMPLIFIER = 4;
     /** Ticks the quicksand lets the soft-landed bender go. */
     public static final int FREE_TICKS = 50;
     /** Ticks after the landing before the bender is thrown out (long enough to be seen waist deep). */

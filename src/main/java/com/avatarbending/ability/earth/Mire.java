@@ -146,11 +146,12 @@ public class Mire extends EarthAbility {
 
     /**
      * The soft landing must not trap the caster in their own patch: for {@link QuicksandMath#FREE_TICKS}
-     * the quicksand lets them go (a synced marker, so the client agrees), and once they have been
+     * the quicksand lets them go (a synced status, so the client agrees), and once they have been
      * seen waist deep they are thrown out of the pool along their look.
      */
     static void releaseCaster(ServerPlayer player, ServerLevel level) {
-        player.addEffect(QuicksandBlock.freedMarker());
+        com.avatarbending.world.earth.EarthStatuses.apply(player, com.avatarbending.core.earth.EarthStatus.MIRE_FREED,
+                QuicksandMath.FREE_TICKS, 1f);
         EarthScheduler.schedule(level, QuicksandMath.LIFT_DELAY_TICKS, () -> {
             if (!player.isAlive() || player.hasDisconnected()) return;
             Vec3 look = EarthTargets.horizontalLook(player);

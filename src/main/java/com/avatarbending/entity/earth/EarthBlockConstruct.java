@@ -587,11 +587,8 @@ public class EarthBlockConstruct extends BendingConstruct {
             }
         }
         ServerLevel level = (ServerLevel) level();
-<<<<<<< HEAD
         if (isShard()) sparks(level, target.position().add(0, target.getBbHeight() / 2.0, 0));
-=======
         if (impact == Impact.MUD_BLIND) com.avatarbending.ability.earth.MireVfx.splatOn(level, target);
->>>>>>> 18b6e3b8 (Mire: wet mud look, faster sink, caster soft-landing release, thick mud strands, round mud blob)
         EarthConstructVfx.hitEntity(level, target.position().add(0, target.getBbHeight() / 2.0, 0), carried(), mass());
         EarthSoundCues.play(level, target.position(), EarthSoundCues.familyOf(abilityId), "impact", 0.9f, 1.0f);
     }
