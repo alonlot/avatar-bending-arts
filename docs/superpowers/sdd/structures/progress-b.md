@@ -19,10 +19,18 @@ Evidence: `docs/superpowers/evidence/world/<place>_r<N>_*.jpg`.
 - Sun Warrior ruins: WEAK (2 rounds). Overgrowth, figure statues, dragon panels. Chamber ceiling raised to y7.
   All 37 markers unchanged. Open: dragons read as zigzags, plaza still a grey slab, findings 4 and 5.
 - Fire Nation prison: re-judged PASS from lane-structures' r3 renders (no change on this branch).
-- Omashu: NOT STARTED (needs a silhouette rebuild: a cone on a rock spire in a gorge, a long bridge, a wide palace).
+- Omashu: WEAK (2 rounds, much closer). Symmetric 7-ring terrace cone (42-block rise) on a strata-rock spire in a
+  19-wide gorge, GRADE 26 (start_height -26), 124x103x124; switchback avenue; green roof mix; 19x17 palace hall on the
+  apex; 3-wide chutes (16 pads); throne crest and arena railing. Gates (60..64, 27..35, 22..23), (60..64, 45..53,
+  36..37), (60..64, 69..77, 54..55); 7 adept chests; no test reads Omashu positions. Open: bridge looks short from the
+  side, avenue is a heavy stone wedge from above, narrow rings carry only pavilions, chute weak from the side.
+- Southern Water Tribe village, raided: WEAK (2 rounds). Snow watchtower, broken snow wall with a sea breach (rubble,
+  keel furrow, smashed igloo), soot streak, burnt tents, feathered edge, lighter tents. Rebuilt .nbt byte-identical.
+  Open: small brown/grey tents still lumpy domes, burnt tents read as stumps, no ship.
+- Marker/settlement JSONs regenerated from the current templates (omashu, the raided village, earth_rumble).
 
 ## Resume point
-- Next tasks, in order: Omashu (row findings 1-6); Caldera gold hips -> slabs/stairs and a ridge line on the square
+- Next tasks, in order: Omashu r3 (bridge length in a side view, a lighter avenue, houses on narrow rings); raided village tents as true cones; Caldera gold hips -> slabs/stairs and a ridge line on the square
   roofs; Sun Warrior dragons on a taller panel + plaza terraces; the badgermole mazes (bent corridors, JUnit-safe);
   the north Oma-and-Shu mural (one figure per wall, or a taller hall).
 - Render tip: export assets to a private dir per agent if two agents render at once.
