@@ -202,7 +202,7 @@ public class TornadoGameTests {
     }
 
     // Red if: Tornado.airNpcsNear is dropped from Tornado.merge, or Tornado.absorbAlliedVortices is not scheduled.
-    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 160)
+    @GameTest(template = "empty", batch = BATCH, timeoutTicks = 220)
     public static void anAirNomadAndItsFunnelJoinTheMergedTornado(GameTestHelper helper) {
         buildFloor(helper, Blocks.STONE);
         ServerPlayer p = caster(helper, 7, 1, 1, 0f, 0f);
@@ -220,8 +220,11 @@ public class TornadoGameTests {
             List<AirVortexConstruct> mine = vortices(helper, p);
             helper.assertTrue(mine.size() == 1, "one merged tornado, found " + mine.size());
             helper.assertTrue(mine.get(0).radius() > Tornado.TAP_RADIUS + 0.1f, "an Air Nomad is a partner, radius " + mine.get(0).radius());
+            helper.assertTrue(funnel.isDrifting(), "the nomad's own funnel starts drifting into the merged tornado");
+        });
+        helper.runAfterDelay(strike(Tornado.MERGE) + AirVortexConstruct.DRIFT_TICKS + 4, () -> {
             helper.assertTrue(!funnel.isAlive(), "the nomad's own funnel is taken into the merged tornado");
-            mine.get(0).discard();
+            vortices(helper, p).forEach(AirVortexConstruct::discard);
             ally.discard();
             helper.succeed();
         });
