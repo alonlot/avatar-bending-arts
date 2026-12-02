@@ -84,7 +84,8 @@ public final class StreamTheWater extends WaterAbility {
                 WaterStrikes.onStrike(player, id(), () -> draw(ctx, power), refundOnDrop(ctx));
             }
             case MODIFIER -> freeze(ctx, power);
-            case SHIFT -> giveBack(ctx);
+            // The water arcs back on the clip's strike beat: the held mass stays at the hand until the stream leaves it.
+            case SHIFT -> WaterStrikes.onStrike(ctx.player(), id(), () -> giveBack(ctx), refundOnDrop(ctx));
         }
     }
 

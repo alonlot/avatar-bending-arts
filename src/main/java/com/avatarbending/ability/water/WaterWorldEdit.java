@@ -1,7 +1,9 @@
 package com.avatarbending.ability.water;
 
 import com.avatarbending.AvatarBending;
+import com.avatarbending.block.water.IceSpearAnchorBlock;
 import com.avatarbending.block.water.WaterBendingTarget;
+import com.avatarbending.registry.WaterWorldBlocks;
 import com.avatarbending.config.WaterConfig;
 import com.avatarbending.core.water.IceMeltData;
 import com.avatarbending.core.water.MeltTimer;
@@ -226,6 +228,26 @@ public final class WaterWorldEdit {
         IceMeltData data = IceMeltData.get(level);
         if (delay == Integer.MAX_VALUE) data.cancel(pos);
         else data.schedule(pos, level.getGameTime() + delay, wasWater, packed);
+        return true;
+    }
+
+    /**
+     * The Ice Spear anchor: a planted spear (a thin pointed shaft, not a cube) in the cell in front of
+     * {@code face}, pointing out of the wall; melts like packed ice. False when the cell is taken.
+     */
+    public static boolean placeAnchor(ServerLevel level, ServerPlayer actor, BlockPos pos, Direction face,
+                                      BlockEditBudget budget, PhaseChangeRules.Freeze freeze) {
+        BlockState s = level.getBlockState(pos);
+        boolean wasWater = s.is(Blocks.WATER) && s.getFluidState().isSource();
+        boolean flowing = s.is(Blocks.WATER) && !wasWater;
+        if (!s.isAir() && !wasWater && !flowing) return false;
+        BlockState spear = WaterWorldBlocks.ICE_SPEAR_ANCHOR.get().defaultBlockState()
+                .setValue(IceSpearAnchorBlock.FACING, face);
+        if (!FireWorldEdit.place(level, actor, pos, face, spear, budget)) return false;
+        int delay = meltDelay(temperatureAt(level, pos), true, freeze, NO_CAP);
+        IceMeltData data = IceMeltData.get(level);
+        if (delay == Integer.MAX_VALUE) data.cancel(pos);
+        else data.schedule(pos, level.getGameTime() + delay, wasWater, true);
         return true;
     }
 
