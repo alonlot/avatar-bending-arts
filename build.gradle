@@ -127,6 +127,7 @@ minecraft {
             property 'avatarbending.showcase.out', project.file('run/showcase').absolutePath
             property 'avatarbending.showcase.lockstep', (project.findProperty('showcaseLockstep') ?: 'true').toString()
             property 'avatarbending.showcase.fpt', (project.findProperty('showcaseFpt') ?: '3').toString()
+            if (project.hasProperty('showcaseOnly')) property 'avatarbending.showcase.only', project.property('showcaseOnly').toString()
             if (project.hasProperty('showcaseCamera')) {
                 property 'avatarbending.showcase.camera', project.property('showcaseCamera').toString()
             }

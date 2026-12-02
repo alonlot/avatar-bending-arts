@@ -71,6 +71,8 @@ public final class ShowcaseStage {
     private static final int[][] DUMMIES = {{0, 7}, {3, 9}, {-1, 10}};
     /** Open-lane dummies: well off to the caster's left (+X), clear of a long flight or walk straight ahead. */
     private static final int[][] OPEN_LANE_DUMMIES = {{7, 12}, {9, 15}, {6, 17}};
+    /** Air takes with a staged subject on the lane (levitation, stance, thrown volley): the dummies stand far down it, off to the left, out of the subject's line from the camera. */
+    private static final int[][] CLEAR_LANE_DUMMIES = {{3, 16}, {6, 18}, {0, 18}};
 
     /** Height of the {@link ShowcaseRoster#PROFILE_LEDGE} ledge the caster stands on (air lane). */
     public static final int LEDGE_HEIGHT = 4;
@@ -123,7 +125,8 @@ public final class ShowcaseStage {
         if (ShowcaseRoster.PROFILE_LEDGE.equals(take.profile())) ledge(level, y0); // air lane
         if (take.element() == Element.EARTH) earthGround(level, y0);
         if (ShowcaseRoster.PROFILE_EARTH_DEEP.equals(take.profile())) earthDeep(level, y0);
-        spawnDummies(level, y0, ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()) ? OPEN_LANE_DUMMIES : DUMMIES);
+        spawnDummies(level, y0, ShowcaseRoster.PROFILE_OPEN_LANE.equals(take.profile()) ? OPEN_LANE_DUMMIES
+                : AirStaging.clearLane(take.profile()) ? CLEAR_LANE_DUMMIES : DUMMIES);
         if (take.family().equals("avatarbending:mire")) soilPatch(level, y0);
         if (take.family().equals("avatarbending:sand_spout")) sandPatch(level, y0);
         if (take.family().equals("avatarbending:slab_shackles")) slabShacklesStage(player, level, y0, take);
@@ -478,19 +481,23 @@ public final class ShowcaseStage {
     }
 
     /**
-     * Air Pull's augment: arrows the caster has just thrown are in flight (0.5 blocks/tick, no gravity, toward the
-     * dummies) from tick 24 to about 57, one leaving every 5 ticks, so some are in the 24-block reach at the strike.
+     * Air Pull's augment: four tridents the caster has just thrown are in flight (0.5 blocks/tick, no gravity, down the
+     * clear lane) from tick 30, one leaving every 3 ticks, so some are in the 24-block reach at the strike.
      */
     private static void augmentThrown(ServerPlayer player, ServerLevel level, int y0) {
-        for (int t = 24; t <= 44; t += 5) {
+        for (int k = 0; k < 4; k++) {
+            int t = 30 + 3 * k;
+            double fan = (k - 1.5) * 0.04;
             EarthScheduler.schedule(level, t, () -> {
-                var arrow = new net.minecraft.world.entity.projectile.Arrow(level, CASTER_X + 0.85, y0 + 2.1, CASTER_Z + 1.2);
-                arrow.setOwner(player);
-                arrow.setNoGravity(true);
-                arrow.setBaseDamage(0);
-                arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
-                arrow.setDeltaMovement(0.05, 0, 0.5);
-                level.addFreshEntity(arrow);
+                // thrown tridents: a big, bright shape in flight (arrows were specks), no gravity, no damage to the lane
+                var trident = new net.minecraft.world.entity.projectile.ThrownTrident(level, player,
+                        new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TRIDENT));
+                trident.setPos(CASTER_X + 0.5 + 0.35, y0 + 2.0, CASTER_Z + 1.2);
+                trident.setNoGravity(true);
+                trident.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
+                trident.shoot(fan, 0, 0.5, 0.5f, 0f);
+                level.addFreshEntity(trident);
+                EarthScheduler.schedule(level, 28, trident::discard); // gone before it sticks in the far wall: a short tail
             });
         }
     }
