@@ -131,6 +131,7 @@ public final class SettlementPopulator {
             npc.setSkin(level.random.nextInt(2));
             npc.setMasterName(p.name());
             if (!p.name().isEmpty()) npc.setCustomName(net.minecraft.network.chat.Component.translatable(p.name()));
+            if (NpcBenderEntity.LAVA_MASTER_NAME.equals(p.name())) npc.becomeLavabendingMaster();
             npc.setPersistenceRequired();
             npc.restrictTo(at, p.role().aggressive() ? 16 : 6); // stays near its post
             level.addFreshEntity(npc);
