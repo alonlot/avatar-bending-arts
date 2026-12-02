@@ -543,8 +543,7 @@ def foggy_swamp():
     # Arms: green armbands high on the arm, wooden forearm guards tied with vine.
     for f in SIDES:
         l1.paint(ARM[f], leather(VINE, seed=122), rows=[2, 3])
-        l1.paint(ARM[f], wood(seed=123, vertical=True), rows=range(6, 11))
-        l1.paint(ARM[f], solid(VINE), rows=[8])
+        l1.paint(ARM[f], wood(seed=123, vertical=True), rows=[6, 9, 10])   # thin wrist wraps, bare arm between
         l1.darken(ARM[f], [6, 10], range(4), -0.25)
     # Shin wrappings (boots slot): spiral bands of tan cloth and green reed; bare feet below.
     for f in SIDES:

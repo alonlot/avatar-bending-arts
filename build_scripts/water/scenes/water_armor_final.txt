@@ -71,6 +71,42 @@ view first
 /item replace entity @s armor.chest with minecraft:air
 /item replace entity @s armor.legs with minecraft:air
 /item replace entity @s armor.feet with minecraft:air
+# ---- southern_warrior on a NoAI husk (a normal head, no armor-stand stick)
+/kill @e[type=armor_stand]
+/difficulty easy
+/kill @e[type=husk]
+/summon husk 0.5 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[0f,0f],ArmorItems:[{id:"avatarbending:southern_warrior_boots",Count:1b},{id:"avatarbending:southern_warrior_leggings",Count:1b},{id:"avatarbending:southern_warrior_chestplate",Count:1b},{id:"avatarbending:southern_warrior_helmet",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]}
+/tp @s 0.5 -60 2.9 180 8
+hud off
+view first
+wait 40
+shot southern_warrior_husk_front
+/tp @s 2.2 -60 2.2 135 8
+wait 30
+shot southern_warrior_husk_34
+/tp @s 0.5 -60 2.1 180 12
+wait 30
+shot southern_warrior_close_front
+/difficulty easy
+/kill @e[type=husk]
+# ---- foggy_swamp on a NoAI husk (a normal head, no armor-stand stick)
+/kill @e[type=armor_stand]
+/difficulty easy
+/kill @e[type=husk]
+/summon husk 0.5 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[0f,0f],ArmorItems:[{id:"avatarbending:foggy_swamp_boots",Count:1b},{id:"avatarbending:foggy_swamp_leggings",Count:1b},{id:"avatarbending:foggy_swamp_chestplate",Count:1b},{id:"avatarbending:foggy_swamp_helmet",Count:1b}],ArmorDropChances:[0f,0f,0f,0f]}
+/tp @s 0.5 -60 2.9 180 8
+hud off
+view first
+wait 40
+shot foggy_swamp_husk_front
+/tp @s 2.2 -60 2.2 135 8
+wait 30
+shot foggy_swamp_husk_34
+/tp @s 0.5 -60 2.1 180 12
+wait 30
+shot foggy_swamp_close_front
+/difficulty easy
+/kill @e[type=husk]
 # ---- icons
 /fill 0 -60 10 5 -56 10 minecraft:spruce_planks
 /summon item_frame 4 -57 9 {Facing:2b,Item:{id:"avatarbending:southern_warrior_helmet",Count:1b}}

@@ -7,8 +7,8 @@ Writes under src/main/resources/assets/avatarbending/:
   textures/models/armor/headgear/<style>_<material>.png      64x64 paint per style
 
 Styles:
-  southern_face_paint  Southern warrior: war paint laid ON the face (a 0.25 px shell over the head cube, no
-                       spikes, no ears): a black band over the eyes that sweeps up the forehead, white
+  southern_face_paint  Southern warrior: war paint laid ON the face (a 0.25 px shell over the head cube, front face
+                       plus a 1 px wrap at the temples; top, back and sides stay clear so the hair shows; no spikes, no ears): a black band over the eyes that sweeps up the forehead, white
                        framing the cheeks and chin, the eyes left clear.
   leaf_brim_hat        Foggy Swamp: a wide, round, flat leaf laid on the head like a lily pad (a 1 px thick
                        disc built from seven strips, 18 px across, wider than the head) with a small low
@@ -39,35 +39,25 @@ WOOD_DARK = (84, 56, 30)
 
 # 8x8 paint on the front of the head: W white, B black, . clear (skin shows)
 FRONT = [
+    "...BB...",
     "..BBBB..",
     ".BBBBBB.",
-    "BBBBBBBB",
     "BBBBBBBB",
     "B..BB..B",
     "WBBBBBBW",
     "WWWWWWWW",
     ".WWWWWW.",
 ]
-# the wearer's right side, col 7 touches the front (the left side is mirrored)
+# the wearer's right side, col 7 touches the front: only a 1 px wrap at the front edge (left is mirrored)
 SIDE = [
     "........",
     "........",
-    "....BBBB",
-    "....BBBB",
-    "....BBBB",
-    "....WBBW",
-    "...WWWWW",
-    "....WWWW",
-]
-TOP = [
-    "........",
-    "........",
-    "........",
-    "..BBBB..",
-    "..BBBB..",
-    ".BBBBBB.",
-    ".BBBBBB.",
-    "BBBBBBBB",
+    ".......B",
+    ".......B",
+    ".......B",
+    ".......B",
+    ".......W",
+    ".......W",
 ]
 
 # brim strips (z0, depth, half-width): a round disc, 18 px across, 1 px thick
@@ -146,7 +136,6 @@ def southern():
     fill(img, fc["front"], grid(FRONT))
     fill(img, fc["right"], grid(SIDE))
     fill(img, fc["left"], grid(SIDE, mirror=True))
-    fill(img, fc["top"], grid(TOP))
     return boxes, layout, img
 
 
